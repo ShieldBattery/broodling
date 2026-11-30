@@ -1,0 +1,601 @@
+# Sprites, images, lone sprites and fog sprites
+
+A sprite is a positioned list of images. Units, bullets, non-unit flingies, lone sprites and fog
+sprites each own one. Images carry the iscript state, so the life and order of images decide
+when scripts run, and pool exhaustion decides what gets created at all. This spec covers the
+containers: creation, removal, list order, the per-frame walk, frame and overlay-offset
+arithmetic, and which of their fields the simulation reads. The interpreter itself is in
+`iscript.md`.
+
+**Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
+*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names
+are the Binary Ninja database's, and several are misleading (noted where it matters). Several
+functions here are wrapped in anti-tamper obfuscation (sprite position encoding, random integrity
+checks); where a passage could only be read around it, it says so. Ids are hex as the game uses
+them. The data checks in 3.6 and 7 were run over `broodling-rules`' decoded iscript and dat
+tables.
+
+## 1. Contract
+
+- A sprite is created with its main image and whatever images that image's Init creates, or
+  not at all. Its image list is ordered, and the order is the order scripts run in.
+- Every new image runs its Init animation inline before its creator continues. Its place in the
+  list is fixed by how it was created (2.4).
+- Once per frame each owned sprite steps its images in list order; the next image is chosen
+  before each step. An image that ends leaves the list at once; a sprite whose list becomes empty
+  during that walk is freed at once and its owner learns it has no sprite.
+- Frame and flip of an image are derived from frameset and direction by fixed arithmetic (4).
+  The simulation reads them only through overlay-offset (LO) lookups listed in 5.
+- Pool counts are part of the contract only up to an unsynced caveat: fog sprites take sprite and
+  image slots according to the local player's vision (8).
+
+## 2. State
+
+### 2.1 Image record (0x58 bytes)
+
+| Off | Field | Read by simulation? |
+|---|---|---|
+| 0x00, 0x08 | prev, next in the sprite's list (free list when free) | yes: walk order |
+| 0x10 | `u16` image id | yes: overlay removal by id, construction switch, transforms, LO table key |
+| 0x12 | `u8` draw function | yes: cloak and warp-in transitions run from it (6.3) |
+| 0x13 | `u8` direction, folded to 0..=16 | only through LO lookups and shield overlays |
+| 0x14 | `u16` flags | 0x10 (full iscript) yes; others drawing (below) |
+| 0x16, 0x17 | `i8` x, y offset | only as described in 5.3 |
+| 0x18 | iscript state (8 bytes, see `iscript.md`) | yes |
+| 0x20 | `u16` frameset | through frame |
+| 0x22 | `u16` frame | only through LO lookups (5) |
+| 0x24, 0x28, 0x2c | map position, screen position, clipped bounds | no (drawing) |
+| 0x38 | GRP pointer, null once freed | frame count for `PlayFrameTile` and `EngineSet` |
+| 0x40 | draw-function parameter (4 bytes) | yes for the cloak and warp-in transitions |
+| 0x48, 0x4c | two `u32`s | not read here |
+| 0x50 | parent sprite | yes |
+
+Image flags: 0x1 redraw, 0x2 horizontally flipped, 0x4 y frozen, 0x8 has directional frames,
+0x10 accepts animations above Death ("full iscript"), 0x20 clickable, 0x40 hidden, 0x80 follows
+the main image's special overlay. Only 0x10 changes simulation outcomes directly; 0x2 and 0x8
+feed the LO arithmetic.
+
+### 2.2 Sprite record
+
+| Off | Field | Read by simulation? |
+|---|---|---|
+| 0x00, 0x08 | prev, next in its tile-row list (free list when free) | no (drawing, sync checksum) |
+| 0x10 | `u16` sprite id | fog sprite creation, lone-sprite visibility class |
+| 0x12 | `u8` player | yes: `units_are_enemies` and `player_is_enemy_of_unit` read the unit's sprite's player (`unit_sprite_player`), not the unit's |
+| 0x13, 0x17 | selection index, selection flash timer | no (UI) |
+| 0x14 | `u8` visibility mask | yes (vision, detection, acquisition) |
+| 0x15 | `u8` elevation | yes for units (movement, carrier, recall, nuke orders) |
+| 0x16 | `u8` flags | 0x20 hidden and 0x80 no-break yes; see below |
+| 0x18 | `u16` index | no |
+| 0x1a, 0x1b | width, height (GRP size clamped to 0xFF) | lone-sprite visibility only |
+| 0x20, 0x28 | x, y, each stored encoded in 64 bits | yes; the value is a 16-bit coordinate |
+| 0x30 | main image | yes |
+| 0x38, 0x40 | first and last image | yes: walk order; `last_image` is read (5.2) |
+
+Sprite flags: 0x1 has a selection circle, 0x10 turret (set on subunit sprites), 0x20 hidden (this
+is the unit's hidden state: `unit_is_hidden`, reads it), 0x40 burrowed for draw
+purposes *(inferred from OpenBW and its use in 6.4)*, 0x80 not interruptible (set with unit flag
+0x2000 by `NoBreakCodeStart`).
+
+### 2.3 Lone and fog records
+
+Both are `{prev, next, u16 at 0x10, sprite at 0x18}`. A lone sprite's 0x10 word is set to 1 on
+creation and not read here. A fog sprite's holds the unit type it depicts.
+
+### 2.4 Where an image goes in its sprite's list
+
+The list runs from first (drawn on top) to last.
+
+| Created by | Placement |
+|---|---|
+| A sprite's main image (`initialize_sprite_from_dat`) | sole element; becomes the main image |
+| Iscript overlay (`add_overlay_iscript`, above) | directly before its creator |
+| Iscript underlay (same, below) | directly after its creator |
+| `CreateGasOverlays` (opcode 0x38) | directly before its creator |
+| `sprite_add_image_relative`, e.g. shield hit 0x1a8 | directly before the anchor it is given (the first image for shields) |
+| `sprite_insert_image_into_list` | directly after the main image |
+| Health bar (own pool) | at the front |
+| Selection circle (own pool) | at the back, or directly before the last image if that one's draw function is 0xa (a shadow) |
+
+Any of these into an empty list instead makes the image the sole element and the main image.
+
+## 3. Lifecycle
+
+### 3.1 Sprite creation
+
+`create_sprite_from_pool`:
+
+1. Fails if the free list is empty. Otherwise the head is unlinked.
+2. `initialize_sprite_from_dat` fails if `x >= map width` or `y >= map height` in
+   pixels, comparing unsigned 16-bit values. Callers pass `i32` coordinates that are truncated, so
+   a negative coordinate fails here.
+3. It writes: player, sprite id, flags 0, position, visibility 0xFF, elevation 4, flash timer 0.
+   If the sprites table marks the id not visible: flags |= 0x20 and visibility 0.
+4. The main image is created (3.3) with offset (0, 0) and direction 0. If no image slot is free,
+   creation fails.
+5. Width and height are the main image's GRP width and height, each clamped to 0xFF.
+6. On any failure the sprite goes back to the free list at the second position.
+7. On success the sprite is inserted at the second position of its tile-row list. The row is
+   `y / 32` (signed 16-bit y, rounding toward zero), clamped to `0..=map height in tiles - 1`
+   (`get_sprite_hline_index`). A row of 0x100 or more is not linked and the sprite
+   is leaked with its images; supported maps cannot produce one.
+
+Fields not written survive from the slot's previous occupant: selection index, index and the
+stale `main_image` pointer, which is passed as the anchor but unused because the list is empty.
+
+### 3.2 Sprite removal
+
+There are two paths.
+
+- **Emptied during a step.** See 3.5. Only `sprite_step_images_and_recycle_if_empty`
+   frees a sprite whose last image ended, and only if that happened during its
+  walk. An End reached during an inline animation request (`iscript.md` 6.2) empties the list
+  without freeing the sprite. The next step then returns at once, and the owner drops its pointer
+  (`flingy_step_sprite_and_clear_if_empty`), so that sprite slot is never returned.
+  Only scripts 0x160 and 0x17e can do this (3.6).
+- **Destroyed** (`destroy_sprite`): every image in the list is freed in order
+  (next chosen before each free), then the sprite leaves its row and enters the free list at the
+  second position. `free_image` does not know about the health-bar and selection-circle pools.
+  A destroyed sprite that still carried either would put that record on the main image free
+  list, so callers remove them first. This is read for fog sprites and for unit death
+  (`unit_death_cleanup`, removes the selection circle). Health bars on death are
+  *(inferred)*.
+
+When a dying unit's sprite is hidden, the dying-list pass destroys it outright. Otherwise the
+sprite is stepped, and a unit left with no sprite is freed (`step_units`).
+
+### 3.3 Image creation
+
+Every path takes the head of the image free list (`allocate_image`) and fails, with
+nothing created, if it is empty. Then:
+
+1. **Link** per 2.4.
+2. **`initialize_image`**: image id, GRP, flags = (images `graphic turns` & 1) << 3
+   | (images `clickable` & 1) << 5, frameset and frame 0, direction 0, the given x and y offsets,
+   parent, bounds 0, draw parameter 0, iscript state all 0. The draw parameter becomes the
+   sprite's player if the images table's draw function is 0xe, or the remap table for the image's
+   remapping if it is 9. Map and screen position and the two `u32`s at 0x48 are not written.
+3. **`initialize_image_draw_state`**: draw function from the images table (0x11
+   also sets the parameter to 0x0230); flags |= 0x1; flag 0x10 from images `use full iscript`;
+   the iscript header is looked up by the images table's script id (a missing id is a fatal
+   error); then **Init runs inline** (`image_set_iscript_animation(image, 0)`), then drawing
+   positions are computed.
+4. **Direction, after Init**:
+   - `sprite_add_image_relative` and `sprite_insert_image_into_list` call
+     `image_set_direction_index` with the caller's direction (4.2), which recomputes frame and
+     flip. Init therefore ran with direction 0, and frame settles only now.
+   - `add_overlay_iscript`: an image with directional frames copies its creator's direction and
+     flip, then recomputes frame and, if flag 0x80, its special offset. Any image then has its
+     frame set to `frameset + direction` if different.
+5. **Overlay fix-ups in `add_overlay_iscript` only**, using the context unit (possibly stale,
+   `iscript.md` 4):
+   - If the new image's draw function is 0 and the unit is a hallucination, it becomes 0x10
+     (hallucination), parameter 0. This is gated on the local player (8.3).
+   - If the unit has invisibility flags: an image the images table does not draw while cloaked
+     gets flag 0x40. Otherwise, if its draw function is still 0 and the sprite's main image's draw
+     function is 2..=7, it copies that draw function and both parameter bytes. This reads the
+     main image, which may be dangling (3.4).
+6. `CreateGasOverlays` does only steps 1 to 3: no direction, no fix-ups.
+
+If Init ends the new image, creation still returns it, and the steps above write into the freed
+record. No stock script ends in Init (3.6), so this never happens.
+
+### 3.4 Image removal
+
+`End` (opcode 0x16, in `step_iscript`) and `free_image` do the same three things:
+unlink the image from its parent's list, null its GRP, and insert it at the second position of
+the image free list. Nothing else.
+
+- **Unlinking clears the image's own links** (`unlink_order_from_list`). Insertion
+  then sets them to free-list neighbours: prev is the free list's head and next is its former
+  second element. If the free list held no image or one image, next stays null.
+- **The main image is never reassigned.** A sprite whose main image ended keeps a dangling
+  pointer. Everything that reads the main image then sees a freed record, or a recycled one once
+  the slot is reallocated. This affects the iscript movement tests (`iscript.md` 3.1), the
+  special overlay offset, `PowerupConditionalJump`, the main image of `FollowMainGraphic`,
+  `EngineFrame` and `EngineSet`, cloak inheritance (3.3) and the LO readers in 5. For units this
+  happens only while dying.
+- The sprite is not freed here (3.5).
+
+### 3.5 The per-frame walk
+
+`sprite_step_images_and_recycle_if_empty`, used by units (all passes), bullets,
+non-unit flingies, lone sprites, and the creation-time "step every image once more"
+(`unit-creation.md` 3.2):
+
+1. Return if the list is empty.
+2. For each image: read `next`; run the image's draw-function update (6.3), then `step_iscript`
+   (`image_apply_drawfunc_and_step_iscript`; a draw function of 0x12 or more is a
+   fatal error); if the sprite's first image is now null, unlink the sprite from its row and put
+   it at the second position of the sprite free list; continue with the saved `next`, even if
+   the sprite was just freed.
+
+Consequences:
+
+- An image created by the image being stepped is never stepped in the same walk. Overlays and
+  gas overlays land before it; underlays land between it and the saved next. It already ran Init.
+- An image added to a sprite by other code before that sprite's walk this frame is stepped once
+  more this frame, after its inline Init. Examples are a shield hit, a status overlay or an
+  attack overlay created by another unit's step.
+- The owner learns the sprite is gone only through the first-image test after the walk
+  (`flingy_step_sprite_and_clear_if_empty` clears `flingy.sprite`).
+- Context (`iscript.md` 4) is set by the caller, and the draw-function update uses it too.
+
+The rest of `image_apply_drawfunc_and_step_iscript` after the step is an anti-tamper check
+gated on `rdtsc`; it does not touch game state *(inferred: obfuscated)*.
+
+### 3.6 The freed-image hazard (`iscript.md` 7.3)
+
+What a walk does when it reaches a freed image follows from 3.4: the freed record's `next` is
+its free-list successor.
+
+- **Animation requests** (`sprite_set_iscript_animation`, next read after the
+  inline step). If the requested animation ends the image inline and two or more images were
+  free, the walk leaves the sprite and runs `image_set_iscript_animation(F, anim)` on every
+  free image F down the free list:
+  - F is skipped if the request is Death and F's stale animation is Death, as it is for most
+    images that ended normally, or if it is refused by the other rules of `iscript.md` 6.1.
+  - Otherwise F restarts its stale script, or with header 0 for never-used images. Animation
+    entry 0 executes `iscript.bin` from offset 0, where opcodes above 0x44 are 1-byte no-ops.
+  Reproducing this means modelling free-list order and the stale contents of every free record.
+  With zero or one free image the walk simply stops at the ended image.
+- **The per-frame walk** (next saved before the step). If a step ends the saved next image, the
+  walk then steps that freed image: its draw-function update, then its script from the byte
+  after its `End`. Then it continues along the free list, stepping every free record.
+
+**When it can happen with stock data** (checked over every script and animation entry, following
+all branches until a wait or end):
+
+- No script reaches `End` without a wait in any animation other than Death. Not in Init either,
+  so no image ever dies during its own creation.
+- Exactly two reach `End` immediately in Death: script 0x160 (image 0x246, the Map Revealer's
+  sprite, unit 0x65) and script 0x17e (image 0x3c3). Image 0x3c3 appears only as an overlay made
+  in the Death animation of script 0x17d, a bullet's, and as the image of flingy 0xcd, which no
+  weapon uses.
+- The per-frame hazard needs a step to restart a later image's animation inline. The only
+  sprite-wide requests made from inside a step are run-to-idle (animations 8, 9, 0xc). No script
+  ends inline in those, so it cannot fire. The one unverified route is an order activated by
+  `NoBreakCodeEnd` (12).
+- The request hazard fires only if a Death request reaches a sprite holding image 0x246 or
+  0x3c3. That means killing a Map Revealer with a death animation (only possible on a use-map
+  map), or a second Death request to a bullet in its death frames *(inferred never to happen)*.
+
+So in melee neither hazard fires, and image and sprite slot identity stays unobservable
+(`kernel.md` 4). An implementation should assert on these two scripts receiving Death, not
+reproduce the free-list walk.
+
+## 4. Frame and direction arithmetic
+
+### 4.1 Frame
+
+`frame = frameset + direction` as an unsigned 16-bit sum, not checked against the GRP. Flip never
+changes the frame index; it mirrors drawing and negates LO x (5.1). Writers:
+
+| Writer | Effect |
+|---|---|
+| `PlayFrame(f)` (0x00) | If `frameset != f`: frameset = f; frame = f + direction if different. |
+| `PlayFrameTile(f)` (0x01) | `f' = tileset index + f`; ignored unless `f' < GRP frame count & 0x7FFF`; then as `PlayFrame(f')`. |
+| `FollowMainGraphic` (0x1d) | If frame or flip differs from the main image's: copy frameset, direction, flip; recompute frame. |
+| `EngineFrame(f)` (0x2b) | frameset = f; direction and flip from the main image; frame recomputed *(the tail is a tail call, inferred)*. |
+| `EngineSet(n)` (0x2c) | frameset = main GRP frame count × n + main frameset; direction and flip from main; frame recomputed. |
+| `SetFlipState(b)` (0x17) | Sets flip only; updates the special offset if flag 0x80. |
+| Direction setters (4.2) | Recompute frame from the new direction. |
+
+### 4.2 Direction
+
+A 32-step index `d` folds to `direction = d if d <= 16, else 32 - d`, with flip = `d > 16`.
+
+- **`image_set_direction_index(image, d)`**: no effect without flag 0x8. Otherwise,
+  if direction or flip would change, it writes them and the frame, sets redraw, and then
+  refreshes the special offset if flag 0x80. Called per image by
+  `sprite_set_images_direction_index`, and so by iscript-created lone sprites
+  (direction from the creator, `32 - direction` if the creator is flipped).
+- **`image_set_facing_direction(image, f)`**, from an 8-bit facing: refreshes the
+  special offset first if flag 0x80, then `d = (f + 4) >> 3` as `u8`. **Facings 252..=255 give
+  `d = 32`, which folds to direction 0 with flip set.** Called per image by
+  `sprite_set_images_facing_direction` when a flingy's facing changes *(that
+  caller chain inferred)*.
+
+Setting draw function 0x11 by any of these resets the warp-in parameter to 0x0230.
+
+## 5. Overlay offsets (LO)
+
+### 5.1 Lookup
+
+Five tables of `0x3E7` pointers, one per image id: attack (unnamed) (kind 0), damage
+(unnamed) (1), special (unnamed) (2), landing dust (unnamed) (3), lift-off dust
+(unnamed) (4). The shield table is separate.
+
+`get_image_overlay_offset(image, kind, index)`:
+
+```
+lo    = table[kind * 0x3E7 + image.id]
+entry = lo + u32 at (lo + 8 + 4 * image.frame) + 2 * index
+x = i8 entry[0], negated if image.flags & 2;  y = i8 entry[1]
+```
+
+Neither frame nor index is checked. The image passed is usually the sprite's main image, so its
+current frame and its flip apply. Callers truncate the result to `i8` when storing it as an image
+offset.
+
+- **Special offset** (`image_update_special_overlay_offset`): entry 0 of the special
+  table at the main image's frame, x negated by the **main image's** flip. It becomes this
+  image's offset, with redraw set if it changed.
+- **Shield** (`get_shield_overlay_offset`): the table is indexed by the main image's
+  **direction field** (0..=16), not its frame. Index = `((facing - 0x7C) >> 3) & 0x1F` from
+  the hit direction. No flip negation. The shield image is 0x1a8, at the front of the list
+  (`show_shield_overlay`).
+
+### 5.2 Consumers
+
+Every caller of `get_image_overlay_offset` and every reference to the tables found
+(image-base-relative accesses are not indexed by the database, so 12 lists the gap):
+
+| Consumer | Kind | Effect | Class |
+|---|---|---|---|
+| Two units from one egg (misnamed `clamp_unit_position_to_collision_extents`) | landing dust, entries 0 and 1, egg main image's frame | the two new units' positions, then clamped to the type's extents | **simulation** |
+| Lift-off and landing (`order_lifting_off`, `order_building_land`) | none: `last_image.y_offset` | move target `y = position.y + last_image.y - (7 for workers, else 0x2A)` | **simulation** |
+| Landing and lift-off dust (`unit_create_landing_dust_overlay`, `resolve_unit_liftoff_dust_overlay`, via) | landing / lift-off, a range of entries | one lone sprite per entry unless the entry is exactly (0x7F, 0x7F), at position + offset | pool use (5.3) |
+| Bunker firing (`unit_try_stationary_attack`) | attack, entry `((facing + 0x10) >> 5) & 7` of the bunker's main image | lone sprite 0x179, or 0x17a for the firebat family, at the unit's position + offset | pool use (5.3) |
+| `ImageOverlayUseLo`, `ImageUnderlayUseLo` (0x0d, 0x0e), `SpriteOverlayUseLo` (0x15), `CreateGasOverlays` (0x38, special, images 0x1ae+n or 0x1b3+n when depleted) | any | offset of a new image or lone sprite | drawing, and pool use (5.3) |
+| Subunit image (`unit_step_attached_subunit`, `create_unit`, `transform_unit`) | special entry 0, parent main image | the turret's **image** offset only; the turret's position is the parent's exact position | drawing |
+| Damage flames (`building_overlay_state_increment`, decrement) | damage | offset of flame images 0x1c2..=0x1ed | drawing (the image's lifetime counts) |
+| Shield hit | shield | offset of image 0x1a8 | drawing |
+| `select_special_image_overlay` | special | adjusts a position for image ids 0xfa, 0xfd, 0xfe | drawing *(callers obfuscated)* |
+
+`last_image` is a shadow only by convention. A building with a shadow keeps it last because
+underlays go after their creator and selection circles go before a trailing shadow (2.4). That
+convention is what makes the lift-off target independent of the local selection.
+
+### 5.3 Where offsets leak into the simulation
+
+Image offsets and LO entries are otherwise drawing. They matter in three narrow ways:
+
+1. **Egg hatch positions**: the landing-dust table of the egg images.
+2. **Lone sprite creation at map edges.** A lone sprite's position is sprite position + image
+   offset + operand, or + LO entry, truncated to 16 bits. Creation fails if it lands outside the
+   map (3.1), and that changes lone sprite, sprite and image counts.
+3. **`GroundSpriteOverlay`** (0x42) creates its lone sprite only if a unit of type 0 fits at
+   sprite position + image offset + operand.
+
+So the engine needs the landing-dust LO for the egg images, and the LO tables and offset
+arithmetic of every image that creates lone sprites, if it is to count pool slots exactly near
+map edges.
+
+## 6. Ordering, RNG and side effects
+
+### 6.1 RNG
+
+The containers make no draws of their own. All draws come from scripts run inline (Init on
+creation, animation requests) or in the walk, as `iscript.md` lists. A fog sprite's creation runs
+the depicted sprite's Init inline (8.2); for every building, resource and trap sprite in stock
+data that Init makes no draw (checked).
+
+### 6.2 Order within a frame
+
+- Lone sprites are stepped after bullets and non-unit flingies (`kernel.md` 3.1). Fog sprites
+  come after lone sprites *(the fog loop is obfuscated; inferred)*.
+- Each lone sprite: next chosen before; visibility computed, then the sprite stepped (6.5).
+
+### 6.3 Draw-function updates (simulation)
+
+Before each script step, the image's draw function picks an update from the table
+ (16-byte entries). Each counts on the parameter's high byte as a timer.
+
+| Draw function | Update | Effect |
+|---|---|---|
+| 2, 5 (cloaking) | `image_step_cloak_transition` | If the timer is nonzero, decrement it. Otherwise level += 1 and timer = 3; at level >= 8 the draw function becomes 3 or 6 and **the context unit's invisibility flags become 3** (unit flags bits 8..9). |
+| 4, 7 (decloaking) | `image_step_decloak_transition` | If the timer is nonzero, decrement it. Otherwise timer = 3; if level was 0, the draw function becomes 0 and **the context unit's invisibility flags become 0**; else level -= 1. |
+| 0x11 (warp flash) | `image_step_draw_mode17_and_signal` | If the timer is nonzero, decrement it. Otherwise timer = 2; level < 0x3F: level += 1. Else: unless already in Death, start Death directly (no refusal rules) and step it inline; then **set bit 1 of the context flingy's order signal**. |
+| all others | no-op | |
+
+A cloak or decloak advances one level every 4 updates; its length depends on the starting level
+and timer the caller writes (6.4). The warp flash starts at level 0x30, timer 2: it reaches 0x3F
+on its 45th update and signals on its 48th, then on every third update while the image lives. Every image
+in a transition draw function runs its own update. Images copy the main image's level and timer
+when they inherit a cloak (3.3), so they finish together.
+
+### 6.4 Draw-function writers
+
+- `set_unit_images_draw_function(sprite, mode, level, timer)`: first gives flag
+  0x40 to images not drawn while cloaked. Then mode 1 sets draw function 0 images to 2, mode 2
+  sets them to 4, both with the given parameter bytes; mode 3 sets draw functions 0, 2 and 4 to
+  3. Callers: cloak, burrow, construction switch, transforms.
+- `reset_image_draw_functions`: draw functions 2..=7 become 0 (decloak of a
+  burrowed unit, which also clears the unit's invisibility flags directly).
+- `update_image_draw_functions` and `refresh_image_draw_functions_for_cloak_state`
+   move images between the 2..4 and 5..7 families according to whether the
+  **local** player detects the unit (`update_cloak_state`). See 8.3.
+- `sprite_set_hallucination_draw_mode`: draw functions 0 and 0x10 become 0x10.
+
+`image_set_draw_function` sets redraw, and 0x11 resets its parameter to 0x0230.
+
+### 6.5 Lone sprite step
+
+`update_lone_sprite_visibility` (despite its name it steps them). For each active
+lone sprite, next chosen before:
+
+1. If the sprite id is in 0x82..=0x181 or is 0x1e1 or more: `compute_unit_sprite_visibility`
+   with the sprite's width and height. Otherwise `compute_sprite_cell_bounds_32px`. Both write
+   only the sprite's visibility mask, which no simulation code reads for lone sprites
+   *(inferred)*.
+2. If it has a sprite, step it (3.5). If it had none, or the sprite is now empty, the record
+   leaves the active list and goes to the second position of the free list.
+
+### 6.6 Sprite-level operations used by the simulation
+
+| Operation | Touches |
+|---|---|
+| `move_sprite` | No effect if x and y are unchanged. Otherwise writes the position; if the row changed (both rows below 0x100), unlinks it and inserts it at the second position of the new row; sets redraw on every image. Image offsets are untouched. *(The middle is obfuscated; the tail was read.)* |
+| `hide_unit_sprite` | flags \|= 0x20, visibility 0 |
+| `unit_clear_sprite_hidden_flag` | flags &= ~0x20 |
+| `set_sprite_visibility_mask` | writes the mask; marks images for redraw if the local-visible part changed |
+| `set_unit_sprite_elevation`, `unit_set_sprite_elevation_relative` | elevation = value, or base + signed offset (8-bit wrap) |
+| `unit_begin_unbreakable_iscript` | sprite flags \|= 0x80, unit flags \|= 0x2000 |
+| `mark_subunit_sprite_turret_flag` | sprite flags \|= 0x10 |
+| `sprite_set_iscript_animation` | `iscript.md` 6.2 |
+| draw-function writers | 6.4 |
+| `sprite_set_shadow_image_y_offset` | `last_image.y_offset`, only if the last image's draw function is 0xa (lift-off, landing, drone build, map unit properties) |
+| `set_burrow_image_flag` | flag 0x40 on the first image with id in 0x188..=0x194, else 0x3be..=0x3bf |
+| status overlays (`remove_unit_or_subunit_overlay_image` and others) | remove images by id from the unit's or subunit's sprite |
+
+## 7. Lone sprites, fog sprites and pylon auras
+
+### 7.1 Lone sprites (OpenBW "thingy")
+
+`create_lone_sprite(sprite id, x, y, player)` takes the head of the lone free list.
+It fails, returning the record to the free list's second position, if the sprite cannot be
+created (3.1). On success the record goes to the second position of the active list.
+`create_unit_attached_lone_sprite`, used by iscript, places it at the creator's
+sprite position + image offset + operands, sets the elevation the instruction asks for, and
+updates its visibility. Lone sprites have their own pool (500 legacy, 1000 extended); each also
+takes a sprite and images. They are freed only by their step (6.5).
+
+### 7.2 Fog sprites
+
+A fog sprite is a frozen copy of a building left in the fog for the local player.
+
+- **Created** in `update_unit_visibility`, which runs for every active unit in the
+  visibility pass and for dying units. The sprite's new visibility mask is computed for all
+  players (synced). If the sprite **was visible to `local_visions` and no longer is**, the unit
+  leaves the local selection and loses its selection circle. Then, if it is a landed building or
+  a map trap or door and is not dying or removed, `create_fow_sprite` runs.
+- `create_fow_sprite` takes the head of the fog free list and calls `duplicate_sprite`,
+which takes a sprite slot and creates it from the same sprite id. **This runs
+  the default main image's Init inline**, frees the images that made, and then clones the source
+  sprite's images from last to first: id, offsets, draw function, direction, frameset, frame and
+  flip. Health bars and selection circles are skipped (draw functions 0xb and 0xd). The clones
+  get an iscript header but no animation and are never stepped. Failure at any point frees what
+  was taken.
+- **Stepped** by `step_fow_sprite`: selection flash (UI). Then, if the building's
+  placement box, rounded out to 32-pixel cells, is **not fully fogged for the local player**,
+  its selection circle is removed, the sprite destroyed and the record freed.
+- Pool: 500 legacy, 1000 extended fog records, plus the sprite and image slots of each.
+
+### 7.3 Pylon auras
+
+Every pylon, when its power is initialised, creates sprite 0x141 at its position, player 0,
+elevation 1 (`add_pylon_aura`, from `order_init_pylon_power`). This is
+synced and costs a sprite and its images. Only the aura's hidden flag and visibility are local.
+Local code (`refresh_pylon_aura_visibility`, `show_pylon_auras`) re-creates an aura
+only for a pylon whose aura pointer is null, which needs an earlier creation to have failed for
+lack of a sprite slot. The aura sprite has no owner that steps it *(inferred)*.
+
+## 8. Unsynced users of the pools
+
+### 8.1 Separate pools
+
+Health bars (12 records, image 0x230, draw function 0xb), selection circles (80, image 0x231 +
+the sprites table's circle index, draw function 0xd) and placement images and rectangles (64
+each) have their own pools (`init_images`). They never touch the main image pool.
+
+Health bars and circles are **linked into the sprite's image list** (2.4) and are stepped with
+the other images. Both use script 0x121: Init and Death are each `wait 125; goto` forever, so
+they never end, never draw, never act. Animations above 1 are refused for them, and Death leaves
+them looping. Their presence is invisible to the simulation, given three things: the
+shadow-last convention (5.2), callers removing them before `destroy_sprite` (3.2), and the
+emptiness test in 3.5. That test sees a sprite whose real images all ended as non-empty while a
+health bar or circle remains, so it relies on unit death removing them first.
+
+### 8.2 Fog sprites take shared slots by local vision
+
+Fog sprite creation and removal depend on `local_visions`, the local player's
+vision. During replay playback that is the viewer's chosen vision (`set_replay_player_vision`,
+`apply_replay_vision_overrides`). They take slots from the **shared**
+sprite and image pools, with no reserve and no guard. So the free counts of those two pools are
+not a function of synced state alone. In a live game a client near the sprite or image limit can
+fail a creation another client makes, which is a desync. In replay playback the outcome depends
+on the viewer's vision setting.
+
+Their Init (7.2) makes no RNG draw and creates only images for stock buildings, resources and
+traps. Below the pool limits the only lasting difference is the fog sprite's own slots, plus
+whatever free-list reordering that causes.
+
+### 8.3 Local-only draw-function choices
+
+- `update_cloak_state` rewrites draw functions only when the local player's detection of the unit
+  changed. Moving 2..4 to 5..7 and back preserves the update each image runs (6.3), and 0 and 3
+  map to 6 and 3, which have none. The exception is the burrowed branch, which sets 2..=7 to 0.
+  It would abandon a running transition, but it is reached only for burrowed units, which are
+  made cloaked directly (mode 3) *(inferred safe)*.
+- `add_overlay_iscript` gives hallucination draw function 0x10 to a new overlay only for the
+  hallucination's owner, or during replay playback or observing. Other clients may instead copy
+  a running cloak transition into it. That copy finishes on the same frame as the main image's
+  and writes the same flags *(inferred harmless)*.
+
+### 8.4 What this means for the contract
+
+Health bars, selection circles and placement images: not part of the contract. Fog sprites:
+their slots are. Fog sprites matter only when a sprite or image allocation fails. The engine
+should count synced users exactly and treat a failed sprite or image allocation as leaving the
+exact contract unless fog sprites are modelled for a stated vision. Pylon auras, lone sprites,
+shadows and overlays are synced and must be counted.
+
+## 9. Observability
+
+- **Simulation reads**: image list order and iscript state; image id; flag 0x10; draw function
+  and parameter (6.3); main image pointer; `last_image.y_offset`; sprite position, player,
+  hidden flag, no-break flag, elevation (units) and visibility mask; pool free counts.
+- **Frame, direction, flip and image offsets**: only through 5.3.
+- **Drawing only**: map and screen positions, bounds, GRP pointer except frame counts, flags 0x1,
+  0x4, 0x20, 0x40 and 0x80, row lists and their order, sprite width and height except for
+  lone-sprite visibility, selection fields, lone sprite visibility masks *(inferred)*, fog sprite
+  contents.
+- **Bot layer**: needs frames and directions (attack frames) and fog sprites for a per-player
+  view, so it must keep the state the core drops.
+
+## 10. Differences from OpenBW
+
+- No main image repair (also in `iscript.md` 9); OpenBW moves it to the front image.
+- OpenBW treats an image that dies in its creation Init as an error; SC:R continues and writes
+  into the freed record. It never happens with stock data.
+- A freed image's links point into the free list (3.4). OpenBW's containers do not reproduce
+  this, so its walks never visit freed images.
+- **Fog sprites do not exist in OpenBW**. In SC:R they consume shared sprite and image slots by
+  local vision (8.2).
+- Health bars and selection circles are not modelled by OpenBW. In SC:R they sit in image lists
+  from their own pools.
+- Dust sprites: OpenBW skips an entry if either coordinate is 127; SC:R only if both are, and it
+  compares after flip negation.
+- `image_set_direction_index` refreshes the special offset after the direction change, OpenBW's
+  `set_image_heading` before; `image_set_facing_direction` matches OpenBW. Drawing only.
+- The pylon aura gets elevation 1 in SC:R; OpenBW leaves 4. Drawing only.
+- Shield overlay offsets are indexed by the main image's folded direction; OpenBW's
+  `use_frame_index_offset` reads the same field.
+- A failed sprite or lone-sprite creation returns its slot to the free list's second position;
+  OpenBW returns it to the top. Unobservable.
+
+## 11. Design notes
+
+- **Image lists stay linked per sprite**, ordered, with the 2.4 placement rules. Slots need no
+  identity (3.6), so an image can live inline in its owner's storage, with the pool reduced to a
+  counter.
+- **The walk is "save next, step, continue"** over that list, plus the empty-sprite test. Assert
+  that no image is freed except the one being stepped. That assertion is the 3.6 argument and
+  catches non-stock data.
+- **Keep frame, frameset, direction and flip** only for images whose LO or offsets reach 5.3:
+  the egg images, and images that create lone sprites. Images whose scripts only draw can drop
+  them, unless the bot layer asks for them.
+- **Bake** the landing-dust LO of egg images, and the LO tables used by lone-sprite-creating
+  instructions and dust and bunker sprites. Shield, damage and special LO stay out of the core.
+- **Draw-function transitions are simulation**: keep the level and timer bytes per transitioning
+  image, or per unit, since inherited copies finish together (6.3).
+- **Fog sprites and the local UI pools stay out of the core.** The bot layer can model fog
+  sprites for its player. The core reports a run as inexact if a sprite or image allocation ever
+  fails.
+
+## 12. Open questions
+
+- The initial value of `replay_visions` during replay playback, which fixes the fog sprite count
+  a default viewer gets.
+- The fog sprite loop inside the lone-sprite step is obfuscated; its order relative to lone
+  sprites is inferred.
+- Does activating a queued order from `NoBreakCodeEnd` run anything inline that could request
+  Death on the same sprite? That is the one unverified route to the per-frame hazard.
+- Image-base-relative reads of the LO tables are not indexed, so other readers may exist beyond
+  those found through `get_image_overlay_offset`, `step_iscript` and the table symbols.
+- Dust sprite creation is mostly obfuscated: the sprite id step per entry and the
+  elevation are taken from OpenBW.
+- Whether health bars are always removed before a dying unit's last image ends.
+- Whether `update_unit_visibility`'s selection removal touches the synced per-player selections
+  or only the local one.

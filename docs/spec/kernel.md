@@ -207,8 +207,9 @@ Who reads what, which is what decides where work can be skipped.
   - Bullets and orders are indexed only by initialisation, saving and loading. The low-order-pool
     check depends on the count alone.
 
-  So these pools need only a free count. Fog sprites and the cursor marker still consume sprite
-  slots, so they have to be counted. Two limits on this result: the search did not cover pointer
+  So these pools need only a free count. The cursor marker still consumes a sprite slot, so it
+  has to be counted; fog sprites cannot be (5.1). The result also rests on no walk ever stepping
+  into a freed image, which holds for melee games (`iscript.md` 7.3). Two limits on this result: the search did not cover pointer
   comparisons used as an ordering, and EUD maps do expose sprite indices and addresses to
   triggers.
 - **Order within a sprite's image list** does matter and is independent of slot: an overlay is
@@ -229,15 +230,20 @@ Every pool initialises its free list the same way: slot 0 first, then each furth
 after the head in index order. The list is therefore `0, N-1, N-2, ..., 1`.
 
 - Allocation takes the head.
-- A freed slot is inserted at the second position. Read directly for units, orders and bullets;
-  *(inferred)* for sprites and images.
+- A freed slot is inserted at the second position. Read directly for every pool.
 
 So a fresh game hands out slots `0, N-1, N-2, ...`, and a freed slot is reused after exactly one
 other allocation.
 
 Health bars, selection circles and placement images come from pools of their own and do not
 consume the main image pool. At game start the cursor marker takes lone sprite slot 0 plus a
-sprite and its images.
+sprite and its images. Every pylon's aura takes a sprite and its images, in sync.
+
+**Fog sprites break the rule that pool use is synced.** A building that leaves the local
+player's vision gets a frozen copy, which takes a sprite slot and image slots from the shared
+pools (`sprites.md` 8.2). How many are free therefore depends on who is watching. It changes
+nothing until a sprite or image allocation fails, so the engine counts synced users only and
+reports a run as inexact if one ever fails.
 
 ### 5.2 Running out
 

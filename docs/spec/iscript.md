@@ -227,8 +227,14 @@ attack-refusal flag.
 ### 7.1 Stepping a sprite
 
 `sprite_step_images_and_recycle_if_empty` steps each image in list order, choosing
-the next image **before** each step. An image created during the walk is not stepped in it; it
-already ran Init inline.
+the next image **before** each step. An image created by the image being stepped is not stepped
+in that walk; it already ran Init inline. An image added to a sprite by other code earlier in the
+frame, such as a shield hit or an overlay made by another unit's step, is stepped again when that
+sprite's walk comes.
+
+Each image's **draw-function update runs before its script step** (`sprites.md` 6.3). It is
+simulation: the cloak and decloak transitions write the context unit's invisibility flags when
+they finish, and the warp flash starts Death and sets bit 1 of the order signal.
 
 ### 7.2 Ending
 
@@ -244,21 +250,29 @@ the reference dangles.
 Two walks can step into freed images:
 
 - 6.2 chooses the next image after the inline step. If that step ended the image, the walk
-  follows the freed image's link. Only two scripts end inside Death without a wait.
+  follows the freed image's link.
 - 7.1 chooses the next image before the step. If the step ends that chosen image, by run-to-idle
   ending it, the walk moves to a freed image.
 
-What stepping a freed image does has not been read. It needs reading before these cases can be
-reproduced, and since image slot order is otherwise unobservable, it also decides whether that
-result still holds here.
+A freed image's link points into the image free list, so either walk would go on to run every
+free image's stale script (`sprites.md` 3.6). Reproducing that would make image slot order and
+the contents of freed records observable.
+
+Neither can happen in a melee game. A check over every script and animation shows that only
+scripts 0x160 (the Map Revealer's image) and 0x17e (a bullet's death overlay) end inside an
+animation request, both in Death, and that no script ends inline in the animations run-to-idle
+requests. The implementation asserts on this instead of reproducing the walk.
 
 ## 8. Observability
 
-- **Frame, direction and flip of an image are drawing state** *(inferred)*. They are read only
-  to position the subunit's image, a bunker's firing flash and offset-table lookups, none of
-  which feeds back. The bot layer does need them (attack-frame detection), so it has to keep
-  them itself.
-- **The image offset** matters only for images that go on to create sprites.
+- **Frame, direction and flip of an image are drawing state, with narrow exceptions**
+  (`sprites.md` 5.3): two units hatching from one egg take their positions from an offset table
+  at the egg image's frame, and offset-table lookups position lone sprites, whose creation fails
+  outside the map. The bot layer also needs them (attack-frame detection).
+- **The image offset** matters only for images that go on to create sprites, and for lift-off
+  and landing, which read the last image's y offset.
+- **The draw function and its parameter are simulation state** while a cloak, decloak or warp
+  flash transition runs (7.1).
 - **An image's lifetime always matters**, because it holds pool slots until it ends.
 - So a script that contains only drawing instructions, waits and flow is fully described by
   when it ends and when it draws. One that loops forever without drawing has no effect at all
@@ -287,7 +301,6 @@ result still holds here.
 
 ## 11. Open questions
 
-- What stepping a freed image does (7.3).
 - Whether any script that reads a stale context unit can produce a different simulation result,
   or only a different picture.
 - Whether anything in the simulation reads an image's offset, frame or flip beyond what 8 lists.

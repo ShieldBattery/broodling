@@ -280,8 +280,11 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 - **Read from the binary**: overlay and sprite offsets in iscript are signed. An image overlay's
   offset is added to its parent's with 8-bit wraparound. Pool slots for images and sprites do
   not matter, only how many are free (`docs/spec/kernel.md`).
-- **Open**: how much image state is needed for images that never affect the simulation. The
-  single-step tests answer this empirically.
+- **Not synced in the game itself**: fog sprites take sprite and image slots according to the
+  local player's vision, so two clients near a pool limit can disagree on whether a creation
+  succeeds. The engine counts synced users only and flags a run where such an allocation fails.
+- **Spec**: `docs/spec/iscript.md` for the interpreter, `docs/spec/sprites.md` for the containers,
+  which fields the simulation reads, and the draw-function transitions that are simulation.
 - **v1**: yes. A real VM, built before anything that depends on animation timing.
 
 ### 6. Movement and collision
