@@ -771,7 +771,8 @@ A unit already above 37 still takes the damage and the draw.
 
 - `prepare_build_unit` runs **before** the "already in 0x2b" test, so an already-morphing
   building gains a second queue entry.
-- Then immediate 0x2b. Buildings are not charged here; the morph order does that *(inferred)*.
+- Then immediate 0x2b. Buildings are not charged here; the morph order does that
+  (`order_building_morph`, `production.md` 1.3).
 
 **Research (0x30, `u8` tech) and upgrade (0x32, `u8` id).** The selection must be single and pass
 `check_tech_research_requirements` or `check_upgrade_requirements`.
@@ -787,10 +788,10 @@ A unit already above 37 still takes the damage and the draw.
 
 | Command | Who | Effect |
 |---|---|---|
-| Cancel construction 0x18 | single, owned | `cancel_unit`: only an incomplete unit not removed and not type 0x2c; refund in `cancel_unit_impl` (not read) |
+| Cancel construction 0x18 | single, owned | `cancel_unit`: only an incomplete unit not removed and not type 0x2c; refund in `cancel_unit_impl` (`production.md` 1.6) |
 | Cancel morph 0x19 | every selected unit owned by `command_user` | `cancel_unit` |
 | Cancel train 0x20 | single, completed, owned, not 0x23, 0x2b, 0x26, 0x83, 0x84, 0x8d or 0x8f | see below |
-| Cancel research 0x31 | single owned building | `cancel_research`: full refund, clears the state, animation 0x14 |
+| Cancel research 0x31 | single owned building | `cancel_research`: full refund, clears the state, animation 0x14; the order is left to finish on its next body (`production.md` 1.6) |
 | Cancel upgrade 0x33 | single owned building | `cancel_upgrade`: full refund of the current level's cost |
 | Cancel addon 0x34 | single, constructing an add-on | `cancel_addon_construction` → `cancel_unit(add-on)` |
 | Cancel nuke 0x2e | every selected ghost, **no ownership check** | `cancel_unit_nuclear_strike`: unlinks ghost and missile; no refund |
@@ -803,7 +804,7 @@ A unit already above 37 still takes the damage and the draw.
   - Refused if `slot > 4` or the slot is empty.
   - Slot 0 with a unit already in production cancels that unit.
   - Otherwise a non-building type is refunded through `refund_unit_resources`.
-  - The queue shift was not read.
+  - The later entries then shift down one slot (`production.md` 1.6).
 
 ### 4.10 Unload (0x29, 0x62) (summary)
 

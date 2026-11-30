@@ -60,7 +60,10 @@ pub enum QueueLimitExemption {
 
 /// How a mismatch in a "current unit is" requirement is handled.
 ///
-/// What the two variants do differently is not pinned down yet; only the gate is.
+/// `Legacy` lets a mismatched "current unit is X" fail its group with error 8 when the player
+/// has no completed X; `Current` defers it to error 0x19 at the end. For every stock requirement
+/// program both reach the same pass or fail, so only the error code differs
+/// (`docs/spec/production.md` 1.2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CurrentUnitRequirement {
     /// Builds before 6342.

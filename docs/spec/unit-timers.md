@@ -318,7 +318,8 @@ turn rate from the three buffed functions. It is called on these events only:
 - ensnare applied, expired, or re-applied (3.4);
 - archon merging and egg hatching (`copy_and_reapply_unit_status_effects`);
 - an upgrade completing (`player_gained_upgrade`), for each matching unit in the
-  player's unit list order;
+  player's unit list order; only for the speed upgrades of the table below (0x35 also on 0x30),
+  and Adrenal Glands (0x1C) sets the cooldown flag with no speed update (`production.md` 1.5);
 - a unit changing owner (`unit_apply_speed_upgrades` from `unit_changing_player`).
 
 Iscript movers also read the modifier live: the `Move` opcode applies `unit_modified_top_speed`
@@ -333,7 +334,7 @@ each time it runs.
 | 0x26 | 0x1D | |
 | 0x27 | 0x35 | |
 | 0x2A | 0x1A | |
-| 0x30 | game-struct byte 0x10350 nonzero *(unidentified)* | |
+| 0x30 | the Brood War flag `G+0x10350` set (the byte requirement op 0xFF24 tests, `production.md` 1.2) | |
 | 0x36 | always | always |
 | 0x35, 0x39, 0x4D, 0x50, 0x58, 0x67 | always | |
 | 0x41 | 0x22 | |
@@ -506,7 +507,6 @@ closed form at the current frame.
 
 ## 8. Open questions
 
-- What game-struct byte 0x10350 is (gates 0x30's speed). Hero only, so outside melee.
 - Whether any status overlay, flame or matrix-hit Init or Death script draws from the RNG. If none
   does, overlay creation costs only pool slots.
 - The exact meaning of unit flag 0x800 (cloak paid elsewhere) and order flag 0x01 set by

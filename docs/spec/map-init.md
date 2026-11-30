@@ -209,8 +209,11 @@ These run in `init_game` before `init_game_map`, only when no saved game is load
 | Upgrade level | `G+0xE1C0` | [12][46] | 0 |
 | Upgrade level, BW | `G+0x1023C` | [12][15] | 0 |
 
-- It also zeroes `G+0x10140` (0x48 bytes) and `G+0x102F0` (0x60 bytes), probably the
-  in-progress bits *(inferred)*.
+- It also zeroes `G+0x10140` (0x48 bytes) and `G+0x102F0` (0x60 bytes): the researching bits
+  (6 bytes per player, bit per tech) and the upgrading bits (8 bytes per player, bit per
+  upgrade), `production.md` 1.1.
+- The BW tech-researched and upgrade-level tables are written during play only when the Brood
+  War byte `G+0x10350` is set (`production.md` 1.1).
 - Melee loads none of the map's `UNIS`, `UPGS`, `TECS`, `PUNI`, `UPGR`, `PTEC` or their `x`
   variants, so these defaults stand.
 
@@ -226,7 +229,12 @@ It also sets:
 
 **Not found:** where supply used, provided and maximum, unit counts and score are reset. They
 are not reset in `init_game`, `init_game_map` or `init_units`. That the game
-struct is zeroed earlier and supply accrues from the starting units is *(inferred)*.
+struct is zeroed earlier and supply accrues from the starting units is *(inferred)*. The counter
+functions only add (`production.md` 1.1: every caller of `player_unit_counters_apply_a` and
+`_b` is a creation, completion, transform, death or owner change), so they need a zero start. No
+writer of the supply maxima (`G+0x30B4`, `G+0x3144`, `G+0x31D4`; 400 in melee *(inferred)*) was
+found either; the executable's `.text` is encrypted on disk, so a byte scan of the file cannot
+find one.
 
 ## 3. Ordering and RNG
 
@@ -640,8 +648,9 @@ Values out of range are not checked:
 
 - Which units the Command condition counts for unit id 231 ("Factories"), and the exact
   Opponents condition.
-- Where supply, unit counts and score are reset at game start, and the eight bytes of 3 written
-  at `G+0xE628`.
+- Where supply, unit counts and score are reset at game start, and where the supply maxima are
+  set (2.8: the counters only accumulate, so they start at zero; no writer found), and the eight
+  bytes of 3 written at `G+0xE628`.
 - Whether `G+0x10350` is always set in SC:R, which would make the Brood War-only skip dead.
 - Whether source 0x1A (creep spread) collides with the id `movement.md` gives ScoutPath.
 - Whether any mineral, geyser or damage-overlay script draws during map initialisation.
