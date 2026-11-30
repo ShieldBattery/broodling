@@ -1,0 +1,272 @@
+//! `make_path` (spec 1.2) and the waypoint update it runs for ground units (1.3), over the unit
+//! state they read and write.
+
+use super::record::{PathId, PathPool, PathRecord};
+use super::slide::direction_distance;
+use super::waypoints::{Mover, RouteSearch, Searcher};
+use super::{Extents, Units, distance};
+use crate::geom::{DIRECTION_VECTORS, Point};
+use crate::list::Slot;
+use crate::terrain::Terrain;
+
+/// Flingy flag 0x01: turn pending.
+pub const FLINGY_TURN_PENDING: u8 = 0x01;
+/// Flingy flag 0x02: moving.
+pub const FLINGY_MOVING: u8 = 0x02;
+/// Flingy flags 0x10 and 0x40: the path-end hints.
+pub const FLINGY_HINT_NOT_TARGET: u8 = 0x10;
+pub const FLINGY_HINT_NEAR_END: u8 = 0x40;
+
+/// **Seam**: the unit fields pathfinding reads and writes. The engine copies them out of its unit
+/// and back (or implements them as views) around a call.
+#[derive(Clone, Copy, Debug)]
+pub struct PathUnit {
+    pub position: Point,
+    pub extents: Extents,
+    /// Status 0x100000.
+    pub ground: bool,
+    pub path: Option<PathId>,
+    pub move_target: Point,
+    pub move_target_unit: Option<Slot>,
+    /// `next_move_waypoint`.
+    pub next_waypoint: Point,
+    pub facing_target: Point,
+    pub flingy_flags: u8,
+    /// The flingy's movement control (`flingy.dat`).
+    pub movement_control: u8,
+    pub movement_direction: u8,
+    pub target_direction: u8,
+    /// Status 0x80000.
+    pub immovable: bool,
+    /// The mover's halt distance (24.8), for the substitute of 1.7.3.
+    pub halt_distance: i32,
+}
+
+/// What 1.7.3 needs of the move-target unit.
+#[derive(Clone, Copy, Debug)]
+pub struct TargetMotion {
+    /// Flingy flag 2.
+    pub moving: bool,
+    pub position: Point,
+    pub movement_direction: u8,
+}
+
+/// The keep test (`unit_can_keep_current_path_waypoint`).
+pub fn can_keep_waypoint(terrain: &Terrain, pool: &PathPool, u: &PathUnit) -> bool {
+    let Some(id) = u.path else { return false };
+    let r: &PathRecord = pool.get(id);
+    let (p, n) = (u.position, r.next);
+    if p == n {
+        return false;
+    }
+    if n == u.move_target || u.movement_control != 0 {
+        return true;
+    }
+    let d = distance(p, n);
+    if d > 16 {
+        return true;
+    }
+    if 2 * d >= i32::from(direction_distance(u.movement_direction, u.target_direction)) {
+        return true;
+    }
+    if i32::from(r.waypoint_cursor) < i32::from(r.waypoint_count) - 1 {
+        return false;
+    }
+    let region = terrain.regions().region_at(p.x as u16, p.y as u16);
+    let word = r.route_word(i32::from(r.waypoint_count) * 2 + i32::from(r.region_cursor));
+    region != word
+}
+
+/// Trim to the record (`allocate_path_for_route_counts`): `(waypoints, regions)`.
+pub fn trim(w: usize, r: usize) -> (usize, usize) {
+    if ((r + 2 * w) * 2 + 35) & 0xfffc > 128 {
+        if w < 24 { (w, (24 - w) * 2) } else { (23, 1) }
+    } else {
+        (w, r)
+    }
+}
+
+/// Spec 1.7.3, `unit_apply_path_waypoint_target`: the move target becomes the substitute, or a
+/// point ahead of a moving move-target unit when that is on the map.
+fn apply_substitute(
+    u: &mut PathUnit,
+    map_w: i32,
+    map_h: i32,
+    sub: Point,
+    target: Option<TargetMotion>,
+) {
+    let mut to = sub;
+    if let Some(t) = target.filter(|t| t.moving) {
+        let (vx, vy) = DIRECTION_VECTORS[usize::from(t.movement_direction)];
+        // The mover's halt distance (`flingy_stopping_distance`, 24.8), read from the binary.
+        let len = 3 * u.halt_distance;
+        let x = i32::from(t.position.x) + (vx.wrapping_mul(len) >> 8 >> 8);
+        let y = i32::from(t.position.y) + (vy.wrapping_mul(len) >> 8 >> 8);
+        if ((x as u16) as i32) < map_w && ((y as u16) as i32) < map_h {
+            to = Point::new(x as i16, y as i16);
+        }
+    }
+    // `set_flingy_move_target`: nothing if unchanged; else the move target and the
+    // next waypoint become the point and flingy flags become `(flags & !4) | 1`. It clears the
+    // move-target unit, which the caller puts back.
+    if u.move_target != to {
+        u.move_target = to;
+        u.next_waypoint = to;
+        u.flingy_flags = (u.flingy_flags & !0x04) | FLINGY_TURN_PENDING;
+    }
+}
+
+/// `update_unit_path_waypoint` (spec 1.3): advance the waypoint, extend the route or
+/// search afresh. Returns the next waypoint, or `None` with the unit left without a path.
+#[allow(clippy::too_many_arguments)] // Each is a distinct input of the game's function.
+pub fn update_waypoint<U: Units + ?Sized>(
+    searcher: &mut Searcher,
+    terrain: &Terrain,
+    units: &mut U,
+    pool: &mut PathPool,
+    u: &mut PathUnit,
+    target: Point,
+    target_motion: Option<TargetMotion>,
+    frame: u32,
+) -> Option<Point> {
+    u.flingy_flags &= !FLINGY_HINT_NEAR_END;
+    u.flingy_flags |= FLINGY_HINT_NOT_TARGET;
+    let mover = Mover {
+        extents: u.extents,
+        move_target_unit: u.move_target_unit,
+    };
+    let mut search: Option<RouteSearch> = None;
+    if let Some(id) = u.path {
+        let r = pool.get_mut(id);
+        r.waypoint_cursor = r.waypoint_cursor.wrapping_add(1);
+        if r.waypoint_cursor < r.waypoint_count {
+            return Some(next_from_record(pool, u, id));
+        }
+        // Extend: copy the old route, free the path, then maybe rebuild on it.
+        let r = *pool.get(id);
+        let mut s = RouteSearch::new(u.position, r.destination);
+        let rc = usize::from(r.region_count).min(super::region_search::MAX_ROUTE);
+        for (i, slot) in s.route.regions[..rc].iter_mut().enumerate() {
+            *slot = r.region(i);
+        }
+        s.route.count = rc as u16;
+        s.route.total = r.total_regions;
+        s.route.cursor = i16::from(r.region_cursor);
+        pool.free(id);
+        u.path = None;
+        let (cur, count, total) = (
+            i32::from(r.region_cursor),
+            i32::from(r.region_count),
+            i32::from(r.total_regions),
+        );
+        if cur + 1 < count
+            && (total == count || cur + 4 < count)
+            && searcher.recalculate(terrain, units, &mover, &mut s)
+            && s.route.count != 0
+            && s.waypoint_count != 0
+        {
+            search = Some(s);
+        }
+    }
+    let s = match search {
+        Some(s) => s,
+        None => {
+            let s = searcher.calculate(terrain, units, &mover, u.position, target)?;
+            if s.route.count == 0 || s.waypoint_count == 0 {
+                return None;
+            }
+            s
+        }
+    };
+    if s.reached && s.endpoint != target {
+        let (w, h) = (
+            i32::from(terrain.width()) * 32,
+            i32::from(terrain.height()) * 32,
+        );
+        apply_substitute(u, w, h, s.endpoint, target_motion);
+        u.immovable = s.stuck;
+    }
+    let (w, r) = trim(s.waypoint_count, usize::from(s.route.count));
+    u.path = pool.alloc();
+    let id = u.path?;
+    let rec = pool.get_mut(id);
+    rec.delay = 0;
+    rec.start_frame = frame;
+    rec.flags = 0;
+    rec.waypoint_count = w as u8;
+    rec.waypoint_cursor = 0;
+    rec.region_count = r as u8;
+    rec.total_regions = s.route.total;
+    let cursor = s.route.cursor as u8 as i8;
+    rec.region_cursor = cursor.min(r as u8 as i8);
+    for (i, &p) in s.waypoints[..w].iter().enumerate() {
+        rec.set_waypoint(i, p);
+    }
+    for i in 0..r {
+        rec.route[2 * w + i] = s.route.regions[i];
+    }
+    rec.source = u.position;
+    rec.destination = s.endpoint;
+    Some(next_from_record(pool, u, id))
+}
+
+/// Step 6: read the waypoint at the cursor into the next waypoint and set the hints.
+fn next_from_record(pool: &mut PathPool, u: &mut PathUnit, id: PathId) -> Point {
+    let r = pool.get_mut(id);
+    let next = r.waypoint(usize::from(r.waypoint_cursor));
+    r.next = next;
+    if next == u.move_target {
+        u.flingy_flags &= !FLINGY_HINT_NOT_TARGET;
+    } else if distance(next, r.destination) < 16 {
+        u.flingy_flags |= FLINGY_HINT_NEAR_END;
+    }
+    next
+}
+
+/// `make_path`. `update_move_target` is movement's `unit_update_move_target_position`
+/// (movement.md 7.1), used for a non-ground unit. Returns the game's result: false only when a
+/// ground unit failed to path.
+#[allow(clippy::too_many_arguments)] // Each is a distinct input of the game's function.
+pub fn make_path<U: Units + ?Sized>(
+    searcher: &mut Searcher,
+    terrain: &Terrain,
+    units: &mut U,
+    pool: &mut PathPool,
+    u: &mut PathUnit,
+    target: Point,
+    target_motion: Option<TargetMotion>,
+    frame: u32,
+    update_move_target: impl FnOnce(&mut PathUnit, &mut PathPool, Point),
+) -> bool {
+    if can_keep_waypoint(terrain, pool, u) {
+        return true;
+    }
+    if !u.ground {
+        update_move_target(u, pool, target);
+        u.path = pool.single_step(u.path, u.position, target);
+        return true;
+    }
+    let Some(next) = update_waypoint(
+        searcher,
+        terrain,
+        units,
+        pool,
+        u,
+        target,
+        target_motion,
+        frame,
+    ) else {
+        return false;
+    };
+    // `set_flingy_next_move_waypoint`.
+    u.facing_target = next;
+    if u.next_waypoint != next {
+        u.next_waypoint = next;
+        u.flingy_flags |= FLINGY_TURN_PENDING;
+    }
+    true
+}
+
+#[cfg(test)]
+#[path = "make_tests.rs"]
+mod tests;

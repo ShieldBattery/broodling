@@ -18,6 +18,7 @@ pub mod iscript;
 pub mod limits;
 pub mod list;
 pub mod orders;
+pub mod path;
 pub mod placement;
 pub mod players;
 pub mod pool_count;
