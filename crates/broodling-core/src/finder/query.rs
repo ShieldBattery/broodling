@@ -1,0 +1,152 @@
+//! The border query, the area query and the movement sweep (spec 4.1 to 4.3).
+
+use super::{Finder, Rect, X, Y, lower_bound, upper_bound};
+use crate::list::Slot;
+
+impl Finder {
+    /// Spec 4.1, `find_unit_borders_rect`: units with an x edge in `left..right` whose y range
+    /// reaches `top..bottom`, each at the first of its x edges in the range, in x-array order.
+    ///
+    /// Clears `out` first. Does not find a unit that spans the x range without an edge in it.
+    pub fn border_query(&mut self, rect: Rect, out: &mut Vec<Slot>) {
+        out.clear();
+        let [xs, ys] = &self.axes;
+        let y_begin = lower_bound(ys, rect.top.into());
+        let y_end = y_begin + ys[y_begin..].partition_point(|e| e.coord < i32::from(rect.bottom));
+        if y_end == y_begin {
+            return;
+        }
+        let x_begin = lower_bound(xs, rect.left.into());
+        if x_begin >= xs.len() {
+            return;
+        }
+        let x_end = x_begin + xs[x_begin..].partition_point(|e| e.coord < i32::from(rect.right));
+        for e in &xs[x_begin..x_end] {
+            let u = e.unit.index();
+            if self.marks[u] != 0 {
+                continue;
+            }
+            self.marks[u] = 1;
+            let p = self.pos[u];
+            if p[3] as usize >= y_begin && (p[2] as usize) < y_end {
+                out.push(e.unit);
+            }
+        }
+        for e in &xs[x_begin..x_end] {
+            self.marks[e.unit.index()] = 0;
+        }
+    }
+
+    /// Spec 4.2, `find_units_intersecting_rect`: units whose box intersects `rect`, both rectangle
+    /// edges inclusive when the rectangle is narrower than the largest unit (see the spec for the
+    /// wider case), in x-array order of each unit's first x edge in the scan range.
+    ///
+    /// Clears `out` first. The three passes use the per-unit marks and leave them all zero.
+    pub fn area_query(&mut self, rect: Rect, out: &mut Vec<Slot>) {
+        out.clear();
+        let (x_end, x_limit) = scan_end(rect.left, rect.right, self.max_width);
+        let (y_end, y_limit) = scan_end(rect.top, rect.bottom, self.max_height);
+        let [xs, ys] = &self.axes;
+        let x_begin = lower_bound(xs, rect.left.into());
+        let x_stop = lower_bound(xs, x_end);
+        let y_begin = lower_bound(ys, rect.top.into());
+        let y_stop = lower_bound(ys, y_end);
+        if x_begin >= x_stop || y_begin >= y_stop {
+            return;
+        }
+        // Pass 1: x range, mark 1 where the widened x test passes.
+        for e in &xs[x_begin..x_stop] {
+            let u = e.unit.index();
+            let low = xs[self.pos[u][0] as usize].coord;
+            self.marks[u] = u8::from(x_limit.is_none_or(|lim| low <= lim));
+        }
+        // Pass 2: y range, mark 3 where the widened y test passes and the mark is 1.
+        for e in &ys[y_begin..y_stop] {
+            let u = e.unit.index();
+            let low = ys[self.pos[u][2] as usize].coord;
+            if self.marks[u] == 1 && y_limit.is_none_or(|lim| low <= lim) {
+                self.marks[u] = 3;
+            }
+        }
+        // Pass 3: x range again, output marks of 3 and reset every visited mark.
+        for e in &xs[x_begin..x_stop] {
+            let u = e.unit.index();
+            if self.marks[u] == 3 {
+                out.push(e.unit);
+            }
+            self.marks[u] = 0;
+        }
+    }
+
+    /// Spec 4.3, `query_units_for_movement_delta`: every edge of another unit inside the range
+    /// `mover`'s box sweeps when moved by `(dx, dy)`, x sweep first, then y, into `out`.
+    ///
+    /// Clears `out` first. **A unit appears once per edge in range**, in both sweeps if need be.
+    /// A mover not in the finder (hidden) gets an empty result.
+    pub fn movement_sweep(&self, mover: Slot, dx: i32, dy: i32, out: &mut Vec<Slot>) {
+        out.clear();
+        let Some(b) = self.stored_box(mover) else {
+            return;
+        };
+        let lo = [b.left, b.top];
+        let hi = [b.right, b.bottom];
+        self.sweep_axis(X, mover, dx, [dx, dy], lo, hi, out);
+        self.sweep_axis(Y, mover, dy, [dx, dy], lo, hi, out);
+    }
+
+    /// One axis of the sweep. `d` is the delta along `axis`, `delta` both deltas, `lo`/`hi` the
+    /// mover's box. All comparisons are of 16-bit values (spec 4.3).
+    #[allow(clippy::too_many_arguments)] // one call shape shared by the two axes
+    fn sweep_axis(
+        &self,
+        axis: usize,
+        mover: Slot,
+        d: i32,
+        delta: [i32; 2],
+        lo: [i32; 2],
+        hi: [i32; 2],
+        out: &mut Vec<Slot>,
+    ) {
+        let other = 1 - axis;
+        let a = &self.axes[axis];
+        let h = |v: i32| v as i16;
+        // The other-axis overlap a unit must have with the box swept along `other` by its delta.
+        let overlaps = |u: Slot| {
+            let u_hi = self.coord(u, other * 2 + 1);
+            let u_lo = self.coord(u, other * 2);
+            h(u_hi) >= h(lo[other] + delta[other]) && h(u_lo) <= h(hi[other] + delta[other])
+        };
+        if d > 0 {
+            let limit = h(hi[axis] + d);
+            let start = lower_bound(a, hi[axis]);
+            for e in a[start..].iter().take_while(|e| h(e.coord) <= limit) {
+                if e.unit != mover && overlaps(e.unit) {
+                    out.push(e.unit);
+                }
+            }
+        } else if d < 0 {
+            let limit = h(lo[axis] + d);
+            let start = upper_bound(a, lo[axis]);
+            for e in a[..start].iter().rev().take_while(|e| h(e.coord) >= limit) {
+                if e.unit != mover && overlaps(e.unit) {
+                    out.push(e.unit);
+                }
+            }
+        }
+    }
+}
+
+/// The scan end and the widened test limit for one axis of the area query (spec 4.2).
+///
+/// A rectangle narrower than `max` scans to `lo - 1 + max` (16-bit) and also requires the unit's
+/// low edge to be `<= hi`; otherwise it scans to `hi` with no extra test.
+fn scan_end(lo: i16, hi: i16, max: i16) -> (i32, Option<i32>) {
+    // SPEC? The width comparison's arithmetic width is not stated; 32-bit here, which differs
+    // from 16-bit only for rectangles wider than 32767.
+    if i32::from(hi) - i32::from(lo) + 1 < i32::from(max) {
+        let end = lo.wrapping_sub(1).wrapping_add(max);
+        (end.into(), Some(hi.into()))
+    } else {
+        (hi.into(), None)
+    }
+}

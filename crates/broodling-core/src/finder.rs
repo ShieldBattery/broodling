@@ -1,0 +1,243 @@
+//! The unit finder (unit-finder spec): two sorted arrays of unit edges and the queries over them.
+//!
+//! The arrays are the order authority. Every query returns units in the order the arrays fix, and
+//! that order depends on how entries with equal coordinates were arranged by earlier inserts,
+//! removals and moves (spec 3), so the arrangement is carried exactly as state.
+//!
+//! Everything is allocated in [`Finder::new`] from the unit capacity. Queries write into a
+//! caller-provided `Vec<Slot>`; callers reserve `capacity + 1` entries up front (spec 6) and the
+//! queries never grow it beyond that, except the movement sweep, which keeps duplicates (spec 4.3)
+//! and may need up to four entries per unit.
+
+mod extent;
+mod nearest;
+mod query;
+
+#[cfg(test)]
+mod model;
+#[cfg(test)]
+mod nearest_tests;
+#[cfg(test)]
+mod query_tests;
+#[cfg(test)]
+mod tests;
+
+pub use extent::max_extents;
+pub use nearest::Origin;
+
+use crate::list::Slot;
+
+/// A rectangle `{left, top, right, bottom}` of signed 16-bit values, as every query takes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Rect {
+    pub left: i16,
+    pub top: i16,
+    pub right: i16,
+    pub bottom: i16,
+}
+
+impl Rect {
+    pub const fn new(left: i16, top: i16, right: i16, bottom: i16) -> Self {
+        Self {
+            left,
+            top,
+            right,
+            bottom,
+        }
+    }
+}
+
+/// A unit's finder box (spec 1): the four stored coordinates, both edges inclusive.
+///
+/// `left = x - collision left`, `right = x + collision right`, and likewise for `top` and
+/// `bottom`, in 32 bits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FinderBox {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+}
+
+/// One sorted-array entry. `high` says whether it is the unit's `R`/`B` edge rather than `L`/`T`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Entry {
+    coord: i32,
+    unit: Slot,
+    high: bool,
+}
+
+/// Indices of the x and y arrays in [`Finder::axes`].
+const X: usize = 0;
+const Y: usize = 1;
+/// A back-index value for "this edge is not in an array".
+const NOT_IN: u32 = u32::MAX;
+
+/// The unit finder: the x and y arrays, the per-unit back-indices and the query scratch marks.
+pub struct Finder {
+    /// The x array (`L`, `R` entries) and the y array (`T`, `B` entries), sorted ascending.
+    axes: [Vec<Entry>; 2],
+    /// Per unit, the array positions of its `L`, `R`, `T`, `B` entries, or [`NOT_IN`].
+    pos: Vec<[u32; 4]>,
+    /// Per unit, the area query's visit mark (spec 4.5). All zero between queries.
+    marks: Vec<u8>,
+    max_width: i16,
+    max_height: i16,
+}
+
+impl Finder {
+    /// An empty finder for `unit_capacity` units. `max_width` and `max_height` are the largest
+    /// collision extents over all unit types ([`max_extents`], spec 5).
+    pub fn new(unit_capacity: usize, max_width: i16, max_height: i16) -> Self {
+        Self {
+            axes: [
+                Vec::with_capacity(2 * unit_capacity),
+                Vec::with_capacity(2 * unit_capacity),
+            ],
+            pos: vec![[NOT_IN; 4]; unit_capacity],
+            marks: vec![0; unit_capacity],
+            max_width,
+            max_height,
+        }
+    }
+
+    /// The number of units in the finder.
+    pub fn unit_count(&self) -> usize {
+        self.axes[X].len() / 2
+    }
+
+    /// Whether `unit` is in the finder.
+    pub fn contains(&self, unit: Slot) -> bool {
+        self.pos[unit.index()][0] != NOT_IN
+    }
+
+    /// The four stored coordinates of `unit`, or `None` if it is not in the finder.
+    pub fn stored_box(&self, unit: Slot) -> Option<FinderBox> {
+        self.contains(unit).then(|| FinderBox {
+            left: self.coord(unit, 0),
+            right: self.coord(unit, 1),
+            top: self.coord(unit, 2),
+            bottom: self.coord(unit, 3),
+        })
+    }
+
+    /// The stored coordinate of edge `slot` (0 = L, 1 = R, 2 = T, 3 = B) of a unit in the finder.
+    fn coord(&self, unit: Slot, slot: usize) -> i32 {
+        self.axes[slot / 2][self.pos[unit.index()][slot] as usize].coord
+    }
+
+    /// Spec 3.1, `add_to_position_search`: `L` into x, `T` into y, then `R` into x and `B` into
+    /// y, each at `lower_bound` so a new edge lands before every equal one.
+    ///
+    /// The unit must not already be in the finder.
+    pub fn insert(&mut self, unit: Slot, b: FinderBox) {
+        debug_assert!(!self.contains(unit), "unit is already in the finder");
+        self.insert_entry(X, b.left, unit, false);
+        self.insert_entry(Y, b.top, unit, false);
+        self.insert_entry(X, b.right, unit, true);
+        self.insert_entry(Y, b.bottom, unit, true);
+    }
+
+    /// Spec 3.2: erase `R` and `B`, then `L` and `T`. Does nothing for a unit not in the finder.
+    /// The relative order of the remaining entries never changes.
+    pub fn remove(&mut self, unit: Slot) {
+        if !self.contains(unit) {
+            return;
+        }
+        self.remove_entry(X, unit, true);
+        self.remove_entry(Y, unit, true);
+        self.remove_entry(X, unit, false);
+        self.remove_entry(Y, unit, false);
+    }
+
+    /// Spec 3.3, `update_unit_position_search`: move `unit`'s box by `(dx, dy)`.
+    ///
+    /// All four stored coordinates change first, then each axis's edges bubble, leading edge
+    /// first, past strictly smaller (moving up) or strictly greater (moving down) neighbours: an
+    /// edge moving up lands before equal coordinates, one moving down lands after them.
+    pub fn shift(&mut self, unit: Slot, dx: i32, dy: i32) {
+        if !self.contains(unit) || (dx == 0 && dy == 0) {
+            return;
+        }
+        let p = self.pos[unit.index()];
+        for (slot, &at) in p.iter().enumerate() {
+            let d = if slot < 2 { dx } else { dy };
+            let e = &mut self.axes[slot / 2][at as usize];
+            e.coord = e.coord.wrapping_add(d);
+        }
+        for (axis, d) in [(X, dx), (Y, dy)] {
+            if d > 0 {
+                self.bubble_up(axis, unit, true);
+                self.bubble_up(axis, unit, false);
+            } else if d < 0 {
+                self.bubble_down(axis, unit, false);
+                self.bubble_down(axis, unit, true);
+            }
+        }
+    }
+
+    /// Insert at `lower_bound(coord)` and renumber the entries pushed up.
+    fn insert_entry(&mut self, axis: usize, coord: i32, unit: Slot, high: bool) {
+        let at = lower_bound(&self.axes[axis], coord);
+        self.axes[axis].insert(at, Entry { coord, unit, high });
+        self.renumber(axis, at);
+    }
+
+    /// Erase the unit's low or high entry on `axis` and renumber the entries moved down.
+    fn remove_entry(&mut self, axis: usize, unit: Slot, high: bool) {
+        let slot = axis * 2 + usize::from(high);
+        let at = self.pos[unit.index()][slot] as usize;
+        self.axes[axis].remove(at);
+        self.pos[unit.index()][slot] = NOT_IN;
+        self.renumber(axis, at);
+    }
+
+    /// Point the back-indices of every entry from `from` on at their current positions.
+    fn renumber(&mut self, axis: usize, from: usize) {
+        for (i, e) in self.axes[axis].iter().enumerate().skip(from) {
+            self.pos[e.unit.index()][axis * 2 + usize::from(e.high)] = i as u32;
+        }
+    }
+
+    /// Swap entries `i` and `i + 1` of an array and fix both back-indices.
+    fn swap_adjacent(&mut self, axis: usize, i: usize) {
+        self.axes[axis].swap(i, i + 1);
+        self.renumber_one(axis, i);
+        self.renumber_one(axis, i + 1);
+    }
+
+    fn renumber_one(&mut self, axis: usize, i: usize) {
+        let e = self.axes[axis][i];
+        self.pos[e.unit.index()][axis * 2 + usize::from(e.high)] = i as u32;
+    }
+
+    /// Move the unit's edge toward higher indices while the next entry is strictly smaller.
+    fn bubble_up(&mut self, axis: usize, unit: Slot, high: bool) {
+        let mut i = self.pos[unit.index()][axis * 2 + usize::from(high)] as usize;
+        while i + 1 < self.axes[axis].len()
+            && self.axes[axis][i + 1].coord < self.axes[axis][i].coord
+        {
+            self.swap_adjacent(axis, i);
+            i += 1;
+        }
+    }
+
+    /// Move the unit's edge toward lower indices while the previous entry is strictly greater.
+    fn bubble_down(&mut self, axis: usize, unit: Slot, high: bool) {
+        let mut i = self.pos[unit.index()][axis * 2 + usize::from(high)] as usize;
+        while i > 0 && self.axes[axis][i - 1].coord > self.axes[axis][i].coord {
+            self.swap_adjacent(axis, i - 1);
+            i -= 1;
+        }
+    }
+}
+
+/// The first index whose coordinate is `>= coord`.
+fn lower_bound(a: &[Entry], coord: i32) -> usize {
+    a.partition_point(|e| e.coord < coord)
+}
+
+/// The first index whose coordinate is `> coord`.
+fn upper_bound(a: &[Entry], coord: i32) -> usize {
+    a.partition_point(|e| e.coord <= coord)
+}
