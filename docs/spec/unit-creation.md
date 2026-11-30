@@ -33,7 +33,8 @@ Finishing then adds:
 8. For a unit that can turn and whose rules direction is 32: one draw for a random direction
    (source 0x24).
 9. For an air unit that can move, other than an Interceptor: one draw for its repulse direction
-   (source 0x25), the first time a given slot is used this way (section 7).
+   (source 0x25), the first time a given slot is used this way (section 7). It is made when the
+   unit is shown, inside the start of collision tracking (`unit-finder.md` 2.3).
 
 Iscript draws use sources 3 to 7: random wait (3), random sound (4), sound between two ids (5),
 random turn (6), random conditional jump (7).
@@ -123,14 +124,16 @@ build time to 0. Energy is not changed.
 ### 4.2 Placement
 
 Only for a unit whose sprite is hidden, which is every non-building.
-`find_unit_placement_near_point` makes no draws.
+`find_unit_placement_near_point` makes no draws. `placement.md` 1.4 to 1.6 has the
+full search; in outline:
 
 - The search area is the origin minus 128 to plus 127 in each axis, clamped to
   `x in 0..=map width - 1` and `y in 0..=map height - 33`.
-- If no unit blocks the origin: an air unit takes it. A ground unit takes it if it fits the
-  terrain there, and otherwise **placement fails**; there is no search for free terrain.
-- If a unit blocks the origin: rings around it are searched, starting at radius 8 (or a radius
-  derived from the blocker) and growing by 16.
+- If a unit blocks the origin, or the unit's box there is not inside the playable area: rings
+  around the origin are searched, starting at half-size 8 (or one derived from the blocker's
+  extents) and growing by 16.
+- Otherwise an air unit takes the origin. A ground unit takes it if it fits the terrain there,
+  and otherwise **placement fails**; finishing asks for no search for free terrain.
 - On failure the unit stays hidden and unfinished. On success it is moved there, and a subunit
   is completed and moved with it.
 
@@ -139,11 +142,13 @@ Only for a unit whose sprite is hidden, which is every non-building.
 `finish_unit_post`:
 
 1. The unit is flagged completed and counted.
-2. A scanner sweep or map revealer moves to the revealer list. Any other hidden unit is shown:
-   it gains vision, starts collision tracking, has its movement reset, and moves from the hidden
-   list to the active list.
-3. An air unit that can move, other than an Interceptor, draws its repulse direction (source
-   0x25) if the slot has not had one before (section 7).
+2. A scanner sweep or map revealer moves to the revealer list. A hangar child stays hidden. Any
+   other hidden unit is shown (`placement.md` 1.10), in this order: it gains vision (not unit
+   0x0E, nor an unparasited unit of player 8 or above), starts collision tracking, has its
+   movement reset, and moves from the hidden list to the active list.
+3. Starting collision tracking is where an air unit that can move, other than an Interceptor,
+   draws its repulse direction (source 0x25) if the slot has not had one before (section 7). So
+   the draw comes before the movement reset.
 4. The first order is chosen by the owner's type: rescuable gets 0xA1, neutral 0xA2, a computer
    the rules' computer idle order, anyone else the human idle order. It goes through the order
    queue.
@@ -166,14 +171,16 @@ Nexus by race.
 
 1. The footprint is snapped to the tile grid: with `hw` half the placement width,
    `left = (sx - hw) & 0xFFE0`, `x = left + hw`, `right = x + hw - 1`, and the same vertically.
-2. Every unit in that rectangle is removed without a death animation.
+2. Every unit in the finder whose box meets that rectangle is removed without a death
+   animation, in area-query order (`placement.md` 1.9). Hidden units survive.
 3. The building is created, then finished.
-4. For a Hatchery: creep is set up, then a larva is attempted twice.
+4. For a type that spreads or requires creep: creep is set up, then a larva is attempted twice.
 
-**Larva**: its position comes from a search with no draws, trying below, left,
-right and above the building at 10 pixels out and taking the side with the lowest weight. The
-weights start equal, so the first larva goes below if it can walk there. It is created and
-completed without a placement search.
+**Larva**: its position comes from a search with no draws that ignores units,
+trying below, left, right and above the building at 10 pixels out and taking the side with the
+lowest weight (`placement.md` 1.7). The weights start equal and spawning does not change them,
+so **both starting larvae get the same position**: below, if it can walk there. Each is created
+and completed without a placement search.
 
 **Overlord**, Zerg only, after the Hatchery: offset from the start location by the
 Hatchery's full extents plus 1 in each axis, toward the map centre (subtracted if the start is
@@ -210,8 +217,6 @@ kernel's per-slot state.
 
 ## 8. Open questions
 
-- The candidate order in the ring search of 4.2.
-- How placing a larva updates the side weights of 5.2.
 - Starting units in team games.
 - How the map's per-unit properties are applied after a map unit is created.
 - Whether any Init animation actually reads the unit's type, which decides if the stale type id

@@ -284,7 +284,9 @@ ground unit, candidates come from the unit finder's sorted edge arrays by a swee
 the leading edge out to the edge plus the step, keeping units whose vertical extent overlaps the
 mover's shifted by the step; then the same along y. **The first candidate in sweep order** that
 is a ground pather, collides, is not the mover and has a blocking relationship with it is the
-blocker.
+blocker. `unit-finder.md` 4.3 has the sweep exactly: where it starts within a run of equal
+coordinates, that the y sweep tests x overlap against the box shifted by the step, and that the
+list keeps duplicates.
 
 **Terrain.** Ground units test the step against the terrain contours. Other units are tested
 only against the map bounds.
@@ -406,7 +408,6 @@ AtRest also decays it, and FixCollision and SlideFree increment it on every visi
 - The search for a legal position (CheckIllegal) and its draws in detail.
 - The two slide-direction functions.
 - The terrain step test against contours.
-- How the unit finder's edge arrays are maintained as units move.
 - How a path is trimmed to fit 128 bytes, and the rule for keeping the current waypoint.
 - Where the move-target update timer is decremented.
 - FixCollision's ranking of responses, beyond that it matches OpenBW's.

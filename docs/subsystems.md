@@ -310,6 +310,8 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   with equal coordinates is persistent state `[nb scr-unit-spatial-index]`.
 - **Note**: this is the clearest case of rule 2. We are free to use any index, as long as queries
   return candidates in the same order, which means carrying the equal-edge order as state.
+- **Spec**: `docs/spec/unit-finder.md`, and `docs/spec/placement.md` for the searches built on
+  it.
 - **v1**: yes.
 
 ### 9. Orders

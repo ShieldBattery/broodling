@@ -1,0 +1,364 @@
+# Unit finder
+
+The unit finder answers "which units are near here" for every other subsystem. It holds two arrays
+of unit edges sorted by coordinate, one for x and one for y, and every spatial query walks them.
+The order a query returns units in is the order callers test them in, and many callers take the
+first match, so **result order is the contract**. That order depends on how entries with equal
+coordinates are arranged, which in turn depends on the history of insertions and moves. The
+arrangement of equal entries is therefore persistent game state.
+
+**Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
+*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
+the Binary Ninja database's. Unit ids are given in hex as the game uses them.
+
+## 1. Contract
+
+- A unit is **in the finder** from the moment collision tracking starts on it until it stops
+  (section 2.2). Only units in the finder are returned by any query.
+- Each unit in the finder has a **finder box**: four coordinates, with `L = x - left`,
+  `R = x + right`, `T = y - top`, `B = y + bottom`, where `(x, y)` is the sprite position and the
+  extents are the rules' collision extents, read as signed 16-bit and widened to 32. Both edges are
+  inclusive: the unit covers `L..=R` by `T..=B`.
+- Queries (section 4) return units in an order fixed by the two sorted arrays, never by unit
+  index or allocation order.
+
+## 2. State
+
+### 2.1 The arrays
+
+- **X array** and **Y array**, each an array of entries `{unit index + 1: u32, coordinate: i32}`
+  (`unit_position_search_x_array`, `unit_position_search_y_array`). Each unit in the finder has
+  two entries in each: its `L` and `R` in the x array, its `T` and `B` in the y array.
+- **Entry count**, one shared `i32` (`unit_position_search_entry_count`): the number of entries in
+  *each* array, so twice the number of units in the finder.
+- **Per unit**, four `i32` indices (unit offset 0x1d4): the positions of its `L`, `R`, `T`, `B`
+  entries. -1 means "not in the finder". `initialize_unit` sets all four to -1.
+- Both arrays are sorted ascending by coordinate at all times. Among equal coordinates the order
+  is the history described in section 3.
+
+The coordinates stored in the arrays are maintained by deltas (section 3.3), not recomputed. They
+equal the finder box above as long as the unit's type does not change while it is in the finder,
+which the game guarantees by removing and reinserting around a type change (`transform_unit`).
+
+### 2.2 Who is in the finder
+
+Insertion is `add_to_position_search`, reached only through
+`begin_collision_tracking`. Removal is in `end_collision_tracking`.
+
+- **Subunits (turrets) are never in the finder.** `add_to_position_search` returns at once for a
+  subunit type, and `move_unit` does not update a subunit's entries.
+- **Buildings** enter at creation, in `initialize_unit` step 9 (unit-creation.md 3.2), while still
+  under construction. So a building is in the finder before it is finished.
+- **Every other unit** is created hidden and enters when it is shown (`show_unit`).
+- **Hidden units are not in the finder.** `hide_unit` removes the unit. Units inside
+  transports, bunkers, and hangars are hidden *(inferred for bunkers and hangars from the hide
+  path)*.
+- **Burrowed and cloaked units stay in the finder**; nothing on those paths stops tracking
+  *(inferred: no call found)*.
+- **Dying units stay in the finder** until `unit_death_cleanup` removes them. Many
+  query predicates therefore test for the death state themselves (placement does: placement.md
+  1.3). When cleanup runs relative to the Die order belongs to the death spec.
+
+Other sites that start or stop tracking, each pairing an end with a later begin: `transform_unit`
+(type change), `order_liftoff`, `order_building_land`,
+`move_unit_to_unit_position`, `unhide_unit_and_activate`,
+`detach_unit_references_and_reset_movement`, `apply_unit_properties`,
+`order_ctf_cop_idle2`. Saved-game load also inserts; replays never reach it.
+
+### 2.3 What else collision tracking does
+
+`begin_collision_tracking`, in order:
+
+1. Insert into the finder (section 3.1).
+2. For a landed building, set tile flag 0x08000000 (occupied) over its placement footprint
+   (placement.md 1.8).
+3. Mark overlapping units for a collision recheck (`mark_overlapping_units_for_collision_recheck`):
+a `for_each_unit_in_area` over the unit's collision box (movement owns the
+   effect).
+4. For an air unit, register it in the repulse field (`register_unit_in_repulse_state`).
+**This makes the source-0x25 draw** the first time a slot is registered: the
+   unit must have the "can move" flag, not be a building and not be unit 0x49 (Interceptor), and
+   its repulse marker (high nibble of unit byte 0x1e4) must be 0. The draw `r` sets the repulse
+   direction to `r & 0xff` and the marker to `(r >> 8) & 0xf0`, or 0xf0 if that is 0.
+5. For unit 0xb0 to 0xb2 (mineral fields) and 0xbc (Vespene Geyser), mark foliage. Not
+   simulation.
+
+`end_collision_tracking`, in order: remove from the finder if the unit is in it; for a landed
+building, clear tile flag 0x08000000 over the footprint (done even if the unit was not in the
+finder); for an air unit, unregister from the repulse field.
+
+## 3. Ordering and RNG
+
+The finder itself makes no draws. The one draw tied to it is the repulse draw (source 0x25) in
+`begin_collision_tracking` (section 2.3, step 4), which happens after the insertion. The queries in
+section 4 make no draws; their callers' predicates may.
+
+### 3.1 Insertion
+
+`add_to_position_search`:
+
+1. Insert `L` into the x array at `lower_bound(L)`: the first index whose coordinate is `>= L`.
+2. Insert `T` into the y array at `lower_bound(T)`.
+3. Entry count + 1.
+4. Insert `R` into the x array at `lower_bound(R)`, searching the array that now holds `L`.
+5. Insert `B` into the y array at `lower_bound(B)`.
+6. Entry count + 1.
+
+Every insertion shifts the entries at and after the insertion point up by one and updates their
+units' stored indices.
+
+**Rule: a newly inserted edge goes before every existing edge with the same coordinate.**
+
+The binary search compares `2*c - 1 >= 2*e` (so `e < c`) to move right, which is exactly
+`lower_bound`. If a type had `left = right = 0` the `R` entry would land before the unit's own `L`
+entry; no queried behaviour depends on which of a unit's two entries comes first
+*(inferred)*.
+
+### 3.2 Removal
+
+Entries are erased `R` and `B` first, then `L` and `T`, each erase shifting later entries down by
+one. Removal never changes the relative order of the remaining entries.
+
+### 3.3 Moves
+
+`update_unit_position_search(unit, dx, dy)`. Nothing happens if the unit is not in
+the finder or both deltas are 0. Otherwise:
+
+1. All four stored coordinates are increased by the delta of their axis.
+2. **X, moving right (`dx > 0`):** first `R`, then `L`. Each bubbles toward higher indices,
+   swapping with its neighbour while the neighbour's coordinate is **strictly less** than its new
+   value. It stops before the first neighbour with an equal or greater coordinate.
+3. **X, moving left (`dx < 0`):** first `L`, then `R`. Each bubbles toward lower indices while the
+   neighbour's coordinate is **strictly greater**, stopping after the first neighbour with an
+   equal or smaller coordinate.
+4. **Y:** the same with `B` then `T` for `dy > 0`, and `T` then `B` for `dy < 0`.
+
+**Rule: an edge that moves up past equal coordinates lands before them; an edge that moves down
+lands after them.** An edge whose coordinate did not change does not move, even if its neighbours
+changed around it. So among entries with equal coordinates, an edge that arrived from below sits
+first, the ones already there keep their order, and an edge that arrived from above sits last.
+
+### 3.4 When moves happen, relative to the position write
+
+- **Movement step** (`unit_apply_movement_step`): the flingy commit writes the new
+  position first, then the finder is updated with the difference between the new and old pixel
+  positions. Every movement commit that changes the pixel position updates the finder before the
+  unit's movement step continues.
+- **`move_unit`**, used by placement, unloading and teleports: the position is
+  clamped to the map (x to `left..=W-right-1`, y to `top..=H-bottom-33`), written, the move target
+  and facing target are set if the unit is not dying, then the finder is updated by the
+  difference (not for subunits), then a unit that is not hidden marks overlapping units for a
+  collision recheck. A hidden unit is not in the finder, so moving it changes nothing here; it is
+  inserted at its current position when shown.
+- **Type change** (`transform_unit`): removed, type changed, position clamped and moved, then
+  reinserted (section 3.1 rules), all only if the unit is not hidden.
+
+## 4. Queries
+
+All query functions write their results into one shared result buffer and return a null-terminated
+list. The list is complete before the caller looks at it, so a caller that removes or moves units
+while walking a result (the starting-building clear does) neither sees nor misses anything because
+of it. `release_unit_query_result` pops the buffer.
+
+Rectangles are `{left, top, right, bottom}` of signed 16-bit values. Callers that build them from a
+centre and radius compute in 16 bits.
+
+### 4.1 Border query (OpenBW `find_units_noexpand`)
+
+`find_unit_borders_rect(rect)`.
+
+- `y_begin = lower_bound_y(rect.top)`; `y_end` = the first index at or after `y_begin` whose
+  coordinate is `>= rect.bottom`.
+- Walk the x array from `lower_bound_x(rect.left)` while the coordinate is `< rect.right`. For each
+  entry whose unit has not been visited by this query, mark it visited, then output it if its `B`
+  index is `>= y_begin` and its `T` index is `< y_end`.
+- If `y_end == y_begin`, or `lower_bound_x(rect.left)` is past the end, the result is empty.
+
+**Inclusion:** the unit has an x edge with `rect.left <= edge < rect.right`, and `T < rect.bottom`
+and `B >= rect.top`. The right and bottom of the rectangle behave differently: a unit whose `L`
+equals `rect.right` is excluded, a unit whose `B` equals `rect.top` is included. A unit whose box
+contains the whole x range without an edge inside it is **not** found; callers that need it widen
+the rectangle (4.3, 4.4).
+
+**Order:** each unit at the first of its x edges inside the range, in x-array order.
+
+Wrappers, all with this inclusion and order:
+
+| Function | Address | Use |
+|---|---|---|
+| `find_unit_borders_rect_filtered` | | Keeps the units a predicate accepts, in order. |
+| `find_first_unit_in_rect_matching` | | First unit the predicate accepts. |
+| `find_unit_in_square_with_callback` | | Rect `[x-r, y-r, x+r, y+r]`, first unit the callback accepts. |
+| `find_units_overlapping_rect_for_pathing` | | Pathing obstacles; filters on move-target state, doors and `unit_blocks_movement_of_unit`. |
+| `find_unit_collision_candidates_at_position` | | Rect `[x - maxW/2 - 1, y - maxH/2 - 1, x + maxW/2 + 1, y + maxH/2 + 1]`, then keeps units whose box, grown by the mover's opposite extents plus 1 on each side, contains the point (inclusive). |
+| `find_units_containing_point_by_position_search` | | Rect `[x, y, x + maxW, y + maxH]`, then keeps `L <= x < R` and `T <= y < B` (right and bottom exclusive). |
+
+Other direct callers include `unit_was_hit`, EMP, cloaking field, building placement unit checks
+(`check_building_placement_unit_collisions`) and several AI and trigger helpers.
+
+### 4.2 Area query (OpenBW `find_units`)
+
+`find_units_intersecting_rect(rect)`. With `maxW` and `maxH` from section 5:
+
+- **Widening.** If `rect.right - rect.left + 1 < maxW`, the x scan end is `rect.left - 1 + maxW`
+  (16-bit), and the unit must also have `x - left <= rect.right`. Otherwise the scan end is
+  `rect.right` with no extra test. The same in y with `maxH`, `rect.top`, `rect.bottom`.
+- Pass 1: for each x entry in `[lower_bound_x(left), lower_bound_x(x end))`, set the unit's mark to
+  1 if it passes the widened x test (or no widening), else 0.
+- Pass 2: for each y entry in `[lower_bound_y(top), lower_bound_y(y end))`, if the unit passes the
+  widened y test and its mark is 1, set it to 3.
+- Pass 3: walk the x range again in order; output a unit whose mark is 3; reset every visited mark
+  to 0.
+- Empty if either range is empty.
+
+**Inclusion, as a rule:** the unit's box intersects the rectangle with both rectangle edges
+inclusive (`L <= rect.right`, `R >= rect.left`, `T <= rect.bottom`, `B >= rect.top`) when the
+rectangle is narrower than `maxW` (or shorter than `maxH`) in that axis. When the rectangle is at
+least `maxW` wide, the x test is "an x edge in `[rect.left, rect.right)`", which differs from the
+inclusive test only for a unit whose `L` equals `rect.right` (excluded). The same holds in y. A
+unit cannot span such a rectangle without an edge inside it, because no unit is wider than `maxW`.
+
+**Order:** x-array order of each unit's first x edge in the scan range.
+
+Wrappers:
+
+- `for_each_unit_in_area`: calls the callback on each unit in order and stops at
+  the first that returns nonzero, returning that unit. Callers that never return nonzero visit all
+  of them. Used by splash damage, placement, collision recheck, siege mode, the starting-building
+  clear, and triggers.
+- `find_first_unit_id_in_area`.
+- `find_blocking_unit_or_terrain_at_position` and the drag-select UI.
+
+### 4.3 Movement sweep
+
+`query_units_for_movement_delta(unit, dx, dy)`. This is what movement.md section 6
+calls the sweep. With the mover's stored box `L, R, T, B`:
+
+- A hidden mover gets an empty result.
+- **x, `dx > 0`:** start at the first index of the run of entries equal to `R` that contains the
+  mover's `R` entry (that is, `lower_bound_x(R)`), and walk up while the coordinate is
+  `<= R + dx`. Output each entry's unit, except the mover, whose `B >= T + dy` and `T <= B + dy`.
+- **x, `dx < 0`:** start at the last index of the run equal to `L` that contains the mover's `L`
+  entry (`upper_bound_x(L) - 1`), and walk down while the coordinate is `>= L + dx`, with the same
+  y test.
+- **y, `dy > 0` or `dy < 0`:** the same on the y array from `B` or `T`, testing x overlap against
+  `L + dx` and `R + dx`.
+- The x sweep comes first, then the y sweep, into one list.
+
+**There is no deduplication.** A unit appears once per edge inside the sweep range, and can appear
+in both sweeps. Callers take the first acceptable entry, so only the first occurrence matters.
+Coordinates are compared as 16-bit values. For a unit with nonzero width, the runs of equal entries
+are bounded by the mover's own opposite edge *(inferred)*.
+
+**Inclusion:** units whose box touches or overlaps the mover's box swept by the step along that
+axis, including units exactly touching the leading edge.
+
+### 4.4 Nearest unit
+
+`find_nearest_unit_from_search_cursors`, reached through:
+
+| Function | Address | Origin | Area |
+|---|---|---|---|
+| `find_nearest_unit_around_unit` | | unit position | `[x-r, y-r, x+r, y+r]` |
+| `find_nearest_unit_in_area` | | unit position | given |
+| `find_nearest_unit_around_point` | | point | `[x-r, y-r, x+r, y+r]` |
+| `find_nearest_unit_in_area_point` | | point | given |
+
+**Cursors.** For a unit in the finder: x backward starts at its `R` index - 1, x forward at its
+`L` index + 1, y backward at `B` index - 1, y forward at `T` index + 1. For a point, or a hidden
+unit (searched from its position): forward cursors at `lower_bound(x)` and `lower_bound(y)`,
+backward cursors one below them. The unit itself is excluded from results; a point search
+excludes nothing.
+
+**Initial best distance:** `approximate_distance(max(right - x, x - left), max(bottom - y, y - top))`
+over the area (movement.md 5.8).
+
+**Rounds.** Each round tries one entry from each live cursor, in the order x backward, x forward,
+y backward, y forward. For an entry's unit at sprite position `(ux, uy)`:
+
+- x backward: if `ux < area.left`, kill the cursor. x forward: if `ux >= area.right`, kill it.
+  y backward: if `uy < area.top`, kill it. y forward: if `uy >= area.bottom`, kill it.
+- Otherwise, if the position is inside the area on the other axis (`>= left`/`top`,
+  `< right`/`bottom`), the unit is not the excluded unit, **and the predicate accepts it**, then
+  compute `d = approximate_distance` to the origin. If `d` is strictly less than the best, it
+  becomes the best.
+- Live cursors step one entry outward. A cursor reaching either end of the array dies.
+
+After a round in which the best improved, the area shrinks to the box of half-size `best` around
+the origin, side by side, only where that is tighter. The search ends after a round in which every
+cursor was dead.
+
+**Consequences.** Ties go to the unit found first in this interleaved order. The predicate runs on
+every in-area candidate before the distance test, once per edge, so up to four times per unit;
+a predicate with side effects would see that. The test is on the unit's **position**, not its box.
+
+Further callers wrap these: `find_nearest_unit_with_search_state` (whole map) and
+`find_nearest_unit_in_ai_search_bounds`.
+
+### 4.5 Visit marks
+
+`unit_query_scratch_marks`: one `u32` per unit index + 1. The border query (4.1) increments a
+global generation counter per query, skipping 0 on wraparound, and marks units with it. The area
+query (4.2) writes 0, 1 and 3 into the same marks and leaves every unit in its x range at 0.
+
+The marks cannot change a result in practice: they are zeroed when a game's unit pool is set up, a
+border query only skips a unit whose mark equals the current generation, and a stale mark equal to
+a future generation needs about 2^32 queries in one process. The one theoretical overlap is that
+the area query can leave a mark of 3 on a unit outside its x range whose stale mark was 1. Nothing
+needs to reproduce the marks.
+
+## 5. Observability
+
+- **Result order** is observed by every first-match caller and every caller that acts on results
+  in order (damage splash order, targeting, placement blocker, movement blocker, AI). The
+  arrangement of equal-coordinate entries is therefore observable and must be carried as state.
+- **Membership** is observed by every query.
+- `unit_query_max_width` and `unit_query_max_height` (`initialize_unit_query_state`):
+  the largest `left + right + 1` and `top + bottom + 1` over all 228 unit types, computed in 16
+  bits from the rules. They change the area query's widening, and hence the edge cases in 4.2.
+  They depend only on the rules, so they are constants for broodling.
+- `units_overlap_in_position_search` compares two units' stored boxes, inclusive on
+  all sides.
+
+## 6. Limits and failure
+
+- Each array holds `2 * unit capacity` entries and the result buffer `unit capacity + 1`
+  (`resize_unit_pool`). The finder can never overflow: a unit is in it at most once.
+- The result buffer is shared by nested queries. A query run while an outer result is still held
+  appends after it. An outer result near the capacity plus a nested query that would not fit has no
+  defined result. No case is known where this happens in play.
+- Nothing bounds nesting depth beyond the saved-index array, whose size was not read.
+
+## 7. Differences from OpenBW
+
+- **Eager results.** OpenBW iterates lazily and treats a finder change during a search as an
+  error. SC:R builds the whole list first, so callbacks may change the finder. Same units, same
+  order.
+- **Nearest-unit predicate order.** OpenBW tests `d < best` before calling the predicate; SC:R
+  calls the predicate first, on every in-area candidate. Same result for pure predicates. SC:R
+  also excludes the searching unit explicitly.
+- **Marks.** OpenBW has four per-depth visited flags per unit; SC:R has a generation counter and
+  no depth limit.
+- **Movement sweep** returns a list with duplicates instead of the first match; the first
+  acceptable entry is the same one OpenBW's `check_unit_movement_unit_collision` returns.
+- Everything else compared matches: the finder box (OpenBW `unit_sprite_inner_bounding_box`),
+  insertion at `lower_bound`, the move bubbling rules and edge order, the border and area query
+  inclusion and order, the nearest-unit cursors, rounds and shrinking.
+
+## 8. Design notes
+
+- Any spatial index is acceptable if each query returns the same units in the same order. That
+  order is defined by the two sorted arrays, so the simplest exact design keeps them: two arrays
+  of `(coordinate, unit)` with per-unit back-indices, updated as above. Moves are short bubbles.
+- A faster index must still carry the equal-coordinate order. One way: keep the arrays as the
+  order authority and add a coarse grid only to reject empty queries early.
+- Results can go into a fixed scratch buffer of `capacity + 1` per nesting level, or be iterated
+  directly where the caller provably does not change the finder.
+
+## 9. Open questions
+
+- The size of the saved-index array (maximum nesting depth).
+- Whether any rules data has a unit type with `left = right = 0` or `top = bottom = 0` extents,
+  where the insertion order of a unit's own two edges flips.
+- When `unit_death_cleanup` runs in the Die order, which decides how long dying units stay
+  findable.
