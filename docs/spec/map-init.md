@@ -496,11 +496,17 @@ After `init_game_map`, `initialize_game_victory_triggers` runs.
   - every active player (17);
   - or every active player of a force (18 to 21).
 
-The file is data, not code. Its content is *(inferred)*, from community knowledge, as one
-"All Players" trigger pair:
+The file is data, not code: two 2400-byte trigger records with no header, read from the game's
+storage (`triggers/melee.trg`). Both run for All Players (group 17), have no flags and no
+Preserve Trigger action:
 
-1. Current Player commands at most 0 buildings: Defeat.
-2. Non-allied victory players command at most 0 buildings: Victory.
+1. Current Player (group 13) **commands at most 0 of unit 231 ("Factories")**: Defeat.
+2. Current Player has **at most 0 Opponents** (condition 14): Victory.
+
+So defeat is not "no buildings": it depends on which units the game counts under the group id
+231, and victory depends on the Opponents condition, neither of which has been read yet. Free
+for all, top-vs-bottom and one-on-one use the same file; the other files in that folder are for
+capture the flag, slaughter, greed and sudden death.
 
 **Each frame**, `step_triggers` runs with the RNG enabled.
 
@@ -512,9 +518,10 @@ The file is data, not code. Its content is *(inferred)*, from community knowledg
   2. Each active player's list runs (`execute_player_triggers`).
   3. The victory states are resolved (`update_trigger_victory_states`).
 - **Command condition**: "at most" counts **all** units, incomplete included;
-  other comparisons count completed units.
-- **Non-allied victory players**: active players p other than the current player where either
-  direction of the alliance is not 2.
+  other comparisons count completed units. How it counts the group id 231 is not yet read.
+- **Opponents condition**: not yet read. The related group "non-allied victory players" is the
+  active players p other than the current player where either direction of the alliance is
+  not 2.
 - **Victory and Defeat actions.** Victory sets state 3. Defeat sets state 2, unless the state is
   already 3 or 4. Only human and computer players are affected.
 - **Resolution:**
@@ -619,14 +626,15 @@ Values out of range are not checked:
   their properties, the `THG2` sprites and neutral doodad units, and eight start locations.
   Parsing can produce exactly that list in file order. Only the draw order of creation must
   follow the game.
-- **Melee victory can be fixed code:** the 31-frame cadence, "at most" meaning all units,
-  allied victory needing alliance 2 both ways, and elimination making units neutral. This waits
-  on confirming `Melee.trg`.
+- **Melee victory can be fixed code:** the 31-frame cadence, the two conditions of 3.10, and
+  elimination making units neutral. It waits on reading the "Factories" count and the Opponents
+  condition.
 - **The start location is not a player input.** Slot i uses the map's 0xD6 entry with owner i.
 
 ## 8. Open questions
 
-- The content of `triggers\Melee.trg`, to be extracted from the game data.
+- Which units the Command condition counts for unit id 231 ("Factories"), and the exact
+  Opponents condition.
 - Where supply, unit counts and score are reset at game start, and the eight bytes of 3 written
   at `G+0xE628`.
 - Whether `G+0x10350` is always set in SC:R, which would make the Brood War-only skip dead.
