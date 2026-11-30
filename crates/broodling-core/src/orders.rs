@@ -1,0 +1,297 @@
+//! The order framework (orders spec 1.1 to 1.4): the order pool, each unit's queue, issuing an
+//! order and activating the next one. Order bodies are not here.
+//!
+//! Which pool slot an order takes is not observable (kernel spec 4), so the pool is an
+//! [`Arena`]: only the count against the `LMTS` limit is reproduced.
+
+#[cfg(test)]
+mod tests;
+
+use crate::arena::Arena;
+use crate::flingy::Target;
+use crate::game::Game;
+use crate::geom::Point;
+use crate::list::{Link, List, Slot};
+use crate::ruleset::QueueLimitExemption;
+use crate::unit::status;
+use broodling_rules::OrderId;
+use broodling_rules::generated::{orders, units};
+
+/// The "no unit type" value of an order's fow unit.
+pub const NO_FOW: u16 = 0xe4;
+
+/// Order ids the framework names.
+pub mod id {
+    use broodling_rules::OrderId;
+    pub const DIE: OrderId = OrderId(0x00);
+    pub const NOTHING: OrderId = OrderId(0x17);
+    pub const RESET_COLLISION: OrderId = OrderId(0x96);
+    pub const RESET_HARVEST_COLLISION: OrderId = OrderId(0x97);
+    pub const BUILD: OrderId = OrderId(0x21);
+    pub const CLOAK: OrderId = OrderId(0x6d);
+    pub const FATAL: OrderId = OrderId(0xbc);
+    pub const RESCUABLE: OrderId = OrderId(0xa1);
+    pub const NEUTRAL: OrderId = OrderId(0xa2);
+}
+
+/// units.dat flag: the type is a subunit (turret).
+const SUBUNIT_FLAG: u32 = 0x10;
+/// The rules column "a subunit inherits this order" (orders.dat column 4).
+fn subunit_inherits(order: OrderId) -> bool {
+    orders::UNKNOWN_4[order.index()] == 1
+}
+
+/// One queued order (orders spec 1.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct QueuedOrder {
+    pub order: OrderId,
+    /// The unit type a build order places; [`NO_FOW`] for none.
+    pub fow: u16,
+    pub target: Target,
+}
+
+impl Default for QueuedOrder {
+    fn default() -> Self {
+        Self {
+            order: id::NOTHING,
+            fow: NO_FOW,
+            target: Target::default(),
+        }
+    }
+}
+
+/// The order pool and the links of every unit's queue.
+#[derive(Clone, Debug)]
+pub struct Orders {
+    pub(crate) arena: Arena<QueuedOrder>,
+    pub(crate) links: Box<[Link]>,
+    capacity: u32,
+}
+
+impl Orders {
+    pub fn new(capacity: u32) -> Self {
+        Self {
+            arena: Arena::new(capacity),
+            links: vec![Link::UNLINKED; capacity as usize].into_boxed_slice(),
+            capacity,
+        }
+    }
+
+    /// Orders in use.
+    pub fn used(&self) -> u32 {
+        self.arena.count().used()
+    }
+
+    /// `order_pool_supply_is_low` (spec 1.1): `used >= capacity - capacity / 10`.
+    pub fn is_low(&self) -> bool {
+        self.used() >= self.capacity - self.capacity / 10
+    }
+
+    /// A queue's orders, front first.
+    pub fn queue(&self, queue: List) -> impl Iterator<Item = QueuedOrder> + '_ {
+        queue.iter(&self.links).map(|o| self.arena[o])
+    }
+}
+
+/// Whether an order counts toward the highlight count.
+fn highlighted(order: OrderId) -> bool {
+    orders::HIGHLIGHT[order.index()] != 0xffff
+}
+
+impl Game {
+    /// `append_order` (spec 1.2) at the tail. An empty pool changes nothing.
+    fn append_order(&mut self, unit: Slot, o: QueuedOrder) {
+        let Some(slot) = self.orders.arena.alloc() else {
+            return;
+        };
+        self.orders.arena[slot] = o;
+        let u = &mut self.units[unit];
+        if highlighted(o.order) {
+            u.order_queue_count = u.order_queue_count.wrapping_add(1);
+        }
+        let tail = u.order_queue.tail();
+        if tail.is_none() {
+            u.order_queue.push_head(&mut self.orders.links, slot);
+        } else {
+            u.order_queue
+                .insert_after(&mut self.orders.links, tail, slot);
+        }
+    }
+
+    /// `remove_queued_order`: unlink, adjust the highlight count, free the slot.
+    fn remove_queued_order(&mut self, unit: Slot, slot: Slot) -> QueuedOrder {
+        let o = self.orders.arena[slot];
+        let u = &mut self.units[unit];
+        u.order_queue.unlink(&mut self.orders.links, slot);
+        if highlighted(o.order) {
+            u.order_queue_count = u.order_queue_count.wrapping_sub(1);
+            if u.order_queue_count == 0xff {
+                u.order_queue_count = 0;
+            }
+        }
+        self.orders.arena.free(slot);
+        o
+    }
+
+    /// `active_order_can_bypass_queue_limits` (spec 1.3), on the unit's current order.
+    fn bypasses_queue_limits(&self, unit: Slot) -> bool {
+        let current = self.units[unit].order;
+        match self.ruleset.queue_limit_exemption {
+            QueueLimitExemption::AllOrders => true,
+            QueueLimitExemption::DieOnly => current == id::DIE,
+            QueueLimitExemption::DieAndHarvesterCollisionReset => {
+                current == id::DIE || current == id::RESET_HARVEST_COLLISION
+            }
+        }
+    }
+
+    /// `prepare_issue_order` (spec 1.3): trim the queue's tail, then append the order.
+    pub fn prepare_issue_order(
+        &mut self,
+        unit: Slot,
+        order: OrderId,
+        target: Target,
+        fow: u16,
+        clear: bool,
+    ) {
+        if self.units[unit].order == id::DIE {
+            return;
+        }
+        while let Some(tail) = self.units[unit].order_queue.tail().get() {
+            let t = self.orders.arena[tail].order;
+            let remove = if clear {
+                orders::INTERRUPTIBLE[t.index()] == 1 || t == order
+            } else {
+                t == order
+            };
+            if !remove {
+                break;
+            }
+            self.remove_queued_order(unit, tail);
+        }
+        let new = QueuedOrder { order, fow, target };
+        if self.units[unit].order == id::BUILD
+            && order == id::RESET_COLLISION
+            && self.units[unit].order_queue_count >= 8
+        {
+            self.append_order(unit, new);
+        }
+        let limited = self.orders.is_low() || self.units[unit].order_queue_count >= 8;
+        if limited && !self.bypasses_queue_limits(unit) {
+            return;
+        }
+        if order == id::CLOAK {
+            // later: the Cloak order puts the current order back in front of the queue and
+            // activates through `unit_begin_next_queued_or_idle_order`.
+            self.mark_inexact(crate::game::Inexact::Unsupported("issuing Cloak"));
+            return;
+        }
+        self.append_order(unit, new);
+    }
+
+    /// `issue_immediate_order_*` (spec 1.3): order flag 1, a replacing issue, then activation.
+    pub fn issue_immediate_order(&mut self, unit: Slot, order: OrderId, target: Target, fow: u16) {
+        self.units[unit].order_flags |= 1;
+        self.prepare_issue_order(unit, order, target, fow, true);
+        self.do_next_queued_order(unit);
+    }
+
+    /// `issue_immediate_order_without_target`.
+    pub fn issue_immediate_order_without_target(&mut self, unit: Slot, order: OrderId) {
+        self.issue_immediate_order(unit, order, Target::default(), NO_FOW);
+    }
+
+    /// `do_next_queued_order` (spec 1.4): activate the head of the queue.
+    pub fn do_next_queued_order(&mut self, unit: Slot) {
+        // Step 1, the computer-owned burrowed preamble, is not reached by human players.
+        let u = &self.units[unit];
+        let Some(head) = u.order_queue.head().get() else {
+            return;
+        };
+        let not_interruptible =
+            u.status_flags & (status::ORDER_NOT_INTERRUPTIBLE | status::NO_BREAK) != 0;
+        if not_interruptible && self.orders.arena[head].order != id::DIE {
+            return;
+        }
+        let o = self.remove_queued_order(unit, head);
+        let u = &mut self.units[unit];
+        if orders::INTERRUPTIBLE[o.order.index()] == 0 {
+            u.status_flags |= status::ORDER_NOT_INTERRUPTIBLE;
+        } else {
+            u.status_flags &= !status::ORDER_NOT_INTERRUPTIBLE;
+        }
+        u.status_flags &= !(0x8 | 0x0800_0000);
+        u.order_flags &= !1;
+        u.order_wait = 0;
+        u.move_target_update_timer = 0;
+        self.set_order(unit, o);
+        // A unit with no computer AI forgets its previous attacker. No unit has AI here: games
+        // with computer players are refused at start.
+        self.units[unit].previous_attacker = Slot::NONE;
+        self.reset_unbreakable_iscript(unit);
+        self.order_turret(unit, o);
+    }
+
+    /// `set_object_order_*` (spec 1.4 step 7): state 0, and the target from the order.
+    fn set_order(&mut self, unit: Slot, o: QueuedOrder) {
+        let target = match o.target.unit.get() {
+            Some(t) => {
+                let s = self.units[t].flingy.sprite;
+                let pos = if s.is_some() {
+                    self.sprites[s].pos
+                } else {
+                    Point::default()
+                };
+                (Target { pos, unit: t }, NO_FOW)
+            }
+            None => (
+                Target {
+                    pos: o.target.pos,
+                    unit: Slot::NONE,
+                },
+                o.fow,
+            ),
+        };
+        let u = &mut self.units[unit];
+        u.order = o.order;
+        u.order_state = 0;
+        u.order_target = target.0;
+        u.order_fow_unit = target.1;
+    }
+
+    /// Step 10: hand the order to a turret through the parent's rules row.
+    fn order_turret(&mut self, unit: Slot, o: QueuedOrder) {
+        let u = &self.units[unit];
+        let sub = u.subunit;
+        if sub.is_none()
+            || units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & SUBUNIT_FLAG != 0
+            || units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & SUBUNIT_FLAG == 0
+        {
+            return;
+        }
+        let (p, s) = (u.unit_id.index(), self.units[sub].unit_id.index());
+        let order = o.order.0;
+        let mapped = if order == units::RETURN_TO_IDLE[p] {
+            OrderId(units::RETURN_TO_IDLE[s])
+        } else if order == units::ATTACK_UNIT[p] {
+            OrderId(units::ATTACK_UNIT[s])
+        } else if order == units::ATTACK_MOVE[p] {
+            OrderId(units::ATTACK_MOVE[s])
+        } else if subunit_inherits(o.order) {
+            o.order
+        } else {
+            return;
+        };
+        if o.target.unit.is_some() {
+            self.units[sub].order_flags |= 1;
+            self.prepare_issue_order(sub, mapped, o.target, NO_FOW, true);
+            self.do_next_queued_order(sub);
+        } else {
+            let target = Target {
+                pos: o.target.pos,
+                unit: Slot::NONE,
+            };
+            self.issue_immediate_order(sub, mapped, target, o.fow);
+        }
+    }
+}

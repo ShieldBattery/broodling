@@ -150,6 +150,11 @@ impl Terrain {
         &self.megatiles
     }
 
+    /// The tileset the map uses.
+    pub const fn tileset(&self) -> &'static Tileset {
+        self.tileset
+    }
+
     pub const fn regions(&self) -> &Regions {
         &self.regions
     }

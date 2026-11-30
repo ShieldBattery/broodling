@@ -6,6 +6,7 @@
 pub mod arena;
 pub mod bullet;
 pub mod cadence;
+pub mod collision;
 pub mod command;
 pub mod creep;
 pub mod finder;
@@ -16,10 +17,14 @@ mod hooks;
 pub mod iscript;
 pub mod limits;
 pub mod list;
+pub mod orders;
+pub mod placement;
+pub mod players;
 pub mod pool_count;
 pub mod rng;
 pub mod ruleset;
 pub mod setup;
+pub mod start;
 pub mod sprite;
 pub mod terrain;
 #[cfg(test)]
@@ -28,4 +33,6 @@ pub mod unit;
 pub mod unit_pool;
 
 pub use game::{Game, GameConfig, Inexact, InexactEvent};
+pub mod visibility;
 pub mod vision;
+pub mod world;

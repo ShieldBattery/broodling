@@ -233,7 +233,7 @@ impl List {
 
     /// Read-only iteration from the head. The list cannot change while it is borrowed; use
     /// [`ChooseBefore`] or [`ChooseAfter`] for a walk whose body mutates lists.
-    pub fn iter<'a>(&self, links: &'a [Link]) -> impl Iterator<Item = Slot> + 'a {
+    pub fn iter<'a>(&self, links: &'a [Link]) -> impl Iterator<Item = Slot> + use<'a> {
         let mut cur = self.head;
         core::iter::from_fn(move || {
             let slot = cur.get()?;

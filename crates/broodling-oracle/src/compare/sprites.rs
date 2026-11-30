@@ -1,0 +1,153 @@
+//! Each unit's sprite and images, the lone sprites in list order, and pool use.
+//!
+//! Sprite and image slot identity is not observable (kernel spec 4), so sprites are matched
+//! through their unit or their lone sprite list position, and images by list position.
+
+use super::Comparison;
+use crate::snapshot::{self as snap, Snapshot, SpriteSnap};
+use broodling_core::Game;
+use broodling_core::list::Slot;
+use broodling_core::sprite::NO_RETURN;
+use broodling_rules::generated::iscript::{INSTR_OFFSETS, SCRIPTS};
+
+/// Sprite flag bit the engine does not keep: the selection circle (drawing only).
+const SPRITE_SELECTION: u8 = 0x1;
+
+/// A script position as the game stores it: a byte offset into `iscript.bin`, 0 for none.
+fn offset(index: u16) -> u16 {
+    if index == NO_RETURN {
+        0
+    } else {
+        INSTR_OFFSETS[usize::from(index)]
+    }
+}
+
+pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
+    for real in &s.units {
+        let at = format!("unit {} (type {:#x})", real.slot, real.unit_id);
+        let ours = g.units[Slot::new(real.slot)].flingy.sprite;
+        if let (Some(rs), true) = (real.sprite.and_then(|i| s.sprite(i)), ours.is_some()) {
+            sprite(c, g, s, &format!("{at} sprite"), ours, rs);
+        }
+    }
+    let real: Vec<&SpriteSnap> = s
+        .lone_sprites
+        .iter()
+        .filter_map(|l| l.sprite.and_then(|i| s.sprite(i)))
+        .collect();
+    let ours: Vec<Slot> = g.lone_sprites().collect();
+    c.check("lone.count", "lone sprites", real.len(), ours.len());
+    for (i, (r, &o)) in real.iter().zip(&ours).enumerate() {
+        sprite(
+            c,
+            g,
+            s,
+            &format!("lone sprite {i} (id {})", r.sprite_id),
+            o,
+            r,
+        );
+    }
+    c.check("fog.count", "fog sprites", s.fow_sprites.len(), 0);
+    let used = g.pool_use();
+    let l = g.limits();
+    let free = |cap: u32, used: u32| (cap - used) as usize;
+    c.check(
+        "pool.free",
+        "sprites",
+        s.free.sprites,
+        free(l.sprites, used.sprites),
+    );
+    c.check(
+        "pool.free",
+        "images",
+        s.free.images,
+        free(l.images, used.images),
+    );
+    c.check(
+        "pool.free",
+        "lone sprites",
+        s.free.lone_sprites,
+        free(l.lone_sprites, used.lone_sprites),
+    );
+    c.check(
+        "pool.free",
+        "orders",
+        s.free.orders,
+        free(l.orders, g.orders_used()),
+    );
+    c.check(
+        "pool.free",
+        "bullets",
+        s.free.bullets,
+        free(l.bullets, used.bullets),
+    );
+    c.check(
+        "pool.free",
+        "fog sprites",
+        s.free.fow_sprites,
+        l.fog_sprites as usize,
+    );
+}
+
+fn sprite(c: &mut Comparison, g: &Game, s: &Snapshot, at: &str, ours: Slot, r: &SpriteSnap) {
+    let o = g.sprite(ours);
+    c.check("sprite.id", at, r.sprite_id, o.id.0);
+    c.check("sprite.player", at, r.player, o.player);
+    c.check("sprite.visibility", at, r.visibility_mask, o.visibility);
+    c.check("sprite.elevation", at, r.elevation, o.elevation);
+    // The selection circle bit is drawing state.
+    c.check("sprite.flags", at, r.flags & !SPRITE_SELECTION, o.flags);
+    c.check(
+        "sprite.position",
+        at,
+        r.position,
+        snap::Point {
+            x: o.pos.x,
+            y: o.pos.y,
+        },
+    );
+    let mine: Vec<Slot> = g.sprite_images(ours).collect();
+    let theirs: Vec<&snap::ImageSnap> = r.images.iter().filter_map(|&i| s.image(i)).collect();
+    c.check(
+        "image.ids",
+        at,
+        theirs.iter().map(|i| i.image_id).collect::<Vec<_>>(),
+        mine.iter().map(|&i| g.image(i).id.0).collect::<Vec<_>>(),
+    );
+    let real_main = r
+        .main_image
+        .and_then(|m| r.images.iter().position(|&i| i == m));
+    let main = mine.iter().position(|&i| i == o.main_image);
+    c.check("sprite.main image", at, real_main, main);
+    for (k, (&i, t)) in mine.iter().zip(&theirs).enumerate() {
+        let m = g.image(i);
+        let at = format!("{at} image {k} (id {})", t.image_id);
+        let st = m.iscript;
+        c.check("image.flags", &at, t.flags, m.flags);
+        c.check("image.draw function", &at, t.drawfunc, m.draw_function);
+        c.check("image.direction", &at, t.direction, m.direction);
+        c.check("image.offset", &at, t.offset, m.offset);
+        c.check("image.frameset", &at, t.frameset, m.frameset);
+        c.check("image.frame", &at, t.frame, m.frame);
+        c.check(
+            "image.iscript header",
+            &at,
+            t.iscript.header,
+            SCRIPTS[usize::from(st.script)].header,
+        );
+        c.check("image.iscript pos", &at, t.iscript.pos, offset(st.pos));
+        c.check(
+            "image.iscript return",
+            &at,
+            t.iscript.return_pos,
+            offset(st.return_pos),
+        );
+        c.check(
+            "image.iscript animation",
+            &at,
+            t.iscript.animation,
+            st.animation,
+        );
+        c.check("image.iscript wait", &at, t.iscript.wait, st.wait);
+    }
+}

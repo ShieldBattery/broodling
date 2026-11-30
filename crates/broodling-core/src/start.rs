@@ -1,0 +1,225 @@
+//! Starting a game (`game-start.md` 2, 3): from a [`GameSetup`] to the state the real game calls
+//! "init", after `init_game` and before the two early object steps.
+//!
+//! Only melee-family games with human players are started. Everything from the reseed on is
+//! simulated in the game's order, since that order fixes the draws: the cursor marker, the
+//! map's `THG2` and `UNIT` sections (`map.rs`), then each player's starting units, players 7
+//! down to 0.
+
+mod map;
+#[cfg(test)]
+mod tests;
+
+use crate::creep::{CreepMap, requires_creep, spreads_creep};
+use crate::game::{Game, GameConfig, Inexact};
+use crate::geom::Point;
+use crate::list::Slot;
+use crate::placement::{overlord_position, start_footprint};
+use crate::players::Players;
+use crate::ruleset::Ruleset;
+use crate::setup::{GameSetup, player_kind, race};
+use crate::sprite::sprite_flags;
+use crate::terrain::{MapTiles, Terrain, TerrainError};
+use crate::world::World;
+use broodling_rules::generated::units;
+use broodling_rules::{SpriteId, UnitId};
+use std::sync::Arc;
+
+/// Why a setup cannot be started.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StartError {
+    /// Only Melee (2), Free For All (3) and One on One (4) are started; other game types run
+    /// other map sections or starting-unit functions.
+    GameType(u16),
+    /// A computer player needs the AI, which does not exist yet.
+    ComputerPlayer(u8),
+    /// A human slot whose race is not Zerg, Terran or Protoss (random must be resolved first).
+    Race {
+        player: u8,
+        race: u8,
+    },
+    Terrain(TerrainError),
+}
+
+impl std::fmt::Display for StartError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::GameType(t) => write!(f, "game type {t} is not a melee game"),
+            Self::ComputerPlayer(p) => write!(f, "player {p} is a computer player"),
+            Self::Race { player, race } => write!(f, "player {player} has unresolved race {race}"),
+            Self::Terrain(e) => write!(f, "map terrain: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for StartError {}
+
+/// The melee game types: Melee, Free For All, One on One.
+const MELEE_TYPES: [u16; 3] = [2, 3, 4];
+/// The move-order cursor marker, the first sprite a game creates.
+const CURSOR_MARKER: SpriteId = SpriteId(0x13e);
+/// Melee starting minerals: the game template's value. 50 is inferred from OpenBW.
+const STARTING_MINERALS: u32 = 50;
+
+const LARVA: UnitId = UnitId(0x23);
+const OVERLORD: UnitId = UnitId(0x2a);
+
+impl Game {
+    /// Run `game-start.md` 2 from the reseed through map initialisation and the starting units,
+    /// ending where the real game's "init" state is taken.
+    pub fn start(setup: &GameSetup) -> Result<Self, StartError> {
+        if !MELEE_TYPES.contains(&setup.game_type) {
+            return Err(StartError::GameType(setup.game_type));
+        }
+        for (i, p) in setup.players.iter().enumerate().take(8) {
+            if p.kind == player_kind::COMPUTER || p.kind == player_kind::COMPUTER_CONTROLLED {
+                return Err(StartError::ComputerPlayer(i as u8));
+            }
+            if p.kind == player_kind::HUMAN && p.race > race::PROTOSS {
+                return Err(StartError::Race {
+                    player: i as u8,
+                    race: p.race,
+                });
+            }
+        }
+        let terrain = Terrain::build(&MapTiles::from(&setup.map)).map_err(StartError::Terrain)?;
+        let mut g = Self::new(GameConfig {
+            limits: setup.limits,
+            map_tiles: (setup.map.width, setup.map.height),
+            tileset: setup.map.tileset,
+            // Seeded, and seeded again after player set-up with the same seed (2 step 5): a
+            // replay's players are resolved, so nothing between the two draws.
+            seed: setup.seed,
+            brood_war: true,
+        });
+        g.ruleset = Ruleset::resolve(setup.source);
+        g.world = World::new(Arc::new(terrain));
+        g.players = Players::from_setup(&setup.players, STARTING_MINERALS);
+        g.init_game_map(setup);
+        Ok(g)
+    }
+
+    /// `init_game_map` (`map-init.md` 3.2) from the pools on.
+    fn init_game_map(&mut self, setup: &GameSetup) {
+        // `init_lone_and_fow_sprite_free_lists` creates the cursor marker right after the
+        // sprite and image pools, and hides it.
+        if let Some(marker) = self.create_lone_sprite(CURSOR_MARKER, 0, 0, 0) {
+            self.sprites[marker].flags |= sprite_flags::HIDDEN;
+            self.set_sprite_visibility(marker, 0);
+        }
+        self.load_doodads(&setup.map.doodads);
+        self.load_map_units(&setup.map);
+        self.create_starting_units();
+    }
+
+    /// `create_starting_units`: players 7 down to 0 whose slot is human.
+    fn create_starting_units(&mut self) {
+        for player in (0..8u8).rev() {
+            let p = usize::from(player);
+            if self.players.kinds[p] != player_kind::HUMAN {
+                continue;
+            }
+            let r = self.players.races[p];
+            self.create_starting_main_building(player, r);
+            let start = self.start_locations[p];
+            if r == race::ZERG {
+                let (mw, mh) = self.map_size_i32();
+                let pos = overlord_position(start, mw, mh);
+                if let Some(u) = self.create_unit(OVERLORD, pos.x, pos.y, player) {
+                    self.finish_unit(u);
+                }
+            }
+            let worker = match r {
+                race::ZERG => UnitId(0x29),
+                race::TERRAN => UnitId(0x07),
+                _ => UnitId(0x40),
+            };
+            for _ in 0..4 {
+                if let Some(u) = self.create_unit(worker, start.x, start.y, player) {
+                    // A failed placement is ignored: the worker stays hidden.
+                    self.finish_unit(u);
+                }
+            }
+        }
+    }
+
+    /// `create_starting_main_building` (placement.md 1.9).
+    fn create_starting_main_building(&mut self, player: u8, r: u8) {
+        let id = match r {
+            race::ZERG => UnitId(0x83),
+            race::TERRAN => UnitId(0x6a),
+            _ => UnitId(0x9a),
+        };
+        let [pw, ph] = units::PLACEBOX_SIZE[id.index()];
+        let start = self.start_locations[usize::from(player)];
+        let (rect, pos) = start_footprint(pw, ph, start.x, start.y);
+        let mut found = core::mem::take(&mut self.query);
+        self.finder.area_query(rect, &mut found);
+        for &u in &found {
+            self.hook_remove_unit(u);
+        }
+        found.clear();
+        self.query = found;
+        let Some(building) = self.create_unit(id, pos.x, pos.y, player) else {
+            return;
+        };
+        self.finish_unit(building);
+        if spreads_creep(id, true) || requires_creep(id) {
+            self.initialize_unit_creep(building);
+            for _ in 0..2 {
+                self.spawn_starting_larva(building);
+            }
+        }
+    }
+
+    /// `initialize_unit_creep_spread` (creep.md 3.3) for a unit at its position.
+    pub(crate) fn initialize_unit_creep(&mut self, unit: Slot) {
+        let Some(tileset) = self.world.terrain().map(Terrain::tileset) else {
+            self.mark_inexact(Inexact::Unsupported("creep on a game with no map"));
+            return;
+        };
+        let (w, h) = (self.world.width(), self.world.height());
+        let id = self.units[unit].unit_id;
+        let pos = self.units[unit].flingy.position;
+        let world = &mut self.world;
+        let mut creep = CreepMap::new(
+            &mut world.flags,
+            &mut world.tile_ids,
+            &mut world.creep_originals,
+            w,
+            h,
+            tileset,
+        );
+        creep.initialize_unit_creep_spread(&mut self.rng, id, pos.x.into(), pos.y.into());
+    }
+
+    /// `try_spawn_starting_larva` (placement.md 1.7).
+    fn spawn_starting_larva(&mut self, hatchery: Slot) {
+        let Some(pos) = self.larva_spawn_position(hatchery) else {
+            return;
+        };
+        let player = self.units[hatchery].player;
+        let Some(larva) = self.create_unit(LARVA, pos.x, pos.y, player) else {
+            return;
+        };
+        self.complete_unit_without_placement(larva);
+        self.units[larva].connected = hatchery;
+        // `larva_set_parent_edge`: the side of the hatchery the larva is on.
+        let b = self.unit_box(hatchery);
+        let (x, y) = (i32::from(pos.x), i32::from(pos.y));
+        self.units[larva].order_state = if x < b.left {
+            0
+        } else if y < b.top {
+            1
+        } else if x > b.right {
+            2
+        } else {
+            3
+        };
+    }
+
+    /// The start location of a player slot.
+    pub fn start_location(&self, player: u8) -> Point {
+        self.start_locations[usize::from(player)]
+    }
+}

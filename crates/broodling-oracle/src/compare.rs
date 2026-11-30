@@ -1,0 +1,152 @@
+//! The whole engine state against a real dump: a structured list of differences rather than one
+//! assertion, so partial progress is measurable.
+//!
+//! [`compare`] walks every piece of synced state the snapshot decodes and the engine keeps:
+//! the RNG, the countdowns, the unit lists, every unit field by slot, each unit's sprite and
+//! images, the lone sprites, pool use, the finder arrays and every tile. Each check is counted
+//! under a class (the field), and each mismatch recorded with the object, the game's value and
+//! the engine's. Exclusions are only where a spec says the state is not synced; each is stated
+//! where it is applied.
+
+mod sprites;
+mod tiles;
+mod units;
+
+pub use tiles::DumpTiles;
+
+use crate::snapshot::Snapshot;
+use broodling_core::Game;
+use std::collections::BTreeMap;
+use std::fmt::Debug;
+
+/// One difference.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Diff {
+    /// What kind of state differs (`unit.hp`, `tile.flags`, ...).
+    pub class: String,
+    /// Which object: a unit slot, a tile, a list.
+    pub object: String,
+    /// The real game's value.
+    pub expected: String,
+    /// The engine's value.
+    pub actual: String,
+}
+
+/// Every check made and every difference found.
+#[derive(Clone, Debug, Default)]
+pub struct Comparison {
+    /// Checks per class.
+    pub checked: BTreeMap<String, usize>,
+    pub diffs: Vec<Diff>,
+}
+
+impl Comparison {
+    /// Record one check of `class` on `object`.
+    pub fn check<T: PartialEq + Debug>(
+        &mut self,
+        class: &str,
+        object: &str,
+        expected: T,
+        actual: T,
+    ) {
+        *self.checked.entry(class.to_string()).or_default() += 1;
+        if expected != actual {
+            self.diffs.push(Diff {
+                class: class.to_string(),
+                object: object.to_string(),
+                expected: format!("{expected:?}"),
+                actual: format!("{actual:?}"),
+            });
+        }
+    }
+
+    /// Differences per class.
+    pub fn by_class(&self) -> BTreeMap<&str, Vec<&Diff>> {
+        let mut out: BTreeMap<&str, Vec<&Diff>> = BTreeMap::new();
+        for d in &self.diffs {
+            out.entry(d.class.as_str()).or_default().push(d);
+        }
+        out
+    }
+
+    /// Classes with checks and no difference.
+    pub fn passing(&self) -> Vec<&str> {
+        let failing = self.by_class();
+        self.checked
+            .keys()
+            .map(String::as_str)
+            .filter(|c| !failing.contains_key(c))
+            .collect()
+    }
+
+    /// A summary: every failing class with its count and first `examples` instances, then the
+    /// passing classes.
+    pub fn summary(&self, examples: usize) -> String {
+        let mut s = String::new();
+        for (class, diffs) in self.by_class() {
+            let total = self.checked.get(class).copied().unwrap_or(0);
+            s.push_str(&format!("FAIL {class}: {} of {total}\n", diffs.len()));
+            for d in diffs.iter().take(examples) {
+                s.push_str(&format!(
+                    "    {}: game {}, engine {}\n",
+                    d.object, d.expected, d.actual
+                ));
+            }
+        }
+        let passing: Vec<String> = self
+            .passing()
+            .into_iter()
+            .map(|c| format!("{c} ({})", self.checked[c]))
+            .collect();
+        s.push_str(&format!("pass: {}\n", passing.join(", ")));
+        s
+    }
+}
+
+/// How many draws take the generator from `from` to `to`, if at most `limit`.
+pub fn draws_between(from: u32, to: u32, limit: u32) -> Option<u32> {
+    let mut rng = broodling_core::rng::Rng::new(from);
+    for n in 0..=limit {
+        if rng.seed() == to {
+            return Some(n);
+        }
+        rng.draw();
+    }
+    None
+}
+
+/// Compare a game with a dump's snapshot and tiles.
+pub fn compare(game: &Game, snap: &Snapshot, tiles: &DumpTiles) -> Comparison {
+    let mut c = Comparison::default();
+    c.check("rng seed", "game", snap.rng_seed, game.rng.seed());
+    c.check("frame", "game", snap.frame, game.frame);
+    let cd = &game.countdowns;
+    c.check(
+        "countdown",
+        "vision",
+        snap.vision_update_counter,
+        cd.vision.raw(),
+    );
+    c.check(
+        "countdown",
+        "main order",
+        snap.order_timer_reset,
+        cd.main_order.raw(),
+    );
+    c.check(
+        "countdown",
+        "secondary order",
+        snap.secondary_order_timer_reset,
+        cd.secondary_order.raw(),
+    );
+    c.check(
+        "orders allocated",
+        "game",
+        snap.allocated_order_count,
+        game.orders_used(),
+    );
+    units::compare(&mut c, game, snap);
+    sprites::compare(&mut c, game, snap);
+    tiles::compare(&mut c, game, snap, tiles);
+    c
+}

@@ -76,6 +76,7 @@ const Y: usize = 1;
 const NOT_IN: u32 = u32::MAX;
 
 /// The unit finder: the x and y arrays, the per-unit back-indices and the query scratch marks.
+#[derive(Clone, Debug)]
 pub struct Finder {
     /// The x array (`L`, `R` entries) and the y array (`T`, `B` entries), sorted ascending.
     axes: [Vec<Entry>; 2],

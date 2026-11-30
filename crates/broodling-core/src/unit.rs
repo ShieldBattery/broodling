@@ -10,6 +10,11 @@
 //! leftovers a new occupant can observe (previous move target, repulse marker, previous type
 //! id), and keeping the whole record reproduces them without special cases.
 
+mod create;
+mod finish;
+
+pub(crate) use create::max_energy;
+
 use crate::flingy::{Flingy, Target};
 use crate::list::{Link, List, Slot};
 use crate::unit_pool::UnitPool;
@@ -40,6 +45,8 @@ pub mod status {
     pub const IMMOVABLE: u32 = 0x80000;
     pub const GROUND_UNIT: u32 = 0x100000;
     pub const NO_COLLIDE: u32 = 0x200000;
+    /// From units.dat flag 0x20000000, or a map unit's invincible property.
+    pub const INVINCIBLE: u32 = 0x0400_0000;
     /// Read by the modified top speed.
     pub const SPEED_UPGRADE: u32 = 0x1000_0000;
     pub const COOLDOWN_UPGRADE: u32 = 0x2000_0000;
@@ -120,8 +127,23 @@ pub struct Unit {
     /// Main order gate wait (`kernel.md` 3.7).
     pub order_wait: u8,
     pub order_target: Target,
-    /// The queued orders. later: the orders arena whose link set this list uses.
+    /// The queued orders, over the order pool's links (`orders`).
     pub order_queue: List,
+    /// Queued orders whose rules `highlight` is not 0xFFFF (orders spec 1.1).
+    pub order_queue_count: u8,
+    /// The previous attacker (+0xB8), cleared when an order activates for a unit without AI.
+    pub previous_attacker: Slot,
+    /// The connected unit (+0xC0): a larva's hatchery, a nuke's ghost.
+    pub connected: Slot,
+    pub last_attacking_player: u8,
+    /// Bit n: player n detects the unit (vision.md 1.8).
+    pub detection_status: u32,
+    /// Bit n: player n parasited the unit.
+    pub parasites: u8,
+    /// Blinded by Optical Flare.
+    pub blind: u8,
+    /// A hatchery's larva side weights (+0x128): left, top, right, bottom (placement.md 1.7).
+    pub larva_weights: [i16; 4],
     /// Bit 0: the queued order may interrupt (binary unit +0xd7, read by `NoBreakCodeEnd`;
     /// OpenBW `user_action_flags`, set whenever an order is issued).
     pub order_flags: u8,
@@ -177,6 +199,14 @@ impl Default for Unit {
             order_wait: 0,
             order_target: Target::default(),
             order_queue: List::EMPTY,
+            order_queue_count: 0,
+            previous_attacker: Slot::NONE,
+            connected: Slot::NONE,
+            last_attacking_player: 0,
+            detection_status: 0,
+            parasites: 0,
+            blind: 0,
+            larva_weights: [0; 4],
             order_flags: 0,
             secondary_order: OrderId(0),
             secondary_order_state: 0,
@@ -211,13 +241,24 @@ impl Unit {
     }
 }
 
-/// The unit slots: records, the shared main-list link set and the slot allocator.
+/// The unit slots: records, the main lists and the per-player lists, and the slot allocator.
 #[derive(Clone, Debug)]
 pub struct Units {
     pub records: Box<[Unit]>,
     /// One link per slot, shared by the active, hidden, dying, revealer and free lists.
     pub links: Box<[Link]>,
     pub pool: UnitPool,
+    /// Units on the map, in step order (kernel spec 3.3).
+    pub active: List,
+    /// Units not on the map: unfinished, in transports, hangar children.
+    pub hidden: List,
+    pub dying: List,
+    /// Scanner sweeps and map revealers.
+    pub revealers: List,
+    /// One link per slot for the per-player lists.
+    pub player_links: Box<[Link]>,
+    /// Each player's units, most recently created first.
+    pub players: [List; 12],
 }
 
 impl Units {
@@ -229,7 +270,23 @@ impl Units {
             records: vec![Unit::default(); n].into_boxed_slice(),
             links,
             pool,
+            active: List::EMPTY,
+            hidden: List::EMPTY,
+            dying: List::EMPTY,
+            revealers: List::EMPTY,
+            player_links: vec![Link::UNLINKED; n].into_boxed_slice(),
+            players: [List::EMPTY; 12],
         }
+    }
+
+    /// A list's units in order.
+    pub fn walk(&self, list: List) -> impl Iterator<Item = Slot> + '_ {
+        list.iter(&self.links)
+    }
+
+    /// A player's units in order.
+    pub fn player_units(&self, player: u8) -> impl Iterator<Item = Slot> + '_ {
+        self.players[usize::from(player)].iter(&self.player_links)
     }
 }
 

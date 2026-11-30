@@ -7,7 +7,7 @@
 use crate::game::{Game, Inexact};
 use crate::iscript::WeaponSlot;
 use crate::list::Slot;
-use broodling_rules::{UnitId, WeaponId};
+use broodling_rules::WeaponId;
 
 impl Game {
     /// `AttackWith` / `Attack` / `AttackShiftProjectiles`: fire the unit's weapon in `slot` at
@@ -37,23 +37,5 @@ impl Game {
     /// `DoMissileDamage` / `DoGroundDamage`: the bullet hits (damage).
     pub(crate) fn hook_bullet_damage(&mut self, _bullet: Slot) {
         self.mark_inexact(Inexact::Unsupported("bullet damage"));
-    }
-
-    /// `NoBreakCodeEnd`: activate the queued order (`do_next_queued_order`, orders spec 1.4).
-    pub(crate) fn hook_activate_queued_order(&mut self, _unit: Slot) {
-        self.mark_inexact(Inexact::Unsupported("activating a queued order"));
-    }
-
-    /// `GroundSpriteOverlay`: whether a unit of `unit_type` fits at the position (terrain and
-    /// placement). Answers yes, as on open ground.
-    pub(crate) fn hook_unit_type_fits_at(&mut self, _unit_type: UnitId, _x: i16, _y: i16) -> bool {
-        self.mark_inexact(Inexact::Unsupported("unit placement test"));
-        true
-    }
-
-    /// A player's level of an upgrade (upgrades). Answers 0.
-    pub(crate) fn hook_player_upgrade_level(&mut self, _player: u8, _upgrade: u8) -> u8 {
-        self.mark_inexact(Inexact::Unsupported("upgrade levels"));
-        0
     }
 }

@@ -11,11 +11,19 @@
 
 use crate::arena::Arena;
 use crate::bullet::Bullets;
+use crate::cadence::{VisionCountdown, WalkCountdown};
+use crate::collision::RepulseField;
+use crate::finder::{Finder, max_extents};
+use crate::geom::Point;
 use crate::limits::PoolLimits;
 use crate::list::{Link, List, Slot};
+use crate::orders::Orders;
+use crate::players::Players;
 use crate::rng::Rng;
+use crate::ruleset::Ruleset;
 use crate::sprite::{Image, Sprite};
 use crate::unit::Units;
+use crate::world::World;
 use broodling_rules::generated::{iscript, weapons};
 use broodling_rules::iscript::{Instr, Script};
 
@@ -121,9 +129,41 @@ pub struct GameConfig {
     pub brood_war: bool,
 }
 
+/// The three step-counted countdowns (kernel spec 3.6, 3.7).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Countdowns {
+    pub vision: VisionCountdown,
+    pub main_order: WalkCountdown,
+    pub secondary_order: WalkCountdown,
+}
+
+impl Default for Countdowns {
+    fn default() -> Self {
+        Self {
+            vision: VisionCountdown::new(),
+            main_order: WalkCountdown::main_order(),
+            secondary_order: WalkCountdown::secondary_order(),
+        }
+    }
+}
+
 /// All simulation state.
 #[derive(Clone, Debug)]
 pub struct Game {
+    /// The map: shared terrain and the per-game tile arrays.
+    pub(crate) world: World,
+    /// The unit finder (unit-finder spec).
+    pub(crate) finder: Finder,
+    pub players: Players,
+    pub(crate) orders: Orders,
+    /// Start locations of player slots 0 to 7 in pixels; (0, 0) where the map has none.
+    pub start_locations: [Point; 8],
+    pub countdowns: Countdowns,
+    pub(crate) repulse: RepulseField,
+    pub(crate) ruleset: Ruleset,
+    /// Scratch for finder query results, reserved once so queries do not allocate.
+    pub(crate) query: Vec<Slot>,
+    limits: PoolLimits,
     /// Map size in pixels.
     pub(crate) map_size: (u16, u16),
     pub(crate) tileset: u8,
@@ -157,7 +197,18 @@ impl Game {
     /// An empty game: no units, sprites or images. Memory for every pool is taken here, once.
     pub fn new(config: GameConfig) -> Self {
         let l = config.limits;
+        let (max_w, max_h) = max_extents();
         Self {
+            world: World::blank(config.map_tiles.0, config.map_tiles.1),
+            finder: Finder::new(l.units as usize, max_w, max_h),
+            players: Players::new(),
+            orders: Orders::new(l.orders),
+            start_locations: [Point::default(); 8],
+            countdowns: Countdowns::default(),
+            repulse: RepulseField::new(),
+            ruleset: Ruleset::CURRENT,
+            query: Vec::with_capacity(l.units as usize + 1),
+            limits: l,
             map_size: (
                 config.map_tiles.0.wrapping_mul(32),
                 config.map_tiles.1.wrapping_mul(32),
@@ -258,6 +309,36 @@ impl Game {
     /// The context unit, if one was ever set.
     pub(crate) fn context_unit(&self) -> Option<Slot> {
         self.context.unit.get()
+    }
+
+    /// The pool capacities the game was made with.
+    pub const fn limits(&self) -> PoolLimits {
+        self.limits
+    }
+
+    /// The map and its per-game tile arrays.
+    pub const fn world(&self) -> &World {
+        &self.world
+    }
+
+    /// The unit finder.
+    pub const fn finder(&self) -> &Finder {
+        &self.finder
+    }
+
+    /// The flyers' repulse field.
+    pub const fn repulse_field(&self) -> &RepulseField {
+        &self.repulse
+    }
+
+    /// Orders allocated from the order pool.
+    pub fn orders_used(&self) -> u32 {
+        self.orders.used()
+    }
+
+    /// A unit's queued orders, front first.
+    pub fn order_queue(&self, unit: Slot) -> impl Iterator<Item = crate::orders::QueuedOrder> + '_ {
+        self.orders.queue(self.units[unit].order_queue)
     }
 }
 

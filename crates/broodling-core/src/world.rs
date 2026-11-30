@@ -1,0 +1,123 @@
+//! The map as a game holds it: the shared, immutable terrain of the map plus the per-game tile
+//! state that units, vision and creep change (`map-init.md` 2.2 to 2.6, 7).
+//!
+//! The terrain (regions, contours, megatiles, the map-load flags) is a pure function of the map
+//! and is shared between games. Each game owns its own copy of the three per-tile arrays the
+//! simulation writes: the flag word (vision in the low half, creep and the occupied bit in the
+//! high half), the tile ids (creep rewrites them) and the creep originals.
+
+use crate::terrain::Terrain;
+use crate::terrain::flags::bit;
+use crate::vision::VISION_BITS;
+use broodling_tiles::minitile;
+use std::sync::Arc;
+
+/// The map a game is played on.
+#[derive(Clone, Debug)]
+pub struct World {
+    /// `None` only for games made with `Game::new`, which have no map: every terrain query
+    /// then reports the run inexact.
+    terrain: Option<Arc<Terrain>>,
+    width: u16,
+    height: u16,
+    /// The flag word of every tile, row-major.
+    pub(crate) flags: Box<[u32]>,
+    /// The tile id of every tile.
+    pub(crate) tile_ids: Box<[u16]>,
+    /// The id each creep tile replaced; 0 for none (`creep.md` 2.1).
+    pub(crate) creep_originals: Box<[u16]>,
+}
+
+impl World {
+    /// A map with no terrain: every tile unseen and unexplored, terrain bits clear.
+    pub fn blank(width: u16, height: u16) -> Self {
+        let n = usize::from(width) * usize::from(height);
+        Self {
+            terrain: None,
+            width,
+            height,
+            flags: vec![VISION_BITS; n].into_boxed_slice(),
+            tile_ids: vec![0; n].into_boxed_slice(),
+            creep_originals: vec![0; n].into_boxed_slice(),
+        }
+    }
+
+    /// The state right after the map's `MTXM` (`map-init.md` 2.3, 2.4): the terrain's flags with
+    /// every tile unseen and unexplored by every player, its tile ids, no creep originals.
+    pub fn new(terrain: Arc<Terrain>) -> Self {
+        let flags = terrain
+            .tile_flags()
+            .iter()
+            .map(|&f| (f & !VISION_BITS) | VISION_BITS)
+            .collect();
+        let tile_ids = terrain.tile_ids().into();
+        let n = terrain.tile_ids().len();
+        Self {
+            width: terrain.width(),
+            height: terrain.height(),
+            terrain: Some(terrain),
+            flags,
+            tile_ids,
+            creep_originals: vec![0; n].into_boxed_slice(),
+        }
+    }
+
+    pub const fn width(&self) -> u16 {
+        self.width
+    }
+
+    pub const fn height(&self) -> u16 {
+        self.height
+    }
+
+    pub fn terrain(&self) -> Option<&Terrain> {
+        self.terrain.as_deref()
+    }
+
+    /// The flag word of every tile, row-major.
+    pub fn tile_flags(&self) -> &[u32] {
+        &self.flags
+    }
+
+    /// The tile id of every tile, row-major.
+    pub fn tile_ids(&self) -> &[u16] {
+        &self.tile_ids
+    }
+
+    /// The creep original of every tile, row-major; 0 for none.
+    pub fn creep_originals(&self) -> &[u16] {
+        &self.creep_originals
+    }
+
+    /// The index of the tile holding pixel `(x, y)`, if it is on the map.
+    pub fn tile_at(&self, x: i32, y: i32) -> Option<usize> {
+        let (tx, ty) = (x / 32, y / 32);
+        let inside = x >= 0
+            && y >= 0
+            && (0..i32::from(self.width)).contains(&tx)
+            && (0..i32::from(self.height)).contains(&ty);
+        inside.then(|| ty as usize * usize::from(self.width) + tx as usize)
+    }
+
+    /// `is_walkable_position` (placement.md 1.1 step 2) on the game's flags: creep is walkable, a
+    /// partially walkable tile answers by the minitile under the point, any other tile by its
+    /// walkable flag. `None` without terrain (the minitile is unknown); an off-map point is not
+    /// walkable.
+    pub fn point_walkable(&self, x: i32, y: i32) -> Option<bool> {
+        let Some(i) = self.tile_at(x, y) else {
+            return Some(false);
+        };
+        let f = self.flags[i];
+        if f & bit::CREEP != 0 {
+            return Some(true);
+        }
+        if f & bit::PARTIALLY_WALKABLE == 0 {
+            return Some(f & bit::WALKABLE != 0);
+        }
+        let terrain = self.terrain()?;
+        let megatile = terrain.megatiles()[i] & !crate::terrain::flags::CREEP_ID_BIT;
+        let minis = terrain.tileset().megatile_minitiles(megatile);
+        let m = ((y / 8) & 3) as usize * 4 + ((x / 8) & 3) as usize;
+        Some(minis[m] & minitile::WALKABLE != 0)
+    }
+}

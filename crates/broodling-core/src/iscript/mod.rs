@@ -310,7 +310,7 @@ impl Game {
         let u = &self.units[unit];
         if !u.order_queue.is_empty() && u.order_flags & 1 != 0 {
             self.reset_unbreakable_iscript(unit);
-            self.hook_activate_queued_order(unit);
+            self.do_next_queued_order(unit);
         }
     }
 

@@ -10,6 +10,7 @@
 //!
 //! Nothing here is part of the simulation: it is I/O and checking, kept out of the core.
 
+pub mod compare;
 pub mod dump;
 pub mod error;
 pub mod pool;

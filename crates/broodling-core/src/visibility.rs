@@ -1,0 +1,127 @@
+//! A unit's reveals and its sprite's visibility mask (vision.md 1.3 to 1.7), on the game's tile
+//! flags.
+
+use crate::game::{Game, Inexact};
+use crate::list::Slot;
+use crate::sprite::sprite_flags;
+use crate::unit::status;
+use crate::vision::{
+    Elevation, SightState, TileVision, Viewer, reveal_mask, sight_range, sight_upgrade,
+};
+use broodling_rules::generated::units;
+
+/// units.dat flag: the type is a subunit.
+const SUBUNIT: u32 = 0x10;
+
+/// A Zerg building changing into another (Hatchery to Lair and the like): a Zerg type with a
+/// queued type. LEAD(openbw): unverified; never true at game start.
+fn is_morphing_zerg_building(unit: broodling_rules::UnitId, queued: u16) -> bool {
+    units::STAR_EDIT_GROUP_FLAGS[unit.index()] & crate::players::group::ZERG != 0 && queued != 228
+}
+
+impl Game {
+    /// `get_sight_range` (vision.md 1.4) for a reveal, which never ignores blindness.
+    pub(crate) fn unit_sight_range(&self, unit: Slot) -> u8 {
+        let u = &self.units[unit];
+        let flags = u.status_flags;
+        let state = SightState {
+            unfinished_building: flags & status::GROUNDED_BUILDING != 0
+                && flags & status::COMPLETED == 0
+                && !is_morphing_zerg_building(u.unit_id, u.build_queue[0]),
+            blind: u.blind != 0,
+            sight_upgraded: sight_upgrade(u.unit_id)
+                .is_some_and(|up| self.players.upgrade_level(u.player, up.0) != 0),
+        };
+        sight_range(u.unit_id, state)
+    }
+
+    /// `reveal_unit_area` (vision.md 1.3, 1.5): reveal the unit's sight around its
+    /// position to the players its mask names.
+    pub(crate) fn reveal_unit_area(&mut self, unit: Slot) {
+        let u = &self.units[unit];
+        // Flag carriers do not exist in melee.
+        let Some(mask) = reveal_mask(
+            u.unit_id,
+            u.order,
+            u.player,
+            u.parasites,
+            &self.players.shared_vision,
+            false,
+        ) else {
+            return;
+        };
+        let pos = u.flingy.position;
+        let (x, y) = (i32::from(pos.x), i32::from(pos.y));
+        let viewer = if u.status_flags & status::FLYING != 0 {
+            Viewer::Air
+        } else {
+            let Some(terrain) = self.world.terrain() else {
+                self.mark_inexact(Inexact::Unsupported("a reveal on a game with no map"));
+                return;
+            };
+            // The elevation read uses the map-load megatile (the creep original's), which is
+            // what the terrain keeps.
+            let m = self
+                .world
+                .tile_at(x, y)
+                .map_or(0, |i| terrain.megatiles()[i]);
+            Viewer::Ground(Elevation::at(terrain.tileset(), m, x, y))
+        };
+        let range = u32::from(self.unit_sight_range(unit));
+        let (w, h) = (self.world.width(), self.world.height());
+        TileVision::new(&mut self.world.flags, w, h).reveal(x, y, range, viewer, mask);
+    }
+
+    /// `update_unit_visibility` (vision.md 1.7): the sprite's visibility mask from
+    /// the tiles under its placement box, copied to a shown subunit. What follows a lost local
+    /// visibility (selection, fog sprites) is local and not modelled.
+    pub(crate) fn update_unit_visibility(&mut self, unit: Slot) {
+        let sprite = self.units[unit].flingy.sprite;
+        if sprite.is_none() || self.sprites[sprite].flags & sprite_flags::HIDDEN != 0 {
+            return;
+        }
+        let id = self.units[unit].unit_id;
+        let pos = self.sprites[sprite].pos;
+        let [w, h] = units::PLACEBOX_SIZE[id.index()].map(i32::from);
+        if let Some(mask) = self.tile_visibility_mask(i32::from(pos.x), i32::from(pos.y), w, h) {
+            self.sprites[sprite].visibility = mask;
+        }
+        let sub = self.units[unit].subunit;
+        if sub.is_some()
+            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & SUBUNIT != 0
+        {
+            let s = self.units[sub].flingy.sprite;
+            if s.is_some() && self.sprites[s].flags & sprite_flags::HIDDEN == 0 {
+                self.sprites[s].visibility = self.sprites[sprite].visibility;
+            }
+        }
+    }
+
+    /// `compute_unit_sprite_visibility` steps 2 to 4: the OR of the visible bits of the tiles a
+    /// `w` by `h` box centred on `(x, y)` samples, or `None` when it samples no tile.
+    fn tile_visibility_mask(&self, x: i32, y: i32, w: i32, h: i32) -> Option<u8> {
+        let (mw, mh) = (
+            i32::from(self.world.width()),
+            i32::from(self.world.height()),
+        );
+        let axis = |c: i32, size: i32, limit: i32| {
+            let mut start = (c - size / 2) / 32;
+            let mut n = (size + 31) >> 5;
+            if start < 0 {
+                n += start;
+                start = 0;
+            }
+            n = n.min(limit - start);
+            (n > 0).then_some((start, n))
+        };
+        let (x0, nx) = axis(x, w, mw)?;
+        let (y0, ny) = axis(y, h, mh)?;
+        let mut mask = 0u8;
+        for ty in y0..y0 + ny {
+            for tx in x0..x0 + nx {
+                mask |= !(self.world.flags[(ty * mw + tx) as usize] as u8);
+            }
+        }
+        Some(mask)
+    }
+}

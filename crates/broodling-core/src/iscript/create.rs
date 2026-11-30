@@ -124,7 +124,7 @@ impl Game {
                 let pos = self.sprites[self.images[image].parent].pos;
                 let at_x = pos.x.wrapping_add(i16::from(ox)).wrapping_add(i16::from(x));
                 let at_y = pos.y.wrapping_add(i16::from(oy)).wrapping_add(i16::from(y));
-                if self.hook_unit_type_fits_at(broodling_rules::UnitId(0), at_x, at_y) {
+                if self.unit_type_fits_at(broodling_rules::UnitId(0), at_x, at_y) {
                     let rule = lone(parent_elevation.wrapping_add(1), false, false);
                     self.iscript_lone_sprite(image, sprite, i32::from(x), i32::from(y), rule);
                 }
@@ -224,7 +224,7 @@ impl Game {
             return true;
         }
         let player = u.player;
-        self.hook_player_upgrade_level(player, CHARON_BOOSTERS) != 0
+        self.players.upgrade_level(player, CHARON_BOOSTERS) != 0
     }
 
     /// A lone sprite created by an instruction: at the creator's sprite position plus its image
