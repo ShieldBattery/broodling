@@ -182,7 +182,8 @@ collision width and height (`(left + right + 1) / 2`, signed, truncating), and `
 Ties go to the earlier side: bottom, then left, right, top.
 
 **Weight updates** (`hatchery_update_larva_spawn_side_weights`), called from
-`order_return_resources` when a worker returns cargo to a hatchery: every nonzero
+`order_return_resources` when a worker returns cargo to a Hatchery, Lair or Hive
+(`unit_is_morphing_hatchery`, despite its name true for the whole family): every nonzero
 weight is decremented, then one side gains 25 if its weight is below 100. The side is the worker's
 position against the hatchery's collision box: top if `y < box.top`, else bottom if
 `y > box.bottom`, else right if `x >= box.left`, else left. Spawning a larva does not change the
@@ -260,7 +261,7 @@ Not specified here; each is a starting point for a later pass.
 | `step_train` | | A trained unit finishes through `finish_unit`; its origin is its own position, where the producer created it *(inferred)*. |
 | `find_transport_unload_position` | | Moves the passenger onto the transport, then near-point from there, default bounds, no fallback. |
 | `order_unload` | | Also calls near-point directly. |
-| `find_gas_harvest_exit_position` | | Three near-point calls for a worker leaving a gas building. |
+| `find_gas_harvest_exit_position` | | Three near-point call sites for a worker leaving a gas building; specified in `gathering.md` 1.6. |
 | `drop_powerup` | | Near-point for a dropped powerup (powerup blocker rule). |
 | `order_hallucination` | | Near-point for each hallucination. |
 | `move_unit_to_unit_position` | | Near-point after ending and before restarting collision tracking. |

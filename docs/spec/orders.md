@@ -35,7 +35,9 @@ slots is observable (`kernel.md` 4).
 
 **Highlight count.** Each unit keeps `highlight_order_count` (`u8`, unit +0xC8): the number of its
 queued orders whose rules `highlight` column is not 0xFFFF. Adding such an order increments it;
-removing one decrements it, and a result of 0xFF is reset to 0.
+removing one decrements it, and a result of 0xFF is reset to 0. The gathering orders 0x4F..0x5B
+count (highlight 231 or 233), so a harvester's queued 0x58 or 0x59 does; 0x96 and 0x97 do not
+(`gathering.md` 1.1).
 
 **Low order pool** (`order_pool_supply_is_low`): true when
 `used >= capacity - trunc(capacity * 0.1)`, computed in double precision. For every capacity below
@@ -403,6 +405,11 @@ set, unit flags "normal" and "gathering" cleared, overlapping units marked for c
   recheck, queue the return-to-idle order if the queue is empty, `reset_unit_movement`, and
   activate with `unit_begin_next_queued_or_idle_order_clearing_flag_1000`.
 
+"Normal" is unit flag 0x200000 (no unit collision, the database's `unit_set_is_normal_flag`) and
+"gathering" is 0x800000. The return orders 0x54 and 0x5A are outside the mask, so a harvester
+runs this reset once on every trip, the frame after mining ends or after leaving a gas building
+(`gathering.md` 1.2).
+
 The new order is activated with order wait 0, and since every-frame bodies fall through to the
 gate (1.5), its gated body runs in the same frame.
 
@@ -512,7 +519,7 @@ the pylon list, link it at the head, add its power aura and set the pylon-refres
 | 0x4C Upgrade | `order_upgrade` | | research and upgrades |
 | 0x58 Harvest | `order_harvest_minerals_interrupted` | | gathering |
 | 0x59 Harvest | `order_harvest_minerals_unknown` | | gathering |
-| 0x5B Harvest (interrupted) | `order_harvest_interrupted_shield_recharge` | | gathering |
+| 0x5B Harvest (interrupted) | `order_harvest_interrupted_shield_recharge` | | spells (shield recharge's interrupt marker, not gathering) |
 | 0x62 Siege Mode | `order_siege_mode` | | siege |
 | 0x63 Tank Mode | `order_tank_mode` | | siege |
 | 0x69 Warping Archon | `order_archon_warp` | | spells (archon) |
@@ -578,7 +585,7 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0x52 Harvest Gas | `order_harvest_gas_start` | | gathering |
 | 0x53 Harvest Gas | `order_harvest_gas` | | gathering |
 | 0x54, 0x5A Return Gas, Return Minerals | `order_return_resources` | | gathering |
-| 0x55 Harvest Minerals | `order_harvest_minerals_move` | | gathering |
+| 0x55 Harvest Minerals | `order_harvest_minerals_move` (its tail is mis-split as `order_harvest_state_machine`) | | gathering |
 | 0x56 Harvest Minerals | `order_harvest_minerals_start` | | gathering |
 | 0x57 Harvest Minerals | `order_harvest_minerals` | | gathering |
 | 0x5C Enter Transport | `order_enter_transport` | | transports |
@@ -700,7 +707,7 @@ Indexed field references plus the hand-read activation; the obfuscated spans cou
 | `unit_try_stationary_attack`, facing outside the arc | | 0 |
 | `order_return_resources` | | 75 |
 | `begin_resource_gathering_or_wait` | | 0 |
-| `end_unit_disable_effect` | | 15 |
+| `end_unit_disable_effect` | | 15, after its gathering resume, so a resumed worker's 0x57 or 0x53 first runs 16 frames later |
 | unit creation | `initialize_unit` | 0 *(inferred: zeroed field range)* |
 
 Saved-game loading and EUD writes also write it; neither is in scope. `order_spawning_larva`

@@ -292,6 +292,14 @@ blocker. `unit-finder.md` 4.3 has the sweep exactly: where it starts within a ru
 coordinates, that the y sweep tests x overlap against the box shifted by the step, and that the
 list keeps duplicates.
 
+**Blocking relationship** (`unit_blocks_movement_of_unit`, candidate against
+mover): never if the candidate is not a ground pather, has flag 0x200000 (no unit collision), is
+the mover, or has flag 0x400000 and is the mover's enemy; a Larva mover is blocked only by landed
+buildings, and a Larva candidate blocks no other unit. Then, a mover **without** the gathering
+flag 0x800000 is blocked. A mover **with** it is blocked only by a landed building, or by a
+candidate that also has the gathering flag, is in order 0x52 and the mover's order is not 0x54
+(`gathering.md` 1.2).
+
 **Terrain.** Ground units test the step against the terrain contours. Other units are tested
 only against the map bounds.
 

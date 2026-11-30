@@ -319,7 +319,13 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
 - Resolved: the unit count is incremented after the slot is initialised, then the slot is
   unlinked from the free list (`unit-creation.md` 3.1).
 - Does the computer AI step draw from the RNG or change state in a game with only human
-  players?
+  players? Partly answered (`gathering.md` 2.5, 1.5): `step_ai_frame` runs every frame, and its
+  `step_resource_area_statistics` rewrites the resource-area table every 451 calls; the table and
+  each resource's area byte are built at map initialisation; and every cargo deposit adds to the
+  player's AI available-resource counters, human players included. None of these is read by
+  simulation that a human-only game reaches, and no draw was seen in them. Still open: the rest
+  of `step_ai_frame` (`step_ai_scripts`, `step_ai_regions`, the target-ignore and military
+  counters).
 - What does the unsynced C runtime generator feed?
 - Resolved as far as the readable code goes: the writers of the order wait are listed in
   `orders.md` 3.3.

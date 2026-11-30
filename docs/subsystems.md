@@ -337,6 +337,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 - **Leads**: neobrood has learnings for most families, strongest for gathering and construction,
   with dated coverage audits for combat, spellcasting and Zerg production.
 - **Spec**: `docs/spec/orders.md`.
+- **Spec**: `docs/spec/gathering.md`.
 - **v1**: yes, family by family in the order replays need them.
 
 ### 10. Weapons, bullets and damage
@@ -397,6 +398,10 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 - **Owns** `[sb]`: per-player AI data, regions, towns, scripts, guard / worker / building /
   military pools, the reachability memo and several cursors.
 - **Open**: whether any of it is touched in a game with only human players.
+- **Partly read** (`docs/spec/gathering.md` 2.5, 1.5): yes, some is. The resource-area table and
+  each resource's area byte are built at map init and recounted every 451 frames by
+  `step_ai_frame`, and every cargo deposit adds to the player's AI available-resource counters.
+  None of it is read by human-game simulation. The rest of `step_ai_frame` is unread.
 - **v1**: no.
 
 ### Not simulation
