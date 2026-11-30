@@ -1,0 +1,258 @@
+# Kernel: the object step, lists, pools, RNG and order timers
+
+Everything else in the simulation runs inside the structure described here, so its ordering rules
+are the ones every subsystem inherits.
+
+**Status.** Every rule below was read from the 64-bit 1.23.10g (build 13515) executable. Rules
+marked *(inferred)* were reasoned from partial evidence. None has been witnessed by a capture
+yet. Addresses are for that executable. Function names are the Binary Ninja database's; where a
+name there is misleading, the note says so.
+
+## 1. Contract
+
+The kernel guarantees to the other subsystems:
+
+- the order in which objects are stepped within a frame, and what each walk does when an object
+  is added, removed or moved during it;
+- which slot a newly created object gets;
+- that every random draw comes from one sequence, in the order the passes below imply;
+- when a unit's main and secondary order bodies are allowed to run.
+
+## 2. State
+
+Carried between frames:
+
+- The RNG seed (one `u32`).
+- For each pool (units, sprites, images, bullets, orders, lone sprites, fog sprites): the free
+  list, as an ordered sequence of slots.
+- The unit lists, each an ordered sequence: active, hidden, dying, revealers, invisible, pylons,
+  and one per player. Subunits (turrets) are on none of them until they die.
+- Per unit slot: a 5-bit use counter, which survives the slot being freed.
+- The unit count.
+- Three countdowns: main order timer walk, secondary order timer walk, vision refresh.
+- Per unit: the main order wait and the secondary order wait.
+
+Derived, not state:
+
+- The per-source draw counters and total draw count beside the seed. They are debug counters.
+- The initial seed, kept beside the live one. It is an input (see 3.5).
+
+## 3. Ordering and RNG
+
+### 3.1 The object step
+
+`step_objects` runs once per frame, after the frame's commands and the frame
+counter increment. The RNG is enabled for its whole duration.
+
+1. Disappearing-creep update (`update_dcreep_lists`).
+2. Computer AI step (`step_ai_frame`).
+3. Vision refresh countdown (see 3.6). On a refresh frame: refresh visible terrain tiles, then
+   reset tile visibility.
+4. Unit step (3.2).
+5. Bullets (`step_bullets`): the active bullet list from the head.
+6. Non-unit flingies (`step_flingies`). One with no sprite is moved to its free
+   list.
+7. Lone sprites, then fog sprites (`update_lone_sprite_visibility`; despite the
+   name it steps them). The fog sprite half is *(inferred)*.
+
+### 3.2 The unit step
+
+`step_units`, in order:
+
+1. Main order timer walk, if due (3.7).
+2. Secondary order timer walk, if due (3.7).
+3. Active list: clear the disruption-web flag.
+4. Disruption webs: if any exist, walk the neutral player's unit list and flag units inside each
+   web.
+5. **Dying list.** Per unit: step its sprite, then either keep it for another frame or free it.
+6. **Active list, movement** (`step_active_unit_frame`).
+7. On a vision refresh frame: revealer list, reveal each unit's area.
+8. **Active list, visibility**: update each unit's visibility, and for units with invisibility
+   effects run the secondary order wait (3.7).
+9. **Active list, body** (`step_active_unit_body`): timers, main order, secondary
+   order, subunit.
+10. **Hidden list** (`step_hidden_unit_frame`).
+11. Invisible list: refresh cloak states.
+12. Pylon power update, only if flagged as needed.
+13. Lurker hit ring: advance one frame.
+14. **Revealer list, body.** Revealers get their order step last.
+
+So every active unit moves before any active unit's order body runs, and an order body sees
+every unit's position after this frame's movement.
+
+### 3.3 How a walk reacts to changes
+
+Each walk steps along a linked sequence. What it does when the sequence changes under it depends
+on whether it picks the next unit before or after running the current unit's step.
+
+| Walk | Next unit chosen |
+|---|---|
+| Active list, movement (pass 6) | after the step |
+| Active list, visibility (pass 8) | after the step |
+| Every other unit walk, bullets, flingies, lone sprites | before the step |
+
+Consequences, which are observable:
+
+- A walk that chooses before the step is unaffected by the current unit being removed.
+- If a step moves the already-chosen next unit to another list, the walk continues along that
+  other list.
+- A unit inserted at the second position of a list (3.4) is visited later in the same walk only
+  if the walk is still at the head.
+- A walk that chooses after the step follows whatever the current unit's link is once its step
+  has finished, so a unit that moves itself to another list drags the walk with it.
+
+### 3.4 List insertion
+
+Units and pool slots share one insertion helper, "insert after the head"
+(`insert_order_after_list_head`; the name is misleading, it is generic). Into an
+empty list the new element becomes the head. Otherwise it becomes the **second** element.
+
+| List | Insertion | When |
+|---|---|---|
+| Active | second position | a landed building is created; a hidden unit is shown |
+| Hidden | second position | any other unit is created; an active unit is hidden |
+| Revealers | second position | a scanner sweep or map revealer completes |
+| Dying | second position | a unit dies; a dying subunit is inserted directly |
+| Pool free lists | second position | a slot is freed |
+| Per-player | head | a unit is initialised |
+| Invisible | head | a unit gains its first invisibility effect |
+| Pylons | head | a pylon's power is initialised |
+
+Removal is an in-place unlink. A unit that dies is unlinked from whichever of revealers, active
+or hidden it is on. That transport loading goes through hide is *(inferred)*.
+
+### 3.5 The RNG
+
+- **Draw** (`rand_synced`): `seed = seed * 0x015A4E35 + 1`, wrapping at 32 bits;
+  the result is `(seed >> 16) & 0x7FFF`.
+- **Ranged draw** over `min..=max`: `((r * (max - min + 1)) >> 15) + min`, with the product
+  wrapping at 32 bits before the shift.
+- **Source ids** passed to a draw only feed debug counters and never change the result.
+- **Disabled draws.** When the RNG is disabled a draw returns 0 and does not advance the seed, so
+  a ranged draw returns `min`. The RNG is enabled only during replay command execution, the
+  object step and the trigger step.
+- **Seed.** A replay supplies it in its header. A new game takes the wall-clock time in seconds
+  and records it there.
+- **Unsynced randomness.** The C runtime's generator is seeded from the same value. Which code
+  uses it has not been traced.
+
+### 3.6 Vision refresh cadence
+
+The countdown starts at 1. Each object step: if it is 0 it becomes 100; it decrements; the frame
+is a refresh frame if it is now 0. So refreshes fall on steps 1, 101, 201 and so on. Optical
+flare sets the countdown to 1, forcing a refresh on the next step.
+
+### 3.7 Order timers
+
+**Main order gate.** A unit's main order runs through `step_order`. Orders that
+run every frame are handled first. Then: read the unit's order wait, decrement it, and return
+unless the value read was 0. If it was 0, set the wait to 8 and run the main order body. A unit
+left alone therefore runs its main order body every 9 frames.
+
+- The wait is 0 when a unit is created and whenever a queued order becomes the active one.
+- Disabled units skip the gate without decrementing. Hidden units use the same gate.
+- Individual orders also write the wait. Seen so far: 0 in hold position, bunker guard, attack,
+  gathering and the zergling family when the cooldown is 0; 15 when a disable ends; 75 in return
+  resources; computed values in the attack code. The orders spec owns the full list.
+
+**Main order timer walk.** A countdown starts at 10. Each unit step it is read and decremented,
+and the walk runs when the value read was 1, so first on the 10th step. The walk assigns order
+waits 0, 1, ..., 7, 0, 1, ... to the active list in list order, then sets the countdown to 150.
+
+**Secondary order timer walk.** The same shape: the countdown starts at 150, the walk assigns
+secondary order waits 0 to 29 cyclically in active-list order, then sets the countdown to 300.
+
+**Secondary order wait.** It counts down only for units with invisibility effects, in pass 8.
+When it reaches 0 the unit's cloak state is updated and the wait is set to 30.
+
+## 4. Observability
+
+Who reads what, which is what decides where work can be skipped.
+
+- **List order** is read by every walk above and by the two timer walks, which turn list
+  position into a phase. It cannot be recomputed from other state.
+- **Unit slot identity** is read through unit tags in commands and stored targets.
+- **Sprite, image, bullet and order slot identity**: no reader found other than the allocator
+  itself. If that holds, those pools need only their count and a rule for when they are full.
+  This is the most valuable open question in this spec (see section 8).
+- **Order wait** is read once per unit per frame by the gate. Between restagger walks it is a
+  plain countdown, so it can be stored as the frame on which the body next runs, as long as
+  every writer in 3.7 converts.
+- **Draw counters** are read by nothing in the simulation.
+
+## 5. Limits and failure
+
+### 5.1 Free lists
+
+Every pool initialises its free list the same way: slot 0 first, then each further slot inserted
+after the head in index order. The list is therefore `0, N-1, N-2, ..., 1`.
+
+- Allocation takes the head.
+- A freed slot is inserted at the second position. Read directly for units, orders and bullets;
+  *(inferred)* for sprites and images.
+
+So a fresh game hands out slots `0, N-1, N-2, ...`, and a freed slot is reused after exactly one
+other allocation.
+
+Health bars, selection circles and placement images come from pools of their own and do not
+consume the main image pool. At game start the cursor marker takes lone sprite slot 0 plus a
+sprite and its images.
+
+### 5.2 Running out
+
+No pool has a reserve and none evicts. Allocation from an empty pool yields nothing.
+
+**Units** (`create_unit`):
+
+1. One draw (source 14) happens **before** allocation, so a failed creation still advances the
+   RNG. That its value becomes the initial direction is *(inferred)*.
+2. Creation fails if the unit count equals capacity, or the collision box is out of bounds, or
+   initialising the slot's flingy or sprite fails. In the last case the slot stays at the head
+   of the free list.
+3. On success, a second draw (source 15) sets the wireframe seed.
+4. If the unit needs a subunit and that allocation fails, the parent is destroyed and creation
+   fails.
+
+**Bullets**: creation fails on an empty pool. One weapon (0x67) also has a cap on active
+bullets.
+
+### 5.3 Unit tags
+
+A tag is `(use_counter << s) | (slot + 1)`, where `s` is 11 when the unit capacity is at most
+1700 and 13 otherwise (`unit_unique_id`).
+
+- The use counter is per slot, 5 bits, and becomes `(counter + 1) & 0x1F` on every successful
+  initialisation of that slot. It is zeroed only at game start, so a slot's first unit has 1.
+- Looking a tag up rejects a slot whose unit is removed or dying, or whose counter differs.
+- With the larger capacity a tag no longer fits in 16 bits.
+
+## 6. Differences
+
+- **1.16.1 (OpenBW).** Not yet compared pass by pass. OpenBW shows the same broad shape: dying
+  units, movement, visibility, body, hidden, cloak refresh, revealers last. It has no computer
+  AI step.
+- **ShieldBattery.** No logic fix touches the kernel.
+
+## 7. Design
+
+Kept apart from the contract on purpose. These are intentions, not yet code.
+
+- **Lists as index links.** The walk rules in 3.3 are defined in terms of following links during
+  mutation. Reproducing them with another structure would mean simulating the links anyway, so
+  unit lists are doubly linked by slot index. They cost a few bytes per unit and nothing per
+  frame.
+- **Free lists as index links too**, for units at least, because 5.1's reuse order is
+  observable through tags. For the other pools this depends on the open question in section 8.
+- **Order wait as a wake frame**, if the writer list in 3.7 proves complete.
+- **The RNG is one `u32`.** The enable flag is a property of which phase is running, so it does
+  not need to be state: nothing outside the three enabled phases should be drawing.
+
+## 8. Open questions
+
+- Does the slot identity of sprites, images, bullets or orders leak anywhere? Places to check:
+  tie-breaks by address or index, and any code that walks a pool by index.
+- Does the computer AI step draw from the RNG or change state in a game with only human
+  players?
+- What does the unsynced C runtime generator feed?
+- Is the first object step frame 1? It is if the frame counter starts at 0 *(inferred)*.
+- The complete list of writers of the order wait.

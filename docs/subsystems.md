@@ -140,19 +140,19 @@ and is not simulation state.
      playback. That needs reconciling with this reading, most likely as a difference in which
      counter the capture labelled frames with. A one-command replay settles it.
 2. **Frame counter** increments, unless the game is paused. A paused game skips the object step.
-3. **Object step** (`step_objects`):
-   1. Order-timer restagger counters; creep recession countdown; the 100-frame vision reset
-      cadence `[obw]` `[nb scr-global-creep-recession]`.
-   2. Dying units `[obw]`.
-   3. Movement for every active unit, in active-list order `[nb AGENTS.md]`.
-   4. Revealers, then each unit's sprite visibility and cloak update `[nb AGENTS.md]`.
-   5. Body for every active unit: timers, main order behind the process gate, secondary order,
-      iscript `[nb AGENTS.md]`.
-   6. Hidden units, six sub-steps `[nb hidden-unit-body-sequence]`.
-   7. Cloaked-unit refresh and psi matrix `[obw]`.
-   8. Bullets, iscript before state per bullet `[nb authoritative-bullet-state-machine]`.
-   9. Non-unit flingy movement and lone / fog sprite maintenance
-      `[nb step-objects-trailing-passes-state-log-boundary]`.
+3. **Object step** (`step_objects`), with the RNG enabled. Read from the binary;
+   `docs/spec/kernel.md` has the full pass list and the rules for each walk.
+   1. Disappearing creep, then the computer AI step, then the vision refresh countdown.
+   2. Order timer walks, when due.
+   3. Disruption web flags.
+   4. Dying units.
+   5. Movement for every active unit, in active-list order.
+   6. Revealers, on a vision refresh frame.
+   7. Each active unit's visibility and cloak wait.
+   8. Body for every active unit: timers, main order behind its gate, secondary order.
+   9. Hidden units, then cloak refresh, pylon power and the lurker hit ring.
+   10. Revealers' bodies.
+   11. Bullets, then non-unit flingies, then lone and fog sprites.
 4. **Triggers** (`step_triggers`), with the RNG enabled: countdown timers, trigger
    pass, melee victory check `[obw]` `[sb]`. It runs even when paused, returning early unless a
    trigger did the pausing.
@@ -226,6 +226,8 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 - **Leaks**: everything under cross-cutting contracts. Also the order-process gate: a 9-frame
   cadence, phases assigned by active-list position at frame 10 and every 150 after
   `[nb scr-order-process-gate-and-restagger]`.
+- **Spec**: `docs/spec/kernel.md`, read from the binary. It confirms the neobrood claims above
+  (second-position insertion, the gate cadence, the draw before unit allocation).
 - **v1**: yes, first.
 
 ### 2. Rules data and map load
