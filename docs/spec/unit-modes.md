@@ -345,7 +345,7 @@ cooldown = 60, state 1; state 1 at ground cooldown 0: inline animation 0x19, no-
 2; state 2 on signal bit 4: a non-hallucination runs `hide_spider_mine` and **`unit_burrow`**
 (effect +1, secondary wait 0, draw functions 3, flags |= 0x300, secondary 0x6D,
 detection 0x80000000), state 3. `unit_burrow`'s only caller is this body. States 3 to 6 (target
-search, unburrow 0x1A, chase, detonation) belong to combat *(not yet read)*.
+search, unburrow 0x1A, chase, detonation) and `hide_spider_mine` are `special-units.md` 1.2.
 
 ### 1.12 Siege Mode (0x62), every frame
 
@@ -559,8 +559,7 @@ one.
   assumed anti-tamper); `order_load_unit_ai` and `redirect_ai_transport_after_failed_unload`
   (computer); `set_draw_if_cloaked_flag_on_image_chain` and `refresh_cloaked_sprite_draw_flags`
   (where exactly the cloak and decloak transitions start: `sprites.md`); `damage_defensive_matrix`
-  in the burrow overlay step; `unit_reapply_status_effects`; `hide_spider_mine`,
-  `find_spider_mine_target` and Spider Mine states 3 to 6; Lurker attack while burrowed beyond its
+  in the burrow overlay step; `unit_reapply_status_effects`; Lurker attack while burrowed beyond its
   entry; `remove_references` (`death.md`); the callers of the main-order 0x6D issue path.
 - Whether any tank-mode script leaves order signal bit 1 set before Siege reaches state 3 (1.12).
 - A capture to witness: one-per-18-frames dropship unloads; a failed unload leaving the passenger

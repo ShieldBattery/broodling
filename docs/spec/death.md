@@ -278,7 +278,10 @@ marked hallucinated):
 
 So each interceptor in flight draws once, in list order, and dies 15 to 45 timer steps later
 unless already shorter; scarabs in flight keep flying with no parent. An inside child, killed
-here, is hidden and destroyed without animation in its own `order_die`.
+here, is hidden and destroyed without animation in its own `order_die`. An orphaned interceptor
+in Strafe Unit (0x40) skips the parent's shield and leash tests and keeps strafing until its death
+timer, unless it reaches state 0 or switches to Return (0x45), both of which `kill_unit` it at once
+(`special-units.md` 1.10).
 
 A completed Interceptor or Scarab that dies on its own is unlinked from its parent
 (`unit_unlink_hangar_child`): with no parent, both its links are zeroed; else it is

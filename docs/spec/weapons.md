@@ -237,7 +237,8 @@ Nothing if hp is 0. Then `unit_was_hit(unit, attacker, reveal)` if the attacker 
 
 Credit goes to the bullet's parent and player, so a Scarab's kill counts for the Reaver and a
 turret's for its base. A parent that died in flight is null (2.3): no kill count, but the score
-still goes to the player.
+still goes to the player. A Spider Mine and an Infested Terran fire their own weapon, so their
+kills count for themselves, not the Vulture (`special-units.md` 1.2, 1.3).
 
 **Boundary.** This spec owns the killing hit: the passenger kills, `hp = 0`, the score records
 and the kill count above, in that order. What `kill_unit` and the Die order then do is

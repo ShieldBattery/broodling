@@ -280,12 +280,12 @@ rally on a mineral field (player 11) is therefore a Move (`gathering.md`).
 Move or Follow immediately, which replaces it before Guard's body ever runs, so a rallied unit
 makes no source-0x1D draw. Without a rally the Guard body runs at the child's first gate.
 
-**Hangars and nukes**, for a later pass:
+**Hangars and nukes** (specified in `special-units.md`):
 
 | Order | Handler | Address | Notes |
 |---|---|---|---|
-| secondary 0x3F Train Fighter | `order_train_fighter` | | queued count an unnamed function, capacity `unit_max_hangar_capacity` |
-| main 0x7C Nuke Train | `order_nuke_train` | | the silo's own path; `order_train` only hides a finished 0x0E |
+| secondary 0x3F Train Fighter | `order_train_fighter` | | `special-units.md` 1.5; queued count an unnamed function, capacity `unit_max_hangar_capacity` (1.4); the child goes through `step_train(child, gain, false)`, which completes it **without placement** (`complete_unit_without_placement`), so it stays hidden |
+| main 0x7C Nuke Train | `order_nuke_train` | | `special-units.md` 1.12; the silo's own path; `order_train` only hides a finished 0x0E |
 | main 0x2B Morph (building) | `order_building_morph` | | resources and supply checked with the queued type; failure queues the return-to-idle order (not immediate); success spends, clears the completed flag, switches to the construction image, sets the build time, issues 0x2D and plays animation 0x0D. The rest is construction's (`construction.md` 1.5.4, 1.5.5). |
 
 ### 1.4 Zerg unit morph (main 0x2A) and birth (main 0x29)

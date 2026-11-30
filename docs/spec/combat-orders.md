@@ -161,7 +161,9 @@ larvae and eggs.
 **`pick_random_target(unit)`**, used by Hold Position, Tower Guard and Bunker Guard:
 the same search and filter with `max = acq << 5`, +0x40 in a bunker (no sight-range rule),
 and **`min = 0`**. In the first nonempty bucket: one candidate is returned; with `n >= 2`,
-**draw source 0x13**, index `r % n` (unsigned, full 32-bit draw).
+**draw source 0x13**, index `r % n` (unsigned, full 32-bit draw). A second copy of the same
+search, `unit_pick_hangar_fallback_target`, is the hangar units' acquisition
+(`special-units.md` 1.7).
 
 **When acquisition runs**: only from the bodies of 2, each behind the order timer:
 
@@ -458,15 +460,15 @@ arrival test.
 
 | Order | Function | Address | Summary |
 |---|---|---|---|
-| 0x14 Vulture Mine | `order_spider_mine` | | mine idle, burrow, trigger and chase; states 0 to 2 (the burrow) read in `unit-modes.md` 1.11, states 3 to 6 *(not yet read)* |
-| 0x84 Place Mine | `order_place_mine` | | vulture moves and lays a mine *(not yet read)* |
-| 0x86 Sap Unit | `order_sap_unit` | | move to within 4 (predictive intercept within 0x100), stop, target = self, animation 0x0D, flag 0x1000, kill self on order signal 1 (read, not detailed) |
-| 0x87 Sap Location | `order_sap_location` | | the same at a point *(not yet read)* |
+| 0x14 Vulture Mine | `order_spider_mine` | | `special-units.md` 1.2 (states 0 to 2 also `unit-modes.md` 1.11) |
+| 0x84 Place Mine | `order_place_mine` | | `special-units.md` 1.2 |
+| 0x86 Sap Unit | `order_sap_unit` | | `special-units.md` 1.3 |
+| 0x87 Sap Location | `order_sap_location` | | `special-units.md` 1.3 |
 | 0x05 Bunker Guard | `order_bunker_guard` | | 1.7 |
-| 0x32/0x38/0x39, 0x34, 0x35, 0x37 | carrier orders | | hangar idle, stop, attack, fight *(not yet read)* |
-| 0x3A/0x3D/0x3E, 0x07, 0x3B | reaver orders | | *(not yet read)* |
-| 0x40, 0x45 | interceptor attack, return | | calls `do_attack` *(not yet read)* |
-| 0x41 | `order_scarab_attack` | | every frame *(not yet read)* |
+| 0x32/0x38/0x39, 0x34, 0x35, 0x37 | carrier orders | | `special-units.md` 1.7, 1.8 |
+| 0x3A/0x3D/0x3E, 0x07, 0x3B | reaver orders | | `special-units.md` 1.7, 1.9 |
+| 0x40, 0x45 | interceptor attack, return | | `special-units.md` 1.10 |
+| 0x41 | `order_scarab_attack` | | every frame; `special-units.md` 1.11 |
 | 0xAF, 0xB0..0xB3 | medic orders |.. | spells pass |
 | 0x9C..0xA0, 0xA3 | computer AI orders | `orders.md` 1.9 | not melee-human |
 | — | `ai_update_attack_target` | | computer retargeting |
@@ -607,9 +609,9 @@ melee weapons); the first gate at which `E` is within weapon range stops `U` and
   target enemies). As read, a human auto attack keeps a target that becomes allied:
   `can_attack_unit` has no alliance test and `update_attack_target` tests alliance only for
   computer owners.
-- Spider mine, place mine, sap location, carrier, reaver, interceptor and scarab bodies: not yet
-  read (1.8).
-- `unit_has_attack_capability` counts hangar children through `unit_hangar_child_count` and
-  `unit_hangar_inside_child_count`; their exact fields were not read.
+- Resolved: the spider mine, place mine, sap, carrier, reaver, interceptor and scarab bodies are
+  `special-units.md`.
+- Resolved: `unit_has_attack_capability`'s hangar counts. A carrier counts inside (+0x118) plus
+  outside (+0x119) children, a `u8` add; a reaver counts inside only (`special-units.md` 1.4).
 - `get_unit_right_click_action`'s building adjustments were not re-read here (`commands.md` 4.2).
 - A capture of an idle Marine engaging (frames `G`, `G + 1`, cooldown draw) would witness 3.3.

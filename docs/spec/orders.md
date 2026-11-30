@@ -582,7 +582,7 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0x32, 0x38, 0x39 | `order_carrier_idle_attack_unit_or_hold_position` | | hangars |
 | 0x34 Carrier Stop | `order_carrier_stop` | | hangars |
 | 0x35 Carrier Attack | `order_carrier_attack` | | hangars |
-| 0x37 Carrier Fight | `order_carrier_move` | | hangars |
+| 0x37 Carrier Ignore (move, then engage; both hangar families) | `order_carrier_move` | | hangars |
 | 0x3A, 0x3D, 0x3E | `order_reaver_idle_attack_unit_or_hold_position` | | hangars |
 | 0x3B Reaver Attack | `order_reaver_attack` | | hangars |
 | 0x40 Strafe Unit (interceptor) | `order_interceptor_attack` | | hangars |
@@ -643,7 +643,8 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 Any id in neither table (0x05, 0x08, 0x10, 0x18, 0x25..0x28, 0x3F, 0x44, 0x4E, 0x66, 0x68, 0x6D,
 0x6E, 0x83, 0x8A, 0x95, 0xBC and others) does nothing as a main order. 0x18 (Nothing, not
 interruptible) is the turret's order while its tank changes mode (`unit-modes.md` 1.12, 1.13). The
-transport, burrow, siege and cloak bodies above are specified in `unit-modes.md`.
+transport, burrow, siege and cloak bodies above are specified in `unit-modes.md`; the hangar,
+mine, sap, scanner and nuke bodies (and secondary 0x3F) in `special-units.md`.
 
 ## 2. State
 
