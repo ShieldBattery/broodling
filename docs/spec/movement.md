@@ -1,0 +1,412 @@
+# Movement
+
+This is the map of movement: the per-unit pass, the state machine, the integration arithmetic,
+and the boundaries with orders, collision and pathfinding. It is complete in breadth. Collision
+recovery internals, terrain tests and the pathfinder each need their own deeper spec, and
+section 10 lists what was not read.
+
+**Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
+*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable. State names are
+OpenBW's, because SC:R uses the same numbering; other names are ours where the database's
+mislead (section 9).
+
+**The headline.** State by state, SC:R's movement matches OpenBW's 1.16.1 code, with the short
+list of exceptions in section 8. OpenBW's `bwgame.h` is therefore a trustworthy guide to the
+structure here, which it is not for most other subsystems.
+
+## 1. Contract
+
+- Each active unit takes one movement step per frame, before any order body runs.
+- A move target set by an order body or command is acted on by the next movement step.
+- Movement reports back to orders through a small set of flags (section 7.2), and through the
+  Walking and WalkingToIdle animations.
+
+## 2. State
+
+Per unit:
+
+- Position in pixels, and an exact position with 8 fractional bits.
+- Three directions: the facing, the movement direction, and the direction being turned towards.
+- Current speed, next speed, velocity, and the top speed, acceleration and turn rate in force.
+- The move target (point and optional unit), the next waypoint, and the facing target.
+- Movement state, a collision counter, the move-target update timer.
+- Flingy flags: turn pending (1), moving (2), coasting to a stop point (4), no walk animation
+  (8), two path-end hints (0x10, 0x40), a queued order follows (0x20).
+- Status flags used here: collision (0x40000), immovable (0x80000), ground unit (0x100000),
+  no-collide (0x200000).
+- Pathing flags: ground pather (1), moving to a legal position (2), stop requested during that
+  (4).
+- An optional path (section 7.3).
+
+Per game: the reveal flag used during a unit's step, the pathing exemption unit, and the repulse
+field for flyers.
+
+## 3. The pass for one unit
+
+`step_active_unit_frame`:
+
+1. Remember the movement direction.
+2. Run the state machine (`step_unit_movement`). On entry the reveal flag is set if
+   this is a vision refresh frame.
+3. If the reveal flag is set afterwards, reveal the unit's area. Applying a position change sets
+   it whenever the unit crosses a 32-pixel tile boundary. States Turret, Bunker and Hidden clear
+   it.
+4. If the unit is completed and has a subunit, step the subunit:
+   - turn it by the change in the parent's movement direction, or snap it to the parent's facing
+     when a status flag asks for that;
+   - clamp a Goliath turret;
+   - copy the parent's exact position and set the turret image's offset;
+   - mirror Walking and WalkingToIdle onto it;
+   - run this same pass on the subunit.
+
+Hidden units are not in this pass. After the order bodies, each hidden unit gets its subunit
+step, the state machine, its timers and a reduced set of orders, with no area reveal.
+
+**Speed is not recomputed per frame.** Top speed, acceleration and turn rate are recomputed only
+on events: creation, status timers, stim, ensnare and upgrades. For iscript movers that is the
+32-step measurement in the iscript spec.
+
+## 4. The state machine
+
+### 4.1 Dispatch
+
+The machine is a loop over a switch on the movement state. A state either **continues**, which
+re-dispatches the new state in the same frame, or is **done** for this frame. There is no cap on
+the number of states run in one frame.
+
+Many states begin with the same check, written **U** below
+(`unit_update_path_movement_state`). If it picks a transition, the state continues
+with it:
+
+1. At the move target, or coasting: AtMoveTarget.
+2. Else collision and immovable both set: free the path, CheckIllegal.
+3. Else a path exists and its "move target changed" flag is set: NewMoveTarget.
+4. Else, for callers that ask (U(1)), no path exists: AnotherPath.
+5. Else nothing.
+
+If the current state is FixCollision or later, any transition U picks is replaced by
+TurnAndStart.
+
+### 4.2 States
+
+| # | State | What it does |
+|---|---|---|
+| 0x00 | Init | Classifies the unit and picks its resting state (4.3). |
+| 0x01 | InitSeq | Waits while the unit is not interruptible, then Init. |
+| 0x02 | Lump | Nothing. Buildings, burrowed and dead units. |
+| 0x03 | Turret | Keeps the move target on the unit's own position and turns. |
+| 0x04 | Bunker | Turns only. |
+| 0x05 | BldgTurret | As Bunker, without clearing the reveal flag. |
+| 0x06 | Hidden | Clears the reveal flag. |
+| 0x07 | Flyer | Clamps the target to the map, steps, applies the repulse field, clamps and applies. |
+| 0x08 | FakeFlyer | Nothing. Never assigned *(inferred)*. |
+| 0x09 | AtRest | Settles: takes a step if coasting, still moving at the target, or not facing its facing target. |
+| 0x0A | Dormant | Nothing, until woken. |
+| 0x0B | AtMoveTarget | Frees the path and sets the waypoint to the move target. |
+| 0x0C | CheckIllegal | Clears the collision flag. If the unit overlaps something it must not, builds a one-step path out. |
+| 0x0D | MoveToLegal | Walks that one-step path. |
+| 0x0E | LumpWannabe | An immobile ground unit with a pending move: step or stop. |
+| 0x0F | FailedPath | Sets the counter to 10; requests WalkingToIdle if moving. |
+| 0x10 | RetryPath | Waits until the counter reaches 20, tries once more, else gives up as immovable. |
+| 0x11 | StartPath | Builds a path; may roll a reaction delay. |
+| 0x12 | UIOrderDelay | Counts that delay down. |
+| 0x13 | TurnAndStart | Frees the path, exempting the unit it was dodging, and builds a new one. |
+| 0x14 | FaceTarget | Turns in place until the movement direction points at the waypoint. |
+| 0x15 | NewMoveTarget | Clears the path's "target changed" flag and repaths. |
+| 0x16 | AnotherPath | Builds a path. |
+| 0x17 | Repath | Frees the path, exempting the dodged unit, and builds a new one. |
+| 0x18 | RepathMovers | Builds a path that also counts units still moving as obstacles. |
+| 0x19 | FollowPath | The main walking step (`step_unit_movement_follow_path`). |
+| 0x1A | ScoutPath | Predicts 30 frames ahead for itself and nearby movers. No net effect (section 8). |
+| 0x1B | ScoutFree | Goes to FollowPath. |
+| 0x1C | FixCollision | Classifies the blocking unit and picks a response. |
+| 0x1D | WaitFree | Waits for the blocker to clear. |
+| 0x1E | GetFree | Unreachable. |
+| 0x1F | SlidePrep | Sets the speed for a slide. |
+| 0x20 | SlideFree | Slides past the blocker one pixel at a time. |
+| 0x21 | ForceMoveFree | Drops the path and restarts through TurnAndStart. |
+| 0x22 | FixTerrain | Terrain is in the way: retest, else pick a slide direction. |
+| 0x23 | TerrainSlide | Slides along terrain. |
+
+### 4.3 Transitions
+
+"c" continues in the same frame; "d" is done for this frame. **P+** builds a path, **P-** frees
+it. Draws are in bold.
+
+| From | To |
+|---|---|
+| Init | All c. InitSeq if not interruptible and not a subunit. Else Lump if dead. Bunker if in a bunker. Hidden if hidden. Lump if burrowed. AtRest or Flyer if it can move (ground pather or not). Turret or BldgTurret if it can only turn (subunit or not). LumpWannabe if a ground pather that is moving or not at its target. Else Lump. |
+| InitSeq | d while not interruptible; else Init c. |
+| AtRest | CheckIllegal d if collision is set on a ground unit. StartPath c if not at the target and not coasting. Dormant d if it took no step, has speed 0 and faces its facing target. Else d. |
+| Dormant | AtRest c if collision on a ground unit, or not at the target, or the facing target is not the position. Else d. |
+| AtMoveTarget | P-. AtRest c if not a ground unit, or coasting. Else CheckIllegal c. |
+| CheckIllegal | MoveToLegal d if a legal move is found: P+, with **draws from source 50**. Else AtRest c if at the target or coasting, else AnotherPath c. |
+| MoveToLegal | CheckIllegal c with no path. AtRest c if a stop was requested (set collision, P-). When the step finishes: P-, set collision, CheckIllegal d. |
+| LumpWannabe | Lump c if at the target and not moving. Else d. |
+| FailedPath | RetryPath d. |
+| RetryPath | U. While the counter is under 20: increment, d. Then P+: FollowPath c on success, else stop as immovable, AtMoveTarget d. |
+| StartPath | P+ fails: FailedPath d. On success: if the unit has the "player just ordered this" flag, clear it, and if it is also an iscript mover, **delay = draw over 0..=2 (source 51)** and UIOrderDelay c. Otherwise FollowPath c. |
+| UIOrderDelay | U(1). Delay above 0: decrement, d. Else FollowPath c. |
+| TurnAndStart | P-. AtMoveTarget c if at the target or coasting. Else P+: FaceTarget d, or FailedPath c on failure. |
+| FaceTarget | U(1). AtMoveTarget c if at the target or coasting. Not yet facing: turn, d. Else NewMoveTarget c if the path's target changed, else FollowPath c. |
+| NewMoveTarget | Clear the path's "target changed" flag. U(1). Else P-, Repath c. |
+| AnotherPath | P+: FollowPath d, or FailedPath d. |
+| Repath | P-, P+: FollowPath c, or FailedPath c. |
+| RepathMovers | P-, P+ counting movers. On failure, or if immovable: restore the move target, TurnAndStart d. Else FaceTarget c. |
+| FollowPath | U(1). P+ as a refresh, every visit; on failure AnotherPath c. A blocking unit not cleared by a half or quarter step: FixCollision c. Terrain: FixTerrain c. Else apply the step. At the target: AtMoveTarget d. Path delay 0: set it to 30, ScoutPath d. Else decrement the delay, d. |
+| ScoutPath | U(1). ScoutFree c or FollowPath c. |
+| ScoutFree | FollowPath c. |
+| FixCollision | U(1). Counter + 1. Blocker gone, hidden or not colliding: FollowPath d. Otherwise one of: stop as immovable (AtMoveTarget), Repath, RepathMovers, TurnAndStart with speed 0, WaitFree, SlidePrep. The three repath responses are held back, with WalkingToIdle if stuck, while the path is under 7 frames old. All d. |
+| WaitFree | Counter + 1. U(1). Still blocked by a unit: speed 0, turn if not facing; once the counter reaches 25, **draw (source 51)**: below 0x3FFF ForceMoveFree, else RepathMovers with speed 0; d. Not blocked: Repath if terrain blocks, else apply and FollowPath; d. |
+| SlidePrep | U(1). Halve a slide speed of 0x200 or more, cap one above 0x100 at 0x100. SlideFree c. |
+| SlideFree | Counter + 1. U(1). A chunk blocked: ForceMoveFree. Finished with no blocker: FollowPath if the path is under 150 frames old, else TurnAndStart. Else stay. d. |
+| ForceMoveFree | Counter + 1. AtMoveTarget d if at the target or coasting. Else speed 0, P-, TurnAndStart c. |
+| FixTerrain | Counter + 1. U(1). Free: apply, set turn pending, FollowPath d. Blocked and facing: pick a slide direction, TerrainSlide d. Else turn, d. |
+| TerrainSlide | Counter + 1. U(1). Slide step blocked by a unit, then terrain: ForceMoveFree d. Else apply and retest toward the waypoint; if terrain no longer blocks, set turn pending and FollowPath. d. |
+
+### 4.4 Draws in movement
+
+- StartPath: one draw over 0..=2, source 51, for iscript movers a player just ordered.
+- WaitFree: one draw, source 51, when the wait reaches 25.
+- CheckIllegal's search for a legal position: source 50, with ranges seen of -2..=2, 0..=31,
+  -3..=3 and 2..=4.
+- Flyers: source 37, when the unit changes repulse chunk and has no repulse marker yet.
+
+## 5. Integration
+
+One step computes a proposed result without touching the unit
+(`flingy_calculate_movement_step`) and a separate commit applies it
+(`flingy_commit_movement_step`). States that test a step for collisions compute
+first and commit only if the way is clear. Two variants force the direction, or the direction
+and speed.
+
+The parts run in this order: direction, speed, start/end, position.
+
+### 5.1 Direction
+
+- The target direction is the direction from the position to the next waypoint. At the
+  waypoint, it is the direction to the facing target. At both, it is the current facing.
+- If it differs from the movement direction: the difference is taken as a signed byte and
+  clamped to plus or minus the turn rate. The rate is the unit's turn rate for iscript movers
+  and **half of it, shifted right, for the other two control kinds**.
+- Velocity is recomputed only if the movement direction changed.
+
+### 5.2 Velocity
+
+`velocity = (direction_vector[d] * speed) >> 8` per axis, a signed 32-bit multiply and an
+arithmetic shift. The table has 256 entries of two signed 32-bit values where 256 is 1.0.
+Direction 0 is (0, -256) and direction 64 is (256, 0).
+
+### 5.3 Speed
+
+`step_flingy_speed`. "Control" is the flingy's movement control from the rules.
+
+- **Control 0 (flingy-controlled), at the target:** if the next speed is under 0xC0 and neither
+  path-end hint nor "queued order" flag is set, stop coasting and set speed 0.
+- **Control 1, at the target:** stop coasting, zero speed and velocity.
+- **Control 2 (iscript mover):** at the target, as control 1. Otherwise, if no turn is pending
+  or the heading error is under 32, the speed is the next speed. Otherwise, if moving, clear
+  moving and coasting and set speed 0. This is the turn-in-place before walking.
+- **Controls 0 and 1, not at the target:**
+  1. Current speed becomes the next speed.
+  2. `d` is the approximate distance in pixels to the waypoint.
+  3. If still turning and `d < 32`: with `e = ((turn_rate - 1 + 2 * |turn left|) / turn_rate)
+     * next_speed`, shifted right 8 unsigned, decelerate if `(e * 3) >> 1 > d`. The division is
+     signed and uses the full turn rate.
+  4. Else, for control 0, brake if the halt distance is at least the exact distance to the
+     waypoint, unless the path-end hints or the "queued order follows" flag say not to.
+  5. Otherwise accelerate.
+
+Accelerating and decelerating add or subtract the acceleration, clamped to 0 and the top speed.
+
+**Halt distance** (`flingy_stopping_distance`): 0 if the next speed is 0 or the
+control is not 0. The rules' halt distance if the next speed and acceleration both equal the
+rules' values. Otherwise `next_speed^2 / (2 * acceleration)`, signed 32-bit.
+
+### 5.4 Start and end
+
+- Moving and at the target: clear moving, and request the end-of-walk animation unless the "no
+  walk animation" flag is set.
+- Not moving and not at the target: set moving (not for an iscript mover with that flag), and
+  request the start-of-walk animation unless the flag is set.
+
+### 5.5 Position
+
+- Not moving, or speed 0: no change.
+- Else with `D` the approximate distance from the exact position to the waypoint: if
+  `speed < D`, add the velocity to the exact position and take the pixel position by arithmetic
+  shift. Otherwise snap to the waypoint, and the speed used is `D`.
+- An iscript mover then has its speed and velocity zeroed, so it advances only on frames where
+  its script's `Move` set a speed.
+
+### 5.6 Commit
+
+The movement direction, flags, position and exact position are applied, the next speed becomes
+the current speed, and the sprite is moved. Then the facing turns:
+
+- Skipped if moving with no turn pending.
+- The difference to the target is a signed byte (-128 stays -128) compared against the turn rate
+  as a signed byte. The facing steps by the rate or by the remaining difference.
+- Flingy ids 0x8D to 0xAB and 0xC9 to 0xCE turn one unit faster.
+- Turn pending is cleared once both the movement direction and the facing reach the target.
+
+Then the images are re-faced and the walk animation requested in 5.4 is started.
+
+### 5.7 Arrival
+
+At a waypoint: the snap in 5.5. At the move target: the pixel position equals it exactly. The
+test orders use returns "reached", or "reached but immovable" for a unit that gave up.
+
+### 5.8 Shared arithmetic
+
+**Direction of a vector** (`xy_direction`):
+
+- `dx == 0`: 0 if `dy <= 0`, else 128.
+- Else `t = (dy << 8) / dx`, 32-bit truncating. `a` is the smallest index 0 to 63 whose table
+  entry is at least `|t|`, negated if `t < 0`. The result is `a + 64` if `dx > 0`, else
+  `(a + 192) & 255`.
+- The table: 7, 13, 19, 26, 32, 38, 45, 51, 58, 65, 71, 78, 85, 92, 99, 107, 114, 122, 129, 137,
+  146, 154, 163, 172, 181, 190, 200, 211, 221, 233, 244, 256, 269, 283, 297, 312, 329, 346, 364,
+  384, 405, 428, 452, 479, 509, 542, 578, 619, 664, 716, 775, 844, 926, 1023, 1141, 1287, 1476,
+  1726, 2076, 2600, 3471, 5211, 10429, and a final entry that is always large enough.
+
+**Approximate distance** (`approximate_distance`): with `M` the larger and `m` the
+smaller of `|dx|` and `|dy|`: if `M >> 2 >= m` the result is `M`. Otherwise, with
+`w = m + (m >> 1)`, it is `M + (w >> 2) + (w >> 7) - (M >> 6) - (M >> 4)`.
+
+Both are pure functions and are candidates for exhaustive testing against the game.
+
+## 6. Collision, at the level of entry points
+
+**Blocking unit.** A unit that is not a ground unit is never blocked by another unit. For a
+ground unit, candidates come from the unit finder's sorted edge arrays by a sweep
+(`query_units_for_movement_delta`): first along x in the direction of travel, from
+the leading edge out to the edge plus the step, keeping units whose vertical extent overlaps the
+mover's shifted by the step; then the same along y. **The first candidate in sweep order** that
+is a ground pather, collides, is not the mover and has a blocking relationship with it is the
+blocker.
+
+**Terrain.** Ground units test the step against the terrain contours. Other units are tested
+only against the map bounds.
+
+**Where it is detected.**
+
+- AtRest and LumpWannabe: a blocked step commits only direction and animation, zeroes the speed
+  and makes the current position the move target.
+- FollowPath: a unit blocker leads to FixCollision, terrain to FixTerrain.
+- WaitFree, FixTerrain, SlideFree and TerrainSlide retest on every visit.
+
+**Flyers** never collide. They are pushed by a repulse field of 48-pixel chunks. A flyer pushed
+within 24 pixels of its target has its target moved to where it ended up.
+
+## 7. Interfaces
+
+### 7.1 Orders and commands to movement
+
+**Set a move target to a point** (`unit_update_move_target_position`), in order:
+
+1. Nothing if the target is unchanged.
+2. A hook for computer players' ground units: if the destination is unreachable it queues a
+   transport request and returns **without setting the target**.
+3. Mark the path "target changed".
+4. Clamp the point so the unit's extents stay on the map: x to `left..=W - right - 1`, y to
+   `top..=H - bottom - 33`.
+5. Set the target and waypoint, clear the target unit, set turn pending, clear coasting.
+6. Set the move-target update timer to 15 and clear immovable.
+7. Set the "queued order follows" flag from the order queue.
+
+**Set a move target to a unit** (`unit_update_move_target_unit`): no clamping. The
+current destination is **kept** if the target unit is unchanged and the stored point is the
+target's position or lies on its collision border, expanded for the mover. Then the same hook,
+timer, immovable and queued-order steps.
+
+Variants also set the facing target, or act only when the update timer is 0.
+
+**Stop** (`stop_moving`): nothing if already coasting. Otherwise the target becomes
+the position and the path-end hints are cleared; a moving control-0 unit instead targets the
+point its halt distance ahead along its movement direction and starts coasting. Then clamp, and
+set the timer to 15.
+
+**Reset** (`reset_unit_movement`): frees the path and returns to Init. Called on
+hide and show, burrow, lift-off and landing, archon merge and similar.
+
+What the next step does: a moving unit sees the path's "target changed" flag through U and goes
+to NewMoveTarget, then Repath. A resting unit sees that it is not at its target and goes to
+StartPath.
+
+### 7.2 Movement to orders
+
+- About 40 order bodies read arrival through the test in 5.7.
+- Orders can also read: moving, immovable, collision, and "moving to a legal position".
+- The collision counter and the movement state are read only inside movement *(inferred from a
+  field scan)*.
+- Movement requests Walking when a walk starts and WalkingToIdle when it ends or stalls, and
+  mirrors both onto turrets.
+
+### 7.3 Pathfinding
+
+`make_path`:
+
+- If the current waypoint can be kept, it succeeds with no work. FollowPath calls it on every
+  visit, so this is the common case.
+- Ground units advance the waypoint or recompute the route, which can free and reallocate the
+  path.
+- Other units set the move target and take a single-step path.
+
+A path is 128 bytes: source, next waypoint and destination; the frame it started; the unit being
+dodged, a saved speed, flags, a delay and a slide direction; counts and cursors; then waypoints
+and region ids.
+
+The pool holds 1024 paths, with a last-in first-out free list. When it is empty a ground unit
+fails to path. **A non-ground unit succeeds with no path.**
+
+## 8. Differences from OpenBW
+
+- **ScoutPath** runs a 30-frame prediction for the unit and nearby movers using the iscript
+  test mode, where OpenBW does nothing. Its result only chooses between two states that both go
+  to FollowPath, so there is no net effect, with one exception: test mode still draws on a
+  random conditional jump. No Walking animation in the current data reaches one.
+- The **computer-player hook** in setting a move target.
+- The **keep-destination rule** when the target unit is unchanged.
+- **Non-ground pathing succeeds** when the path pool is exhausted; OpenBW fails.
+- ScoutFree is handled; OpenBW treats it as an error. GetFree is unreachable.
+
+Everything else that was compared matches, including the turn-in-place for iscript movers, the
+half-rate movement turn for the other kinds, and the slide loops.
+
+## 9. Database names that mislead
+
+- `path_frame` on a unit is the collision counter, not a frame.
+- `unit_set_ignore_tile_collision_flag` sets immovable.
+- `Path.collision_recheck_timer` is the path delay.
+- `set_flingy_next_move_waypoint` sets the facing target.
+
+One neobrood note is contradicted: the collision counter is not decremented at a single site.
+AtRest also decays it, and FixCollision and SlideFree increment it on every visit.
+
+## 10. Design
+
+- **Most units are in a state that does nothing.** Lump, Dormant and Hidden have no effect, and
+  Dormant's three wake conditions are all written by other code. A unit in one of them can be
+  skipped until something sets its move target, its collision flag or its facing target, or
+  resets its movement. The exception is a vision refresh frame, when every stepped unit reveals
+  its area.
+- **ScoutPath can be skipped entirely**, provided the rules generator checks that no Walking
+  animation can reach a random conditional jump. That turns the one exception in section 8 into
+  a build-time assertion.
+- **Step, test, commit** is the shape to keep: the collision states depend on computing a step
+  without applying it.
+- **The unit finder's sweep order is part of the contract** (section 6), so the spatial index
+  has to return candidates in that order.
+- **OpenBW is a usable structural reference here.** Implementation can follow its state
+  handlers, applying section 8.
+
+## 11. Not yet read
+
+- The search for a legal position (CheckIllegal) and its draws in detail.
+- The two slide-direction functions.
+- The terrain step test against contours.
+- How the unit finder's edge arrays are maintained as units move.
+- How a path is trimmed to fit 128 bytes, and the rule for keeping the current waypoint.
+- Where the move-target update timer is decremented.
+- FixCollision's ranking of responses, beyond that it matches OpenBW's.
