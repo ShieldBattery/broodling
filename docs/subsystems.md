@@ -1,0 +1,485 @@
+# Subsystem map (draft 0)
+
+A first cut of what the BW / SC:R simulation is made of: the subsystems, the synced state each
+one owns, and the behaviours that leak across them. It is the index the per-subsystem specs will
+hang off.
+
+Nothing here has been checked against the 13515 binaries for this project yet. Every line carries
+the source it came from:
+
+- `[sb]` — ShieldBattery's rollback snapshot inventory (`shieldbattery/game/src/rollback/ranges.rs`),
+  which lists the memory SC:R's simulation reads and writes.
+- `[nb]` — a neobrood learning (`neobrood/autodev/learnings/`), with the file's slug.
+- `[obw]` — OpenBW (`openbw/bwgame.h`), which is 1.16.1.
+
+## Ground rules
+
+1. **The SC:R 13515 binaries are the spec.** A capture from the real game outranks our reading of
+   the decompilation; when they disagree, we misread.
+   - 1.23.10g is the version string of the same executable, 13515 the build number.
+   - OpenBW is a map for finding things, not a spec. It is 1.16.1, knows only the legacy unit
+     limit, and Blizzard fixed and broke things since.
+   - neobrood's learnings are leads with evidence attached. neobrood never played a full replay
+     correctly and its own reviews call parts of it scene-fitted.
+   - ShieldBattery patches some simulation behaviour (`LogicFix`, versioned per replay in the
+     `Sbat` section). Stock SC:R is the baseline; the fixes are versioned rules on top.
+2. **Specs state contracts, not mechanisms.** We choose our own data structures and algorithms for
+   CPU and memory efficiency. A Blizzard mechanism enters a contract only where it leaks into
+   state another subsystem can observe. Examples of leaks: the order units come back from a
+   spatial query, which slot a new unit gets, how many RNG draws an action costs, what happens
+   when a pool is full.
+3. **Every contract ends with three things:** where it lives in the 13515 binary, a witness from
+   the real game (a purpose-built replay or a capture), and a conformance test.
+4. **brooddump stays in its own repo.** broodling consumes its output and never copies its code.
+
+## Consumers
+
+The core is designed for the first two. The third is rarer and less important, so it is an
+optional layer on top that may cost more, and it never shapes the core.
+
+| Consumer | Priority | What it needs |
+|---|---|---|
+| Replay analysis | Core | Replay in, state out, as fast as possible. Batch use, possibly WASM. |
+| Relay validation (rally-point2) | Core | Step one turn at a time as commands arrive. Many concurrent games per process, so small state and shared immutable data. |
+| Live bot client (BWAPI bots in networked games) | Optional layer | Real-time stepping, rollback, a per-player fog-filtered view, command encoding, and state hashes identical to the ones real clients report. |
+
+What follows for the core:
+
+- A `step(commands)` API with no I/O and no allocation while stepping.
+- State is one flat, index-linked block. Snapshot, restore and fork are copies, which is what
+  relay-side forking needs and what makes rollback free for the bot layer later.
+- Rules data and map-derived data are immutable and shared between games.
+- Player selections and hotkey groups are simulation state `[sb]`, not UI.
+- Queries read state at any frame without disturbing it. Per-player vision is a first-class
+  query: which tiles and which units a given player can see at a given frame.
+
+What the bot layer adds, outside the core:
+
+- A BWAPI-shaped view computed from core state, including fog filtering and unit events.
+- Command encoding into the native command stream.
+- Desync hashes that match real clients: ShieldBattery's `StateHash` in rollback sessions, SC:R's
+  native vision-based checksum in lockstep sessions.
+
+ShieldBattery's `feature/bwapi-compat` branch (a BWAPI 4.4 shared-memory server inside the SC:R
+DLL) shows what such a layer reads. Almost all of it is state the core carries anyway: unit
+orders, targets, cooldowns, timers, queues, per-player visibility and detection, tile flags,
+regions and walkability. The exception is attack-frame detection, which reads the main image's
+current animation and frame.
+
+The one constraint the bot layer puts on the core: it can only derive its view from state the
+core kept. Where the core drops state as unobservable, the layer needs either a way to rebuild it
+or an opt-in mode that keeps it. Each such drop is recorded in the owning subsystem's spec.
+
+## North star: how fast can an SC:R replay be simulated?
+
+The measure is exact frames per second per core, with memory per game second. The design
+principle: **the cost of a frame should track what changes in it, not what exists.** SC:R steps
+every unit, image and timer every frame. Most of them are counting down or doing nothing.
+
+The baseline to beat is the game itself. ShieldBattery's rollback notes put one SC:R logic step
+at about 0.25 to 0.45 ms (`shieldbattery/docs/rollback.md`), measured inside the live game; the
+game sizes behind that figure are not recorded there. At that rate a 20-minute game, about 28,600
+frames, takes 7 to 13 seconds.
+
+The levers below are hypotheses, ranked by expected payoff. None is measured yet.
+
+1. **Deadlines instead of countdowns.** Iscript waits, order timers, cooldowns, status timers and
+   build timers become absolute wake frames. An object that is only waiting costs one comparison
+   per frame. Objects still wake in list order, so RNG order is unchanged.
+2. **Closed-form accumulation.** Energy, shield and HP regeneration and construction HP ramps are
+   linear with a cap, so they can be computed on read.
+3. **Inert images reduced to accounting.** Static analysis of iscript can prove a script never
+   draws from the RNG and never touches simulation state (shadows, glows). Such an image may need
+   only its pool slot and lifetime. Depends on whether image slot identity leaks.
+4. **Per-map memoisation shared across games.** Terrain is static, so sight masks per (tile,
+   range, height), region-level routes and unit-size fit tables can be cached once per map and
+   shared by every game on it. Ladder map pools are small, so this pays off for corpus analysis
+   and the relay.
+5. **Broad-phase rejection.** A coarse per-player occupancy grid can prove an acquisition scan or
+   collision query empty without running it, where an empty result costs no RNG draw.
+6. **Storage by kind.** SC:R gives a mineral patch, a building and a marine the same unit struct.
+   Storing each kind with only the fields it can use shrinks state and lets special cases take
+   short paths.
+7. **Layout.** Hot fields in dense arrays, cold fields apart, whole state small enough to stay in
+   cache. Second-order next to not doing the work at all.
+
+Movement, collision and pathing are per-frame by nature and are the likely floor.
+
+Every lever needs to know exactly who reads a piece of state and when. That is what the specs are
+for: a spec that records observability is what licenses skipping work.
+
+To keep cleverness from making correctness undebuggable:
+
+- **Build the plain exact engine first**, eager and per-frame, on the flat state. It is validated
+  against the real game, which is slow and limited by captures.
+- **Each optimisation is then a refinement of that engine**, validated against it by differential
+  testing over the corpus and random command streams, which is fast and unlimited.
+- **Measure before designing.** A profile of OpenBW on a replay, and ShieldBattery's rollback
+  benchmark for the real game's step cost, show where a faithful implementation spends its time.
+
+## Frame pipeline (draft)
+
+The top level is read from the 13515 binary (`step_game_logic` in the 64-bit
+build); it is not yet witnessed by a capture. The inside of the object step is still a draft from
+the other sources.
+
+The simulation frame counter is the `u32` at offset 0x14c of the game struct. The global the
+database names `game_frame_count` is a network turn counter, advanced only by `step_network`,
+and is not simulation state.
+
+1. **Commands** tagged with the current frame execute, in stream order, with the RNG enabled.
+   - **Rule:** a replay record tagged F executes in the step where the frame counter goes from F
+     to F+1, before the object step. It depends only on the tag. Latency, turn rate and replay
+     speed do not enter into it.
+   - **Why it is exact:** recording writes the frame counter at the moment a command executes,
+     not when it was issued (`add_to_replay_data`), and playback executes the whole
+     batch for a tag directly, bypassing the turn buffer (`step_replay_commands`).
+   - The `+2` neobrood recorded and the `+1` seen under rollback netcode are the live game's
+     delay between issuing and executing. A replay already contains the result.
+   - Open: neobrood saw commands take effect two frames after their tag in captures of replay
+     playback. That needs reconciling with this reading, most likely as a difference in which
+     counter the capture labelled frames with. A one-command replay settles it.
+2. **Frame counter** increments, unless the game is paused. A paused game skips the object step.
+3. **Object step** (`step_objects`):
+   1. Order-timer restagger counters; creep recession countdown; the 100-frame vision reset
+      cadence `[obw]` `[nb scr-global-creep-recession]`.
+   2. Dying units `[obw]`.
+   3. Movement for every active unit, in active-list order `[nb AGENTS.md]`.
+   4. Revealers, then each unit's sprite visibility and cloak update `[nb AGENTS.md]`.
+   5. Body for every active unit: timers, main order behind the process gate, secondary order,
+      iscript `[nb AGENTS.md]`.
+   6. Hidden units, six sub-steps `[nb hidden-unit-body-sequence]`.
+   7. Cloaked-unit refresh and psi matrix `[obw]`.
+   8. Bullets, iscript before state per bullet `[nb authoritative-bullet-state-machine]`.
+   9. Non-unit flingy movement and lone / fog sprite maintenance
+      `[nb step-objects-trailing-passes-state-log-boundary]`.
+4. **Triggers** (`step_triggers`), with the RNG enabled: countdown timers, trigger
+   pass, melee victory check `[obw]` `[sb]`. It runs even when paused, returning early unless a
+   trigger did the pausing.
+   - It is passed the game speed's frame delay in milliseconds, so trigger timers depend on the
+     game speed. Open: what value playback uses.
+
+Network turns are separate from frames. In a live game `step_network` runs once per turn, which
+may span several frames, executes the turn's commands and records the native sync checksum slot.
+None of it is simulation; only the bot layer would reproduce it.
+
+Order bodies therefore see post-movement positions, and a move target set by a body steers on the
+next frame `[nb AGENTS.md]`.
+
+## Cross-cutting contracts
+
+These constrain the architecture, so they are settled before any subsystem is built.
+
+- **One RNG.** Gameplay and iscript share a single LCG (`x*22695477 + 1`), with about 75 call
+  sites in OpenBW, each with a source id `[obw]`. Draw order is the contract. "Visual" iscript
+  draws cannot be skipped.
+- **List order.** Units are walked in active-list order, not slot order; reveal inserts at the
+  second position `[nb unit-iteration-follows-visible-list-insert-at-second]`. Bullets insert
+  after the head. Later units see earlier units' same-frame results.
+- **Slot allocation.** Free-list order decides which slot a new object gets, and slot ids are
+  visible in commands and targets `[nb scr-death-and-slot-lifecycle]`.
+- **Pool limits.** Behaviour changes when a pool is full, so capacities are game parameters, not
+  constants. A replay carries them in its `LMTS` section as seven counts: images, sprites, lone
+  sprites, units, bullets, orders and fog sprites. `broodrep` reads it as `GameLimits`, falling
+  back to the 1.16 values (5000, 2500, 256, 1700, 100, 2000, 512) when the section is absent.
+  The unit count also sets the unit tag width in commands: 11-bit indices up to 1700 units,
+  13-bit above. SC:R's "legacy unit limit" option picks between two tables, read from the
+  13515 binary (`apply_saved_game_pool_limits`):
+
+  | Pool | Legacy | Extended |
+  |---|---|---|
+  | Images | 5000 | 10000 |
+  | Sprites | 2500 | 5000 |
+  | Lone sprites | 500 | 1000 |
+  | Units | 1700 | 3400 |
+  | Bullets | 100 | 400 |
+  | Orders | 2000 | 4000 |
+  | Fog sprites | 500 | 1000 |
+
+  - A game uses the legacy table when its creation flags ask for old limits or it uses EUD.
+  - If any `LMTS` value is outside the allowed range, the whole table falls back to the extended
+    values.
+  - The position search arrays hold two entries per unit; the query arrays hold units + 1.
+  - Every SC:R replay should carry `LMTS`, so the table above is what the engine sees in
+    practice. `broodrep`'s fallback for a missing section uses 256 lone sprites and 512 fog
+    sprites where the legacy table has 500 and 500. Those are probably the 1.16 values, which
+    SC:R's legacy mode changed. Only pre-SC:R replays would care which applies.
+  - Open: whether paths come from a fixed pool. ShieldBattery snapshots 0x400 of them.
+- **Arithmetic.** 24.8 fixed point, the integer `xy_length` approximation and the direction table
+  are shared helpers. Tie-breaks depend on their exact rounding `[nb AGENTS.md]`. They are pure
+  functions, so they can be tested exhaustively against the real game.
+- **Creation is a transaction.** One compatibility draw before allocation, then Init iscript,
+  wireframe and heading draws interleaved per unit `[nb scr-transactional-unit-creation]`
+  `[nb pre-frame-1-rng-drift-tvp]`.
+
+## Subsystems
+
+Each entry lists the synced state it owns, the known leaks, and the best existing leads.
+"v1" assumes the proposed first scope: melee replays, human players only.
+
+### 1. Kernel: frame loop, RNG, pools, lists
+
+- **Owns** `[sb]`: frame count; the RNG block (six words); pools for units, sprites, images, lone
+  sprites, fog sprites, bullets, orders and paths (0x400), each with free-list head and tail;
+  the active, hidden, dying, revealer, invisible and pylon unit lists; per-player unit list heads;
+  unit count; the two order-timer restagger counters; pause flag.
+- **Leaks**: everything under cross-cutting contracts. Also the order-process gate: a 9-frame
+  cadence, phases assigned by active-list position at frame 10 and every 150 after
+  `[nb scr-order-process-gate-and-restagger]`.
+- **v1**: yes, first.
+
+### 2. Rules data and map load
+
+- **Owns**: nothing mutable. Produces the immutable rules (dat tables, iscript, tilesets, overlay
+  offsets, GRP dimensions) and the frame-0 state.
+- **Leaks**: map units are placed in file order with per-unit creation draws; placed-unit
+  properties apply after create/place/finish; illegal placements are destroyed after their draws
+  `[nb map-placed-unit-properties-and-placement-legality]`. Starting units, including the third
+  larva and the hatchery's 162 creep draws `[nb starting-hatchery-causal-creep-lifecycle]`.
+- **Leads**: `gen_rules` (dat and iscript parsers), `broodmap`, `broodcasc`. upgrades.dat is not
+  consumed anywhere yet.
+- **v1**: yes. Frame-0 conformance is the first end-to-end test.
+
+### 3. Terrain and pathing data
+
+- **Owns** `[sb]`: tile flags, tileset tile indices, the region graph (built at map init, read-only
+  afterwards), and the dynamic collision-edge arrays.
+- **Leaks**: grounded buildings live in the terrain contour lists in SC:R, so the contour set
+  changes during play `[nb scr-grounded-buildings-live-in-terrain-contours]`. Region decomposition
+  seeds from tile rectangles `[nb region-decomposition-tile-seeds]`. Point walkability checks
+  creep first `[nb point-walkability-resolves-creep-then-partial-then-walkable]`.
+- **v1**: yes. Region generation is a good isolated early target: pure function of the map.
+
+### 4. Commands and selection
+
+- **Owns** `[sb]`: per-player selections (8 players by 12 units), hotkey groups and their
+  last-used frames.
+- **Leaks**: command player id is a network id, not a slot; per-unit admission through order
+  requirements, with refused units skipped silently
+  `[nb order-admission-check-order-requirements]`; group-click destination and formation rules
+  `[nb group-click-region-chain-destination-resolution]`; command bodies run after that frame's
+  movement `[nb command-publication-after-movement]`.
+- **Leads**: `broodrep` exposes per-frame commands for all replay formats.
+- **v1**: yes. Encoding commands, the reverse direction, belongs to the bot layer.
+
+### 5. Iscript, images and sprites
+
+- **Owns** `[sb]`: image and sprite pools, sprite lists bucketed by tile row, lone sprites, fog
+  sprites.
+- **Leaks**: iscript drives attack timing, walk speed for iscript movers, heading, signals to
+  orders, and the no-break window that defers orders `[obw]` `[nb iscript-nobreak-order-window]`
+  `[nb iscript-walk-speed-from-move-opcodes]`. It consumes RNG (random wait, random jump, overlay
+  choice). Image and sprite creation can fail on a full pool.
+- **Open**: how much image state is needed for images that never affect the simulation. The
+  single-step tests answer this empirically.
+- **v1**: yes. A real VM, built before anything that depends on animation timing.
+
+### 6. Movement and collision
+
+- **Owns** `[sb]`: per-unit flingy and movement-state fields, the repulse field (0xab by 0xab),
+  the pathing-ignored-unit global.
+- **Leaks**: the largest body of intricate behaviour. neobrood has three consolidated specs
+  (collision recovery, return-cargo movement, gather approach) and about fifty further learnings.
+  Its implementation was the part its review called structurally decorative, so the state machine
+  needs reading from the binary as a whole.
+- **v1**: yes. Highest risk.
+
+### 7. Pathfinding
+
+- **Owns** `[sb]`: the path pool.
+- **Leaks**: two levels, region A* then contour-edge A* `[nb pathfinding-astar-search]`; node
+  limits that truncate searches and change the result `[obw: 150 open, 250 total]`; fallback
+  outcomes that rewrite the move target `[nb drained-short-path-fallback-...]`.
+- **v1**: yes.
+
+### 8. Spatial queries
+
+- **Owns** `[sb]`: two coordinate-sorted position arrays with a shared entry count, query scratch
+  marks and results, air-splash candidates.
+- **Leaks**: result order. The arrays are updated in place as units move, so the order of entries
+  with equal coordinates is persistent state `[nb scr-unit-spatial-index]`.
+- **Note**: this is the clearest case of rule 2. We are free to use any index, as long as queries
+  return candidates in the same order, which means carrying the equal-edge order as state.
+- **v1**: yes.
+
+### 9. Orders
+
+- **Owns** `[sb]`: the order pool and each unit's queue and order state.
+- **Families**: idle, guard and acquisition; move, follow, patrol; attack (per-type bodies);
+  gathering; construction for each race; training, morphing and larva; research and upgrades;
+  spell casts; transports and bunkers; addons, lift-off and landing; burrow, cloak, siege;
+  carrier and reaver hangars; nukes; critters; death.
+- **Leads**: neobrood has learnings for most families, strongest for gathering and construction,
+  with dated coverage audits for combat, spellcasting and Zerg production.
+- **v1**: yes, family by family in the order replays need them.
+
+### 10. Weapons, bullets and damage
+
+- **Owns** `[sb]`: bullet pool and active count, last bullet spawner and spin direction, the
+  lurker hit ring (0x20 frames by 0x10 hits).
+- **Leaks**: bullet creation for some weapons is refused at a count limit; spin side alternates
+  without a draw for consecutive bullets from one source
+  `[nb launch-spin-source-alternation-and-rng-order]`; uphill miss rolls draw unconditionally
+  `[nb terrain-elevation-combat-and-vision]`.
+- **Leads**: the single-hit damage pipeline is captured bit-exactly
+  `[nb scr-single-hit-damage-pipeline]`.
+- **v1**: yes.
+
+### 11. Status effects, energy and timers
+
+- **Owns**: per-unit timers and counters.
+- **Leaks**: 8-frame tick cadence and effect order `[nb status-effect-timer-constants]`. A medic's
+  being-healed flag is cleared in the target's own step, so it depends on list order
+  `[nb medic-heal-order-and-acquisition]`.
+- **v1**: yes.
+
+### 12. Vision, detection and cloak
+
+- **Owns** `[sb]`: visibility bits in the tile flags, the vision update counter, the invisible
+  list, revealers, pylon list and refresh flags.
+- **Leaks**: target acquisition filters on sprite visibility `[nb target-acquisition-scan]`;
+  elevation blocks sight `[nb engine-vision-and-sprite-visibility]`.
+- **Bot layer**: this is also the source of its per-player view.
+- **v1**: yes.
+
+### 13. Creep
+
+- **Owns** `[sb]`: original tiles under creep, creep border tiles, the disappearing-creep table,
+  lists, pool and timers.
+- **Leaks**: recession draws from the RNG `[nb scr-global-creep-recession]`; creep changes
+  walkability.
+- **v1**: yes.
+
+### 14. Players and economy
+
+- **Owns** `[sb]`: the game struct (resources, supply, upgrades, tech, alliances, scores) and the
+  player array.
+- **v1**: yes.
+
+### 15. Triggers
+
+- **Owns** `[sb]`: per-player trigger lists, wait flags and timers, victory states, unit-count
+  caches, the execution, elapsed-time and leaderboard timers.
+- **v1**: melee victory and defeat only. Use Map Settings later.
+
+### 16. Computer AI
+
+- **Owns** `[sb]`: per-player AI data, regions, towns, scripts, guard / worker / building /
+  military pools, the reachability memo and several cursors.
+- **Open**: whether any of it is touched in a game with only human players.
+- **v1**: no.
+
+### Not simulation
+
+Camera position, saved screen positions, chat recipient, foliage state and the sprite draw heap
+are written by the simulation or the viewer but read only by the UI `[sb]`.
+
+## Spec template
+
+One file per subsystem under `docs/spec/`:
+
+1. **Contract** — what the subsystem guarantees to the others, in our terms.
+2. **State** — what must be carried between frames, and what is derived.
+3. **Ordering and RNG** — every draw site with its source id, and every order dependency.
+4. **Observability** — for each piece of state: who reads it, when, and under what conditions
+   each timer advances. This is what decides which work can be skipped or deferred.
+5. **Limits and failure** — pool exhaustion, truncated searches, overflow.
+6. **Differences** — SC:R against 1.16.1, and each ShieldBattery `LogicFix` that touches it.
+7. **Evidence** — per claim: binary location in 13515, witness, and status (`claimed`, `read`,
+   `witnessed`).
+8. **Design** — the structure we chose and why, kept apart from the contract.
+
+## Validation ladder
+
+Each rung is cheaper to debug than the one after it.
+
+1. **Pure functions.** Arithmetic helpers and tables, tested exhaustively against the real game.
+2. **Load.** Frame-0 state from map and replay header: regions, placed units, RNG state.
+3. **Purpose-built replays.** One short scene per contract, written with neobrood's
+   `replay-writer`, run in real SC:R for the expected result.
+4. **Single-step conformance.** Import a full-state dump of frame N, step once, compare with the
+   dump of frame N+1. Needs a full-state dump added to brooddump.
+5. **Windows, then full replays** over a corpus.
+6. **Hash agreement** with real clients, for the bot layer only.
+
+Tests that need no real game run alongside the ladder:
+
+- **Unit tests** beside the code.
+- **Properties**: stepping is deterministic; restoring a snapshot and stepping gives the same
+  state as stepping without the snapshot; an optimised path agrees with the plain engine.
+- **Fuzzing**: random and mutated command streams must never panic and must hold the properties
+  above. `cargo fuzz` under WSL, set up as in `broodrep/fuzz`.
+- **Soak**: whole replays over a corpus, tracking speed and memory as well as agreement.
+
+## Decisions
+
+- **First scope:** melee games with human players only. Use Map Settings and computer AI later.
+- **Rules data:** baked into Rust at build time. Mod support is not a goal; a mod author can
+  generate their own tables the same way. If it is ever wanted, the generated crate could become
+  a swappable library.
+- **Game version:** the latest SC:R (13515). That covers SC:R replays in general, apart from
+  rare uses of game-breaking bugs fixed along the way.
+- **ShieldBattery logic versions:** all of them eventually. The modifications are small and
+  swap in as versioned rules, so the first pass may ignore them and target stock SC:R.
+
+## Open questions
+
+- The command timing rule (see the frame pipeline).
+- ShieldBattery's reproduction of the order-queue check gates a second floating-worker fix on
+  build 9713 or later (`shieldbattery/game/src/bw_scr/game.rs`). No comparison against 9713 was
+  found in the 13515 binary. Either it is somewhere the scan missed or the fix takes another
+  form.
+- What exactly changes in the unit-requirement check for replays older than build 6342.
+- Whether any computer-AI state is touched in a game with only human players.
+
+## Version gates
+
+The 13515 binary plays old replays by their own rules, so "support 13515" means running its
+logic including these gates. Two replay sections are engine inputs alongside `LMTS`:
+
+- `BFIX`: a `u32` of flags and a second `u32`. A current game writes flags `0x4` and zero. Only
+  bit `0x4` is read anywhere.
+- `GCFG`: the build the game was recorded on at offset 4, and a byte at offset 0x10 that a
+  current game writes as 5. No other field is read by the simulation.
+
+A missing section reads as zeros. `broodrep` does not decode either section's fields yet.
+
+A scan of the whole binary found three simulation readers:
+
+1. `check_order_supply_available` and `active_order_can_bypass_queue_limits`,
+which decide whether an order may be queued. They share one gate:
+   - **Newer rules** apply to a live game, or a replay with `BFIX` bit `0x4` set, or `GCFG` byte
+     0x10 other than 5, or build above 8153. Only `Die` and order 0x97
+     (`RESET_COLLISION_HARVESTER`) are exempt from the queue limits. This is the fix for workers
+     left permanently without collision.
+   - **Build 8153 exactly:** only `Die` is exempt.
+   - **Before 8153:** every order is exempt.
+   - A replay with no `GCFG` reads byte 0x10 as 0, so it gets the newer rules.
+2. `check_unit_requirements`: for the "current unit is X" requirement, a mismatch
+   takes newer handling only for a live game or build 6342 and later.
+
+## Later goals
+
+Not for the first version, but they shape one decision now.
+
+- **1.16 replays.** Open and simulate them.
+- **Older BW versions**, long term: implement the logic changes each needs, as far as is
+  reasonable. Reproducing fixed crash bugs is not a goal.
+
+For an old replay there are two possible targets: what the version it was recorded on did, and
+what SC:R does when it plays that replay today. They can differ, and the first is the one that
+recovers the original game. The spec for an old version is that version's own binary and data
+files; OpenBW is a much better guide for 1.16.1 than it is for SC:R.
+
+What this asks of the first version: **every version-dependent behaviour goes through one
+ruleset value**, resolved once when a game starts from the replay's version, `BFIX`, `GCFG` and
+ShieldBattery logic version. Simulation code tests a named rule ("harvester may bypass queue
+limit"), never a build number. SC:R's own gates and ShieldBattery's fixes need this anyway, so
+older versions become more entries in the same table, plus a rules-data set per version.
+
+## Open questions
+
+- The reconciliation of neobrood's observed `+2` with the command timing rule (see the frame
+  pipeline).
+- What game-speed value the trigger step is given during playback.
+- Whether any computer-AI state is touched in a game with only human players.
