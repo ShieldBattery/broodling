@@ -79,7 +79,7 @@ feed the LO arithmetic.
 | 0x15 | `u8` elevation | yes for units (movement, carrier, recall, nuke orders) |
 | 0x16 | `u8` flags | 0x20 hidden and 0x80 no-break yes; see below |
 | 0x18 | `u16` index | no |
-| 0x1a, 0x1b | width, height (GRP size clamped to 0xFF) | lone-sprite visibility only |
+| 0x1a, 0x1b | width, height (GRP size clamped to 0xFF) | yes: an SCV's wander point around the building it constructs (`construction.md` 1.3.3); otherwise lone-sprite visibility |
 | 0x20, 0x28 | x, y, each stored encoded in 64 bits | yes; the value is a 16-bit coordinate |
 | 0x30 | main image | yes |
 | 0x38, 0x40 | first and last image | yes: walk order; `last_image` is read (5.2) |

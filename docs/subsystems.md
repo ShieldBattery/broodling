@@ -345,6 +345,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   with dated coverage audits for combat, spellcasting and Zerg production.
 - **Spec**: `docs/spec/orders.md`.
 - **Spec**: `docs/spec/gathering.md`.
+- **Spec**: `docs/spec/construction.md`.
 - **v1**: yes, family by family in the order replays need them.
 
 ### 10. Weapons, bullets and damage

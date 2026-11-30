@@ -99,6 +99,8 @@ order, after initialisation.
       battery), which starts at 100. Elevation, flags, build time (0 becomes 1) and upgrade
       effects come from the rules. The building overlay state is the main image's flame-state
       count (`unit-timers.md` 3.8); every construction-image switch resets it for the new image.
+      The build hp and shield gains are computed last; for a building with shields that step
+      lowers the shields to a tenth of the maximum (`construction.md` 1.2).
 3. The build queue is emptied and the slot's use counter is advanced.
 4. Draw, source 0x0F, for the wireframe seed.
 5. Hit points are a tenth of the rules value (unsigned), or 1 for subunit types.

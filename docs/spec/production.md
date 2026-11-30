@@ -6,7 +6,7 @@ training in a building (secondary order 0x26), the Zerg larva, egg and cocoon mo
 research (0x4B) and upgrades (0x4C), and every cancel and refund. Command-time validation and what
 a command writes at once are `commands.md` 4.4, 4.8 and 4.9; this spec starts where they stop.
 Construction of buildings by workers, build-self orders and add-ons belong to the construction
-spec; here a completed building is only a producer.
+spec (`construction.md`); here a completed building is only a producer.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
@@ -249,7 +249,7 @@ order state (+0x146) is the phase.
    3. Otherwise `finish_unit(child)` (`unit-creation.md` 4): `finish_unit_pre`, then the placement
       search from the child's own position, which is the producer's sprite position, then
       `finish_unit_post`. If placement fails, report failure. A finished landed building of race
-      Terran links a matching add-on (construction).
+      Terran links a matching add-on (`construction.md` 1.6.3).
    - On failure: `cancel_queued_unit(producer, 0)` (1.6), state 0, target cleared. **A blocked
      exit is not retried**: the child is cancelled with a full refund and the queue moves on.
    - On success with the child completed: if the child is a Nuclear Missile (0x0E) hide it;
@@ -286,7 +286,7 @@ makes no source-0x1D draw. Without a rally the Guard body runs at the child's fi
 |---|---|---|---|
 | secondary 0x3F Train Fighter | `order_train_fighter` | | queued count an unnamed function, capacity `unit_max_hangar_capacity` |
 | main 0x7C Nuke Train | `order_nuke_train` | | the silo's own path; `order_train` only hides a finished 0x0E |
-| main 0x2B Morph (building) | `order_building_morph` | | resources and supply checked with the queued type; failure queues the return-to-idle order (not immediate); success spends, clears the completed flag, switches to the construction image, sets the build time, issues 0x2D and plays animation 0x0D. The rest is construction's. |
+| main 0x2B Morph (building) | `order_building_morph` | | resources and supply checked with the queued type; failure queues the return-to-idle order (not immediate); success spends, clears the completed flag, switches to the construction image, sets the build time, issues 0x2D and plays animation 0x0D. The rest is construction's (`construction.md` 1.5.4, 1.5.5). |
 
 ### 1.4 Zerg unit morph (main 0x2A) and birth (main 0x29)
 
@@ -451,8 +451,9 @@ is removed or dying, completed, or a Guardian (0x2C), Lurker (0x67) or Devourer 
 (`cancel_unit_impl`; readable code):
 
 1. Refused if `U` is a Nydus Canal (0x86) with an exit, or a Mutalisk (0x2B) or Hydralisk (0x26).
-2. A landed building: a Zerg one goes to `cancel_unit_construction` (construction)
-   and returns 1. Any other refunds 75 % of its own type and continues at step 4.
+2. A landed building: a Zerg one goes to `cancel_unit_construction` (
+   `construction.md` 1.5.6) and returns 1. Any other refunds 75 % of its own type and continues
+   at step 4.
 3. Anything else: refused if `check_order_supply_available(U, 0)` fails (the order pool full or
    8 highlighted orders; `subsystems.md` gate 1). An egg (0x24, 0x3B, 0x61) refunds 100 % of its
    queue's current type, anything else 100 % of its own type.

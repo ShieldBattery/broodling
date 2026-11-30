@@ -563,9 +563,9 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0x19 Drone Start Build | `order_drone_build` | | construction, Zerg |
 | 0x1B Infest Mine | `order_infest` | | spells (infestation) |
 | 0x1D Infest Mine | `order_infest3` | | spells (infestation) |
-| 0x20 Build (Protoss) | `issue_probe_build_order` | | construction, Protoss |
+| 0x20 Build (Protoss) | `issue_probe_build_order`: order becomes 0x1F, state 2, and `order_probe_build` runs inline | | construction, Protoss (`construction.md` 1.4.1) |
 | 0x24 Place Add-On | `order_place_addon` | | add-ons |
-| 0x2B Morph (building) | `order_building_morph` | | training and morphing |
+| 0x2B Morph (building) | `order_building_morph` | | construction, Zerg (`construction.md` 1.5.5) |
 | 0x2E Build (nydus exit) | `order_build_nydus_exit` | | construction, Zerg |
 | 0x2F Enter Nydus Canal | `order_enter_nydus_canal` | | transports |
 | 0x31 Follow | `order_follow` | | move family |

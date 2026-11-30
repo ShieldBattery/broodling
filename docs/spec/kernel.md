@@ -106,7 +106,10 @@ while that fails it is not freed (`creep.md` 4.4).
 10. **Hidden list** (`step_hidden_unit_frame`). A unit with invisibility flags
     (0x300) first has its invisibility effect count zeroed (`vision.md` 1.9).
 11. Invisible list: refresh cloak states.
-12. Pylon power update, only if flagged as needed.
+12. Pylon power update (`update_protoss_building_power`), only if flagged as needed
+    (`construction.md` 1.4.3). The flag is set by a pylon's 0xA4 body, a pylon's death cleanup,
+    an ownership change of a Protoss landed building, trigger unit moves and map load; not by a
+    building's placement or completion.
 13. Lurker hit ring: advance one frame.
 14. **Revealer list, body**: the same `step_active_unit_body` as pass 9, timers included, on each
     revealer (the walk). Revealers get their order step last.

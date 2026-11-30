@@ -271,7 +271,7 @@ Not specified here; each is a starting point for a later pass.
 | `teleport_unit_through_nydus_canal` | | Near-point at the exit. |
 | `trigger_move_unit_callback` | | Trigger Move Unit. |
 | `order_spawning_larva` | | The larva search of 1.7 during play. |
-| Build command validity | | Reached from the build command through `execute_build_command`, which calls `update_building_placement_state` for the building and, for an add-on, again for the builder; see `commands.md` 4.5. The synced callers pass `also_invisible = 0`, so creep tests read flag 0x00400000; `check_building_placement` itself is called only from `initialize_building_placement_special_overlays` (UI) and passes 1, which tests the display-only flag 0x40000000 instead (`creep.md` 4.1). Its parts: tiles (`check_building_placement_tiles`), units (`check_building_placement_unit_collisions`, which uses the **border** query, unit-finder.md 4.1), gas (`check_gas_building_placement`). |
+| Build command validity | | Specified in `construction.md` 1.1: `update_building_placement_state` is the only synced test, called from the build command through `execute_build_command`, for the building and, for an add-on, again for the builder (`commands.md` 4.5), and from the build, land and add-on orders. The synced callers pass `also_invisible = 0`, so creep tests read flag 0x00400000; `check_building_placement` itself is called only from `initialize_building_placement_special_overlays` (UI) and passes 1, which tests the display-only flag 0x40000000 instead (`creep.md` 4.1). Its parts: tiles (`check_building_placement_tiles`), units (`check_building_placement_unit_collisions`, which uses the **border** query, unit-finder.md 4.1), gas (`check_gas_building_placement`). |
 
 ## 2. State
 
@@ -335,8 +335,10 @@ Not specified here; each is a starting point for a later pass.
   (`docs/spec/pathfinding.md` 1.1), so terrain fit (1.1) does not see buildings. The
   neobrood lead `scr-grounded-buildings-live-in-terrain-contours` describes the short search,
   which copies units' boxes into a scratch edge set per expansion. Not yet witnessed.
-- Whether a hatchery's larva weights survive Lair and Hive morphs. OpenBW keeps them explicitly;
-  the type-change path (`transform_unit_preserving_sprite_state`) was not read.
+- Resolved: a hatchery's larva weights survive Lair and Hive morphs. A type change zeroes only
+  unit bytes 0x108..0x127, and the weights at 0x128 are kept (`construction.md` 2.3). Still open:
+  a Hatchery built from a Drone inherits the Drone's bytes at 0x128 (its gather link) as weights,
+  unless something nulls them first.
 - Why `hatchery_update_larva_spawn_side_weights` also has a reference from code Binary Ninja
   attributes to `order_train_fighter`; probably a mis-split function.
 - A witness for two starting larvae sharing one position.
