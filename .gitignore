@@ -1,1 +1,5 @@
+/target
 .mcp.json
+
+CLAUDE.local.md
+.claude/settings.local.json
