@@ -180,3 +180,36 @@ proptest! {
         }
     }
 }
+
+/// Build a list of `order` over `n` fresh links.
+fn plain(n: usize, order: &[usize]) -> (Vec<Link>, List) {
+    let mut links = vec![Link::UNLINKED; n];
+    let mut list = List::EMPTY;
+    for &i in order.iter().rev() {
+        list.push_head(&mut links, Slot::new(i));
+    }
+    (links, list)
+}
+
+fn order(links: &[Link], list: &List) -> Vec<usize> {
+    list.iter(links).map(Slot::index).collect()
+}
+
+#[test]
+fn insert_before_and_after_place_next_to_the_anchor() {
+    let (mut links, mut list) = plain(6, &[0, 1, 2]);
+    list.insert_before(&mut links, Slot::new(1), Slot::new(3));
+    list.insert_after(&mut links, Slot::new(1), Slot::new(4));
+    assert_eq!(order(&links, &list), [0, 3, 1, 4, 2]);
+    assert!(list.validate(&links));
+}
+
+#[test]
+fn insert_before_head_and_after_tail_move_the_ends() {
+    let (mut links, mut list) = plain(4, &[0]);
+    list.insert_before(&mut links, Slot::new(0), Slot::new(1));
+    list.insert_after(&mut links, Slot::new(0), Slot::new(2));
+    assert_eq!(order(&links, &list), [1, 0, 2]);
+    assert_eq!((list.head(), list.tail()), (Slot::new(1), Slot::new(2)));
+    assert!(list.validate(&links));
+}

@@ -15,3 +15,6 @@ broodling-tiles = { path = "../broodling-tiles" }
 broodmap = { path = "../../../broodmap/broodmap" }
 broodrep = { path = "../../../broodrep/broodrep" }
 thiserror = "2"
+
+[dev-dependencies]
+broodling-load = { path = "../broodling-load" }

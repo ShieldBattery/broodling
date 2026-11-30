@@ -164,6 +164,42 @@ impl List {
         self.head = slot;
     }
 
+    /// Insert `slot` directly before `anchor`, which must be on this list. `slot` must be on no
+    /// list of this link set.
+    pub fn insert_before(&mut self, links: &mut [Link], anchor: Slot, slot: Slot) {
+        debug_assert!(self.validate(links), "list is inconsistent");
+        debug_assert!(
+            self.iter(links).any(|s| s == anchor),
+            "anchor not on the list"
+        );
+        let prev = links[anchor.index()].prev;
+        links[slot.index()] = Link { prev, next: anchor };
+        links[anchor.index()].prev = slot;
+        if prev.is_some() {
+            links[prev.index()].next = slot;
+        } else {
+            self.head = slot;
+        }
+    }
+
+    /// Insert `slot` directly after `anchor`, which must be on this list. `slot` must be on no
+    /// list of this link set.
+    pub fn insert_after(&mut self, links: &mut [Link], anchor: Slot, slot: Slot) {
+        debug_assert!(self.validate(links), "list is inconsistent");
+        debug_assert!(
+            self.iter(links).any(|s| s == anchor),
+            "anchor not on the list"
+        );
+        let next = links[anchor.index()].next;
+        links[slot.index()] = Link { prev: anchor, next };
+        links[anchor.index()].next = slot;
+        if next.is_some() {
+            links[next.index()].prev = slot;
+        } else {
+            self.tail = slot;
+        }
+    }
+
     /// Unlink `slot` in place; its neighbours join up. The slot's own links are reset to
     /// [`Link::UNLINKED`], so a [`ChooseAfter`] walk whose current element removed itself ends.
     ///

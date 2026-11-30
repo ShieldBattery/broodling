@@ -88,11 +88,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "broodling-load"
+version = "0.1.0"
+dependencies = [
+ "broodling-core",
+ "broodmap",
+ "broodrep",
+ "thiserror",
+]
+
+[[package]]
 name = "broodling-oracle"
 version = "0.1.0"
 dependencies = [
  "broodling-core",
+ "broodling-load",
  "broodling-rules",
+ "broodling-tiles",
  "broodmap",
  "broodrep",
  "thiserror",

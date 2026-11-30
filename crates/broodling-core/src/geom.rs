@@ -6,6 +6,19 @@ mod tests;
 
 pub use table::DIRECTION_VECTORS;
 
+/// A map position in pixels, as the game stores it: two signed 16-bit coordinates.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Point {
+    pub x: i16,
+    pub y: i16,
+}
+
+impl Point {
+    pub const fn new(x: i16, y: i16) -> Self {
+        Self { x, y }
+    }
+}
+
 /// Thresholds on `|(dy << 8) / dx|`: entry `i` is the largest slope that still maps to index
 /// `i`. The last entry is "always large enough" and is the unsigned maximum so that `|i32::MIN|`
 /// still matches it.

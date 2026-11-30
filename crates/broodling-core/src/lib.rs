@@ -3,15 +3,27 @@
 //! This crate holds the game state and the function that steps it. It does no I/O and knows
 //! nothing about file formats: a replay or a live game is turned into its inputs elsewhere.
 
+pub mod arena;
+pub mod bullet;
 pub mod cadence;
 pub mod finder;
+pub mod flingy;
+pub mod game;
 pub mod geom;
+mod hooks;
+pub mod iscript;
 pub mod limits;
 pub mod list;
 pub mod pool_count;
 pub mod rng;
 pub mod ruleset;
 pub mod setup;
+pub mod sprite;
 pub mod terrain;
+#[cfg(test)]
+mod testkit;
+pub mod unit;
 pub mod unit_pool;
+
+pub use game::{Game, GameConfig, Inexact, InexactEvent};
 pub mod vision;
