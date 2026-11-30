@@ -249,7 +249,9 @@ other allocation.
 
 Health bars, selection circles and placement images come from pools of their own and do not
 consume the main image pool. At game start the cursor marker takes lone sprite slot 0 plus a
-sprite and its images. Every pylon's aura takes a sprite and its images, in sync.
+sprite and its one image, before any doodad, so it stays at the head of the active lone sprite
+list (witnessed; `sprites.md` 7.1). It is hidden after creation, though sprites.dat marks it
+visible. Every pylon's aura takes a sprite and its images, in sync.
 
 **Fog sprites break the rule that pool use is synced.** A building that leaves the local
 player's vision gets a frozen copy, which takes a sprite slot and image slots from the shared

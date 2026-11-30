@@ -52,7 +52,10 @@ All of this runs inside `game_loop`. The RNG is enabled for the whole of
    2. Tiles (`MTXM`). The tile flags and the pathing regions are built inside this step, before
       any doodad or unit exists.
    3. Doodads (`THG2`) in file order: lone sprites, and the entries that are units. In melee
-      only entries owned by player 11 become units.
+      only entries owned by player 11 become units. The cursor marker (lone sprite 0x13E) already
+      exists by then: it heads the lone sprite list in real `init` dumps, with every doodad
+      inserted after it, and its sprite is hidden (`sprites.md` 7.1). Which step creates it was
+      not read; its Init makes no draw.
    4. Units (`UNIT`) in file order. In melee only player 11's mineral fields, geysers and
       critters are created; every other entry is skipped with no draw, and start location
       entries only fill the start location table. Each created unit has its properties applied.

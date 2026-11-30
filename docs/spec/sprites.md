@@ -8,12 +8,24 @@ arithmetic, and which of their fields the simulation reads. The interpreter itse
 `iscript.md`.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names
+*(inferred)*. Addresses are for that executable; function names
 are the Binary Ninja database's, and several are misleading (noted where it matters). Several
 functions here are wrapped in anti-tamper obfuscation (sprite position encoding, random integrity
 checks); where a passage could only be read around it, it says so. Ids are hex as the game uses
 them. The data checks in 3.6 and 7 were run over `broodling-rules`' decoded iscript and dat
 tables.
+
+**Witnessed.** `broodling-oracle`'s `tests/lone_sprites.rs` creates the lone sprites of two real
+games' `init` dumps (before any object step) with `broodling-core` and compares them field by
+field: 91 lone sprites on Pole Star (runA) and 63 on Anthem (anthem-zvp). It compares each
+sprite's player, flags, visibility mask and elevation, its image ids in list order and its main
+image, and per image the flags (redraw masked), draw function, direction, offset, frameset,
+frame, iscript header, position, return position, animation and wait. Each lone sprite matches
+when created alone in a fresh game, except the cursor marker's hidden flag and visibility (7.1).
+For Anthem, whose replay is available, creating the cursor marker and then the `THG2` doodads in
+map order from the replay's seed matches all 63, including the active list's order. This
+witnesses 3.1, 3.3 steps 1 to 3, 2.4 for Init-made underlays, 7.1's creation and list insertion,
+and the Init behaviour of every doodad script on those maps. Nothing beyond Init is witnessed.
 
 ## 1. Contract
 
@@ -166,15 +178,17 @@ nothing created, if it is empty. Then:
      flip. Init therefore ran with direction 0, and frame settles only now.
    - `add_overlay_iscript`: an image with directional frames copies its creator's direction and
      flip, then recomputes frame and, if flag 0x80, its special offset. Any image then has its
-     frame set to `frameset + direction` if different.
+     frame set to `frameset + direction` if different. Whether this copy re-applies the draw
+     function (which would restart a warp flash's parameter, 4.2) was not read (12).
 5. **Overlay fix-ups in `add_overlay_iscript` only**, using the context unit (possibly stale,
-   `iscript.md` 4):
-   - If the new image's draw function is 0 and the unit is a hallucination, it becomes 0x10
-     (hallucination), parameter 0. This is gated on the local player (8.3).
-   - If the unit has invisibility flags: an image the images table does not draw while cloaked
-     gets flag 0x40. Otherwise, if its draw function is still 0 and the sprite's main image's draw
-     function is 2..=7, it copies that draw function and both parameter bytes. This reads the
-     main image, which may be dangling (3.4).
+   `iscript.md` 4), and only if there is one:
+   - If the new image's draw function is 0 and the unit is a hallucination (unit flag
+     0x40000000), it becomes 0x10 (hallucination), parameter 0. This happens only when the
+     hallucination is viewed by its owner, by an observer or in replay playback (8.3).
+   - If the unit has either invisibility flag (unit flags 0x300): an image the images table does
+     not draw while cloaked gets flag 0x40. Otherwise, if its draw function is still 0 and the
+     sprite's main image's draw function is 2..=7, it copies that draw function and both
+     parameter bytes. This reads the main image, which may be dangling (3.4).
 6. `CreateGasOverlays` does only steps 1 to 3: no direction, no fix-ups.
 
 If Init ends the new image, creation still returns it, and the steps above write into the freed
@@ -274,12 +288,15 @@ changes the frame index; it mirrors drawing and negates LO x (5.1). Writers:
 | Writer | Effect |
 |---|---|
 | `PlayFrame(f)` (0x00) | If `frameset != f`: frameset = f; frame = f + direction if different. |
-| `PlayFrameTile(f)` (0x01) | `f' = tileset index + f`; ignored unless `f' < GRP frame count & 0x7FFF`; then as `PlayFrame(f')`. |
-| `FollowMainGraphic` (0x1d) | If frame or flip differs from the main image's: copy frameset, direction, flip; recompute frame. |
-| `EngineFrame(f)` (0x2b) | frameset = f; direction and flip from the main image; frame recomputed *(the tail is a tail call, inferred)*. |
-| `EngineSet(n)` (0x2c) | frameset = main GRP frame count × n + main frameset; direction and flip from main; frame recomputed. |
-| `SetFlipState(b)` (0x17) | Sets flip only; updates the special offset if flag 0x80. |
+| `PlayFrameTile(f)` (0x01) | `f' = (u16)(tileset index + f)`; ignored unless `f' < GRP frame count & 0x7FFF` (unsigned 16-bit); then as `PlayFrame(f')`. |
+| `FollowMainGraphic` (0x1d) | Nothing without a main image, or if the image's **frame** and flip equal the main image's. Else: copy frameset, direction and flip; re-apply the draw function; frame = frameset + direction if different. |
+| `EngineFrame(f)` (0x2b) | Unconditionally: frameset = f; direction and flip from the main image; draw function re-applied; frame = frameset + direction if different. |
+| `EngineSet(n)` (0x2c) | As `EngineFrame`, with frameset = `(main GRP frame count & 0x7FFF) × n + main frameset`, wrapping at 16 bits. |
+| `SetFlipState(b)` (0x17) | Nothing if the flip bit equals the raw operand byte (so 2 or more always writes). Else: draw function re-applied, flip = `b & 1`, special offset updated if flag 0x80. **The frame is not recomputed.** |
 | Direction setters (4.2) | Recompute frame from the new direction. |
+
+`EngineFrame`, `EngineSet` and `FollowMainGraphic` read the main image without a null check
+except `FollowMainGraphic`'s.
 
 ### 4.2 Direction
 
@@ -296,7 +313,9 @@ A 32-step index `d` folds to `direction = d if d <= 16, else 32 - d`, with flip 
   `sprite_set_images_facing_direction` when a flingy's facing changes *(that
   caller chain inferred)*.
 
-Setting draw function 0x11 by any of these resets the warp-in parameter to 0x0230.
+When either setter changes direction or flip it re-applies the image's own draw function, so a
+warp flash (0x11) restarts at parameter 0x0230. `SetFlipState`, `FollowMainGraphic`,
+`EngineFrame` and `EngineSet` do the same (4.1); `PlayFrame` does not.
 
 ## 5. Overlay offsets (LO)
 
@@ -353,7 +372,8 @@ Image offsets and LO entries are otherwise drawing. They matter in three narrow 
 
 1. **Egg hatch positions**: the landing-dust table of the egg images.
 2. **Lone sprite creation at map edges.** A lone sprite's position is sprite position + image
-   offset + operand, or + LO entry, truncated to 16 bits. Creation fails if it lands outside the
+   offset + operand, or + LO entry, summed in 32 bits with no 8-bit wrap and truncated to 16
+   bits. (Image overlay offsets, by contrast, are stored as signed bytes and wrap at 8 bits.) Creation fails if it lands outside the
    map (3.1), and that changes lone sprite, sprite and image counts.
 3. **`GroundSpriteOverlay`** (0x42) creates its lone sprite only if a unit of type 0 fits at
    sprite position + image offset + operand.
@@ -384,10 +404,12 @@ Before each script step, the image's draw function picks an update from the tabl
 
 | Draw function | Update | Effect |
 |---|---|---|
-| 2, 5 (cloaking) | `image_step_cloak_transition` | If the timer is nonzero, decrement it. Otherwise level += 1 and timer = 3; at level >= 8 the draw function becomes 3 or 6 and **the context unit's invisibility flags become 3** (unit flags bits 8..9). |
-| 4, 7 (decloaking) | `image_step_decloak_transition` | If the timer is nonzero, decrement it. Otherwise timer = 3; if level was 0, the draw function becomes 0 and **the context unit's invisibility flags become 0**; else level -= 1. |
-| 0x11 (warp flash) | `image_step_draw_mode17_and_signal` | If the timer is nonzero, decrement it. Otherwise timer = 2; level < 0x3F: level += 1. Else: unless already in Death, start Death directly (no refusal rules) and step it inline; then **set bit 1 of the context flingy's order signal**. |
+| 2, 5 (cloaking) | `image_step_cloak_transition` | If the timer is nonzero, decrement it. Otherwise level += 1 and timer = 3; at level >= 8 the draw function becomes 3 or 6 (re-applied as by `image_set_draw_function`) and **the context unit's invisibility flags become 3** (unit flags 0x300, `set_unit_invisibility_flags`). |
+| 4, 7 (decloaking) | `image_step_decloak_transition` | If the timer is nonzero, decrement it. Otherwise timer = 3 and level -= 1, wrapping; if the level was 0, the draw function becomes 0 and **the context unit's invisibility flags become 0**. A finished decloak therefore leaves level 0xFF. |
+| 0x11 (warp flash) | `image_step_draw_mode17_and_signal` | If the timer is nonzero, decrement it. Otherwise timer = 2; level < 0x3F: level += 1. Else: unless already in Death, start Death directly (animation 1, its entry, wait and return 0, then `step_iscript`; no refusal rules); then, **whether or not Death was just started, set bit 0 (value 1) of the context flingy's order signal**. |
 | all others | no-op | |
+
+None of the three null-checks the context unit or flingy.
 
 A cloak or decloak advances one level every 4 updates; its length depends on the starting level
 and timer the caller writes (6.4). The warp flash starts at level 0x30, timer 2: it reaches 0x3F
@@ -446,10 +468,19 @@ lone sprite, next chosen before:
 `create_lone_sprite(sprite id, x, y, player)` takes the head of the lone free list.
 It fails, returning the record to the free list's second position, if the sprite cannot be
 created (3.1). On success the record goes to the second position of the active list.
-`create_unit_attached_lone_sprite`, used by iscript, places it at the creator's
-sprite position + image offset + operands, sets the elevation the instruction asks for, and
-updates its visibility. Lone sprites have their own pool (500 legacy, 1000 extended); each also
-takes a sprite and images. They are freed only by their step (6.5).
+The record's 0x10 word is set to 1. `create_unit_attached_lone_sprite`, used by
+iscript, places it at the creator's sprite position + image offset + operands (5.3), always for
+**player 0**, then stores the elevation the instruction asks for and updates its visibility
+(`update_visibility_point`, which does nothing for a hidden sprite). On failure it does nothing
+more. Lone sprites have their own pool (500 legacy, 1000 extended); each also takes a sprite and
+images. They are freed only by their step (6.5).
+
+**The cursor marker** (sprite 0x13E) is the first lone sprite of a game: it is created before
+the `THG2` doodads, so it takes lone sprite slot 0 and stays at the head of the active list,
+with every doodad inserted after it (witnessed: it heads the list in both `init` dumps). sprites.dat
+marks 0x13E visible, yet in both dumps its sprite has flag 0x20 and visibility 0 while its one
+image, 0x1BD, is otherwise as created. So whatever creates it hides it afterwards; that creator
+was not read. Its Init (`wait 125` forever) makes no draw.
 
 ### 7.2 Fog sprites
 
@@ -597,6 +628,9 @@ shadows and overlays are synced and must be counted.
 - Dust sprite creation is mostly obfuscated: the sprite id step per entry and the
   elevation are taken from OpenBW.
 - Whether health bars are always removed before a dying unit's last image ends.
+- Whether `add_overlay_iscript`'s direction and flip copy (3.3 step 4) re-applies the draw
+  function, restarting a warp flash's parameter as the other direction writers do (4.2).
+- Which function creates the cursor marker at game start, and where it hides it (7.1).
 - Resolved: `update_unit_visibility`'s selection removal touches only the local selection
   (`remove_unit_from_selection` rebuilds `local_selection` and calls
   `select_units`; `vision.md` 1.7).

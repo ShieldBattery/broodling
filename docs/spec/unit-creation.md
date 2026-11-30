@@ -91,7 +91,10 @@ order, after initialisation.
    5. **The unit's type id is written only now**, after Init has run. During Init the slot still
       holds its previous occupant's type (section 7).
    6. **Every image of the unit is stepped once more**: its wait is decremented or its script
-      continues.
+      continues. Visible in real `init` dumps: an SCV's body (image 0xF7, Init ending in
+      `wait 125`) shows wait 123, not 124; and sprite 0x8E's shadow (image 0x16, script 0x113:
+      `wait 1; FollowMainGraphic; goto`) shows frameset 20, which it copies from the body only in
+      this step. Directly after creation it is still 0.
    7. Shields are the rules maximum. Energy is a quarter of the maximum, except unit 0xAC (shield
       battery), which starts at 100. Elevation, flags, build time (0 becomes 1) and upgrade
       effects come from the rules. The building overlay state is the main image's flame-state
@@ -117,8 +120,9 @@ free and creation fails. Draws already made stay made.
 
 ### 4.1 Before placement
 
-`finish_unit_pre`: hit points and shields are set to the rules maximum and the
-build time to 0. Energy is not changed.
+`finish_unit_pre`: if the remaining build time is not 0, hit points and shields are
+set to the rules maximum and the build time to 0; a unit whose build time already counted down
+(a trained unit, `production.md` 1.3) keeps its hit points and shields. Energy is not changed.
 
 - **Building:** parasite and blind are cleared, the construction image is switched to the
   finished one (Init inline), and the "Built" animation is started. Nothing more.
