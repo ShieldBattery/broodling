@@ -1,0 +1,100 @@
+//! Repository automation. `cargo xtask gen-rules [--assets <dir>]` bakes the extracted game
+//! tables into `crates/broodling-rules/src/generated/`.
+
+mod iscript;
+mod names;
+mod schema;
+mod tables;
+
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("error: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn workspace_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("xtask sits in the workspace")
+        .to_path_buf()
+}
+
+fn run() -> Result<(), String> {
+    let mut args = std::env::args().skip(1);
+    if args.next().as_deref() != Some("gen-rules") {
+        return Err("usage: cargo xtask gen-rules [--assets <dir>]".into());
+    }
+    let mut assets = workspace_root().join("assets/casc-extracted");
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--assets" => assets = args.next().ok_or("--assets needs a directory")?.into(),
+            other => return Err(format!("unknown argument {other}")),
+        }
+    }
+    gen_rules(&assets)
+}
+
+fn read(assets: &Path, file: &str) -> Result<Vec<u8>, String> {
+    let path = assets.join(file);
+    fs::read(&path).map_err(|e| format!("reading {}: {e}", path.display()))
+}
+
+fn gen_rules(assets: &Path) -> Result<(), String> {
+    let out_dir = workspace_root().join("crates/broodling-rules/src/generated");
+    fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
+
+    // Generate everything before writing anything, so a bad schema leaves the tree untouched.
+    let files = tables::ALL
+        .iter()
+        .map(|table| read(assets, table.file))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut parsed = HashMap::new();
+    for (table, bytes) in tables::ALL.iter().zip(&files) {
+        parsed.insert(table.module, table.parse(bytes)?);
+    }
+    let names = names::Names::load(
+        &read(assets, names::STAT_TXT)?,
+        &read(assets, names::IMAGES_TBL)?,
+    )?;
+
+    let mut outputs = Vec::new();
+    for table in tables::ALL {
+        let rows = names.for_table(table.module, &parsed);
+        outputs.push((table.module, parsed[table.module].emit(&rows)));
+    }
+    let (iscript_source, summary) = iscript::generate(&read(assets, "scripts/iscript.bin")?)?;
+    outputs.push(("iscript", iscript_source));
+    println!(
+        "iscript: {} instructions, {} scripts, {} file bytes not decoded as instructions",
+        summary.instructions, summary.scripts, summary.unreachable_bytes
+    );
+
+    for (module, source) in &outputs {
+        let path = out_dir.join(format!("{module}.rs"));
+        fs::write(&path, source).map_err(|e| format!("writing {}: {e}", path.display()))?;
+    }
+
+    let mut modules: Vec<&str> = outputs.iter().map(|(module, _)| *module).collect();
+    modules.sort_unstable();
+    let mut index = schema::header("the game files", "// One module per game file.\n");
+    index.push('\n');
+    for module in modules {
+        index.push_str(&format!("pub mod {module};\n"));
+    }
+    fs::write(out_dir.join("mod.rs"), index).map_err(|e| e.to_string())?;
+    println!(
+        "generated {} modules in {}",
+        outputs.len(),
+        out_dir.display()
+    );
+    Ok(())
+}

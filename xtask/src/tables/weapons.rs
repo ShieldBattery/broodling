@@ -1,0 +1,33 @@
+use crate::schema::{Col, Table, Ty};
+
+pub static TABLE: Table = Table {
+    module: "weapons",
+    file: "arr/weapons.dat",
+    count: 130,
+    cols: &[
+        Col::all("label", Ty::U16),
+        Col::all("flingy", Ty::U32),
+        Col::all("unused", Ty::U8),
+        Col::all("target_flags", Ty::U16),
+        Col::all("minimum_range", Ty::U32),
+        Col::all("maximum_range", Ty::U32),
+        Col::all("damage_upgrade", Ty::U8),
+        Col::all("damage_type", Ty::U8),
+        Col::all("bullet_type", Ty::U8),
+        Col::all("remove_after", Ty::U8),
+        Col::all("hit_type", Ty::U8),
+        Col::all("inner_splash_radius", Ty::U16),
+        Col::all("medium_splash_radius", Ty::U16),
+        Col::all("outer_splash_radius", Ty::U16),
+        Col::all("damage_amount", Ty::U16),
+        Col::all("damage_bonus", Ty::U16),
+        Col::all("weapon_cooldown", Ty::U8),
+        Col::all("projectile_count", Ty::U8),
+        Col::all("attack_angle", Ty::U8),
+        Col::all("launch_spin", Ty::U8),
+        Col::all("forward_offset", Ty::U8),
+        Col::all("upward_offset", Ty::U8),
+        Col::all("target_error_message", Ty::U16),
+        Col::all("icon", Ty::U16),
+    ],
+};

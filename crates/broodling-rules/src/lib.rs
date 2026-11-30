@@ -1,0 +1,19 @@
+//! The game's rules tables, baked into `static` arrays at generation time.
+//!
+//! `generated` is written by `cargo xtask gen-rules` from the extracted `.dat` files and
+//! `iscript.bin`. Columns hold the raw stored values; meaning is added by higher layers. This
+//! crate holds only data so the large tables compile once.
+
+#[macro_use]
+mod columns;
+pub mod ids;
+pub mod iscript;
+
+// Generated tables are not rustfmt-stable; regenerate rather than format.
+#[rustfmt::skip]
+pub mod generated;
+
+pub use ids::{FlingyId, ImageId, OrderId, SpriteId, TechId, UnitId, UpgradeId, WeaponId};
+
+#[cfg(test)]
+mod tests;
