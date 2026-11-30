@@ -203,8 +203,9 @@ These constrain the architecture, so they are settled before any subsystem is bu
   | Fog sprites | 500 | 1000 |
 
   - A game uses the legacy table when its creation flags ask for old limits or it uses EUD.
-  - If any `LMTS` value is outside the allowed range, the whole table falls back to the extended
-    values.
+  - A recorded count is in range if it lies between its legacy and its extended value, inclusive
+    (signed comparisons). If any of the seven is out of range, the whole table falls back to
+    the extended values. `PoolLimits::from_replay` does this.
   - The position search arrays hold two entries per unit; the query arrays hold units + 1.
   - Every SC:R replay should carry `LMTS`, so the table above is what the engine sees in
     practice. `broodrep`'s fallback for a missing section uses 256 lone sprites and 512 fog
