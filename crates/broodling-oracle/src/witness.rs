@@ -5,6 +5,7 @@
 //! missing.
 
 mod countdown;
+mod finder;
 mod init;
 mod lists;
 mod rng;
@@ -180,4 +181,17 @@ pub(crate) fn verdict(problems: &[String], pass: String) -> Outcome {
     } else {
         Outcome::Fail(listed(problems, 4))
     }
+}
+
+/// Check the unit finder spec (`docs/spec/unit-finder.md`) against the state dumps of one run in
+/// `dir`: static consistency of every dump, the insertion order at `init` and the moves between
+/// consecutive steps.
+pub fn witness_finder_dir(dir: &Path) -> Result<Vec<Claim>, DumpError> {
+    let LoadedDir { loaded, failed } = load_state_dumps(dir)?;
+    let mut claims: Vec<Claim> = failed
+        .into_iter()
+        .map(|(label, e)| Claim::new(&format!("load {label}"), Outcome::Skipped(e.to_string())))
+        .collect();
+    claims.extend(finder::claims(&loaded));
+    Ok(claims)
 }

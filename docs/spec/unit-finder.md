@@ -8,7 +8,23 @@ coordinates are arranged, which in turn depends on the history of insertions and
 arrangement of equal entries is therefore persistent game state.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
+*(inferred)*.
+
+**Witnessed.** `cargo run -p broodling-oracle --bin witness-finder -- <dump dir>` checks these
+against full-state dumps of the real game, and all pass on two games (three captures):
+
+- the finder box of section 1, for every unit in every dump;
+- that hidden units are outside the finder and every active unit is in it (2.2);
+- insertion (3.1): replaying inserts in unit-creation order reproduces both arrays exactly at
+  game start, with about 200 equal coordinates per axis; inserting after equal entries, or in
+  another order, does not;
+- moves (3.3): starting from one dump's arrays and applying each unit's position change
+  reproduces the next dump's arrays exactly, for every consecutive pair, including moves that
+  land on an equal coordinate from below and from above; the opposite tie rule does not.
+
+Not yet exercised: removal, subunits, type changes, dying and burrowed units, and several units
+landing on one coordinate in the same frame, which is what would pin the order units are
+visited in. The queries of section 4 are not witnessed. Addresses are for that executable; function names are
 the Binary Ninja database's. Unit ids are given in hex as the game uses them.
 
 ## 1. Contract

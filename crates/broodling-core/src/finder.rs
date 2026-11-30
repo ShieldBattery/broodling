@@ -10,6 +10,7 @@
 //! and may need up to four entries per unit.
 
 mod extent;
+mod import;
 mod nearest;
 mod query;
 
@@ -23,6 +24,7 @@ mod query_tests;
 mod tests;
 
 pub use extent::max_extents;
+pub use import::ImportError;
 pub use nearest::Origin;
 
 use crate::list::Slot;

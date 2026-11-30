@@ -7,6 +7,7 @@
 //! records are identified by slot, and lists are `Vec`s of slots. Field offsets and how far the
 //! real dumps confirm each one are in [`layout`].
 
+mod finder;
 pub mod layout;
 mod position;
 mod read;
@@ -18,6 +19,7 @@ use crate::dump::Dump;
 use crate::error::DumpError;
 use crate::pool::Pool;
 use crate::view::{Links, PLAYER_LISTS, StateView, UNIT_SIZE};
+pub use finder::FinderArrays;
 use layout as l;
 pub use position::PositionDecoder;
 use std::collections::BTreeSet;
@@ -301,6 +303,8 @@ pub struct Snapshot {
     pub frame: u32,
     pub rng_seed: u32,
     pub unit_count: u32,
+    /// Number of unit slots in the pool.
+    pub unit_capacity: usize,
     pub order_timer_reset: u32,
     pub secondary_order_timer_reset: u32,
     pub vision_update_counter: u32,
@@ -308,6 +312,8 @@ pub struct Snapshot {
     pub active_bullet_count: u32,
     pub map_tiles: (u16, u16),
     pub unit_lists: UnitLists,
+    /// The unit finder's sorted arrays, in order.
+    pub finder: FinderArrays,
     /// Every unit on a list other than the free one, by slot.
     pub units: Vec<UnitSnap>,
     pub sprite_lines: Vec<SpriteLine>,
@@ -473,6 +479,7 @@ impl Snapshot {
             frame: view.frame_counter()?,
             rng_seed: view.rng_seed()?,
             unit_count: view.unit_count()?,
+            unit_capacity: view.capacity(),
             order_timer_reset: view.order_timer_reset()?,
             secondary_order_timer_reset: view.secondary_order_timer_reset()?,
             vision_update_counter: view.vision_update_counter()?,
@@ -483,6 +490,7 @@ impl Snapshot {
                 u16::from_le_bytes([tiles[2], tiles[3]]),
             ),
             unit_lists,
+            finder: finder::read(&p)?,
             units,
             sprite_lines,
             sprites,
