@@ -70,8 +70,9 @@ start, before the frame loop; see `game-start.md`.
 
 1. Disappearing-creep update (`update_dcreep_lists`).
 2. Computer AI step (`step_ai_frame`).
-3. Vision refresh countdown (see 3.6). On a refresh frame: refresh visible terrain tiles, then
-   reset tile visibility.
+3. Vision refresh countdown (see 3.6). On a refresh frame: refresh visible terrain tiles (local
+   display only), then reset tile visibility: the visible byte of every map tile `|= 0xFF`,
+   skipped under the single-player vision cheats (`vision.md` 1.2).
 4. Unit step (3.2).
 5. Bullets (`step_bullets`): the active bullet list from the head.
 6. Non-unit flingies (`step_flingies`). One with no sprite is moved to its free
@@ -89,15 +90,19 @@ start, before the frame loop; see `game-start.md`.
 4. Disruption webs: if any exist, walk the neutral player's unit list and flag units inside each
    web.
 5. **Dying list.** Per unit: step its sprite, then either keep it for another frame or free it.
+   A kept unit reveals range 1 on a vision refresh frame (human slots only) and has its
+   visibility updated every frame (`vision.md` 1.3, 1.7).
 6. **Active list, movement** (`step_active_unit_frame`).
 7. On a vision refresh frame: revealer list, reveal each unit's area.
 8. **Active list, visibility**: update each unit's visibility, and for units with invisibility
-   effects run the secondary order wait (3.7).
+   flags (0x300) zero the invisibility effect count, then run the secondary order wait (3.7;
+   `vision.md` 1.8, 1.9).
 9. **Active list, body** (`step_active_unit_body`): timers (`unit-timers.md`), main
    order, secondary order, subunit, then the unit's own iscript step (`orders.md` 1.5). During the
    subunit's body the iscript unit context is the subunit, but the flingy context stays the
    parent.
-10. **Hidden list** (`step_hidden_unit_frame`).
+10. **Hidden list** (`step_hidden_unit_frame`). A unit with invisibility flags
+    (0x300) first has its invisibility effect count zeroed (`vision.md` 1.9).
 11. Invisible list: refresh cloak states.
 12. Pylon power update, only if flagged as needed.
 13. Lurker hit ring: advance one frame.

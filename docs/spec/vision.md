@@ -31,8 +31,24 @@ visible tile is always explored. Explored bits are never set again during a game
 
 The upper half is terrain (`broodling-core` `terrain/flags.rs`). Vision reads three of its bits
 for line of sight: 0x01000000 (blocks view, OpenBW's `very_high`), 0x02000000 (middle ground),
-0x04000000 (high ground). Bit 0x40000000 is written according to the **local** player's vision
-(1.12) and is not simulation state.
+0x04000000 (high ground).
+
+Bit 0x40000000 (temporary creep at load, `map-init.md` 2.4) is afterwards written according to
+the **local** player's vision and is not synced. Its writers:
+
+- `refresh_visible_terrain_tiles`, on every refresh frame (1.2), for each tile the
+  local player sees (outside a replay: `local_visions & flags` is 0 in the low byte; in a replay
+  or as observer: `replay_visions & ~flags` is nonzero) or that lies in the screen rectangle:
+  if the displayed megatile (`vx4_map_tiles`) differs from the current tile's cv5 megatile, it
+  copies the megatile, sets the bit if `is_tileset_group_one_tile` is nonzero for the tile and
+  clears it otherwise, and redraws the creep borders around the tile.
+- `update_map_tile_visibility` (misnamed: it is the creep tile change), when creep
+  changes a tile that the local player or replay viewer sees (or the viewer shows the whole
+  map): it sets the bit for mode 0 and clears it otherwise. Mode 2 touches only the displayed
+  megatile.
+
+No simulation reader was found (`map_tile_has_flag_0x40000000` has no direct caller; it is only
+handed to the creep system as a callback, 8).
 
 ### 1.2 The refresh frame
 
@@ -108,9 +124,8 @@ receive p's vision. Bit p is always set.
 - In a replay it is always accepted. In a live game each requested bit is checked by
   `can_change_shared_vision_between_players` (lobby template, tournament mode,
   matchmaking, observer slots), and one refusal drops the whole command.
-- Initial value: `1 << p` for every p *(inferred from OpenBW; the SC:R writer is in obfuscated
-  game set-up)*. OpenBW adds allies for forces with the shared-vision flag, which melee does not
-  use.
+- Initial value: `1 << p` for every p (`reset_trigger_alliance_matrix`,
+  `map-init.md`). Team games add teammates; melee does not.
 
 ### 1.6 Reveal shape and line of sight
 
@@ -352,7 +367,7 @@ it zeroes byte 2 of each word and ORs in the rest, leaving the vision bits.
 | Sprite mask | `unit_update_move_target_unit_if_ready` | follow: the move target tracks the unit only if visible or within 448 |
 | Sprite mask | `detector_reveal_unit_callback` | detection (1.8) |
 | Tile visible bit | `order_obscured_target`, `order_right_click` | when the remembered point becomes visible, look for the remembered unit type within a 0x60 square |
-| Tile visible bit | `issue_right_click_to_command_selection` (in) | right-click command resolution, tested for `command_user` |
+| Tile visible bit | `issue_right_click_to_command_selection` | right-click command resolution, tested for `command_user` (`commands` spec owns what each branch does) |
 | Tile visible and explored bits | `check_building_placement_tiles` | unexplored tiles refuse placement; visibility gates the flag checks |
 | Tile explored bit | `mineral_field_point_filter` | workers' automatic mineral search skips unexplored patches |
 | Detection | `unit_is_invisible_to` callers | `can_attack_unit`, `order_patrol`, `unit_was_hit`, attack-move retaliation, `match_attackable_enemy_in_weapon_range`, building placement collisions, bullet bounce targets, `order_neutral_idle`, AI functions |
@@ -475,13 +490,14 @@ ShieldBattery: no `LogicFix` touching vision was looked for; not checked.
 
 ## 8. Open questions
 
-- The initial shared vision words, and whether any slot starts with bits 8..=15 set (the vision
-  command preserves them). OpenBW says `1 << p`. A dump of game +0xFC settles it.
+- Resolved: the initial shared vision words are `1 << p` (`map-init.md`), so only slots 8..=11
+  start with bits above 0xFF.
 - What triggers the `update_cloak_state(force = true)` callback. If a replay
   viewer's vision change runs it, detection could be recomputed off cadence and clear references
   early, making a replay's outcome depend on the viewer.
 - Whether `refresh_creep_borders_around_tile`, called from the local terrain refresh, writes
-  anything the simulation reads (creep spec).
+  anything the simulation reads, and which creep-system callback reads tile bit 0x40000000
+  (creep spec).
 - `unit_add_invisibility_effect` links a unit at the list head when its `next` is null, which a
   list tail also satisfies; the obfuscated middle may guard this. Witness with two cloaking
   units.
@@ -489,4 +505,3 @@ ShieldBattery: no `LogicFix` touching vision was looked for; not checked.
 - Which damage paths pass the reveal flag to `unit_was_hit` (weapons spec).
 - Whether doodad or door state changes can alter the height bits; only Use Map Settings
   triggers are expected to change doodads.
-- `map-init.md` does not exist yet; `game-start.md` 3.1 and 4 should point to 1.10 here.

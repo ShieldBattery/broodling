@@ -239,7 +239,7 @@ scanner sweep, map revealer or hangar child:
 2. Clear the hidden flag on its sprite, and on its subunit's sprite.
 3. **Vision**, unless the unit is 0x0E (Nuclear Missile) or its owner is 8 or above and it is not
    parasited: reveal fog around its position for its sight range (`reveal_fog_area`), with a
-   player mask the vision spec owns.
+   player mask defined in `vision.md` 1.5 (range 1.4, shape 1.6).
 4. `update_unit_visibility`.
 5. `begin_collision_tracking` (unit-finder.md 2.3): finder insert, footprint, collision recheck
    marks, then **the repulse draw (source 0x25)** for an air unit.

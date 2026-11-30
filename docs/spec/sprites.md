@@ -597,5 +597,6 @@ shadows and overlays are synced and must be counted.
 - Dust sprite creation is mostly obfuscated: the sprite id step per entry and the
   elevation are taken from OpenBW.
 - Whether health bars are always removed before a dying unit's last image ends.
-- Whether `update_unit_visibility`'s selection removal touches the synced per-player selections
-  or only the local one.
+- Resolved: `update_unit_visibility`'s selection removal touches only the local selection
+  (`remove_unit_from_selection` rebuilds `local_selection` and calls
+  `select_units`; `vision.md` 1.7).

@@ -368,6 +368,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 - **Leaks**: target acquisition filters on sprite visibility `[nb target-acquisition-scan]`;
   elevation blocks sight `[nb engine-vision-and-sprite-visibility]`.
 - **Bot layer**: this is also the source of its per-player view.
+- **Spec**: `docs/spec/vision.md`.
 - **v1**: yes.
 
 ### 13. Creep

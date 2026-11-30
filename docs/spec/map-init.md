@@ -115,13 +115,14 @@ conversion. A doodad's tiles act through their cv5 flags and megatiles like any 
 | 0x08000000 | occupied | cv5 0x0800 |
 | 0x10000000 | creep receding | cv5 0x1000 |
 | 0x20000000 | partially walkable | default flags |
-| 0x40000000 | temporary creep | cv5 0x4000 |
+| 0x40000000 | temporary creep. **Not synced** afterwards: rewritten by local vision (`vision.md` 1.1) | cv5 0x4000 |
 | 0x80000000 | cv5 0x8000 | cv5 |
 
 **Fog.** `initialize_fog_of_war_renderer`, called from `init_terrain`, zeroes the
 array and ORs 0xFFFF into every entry. `MTXM` keeps the low half and melee loads no `MASK`
 section, so **every tile starts unseen and unexplored by every player**. The first vision
-refresh is the first early object step (`game-start.md` section 4).
+refresh is the first early object step (`game-start.md` section 4). The fog bits and what that
+refresh does are specified in `vision.md` 1.1, 1.2 and 1.10.
 
 ### 2.5 Tileset data the simulation reads
 

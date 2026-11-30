@@ -42,7 +42,8 @@ All of this runs inside `game_loop`. The RNG is enabled for the whole of
 
 ### 3.1 Order
 
-1. Terrain is initialised.
+1. Terrain is initialised. Every tile starts hidden and unexplored for every player
+   (`vision.md` 1.10).
 2. Pools are initialised: images, sprites, lone and fog sprites, flingies, bullets, orders, then
    units. See the kernel spec for the free lists this produces.
 3. **Map sections are processed in a fixed order set by the game, not by the file.** For a melee
@@ -106,7 +107,7 @@ What follows from this:
   the counter still reads 0.
 - **Vision.** The first early step is a refresh step. The second resets the countdown to 100. The
   next refreshes are on the 101st and 201st object steps, when the frame counter reads 99 and
-  199.
+  199. What the first refresh resets and reveals is in `vision.md` 1.10.
 - **Order timers.** The first main order timer walk is on the 10th object step, when the counter
   reads 8.
 - In general, after the Nth object step the counter reads N - 2.
