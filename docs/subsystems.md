@@ -346,6 +346,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 - **Spec**: `docs/spec/orders.md`.
 - **Spec**: `docs/spec/gathering.md`.
 - **Spec**: `docs/spec/construction.md`.
+- **Spec**: `docs/spec/combat-orders.md`.
 - **v1**: yes, family by family in the order replays need them.
 
 ### 10. Weapons, bullets and damage

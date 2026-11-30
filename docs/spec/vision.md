@@ -377,7 +377,7 @@ it zeroes byte 2 of each word and ORs in the rest, leaving the vision bits.
 
 | Reads | Function | Use |
 |---|---|---|
-| Sprite mask | `collect_attack_target_priority_candidate` | target acquisition: candidate must be visible to the attacker's owner |
+| Sprite mask | `collect_attack_target_priority_candidate` | target acquisition: candidate must be visible to the attacker's owner; the filter of both `pick_auto_target` and `pick_random_target` (`combat-orders.md` 1.2) |
 | Sprite mask, detection | `unit_target_visibility_mask` | pursuit, turret attack, range checks (`is_outside_attack_range`, `unit_target_in_current_weapon_range`); with no target unit it reads the tile visible bit at the order target |
 | Sprite mask, detection, tile | `unit_can_see_order_target` | hangar launch, turret and stationary attacks, spell casting and approach, siege reissue |
 | Sprite mask | `unit_update_move_target_unit_if_ready` | follow: the move target tracks the unit only if visible or within 448 |

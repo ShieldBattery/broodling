@@ -306,7 +306,9 @@ timer != 0]`, in each of these:
 
 **Weapon cooldown** (`unit_weapon_cooldown`), computed when a weapon fires:
 `c = cooldown[w]`; with acid spores, `c += max(cooldown[w] >> 3, 3) * count`; then the modifier;
-then clamp to `5..=250`.
+then clamp to `5..=250`. The firing code then adds `(draw & 3) - 1` **after** the clamp (source
+0x0C in `do_attack_main`, 0x0D in `unit_try_stationary_attack`; `combat-orders.md` 1.5) and
+stores the byte in both the ground and the air cooldown, so a stored cooldown is `4..=252`.
 
 **`unit_update_speed`**: if the type's flingy movement type is 2 or more, run the
 iscript measurement (`iscript.md`, `unit_update_speed_iscript`, which applies

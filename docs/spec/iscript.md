@@ -274,7 +274,7 @@ sprite's position if it differs; then every image is re-faced (`sprites.md` 4.2)
 | `AttackShiftProjectiles(o)` | **Sets the ground weapon's forward offset to `o` for the rest of the game**, then `AttackWith(1)`. |
 | `AttackMelee` (0x1c) | Calls `apply_melee_weapon_damage(unit)`, which does nothing without an order target, then runs `PlaySoundRandom`'s code. So it **always draws once** (source 4), target or not. The unit is not null-checked. |
 | `DoMissileDamage`, `DoGroundDamage` | Applies the current bullet's damage. |
-| `GotoRepeatAttack` | Null-checks the unit, then clears flingy flag 0x8, the flag that makes the attack code refuse a new attack. Cooldowns are set by the attack code, not here. |
+| `GotoRepeatAttack` | Null-checks the unit, then clears flingy flag 0x8, the flag that makes the attack code refuse a new attack. Cooldowns are set by the attack code, not here. The flag is set when a weapon fires (`do_attack_main`, `unit_try_stationary_attack`) and read by both and by `unit_can_fire_weapon`; run to idle also clears it (6.3). `combat-orders.md` 1.5. |
 
 ### 5.7 Signals and conditions: simulation
 

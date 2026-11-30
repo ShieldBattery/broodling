@@ -1,0 +1,615 @@
+# Combat orders: acquisition, the attack decision and the combat bodies
+
+This spec owns the decisions that end in an attack animation being requested: how an idle or
+moving unit picks a target, how it closes in, when it may fire, and the order bodies of the
+combat family. Everything from "fire this weapon at that target" onward (the iscript attack
+opcodes, bullets, damage, miss, splash) belongs to `weapons.md`. The framework (queue,
+activation, the 9-frame gate, every-frame versus gated orders, run to idle, the turret order
+mapping) is `orders.md`; this spec extends it.
+
+**Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
+*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
+the Binary Ninja database's, corrected in place where they mislead. Order ids, unit ids, flags and
+draw sources are hex as the game uses them. Scope: melee, human players. Paths taken only by
+computer-owned units (`unit->ai` set, or `unit_player_is_computer`) are named, not specified.
+
+Unit fields and flags used throughout:
+
+| Name | Where | Meaning here |
+|---|---|---|
+| ground, air cooldown | unit +0x71, +0x72 (`u8`) | weapon cooldowns, decremented by `step_unit_timers` |
+| order timer, order wait | +0x70, +0xC9 | `orders.md` 2 |
+| previous attacker | +0xB8 | the unit to retaliate against (OpenBW `auto_target_unit`) |
+| unit flag 0x8 | +0x140 | "retaliating": set when Player Guard or Turret Guard retaliates |
+| unit flag 0x08000000 | +0x140 | "auto attack": the attack came from the unit itself, not a command (OpenBW `ready_to_attack`) |
+| unit flags 0x4, 0x10, 0x20, 0x300 | +0x140 | in air, burrowed, in bunker, invisibility |
+| unit flags 0x8000, 0x10000, 0x20000, 0x80000 | +0x140 | cannot attack, can turn, can move, immovable |
+| flingy flag 0x2 | +0x38 | moving |
+| flingy flag 0x8 | +0x38 | **attack refusal**: set when a weapon fires, cleared by iscript `GotoRepeatAttack` and by run to idle (`iscript.md` 5.6, 6.3) |
+| pathing flag 0x2 | unit pathing flags | path not settled; refuses `do_attack` |
+
+Both unit flags 0x8 and 0x08000000 are cleared by every activation (`orders.md` 1.4 step 4) and
+set again after it by the caller that wants them.
+
+## 1. Contract
+
+### 1.1 Distances and ranges
+
+All range tests use one of these, all with `approximate_distance` (`movement.md` 5.8) and a
+unit's **collision box** `[x - l, y - t, x + r, y + b]` (`unit_collision_rect`:
+sprite position and units.dat extents `l, t, r, b`, signed 16-bit).
+
+- **Box to box** (`unit_collision_rect_distance`, and the same arithmetic inside
+  `unit_is_within_distance_of_unit`). `A` is the first unit's box, or its parent's if
+  the first unit is a subunit type (units.dat flag 0x10); `B` is the target's. Right and bottom of
+  both are made exclusive (+1, 16-bit). `gx = A.left - B.right'`; if that is negative,
+  `gx = max(0, B.left - A.right')`. The same in y. Result `approximate_distance(gx, gy)`;
+  "within `d`" is `result <= d`, unsigned. Touching boxes are at distance 0; a gap of one
+  empty pixel column is distance 1.
+- **Box to point** (`unit_collision_rect_distance_to_point`), with the same box
+  choice: `gx = L - px`; if negative, `gx = max(0, px - (R + 1))`. So a point at `R + 1` is at
+  distance 0 but a point at `L - 1` is at distance 1.
+- **Centre to centre**: `approximate_distance` between sprite positions. Used only to rank
+  acquisition candidates (1.2).
+- **Moving lead** (`unit_target_in_range`, unit `U`, target `T`, distance `d`):
+  if `U`'s flingy flag 0x2 is set and either `T`'s is clear or
+  `circular_direction_distance(U.movement_direction, T.movement_direction) > 0x20`, then
+  `d += flingy_stopping_distance(U) >> 8` (signed). Then "within `d`", box to box.
+
+**Weapon range** (`get_attack_range(unit, w)`): `weapons.dat max range[w]` (0 for
+`w >= 0x82` outside EUD play), plus, all from `unit` (the parent when a turret's range is
+asked through the parent):
+
+| Bonus | Condition |
+|---|---|
+| +0x40 | unit flag 0x20 (in a bunker) |
+| +0x20 | unit 0x00 (Marine), upgrade 0x10 |
+| +0x20 | unit 0x26 (Hydralisk), upgrade 0x1E |
+| +0x40 | unit 0x42 (Dragoon), upgrade 0x21 |
+| +0x40 | unit 0x4E (Fenix Dragoon), Brood War flag (`G+0x10350`) |
+| +0x60 | units 0x03, 0x04 (Goliath, turret), `w == 8`, upgrade 0x36 |
+| +0x60 | units 0x11, 0x12 (Alan Schezar, turret), `w == 0x0A`, Brood War flag |
+
+**Acquisition range** (`get_target_acquisition_range`, `u8` result, tiles):
+
+1. A ghost-family unit (0x01, 0x10, 0x63, 0x64, 0x68) with invisibility flags (0x300) whose
+   order is not 0x6B returns 0.
+2. Otherwise `acq[type] + bonus` (8-bit add): Marine +1 (0x10); Hydralisk +1 (0x1E); Dragoon +2
+   (0x21); Fenix Dragoon +2 with the Brood War flag; Goliath and its turret +3 (0x36); Alan
+   Schezar and turret +3 with the Brood War flag.
+
+**`acq[type]` is not the raw units.dat column.** At every game start `init_units` calls
+`compute_unit_max_weapon_range` (it computes acquisition range, not weapon range),
+which for each type `i` in 0..0xE3, with `s` = units.dat subunit 1 of `i` if not 0xE4 else `i`,
+stores `acq[i] = max(acq[s], gw_range(s) >> 5, aw_range(s) >> 5)` as a byte, where a weapon
+counts only if its id is below 0x82 and `>> 5` is unsigned. Types run in increasing order and
+every stock turret id is its parent's + 1, so a parent reads its turret's **raw** value and its
+own raw value is discarded. Examples: Marine 0 → 4; Goliath 5 → 6 (turret: 0, 6, 5);
+Siege Tank 8 → 8; sieged tank (0x1E) → 12; SCV 1; Probe and Drone 0 → 1. The table is
+`map-init.md` 2.8.
+
+### 1.2 Target acquisition
+
+**`pick_auto_target(unit)`**. No draws.
+
+1. Clear the six bucket counts.
+2. `max = acquisition range` (1.1); +2 if in a bunker; else, **computer owners only**, raised to
+   units.dat sight range if larger. `max <<= 5` (pixels, `u32`).
+3. `min`: with `g = unit_effective_ground_weapon_id` (0x82 for an unburrowed Lurker;
+   else the type's ground weapon, or the subunit's if the type has none) and
+   `a = unit_air_weapon_id` (the type's, else the subunit's): `min(minr[g], minr[a])`
+   over the ones that are not 0x82, else 0.
+4. **Search**: `find_unit_in_square_with_callback(x, y, (i16)(max + 0x40), collect, unit)`, the
+   border query of `unit-finder.md` 4.1 over the square of that half-size around the sprite
+   position. The callback never accepts, so every result is visited **in x-array order**.
+5. Take the first bucket 0..5 with a candidate. None: no target. One candidate: it. Otherwise the
+   candidate with the smallest centre-to-centre distance to the unit, scanning in bucket order and
+   replacing only on **strictly** less, so ties go to the earliest found. (Computer-owned Scourge,
+   0x2F, instead take the highest `unit_current_health`, strictly greater.)
+
+**Candidate filter** (`collect_attack_target_priority_candidate`), in this order;
+any failure drops the candidate:
+
+1. Not the unit itself.
+2. **Visible**: the candidate's sprite visibility mask has the attacker's owner bit
+   (`unit_visibility_masked`, `vision.md` 1.7).
+3. **`can_attack_unit(attacker, candidate, detect = true)`**:
+   attacker not disabled (`unit_is_disabled`); candidate not invincible and not hidden; with
+   `detect`, candidate not invisible to the attacker (`unit_is_invisible_to`, `vision.md` 1.9);
+   then by attacker family: carrier family → yes; reaver family → candidate not in the air and in
+   the same pathing group; queen family → `unit_can_be_infested`; Arbiter (0x47) with computer AI
+   → no; otherwise, with `w` = the subunit if it is a subunit type else the attacker: candidate in
+   the air (unit flag 0x4) → `units.dat air weapon[w] != 0x82`; else
+   `unit_ground_weapon_id(w) != 0x82` (0x82 for an unburrowed Lurker, else the raw
+   column, no subunit fallback).
+4. **Enemy**: `units_are_enemies(attacker, candidate)`: the candidate's player, or
+   its sprite's player when the candidate's player is 11; enemy when
+   `alliance[attacker.player][that] == 0`.
+5. **Range**: drop if `min != 0` and the candidate is within `min` (box to box, 1.1, so distance
+   `<= min` is dropped), or if it is not within `max`.
+6. **Arc**: `f` = the attacker's subunit if it is a subunit type, else the attacker. If `f` cannot
+   turn (unit flag 0x10000 clear), drop unless `unit_target_in_attack_angle(f, ground weapon of
+   f's type, candidate position)` (circular distance between `f`'s facing and the
+   direction to the candidate, `<= weapons.dat attack angle`). The ground weapon is used even for
+   an air candidate. **For a Lurker `f` the function writes `f`'s facing to that direction and
+   passes.**
+7. `ai_should_ignore_target`: computer owners only (a ground attacker out of range
+   of a candidate with unit flag 0x80).
+8. Bucket by priority (below). A bucket holds 16; **a 17th candidate of the same priority is
+   dropped**, whatever its distance.
+
+There is no test for dark swarm, disruption web, stasis on the candidate, hallucination or
+burrowed state beyond what `can_attack_unit` and detection give.
+
+**Priority** (inlined in the callback; also `unit_attack_target_priority`, same
+result). `C` is the candidate, `S` the ranking subject:
+
+1. `C` is a Bunker (0x7D): `S` = its first loaded unit if any, else `C`; skip to step 3.
+2. `C` is Larva, Egg, Cocoon or Lurker Egg (0x23, 0x24, 0x3B, 0x61): **5**, done.
+3. `S` is a worker (units.dat flag 0x8): 2. Else `can_attack_unit(S, attacker, true)`: 0. Else
+   `S` has no attack capability: 3 if `S` can move (unit flag 0x20000), else 4. Else 2.
+   Attack capability (`unit_has_attack_capability`): a ground weapon (not for an
+   unburrowed Lurker) or an air weapon on the type; a carrier with any interceptor; a reaver
+   with a scarab inside; or a subunit with either weapon.
+4. +1 if `S` is incomplete or `S != C` (a loaded bunker).
+5. If the result is 0 and `S` has unit flag 0x8000 (cannot attack), 1.
+
+So 0 is "can shoot back at me", 1 "could but is a loaded bunker or disabled-from-attacking", 2
+workers and armed units that cannot hit the attacker, 3 unarmed movers, 4 unarmed buildings, 5
+larvae and eggs.
+
+**`pick_random_target(unit)`**, used by Hold Position, Tower Guard and Bunker Guard:
+the same search and filter with `max = acq << 5`, +0x40 in a bunker (no sight-range rule),
+and **`min = 0`**. In the first nonempty bucket: one candidate is returned; with `n >= 2`,
+**draw source 0x13**, index `r % n` (unsigned, full 32-bit draw).
+
+**When acquisition runs**: only from the bodies of 2, each behind the order timer:
+
+| Caller | Function | Cadence while idle |
+|---|---|---|
+| Player Guard (0x03), gated | `pick_auto_target` | timer reload 15, checked at gates: every 18 frames |
+| Turret Guard (0x04), every frame | `pick_auto_target` | every 15 frames |
+| Attack Move (0x0E), Patrol (0x98), gated | via `acquire_auto_attack_target` | every 18 frames |
+| Hold Position (0x6B), Bunker Guard (0x05), Tower Guard (0x12), gated | `pick_random_target` | every 18 frames, only when not attacking |
+| Attack Unit, Attack Fixed Range, Turret Attack, stationary attacks | `update_attack_target` (1.3) | every body run with flag 0x08000000 |
+
+"Every 18 frames" assumes the gate is not re-phased: the timer is set to 15 when it fires, reads 0
+at +15, and the next gate that sees it is +18.
+
+### 1.3 Retargeting: `update_attack_target` and the previous attacker
+
+**`update_attack_target(unit)`**. Nothing unless unit flag 0x08000000 is set, so a
+commanded attack never switches target.
+
+1. `best = 0x7FFFFFFF`, `sel = order target unit`. If `sel`: (computer: not enemies → return.)
+   If `!can_attack_unit(sel, detect)`: `sel = none`. Else (computer: ignored → `sel = none`.)
+   Else `best = priority(sel)`; if 0 and `unit_target_in_current_weapon_range(unit, sel)`,
+   **return** (keep it); if 0 and out of range, `best = 1`.
+2. Previous attacker `P`: if `!can_attack_unit(P, detect)`, or not enemies, (or computer-ignored),
+   clear `P`. Otherwise `p = priority(P)`, 1 if it was 0 and `P` is not in current weapon range;
+   if `p < best` (signed): `sel = P`, `best = p`.
+3. If `sel` is none or `best != 0`: (computer: `ai_update_attack_target`; return if it acted.)
+   `c = pick_auto_target(unit)`; if `c` and `priority(c) < best`, `sel = c`.
+4. If `sel` exists and `!can_attack_unit(sel, detect)`, return. Otherwise **order target unit =
+   `sel`** (possibly none; the stored position is not touched), and if the raw subunit field is
+   set and that unit's order is its type's attack-unit order or 0x6B, its order target unit too.
+
+**In current weapon range** (`unit_target_in_current_weapon_range(unit, T)`; `T` =
+order target if none given; no target at all → true): false if `T` is not visible to the owner
+or is undetected (`unit_target_visibility_mask`). `w` = the subunit if a subunit type,
+else the unit. Weapon: `T` in the air → units.dat air weapon of `w`, else
+`unit_ground_weapon_id(w)`; `>= 0x82` → false. False if `minr != 0` and `w` is within `minr` of
+`T`. Else `unit_target_in_range(w, get_attack_range(unit, weapon), T)` (1.1, with the moving
+lead of `w`).
+
+**Previous attacker writes** (`unit_was_hit`, called by the damage code of
+`weapons.md`; the decision is recorded here because Player Guard consumes it). With attacker `A`
+of another player: `last_attacking_player = A.player`; (computer: previous attacker set if empty,
+AI hook); reveal `A` to the victim's owner if asked and `A` is detected; `A` in a bunker → `A` =
+the bunker. Then if `should_switch_attack_target(V, V.previous_attacker, A)` (`A` is
+not the current one and is an enemy; true if there is none, or it cannot be attacked, or it is no
+enemy, or `A` is in current weapon range and the current is not):
+
+- Larva: nothing.
+- Burrowed, not irradiated, not a Lurker: unburrow if burrowable (`begin_unburrow`).
+- A building, or a non-worker that `can_attack_unit(V, A, detect)`: previous attacker = `A`
+  (and the turret's, with its last attacking player).
+- Otherwise, unless a burrowed Lurker: a flee move (`find_reachable_position_near_target`, order
+  0x06) under conditions not fully read (8).
+
+Then, for a non-computer victim: every unit found by the border query of
+`[x - 0x60, y - 0x60, x + 0x60, y + 0x60]` around `V`, in result order, that is not `V`, has `V`'s
+player, is not arbiter family, not a worker, not burrowed, has attack capability and passes
+`should_switch_attack_target(it, its previous attacker, A)`, gets previous attacker = `A` (and
+its turret).
+
+**Retaliation** (`retaliate_against_previous_attacker`, inlined in Player Guard and
+Turret Guard): non-computer unit with previous attacker `P`: if enemies and
+`can_attack_unit(P, detect)`: `attack_unit(unit, P, true, false)`, unit flag |= 0x8, done;
+otherwise clear `P`.
+
+### 1.4 `attack_unit` and the auto-attack insertions
+
+**`attack_unit(unit, target, auto, mode)`**:
+
+1. A target Interceptor (0x49) with a hangar parent is replaced by the parent.
+2. `issue_immediate_order_targeting_unit(unit, units.dat attack-unit order, target)`: the full
+   activation of `orders.md` 1.4, including the turret mapping.
+3. `auto`: unit flag |= 0x08000000, and the same on the unit in the raw subunit field.
+4. If the unit has a subunit-type subunit: issue it **again**, immediately, its own attack-unit
+   order on the target (so the turret is activated twice in the same call), and with `auto` set
+   0x08000000 on it and on its raw subunit field (the parent).
+5. (Computer-owned Siege Tank 0x1E only: tank-mode logic. Not specified.)
+
+The attack-unit order is 0x0A for most units, 0x0B Lurker, 0x15 Goliath, Siege Tank and Shuttle,
+0x16 turrets, 0x64 sieged tank, 0x13 Missile Turret, Photon Cannon and Sunken and Spore Colony,
+0x35 Carrier, 0x3B Reaver, 0x40 Interceptor.
+
+**`acquire_auto_attack_target(unit, order)`**, Attack Move's acquisition:
+acquisition range 0 → nothing. (Computer → `ai_update_attack_target`.) `t = pick_auto_target`;
+none → nothing. Else `stop_moving`; prepend `order` with the current target (point and unit);
+insert the attack-unit order targeting `t` before the new head;
+`unit_begin_next_queued_or_idle_order_clearing_flag_1000`; unit flag |= 0x08000000 on the unit
+and its raw subunit field.
+
+**`attack_move_publish_destination_and_retaliate(unit, order)`**, returning whether
+the caller should continue: state 0: `set_unit_move_target_position(order target)`; failure →
+false; state = 1. Previous attacker `P` present, enemy, not hidden, not invincible and not
+invisible to the unit (**no weapon test**): (computer → AI.) `stop_moving`, prepend `order` with
+the current target, insert the attack-unit order on `P` before the head, clear `P`, begin next
+(clearing 0x1000), flag 0x08000000 on unit and subunit field, false. Otherwise true.
+
+### 1.5 The attack decision
+
+**`do_attack(unit, 5)`**: `reset_last_bullet_spawner`; nothing if unit flag
+0x8000. Target in the air: air weapon (units.dat, own type), cooldown index 2 (+0x72),
+animation 6 (AirAttkRpt). Else (or no target unit): ground weapon (0x82 for an unburrowed
+Lurker), index 1 (+0x71), animation 5 (GndAttkRpt). Then:
+
+**`do_attack_main(unit, idx, w, anim)`**:
+
+1. `w == 0x82`: nothing (no wait cap either).
+2. Cooldown `c = unit[+0x70 + idx]` not 0: if `wait > c - 1`, **wait = c − 1**. Nothing else.
+3. Flingy flag 0x8 set (an attack animation has not reached `GotoRepeatAttack`): nothing.
+4. `d` = box to box to the order target unit, or box to point to the order target position.
+   Refuse if `minr[w] != 0 && d < minr[w]`, or `d > get_attack_range(unit, w)`, or pathing flag
+   0x2 set.
+5. **Arc**: if the flingy facing target differs from the flingy position, `dir` = direction from
+   the sprite position to the facing target. A Lurker sets its facing to `dir` and passes.
+   Otherwise refuse if the circular distance between facing and `dir` exceeds `attack angle[w]`,
+   and in that case **wait = 0** (try again next frame).
+6. **Fire**: flingy flag |= 0x8; `c' = (u8)(unit_weapon_cooldown(unit, w) + (draw(0x0C) & 3) - 1)`
+   (`unit_weapon_cooldown` is `unit-timers.md` 3.7, clamped 5..250 before the jitter, so `c'` is
+   4..252); **both** cooldowns = `c'`; `unit_set_iscript_animation(unit, anim, force = 1)`, which
+   steps the sprite's images inline. The repeat request becomes GndAttkInit or AirAttkInit unless
+   the image is already in that attack's init or repeat animation (`iscript.md` 6.1 step 4).
+
+The order wait is set to 8 at the gate before the body runs, so step 2 makes the next gate fire
+on the frame the cooldown reaches 0.
+
+**`unit_try_stationary_attack(unit)`**, for units that do not move to attack;
+returns "still attacking":
+
+1. No order target unit → false. `update_attack_target`. False unless
+   `unit_can_see_order_target` (visible and detected) and `can_attack_unit(detect)`.
+2. Order target position = target position. A unit with a subunit-type subunit → **true** here
+   (the turret does the firing).
+3. Air target: air weapon, animation 6, air cooldown; else `unit_ground_weapon_id`, 5, ground.
+4. Cooldown `c != 0`: wait = `min(wait, c - 1)` as in 1.5 step 2; true.
+5. Flingy flag 0x8 → true.
+6. `d` box to box; `d < minr` (when nonzero) or `d > range` → false. No pathing test.
+7. Arc to the order target position (not the facing target): outside → if the unit can turn,
+   **wait = 0**, true; else false.
+8. Unit flag 0x8000 → false.
+9. In a bunker: a muzzle-flash lone sprite at the bunker's attack overlay for
+   `(facing + 16) >> 5 & 7`: sprite 0x179, direction `(that * 2) << 4`; the firebat family uses
+   0x17A and direction `((facing + 8) >> 4 & 15) << 4`; elevation unit's + 1 (sprite pool,
+   `sprites.md`).
+10. `reset_last_bullet_spawner`; flingy flag |= 0x8; `c' = cooldown + (draw(0x0D) & 3) - 1` into
+    both cooldowns; animation forced as in 1.5; true.
+
+### 1.6 Closing in: `unit_update_attack_target_movement`
+
+(unnamed), Attack Unit's movement step; returns whether to attempt the attack.
+
+1. **Cannot attack the target** (`can_attack_unit(target, detect)` false, including no target):
+   no target or flag 0x08000000 → `stop_moving`, `unit_begin_next_queued_or_idle_order`, false.
+   Otherwise (commanded attack): a human-owned unit **prepends Move (0x06) to the target's
+   position**, then begin next; false.
+2. Order target position = target position; facing target = it.
+3. **State 0**: `in = unit_target_in_current_weapon_range`. Not `in`:
+   `unit_update_move_target_unit(target)` (`movement.md` 7.1); if that failed (computer hook only)
+   stay in state 0 and return false. State = 1; return true (so the attack is tried in the same
+   body even when out of range; it will be refused by range).
+4. **State 1, in range** (`is_outside_attack_range` false: visible, and within
+   `get_attack_range` with the moving lead; **no minimum-range test**): Scourge (0x2F) →
+   predictive pursuit (below), true; else `stop_moving`, true.
+5. **State 1, out of range**:
+   - Human: if flag 0x08000000 and not 0x8, the unit is not in the air and the target is: give up
+     (`stop_moving_and_reset_target_waypoint`, begin next, false). Else if
+     `unit_move_target_reached_state == 2` (at its move target and immovable, unit flag 0x80000):
+     give up the same way.
+   - (Computer: AI pathing and retarget.)
+   - Chase: Scourge, or a ground weapon whose weapons.dat flingy is 0 (melee), →
+     `unit_update_pursuit_target_with_prediction`; no ground weapon or a projectile weapon →
+     `unit_update_move_target_unit_if_ready`. False.
+
+**`unit_update_move_target_unit_if_ready(T)`**: move-target update timer not 0 →
+true. `T` visible to the owner (sprite mask) or within 0x1C0 box to box →
+`unit_update_move_target_unit(T)`. Else if reached state is 1 → begin next queued or idle, false;
+else true.
+
+**Predictive pursuit**: `T` not visible or detected, or not moving (flingy 0x2) →
+the above. Else `p = T.pos + (direction vector[T.movement_direction] × 3 × stopping distance of
+the unit) >> 8` per axis (`flingy_direction_speed_components`), used if both coordinates are
+below the map size in pixels (unsigned), else `T.pos`; then `unit_update_move_target_position`
+ unless the update timer is not 0.
+
+### 1.7 Order bodies
+
+"Begin next" is `unit_begin_next_queued_or_idle_order` (`orders.md` 1.4). Facing writes go
+through `flingy_set_facing_target`, which stores only on change.
+
+**Attack Unit (0x0A)**, `order_attack_unit`, gated. (Computer: return-home check.)
+`update_attack_target`; `unit_update_attack_target_movement`; if it returned true,
+(computer stim) `do_attack(unit, 5)`.
+
+**Attack Fixed Range (0x0B)**, (unnamed), gated (Lurker's attack order).
+`update_attack_target` (computer: target = `pick_auto_target`). Target present → order target
+position = its position. `!can_attack_unit(detect)` → begin next. In current weapon range →
+facing target = order target position, `do_attack(5)`. Otherwise human → begin next
+(computer → Attack Move at the order target position).
+
+**Attack Move (0x0E)**, (unnamed), gated. `attack_move_publish_destination_and_retaliate`
+(1.4); stop if false. Order timer not 0 → return; timer = 15. At the move target (reached state
+1 or 2) → begin next. Else `acquire_auto_attack_target(unit, 0x0E)`. So arrival is only checked
+on acquisition frames.
+
+**Player Guard (0x03)**, (unnamed), gated (`orders.md` 1.6.3): retaliation (1.3); order timer
+not 0 → return, else 15; a subunit type copies its parent's facing target; acquisition range 0 →
+return; `pick_auto_target` → `attack_unit(unit, t, true, false)`.
+
+**Turret Guard (0x04)**, (unnamed), **every frame**: facing target = the parent's facing
+target; retaliation; order timer gate (15); again the parent's facing target; acquisition range
+0 → return; `pick_auto_target` → `attack_unit`. The turret acquires on its own, with its own
+range, while the parent may be idle.
+
+**Turret Attack (0x16)**, (unnamed), **every frame**. `update_attack_target`; target position
+copied. Cannot attack the target, or it is not visible or detected → issue Turret Guard
+immediately. (Computer-owned tank turret: siege decision.) In current weapon range → facing
+target = order target position, and if the parent is not moving (its flingy 0x2 clear)
+`do_attack(5)` with the turret's own weapon and cooldowns. Out of range: if the parent's order is
+not its attack-unit order → Turret Guard; else if the parent's right-click action is 3 → Turret
+Guard; else face and attack as above (the attack is then refused by range).
+
+**Stay In Range (0x15)**, (unnamed), gated (Goliath's, Siege Tank's attack order). No target →
+`stop_moving_and_reset_target_waypoint`, begin next. Target position copied. Cannot attack →
+without flag 0x08000000 and computer AI, prepend Move to the target position; begin next.
+`in = unit_target_in_current_weapon_range`. State 0: not `in` → `unit_update_move_target_unit`;
+on `in` or success, state 1 and continue, else return. State 1: `in` → stop and reset waypoint;
+else `unit_update_move_target_unit_if_ready`, returning if false. Then, for Goliath (0x03) and
+Alan Schezar (0x11) not moving: if `|(i8)(dir_to_target - facing)| >= 0x20` (-0x80 counts as
+0x80), facing target = target position. The parent never fires; its turret does.
+
+**Watch Target (0x64)**, (unnamed), gated (sieged tank's attack order). If the target exists,
+can be attacked, and is in current weapon range or the unit's right-click action is not 3: keep
+watching. Otherwise `unit_begin_idle_order_at_position_if_queue_empty(order target position)`
+(with an empty queue, the return-to-idle order at that point with order flag 1;
+then activate).
+
+**Hold Position (0x6B)**, (unnamed), gated. State 0: `stop_moving_and_reset_target_waypoint`,
+flag 0x08000000 on unit and raw subunit field, state 1. Then `unit_try_stationary_attack`: true →
+facing target = order target position unless the unit has a subunit-type subunit that is not of
+the Goliath family. False → order timer not 0: nothing; else timer 15, **order target unit =
+`pick_random_target`** (possibly none), and if one was found **wait = 0**.
+
+**Hold Position 0x6C, 0x88** (inline (unnamed)): state 0 stops exactly like
+`stop_moving_and_reset_target_waypoint`, state 1; then as Nothing (activate a non-empty queue).
+No acquisition.
+
+**Tower Guard (0x12)**, (unnamed), gated (Missile Turret, Photon Cannon, Sunken and Spore
+Colony idle). Disabled or order timer not 0 → return; timer 15; order target unit =
+`pick_random_target` (stored even when none); found → issue Tower Attack (0x13) on it
+immediately, flag 0x08000000 on unit and subunit field.
+
+**Tower Attack (0x13)**, (unnamed), gated. Disabled, or `unit_try_stationary_attack` false →
+begin next. Else `unit_update_move_target_position(own position)`, facing target = order target
+position.
+
+**Bunker Guard (0x05)**, (unnamed), gated, hidden units (`orders.md` 1.7). Only Marine, Ghost
+and Firebat families: flag 0x08000000; `unit_try_stationary_attack` → face; else the timer gate
+and `pick_random_target` as in Hold Position.
+
+**Patrol (0x98)**, (unnamed), gated.
+
+1. State 0 with a queue head that is not 0x98: issue Patrol immediately with the current target,
+   then append Patrol at the unit's own position; return. (The re-issued Patrol runs next gate.)
+2. State 0: `set_unit_move_target_position(order target)`; failure → return; state 1.
+3. Previous attacker present, enemy, not hidden, not invincible, not invisible to the unit: insert
+   Patrol (current target) before the head, insert the attack-unit order on it before that, clear
+   it, begin next (clearing 0x1000), flag 0x08000000 on unit and subunit field. No `stop_moving`.
+4. Order timer not 0 → return; 15.
+5. Medic (0x22) with no order target unit and a `find_medic_heal_target`: as step 3 with order
+   0xB0 on that unit (the previous attacker is cleared too).
+6. At the move target: append Patrol at the order target position if reached state is 2, else at
+   the unit's position; begin next (clearing 0x1000).
+7. Acquisition range 0 → return. `pick_auto_target`; found → as step 3 with that target.
+
+**Follow (0x31)**, (unnamed), gated. No target → begin next. (Computer HP test.) State 0:
+`set_unit_move_target_unit`, failure → return; a Nydus Canal (0x86) target this unit can enter →
+issue 0x2F; a Shield Battery (0xAC) that can recharge it → issue 0x42; else state 1. Then the
+order timer gate with reload **7**: enemies and attackable → issue Guard (0x02) immediately. Not
+in the air and not in the target's pathing group → stop and reset waypoint. A rescuable target
+(player type 3 or 4) not within 1 → `set_unit_move_target_unit`. Not within 0x60 →
+`unit_update_move_target_unit_if_ready`. Within 0x60: a landed building target (unit flag 0x2) or
+a non-empty queue → begin next; else stop and reset waypoint.
+
+**`order_obscured_target`** (0x09, 0x1C, 0x23, 0x36, 0x3C, 0x50, 0x72), (unnamed), gated. State
+0: a unit that can move sets its move target to the order point (state 1 on success); one that
+cannot goes to state 1 directly. State 1: when the point's tile is visible to the owner,
+`find_unit_in_square_0x60` (border query of half-size 0x60, first unit of the
+remembered fow type whose placement box contains the point: `(w/2 - px + ux) <u w` per axis).
+Found: the orders.dat obscured order (0x08 → 0x0A via the attack-unit column, which also
+prepends the turret's attack order and activates it; 0x1B, 0x22, 0x35, 0x3B, 0x4F, 0x71) is
+prepended on it. Found or not, begin next. While the tile is not visible, nothing, including no
+arrival test.
+
+### 1.8 Later passes (table only)
+
+| Order | Function | Address | Summary |
+|---|---|---|---|
+| 0x14 Vulture Mine | `order_spider_mine` | | mine idle, burrow, trigger and chase *(not yet read)* |
+| 0x84 Place Mine | `order_place_mine` | | vulture moves and lays a mine *(not yet read)* |
+| 0x86 Sap Unit | `order_sap_unit` | | move to within 4 (predictive intercept within 0x100), stop, target = self, animation 0x0D, flag 0x1000, kill self on order signal 1 (read, not detailed) |
+| 0x87 Sap Location | `order_sap_location` | | the same at a point *(not yet read)* |
+| 0x05 Bunker Guard | `order_bunker_guard` | | 1.7 |
+| 0x32/0x38/0x39, 0x34, 0x35, 0x37 | carrier orders | | hangar idle, stop, attack, fight *(not yet read)* |
+| 0x3A/0x3D/0x3E, 0x07, 0x3B | reaver orders | | *(not yet read)* |
+| 0x40, 0x45 | interceptor attack, return | | calls `do_attack` *(not yet read)* |
+| 0x41 | `order_scarab_attack` | | every frame *(not yet read)* |
+| 0xAF, 0xB0..0xB3 | medic orders |.. | spells pass |
+| 0x9C..0xA0, 0xA3 | computer AI orders | `orders.md` 1.9 | not melee-human |
+| — | `ai_update_attack_target` | | computer retargeting |
+
+## 2. State
+
+Per unit, owned or written here: ground and air cooldowns (+0x71, +0x72); previous attacker
+(+0xB8); last attacking player; unit flags 0x8 and 0x08000000; flingy flag 0x8; the order target
+unit and position, facing target and order wait as written by the bodies above.
+
+Per game, derived: `acq[228]` (1.1), computed at game start from units.dat and weapons.dat.
+
+Scratch: the six bucket counts and the 6 × 16 candidate array, the search min and max
+(`attack_target_search_*`), cleared or set by every search. Not state.
+
+## 3. Ordering and RNG
+
+### 3.1 Draws
+
+| Source | Where | When |
+|---|---|---|
+| 0x0C | `do_attack_main` | every fire through `do_attack` (Attack Unit, Fixed Range, Turret Attack, interceptors) |
+| 0x0D | `unit_try_stationary_attack` | every stationary fire (Hold Position, Tower Attack, Bunker Guard) |
+| 0x13 | `pick_random_target` | the first nonempty bucket holds 2 or more |
+| 0x1D | `order_guard` | `orders.md` 3.1 (Follow issues Guard) |
+| iscript | attack animation request, run to idle at each activation, bunker flash sprite | inline steps (`iscript.md`) |
+
+No draw in `pick_auto_target`, the filter, `update_attack_target`, `attack_unit` itself, the
+movement step, Attack Move, Patrol, Follow, Stay In Range, Watch Target or the turret orders
+other than through `do_attack`. The `rdtsc` code inside `do_attack_main` is
+anti-tamper: both branches rejoin before the fire.
+
+### 3.2 Order within a frame
+
+- Acquisition sees unit positions and finder order as of the attacker's order step: units
+  earlier in the active list have already moved this frame (`kernel.md` 3.2).
+- `attack_unit` activates at once (wait 0), but the attack body runs at the **next** gate, the
+  following frame, because the gate already fired this frame. Every-frame turret orders run
+  their new body in the same call only if activated from an every-frame body (`orders.md` 1.5).
+- The fire draw happens in the order step, before the unit's iscript step; the animation's first
+  inline step happens inside the draw's call.
+- A parent's order runs before its turret's; the turret reads the parent's flingy flags of this
+  frame.
+
+### 3.3 Worked sequence: an idle human unit meets an enemy
+
+Unit `U` (say a Marine, `acq` 4, max 128, ground weapon range 128) in Player Guard, enemy `E`
+moving in. `G` is the gate frame at which Player Guard reads order timer 0 with `E` within 128
+box to box and visible.
+
+| Frame | What happens |
+|---|---|
+| before `G` | Gates every 9 frames; at each, Player Guard returns while the order timer is not 0. The last scan was at `G − 18` (or `E` was not yet in range then). |
+| `G` timers | Cooldowns and order timer decrement (`orders.md` 1.5). |
+| `G` gate | Wait read 0 → 8. Player Guard: no previous attacker; timer 0 → 15; `pick_auto_target`: border query of half-size 192, filter, priority 0 for an armed `E` that can hit `U`, nearest centre. `attack_unit(U, E, true)`: activation of 0x0A (wait 0, update timer 0, flags 0x8 and 0x08000000 cleared, state 0, target `E` and its position, previous attacker cleared, run to idle); flag 0x08000000 set. |
+| `G` iscript | Unchanged (idle). |
+| `G + 1` gate | Wait 0 → 8. Attack Unit: `update_attack_target` keeps `E` (priority 0, in range) or rescans. Movement state 0: target position and facing target = `E`; in range → state 1, attempt. `do_attack`: cooldown 0, flag 8 clear, range and pathing pass. Arc: facing within the weapon's angle of `E` → **fire at `G + 1`**: flag 8, draw 0x0C, both cooldowns `c'`, GndAttkRpt → GndAttkInit started inline. Outside the arc: wait = 0, and the test repeats every frame `G + 2, …` while movement turns `U` toward its facing target; it fires on the first frame within the arc. |
+| after firing | Wait is capped to `c' − 1` at that gate, so the next gate is the frame the cooldown reaches 0. In between, the iscript's attack opcode fires the weapon (`weapons.md`) and `GotoRepeatAttack` clears flag 8. At each gate: state 1, `is_outside_attack_range` false → `stop_moving`, `do_attack`. |
+
+Out of range at `G + 1` (a melee unit, max 96 for acquisition but weapon range ~15): state 0
+calls `unit_update_move_target_unit(E)` and goes to state 1; the attack attempt is refused by
+range (no wait change). Each later gate (every 9 frames) re-runs the chase (predictive pursuit for
+melee weapons); the first gate at which `E` is within weapon range stops `U` and fires.
+
+## 4. Observability
+
+- Previous attacker, last attacking player, unit flags 0x8 and 0x08000000, flingy flag 0x8,
+  cooldowns and the order target are synced unit state.
+- The order target **position** of Attack Unit, Stay In Range and the stationary attacks tracks
+  the target only when the body runs (every gate), and `update_attack_target` changes the target
+  unit without touching the position until then.
+- The acquisition buckets are observable only through the target chosen: finder order decides
+  ties and the 16-per-bucket cap.
+- `acq[]` is visible only through acquisition, but it differs from units.dat for most units.
+- The attack arc retry (`wait = 0`) makes the order body run every frame while turning; each run
+  calls `update_attack_target`, which may run a full `pick_auto_target` when the current target's
+  priority is not 0.
+
+## 5. Limits and failure
+
+- A bucket holds 16; extra candidates of that priority are silently ignored, even nearer ones.
+- The search half-size is `(i16)(max + 0x40)`; with stock data `max` is at most
+  `(12 + 3 + 2) × 32` and cannot overflow.
+- `acq[i]` is a byte; `range >> 5` of a stock weapon is at most 12.
+- `do_attack_main` with weapon 0x82 does nothing, not even the wait cap: a unit commanded to
+  attack a target it has no weapon for is stopped earlier by `can_attack_unit`.
+- `unit_try_stationary_attack` does not test for weapon 0x82; `can_attack_unit` has already
+  established it for the same target class.
+- `get_attack_range` reads EUD memory for weapon ids from 0x82 up when EUD play is on; outside
+  scope.
+
+## 6. Differences from OpenBW
+
+- **Acquisition range fixup**: both raise `acq` to weapon range at load, but SC:R reads the
+  subunit's raw `acq` and discards the parent's own (OpenBW the same, via `turret_unit_type`), and
+  runs it in `init_units` for every game. Matches.
+- **Bonuses gated on Brood War**: SC:R gives Fenix Dragoon (0x4E) and Alan Schezar (0x11, 0x12)
+  their acquisition and weapon range bonuses only with the Brood War flag, and Alan's only for
+  weapon 0x0A; OpenBW unconditionally.
+- **Computer-only paths** absent from OpenBW: sight range as acquisition range, Scourge
+  highest-HP choice, `ai_should_ignore_target`, Arbiter refusal in `can_attack_unit`, the siege
+  tank logic in `attack_unit` and Turret Attack, AI retargeting in `update_attack_target` and the
+  movement step, the computer prelude of `unit_was_hit`.
+- **Stationary fire draw source** is 0x0D in SC:R; OpenBW's `try_attack_something` uses 12.
+- **Lurker** in `unit_target_in_attack_angle`: SC:R writes the facing and passes; OpenBW raises
+  "unreachable".
+- **`attack_unit`** issues the turret's order a second time after the activation already mapped
+  it; OpenBW sets each once. Observable only through the second run to idle and activation.
+- **Previous attacker** checks in `update_attack_target` run can-attack, then enemy (then AI);
+  OpenBW tests can-attack and enemy together. Same result for humans.
+- **Watch Target** and **Turret Attack** test the right-click action 3 where OpenBW tests
+  `unit_is_immovable_attacker` *(inferred equal)*.
+- **`unit_was_hit`**'s flee branch reads an orders.dat column, `guard_ai_unit_at_home` and a cover
+  score; OpenBW uses the order's `unk11`, `u_can_move` and the dodge chance. Not resolved (8).
+- Matching: the priority function (OpenBW checks Larva and eggs on the bunker's occupant, SC:R on
+  the bunker, equal because occupants are never eggs), the filter order and min/max rules,
+  the tie-breaks, `update_attack_target`'s shape, the movement step and its give-up rules, the
+  cooldown jitter `(draw & 3) − 1` with source 0x0C, the wait cap, the arc retry, Attack Move,
+  Fixed Range, Patrol, Follow, Stay In Range (Goliath facing), Hold Position (source 0x13),
+  Tower Guard and Attack, Turret Guard.
+
+## 7. Design notes
+
+- `acq[]` belongs in the rules crate as a derived column computed once per game from the loaded
+  tables.
+- Acquisition is the dominant cost of idle armies. The order timer means a unit scans at most
+  every 15 or 18 frames; a coarse per-player occupancy grid can prove a scan empty before the
+  finder query (`subsystems.md`). Any shortcut must keep finder order for ties and the
+  16-per-bucket cap.
+- The arc retry and the cooldown cap make the wait the natural wake frame for an attacking unit.
+
+## 8. Open questions
+
+- `unit_was_hit`'s flee branch for human units (`guard_ai_unit_at_home`,
+  `unit_existing_cover_score`, table (unnamed), `find_reachable_position_near_target`): when
+  does a human worker or unarmed unit flee? Belongs with `weapons.md`.
+- Whether alliance changes clear order targets in SC:R (OpenBW clears targets of orders that
+  target enemies). As read, a human auto attack keeps a target that becomes allied:
+  `can_attack_unit` has no alliance test and `update_attack_target` tests alliance only for
+  computer owners.
+- Spider mine, place mine, sap location, carrier, reaver, interceptor and scarab bodies: not yet
+  read (1.8).
+- `unit_has_attack_capability` counts hangar children through `unit_hangar_child_count` and
+  `unit_hangar_inside_child_count`; their exact fields were not read.
+- `get_unit_right_click_action`'s building adjustments were not re-read here (`commands.md` 4.2).
+- A capture of an idle Marine engaging (frames `G`, `G + 1`, cooldown draw) would witness 3.3.

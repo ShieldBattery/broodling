@@ -217,6 +217,21 @@ These run in `init_game` before `init_game_map`, only when no saved game is load
 - Melee loads none of the map's `UNIS`, `UPGS`, `TECS`, `PUNI`, `UPGR`, `PTEC` or their `x`
   variants, so these defaults stand.
 
+**Derived acquisition range.** `init_units`, inside `init_game_map` after the
+tables above, reloads `orders.dat` and `units.dat` and then runs `compute_unit_max_weapon_range`
+(the name misleads). For each type `i` in 0..0xE3, in increasing order, with `s` =
+units.dat subunit 1 of `i` if it is not 0xE4, else `i`:
+
+`acq[i] = max(acq[s], max_range[gw(s)] >> 5, max_range[aw(s)] >> 5)`, stored as a byte, where a
+weapon counts only if its id is below 0x82 and the shift is unsigned.
+
+- Every stock turret id is its parent's + 1, so a parent reads its turret's raw value and its own
+  raw value is discarded (Goliath 5 → 6, from its turret's 0, 192 and 160 pixels).
+- Marine 0 → 4, Siege Tank 8, sieged tank 12; SCV 1, and Probe and Drone 0 → 1 (32-pixel
+  weapons).
+- The same loop writes the wireframe type (presentation only).
+- `combat-orders.md` 1.1 reads the result.
+
 **Trigger runtime.** `initialize_trigger_runtime` zeroes:
 - the countdown `G+0xE604`, the elapsed time `G+0xE608`, and the per-player victory state
   `G+0xE610` (u8[8]);

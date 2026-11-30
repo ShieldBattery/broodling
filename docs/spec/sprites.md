@@ -73,7 +73,7 @@ feed the LO arithmetic.
 |---|---|---|
 | 0x00, 0x08 | prev, next in its tile-row list (free list when free) | no (drawing, sync checksum) |
 | 0x10 | `u16` sprite id | fog sprite creation, lone-sprite visibility class |
-| 0x12 | `u8` player | yes: `units_are_enemies` and `player_is_enemy_of_unit` read the unit's sprite's player (`unit_sprite_player`), not the unit's |
+| 0x12 | `u8` player | yes: `units_are_enemies` reads the other unit's own player and falls back to its sprite's player (`unit_sprite_player`) only when that player is 11; the first unit's player is always its own. `player_is_enemy_of_unit` also reads the sprite's player *(not re-read)* |
 | 0x13, 0x17 | selection index, selection flash timer | no (UI) |
 | 0x14 | `u8` visibility mask | yes (vision, detection, acquisition) |
 | 0x15 | `u8` elevation | yes for units (movement, carrier, recall, nuke orders) |

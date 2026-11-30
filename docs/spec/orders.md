@@ -303,10 +303,12 @@ unchanged). *(Computer owners get 0x9C, or 0xA0 for one AI kind, or 0x03 for her
    previous attacker.
 2. If the order timer is not 0, return. Set it to 15.
 3. A subunit-type unit sets its facing target to its parent's facing target.
-4. If the target acquisition range (`get_target_acquisition_range`: rules value plus
-   upgrade bonuses) is 0, return.
+4. If the target acquisition range (`get_target_acquisition_range`: the per-game
+   derived value of `map-init.md` 2.8, not the raw units.dat column, plus upgrade bonuses;
+   `combat-orders.md` 1.1) is 0, return.
 5. `pick_auto_target`: a square query of half-size `range * 32 + 64` around the
-   unit; if it yields a target, `attack_unit(unit, target, true, false)`.
+   unit, with `range` + 2 in a bunker (computer owners: at least the sight range); if it yields a
+   target, `attack_unit(unit, target, true, false)`.
 
 The combat pass owns `pick_auto_target` and `attack_unit`. No draw was seen in
 `pick_auto_target`'s own body.
@@ -315,8 +317,9 @@ The combat pass owns `pick_auto_target` and `attack_unit`. No draw was seen in
 frame its idle order was issued, since issuing sets the wait to 0) draws once (source 0x1D) for an
 order timer of 0..=15 and becomes Player Guard. Thereafter, every 9 frames, Player Guard checks the
 order timer, which `step_unit_timers` lowers by one per frame; on the first gate where it reads 0
-it is set to 15. An SCV (acquisition range 1) then runs an empty `pick_auto_target`; a Probe or
-Drone (range 0) returns. No further draws. The gate phase is restaggered by the kernel's timer
+it is set to 15. Every worker then runs an empty `pick_auto_target`: the derived acquisition range
+is 1 for SCV, Probe and Drone alike (the Probe's and Drone's raw 0 is raised by their 32-pixel
+weapons), so the query has half-size 96. No further draws. The gate phase is restaggered by the kernel's timer
 walks.
 
 #### 1.6.4 Nothing (0x17), Fatal (0xBC) and the inert ids
@@ -354,7 +357,8 @@ Hatchery, Lair, Hive, Creep Colony, Spore Colony and Sunken Colony have 0x65 as 
 order.
 
 **0x65** (`order_spread_creep_init`), gated: issue the rules' return-to-idle order
-immediately (0x17 for all six; 0x9C for a computer owner), then set the secondary order to 0x66
+immediately (0x17 for the hatchery family and Creep Colony, 0x12 Tower for Sunken and Spore
+Colony; 0x9C for a computer owner), then set the secondary order to 0x66
 if it is not already.
 
 **Secondary 0x66** (`order_spread_creep`), every frame:
@@ -445,7 +449,7 @@ nothing.
 | Idle order | Units | Body |
 |---|---|---|
 | 0x04 Turret Guard | turrets | every frame, `order_turret_guard`; combat |
-| 0x12 Tower | Missile Turret, Photon Cannon | gated, `order_tower_guard`; combat |
+| 0x12 Tower | Missile Turret, Photon Cannon; Sunken and Spore Colony through 0x65 (their return-to-idle order, 1.6.6) | gated, `order_tower_guard`; combat |
 | 0x14 Vulture Mine | Spider Mine | gated, `order_spider_mine`; combat |
 | 0x32 Carrier, 0x3A Reaver | Carrier, Reaver | gated hangar idle; combat |
 | 0x61 Powerup | powerups, beacons' flags | gated, `order_powerup` |
@@ -665,6 +669,9 @@ scratch.
 |---|---|---|
 | 0x1D | `order_guard` | every Guard body: order timer = draw over 0..=15 |
 | 0x14 | `order_larva` | each gated Larva body that gets past steps 2 and 3 of 1.6.8 |
+| 0x0C | `do_attack_main` | each weapon fire through `do_attack` (`combat-orders.md` 1.5) |
+| 0x0D | `unit_try_stationary_attack` | each stationary fire: Hold Position, Tower Attack, Bunker Guard |
+| 0x13 | `pick_random_target` | Hold Position, Tower Guard, Bunker Guard, when the chosen bucket holds 2 or more |
 | iscript | run to idle (1.4 step 9), Death (1.6.1) | when an animation is started inline |
 | creation | larva spawn (1.6.6) | everything `unit-creation.md` 2 lists for a larva |
 
