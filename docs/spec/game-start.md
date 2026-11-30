@@ -1,0 +1,129 @@
+# Game start: from a new game to the first counted frame
+
+The order of work here fixes the order of random draws, so it decides the state every later frame
+starts from. This spec covers the order and the RNG state of each phase. What each phase does
+internally belongs to that subsystem's own spec.
+
+**Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
+*(inferred)*. The two object steps at frame counter 0 are also witnessed by a capture. Addresses
+are for that executable; function names are the Binary Ninja database's.
+
+## 1. Contract
+
+Given a seed, a map, the players and the pool limits, game start produces the state the first
+counted frame begins from. That state already includes two full object steps.
+
+A live game and its replay produce the same state: the RNG is reseeded after the only phases that
+differ between them (section 3.2).
+
+## 2. The sequence
+
+All of this runs inside `game_loop`. The RNG is enabled for the whole of
+`init_game` and disabled when it returns.
+
+1. **Pool limits** are applied.
+2. **Frame counter** is set to 0.
+3. **Seed.** A live game takes the wall-clock time in seconds; a replay takes the value in its
+   header. The RNG is seeded.
+4. **Player set-up**, which draws: random races are resolved, and a new live game also
+   randomises colours, team slots and start locations. A replay copies its players from the
+   header and skips the randomising.
+5. **The RNG is seeded again with the same seed.** Every draw so far is discarded. That no path
+   skips this is *(inferred)*; one block before it is obfuscated.
+6. Starting resources, hotkeys and the alliance matrix are reset; trigger runtime and the lurker
+   hit ring are initialised. These do not draw *(inferred)*.
+7. **Map initialisation** (`init_game_map`), section 3.
+8. Melee victory triggers are loaded, and AI is started for computer players.
+9. The RNG is disabled.
+10. **The vision countdown is set to 1**, then **two object steps run** (section 4).
+11. The frame loop begins.
+
+## 3. Map initialisation
+
+### 3.1 Order
+
+1. Terrain is initialised.
+2. Pools are initialised: images, sprites, lone and fog sprites, flingies, bullets, orders, then
+   units. See the kernel spec for the free lists this produces.
+3. **Map sections are processed in a fixed order set by the game, not by the file.** For a melee
+   game:
+   1. Strings.
+   2. Tiles, after which the pathing regions are built.
+   3. Doodads (`THG2`): lone sprites, and the entries that are units.
+   4. Units (`UNIT`): each entry is created in file order. Then unit properties are applied,
+      nydus canals and add-ons are paired, visibility is updated for every active unit, and
+      pylon power is refreshed.
+4. Tile and foliage state is rebuilt.
+5. **Starting units** (`create_starting_units`), for players **7 down to 0**. Each
+   player gets, in order:
+   1. The main building: any unit in its footprint is killed, the building is created and
+      finished, its creep is set up, and a starting larva is attempted twice.
+   2. An overlord, if the player is Zerg.
+   3. Four workers.
+
+   A workers-only game creates just the four workers. Team games use a different function, not
+   yet read.
+6. AI pathing state is rebuilt. No draws.
+
+A replay reads the map from the copy stored inside it. A live game reads the map file. Both go
+through the same section handlers.
+
+### 3.2 Draws
+
+Because of the reseed in step 5 of section 2, the draw sequence starts at map initialisation and
+is identical for a live game and its replay.
+
+- Pool, terrain and pathing set-up make no draws.
+- **Every unit creation draws**: once before allocation, once when the slot is initialised, and
+  once more on finishing if the unit's direction is the "random" value 32.
+- Creating an image runs its iscript, which can draw *(inferred)*.
+- So doodad units, map units, starting units and larvae all draw, in creation order.
+
+## 4. The two early object steps
+
+After `init_game` returns, one function calls `step_objects`, updates the HUD, and
+does both again, before the frame loop starts. It is the only direct caller of `step_objects`.
+
+During these two steps:
+
+- The RNG is enabled, as in any object step, and draws happen normally.
+- The frame counter reads 0 throughout. It is not incremented.
+- No replay command executes, no network turn runs and the trigger step does not run.
+- That the HUD update between them touches no simulation state is *(inferred)*; it is
+  obfuscated.
+
+What follows from this:
+
+- **Commands tagged frame 0** execute after both early steps, in the first loop iteration, while
+  the counter still reads 0.
+- **Vision.** The first early step is a refresh step. The second resets the countdown to 100. The
+  next refreshes are on the 101st and 201st object steps, when the frame counter reads 99 and
+  199.
+- **Order timers.** The first main order timer walk is on the 10th object step, when the counter
+  reads 8.
+- In general, after the Nth object step the counter reads N - 2.
+
+## 5. Differences
+
+- **Replay against live game.** Only the seed source, where the players come from, the skipped
+  randomising and the map source differ. None affects the draw sequence after the reseed.
+- **Saved games** skip the counter reset and much of the above. Out of scope.
+- **Use Map Settings** games process more map sections around the four above. Out of scope for
+  the first version.
+
+## 6. Design
+
+- Constructing a game runs everything up to and including the two early steps, so the state a
+  caller first sees is the one frame 0's commands apply to.
+- The engine keeps one counter, the frame counter. The step-counted timers are initialised so
+  that they land on the frames given in section 4.
+- Draws made before the reseed are never simulated. The engine takes resolved races, slots and
+  start locations as inputs.
+
+## 7. Open questions
+
+- Where a replay records the resolved races and start locations the engine needs as inputs.
+- The team-game starting unit function.
+- Whether the HUD update between the early steps is free of simulation effects.
+- What `create_starting_main_building` does in detail: which units count as in the footprint,
+  and the larva rules.

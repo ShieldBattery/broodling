@@ -23,8 +23,9 @@ The kernel guarantees to the other subsystems:
 Carried between frames:
 
 - The RNG seed (one `u32`).
-- For each pool (units, sprites, images, bullets, orders, lone sprites, fog sprites): the free
-  list, as an ordered sequence of slots.
+- For the unit pool: the free list, as an ordered sequence of slots.
+- For each other pool (sprites, images, bullets, orders, lone sprites, fog sprites): how many
+  slots are free. Which slots they are does not matter (section 4).
 - The unit lists, each an ordered sequence: active, hidden, dying, revealers, invisible, pylons,
   and one per player. Subunits (turrets) are on none of them until they die.
 - Per unit slot: a 5-bit use counter, which survives the slot being freed.
@@ -48,8 +49,8 @@ counter increment. The RNG is enabled for its whole duration.
 while the frame counter still reads 0, with units moving between them; from then on each step
 advances the counter by one. So after the Nth object step the counter reads N - 2. The countdowns
 in 3.6 and 3.7 count object steps: the first vision refresh is on the first step, and the first
-main order timer walk on the 10th, when the counter reads 8. Where the two extra steps come from
-has not been read from the binary yet.
+main order timer walk on the 10th, when the counter reads 8. The two extra steps are made at game
+start, before the frame loop; see `game-start.md`.
 
 1. Disappearing-creep update (`update_dcreep_lists`).
 2. Computer AI step (`step_ai_frame`).
@@ -179,9 +180,23 @@ Who reads what, which is what decides where work can be skipped.
 - **List order** is read by every walk above and by the two timer walks, which turn list
   position into a phase. It cannot be recomputed from other state.
 - **Unit slot identity** is read through unit tags in commands and stored targets.
-- **Sprite, image, bullet and order slot identity**: no reader found other than the allocator
-  itself. If that holds, those pools need only their count and a rule for when they are full.
-  This is the most valuable open question in this spec (see section 8).
+- **Sprite, image, bullet and order slot identity does not leak** in a game without EUD. Every
+  reference to each pool's storage was traced to its function:
+  - Sprite slot indices are used only as keys for drawing and skins, as a drawing tie-break, and
+    in saving and loading.
+  - Images are indexed directly only by drawing, the placement preview and saving.
+  - Bullets and orders are indexed only by initialisation, saving and loading. The low-order-pool
+    check depends on the count alone.
+
+  So these pools need only a free count. Fog sprites and the cursor marker still consume sprite
+  slots, so they have to be counted. Two limits on this result: the search did not cover pointer
+  comparisons used as an ordering, and EUD maps do expose sprite indices and addresses to
+  triggers.
+- **Order within a sprite's image list** does matter and is independent of slot: an overlay is
+  inserted directly before the image that created it, an underlay directly after.
+- **Order of sprites within a tile row** is read only by drawing and by the native sync
+  checksum, which combines with XOR and so does not depend on order. The core does not need the
+  row lists.
 - **Order wait** is read once per unit per frame by the gate. Between restagger walks it is a
   plain countdown, so it can be stored as the frame on which the body next runs, as long as
   every writer in 3.7 converts.
@@ -248,19 +263,20 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
   mutation. Reproducing them with another structure would mean simulating the links anyway, so
   unit lists are doubly linked by slot index. They cost a few bytes per unit and nothing per
   frame.
-- **Free lists as index links too**, for units at least, because 5.1's reuse order is
-  observable through tags. For the other pools this depends on the open question in section 8.
+- **The unit free list is index links too**, because 5.1's reuse order is observable through
+  tags.
+- **Every other pool is a counter.** Sprites, images, bullets and orders can then be stored
+  however suits their owners, including inline in the object that owns them, with no pool at
+  all. Only the count against the limit has to match.
 - **Order wait as a wake frame**, if the writer list in 3.7 proves complete.
 - **The RNG is one `u32`.** The enable flag is a property of which phase is running, so it does
   not need to be state: nothing outside the three enabled phases should be drawing.
 
 ## 8. Open questions
 
-- Does the slot identity of sprites, images, bullets or orders leak anywhere? Places to check:
-  tie-breaks by address or index, and any code that walks a pool by index.
+- Is any pointer comparison used as an ordering in simulation code? This is the gap left in the
+  slot identity result.
 - Does the computer AI step draw from the RNG or change state in a game with only human
   players?
 - What does the unsynced C runtime generator feed?
-- Where do the two object steps at frame counter 0 come from (game start-up, or steps taken
-  while the counter is held), and do commands, triggers or anything else run around them?
 - The complete list of writers of the order wait.

@@ -241,8 +241,10 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   properties apply after create/place/finish; illegal placements are destroyed after their draws
   `[nb map-placed-unit-properties-and-placement-legality]`. Starting units, including the third
   larva and the hatchery's 162 creep draws `[nb starting-hatchery-causal-creep-lifecycle]`.
-- **Leads**: `gen_rules` (dat and iscript parsers), `broodmap`, `broodcasc`. upgrades.dat is not
-  consumed anywhere yet.
+- **Spec**: `docs/spec/game-start.md`, read from the binary: the order of work from a new game
+  to the first counted frame, including two object steps that run before it.
+- **Leads**: `broodmap`, `broodcasc`. The rules tables are baked into `broodling-rules` by
+  `cargo xtask gen-rules`.
 - **v1**: yes. Frame-0 conformance is the first end-to-end test.
 
 ### 3. Terrain and pathing data
@@ -275,6 +277,9 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   orders, and the no-break window that defers orders `[obw]` `[nb iscript-nobreak-order-window]`
   `[nb iscript-walk-speed-from-move-opcodes]`. It consumes RNG (random wait, random jump, overlay
   choice). Image and sprite creation can fail on a full pool.
+- **Read from the binary**: overlay and sprite offsets in iscript are signed. An image overlay's
+  offset is added to its parent's with 8-bit wraparound. Pool slots for images and sprites do
+  not matter, only how many are free (`docs/spec/kernel.md`).
 - **Open**: how much image state is needed for images that never affect the simulation. The
   single-step tests answer this empirically.
 - **v1**: yes. A real VM, built before anything that depends on animation timing.
@@ -484,7 +489,5 @@ older versions become more entries in the same table, plus a rules-data set per 
 
 ## Open questions
 
-- Why the first two object steps run while the frame counter still reads 0, and what else
-  happens during them.
 - What game-speed value the trigger step is given during playback.
 - Whether any computer-AI state is touched in a game with only human players.
