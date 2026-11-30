@@ -5,6 +5,7 @@
 //! missing.
 
 mod countdown;
+mod creep;
 mod finder;
 mod init;
 mod lists;
@@ -16,6 +17,7 @@ mod vision;
 
 use crate::dump::Dump;
 use crate::error::DumpError;
+pub use creep::witness_creep_dir;
 use snap::Snap;
 use std::fmt;
 use std::path::Path;

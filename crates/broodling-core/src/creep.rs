@@ -1,0 +1,347 @@
+//! Creep growth and placement (creep.md 1 to 3.3): the set-up when a creep building is created,
+//! one growth step, and the creep a Zerg building lays when it completes.
+//!
+//! Like [`crate::vision`], this works on borrowed state ([`CreepMap`]) so the game can own the
+//! arrays. The synced state a creep change writes (creep.md 4.0) is:
+//! - the tile id, which enters cv5 group 1 (the creep module's own "has creep" test);
+//! - the creep original, the id the creep replaced, stored once;
+//! - the flag word's walkable, unwalkable and creep bits, recomputed from the new id by the
+//!   terrain's tile-change rule ([`crate::terrain::flags`]).
+//!
+//! Not modelled, because nothing synced reads them: the creep tile's subtile (the game picks it
+//! with the unsynced C runtime `rand()`; every creep subtile has the same flags, so this module
+//! writes [`CREEP_TILE_ID`] and every reader here tests the group), megatile bit 15, flag
+//! 0x40000000 and the creep border array (all display state, creep.md 2.5).
+//!
+//! later: receding creep (the dcreep lists, `update_dcreep_lists`, recession when a building
+//! dies or lifts off, and stopping it when one completes, creep.md 2.2 and 3.4 to 3.5). Its one
+//! hook into the code here is marked in [`CreepMap::place`].
+
+mod area;
+#[cfg(test)]
+mod tests;
+
+pub use area::{
+    CreepArea, TileRect, creep_area, in_creep_ellipse, requires_creep, spreads_creep,
+    tile_has_creep,
+};
+
+use crate::rng::Rng;
+use crate::terrain::flags::{bit, retile};
+use area::{placement_size, wide_completion_creep};
+use broodling_rules::UnitId;
+use broodling_tiles::Tileset;
+
+/// The tile id this module writes for a creep tile: group 1, subtile 0. The game picks subtile
+/// 0 to 12 with the unsynced C runtime generator (creep.md 2.6); in every tileset with creep
+/// they share one set of flags and are low ground, and no simulation code reads which one it is.
+pub const CREEP_TILE_ID: u16 = 0x10;
+
+/// What a growth step did (`advance_unit_creep_spread`'s return value).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SpreadResult {
+    /// 0: nothing was placed and no occupied candidate was seen.
+    Exhausted,
+    /// 1: one tile was placed (and one draw made).
+    Placed,
+    /// 2: nothing was placed, but an eligible tile without creep in the rectangle is occupied.
+    Occupied,
+}
+
+/// What [`CreepMap::initialize_unit_creep_spread`] did.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct CreepSetup {
+    /// Footprint tiles given creep (eligible ones, including any that already had it). No draws.
+    pub footprint: u32,
+    /// Tiles added by growth steps: one draw each.
+    pub grown: u32,
+}
+
+/// The creep state of a map's tiles, all row-major, `width * height` long.
+pub struct CreepMap<'a> {
+    /// The per-tile flag word (`map-init.md` 2.4).
+    flags: &'a mut [u32],
+    /// The tile ids: creep tiles are cv5 group 1.
+    tile_ids: &'a mut [u16],
+    /// The id each creep tile replaced; 0 = none.
+    originals: &'a mut [u16],
+    width: u16,
+    height: u16,
+    tileset: &'static Tileset,
+}
+
+impl std::fmt::Debug for CreepMap<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CreepMap")
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .field("tileset", &self.tileset.name)
+            .finish_non_exhaustive()
+    }
+}
+
+/// How one tile reads to a growth step's scan (creep.md 3.2 step 2).
+enum Candidate {
+    /// Has creep, is not eligible, has no creep neighbour or is outside the ellipse.
+    Skip,
+    /// Eligible, no creep, occupied.
+    Occupied,
+    /// A candidate with this many creep neighbours (1 to 8).
+    Neighbours(u8),
+}
+
+impl<'a> CreepMap<'a> {
+    /// # Panics
+    /// If an array holds fewer than `width * height` entries.
+    pub fn new(
+        flags: &'a mut [u32],
+        tile_ids: &'a mut [u16],
+        originals: &'a mut [u16],
+        width: u16,
+        height: u16,
+        tileset: &'static Tileset,
+    ) -> Self {
+        let n = usize::from(width) * usize::from(height);
+        assert!(flags.len() >= n && tile_ids.len() >= n && originals.len() >= n);
+        Self {
+            flags,
+            tile_ids,
+            originals,
+            width,
+            height,
+            tileset,
+        }
+    }
+
+    /// The index of tile `(tx, ty)`, if it is on the map.
+    fn index(&self, tx: i32, ty: i32) -> Option<usize> {
+        let inside =
+            (0..i32::from(self.width)).contains(&tx) && (0..i32::from(self.height)).contains(&ty);
+        inside.then(|| ty as usize * usize::from(self.width) + tx as usize)
+    }
+
+    /// Whether the tile has creep by its tile id (the creep module's view, creep.md 1).
+    /// Off-map tiles have none.
+    pub fn has_creep(&self, tx: i32, ty: i32) -> bool {
+        self.index(tx, ty)
+            .is_some_and(|i| tile_has_creep(self.tile_ids[i]))
+    }
+
+    /// Whether creep may be placed on the tile (`tile_supports_creep_spread`, creep.md 1): it is
+    /// neither partially walkable nor unbuildable, and unless it is in the bottom row the tile
+    /// below is not unbuildable. Off-map tiles are not.
+    pub fn is_eligible(&self, tx: i32, ty: i32) -> bool {
+        let Some(i) = self.index(tx, ty) else {
+            return false;
+        };
+        if self.flags[i] & (bit::PARTIALLY_WALKABLE | bit::UNBUILDABLE) != 0 {
+            return false;
+        }
+        ty + 1 == i32::from(self.height)
+            || self.flags[i + usize::from(self.width)] & bit::UNBUILDABLE == 0
+    }
+
+    /// Whether the tile is under a landed building's footprint (flag 0x08000000). Off-map tiles
+    /// are not.
+    pub fn is_occupied(&self, tx: i32, ty: i32) -> bool {
+        self.index(tx, ty)
+            .is_some_and(|i| self.flags[i] & bit::OCCUPIED != 0)
+    }
+
+    /// How many of the 8 surrounding on-map tiles have creep by tile id
+    /// (`count_neighbouring_tiles_with_flag`).
+    pub fn neighbour_count(&self, tx: i32, ty: i32) -> u8 {
+        let mut n = 0;
+        for dy in -1..=1 {
+            for dx in -1..=1 {
+                if (dx, dy) != (0, 0) && self.has_creep(tx + dx, ty + dy) {
+                    n += 1;
+                }
+            }
+        }
+        n
+    }
+
+    /// Place creep on an on-map tile (`place_creep_tile_modifier` and the tile-change callback,
+    /// creep.md 3.1): keep the current id as the original unless one is stored, write the creep
+    /// id, and recompute the flags from it.
+    fn place(&mut self, i: usize) {
+        if self.originals[i] == 0 {
+            self.originals[i] = self.tile_ids[i];
+        }
+        self.tile_ids[i] = CREEP_TILE_ID;
+        self.flags[i] = retile(self.flags[i], self.tileset, CREEP_TILE_ID);
+        // later: re-file the receding neighbours' dcreep entries by their new creep neighbour
+        // counts (creep.md 3.1 step 5). No tile has a dcreep entry until recession exists.
+    }
+
+    fn candidate(&self, tx: i32, ty: i32, area: &CreepArea, x: i32, y: i32) -> Candidate {
+        let Some(i) = self.index(tx, ty) else {
+            return Candidate::Skip;
+        };
+        if tile_has_creep(self.tile_ids[i]) || !self.is_eligible(tx, ty) {
+            return Candidate::Skip;
+        }
+        if self.flags[i] & bit::OCCUPIED != 0 {
+            return Candidate::Occupied;
+        }
+        let n = self.neighbour_count(tx, ty);
+        if n == 0 || (area.ellipse && !in_creep_ellipse(tx, ty, x, y)) {
+            return Candidate::Skip;
+        }
+        Candidate::Neighbours(n)
+    }
+
+    /// One growth step (`advance_unit_creep_spread`, creep.md 3.2) for a unit of `unit_type` at
+    /// pixel `(x, y)`, with the type's completed area.
+    ///
+    /// The tiles of the area are scanned in rows, top to bottom and left to right. Of the
+    /// candidates with the most creep neighbours, the one at index `(r >> 4) % count` in scan
+    /// order gets creep, `r` being one draw (source 0x1A). With no candidate there is no draw.
+    ///
+    /// The game collects candidates in eight fixed buckets; this scans twice instead (count, then
+    /// find), which picks the same tile without storage. Tiles of the rectangle that are off the
+    /// map are skipped: the game's unclamped edge (see [`creep_area`]) differs there, which only a
+    /// map under about 20 by 13 tiles reaches.
+    pub fn advance_unit_creep_spread(
+        &mut self,
+        rng: &mut Rng,
+        unit_type: UnitId,
+        x: i32,
+        y: i32,
+    ) -> SpreadResult {
+        let area = creep_area(unit_type, x, y, true, self.width, self.height);
+        let r = area.rect;
+        let tiles = (r.top..=r.bottom).flat_map(|ty| (r.left..=r.right).map(move |tx| (tx, ty)));
+        let mut occupied = false;
+        let (mut best, mut count) = (0u8, 0u32);
+        for (tx, ty) in tiles.clone() {
+            match self.candidate(tx, ty, &area, x, y) {
+                Candidate::Skip => {}
+                Candidate::Occupied => occupied = true,
+                Candidate::Neighbours(n) if n > best => (best, count) = (n, 1),
+                Candidate::Neighbours(n) => count += u32::from(n == best),
+            }
+        }
+        if count == 0 {
+            return if occupied {
+                SpreadResult::Occupied
+            } else {
+                SpreadResult::Exhausted
+            };
+        }
+        let pick = (u32::from(rng.draw()) >> 4) % count;
+        let chosen = tiles
+            .filter(|&(tx, ty)| {
+                matches!(self.candidate(tx, ty, &area, x, y), Candidate::Neighbours(n) if n == best)
+            })
+            .nth(pick as usize);
+        let (tx, ty) = chosen.expect("the second scan sees the candidates the first counted");
+        let i = self.index(tx, ty).expect("candidates are on the map");
+        self.place(i);
+        SpreadResult::Placed
+    }
+
+    /// The creep set-up of a unit at creation (`initialize_unit_creep_spread`, creep.md 3.3),
+    /// for a type that spreads creep on creation or requires it; the caller decides that.
+    ///
+    /// 1. Every eligible tile of the footprint (`x / 32 - pw / 64`, `y / 32 - ph / 64`, `pw / 32`
+    ///    by `ph / 32`) gets creep: no occupied check, no "already has creep" check, no draws.
+    /// 2. Growth steps with the unit's own type while they place a tile.
+    pub fn initialize_unit_creep_spread(
+        &mut self,
+        rng: &mut Rng,
+        unit_type: UnitId,
+        x: i32,
+        y: i32,
+    ) -> CreepSetup {
+        let (pw, ph) = placement_size(unit_type);
+        let (tx0, ty0) = (x / 32 - pw / 64, y / 32 - ph / 64);
+        let mut setup = CreepSetup::default();
+        for ty in ty0..ty0 + ph / 32 {
+            for tx in tx0..tx0 + pw / 32 {
+                // Off-map footprint tiles are skipped; no building reaches one.
+                if self.is_eligible(tx, ty) {
+                    let i = self.index(tx, ty).expect("eligible tiles are on the map");
+                    self.place(i);
+                    setup.footprint += 1;
+                }
+            }
+        }
+        while self.advance_unit_creep_spread(rng, unit_type, x, y) == SpreadResult::Placed {
+            setup.grown += 1;
+        }
+        setup
+    }
+
+    /// The creep a Zerg building lays when it completes (`place_creep_spreading_unit`, creep.md
+    /// 3.3 "Completion"). Returns the number of tiles given creep. No draws.
+    ///
+    /// A type that requires creep but does not spread it gets nothing. Otherwise the occupied
+    /// flag is cleared over the footprint (`(x - pw / 2) / 32`, `(y - ph / 2) / 32`, `pw / 32` by
+    /// `ph / 32`), every on-map, eligible, unoccupied tile of the creep rectangle gets creep in
+    /// row order, and the footprint is marked occupied again. The rectangle is the footprint,
+    /// or for the Hatchery family the footprint widened by 2 tiles each side and 1 above and
+    /// below, without its four corners.
+    ///
+    /// This writes the occupied bit itself, since it sits in the flag word borrowed here: after
+    /// the call the whole footprint is occupied, whatever it was before. Off-map tiles are skipped
+    /// here.
+    pub fn place_creep_spreading_unit(&mut self, unit_type: UnitId, x: i32, y: i32) -> u32 {
+        if !spreads_creep(unit_type, true) && requires_creep(unit_type) {
+            return 0;
+        }
+        let (pw, ph) = placement_size(unit_type);
+        let foot = TileRect {
+            left: (x - pw / 2) / 32,
+            top: (y - ph / 2) / 32,
+            right: (x - pw / 2) / 32 + pw / 32 - 1,
+            bottom: (y - ph / 2) / 32 + ph / 32 - 1,
+        };
+        self.mark_occupied(foot, false);
+        let (rect, corners) = if wide_completion_creep(unit_type) {
+            let r = TileRect {
+                left: foot.left - 2,
+                top: foot.top - 1,
+                right: foot.right + 2,
+                bottom: foot.bottom + 1,
+            };
+            (r, false)
+        } else {
+            (foot, true)
+        };
+        let mut placed = 0;
+        for ty in rect.top..=rect.bottom {
+            for tx in rect.left..=rect.right {
+                let corner =
+                    (tx == rect.left || tx == rect.right) && (ty == rect.top || ty == rect.bottom);
+                if corner && !corners {
+                    continue;
+                }
+                let Some(i) = self.index(tx, ty) else {
+                    continue;
+                };
+                if self.is_eligible(tx, ty) && self.flags[i] & bit::OCCUPIED == 0 {
+                    self.place(i);
+                    placed += 1;
+                }
+            }
+        }
+        self.mark_occupied(foot, true);
+        placed
+    }
+
+    fn mark_occupied(&mut self, r: TileRect, set: bool) {
+        for ty in r.top..=r.bottom {
+            for tx in r.left..=r.right {
+                if let Some(i) = self.index(tx, ty) {
+                    if set {
+                        self.flags[i] |= bit::OCCUPIED;
+                    } else {
+                        self.flags[i] &= !bit::OCCUPIED;
+                    }
+                }
+            }
+        }
+    }
+}

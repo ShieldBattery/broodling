@@ -93,6 +93,32 @@ pub(super) fn tile(tileset: &Tileset, tile_id: u16) -> (u16, u16, u32) {
     (id, megatile, flags)
 }
 
+/// The bits a tile change recomputes from the new tile id.
+pub(crate) const RETILED: u32 = bit::WALKABLE | bit::UNWALKABLE | bit::CREEP;
+
+/// A tile's flags after its tile id changes to `id` in play (`update_map_tile_visibility`,
+/// creep.md 3.1 steps 2 to 4): walkable, unwalkable and creep follow the new id's megatile and
+/// cv5 group; nothing else changes. Unlike the load in [`tile`], tile-id bit 15 adds no creep and
+/// partially walkable is not recomputed.
+///
+/// # Panics
+/// If the id's group is not in the tileset. Every id the game stores is (load substitutes bad
+/// groups, and creep writes group 1).
+pub(crate) fn retile(flags: u32, tileset: &Tileset, id: u16) -> u32 {
+    let (group, subtile) = (usize::from(id >> 4 & 0x7ff), usize::from(id & 0xf));
+    let megatile = tileset.group_megatiles[group][subtile] & !CREEP_ID_BIT;
+    let cv5 = tileset.group_flags[group] & 0xfffa;
+    let new = megatile_flags(tileset.megatile_minitiles(megatile)) | u32::from(cv5) << 16;
+    let mut out = (flags & !RETILED) | (new & RETILED);
+    if out & bit::WALKABLE != 0 {
+        out &= !bit::UNWALKABLE;
+    }
+    if out & RETILED == 0 {
+        out |= bit::UNWALKABLE;
+    }
+    out
+}
+
 /// Blank the bottom strip: the five tiles at each end of the second-to-last row and the whole
 /// last row (the area the original game's console covered).
 pub(super) fn blank_bottom_strip(flags: &mut [u32], width: usize, height: usize) {

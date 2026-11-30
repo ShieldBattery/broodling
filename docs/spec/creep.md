@@ -5,10 +5,18 @@ tile at a time after they die. This spec covers how creep is set up when a build
 grows, how it recedes, what a tile change writes, and who reads the result.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
+*(inferred)*. Addresses are for that executable; function names are
 the Binary Ninja database's. Unit ids, orders and flags are in hex as the game uses them. `W` and
 `H` are the map width and height in tiles. "Flags" is the per-tile `u32` of `map-init.md` 2.4.
 Divisions written `/` are signed and truncate toward zero, as the binary computes them.
+
+**Witnessed.** `cargo test -p broodling-oracle --test real_creep` runs the creation set-up of 3.3
+for a starting Hatchery on the real map and compares every tile with the game's own state after
+game start: the 171 creep tiles, their saved originals, and the walkable, unwalkable and
+occupied flags all match, for any seed. The set-up makes 159 draws there (197 ellipse tiles on
+the map, less 12 under the footprint and 26 occupied by minerals and the geyser), which the full
+game-start comparison checks against the real RNG stream. Recession and growth during play are
+not witnessed.
 
 ## 1. Contract
 
