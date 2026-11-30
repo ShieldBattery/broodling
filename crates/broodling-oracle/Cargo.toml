@@ -1,0 +1,13 @@
+[package]
+name = "broodling-oracle"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Validation tooling: reads full-state dumps of the real game and checks the specs against them"
+
+[lints]
+workspace = true
+
+[dependencies]
+broodling-core = { path = "../broodling-core" }
+thiserror = "2"

@@ -4,8 +4,22 @@ Everything else in the simulation runs inside the structure described here, so i
 are the ones every subsystem inherits.
 
 **Status.** Every rule below was read from the 64-bit 1.23.10g (build 13515) executable. Rules
-marked *(inferred)* were reasoned from partial evidence. Only the relation between object steps
-and the frame counter (3.1) has been witnessed by a capture. Addresses are for that executable. Function names are the Binary Ninja database's; where a
+marked *(inferred)* were reasoned from partial evidence. Addresses are for that executable.
+
+**Witnessed.** `cargo run -p broodling-oracle --bin witness-kernel -- <dump dir>` checks these
+against full-state dumps of the real game, and all pass on a capture of one Terran against
+Protoss replay (21 dumps, initialisation to step 106):
+
+- the free list's initial order and allocation from its head (5.1), by replaying the
+  allocations through `broodling-core`'s unit pool;
+- use counters of 1 on first use and 0 on unused slots (5.3);
+- list consistency, and the unit count against the lists (3.4);
+- the vision, main and secondary countdowns, by stepping `broodling-core`'s timers (3.6, 3.7);
+- the frame counter reading the object step count minus 2 (3.1);
+- the RNG formula: each dump's seed is a whole number of draws after the previous one's (3.5).
+
+Not yet exercised by that capture: subunits, any freed slot (so reuse order), second-position
+insertion, the walk rules of 3.3, the secondary walk firing at step 150, and the order gate. Function names are the Binary Ninja database's; where a
 name there is misleading, the note says so.
 
 ## 1. Contract
