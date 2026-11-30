@@ -7,6 +7,7 @@ pub mod images;
 pub mod iscript;
 pub mod lo;
 pub mod orders;
+pub mod pylon;
 pub mod requirements;
 pub mod sprites;
 pub mod techdata;

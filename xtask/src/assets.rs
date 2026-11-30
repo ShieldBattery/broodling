@@ -61,6 +61,17 @@ fn index_files(root: &Path) -> Result<HashMap<String, PathBuf>, String> {
     Ok(out)
 }
 
+/// The file at `rel` (a `/` path below `assets`, e.g. `unit/thingy/x.grp`), found
+/// case-insensitively.
+pub fn find_file(assets: &Path, rel: &str) -> Result<PathBuf, String> {
+    let (dir, rest) = rel
+        .split_once('/')
+        .ok_or("find_file needs a subdirectory")?;
+    index_files(&assets.join(dir))?
+        .remove(&rest.to_lowercase())
+        .ok_or_else(|| format!("{rel} is not extracted under {}", assets.display()))
+}
+
 struct Lo {
     path: String,
     frames: u32,

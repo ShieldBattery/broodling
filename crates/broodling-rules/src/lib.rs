@@ -10,6 +10,7 @@ mod columns;
 pub mod ids;
 pub mod iscript;
 pub mod lo;
+pub mod pylon;
 pub mod requirements;
 
 // Generated tables are not rustfmt-stable; regenerate rather than format.

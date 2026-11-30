@@ -6,6 +6,7 @@
 mod assets;
 mod iscript;
 mod names;
+mod pylon;
 mod requirements;
 mod schema;
 mod tables;
@@ -128,6 +129,9 @@ fn gen_rules(assets: &Path, exe: &Path) -> Result<(), String> {
         outputs.push((table.module, parsed[table.module].emit(&rows)));
     }
     outputs.push(("lo", lo_source));
+    let (pylon_source, pylon_summary) = pylon::generate(assets)?;
+    println!("{pylon_summary}");
+    outputs.push(("pylon", pylon_source));
     outputs.extend(requirements.map(|source| ("requirements", source)));
     let (iscript_source, summary) = iscript::generate(&read(assets, "scripts/iscript.bin")?)?;
     outputs.push(("iscript", iscript_source));
