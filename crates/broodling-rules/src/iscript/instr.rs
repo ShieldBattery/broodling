@@ -39,13 +39,13 @@ pub enum Instr {
     SwitchUnderlay(ImageId),
     ImageOverlayUseLo {
         image: ImageId,
-        x: i8,
-        y: i8,
+        lo_table: u8,
+        index: i8,
     },
     ImageUnderlayUseLo {
         image: ImageId,
-        x: i8,
-        y: i8,
+        lo_table: u8,
+        index: i8,
     },
     SpriteOverlay {
         sprite: SpriteId,
@@ -63,6 +63,8 @@ pub enum Instr {
         y: i8,
     },
     UnusedFlingyUnstable(u16),
+    /// Despite the historical opcode name this uses no overlay-offset table: it is a plain sprite
+    /// underlay at the `x`, `y` offsets.
     SpriteUnderlayUseLo {
         sprite: SpriteId,
         x: i8,
@@ -75,7 +77,7 @@ pub enum Instr {
     },
     SpriteOverlayUseLo {
         sprite: SpriteId,
-        overlay: u8,
+        lo_table: u8,
     },
     End,
     SetFlipState(u8),
@@ -100,18 +102,25 @@ pub enum Instr {
     TurnRandom(u8),
     SetSpawnFrame(u8),
     SignalOrder(u8),
+    /// Fires nothing without a target; 1 fires the ground weapon, anything else the air weapon.
     AttackWith(u8),
+    /// `AttackWith` using the air weapon if the target is airborne, else the ground weapon.
     Attack,
+    /// Fires the current order's weapon if the spell order is still valid.
     CastSpell,
+    /// Creates the weapon's bullet at the order target's position; no target unit needed.
     UseWeapon(WeaponId),
     Move(u8),
+    /// Clears the flag that makes the attack code refuse a new attack.
     GotoRepeatAttack,
     EngineFrame(u8),
     EngineSet(u8),
-    Unknown45,
+    /// Clears a UI-only flag for the move-order cursor marker. No simulation effect.
+    ClearCursorMarker,
     NoBreakCodeStart,
     NoBreakCodeEnd,
     IgnoreRest,
+    /// Sets the ground weapon's forward offset for the rest of the game, then `AttackWith(1)`.
     AttackShiftProjectiles(u8),
     TempRemoveGraphicStart,
     TempRemoveGraphicEnd,
@@ -126,13 +135,13 @@ pub enum Instr {
         target: u16,
     },
     TriggerTargetArcConditionalJump {
-        angle1: u16,
-        angle2: u16,
+        angle: u8,
+        tolerance: u16,
         target: u16,
     },
     CurrentDirectionConditionalJump {
-        angle1: u16,
-        angle2: u16,
+        angle: u8,
+        tolerance: u16,
         target: u16,
     },
     ImageUnderlayNextId {
@@ -147,6 +156,7 @@ pub enum Instr {
         x: i8,
         y: i8,
     },
-    Unknown67,
+    /// No operands, no effect.
+    Nop,
     DoGroundDamage,
 }

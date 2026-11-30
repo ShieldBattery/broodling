@@ -12,7 +12,11 @@ fn entry(id: u16, anim: Animation) -> usize {
 
 #[test]
 fn instr_stays_small() {
-    assert_eq!(size_of::<Instr>(), 8);
+    assert!(
+        size_of::<Instr>() <= 8,
+        "Instr grew to {}",
+        size_of::<Instr>()
+    );
 }
 
 #[test]

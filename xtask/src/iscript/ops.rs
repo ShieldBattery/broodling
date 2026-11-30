@@ -17,6 +17,9 @@ pub enum Kind {
     Weapon,
     /// A `u16` byte offset of another instruction; emitted as its instruction index.
     Target,
+    /// A `u16` in the file of which only the low byte is used; stored as `u8`. Decoding fails if
+    /// the high byte is ever non-zero.
+    LowByte,
     /// A `u8` count followed by that many `u16` sound ids. Only the count is kept.
     Sounds,
 }
@@ -41,7 +44,7 @@ pub struct Op {
 }
 
 use Flow::{Jump, Next, Stop};
-use Kind::{I8, Image, Sounds, Sprite, Target, U8, U16, Weapon};
+use Kind::{I8, Image, LowByte, Sounds, Sprite, Target, U8, U16, Weapon};
 
 const fn op(
     code: u8,
@@ -57,6 +60,7 @@ const fn op(
     }
 }
 
+const IMAGE_LO: &[(&str, Kind)] = &[("image", Image), ("lo_table", U8), ("index", I8)];
 const IMAGE_XY: &[(&str, Kind)] = &[("image", Image), ("x", I8), ("y", I8)];
 const SPRITE_XY: &[(&str, Kind)] = &[("sprite", Sprite), ("x", I8), ("y", I8)];
 
@@ -74,8 +78,8 @@ pub static OPS: [Op; 67] = [
     op(9, "ImageUnderlay", IMAGE_XY, Next),
     op(10, "ImageOverlayOriginal", &[("image", Image)], Next),
     op(11, "SwitchUnderlay", &[("image", Image)], Next),
-    op(13, "ImageOverlayUseLo", IMAGE_XY, Next),
-    op(14, "ImageUnderlayUseLo", IMAGE_XY, Next),
+    op(13, "ImageOverlayUseLo", IMAGE_LO, Next),
+    op(14, "ImageUnderlayUseLo", IMAGE_LO, Next),
     op(15, "SpriteOverlay", SPRITE_XY, Next),
     op(16, "HighSpriteOverlay", SPRITE_XY, Next),
     op(17, "LowSpriteUnderlay", SPRITE_XY, Next),
@@ -85,7 +89,7 @@ pub static OPS: [Op; 67] = [
     op(
         21,
         "SpriteOverlayUseLo",
-        &[("sprite", Sprite), ("overlay", U8)],
+        &[("sprite", Sprite), ("lo_table", U8)],
         Next,
     ),
     op(22, "End", &[], Stop),
@@ -116,7 +120,7 @@ pub static OPS: [Op; 67] = [
     op(42, "GotoRepeatAttack", &[], Next),
     op(43, "EngineFrame", &[("frame", U8)], Next),
     op(44, "EngineSet", &[("frame_set", U8)], Next),
-    op(45, "Unknown45", &[], Next),
+    op(45, "ClearCursorMarker", &[], Next),
     op(46, "NoBreakCodeStart", &[], Next),
     op(47, "NoBreakCodeEnd", &[], Next),
     op(48, "IgnoreRest", &[], Next),
@@ -138,13 +142,13 @@ pub static OPS: [Op; 67] = [
     op(
         59,
         "TriggerTargetArcConditionalJump",
-        &[("angle1", U16), ("angle2", U16), ("target", Target)],
+        &[("angle", LowByte), ("tolerance", U16), ("target", Target)],
         Next,
     ),
     op(
         60,
         "CurrentDirectionConditionalJump",
-        &[("angle1", U16), ("angle2", U16), ("target", Target)],
+        &[("angle", LowByte), ("tolerance", U16), ("target", Target)],
         Next,
     ),
     op(61, "ImageUnderlayNextId", &[("x", I8), ("y", I8)], Next),
@@ -152,7 +156,7 @@ pub static OPS: [Op; 67] = [
     op(64, "WarpOverlay", &[("frame", U16)], Next),
     op(65, "OrderDone", &[("signal", U8)], Next),
     op(66, "GroundSpriteOverlay", SPRITE_XY, Next),
-    op(67, "Unknown67", &[], Next),
+    op(67, "Nop", &[], Next),
     op(68, "DoGroundDamage", &[], Next),
 ];
 
@@ -193,6 +197,13 @@ pub fn decode(bytes: &[u8], at: usize) -> Result<Decoded, String> {
             Kind::I8 => Val::Num((take(1)?[0] as i8).to_string()),
             Kind::U8 => Val::Num(take(1)?[0].to_string()),
             Kind::Weapon => Val::Num(format!("WeaponId({})", take(1)?[0])),
+            Kind::LowByte => {
+                let b = take(2)?;
+                if b[1] != 0 {
+                    return Err(fail("a low-byte-only operand has a non-zero high byte"));
+                }
+                Val::Num(b[0].to_string())
+            }
             Kind::U16 | Kind::Image | Kind::Sprite | Kind::Target => {
                 let b = take(2)?;
                 let v = u16::from_le_bytes([b[0], b[1]]);

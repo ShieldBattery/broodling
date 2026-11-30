@@ -19,10 +19,10 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 316, Init
     PlayFrame(0),
     Wait(1),
-    ImageUnderlayUseLo { image: ImageId(552), x: 2, y: 0 },
-    ImageUnderlayUseLo { image: ImageId(550), x: 2, y: 1 },
-    ImageOverlayUseLo { image: ImageId(553), x: 2, y: 2 },
-    ImageOverlayUseLo { image: ImageId(551), x: 2, y: 3 },
+    ImageUnderlayUseLo { image: ImageId(552), lo_table: 2, index: 0 },
+    ImageUnderlayUseLo { image: ImageId(550), lo_table: 2, index: 1 },
+    ImageOverlayUseLo { image: ImageId(553), lo_table: 2, index: 2 },
+    ImageOverlayUseLo { image: ImageId(551), lo_table: 2, index: 3 },
     Wait(1),
     PlayFrame(1),
     Wait(2),
@@ -174,7 +174,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(4),
     Wait(1),
-    Unknown45,
+    ClearCursorMarker,
     Goto(7493),
     // iscript 274, Init
     PlayFrame(0),
@@ -2757,7 +2757,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(85),
     TriggerTargetRangeConditionalJump { distance: 48, target: 2492 },
-    ImageOverlayUseLo { image: ImageId(549), x: 0, y: 0 },
+    ImageOverlayUseLo { image: ImageId(549), lo_table: 0, index: 0 },
     // L2492:
     PlaySound(58),
     Attack,
@@ -4072,7 +4072,7 @@ pub static INSTRS: [Instr; 9763] = [
     Goto(3583),
     // iscript 9, GndAttkInit; iscript 9, GndAttkRpt
     PlaySound(110),
-    ImageOverlayUseLo { image: ImageId(518), x: 0, y: 0 },
+    ImageOverlayUseLo { image: ImageId(518), lo_table: 0, index: 0 },
     AttackWith(1),
     GotoRepeatAttack,
     Goto(3561),
@@ -4176,7 +4176,7 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 11, GndAttkInit; iscript 11, GndAttkRpt
     SetVerticalPosition(0),
     PlaySound(64),
-    SpriteOverlayUseLo { sprite: SpriteId(332), overlay: 0 },
+    SpriteOverlayUseLo { sprite: SpriteId(332), lo_table: 0 },
     Wait(1),
     AttackWith(1),
     GotoRepeatAttack,
@@ -4376,7 +4376,7 @@ pub static INSTRS: [Instr; 9763] = [
     Goto(3868),
     // iscript 15, GndAttkInit; iscript 15, AirAttkInit; iscript 15, GndAttkRpt; iscript 15, AirAttkRpt
     PlaySound(71),
-    ImageOverlayUseLo { image: ImageId(518), x: 0, y: 0 },
+    ImageOverlayUseLo { image: ImageId(518), lo_table: 0, index: 0 },
     AttackWith(1),
     GotoRepeatAttack,
     Goto(3849),
@@ -4513,7 +4513,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(68),
     PlaySound(64),
-    SpriteOverlayUseLo { sprite: SpriteId(332), overlay: 0 },
+    SpriteOverlayUseLo { sprite: SpriteId(332), lo_table: 0 },
     Attack,
     Wait(1),
     PlayFrame(51),
@@ -5387,8 +5387,8 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     Goto(4754),
     // iscript 46, GndAttkInit; iscript 46, GndAttkRpt
-    TriggerTargetArcConditionalJump { angle1: 74, angle2: 42, target: 4809 },
-    TriggerTargetArcConditionalJump { angle1: 159, angle2: 42, target: 4859 },
+    TriggerTargetArcConditionalJump { angle: 74, tolerance: 42, target: 4809 },
+    TriggerTargetArcConditionalJump { angle: 159, tolerance: 42, target: 4859 },
     NoBreakCodeStart,
     PlaySound(78),
     PlayFrame(24),
@@ -7183,7 +7183,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     Goto(7493),
     // iscript 131, Walking
-    CurrentDirectionConditionalJump { angle1: 128, angle2: 32, target: 6272 },
+    CurrentDirectionConditionalJump { angle: 128, tolerance: 32, target: 6272 },
     // L6269:
     SpriteOverlay { sprite: SpriteId(309), x: 0, y: 10 },
     Wait(3),
@@ -8154,7 +8154,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     Goto(7493),
     // iscript 92, StarEditInit
-    ImageOverlayUseLo { image: ImageId(254), x: 2, y: 0 },
+    ImageOverlayUseLo { image: ImageId(254), lo_table: 2, index: 0 },
     // iscript 92, Init
     ImageUnderlay { image: ImageId(255), x: 0, y: 0 },
     Wait(1),
@@ -8217,7 +8217,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     NoBreakCodeStart,
     PlaySound(96),
-    ImageOverlayUseLo { image: ImageId(537), x: 2, y: 0 },
+    ImageOverlayUseLo { image: ImageId(537), lo_table: 2, index: 0 },
     Wait(2),
     AttackWith(1),
     Wait(1),
@@ -8241,7 +8241,7 @@ pub static INSTRS: [Instr; 9763] = [
     Goto(7493),
     // iscript 90, StarEditInit
     SetFlingyDirection(12),
-    ImageOverlayUseLo { image: ImageId(251), x: 2, y: 0 },
+    ImageOverlayUseLo { image: ImageId(251), lo_table: 2, index: 0 },
     // iscript 90, Init
     Wait(1),
     ImageUnderlay { image: ImageId(252), x: 0, y: 0 },
@@ -8857,7 +8857,7 @@ pub static INSTRS: [Instr; 9763] = [
     SetSpawnFrame(20),
     Wait(1),
     // L7698:
-    CurrentDirectionConditionalJump { angle1: 160, angle2: 10, target: 7701 },
+    CurrentDirectionConditionalJump { angle: 160, tolerance: 10, target: 7701 },
     Wait(2),
     Goto(7698),
     // L7701:
@@ -8895,7 +8895,7 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 346, SpecialState2; iscript 346, Disable
     Wait(1),
     // L7731:
-    CurrentDirectionConditionalJump { angle1: 160, angle2: 10, target: 7734 },
+    CurrentDirectionConditionalJump { angle: 160, tolerance: 10, target: 7734 },
     Wait(2),
     Goto(7731),
     // L7734:
@@ -9086,7 +9086,7 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 350, GndAttkInit; iscript 350, GndAttkRpt
     Wait(1),
     NoBreakCodeStart,
-    ImageOverlayUseLo { image: ImageId(421), x: 0, y: 0 },
+    ImageOverlayUseLo { image: ImageId(421), lo_table: 0, index: 0 },
     SetFlingyDirection(12),
     AttackShiftProjectiles(24),
     Wait(2),
@@ -9153,7 +9153,7 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 351, GndAttkInit; iscript 351, GndAttkRpt
     Wait(1),
     NoBreakCodeStart,
-    ImageOverlayUseLo { image: ImageId(421), x: 0, y: 0 },
+    ImageOverlayUseLo { image: ImageId(421), lo_table: 0, index: 0 },
     SetFlingyDirection(20),
     AttackShiftProjectiles(24),
     Wait(2),
@@ -10194,7 +10194,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     NoBreakCodeStart,
     TriggerTargetRangeConditionalJump { distance: 48, target: 8922 },
-    ImageOverlayUseLo { image: ImageId(549), x: 0, y: 0 },
+    ImageOverlayUseLo { image: ImageId(549), lo_table: 0, index: 0 },
     // L8922:
     PlaySound(58),
     Attack,
