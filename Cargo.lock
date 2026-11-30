@@ -92,6 +92,7 @@ name = "broodling-load"
 version = "0.1.0"
 dependencies = [
  "broodling-core",
+ "broodling-rules",
  "broodmap",
  "broodrep",
  "thiserror",

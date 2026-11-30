@@ -6,6 +6,7 @@
 pub mod arena;
 pub mod bullet;
 pub mod cadence;
+pub mod command;
 pub mod finder;
 pub mod flingy;
 pub mod game;

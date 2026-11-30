@@ -4,15 +4,18 @@
 //! `docs/spec/map-init.md`; this crate decodes and never interprets: the engine applies the melee
 //! filters to the map entries.
 
+mod commands;
 mod map;
 
 use std::io::Cursor;
 
+use broodling_core::command::FrameCommands;
 use broodling_core::limits::PoolLimits;
 use broodling_core::ruleset::{GameSource, ReplayVersion};
 use broodling_core::setup::{GameSetup, PLAYER_SLOTS, PlayerSetup};
 use broodrep::{BroodrepError, GameType, Replay, ReplaySection};
 
+pub use commands::{CommandError, UserMap, command_length, decode_command, decode_commands};
 pub use map::{decode_doodad, decode_unit, read_map};
 
 /// Why a file could not be turned into a game.
@@ -38,6 +41,8 @@ pub enum LoadError {
     PlayerCount(usize),
     #[error("the {0} replay section is malformed")]
     BadReplaySection(&'static str),
+    #[error("commands: {0}")]
+    Commands(#[from] CommandError),
 }
 
 /// A replay turned into a game's input, with the replay kept for its commands.
@@ -47,6 +52,23 @@ pub struct LoadedReplay {
     pub frames: u32,
     /// The parsed replay, which still owns its bytes. Commands are read from it on demand.
     pub replay: Replay<Cursor<Vec<u8>>>,
+}
+
+impl LoadedReplay {
+    /// Decodes the replay's command stream from its raw section, on demand: the commands are
+    /// not needed to set up the game, and a replay can hold hundreds of thousands. A replay with
+    /// no command section has no batches. `broodrep`'s own parsed commands are not used; they
+    /// misread the extended-limit tags (`docs/spec/commands.md` 9).
+    ///
+    /// Legacy (pre-1.21) replays use the same record framing and the same commands, only
+    /// without the extended ids; their tags are 11 bits wide because their limits are legacy.
+    pub fn commands(&mut self) -> Result<Vec<FrameCommands>, LoadError> {
+        let Some(raw) = self.replay.read_raw_section(ReplaySection::Commands)? else {
+            return Ok(Vec::new());
+        };
+        let users = UserMap::from_slots(self.replay.slots());
+        Ok(decode_commands(&raw, &users)?)
+    }
 }
 
 /// Reads a replay's header, version sections and embedded map.
