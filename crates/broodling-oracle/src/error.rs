@@ -66,4 +66,14 @@ pub enum DumpError {
     NotAUnit { what: String, ptr: u32 },
     #[error("{what}: list does not terminate (cycle or longer than the pool)")]
     ListCycle { what: String },
+    #[error("{pool} pool: {msg}")]
+    Pool { pool: &'static str, msg: String },
+    #[error("{what}: pointer {ptr:#x} is not the start of a {pool} slot")]
+    NotInPool {
+        pool: &'static str,
+        what: String,
+        ptr: u32,
+    },
+    #[error("sprite position decoding: {0}")]
+    SpritePosition(String),
 }

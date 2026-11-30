@@ -3,12 +3,16 @@
 //!
 //! - [`dump`] parses a brooddump full-state dump (`.csv` plus `.bin`).
 //! - [`view`] reads the unit pool, the unit lists and the kernel globals out of one.
+//! - [`snapshot`] decodes the game's objects (units, sprites, images, bullets, orders) into a
+//!   neutral snapshot with pointers turned into slot indices; `dump-state` prints it.
 //! - [`witness`] checks the kernel spec and reports PASS, FAIL or SKIPPED per claim.
 //!
 //! Nothing here is part of the simulation: it is I/O and checking, kept out of the core.
 
 pub mod dump;
 pub mod error;
+pub mod pool;
+pub mod snapshot;
 pub mod view;
 pub mod witness;
 
@@ -17,4 +21,5 @@ mod testkit;
 
 pub use dump::{Dump, Located, Meta, Range};
 pub use error::DumpError;
+pub use snapshot::Snapshot;
 pub use view::StateView;

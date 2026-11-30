@@ -1,0 +1,245 @@
+//! A fixed pool of game objects (sprites, images, orders, bullets, ...) as the dump holds it: a
+//! 12-byte vector header (`data`, `length`, `capacity`, the last with its top bit used as a flag)
+//! and the storage it points at, both in ranges of the pool's name.
+//!
+//! Pointers into the pool become slot indices; a non-null pointer that is not the start of a slot
+//! is an error, since the game never stores one.
+
+use crate::dump::{Dump, Range};
+use crate::error::DumpError;
+
+/// One pool located in a dump.
+#[derive(Clone, Copy, Debug)]
+pub struct Pool<'a> {
+    dump: &'a Dump,
+    name: &'static str,
+    storage: &'a Range,
+    stride: u32,
+    capacity: usize,
+}
+
+/// One record's bytes. Offsets are the layout constants, all below the stride, so the reads
+/// cannot run past the slice.
+#[derive(Clone, Copy, Debug)]
+pub struct Record<'a>(&'a [u8]);
+
+impl<'a> Record<'a> {
+    fn bytes<const N: usize>(self, offset: u32) -> [u8; N] {
+        let at = offset as usize;
+        let mut out = [0u8; N];
+        out.copy_from_slice(&self.0[at..at + N]);
+        out
+    }
+
+    pub fn u8(self, offset: u32) -> u8 {
+        self.0[offset as usize]
+    }
+
+    pub fn i8(self, offset: u32) -> i8 {
+        i8::from_le_bytes(self.bytes(offset))
+    }
+
+    pub fn u16(self, offset: u32) -> u16 {
+        u16::from_le_bytes(self.bytes(offset))
+    }
+
+    pub fn i16(self, offset: u32) -> i16 {
+        i16::from_le_bytes(self.bytes(offset))
+    }
+
+    pub fn u32(self, offset: u32) -> u32 {
+        u32::from_le_bytes(self.bytes(offset))
+    }
+
+    pub fn i32(self, offset: u32) -> i32 {
+        i32::from_le_bytes(self.bytes(offset))
+    }
+
+    /// The whole record.
+    pub const fn raw(self) -> &'a [u8] {
+        self.0
+    }
+}
+
+impl<'a> Pool<'a> {
+    /// Find the pool called `name` whose records are `stride` bytes: the one 12-byte range of
+    /// that name is the header, and its data pointer must be the start of another range of that
+    /// name exactly `capacity` records long.
+    pub fn locate(dump: &'a Dump, name: &'static str, stride: u32) -> Result<Self, DumpError> {
+        let err = |msg: String| DumpError::Pool { pool: name, msg };
+        let mut headers = dump.named(name).filter(|r| r.len() == 12);
+        let header = headers
+            .next()
+            .ok_or_else(|| err("no 12-byte vector header".into()))?;
+        if headers.next().is_some() {
+            return Err(err("more than one 12-byte range".into()));
+        }
+        let data_ptr = dump.u32_at(header, 0)?;
+        let capacity = dump.u32_at(header, 8)? & 0x7fff_ffff;
+        let data = dump
+            .resolve(data_ptr)
+            .map_err(|_| err(format!("storage pointer {data_ptr:#x} is not in the dump")))?;
+        if data.offset != 0 || data.range.name() != name {
+            return Err(err(format!(
+                "storage pointer {data_ptr:#x} is not the start of a `{name}` range"
+            )));
+        }
+        let needed = u64::from(capacity) * u64::from(stride);
+        if u64::from(data.range.len()) != needed {
+            return Err(err(format!(
+                "storage is {:#x} bytes but capacity {capacity} needs {needed:#x}",
+                data.range.len()
+            )));
+        }
+        Ok(Self {
+            dump,
+            name,
+            storage: data.range,
+            stride,
+            capacity: capacity as usize,
+        })
+    }
+
+    /// Number of slots.
+    pub const fn capacity(&self) -> usize {
+        self.capacity
+    }
+
+    /// The slot `ptr` names: `None` for null, an error for anything that is not the start of a
+    /// record in the pool. `what` names the pointer in the error.
+    pub fn slot_of(&self, ptr: u32, what: &str) -> Result<Option<usize>, DumpError> {
+        if ptr == 0 {
+            return Ok(None);
+        }
+        let bad = || DumpError::NotInPool {
+            pool: self.name,
+            what: what.to_string(),
+            ptr,
+        };
+        let delta = ptr.checked_sub(self.storage.start()).ok_or_else(bad)?;
+        let slot = (delta / self.stride) as usize;
+        if delta % self.stride != 0 || slot >= self.capacity {
+            return Err(bad());
+        }
+        Ok(Some(slot))
+    }
+
+    /// The bytes of `slot`.
+    pub fn record(&self, slot: usize) -> Result<Record<'a>, DumpError> {
+        let offset = u32::try_from(slot)
+            .ok()
+            .filter(|_| slot < self.capacity)
+            .and_then(|s| s.checked_mul(self.stride))
+            .ok_or_else(|| DumpError::Pool {
+                pool: self.name,
+                msg: format!("slot {slot} is out of range"),
+            })?;
+        Ok(Record(self.dump.read(self.storage, offset, self.stride)?))
+    }
+
+    /// The slot a pointer field of `slot` names.
+    pub fn link(&self, slot: usize, field: u32, what: &str) -> Result<Option<usize>, DumpError> {
+        let ptr = self.record(slot)?.u32(field);
+        self.slot_of(ptr, &format!("{} slot {slot} {what}", self.name))
+    }
+
+    /// Follow the pointer at `next` from `head` (a pointer) to null, returning every slot. A walk
+    /// longer than the pool is a cycle and an error. `what` names the list in errors.
+    pub fn walk(&self, head: u32, next: u32, what: &str) -> Result<Vec<usize>, DumpError> {
+        let mut out = Vec::new();
+        let mut cur = self.slot_of(head, what)?;
+        while let Some(slot) = cur {
+            if out.len() >= self.capacity {
+                return Err(DumpError::ListCycle {
+                    what: what.to_string(),
+                });
+            }
+            out.push(slot);
+            cur = self.link(slot, next, what)?;
+        }
+        Ok(out)
+    }
+
+    /// Follow a list whose head pointer is the first word of the global range `head`.
+    pub fn walk_from(&self, head: &str, next: u32) -> Result<Vec<usize>, DumpError> {
+        let range = self.dump.only(head)?;
+        self.walk(self.dump.u32_at(range, 0)?, next, head)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testkit::csv_and_bin;
+
+    const fn ptr(slot: u32) -> u32 {
+        0x2000 + slot * 8
+    }
+
+    /// A pool `capacity` records of 8 bytes long at 0x2000 (storage `storage_len` bytes), each
+    /// `(slot, next)` of `links` written at +4, and a `head` global pointing at slot 2.
+    fn dump(capacity: u32, storage_len: usize, links: &[(usize, u32)]) -> Dump {
+        let mut storage = vec![0u8; storage_len];
+        for &(slot, next) in links {
+            storage[slot * 8 + 4..slot * 8 + 8].copy_from_slice(&next.to_le_bytes());
+        }
+        let header: Vec<u8> = [0x2000u32, 4, capacity | 0x8000_0000]
+            .iter()
+            .flat_map(|v| v.to_le_bytes())
+            .collect();
+        let meta = [
+            ("exe_base", "fc0000"),
+            ("arch", "32"),
+            ("sim_frame", "0"),
+            ("boundary", "init"),
+            ("step_index", "0"),
+            ("build", "13515"),
+        ];
+        let ranges = vec![
+            ("head", 0x100, ptr(2).to_le_bytes().to_vec()),
+            ("things", 0x1000, header),
+            ("things", 0x2000, storage),
+        ];
+        let (csv, bin) = csv_and_bin(&meta, &ranges);
+        Dump::parse(&csv, bin).unwrap()
+    }
+
+    #[test]
+    fn locates_resolves_and_walks() {
+        let d = dump(4, 32, &[(2, ptr(0)), (0, ptr(3))]);
+        let p = Pool::locate(&d, "things", 8).unwrap();
+        assert_eq!(p.capacity(), 4);
+        assert_eq!(p.slot_of(0, "x").unwrap(), None);
+        assert_eq!(p.slot_of(0x2018, "x").unwrap(), Some(3));
+        for bad in [0x1ff8, 0x2004, 0x2020] {
+            assert!(matches!(
+                p.slot_of(bad, "x"),
+                Err(DumpError::NotInPool { .. })
+            ));
+        }
+        assert_eq!(p.walk_from("head", 4).unwrap(), [2, 0, 3]);
+        assert_eq!(p.record(2).unwrap().u32(4), ptr(0));
+        assert!(p.record(4).is_err());
+    }
+
+    #[test]
+    fn rejects_short_storage_and_looping_lists() {
+        let short = dump(4, 24, &[]);
+        assert!(matches!(
+            Pool::locate(&short, "things", 8),
+            Err(DumpError::Pool { .. })
+        ));
+        let looped = dump(4, 32, &[(2, ptr(0)), (0, ptr(3)), (3, ptr(2))]);
+        let p = Pool::locate(&looped, "things", 8).unwrap();
+        assert!(matches!(
+            p.walk_from("head", 4),
+            Err(DumpError::ListCycle { .. })
+        ));
+        let wild = dump(4, 32, &[(2, 0x2003)]);
+        let p = Pool::locate(&wild, "things", 8).unwrap();
+        assert!(matches!(
+            p.walk_from("head", 4),
+            Err(DumpError::NotInPool { .. })
+        ));
+    }
+}

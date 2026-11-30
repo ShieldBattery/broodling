@@ -61,6 +61,7 @@ dependencies = [
 name = "broodling-core"
 version = "0.1.0"
 dependencies = [
+ "broodling-rules",
  "proptest",
 ]
 
@@ -69,6 +70,7 @@ name = "broodling-oracle"
 version = "0.1.0"
 dependencies = [
  "broodling-core",
+ "broodling-rules",
  "thiserror",
 ]
 
