@@ -244,7 +244,14 @@ Wrappers:
   of them. Used by splash damage, placement, collision recheck, siege mode, the starting-building
   clear, and triggers.
 - `find_first_unit_id_in_area`.
-- `find_blocking_unit_or_terrain_at_position` and the drag-select UI.
+- `find_blocking_unit_or_terrain_at_position`, which returns the blocking unit with
+  the **largest** collision area, not the first; ties keep the earlier in this order
+  (`docs/spec/pathfinding.md` 1.8.1). Also the drag-select UI.
+
+The pathfinder's short search also walks both arrays directly, without a query, to turn nearby
+units into obstacle edges (`add_blocking_unit_edges_for_expansion`,
+`docs/spec/pathfinding.md` 1.6.3). It visits entries in array order, so the order of equal
+coordinates reaches it too.
 
 ### 4.3 Movement sweep
 

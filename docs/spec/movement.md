@@ -374,10 +374,12 @@ StartPath.
 
 A path is 128 bytes: source, next waypoint and destination; the frame it started; the unit being
 dodged, a saved speed, flags, a delay and a slide direction; counts and cursors; then waypoints
-and region ids.
+and region ids. `docs/spec/pathfinding.md` 1.2 has the layout.
 
 The pool holds 1024 paths, with a last-in first-out free list. When it is empty a ground unit
-fails to path. **A non-ground unit succeeds with no path.**
+fails to path. **A non-ground unit succeeds with no path.** Freeing a path overwrites only its
+first eight bytes, and allocation does not reset the dodged unit or the saved speed, so values
+left by a slot's previous owner are observable (pathfinding.md 1.2).
 
 ## 8. Differences from OpenBW
 
@@ -398,7 +400,8 @@ half-rate movement turn for the other kinds, and the slide loops.
 - `path_frame` on a unit is the collision counter, not a frame.
 - `unit_set_ignore_tile_collision_flag` sets immovable.
 - `Path.collision_recheck_timer` is the path delay.
-- `set_flingy_next_move_waypoint` sets the facing target.
+- `set_flingy_next_move_waypoint` sets the facing target and the next waypoint, and
+  sets turn pending if the next waypoint changed.
 
 One neobrood note is contradicted: the collision counter is not decremented at a single site.
 AtRest also decays it, and FixCollision and SlideFree increment it on every visit.
@@ -422,8 +425,7 @@ AtRest also decays it, and FixCollision and SlideFree increment it on every visi
 
 ## 11. Not yet read
 
-- The search for a legal position (CheckIllegal) and its draws in detail.
-- The two slide-direction functions.
-- The terrain step test against contours.
-- How a path is trimmed to fit 128 bytes, and the rule for keeping the current waypoint.
-- FixCollision's ranking of responses, beyond that it matches OpenBW's.
+The items listed here before are now in `docs/spec/pathfinding.md`: the search for a legal
+position and its draws (1.10), the two slide-direction functions (1.9), the terrain step test
+(1.8), path trimming and the rule for keeping the current waypoint (1.2, 1.3), and FixCollision's
+ranking (1.11).

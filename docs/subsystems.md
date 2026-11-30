@@ -210,7 +210,9 @@ These constrain the architecture, so they are settled before any subsystem is bu
     practice. `broodrep`'s fallback for a missing section uses 256 lone sprites and 512 fog
     sprites where the legacy table has 500 and 500. Those are probably the 1.16 values, which
     SC:R's legacy mode changed. Only pre-SC:R replays would care which applies.
-  - Open: whether paths come from a fixed pool. ShieldBattery snapshots 0x400 of them.
+  - Paths come from a fixed pool of 1024 (0x400) with a last-in first-out free list. Whether the
+    legacy and extended tables change its size was not read. Freed records keep most of their
+    bytes, and some are read by the next owner (`docs/spec/pathfinding.md` 1.2).
 - **Arithmetic.** 24.8 fixed point, the integer `xy_length` approximation and the direction table
   are shared helpers. Tie-breaks depend on their exact rounding `[nb AGENTS.md]`. They are pure
   functions, so they can be tested exhaustively against the real game.
@@ -254,12 +256,15 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 
 ### 3. Terrain and pathing data
 
-- **Owns** `[sb]`: tile flags, tileset tile indices, the region graph (built at map init, read-only
-  afterwards), and the dynamic collision-edge arrays.
-- **Leaks**: grounded buildings live in the terrain contour lists in SC:R, so the contour set
-  changes during play `[nb scr-grounded-buildings-live-in-terrain-contours]`. Region decomposition
-  seeds from tile rectangles `[nb region-decomposition-tile-seeds]`. Point walkability checks
-  creep first `[nb point-walkability-resolves-creep-then-partial-then-walkable]`.
+- **Owns** `[sb]`: tile flags, tileset tile indices, the region graph and the contour (collision
+  edge) arrays, both built at map load and read-only afterwards.
+- **Leaks**: region decomposition seeds from tile rectangles `[nb region-decomposition-tile-seeds]`.
+  Point walkability checks creep first
+  `[nb point-walkability-resolves-creep-then-partial-then-walkable]`.
+- **Read from the binary**: nothing writes the contours or the region tables after map load, so
+  grounded buildings are **not** in the contours, contrary to
+  `[nb scr-grounded-buildings-live-in-terrain-contours]`; units enter only the pathfinder's
+  per-search scratch edges (`docs/spec/pathfinding.md` 1.1).
 - **v1**: yes. Region generation is a good isolated early target: pure function of the map.
 
 ### 4. Commands and selection
@@ -311,8 +316,10 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 
 - **Owns** `[sb]`: the path pool.
 - **Leaks**: two levels, region A* then contour-edge A* `[nb pathfinding-astar-search]`; node
-  limits that truncate searches and change the result `[obw: 150 open, 250 total]`; fallback
-  outcomes that rewrite the move target `[nb drained-short-path-fallback-...]`.
+  limits that truncate searches and change the result: 125 open and 350 nodes for regions, 150
+  open and 250 nodes for the short search, both read from the binary; fallback outcomes that
+  rewrite the move target `[nb drained-short-path-fallback-...]`.
+- **Spec**: docs/spec/pathfinding.md
 - **v1**: yes.
 
 ### 8. Spatial queries
@@ -385,6 +392,8 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 
 - **Owns** `[sb]`: the game struct (resources, supply, upgrades, tech, alliances, scores) and the
   player array.
+- **Spec**: `docs/spec/production.md`: resources, supply and unit counters, the requirement
+  programs, training, Zerg morphs, research, upgrades, cancels and refunds.
 - **v1**: yes.
 
 ### 15. Triggers
@@ -464,7 +473,6 @@ Tests that need no real game run alongside the ladder:
   build 9713 or later (`shieldbattery/game/src/bw_scr/game.rs`). No comparison against 9713 was
   found in the 13515 binary. Either it is somewhere the scan missed or the fix takes another
   form.
-- What exactly changes in the unit-requirement check for replays older than build 6342.
 - Whether any computer-AI state is touched in a game with only human players.
 
 ## Version gates
@@ -491,7 +499,9 @@ which decide whether an order may be queued. They share one gate:
    - **Before 8153:** every order is exempt.
    - A replay with no `GCFG` reads byte 0x10 as 0, so it gets the newer rules.
 2. `check_unit_requirements`: for the "current unit is X" requirement, a mismatch
-   takes newer handling only for a live game or build 6342 and later.
+   takes newer handling only for a live game or build 6342 and later. For every stock
+   requirement program this changes only the error code (8 before 6342, 0x19 after), never
+   whether the check passes (`docs/spec/production.md` 1.2).
 
 Command handling (`docs/spec/commands.md`) adds no reader of `BFIX`, `GCFG` or build numbers:
 

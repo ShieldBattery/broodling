@@ -29,9 +29,10 @@ type's collision extents `left, top, right, bottom` signed 16-bit:
    (`dynamic_pathing_position_is_clear`, after
    `set_pathing_collision_bounds_for_unit_id_or_size`). This is a binary search into
    each of four sorted contour-edge arrays, one per box side, testing the edges that could reach the
-   box. The terrain spec owns the contour data and the exact test. The arrays are built at map load
-   (`build_map_pathing_state`, called only from the MTXM reader); no other builder was
-   found.
+   box. The terrain spec owns the contour data; `docs/spec/pathfinding.md` 1.8.2 has the exact
+   test. The arrays are built at map load (`build_map_pathing_state`, called only from
+   the MTXM reader) and nothing writes them afterwards (pathfinding.md 1.1), so this step never
+   sees buildings or other units.
 
 ### 1.2 Playable box
 
@@ -258,7 +259,7 @@ Not specified here; each is a starting point for a later pass.
 | Entry | Address | How it differs |
 |---|---|---|
 | `finish_unit` | | Near-point from the unit's own position, default bounds, no fallback; then `move_unit` and the subunit is completed and moved too. |
-| `step_train` | | A trained unit finishes through `finish_unit`; its origin is its own position, where the producer created it *(inferred)*. |
+| `step_train` | | A trained unit finishes through `finish_unit`; its origin is its own position, the producer's sprite position where `order_train` created it. A failed placement is not retried: the unit is cancelled with a full refund (`production.md` 1.3). |
 | `find_transport_unload_position` | | Moves the passenger onto the transport, then near-point from there, default bounds, no fallback. |
 | `order_unload` | | Also calls near-point directly. |
 | `find_gas_harvest_exit_position` | | Three near-point call sites for a worker leaving a gas building; specified in `gathering.md` 1.6. |
@@ -330,9 +331,10 @@ Not specified here; each is a starting point for a later pass.
 
 ## 8. Open questions
 
-- Whether anything adds building edges to the contour arrays after map load (lead: neobrood
-  `scr-grounded-buildings-live-in-terrain-contours`). It decides whether terrain fit (1.1) sees
-  buildings.
+- Resolved: nothing adds building edges to the contour arrays after map load
+  (`docs/spec/pathfinding.md` 1.1), so terrain fit (1.1) does not see buildings. The
+  neobrood lead `scr-grounded-buildings-live-in-terrain-contours` describes the short search,
+  which copies units' boxes into a scratch edge set per expansion. Not yet witnessed.
 - Whether a hatchery's larva weights survive Lair and Hive morphs. OpenBW keeps them explicitly;
   the type-change path (`transform_unit_preserving_sprite_state`) was not read.
 - Why `hatchery_update_larva_spawn_side_weights` also has a reference from code Binary Ninja
