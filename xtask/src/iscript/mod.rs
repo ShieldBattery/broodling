@@ -64,6 +64,8 @@ fn animation_count(kind: u8) -> Result<usize, String> {
 
 struct Script {
     id: u16,
+    /// Byte offset of the script's `SCPE` header.
+    header: u16,
     /// Byte offset of each animation's first instruction.
     anims: Vec<Option<u16>>,
 }
@@ -110,7 +112,11 @@ fn read_scripts(bytes: &[u8]) -> Result<Vec<Script>, String> {
             let entry = u16_at(bytes, start + 8 + 2 * slot)?;
             anims.push((entry != 0).then_some(entry));
         }
-        scripts.push(Script { id, anims });
+        scripts.push(Script {
+            id,
+            header: offset,
+            anims,
+        });
     }
     if scripts.is_empty() {
         return Err("iscript.bin: the id table is empty".into());
@@ -229,7 +235,9 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
         "// INSTRS is every instruction reachable from a script's animation entry points, ordered\n\
          // by file offset (so fall-through is index + 1). Jump and call operands are indices into\n\
          // INSTRS; the target of each is marked `// L<index>:`. SCRIPTS lists each iscript id with\n\
-         // the first instruction of each of its animations.\n",
+         // the first instruction of each of its animations, plus the byte offset of its header.\n\
+         // INSTR_OFFSETS gives each instruction's byte offset in iscript.bin (increasing, parallel\n\
+         // to INSTRS). SCRIPTS_BY_HEADER lists indices into SCRIPTS ordered by header offset.\n",
     );
     out.push_str("\nuse crate::ids::{ImageId, SpriteId, WeaponId};\n");
     out.push_str("use crate::iscript::{Animation as A, Instr, Instr::*, Script, script};\n\n");
@@ -245,7 +253,22 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
     }
     out.push_str("];\n\n");
 
-    let _ = writeln!(out, "pub static SCRIPTS: [Script; {}] = [", scripts.len());
+    let _ = writeln!(
+        out,
+        "pub static INSTR_OFFSETS: [u16; {}] = [",
+        decoded.len()
+    );
+    let offsets: Vec<String> = decoded
+        .keys()
+        .map(|&at| u16::try_from(at).map(|v| v.to_string()))
+        .collect::<Result<_, _>>()
+        .map_err(|_| "iscript.bin: an instruction offset does not fit u16")?;
+    for chunk in offsets.chunks(16) {
+        let _ = writeln!(out, "    {},", chunk.join(", "));
+    }
+    out.push_str("];\n\n");
+
+    let _ = writeln!(out, "pub static SCRIPTS:[Script; {}] = [", scripts.len());
     for script in &scripts {
         let anims: Vec<String> = script
             .anims
@@ -255,7 +278,32 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
                 entry.map(|e| format!("(A::{}, {})", ANIMATIONS[slot], index[&usize::from(e)]))
             })
             .collect();
-        let _ = writeln!(out, "    script({}, &[{}]),", script.id, anims.join(", "));
+        let _ = writeln!(
+            out,
+            "    script({}, {}, &[{}]),",
+            script.id,
+            script.header,
+            anims.join(", ")
+        );
+    }
+    out.push_str("];\n\n");
+
+    let mut by_header: Vec<usize> = (0..scripts.len()).collect();
+    by_header.sort_by_key(|&i| scripts[i].header);
+    if by_header
+        .windows(2)
+        .any(|w| scripts[w[0]].header == scripts[w[1]].header)
+    {
+        return Err("iscript.bin: two scripts share a header offset".into());
+    }
+    let _ = writeln!(
+        out,
+        "pub static SCRIPTS_BY_HEADER: [u16; {}] = [",
+        scripts.len()
+    );
+    for chunk in by_header.chunks(16) {
+        let items: Vec<String> = chunk.iter().map(ToString::to_string).collect();
+        let _ = writeln!(out, "    {},", items.join(", "));
     }
     out.push_str("];\n");
 

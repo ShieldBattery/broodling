@@ -2,6 +2,7 @@
 //! tables into `crates/broodling-rules/src/generated/`; `cargo xtask gen-tiles [--assets <dir>]`
 //! bakes the terrain tilesets into `crates/broodling-tiles/src/generated/`.
 
+mod assets;
 mod iscript;
 mod names;
 mod schema;
@@ -71,11 +72,29 @@ fn gen_rules(assets: &Path) -> Result<(), String> {
         &read(assets, names::IMAGES_TBL)?,
     )?;
 
+    let images = parsed.get_mut("images").expect("the images table exists");
+    let (lo_source, report) = assets::bake(assets, &names, images)?;
+    println!(
+        "grp: {} of {} images have a readable GRP; no GRP by design: {:?}; missing or unreadable: {:?}",
+        report.images_with_grp,
+        report.images_with_grp + report.no_grp.len() + report.bad_grp.len(),
+        report.no_grp,
+        report.bad_grp
+    );
+    println!(
+        "lo: {} distinct files; per kind (attack, damage, special, landing, lift-off, shield): {:?}",
+        report.lo_files, report.lo_per_kind
+    );
+    for note in &report.shared {
+        println!("lo irregular: {note}");
+    }
+
     let mut outputs = Vec::new();
     for table in tables::ALL {
         let rows = names.for_table(table.module, &parsed);
         outputs.push((table.module, parsed[table.module].emit(&rows)));
     }
+    outputs.push(("lo", lo_source));
     let (iscript_source, summary) = iscript::generate(&read(assets, "scripts/iscript.bin")?)?;
     outputs.push(("iscript", iscript_source));
     println!(

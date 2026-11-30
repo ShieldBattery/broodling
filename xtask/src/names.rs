@@ -57,6 +57,12 @@ impl Names {
         self.stat.get(at).filter(|s| !s.is_empty()).cloned()
     }
 
+    /// The raw `images.tbl` string for 1-based index `one_based`: a path relative to `unit\`.
+    pub fn path(&self, one_based: u32) -> Option<&str> {
+        let at = usize::try_from(one_based.checked_sub(1)?).ok()?;
+        self.grp.get(at).map(String::as_str)
+    }
+
     fn grp(&self, one_based: u32) -> Option<String> {
         let at = usize::try_from(one_based.checked_sub(1)?).ok()?;
         self.grp.get(at).map(|s| clean(s)).filter(|s| !s.is_empty())

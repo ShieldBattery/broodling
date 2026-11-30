@@ -26,6 +26,9 @@ struct Row {
     special_overlay: u32,
     landing_dust_overlay: u32,
     lift_off_dust_overlay: u32,
+    grp_frames: u16,
+    grp_width: u16,
+    grp_height: u16,
 }
 
 // A const on purpose: the rows only feed the column statics at compile time, so
@@ -48,6 +51,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 85,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 1: zerg\avenger.grp
     Row {
@@ -65,6 +71,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 85,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 2: zerg\zavBirth.grp
     Row {
@@ -82,6 +91,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 4,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 96,
+        grp_height: 160,
     },
     // 3: zerg\zavDeath.grp
     Row {
@@ -99,6 +111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 36,
+        grp_height: 36,
     },
     // 4: zerg\zavExplo.grp
     Row {
@@ -116,6 +131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 9,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 5: zerg\brood.grp
     Row {
@@ -133,6 +151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 204,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 6: zerg\zbrShad.grp
     Row {
@@ -150,6 +171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 204,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 7: zerg\zbrDeath.grp
     Row {
@@ -167,6 +191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 8: zerg\bugguy.grp
     Row {
@@ -184,6 +211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 246,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 9: zerg\zbgShad.grp
     Row {
@@ -201,6 +231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 238,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 10: thingy\zbgExplo.grp
     Row {
@@ -218,6 +251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 11: zerg\cocoon.grp
     Row {
@@ -235,6 +271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 23,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 12: zerg\cocoon.grp
     Row {
@@ -252,6 +291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 23,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 13: zerg\defiler.grp
     Row {
@@ -269,6 +311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 289,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 14: zerg\defiler.grp
     Row {
@@ -286,6 +331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 289,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 15: zerg\zdebirth.grp
     Row {
@@ -303,6 +351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 96,
+        grp_height: 160,
     },
     // 16: zerg\zdeDeath.grp
     Row {
@@ -320,6 +371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 17: zerg\drone.grp
     Row {
@@ -337,6 +391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 20,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 391,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 18: zerg\drone.grp
     Row {
@@ -354,6 +411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 391,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 19: zerg\zdrbirth.grp
     Row {
@@ -371,6 +431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 96,
+        grp_height: 160,
     },
     // 20: zerg\zdrDeath.grp
     Row {
@@ -388,6 +451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 21: zerg\egg.grp
     Row {
@@ -405,6 +471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 22: zerg\zegShad.grp
     Row {
@@ -422,6 +491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 30,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 23: zerg\zegspawn.grp
     Row {
@@ -439,6 +511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 24: zerg\zegDeath.grp
     Row {
@@ -456,6 +531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 25: zerg\guardian.grp
     Row {
@@ -473,6 +551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 119,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 26: zerg\guardian.grp
     Row {
@@ -490,6 +571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 119,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 27: zerg\cocoon.grp
     Row {
@@ -507,6 +591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 23,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 28: zerg\zguDeath.grp
     Row {
@@ -524,6 +611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 29: zerg\hydra.grp
     Row {
@@ -541,6 +631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 297,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 30: zerg\zhyShad.grp
     Row {
@@ -558,6 +651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 297,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 31: zerg\zhybirth.grp
     Row {
@@ -575,6 +671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 96,
+        grp_height: 160,
     },
     // 32: zerg\zhyDeath.grp
     Row {
@@ -592,6 +691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 33: zergr.grp
     Row {
@@ -609,6 +711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 34: zergad.grp
     Row {
@@ -626,6 +731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 35: thingy\spooge.grp
     Row {
@@ -643,6 +751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 119,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 36: zerg\larva.grp
     Row {
@@ -660,6 +771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 85,
+        grp_width: 36,
+        grp_height: 36,
     },
     // 37: zerg\zlaDeath.grp
     Row {
@@ -677,6 +791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 9,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 38: zerg\mutalid.grp
     Row {
@@ -694,6 +811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 85,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 39: zerg\mutalid.grp
     Row {
@@ -711,6 +831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 85,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 40: zerg\zmubirth.grp
     Row {
@@ -728,6 +851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 96,
+        grp_height: 160,
     },
     // 41: zerg\zmuDeath.grp
     Row {
@@ -745,6 +871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 76,
+        grp_height: 76,
     },
     // 42: zerg\overlord.grp
     Row {
@@ -762,6 +891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 43: zerg\overlord.grp
     Row {
@@ -779,6 +911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 44: zerg\zovBirth.grp
     Row {
@@ -796,6 +931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 96,
+        grp_height: 160,
     },
     // 45: zerg\zovDeath.grp
     Row {
@@ -813,6 +951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 46: zerg\queen.grp
     Row {
@@ -830,6 +971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 187,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 47: zerg\queen.grp
     Row {
@@ -847,6 +991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 187,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 48: zerg\zquDeath.grp
     Row {
@@ -864,6 +1011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 49: zerg\zquBirth.grp
     Row {
@@ -881,6 +1031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 96,
+        grp_height: 160,
     },
     // 50: zerg.grp
     Row {
@@ -898,6 +1051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 265,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 51: zerg\zulShad.grp
     Row {
@@ -915,6 +1071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 255,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 52: zerg\zulbirth.grp
     Row {
@@ -932,6 +1091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 96,
+        grp_height: 160,
     },
     // 53: zerg\zulDeath.grp
     Row {
@@ -949,6 +1111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 54: zerg\zergling.grp
     Row {
@@ -966,6 +1131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 296,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 55: zerg\zzeShad.grp
     Row {
@@ -983,6 +1151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 289,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 56: zerg\zzebirth.grp
     Row {
@@ -1000,6 +1171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 57,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 96,
+        grp_height: 160,
     },
     // 57: zerg\zzeDeath.grp
     Row {
@@ -1017,6 +1191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 58: thingy\zAirDthL.grp
     Row {
@@ -1034,6 +1211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 140,
+        grp_height: 140,
     },
     // 59: thingy\zAirDthS.grp
     Row {
@@ -1051,6 +1231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 60: thingy\zBldDthS.grp
     Row {
@@ -1068,6 +1251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 200,
+        grp_height: 200,
     },
     // 61: zerg\UCereb.grp
     Row {
@@ -1085,6 +1271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 160,
+        grp_height: 64,
     },
     // 62: zerg\zucShad.grp
     Row {
@@ -1102,6 +1291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 160,
+        grp_height: 64,
     },
     // 63: terran\control.grp
     Row {
@@ -1119,6 +1311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 67,
         lift_off_dust_overlay: 68,
+        grp_frames: 6,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 64: zerg\chrysal.grp
     Row {
@@ -1136,6 +1331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 65: zerg\zchShad.grp
     Row {
@@ -1153,6 +1351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 66: zerg\cerebrat.grp
     Row {
@@ -1170,6 +1371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 67: zerg\zceShad.grp
     Row {
@@ -1187,6 +1391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 68: zerg\fcolony.grp
     Row {
@@ -1204,6 +1411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 69: zerg\zfcShad.grp
     Row {
@@ -1221,6 +1431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 70: zerg\hatchery.grp
     Row {
@@ -1238,6 +1451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 71: zerg\zhaShad.grp
     Row {
@@ -1255,6 +1471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 72: Zerg\Hive.grp
     Row {
@@ -1272,6 +1491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 73: zerg\zhiShad.grp
     Row {
@@ -1289,6 +1511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 74: zerg\Lair.grp
     Row {
@@ -1306,6 +1531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 75: zerg\zlrShad.grp
     Row {
@@ -1323,6 +1551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 76: zerg\Lurker.grp
     Row {
@@ -1340,6 +1571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 77: zerg\zluShad.grp
     Row {
@@ -1357,6 +1591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 78: neutral\kerrChry.grp
     Row {
@@ -1374,6 +1611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 79: neutral koShad.grp
     Row {
@@ -1391,6 +1631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 80: zerg\MutaCham.grp
     Row {
@@ -1408,6 +1651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 81: zerg\zmcShad.grp
     Row {
@@ -1425,6 +1671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 82: zerg\Mutapit.grp
     Row {
@@ -1442,6 +1691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 83: zerg\zmhShad.grp
     Row {
@@ -1459,6 +1711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 84: zerg est.grp
     Row {
@@ -1476,6 +1731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 85: zerg\zneShad.grp
     Row {
@@ -1493,6 +1751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 86: zerg\NydusPit.grp
     Row {
@@ -1510,6 +1771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 87: zerg\znyShad.grp
     Row {
@@ -1527,6 +1791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 88: zerg\Over1.grp
     Row {
@@ -1544,6 +1811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 224,
+        grp_height: 160,
     },
     // 89: zerg\Over2.grp
     Row {
@@ -1561,6 +1831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 224,
+        grp_height: 160,
     },
     // 90: zerg\Over2.grp
     Row {
@@ -1578,6 +1851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 224,
+        grp_height: 160,
     },
     // 91: zerg\RCluster.grp
     Row {
@@ -1595,6 +1871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 92: zerg\zrcShad.grp
     Row {
@@ -1612,6 +1891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 93: zerg\Extract.grp
     Row {
@@ -1629,6 +1911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 111,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 94: zerg\zreShad.grp
     Row {
@@ -1646,6 +1931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 95: zerg\Snakey.grp
     Row {
@@ -1663,6 +1951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 96: zerg\zsbShad.grp
     Row {
@@ -1680,6 +1971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 97: zerg\spire.grp
     Row {
@@ -1697,6 +1991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 98: zerg\zspShad.grp
     Row {
@@ -1714,6 +2011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 99: zerg\SColony.grp
     Row {
@@ -1731,6 +2031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 100: zerg\zscShad.grp
     Row {
@@ -1748,6 +2051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 101: zerg\Infest03.grp
     Row {
@@ -1765,6 +2071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 102: zerg\ZBuild.grp
     Row {
@@ -1782,6 +2091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 31,
+        grp_width: 160,
+        grp_height: 192,
     },
     // 103: zerg\ZBuild.grp
     Row {
@@ -1799,6 +2111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 31,
+        grp_width: 160,
+        grp_height: 192,
     },
     // 104: zerg\ZBuild.grp
     Row {
@@ -1816,6 +2131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 31,
+        grp_width: 160,
+        grp_height: 192,
     },
     // 105: zerg\ZBuild.grp
     Row {
@@ -1833,6 +2151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 31,
+        grp_width: 160,
+        grp_height: 192,
     },
     // 106: zerg\ZBShad.grp
     Row {
@@ -1850,6 +2171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 31,
+        grp_width: 160,
+        grp_height: 192,
     },
     // 107: zerg\zSpawn01.grp
     Row {
@@ -1867,6 +2191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 108: zerg\zSpawn02.grp
     Row {
@@ -1884,6 +2211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 109: zerg\zSpawn03.grp
     Row {
@@ -1901,6 +2231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 160,
+        grp_height: 192,
     },
     // 110: thingy\ZRubbleS.grp
     Row {
@@ -1918,6 +2251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 111: thingy\ZRubbleL.grp
     Row {
@@ -1935,6 +2271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 112: protoss\carrier.grp
     Row {
@@ -1952,6 +2291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 113: protoss\carrier.grp
     Row {
@@ -1969,6 +2311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 114: thingy\pcaGlow.grp
     Row {
@@ -1986,6 +2331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 115: protoss\carrier.grp
     Row {
@@ -2003,6 +2351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 116: protoss\Intercep.grp
     Row {
@@ -2020,6 +2371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 117: protoss\Intercep.grp
     Row {
@@ -2037,6 +2391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 118: protoss\shuttle.grp
     Row {
@@ -2054,6 +2411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 60,
+        grp_height: 60,
     },
     // 119: protoss\shuttle.grp
     Row {
@@ -2071,6 +2431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 60,
+        grp_height: 60,
     },
     // 120: thingy\pshGlow.grp
     Row {
@@ -2088,6 +2451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 60,
+        grp_height: 60,
     },
     // 121: protoss\shuttle.grp
     Row {
@@ -2105,6 +2471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 60,
+        grp_height: 60,
     },
     // 122: protoss\dragoon.grp
     Row {
@@ -2122,6 +2491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 415,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 123: protoss\pdrShad.grp
     Row {
@@ -2139,6 +2511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 408,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 124: protoss\pdrDeath.grp
     Row {
@@ -2156,6 +2531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 125: protoss\dragoon.grp
     Row {
@@ -2173,6 +2551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 415,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 126: protoss\templar.grp
     Row {
@@ -2190,6 +2571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 296,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 127: protoss\pteShad.grp
     Row {
@@ -2207,6 +2591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 289,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 128: protoss\templar.grp
     Row {
@@ -2224,6 +2611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 296,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 129: protoss\dtemplar.grp
     Row {
@@ -2241,6 +2631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 306,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 130: protoss\arbiter.grp
     Row {
@@ -2258,6 +2651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 76,
+        grp_height: 76,
     },
     // 131: protoss\arbiter.grp
     Row {
@@ -2275,6 +2671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 76,
+        grp_height: 76,
     },
     // 132: thingy\pabGlow.grp
     Row {
@@ -2292,6 +2691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 76,
+        grp_height: 76,
     },
     // 133: protoss\arbiter.grp
     Row {
@@ -2309,6 +2711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 76,
+        grp_height: 76,
     },
     // 134: protoss\archon.grp
     Row {
@@ -2326,6 +2731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 27,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 135: protoss\archonT.grp
     Row {
@@ -2343,6 +2751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 238,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 136: protoss\archonT2.grp
     Row {
@@ -2360,6 +2771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 15,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 137: protoss\probe.grp
     Row {
@@ -2377,6 +2791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 20,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 138: protoss\probe.grp
     Row {
@@ -2394,6 +2811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 139: protoss\probe.grp
     Row {
@@ -2411,6 +2831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 140: protoss\scout.grp
     Row {
@@ -2428,6 +2851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 141: protoss\scout.grp
     Row {
@@ -2445,6 +2871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 142: thingy\pscGlow.grp
     Row {
@@ -2462,6 +2891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 143: protoss\scout.grp
     Row {
@@ -2479,6 +2911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 144: protoss\trilob.grp
     Row {
@@ -2496,6 +2931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 153,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 145: protoss\ptrShad.grp
     Row {
@@ -2513,6 +2951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 153,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 146: protoss\trilob.grp
     Row {
@@ -2530,6 +2971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 153,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 147: protoss\sapper.grp
     Row {
@@ -2547,6 +2991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 20,
+        grp_height: 20,
     },
     // 148: protoss\witness.grp
     Row {
@@ -2564,6 +3011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 149: protoss\witness.grp
     Row {
@@ -2581,6 +3031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 150: protoss\witness.grp
     Row {
@@ -2598,6 +3051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 151: protoss\zealot.grp
     Row {
@@ -2615,6 +3071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 228,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 152: protoss\pzeShad.grp
     Row {
@@ -2632,6 +3091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 221,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 153: protoss\zealot.grp
     Row {
@@ -2649,6 +3111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 228,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 154: protoss\zealot.grp
     Row {
@@ -2666,6 +3131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 228,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 155: protoss\archives.grp
     Row {
@@ -2683,6 +3151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 160,
+        grp_height: 192,
     },
     // 156: protoss\archives.grp
     Row {
@@ -2700,6 +3171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 160,
+        grp_height: 192,
     },
     // 157: protoss\pacShad.grp
     Row {
@@ -2717,6 +3191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 192,
     },
     // 158: protoss\assim.grp
     Row {
@@ -2734,6 +3211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 162,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 159: protoss\assim.grp
     Row {
@@ -2751,6 +3231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 160: protoss\pasShad.grp
     Row {
@@ -2768,6 +3251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 161: protoss\beacon.grp
     Row {
@@ -2785,6 +3271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 162: protoss\beacon.grp
     Row {
@@ -2802,6 +3291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 163: protoss\pbeShad.grp
     Row {
@@ -2819,6 +3311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 164: protoss\citadel.grp
     Row {
@@ -2836,6 +3331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 165: protoss\citadel.grp
     Row {
@@ -2853,6 +3351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 166: protoss\pciShad.grp
     Row {
@@ -2870,6 +3371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 167: protoss\forge.grp
     Row {
@@ -2887,6 +3391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 168: protoss\forgeT.grp
     Row {
@@ -2904,6 +3411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 169: protoss\forge.grp
     Row {
@@ -2921,6 +3431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 170: protoss\pfoShad.grp
     Row {
@@ -2938,6 +3451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 171: protoss\gateway.grp
     Row {
@@ -2955,6 +3471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 172: protoss\gateway.grp
     Row {
@@ -2972,6 +3491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 173: protoss\pgaShad.grp
     Row {
@@ -2989,6 +3511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 174: protoss\gencore.grp
     Row {
@@ -3006,6 +3531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 175: protoss\gencore.grp
     Row {
@@ -3023,6 +3551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 176: protoss\gencoreT.grp
     Row {
@@ -3040,6 +3571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 177: protoss\pgcShad.grp
     Row {
@@ -3057,6 +3591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 178: neutral\Khyad01.grp
     Row {
@@ -3074,6 +3611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 179: protoss exus.grp
     Row {
@@ -3091,6 +3631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 180: protoss exus.grp
     Row {
@@ -3108,6 +3651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 181: protoss\pneGlow.grp
     Row {
@@ -3125,6 +3671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 182: protoss\pneShad.grp
     Row {
@@ -3142,6 +3691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 183: protoss\photon.grp
     Row {
@@ -3159,6 +3711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 64,
+        grp_height: 128,
     },
     // 184: protoss\ppbShad.grp
     Row {
@@ -3176,6 +3731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 64,
+        grp_height: 128,
     },
     // 185: protoss\photon.grp
     Row {
@@ -3193,6 +3751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 64,
+        grp_height: 128,
     },
     // 186: protoss\prism.grp
     Row {
@@ -3210,6 +3771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 187: protoss\prism.grp
     Row {
@@ -3227,6 +3791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 188: protoss\pauShad.grp
     Row {
@@ -3244,6 +3811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 189: protoss\pylon.grp
     Row {
@@ -3261,6 +3831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 190: protoss\pylon.grp
     Row {
@@ -3278,6 +3851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 191: protoss\ppyShad.grp
     Row {
@@ -3295,6 +3871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 128,
     },
     // 192: protoss\robotic.grp
     Row {
@@ -3312,6 +3891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 20,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 193: protoss\robotic.grp
     Row {
@@ -3329,6 +3911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 20,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 194: protoss\proShad.grp
     Row {
@@ -3346,6 +3931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 144,
     },
     // 195: protoss\sbattery.grp
     Row {
@@ -3363,6 +3951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 64,
     },
     // 196: protoss\pbaGlow.grp
     Row {
@@ -3380,6 +3971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 64,
     },
     // 197: protoss\sbattery.grp
     Row {
@@ -3397,6 +3991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 64,
     },
     // 198: protoss\pbaShad.grp
     Row {
@@ -3414,6 +4011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 96,
+        grp_height: 64,
     },
     // 199: protoss\stargate.grp
     Row {
@@ -3431,6 +4031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 200: protoss\psgGlow.grp
     Row {
@@ -3448,6 +4051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 201: protoss\stargate.grp
     Row {
@@ -3465,6 +4071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 202: protoss\psgShad.grp
     Row {
@@ -3482,6 +4091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 203: neutral\stasis.grp
     Row {
@@ -3499,6 +4111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 204: protoss\stasis.grp
     Row {
@@ -3516,6 +4131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 205: protoss\stasis.grp
     Row {
@@ -3533,6 +4151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 206: protoss\pstShad.grp
     Row {
@@ -3550,6 +4171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 207: neutral\temple.grp
     Row {
@@ -3567,6 +4191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 224,
+        grp_height: 160,
     },
     // 208: protoss\warp.grp
     Row {
@@ -3584,6 +4211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 209: protoss\warp.grp
     Row {
@@ -3601,6 +4231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 210: protoss\texture.grp
     Row {
@@ -3618,6 +4251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 21,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 211: protoss\pb1Glow.grp
     Row {
@@ -3635,6 +4271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 152,
+        grp_height: 152,
     },
     // 212: protoss\pwaShad.grp
     Row {
@@ -3652,6 +4291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 213: thingy\tBangS.grp
     Row {
@@ -3669,6 +4311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 9,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 214: thingy\tBangL.grp
     Row {
@@ -3686,6 +4331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 200,
+        grp_height: 200,
     },
     // 215: thingy\tBangX.grp
     Row {
@@ -3703,6 +4351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 252,
+        grp_height: 200,
     },
     // 216: thingy\PRubbleS.grp
     Row {
@@ -3720,6 +4371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 217: thingy\PRubbleL.grp
     Row {
@@ -3737,6 +4391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 218: terran\BattleCr.grp
     Row {
@@ -3754,6 +4411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 224,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 219: terran\BattleCr.grp
     Row {
@@ -3771,6 +4431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 220: thingy\tbaGlow.grp
     Row {
@@ -3788,6 +4451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 221: neutral\civilian.grp
     Row {
@@ -3805,6 +4471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 136,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 222: neutral ciShad.grp
     Row {
@@ -3822,6 +4491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 136,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 223: terran\dropship.grp
     Row {
@@ -3839,6 +4511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 229,
         lift_off_dust_overlay: 230,
+        grp_frames: 17,
+        grp_width: 60,
+        grp_height: 60,
     },
     // 224: terran\dropship.grp
     Row {
@@ -3856,6 +4531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 60,
+        grp_height: 60,
     },
     // 225: thingy\tdrGlow.grp
     Row {
@@ -3873,6 +4551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 68,
+        grp_height: 68,
     },
     // 226: terran\firebat.grp
     Row {
@@ -3890,6 +4571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 170,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 227: terran\tfbShad.grp
     Row {
@@ -3907,6 +4591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 170,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 228: terran\ghost.grp
     Row {
@@ -3924,6 +4611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 229,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 229: terran\tghShad.grp
     Row {
@@ -3941,6 +4631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 221,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 230: terran\tghDeath.grp
     Row {
@@ -3958,6 +4651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 231: terran\ghost.grp
     Row {
@@ -3975,6 +4671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 229,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 232: thingy\NukeBeam.grp
     Row {
@@ -3992,6 +4691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 44,
+        grp_height: 44,
     },
     // 233: thingy\NukeTarg.grp
     Row {
@@ -4009,6 +4711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 8,
+        grp_height: 8,
     },
     // 234: terran\goliath.grp
     Row {
@@ -4026,6 +4731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 240,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 170,
+        grp_width: 76,
+        grp_height: 76,
     },
     // 235: terran\goliathT.grp
     Row {
@@ -4043,6 +4751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 187,
+        grp_width: 76,
+        grp_height: 76,
     },
     // 236: terran\tgoShad.grp
     Row {
@@ -4060,6 +4771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 170,
+        grp_width: 76,
+        grp_height: 76,
     },
     // 237: terrant.grp
     Row {
@@ -4077,6 +4791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 221,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 238: terranad.grp
     Row {
@@ -4094,6 +4811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 221,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 239: terran\marine.grp
     Row {
@@ -4111,6 +4831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 229,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 240: terran\tmaShad.grp
     Row {
@@ -4128,6 +4851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 221,
+        grp_width: 44,
+        grp_height: 44,
     },
     // 241: terran\tmaDeath.grp
     Row {
@@ -4145,6 +4871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 242: terran\marine.grp
     Row {
@@ -4162,6 +4891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 229,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 243: terran\phoenix.grp
     Row {
@@ -4179,6 +4911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 249,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 244: terran\phoenix.grp
     Row {
@@ -4196,6 +4931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 245: thingy\tphGlow.grp
     Row {
@@ -4213,6 +4951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 246: terran\marine.grp
     Row {
@@ -4230,6 +4971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 229,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 247: terran\SCV.grp
     Row {
@@ -4247,6 +4991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 252,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 51,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 248: terran\SCV.grp
     Row {
@@ -4264,6 +5011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 51,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 249: thingy\tscGlow.grp
     Row {
@@ -4281,6 +5031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 250: terran\tank.grp
     Row {
@@ -4298,6 +5051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 255,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 51,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 251: terran\tankt.grp
     Row {
@@ -4315,6 +5071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 252: terran\ttaShad.grp
     Row {
@@ -4332,6 +5091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 51,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 253: terran\stank.grp
     Row {
@@ -4349,6 +5111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 259,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 254: terran\stankt.grp
     Row {
@@ -4366,6 +5131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 261,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 102,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 255: terran\tstShad.grp
     Row {
@@ -4383,6 +5151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 256: terran\Vulture.grp
     Row {
@@ -4400,6 +5171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 100,
+        grp_height: 100,
     },
     // 257: terran\Vulture.grp
     Row {
@@ -4417,6 +5191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 100,
+        grp_height: 100,
     },
     // 258: terran\Spider.grp
     Row {
@@ -4434,6 +5211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 36,
+        grp_height: 36,
     },
     // 259: terran\tsmShad.grp
     Row {
@@ -4451,6 +5231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 36,
+        grp_height: 36,
     },
     // 260: terran\wessel.grp
     Row {
@@ -4468,6 +5251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 267,
         landing_dust_overlay: 268,
         lift_off_dust_overlay: 269,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 261: terran\wesselt.grp
     Row {
@@ -4485,6 +5271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 100,
+        grp_height: 100,
     },
     // 262: terran\tveShad.grp
     Row {
@@ -4502,6 +5291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 263: terran\Academy.grp
     Row {
@@ -4519,6 +5311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 264: terran\AcademyT.grp
     Row {
@@ -4536,6 +5331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 265: terran\tacShad.grp
     Row {
@@ -4553,6 +5351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 266: terran\TBarrack.grp
     Row {
@@ -4570,6 +5371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 278,
         lift_off_dust_overlay: 279,
+        grp_frames: 9,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 267: terran\tbrShad.grp
     Row {
@@ -4587,6 +5391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 268: terran\chemlab.grp
     Row {
@@ -4604,6 +5411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 269: terran\chemlabT.grp
     Row {
@@ -4621,6 +5431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 270: terran\tclShad.grp
     Row {
@@ -4638,6 +5451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 271: terran\ComSat.grp
     Row {
@@ -4655,6 +5471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 272: terran\ComSatC.grp
     Row {
@@ -4672,6 +5491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 273: terran\ComSatT.grp
     Row {
@@ -4689,6 +5511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 274: terran\tcsShad.grp
     Row {
@@ -4706,6 +5531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 275: terran\control.grp
     Row {
@@ -4723,6 +5551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 67,
         lift_off_dust_overlay: 68,
+        grp_frames: 6,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 276: terran\controlT.grp
     Row {
@@ -4740,6 +5571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 277: terran\tccShad.grp
     Row {
@@ -4757,6 +5591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 278: terran\Depot.grp
     Row {
@@ -4774,6 +5611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 279: terran\DepotT.grp
     Row {
@@ -4791,6 +5631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 280: terran\tdeShad.grp
     Row {
@@ -4808,6 +5651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 281: terran\DryDocks.grp
     Row {
@@ -4825,6 +5671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 282: terran\DryDockC.grp
     Row {
@@ -4842,6 +5691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 283: terran\DryDockT.grp
     Row {
@@ -4859,6 +5711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 284: terran\tddShad.grp
     Row {
@@ -4876,6 +5731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 285: terran\factory.grp
     Row {
@@ -4893,6 +5751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 303,
         lift_off_dust_overlay: 304,
+        grp_frames: 7,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 286: terran\factoryT.grp
     Row {
@@ -4910,6 +5771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 287: terran\tfaShad.grp
     Row {
@@ -4927,6 +5791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 288: terran\GeneLab.grp
     Row {
@@ -4944,6 +5811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 289: terran\GeneLabC.grp
     Row {
@@ -4961,6 +5831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 290: terran\GeneLabT.grp
     Row {
@@ -4978,6 +5851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 291: terran\tglShad.grp
     Row {
@@ -4995,6 +5871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 292: neutral\ion.grp
     Row {
@@ -5012,6 +5891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 256,
+        grp_height: 160,
     },
     // 293: terran\machines.grp
     Row {
@@ -5029,6 +5911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 294: terran\machineC.grp
     Row {
@@ -5046,6 +5931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 295: terran\tmsShad.grp
     Row {
@@ -5063,6 +5951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 296: terran\missile.grp
     Row {
@@ -5080,6 +5971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 297: terran\missileT.grp
     Row {
@@ -5097,6 +5991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 298: terran\tmiShad.grp
     Row {
@@ -5114,6 +6011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 299: neutral\Cbattle.grp
     Row {
@@ -5131,6 +6031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 300: neutral\cbaShad.grp
     Row {
@@ -5148,6 +6051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 301: terran\physics.grp
     Row {
@@ -5165,6 +6071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 302: terran\physicsC.grp
     Row {
@@ -5182,6 +6091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 303: terran\tplShad.grp
     Row {
@@ -5199,6 +6111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 304: terran\PillBox.grp
     Row {
@@ -5216,6 +6131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 305: terran\tpbShad.grp
     Row {
@@ -5233,6 +6151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 306: terran\PillBoxT.grp
     Row {
@@ -5250,6 +6171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 307: terran\refinery.grp
     Row {
@@ -5267,6 +6191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 334,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 308: terran\treShad.grp
     Row {
@@ -5284,6 +6211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 309: terran\research.grp
     Row {
@@ -5301,6 +6231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 338,
         lift_off_dust_overlay: 339,
+        grp_frames: 6,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 310: terran\ResearcT.grp
     Row {
@@ -5318,6 +6251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 311: terran\trlShad.grp
     Row {
@@ -5335,6 +6271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 312: terran ukesilo.grp
     Row {
@@ -5352,6 +6291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 313: terran\NukeSilC.grp
     Row {
@@ -5369,6 +6311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 314: terran\NukeSilT.grp
     Row {
@@ -5386,6 +6331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 315: terran\tnsShad.grp
     Row {
@@ -5403,6 +6351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 316: terran ukemiss.grp
     Row {
@@ -5420,6 +6371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 48,
+        grp_height: 40,
     },
     // 317: terran ukemiss.grp
     Row {
@@ -5437,6 +6391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 48,
+        grp_height: 40,
     },
     // 318: thingy\NukeHit.grp
     Row {
@@ -5454,6 +6411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 26,
+        grp_width: 252,
+        grp_height: 252,
     },
     // 319: terran\starport.grp
     Row {
@@ -5471,6 +6431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 351,
         lift_off_dust_overlay: 352,
+        grp_frames: 6,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 320: terran\StarpoT.grp
     Row {
@@ -5488,6 +6451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 321: terran\tspShad.grp
     Row {
@@ -5505,6 +6471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 322: terran\weaponpl.grp
     Row {
@@ -5522,6 +6491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 357,
         lift_off_dust_overlay: 358,
+        grp_frames: 6,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 323: terran\weaponpT.grp
     Row {
@@ -5539,6 +6511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 324: terran\twpShad.grp
     Row {
@@ -5556,6 +6531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 325: terran\TBldLrg.grp
     Row {
@@ -5573,6 +6551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 160,
+        grp_height: 128,
     },
     // 326: terran\tb2Shad.grp
     Row {
@@ -5590,6 +6571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 327: terran\tBldMed.grp
     Row {
@@ -5607,6 +6591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 328: terran\tb3Shad.grp
     Row {
@@ -5624,6 +6611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 329: terran\TBldSml.grp
     Row {
@@ -5641,6 +6631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 330: terran\TBldSml.grp
     Row {
@@ -5658,6 +6651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 331: terran\tb1Shad.grp
     Row {
@@ -5675,6 +6671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 332: thingy\tBangS.grp
     Row {
@@ -5692,6 +6691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 9,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 333: thingy\tBangL.grp
     Row {
@@ -5709,6 +6711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 200,
+        grp_height: 200,
     },
     // 334: thingy\tBangX.grp
     Row {
@@ -5726,6 +6731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 252,
+        grp_height: 200,
     },
     // 335: thingy\RubbleS.grp
     Row {
@@ -5743,6 +6751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 336: thingy\RubbleL.grp
     Row {
@@ -5760,6 +6771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 337: thingy\Dswarm.grp
     Row {
@@ -5777,6 +6791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 252,
+        grp_height: 188,
     },
     // 338: neutral\Acritter.grp
     Row {
@@ -5794,6 +6811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 161,
+        grp_width: 104,
+        grp_height: 104,
     },
     // 339: neutral acShad.grp
     Row {
@@ -5811,6 +6831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 153,
+        grp_width: 104,
+        grp_height: 104,
     },
     // 340: neutral\Bcritter.grp
     Row {
@@ -5828,6 +6851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 195,
+        grp_width: 104,
+        grp_height: 104,
     },
     // 341: neutral bcShad.grp
     Row {
@@ -5845,6 +6871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 187,
+        grp_width: 104,
+        grp_height: 104,
     },
     // 342: neutral\Jcritter.grp
     Row {
@@ -5862,6 +6891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 212,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 343: neutral jcShad.grp
     Row {
@@ -5879,6 +6911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 204,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 344: neutral\geyser.grp
     Row {
@@ -5896,6 +6931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 377,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 345: neutral\geyser.grp
     Row {
@@ -5913,6 +6951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 346: neutral\geyShad.grp
     Row {
@@ -5930,6 +6971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 160,
+        grp_height: 64,
     },
     // 347: neutral\min01.grp
     Row {
@@ -5947,6 +6991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 348: neutral\min01Sha.grp
     Row {
@@ -5964,6 +7011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 349: neutral\min02.grp
     Row {
@@ -5981,6 +7031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 350: neutral\min02Sha.grp
     Row {
@@ -5998,6 +7051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 351: neutral\min03.grp
     Row {
@@ -6015,6 +7071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 352: neutral\min03Sha.grp
     Row {
@@ -6032,6 +7091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 353: protoss\scout.grp
     Row {
@@ -6049,6 +7111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 354: zerg\zmarker.grp
     Row {
@@ -6066,6 +7131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 100,
+        grp_height: 80,
     },
     // 355: zerg\zCirGlow.grp
     Row {
@@ -6083,6 +7151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 100,
+        grp_height: 80,
     },
     // 356: terran\tMarker.grp
     Row {
@@ -6100,6 +7171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 357: terran\tCirGlow.grp
     Row {
@@ -6117,6 +7191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 358: protoss\pMarker.grp
     Row {
@@ -6134,6 +7211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 100,
+        grp_height: 80,
     },
     // 359: protoss\pCirGlow.grp
     Row {
@@ -6151,6 +7231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 100,
+        grp_height: 80,
     },
     // 360: thingy\eldFire.grp
     Row {
@@ -6168,6 +7251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 361: thingy\eldSmall.grp
     Row {
@@ -6185,6 +7271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 362: thingy\eldMed.grp
     Row {
@@ -6202,6 +7291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 363: thingy\eldLarge.grp
     Row {
@@ -6219,6 +7311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 108,
+        grp_height: 108,
     },
     // 364: thingy\esfHit.grp
     Row {
@@ -6236,6 +7331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 9,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 365: thingy\esfSmall.grp
     Row {
@@ -6253,6 +7351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 13,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 366: thingy\esfSmall.grp
     Row {
@@ -6270,6 +7371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 13,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 367: thingy\esfLarge.grp
     Row {
@@ -6287,6 +7391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 13,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 368: thingy\sbaSmall.grp
     Row {
@@ -6304,6 +7411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 369: thingy\sbaSmall.grp
     Row {
@@ -6321,6 +7431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 370: thingy\sbaLarge.grp
     Row {
@@ -6338,6 +7451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 16,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 371: thingy\edmFronS.grp
     Row {
@@ -6355,6 +7471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 372: thingy\edmFronM.grp
     Row {
@@ -6372,6 +7491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 373: thingy\edmFronL.grp
     Row {
@@ -6389,6 +7511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 108,
+        grp_height: 108,
     },
     // 374: thingy\edmBackS.grp
     Row {
@@ -6406,6 +7531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 375: thingy\edmBackM.grp
     Row {
@@ -6423,6 +7551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 376: thingy\edmBackL.grp
     Row {
@@ -6440,6 +7571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 108,
+        grp_height: 108,
     },
     // 377: thingy\edmHitS.grp
     Row {
@@ -6457,6 +7591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 378: thingy\edmHitM.grp
     Row {
@@ -6474,6 +7611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 379: thingy\edmHitL.grp
     Row {
@@ -6491,6 +7631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 108,
+        grp_height: 108,
     },
     // 380: thingy\eradLrg.grp
     Row {
@@ -6508,6 +7651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 381: thingy\eradLrg.grp
     Row {
@@ -6525,6 +7671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 382: thingy\eradLrg.grp
     Row {
@@ -6542,6 +7691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 383: thingy\Ensnare.grp
     Row {
@@ -6559,6 +7711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 15,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 384: thingy\ensGooS.grp
     Row {
@@ -6576,6 +7731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 24,
+        grp_height: 24,
     },
     // 385: thingy\ensGooM.grp
     Row {
@@ -6593,6 +7751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 386: thingy\ensGooL.grp
     Row {
@@ -6610,6 +7771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 56,
+        grp_height: 56,
     },
     // 387: thingy\ebbCloud.grp
     Row {
@@ -6627,6 +7791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 388: thingy\ebbHitS.grp
     Row {
@@ -6644,6 +7811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 24,
+        grp_height: 24,
     },
     // 389: thingy\ebbHitM.grp
     Row {
@@ -6661,6 +7831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 390: thingy\ebbHitL.grp
     Row {
@@ -6678,6 +7851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 56,
+        grp_height: 56,
     },
     // 391: thingy\recall.grp
     Row {
@@ -6695,6 +7871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 11,
+        grp_width: 100,
+        grp_height: 100,
     },
     // 392: neutral\Flag.grp
     Row {
@@ -6712,6 +7891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 393: neutral\KerrEgg.grp
     Row {
@@ -6729,6 +7911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 394: neutral\PsiEmit.grp
     Row {
@@ -6746,6 +7931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 24,
+        grp_height: 24,
     },
     // 395: neutral\DataDisk.grp
     Row {
@@ -6763,6 +7951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 20,
+        grp_height: 20,
     },
     // 396: neutral\KhChunk.grp
     Row {
@@ -6780,6 +7971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 28,
+        grp_height: 28,
     },
     // 397: neutral\OreChunk.grp
     Row {
@@ -6797,6 +7991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 398: neutral\OreChunk.grp
     Row {
@@ -6814,6 +8011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 399: neutral\GasOrb.grp
     Row {
@@ -6831,6 +8031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 400: neutral\GasOrb.grp
     Row {
@@ -6848,6 +8051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 401: neutral\GasSac.grp
     Row {
@@ -6865,6 +8071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 402: neutral\GasSac.grp
     Row {
@@ -6882,6 +8091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 403: neutral\GasTank.grp
     Row {
@@ -6899,6 +8111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 28,
+        grp_height: 28,
     },
     // 404: neutral\GasTank.grp
     Row {
@@ -6916,6 +8131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 28,
+        grp_height: 28,
     },
     // 405: neutral orShad.grp
     Row {
@@ -6933,6 +8151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 406: neutral goShad.grp
     Row {
@@ -6950,6 +8171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 407: neutral gsShad.grp
     Row {
@@ -6967,6 +8191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 408: neutral gcShad.grp
     Row {
@@ -6984,6 +8211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 28,
+        grp_height: 28,
     },
     // 409: neutral ddShad.grp
     Row {
@@ -7001,6 +8231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 410: neutral ddSha2.grp
     Row {
@@ -7018,6 +8251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 411: neutral flShad.grp
     Row {
@@ -7035,6 +8271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 412: neutral flSha2.grp
     Row {
@@ -7052,6 +8291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 413: neutral khShad.grp
     Row {
@@ -7069,6 +8311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 36,
+        grp_height: 36,
     },
     // 414: neutral khSha2.grp
     Row {
@@ -7086,6 +8331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 36,
+        grp_height: 36,
     },
     // 415: neutral keShad.grp
     Row {
@@ -7103,6 +8351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 416: neutral keSha2.grp
     Row {
@@ -7120,6 +8371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 417: neutral psShad.grp
     Row {
@@ -7137,6 +8391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 418: neutral psSha2.grp
     Row {
@@ -7154,6 +8411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 419: thingy\plasma.grp
     Row {
@@ -7171,6 +8431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 136,
+        grp_width: 256,
+        grp_height: 256,
     },
     // 420: thingy\PlasDrip.grp
     Row {
@@ -7188,6 +8451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 60,
+        grp_height: 60,
     },
     // 421: thingy\flamer.grp
     Row {
@@ -7205,6 +8471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 221,
+        grp_width: 224,
+        grp_height: 224,
     },
     // 422: thingy\smoke.grp
     Row {
@@ -7222,6 +8491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 423: thingy\bDust.grp
     Row {
@@ -7239,6 +8511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 424: thingy\pshield.grp
     Row {
@@ -7256,6 +8531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 425: thingy\explo2.grp
     Row {
@@ -7273,6 +8551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 24,
+        grp_height: 28,
     },
     // 426: thingy\dbl_exp.grp
     Row {
@@ -7290,6 +8571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 108,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 427: thingy\HKexplod.grp
     Row {
@@ -7307,6 +8591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 428: thingy\small.grp
     Row {
@@ -7324,6 +8611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 44,
+        grp_height: 60,
     },
     // 429: thingy\tmnExplo.grp
     Row {
@@ -7341,6 +8631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 430: thingy\GeySmok1.grp
     Row {
@@ -7358,6 +8651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 32,
+        grp_height: 64,
     },
     // 431: thingy\GeySmok2.grp
     Row {
@@ -7375,6 +8671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 32,
+        grp_height: 64,
     },
     // 432: thingy\GeySmok3.grp
     Row {
@@ -7392,6 +8691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 32,
+        grp_height: 64,
     },
     // 433: thingy\GeySmok4.grp
     Row {
@@ -7409,6 +8711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 32,
+        grp_height: 64,
     },
     // 434: thingy\GeySmok5.grp
     Row {
@@ -7426,6 +8731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 32,
+        grp_height: 64,
     },
     // 435: thingy\GeySmoS1.grp
     Row {
@@ -7443,6 +8751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 32,
+        grp_height: 64,
     },
     // 436: thingy\GeySmoS1.grp
     Row {
@@ -7460,6 +8771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 32,
+        grp_height: 64,
     },
     // 437: thingy\GeySmoS1.grp
     Row {
@@ -7477,6 +8791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 32,
+        grp_height: 64,
     },
     // 438: thingy\GeySmoS1.grp
     Row {
@@ -7494,6 +8811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 32,
+        grp_height: 64,
     },
     // 439: thingy\GeySmoS1.grp
     Row {
@@ -7511,6 +8831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 32,
+        grp_height: 64,
     },
     // 440: thingy\efgHit.grp
     Row {
@@ -7528,6 +8851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 9,
+        grp_width: 56,
+        grp_height: 56,
     },
     // 441: thingy\GreSmoke.grp
     Row {
@@ -7545,6 +8871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 442: thingy\HKexplod.grp
     Row {
@@ -7562,6 +8891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 443: thingy\HKTrail.grp
     Row {
@@ -7579,6 +8911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 444: thingy\psaExplo.grp
     Row {
@@ -7596,6 +8931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 445: thingy\blackx.grp
     Row {
@@ -7613,6 +8951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 44,
+        grp_height: 28,
     },
     // 446: thingy\elbBat.grp
     Row {
@@ -7630,6 +8971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 85,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 447: thingy\elbHit.grp
     Row {
@@ -7647,6 +8991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 448: thingy\elbMuzz.grp
     Row {
@@ -7664,6 +9011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 112,
+        grp_height: 112,
     },
     // 449: thingy\pteglow.grp
     Row {
@@ -7681,6 +9031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 450: thingy\oFireC.grp
     Row {
@@ -7698,6 +9051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 451: thingy\oFireF.grp
     Row {
@@ -7715,6 +9071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 452: thingy\oFireV.grp
     Row {
@@ -7732,6 +9091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 453: thingy\oFireV.grp
     Row {
@@ -7749,6 +9111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 454: thingy\oFireV.grp
     Row {
@@ -7766,6 +9131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 455: thingy\oFireV.grp
     Row {
@@ -7783,6 +9151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 456: thingy\oFireV.grp
     Row {
@@ -7800,6 +9171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 457: thingy\oFireV.grp
     Row {
@@ -7817,6 +9191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 458: thingy\bblood01.grp
     Row {
@@ -7834,6 +9211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 459: thingy\bblood02.grp
     Row {
@@ -7851,6 +9231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 460: thingy\bblood03.grp
     Row {
@@ -7868,6 +9251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 461: thingy\bblood04.grp
     Row {
@@ -7885,6 +9271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 462: thingy\bblood01.grp
     Row {
@@ -7902,6 +9291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 463: thingy\bblood02.grp
     Row {
@@ -7919,6 +9311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 464: thingy\bblood03.grp
     Row {
@@ -7936,6 +9331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 465: thingy\bblood04.grp
     Row {
@@ -7953,6 +9351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 466: thingy\oFireC.grp
     Row {
@@ -7970,6 +9371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 467: thingy\oFireF.grp
     Row {
@@ -7987,6 +9391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 468: thingy\oFireV.grp
     Row {
@@ -8004,6 +9411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 469: thingy\oFireC.grp
     Row {
@@ -8021,6 +9431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 470: thingy\oFireF.grp
     Row {
@@ -8038,6 +9451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 471: thingy\oFireV.grp
     Row {
@@ -8055,6 +9471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 472: thingy\oFireC.grp
     Row {
@@ -8072,6 +9491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 473: thingy\oFireF.grp
     Row {
@@ -8089,6 +9511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 474: thingy\oFireV.grp
     Row {
@@ -8106,6 +9531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 475: thingy\oFireV.grp
     Row {
@@ -8123,6 +9551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 476: thingy\oFireV.grp
     Row {
@@ -8140,6 +9571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 477: thingy\oFireV.grp
     Row {
@@ -8157,6 +9591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 478: thingy\oFireV.grp
     Row {
@@ -8174,6 +9611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 479: thingy\oFireV.grp
     Row {
@@ -8191,6 +9631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 480: thingy\bblood01.grp
     Row {
@@ -8208,6 +9651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 481: thingy\bblood02.grp
     Row {
@@ -8225,6 +9671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 482: thingy\bblood03.grp
     Row {
@@ -8242,6 +9691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 483: thingy\bblood04.grp
     Row {
@@ -8259,6 +9711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 484: thingy\bblood01.grp
     Row {
@@ -8276,6 +9731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 485: thingy\bblood02.grp
     Row {
@@ -8293,6 +9751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 486: thingy\bblood03.grp
     Row {
@@ -8310,6 +9771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 487: thingy\bblood04.grp
     Row {
@@ -8327,6 +9791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 488: thingy\oFireC.grp
     Row {
@@ -8344,6 +9811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 489: thingy\oFireF.grp
     Row {
@@ -8361,6 +9831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 490: thingy\oFireV.grp
     Row {
@@ -8378,6 +9851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 491: thingy\oFireC.grp
     Row {
@@ -8395,6 +9871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 492: thingy\oFireF.grp
     Row {
@@ -8412,6 +9891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 493: thingy\oFireV.grp
     Row {
@@ -8429,6 +9911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 24,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 494: thingy\dust01.grp
     Row {
@@ -8446,6 +9931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 495: thingy\dust02.grp
     Row {
@@ -8463,6 +9951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 496: thingy\dust03.grp
     Row {
@@ -8480,6 +9971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 497: thingy\dust04.grp
     Row {
@@ -8497,6 +9991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 498: thingy\dust05.grp
     Row {
@@ -8514,6 +10011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 499: thingy\dust06.grp
     Row {
@@ -8531,6 +10031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 500: thingy\dust07.grp
     Row {
@@ -8548,6 +10051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 501: thingy\dust08.grp
     Row {
@@ -8565,6 +10071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 502: thingy\dust09.grp
     Row {
@@ -8582,6 +10091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 503: bullet\circle14.grp
     Row {
@@ -8599,6 +10111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 504: bullet\zspark.grp
     Row {
@@ -8616,6 +10131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 505: bullet\PDripHit.grp
     Row {
@@ -8633,6 +10151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 52,
+        grp_height: 52,
     },
     // 506: bullet\Tentacle.grp
     Row {
@@ -8650,6 +10171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 507: thingy\ep2Fire.grp
     Row {
@@ -8667,6 +10191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 508: thingy\etgHit.grp
     Row {
@@ -8684,6 +10211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 13,
+        grp_width: 44,
+        grp_height: 44,
     },
     // 509: thingy\ep3Shot.grp
     Row {
@@ -8701,6 +10231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 2,
+        grp_width: 20,
+        grp_height: 20,
     },
     // 510: thingy\ep3Burst.grp
     Row {
@@ -8718,6 +10251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 100,
+        grp_height: 100,
     },
     // 511: bullet\spores.grp
     Row {
@@ -8735,6 +10271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 36,
+        grp_height: 36,
     },
     // 512: thingy\SporeHit.grp
     Row {
@@ -8752,6 +10291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 513: thingy\SpoTrail.grp
     Row {
@@ -8769,6 +10311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 28,
+        grp_height: 28,
     },
     // 514: thingy\gSmoke.grp
     Row {
@@ -8786,6 +10331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 515: bullet\Spore2.grp
     Row {
@@ -8803,6 +10351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 24,
+        grp_height: 24,
     },
     // 516: bullet\parasite.grp
     Row {
@@ -8820,6 +10371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 20,
+        grp_height: 20,
     },
     // 517: thingy\consume.grp
     Row {
@@ -8837,6 +10391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 18,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 518: thingy\eplMuzz.grp
     Row {
@@ -8854,6 +10411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 102,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 519: bullet\pspark.grp
     Row {
@@ -8871,6 +10431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 520: bullet\ephFire.grp
     Row {
@@ -8888,6 +10451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 48,
+        grp_height: 32,
     },
     // 521: bullet\hks.grp
     Row {
@@ -8905,6 +10471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 20,
+        grp_height: 20,
     },
     // 522: bullet\blastcan.grp
     Row {
@@ -8922,6 +10491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 523: bullet\dragbull.grp
     Row {
@@ -8939,6 +10511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 524: bullet\epbBul.grp
     Row {
@@ -8956,6 +10531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 11,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 525: thingy\psiStorm.grp
     Row {
@@ -8973,6 +10551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 224,
+        grp_height: 224,
     },
     // 526: bullet\scvspark.grp
     Row {
@@ -8990,6 +10571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 527: bullet\tspark.grp
     Row {
@@ -9007,6 +10591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 135,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 528: bullet\gemini.grp
     Row {
@@ -9024,6 +10611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 36,
+        grp_height: 36,
     },
     // 529: bullet\missile.grp
     Row {
@@ -9041,6 +10631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 530: thingy\ecaHit.grp
     Row {
@@ -9058,6 +10651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 531: thingy\ecaHit.grp
     Row {
@@ -9075,6 +10671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 532: bullet\grenade.grp
     Row {
@@ -9092,6 +10691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 16,
+        grp_height: 16,
     },
     // 533: thingy\mushroom.grp
     Row {
@@ -9109,6 +10711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 100,
+        grp_height: 108,
     },
     // 534: thingy\elbfire.grp
     Row {
@@ -9126,6 +10731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 535: thingy\elbfireW.grp
     Row {
@@ -9143,6 +10751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 536: thingy\ettFlash.grp
     Row {
@@ -9160,6 +10771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 537: thingy\esiFire.grp
     Row {
@@ -9177,6 +10791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 119,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 538: thingy\tveGlowB.grp
     Row {
@@ -9194,6 +10811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 539: thingy\tveGlowO.grp
     Row {
@@ -9211,6 +10831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 540: thingy\tveGlowW.grp
     Row {
@@ -9228,6 +10851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 96,
+        grp_height: 128,
     },
     // 541: bullet\eycBull.grp
     Row {
@@ -9245,6 +10871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 542: bullet\eycBull.grp
     Row {
@@ -9262,6 +10891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 543: thingy\eycBlast.grp
     Row {
@@ -9279,6 +10911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 11,
+        grp_width: 160,
+        grp_height: 160,
     },
     // 544: thingy\eycHit.grp
     Row {
@@ -9296,6 +10931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 144,
+        grp_height: 144,
     },
     // 545: thingy\halmind.grp
     Row {
@@ -9313,6 +10951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 18,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 546: thingy\eveCast.grp
     Row {
@@ -9330,6 +10971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 547: thingy\emsHit.grp
     Row {
@@ -9347,6 +10991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 527,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 548: thingy\emsHit.grp
     Row {
@@ -9364,6 +11011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 549: thingy\emsBeam.grp
     Row {
@@ -9381,6 +11031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 550: thingy\elect02a.grp
     Row {
@@ -9398,6 +11051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 551: thingy\elect02.grp
     Row {
@@ -9415,6 +11071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 552: thingy\elect02a.grp
     Row {
@@ -9432,6 +11091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 553: thingy\elect02.grp
     Row {
@@ -9449,6 +11111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 554: bullet\missile.grp
     Row {
@@ -9466,6 +11131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 555: thingy\emp.grp
     Row {
@@ -9483,6 +11151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 252,
+        grp_height: 252,
     },
     // 556: thingy\empl.grp
     Row {
@@ -9500,6 +11171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 252,
+        grp_height: 252,
     },
     // 557: thingy\ehaMed.grp
     Row {
@@ -9517,6 +11191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 13,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 558: thingy\ehaMed.grp
     Row {
@@ -9534,6 +11211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 13,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 559: thingy\ehaMed.grp
     Row {
@@ -9551,6 +11231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 13,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 560: thingy\blackx.grp
     Row {
@@ -9568,6 +11251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 44,
+        grp_height: 28,
     },
     // 561: thingy\o022.grp
     Row {
@@ -9585,6 +11271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 562: thingy\o032.grp
     Row {
@@ -9602,6 +11291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 40,
+        grp_height: 40,
     },
     // 563: thingy\o048.grp
     Row {
@@ -9619,6 +11311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 564: thingy\o062.grp
     Row {
@@ -9636,6 +11331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 565: thingy\o072.grp
     Row {
@@ -9653,6 +11351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 566: thingy\o094.grp
     Row {
@@ -9670,6 +11371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 567: thingy\o110.grp
     Row {
@@ -9687,6 +11391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 568: thingy\o122.grp
     Row {
@@ -9704,6 +11411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 569: thingy\o146.grp
     Row {
@@ -9721,6 +11431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 148,
+        grp_height: 148,
     },
     // 570: thingy\o224.grp
     Row {
@@ -9738,6 +11451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 224,
+        grp_height: 224,
     },
     // 571: thingy\od022.grp
     Row {
@@ -9755,6 +11471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 36,
+        grp_height: 36,
     },
     // 572: thingy\od032.grp
     Row {
@@ -9772,6 +11491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 48,
+        grp_height: 48,
     },
     // 573: thingy\od048.grp
     Row {
@@ -9789,6 +11511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 574: thingy\od062.grp
     Row {
@@ -9806,6 +11531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 575: thingy\od072.grp
     Row {
@@ -9823,6 +11551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 92,
+        grp_height: 92,
     },
     // 576: thingy\od094.grp
     Row {
@@ -9840,6 +11571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 108,
+        grp_height: 108,
     },
     // 577: thingy\od110.grp
     Row {
@@ -9857,6 +11591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 144,
+        grp_height: 144,
     },
     // 578: thingy\od122.grp
     Row {
@@ -9874,6 +11611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 144,
+        grp_height: 144,
     },
     // 579: thingy\od146.grp
     Row {
@@ -9891,6 +11631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 168,
+        grp_height: 168,
     },
     // 580: thingy\od224.grp
     Row {
@@ -9908,6 +11651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 252,
+        grp_height: 252,
     },
     // 581: thingy\blackx.grp
     Row {
@@ -9925,6 +11671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 44,
+        grp_height: 28,
     },
     // 582: neutral\maprev.grp
     Row {
@@ -9942,6 +11691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 583: thingy\blackx.grp
     Row {
@@ -9959,6 +11711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 5,
+        grp_width: 44,
+        grp_height: 28,
     },
     // 584: thingy\Juice01.grp
     Row {
@@ -9976,6 +11731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 252,
+        grp_height: 154,
     },
     // 585: thingy\Juice02.grp
     Row {
@@ -9993,6 +11751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 252,
+        grp_height: 154,
     },
     // 586: thingy\Juice01.grp
     Row {
@@ -10010,6 +11771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 252,
+        grp_height: 154,
     },
     // 587: thingy\Juice02.grp
     Row {
@@ -10027,6 +11791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 252,
+        grp_height: 154,
     },
     // 588: thingy\StartLoc.grp
     Row {
@@ -10044,6 +11811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 589: thingy\tileset\AshWorld\rock01.grp
     Row {
@@ -10061,6 +11831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 590: thingy\tileset\AshWorld\Rock1Sha.grp
     Row {
@@ -10078,6 +11851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 591: thingy\tileset\AshWorld\rock02.grp
     Row {
@@ -10095,6 +11871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 592: thingy\tileset\AshWorld\Rock2Sha.grp
     Row {
@@ -10112,6 +11891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 593: thingy\tileset\AshWorld\rock03.grp
     Row {
@@ -10129,6 +11911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 594: thingy\tileset\AshWorld\Rock3Sha.grp
     Row {
@@ -10146,6 +11931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 595: thingy\tileset\AshWorld\rock04.grp
     Row {
@@ -10163,6 +11951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 596: thingy\tileset\AshWorld\Rock4Sha.grp
     Row {
@@ -10180,6 +11971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 597: thingy\tileset\AshWorld\rock05.grp
     Row {
@@ -10197,6 +11991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 598: thingy\tileset\AshWorld\Rock5Sha.grp
     Row {
@@ -10214,6 +12011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 599: thingy\tileset\AshWorld\LALRoc01.grp
     Row {
@@ -10231,6 +12031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 600: thingy\tileset\AshWorld\LALRoc02.grp
     Row {
@@ -10248,6 +12051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 601: thingy\tileset\AshWorld\HASRoc01.grp
     Row {
@@ -10265,6 +12071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 602: thingy\tileset\AshWorld\HASRoc02.grp
     Row {
@@ -10282,6 +12091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 603: thingy\tileset\AshWorld\HASRoc03.grp
     Row {
@@ -10299,6 +12111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 604: thingy\tileset\AshWorld\HASRoc04.grp
     Row {
@@ -10316,6 +12131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 605: thingy\tileset\AshWorld\HASRoc05.grp
     Row {
@@ -10333,6 +12151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 606: thingy\tileset\AshWorld\HASRoc06.grp
     Row {
@@ -10350,6 +12171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 607: thingy\tileset\AshWorld\RORock01.grp
     Row {
@@ -10367,6 +12191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 608: thingy\tileset\AshWorld\RORock02.grp
     Row {
@@ -10384,6 +12211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 609: thingy\tileset\AshWorld\RORock03.grp
     Row {
@@ -10401,6 +12231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 610: thingy\tileset\Jungle\HDRock01.grp
     Row {
@@ -10418,6 +12251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 611: thingy\tileset\Jungle\HDRock1s.grp
     Row {
@@ -10435,6 +12271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 612: thingy\tileset\Jungle\HDRock02.grp
     Row {
@@ -10452,6 +12291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 613: thingy\tileset\Jungle\HDRock2s.grp
     Row {
@@ -10469,6 +12311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 614: thingy\tileset\Jungle\HDRock03.grp
     Row {
@@ -10486,6 +12331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 615: thingy\tileset\Jungle\HDRock3s.grp
     Row {
@@ -10503,6 +12351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 616: thingy\tileset\Jungle\HDRock04.grp
     Row {
@@ -10520,6 +12371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 617: thingy\tileset\Jungle\HDRock4s.grp
     Row {
@@ -10537,6 +12391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 618: thingy\tileset\Jungle\JUbush01.grp
     Row {
@@ -10554,6 +12411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 619: thingy\tileset\Jungle\JUbush1S.grp
     Row {
@@ -10571,6 +12431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 620: thingy\tileset\Jungle\JUbush03.grp
     Row {
@@ -10588,6 +12451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 621: thingy\tileset\Jungle\JUbush3s.grp
     Row {
@@ -10605,6 +12471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 622: thingy\tileset\Jungle\JUbush05.grp
     Row {
@@ -10622,6 +12491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 623: thingy\tileset\Jungle\JUbush5s.grp
     Row {
@@ -10639,6 +12511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 624: thingy\tileset\Jungle\LDtree01.grp
     Row {
@@ -10656,6 +12531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 625: thingy\tileset\Jungle\LDtree1s.grp
     Row {
@@ -10673,6 +12551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 626: thingy\tileset\Jungle\LDtree02.grp
     Row {
@@ -10690,6 +12571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 627: thingy\tileset\Jungle\LDtree2s.grp
     Row {
@@ -10707,6 +12591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 628: thingy\tileset\Jungle\LDtree03.grp
     Row {
@@ -10724,6 +12611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 629: thingy\tileset\Jungle\LDtree3s.grp
     Row {
@@ -10741,6 +12631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 630: thingy\tileset\Jungle\LDtree04.grp
     Row {
@@ -10758,6 +12651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 631: thingy\tileset\Jungle\LDtree4s.grp
     Row {
@@ -10775,6 +12671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 632: thingy\tileset\Jungle\tree01.grp
     Row {
@@ -10792,6 +12691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 633: thingy\tileset\Jungle\tree1sha.grp
     Row {
@@ -10809,6 +12711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 634: thingy\tileset\Jungle\tree02.grp
     Row {
@@ -10826,6 +12731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 635: thingy\tileset\Jungle\tree2sha.grp
     Row {
@@ -10843,6 +12751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 636: thingy\tileset\Jungle\tree03.grp
     Row {
@@ -10860,6 +12771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 637: thingy\tileset\Jungle\tree3sha.grp
     Row {
@@ -10877,6 +12791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 638: thingy\tileset\Jungle\tree04.grp
     Row {
@@ -10894,6 +12811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 639: thingy\tileset\Jungle\tree4sha.grp
     Row {
@@ -10911,6 +12831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 640: thingy\tileset\Jungle\dd025.grp
     Row {
@@ -10928,6 +12851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 641: thingy\tileset\Jungle\dd026.grp
     Row {
@@ -10945,6 +12871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 642: thingy\tileset\Jungle\dd027.grp
     Row {
@@ -10962,6 +12891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 104,
     },
     // 643: thingy\tileset\Jungle\dd028.grp
     Row {
@@ -10979,6 +12911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 104,
     },
     // 644: thingy\tileset\Jungle\dd029.grp
     Row {
@@ -10996,6 +12931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 104,
     },
     // 645: thingy\tileset\Jungle\dd030.grp
     Row {
@@ -11013,6 +12951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 646: thingy\tileset\Jungle\dd031.grp
     Row {
@@ -11030,6 +12971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 647: thingy\tileset\Jungle\dd055.grp
     Row {
@@ -11047,6 +12991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 648: thingy\tileset\Jungle\dd056.grp
     Row {
@@ -11064,6 +13011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 649: thingy\tileset\Jungle\dd075.grp
     Row {
@@ -11081,6 +13031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 104,
     },
     // 650: thingy\tileset\Jungle\dd076.grp
     Row {
@@ -11098,6 +13051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 104,
     },
     // 651: thingy\tileset\Jungle\dd077.grp
     Row {
@@ -11115,6 +13071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 104,
     },
     // 652: thingy\tileset\Jungle\dd078.grp
     Row {
@@ -11132,6 +13091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 653: thingy\tileset\Jungle\dd079.grp
     Row {
@@ -11149,6 +13111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 654: thingy\tileset\Jungle\dd080.grp
     Row {
@@ -11166,6 +13131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 655: thingy\tileset\Jungle\dd081.grp
     Row {
@@ -11183,6 +13151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 656: thingy\tileset\Jungle\dd091.grp
     Row {
@@ -11200,6 +13171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 657: thingy\tileset\Jungle\dd203.grp
     Row {
@@ -11217,6 +13191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 658: thingy\tileset\Jungle\dd204.grp
     Row {
@@ -11234,6 +13211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 659: thingy\tileset\Jungle\dd205.grp
     Row {
@@ -11251,6 +13231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 660: thingy\tileset\Jungle\dd206.grp
     Row {
@@ -11268,6 +13251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 661: thingy\tileset\Jungle\dd207.grp
     Row {
@@ -11285,6 +13271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 662: thingy\tileset\Jungle\dd209.grp
     Row {
@@ -11302,6 +13291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 663: thingy\tileset\Jungle\dd210.grp
     Row {
@@ -11319,6 +13311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 664: thingy\tileset\Jungle\dd211.grp
     Row {
@@ -11336,6 +13331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 665: thingy\tileset\Platform\Dish01.grp
     Row {
@@ -11353,6 +13351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 666: thingy\tileset\Platform\Dish1Sha.grp
     Row {
@@ -11370,6 +13371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 667: thingy\tileset\Platform\Dish02.grp
     Row {
@@ -11387,6 +13391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 668: thingy\tileset\Platform\Dish2Sha.grp
     Row {
@@ -11404,6 +13411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 669: thingy\tileset\Platform\Dish03.grp
     Row {
@@ -11421,6 +13431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 670: thingy\tileset\Platform\Dish3Sha.grp
     Row {
@@ -11438,6 +13451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 671: thingy\tileset\Platform\Glob01.grp
     Row {
@@ -11455,6 +13471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 672: thingy\tileset\Platform\Glob1Sha.grp
     Row {
@@ -11472,6 +13491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 673: thingy\tileset\Platform\Glob02.grp
     Row {
@@ -11489,6 +13511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 674: thingy\tileset\Platform\Glob2Sha.grp
     Row {
@@ -11506,6 +13531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 675: thingy\tileset\Platform\Glob03.grp
     Row {
@@ -11523,6 +13551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 676: thingy\tileset\Platform\Glob3Sha.grp
     Row {
@@ -11540,6 +13571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 677: thingy\tileset\Platform\Towr01.grp
     Row {
@@ -11557,6 +13591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 224,
     },
     // 678: thingy\tileset\Platform\Towr02.grp
     Row {
@@ -11574,6 +13611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 224,
     },
     // 679: thingy\tileset\Platform\tree01.grp
     Row {
@@ -11591,6 +13631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 680: thingy\tileset\Platform\tree02.grp
     Row {
@@ -11608,6 +13651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 681: thingy\tileset\Platform\LBSign01.grp
     Row {
@@ -11625,6 +13671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 682: thingy\tileset\Platform\LBSign02.grp
     Row {
@@ -11642,6 +13691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 683: thingy\tileset\Platform\LBSign03.grp
     Row {
@@ -11659,6 +13711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 684: thingy\tileset\Platform\LBSign04.grp
     Row {
@@ -11676,6 +13731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 685: thingy\tileset\Platform\LBSign05.grp
     Row {
@@ -11693,6 +13751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 686: thingy\tileset\Platform\LBSign06.grp
     Row {
@@ -11710,6 +13771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 687: thingy\tileset\Platform\LBSign07.grp
     Row {
@@ -11727,6 +13791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 688: thingy\tileset\Platform\LBSign08.grp
     Row {
@@ -11744,6 +13811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 689: thingy\tileset\Platform\SPThin01.grp
     Row {
@@ -11761,6 +13831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 690: thingy\tileset\Platform\refinery.grp
     Row {
@@ -11778,6 +13851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 691: thingy\tileset\Badlands\HDRock01.grp
     Row {
@@ -11795,6 +13871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 692: thingy\tileset\Badlands\HDRock1S.grp
     Row {
@@ -11812,6 +13891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 693: thingy\tileset\Badlands\HDRock02.grp
     Row {
@@ -11829,6 +13911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 694: thingy\tileset\Badlands\HDRock2S.grp
     Row {
@@ -11846,6 +13931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 695: thingy\tileset\Badlands\HDRock03.grp
     Row {
@@ -11863,6 +13951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 696: thingy\tileset\Badlands\HDRock3S.grp
     Row {
@@ -11880,6 +13971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 697: thingy\tileset\Badlands\HDRock04.grp
     Row {
@@ -11897,6 +13991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 698: thingy\tileset\Badlands\HDRock4S.grp
     Row {
@@ -11914,6 +14011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 699: thingy\tileset\Badlands\HDRock05.grp
     Row {
@@ -11931,6 +14031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 700: thingy\tileset\Badlands\HDRock06.grp
     Row {
@@ -11948,6 +14051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 701: thingy\tileset\Badlands\HDRock07.grp
     Row {
@@ -11965,6 +14071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 702: thingy\tileset\Badlands\HDRock08.grp
     Row {
@@ -11982,6 +14091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 703: thingy\tileset\Badlands\HDVent01.grp
     Row {
@@ -11999,6 +14111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 704: thingy\tileset\Badlands\HDTree01.grp
     Row {
@@ -12016,6 +14131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 705: thingy\tileset\Badlands\LDTree1S.grp
     Row {
@@ -12033,6 +14151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 706: thingy\tileset\Badlands\HDTree02.grp
     Row {
@@ -12050,6 +14171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 707: thingy\tileset\Badlands\LDTree2S.grp
     Row {
@@ -12067,6 +14191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 708: thingy\tileset\Badlands\HDTree03.grp
     Row {
@@ -12084,6 +14211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 709: thingy\tileset\Badlands\LDTree3S.grp
     Row {
@@ -12101,6 +14231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 710: thingy\tileset\Badlands\HDTree04.grp
     Row {
@@ -12118,6 +14251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 711: thingy\tileset\Badlands\LDTree4S.grp
     Row {
@@ -12135,6 +14271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 712: thingy\tileset\Badlands\HGTree01.grp
     Row {
@@ -12152,6 +14291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 192,
     },
     // 713: thingy\tileset\Badlands\LCShop01.grp
     Row {
@@ -12169,6 +14311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 714: thingy\tileset\Badlands\LCShop02.grp
     Row {
@@ -12186,6 +14331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 715: thingy\tileset\Badlands\LCShop03.grp
     Row {
@@ -12203,6 +14351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 716: thingy\tileset\Badlands\LCShop04.grp
     Row {
@@ -12220,6 +14371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 717: thingy\tileset\Badlands\LCShop05.grp
     Row {
@@ -12237,6 +14391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 718: thingy\tileset\Badlands\LCShop06.grp
     Row {
@@ -12254,6 +14411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 719: thingy\tileset\Badlands\LCShop07.grp
     Row {
@@ -12271,6 +14431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 720: thingy\tileset\Badlands\LCShop08.grp
     Row {
@@ -12288,6 +14451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 721: thingy\tileset\Badlands\LCShop09.grp
     Row {
@@ -12305,6 +14471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 722: thingy\tileset\Badlands\LCShopAA.grp
     Row {
@@ -12322,6 +14491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 723: thingy\tileset\Badlands\LCSign01.grp
     Row {
@@ -12339,6 +14511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 724: thingy\tileset\Badlands\LCSign02.grp
     Row {
@@ -12356,6 +14531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 725: thingy\tileset\Badlands\LCSign03.grp
     Row {
@@ -12373,6 +14551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 726: thingy\tileset\Badlands\LCSign04.grp
     Row {
@@ -12390,6 +14571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 727: thingy\tileset\Badlands\LCSign05.grp
     Row {
@@ -12407,6 +14591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 728: thingy\tileset\Badlands\LCSign06.grp
     Row {
@@ -12424,6 +14611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 729: thingy\tileset\Badlands\LCSign07.grp
     Row {
@@ -12441,6 +14631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 730: thingy\tileset\Badlands\LCSign08.grp
     Row {
@@ -12458,6 +14651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 731: thingy\tileset\Badlands\LCSign09.grp
     Row {
@@ -12475,6 +14671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 732: thingy\tileset\Badlands\LCSignAA.grp
     Row {
@@ -12492,6 +14691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 733: thingy\tileset\Badlands\LCSignBB.grp
     Row {
@@ -12509,6 +14711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 734: thingy\tileset\Badlands\LCSignCC.grp
     Row {
@@ -12526,6 +14731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 192,
+        grp_height: 224,
     },
     // 735: thingy\tileset\install\CLPlate2.grp
     Row {
@@ -12543,6 +14751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 736: thingy\tileset\install\CLPlate1.grp
     Row {
@@ -12560,6 +14771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 12,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 737: thingy\tileset\install\CLPlat1T.grp
     Row {
@@ -12577,6 +14791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 738: thingy\tileset\install\DCGun1.grp
     Row {
@@ -12594,6 +14811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 739: thingy\tileset\install\DCGun1.grp
     Row {
@@ -12611,6 +14831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 740: thingy\tileset\install\DCGun2.grp
     Row {
@@ -12628,6 +14851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 11,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 741: thingy\tileset\install\DCGun2.grp
     Row {
@@ -12645,6 +14871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 11,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 742: thingy\tileset\install\CRDoor1.grp
     Row {
@@ -12662,6 +14891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 743: thingy\tileset\install\CRDoor1.grp
     Row {
@@ -12679,6 +14911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 744: thingy\tileset\install\DCFan1.grp
     Row {
@@ -12696,6 +14931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 745: thingy\tileset\install\DCFan1.grp
     Row {
@@ -12713,6 +14951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 746: thingy\tileset\install\DICran1.grp
     Row {
@@ -12730,6 +14971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 747: thingy\tileset\install\DICran2.grp
     Row {
@@ -12747,6 +14991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 748: thingy\tileset\install\DICran3.grp
     Row {
@@ -12764,6 +15011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 749: thingy\tileset\install\DICran4.grp
     Row {
@@ -12781,6 +15031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 750: thingy\tileset\install\DIDoor1.grp
     Row {
@@ -12798,6 +15051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 751: thingy\tileset\install\DIDoor1.grp
     Row {
@@ -12815,6 +15071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 192,
+        grp_height: 160,
     },
     // 752: thingy\tileset\install\DIGear1.grp
     Row {
@@ -12832,6 +15091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 753: thingy\tileset\install\DIGear2.grp
     Row {
@@ -12849,6 +15111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 754: thingy\tileset\install\DIHatc1.grp
     Row {
@@ -12866,6 +15131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 256,
+        grp_height: 128,
     },
     // 755: thingy\tileset\twilight\Ldarch.grp
     Row {
@@ -12883,6 +15151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 756: thingy\tileset\twilight\Lddrill.grp
     Row {
@@ -12900,6 +15171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 757: thingy\tileset\twilight\Ldxel01.grp
     Row {
@@ -12917,6 +15191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 758: thingy\tileset\twilight\Ldxel02.grp
     Row {
@@ -12934,6 +15211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 759: thingy\tileset\twilight\Ldxel03.grp
     Row {
@@ -12951,6 +15231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 760: thingy\tileset\twilight\Ldxel04.grp
     Row {
@@ -12968,6 +15251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 761: thingy\tileset\twilight\Ldxel05.grp
     Row {
@@ -12985,6 +15271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 192,
     },
     // 762: thingy\tileset\twilight\Ldxel06.grp
     Row {
@@ -13002,6 +15291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 763: thingy\tileset\twilight\Ldxeltur.grp
     Row {
@@ -13019,6 +15311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 9,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 764: thingy\tileset\twilight\JTree01.grp
     Row {
@@ -13036,6 +15331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 160,
     },
     // 765: thingy\tileset\twilight\JTree02.grp
     Row {
@@ -13053,6 +15351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 160,
     },
     // 766: thingy\tileset\twilight\JTree03.grp
     Row {
@@ -13070,6 +15371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 767: thingy\tileset\twilight\JTree04.grp
     Row {
@@ -13087,6 +15391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 192,
     },
     // 768: thingy\tileset\twilight\JTree05.grp
     Row {
@@ -13104,6 +15411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 160,
     },
     // 769: thingy\tileset\twilight\rstatue.grp
     Row {
@@ -13121,6 +15431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 770: thingy\tileset\twilight\rstatue.grp
     Row {
@@ -13138,6 +15451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 771: thingy\tileset\ice\HDbld01.grp
     Row {
@@ -13155,6 +15471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 772: thingy\tileset\ice\SHDbld01.grp
     Row {
@@ -13172,6 +15491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 773: thingy\tileset\ice\HDbld02.grp
     Row {
@@ -13189,6 +15511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 774: thingy\tileset\ice\SHDbld02.grp
     Row {
@@ -13206,6 +15531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 775: thingy\tileset\ice\HDbld03.grp
     Row {
@@ -13223,6 +15551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 776: thingy\tileset\ice\SHDbld03.grp
     Row {
@@ -13240,6 +15571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 777: thingy\tileset\ice\HDbld04.grp
     Row {
@@ -13257,6 +15591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 778: thingy\tileset\ice\SHDbld04.grp
     Row {
@@ -13274,6 +15611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 779: thingy\tileset\ice\HDradarl.grp
     Row {
@@ -13291,6 +15631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 780: thingy\tileset\ice\SHDradrl.grp
     Row {
@@ -13308,6 +15651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 781: thingy\tileset\ice\HDradarR.grp
     Row {
@@ -13325,6 +15671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 782: thingy\tileset\ice\SHDradrR.grp
     Row {
@@ -13342,6 +15691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 783: thingy\tileset\ice\HDRock01.grp
     Row {
@@ -13359,6 +15711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 784: thingy\tileset\ice\SHDRck01.grp
     Row {
@@ -13376,6 +15731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 785: thingy\tileset\ice\HDRock02.grp
     Row {
@@ -13393,6 +15751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 786: thingy\tileset\ice\SHDRck02.grp
     Row {
@@ -13410,6 +15771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 787: thingy\tileset\ice\HDSTre01.grp
     Row {
@@ -13427,6 +15791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 788: thingy\tileset\ice\HDSTre02.grp
     Row {
@@ -13444,6 +15811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 789: thingy\tileset\ice\HDSTre03.grp
     Row {
@@ -13461,6 +15831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 790: thingy\tileset\ice\HDSTre04.grp
     Row {
@@ -13478,6 +15851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 128,
     },
     // 791: thingy\tileset\ice\HDSpire.grp
     Row {
@@ -13495,6 +15871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 160,
     },
     // 792: thingy\tileset\ice\SHDSpire.grp
     Row {
@@ -13512,6 +15891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 160,
     },
     // 793: thingy\tileset\ice\HDTwr01.grp
     Row {
@@ -13529,6 +15911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 160,
     },
     // 794: thingy\tileset\ice\SHDTwr01.grp
     Row {
@@ -13546,6 +15931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 160,
     },
     // 795: thingy\tileset\ice\HDTwr02.grp
     Row {
@@ -13563,6 +15951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 160,
     },
     // 796: thingy\tileset\ice\SHDTwr02.grp
     Row {
@@ -13580,6 +15971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 160,
     },
     // 797: thingy\tileset\ice\LDBTre01.grp
     Row {
@@ -13597,6 +15991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 798: thingy\tileset\ice\SLDBTre1.grp
     Row {
@@ -13614,6 +16011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 799: thingy\tileset\ice\LDBTre02.grp
     Row {
@@ -13631,6 +16031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 800: thingy\tileset\ice\SLDBTre2.grp
     Row {
@@ -13648,6 +16051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 801: thingy\tileset\ice\LDBTre03.grp
     Row {
@@ -13665,6 +16071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 802: thingy\tileset\ice\SLDBTre3.grp
     Row {
@@ -13682,6 +16091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 803: thingy\tileset\ice\LDBTre04.grp
     Row {
@@ -13699,6 +16111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 804: thingy\tileset\ice\SLDBTre4.grp
     Row {
@@ -13716,6 +16131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 805: thingy\tileset\ice\LDbld01.grp
     Row {
@@ -13733,6 +16151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 806: thingy\tileset\ice\SLDbld01.grp
     Row {
@@ -13750,6 +16171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 807: thingy\tileset\ice\LDbld02.grp
     Row {
@@ -13767,6 +16191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 808: thingy\tileset\ice\SLDbld02.grp
     Row {
@@ -13784,6 +16211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 809: thingy\tileset\ice\LDComm.grp
     Row {
@@ -13801,6 +16231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 810: thingy\tileset\ice\SLDComm.grp
     Row {
@@ -13818,6 +16251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 811: thingy\tileset\ice\LDDtre01.grp
     Row {
@@ -13835,6 +16271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 256,
     },
     // 812: thingy\tileset\ice\SLDDtre1.grp
     Row {
@@ -13852,6 +16291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 256,
     },
     // 813: thingy\tileset\ice\LDDtre02.grp
     Row {
@@ -13869,6 +16311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 224,
     },
     // 814: thingy\tileset\ice\SLDDtre2.grp
     Row {
@@ -13886,6 +16331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 224,
     },
     // 815: thingy\tileset\ice\LDDish.grp
     Row {
@@ -13903,6 +16351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 816: thingy\tileset\ice\SLDDish.grp
     Row {
@@ -13920,6 +16371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 817: thingy\tileset\ice\LDRdr01.grp
     Row {
@@ -13937,6 +16391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 818: thingy\tileset\ice\SLDRdr01.grp
     Row {
@@ -13954,6 +16411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 819: thingy\tileset\ice\LDRdr02.grp
     Row {
@@ -13971,6 +16431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 820: thingy\tileset\ice\SLDRdr02.grp
     Row {
@@ -13988,6 +16451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 821: thingy\tileset\ice\LDRdr03.grp
     Row {
@@ -14005,6 +16471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 822: thingy\tileset\ice\SLDRdr03.grp
     Row {
@@ -14022,6 +16491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 823: thingy\tileset\ice\LDRck01.grp
     Row {
@@ -14039,6 +16511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 824: thingy\tileset\ice\SLDRck01.grp
     Row {
@@ -14056,6 +16531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 825: thingy\tileset\ice\LDRck02.grp
     Row {
@@ -14073,6 +16551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 826: thingy\tileset\ice\SLDRck02.grp
     Row {
@@ -14090,6 +16571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 827: thingy\tileset\ice\HDPipes.grp
     Row {
@@ -14107,6 +16591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 828: thingy\tileset\ice\SHDPipes.grp
     Row {
@@ -14124,6 +16611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 829: thingy\tileset\ice\LDthing.grp
     Row {
@@ -14141,6 +16631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 830: thingy\tileset\ice\SLDthing.grp
     Row {
@@ -14158,6 +16651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 831: thingy\tileset\ice\LDsmrock.grp
     Row {
@@ -14175,6 +16671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 832: thingy\tileset\ice\HDPipes.grp
     Row {
@@ -14192,6 +16691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 833: thingy\tileset\ice\SHDPipes.grp
     Row {
@@ -14209,6 +16711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 834: thingy\tileset\ice\HDRadr02.grp
     Row {
@@ -14226,6 +16731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 128,
     },
     // 835: thingy\tileset\ice\SHDRadr2.grp
     Row {
@@ -14243,6 +16751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 128,
     },
     // 836: thingy\tileset\ice\LDRck01.grp
     Row {
@@ -14260,6 +16771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 837: thingy\tileset\ice\SLDRck01.grp
     Row {
@@ -14277,6 +16791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 838: thingy\tileset\ice\LDRck02.grp
     Row {
@@ -14294,6 +16811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 839: thingy\tileset\ice\SLDRck02.grp
     Row {
@@ -14311,6 +16831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 840: thingy\tileset\ice\HDRadr02.grp
     Row {
@@ -14328,6 +16851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 128,
     },
     // 841: thingy\tileset\ice\JGant1.grp
     Row {
@@ -14345,6 +16871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 842: thingy\tileset\ice\JGant1.grp
     Row {
@@ -14362,6 +16891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 843: thingy\tileset\ice\RJBTree1.grp
     Row {
@@ -14379,6 +16911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 844: thingy\tileset\ice\sRJBTre1.grp
     Row {
@@ -14396,6 +16931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 845: thingy\tileset\ice\RJBTree2.grp
     Row {
@@ -14413,6 +16951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 846: thingy\tileset\ice\sRJBTre2.grp
     Row {
@@ -14430,6 +16971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 224,
     },
     // 847: thingy\tileset\ice\RJBTree3.grp
     Row {
@@ -14447,6 +16991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 848: thingy\tileset\ice\sRJBTre3.grp
     Row {
@@ -14464,6 +17011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 849: thingy\tileset\ice\RJBTree4.grp
     Row {
@@ -14481,6 +17031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 850: thingy\tileset\ice\sRJBTre4.grp
     Row {
@@ -14498,6 +17051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 851: thingy\tileset\desert\HDBANT.grp
     Row {
@@ -14515,6 +17071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 852: thingy\tileset\desert\HDBBROKE.grp
     Row {
@@ -14532,6 +17091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 853: thingy\tileset\desert\SHDBBRKE.grp
     Row {
@@ -14549,6 +17111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 854: thingy\tileset\desert\HDBGAS.grp
     Row {
@@ -14566,6 +17131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 855: thingy\tileset\desert\SHDBGAS.grp
     Row {
@@ -14583,6 +17151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 856: thingy\tileset\desert\HDBMED.grp
     Row {
@@ -14600,6 +17171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 857: thingy\tileset\desert\SHDBMED.grp
     Row {
@@ -14617,6 +17191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 858: thingy\tileset\desert\HDBMOSS.grp
     Row {
@@ -14634,6 +17211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 859: thingy\tileset\desert\SHDBMOSS.grp
     Row {
@@ -14651,6 +17231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 860: thingy\tileset\desert\HDBTENT.grp
     Row {
@@ -14668,6 +17251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 861: thingy\tileset\desert\SHDBTENT.grp
     Row {
@@ -14685,6 +17271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 192,
     },
     // 862: thingy\tileset\desert\HDPLNT03.grp
     Row {
@@ -14702,6 +17291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 64,
     },
     // 863: thingy\tileset\desert\SHDPLNT3.grp
     Row {
@@ -14719,6 +17311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 64,
     },
     // 864: thingy\tileset\desert\JGBROKE.grp
     Row {
@@ -14736,6 +17331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 865: thingy\tileset\desert\SJGBROKE.grp
     Row {
@@ -14753,6 +17351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 96,
     },
     // 866: thingy\tileset\desert\JGBGAS.grp
     Row {
@@ -14770,6 +17371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 867: thingy\tileset\desert\SJGBGAS.grp
     Row {
@@ -14787,6 +17391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 868: thingy\tileset\desert\JGBGEN.grp
     Row {
@@ -14804,6 +17411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 869: thingy\tileset\desert\SJGBGEN.grp
     Row {
@@ -14821,6 +17431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 870: thingy\tileset\desert\JGBSGN.grp
     Row {
@@ -14838,6 +17451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 871: thingy\tileset\desert\SJGBSGN.grp
     Row {
@@ -14855,6 +17471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 872: thingy\tileset\desert\JGBTENT.grp
     Row {
@@ -14872,6 +17491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 873: thingy\tileset\desert\SJGBTENT.grp
     Row {
@@ -14889,6 +17511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 874: thingy\tileset\desert\JGBCOMM.grp
     Row {
@@ -14906,6 +17531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 875: thingy\tileset\desert\SJGBCOMM.grp
     Row {
@@ -14923,6 +17551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 876: thingy\tileset\desert\JGBFACT.grp
     Row {
@@ -14940,6 +17571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 877: thingy\tileset\desert\SJGBFACT.grp
     Row {
@@ -14957,6 +17591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 878: thingy\tileset\desert\JGBRED.grp
     Row {
@@ -14974,6 +17611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 879: thingy\tileset\desert\SJGBRED.grp
     Row {
@@ -14991,6 +17631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 880: thingy\tileset\desert\JGPLNT01.grp
     Row {
@@ -15008,6 +17651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 881: thingy\tileset\desert\JGPLNT02.grp
     Row {
@@ -15025,6 +17671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 882: thingy\tileset\desert\SJGPLNT2.grp
     Row {
@@ -15042,6 +17691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 883: thingy\tileset\desert\LDBAZ.grp
     Row {
@@ -15059,6 +17711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 884: thingy\tileset\desert\SLDBAZ.grp
     Row {
@@ -15076,6 +17731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 885: thingy\tileset\desert\LDBGAS.grp
     Row {
@@ -15093,6 +17751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 886: thingy\tileset\desert\SLDBGAS.grp
     Row {
@@ -15110,6 +17771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 887: thingy\tileset\desert\LDBGREN.grp
     Row {
@@ -15127,6 +17791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 888: thingy\tileset\desert\SLDBGREN.grp
     Row {
@@ -15144,6 +17811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 889: thingy\tileset\desert\LDBNEON.grp
     Row {
@@ -15161,6 +17831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 890: thingy\tileset\desert\LDBSUKY.grp
     Row {
@@ -15178,6 +17851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 891: thingy\tileset\desert\SLDBSUKY.grp
     Row {
@@ -15195,6 +17871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 160,
     },
     // 892: thingy\tileset\desert\LDBTENT.grp
     Row {
@@ -15212,6 +17891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 893: thingy\tileset\desert\SLDBTENT.grp
     Row {
@@ -15229,6 +17911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 894: thingy\tileset\desert\Ldneon.grp
     Row {
@@ -15246,6 +17931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 3,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 895: thingy\tileset\desert\HDLbox01.grp
     Row {
@@ -15263,6 +17951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 896: thingy\tileset\desert\SHDLbox1.grp
     Row {
@@ -15280,6 +17971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 897: thingy\tileset\desert\HDMachn2.grp
     Row {
@@ -15297,6 +17991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 898: thingy\tileset\desert\LDLbox01.grp
     Row {
@@ -15314,6 +18011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 899: thingy\tileset\desert\SLDLbox1.grp
     Row {
@@ -15331,6 +18031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 900: thingy\tileset\desert\LDMachn1.grp
     Row {
@@ -15348,6 +18051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 901: thingy\tileset\desert\SLDMchn1.grp
     Row {
@@ -15365,6 +18071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 902: thingy\tileset\desert\LDPlnt04.grp
     Row {
@@ -15382,6 +18091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 903: thingy\tileset\desert\SLDPlnt4.grp
     Row {
@@ -15399,6 +18111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 904: thingy\tileset\desert\HDLbox01.grp
     Row {
@@ -15416,6 +18131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 905: thingy\tileset\desert\SHDLbox1.grp
     Row {
@@ -15433,6 +18151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 906: thingy\tileset\desert\HDMachn2.grp
     Row {
@@ -15450,6 +18171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 907: thingy\tileset\desert\LDLbox01.grp
     Row {
@@ -15467,6 +18191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 908: thingy\tileset\desert\SLDLbox1.grp
     Row {
@@ -15484,6 +18211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 909: thingy\tileset\desert\LDMachn1.grp
     Row {
@@ -15501,6 +18231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 910: thingy\tileset\desert\SLDMchn1.grp
     Row {
@@ -15518,6 +18251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 911: thingy\tileset\desert\Tgas.grp
     Row {
@@ -15535,6 +18271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 11,
+        grp_width: 64,
+        grp_height: 96,
     },
     // 912: thingy\tileset\desert\sarlacc.grp
     Row {
@@ -15552,6 +18291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 128,
+        grp_height: 64,
     },
     // 913: protoss\scout.grp
     Row {
@@ -15569,6 +18311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 72,
+        grp_height: 72,
     },
     // 914: zerg\Lurkegg.grp
     Row {
@@ -15586,6 +18331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 20,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 915: zerg\devour.grp
     Row {
@@ -15603,6 +18351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 170,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 916: zerg\devour.grp
     Row {
@@ -15620,6 +18371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 170,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 917: thingy\zDvbirth.grp
     Row {
@@ -15637,6 +18391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 11,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 918: zerg\zdvDeath.grp
     Row {
@@ -15654,6 +18411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 96,
+        grp_height: 96,
     },
     // 919: zerg\zLubirth.grp
     Row {
@@ -15671,6 +18431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 920: zerg\zLurker.grp
     Row {
@@ -15688,6 +18451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 595,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 921: zerg\Zlurker.grp
     Row {
@@ -15705,6 +18471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 595,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 922: zerg\zZluShad.grp
     Row {
@@ -15722,6 +18491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 425,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 923: zerg\XOvermnd.grp
     Row {
@@ -15739,6 +18511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 224,
+        grp_height: 160,
     },
     // 924: zerg\ZovShad.grp
     Row {
@@ -15756,6 +18531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 224,
+        grp_height: 160,
     },
     // 925: protoss\darchn.grp
     Row {
@@ -15773,6 +18551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 27,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 926: protoss\darchnT.grp
     Row {
@@ -15790,6 +18571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 187,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 927: protoss\darchnT2.grp
     Row {
@@ -15807,6 +18591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 15,
+        grp_width: 120,
+        grp_height: 120,
     },
     // 928: protoss\PdaDeath.grp
     Row {
@@ -15824,6 +18611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 15,
+        grp_width: 160,
+        grp_height: 160,
     },
     // 929: protoss\corsair.grp
     Row {
@@ -15841,6 +18631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 85,
+        grp_width: 60,
+        grp_height: 60,
     },
     // 930: protoss\corsair.grp
     Row {
@@ -15858,6 +18651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 85,
+        grp_width: 60,
+        grp_height: 60,
     },
     // 931: thingy\pcsGlow.grp
     Row {
@@ -15875,6 +18671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 60,
+        grp_height: 60,
     },
     // 932: thingy\elbFireC.grp
     Row {
@@ -15892,6 +18691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 60,
+        grp_height: 60,
     },
     // 933: protoss\dtemplar.grp
     Row {
@@ -15909,6 +18711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 306,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 934: protoss\XwarpGat.grp
     Row {
@@ -15926,6 +18731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 240,
     },
     // 935: protoss\pwgShad.grp
     Row {
@@ -15943,6 +18751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 160,
+        grp_height: 240,
     },
     // 936: protoss\XwarpFir.grp
     Row {
@@ -15960,6 +18771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 6,
+        grp_width: 160,
+        grp_height: 240,
     },
     // 937: protoss\XelTempl.grp
     Row {
@@ -15977,6 +18791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 256,
+        grp_height: 256,
     },
     // 938: protoss\pxtShad.grp
     Row {
@@ -15994,6 +18811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 256,
+        grp_height: 256,
     },
     // 939: terran\bomber.grp
     Row {
@@ -16011,6 +18831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 229,
         lift_off_dust_overlay: 230,
+        grp_frames: 17,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 940: terran\bomber.grp
     Row {
@@ -16028,6 +18851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 941: thingy\tbmGlow.grp
     Row {
@@ -16045,6 +18871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 942: thingy\tbmGlow.grp
     Row {
@@ -16062,6 +18891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 943: thingy\tbmAfter.grp
     Row {
@@ -16079,6 +18911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 34,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 944: terran\medic.grp
     Row {
@@ -16096,6 +18931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 230,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 945: terran\tmeShad.grp
     Row {
@@ -16113,6 +18951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 323,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 946: terran\tmeDeath.grp
     Row {
@@ -16130,6 +18971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 947: neutral\PsiDisr.grp
     Row {
@@ -16147,6 +18991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 224,
+        grp_height: 212,
     },
     // 948: neutral\tpdShad.grp
     Row {
@@ -16164,6 +19011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 224,
+        grp_height: 212,
     },
     // 949: neutral\Generate.grp
     Row {
@@ -16181,6 +19031,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 144,
+        grp_height: 144,
     },
     // 950: neutral\tgnShad.grp
     Row {
@@ -16198,6 +19051,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 144,
+        grp_height: 144,
     },
     // 951: thingy\Disrupt.grp
     Row {
@@ -16215,6 +19071,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 11,
+        grp_width: 160,
+        grp_height: 160,
     },
     // 952: neutral\Kcritter.grp
     Row {
@@ -16232,6 +19091,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 212,
+        grp_width: 92,
+        grp_height: 92,
     },
     // 953: neutral ckShad.grp
     Row {
@@ -16249,6 +19111,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 212,
+        grp_width: 92,
+        grp_height: 92,
     },
     // 954: neutral\Scritter.grp
     Row {
@@ -16266,6 +19131,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 214,
+        grp_width: 92,
+        grp_height: 92,
     },
     // 955: neutral\Scritter.grp
     Row {
@@ -16283,6 +19151,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 214,
+        grp_width: 92,
+        grp_height: 92,
     },
     // 956: neutral\Icritter.grp
     Row {
@@ -16300,6 +19171,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 144,
+        grp_width: 92,
+        grp_height: 92,
     },
     // 957: neutral cicShad.grp
     Row {
@@ -16317,6 +19191,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 144,
+        grp_width: 92,
+        grp_height: 92,
     },
     // 958: neutral\Uraj.grp
     Row {
@@ -16334,6 +19211,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 28,
+        grp_height: 28,
     },
     // 959: neutral\Khalis.grp
     Row {
@@ -16351,6 +19231,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 28,
+        grp_height: 28,
     },
     // 960: thingy\bsmoke.grp
     Row {
@@ -16368,6 +19251,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 8,
+        grp_width: 84,
+        grp_height: 84,
     },
     // 961: bullet\Spike.grp
     Row {
@@ -16385,6 +19271,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 962: thingy\ZDvPuke.grp
     Row {
@@ -16402,6 +19291,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 68,
+        grp_width: 80,
+        grp_height: 80,
     },
     // 963: thingy\ZDvHit.grp
     Row {
@@ -16419,6 +19311,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 964: thingy\PcsSplsh.grp
     Row {
@@ -16436,6 +19331,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 7,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 965: bullet\SMmissle.grp
     Row {
@@ -16453,6 +19351,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 966: bullet\grenade.grp
     Row {
@@ -16470,6 +19371,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 4,
+        grp_width: 16,
+        grp_height: 16,
     },
     // 967: thingy\tCureSml.grp
     Row {
@@ -16487,6 +19391,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 968: thingy\tCureMed.grp
     Row {
@@ -16504,6 +19411,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 969: thingy\tCureLrg.grp
     Row {
@@ -16521,6 +19431,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 17,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 970: thingy\tmeHealM.grp
     Row {
@@ -16538,6 +19451,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 971: thingy\tmeHealM.grp
     Row {
@@ -16555,6 +19471,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 14,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 972: thingy\tmeHealL.grp
     Row {
@@ -16572,6 +19491,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 15,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 973: thingy\PDaMyoSm.grp
     Row {
@@ -16589,6 +19511,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 20,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 974: thingy\PDaMyoMd.grp
     Row {
@@ -16606,6 +19531,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 20,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 975: thingy\PDaMyoLg.grp
     Row {
@@ -16623,6 +19551,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 20,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 976: thingy\TmeFlshS.grp
     Row {
@@ -16640,6 +19571,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 9,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 977: thingy\TmeFlshM.grp
     Row {
@@ -16657,6 +19591,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 9,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 978: thingy\TmeFlshL.grp
     Row {
@@ -16674,6 +19611,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 10,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 979: thingy\PDaPsySm.grp
     Row {
@@ -16691,6 +19631,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 22,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 980: thingy\PDaPsyMd.grp
     Row {
@@ -16708,6 +19651,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 22,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 981: thingy\PDaPsyLg.grp
     Row {
@@ -16725,6 +19671,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 22,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 982: thingy\PDaParSm.grp
     Row {
@@ -16742,6 +19691,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 25,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 983: thingy\PDaParMd.grp
     Row {
@@ -16759,6 +19711,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 25,
+        grp_width: 64,
+        grp_height: 64,
     },
     // 984: thingy\PDaParLg.grp
     Row {
@@ -16776,6 +19731,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 25,
+        grp_width: 128,
+        grp_height: 128,
     },
     // 985: zerg\zmarker.grp
     Row {
@@ -16793,6 +19751,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 1,
+        grp_width: 100,
+        grp_height: 80,
     },
     // 986: thingy\ZdvGooS.grp
     Row {
@@ -16810,6 +19771,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 24,
+        grp_height: 24,
     },
     // 987: thingy\ZdvGooS.grp
     Row {
@@ -16827,6 +19791,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 24,
+        grp_height: 24,
     },
     // 988: thingy\ZdvGooS.grp
     Row {
@@ -16844,6 +19811,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 24,
+        grp_height: 24,
     },
     // 989: thingy\ZdvGooS.grp
     Row {
@@ -16861,6 +19831,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 24,
+        grp_height: 24,
     },
     // 990: thingy\ZdvGooM.grp
     Row {
@@ -16878,6 +19851,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 991: thingy\ZdvGooM.grp
     Row {
@@ -16895,6 +19871,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 992: thingy\ZdvGooM.grp
     Row {
@@ -16912,6 +19891,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 993: thingy\ZdvGooM.grp
     Row {
@@ -16929,6 +19911,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 32,
+        grp_height: 32,
     },
     // 994: thingy\ZdvGooL.grp
     Row {
@@ -16946,6 +19931,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 56,
+        grp_height: 56,
     },
     // 995: thingy\ZdvGooL.grp
     Row {
@@ -16963,6 +19951,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 56,
+        grp_height: 56,
     },
     // 996: thingy\ZdvGooL.grp
     Row {
@@ -16980,6 +19971,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 56,
+        grp_height: 56,
     },
     // 997: thingy\ZdvGooL.grp
     Row {
@@ -16997,6 +19991,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 272,
+        grp_width: 56,
+        grp_height: 56,
     },
     // 998: thingy\MaelHit.grp
     Row {
@@ -17014,6 +20011,9 @@ const ROWS: [Row; COUNT] = [
         special_overlay: 0,
         landing_dust_overlay: 0,
         lift_off_dust_overlay: 0,
+        grp_frames: 9,
+        grp_width: 128,
+        grp_height: 128,
     },
 ];
 
@@ -17044,3 +20044,9 @@ pub static SPECIAL_OVERLAY: [u32; 999] = full_column!(ROWS, special_overlay, 999
 pub static LANDING_DUST_OVERLAY: [u32; 999] = full_column!(ROWS, landing_dust_overlay, 999);
 
 pub static LIFT_OFF_DUST_OVERLAY: [u32; 999] = full_column!(ROWS, lift_off_dust_overlay, 999);
+
+pub static GRP_FRAMES: [u16; 999] = full_column!(ROWS, grp_frames, 999);
+
+pub static GRP_WIDTH: [u16; 999] = full_column!(ROWS, grp_width, 999);
+
+pub static GRP_HEIGHT: [u16; 999] = full_column!(ROWS, grp_height, 999);

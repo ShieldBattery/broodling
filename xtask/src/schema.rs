@@ -1,5 +1,6 @@
 //! Column-major `.dat` schemas and the Rust source they are baked into.
 
+use std::borrow::Cow;
 use std::fmt::Write as _;
 
 /// The element type of one column.
@@ -105,7 +106,7 @@ struct Parsed<'a> {
     col: &'static Col,
     first: usize,
     len: usize,
-    data: &'a [u8],
+    data: Cow<'a, [u8]>,
 }
 
 /// A table whose columns have been matched against the file.
@@ -144,7 +145,7 @@ impl Table {
                 col,
                 first,
                 len,
-                data,
+                data: Cow::Borrowed(data),
             });
         }
         if pos != bytes.len() {
@@ -159,6 +160,28 @@ impl Table {
 }
 
 impl ParsedTable<'_> {
+    /// Appends a full-length column computed by the generator rather than read from the file.
+    /// `values[i]` is the entry's value, stored little-endian in `ty`'s width.
+    pub fn push_computed(&mut self, name: &'static str, ty: Ty, values: &[u32]) {
+        assert_eq!(values.len(), self.table.count, "{name}: wrong length");
+        assert!(
+            matches!(ty, Ty::U8 | Ty::U16 | Ty::U32),
+            "{name}: not unsigned"
+        );
+        let data = values
+            .iter()
+            .flat_map(|v| v.to_le_bytes().into_iter().take(ty.size()))
+            .collect();
+        // Leaked once per generator run so the column can share the schema's `'static` type.
+        let col = Box::leak(Box::new(Col::all(name, ty)));
+        self.cols.push(Parsed {
+            col,
+            first: 0,
+            len: self.table.count,
+            data: Cow::Owned(data),
+        });
+    }
+
     /// The values of an unsigned full-length column, for resolving names across tables.
     pub fn unsigned(&self, name: &str) -> Vec<u32> {
         let p = self

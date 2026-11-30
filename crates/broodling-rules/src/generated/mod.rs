@@ -5,6 +5,7 @@
 pub mod flingy;
 pub mod images;
 pub mod iscript;
+pub mod lo;
 pub mod orders;
 pub mod sprites;
 pub mod techdata;

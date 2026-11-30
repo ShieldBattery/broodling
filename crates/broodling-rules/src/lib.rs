@@ -8,6 +8,7 @@
 mod columns;
 pub mod ids;
 pub mod iscript;
+pub mod lo;
 
 // Generated tables are not rustfmt-stable; regenerate rather than format.
 #[rustfmt::skip]
