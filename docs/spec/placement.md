@@ -331,8 +331,6 @@ Not specified here; each is a starting point for a later pass.
   buildings.
 - Whether a hatchery's larva weights survive Lair and Hive morphs. OpenBW keeps them explicitly;
   the type-change path (`transform_unit_preserving_sprite_state`) was not read.
-- The largest unit width and height (`maxW`, `maxH`), which decide whether the start-location
-  clear uses the widened area test.
 - Why `hatchery_update_larva_spawn_side_weights` also has a reference from code Binary Ninja
   attributes to `order_train_fighter`; probably a mis-split function.
 - A witness for two starting larvae sharing one position.

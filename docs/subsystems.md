@@ -243,6 +243,8 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   larva and the hatchery's 162 creep draws `[nb starting-hatchery-causal-creep-lifecycle]`.
 - **Spec**: `docs/spec/game-start.md`, read from the binary: the order of work from a new game
   to the first counted frame, including two object steps that run before it.
+  `docs/spec/map-init.md` has what each step of map initialisation does: terrain flags, which
+  map entries a melee game creates, unit properties, per-player tables and melee victory.
 - **Leads**: `broodmap`, `broodcasc`. The rules tables are baked into `broodling-rules` by
   `cargo xtask gen-rules`.
 - **v1**: yes. Frame-0 conformance is the first end-to-end test.

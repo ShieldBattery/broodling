@@ -158,8 +158,10 @@ full search; in outline:
 ### 5.1 Map units
 
 `create_chk_unit` creates the unit at the position the map gives. For a unit that
-spreads or requires creep, creep is set up **before** finishing. If finishing fails to place the
-unit, it is removed without a death animation.
+spreads or requires creep, creep is set up **before** finishing, and each spread step draws
+(source 0x1A). If finishing fails to place the unit, it is removed without a death animation.
+Which map entries reach this function in a melee game, and the properties applied afterwards,
+are in `map-init.md` 3.5 to 3.8.
 
 ### 5.2 Starting units
 
@@ -218,7 +220,5 @@ kernel's per-slot state.
 ## 8. Open questions
 
 - Starting units in team games.
-- How the map's per-unit properties are applied after a map unit is created.
 - Whether any Init animation actually reads the unit's type, which decides if the stale type id
   in section 7 can ever matter.
-- What the map-unit skip in `create_chk_unit` tests (a rules flag and a game setting).

@@ -146,5 +146,6 @@ plus the seed and the game type's settings.
 - The colour filter set in 4.3, needed for exact draw ranges.
 - Pass 3 of 4.1 when the team copy creates more random slots than `R`.
 - The exact team representative rule in 4.4.
-- How start locations attach to slots: this procedure moves players between slots, and each
-  slot's start location comes from the map.
+- Resolved: start locations attach to slots through the map alone. This procedure moves players
+  between slots, and slot i starts at the map's start location entry owned by player i
+  (`map-init.md` 2.7).

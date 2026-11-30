@@ -178,7 +178,8 @@ centre and radius compute in 16 bits.
 and `B >= rect.top`. The right and bottom of the rectangle behave differently: a unit whose `L`
 equals `rect.right` is excluded, a unit whose `B` equals `rect.top` is included. A unit whose box
 contains the whole x range without an edge inside it is **not** found; callers that need it widen
-the rectangle (4.3, 4.4).
+the rectangle (4.3, 4.4). The same gap exists in y in one case: when no y edge of any unit lies in
+`rect.top..rect.bottom`, the result is empty even if a unit spans that whole range.
 
 **Order:** each unit at the first of its x edges inside the range, in x-array order.
 
@@ -291,6 +292,9 @@ cursor was dead.
 **Consequences.** Ties go to the unit found first in this interleaved order. The predicate runs on
 every in-area candidate before the distance test, once per edge, so up to four times per unit;
 a predicate with side effects would see that. The test is on the unit's **position**, not its box.
+Along a cursor's own axis only the side it moves toward is tested, and entries are ordered by box
+edge, so when the origin is within a unit's half-extent of the area's edge, a unit whose position
+is just outside the area on that axis can still be accepted.
 
 Further callers wrap these: `find_nearest_unit_with_search_state` (whole map) and
 `find_nearest_unit_in_ai_search_bounds`.
@@ -316,7 +320,7 @@ needs to reproduce the marks.
 - `unit_query_max_width` and `unit_query_max_height` (`initialize_unit_query_state`):
   the largest `left + right + 1` and `top + bottom + 1` over all 228 unit types, computed in 16
   bits from the rules. They change the area query's widening, and hence the edge cases in 4.2.
-  They depend only on the rules, so they are constants for broodling.
+  They depend only on the rules, so they are constants for broodling: 256 and 160.
 - `units_overlap_in_position_search` compares two units' stored boxes, inclusive on
   all sides.
 
@@ -328,6 +332,12 @@ needs to reproduce the marks.
   appends after it. An outer result near the capacity plus a nested query that would not fit has no
   defined result. No case is known where this happens in play.
 - Nothing bounds nesting depth beyond the saved-index array, whose size was not read.
+- The movement sweep keeps duplicates, so its list can hold up to four entries per unit. A list
+  that would not fit the buffer has no defined result either.
+- The move rule of 3.3 keeps the arrays sorted only for boxes at least one pixel wide and high.
+  A zero-size box, whose two edges sit in reversed order (3.1), can leave an array unsorted
+  after a move. No unit type in the rules has zero extents on either axis, so it cannot happen;
+  `broodling-core` asserts that in a test.
 
 ## 7. Differences from OpenBW
 
@@ -358,7 +368,5 @@ needs to reproduce the marks.
 ## 9. Open questions
 
 - The size of the saved-index array (maximum nesting depth).
-- Whether any rules data has a unit type with `left = right = 0` or `top = bottom = 0` extents,
-  where the insertion order of a unit's own two edges flips.
 - When `unit_death_cleanup` runs in the Die order, which decides how long dying units stay
   findable.

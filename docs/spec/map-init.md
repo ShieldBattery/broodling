@@ -1,0 +1,641 @@
+# Map initialisation
+
+What `init_game_map` builds from the map for a melee game: terrain, the map's
+neutral units and sprites, start locations, and the per-player tables set around it. The order
+of work here fixes the RNG draws of frame 0. `game-start.md` gives the surrounding sequence;
+this spec gives what each step does.
+
+**Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
+*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names
+are the Binary Ninja database's. Unit ids, player types and flags are in hex as the game uses
+them. `G` is the game struct. Player records are 0x24
+bytes: +8 type, +9 race, +0xA force.
+
+## 1. Contract
+
+Inputs: the resolved players (from a replay header, or from lobby resolution, `lobby.md`), the
+game template, and the map's scenario data (`CHK`). Output: the state `create_starting_units`
+and then the two early object steps start from.
+
+- Terrain: tile ids, megatile ids, the per-tile flag word, and the pathing regions.
+- Neutral map units: mineral fields, geysers and critters owned by player 11. In melee no other
+  map unit is ever created.
+- Lone sprites from the map's doodad list.
+- Start locations, one per player slot 0 to 7.
+- Per-player resources, alliances, vision, unit, tech and upgrade tables, and the trigger
+  runtime, including the melee victory triggers.
+
+Map initialisation makes RNG draws only by creating units and running iscript (section 3.8).
+Terrain, pathing and table set-up draw nothing.
+
+## 2. State
+
+### 2.1 Dimensions and tileset
+
+Read in pass 1 (section 3.1), before `init_game_map`:
+
+- **`DIM`** (`read_chk_dim_section`): the payload must be exactly 4 bytes. Width
+  and height in tiles are u16, each at most 0x100, with no minimum. They are stored at `G+0xE4`
+  and `G+0xE6`.
+- **`ERA`**: the payload must be exactly 2 bytes. The tileset is `u16 & 7`,
+  stored at `G+0xEC`. A tileset above 4 needs the Brood War flag `G+0x10350`.
+
+### 2.2 Tile arrays
+
+All three are indexed `y * width + x`. They are allocated at a fixed 256 by 256 capacity by
+`init_terrain`.
+
+| Array | Global | Element | Meaning |
+|---|---|---|---|
+| Tile ids | `tileset_indexed_map_tiles` | u16 | `MTXM` id after substitution (2.3) |
+| Megatiles | `vx4_map_tiles` | u16 | `cv5[group].megatile[subtile]`, bit 15 = creep |
+| Tile flags | `map_tile_flags` | u32 | section 2.4 |
+
+### 2.3 From tile id to megatile
+
+`read_chk_mtxm_section` copies the section's raw bytes into the tile-id array,
+then `convert_tileset_tiles_to_megatiles_and_flags` runs for every tile
+`i < width * height`.
+
+1. **Decode.** `group = (id >> 4) & 0x7FF`, `subtile = id & 0xF`, and bit 15 is a creep flag.
+2. **Bad group.** If `group >= cv5 entry count` (cv5 length / 0x34), the id becomes 0x20
+   (group 2, subtile 0). The new id is written back to the tile array, so its creep bit is
+   lost.
+3. **Megatile.** `megatile[i] = cv5[group].megatile[subtile]`, the u16 at cv5 entry
+   `+0x14 + 2 * subtile`.
+4. **Flags.** The high 16 bits of the flag word are cleared, then
+   `flags[i] |= ((cv5[group].flags & 0xD8FA) << 16) | default_flags[megatile & 0x7FFF]`. The
+   low 16 bits are kept.
+5. **Creep.** If bit 15 of the id is set: `megatile[i] |= 0x8000` and `flags[i] |= 0x00400000`.
+
+Then, in `read_chk_mtxm_section`, the bottom rows are fixed up. Each rectangle has bits
+0x20410000 cleared and 0x00800000 (unbuildable) set, with no clipping:
+
+- `(0, h-2)`, 5 by 2 tiles;
+- `(w-5, h-2)`, 5 by 2 tiles;
+- `(0, h-1)`, w by 1 tiles.
+
+This uses `clear_map_tile_flags_rect` and `set_map_tile_flags_rect`.
+The pathing state is then built (section 3.4).
+
+**Megatile default flags** are built once per tileset by (unnamed) into a u32 per megatile
+(`tile_default_flags`). For each of the megatile's 16 vf4 minitile words, only the
+low byte is tested. Let W, M, H and V be the number of minitiles with bit 0x1 (walkable), 0x2
+(mid), 0x4 (high) and 0x8 (blocks view) set:
+
+| Bit | Set when |
+|---|---|
+| 0x00010000 walkable | W > 12 |
+| 0x00040000 unwalkable | the walkable bit is not set |
+| 0x20000000 partially walkable | 0 < W < 16 |
+| 0x04000000 high | H >= 12 |
+| 0x02000000 middle | not high, and M + H >= 12 |
+| 0x01000000 | V != 0 |
+
+**Doodad tile groups** get no special case. There is no group-index threshold in the
+conversion. A doodad's tiles act through their cv5 flags and megatiles like any other group.
+
+### 2.4 The tile flag word
+
+| Bits | Meaning | Initial value |
+|---|---|---|
+| 0x000000FF | player p (bit p) does **not** see the tile | all set |
+| 0x0000FF00 | player p (bit 8+p) has **not** explored the tile | all set |
+| 0x00010000 | walkable | default flags |
+| 0x00020000 | cv5 0x0002 | cv5 |
+| 0x00040000 | unwalkable | default flags |
+| 0x00080000 | cv5 0x0008 | cv5 |
+| 0x00100000 | cv5 0x0010 (cover, by OpenBW's name) | cv5 |
+| 0x00200000 | cv5 0x0020 | cv5 |
+| 0x00400000 | has creep | cv5 0x0040, or tile id bit 15 |
+| 0x00800000 | unbuildable | cv5 0x0080, plus the bottom rows |
+| 0x01000000 | some minitile blocks view | default flags |
+| 0x02000000 | middle ground | default flags |
+| 0x04000000 | high ground | default flags |
+| 0x08000000 | occupied | cv5 0x0800 |
+| 0x10000000 | creep receding | cv5 0x1000 |
+| 0x20000000 | partially walkable | default flags |
+| 0x40000000 | temporary creep | cv5 0x4000 |
+| 0x80000000 | cv5 0x8000 | cv5 |
+
+**Fog.** `initialize_fog_of_war_renderer`, called from `init_terrain`, zeroes the
+array and ORs 0xFFFF into every entry. `MTXM` keeps the low half and melee loads no `MASK`
+section, so **every tile starts unseen and unexplored by every player**. The first vision
+refresh is the first early object step (`game-start.md` section 4).
+
+### 2.5 Tileset data the simulation reads
+
+Bake only these.
+
+- **cv5** (0x34-byte entries, `tileset_cv5`):
+  - `+0x02` u16 flags. Only `& 0xD8FA` reaches state at load. The creep tile-change callback
+    (unnamed) recomputes bits 0x00450000 from cv5 flags `& 0xFFFA` and the default flags. Of
+    those bits only cv5 0x0040 comes from cv5, so `flags & 0xD8FA` is enough *(inferred from
+    the masks)*.
+  - `+0x14` u16[16] megatile ids.
+  - The entry count.
+  - Nothing reads `+0x00` or the edge fields at `+0x04..+0x13`, except render, minimap and
+    foliage code.
+- **vf4** (u16[16] per megatile, `minitile_data`): only low-byte bits 0x1, 0x2, 0x4
+  and 0x8 of each minitile.
+  - All four feed the default flags above.
+  - 0x1 is read per minitile by `is_walkable_position` when the tile has no creep
+    and is partially walkable, and by the pathing grid build.
+  - 0x2 and 0x4 are read per minitile by `get_terrain_elevation_at_position`. It
+    returns 2 if 0x4, else 1 if 0x2, else 0, and reads the tile's creep-original id if one is
+    stored. It feeds miss chance and sight.
+  - So 4 bits per minitile is the whole vf4 contract.
+- vx4, vr4, the palette and the graphics are not read by simulation.
+
+### 2.6 Creep
+
+- `initialize_creep_system` (from `init_terrain`) allocates the creep-original-tile
+  array (u16 per tile, 0 meaning none) and the creep border array (u8 per tile), both zeroed.
+- Initial creep is only the 0x00400000 bit from section 2.3.
+- Creep spread by units is the creep spec's concern. Its draws at map time are listed in 3.8.
+
+### 2.7 Start locations
+
+- **Table.** `G+0xE630`: eight `(u16 x, u16 y)` pixel positions, indexed by player slot.
+- **Fill.** The `UNIT` handler fills it from entries of unit 0xD6 (section 3.6). Slot i's start
+  location is the 0xD6 entry whose owner byte is i. Nothing permutes it afterwards.
+- **Player i builds at entry i.** The lobby moves whole player records between slots instead,
+  so for a replay the header's player index is the player slot and also the start-location
+  index (`lobby.md` 4.4).
+- **Unused slots.** A slot with no 0xD6 entry holds (0, 0). Nothing reads it, because starting
+  units are created only for player types 1 and 2.
+
+### 2.8 Per-player state set around map initialisation
+
+These run in `init_game` before `init_game_map`, only when no saved game is loaded.
+
+**Resources.** `initialize_player_starting_resources` reads the game template.
+- If `resource_type` is 1 (fixed), then for all 12 players: minerals `G+0x00` and cumulative
+  minerals `G+0x90` (u32[12] each) are set to the template's `mineral_value`. Gas `G+0x30` and
+  cumulative gas `G+0x60` are set to 0.
+- Any other `resource_type` zeroes all four.
+- The template's gas value is never read.
+- The value itself is data from `Templates\templates.lst`. Melee's 50 is *(inferred)* from
+  OpenBW.
+
+**Alliances and vision.** `reset_trigger_alliance_matrix`:
+- Alliances are `G+0xE544`, u8[12][12]; vision is `G+0xFC`, u32[12].
+- The matrix is zeroed, then:
+  1. `[i][i] = 1` for i < 8.
+  2. Row 11 and column 11 are all 1.
+  3. If alliances are allowed (`alliances_allowed`), every ordered pair of type-1
+     players is set to 2.
+  4. Players of type 3 or 7 get their whole row and column set to 1.
+- Vision starts as `vision[i] = 1 << i`.
+- Team (top-vs-bottom) games ally teammates at 2 and share vision.
+- A human melee game therefore starts with every pair of players unallied and vision self-only.
+
+**Availability, tech and upgrades.** `initialize_map_dat_overrides`, inside
+`init_game_map` before the sections:
+
+| Table | Location | Size | Initial value |
+|---|---|---|---|
+| Unit available | `G+0x18C` | [12][228] | 1 |
+| Tech available | `G+0xDD34` | [12][24] | 1 |
+| Tech available, BW | `G+0xFF60` | [12][20] | 1 |
+| Tech researched | `G+0xDE54` | [12][24] | 0 |
+| Tech researched, BW | `G+0x10050` | [12][20] | 0 |
+| Upgrade max level | `G+0xDF98` | [12][46] | upgrades.dat max repeats |
+| Upgrade max level, BW | `G+0x10188` | [12][15] | upgrades.dat max repeats |
+| Upgrade level | `G+0xE1C0` | [12][46] | 0 |
+| Upgrade level, BW | `G+0x1023C` | [12][15] | 0 |
+
+- It also zeroes `G+0x10140` (0x48 bytes) and `G+0x102F0` (0x60 bytes), probably the
+  in-progress bits *(inferred)*.
+- Melee loads none of the map's `UNIS`, `UPGS`, `TECS`, `PUNI`, `UPGR`, `PTEC` or their `x`
+  variants, so these defaults stand.
+
+**Trigger runtime.** `initialize_trigger_runtime` zeroes:
+- the countdown `G+0xE604`, the elapsed time `G+0xE608`, and the per-player victory state
+  `G+0xE610` (u8[8]);
+- the wait flags and timers.
+
+It also sets:
+- `G+0xE618` to 1, and each active player's trigger-active flag;
+- the elapsed-time and leaderboard tick timers to 15;
+- the trigger execution timer to 1.
+
+**Not found:** where supply used, provided and maximum, unit counts and score are reset. They
+are not reset in `init_game`, `init_game_map` or `init_units`. That the game
+struct is zeroed earlier and supply accrues from the starting units is *(inferred)*.
+
+## 3. Ordering and RNG
+
+### 3.1 Two passes over the map
+
+- **Parsing.** `parse_chk_sections` first lists every section in file order, with
+  no de-duplication. Section sizes are signed.
+- **Handlers.** For each handler of a table, in table order, it calls the handler **once per
+  section with that tag, in file order**.
+- **Failure.** A handler that returns 0 fails the load. A required tag that is absent also
+  fails the load.
+
+Each map version has its own tables: `VER` selects an entry + i * 0x50, via
+`get_chk_version_index`. Versions 0xCD and 0xCE also need the Brood War flag.
+
+**Pass 1** runs from `init_map_from_path`, before `init_game`, for replays as well
+(on the copy stored in the replay). For version 0xCE its table is:
+- VER, DIM, ERA, OWNR, SIDE, STR, STRx, SPRP, FORC, VCOD, TRIG, CRGB;
+- STR, STRx and CRGB are optional.
+
+What each section does in melee:
+- **Used:** DIM, ERA and VER (above).
+- **Overwritten by the player set-up:** OWNR, SIDE and FORC. They feed the lobby slots, and a
+  replay overwrites them with its header's players (`copy_replay_players`).
+- **TRIG** only sets an EUD flag (`read_chk_trig_section`). The map's triggers are
+  never run in melee.
+- **No simulation effect:** SPRP, VCOD, CRGB and STR.
+
+**Pass 2** runs in `init_game_map` via `load_current_map_scenario`. A replay
+uses `load_replay_scenario_chk` on its stored copy. Melee uses the entry's melee
+table; Use Map Settings uses a longer one.
+
+| Map version | Melee pass 2, in order |
+|---|---|
+| 0x3B, 0x3F | STR, MTXM, THG2, UNIT |
+| 0xCD | STR, MTXM, THG2, UNIT, COLR |
+| 0x40 | STR, STRx, MTXM, THG2, UNIT |
+| 0xCE | STR, STRx, MTXM, THG2, UNIT, COLR |
+
+- STR and STRx are optional in version 0xCE.
+- COLR must be exactly 8 bytes and sets colours only.
+- Melee never reads MASK, the unit, tech and upgrade settings (`UNIS`, `UPGS`, `TECS`, `PUNI`,
+  `UPGR`, `PTEC` and the x variants), UPRP, MRGN or TRIG.
+
+### 3.2 `init_game_map`
+
+1. Screen messages and the AI state are initialised, then **terrain** (`init_terrain`):
+tile arrays, flags with fog bits set, tileset data and creep arrays.
+2. **Pools**: images, sprites, lone and fog sprites, flingies, bullets, orders.
+3. With no saved game: team race-slot counts, then the pylon power field mask, then the
+   availability tables of 2.8, then units (`init_units`), then the sync hash state.
+4. **Map sections** (pass 2), in the table order of 3.1. A failure aborts with "map failed to
+   load".
+5. `rebuild_map_tile_and_foliage_state`. It does the minimap snapshot, terrain
+   atlases and foliage, and touches no simulation state.
+6. **Starting units** (`initialize_starting_units_and_camera`, then `create_starting_units`;
+   `unit-creation.md` 5.2).
+7. `rebuild_ai_pathing_state`. No draws.
+
+### 3.3 Strings
+
+`STR` and `STRx` load the string table. Nothing simulated reads it.
+
+### 3.4 Tiles (`MTXM`)
+
+- **Size.** More than 0x20000 bytes fails the load. Otherwise the raw bytes are copied into the
+  tile-id array, with no truncation to `width * height`.
+- **A short section** leaves the rest of the array as an earlier `MTXM`'s data, or, with none, with
+  no defined result. An odd size overwrites only the low byte of the last tile.
+- **Then** section 2.3 runs, and the **pathing state is built**: `build_map_pathing_state`,
+then `build_pathing_state`. That is the minitile grid, the tile
+  region seeds and the regions. It happens inside this handler, so before any doodad or unit
+  exists.
+- **Each `MTXM`** section repeats all of this.
+
+### 3.5 Doodads (`THG2`)
+
+`read_chk_thg2_section`.
+
+- **Size.** The payload must be a multiple of 10 bytes, or the load fails and nothing is
+  created.
+- **Entry layout:** u16 id, u16 x, u16 y, u8 owner, an unread byte, u16 flags.
+- **Order:** entries are handled in file order.
+
+**Sprite entry** (`flags & 0x1000`): `create_lone_sprite(id, x, y, owner)`. No
+check is made on the id.
+
+- **Free list.** It takes the head of the lone-sprite free list. If the list is empty it
+  silently does nothing.
+- **Sprite.** It takes a sprite from the pool. The sprite fails if `x >= map width` or
+  `y >= map height` in pixels (unsigned 16-bit), before anything is written.
+- **Fields.** player = owner, flags 0, visibility 0xFF and elevation 4. A sprite that sprites.dat
+  does not start visible gets flags 0x20 and visibility 0.
+- **Image.** Its image is created, and its **Init iscript runs inline**, with any draws it makes.
+- **Linking.** On success the lone sprite is linked after the head of the active list, so N of
+  them end up in the order 1, N, N-1, ..., 2. On failure it is returned after the head of the
+  free list.
+
+**Unit entry** (bit 0x1000 clear):
+
+- **Doors.** Ids 0xCD to 0xD0 get owner 11.
+- **Melee filter.** The unit is created only if the game uses map settings, or the owner is 11.
+  In melee, **only owner-11 entries** are created. Others are ignored with no effect.
+- **Creation.** Through `create_chk_unit` (3.7).
+- **Disabled.** If the unit exists and `flags & 0x8000`, `unit_apply_disabled_state`
+   runs. It does nothing if the unit is already disabled or under lockdown, stasis
+  or maelstrom. Otherwise:
+  - unit flag 0x400 is set;
+  - the Disable animation is forced on every image that runs a full iscript, which can draw;
+  - unit flag 0x200000 is set;
+  - for 0xCB and 0xCD to 0xD1, the sprite elevation becomes 1;
+  - for 0xCB and 0xD1 to 0xD5, the cloak bits become 3, detection 0x80000000 and the
+    secondary order wait 0.
+
+`THG2` never writes tile flags.
+
+### 3.6 Units (`UNIT`)
+
+`read_chk_unit_section`. The payload must be a multiple of 0x24 bytes, or the load
+fails. The entry layout:
+
+| Offset | Field |
+|---|---|
+| 0x00 | u32 instance id |
+| 0x04 | u16 x |
+| 0x06 | u16 y |
+| 0x08 | u16 unit id |
+| 0x0A | u16 link flags (never read) |
+| 0x0C | u16 valid state flags |
+| 0x0E | u16 valid elements |
+| 0x10 | u8 owner |
+| 0x11 | u8 hp % |
+| 0x12 | u8 shield % |
+| 0x13 | u8 energy % |
+| 0x14 | u32 resources |
+| 0x18 | u16 hangar |
+| 0x1A | u16 state flags |
+| 0x1C | u32 unused |
+| 0x20 | u32 related instance id |
+
+Entries are handled in file order.
+
+1. **Start location** (unit 0xD6): if owner < 8, a temporary 8-slot table (zeroed) gets
+   `[owner] = (x, y)`. Owners of 8 or more are dropped. The camera is also set here, which is UI
+   only. **No unit is created.**
+2. **Owner filter.** If owner < 8, its type is read from the player record. The entry proceeds
+   only if owner >= 8 or the type is 1, 2, 3, 4 or 7.
+3. **Melee filter.** If the template's starting units (byte (unnamed)) is not "map default"
+   (0), which is every melee game, the entry proceeds only if **owner == 11 and** the unit is a
+   mineral field (0xB0 to 0xB2), a geyser (0xBC) or a critter (0x59, 0x5A, 0x5D, 0x5E, 0x5F or
+   0x60; bit mask 0xF3 over 0x59..=0x60).
+   - Every player-owned preplaced unit is therefore skipped in melee, whatever the player's
+     type, with no draws and no other effect.
+   - So is every other neutral unit.
+4. **Map settings filter.** With map settings, an entry for a slot whose race the user picks is
+   skipped unless units.dat group flags mark the type neutral (bit 7). This does not apply in
+   melee.
+5. **Creation** through `create_chk_unit` (3.7).
+6. **Properties.** If the unit exists: `apply_unit_properties` with the entry's
+   bytes 0x0C to 0x1B.
+7. **Pairing records.** If the related id is non-zero, a record (instance, related, unit) is
+   **prepended** to a list:
+   - a nydus list for nydus canals;
+   - an add-on list for any landed Terran building.
+
+**After all entries:**
+
+1. **Start locations.** The temporary table, all 32 bytes, replaces `G+0xE630`. Each `UNIT`
+   section therefore replaces the whole table: a later section with no 0xD6 entries zeroes it.
+2. **Nydus pairs.** Walking the list from its head (last-created first), each record A searches
+   the records after it for the first B whose **related id equals A's instance id**.
+   - On a match the two canals are made each other's partner and both records are removed.
+   - Otherwise only A is removed.
+   - The link flags at entry +0x0A are never consulted.
+3. **Add-on pairs.** The same walk over the add-on list. Of a matched pair, the add-on and the
+   other are found by type. They are linked (`link_building_to_addon`) only if the add-on's
+   parent type equals the other unit's type.
+4. **Visibility.** Every unit on the active list, in list order, gets `update_unit_visibility`.
+   This sets its sprite's visibility mask and may create fog sprites, which use the fog sprite
+   pool. No draws *(inferred from its callees)*.
+5. **Pylon power.** The pylon-refresh flag is set. The refresh itself happens in the object step.
+
+### 3.7 One map unit: `create_chk_unit`
+
+1. **Brood War-only skip.** If the unit's units.dat availability flags (the table)
+have 0x200 (Brood War only) and `G+0x10350` is 0, return nothing, with no
+   draws. `G+0x10350` is the Brood War flag *(inferred)*, so this never fires in SC:R
+   *(inferred)*.
+2. **Create.** `create_unit(id, x, y, owner)`: all the draws of `unit-creation.md` section 2,
+   steps 1 to 6. On failure an error message shows and nothing is returned.
+3. **Creep.** If the type spreads creep on creation, or has units.dat flag 0x20000, its creep is
+   set up now: `initialize_unit_creep_spread`. Each spread step draws once with
+   source 0x1A. No melee map unit qualifies.
+4. **Finish.** `finish_unit`, with draws as in unit-creation.md steps 7 to 9. If placement
+   fails, an error message shows and the unit is **removed without a death animation**. Draws
+   already made stay made, and nothing is returned.
+5. **Guard AI.** On success, `add_guard_ai_to_unit` runs. It does nothing unless the owner is a
+   computer (type 1).
+
+### 3.8 Unit properties: `apply_unit_properties`
+
+Applied after finishing, in this order. "Element n" is bit n of the valid-elements word.
+Divisions are unsigned 32-bit, and products wrap at 32 bits.
+
+1. **Hit points** (element 1): `hp = units.dat hp (1/256 units) * hp% / 100`, or 1 if that is
+   0. It is clamped to the maximum, signed. A completed building with a damage overlay updates
+   its overlays, which can create images.
+2. **Shields** (element 2): `points = max_shields * shield% / 100`, clamped to `max_shields`.
+   Shields become `points << 8`.
+3. **Energy** (element 3): `points = (max energy >> 8) * energy% / 100`, then truncated to u8,
+   then clamped to the maximum. Energy becomes `points << 8`.
+   - Without this element, the creation value stands (a quarter of maximum).
+4. **Resources** (element 4), only for a resource container (units.dat flag 0x2000): the amount
+   is the **low 16 bits** of the u32 field.
+   - A mineral field then sets its animation: 0x14 if amount >= 750, 0x0F if >= 500, 0x0E if
+     >= 250, else 0x0D. The animation runs, because the stored value starts at 0.
+   - Without this element, the amount stays 0. The 1500/5000 defaults belong to a different
+     creation path.
+5. **Hangar** (element 5), if the type has a hangar unit: `min(hangar byte, capacity)` fighters
+   are created at the parent's position. Each is a full `create_unit` with its draws, completed
+   without placement and added to the hangar.
+6. **State flags.** Each needs the valid bit (low word) and the state bit:
+   - Cloaked (bit 0x1): if the unit's cloak tech passes `check_tech_use_requirements`, the unit
+     is cloaked.
+   - Burrowed (bit 0x2): if tech 0x0B passes, the following runs:
+     - animation 0x0E is forced;
+     - a spider mine is hidden;
+     - the unit is cloaked and its "normal" flag is set;
+     - order 0x75 is issued.
+   - Lifted (bit 0x4): if order 0x48 passes `check_order_requirements`, the following runs:
+     - the shadow is offset by 0x2A;
+     - animation 0x0D is forced;
+     - collision tracking is ended, movement is reset;
+     - elevation is set to 12 and the unit is made air;
+     - collision tracking is started again.
+   - Hallucinated (bit 0x8): the unit and its children are marked.
+   - Invincible (bit 0x10).
+7. **Broodling.** Unit 0x28 gets its death timer shortened to the default.
+
+Animations here go through `unit_set_iscript_animation`, which steps iscript and
+can draw.
+
+### 3.9 Draws, in order, for a melee game
+
+1. **`THG2`** in file order:
+   - each lone sprite: its image's Init iscript;
+   - each owner-11 unit: the creation draws (0x0E, Init, image step, 0x0F, construction Init,
+     subunit), then the finish draws (finished image and Built, direction 0x24 if the rules say
+     32, repulse 0x25 for air);
+   - then the Disable animation's draws if flagged.
+2. **`UNIT`** in file order, for each mineral field, geyser and critter owned by player 11:
+   - the creation and finish draws;
+   - then the animation draws from its properties: the mineral amount animation, hit-point
+     overlays, and fighters if any.
+
+   Mineral and geyser scripts make no draws in practice *(inferred)*.
+3. **Starting units**, players 7 down to 0 (`unit-creation.md` 5.2). Their creep set-up draws
+   too (source 0x1A per spread step).
+
+No section handler, terrain step or pairing step draws.
+
+### 3.10 Melee victory
+
+After `init_game_map`, `initialize_game_victory_triggers` runs.
+
+- **AI.** In a human-only game it only flags AI state and starts nothing.
+- **Trigger file.** For victory condition melee (1) or one-on-one (7) it loads
+  `triggers\Melee.trg` (`load_builtin_victory_trigger_file`). That first clears
+  every player's trigger list, then copies each record to:
+  - its player (0 to 7);
+  - every active player (17);
+  - or every active player of a force (18 to 21).
+
+The file is data, not code. Its content is *(inferred)*, from community knowledge, as one
+"All Players" trigger pair:
+
+1. Current Player commands at most 0 buildings: Defeat.
+2. Non-allied victory players command at most 0 buildings: Victory.
+
+**Each frame**, `step_triggers` runs with the RNG enabled.
+
+- **When.** The execution timer is a u16. It is post-decremented, and the triggers run only when
+  its old value was 0, after which it is reset to 30. From the initial 1, they first run on the
+  second call, then every 31 calls.
+- **The run:**
+  1. The per-player victory flags are cleared.
+  2. Each active player's list runs (`execute_player_triggers`).
+  3. The victory states are resolved (`update_trigger_victory_states`).
+- **Command condition**: "at most" counts **all** units, incomplete included;
+  other comparisons count completed units.
+- **Non-allied victory players**: active players p other than the current player where either
+  direction of the alliance is not 2.
+- **Victory and Defeat actions.** Victory sets state 3. Defeat sets state 2, unless the state is
+  already 3 or 4. Only human and computer players are affected.
+- **Resolution:**
+  - If any active player has state >= 3, every active player still at 0 gets 2. If all are at
+    >= 3, all get 5.
+  - A new state is stored in `G+0xE610[p]`. State 2 eliminates the player
+    (`eliminate_defeated_player`): type 1 becomes 0x0B, type 2 becomes 0x0A, and
+    in melee every unit of the player is made neutral.
+  - In multiplayer, a player whose state is not 0 or 4 has its trigger list cleared.
+- **Departing players** (`handle_game_player_departure`) get state 1 or 2 by leave
+  reason, lose their list, and are eliminated as above.
+- **RNG.** Neither path draws.
+
+## 4. Observability
+
+- **Tile flags.** The high half is read by walkability, placement, building, creep and vision.
+  The low half is the per-player vision and explored state, rewritten by every vision refresh.
+- **Megatile array.** Read by walkability and creep (the creep bit, and the megatile for
+  minitile lookups).
+- **Tile-id array.** Read by elevation, through creep originals, and by creep.
+- **Pathing regions** are fixed from the end of `MTXM` until buildings change the collision
+  data.
+- **Start locations** are read by starting units and the computer AI. Unused entries are never
+  read in a human melee game.
+- **Lone sprites from `THG2`** occupy lone-sprite and sprite pool slots and step their iscript
+  every frame. Only their pool use and draws are observable.
+- **Fog sprites** made by the post-`UNIT` visibility pass occupy the fog sprite pool. That
+  matters only when that pool is near full.
+- **Visibility of the map's units** before the first vision refresh is whatever the
+  post-`UNIT` pass set, against a map nobody sees yet.
+- **Victory state** `G+0xE610` and player types 0x0A/0x0B are read by `next_active_player_id`.
+An eliminated player stops being active for triggers.
+- **No simulation effect:** strings, COLR, CRGB, SPRP, the minimap, foliage and atlases.
+
+## 5. Limits and failure
+
+These fail the whole load:
+
+- `DIM` not 4 bytes, or a dimension above 0x100;
+- `ERA` not 2 bytes, or a Brood War tileset without the Brood War flag;
+- `MTXM` above 0x20000 bytes;
+- `THG2` not a multiple of 10 bytes, `UNIT` not a multiple of 0x24, or `COLR` not 8 bytes;
+- a missing required section.
+
+These fail one entry:
+
+- **Map unit creation fails:** only an error message, and the 0x0E draw is spent. For example,
+  the extents leave the map or the pool is full.
+- **Placement fails:** the unit is removed with no death animation after all its draws.
+- **Lone sprite pool empty:** that `THG2` sprite is silently dropped. A position outside the
+  map drops it after taking and returning the slots.
+- A sprite whose row is 256 or more is leaked, as in `unit-creation.md`.
+
+Values out of range are not checked:
+
+- Tile ids with an out-of-range group become 0x20.
+- Map unit ids are not range-checked in the handlers. Melee only creates the listed neutral
+  types.
+- Resource amounts are truncated to 16 bits. Hit-point products wrap at 32 bits.
+
+## 6. Differences from OpenBW (1.16.1)
+
+1. **Creep bit.** A tile id with bit 15 set starts with creep (flag 0x00400000, megatile bit
+   15). OpenBW's test is always false.
+2. **Bad cv5 group.** The binary substitutes 0x20 and writes it back. OpenBW uses id 0 and
+   writes nothing.
+3. **`MTXM` size.** Above 0x20000 bytes fails the load, where OpenBW truncates. A short section
+   keeps old contents, where OpenBW zero-fills.
+4. **Bottom-row rectangles.** They are 5 by 2 at the corners, where OpenBW has 5 by 1. The final
+   flags are the same.
+5. **`THG2`:**
+   - The binary does not skip sprite id 0xFFFF.
+   - It applies the disabled state, where OpenBW errors.
+   - It rejects a size that is not a multiple of 10.
+   - It has the Brood War-only skip.
+   - It silently removes a unit it cannot place, where OpenBW errors.
+6. **`UNIT` filter in melee.**
+   - OpenBW creates an entry if the owner is 11 **or** the type is a mineral, geyser or
+     critter. The binary needs owner 11 **and** one of those types. An owner-11 doodad unit
+     such as a neutral building is created by OpenBW and not by the game.
+   - OpenBW makes a draw (source 14) for an id of 0xFFFF. The binary skips it in melee with no
+     draw.
+7. **`UNIT` properties.**
+   - OpenBW applies hit points, shields, energy, resources and hallucination. It does not clamp
+     shields, does not truncate energy to u8 or resources to u16, and does not set the mineral
+     animation.
+   - It ignores the hangar, cloaked, burrowed, lifted and invincible flags.
+   - It does not pair nydus canals or add-ons.
+8. **Start locations.** OpenBW stores any owner below 12 and keeps entries across sections. The
+   binary keeps owners below 8 and replaces the whole table per section, zero where absent.
+9. **Unchanged:** the megatile flag rules, the cv5 mask 0xD8FA and the all-unseen fog.
+
+## 7. Design notes
+
+- **Terrain is per map, not per game.** The tile ids after substitution, the megatile array, the
+  high half of the flag word and the regions can be computed once per map and shared. Each game
+  owns only the low (vision) half and later changes such as creep and buildings.
+- **Baked tileset data** is cv5 `flags & 0xD8FA`, the 16 megatile ids per group, and 4 bits per
+  vf4 minitile. Better still: one u32 of default flags per megatile, plus a packed walk and
+  height mask per minitile.
+- **Melee map content reduces to a small list:** owner-11 minerals, geysers and critters with
+  their properties, the `THG2` sprites and neutral doodad units, and eight start locations.
+  Parsing can produce exactly that list in file order. Only the draw order of creation must
+  follow the game.
+- **Melee victory can be fixed code:** the 31-frame cadence, "at most" meaning all units,
+  allied victory needing alliance 2 both ways, and elimination making units neutral. This waits
+  on confirming `Melee.trg`.
+- **The start location is not a player input.** Slot i uses the map's 0xD6 entry with owner i.
+
+## 8. Open questions
+
+- The content of `triggers\Melee.trg`, to be extracted from the game data.
+- Where supply, unit counts and score are reset at game start, and the eight bytes of 3 written
+  at `G+0xE628`.
+- Whether `G+0x10350` is always set in SC:R, which would make the Brood War-only skip dead.
+- Whether source 0x1A (creep spread) collides with the id `movement.md` gives ScoutPath.
+- Whether any mineral, geyser or damage-overlay script draws during map initialisation.
+- How many fog sprites the post-`UNIT` visibility pass creates, and whether that ever matters.
+- Which caller runs pass 1 for replay playback. Candidates are (unnamed) and
+  `load_map_and_start_game`.
+- The obfuscated tail of `init_game` (to (unnamed)), after the victory
+  triggers. It is not shown to make no draws.
+- The departure leave reasons: the binary maps 0x40000006 to state 1 and any other to 2, and
+  OpenBW's names for those two states are the other way round.

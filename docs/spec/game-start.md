@@ -46,13 +46,18 @@ All of this runs inside `game_loop`. The RNG is enabled for the whole of
 2. Pools are initialised: images, sprites, lone and fog sprites, flingies, bullets, orders, then
    units. See the kernel spec for the free lists this produces.
 3. **Map sections are processed in a fixed order set by the game, not by the file.** For a melee
-   game:
+   game (`map-init.md` has each step in full):
    1. Strings.
-   2. Tiles, after which the pathing regions are built.
-   3. Doodads (`THG2`): lone sprites, and the entries that are units.
-   4. Units (`UNIT`): each entry is created in file order. Then unit properties are applied,
-      nydus canals and add-ons are paired, visibility is updated for every active unit, and
-      pylon power is refreshed.
+   2. Tiles (`MTXM`). The tile flags and the pathing regions are built inside this step, before
+      any doodad or unit exists.
+   3. Doodads (`THG2`) in file order: lone sprites, and the entries that are units. In melee
+      only entries owned by player 11 become units.
+   4. Units (`UNIT`) in file order. In melee only player 11's mineral fields, geysers and
+      critters are created; every other entry is skipped with no draw, and start location
+      entries only fill the start location table. Each created unit has its properties applied.
+      Afterwards nydus canals and add-ons are paired, visibility is updated for every active
+      unit, and the pylon refresh is flagged.
+   5. Colours, in newer map versions. No simulation effect.
 4. Tile and foliage state is rebuilt.
 5. **Starting units** (`create_starting_units`), for players **7 down to 0**. Each
    player gets, in order:
@@ -78,6 +83,9 @@ is identical for a live game and its replay.
   once more on finishing if the unit's direction is the "random" value 32.
 - Creating an image runs its iscript, which can draw *(inferred)*.
 - So doodad units, map units, starting units and larvae all draw, in creation order.
+- Creep set-up draws once per spread step (source 0x1A): for a starting Hatchery, between its
+  creation and its larvae.
+- A map unit's properties can draw through the animations they start (`map-init.md` 3.8).
 
 ## 4. The two early object steps
 
@@ -137,7 +145,9 @@ What follows from this:
 
 ## 7. Open questions
 
-- Where a replay records the resolved races and start locations the engine needs as inputs.
+- Resolved: a replay's header gives each slot's final type and race, and slot i starts at the
+  map's start location entry owned by player i (`map-init.md` 2.7). The start location is not
+  a separate input.
 - Whether ShieldBattery lets the game randomise or resolves these itself before launch, and
   where a relay would get the seed.
 - The team-game starting unit function.
