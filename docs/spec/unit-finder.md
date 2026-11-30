@@ -210,8 +210,11 @@ Wrappers, all with this inclusion and order:
 | `find_unit_collision_candidates_at_position` | | Rect `[x - maxW/2 - 1, y - maxH/2 - 1, x + maxW/2 + 1, y + maxH/2 + 1]`, then keeps units whose box, grown by the mover's opposite extents plus 1 on each side, contains the point (inclusive). |
 | `find_units_containing_point_by_position_search` | | Rect `[x, y, x + maxW, y + maxH]`, then keeps `L <= x < R` and `T <= y < B` (right and bottom exclusive). |
 
-Other direct callers include `unit_was_hit`, EMP, cloaking field, building placement unit checks
-(`check_building_placement_unit_collisions`) and several AI and trigger helpers.
+Other direct callers include `unit_was_hit` (the ally alert, half-size 96 around the victim,
+acting on every match in order; `weapons.md` 1.10), EMP, cloaking field, building placement unit
+checks (`check_building_placement_unit_collisions`) and several AI and trigger
+helpers. A bouncing bullet picks its next target with `find_unit_in_square_with_callback`, half-size
+96 around the bullet, first accepted (`weapons.md` 2.2).
 
 ### 4.2 Area query (OpenBW `find_units`)
 
@@ -242,8 +245,11 @@ Wrappers:
 - `for_each_unit_in_area`: calls the callback on each unit in order and stops at
   the first that returns nonzero, returning that unit. Callers that never return nonzero visit all
   of them. Used by splash damage, placement, collision recheck, siege mode, the starting-building
-  clear, and triggers.
-- `find_first_unit_id_in_area`.
+  clear, and triggers. Splash (`weapons.md` 5.3) runs it over the bullet's position plus or minus
+  the outer radius: once for ground and lurker splash, twice for air splash, whose first pass
+  stops early when it finds the target within the inner radius.
+- `find_first_unit_id_in_area`. The Dark Swarm cover test runs it on a target's
+  collision box for unit 0xCA (`weapons.md` 1.4, miss chance).
 - `find_blocking_unit_or_terrain_at_position`, which returns the blocking unit with
   the **largest** collision area, not the first; ties keep the earlier in this order
   (`docs/spec/pathfinding.md` 1.8.1). Also the drag-select UI.

@@ -357,8 +357,15 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   without a draw for consecutive bullets from one source
   `[nb launch-spin-source-alternation-and-rng-order]`; uphill miss rolls draw unconditionally
   `[nb terrain-elevation-combat-and-vision]`.
+- **Read from the binary**: the 0x67 cap is 80% of the bullet capacity (80 legacy, 320
+  extended). The spin alternation holds only within one attack: `do_attack` resets the last
+  spawner on every call, the stationary attack when it fires. Every miss roll draws, not only
+  uphill ones: behaviours 0, 1, 2, 4 and 7 draw whenever there is a target unit and a parent.
+  Unit identity leaks through stored references: a bullet's previous bounce target is never
+  cleared, and the lurker ring and last spawner compare units by identity.
 - **Leads**: the single-hit damage pipeline is captured bit-exactly
   `[nb scr-single-hit-damage-pipeline]`.
+- **Spec**: docs/spec/weapons.md
 - **v1**: yes.
 
 ### 11. Status effects, energy and timers

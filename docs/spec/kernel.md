@@ -277,8 +277,11 @@ No pool has a reserve and none evicts. Allocation from an empty pool yields noth
 4. If the unit needs a subunit and that allocation fails, the parent is destroyed and creation
    fails.
 
-**Bullets**: creation fails on an empty pool. One weapon (0x67) also has a cap on active
-bullets.
+**Bullets** (`create_bullet`; `weapons.md` 1.4): refused, in this order, on an
+empty free list; for weapon 0x67 (Halo Rockets) when the active count is not below
+`trunc(capacity * 0.8f)`, which is 80 for the legacy pool and 320 for the extended one; when the
+parent cannot attack and the weapon is not a spell; or when flingy initialisation fails, leaving
+the slot at the head of the free list. No refusal draws from the RNG.
 
 ### 5.3 Unit tags
 

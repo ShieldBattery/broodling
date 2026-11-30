@@ -269,11 +269,11 @@ sprite's position if it differs; then every image is re-faced (`sprites.md` 4.2)
 |---|---|
 | `AttackWith(n)` | Nothing without a target. 1 fires the ground weapon; anything else the air weapon. |
 | `Attack` | `AttackWith` with the air weapon if the target is in the air, else the ground weapon. |
-| `CastSpell` | Fires the current order's weapon if the spell order is still valid. |
-| `UseWeapon(w)` | Creates the weapon's bullet at the order target's position. No target unit needed. |
-| `AttackShiftProjectiles(o)` | **Sets the ground weapon's forward offset to `o` for the rest of the game**, then `AttackWith(1)`. |
+| `CastSpell` | Fires the current order's weapon (orders.dat) unless it is 0x82 or above or the spell order is no longer valid (`spell_order_is_invalid`). |
+| `UseWeapon(w)` | Fires `w` at the order target's position, nothing if its flingy is 0. No target unit needed. |
+| `AttackShiftProjectiles(o)` | **Sets the ground weapon's forward offset to `o` for the rest of the game**, even with no target, then `AttackWith(1)`. An unburrowed Lurker's ground weapon is 0x82, so it writes table padding. Stock data uses it only in iscript 69 (offsets 24, 52, 80). |
 | `AttackMelee` (0x1c) | Calls `apply_melee_weapon_damage(unit)`, which does nothing without an order target, then runs `PlaySoundRandom`'s code. So it **always draws once** (source 4), target or not. The unit is not null-checked. |
-| `DoMissileDamage`, `DoGroundDamage` | Applies the current bullet's damage. |
+| `DoMissileDamage`, `DoGroundDamage` | Applies the context bullet's damage (`weapons.md` 5.2). |
 | `GotoRepeatAttack` | Null-checks the unit, then clears flingy flag 0x8, the flag that makes the attack code refuse a new attack. Cooldowns are set by the attack code, not here. The flag is set when a weapon fires (`do_attack_main`, `unit_try_stationary_attack`) and read by both and by `unit_can_fire_weapon`; run to idle also clears it (6.3). `combat-orders.md` 1.5. |
 
 ### 5.7 Signals and conditions: simulation
