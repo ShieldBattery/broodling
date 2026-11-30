@@ -55,8 +55,8 @@ impl Game {
     pub fn step_lone_sprites(&mut self) {
         let mut walk = ChooseBefore::new(&self.lone_active);
         while let Some(record) = walk.advance(&self.lone_links) {
-            // later: visibility of the sprite (drawing only, sprites spec 6.5 step 1).
             let sprite = self.lone[record];
+            self.update_lone_sprite_visibility(sprite);
             if self.step_sprite(sprite) != SpriteStep::Alive {
                 self.lone_active.unlink(&mut self.lone_links, record);
                 self.lone.free(record);

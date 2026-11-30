@@ -93,7 +93,10 @@ impl Game {
             brood_war: true,
         });
         g.ruleset = Ruleset::resolve(setup.source);
+        g.searcher = Some(Box::new(crate::path::Searcher::new(&terrain)));
         g.world = World::new(Arc::new(terrain));
+        // Map load flags the pylon refresh (`game-start.md` 3.1).
+        g.pylon_refresh = true;
         g.players = Players::from_setup(&setup.players, STARTING_MINERALS);
         g.init_game_map(setup);
         Ok(g)

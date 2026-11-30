@@ -109,6 +109,17 @@ impl Finder {
         self.axes[X].len() / 2
     }
 
+    /// Entries in the x (`axis` 0) or y (`axis` 1) array.
+    pub fn axis_len(&self, axis: usize) -> usize {
+        self.axes[axis].len()
+    }
+
+    /// Entry `index` of the x (`axis` 0) or y (`axis` 1) array: its unit and stored coordinate.
+    pub fn axis_entry(&self, axis: usize, index: usize) -> (Slot, i32) {
+        let e = self.axes[axis][index];
+        (e.unit, e.coord)
+    }
+
     /// Whether `unit` is in the finder.
     pub fn contains(&self, unit: Slot) -> bool {
         self.pos[unit.index()][0] != NOT_IN

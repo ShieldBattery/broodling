@@ -174,7 +174,7 @@ impl Game {
 
     /// `register_unit_in_repulse_state`: the first time a slot registers it draws
     /// (source 0x25) its repulse direction and marker; then it joins its chunk's count.
-    fn register_repulse(&mut self, unit: Slot) {
+    pub(crate) fn register_repulse(&mut self, unit: Slot) {
         if !self.repulse_eligible(unit) {
             return;
         }
@@ -200,8 +200,7 @@ impl Game {
     }
 
     /// `unregister_unit_from_repulse_state`.
-    #[allow(dead_code)] // reached only through end_collision_tracking
-    fn unregister_repulse(&mut self, unit: Slot) {
+    pub(crate) fn unregister_repulse(&mut self, unit: Slot) {
         if !self.repulse_eligible(unit) {
             return;
         }

@@ -74,6 +74,11 @@ impl World {
         self.terrain.as_deref()
     }
 
+    /// The shared terrain itself, so a caller can hold it while mutating the game.
+    pub(crate) fn terrain_arc(&self) -> Option<Arc<Terrain>> {
+        self.terrain.clone()
+    }
+
     /// The flag word of every tile, row-major.
     pub fn tile_flags(&self) -> &[u32] {
         &self.flags

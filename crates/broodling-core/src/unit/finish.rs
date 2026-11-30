@@ -171,6 +171,7 @@ impl Game {
         } else {
             units::ELEVATION_LEVEL[self.units[unit].unit_id.index()]
         };
+        self.free_unit_path(unit);
         let u = &mut self.units[unit];
         u.movement_state = 0;
         u.pathing_flags = (u.pathing_flags & 0xfe) | u8::from(elevation < 12);
@@ -217,14 +218,19 @@ impl Game {
         if self.units[unit].flingy.move_target.pos == target {
             return;
         }
+        if let Some(p) = self.units[unit].path {
+            self.paths.get_mut(p).flags |= 1;
+        }
         let target = self.clamp_to_map(self.units[unit].unit_id, target);
+        self.set_flingy_move_target(unit, target);
+        self.finish_move_target_update(unit);
+    }
+
+    /// The tail both move-target setters share: the update timer, immovable cleared and the
+    /// "queued order follows" flag from the queue head.
+    pub(crate) fn finish_move_target_update(&mut self, unit: Slot) {
         let queued = self.order_queue(unit).next().map(|o| o.order);
         let u = &mut self.units[unit];
-        let f = &mut u.flingy;
-        f.move_target.pos = target;
-        f.next_waypoint = target;
-        f.move_target.unit = Slot::NONE;
-        f.flags = (f.flags | crate::flingy::flags::TURN_PENDING) & !crate::flingy::flags::COASTING;
         u.move_target_update_timer = 15;
         u.status_flags &= !status::IMMOVABLE;
         // LEAD(openbw): unverified. The flag follows a queued head order whose rules column 7

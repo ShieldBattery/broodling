@@ -97,6 +97,27 @@ pub struct BuildingFields {
     pub upgrade_level: u8,
 }
 
+/// The status effect fields `initialize_unit` zeroes as one block (`unit-timers.md` 2.1), except
+/// stim and ensnare, which [`Unit`] keeps beside the speed code that reads them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StatusEffects {
+    /// Defensive matrix hit points left, in 1/256.
+    pub matrix_absorb: u16,
+    pub matrix: u8,
+    pub lockdown: u8,
+    pub irradiate: u8,
+    pub stasis: u8,
+    pub plague: u8,
+    pub storm: u8,
+    pub maelstrom: u8,
+    pub acid_spore_count: u8,
+    pub acid_spores: [u8; 9],
+    /// Counts 0..=7; its wrap runs the status tick (`unit-timers.md` 3.2 step 5).
+    pub cycle: u8,
+    /// Cleared every frame (`unit-timers.md` 3.2 step 4).
+    pub being_healed: u8,
+}
+
 /// One unit.
 ///
 /// The game overlays the worker, resource and building views in unions; they are kept apart
@@ -176,6 +197,14 @@ pub struct Unit {
     /// Read by the modified top speed (iscript `Move`).
     pub stim_timer: u8,
     pub ensnare_timer: u8,
+    /// The other status effects (`unit-timers.md` 2.1).
+    pub effects: StatusEffects,
+    /// The unit's path record, if it has one (pathfinding.md 1.2).
+    pub path: Option<crate::path::PathId>,
+    /// The cached terrain clearance rect (pathfinding.md 1.8.3; unit +0x194 in 64-bit).
+    pub clearance: crate::finder::Rect,
+    /// `invisibility_effects` (vision.md 1.9), zeroed by passes 8 and 10.
+    pub invisibility_effects: u8,
     pub worker: WorkerFields,
     pub resource: ResourceFields,
     pub building: BuildingFields,
@@ -227,6 +256,10 @@ impl Default for Unit {
             pathing_collision_counter: 0,
             stim_timer: 0,
             ensnare_timer: 0,
+            effects: StatusEffects::default(),
+            path: None,
+            clearance: crate::finder::Rect::new(0, 0, 0, 0),
+            invisibility_effects: 0,
             worker: WorkerFields::default(),
             resource: ResourceFields::default(),
             building: BuildingFields::default(),

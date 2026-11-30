@@ -97,6 +97,62 @@ impl Game {
         }
     }
 
+    /// The lone sprite step's mask update (`update_lone_sprite_visibility`, read
+    /// from the binary; sprites spec 6.5 step 1), with the sprite's size: the GRP header's, at
+    /// most 255 (`initialize_sprite_from_dat`). Unit-like ids take the visible bits under that
+    /// box; doodad ids (`compute_sprite_cell_bounds_32px`) the **explored** bits,
+    /// and 0 when the box samples no tile. Nothing is written for a hidden sprite. The replay
+    /// viewer's "entire map" option, which forces doodads to 0xFF, is local and not modelled.
+    pub(crate) fn update_lone_sprite_visibility(&mut self, sprite: Slot) {
+        let s = &self.sprites[sprite];
+        if s.flags & sprite_flags::HIDDEN != 0 {
+            return;
+        }
+        let id = s.id.0;
+        let image = usize::from(broodling_rules::generated::sprites::IMAGE[s.id.index()]);
+        let w = i32::from(broodling_rules::generated::images::GRP_WIDTH[image].min(255));
+        let h = i32::from(broodling_rules::generated::images::GRP_HEIGHT[image].min(255));
+        let (x, y) = (i32::from(s.pos.x), i32::from(s.pos.y));
+        let mask = if (0x82..=0x181).contains(&id) || id >= 0x1e1 {
+            match self.tile_visibility_mask(x, y, w, h) {
+                Some(m) => m,
+                None => return,
+            }
+        } else {
+            self.explored_mask(x, y, w, h)
+        };
+        self.sprites[sprite].visibility = mask;
+    }
+
+    /// `compute_sprite_cell_bounds_32px`'s mask: the OR of the explored bits of the tiles the
+    /// box samples, with its own clamp (`x0 < 0` shortens, else an overhang is cut).
+    fn explored_mask(&self, x: i32, y: i32, w: i32, h: i32) -> u8 {
+        let (mw, mh) = (
+            i32::from(self.world.width()),
+            i32::from(self.world.height()),
+        );
+        let axis = |c: i32, size: i32, limit: i32| {
+            let mut start = (c - size / 2) / 32;
+            let mut n = (size + 31) >> 5;
+            if start < 0 {
+                n += start;
+                start = 0;
+            } else if start + n > limit {
+                n = limit - start;
+            }
+            (start, n)
+        };
+        let (x0, nx) = axis(x, w, mw);
+        let (y0, ny) = axis(y, h, mh);
+        let mut mask = 0u8;
+        for ty in y0..y0 + ny.max(0) {
+            for tx in x0..x0 + nx.max(0) {
+                mask |= !((self.world.flags[(ty * mw + tx) as usize] >> 8) as u8);
+            }
+        }
+        mask
+    }
+
     /// `compute_unit_sprite_visibility` steps 2 to 4: the OR of the visible bits of the tiles a
     /// `w` by `h` box centred on `(x, y)` samples, or `None` when it samples no tile.
     fn tile_visibility_mask(&self, x: i32, y: i32, w: i32, h: i32) -> Option<u8> {

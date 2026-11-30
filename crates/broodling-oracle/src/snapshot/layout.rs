@@ -128,6 +128,12 @@ pub const SECONDARY_ORDER_TARGET: u32 = 0xe8;
 /// `death_timer` (OpenBW `remove_timer`), u16. Verified: 1350 (the hallucination lifetime)
 /// exactly on hallucinated units.
 pub const DEATH_TIMER: u32 = 0x110;
+/// The path pointer (64-bit +0x188). Verified: the only offset of any unit record that ever holds
+/// a pointer into `path_array` (`tests/real_paths.rs`), and the larvae's paths after anthem's
+/// second early step equal the core's byte for byte (`tests/early_steps.rs`).
+pub const UNIT_PATH: u32 = 0x100;
+/// The terrain clearance rect, four i16 (64-bit +0x194). Verified as `UNIT_PATH`.
+pub const UNIT_CLEARANCE: u32 = 0x108;
 /// `position_search_indices`, four u32. Verified: indices of the unit's left, right, top and
 /// bottom entries in the position search arrays, whose entries are `(slot + 1, coordinate)`;
 /// all `u32::MAX` for a unit in training. brooddump's range names for those arrays are swapped:

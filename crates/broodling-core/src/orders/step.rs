@@ -1,0 +1,279 @@
+//! Running a unit's orders each frame (orders spec 1.5, 1.7, 1.9): `step_order` with its gate,
+//! the secondary orders, and the reduced order step of hidden units.
+//!
+//! Bodies that belong to subsystems not built yet are hooks that mark the run inexact; ids in
+//! neither dispatch table do nothing, exactly as in the game.
+
+use crate::game::{Game, Inexact};
+use crate::list::Slot;
+use crate::timers::is_disabled;
+use crate::unit::status;
+use broodling_rules::OrderId;
+
+/// Unit status 0x8000: the disruption web flag, which `step_order` reads as "cannot attack".
+pub(crate) const UNDER_WEB: u32 = 0x8000;
+
+/// The gated dispatch table's ids (orders spec 1.9, second table).
+const fn gated(o: u8) -> bool {
+    matches!(
+        o,
+        0x01..=0x03
+            | 0x06
+            | 0x07
+            | 0x09..=0x0f
+            | 0x11..=0x15
+            | 0x17
+            | 0x19
+            | 0x1b..=0x1d
+            | 0x20
+            | 0x23
+            | 0x24
+            | 0x2b
+            | 0x2e
+            | 0x2f
+            | 0x31..=0x3e
+            | 0x40
+            | 0x43
+            | 0x45
+            | 0x46
+            | 0x4a
+            | 0x4d
+            | 0x4f..=0x57
+            | 0x5a
+            | 0x5c..=0x61
+            | 0x64
+            | 0x65
+            | 0x67
+            | 0x6b
+            | 0x6c
+            | 0x6f..=0x7a
+            | 0x7d..=0x80
+            | 0x84..=0x89
+            | 0x8b..=0x94
+            | 0x98..=0x9a
+            | 0x9c..=0xa4
+            | 0xa7..=0xad
+            | 0xaf
+            | 0xb4..=0xb6
+            | 0xb8..=0xbb
+    )
+}
+
+/// The every-frame table's ids (orders spec 1.9, first table).
+const fn every_frame(o: u8) -> bool {
+    matches!(
+        o,
+        0x04 | 0x16
+            | 0x1a
+            | 0x1e
+            | 0x1f
+            | 0x21
+            | 0x22
+            | 0x29
+            | 0x2a
+            | 0x2c
+            | 0x2d
+            | 0x41
+            | 0x42
+            | 0x47
+            | 0x48
+            | 0x4b
+            | 0x4c
+            | 0x58
+            | 0x59
+            | 0x5b
+            | 0x62
+            | 0x63
+            | 0x69
+            | 0x6a
+            | 0x7c
+            | 0x82
+            | 0x96
+            | 0x97
+            | 0x9b
+            | 0xa5
+            | 0xa6
+            | 0xb0..=0xb3 | 0xb7
+    )
+}
+
+impl Game {
+    /// `step_order`.
+    pub(crate) fn step_order(&mut self, unit: Slot) {
+        match self.units[unit].order.0 {
+            0x00 => return self.order_die(unit),
+            0x30 | 0x81 | 0xae => {
+                return self.mark_inexact(Inexact::Unsupported(
+                    "Protoss build self, nuke tracking and warp-in orders",
+                ));
+            }
+            _ => {}
+        }
+        let u = &self.units[unit];
+        if is_disabled(u) {
+            return self.ai_focus_disabled(unit);
+        }
+        if u.status_flags & status::CAN_MOVE == 0 && u.status_flags & UNDER_WEB != 0 {
+            self.ai_focus_disabled(unit);
+        }
+        let o = self.units[unit].order.0;
+        if every_frame(o) {
+            self.every_frame_body(unit, o);
+        }
+        let u = &mut self.units[unit];
+        let read = u.order_wait;
+        u.order_wait = read.wrapping_sub(1);
+        if read != 0 {
+            return;
+        }
+        u.order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
+        // `update_ai_air_focus_for_unit` acts for computer-owned units only; the AI spell flags
+        // (+0xD6) are not kept.
+        let o = self.units[unit].order.0;
+        self.gated_body(unit, o);
+    }
+
+    /// An every-frame body.
+    fn every_frame_body(&mut self, unit: Slot, o: u8) {
+        match o {
+            0xa5 => self.kill_unit(unit),
+            0xa6 => self.order_critter(unit),
+            0x96 | 0x97 => self.mark_inexact(Inexact::Unsupported("collision reset orders")),
+            _ => self.mark_inexact(Inexact::Unsupported("an every-frame order body")),
+        }
+    }
+
+    /// A gated body.
+    fn gated_body(&mut self, unit: Slot, o: u8) {
+        match o {
+            0x01 => self.order_stop(unit),
+            0x02 => self.order_guard(unit),
+            0x03 => self.order_player_guard(unit),
+            0x06 | 0x33 => self.order_move(unit),
+            0x0c | 0x0d => {}
+            0x17 => self.order_nothing(unit),
+            0x4d => self.order_larva(unit),
+            0x5d => self.order_transport_idle(unit),
+            0x65 => self.order_spread_creep_init(unit),
+            0x6c | 0x88 => {
+                if self.units[unit].order_state == 0 {
+                    self.stop_moving_and_reset_target_waypoint(unit);
+                    self.units[unit].order_state = 1;
+                }
+                self.order_nothing(unit);
+            }
+            o if gated(o) => self.mark_inexact(Inexact::Unsupported("a gated order body")),
+            _ => {}
+        }
+    }
+
+    /// The secondary order, after the main order, every frame (orders spec 1.5).
+    pub(crate) fn step_secondary_order(&mut self, unit: Slot) {
+        let o = self.units[unit].secondary_order.0;
+        if o == 0x95 {
+            return self.order_hallucinated(unit);
+        }
+        if is_disabled(&self.units[unit]) {
+            return;
+        }
+        match o {
+            0x4e => self.order_spawning_larva(unit),
+            0x66 => self.order_spread_creep(unit),
+            0x25 | 0x26 | 0x3f | 0x44 | 0x6d | 0x6e | 0x83 => {
+                self.mark_inexact(Inexact::Unsupported("a secondary order body"));
+            }
+            _ => {}
+        }
+    }
+
+    /// `ai_focus_disabled`: the order timer is reloaded to 15 at 0. Its search
+    /// for computer-owned units to alert changes nothing without computer players.
+    fn ai_focus_disabled(&mut self, unit: Slot) {
+        let u = &mut self.units[unit];
+        if u.order_timer == 0 {
+            u.order_timer = 15;
+        }
+    }
+
+    /// `order_die`: the death sequence (`death.md` 1.4 to 1.7) is not built.
+    pub(crate) fn order_die(&mut self, _unit: Slot) {
+        self.mark_inexact(Inexact::Unsupported("death"));
+    }
+
+    /// `step_hidden_unit_frame` (orders spec 1.7).
+    pub(crate) fn step_hidden_unit_frame(&mut self, unit: Slot) {
+        let sub = self.units[unit].subunit;
+        if sub.is_some() && !crate::collision::is_subunit_type(self.units[unit].unit_id) {
+            let saved = self.context.unit;
+            self.context.unit = sub;
+            self.step_hidden_unit_frame(sub);
+            self.context.unit = saved;
+        }
+        self.step_unit_movement(unit);
+        self.step_unit_timers(unit);
+        match self.units[unit].order.0 {
+            0x00 => self.order_die(unit),
+            0x03 | 0x04 | 0x16 | 0x5c => {
+                let to = if self.units[unit].status_flags & status::IN_BUNKER != 0 {
+                    OrderId(0x05)
+                } else {
+                    OrderId(0x17)
+                };
+                self.issue_immediate_order_without_target(unit, to);
+            }
+            0x11 | 0x1d | 0x53 | 0x61 | 0x7d | 0x96 | 0x97 => {
+                self.mark_inexact(Inexact::Unsupported("a hidden unit's order body"));
+            }
+            0x17 | 0x18 | 0xa2 | 0xaf | 0xb0 => {}
+            o => {
+                let u = &mut self.units[unit];
+                let read = u.order_wait;
+                u.order_wait = read.wrapping_sub(1);
+                if read == 0 {
+                    u.order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
+                    if matches!(o, 0x05 | 0x60 | 0x9c | 0xa1) {
+                        self.mark_inexact(Inexact::Unsupported("a hidden unit's gated order"));
+                    }
+                }
+            }
+        }
+        if matches!(self.units[unit].secondary_order.0, 0x3f | 0x6d | 0x6e) {
+            self.mark_inexact(Inexact::Unsupported("a hidden unit's secondary order"));
+        }
+        self.step_unit_sprite(unit);
+    }
+
+    /// `flingy_step_sprite_and_clear_if_empty`: one iscript step of the unit's
+    /// sprite; a sprite left with no images is dropped.
+    pub(crate) fn step_unit_sprite(&mut self, unit: Slot) {
+        let sprite = self.units[unit].flingy.sprite;
+        if sprite.is_none() {
+            return;
+        }
+        if self.step_sprite(sprite) != crate::sprite::SpriteStep::Alive {
+            self.units[unit].flingy.sprite = Slot::NONE;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_tables_are_disjoint() {
+        for o in 0..=0xffu8 {
+            assert!(!(gated(o) && every_frame(o)), "order {o:#x} in both tables");
+        }
+    }
+
+    #[test]
+    fn ids_in_neither_table_include_the_spec_list() {
+        for o in [
+            0x05u8, 0x08, 0x10, 0x18, 0x25, 0x26, 0x27, 0x28, 0x3f, 0x44, 0x4e, 0x66, 0x68, 0x6d,
+            0x6e, 0x83, 0x8a, 0x95, 0xbc,
+        ] {
+            assert!(!gated(o) && !every_frame(o), "order {o:#x}");
+        }
+    }
+}

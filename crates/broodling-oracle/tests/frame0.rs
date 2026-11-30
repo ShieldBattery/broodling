@@ -7,7 +7,7 @@
 
 use broodling_core::Game;
 use broodling_oracle::Dump;
-use broodling_oracle::compare::{DumpTiles, compare, draws_between};
+use broodling_oracle::compare::{DumpTiles, compare, draws_between, paths};
 use broodling_oracle::snapshot::Snapshot;
 use std::path::{Path, PathBuf};
 
@@ -32,7 +32,8 @@ fn run(name: &str, dir: &Path, replay: &Path) -> Vec<String> {
     let dump = Dump::load(&dir.join("state-f000000-s000000-b0-init")).expect("dump loads");
     let snap = Snapshot::read(&dump).expect("dump decodes");
     let tiles = DumpTiles::read(&dump, setup.map.width, setup.map.height).expect("tiles read");
-    let c = compare(&game, &snap, &tiles);
+    let mut c = compare(&game, &snap, &tiles);
+    paths::compare(&mut c, &game, &snap, &dump).expect("paths decode");
     println!("== {name}");
     println!(
         "draws from the seed: game {:?}, engine {:?}",

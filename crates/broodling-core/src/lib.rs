@@ -17,6 +17,7 @@ mod hooks;
 pub mod iscript;
 pub mod limits;
 pub mod list;
+pub mod movement;
 pub mod orders;
 pub mod path;
 pub mod placement;
@@ -25,11 +26,13 @@ pub mod pool_count;
 pub mod rng;
 pub mod ruleset;
 pub mod setup;
-pub mod start;
 pub mod sprite;
+pub mod start;
+mod step;
 pub mod terrain;
 #[cfg(test)]
 mod testkit;
+mod timers;
 pub mod unit;
 pub mod unit_pool;
 

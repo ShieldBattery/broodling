@@ -8,6 +8,7 @@
 //! the engine's. Exclusions are only where a spec says the state is not synced; each is stated
 //! where it is applied.
 
+pub mod paths;
 mod sprites;
 mod tiles;
 mod units;

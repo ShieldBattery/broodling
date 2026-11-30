@@ -4,8 +4,13 @@
 //! Which pool slot an order takes is not observable (kernel spec 4), so the pool is an
 //! [`Arena`]: only the count against the `LMTS` limit is reproduced.
 
+mod idle;
+mod neutral;
+mod step;
 #[cfg(test)]
 mod tests;
+
+pub(crate) use step::UNDER_WEB;
 
 use crate::arena::Arena;
 use crate::flingy::Target;
@@ -115,6 +120,13 @@ impl Game {
         } else {
             u.order_queue
                 .insert_after(&mut self.orders.links, tail, slot);
+        }
+    }
+
+    /// `clear_order_queue`: remove every order from the head.
+    pub(crate) fn clear_order_queue(&mut self, unit: Slot) {
+        while let Some(head) = self.units[unit].order_queue.head().get() {
+            self.remove_queued_order(unit, head);
         }
     }
 

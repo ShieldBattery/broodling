@@ -1,4 +1,4 @@
-//! The game state: one struct owning every piece of simulation state.
+﻿//! The game state: one struct owning every piece of simulation state.
 //!
 //! Subsystems are `impl Game` blocks in their own modules. Everything is addressed by slot, never
 //! by reference, so nested operations (an instruction creating an image whose Init runs inline,
@@ -191,6 +191,19 @@ pub struct Game {
     script_by_id: Box<[u16]>,
     inexact: Option<InexactEvent>,
     inexact_count: u32,
+    /// The path pool (pathfinding spec 1.2).
+    pub(crate) paths: crate::path::PathPool,
+    /// Pathfinding scratch, built once per map; `None` for a game with no map.
+    pub(crate) searcher: Option<Box<crate::path::Searcher>>,
+    /// This object step is a vision refresh step (`vision_updated`).
+    pub(crate) vision_refresh: bool,
+    /// `unit_should_reveal_area`: the unit being moved reveals its area after its step.
+    pub(crate) reveal_flag: bool,
+    /// The unit a repath exempts, carried between calls as the game's global is (OpenBW
+    /// `consider_collision_with_unit_bug`).
+    pub(crate) pathing_exempt: Slot,
+    /// Pylon power needs recomputing (kernel spec 3.2 pass 12); set at map load.
+    pub(crate) pylon_refresh: bool,
 }
 
 impl Game {
@@ -231,6 +244,12 @@ impl Game {
             script_by_id: Program::STOCK.script_table(),
             inexact: None,
             inexact_count: 0,
+            paths: crate::path::PathPool::new(),
+            searcher: None,
+            vision_refresh: false,
+            reveal_flag: false,
+            pathing_exempt: Slot::NONE,
+            pylon_refresh: false,
         }
     }
 
@@ -329,6 +348,11 @@ impl Game {
     /// The flyers' repulse field.
     pub const fn repulse_field(&self) -> &RepulseField {
         &self.repulse
+    }
+
+    /// The path pool.
+    pub const fn path_pool(&self) -> &crate::path::PathPool {
+        &self.paths
     }
 
     /// Orders allocated from the order pool.

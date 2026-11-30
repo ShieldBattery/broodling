@@ -161,6 +161,8 @@ impl Game {
         u.death_timer = 0;
         u.stim_timer = 0;
         u.ensnare_timer = 0;
+        u.effects = super::StatusEffects::default();
+        u.invisibility_effects = 0;
         u.parasites = 0;
         u.blind = 0;
         u.status_flags = 0;
