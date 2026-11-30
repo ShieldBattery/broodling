@@ -28,7 +28,9 @@ Carried between frames:
   slots are free. Which slots they are does not matter (section 4).
 - The unit lists, each an ordered sequence: active, hidden, dying, revealers, invisible, pylons,
   and one per player. Subunits (turrets) are on none of them until they die.
-- Per unit slot: a 5-bit use counter, which survives the slot being freed.
+- Per unit slot, surviving the slot being freed: a 5-bit use counter, the last occupant's move
+  target, its repulse marker and its type id. `unit-creation.md` section 7 says how each is
+  observed.
 - The unit count.
 - Three countdowns: main order timer walk, secondary order timer walk, vision refresh.
 - Per unit: the main order wait and the secondary order wait.
@@ -282,8 +284,8 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
 - Does unlinking a unit clear its own links, or leave them pointing at its old neighbours? It
   matters only if a unit can be unlinked during the movement or visibility walk without being
   inserted into another list in the same step. The implementation clears them.
-- Is the unit count incremented when the slot is taken or after it is initialised? The
-  implementation does both together.
+- Resolved: the unit count is incremented after the slot is initialised, then the slot is
+  unlinked from the free list (`unit-creation.md` 3.1).
 - Does the computer AI step draw from the RNG or change state in a game with only human
   players?
 - What does the unsynced C runtime generator feed?

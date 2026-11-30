@@ -138,12 +138,10 @@ What follows from this:
 ## 7. Open questions
 
 - Where a replay records the resolved races and start locations the engine needs as inputs.
-- The randomising algorithms themselves: how random races, team slots and start locations are
-  drawn, in what order, and from which generator. An earlier pass noted the initial seed is also
-  read directly for player shuffles.
 - Whether ShieldBattery lets the game randomise or resolves these itself before launch, and
   where a relay would get the seed.
 - The team-game starting unit function.
 - Whether the HUD update between the early steps is free of simulation effects.
-- What `create_starting_main_building` does in detail: which units count as in the footprint,
-  and the larva rules.
+
+Lobby resolution is specified in `lobby.md`, and unit creation, including the starting units, in
+`unit-creation.md`.
