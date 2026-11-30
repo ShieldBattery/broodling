@@ -279,8 +279,19 @@ Wrappers:
 
 The pathfinder's short search also walks both arrays directly, without a query, to turn nearby
 units into obstacle edges (`add_blocking_unit_edges_for_expansion`,
-`docs/spec/pathfinding.md` 1.6.3). It visits entries in array order, so the order of equal
-coordinates reaches it too.
+`docs/spec/pathfinding.md` 1.6.3). It needs indexed access to both arrays, not just a query
+result:
+- It starts each walk at a binary-searched lower bound of a coordinate
+  (`find_position_search_coordinate_bound`).
+- It recognises a unit's `B`, `L`, `T` or `R` entry by comparing the walk index with the unit's
+  stored index (`[3]`, `[0]`, `[2]`, `[1]` of Unit +0x1d4), not by coordinate.
+- It reads the edge's range from the other array through the unit's other two indices.
+
+It visits entries in array order. Each unit edge is merged with every equal-coordinate edge from
+the lower bound on (pathfinding.md 1.6.2). A merged edge is not merged again with its successors,
+so the order of equal coordinates can still change the result, but only where three or more
+ranges chain together. `crates/broodling-core/src/path` takes the arrays through its `Units`
+trait, which `Finder` does not yet back with indexed accessors.
 
 ### 4.3 Movement sweep
 

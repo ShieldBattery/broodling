@@ -379,7 +379,19 @@ and region ids. `docs/spec/pathfinding.md` 1.2 has the layout.
 The pool holds 1024 paths, with a last-in first-out free list. When it is empty a ground unit
 fails to path. **A non-ground unit succeeds with no path.** Freeing a path overwrites only its
 first eight bytes, and allocation does not reset the dodged unit or the saved speed, so values
-left by a slot's previous owner are observable (pathfinding.md 1.2).
+left by a slot's previous owner are observable (pathfinding.md 1.2). The pool starts with record 1
+at its head, and record 0 is never handed out. The unit's path pointer is at Unit +0x188 in the
+64-bit build and +0x100 in the 32-bit one, and the clearance rect at +0x194 and +0x108
+(witnessed).
+
+**A route that ends short of its target replaces the move target** (pathfinding.md 1.3 step 5,
+1.7.3). This goes through `set_flingy_move_target`, not 7.1's setter, so there is no
+clamp, no "target changed" flag, no update timer and no immovable reset. It does nothing if the
+point equals the move target. Otherwise it writes the move target **and the next waypoint** to the
+point, sets flingy flags to `(flags & ~4) | 1` (turn pending, coasting cleared), and clears the
+move-target unit, which its caller restores. Immovable is then set from the search's "stuck"
+flag. A worker sent to a mineral therefore ends with its move target on the mineral's border, the
+goal point the search reached: the dumps show this for every mining probe.
 
 ## 8. Differences from OpenBW
 
@@ -402,6 +414,8 @@ half-rate movement turn for the other kinds, and the slide loops.
 - `Path.collision_recheck_timer` is the path delay.
 - `set_flingy_next_move_waypoint` sets the facing target and the next waypoint, and
   sets turn pending if the next waypoint changed.
+- `set_flingy_move_target` also sets the next waypoint and flingy flags
+  `(flags & ~4) | 1`, and clears the move-target unit (7.3).
 
 One neobrood note is contradicted: the collision counter is not decremented at a single site.
 AtRest also decays it, and FixCollision and SlideFree increment it on every visit.
