@@ -2,11 +2,11 @@
 //
 // One module per tileset, in the game's tileset index order.
 
-pub mod badlands;
-pub mod platform;
-pub mod install;
 pub mod ashworld;
-pub mod jungle;
+pub mod badlands;
 pub mod desert;
 pub mod ice;
+pub mod install;
+pub mod jungle;
+pub mod platform;
 pub mod twilight;

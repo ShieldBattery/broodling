@@ -4,6 +4,7 @@
 //! nothing about file formats: a replay or a live game is turned into its inputs elsewhere.
 
 pub mod cadence;
+pub mod geom;
 pub mod limits;
 pub mod list;
 pub mod pool_count;
