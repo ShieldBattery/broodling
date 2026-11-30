@@ -208,8 +208,9 @@ flag 0x08000000 (occupied) for a **landed building** over its placement footprin
   cleared on removal, hiding, lift-off and before a type change. End clears the tiles even if the
   unit was not in the finder.
 
-Readers of the flag include the larva test above, building placement and creep spread
-*(the last inferred from OpenBW)*.
+Readers of the flag include the larva test above, building placement and creep: creep growth
+skips occupied tiles, the completion creep clears and resets the building's own footprint
+around its placement, and recession skips occupied tiles (`creep.md` 3.2 to 3.4).
 
 ### 1.9 Clearing a start location
 
@@ -268,7 +269,7 @@ Not specified here; each is a starting point for a later pass.
 | `teleport_unit_through_nydus_canal` | | Near-point at the exit. |
 | `trigger_move_unit_callback` | | Trigger Move Unit. |
 | `order_spawning_larva` | | The larva search of 1.7 during play. |
-| Build command validity | | Reached from the build command through `execute_build_command`, which calls `update_building_placement_state` for the building and, for an add-on, again for the builder; see `commands.md` 4.5. `check_building_placement`: tiles (`check_building_placement_tiles`), units (`check_building_placement_unit_collisions`, which uses the **border** query, unit-finder.md 4.1), gas (`check_gas_building_placement`). |
+| Build command validity | | Reached from the build command through `execute_build_command`, which calls `update_building_placement_state` for the building and, for an add-on, again for the builder; see `commands.md` 4.5. The synced callers pass `also_invisible = 0`, so creep tests read flag 0x00400000; `check_building_placement` itself is called only from `initialize_building_placement_special_overlays` (UI) and passes 1, which tests the display-only flag 0x40000000 instead (`creep.md` 4.1). Its parts: tiles (`check_building_placement_tiles`), units (`check_building_placement_unit_collisions`, which uses the **border** query, unit-finder.md 4.1), gas (`check_gas_building_placement`). |
 
 ## 2. State
 

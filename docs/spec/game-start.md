@@ -84,8 +84,9 @@ is identical for a live game and its replay.
   once more on finishing if the unit's direction is the "random" value 32.
 - Creating an image runs its iscript, which can draw *(inferred)*.
 - So doodad units, map units, starting units and larvae all draw, in creation order.
-- Creep set-up draws once per spread step (source 0x1A): for a starting Hatchery, between its
-  creation and its larvae.
+- Creep set-up draws once per spread step that places a tile (source 0x1A), so once per tile
+  grown; the last step draws nothing (`creep.md` 3.3). For a starting Hatchery this is between
+  its creation and its larvae.
 - A map unit's properties can draw through the animations they start (`map-init.md` 3.8).
 
 ## 4. The two early object steps

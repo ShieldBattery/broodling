@@ -377,6 +377,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   lists, pool and timers.
 - **Leaks**: recession draws from the RNG `[nb scr-global-creep-recession]`; creep changes
   walkability.
+- **Spec**: `docs/spec/creep.md`.
 - **v1**: yes.
 
 ### 14. Players and economy

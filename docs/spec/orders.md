@@ -270,7 +270,10 @@ order is already Die, `prepare_issue_order` does nothing. `kill_unit_without_dea
 
 The unit's own queue is not cleared here; `free_unit` clears it when the dying-list
 pass frees the slot, which happens on the first dying-list pass after the unit has no sprite and,
-for a creep-flagged unit, after its creep recession allows (`kernel.md` 3.2 pass 5).
+for a creep-flagged unit, after its creep recession allows (`kernel.md` 3.2 pass 5). The flag
+is unit flag 0x4000, set when the recession could not register every tile because the
+disappearing-creep pool was full; the dying-list pass retries it every fourth call through a
+shared timer (`throttled_creep_update`; `creep.md` 4.4).
 
 On the frame of death the rest of the body still runs: the secondary order is now 0x17 so does
 nothing, the subunit is gone, and the iscript step advances the Death animation a second time.
@@ -357,8 +360,10 @@ if it is not already.
 1. Hatchery, Lair or Hive (0x83..0x85): run the Spawning Larva step below.
 2. Creep timer (`u8`, unit +0x118): if not 0, decrement and stop. Else set it to 15 and advance
    the creep spread (`advance_unit_creep_spread(0x85, x, y)`: always with the Hive's type). While
-   that reports progress, stop. When it reports none, the secondary order becomes 0x4E for the
-   hatchery family, else 0x17.
+   that reports progress, stop. Progress is 1 (a tile placed) **or 2** (nothing placed, but an
+   occupied candidate tile was seen), so a building with a mineral field or other building in its
+   creep rectangle stays on 0x66 for good (`creep.md` 3.2, 3.3). When it reports 0, the secondary
+   order becomes 0x4E for the hatchery family, else 0x17.
 
 **Secondary 0x4E, Spawning Larva** (`order_spawning_larva`), every frame:
 

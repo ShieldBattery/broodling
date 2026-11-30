@@ -91,7 +91,9 @@ start, before the frame loop; see `game-start.md`.
    web.
 5. **Dying list.** Per unit: step its sprite, then either keep it for another frame or free it.
    A kept unit reveals range 1 on a vision refresh frame (human slots only) and has its
-   visibility updated every frame (`vision.md` 1.3, 1.7).
+   visibility updated every frame (`vision.md` 1.3, 1.7). A unit with flag 0x4000 (its creep
+   recession could not register, pool full) first retries it (`throttled_creep_update`);
+while that fails it is not freed (`creep.md` 4.4).
 6. **Active list, movement** (`step_active_unit_frame`).
 7. On a vision refresh frame: revealer list, reveal each unit's area.
 8. **Active list, visibility**: update each unit's visibility, and for units with invisibility
@@ -168,8 +170,9 @@ or hidden it is on. That transport loading goes through hide is *(inferred)*.
   object step and the trigger step.
 - **Seed.** A replay supplies it in its header. A new game takes the wall-clock time in seconds
   and records it there.
-- **Unsynced randomness.** The C runtime's generator is seeded from the same value. Which code
-  uses it has not been traced.
+- **Unsynced randomness.** The C runtime's generator is seeded from the same value. One user is
+  known: the creep tile's subtile choice (`place_creep_tile_modifier`), which has
+  no simulation effect (`creep.md` 2.6). Other users have not been traced.
 
 ### 3.6 Vision refresh cadence
 

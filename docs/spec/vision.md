@@ -58,8 +58,8 @@ step and, on a refresh frame, before the unit step:
 
 1. `refresh_visible_terrain_tiles`. **Local only**: for each tile the local player
    (or replay viewer) sees, or that is on screen, it refreshes the displayed megatile
-   (`vx4_map_tiles`), tile bit 0x40000000 and creep border drawing. No simulation effect
-   *(the creep border call is an open question, 8)*.
+   (`vx4_map_tiles`), tile bit 0x40000000 and creep border drawing. No simulation effect: the
+   creep border call writes only the border array and megatile bit 15 (`creep.md` 2.5).
 2. `reset_tile_visibility_for_vision_update`: for every tile of the map
    (`width × height` words), `flags |= 0xFF`. Explored bits are untouched.
    - It is skipped when the cheat flags have 0x4000 or 0x1 set (vision cheats). In a
@@ -495,9 +495,10 @@ ShieldBattery: no `LogicFix` touching vision was looked for; not checked.
 - What triggers the `update_cloak_state(force = true)` callback. If a replay
   viewer's vision change runs it, detection could be recomputed off cadence and clear references
   early, making a replay's outcome depend on the viewer.
-- Whether `refresh_creep_borders_around_tile`, called from the local terrain refresh, writes
-  anything the simulation reads, and which creep-system callback reads tile bit 0x40000000
-  (creep spec).
+- *(Answered in `creep.md` 2.5.)* `refresh_creep_borders_around_tile`, called from the local
+  terrain refresh, writes only the creep border array and megatile bit 15, which the simulation
+  never reads. Tile bit 0x40000000 is read by the creep border update through the callback
+  (unnamed) and by UI-only building placement (`also_invisible = 1`); neither is simulation.
 - `unit_add_invisibility_effect` links a unit at the list head when its `next` is null, which a
   list tail also satisfies; the obfuscated middle may guard this. Witness with two cloaking
   units.

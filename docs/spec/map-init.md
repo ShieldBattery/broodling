@@ -47,8 +47,8 @@ All three are indexed `y * width + x`. They are allocated at a fixed 256 by 256 
 
 | Array | Global | Element | Meaning |
 |---|---|---|---|
-| Tile ids | `tileset_indexed_map_tiles` | u16 | `MTXM` id after substitution (2.3) |
-| Megatiles | `vx4_map_tiles` | u16 | `cv5[group].megatile[subtile]`, bit 15 = creep |
+| Tile ids | `tileset_indexed_map_tiles` | u16 | `MTXM` id after substitution (2.3); creep rewrites it in play (`creep.md` 2.1) |
+| Megatiles | `vx4_map_tiles` | u16 | `cv5[group].megatile[subtile]`, bit 15 = creep. Display only after load: rewritten only for locally visible tiles (`creep.md` 2.5) |
 | Tile flags | `map_tile_flags` | u32 | section 2.4 |
 
 ### 2.3 From tile id to megatile
@@ -113,9 +113,9 @@ conversion. A doodad's tiles act through their cv5 flags and megatiles like any 
 | 0x02000000 | middle ground | default flags |
 | 0x04000000 | high ground | default flags |
 | 0x08000000 | occupied | cv5 0x0800 |
-| 0x10000000 | creep receding | cv5 0x1000 |
+| 0x10000000 | creep receding: the tile has a disappearing-creep entry (`creep.md` 2.2) | cv5 0x1000 |
 | 0x20000000 | partially walkable | default flags |
-| 0x40000000 | temporary creep. **Not synced** afterwards: rewritten by local vision (`vision.md` 1.1) | cv5 0x4000 |
+| 0x40000000 | displayed creep: creep as the local client draws it ("temporary creep" by OpenBW's name). **Not synced** afterwards: rewritten by local vision (`vision.md` 1.1, `creep.md` 2.5) | cv5 0x4000 |
 | 0x80000000 | cv5 0x8000 | cv5 |
 
 **Fog.** `initialize_fog_of_war_renderer`, called from `init_terrain`, zeroes the
@@ -153,7 +153,10 @@ Bake only these.
 - `initialize_creep_system` (from `init_terrain`) allocates the creep-original-tile
   array (u16 per tile, 0 meaning none) and the creep border array (u8 per tile), both zeroed.
 - Initial creep is only the 0x00400000 bit from section 2.3.
-- Creep spread by units is the creep spec's concern. Its draws at map time are listed in 3.8.
+- In play, creep rewrites the tile id and stores the id it replaced in the creep-original array.
+  That original is always the load-time id from 2.3 (`creep.md` 2.1). Restoring it recomputes the
+  flags without tile-id bit 15, so creep that came only from bit 15 is lost.
+- Creep spread by units is the creep spec's concern. Its draws at map time are listed in 3.9.
 
 ### 2.7 Start locations
 
@@ -415,8 +418,9 @@ have 0x200 (Brood War only) and `G+0x10350` is 0, return nothing, with no
 2. **Create.** `create_unit(id, x, y, owner)`: all the draws of `unit-creation.md` section 2,
    steps 1 to 6. On failure an error message shows and nothing is returned.
 3. **Creep.** If the type spreads creep on creation, or has units.dat flag 0x20000, its creep is
-   set up now: `initialize_unit_creep_spread`. Each spread step draws once with
-   source 0x1A. No melee map unit qualifies.
+   set up now: `initialize_unit_creep_spread`. Each spread step that places a
+   tile draws once with source 0x1A; the last step places nothing and draws nothing
+   (`creep.md` 3.3). No melee map unit qualifies.
 4. **Finish.** `finish_unit`, with draws as in unit-creation.md steps 7 to 9. If placement
    fails, an error message shows and the unit is **removed without a death animation**. Draws
    already made stay made, and nothing is returned.
@@ -481,7 +485,7 @@ can draw.
 
    Mineral and geyser scripts make no draws in practice *(inferred)*.
 3. **Starting units**, players 7 down to 0 (`unit-creation.md` 5.2). Their creep set-up draws
-   too (source 0x1A per spread step).
+   too (source 0x1A once per tile grown, `creep.md` 3.3).
 
 No section handler, terrain step or pairing step draws.
 
