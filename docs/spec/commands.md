@@ -869,14 +869,20 @@ reason, false)`. A live game reaches the same function from the network layer
 
 1. Clear the player's trigger list.
 2. If the player's game result byte (`game + 0xe610 + p`) is 0:
-   - set it to 1 or 2 by reason;
+   - set it to 1 for reason 0x40000006 ("was dropped"), else 2;
    - eliminate the player (`eliminate_defeated_player`):
      - the player's slot type becomes 0x0a (human) or 0x0b (computer);
      - outside capture-the-flag and sudden death, every unit goes through
-       `cancel_addon_construction_and_make_unit_neutral` (not read).
+       `cancel_addon_construction_and_make_unit_neutral`: it becomes player 11's
+       through `set_unit_player`, and a non-hallucination's secondary order becomes 0x17
+       (`death.md` 1.8).
 3. Clear the player's selection.
 
 Alliances and shared vision are untouched.
+
+**Live versus replay.** The live path (a network player id, not −1) also sets the trigger
+execution timer to 1 (`schedule_trigger_execution_immediate`), which moves the
+trigger phase; the replay path does not (`death.md` 4.1).
 
 ## 5. Ordering and RNG
 

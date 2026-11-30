@@ -401,12 +401,15 @@ subunit types. Offsets are into the game struct; arrays are u32, indexed by play
   (`initialize_unit`), -1 at death and cancellation: the per-type count (0x3234, clamped to 0
   unless EUD), the race's supply used (Zerg 0x3084, Terran 0x3114, Protoss 0x31A4) by the type's
   supply required, and the total men (0x2CF4), buildings (0x2E44) and factories (0x2F94) counts.
-  Zerg eggs (0x24, 0x3B, 0x61) use the queued unit's supply; a two-per-egg type counts double
-  while incomplete.
+  By units.dat group flags: men are flag 0x08, plus the eggs 0x24, 0x3B, 0x61 (which have
+  neither flag); buildings are flag 0x10 without 0x08; factories are flag 0x20. Zerg eggs use the
+  queued unit's supply; a two-per-egg type counts double while incomplete.
 - **Completed units** (`player_unit_counters_apply_a`), +1 at completion
   (`finish_unit_post`), -1 at death: the per-type completed count (0x5CF4, clamped to 0), the
-  race's supply provided (0x3054, 0x30E4, 0x3174) and, with the score flag for players other
-  than 11, the produced, owned and score totals.
+  race's supply provided (0x3054, 0x30E4, 0x3174), the completed men (0x2D24), buildings
+  (0x2E74) and factories (0x2FC4) counts by the same flags (without the egg rule) and, with the
+  score flag for players other than 11, the produced, owned and score totals. The trigger unit
+  groups 229 to 232 read these six totals (`death.md` 1.9).
 - **Completion of a two-per-egg type** re-applies the all-units counters around setting the
   completed flag, so its supply halves.
 - **Death** (`record_unit_death_statistics`): the victim's lost counters and the

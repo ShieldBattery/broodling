@@ -528,13 +528,17 @@ The file is data, not code: two 2400-byte trigger records with no header, read f
 storage (`triggers/melee.trg`). Both run for All Players (group 17), have no flags and no
 Preserve Trigger action:
 
-1. Current Player (group 13) **commands at most 0 of unit 231 ("Factories")**: Defeat.
+1. Current Player (group 13) **commands at most 0 of unit 231 ("Buildings")**: Defeat.
 2. Current Player has **at most 0 Opponents** (condition 14): Victory.
 
-So defeat is not "no buildings": it depends on which units the game counts under the group id
-231, and victory depends on the Opponents condition, neither of which has been read yet. Free
-for all, top-vs-bottom and one-on-one use the same file; the other files in that folder are for
-capture the flag, slaughter, greed and sudden death.
+Unit 231 is **Buildings**. An earlier draft called it "Factories" from an assumed id list; the
+binary settles it: `trigger_unit_count` returns for 0xE7 the cache copied from
+game +0x2E44, which `player_unit_counters_apply_b` increments for units.dat group flag 0x10
+(buildings); Factories is 0xE8 (+0x2F94, group flag 0x20). So melee defeat is "no buildings,
+incomplete ones included". The exact counts, the Opponents condition, resolution, elimination
+and departure are in `death.md` 1.8 to 1.11. Free for all, top-vs-bottom and one-on-one use the
+same file; the other files in that folder are for capture the flag, slaughter, greed and sudden
+death.
 
 **Each frame**, `step_triggers` runs with the RNG enabled.
 
@@ -546,10 +550,11 @@ capture the flag, slaughter, greed and sudden death.
   2. Each active player's list runs (`execute_player_triggers`).
   3. The victory states are resolved (`update_trigger_victory_states`).
 - **Command condition**: "at most" counts **all** units, incomplete included;
-  other comparisons count completed units. How it counts the group id 231 is not yet read.
-- **Opponents condition**: not yet read. The related group "non-allied victory players" is the
-  active players p other than the current player where either direction of the alliance is
-  not 2.
+  other comparisons count completed units. Group 231 counts buildings (`death.md` 1.9).
+- **Opponents condition** (`trigger_opponent_count`): the active players not in
+  mutual allied victory with the current player or with one of its mutual allies (`death.md`
+  1.9). The related group "non-allied victory players" is the active players p other than the
+  current player where either direction of the alliance is not 2.
 - **Victory and Defeat actions.** Victory sets state 3. Defeat sets state 2, unless the state is
   already 3 or 4. Only human and computer players are affected.
 - **Resolution:**
@@ -559,8 +564,9 @@ capture the flag, slaughter, greed and sudden death.
     (`eliminate_defeated_player`): type 1 becomes 0x0B, type 2 becomes 0x0A, and
     in melee every unit of the player is made neutral.
   - In multiplayer, a player whose state is not 0 or 4 has its trigger list cleared.
-- **Departing players** (`handle_game_player_departure`) get state 1 or 2 by leave
-  reason, lose their list, and are eliminated as above.
+- **Departing players** (`handle_game_player_departure`) get state 1 (reason
+  0x40000006, "was dropped") or 2 (any other reason), lose their list, and are eliminated as
+  above (`death.md` 1.11).
 - **RNG.** Neither path draws.
 
 ## 4. Observability
@@ -655,14 +661,13 @@ Values out of range are not checked:
   Parsing can produce exactly that list in file order. Only the draw order of creation must
   follow the game.
 - **Melee victory can be fixed code:** the 31-frame cadence, the two conditions of 3.10, and
-  elimination making units neutral. It waits on reading the "Factories" count and the Opponents
-  condition.
+  elimination making units neutral. Both conditions are now read (`death.md` 1.9): no buildings
+  of any completion state means defeat, no opponents means victory.
 - **The start location is not a player input.** Slot i uses the map's 0xD6 entry with owner i.
 
 ## 8. Open questions
 
-- Which units the Command condition counts for unit id 231 ("Factories"), and the exact
-  Opponents condition.
+- Resolved: unit id 231 is Buildings and the Opponents condition is read (`death.md` 1.9).
 - Where supply, unit counts and score are reset at game start, and where the supply maxima are
   set (2.8: the counters only accumulate, so they start at zero; no writer found), and the eight
   bytes of 3 written at `G+0xE628`.
@@ -674,5 +679,6 @@ Values out of range are not checked:
   `load_map_and_start_game`.
 - The obfuscated tail of `init_game` (to (unnamed)), after the victory
   triggers. It is not shown to make no draws.
-- The departure leave reasons: the binary maps 0x40000006 to state 1 and any other to 2, and
-  OpenBW's names for those two states are the other way round.
+- Resolved: the departure leave reasons. 0x40000006 is "was dropped" (its message) and gives
+  state 1, any other reason 2, as OpenBW's dropped and left do; it is the database's
+  `mark_trigger_player_dropped` and `_departed` names that are swapped (`death.md` 1.11).

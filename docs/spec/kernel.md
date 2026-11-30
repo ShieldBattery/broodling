@@ -89,9 +89,11 @@ start, before the frame loop; see `game-start.md`.
 3. Active list: clear the disruption-web flag.
 4. Disruption webs: if any exist, walk the neutral player's unit list and flag units inside each
    web.
-5. **Dying list.** Per unit: step its sprite, then either keep it for another frame or free it.
-   A kept unit reveals range 1 on a vision refresh frame (human slots only) and has its
-   visibility updated every frame (`vision.md` 1.3, 1.7). A unit with flag 0x4000 (its creep
+5. **Dying list.** Per unit, the next chosen first: a hidden unit that still has a sprite has it
+   destroyed; then its sprite is stepped (a sprite left with no images is dropped); then it is
+   kept while it has a sprite, and freed (`free_unit`) once it has none
+   (`death.md` 1.12). A kept unit reveals range 1 on a vision refresh frame (human slots only)
+   and has its visibility updated every frame (`vision.md` 1.3, 1.7). A unit with flag 0x4000 (its creep
    recession could not register, pool full) first retries it (`throttled_creep_update`);
 while that fails it is not freed (`creep.md` 4.4).
 6. **Active list, movement** (`step_active_unit_frame`).

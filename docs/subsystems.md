@@ -347,6 +347,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 - **Spec**: `docs/spec/gathering.md`.
 - **Spec**: `docs/spec/construction.md`.
 - **Spec**: `docs/spec/combat-orders.md`.
+- **Spec**: docs/spec/death.md
 - **v1**: yes, family by family in the order replays need them.
 
 ### 10. Weapons, bullets and damage
@@ -409,6 +410,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 
 - **Owns** `[sb]`: per-player trigger lists, wait flags and timers, victory states, unit-count
   caches, the execution, elapsed-time and leaderboard timers.
+- **Spec**: docs/spec/death.md
 - **v1**: melee victory and defeat only. Use Map Settings later.
 
 ### 16. Computer AI

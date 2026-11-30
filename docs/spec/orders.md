@@ -246,10 +246,11 @@ order is already Die, `prepare_issue_order` does nothing. `kill_unit_without_dea
 
 `destroy_unit` destroys the subunit, runs `unit_death_cleanup`, then destroys the sprite.
 
-**`unit_death_cleanup`**, in outline (the full list belongs to the death spec):
+**`unit_death_cleanup`**, in outline; `death.md` 1.4 to 1.7 has every step with what it writes:
 
-1. Type-specific links: hangar children, a nuke silo's missile, a nydus partner (killed), a
-   carried or building worker (killed), workers gathering from a dying resource.
+1. Type-specific links: hangar children, a ghost's nuke dot, a nuke silo's missile (killed), a
+   missile's silo, a nydus partner (killed), a pylon's aura and pylon list link, workers
+   gathering from a dying resource.
 2. Transport: a loaded unit is forced out; a dying transport kills its passengers (a bunker tries
    to unload each first).
 3. **References** (`remove_references`), for every active unit: a secondary target,
@@ -264,7 +265,9 @@ order is already Die, `prepare_issue_order` does nothing. `kill_unit_without_dea
    and the function returns: it does not die.
 6. Otherwise: `stop_moving`; **`end_collision_tracking` (it leaves the unit finder here)** unless
    hidden; invisibility cleared and a cloaked unit decloaked; a landed building cancels add-on,
-   research, upgrade and build queue, and Zerg buildings start creep recession; the path is freed;
+   research, upgrade and build queue, and Zerg buildings start creep recession; a landing
+   building clears its target footprint (`clear_unit_placement_tile_flag`, the call
+   site the database names `start_unit_dying_removal`; not a tail call); the path is freed;
    a secondary order 0x26 or 0x3F kills its unit in production; the **secondary order becomes
    0x17**; powerup dropped; selections and counters updated; unlinked from its player list and
    from the revealer, active or hidden list; **inserted into the dying list at the second
@@ -796,10 +799,10 @@ reads it (1.6.6).
   only anti-tamper code. A capture of any order activation (order wait 0, move-target update timer
   0, flags) would confirm nothing else happens there.
 - Whether the `kill_unit` refusal at a low pool (5) is reachable in any real replay.
-- `remove_references` decompiles poorly around the rally and subunit cases; its exact clear list
-  belongs to the death spec.
-- `unit_death_cleanup` tail-calls `start_unit_dying_removal` for lifted buildings; that path was
-  not read.
+- Resolved: `remove_references`' exact clear list, read from the disassembly (`death.md` 1.7).
+- Resolved: the `start_unit_dying_removal` call in `unit_death_cleanup` is not a tail call; it
+  is `clear_unit_placement_tile_flag` for a landing building's target footprint, and the
+  function continues (`death.md` 1.5 step 13).
 - The hidden gated 0x55 call to `unit_is_standard_worker` may be identical-code folding of a real
   body; it has no effect as read.
 - Which iscript opcodes read the flingy context that a turret's step leaves pointing at the parent
