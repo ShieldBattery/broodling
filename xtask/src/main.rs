@@ -1,10 +1,12 @@
 //! Repository automation. `cargo xtask gen-rules [--assets <dir>]` bakes the extracted game
-//! tables into `crates/broodling-rules/src/generated/`.
+//! tables into `crates/broodling-rules/src/generated/`; `cargo xtask gen-tiles [--assets <dir>]`
+//! bakes the terrain tilesets into `crates/broodling-tiles/src/generated/`.
 
 mod iscript;
 mod names;
 mod schema;
 mod tables;
+mod tiles;
 
 use std::collections::HashMap;
 use std::fs;
@@ -30,9 +32,8 @@ fn workspace_root() -> PathBuf {
 
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
-    if args.next().as_deref() != Some("gen-rules") {
-        return Err("usage: cargo xtask gen-rules [--assets <dir>]".into());
-    }
+    let usage = "usage: cargo xtask <gen-rules|gen-tiles> [--assets <dir>]";
+    let command = args.next().ok_or(usage)?;
     let mut assets = workspace_root().join("assets/casc-extracted");
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -40,7 +41,11 @@ fn run() -> Result<(), String> {
             other => return Err(format!("unknown argument {other}")),
         }
     }
-    gen_rules(&assets)
+    match command.as_str() {
+        "gen-rules" => gen_rules(&assets),
+        "gen-tiles" => tiles::generate(&assets, &workspace_root()),
+        _ => Err(usage.into()),
+    }
 }
 
 fn read(assets: &Path, file: &str) -> Result<Vec<u8>, String> {

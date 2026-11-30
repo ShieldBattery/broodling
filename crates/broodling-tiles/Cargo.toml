@@ -1,0 +1,9 @@
+[package]
+name = "broodling-tiles"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Terrain tileset tables (cv5 groups, vf4 minitile flags) baked into static arrays"
+
+[lints]
+workspace = true
