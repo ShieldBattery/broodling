@@ -104,8 +104,11 @@ Consequences, which are observable:
 - A walk that chooses before the step is unaffected by the current unit being removed.
 - If a step moves the already-chosen next unit to another list, the walk continues along that
   other list.
-- A unit inserted at the second position of a list (3.4) is visited later in the same walk only
-  if the walk is still at the head.
+- A unit inserted at the second position of a list (3.4) while a walk is on that list:
+  - is never visited by a walk that chooses before the step, since the next unit was already
+    chosen;
+  - is visited by a walk that chooses after the step only if the walk is at the head when the
+    insertion happens.
 - A walk that chooses after the step follows whatever the current unit's link is once its step
   has finished, so a unit that moves itself to another list drags the walk with it.
 
@@ -276,6 +279,11 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
 
 - Is any pointer comparison used as an ordering in simulation code? This is the gap left in the
   slot identity result.
+- Does unlinking a unit clear its own links, or leave them pointing at its old neighbours? It
+  matters only if a unit can be unlinked during the movement or visibility walk without being
+  inserted into another list in the same step. The implementation clears them.
+- Is the unit count incremented when the slot is taken or after it is initialised? The
+  implementation does both together.
 - Does the computer AI step draw from the RNG or change state in a game with only human
   players?
 - What does the unsynced C runtime generator feed?

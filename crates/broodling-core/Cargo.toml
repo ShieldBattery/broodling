@@ -7,3 +7,6 @@ description = "The StarCraft: Brood War / Remastered simulation: state and the s
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+proptest = "1"
