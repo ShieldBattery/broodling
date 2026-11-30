@@ -1,0 +1,64 @@
+# Captures full-state dumps from the real game by playing a replay under brooddump.
+#
+#   tools\capture.ps1 -Replay <file.rep> -OutDir assets\oracle\<name> [-Frames "1-50,100"]
+#       [-Boundaries "init,early,objects"] [-ExitFrame 120] [-Static init]
+#
+# The game runs in the background (no focus, no cursor capture) at 16x replay speed. Dumps land in
+# <OutDir>\dumps; see brooddump's full_dump config for the meaning of the options. Nothing from
+# brooddump is copied here: this only launches it.
+param(
+    [Parameter(Mandatory = $true)][string]$Replay,
+    [Parameter(Mandatory = $true)][string]$OutDir,
+    [string]$Frames = "",
+    [string]$Boundaries = "init,early",
+    [int]$ExitFrame = 10,
+    [string]$Static = "init",
+    [string]$Brooddump = (Join-Path $PSScriptRoot "..\..\brooddump"),
+    [int]$TimeoutSec = 600
+)
+$ErrorActionPreference = "Stop"
+
+$Replay = (Resolve-Path -LiteralPath $Replay).Path
+$Brooddump = (Resolve-Path -LiteralPath $Brooddump).Path
+$launcherExe = Join-Path $Brooddump "target\debug\launcher.exe"
+if (-not (Test-Path -LiteralPath $launcherExe)) { throw "build brooddump first: $launcherExe is missing" }
+New-Item -ItemType Directory -Force $OutDir | Out-Null
+$OutDir = (Resolve-Path -LiteralPath $OutDir).Path
+$dumpDir = Join-Path $OutDir "dumps"
+
+$before = @(Get-Process StarCraft -ErrorAction SilentlyContinue | ForEach-Object Id)
+
+foreach ($k in @(Get-ChildItem Env: | Where-Object { $_.Name -like "BROODDUMP_*" })) {
+    Remove-Item "Env:$($k.Name)"
+}
+$env:BROODDUMP_BACKGROUND = "1"
+$env:BROODDUMP_REPLAY_MULTIPLIER = "16"
+$env:BROODDUMP_LOG_LEVEL = "warn"
+$env:BROODDUMP_NO_CRASH_DIALOG = "1"
+$env:BROODDUMP_FULL_DUMP_DIR = $dumpDir
+$env:BROODDUMP_FULL_DUMP_BOUNDARIES = $Boundaries
+$env:BROODDUMP_FULL_DUMP_STATIC = $Static
+if ($Frames) { $env:BROODDUMP_FULL_DUMP_FRAMES = $Frames }
+
+$launcher = Start-Process -FilePath $launcherExe `
+    -ArgumentList @("--replay", "`"$Replay`"", "--exit-frame", "$ExitFrame") `
+    -WorkingDirectory $Brooddump -PassThru -NoNewWindow `
+    -RedirectStandardOutput (Join-Path $OutDir "launcher.out") `
+    -RedirectStandardError (Join-Path $OutDir "launcher.err")
+
+$t0 = Get-Date
+while ($true) {
+    Start-Sleep -Milliseconds 500
+    $elapsed = ((Get-Date) - $t0).TotalSeconds
+    $scr = @(Get-Process StarCraft -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id })
+    if ($launcher.HasExited -and $scr.Count -eq 0 -and $elapsed -gt 5) { break }
+    if ($elapsed -gt $TimeoutSec) {
+        $scr | Stop-Process -Force -ErrorAction SilentlyContinue
+        if (-not $launcher.HasExited) { $launcher | Stop-Process -Force -ErrorAction SilentlyContinue }
+        throw "timed out after $TimeoutSec s"
+    }
+}
+
+Copy-Item -LiteralPath $Replay -Destination $OutDir -Force
+$count = @(Get-ChildItem -LiteralPath $dumpDir -Filter "*.bin" -ErrorAction SilentlyContinue).Count
+"captured $count dump files into $dumpDir in $([int]((Get-Date) - $t0).TotalSeconds)s"
