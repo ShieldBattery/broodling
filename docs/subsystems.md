@@ -136,9 +136,12 @@ and is not simulation state.
      batch for a tag directly, bypassing the turn buffer (`step_replay_commands`).
    - The `+2` neobrood recorded and the `+1` seen under rollback netcode are the live game's
      delay between issuing and executing. A replay already contains the result.
-   - Open: neobrood saw commands take effect two frames after their tag in captures of replay
-     playback. That needs reconciling with this reading, most likely as a difference in which
-     counter the capture labelled frames with. A one-command replay settles it.
+   - **Witnessed** in a brooddump capture of a real replay (six commands from two players): each
+     command tagged F first shows its order change in the row where the frame counter reads F+1.
+   - neobrood's `+2` was a labelling offset. brooddump numbers rows by counting object steps,
+     and that count runs 2 ahead of the game's frame counter, because two object steps happen
+     while the counter still reads 0 (see `docs/spec/kernel.md`). A unit's position then starts
+     changing one row after its order does, since order bodies run after movement.
 2. **Frame counter** increments, unless the game is paused. A paused game skips the object step.
 3. **Object step** (`step_objects`), with the RNG enabled. Read from the binary;
    `docs/spec/kernel.md` has the full pass list and the rules for each walk.
@@ -481,7 +484,7 @@ older versions become more entries in the same table, plus a rules-data set per 
 
 ## Open questions
 
-- The reconciliation of neobrood's observed `+2` with the command timing rule (see the frame
-  pipeline).
+- Why the first two object steps run while the frame counter still reads 0, and what else
+  happens during them.
 - What game-speed value the trigger step is given during playback.
 - Whether any computer-AI state is touched in a game with only human players.

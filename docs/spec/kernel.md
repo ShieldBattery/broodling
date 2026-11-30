@@ -4,8 +4,8 @@ Everything else in the simulation runs inside the structure described here, so i
 are the ones every subsystem inherits.
 
 **Status.** Every rule below was read from the 64-bit 1.23.10g (build 13515) executable. Rules
-marked *(inferred)* were reasoned from partial evidence. None has been witnessed by a capture
-yet. Addresses are for that executable. Function names are the Binary Ninja database's; where a
+marked *(inferred)* were reasoned from partial evidence. Only the relation between object steps
+and the frame counter (3.1) has been witnessed by a capture. Addresses are for that executable. Function names are the Binary Ninja database's; where a
 name there is misleading, the note says so.
 
 ## 1. Contract
@@ -43,6 +43,13 @@ Derived, not state:
 
 `step_objects` runs once per frame, after the frame's commands and the frame
 counter increment. The RNG is enabled for its whole duration.
+
+**Object steps are not the same count as frames.** A capture shows two object steps completing
+while the frame counter still reads 0, with units moving between them; from then on each step
+advances the counter by one. So after the Nth object step the counter reads N - 2. The countdowns
+in 3.6 and 3.7 count object steps: the first vision refresh is on the first step, and the first
+main order timer walk on the 10th, when the counter reads 8. Where the two extra steps come from
+has not been read from the binary yet.
 
 1. Disappearing-creep update (`update_dcreep_lists`).
 2. Computer AI step (`step_ai_frame`).
@@ -254,5 +261,6 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
 - Does the computer AI step draw from the RNG or change state in a game with only human
   players?
 - What does the unsynced C runtime generator feed?
-- Is the first object step frame 1? It is if the frame counter starts at 0 *(inferred)*.
+- Where do the two object steps at frame counter 0 come from (game start-up, or steps taken
+  while the counter is held), and do commands, triggers or anything else run around them?
 - The complete list of writers of the order wait.
