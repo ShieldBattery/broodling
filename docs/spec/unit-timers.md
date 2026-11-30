@@ -7,8 +7,15 @@ completion and death. `orders.md` owns the order queue, `step_order` and every o
 spec stops at "this timer calls order or death function X".
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
-the Binary Ninja database's. Unit, image, order, weapon and upgrade ids are hex, as the game uses
+*(inferred)*. Addresses are for that executable; function names are
+the Binary Ninja database's.
+
+**Witnessed** by `crates/broodling-oracle/tests/early_steps.rs` over the two early object steps
+of three captures: the order timer countdown (workers after Guard's draw, the doors' 15 → 14),
+the move-target update timer (larvae and Kakarus, 15 → 14), the death timer of five
+hallucinations (1350 → 1348), and that full shields, hit points and energy do not change. Not
+exercised: regeneration below the maximum, energy gain, the status tick (its phase is not in the
+dumps' decoded fields), burning, cooldowns and every status effect. Unit, image, order, weapon and upgrade ids are hex, as the game uses
 them. "Raw" means the stored fixed-point value: hit points, shields and energy are 1/256 units.
 
 Several functions here contain `rdtsc`-gated integrity checks (the frame-count comparison against
@@ -130,8 +137,13 @@ the full timer step; being disabled only skips the order gate and the secondary 
 9. Move-target update timer decremented if nonzero.
 10. **Death timer**: if nonzero, decrement; if the value read was 1, `kill_unit` (3.6) and
     **return** (no burning this frame).
-11. **Burning**, for Terran (group flag 2) units that are landed buildings (flag 0x2) or of a
-    flying-building type: if `(displayed_hp * 100) / displayed_max <= 33`, then
+
+    Steps 9 and 10 come after the return of step 6, so both timers count down only for completed
+    units (confirmed).
+11. **Burning**, for Terran units (`unit_race` 1; it tests the group flags in the order Zerg 1,
+    Protoss 4, Terran 2, so a type with a Zerg or Protoss flag is not Terran) that are landed
+    buildings (flag 0x2) or of a flying-building type: if
+    `(displayed_hp * 100) / displayed_max <= 33`, then
     `damage_unit(unit, 20, no attacker, last attacking player, 1)`. `displayed_max` is
     `units.dat hp >> 8`, or the displayed hp if that is 0, or 1. The division is signed 32-bit,
     the comparison unsigned.

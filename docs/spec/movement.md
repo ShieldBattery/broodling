@@ -6,9 +6,32 @@ recovery internals, terrain tests and the pathfinder each need their own deeper 
 section 10 lists what was not read.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable. State names are
+*(inferred)*. Addresses are for that executable. State names are
 OpenBW's, because SC:R uses the same numbering; other names are ours where the database's
 mislead (section 9).
+
+**Witnessed** by `crates/broodling-oracle/tests/early_steps.rs`, which compares the engine
+(`crates/broodling-core/src/movement`) with the real game after both early object steps of three
+captures (runA and runB on Pole Star, anthem):
+
+- **Flyers.** Init → Flyer on the Overlord and five Kakarus. Each Kakaru's first leg in step 2:
+  target direction, the half-rate movement turn (72 → 79 at turn rate 14), acceleration to 16,
+  velocity, the fractional position, the full-rate facing turn (72 → 86), the moving and
+  turn-pending flags, the Walking animation start, the finder reordering of equal coordinates
+  (3.4 of `unit-finder.md`), and one repulse chunk change with no draw. The Overlord, at rest,
+  writes its target direction (= its facing) and clears turn pending.
+- **Ground units.** Init → AtRest → CheckIllegal (collision set at creation) in step 1, then
+  CheckIllegal → AtRest → Dormant in step 2, with no legal move and no draws, for every worker.
+  Buildings, mineral fields, geysers, eggs and doors: Init → Lump.
+- **Paths.** Two larvae: CheckIllegal → AnotherPath → FollowPath (done) in step 2, through the
+  real `make_path`; one route ends short and its endpoint replaces the move target (7.3).
+
+Not yet exercised: walking a path (FollowPath's step and its collision tests), every collision
+and slide state (FixCollision onward), MoveToLegal, StartPath with its delay, the turret step,
+LumpWannabe, the repulse push itself (no chunk held two flyers), and `stop_moving`. The states
+FailedPath, RetryPath, TurnAndStart, FaceTarget, NewMoveTarget, Repath, RepathMovers, WaitFree,
+GetFree, SlidePrep, SlideFree, ForceMoveFree, FixTerrain and TerrainSlide are implemented after
+OpenBW's handlers and remain `LEAD(openbw)` beyond what this spec states.
 
 **The headline.** State by state, SC:R's movement matches OpenBW's 1.16.1 code, with the short
 list of exceptions in section 8. OpenBW's `bwgame.h` is therefore a trustworthy guide to the
@@ -53,12 +76,14 @@ field for flyers.
 3. If the reveal flag is set afterwards, reveal the unit's area. Applying a position change sets
    it whenever the unit crosses a 32-pixel tile boundary. States Turret, Bunker and Hidden clear
    it.
-4. If the unit is completed and has a subunit, step the subunit:
+4. If the unit is completed and has a subunit, and is not itself a subunit type, step the
+   subunit (`unit_step_attached_subunit`):
    - turn it by the change in the parent's movement direction, or snap it to the parent's facing
      when a status flag asks for that;
    - clamp a Goliath turret;
    - copy the parent's exact position and set the turret image's offset;
-   - mirror Walking and WalkingToIdle onto it;
+   - mirror Walking and WalkingToIdle onto it. WalkingToIdle requires the parent to be able to
+     move; **Walking does not** (to (unnamed)), where OpenBW requires it for both;
    - run this same pass on the subunit.
 
 Hidden units are not in this pass. After the order bodies, each hidden unit gets its subunit
@@ -83,20 +108,23 @@ Many states begin with the same check, written **U** below
 with it:
 
 1. At the move target, or coasting: AtMoveTarget.
-2. Else collision and immovable both set: free the path, CheckIllegal.
+2. Else collision and **ground unit** both set (status `& 0x140000 == 0x140000`): free the path,
+   CheckIllegal.
 3. Else a path exists and its "move target changed" flag is set: NewMoveTarget.
 4. Else, for callers that ask (U(1)), no path exists: AnotherPath.
 5. Else nothing.
 
-If the current state is FixCollision or later, any transition U picks is replaced by
-TurnAndStart.
+If the current state is FixCollision to TerrainSlide (`state - 0x1C <= 7`, unsigned), a
+NewMoveTarget or AnotherPath that U picks is replaced by TurnAndStart; AtMoveTarget and
+CheckIllegal pass through (this corrects an earlier reading of "collision and
+immovable" and "any transition").
 
 ### 4.2 States
 
 | # | State | What it does |
 |---|---|---|
 | 0x00 | Init | Classifies the unit and picks its resting state (4.3). |
-| 0x01 | InitSeq | Waits while the unit is not interruptible, then Init. |
+| 0x01 | InitSeq | Waits while the unit's iscript is in a no-break section (status 0x2000), then Init. |
 | 0x02 | Lump | Nothing. Buildings, burrowed and dead units. |
 | 0x03 | Turret | Keeps the move target on the unit's own position and turns. |
 | 0x04 | Bunker | Turns only. |
@@ -139,9 +167,9 @@ it. Draws are in bold.
 
 | From | To |
 |---|---|
-| Init | All c. InitSeq if not interruptible and not a subunit. Else Lump if dead. Bunker if in a bunker. Hidden if hidden. Lump if burrowed. AtRest or Flyer if it can move (ground pather or not). Turret or BldgTurret if it can only turn (subunit or not). LumpWannabe if a ground pather that is moving or not at its target. Else Lump. |
-| InitSeq | d while not interruptible; else Init c. |
-| AtRest | CheckIllegal d if collision is set on a ground unit. StartPath c if not at the target and not coasting. Dormant d if it took no step, has speed 0 and faces its facing target. Else d. |
+| Init | All c. First the clearance rect is zeroed and the pathing flags become `((elevation < 12) \| (flags & 0xFE)) & 0xFD`. InitSeq if status 0x2000 (iscript no-break) and not a subunit type. Else Lump if dead (no sprite, or order 0x00 in state 1). Bunker if in a bunker. Hidden if hidden; a hidden unit still moving or off its target is first stopped as immovable (`unit_stop_movement_for_pathing`) and stepped once. Lump if burrowed. AtRest or Flyer if it can move (ground pather or not). Turret or BldgTurret if it can only turn (subunit or not). LumpWannabe if a ground pather that is moving or not at its target. Else Lump. |
+| InitSeq | d while status 0x2000 is set; else Init c. |
+| AtRest | The collision counter decays (to 2 if above, else down by 1) while off the target and is zeroed at it. It takes a step if coasting, or at the target and either moving or not facing its facing target (by facing or movement direction). CheckIllegal d if collision is set on a ground unit. StartPath c if not at the target and not coasting. If it took no step, it **sets** speed 0 and its facing target to its position, then Dormant d (this corrects an earlier reading of "has speed 0"). Else d. |
 | Dormant | AtRest c if collision on a ground unit, or not at the target, or the facing target is not the position. Else d. |
 | AtMoveTarget | P-. AtRest c if not a ground unit, or coasting. Else CheckIllegal c. |
 | CheckIllegal | MoveToLegal d if a legal move is found: P+, with **draws from source 50**. Else AtRest c if at the target or coasting, else AnotherPath c. |
@@ -189,7 +217,9 @@ The parts run in this order: direction, speed, start/end, position.
 ### 5.1 Direction
 
 - The target direction is the direction from the position to the next waypoint. At the
-  waypoint, it is the direction to the facing target. At both, it is the current facing.
+  waypoint, it is the direction to the facing target. At both, it is the current facing. It is
+  written on every step (`flingy_update_target_dir`), so a resting flyer's target
+  direction becomes its facing (witnessed on the Overlord and the Kakarus after step 1).
 - If it differs from the movement direction: the difference is taken as a signed byte and
   clamped to plus or minus the turn rate. The rate is the unit's turn rate for iscript movers
   and **half of it, shifted right, for the other two control kinds**.
@@ -205,8 +235,9 @@ Direction 0 is (0, -256) and direction 64 is (256, 0).
 
 `step_flingy_speed`. "Control" is the flingy's movement control from the rules.
 
-- **Control 0 (flingy-controlled), at the target:** if the next speed is under 0xC0 and neither
-  path-end hint nor "queued order" flag is set, stop coasting and set speed 0.
+- **Control 0 (flingy-controlled), at the target:** if the next speed is under 0xC0 (signed) and
+  neither flag 0x10 nor flag 0x20 is set (flag 0x40 is not tested here), stop
+  coasting and set speed 0. Otherwise fall through to the general case below.
 - **Control 1, at the target:** stop coasting, zero speed and velocity.
 - **Control 2 (iscript mover):** at the target, as control 1. Otherwise, if no turn is pending
   or the heading error is under 32, the speed is the next speed. Otherwise, if moving, clear
@@ -251,7 +282,9 @@ the current speed, and the sprite is moved. Then the facing turns:
 - Skipped if moving with no turn pending.
 - The difference to the target is a signed byte (-128 stays -128) compared against the turn rate
   as a signed byte. The facing steps by the rate or by the remaining difference.
-- Flingy ids 0x8D to 0xAB and 0xC9 to 0xCE turn one unit faster.
+- Flingy ids 0x8D to 0xAB and 0xC9 to 0xCE add 1 to their stored turn rate (a `u8`, wrapping) on
+  every turn that runs, so the increase is cumulative and permanent (`step_flingy_turning`).
+OpenBW's never wraps.
 - Turn pending is cleared once both the movement direction and the facing reach the target.
 
 Then the images are re-faced and the walk animation requested in 5.4 is started.
@@ -312,6 +345,42 @@ only against the map bounds.
 
 **Flyers** never collide. They are pushed by a repulse field of 48-pixel chunks. A flyer pushed
 within 24 pixels of its target has its target moved to where it ended up.
+
+**The Flyer state** (`step_unit_movement_flyer`), in order:
+
+1. If not at its move target: clamp the target, x to `left..=W - right - 1` and y to
+   `top..=H - bottom - 1` (not the −33 of ground move targets). If that changes it, set it through
+   `set_flingy_move_target` (7.3: no path mark, no timer, no immovable clear) and set immovable.
+2. Compute the step (5).
+3. **Repulse** (`apply_unit_repulsion`): nothing for a unit that cannot move, a
+   building, an Interceptor (0x49) or a unit with status 0x3000. With `s` the count of its
+   chunk: if `s <= 1`, clear the low three bits of `repulse_misc` and stop. Else, if those bits
+   are 0, set them to 7 and adjust the repulse direction (below); otherwise decrement them. The
+   push is `direction_vector[dir] / 2` per axis (truncating), times `(s >> 2) + 1` and halved when
+   the unit is at its move target. Then per axis, with `a` from `repulse_bias_vectors`
+    at index `repulse_misc >> 4`: (−5,−5) (−5,5) (5,−5) (5,5) (5,−5) (5,5) (−5,−5)
+   (−5,5) (−5,5) (5,−5) (−5,−5) (5,5) (−5,5) (5,−5) (5,5) (−5,−5): `r > 4a` → `r - a`; else
+   `r > 0` → `r + a`; else `r < -4a` → `r + a`; else `r < 0` → `r - a`. The push is added to the
+   exact position and the pixel position is `>> 8`.
+4. **Direction adjust** (`adjust_unit_repulse_direction_for_edges`): off the target,
+   with `t` the direction to it, `dir = fold((dir - t) & 255) + t`, where `fold(k)` is
+   `k % 32 + 32` for `k < 128` and `k % 32 - 64` otherwise (a table filled at run time by
+   (unnamed)). Then `x < left + 32`: negate `dir` if it is negative as a signed byte; else
+   `x > W - right - 33`: negate it if not negative. `y < top + 32`: `dir = -dir - 128` if
+   `dir + 64` is not negative; else `y > H - bottom - 33`: the same if `dir + 64` is negative. Each
+   edge rule that applies clears the high nibble of `repulse_misc`.
+5. Clamp the pixel position only (not the exact one): x below `left` to `left`, then
+   `x + right >= W` to `W - right - 1`; the same in y.
+6. Apply the step (`unit_apply_movement_step`).
+7. For a unit that can move, is not a building and is not an Interceptor: if its chunk changed,
+   leave the old chunk and join the new one (`register_unit_in_repulse_state`, which
+   draws (source 37) only when the high nibble of `repulse_misc` is 0, so only after an edge rule
+   cleared it). If the repulse was applied and both axes are within 24 of the move target, the
+   move target and the next waypoint become the new position; nothing else is written.
+
+Read from the binary and equal to OpenBW's `movement_UM_Flyer`, `apply_repulse_field` and
+`update_repulse_direction`. Witnessed only without a push: no chunk in the captures held two
+flyers.
 
 ## 7. Interfaces
 

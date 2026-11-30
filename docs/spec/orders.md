@@ -7,10 +7,21 @@ orders of workers, combat units, buildings, larvae and overlords). Combat, spell
 training, gathering and transport bodies are later passes; section 1.9 is their dispatch table.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
+*(inferred)*. Addresses are for that executable; function names are
 the Binary Ninja database's, corrected in place where they mislead. Order ids, unit ids and flags
 are hex as the game uses them; names follow `crates/broodling-rules/src/generated/orders.rs`
 (the game's string table), with OpenBW's name in parentheses where the two differ usefully.
+
+**Witnessed** by `crates/broodling-oracle/tests/early_steps.rs`, which compares the engine with
+the real game after both early object steps of three captures (runA and runB, Terran against
+Protoss on Pole Star; anthem, Zerg against Protoss): the gate (1.5 step 5) on every unit;
+Guard's draw and its switch to 0x03 for human players and for player 11 (8 workers and 8 neutral
+eggs on Pole Star, 8 workers on anthem); Nothing on every building and resource; the
+`ai_focus_disabled` reload on the disabled door doodads (0xCD) and its absence on idle buildings
+(their order timers stay 0); Critter on the Kakarus (`death.md` 1.1); a Hatchery's 0x65, then
+0x66 and 0x4E in the same body step, spawning a third larva in step 1; and Larva bodies in both
+steps. Player Guard's search does not run within two steps (every Guard gate fires in step 1 and
+the next gate is 9 frames later), so 1.6.3 steps 2 to 5 are not yet witnessed.
 
 Two parts of the executable are obfuscated with anti-tamper code that Binary Ninja decodes as
 junk: the middle of `do_next_queued_order` (to (unnamed)) and short stubs in some
@@ -202,7 +213,9 @@ So a parent's orders run before its turret's, and both before either's animation
    only code that sets it is `unit_set_under_disruption_web` (called only from the
    web pass), and `kernel.md` 3.2 pass 3 clears it on every ground unit each frame before this
    step runs. So only an immobile ground unit standing in a disruption web this frame (a building,
-   in practice) takes this branch; an idle building otherwise does **not**.
+   in practice) takes this branch; an idle building otherwise does **not**. Witnessed: in all
+   three captures the Command Center, Nexus, Hatchery, mineral fields and geysers keep order timer
+   0 through both early steps, while the disabled doors (0xCD) on Pole Star reload it to 15.
    `ai_focus_disabled` sets the order timer to 15 if it is 0, then searches 0x280 pixels around
    the unit for computer-owned units to alert; for human-owned units the search changes nothing.
 4. **Every-frame orders** (1.9, first table). Their body runs, then **control falls through to
@@ -303,22 +316,28 @@ Every worker, ground and air combat unit and Egg has Guard as its human idle ord
 (`units.rs`, `human_ai_idle`); Overlord, Dropship and Shuttle are the exception (1.6.8).
 
 **Guard** (`order_guard`), gated: **order timer = draw over 0..=15, source 0x1D**.
-Then for a non-computer owner the order id becomes 0x03 directly (state, target and wait
-unchanged). *(Computer owners get 0x9C, or 0xA0 for one AI kind, or 0x03 for heroes without AI.)*
+The draw comes first, for every owner. Then for an owner whose slot type is not 1 (computer;
+`unit_player_is_computer`) the order id becomes 0x03 directly (state, target and wait
+unchanged), so player 11 in melee (slot type 0) gets 0x03 too: witnessed on Pole Star's 8
+neutral eggs. *(Computer owners get 0x9C; with an AI whose byte +0x10 is 1, 0xA0; without an AI,
+0x03 only for a hero, else 0x9C.)*
 
 **Player Guard** (`order_player_guard`), gated:
 
-1. With a previous attacker and no computer AI: if the two are enemies and the unit can attack it,
+1. With a previous attacker and no AI of its own (the test is the unit's own AI pointer,
+   `unit->ai == 0`, not the owner's slot type): if the two are enemies and the unit can attack it,
    `attack_unit(unit, attacker, true, false)`, unit flag |= 8, return. Otherwise clear the
-   previous attacker.
+   previous attacker. A unit with an AI keeps its previous attacker.
 2. If the order timer is not 0, return. Set it to 15.
 3. A subunit-type unit sets its facing target to its parent's facing target.
 4. If the target acquisition range (`get_target_acquisition_range`: the per-game
    derived value of `map-init.md` 2.8, not the raw units.dat column, plus upgrade bonuses;
    `combat-orders.md` 1.1) is 0, return.
-5. `pick_auto_target`: a square query of half-size `range * 32 + 64` around the
-   unit, with `range` + 2 in a bunker (computer owners: at least the sight range); if it yields a
-   target, `attack_unit(unit, target, true, false)`.
+5. `pick_auto_target`: a square query of half-size `range * 32 + 64` (as `i16`)
+   around the unit, unclamped (`find_unit_in_square_with_callback` and the border query do not
+   clamp), with `range` + 2 in a bunker and no sight-range minimum there; otherwise, for a unit
+   with an AI, at least the units.dat sight range. If it yields a target,
+   `attack_unit(unit, target, true, false)`. With no candidate it writes only scratch globals.
 
 The combat pass owns `pick_auto_target` and `attack_unit`. No draw was seen in
 `pick_auto_target`'s own body.
@@ -368,8 +387,10 @@ order.
 
 **0x65** (`order_spread_creep_init`), gated: issue the rules' return-to-idle order
 immediately (0x17 for the hatchery family and Creep Colony, 0x12 Tower for Sunken and Spore
-Colony; 0x9C for a computer owner), then set the secondary order to 0x66
-if it is not already.
+Colony; 0x9C for a unit with an AI: the test is `unit->ai`, not the owner), then set the
+secondary order to 0x66 if it is not already. Witnessed on anthem's Hatchery in early step 1: the
+activation leaves order wait 0, so the same body step's 0x66 runs Spawning Larva, which spawns a
+larva (larva timer 37), and the creep timer becomes 15.
 
 **Secondary 0x66** (`order_spread_creep`), every frame:
 
@@ -395,8 +416,9 @@ if it is not already.
 5. `create_unit(0x23, position, owner)` (all of `unit-creation.md` 2 and 3); on failure stop,
    leaving the timer at 37. Otherwise complete it without placement
    (`complete_unit_without_placement`), set its related unit to the hatchery, set its
-   parent side into its order state (`larva_set_parent_edge`), and register it with
-   the hatchery's AI if any.
+   parent side into its order state (`larva_set_parent_edge`: signed `i16` tests
+   against the hatchery's collision box, `x < left` → 0, else `y < top` → 1, else `x <= right` →
+   3, else 2), and register it with the hatchery's AI if any (`hatchery+0x1C8` non-null).
 
 So with fewer than 3 larvae a hatchery spawns one every 38 checks, about every 342 frames.
 
@@ -431,10 +453,13 @@ gate (1.5), its gated body runs in the same frame.
 
 **Larva** (`order_larva`), gated. `H` is the related hatchery.
 
-1. If `H` exists and the larva is not within 10 pixels of it, set the move target to `H`.
+1. If `H` exists and the larva is not within 10 pixels of it, set the move target to `H`
+   (`set_unit_move_target_unit`). "Within" is `unit_is_within_distance_of_unit(larva, 10, H)`:
+the collision-box gap of `combat-orders.md` 1.1, not a centre distance.
 2. If the larva is not at its move target, continue only if the move target has a unit, the
    stored move-target point differs from that unit's position, and the point's tile has no creep.
-   Otherwise return.
+   Otherwise return. Every creep test here is tile flag 0x00400000 at `(x / 32, y / 32)`, signed
+   and truncating (`pixel_tile_matches_flag_masks`), not the tile id.
 3. If there is no `H`, or the move target unit is not `H`: if the larva's own tile has no creep,
    `kill_unit` and return.
 4. **Draw, source 0x14.** `x = pos.x + (r & 8 ? 10 : -10)`, `y = pos.y + (r & 0x80 ? 10 : -10)`.

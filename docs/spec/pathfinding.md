@@ -34,6 +34,15 @@ Star: init, the first steps, frames 96 to 104):
   record 8 in every dump;
 - every unit's clearance rect (1.8.3) is a recomputation at some point: 288 of 288.
 
+`crates/broodling-oracle/tests/early_steps.rs` then witnesses the module **through the engine**,
+running movement from game start, on both early object steps of runA, runB and anthem: every one
+of the 1024 pool records byte for byte (free records included), the free-list head, and every
+unit's path slot and clearance rect. On anthem's second step two larvae path for real
+(AnotherPath, `make_path` from scratch): one route reaches its target unchanged; the other ends
+short beside the Hatchery, so its endpoint (3808, 3865) replaces the move target (3818, 3856)
+through 1.7.3, with "stuck" clear, and both records match byte for byte. The workers' CheckIllegal
+runs 1.10's first test (1.8.1) and finds them free, with no draws.
+
 Not witnessed: the stale-record claims of 1.2 (no record was allocated or freed between two dumps
 a frame apart), the short search under real unit obstacles (the four records see only buildings
 and minerals, because the movers gather), the legal-position search and its draws (1.10),

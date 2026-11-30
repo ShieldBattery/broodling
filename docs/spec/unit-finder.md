@@ -230,7 +230,7 @@ Wrappers, all with this inclusion and order:
 | `find_first_unit_in_rect_matching` | | First unit the predicate accepts. |
 | `find_unit_in_square_with_callback` | | Rect `[x-r, y-r, x+r, y+r]`, first unit the callback accepts. |
 | `find_units_overlapping_rect_for_pathing` | | Pathing obstacles; filters on move-target state, doors and `unit_blocks_movement_of_unit`. |
-| `find_unit_collision_candidates_at_position` | | Rect `[x - maxW/2 - 1, y - maxH/2 - 1, x + maxW/2 + 1, y + maxH/2 + 1]`, then keeps units whose box, grown by the mover's opposite extents plus 1 on each side, contains the point (inclusive). |
+| `find_unit_collision_candidates_at_position(mover, x, y)` | | The query rectangle is centred on the point and sized by the **largest unit** (`maxW`, `maxH` of section 5), **not** by the mover's box: `[x - maxW/2 - 1, y - maxH/2 - 1, x + maxW/2 + 1, y + maxH/2 + 1]`. Of the units found, it keeps, in query order, those whose stored box `[L, T, R, B]` grown to `[L - mover.right - 1, T - mover.bottom - 1, R + mover.left + 1, B + mover.top + 1]` contains `(x, y)`, all edges inclusive. A query on the mover's own box at the point misses the Hatchery for a larva beside it: anthem's second early step caught that misreading, since the wrong candidate set changed one larva path's "stuck" result and so its immovable flag. |
 | `find_units_containing_point_by_position_search` | | Rect `[x, y, x + maxW, y + maxH]`, then keeps `L <= x < R` and `T <= y < B` (right and bottom exclusive). |
 
 Other direct callers include `unit_was_hit` (the ally alert, half-size 96 around the victim,

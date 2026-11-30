@@ -437,10 +437,24 @@ when they inherit a cloak (3.3), so they finish together.
 `update_lone_sprite_visibility` (despite its name it steps them). For each active
 lone sprite, next chosen before:
 
-1. If the sprite id is in 0x82..=0x181 or is 0x1e1 or more: `compute_unit_sprite_visibility`
-   with the sprite's width and height. Otherwise `compute_sprite_cell_bounds_32px`. Both write
-   only the sprite's visibility mask, which no simulation code reads for lone sprites
-   *(inferred)*.
+1. Update the sprite's visibility mask from the tile flags, over a box of the sprite's width and
+   height (sprite +0x12/+0x13 in 32-bit, +0x1a/+0x1b in 64-bit: the GRP header's width and
+   height of its sprites.dat image, each capped at 255, set by `initialize_sprite_from_dat`).
+Neither function writes anything for a hidden sprite (flag 0x20), and each
+   writes only when the mask changes (`set_sprite_visibility_mask`).
+   - Sprite id in 0x82..=0x181 or 0x1e1 or more: `compute_unit_sprite_visibility` (
+     `vision.md` 1.7) with that size: the OR over the box's tiles of the **visible** bits,
+     `~(flags & 0xFF)`. A box that samples no tile leaves the mask unchanged.
+   - Otherwise, the doodad ids: `compute_sprite_cell_bounds_32px`. With
+     `x0 = (x - w/2) / 32`, `y0 = (y - h/2) / 32` (signed, truncating), `nx = (w + 31) >> 5`,
+     `ny = (h + 31) >> 5`: if `x0 < 0`, `nx += x0` and `x0 = 0`, else if `x0 + nx > map width`,
+     `nx = map width - x0`; likewise in y. The mask is the OR over the tiles of the **explored**
+     bits, `~(flags >> 8)` as a byte, and 0 when either count is not positive. A replay viewer
+     with "show entire map" on gets 0xFF instead; that option is local, so the engine ignores it.
+
+   Witnessed on all three captures after both early steps: every doodad goes from 0xFF (its value
+   since creation) to 0, since at the first refresh nobody has explored the tiles under any of
+   them.
 2. If it has a sprite, step it (3.5). If it had none, or the sprite is now empty, the record
    leaves the active list and goes to the second position of the free list.
 
@@ -570,14 +584,19 @@ shadows and overlays are synced and must be counted.
 - **Frame, direction, flip and image offsets**: only through 5.3.
 - **Drawing only**: map and screen positions, bounds, GRP pointer except frame counts, flags 0x1,
   0x4, 0x20, 0x40 and 0x80, row lists and their order, sprite width and height except for
-  lone-sprite visibility, selection fields, lone sprite visibility masks *(inferred)*, fog sprite
-  contents.
+  lone-sprite visibility, selection fields, fog sprite contents.
+- **Lone sprite visibility masks** are synced state (6.5), not drawing only: no simulation code
+  branches on them, but they are computed from synced tile state, held in the dumps, and XORed
+  into the sync hash by `fog_vision_update_and_sync_hash` for sprite ids flagged in
+  `sprite_include_in_vision_sync`. Drawing ignores them for doodads.
 - **Bot layer**: needs frames and directions (attack frames) and fog sprites for a per-player
   view, so it must keep the state the core drops.
 
 ## 10. Differences from OpenBW
 
 - No main image repair (also in `iscript.md` 9); OpenBW moves it to the front image.
+- **Lone sprite masks** (6.5): OpenBW sets doodads to all bits and uses the visible bits for the
+  rest; SC:R uses the explored bits for doodads.
 - OpenBW treats an image that dies in its creation Init as an error; SC:R continues and writes
   into the freed record. It never happens with stock data.
 - A freed image's links point into the free list (3.4). OpenBW's containers do not reproduce

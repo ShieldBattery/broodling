@@ -24,9 +24,20 @@ for every list: the free list, the active list (second-position insertion of bui
 creation and of units when shown), the hidden, dying and revealer lists, all twelve player lists
 (push at the head), and the lone sprite list, together with the pool use counts.
 
-Not yet exercised: subunits, any freed slot (so reuse order), the walk rules of 3.3, the
-secondary walk firing at step 150, and the order gate. Function names are the Binary Ninja database's; where a
-name there is misleading, the note says so.
+The early-step comparison (`broodling-oracle` `tests/early_steps.rs`) witnesses, on the same three
+captures, the whole state after each of the two early object steps, with the draw counts equal
+(564 and 564 draws from the seed on Pole Star, 503 and 504 on Anthem): the pass order of 3.1 and
+3.2 as far as these units reach it (vision refresh on step 1 and its reset of every tile, the
+movement pass before the visibility pass before the body pass, then the lone sprites); the order
+gate (3.7) on every unit, including activation's wait of 0 and the wait of 8 after a body; the
+first Guard bodies; and one list change inside a walk: a larva created by its Hatchery's body in
+pass 9 is inserted at the second position of the active list and, the walk having chosen before
+the step, is not visited that frame (its first body runs in step 2).
+
+Not yet exercised: subunits, any freed slot (so reuse order), the remaining walk rules of 3.3 (a
+removal during a walk, a unit moved to another list mid-walk, and every after-the-step case), the
+main walk at step 10 and the secondary walk at step 150. Function names are the Binary Ninja
+database's; where a name there is misleading, the note says so.
 
 ## 1. Contract
 
@@ -74,8 +85,17 @@ in 3.6 and 3.7 count object steps: the first vision refresh is on the first step
 main order timer walk on the 10th, when the counter reads 8. The two extra steps are made at game
 start, before the frame loop; see `game-start.md`.
 
-1. Disappearing-creep update (`update_dcreep_lists`).
-2. Computer AI step (`step_ai_frame`).
+1. Disappearing-creep update (`update_dcreep_lists`). With empty lists it writes
+   only its recede timer (`dcreep_next_update`): decremented, or reloaded from the
+   table indexed by `free_count >> 7` when it reaches 0. The scan of the nine
+   lists finds nothing and returns before any draw (`creep.md` 2.2).
+2. Computer AI step (`step_ai_frame`). With no slot of type 1 it writes no unit,
+   sprite or RNG state except one: a countdown (reload 300) and a second one
+   (reload 6, request flag (unnamed)) clear unit flag 0x80 on every active unit
+   about once every 7 × 301 steps, or sooner on request. Flag 0x80 is read only by
+   `ai_should_ignore_target` for computer attackers. Everything else it touches
+   (scripts, regions, the resource-area statistics, spending, expansion, strength flags) is AI
+   data or needs a type-1 slot.
 3. Vision refresh countdown (see 3.6). On a refresh frame: refresh visible terrain tiles (local
    display only), then reset tile visibility: the visible byte of every map tile `|= 0xFF`,
    skipped under the single-player vision cheats (`vision.md` 1.2).
@@ -119,10 +139,13 @@ while that fails it is not freed (`creep.md` 4.4).
     (0x300) first has its invisibility effect count zeroed (`vision.md` 1.9).
 11. Invisible list: refresh cloak states.
 12. Pylon power update (`update_protoss_building_power`), only if flagged as needed
-    (`construction.md` 1.4.3). The flag is set by a pylon's 0xA4 body, a pylon's death cleanup,
-    an ownership change of a Protoss landed building, trigger unit moves and map load; not by a
-    building's placement or completion.
-13. Lurker hit ring: advance one frame.
+    (`construction.md` 1.4.3). The call is unconditional; the flag test is the
+    function's first line, and it clears the flag at its end, also with an empty active list. The
+    flag is set by a pylon's 0xA4 body, a pylon's death cleanup, an ownership change of a Protoss
+    landed building, trigger unit moves and map load; not by a building's placement or
+    completion.
+13. Lurker hit ring: advance one frame (`advance_lurker_hit_tracking_frame`, called
+    unconditionally).
 14. **Revealer list, body**: the same `step_active_unit_body` as pass 9, timers included, on each
     revealer (the walk). Revealers get their order step last.
 
@@ -136,9 +159,16 @@ on whether it picks the next unit before or after running the current unit's ste
 
 | Walk | Next unit chosen |
 |---|---|
+| Active list, web flag clear (pass 3) | after the step |
+| Player 11's list, webs (pass 4) | after the step |
 | Active list, movement (pass 6) | after the step |
 | Active list, visibility (pass 8) | after the step |
-| Every other unit walk, bullets, flingies, lone sprites | before the step |
+| Active list, pylon power (pass 12) | after the step |
+| Every other unit walk (passes 5, 7, 9, 10, 14), bullets, flingies, lone sprites | before the step |
+
+Passes 3, 4 and 12 change no list membership, so for them the choice is unobservable. Read at
+`step_units` and `update_protoss_building_power`. After pass 14 the
+iscript unit and flingy contexts are set to null.
 
 Consequences, which are observable:
 
@@ -343,9 +373,10 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
   `step_resource_area_statistics` rewrites the resource-area table every 451 calls; the table and
   each resource's area byte are built at map initialisation; and every cargo deposit adds to the
   player's AI available-resource counters, human players included. None of these is read by
-  simulation that a human-only game reaches, and no draw was seen in them. Still open: the rest
-  of `step_ai_frame` (`step_ai_scripts`, `step_ai_regions`, the target-ignore and military
-  counters).
+  simulation that a human-only game reaches, and no draw was seen in them. The rest of
+  `step_ai_frame` was then read (3.1 step 2): with no computer slot it writes no unit, sprite or
+  RNG state beyond the periodic clear of unit flag 0x80. Still open: whether anything but the AI
+  sets flag 0x80 (its setters were not searched).
 - What does the unsynced C runtime generator feed?
 - Resolved as far as the readable code goes: the writers of the order wait are listed in
   `orders.md` 3.3.

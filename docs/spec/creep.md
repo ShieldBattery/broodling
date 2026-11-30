@@ -331,7 +331,9 @@ sustain test, no draw. It does not touch flag 0x10000000 or the lists.
 
 So one tile recedes per `lut + 1` frames: every 2 frames while 897 or more entries are in use, every
 10 frames while fewer than 256 are. With nothing receding the timer still cycles, period 10; its
-phase is state.
+phase is state. Confirmed again: with empty lists the timer is the only thing the
+step writes, and the nine-list scan returns before any draw (`kernel.md` 3.1 step 1). Nothing
+reads that phase until a tile recedes, so it is not yet observable in any capture.
 
 ### 3.5 Stopping recession
 

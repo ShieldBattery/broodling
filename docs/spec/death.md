@@ -5,9 +5,15 @@ critter and neutral idle orders; how hallucinations live and die; and the two me
 elimination and the leave-game path, which change the owner of live units mid-game.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; names are the
+*(inferred)*. Addresses are for that executable; names are the
 Binary Ninja database's, corrected in place where they mislead. Ids and flags are hex as the game
 uses them.
+
+**Witnessed** by `crates/broodling-oracle/tests/early_steps.rs` on Pole Star (runA and runB): the
+critter body's state 0 for the five hallucinated Kakarus (two source-0x30 draws each in early
+step 1, the target, the clamp, the move target, state 1), and the hallucination secondary order
+0x95 with the death timer counting 1350 → 1349 → 1348. Nothing else here (death itself, state 1
+arrival and pauses, the other critters) is witnessed yet.
 
 **Boundaries.** The killing hit, death statistics, score and the attacker's kill count belong to
 `weapons.md` 1.9. This spec starts at `kill_unit`. Movement, the unit finder, iscript, creep
@@ -32,7 +38,9 @@ and then falls through to the gate, which decrements the order wait and dispatch
      critter 32, no draw.
   3. Order target position = unit position + `(dirvec[d] * L) >> 8` per axis: `dirvec` is the
      `i32` direction table (the movement spec's), the product is 32-bit signed, the
-     shift arithmetic, the sum truncated to `i16`.
+     shift arithmetic, the sum truncated to `i16`. This is written into the unit's own order
+     target (32-bit +0x58), which keeps the point afterwards: after a Kakaru's leg is chosen its
+     order target equals its move target (witnessed on Pole Star's five Kakarus).
   4. Clamp it in place (`clamp_unit_type_position_to_map_bounds`) with the
      critter's collision extents: `x < left` becomes `left`, `x >= W - right` becomes
      `W - right - 1`; `y < top` becomes `top`, `y >= H - bottom - 32` becomes
