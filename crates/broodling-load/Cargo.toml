@@ -1,0 +1,15 @@
+[package]
+name = "broodling-load"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Turns files (replays, and their embedded maps) into the plain-data inputs of a broodling game"
+
+[lints]
+workspace = true
+
+[dependencies]
+broodling-core = { path = "../broodling-core" }
+broodmap = { path = "../../../broodmap/broodmap" }
+broodrep = { path = "../../../broodrep/broodrep" }
+thiserror = "2"

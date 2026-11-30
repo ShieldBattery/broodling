@@ -1,0 +1,185 @@
+//! Turns files into the plain-data inputs of a game (`broodling_core::setup`).
+//!
+//! Only replays so far. The rules for each mapping are in `docs/spec/game-start.md` and
+//! `docs/spec/map-init.md`; this crate decodes and never interprets: the engine applies the melee
+//! filters to the map entries.
+
+mod map;
+
+use std::io::Cursor;
+
+use broodling_core::limits::PoolLimits;
+use broodling_core::ruleset::{GameSource, ReplayVersion};
+use broodling_core::setup::{GameSetup, PLAYER_SLOTS, PlayerSetup};
+use broodrep::{BroodrepError, GameType, Replay, ReplaySection};
+
+pub use map::{decode_doodad, decode_unit, read_map};
+
+/// Why a file could not be turned into a game.
+#[derive(Debug, thiserror::Error)]
+pub enum LoadError {
+    #[error("replay: {0}")]
+    Replay(#[from] BroodrepError),
+    #[error("map: {0}")]
+    Map(#[from] broodmap::chk::ChkError),
+    #[error("the replay has no embedded map")]
+    NoMap,
+    #[error("the map has no usable {0} section")]
+    MissingSection(String),
+    #[error("{tag} section of {size} bytes is refused: {rule}")]
+    BadSectionSize {
+        tag: &'static str,
+        size: usize,
+        rule: &'static str,
+    },
+    #[error("map dimensions {width}x{height} are above 256")]
+    BadDimensions { width: u16, height: u16 },
+    #[error("replay header has {0} player records, not 12")]
+    PlayerCount(usize),
+    #[error("the {0} replay section is malformed")]
+    BadReplaySection(&'static str),
+}
+
+/// A replay turned into a game's input, with the replay kept for its commands.
+pub struct LoadedReplay {
+    pub setup: GameSetup,
+    /// The number of frames the replay holds commands for.
+    pub frames: u32,
+    /// The parsed replay, which still owns its bytes. Commands are read from it on demand.
+    pub replay: Replay<Cursor<Vec<u8>>>,
+}
+
+/// Reads a replay's header, version sections and embedded map.
+pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
+    let mut replay = Replay::new(Cursor::new(bytes.to_vec()))?;
+
+    // The header's record index is the player slot and the start location index
+    // (`docs/spec/map-init.md` 2.7).
+    let slots = replay.slots();
+    if slots.len() != PLAYER_SLOTS {
+        return Err(LoadError::PlayerCount(slots.len()));
+    }
+    let mut players = [PlayerSetup::default(); PLAYER_SLOTS];
+    for (player, slot) in players.iter_mut().zip(slots) {
+        *player = PlayerSetup {
+            kind: slot.player_type as u8,
+            race: slot.race as u8,
+            force: slot.team,
+        };
+    }
+    let seed = replay.header.start_time;
+    let game_type = raw_game_type(replay.game_type());
+    let game_sub_type = replay.game_sub_type();
+    let frames = replay.frames();
+
+    // `broodrep`'s own fallback for a missing `LMTS` disagrees with the game's legacy table.
+    let limits = match unwrapped_section(&mut replay, ReplaySection::Limits, "LMTS")? {
+        None => PoolLimits::LEGACY,
+        Some(payload) => {
+            let count = |i: usize| word(&payload, i * 4).ok_or(LoadError::BadReplaySection("LMTS"));
+            PoolLimits {
+                images: count(0)?,
+                sprites: count(1)?,
+                lone_sprites: count(2)?,
+                units: count(3)?,
+                bullets: count(4)?,
+                orders: count(5)?,
+                fog_sprites: count(6)?,
+            }
+        }
+    };
+
+    // A missing section reads as zeros (`docs/subsystems.md`, Version gates).
+    let bfix = unwrapped_section(&mut replay, ReplaySection::Bfix, "BFIX")?;
+    let gcfg = unwrapped_section(&mut replay, ReplaySection::Gcfg, "GCFG")?;
+    let version = ReplayVersion {
+        bfix_flags: match &bfix {
+            Some(payload) => word(payload, 0).ok_or(LoadError::BadReplaySection("BFIX"))?,
+            None => 0,
+        },
+        build: match &gcfg {
+            Some(payload) => word(payload, 4).ok_or(LoadError::BadReplaySection("GCFG"))?,
+            None => 0,
+        },
+        build_variant: match &gcfg {
+            Some(payload) => *payload
+                .get(0x10)
+                .ok_or(LoadError::BadReplaySection("GCFG"))?,
+            None => 0,
+        },
+    };
+
+    let chk = replay
+        .read_raw_section(ReplaySection::MapData)?
+        .ok_or(LoadError::NoMap)?;
+    let map = read_map(&chk)?;
+
+    Ok(LoadedReplay {
+        setup: GameSetup {
+            seed,
+            limits,
+            source: GameSource::Replay(version),
+            game_type,
+            game_sub_type,
+            players,
+            map,
+        },
+        frames,
+        replay,
+    })
+}
+
+/// The little-endian u32 at `at`, if the payload reaches that far.
+fn word(payload: &[u8], at: usize) -> Option<u32> {
+    let bytes = payload.get(at..at.checked_add(4)?)?;
+    Some(u32::from_le_bytes(bytes.try_into().ok()?))
+}
+
+/// The payload of one of Blizzard's modern sections, or `None` if the replay has no such
+/// section. `broodrep` returns these with their inner framing (checksum, chunk count, then
+/// size-prefixed chunks), which this strips.
+fn unwrapped_section(
+    replay: &mut Replay<Cursor<Vec<u8>>>,
+    section: ReplaySection,
+    name: &'static str,
+) -> Result<Option<Vec<u8>>, LoadError> {
+    let Some(raw) = replay.read_raw_section(section)? else {
+        return Ok(None);
+    };
+    let bad = || LoadError::BadReplaySection(name);
+    let chunk_count = word(&raw, 4).ok_or_else(bad)?;
+    let mut at = 8usize;
+    let mut payload = Vec::new();
+    for _ in 0..chunk_count {
+        let size = word(&raw, at).ok_or_else(bad)? as usize;
+        at += 4;
+        let end = at.checked_add(size).ok_or_else(bad)?;
+        payload.extend_from_slice(raw.get(at..end).ok_or_else(bad)?);
+        at = end;
+    }
+    Ok(Some(payload))
+}
+
+/// The game type id as stored in the header.
+fn raw_game_type(game_type: GameType) -> u16 {
+    match game_type {
+        GameType::None => 0,
+        GameType::Melee => 2,
+        GameType::FreeForAll => 3,
+        GameType::OneOnOne => 4,
+        GameType::CaptureTheFlag => 5,
+        GameType::Greed => 6,
+        GameType::Slaughter => 7,
+        GameType::SuddenDeath => 8,
+        GameType::Ladder => 9,
+        GameType::UseMapSettings => 10,
+        GameType::TeamMelee => 11,
+        GameType::TeamFreeForAll => 12,
+        GameType::TeamCaptureTheFlag => 13,
+        GameType::TopVsBottom => 15,
+        GameType::Unknown(value) => value,
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -11,5 +11,6 @@ pub mod list;
 pub mod pool_count;
 pub mod rng;
 pub mod ruleset;
+pub mod setup;
 pub mod terrain;
 pub mod unit_pool;
