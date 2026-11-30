@@ -1,10 +1,12 @@
-//! Repository automation. `cargo xtask gen-rules [--assets <dir>]` bakes the extracted game
-//! tables into `crates/broodling-rules/src/generated/`; `cargo xtask gen-tiles [--assets <dir>]`
-//! bakes the terrain tilesets into `crates/broodling-tiles/src/generated/`.
+//! Repository automation. `cargo xtask gen-rules [--assets <dir>] [--exe <file>]` bakes the
+//! extracted game tables and the executable's requirement programs into
+//! `crates/broodling-rules/src/generated/`; `cargo xtask gen-tiles [--assets <dir>]` bakes the
+//! terrain tilesets into `crates/broodling-tiles/src/generated/`.
 
 mod assets;
 mod iscript;
 mod names;
+mod requirements;
 mod schema;
 mod tables;
 mod tiles;
@@ -13,6 +15,9 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+
+/// The installed game, whose `.data` holds the requirement programs.
+const DEFAULT_EXE: &str = r"C:\Program Files (x86)\StarCraft\x86_64\StarCraft.exe";
 
 fn main() -> ExitCode {
     match run() {
@@ -33,17 +38,19 @@ fn workspace_root() -> PathBuf {
 
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
-    let usage = "usage: cargo xtask <gen-rules|gen-tiles> [--assets <dir>]";
+    let usage = "usage: cargo xtask <gen-rules|gen-tiles> [--assets <dir>] [--exe <StarCraft.exe>]";
     let command = args.next().ok_or(usage)?;
     let mut assets = workspace_root().join("assets/casc-extracted");
+    let mut exe = PathBuf::from(DEFAULT_EXE);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--assets" => assets = args.next().ok_or("--assets needs a directory")?.into(),
+            "--exe" => exe = args.next().ok_or("--exe needs a file")?.into(),
             other => return Err(format!("unknown argument {other}")),
         }
     }
     match command.as_str() {
-        "gen-rules" => gen_rules(&assets),
+        "gen-rules" => gen_rules(&assets, &exe),
         "gen-tiles" => tiles::generate(&assets, &workspace_root()),
         _ => Err(usage.into()),
     }
@@ -54,7 +61,7 @@ fn read(assets: &Path, file: &str) -> Result<Vec<u8>, String> {
     fs::read(&path).map_err(|e| format!("reading {}: {e}", path.display()))
 }
 
-fn gen_rules(assets: &Path) -> Result<(), String> {
+fn gen_rules(assets: &Path, exe: &Path) -> Result<(), String> {
     let out_dir = workspace_root().join("crates/broodling-rules/src/generated");
     fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
 
@@ -71,6 +78,32 @@ fn gen_rules(assets: &Path) -> Result<(), String> {
         &read(assets, names::STAT_TXT)?,
         &read(assets, names::IMAGES_TBL)?,
     )?;
+
+    let requirement_names = requirements::RequirementNames {
+        units: names.for_table("units", &parsed),
+        techs: names.for_table("techdata", &parsed),
+        upgrades: names.for_table("upgrades", &parsed),
+        orders: names.for_table("orders", &parsed),
+    };
+    let requirements = match fs::read(exe) {
+        Ok(bytes) => {
+            let (source, summary) = requirements::generate(&bytes, &requirement_names)
+                .map_err(|e| format!("{}: {e}", exe.display()))?;
+            for (name, words, records, sections) in &summary.per_stream {
+                println!(
+                    "requirements {name}: {words} words, {records} records, {sections} level sections"
+                );
+            }
+            Some(source)
+        }
+        Err(e) => {
+            println!(
+                "requirements: skipped, cannot read {} ({e}); pass --exe to regenerate them",
+                exe.display()
+            );
+            None
+        }
+    };
 
     let images = parsed.get_mut("images").expect("the images table exists");
     let (lo_source, report) = assets::bake(assets, &names, images)?;
@@ -95,6 +128,7 @@ fn gen_rules(assets: &Path) -> Result<(), String> {
         outputs.push((table.module, parsed[table.module].emit(&rows)));
     }
     outputs.push(("lo", lo_source));
+    outputs.extend(requirements.map(|source| ("requirements", source)));
     let (iscript_source, summary) = iscript::generate(&read(assets, "scripts/iscript.bin")?)?;
     outputs.push(("iscript", iscript_source));
     println!(
@@ -108,6 +142,10 @@ fn gen_rules(assets: &Path) -> Result<(), String> {
     }
 
     let mut modules: Vec<&str> = outputs.iter().map(|(module, _)| *module).collect();
+    // A skipped executable leaves the previous requirements file in place and in the index.
+    if !modules.contains(&"requirements") && out_dir.join("requirements.rs").exists() {
+        modules.push("requirements");
+    }
     modules.sort_unstable();
     let mut index = schema::header("the game files", "// One module per game file.\n");
     index.push('\n');
