@@ -12,12 +12,14 @@ mod rng;
 mod snap;
 #[cfg(test)]
 mod tests;
+mod vision;
 
 use crate::dump::Dump;
 use crate::error::DumpError;
 use snap::Snap;
 use std::fmt;
 use std::path::Path;
+pub use vision::witness_vision_dir;
 
 /// What a check found.
 #[derive(Clone, Debug, PartialEq, Eq)]

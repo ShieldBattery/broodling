@@ -14,3 +14,4 @@ pub mod ruleset;
 pub mod setup;
 pub mod terrain;
 pub mod unit_pool;
+pub mod vision;
