@@ -8,5 +8,9 @@ description = "The StarCraft: Brood War / Remastered simulation: state and the s
 [lints]
 workspace = true
 
+[dependencies]
+broodling-rules = { path = "../broodling-rules" }
+broodling-tiles = { path = "../broodling-tiles" }
+
 [dev-dependencies]
 proptest = "1"

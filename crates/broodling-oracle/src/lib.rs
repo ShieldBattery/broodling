@@ -6,6 +6,7 @@
 //! - [`snapshot`] decodes the game's objects (units, sprites, images, bullets, orders) into a
 //!   neutral snapshot with pointers turned into slot indices; `dump-state` prints it.
 //! - [`witness`] checks the kernel spec and reports PASS, FAIL or SKIPPED per claim.
+//! - [`terrain`] compares the core's map-derived terrain with the game's init dumps.
 //!
 //! Nothing here is part of the simulation: it is I/O and checking, kept out of the core.
 
@@ -13,6 +14,7 @@ pub mod dump;
 pub mod error;
 pub mod pool;
 pub mod snapshot;
+pub mod terrain;
 pub mod view;
 pub mod witness;
 
