@@ -1,0 +1,8 @@
+target/
+corpus/
+artifacts/
+coverage/
+# The fuzzer adds the inputs it finds to the directory it is given; only the generated seeds
+# are kept.
+seeds/*/*
+!seeds/*/*.seed

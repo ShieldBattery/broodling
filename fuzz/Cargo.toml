@@ -1,0 +1,63 @@
+[package]
+name = "broodling-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.broodling-core]
+path = "../crates/broodling-core"
+
+[dependencies.broodling-load]
+path = "../crates/broodling-load"
+
+[dependencies.broodrep]
+path = "../../broodrep/broodrep"
+
+[[bin]]
+name = "load_replay"
+path = "fuzz_targets/load_replay.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "decode_commands"
+path = "fuzz_targets/decode_commands.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "read_map"
+path = "fuzz_targets/read_map.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "start_game"
+path = "fuzz_targets/start_game.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "seed_gen"
+path = "seed_gen/main.rs"
+test = false
+doc = false
+bench = false
+
+[profile.release]
+debug = 1
+
+# Detached from the parent workspace: this is its own workspace root so
+# `cargo fuzz` doesn't try to unify dependency resolution with broodling's
+# own Cargo.lock.
+[workspace]

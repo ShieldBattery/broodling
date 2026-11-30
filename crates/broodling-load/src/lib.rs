@@ -99,7 +99,8 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
         None => PoolLimits::LEGACY,
         Some(payload) => {
             let count = |i: usize| word(&payload, i * 4).ok_or(LoadError::BadReplaySection("LMTS"));
-            PoolLimits {
+            // Out-of-range counts fall back to the extended table, as in the game.
+            PoolLimits::from_replay(PoolLimits {
                 images: count(0)?,
                 sprites: count(1)?,
                 lone_sprites: count(2)?,
@@ -107,7 +108,7 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
                 bullets: count(4)?,
                 orders: count(5)?,
                 fog_sprites: count(6)?,
-            }
+            })
         }
     };
 
