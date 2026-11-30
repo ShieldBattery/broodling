@@ -253,6 +253,12 @@ Energy above the cap (the Dark Archon case) drops to the cap on the next frame, 
 0x68; 13 for 0x08, 0x15; 0 otherwise. A cloaked unit with zero cost neither regenerates nor
 drains.
 
+"Invisible" in the drain row is invisibility flags 0x300 nonzero, so the drain continues through a
+decloak transition (0x200 only). Flag 0x800 is set on Arbiter-cloaked and on burrowed units, so a
+burrowed Defiler regenerates. With too little energy for the cost, the secondary order becomes 0x17
+only if it is 0x6D; otherwise nothing changes (`step_unit_timers`, `unit-modes.md`
+1.14).
+
 **Irradiate damage** (`apply_irradiate_damage_tick`) picks targets by where the
 irradiated unit is:
 

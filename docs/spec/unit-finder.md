@@ -67,10 +67,13 @@ Insertion is `add_to_position_search`, reached only through
   under construction. So a building is in the finder before it is finished.
 - **Every other unit** is created hidden and enters when it is shown (`show_unit`).
 - **Hidden units are not in the finder.** `hide_unit` removes the unit. Units inside
-  transports, bunkers, and hangars are hidden *(inferred for bunkers and hangars from the hide
-  path)*.
-- **Burrowed and cloaked units stay in the finder**; nothing on those paths stops tracking
-  *(inferred: no call found)*.
+  transports and bunkers are hidden (`load_unit_into_transport` calls `hide_unit`; unit-modes.md
+  1.3); units in hangars too *(inferred from the hide path)*.
+- **Burrowed and cloaked units stay in the finder**: the burrow, unburrow, cloak and decloak bodies
+  never stop tracking (unit-modes.md 1.9 to 1.14).
+- **A unit passing through a Nydus Canal** leaves the finder and returns on every attempt,
+  successful or not (`detach_unit_references_and_reset_movement` then `unhide_unit_and_activate`,
+  which re-links it at the second position of the active list; unit-modes.md 1.8).
 - **Dying units stay in the finder** until `unit_death_cleanup` removes them. Many
   query predicates therefore test for the death state themselves (placement does: placement.md
   1.3). When cleanup runs relative to the Die order belongs to the death spec.

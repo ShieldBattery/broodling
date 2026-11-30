@@ -738,6 +738,9 @@ and not already in 0x74: order 0x74, queue honoured.
 
 **Unburrow (0x2d).** Every burrowable unit with tech 0x0b: `begin_unburrow`. It
 acts only in 0x74 or 0x75 or on a lurker, and issues 0x76 at once. The queue flag is ignored.
+A lurker gets unit flag 0x1000 first, and 0x74 and 0x75 are not interruptible, so the issue only
+queues 0x76; the activation comes from the `unit_begin_next_queued_or_idle_order_clearing_flag_1000`
+call that follows (`unit-modes.md` 1.10).
 
 **Lift off (0x2f).** `x: i16` +1, `y: i16` +3.
 

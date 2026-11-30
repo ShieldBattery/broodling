@@ -260,15 +260,15 @@ Not specified here; each is a starting point for a later pass.
 |---|---|---|
 | `finish_unit` | | Near-point from the unit's own position, default bounds, no fallback; then `move_unit` and the subunit is completed and moved too. |
 | `step_train` | | A trained unit finishes through `finish_unit`; its origin is its own position, the producer's sprite position where `order_train` created it. A failed placement is not retried: the unit is cancelled with a full refund (`production.md` 1.3). |
-| `find_transport_unload_position` | | Moves the passenger onto the transport, then near-point from there, default bounds, no fallback. |
-| `order_unload` | | Also calls near-point directly. |
+| `find_transport_unload_position` | | Moves the passenger onto the transport, then near-point from there, default bounds, no fallback; specified in `unit-modes.md` 1.4. |
+| `order_unload` | | Also calls near-point directly; specified in `unit-modes.md` 1.5.5. |
 | `find_gas_harvest_exit_position` | | Three near-point call sites for a worker leaving a gas building; specified in `gathering.md` 1.6. |
 | `drop_powerup` | | Near-point for a dropped powerup (powerup blocker rule). |
 | `order_hallucination` | | Near-point for each hallucination. |
 | `move_unit_to_unit_position` | | Near-point after ending and before restarting collision tracking. |
 | `spawn_broodlings` | | Near-point for each broodling. |
 | `order_infest3` | | Near-point for the unit leaving the infested building. |
-| `teleport_unit_through_nydus_canal` | | Near-point at the exit. |
+| `teleport_unit_through_nydus_canal` | | Near-point at the exit; specified in `unit-modes.md` 1.8. |
 | `trigger_move_unit_callback` | | Trigger Move Unit. |
 | `order_spawning_larva` | | The larva search of 1.7 during play. |
 | Build command validity | | Specified in `construction.md` 1.1: `update_building_placement_state` is the only synced test, called from the build command through `execute_build_command`, for the building and, for an add-on, again for the builder (`commands.md` 4.5), and from the build, land and add-on orders. The synced callers pass `also_invisible = 0`, so creep tests read flag 0x00400000; `check_building_placement` itself is called only from `initialize_building_placement_special_overlays` (UI) and passes 1, which tests the display-only flag 0x40000000 instead (`creep.md` 4.1). Its parts: tiles (`check_building_placement_tiles`), units (`check_building_placement_unit_collisions`, which uses the **border** query, unit-finder.md 4.1), gas (`check_gas_building_placement`). |

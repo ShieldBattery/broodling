@@ -76,7 +76,9 @@ them, which is unobservable.
    order does not bypass the limits (below), return. The queue has already been trimmed.
 5. **Cloak.** If the new order is 0x6D (Cloak): put the current order (its id, target and fow
    unit) at the front of the queue, put Cloak (fow 0xE4) in front of that, clear unit flag 0x1000,
-   and activate the next order through `unit_begin_next_queued_or_idle_order` (1.5).
+   and activate the next order through `unit_begin_next_queued_or_idle_order` (1.5). Main order
+   0x6D has no body in either dispatch table (1.9), so the unit then runs nothing until it is given
+   another order; the human Cloak command uses the secondary order instead (`unit-modes.md` 1.14).
 6. Otherwise `append_order` the new order.
 
 **Limit bypass** (`active_order_can_bypass_queue_limits`), tested on the unit's
@@ -445,7 +447,8 @@ Larva's human idle order is 0x4D; its computer idle order is 0x9C.
 **Pick Up idle** (`order_transport_idle`), the human idle order of Overlord, Dropship
 and Shuttle, gated: if the order target unit exists and can enter this transport, prepend 0x5E
 targeting it and activate. Otherwise a computer-owned unit gets 0x9C; a human-owned one does
-nothing.
+nothing. While a unit is being picked up the transport alternates 0x5E and 0x5D every gate
+(`unit-modes.md` 1.5.2).
 
 #### 1.6.9 Other idle orders named by the rules
 
@@ -638,7 +641,9 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0xBB Junk Yard Dog | `order_junk_yard_dog` | | critters |
 
 Any id in neither table (0x05, 0x08, 0x10, 0x18, 0x25..0x28, 0x3F, 0x44, 0x4E, 0x66, 0x68, 0x6D,
-0x6E, 0x83, 0x8A, 0x95, 0xBC and others) does nothing as a main order.
+0x6E, 0x83, 0x8A, 0x95, 0xBC and others) does nothing as a main order. 0x18 (Nothing, not
+interruptible) is the turret's order while its tank changes mode (`unit-modes.md` 1.12, 1.13). The
+transport, burrow, siege and cloak bodies above are specified in `unit-modes.md`.
 
 ## 2. State
 

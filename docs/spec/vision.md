@@ -320,7 +320,7 @@ Unit flag bits, read together as `unit_invisibility_flags` (bits 8..=9):
 |---|---|
 | 0x100 | invisible: needs detection (`unit_is_cloaked` reads only this bit) |
 | 0x200 | set while a non-burrowed decloak transition runs, and together with 0x100 once fully cloaked or burrowed (`sprites.md` 6.3) |
-| 0x800 | cloaked passively by an arbiter |
+| 0x800 | cloaked passively: set by the arbiter field and by Zerg burrow (with 0x10), cleared by unburrow and on leaving the invisible list; while set, no cloak upkeep is paid (`unit-modes.md` 1.9, 1.14) |
 
 **Invisible to a viewer** (`unit_is_invisible_to`): `flags & 0x300` nonzero and the
 viewer's owner bit is clear in the detection status. A unit decloaking (0x200 only) is therefore
@@ -334,8 +334,11 @@ still invisible until its transition ends.
 - During the order bodies, `unit_add_invisibility_effect` increments it. If it was
   0 and the unit is not yet invisible (0x100 clear), the unit is linked at the **head** of the
   invisible list if its `next` link is null *(part of this function is obfuscated)*. Callers:
-  the Cloak secondary order 0x6D (`order_cloak`, every frame), `unit_burrow`,
-  `unit_set_cloaked`, `cloak_unit` for burrowed units, and the arbiter field.
+  the Cloak secondary order 0x6D (`order_cloak`, every frame), `unit_burrow` (its only
+  caller is the Spider Mine's order), `unit_set_cloaked`, `cloak_unit` for burrowed
+  units, and the arbiter field. Zerg burrow (order 0x74) does not call `unit_burrow`: it sets
+  secondary 0x6D, whose effect leads pass 11 into `cloak_unit`'s burrowed path
+  (`unit-modes.md` 1.9).
 - **Arbiter field** (`order_cloaking_nearby_units`, secondary order 0x83, run only
   when the arbiter is not disabled): range = the arbiter's attack range for its air weapon;
   square of that half-size around it, with left/top clamped to 0 and, only when they were not

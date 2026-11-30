@@ -458,7 +458,7 @@ arrival test.
 
 | Order | Function | Address | Summary |
 |---|---|---|---|
-| 0x14 Vulture Mine | `order_spider_mine` | | mine idle, burrow, trigger and chase *(not yet read)* |
+| 0x14 Vulture Mine | `order_spider_mine` | | mine idle, burrow, trigger and chase; states 0 to 2 (the burrow) read in `unit-modes.md` 1.11, states 3 to 6 *(not yet read)* |
 | 0x84 Place Mine | `order_place_mine` | | vulture moves and lays a mine *(not yet read)* |
 | 0x86 Sap Unit | `order_sap_unit` | | move to within 4 (predictive intercept within 0x100), stop, target = self, animation 0x0D, flag 0x1000, kill self on order signal 1 (read, not detailed) |
 | 0x87 Sap Location | `order_sap_location` | | the same at a point *(not yet read)* |
