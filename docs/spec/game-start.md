@@ -117,12 +117,32 @@ What follows from this:
   caller first sees is the one frame 0's commands apply to.
 - The engine keeps one counter, the frame counter. The step-counted timers are initialised so
   that they land on the frames given in section 4.
-- Draws made before the reseed are never simulated. The engine takes resolved races, slots and
-  start locations as inputs.
+- **Two ways in.** Everything from map initialisation on takes resolved players as its input:
+  each slot's race, colour and start location.
+  - A **replay** supplies them already resolved, so the draws before the reseed are never
+    simulated.
+  - A **lobby configuration**, which is what a relay has, supplies unresolved choices. A separate
+    resolution step runs the game's own randomising (random races, team slots, start locations)
+    from the seed, in the game's order, and hands over the resolved players. It needs the same
+    RNG and nothing else from the engine, and its draws are discarded by the reseed exactly as
+    in the game.
+
+  The core never knows which way a game came in. It is not a mode: the choice is made by which
+  constructor the caller uses, and both produce the same resolved input. The one thing that does
+  reach the core is the ruleset, which a live game and a replay resolve differently
+  (`broodling-core`'s `GameSource`).
+- **A check this gives for free.** A lobby configuration resolved with a game's seed must equal
+  what that game's replay records. Any ShieldBattery game with both on record tests the
+  randomising.
 
 ## 7. Open questions
 
 - Where a replay records the resolved races and start locations the engine needs as inputs.
+- The randomising algorithms themselves: how random races, team slots and start locations are
+  drawn, in what order, and from which generator. An earlier pass noted the initial seed is also
+  read directly for player shuffles.
+- Whether ShieldBattery lets the game randomise or resolves these itself before launch, and
+  where a relay would get the seed.
 - The team-game starting unit function.
 - Whether the HUD update between the early steps is free of simulation effects.
 - What `create_starting_main_building` does in detail: which units count as in the footprint,
