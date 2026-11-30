@@ -110,7 +110,11 @@ Hallucinations reveal like real units. Burrowed units reveal as ground units.
 `get_sight_range(unit, ignore_blindness)`, in tiles, checked in this order:
 
 1. A landed building that is not completed and is not a morphing Zerg building: **4**.
-2. Blind (unless ignored, and reveals never ignore it): **2**.
+2. Blind (unless ignored, and reveals never ignore it): **2**. Blind is unit +0x1B3, a mask of
+   blinding players that Optical Flare ORs with `1 << caster's player` and Restoration clears
+   (`spells.md` 2.8, 2.9); any nonzero value blinds *(inferred: the test was not read bit by
+   bit)*. Optical Flare also sets the vision countdown to 1, so the next object step is a refresh
+   frame (`kernel.md` 3.6).
 3. Ghost 0x01 with upgrade 0x14, Overlord 0x2A with 0x19, Scout 0x46 with 0x29, Observer 0x54
    with 0x26, upgrade level nonzero for the owner: **11**.
 4. Otherwise the units.dat sight range (`u8`).

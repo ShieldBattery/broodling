@@ -92,9 +92,13 @@ start, before the frame loop; see `game-start.md`.
 
 1. Main order timer walk, if due (3.7).
 2. Secondary order timer walk, if due (3.7).
-3. Active list: clear the disruption-web flag.
-4. Disruption webs: if any exist, walk the neutral player's unit list and flag units inside each
-   web.
+3. Active list: clear the disruption-web flag (unit flag 0x8000), unconditionally, on every unit
+   that is on the ground or already has it, and on its subunit or, for a unit that can carry
+   units, its passengers. Air transports without the flag are skipped, passengers included.
+4. Disruption webs: if player 11's completed count of 0x69 is not 0, walk player 11's unit list
+   from the head and, for each 0x69, border query (`unit-finder.md` 4.1) over its collision box:
+   every ground unit found gets the flag, with its passengers (transport) or subunit. Air units
+   are never flagged. The flag is the only source of bit 0x8000 (`spells-protoss.md` 1.5).
 5. **Dying list.** Per unit, the next chosen first: a hidden unit that still has a sprite has it
    destroyed; then its sprite is stepped (a sprite left with no images is dropped); then it is
    kept while it has a sprite, and freed (`free_unit`) once it has none

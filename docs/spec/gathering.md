@@ -33,10 +33,11 @@ ids and flags are hex as the game uses them; order names follow
 
 Interruptible and highlight are the orders.dat columns. Every gathering order except 0x97
 counts toward the highlight count (`orders.md` 1.1) while queued. 0x50 is never issued by this
-family. 0x5B, also named "Harvest", is the shield-battery recharge's interrupt marker
+family. 0x5B, also named "Harvest", is the shield-battery recharge's overlay remover
 (`order_recharge_shields_unit` prepends it after adding the recharge overlay 0x170 + size; its
-body frees the first image 0x170..0x172 and moves on). It is not gathering and belongs to the
-spells spec.
+body frees the first image 0x170..0x172 and moves on). Being non-interruptible, it runs before
+any order given during the recharge. It is not gathering and no worker path uses it
+(`spells-protoss.md` 1.11).
 
 "Begin next" below is `unit_begin_next_queued_or_idle_order` (`orders.md` 1.4), "begin next
 clearing" the `_clearing_flag_1000` variant. "Prepend X → u" puts X targeting unit `u` at the

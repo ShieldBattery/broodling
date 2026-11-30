@@ -118,13 +118,21 @@ is non-zero: defensive matrix damage, stim, ensnare, lockdown, irradiate, stasis
 parasite-player mask, the storm flag, plague, blind, maelstrom. Acid spores are not tested. It
 does not run on hidden units.
 
+**Killed at once by a spell.** EMP Shockwave, Restoration and Optical Flare call `kill_unit` on a
+hallucination instead of applying their effect; Spawn Broodlings and Consume kill any target and
+skip the broodlings or the energy for a hallucination (`spells.md` 1.8); Maelstrom and Mind
+Control likewise (`spells-protoss.md`).
+
 **Timed life.** The death timer (unit +0x19C, `u16`) is decremented in `step_unit_timers`
 (`orders.md` 1.5 step 2.10) of completed units, and `kill_unit` runs when it goes from 1 to 0.
 No flag is set on expiry. A unit read with timer `v` dies in its `v`-th later timer step, and
 its Die body runs in that same body step (`orders.md` 3.2).
 
 **How it dies differently** (`order_die`, 1.4 step 5): a hallucination whose unit flag
-0x80000000 is clear (that flag marks an archon merge or self-destruct, not a timed-out unit) does
+0x80000000 is clear (that flag marks a self-destruct, set by the scarab, spider mine and
+self-destruct weapon paths, not a timed-out unit; the archon merge does not set it: its partner
+leaves through `kill_unit_without_death_animation`, order flag 4, hidden and destroyed by steps 1
+and 4 before this test, `spells-protoss.md` 1.10) does
 not play Death. It gets a sound (local), a lone sprite 0x176 at its position
 (`create_lone_sprite(0x176, x, y, player 0)`, its Init inline) whose elevation is
 the unit's sprite elevation + 1 and whose visibility mask is copied from the unit's sprite; then
@@ -490,7 +498,7 @@ Per unit, read or written here:
 |---|---|---|
 | order flags | +0xD7 | `u8`: 1 immediate issue pending, 4 die without animation |
 | death timer | +0x19C | `u16` |
-| unit flags | +0x140 | 0x1 completed, 0x2 landed building, 0x40 in transport, 0x4000 creep retry, 0x80000 immovable, 0x40000000 hallucination, 0x80000000 merged or self-destructed |
+| unit flags | +0x140 | 0x1 completed, 0x2 landed building, 0x40 in transport, 0x4000 creep retry, 0x80000 immovable, 0x40000000 hallucination, 0x80000000 self-destructed (not set by archon merging) |
 | hangar inside, outside heads and counts | +0x108, +0x110, +0x118, +0x119 | Carrier and Reaver |
 | hangar child links, outside byte | +0x108 parent, +0x110 next, +0x118 previous, +0x120 | Interceptor, Scarab *(link names inferred from use)* |
 | linked unit (nuke, nydus partner, dot, aura) | +0x128 | reference |

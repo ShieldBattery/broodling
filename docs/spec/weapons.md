@@ -439,7 +439,9 @@ Pool and the 0x67 cap: 1.4. A refused bullet makes no draw. Fire-twice weapons t
 
 "Alive" is `unit_is_removed_or_dying` false. "Bullet position" is its sprite position; "target
 position" the stored one, refreshed by the last state change (2.2), so a position spell cast on a
-unit lands where that unit was when the bullet died.
+unit lands where that unit was when the bullet died. Only effects 1 and 0x12 read the missed flag;
+every spell effect lands whether or not its bullet missed. The handlers are specified in
+`spells.md` and `spells-protoss.md`.
 
 ### 5.3 Splash
 
@@ -525,7 +527,9 @@ F + 32. A full row records nothing more that frame, but the hits still land.
 
 ## 8. Open questions
 
-- Not yet read: the spell handlers in 5.2; `spell_order_is_invalid`; `can_attack_unit`,
+- Resolved: the spell handlers in 5.2 and `spell_order_is_invalid` (`spells.md` 1.4, 2, 3;
+  `spells-protoss.md`).
+- Not yet read: `can_attack_unit`,
   `units_are_enemies`, `unit_has_attack_capability`; `ai_unit_can_reach_position` and the pathing
   group test of the flee point; which orders.dat column (unnamed) is (OpenBW's `unk11`);
   the tail of `increment_unit_kills` (obfuscated after the increment); `unit_update_strength`.

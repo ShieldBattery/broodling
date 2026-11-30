@@ -49,7 +49,7 @@ completion and death as section 3.10 lists.
 | irradiated by, irradiate player | 0x1A8, 0x1B0 | unit ref, u8 | Credit for irradiate damage. |
 | parasited by | 0x1B1 | u8 | Player bitmask. No timer. |
 | status cycle | 0x1B2 | u8 | Counts 0..7, gates the status tick. |
-| blind | 0x1B3 | u8 | Flag. No timer. |
+| blind | 0x1B3 | u8 | Mask of blinding players (`|= 1 << player`, `spells.md` 2.9). No timer. |
 | maelstrom timer | 0x1B4 | u8 | |
 | acid spore count, spore timers | 0x1B6, 0x1B7..0x1BF | u8, u8 x 9 | |
 | being healed | 0x193 | u8 | Cleared every frame (3.2 step 7). |
@@ -171,9 +171,10 @@ finishes its status tick, the rest of `step_unit_timers` (hp regeneration is ski
 Overlay ids are given as small, medium, large; the variant is `unit_overlay_size_index`:
 1 if the type has flag 0x200_0000, else 2 if it has 0x400_0000, else 0.
 Overlays are added as top overlays on the **subunit if there is one, else the unit**
-(`unit_add_top_overlay_to_subunit_or_self`; read for acid spores, the matrix hit
-flash and the re-apply paths, assumed for first application); a new image runs its Init
-animation inline. "Remove" below means `remove_unit_or_subunit_overlay_image`: free the first
+(`unit_add_top_overlay_to_subunit_or_self`; read for first application too,
+`spells.md` 1.8, except the matrix back image 0x176-0x178, which goes on the unit's own sprite); a
+new image runs its Init animation inline. The ensnare, plague and acid spore overlays' Init starts
+with `WaitRandom(1, 3)`, so each creation draws once (source 3). "Remove" below means `remove_unit_or_subunit_overlay_image`: free the first
 image in the range on the unit's sprite, else the first on the subunit's. Only one image is freed.
 
 | Effect | Overlay | Expiry does |
@@ -216,7 +217,7 @@ without ending the matrix (`unit_hide_status_overlays_for_burrow`, from
 hangar production re-add them (`unit_reapply_status_effects`); archon merging and
 egg hatching copy and re-add them (`copy_and_reapply_unit_status_effects`). Each
 re-add creates the overlay again (Init inline), and re-adding ensnare recomputes speed.
-Application belongs to the spells spec.
+Application (timer values, overlays added, stacking) is `spells.md`.
 
 ### 3.5 Regeneration and decay
 
@@ -518,11 +519,11 @@ closed form at the current frame.
 
 ## 8. Open questions
 
-- Whether any status overlay, flame or matrix-hit Init or Death script draws from the RNG. If none
-  does, overlay creation costs only pool slots.
+- Whether any flame or Death script of a status overlay draws from the RNG. Partly answered: the
+  Init of the ensnare, plague, stasis and acid spore overlays draws (source 3); lockdown, matrix,
+  matrix hit, irradiate, restoration and flare Inits do not (`spells.md` 6.1).
 - The exact meaning of unit flag 0x800 (cloak paid elsewhere) and order flag 0x01 set by
   `kill_unit`.
-- The application side of each effect (timer values, overlays added, stacking), for the spells
-  spec.
+- Resolved: the application side of each effect is `spells.md`.
 - The full list of counter adjustments at morph, ownership change and cancellation, for the
   players spec.

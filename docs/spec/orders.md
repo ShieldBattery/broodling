@@ -196,8 +196,13 @@ So a parent's orders run before its turret's, and both before either's animation
    `order_nuke_track`; 0xAE (Warp In) → `order_warp_in`.
 2. **Disabled** (unit flag 0x400, or a lockdown, stasis or maelstrom timer):
    `ai_focus_disabled` and return. The wait is not decremented.
-3. Not disabled, but unit flag 0x20000 (can move) clear and 0x8000 (cannot attack) set: run
-   `ai_focus_disabled` and continue. Every non-attacking building is in this case.
+3. Not disabled, but unit flag 0x20000 (can move, `unit_has_can_move_flag`) clear
+   and 0x8000 (`unit_has_cannot_attack_flag`) set, both in the unit flags word
+   (+0x140): run `ai_focus_disabled` and continue. Bit 0x8000 is the **disruption-web flag**: the
+   only code that sets it is `unit_set_under_disruption_web` (called only from the
+   web pass), and `kernel.md` 3.2 pass 3 clears it on every ground unit each frame before this
+   step runs. So only an immobile ground unit standing in a disruption web this frame (a building,
+   in practice) takes this branch; an idle building otherwise does **not**.
    `ai_focus_disabled` sets the order timer to 15 if it is 0, then searches 0x280 pixels around
    the unit for computer-owned units to alert; for human-owned units the search changes nothing.
 4. **Every-frame orders** (1.9, first table). Their body runs, then **control falls through to
@@ -332,10 +337,10 @@ walks.
 **Main order 0x17**, gated: if the queue is not empty, `do_next_queued_order` (without setting
 order flag 1). Nothing else. It is the human idle order of Command Center, Nexus, every
 non-attacking Terran and Protoss building except Pylon, most Zerg buildings, mineral fields and
-geysers. **Such a building does, each frame:** its timers (1.5 step 2), and since it cannot move
-and cannot attack, `ai_focus_disabled`, which reloads the order timer to 15 whenever it reaches 0,
-so the order timer cycles 15, 14, ..., 0, 15; then every 9 frames the empty Nothing body. No
-draws.
+geysers. **Such a building does, each frame:** its timers (1.5 step 2), which count its order
+timer down to 0 and leave it there; then every 9 frames the empty Nothing body. No draws. Its
+order timer cycles 15, 14, ..., 0, 15 (the `ai_focus_disabled` reload of 1.5 steps 2 and 3) only
+while it is disabled or inside a disruption web.
 
 **Secondary 0x17** does nothing (1.5).
 
@@ -500,7 +505,11 @@ the pylon list, link it at the head, add its power aura and set the pylon-refres
   stop; timers, the subunit and iscript still run.
 - **Under construction**: timers stop after the status-effect counter (1.5 step 2.6). The
   construction orders 0x2C, 0x2D (Terran and Zerg) run every frame, 0x30 (Protoss) before the
-  disabled test. A building also takes the step 3 order-timer reload.
+  disabled test. A building under construction takes the step 3 order-timer reload only while
+  it is inside a disruption web.
+- **Inside a disruption web** (unit flag 0x8000, set each frame by `kernel.md` 3.2 pass 4; ground
+  units only): an immobile one runs `ai_focus_disabled` before its body (1.5 step 3); every
+  flagged unit is refused attacks and non-spell bullets (`spells-protoss.md` 1.5).
 - **Dying**: on the dying list only; no order runs (`kernel.md` 3.2 pass 5).
 - **Hidden**: 1.7.
 
@@ -541,10 +550,10 @@ the pylon list, link it at the head, add its power aura and set the pylon-refres
 | 0x9B CTF COP | `order_ctf_cop_idle2` | | not melee |
 | 0xA5 Self Destructing | `kill_unit` | | this spec |
 | 0xA6 Critter | `order_critter` | | critters |
-| 0xB0 Medic Heal | `order_medic_heal` | | spells |
-| 0xB1 Heal Move | `order_medic_move` | | spells |
-| 0xB2 Medic Hold Position | `order_medic_hold_position` | | spells |
-| 0xB3 Medic Heal (to idle) | `order_medic_heal_to_idle` | | spells |
+| 0xB0 Medic Heal | `order_medic_heal` | | spells (`spells.md` 2.1) |
+| 0xB1 Heal Move | `order_medic_move` | | spells (`spells.md` 2.1) |
+| 0xB2 Medic Hold Position | `order_medic_hold_position` | | spells (`spells.md` 2.1) |
+| 0xB3 Medic Heal (to idle) | `order_medic_heal_to_idle` | | spells (`spells.md` 2.1) |
 | 0xB7 Warping Dark Archon | `order_dark_archon_meld` | | spells (archon) |
 
 Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
@@ -563,7 +572,7 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0x0B Attack Fixed Range | `order_attack_fixed_range` | | combat |
 | 0x0C Attack Tile, 0x0D Hover | empty function | | none |
 | 0x0E Attack Move | `order_attack_move` | | combat |
-| 0x0F | `complete_unit_infestation` | | spells (infestation) |
+| 0x0F | `complete_unit_infestation` | | spells (infestation, `spells.md` 3.7) |
 | 0x11 Powerup | `order_power_up_unknown` | | powerups |
 | 0x12 Tower | `order_tower_guard` | | combat |
 | 0x13 Tower | `order_tower_attack` | | combat |
@@ -571,8 +580,8 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0x15 Stay In Range | `order_stay_in_range` | | combat |
 | 0x17 Nothing | inline (1.6.4) | | this spec |
 | 0x19 Drone Start Build | `order_drone_build` | | construction, Zerg |
-| 0x1B Infest Mine | `order_infest` | | spells (infestation) |
-| 0x1D Infest Mine | `order_infest3` | | spells (infestation) |
+| 0x1B Infest Mine | `order_infest` | | spells (infestation, `spells.md` 3.7) |
+| 0x1D Infest Mine | `order_infest3` | | spells (infestation, `spells.md` 3.7) |
 | 0x20 Build (Protoss) | `issue_probe_build_order`: order becomes 0x1F, state 2, and `order_probe_build` runs inline | | construction, Protoss (`construction.md` 1.4.1) |
 | 0x24 Place Add-On | `order_place_addon` | | add-ons |
 | 0x2B Morph (building) | `order_building_morph` | | construction, Zerg (`construction.md` 1.5.5) |
@@ -611,7 +620,7 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0x6C, 0x88 Hold Position | inline: state 0 stops like Stop and sets state 1; then like 0x17 | | combat |
 | 0x6F Unload | `order_unload` | | transports |
 | 0x70 Move Unload | `order_move_unload` | | transports |
-| 0x71, 0x73, 0x77..0x7A, 0x8E..0x93, 0xB4, 0xB5, 0xB9, 0xBA | `order_cast_spell` | | spells |
+| 0x71, 0x73, 0x77..0x7A, 0x8E..0x93, 0xB4, 0xB5, 0xB9, 0xBA | `order_cast_spell` | | spells (`spells.md` 1.3) |
 | 0x74 Burrow | `order_burrow` | | burrow |
 | 0x75 Burrowed | `order_burrowed` | | burrow |
 | 0x76 Unburrow | `order_unburrow` | | burrow |
@@ -624,9 +633,9 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0x86 Sap Unit | `order_sap_unit` | | combat |
 | 0x87 Sap Location | `order_sap_location` | | combat |
 | 0x89 Teleport (recall) | `order_recall` | | spells |
-| 0x8B Place Scanner | `order_scanner_sweep` | | spells |
-| 0x8C Scanner | (unnamed) | | spells |
-| 0x8D Defensive Matrix | `order_defensive_matrix` | | spells |
+| 0x8B Place Scanner | `order_scanner_sweep` | | spells (`spells.md` 2.10) |
+| 0x8C Scanner | (unnamed): kills the sweep on order signal 4 | | spells (`spells.md` 2.10) |
+| 0x8D Defensive Matrix | `order_defensive_matrix` | | spells (`spells.md` 2.4) |
 | 0x94 Hallucination | `order_hallucination` | | spells |
 | 0x98 Patrol | `order_patrol` | | move family |
 | 0x99, 0x9A CTF COP | `order_ctf_cop_init`, `order_ctf_cop_idle` | | not melee |
@@ -635,7 +644,7 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0xA2 Neutral | `order_neutral_idle` | | neutral units |
 | 0xA4 Initing Psi Provider | `order_init_pylon_power` | | this spec |
 | 0xA7..0xAD traps and doodads | `order_trap`, door and doodad orders | | not melee |
-| 0xAF Medic | `order_medic_idle` | | spells |
+| 0xAF Medic | `order_medic_idle` | | spells (`spells.md` 2.1) |
 | 0xB6 Mind Control | `order_mind_control` | | spells |
 | 0xB8 Feedback | `order_feedback` | | spells |
 | 0xBB Junk Yard Dog | `order_junk_yard_dog` | | critters |
@@ -780,7 +789,7 @@ reads it (1.6.6).
 - **Move**: SC:R stays in state 0 when the move target could not be set (the computer hook);
   OpenBW always advances.
 - Everything else compared matches: the every-frame list and its fall-through to the gate, the
-  gate itself, the order-timer reload for disabled and non-attacking immobile units, the tail
+  gate itself, the order-timer reload for disabled and webbed immobile units, the tail
   trim, the command-queue exceptions (Guard, Player Guard, Nothing, Pick Up idle, Patrol, Medic),
   the interrupt test at activation and Die's exemption, the flags cleared at activation, the run
   to idle table, the turret order mapping, `order_die`, Stop, Nothing, Larva, Spread Creep and
@@ -793,9 +802,9 @@ reads it (1.6.6).
   inline in a small ring with an overflow path.
 - The order wait can become a wake frame (`kernel.md` 7) once the writer list in 3.3 is complete;
   the writers are few and each is a plain store or a cap.
-- Idle buildings (Nothing, cannot attack) only cycle the order timer, so they can be represented
-  by the frame their timer last reloaded and skipped until a command, an attack or a queued order
-  reaches them.
+- Idle buildings (Nothing) only count their order timer down to 0 (cycling it from 15 only while
+  disabled or webbed), so they can be represented by that timer's expiry frame and skipped until
+  a command, an attack, a web or a queued order reaches them.
 - The every-frame versus gated split is a property of the order id; a table indexed by id with a
   "before the disabled test", "every frame" or "gated" class reproduces both switches.
 

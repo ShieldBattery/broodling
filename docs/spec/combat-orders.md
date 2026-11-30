@@ -469,7 +469,7 @@ arrival test.
 | 0x3A/0x3D/0x3E, 0x07, 0x3B | reaver orders | | `special-units.md` 1.7, 1.9 |
 | 0x40, 0x45 | interceptor attack, return | | `special-units.md` 1.10 |
 | 0x41 | `order_scarab_attack` | | every frame; `special-units.md` 1.11 |
-| 0xAF, 0xB0..0xB3 | medic orders |.. | spells pass |
+| 0xAF, 0xB0..0xB3 | medic orders |.. | `spells.md` 2.1 |
 | 0x9C..0xA0, 0xA3 | computer AI orders | `orders.md` 1.9 | not melee-human |
 | — | `ai_update_attack_target` | | computer retargeting |
 

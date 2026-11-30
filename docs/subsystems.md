@@ -349,6 +349,8 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 - **Spec**: `docs/spec/combat-orders.md`.
 - **Spec**: docs/spec/death.md
 - **Spec**: docs/spec/special-units.md
+- **Spec**: docs/spec/spells.md
+- **Spec**: docs/spec/spells-protoss.md
 - **v1**: yes, family by family in the order replays need them.
 
 ### 10. Weapons, bullets and damage
@@ -378,6 +380,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   tick. A medic's being-healed flag is cleared in the target's own step, so it depends on list
   order `[nb medic-heal-order-and-acquisition]`.
 - **Spec**: `docs/spec/unit-timers.md`.
+- **Spec**: docs/spec/spells.md
 - **v1**: yes.
 
 ### 12. Vision, detection and cloak
