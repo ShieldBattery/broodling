@@ -83,7 +83,11 @@ All draws in this step use source id 0x90.
 
 ### 4.2 Normalise types
 
-Slots 11 down to 0: type 5 becomes 1; types 6 and 8 become 0.
+Slots 11 down to 0: type 5 becomes 1; types 6 and 8 become 0 (`finalize_new_game_players`,
+to (unnamed)). Before it, in a game without map settings,
+`init_game_network` calls `normalize_standard_map_lobby_slots`, which
+turns every slot of type 3, 4, 5 or 7 into 6 (open). So in melee the neutral slot 11 ends as type
+0 (`map-init.md` 2.8).
 
 ### 4.3 Colours
 

@@ -6,8 +6,12 @@ building marks, and the starting-location clear. Every search here is determinis
 draws, but its result depends on unit finder order (unit-finder.md), on tile flags and on terrain.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
-the Binary Ninja database's. Unit ids and flags are given in hex as the game uses them. `W` and `H`
+*(inferred)*. Addresses are for that executable; function names are the Binary Ninja database's.
+**Witnessed** by the frame-0 comparison (`unit-creation.md`, Status) on three captures: the
+near-point and ring search for every starting worker and the Overlord, the jump of 1.6 on the
+right side, the larva position (1.7), the footprints (1.8), the start-location rectangle (1.9) and
+showing (1.10). Not exercised: blockers other than ground units and buildings, the powerup and
+production-building rules, the region-group test failing, failed placements, and the weights. Unit ids and flags are given in hex as the game uses them. `W` and `H`
 are the map width and height in pixels.
 
 ## 1. Contract
@@ -127,11 +131,17 @@ bottom-right by sides 1 and 2, the top-right by 2 and 3, the top-left by 3 and 4
 
 1. Box not playable (1.2): step 8.
 2. A blocker `b` (1.3) with collision box `bb`: **jump past it**, by a step `s` that clears the
-   blocker and then rounds the moving coordinate to a multiple of 8:
-   - bottom side: `s = bb.right - box.left + 1`, then if `(x + s) & 7` is not 0, add `8 - that`;
-   - right side: `s = box.bottom - bb.top + 1`, rounded so `(y - s) & 7` is 0, moving up;
-   - top side: `s = box.right - bb.left + 1`, rounded so `(x - s) & 7` is 0, moving left;
-   - left side: `s = bb.bottom - box.top + 1`, rounded so `(y + s) & 7` is 0, moving down.
+   blocker, then, if the coordinate it lands on is not a multiple of 8 (`landing & 7` is not 0),
+   adds `8 - (landing & 7)` to `s`. The correction is the same on every side, so it lands on a
+   multiple of 8 only when moving right or down:
+   - bottom side: `s = bb.right - box.left + 1`, landing `x + s`, moving right;
+   - right side: `s = box.bottom - bb.top + 1`, landing `y - s`, moving up;
+   - top side: `s = box.right - bb.left + 1`, landing `x - s`, moving left;
+   - left side: `s = bb.bottom - box.top + 1`, landing `y + s`, moving down.
+
+   The right side is witnessed on Anthem (`anthem-zvp`): the fourth starting drone, blocked at
+   (3872, 3872) by the drone before it, lands on (3872, 3842), a step of 23 plus 7, not 24. The
+   top side is assumed to work the same way; it is not witnessed.
 3. A ground pather (pathing flag 1) whose current region's group differs from the candidate
    point's region group (`unit_can_path_to_position`): step 8. The "current region"
    is the region at the unit's sprite position, which for a hidden unit is wherever it was last
@@ -236,7 +246,8 @@ flag 0x20000), creep is set up and `try_spawn_starting_larva` runs twice.
 ### 1.10 Showing a hidden unit
 
 `show_unit`, which `finish_unit_post` calls for a finished hidden unit that is not a
-scanner sweep, map revealer or hangar child:
+scanner sweep, map revealer or hangar child, and `finish_unit_pre` calls for a map
+trap or door (0xCB to 0xD5) before any placement, so those are never placed (`unit-creation.md` 4.1):
 
 1. Nothing if the unit is not hidden.
 2. Clear the hidden flag on its sprite, and on its subunit's sprite.
@@ -247,7 +258,7 @@ scanner sweep, map revealer or hangar child:
 5. `begin_collision_tracking` (unit-finder.md 2.3): finder insert, footprint, collision recheck
    marks, then **the repulse draw (source 0x25)** for an air unit.
 6. `reset_unit_movement` on the unit, then on its subunit (movement.md 7.1).
-7. Unlink from the hidden list, link into the active list (kernel spec).
+7. Unlink from the hidden list, link into the active list at the second position (kernel spec).
 
 `hide_unit` is the reverse: drop references, selections and bullets' targets, end
 collision tracking, reset movement, move from the active to the hidden list, hide the sprites.
@@ -258,7 +269,7 @@ Not specified here; each is a starting point for a later pass.
 
 | Entry | Address | How it differs |
 |---|---|---|
-| `finish_unit` | | Near-point from the unit's own position, default bounds, no fallback; then `move_unit` and the subunit is completed and moved too. |
+| `finish_unit` | | Only if the unit is still hidden after `finish_unit_pre` (traps and doors are not): near-point from the unit's own position, default bounds, no fallback; then `move_unit` and the subunit is completed and moved too. |
 | `step_train` | | A trained unit finishes through `finish_unit`; its origin is its own position, the producer's sprite position where `order_train` created it. A failed placement is not retried: the unit is cancelled with a full refund (`production.md` 1.3). |
 | `find_transport_unload_position` | | Moves the passenger onto the transport, then near-point from there, default bounds, no fallback; specified in `unit-modes.md` 1.4. |
 | `order_unload` | | Also calls near-point directly; specified in `unit-modes.md` 1.5.5. |

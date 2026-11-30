@@ -6,7 +6,10 @@ internally belongs to that subsystem's own spec.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. The two object steps at frame counter 0 are also witnessed by a capture. Addresses
-are for that executable; function names are the Binary Ninja database's.
+are for that executable; function names are the Binary Ninja database's. **Witnessed:** the
+state at `init` (section 2 steps 5 to 8) by the frame-0 comparison (`unit-creation.md`, Status) on
+three captures, with the RNG seed equal after 538 draws from the replay seed on Pole Star and 490
+on Anthem, the counters and countdowns at their initial values, and no fog sprites.
 
 ## 1. Contract
 
@@ -29,7 +32,11 @@ All of this runs inside `game_loop`. The RNG is enabled for the whole of
    randomises colours, team slots and start locations. A replay copies its players from the
    header and skips the randomising.
 5. **The RNG is seeded again with the same seed.** Every draw so far is discarded. That no path
-   skips this is *(inferred)*; one block before it is obfuscated.
+   skips this is *(inferred)*; one block before it is obfuscated. The reseed (`reset_synced_rng`)
+has no static caller and `init_game` is reached through obfuscated code, so its
+   place relative to `init_game_map` was not read. The captures settle it for a replay: the draws
+   from the replay seed to the `init` state are exactly those of map initialisation (section 3.2),
+   so nothing between the reseed and `THG2` draws.
 6. Starting resources, hotkeys and the alliance matrix are reset; trigger runtime and the lurker
    hit ring are initialised. These do not draw *(inferred)*.
 7. **Map initialisation** (`init_game_map`), section 3.
@@ -53,9 +60,11 @@ All of this runs inside `game_loop`. The RNG is enabled for the whole of
       any doodad or unit exists.
    3. Doodads (`THG2`) in file order: lone sprites, and the entries that are units. In melee
       only entries owned by player 11 become units. The cursor marker (lone sprite 0x13E) already
-      exists by then: it heads the lone sprite list in real `init` dumps, with every doodad
-      inserted after it, and its sprite is hidden (`sprites.md` 7.1). Which step creates it was
-      not read; its Init makes no draw.
+      exists by then: `init_lone_and_fow_sprite_free_lists` creates it in step 2,
+      right after the image and sprite pools, as lone record 0 and the game's first sprite, at
+      (0, 0) for player 0, and hides it (flag 0x20, visibility 0; `map-init.md` 3.2). It heads the
+      lone sprite list in real `init` dumps, with every doodad inserted after it (`sprites.md`
+      7.1). Its Init makes no draw.
    4. Units (`UNIT`) in file order. In melee only player 11's mineral fields, geysers and
       critters are created; every other entry is skipped with no draw, and start location
       entries only fill the start location table. Each created unit has its properties applied.

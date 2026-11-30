@@ -65,8 +65,9 @@ return-to-idle order 0xA6 (the unit has no AI), which starts again at state 0.
 
 Neither is reachable in a melee game with human players: 0xA2 is issued only to units of a player
 whose slot type is 7 (`unit-creation.md` 4.3, `set_unit_player` in 1.8 here), and player 11 is
-not type 7 in melee (*(inferred)*: map critters hold 0xA6 at frame 0, where a type-7 owner would
-have given them 0xA2). 0xBB is no unit's idle order. Both are recorded for completeness.
+type 0 in melee: `normalize_standard_map_lobby_slots` turns types 3, 4, 5 and 7 into
+6, and `finalize_new_game_players` turns 6 and 8 into 0 (`map-init.md` 2.8). The
+frame-0 critter orders (0xA6, not 0xA2) agree. 0xBB is no unit's idle order. Both are recorded for completeness.
 
 **0xA2** (`order_neutral_idle`), gated. With previous attacker `A`:
 
@@ -359,8 +360,8 @@ list: it changes owner, and its new idle order is refused because it holds Die.
    (powerups), an Interceptor (0x49), Scarab (0x55) or Nuclear Missile (0x0E), or has unit flag
    0x40 (inside a transport).
 10. Issue immediately by `q`'s slot type: 1 the units.dat computer idle order, 3 0xA1, 7 0xA2,
-    anything else the human idle order (`human_ai_idle`). In melee player 11 takes the last
-    branch *(inferred, 1.2)*, so a Probe gets Guard, a Nexus Nothing, a Hatchery 0x65.
+    anything else the human idle order (`human_ai_idle`). In melee player 11 (type 0) takes the
+    last branch (1.2), so a Probe gets Guard, a Nexus Nothing, a Hatchery 0x65.
 
 The elimination is synchronous: it runs inside the trigger resolution (1.10) or the leave command
 (1.11), so the moved units are player 11's for the whole following object step.
@@ -619,10 +620,9 @@ replay playback compensates elsewhere is open (8).
 
 ## 8. Open questions
 
-- What player 11's alliance bytes and slot type are in melee, which decides whether units given
-  to player 11 by elimination auto-attack (`combat-orders.md` acquisition reads the alliance
-  matrix). The frame-0 critter orders imply a type other than 1, 3 or 7; a capture of player
-  records would settle it.
+- What player 11's alliance bytes are in melee, which decides whether units given to player 11 by
+  elimination auto-attack (`combat-orders.md` acquisition reads the alliance matrix). Its slot
+  type is 0 (1.2).
 - The live departure path sets the trigger timer to 1 and the replay path does not (4.1). Whether
   replay playback reaches that timer write some other way (the network layer's caller was not
   found) decides when victory and the post-victory eliminations happen in a replay of a game

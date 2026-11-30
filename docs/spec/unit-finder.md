@@ -92,13 +92,33 @@ Other sites that start or stop tracking, each pairing an end with a later begin:
 2. For a landed building, set tile flag 0x08000000 (occupied) over its placement footprint
    (placement.md 1.8).
 3. Mark overlapping units for a collision recheck (`mark_overlapping_units_for_collision_recheck`):
-a `for_each_unit_in_area` over the unit's collision box (movement owns the
-   effect).
-4. For an air unit, register it in the repulse field (`register_unit_in_repulse_state`).
-**This makes the source-0x25 draw** the first time a slot is registered: the
-   unit must have the "can move" flag, not be a building and not be unit 0x49 (Interceptor), and
-   its repulse marker (high nibble of unit byte 0x1e4) must be 0. The draw `r` sets the repulse
-   direction to `r & 0xff` and the marker to `(r >> 8) & 0xf0`, or 0xf0 if that is 0.
+a `for_each_unit_in_area` over the unit's collision box (position ± units.dat
+   extents), the unit itself not excluded (movement owns the effect). For each unit `c` found
+   (callback (unnamed)):
+   - `c` a landed building: status 0x40000 is set on **the unit**, not on `c`;
+   - else `c` an air unit: nothing;
+   - else `c` gathering (0x800000) and the unit not a landed building: nothing;
+   - else, if the unit is in the finder and the two stored finder boxes overlap (inclusive,
+     `units_overlap_in_position_search`): status 0x40000 on `c`.
+
+   So every ground unit shown or created sets its own 0x40000, through finding itself; an air
+   unit does not. Witnessed on all three captures (status flags of every unit at `init`).
+4. For an air unit only (status 0x4), register it in the repulse field
+   (`register_unit_in_repulse_state`). The unit must have the "can move" status
+   (0x20000), not be a units.dat building and not be unit 0x49 (Interceptor), else nothing
+   happens.
+   1. **The source-0x25 draw**, only if the repulse marker (high nibble of unit byte 0x1e4) is 0:
+      the draw `r` sets the repulse direction (byte 0x1e5) to `r & 0xff` and ORs into byte 0x1e4
+      `(r >> 8) & 0xf0` if `r & 0xf000` is not 0, else 0xf0.
+   2. Byte 0x1e4 `&= 0xf8`.
+   3. The chunk is the sprite position divided by 48 (signed, truncating), stored as two bytes
+      (0x1e6, 0x1e7).
+   4. That chunk's count in the repulse grid (`*`: u8, 171 by 171, index
+      `cy * 171 + cx`) is incremented, saturating at 0xff.
+
+   `unregister_unit_from_repulse_state` has the same gates and decrements the
+   stored chunk's count if it is not 0. Witnessed on Pole Star's five hallucinated Kakarus
+   (repulse bytes and chunks at `init`).
 5. For unit 0xb0 to 0xb2 (mineral fields) and 0xbc (Vespene Geyser), mark foliage. Not
    simulation.
 

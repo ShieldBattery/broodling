@@ -5,8 +5,28 @@ inline, and can fail part-way. At game start it runs once per map unit and start
 draw order fixes the state of frame 0.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names
-are the Binary Ninja database's. Unit ids and order ids are given in hex as the game uses them.
+*(inferred)*. Addresses are for that executable; function names are the Binary Ninja database's.
+Unit ids and order ids are given in hex as the game uses them.
+
+**Witnessed.** `broodling-oracle`'s frame-0 comparison (`tests/frame0.rs`) runs `Game::start` on
+the replays of three captures (`runA` and `runB`, Pole Star TvP; `anthem-zvp`, Anthem ZvP) and
+compares the whole state with each capture's `init` dump. Everything matches, on 66,000 to 74,000
+checks per capture:
+- the RNG seed, 538 draws from the replay seed on Pole Star and 490 on Anthem, so every draw of
+  sections 2 and 5 happened in order;
+- every unit list in order, and every unit field the dump decodes, by slot: type, player, hit
+  points, shields, energy, status flags, use counter, all flingy fields, order fields and queue,
+  secondary order, timers, build fields and gains, wireframe seed, finder indices, repulse fields,
+  and the worker, resource and building views;
+- each unit's sprite and its images in order, including iscript state;
+- pool use, the finder arrays, and every tile's flags, ids and creep originals.
+
+The one exception is the resource-area byte (`map-init.md` 3.11). The comparison covers map
+units, the THG2 doodad units (doors, eggs), five hallucinated air critters, and Terran, Protoss and
+Zerg starting units. It does not exercise: subunits, any creation or placement failure, slot reuse
+(and so section 7), air starting units other than the Overlord, and the paths the engine still
+stubs: removal without a death animation, cloaking, speed upgrades, damage overlays, hangar units,
+and cloaked, burrowed or lifted map units.
 
 ## 1. Contract
 
@@ -70,15 +90,23 @@ order, after initialisation.
 
 `initialize_unit`, in order:
 
-1. Some field ranges are zeroed. Not all: see section 7. One range is the whole status block
-   (death timer through acid spore timers, `unit-timers.md` 2.1), so irradiate player starts at
-   0, not 8, and the status cycle at 0.
+1. Some field ranges are zeroed. Not all: see section 7. The ranges (to
+   (unnamed)) are 0x128–0x13F, 0x160–0x187, 0xA8–0xD3 (order queue, previous attacker, connected
+   unit, highlight count, order wait, previous unit type at +0xCC) and the whole status block
+   0x19C–0x1C3 (death timer through acid spore timers, `unit-timers.md` 2.1), so irradiate player
+   starts at 0, not 8, and the status cycle at 0. Status flags, order flags and pathing flags
+   become 0, previous hit points 1.
 2. **Type initialisation** (`initialize_unit_type`):
-   1. **Flingy.** Top speed, acceleration, turn rate and movement control are copied from the
-      rules. Flags and next speed are 0. Position is `(x, y)`; exact position is each coordinate
-      shifted left 8 bits. Facing and movement direction are 0. If the slot's previous move
-      target differs from `(x, y)`, the move target and next waypoint become `(x, y)` and the
-      flingy flags become 1.
+   0. The context unit (`active_iscript_unit`) is saved and set to the new unit
+      for steps 2 to 6, then restored to the saved value. The context
+      flingy is not touched.
+   1. **Flingy** (`initialize_flingy`). Top speed, acceleration, turn rate and
+      movement control are copied from the rules. Flags and next speed are 0. Position is
+      `(x, y)`; exact position is each coordinate shifted left 8 bits. Facing and movement
+      direction are 0. If the slot's previous move target differs from `(x, y)`, the move target
+      and next waypoint become `(x, y)`, the move-target unit none and the flingy flags 1. If the
+      previous facing target differs, it becomes `(x, y)`. Current speed, velocity, the new
+      direction and the target direction are not written.
    2. **Sprite.** One sprite is taken; this fails if `x >= map width` or `y >= map height`. Its
       visibility is all players and its elevation 4, unless the rules mark the sprite not
       visible, in which case it is hidden with visibility 0.
@@ -96,22 +124,34 @@ order, after initialisation.
       `wait 1; FollowMainGraphic; goto`) shows frameset 20, which it copies from the body only in
       this step. Directly after creation it is still 0.
    7. Shields are the rules maximum. Energy is a quarter of the maximum, except unit 0xAC (shield
-      battery), which starts at 100. Elevation, flags, build time (0 becomes 1) and upgrade
-      effects come from the rules. The building overlay state is the main image's flame-state
-      count (`unit-timers.md` 3.8); every construction-image switch resets it for the new image.
-      The build hp and shield gains are computed last; for a building with shields that step
-      lowers the shields to a tenth of the maximum (`construction.md` 1.2).
+      battery), which starts at 100. The maximum (`unit_max_energy`) is 250 for a
+      hero (units.dat 0x40) and for units 0x01, 0x08, 0x09, 0x0C, 0x22, 0x2D, 0x2E, 0x3C, 0x3F,
+      0x43 and 0x47 when the owner has their energy upgrade (0x15, 0x16, 0x13, 0x17, 0x33, 0x1F,
+      0x20, 0x2F, 0x31, 0x28, 0x2C), else 200, for every unit: an SCV starts with 50. Elevation,
+      flags, build time (0 becomes 1) and upgrade effects come from the rules. The status bits
+      come from units.dat flags: 0x1 gives 0x2, 0x4 gives 0x4, 0x10000000 gives 0x10000,
+      0x8000000 gives 0x20000, not 0x4 gives 0x100000, 0x20000000 gives 0x4000000; units 0xC2 to
+      0xC7 and 0xCC also get 0x200000. Pathing flag bit 0 is `elevation < 12`. A building's tech
+      and upgrade in progress become none (0x2C, 0x3D). The building overlay state is the main
+      image's flame-state count (`unit-timers.md` 3.8); every construction-image switch resets it
+      for the new image. The build hp and shield gains are computed last; for a building with
+      shields that step lowers the shields to a tenth of the maximum (`construction.md` 1.2). The
+      shield gain is written only for a shield-enabled landed building; otherwise the field keeps
+      its old value. Then the speed upgrade flags, and the walking speed of a movement type 2
+      unit (`iscript.md` 3.1).
 3. The build queue is emptied and the slot's use counter is advanced.
 4. Draw, source 0x0F, for the wireframe seed.
 5. Hit points are a tenth of the rules value (unsigned), or 1 for subunit types.
-6. The order is the rules' human idle order for a building, 0x17 for anything else. The
-   secondary order is 0x17.
-7. The unit is pushed at the head of its player's list.
+6. The order is the rules' human idle order for a building, 0x17 for anything else, with no
+   target, state 0 and fow unit 0xE4. The secondary order is 0x17; its target and state are
+   cleared only if the slot's old secondary order was not 0x17.
+7. The unit is pushed at the head of its player's list, then counted (`unit-timers.md` 3.10).
 8. A non-building has its sprite hidden. The Vulture family gets 3 mines.
 9. A building starts collision tracking on its tiles, then switches to its construction image:
    all its images are freed and the rules' construction image (or the sprite's image if there is
-   none) is created, with Init inline.
-10. A subunit is flagged as a turret. Any other unit that is not hidden reveals its area.
+   none) is created, with Init inline. Its sprite's visibility becomes 0.
+10. Detection status becomes 0xFFFFFFFF. A subunit is flagged as a turret. Any other unit that is
+    not hidden reveals its area.
 
 If the image or sprite pool is empty at any point, the sprite is returned, the unit slot stays
 free and creation fails. Draws already made stay made.
@@ -129,11 +169,17 @@ set to the rules maximum and the build time to 0; a unit whose build time alread
 - **Building:** parasite and blind are cleared, the construction image is switched to the
   finished one (Init inline), and the "Built" animation is started. Nothing more.
 - **Other units that can turn:** the direction is the rules value, or if that is 32, a draw
-  (source 0x24) reduced to 0..=31. Facing, movement direction and speed are set from it.
+  (source 0x24) `& 0x1F`. Facing, movement direction and speed are set from it.
+- **Map traps and doors** (0xCB to 0xD5, `unit_is_map_trap_or_door`): last, the unit
+  is shown (`placement.md` 1.10). It is then not hidden, so it is never placed: it stays at its
+  map position whatever the terrain. Witnessed on Pole Star (`runA`): four doors (0xCD at
+  (1531, 3121), (2612, 1027), (2548, 945) and (3388, 2447)) overlap contour edges and would fail
+  terrain fit, and the dump has them at those positions.
 
 ### 4.2 Placement
 
-Only for a unit whose sprite is hidden, which is every non-building.
+Only for a unit whose sprite is still hidden, which is every non-building except traps and
+doors.
 `find_unit_placement_near_point` makes no draws. `placement.md` 1.4 to 1.6 has the
 full search; in outline:
 
@@ -155,14 +201,16 @@ full search; in outline:
 2. A scanner sweep or map revealer moves to the revealer list. A hangar child stays hidden. Any
    other hidden unit is shown (`placement.md` 1.10), in this order: it gains vision (not unit
    0x0E, nor an unparasited unit of player 8 or above), starts collision tracking, has its
-   movement reset, and moves from the hidden list to the active list.
+   movement reset, and moves from the hidden list to the second position of the active list.
 3. Starting collision tracking is where an air unit that can move, other than an Interceptor,
    draws its repulse direction (source 0x25) if the slot has not had one before (section 7). So
    the draw comes before the movement reset.
 4. The first order is chosen by the owner's type: rescuable (type 3) gets 0xA1, neutral (type 7)
    0xA2, a computer the rules' computer idle order, anyone else the human idle order. It is
    issued immediately, so it is activated at once with order wait 0 (`orders.md` 1.3, 1.4). A
-   single-entity type is issued its human idle order a second time.
+   single-entity type is issued its human idle order a second time. Player 11 is type 0 in a
+   melee game (`map-init.md` 2.8), so the map's neutral units get the human idle order: 0x17 for
+   minerals, 0x02 for an Egg, 0xA6 for a Kakaru (witnessed on all three captures).
 
 ## 5. Units at game start
 
@@ -172,7 +220,10 @@ full search; in outline:
 spreads or requires creep, creep is set up **before** finishing, and each spread step draws
 (source 0x1A). If finishing fails to place the unit, it is removed without a death animation.
 Which map entries reach this function in a melee game, and the properties applied afterwards,
-are in `map-init.md` 3.5 to 3.8.
+are in `map-init.md` 3.5 to 3.8. A map unit with the hallucinated property is marked by
+`mark_unit_and_children_hallucinated` (`map-init.md` 3.8): it leaves the counters,
+gets status 0x40000000, the hallucination draw function, death timer 0x546 and secondary order
+0x95; witnessed on the five Kakarus of Pole Star.
 
 ### 5.2 Starting units
 
@@ -223,10 +274,16 @@ A unit slot is not fully cleared between occupants. Three leftovers are observab
   written and its flingy flags stay 0 where they would otherwise be 1.
 - **The repulse marker.** The source-0x25 draw is made only if the slot has no marker yet, so in
   practice once per slot per game.
-- **The previous type id**, visible to the Init animation of the new unit's image.
+- **The previous type id**, visible to the Init animation of the new unit's image. This is the
+  unit type field (+0x8C), written after Init. The "previous unit type" field (+0xCC) is
+  zeroed.
 
 So besides the use counter, each unit slot carries these across frees. This is part of the
-kernel's per-slot state.
+kernel's per-slot state. Other fields that are not rewritten, with no reader known at creation:
+current speed, velocity, the new and target directions, the secondary order target and state
+when the old secondary order was 0x17, the build shield gain of anything but a shielded
+building, the loaded units, the path frame and clearance rect, the strengths and the repulse
+direction.
 
 ## 8. Open questions
 

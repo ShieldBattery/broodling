@@ -18,8 +18,14 @@ Protoss replay (21 dumps, initialisation to step 106):
 - the frame counter reading the object step count minus 2 (3.1);
 - the RNG formula: each dump's seed is a whole number of draws after the previous one's (3.5).
 
-Not yet exercised by that capture: subunits, any freed slot (so reuse order), second-position
-insertion, the walk rules of 3.3, the secondary walk firing at step 150, and the order gate. Function names are the Binary Ninja database's; where a
+The frame-0 comparison (`broodling-oracle` `tests/frame0.rs`, `unit-creation.md` Status) also
+witnesses, on three captures (Pole Star twice, Anthem), creation order and list order at `init`
+for every list: the free list, the active list (second-position insertion of buildings at
+creation and of units when shown), the hidden, dying and revealer lists, all twelve player lists
+(push at the head), and the lone sprite list, together with the pool use counts.
+
+Not yet exercised: subunits, any freed slot (so reuse order), the walk rules of 3.3, the
+secondary walk firing at step 150, and the order gate. Function names are the Binary Ninja database's; where a
 name there is misleading, the note says so.
 
 ## 1. Contract

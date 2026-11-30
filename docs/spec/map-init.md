@@ -6,8 +6,14 @@ of work here fixes the RNG draws of frame 0. `game-start.md` gives the surroundi
 this spec gives what each step does.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names
-are the Binary Ninja database's. Unit ids, player types and flags are in hex as the game uses
+*(inferred)*. Addresses are for that executable; function names are the Binary Ninja database's.
+**Witnessed** by the frame-0 comparison (`unit-creation.md`, Status) on three captures (Pole Star
+twice, Anthem): the melee filters of 3.5 and 3.6, the THG2 sprites and doodad units, the disabled
+state, the map unit properties actually present (hit points, resources and the mineral animation,
+hallucination), the post-`UNIT` visibility pass, the start locations, and every tile after
+creep. Not exercised: shields and energy properties below 100%, hangar, cloak, burrow and lift
+properties, removal of an unplaceable map unit, start locations from several `UNIT` sections, and
+the resource areas of 3.11, which the engine does not build yet. Unit ids, player types and flags are in hex as the game uses
 them. `G` is the game struct. Player records are 0x24
 bytes: +8 type, +9 race, +0xA force.
 
@@ -173,6 +179,14 @@ Bake only these.
 
 These run in `init_game` before `init_game_map`, only when no saved game is loaded.
 
+**Player types.** In a game without map settings, `init_game_network` calls
+`normalize_standard_map_lobby_slots`, which turns every slot of type 3, 4, 5 or 7
+into 6 (open; test). `finalize_new_game_players` then turns types 6
+and 8 into **0** and 5 into 1, for all 12 slots (to (unnamed)). So in melee
+**player 11 is type 0**, never 7: its units get the human idle order, not 0xA2
+(`unit-creation.md` 4.3), as all three captures show. A Use Map Settings game keeps the map's
+type 7.
+
 **Resources.** `initialize_player_starting_resources` reads the game template.
 - If `resource_type` is 1 (fixed), then for all 12 players: minerals `G+0x00` and cumulative
   minerals `G+0x90` (u32[12] each) are set to the template's `mineral_value`. Gas `G+0x30` and
@@ -298,7 +312,12 @@ table; Use Map Settings uses a longer one.
 
 1. Screen messages and the AI state are initialised, then **terrain** (`init_terrain`):
 tile arrays, flags with fog bits set, tileset data and creep arrays.
-2. **Pools**: images, sprites, lone and fog sprites, flingies, bullets, orders.
+2. **Pools**: images, sprites, lone and fog sprites, flingies, bullets, orders. The lone sprite
+   set-up (`init_lone_and_fow_sprite_free_lists`, after the image and sprite pools)
+   creates the **cursor marker**: lone sprite record 0, sprite 0x13E at (0, 0) for player 0, the
+   game's first sprite, then hidden (flag 0x20, visibility 0). It is the head of the lone sprite
+   list, so the map's lone sprites follow it. Its creation makes no draw (the RNG matches on all
+   three captures).
 3. With no saved game: team race-slot counts, then the pylon power field mask, then the
    availability tables of 2.8, then units (`init_units`), then the sync hash state.
 4. **Map sections** (pass 2), in the table order of 3.1. A failure aborts with "map failed to
@@ -307,7 +326,8 @@ tile arrays, flags with fog bits set, tileset data and creep arrays.
    atlases and foliage, and touches no simulation state.
 6. **Starting units** (`initialize_starting_units_and_camera`, then `create_starting_units`;
    `unit-creation.md` 5.2).
-7. `rebuild_ai_pathing_state`. No draws.
+7. `rebuild_ai_pathing_state`: `reset_ai_regions(true)`, then the resource areas
+   (3.11), the last statement of `init_game_map`. No draws.
 
 ### 3.3 Strings
 
@@ -358,7 +378,9 @@ check is made on the id.
    runs. It does nothing if the unit is already disabled or under lockdown, stasis
   or maelstrom. Otherwise:
   - unit flag 0x400 is set;
-  - the Disable animation is forced on every image that runs a full iscript, which can draw;
+  - animation **0x0F** is forced on every image that runs a full iscript, which can draw. In the
+    stock numbering 0x0F is AlmostBuilt, not Disable (0x18); the doors on Pole Star (`runA`) show
+    animation 15 at `init`;
   - unit flag 0x200000 is set;
   - for 0xCB and 0xCD to 0xD1, the sprite elevation becomes 1;
   - for 0xCB and 0xD1 to 0xD5, the cloak bits become 3, detection 0x80000000 and the
@@ -486,7 +508,18 @@ Divisions are unsigned 32-bit, and products wrap at 32 bits.
      - collision tracking is ended, movement is reset;
      - elevation is set to 12 and the unit is made air;
      - collision tracking is started again.
-   - Hallucinated (bit 0x8): the unit and its children are marked.
+   - Hallucinated (bit 0x8): `mark_unit_and_children_hallucinated`:
+     1. the all-units and completed counters are removed (`unit-timers.md` 3.10; adding them
+        back is a no-op once the unit is a hallucination);
+     2. buttons 0xF4, status 0x40000000;
+     3. in a replay, or for the local player, `sprite_set_hallucination_draw_mode`:
+        every image whose draw function `& 0xEF` is 0 gets 0x10 with parameter 0;
+     4. a subunit type stops here;
+     5. otherwise the death timer is shortened to 0x546 (`unit_get_default_death_timer`:
+set if 0 or longer), the secondary order becomes 0x95 if it differs, the
+        subunit is marked, and hangar children are marked (reaver family) or cleared.
+
+     Witnessed on Pole Star's five Kakarus (death timer 1350, secondary order 0x95).
    - Invincible (bit 0x10).
 7. **Broodling.** Unit 0x28 gets its death timer shortened to the default.
 
@@ -500,7 +533,7 @@ can draw.
    - each owner-11 unit: the creation draws (0x0E, Init, image step, 0x0F, construction Init,
      subunit), then the finish draws (finished image and Built, direction 0x24 if the rules say
      32, repulse 0x25 for air);
-   - then the Disable animation's draws if flagged.
+   - then the draws of the forced animation 0x0F if flagged disabled.
 2. **`UNIT`** in file order, for each mineral field, geyser and critter owned by player 11:
    - the creation and finish draws;
    - then the animation draws from its properties: the mineral amount animation, hit-point
@@ -568,6 +601,76 @@ death.
   0x40000006, "was dropped") or 2 (any other reason), lose their list, and are eliminated as
   above (`death.md` 1.11).
 - **RNG.** Neither path draws.
+
+### 3.11 Resource areas
+
+`rebuild_resource_areas`, from `rebuild_ai_pathing_state` after the starting units.
+It is computer-AI data (`gathering.md` 2.5), but it writes each resource's **resource area** byte
+(unit +0x138), which the captures hold: every mineral field and geyser ends with a nonzero area.
+Not yet witnessed: the engine does not build it. No draws anywhere in its call tree, and nothing
+else writes +0x138 before the first object step.
+
+**State.** `resource_areas`, 0x2EE8 bytes: 250 records of 0x30 bytes, then
+`resource_area_count` (u32) and the statistics countdown (u32). All
+three are zeroed first. Index 0 is unused; areas are 1-based, at most 249, and **an area's index
+is exactly the byte written to +0x138**. A record: i16 centre x, i16 centre y (+0), u8 mineral
+field count (+4), u8 gas count (+5), u8 is start location (+6), u8 flags, bit 0 occupied (+7), u32
+mineral amount (+8), u32 gas amount (+0xC); +0x10 to +0x2F are AI fields left at 0. Positions are
+sprite positions; the amount is the unit's u16 resource amount (+0x128).
+
+**Tests.** With `C` a centre, `u` a unit and "mineral" meaning unit 0xB0 to 0xB2:
+- `approximate_distance`: `dx`, `dy` absolute, `M` the larger, `m` the smaller; `M`
+  if `M >> 2 >= m`, else with `w = m + (m >> 1)`: `(w >> 2) + M + (w >> 7) - (M >> 6) - (M >> 4)`,
+  signed 32-bit.
+- **Region and group**: the region at a pixel from the pathing tile grid (`get_region`;
+split tiles by minitile, as `pathfinding.md`), its group the region's u16 at +2.
+- **Elevation** (`get_terrain_elevation_at_position`): the tile's creep original id,
+  or its tile id if that is 0; its megatile from cv5; the vf4 minitile under the point: 2 if bit
+  0x4, else 1 if bit 0x2, else 0.
+- **Path distance in tiles** (`get_path_distance_tiles`) from `p1` to `p2`: same
+  region, `approx(p1, p2) / 32`; different groups, 9999; otherwise the region search of
+  `pathfinding.md` 1.4 with no unit (fails: 9999; at most 2 regions: `approx(p1, p2) / 32`),
+  else `approx(p1, centre(ids[1])) + Σ approx(centre(ids[k-1]), centre(ids[k]))` for `k` in
+  `2..=n-2`, `+ approx(centre(ids[n-2]), p2)`, all `>> 5` (unsigned). Region centres are the
+  24.8 values `>> 8`, as i16.
+- **`matches(u, C, B)`**: resource container (units.dat 0x2000), area byte 0, the
+  position inside the rectangle `B` (inclusive, signed), the same group and the same elevation as
+  `C`, `approx(C, u) <= 0x280` for a mineral or `0x380` otherwise, and the path distance from `C`
+  at most 20 for a mineral or 28 otherwise.
+
+**Algorithm.**
+1. **Start locations.** For slots 0 to 7 in order, every start location (2.7) that is not (0, 0)
+   gets the next area, centred on it, flagged as a start location, and occupied if the slot's
+   type is 1 or 2. An unplayed slot with a start location still gets one, so on a 4-player map
+   areas 1 to 4 are the bases.
+2. **Classify** the active list in order (index `i` counts every unit; at most 0xD48). A unit with
+   no sprite, order 0x00 or no resource container flag gets class 0 and its byte is not touched.
+   Otherwise the byte becomes 0 and the class 1 (mineral) or 2 (anything else); then
+   `find_unit_resource_area` takes the first start area `a` in order with
+   `approx`, group, elevation and path distance as in `matches` (no rectangle); if found, the
+   amount and count are added to `a`, the byte becomes `a` and the class 3 or 4.
+3. **Geyser areas, then mineral areas**: `build_resource_areas_from_unit_classes`
+   with class 2, then with class 1:
+   1. Candidates: every unit of that class, in list order, with bounds `pos ± 0x3C0` (i16, wrapping)
+      and a score (`score_resource_area_seed`): 1 plus, over the units the border
+      query (`unit-finder.md` 4.1) returns for the bounds that pass the `matches` tests with the
+      seed's position as `C` (the seed included), `min(amount / 500 + 1, 4)` each.
+   2. As many times as there are candidates: take the highest score (strictly greater, so ties go
+      to the earlier candidate) and set it to 0. With its seed `S` and bounds `B`, sum the
+      positions of every unit with `matches(u, S, B)` (no class test). If none, go on. If 249
+      areas exist, stop the whole pass. Otherwise create area `a`, and pick a representative
+      (`find_resource_area_representative_unit`): among the units of class 1
+      (unassigned **minerals**, in both passes), the one with the smallest path distance from
+      the centroid `(Σx / n, Σy / n)` (u32 division), at most 20, the **later** one in list order
+      on a tie; or `S` if there is none. The representative becomes the candidate's seed and the
+      area's centre, with bounds `R ± 0x3C0`.
+   3. Every unit with `matches(u, R, B')` and class 1 or 2 becomes class 3 or 4, is added to the
+      area's count and amount, gets byte `a`, and widens a bounding box started at `R`. Units of
+      other classes are skipped. The area's centre becomes the box's middle, `(min + max) / 2`
+      per axis with signed division.
+
+   So an area can be created with no unit assigned to it (only the centroid pass needs a match),
+   and the geyser pass also takes unassigned minerals.
 
 ## 4. Observability
 

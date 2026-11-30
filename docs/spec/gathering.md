@@ -529,7 +529,8 @@ player type, then every resource container clustered into areas, writing each re
 450) it recounts each area's minerals, gas and counts and sets an area's occupied flag when any
 building is in its region group within approximate distance 384 and 12 path tiles of its centre.
 No gathering function reads `resource area`; its readers are the AI, EUD access and saved games.
-In a human-only melee game it is written but never read by the simulation.
+In a human-only melee game it is written but never read by the simulation. How the areas and the
+byte are built is in `map-init.md` 3.11.
 
 ## 3. Ordering and RNG
 
