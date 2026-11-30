@@ -142,6 +142,9 @@ and is not simulation state.
      and that count runs 2 ahead of the game's frame counter, because two object steps happen
      while the counter still reads 0 (see `docs/spec/kernel.md`). A unit's position then starts
      changing one row after its order does, since order bodies run after movement.
+   - Replay commands run before the network turn. At most one batch is read per step.
+   - Commands keep executing while a live game is paused, and are recorded with the frozen frame
+     tag. Pause and resume themselves are never recorded. See `docs/spec/commands.md` 1.1 to 1.3.
 2. **Frame counter** increments, unless the game is paused. A paused game skips the object step.
 3. **Object step** (`step_objects`), with the RNG enabled. Read from the binary;
    `docs/spec/kernel.md` has the full pass list and the rules for each walk.
@@ -263,11 +266,16 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 
 - **Owns** `[sb]`: per-player selections (8 players by 12 units), hotkey groups and their
   last-used frames.
+  - Read from the binary: each player has 18 hotkey groups of 12 tags each. Groups 0 to 9 are
+    the number keys; groups 10 to 17 are a selection history.
+  - The history groups' `u16` last-used stamps are state, since they choose which history group
+    a new snapshot overwrites.
 - **Leaks**: command player id is a network id, not a slot; per-unit admission through order
   requirements, with refused units skipped silently
   `[nb order-admission-check-order-requirements]`; group-click destination and formation rules
   `[nb group-click-region-chain-destination-resolution]`; command bodies run after that frame's
   movement `[nb command-publication-after-movement]`.
+- **Spec**: `docs/spec/commands.md`, read from the binary.
 - **Leads**: `broodrep` exposes per-frame commands for all replay formats.
 - **v1**: yes. Encoding commands, the reverse direction, belongs to the bot layer.
 
@@ -328,6 +336,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   carrier and reaver hangars; nukes; critters; death.
 - **Leads**: neobrood has learnings for most families, strongest for gathering and construction,
   with dated coverage audits for combat, spellcasting and Zerg production.
+- **Spec**: `docs/spec/orders.md`.
 - **v1**: yes, family by family in the order replays need them.
 
 ### 10. Weapons, bullets and damage
@@ -345,9 +354,11 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 ### 11. Status effects, energy and timers
 
 - **Owns**: per-unit timers and counters.
-- **Leaks**: 8-frame tick cadence and effect order `[nb status-effect-timer-constants]`. A medic's
-  being-healed flag is cleared in the target's own step, so it depends on list order
-  `[nb medic-heal-order-and-acquisition]`.
+- **Leaks**: 8-frame tick cadence and effect order `[nb status-effect-timer-constants]`. The
+  cadence is a per-unit phase counter (unit +0x1B2) that is never restaggered, not a global
+  tick. A medic's being-healed flag is cleared in the target's own step, so it depends on list
+  order `[nb medic-heal-order-and-acquisition]`.
+- **Spec**: `docs/spec/unit-timers.md`.
 - **v1**: yes.
 
 ### 12. Vision, detection and cloak
@@ -474,6 +485,14 @@ which decide whether an order may be queued. They share one gate:
    - A replay with no `GCFG` reads byte 0x10 as 0, so it gets the newer rules.
 2. `check_unit_requirements`: for the "current unit is X" requirement, a mismatch
    takes newer handling only for a live game or build 6342 and later.
+
+Command handling (`docs/spec/commands.md`) adds no reader of `BFIX`, `GCFG` or build numbers:
+
+- Train, build, unit morph and building morph reach gate 2 through `check_unit_requirements`.
+- Every queued order reaches gate 1.
+- The only other version-like input is the unit limit. Unit tags use 13-bit indices when the
+  unit capacity is above 1700, and 11-bit otherwise (`unit_from_unique_id`). This
+  applies to legacy commands as well.
 
 ## Later goals
 

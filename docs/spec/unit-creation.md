@@ -70,7 +70,9 @@ order, after initialisation.
 
 `initialize_unit`, in order:
 
-1. Some field ranges are zeroed. Not all: see section 7.
+1. Some field ranges are zeroed. Not all: see section 7. One range is the whole status block
+   (death timer through acid spore timers, `unit-timers.md` 2.1), so irradiate player starts at
+   0, not 8, and the status cycle at 0.
 2. **Type initialisation** (`initialize_unit_type`):
    1. **Flingy.** Top speed, acceleration, turn rate and movement control are copied from the
       rules. Flags and next speed are 0. Position is `(x, y)`; exact position is each coordinate
@@ -84,14 +86,16 @@ order, after initialisation.
       animation runs inline**, executing instructions until a wait or the end. Instructions that
       create images, overlays or lone sprites create them immediately, and each new image runs
       its own Init inline before the creator continues.
-   4. Basic unit fields: player, order 0xBC with state 0, no order target, timers 0.
+   4. Basic unit fields: player, order 0xBC with state 0, no order target, timers 0, last
+      attacking player 8.
    5. **The unit's type id is written only now**, after Init has run. During Init the slot still
       holds its previous occupant's type (section 7).
    6. **Every image of the unit is stepped once more**: its wait is decremented or its script
       continues.
    7. Shields are the rules maximum. Energy is a quarter of the maximum, except unit 0xAC (shield
       battery), which starts at 100. Elevation, flags, build time (0 becomes 1) and upgrade
-      effects come from the rules.
+      effects come from the rules. The building overlay state is the main image's flame-state
+      count (`unit-timers.md` 3.8); every construction-image switch resets it for the new image.
 3. The build queue is emptied and the slot's use counter is advanced.
 4. Draw, source 0x0F, for the wireframe seed.
 5. Hit points are a tenth of the rules value (unsigned), or 1 for subunit types.

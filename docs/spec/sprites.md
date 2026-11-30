@@ -339,7 +339,7 @@ Every caller of `get_image_overlay_offset` and every reference to the tables fou
 | Bunker firing (`unit_try_stationary_attack`) | attack, entry `((facing + 0x10) >> 5) & 7` of the bunker's main image | lone sprite 0x179, or 0x17a for the firebat family, at the unit's position + offset | pool use (5.3) |
 | `ImageOverlayUseLo`, `ImageUnderlayUseLo` (0x0d, 0x0e), `SpriteOverlayUseLo` (0x15), `CreateGasOverlays` (0x38, special, images 0x1ae+n or 0x1b3+n when depleted) | any | offset of a new image or lone sprite | drawing, and pool use (5.3) |
 | Subunit image (`unit_step_attached_subunit`, `create_unit`, `transform_unit`) | special entry 0, parent main image | the turret's **image** offset only; the turret's position is the parent's exact position | drawing |
-| Damage flames (`building_overlay_state_increment`, decrement) | damage | offset of flame images 0x1c2..=0x1ed | drawing (the image's lifetime counts) |
+| Damage flames (`building_overlay_state_increment`, decrement) | damage | offset of flame images 0x1c2..=0x1d7 (small) and 0x1d8..=0x1ed (large); usable slots are frame 0's entries that are not (0x7F, 0x7F), and the per-image flame-state count is twice that | drawing (the image's lifetime counts). The names are inverted: decrement runs as hp falls and **adds** flames, with a draw (source 8) to pick a new slot; increment removes them (`unit-timers.md` 3.8) |
 | Shield hit | shield | offset of image 0x1a8 | drawing |
 | `select_special_image_overlay` | special | adjusts a position for image ids 0xfa, 0xfd, 0xfe | drawing *(callers obfuscated)* |
 

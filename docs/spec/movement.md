@@ -29,7 +29,9 @@ Per unit:
 - Three directions: the facing, the movement direction, and the direction being turned towards.
 - Current speed, next speed, velocity, and the top speed, acceleration and turn rate in force.
 - The move target (point and optional unit), the next waypoint, and the facing target.
-- Movement state, a collision counter, the move-target update timer.
+- Movement state, a collision counter, the move-target update timer. The timer is decremented
+  once per frame in `step_unit_timers`, for completed units only, on the active,
+  hidden and revealer passes (`unit-timers.md` 3.2).
 - Flingy flags: turn pending (1), moving (2), coasting to a stop point (4), no walk animation
   (8), two path-end hints (0x10, 0x40), a queued order follows (0x20).
 - Status flags used here: collision (0x40000), immovable (0x80000), ground unit (0x100000),
@@ -63,8 +65,10 @@ Hidden units are not in this pass. After the order bodies, each hidden unit gets
 step, the state machine, its timers and a reduced set of orders, with no area reveal.
 
 **Speed is not recomputed per frame.** Top speed, acceleration and turn rate are recomputed only
-on events: creation, status timers, stim, ensnare and upgrades. For iscript movers that is the
-32-step measurement in the iscript spec.
+on the events `unit-timers.md` 3.7 lists: creation and transformation, stim applied or expiring,
+ensnare applied, expiring or re-applied, archon merging and egg hatching, an upgrade completing,
+and a change of owner. For iscript movers that is the 32-step measurement in the iscript spec,
+and their `Move` opcode also applies the stim, ensnare and upgrade modifier live.
 
 ## 4. The state machine
 
@@ -414,5 +418,4 @@ AtRest also decays it, and FixCollision and SlideFree increment it on every visi
 - The two slide-direction functions.
 - The terrain step test against contours.
 - How a path is trimmed to fit 128 bytes, and the rule for keeping the current waypoint.
-- Where the move-target update timer is decremented.
 - FixCollision's ranking of responses, beyond that it matches OpenBW's.

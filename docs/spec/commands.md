@@ -1,0 +1,1010 @@
+# Commands and selection
+
+Player commands are the only input to the simulation after game start. This spec covers how a
+command stream becomes calls into the simulation:
+
+- where in a frame commands run, and in what order;
+- the command table: ids, lengths and handlers;
+- the per-player selection and hotkey state the commands act on;
+- how each order-issuing command picks units, validates them and works out each unit's target.
+
+It stops at "this unit is given order X with target Y, queued or not". The order queue and the
+order bodies belong to `orders.md`.
+
+**Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
+*(inferred)*. Rows marked "summary" were read by a delegated pass at the level given and not
+re-checked line by line. Nothing here is witnessed yet. Addresses are for that executable and
+function names are the Binary Ninja database's. Ids are hex as the game uses them: commands are
+bytes, orders are `u8`, unit types are `u16`.
+
+## 1. Contract
+
+### 1.1 Execution model
+
+**Replay** (`step_replay_commands`). Each loop iteration of `step_game_logic` runs these
+steps in order:
+
+1. replay commands;
+2. the network turn (`advance_turn_timer_and_step_network`);
+3. if the game is paused, the rest of the iteration is skipped;
+4. otherwise the frame counter (`game+0x14c`) is incremented and the object step and triggers run.
+
+The replay command step:
+
+1. If the frame counter `F` (`u32`, compared signed) is at or past the replay's end frame, the
+   replay ends and nothing runs.
+2. Batches are read with `read_replay_command_data`. A batch is every consecutive
+   on-disk record with the same frame tag; the writer splits a frame into records of under 255
+   bytes (`add_to_replay_data`).
+3. **At most one batch is read per step.** The reader keeps the next batch's frame `N`, which
+   starts as -1 (`reset_replay_command_state`).
+   - When `F > N`, the next batch is read.
+   - If its tag is `<= F`, it runs now.
+   - Otherwise it is held and runs on the step where `F == N`.
+   - Tags are increasing in any replay the game wrote. If a tag lags the counter, its batch runs
+     late, one batch per step.
+4. Inside a batch, commands run **in file order**. Each record is `user: u8` then the command,
+   with the command's length from `game_command_length` (section 2.1).
+5. For each command, `user` is matched against the storm id field (+4) of the replay's player
+   table: 12 player entries, then 4 observer entries (ids 0x80 to 0x83), each 0x24 bytes. The
+   first match sets both `command_user` and `unique_command_user` to that entry's first `u32`. A
+   command with no match is skipped; the following commands still run.
+6. Each command is passed to `process_commands` **on its own**, with exactly its own
+   length and `player = 1`.
+7. The RNG is enabled for the whole batch and disabled after it. `command_user` is then restored
+   to the local player.
+
+**Live game** (`process_received_game_commands`, called from `step_network`):
+
+- Storm ids are walked **7 down to 0**. Observer storm ids are not walked, so an observer's turn
+  data is never executed.
+- A player runs only if its net flags have 0x20000 (turn received). For that player:
+  - `command_user` = `game_player_id_for_net_player(storm id)`;
+  - `unique_command_user` = `unique_player_id_for_net_player(storm id)`;
+  - the player's whole turn buffer goes to `process_commands` in one call, with `player = 0`.
+- After each player, a live game requires exactly one sync command (0x05 or 0x37) to have been
+  counted in that block. Otherwise the player is flagged as desynced. This has no simulation
+  effect.
+- The RNG is enabled for all players' blocks together.
+
+So within one frame, live order is "storm 7 to 0, each player's block in send order". A replay
+records each command at the moment it runs, tagged with the current frame counter. Replay file
+order is therefore exactly the live execution order.
+
+**Inside `process_commands`**, a loop over the buffer:
+
+1. While playing back a replay (`is_replay`) and called from the network path
+   (`player == 0`), only ids 0x05, 0x08, 0x10, 0x11, 0x37, 0x55, 0x56 and 0x5d are dispatched. These
+   are the viewer's own keep-alive, pause and speed commands. Any other id is skipped by its
+   table length.
+2. Otherwise the id is dispatched through the jump table (bytes into (unnamed)).
+3. **Malformed input ends the call.** An id below 5 or above 0x69, an id with no handler (section
+   2.1), or a length check that goes negative returns from `process_commands` at once.
+   - Live: **the rest of that player's turn is dropped.**
+   - Replay: each call holds one command, so only that command is dropped.
+4. After each handled command, `add_to_replay_data` records it, unless the game is not recording,
+   or the command is ≥ 256 bytes, or its id is one of 0x37, 0x05, 0x06, 0x07, 0x08, 0x10, 0x11,
+   0x55, 0x5f, 0x66 (list).
+
+**Command context.** Handlers read two globals:
+
+- `command_user`: the game player id. Ownership tests and requirement checks use it.
+- `unique_command_user`: indexes the selection and hotkey arrays.
+
+In a melee game the two are equal *(inferred for live games: they come from two different
+storm-id maps)*.
+
+### 1.2 Live turns and frames
+
+A live game runs network turns on their own clock:
+
+- Each loop iteration subtracts 1000 from `turn_timer_accumulator`. While the accumulator is above
+  0, there is no turn.
+- Otherwise `step_network` runs. On success it adds `turn_duration_by_speed[speed]`, and the turn
+  counter `game_frame_count` goes up by one.
+- `recompute_turn_durations` sets the duration per speed:
+  - multiplayer: `max(1000, (int)(1e6 / (frame_delay_ms(speed) * turn_rate) + 0.5))`;
+  - otherwise, which includes replay playback: 1000.
+  - `turn_rate` is `game_data.turn_rate`, taken from 1..24 and otherwise from the storm provider's
+    default, capped at 24. Commands 0x5f and 0x66 change it.
+- At the fastest speed (42 ms per frame) with a turn rate of 24, a turn runs every frame. With
+  lower rates a turn runs every `D / 1000` frames, fractions accumulating.
+- If no turn is ready, the accumulator is restored and the game waits. That the frame is not
+  stepped is *(inferred)*.
+
+What matters for the engine: **commands delivered by a turn execute in the frame where that turn
+is processed, before that frame's counter increment.** The relay knows which frame that is,
+because it is the frame counter at that moment. That is the value a replay records. The latency
+between sending and delivery is transport and out of scope.
+
+### 1.3 Pause
+
+Pause (0x10) and resume (0x11) are **never recorded in a replay**. While a live game is paused:
+
+- the frame counter does not advance and no object step or trigger step runs;
+- network turns keep running, so other commands (selections, hotkeys, orders) still execute and
+  are recorded with the frozen frame tag.
+
+Pause itself is therefore invisible to a replay simulator. The commands issued during the pause
+simply appear as a larger batch on one frame. A relay must not step frames while the live game is
+paused.
+
+## 2. The command table
+
+### 2.1 Lengths and dispatch
+
+`game_command_length` gives the length of a command in a replay:
+
+- 0x09 to 0x0b: `2 + 2 * count`;
+- 0x63 to 0x65: `2 + 4 * count`, where `count` is byte +1;
+- anything else: the `u32` table. -1 there means no length.
+
+An id with -1 has no defined result. So a replay containing such an id cannot have come from this
+build.
+
+The live dispatcher checks lengths itself:
+
+- fixed lengths, as in the table below;
+- 0x09 to 0x0b and 0x63 to 0x65: `2 + k * count` against the bytes left, `k = 2` or `4`;
+- 0x06 and 0x07: a 5-byte header plus a NUL-terminated name of up to 28 characters, with
+  control characters rejected;
+- 0x37: **7 bytes in the dispatcher, 1 in the table.** It is never recorded, so the mismatch is
+  harmless.
+
+Every handled id runs its handler with a pointer to the command (byte 0 is the id). All tags are
+resolved by `unit_from_unique_id` (5.3 of `kernel.md`, and section 3.1 here).
+
+"Sim" says whether the command can change simulation state in a melee game with only human
+players:
+
+- **yes**: it does;
+- **no**: UI, network or replay viewer only;
+- **leave**: changes player state, see section 4.13.
+
+| Id | Name | Length | Handler | Sim | Notes |
+|---|---|---|---|---|---|
+| 0x05 | Keep alive | 1 | inline | no | counts as the turn's sync command |
+| 0x06 | Save game | 5 + name | `recv_save_game` | no | not recorded |
+| 0x07 | Load game | 5 + name | `recv_load_game` | no | not recorded |
+| 0x08 | Restart game | 1 | `recv_restart_game` | no | not recorded |
+| 0x09 | Select | 2+2n | `recv_select` | yes | 3.2 |
+| 0x0a | Shift select | 2+2n | `recv_select_add` | yes | 3.3 |
+| 0x0b | Shift deselect | 2+2n | `recv_select_remove` | yes | 3.4 |
+| 0x0c | Build | 8 | `recv_build` | yes | 4.5 |
+| 0x0d | Shared vision | 3 | `recv_shared_vision_command` | yes | 4.12 |
+| 0x0e | Alliance | 5 | `recv_alliance` | yes | 4.12 |
+| 0x0f | Game speed | 2 | `recv_game_speed` | no | index ≥ 7 ignored; ignored in multiplayer |
+| 0x10 | Pause | 1 | `recv_pause_game` | no | 1.3; spends a pause credit in the game struct |
+| 0x11 | Resume | 1 | `recv_resume_game` | no | 1.3 |
+| 0x12 | Cheat | 5 | `recv_cheat` | no | ignored in multiplayer (4.12) |
+| 0x13 | Hotkey | 3 | `recv_hotkey` | yes | 3.5 |
+| 0x14 | Right click | 10 | `recv_right_click` | yes | 4.2 |
+| 0x15 | Targeted order | 11 | `recv_targeted_order` | yes | 4.3 |
+| 0x18 | Cancel construction | 1 | | yes | 4.9 |
+| 0x19 | Cancel morph | 1 | | yes | 4.9 |
+| 0x1a | Stop | 2 | | yes | 4.6 |
+| 0x1b | Carrier stop | 1 | | yes | 4.6 |
+| 0x1c | Reaver stop | 1 | | yes | 4.6 |
+| 0x1d | Order nothing | 1 | | yes | 4.6 |
+| 0x1e | Return cargo | 2 | | yes | 4.6 |
+| 0x1f | Train | 3 | `recv_train` | yes | 4.4 |
+| 0x20 | Cancel train | 3 | | yes | 4.9 |
+| 0x21 | Cloak | 2 | | yes | 4.7 |
+| 0x22 | Decloak | 2 | | yes | 4.7 |
+| 0x23 | Unit morph | 3 | | yes | 4.8 |
+| 0x25 | Unsiege | 2 | | yes | 4.6 |
+| 0x26 | Siege | 2 | | yes | 4.6 |
+| 0x27 | Train fighter | 1 | | yes | 4.4 |
+| 0x28 | Unload all | 2 | | yes | 4.6 |
+| 0x29 | Unload | 3 | | yes | 4.10 |
+| 0x2a | Merge archon | 1 | | yes | 4.11 |
+| 0x2b | Hold position | 2 | | yes | 4.6 |
+| 0x2c | Burrow | 2 | | yes | 4.7 |
+| 0x2d | Unburrow | 2 | | yes | 4.7 |
+| 0x2e | Cancel nuke | 1 | | yes | 4.9 |
+| 0x2f | Lift off | 5 | | yes | 4.7 |
+| 0x30 | Research | 2 | | yes | 4.8 |
+| 0x31 | Cancel research | 1 | | yes | 4.9 |
+| 0x32 | Upgrade | 2 | | yes | 4.8 |
+| 0x33 | Cancel upgrade | 1 | | yes | 4.9 |
+| 0x34 | Cancel addon | 1 | | yes | 4.9 |
+| 0x35 | Building morph | 3 | | yes | 4.8 |
+| 0x36 | Stim | 1 | | yes | 4.7; draws |
+| 0x37 | Sync | 7 | inline | no | checks the native sync value live; not recorded |
+| 0x55 | Latency | 2 | `recv_latency` | no | not recorded |
+| 0x56 | Replay speed | 10 | | no | replay viewer only |
+| 0x57 | Leave game | 2 | `recv_leave_game` | leave | acts only in replays (4.13) |
+| 0x58 | Minimap ping | 5 | `recv_minimap_ping` | no | |
+| 0x5a | Merge dark archon | 1 | | yes | 4.11 |
+| 0x5c | Chat | 82 | | no | sender byte at +1, 80 bytes of text |
+| 0x5d | Replay seek | 5 | `begin_replay_seek` | no | `u32` frame; replay viewer only |
+| 0x5f | Turn rate | 2 | | no | not recorded |
+| 0x60 | Right click (extended) | 12 | | yes | 4.2 |
+| 0x61 | Targeted order (extended) | 13 | | yes | 4.3 |
+| 0x62 | Unload (extended) | 5 | | yes | 4.10 |
+| 0x63 | Select (extended) | 2+4n | `recv_select_extended` | yes | 3.2 |
+| 0x64 | Shift select (extended) | 2+4n | | yes | 3.3 |
+| 0x65 | Shift deselect (extended) | 2+4n | | yes | 3.4 |
+| 0x66 | Dynamic turn rate | 4 | | no | enabled byte, turn rate, latency; not recorded |
+
+**Ids with no handler** end the call (1.1): every id below 0x05 or above 0x69, and 0x16, 0x17,
+0x24, 0x38 to 0x54 (the 1.16 lobby commands 0x3c to 0x48 among them), 0x59, 0x5b, 0x5e and
+0x67 to 0x69.
+
+**Extended forms.** 0x60 to 0x65 and 0x62 are the 1.16 commands with each unit tag widened from
+`u16` to `u32`. That is the only difference; legacy tags are zero-extended into the same code.
+
+| Command | Fields |
+|---|---|
+| 0x14 | `x: u16` +1, `y: u16` +3, `tag: u16` +5, `fow_type: u16` +7, `queue: u8` +9 |
+| 0x60 | `x` +1, `y` +3, `tag: u32` +5, `fow_type` +9, `queue` +0xb |
+| 0x15 | as 0x14, then `order: u8` +9, `queue` +0xa |
+| 0x61 | `x` +1, `y` +3, `tag: u32` +5, `fow_type` +9, `order` +0xb, `queue` +0xc |
+| 0x0c | `order: u8` +1, `x_tile: u16` +2, `y_tile: u16` +4, `unit_type: u16` +6 *(offsets from `broodrep`; the handler reads them through a struct whose layout was not checked byte by byte)* |
+| 0x13 | `operation: u8` +1, `group: u8` +2 |
+
+Which form a client sends depends on the unit limit. A tag only fits in 16 bits under the legacy
+limit (`kernel.md` 5.3).
+
+### 2.2 Unit tags
+
+`unit_from_unique_id` resolves a tag `t` (`u32`):
+
+1. Tag 0 means no unit.
+2. `s = 13` if the configured unit capacity is above 1700 (0x6a4), else 11.
+3. The candidate is pool slot `(t & ((1 << s) - 1)) - 1`.
+4. It is the unit only if that slot is not removed and not dying (order 0x00 in state 1), and its
+   5-bit use counter (unit +0xe9) equals `t >> s`. A tag with bits above the counter set
+   therefore never matches.
+5. An index of 0, or above the capacity, names no slot of the pool. The engine should treat it as
+   no unit *(inferred: no valid client sends it)*.
+
+## 3. Selection and hotkeys
+
+### 3.1 State
+
+- **Selections** (`selections`): 8 players × 12 unit slots, indexed by
+  `unique_command_user`. A selection is a prefix of non-empty slots; every writer keeps it
+  compacted. Slot order is the order every command iterates.
+- **Hotkey groups**: 18 groups × 12 `u32` tags per player, in the game struct at
+  `game + 0xd70 + ((player * 18 + group) * 12 + i) * 4`.
+  - Groups 0 to 9 are the number keys.
+  - Groups 10 to 17 are the **selection history**: snapshots of recent selections, recallable
+    by command (SC:R's client recalls them to reselect a recent group containing a unit,
+    `activate_recent_selection_hotkey_containing_unit`).
+  - Tags are stored, not pointers, so a dead unit's tag stays in a group until a recall or add
+    drops it.
+- **History stamps** (`selection_hotkey_last_used_frames`): 8 `u16` per player, one per history
+  group, outside the game struct.
+
+Players 8 to 11 have no selection. `clear_player_selection` and `add_unit_to_player_selection`
+refuse player ≥ 8.
+
+### 3.2 Select (0x09, 0x63)
+
+1. If `count > 12`, the command does nothing. In the legacy form a larger count has no defined
+   result.
+2. Clear the selection.
+3. For each tag in order, with `slot` starting at 0:
+   - The tag must resolve to a unit (2.2).
+   - The unit must not already be in the selection.
+   - The unit must not be type 0x0E (Nuclear Missile).
+   - Then `add_unit_to_player_selection(unit, unique_command_user, slot)` is called;
+     on success `slot += 1`. It fails if the sprite is hidden (`unit_is_hidden`, sprite flag
+     0x20) or `slot ≥ 12`.
+   - **Slot 0 takes any unit**: an enemy, a building, a mineral field.
+   - **Slot ≥ 1** also needs `unit_can_be_group_selected(unit)` and `unit.player == command_user`.
+4. If the final `slot > 1`, take a history snapshot (3.6).
+
+**`unit_can_be_group_selected`** is false for:
+
+- a building (units.dat flag 0x1);
+- a single-entity unit (flag 0x800, powerups);
+- status 0x400 (disabled);
+- a lockdown, stasis or maelstrom timer that is non-zero;
+- types 0xCB to 0xD5 (traps and doors), 0x0D (Spider Mine), 0x24 (Egg), 0x59, 0x5A, 0x5D to 0x60
+  (critters), 0xCA (Dark Swarm) and 0x69 (Disruption Web).
+
+### 3.3 Shift select (0x0a, 0x64)
+
+Summary:
+
+- If `count > 12`, nothing happens.
+- `slot` = the current selection size. If `slot + count > 12`, the whole command is refused.
+- Each tag is added as in 3.2, starting at `slot`, with the same duplicate, ownership and
+  group-selectable rules. An empty selection's first unit is again unrestricted.
+- If the selection size afterwards is above 1, a history snapshot is taken (3.6). It is taken even
+  if nothing was added.
+
+### 3.4 Shift deselect (0x0b, 0x65)
+
+Summary:
+
+- If `count > 12`, nothing happens.
+- Each resolved unit is removed from the selection (`remove_unit_from_player_selection_array`):
+later slots move down one, order kept. There are no ownership checks.
+- If the selection size returned by the **last** removal attempt on a resolved unit is above 1,
+  a history snapshot is taken.
+
+### 3.5 Hotkeys (0x13)
+
+If `group > 18`, nothing happens. Note the bound: **group 18 is accepted** and addresses the next
+player's group 0 *(no client sends it)*.
+
+| Operation | Effect |
+|---|---|
+| 0 | Assign: `update_selection_hotkey(group, replace = 1)` |
+| 1 | Recall: `recall_selection_hotkey(group)` |
+| 2 | Add: `update_selection_hotkey(group, replace = 0)` |
+| other | nothing |
+
+**Assign and add** (`update_selection_hotkey`):
+
+1. Assign clears the group's 12 tags.
+2. Add first resolves the group's first tag. If that unit exists and is not group-selectable,
+   the command does nothing. The group's count `n` is its number of leading non-zero tags; dead
+   units' tags count.
+3. Walk the selection in slot order and stop at the first empty slot **or the first unit not
+   owned by `command_user`**. For each unit:
+   - Assign appends its tag.
+   - Add skips it if its tag is already among the first `n`. It appends it if `n == 0`, or if it is
+     group-selectable.
+4. Stop at 12 tags.
+
+**Recall** (`recall_selection_hotkey`):
+
+1. `n` = the group's leading non-zero tags. If `n == 0`, nothing happens and the selection is kept.
+2. Clear the selection.
+3. Walk the group with an index `i` from 0 while `i < n`. For tag `i`:
+   - It is **dropped from the group** if:
+     - it does not resolve;
+     - or its owner is not `command_user`;
+     - or it is hidden;
+     - or it is not group-selectable while `n > 1`.
+   - Dropping is a swap-remove: `n -= 1`, `group[i] = group[n]`, `group[n] = 0`. The index does not
+     advance, so the moved tag is tested next.
+   - Otherwise the unit is added at the next selection slot (3.2's rules) and `i += 1`.
+4. Recall **rewrites the group**: dead and invalid entries leave it, and its order changes.
+5. Group ≥ 10: the group's history stamp is set to `(u16)game_frame_count`.
+6. Group < 10: take a history snapshot (3.6).
+
+A non-group-selectable unit (a building) survives recall only when it is the last entry left.
+
+### 3.6 History snapshots
+
+`record_selection_history_snapshot`, and the same code inline in recall:
+
+1. Choose the history slot `s` in 0..7 with the smallest stamp. The scan runs 7 down to 0 with a
+   strict `<`, so ties go to the highest index; with all stamps 0, slot 7 is chosen.
+2. Clear group `10 + s`.
+3. Copy the selection's tags in slot order, stopping at an empty slot or the first unit not owned
+   by `command_user`.
+4. Set the stamp to `(u16)game_frame_count`.
+
+**This leaks the network turn counter into simulation state.** It does not leak the counter's
+value, only its order:
+
+- Stamps only rise, and live commands of one frame share one turn. So which slot is chosen depends
+  only on the order of earlier snapshots, with snapshots in the same frame tying.
+- The live counter and the playback counter differ in two ways that could break this:
+  - the `u16` stamp wraps after 65,536 turns, which in a replay is 65,536 frames;
+  - whether the counter is 0 when frame 0's commands run (a tie with the initial zeros).
+
+The model the engine needs is open (section 8).
+
+### 3.7 How units leave a selection
+
+`remove_from_selections` removes a unit from all 8 selections, compacting each. It
+is called from:
+
+- `hide_unit` (so loading into a transport or bunker, and any other hide);
+- `unit_death_cleanup`;
+- `set_unit_player` (ownership change);
+- the burrow-state and removal paths.
+
+Iteration also purges lazily. `next_command_selected_unit` walks the selection from
+slot 0. A unit that is removed or dying (order 0x00, state 1) is removed from all selections and
+the same slot is read again. An empty slot ends the walk.
+
+Leaving the game clears that player's selection (4.13).
+
+## 4. Order-issuing commands
+
+**Common pieces:**
+
+- "The selection" means the walk of 3.7, in slot order.
+- "Single" means the walk yields exactly one unit.
+- The queue flag is honoured only through `unit_issue_or_queue_order_by_target_kind`.
+It queues when the flag is set, orders.dat allows queueing for the order, and the
+  unit's current order is not one of 0x02, 0x03, 0x17, 0x5d, 0x98, 0xaf. Otherwise the order is
+  issued immediately. The queue limits and their version gate (`subsystems.md`, Version gates)
+  are `orders.md`'s.
+- **Ownership is enforced by the requirement checks, not by the handlers:**
+  - `check_order_requirements` rejects a unit whose player is not `command_user`,
+    an incomplete unit (except for orders 0x27 and 0x28), a disabled unit, and a burrowed unit
+    (except a lurker, or order 0x76). It then runs the orders.dat requirement program.
+  - `check_tech_use_requirements` checks owner, completed, not disabled, not a
+    hallucination and the tech available, then the techdata use program.
+  - `check_unit_requirements` checks owner, completed, not disabled, the unit
+    available, build queue slot 4 free, then the units.dat program. It holds the build 6342 gate.
+  - A refused unit is skipped silently; the error message is UI only.
+- `unit_set_user_action_flag(unit, 1)` marks a unit that took a command.
+
+### 4.1 Group movement
+
+**Preparing** (`prepare_command_selection_movement`). Called once before the per-unit
+loop, with `allow_adjust` = 1 for right click and orders.dat "can be obstructed" (table)
+for a targeted order.
+
+Over the selection, counting only units with a sprite (`k` of them), with sprite positions as
+`i16` widened to `i32`:
+
+- the sums `sx`, `sy`;
+- `min_x`, `min_y`, starting at 0x7fffffff;
+- `max_x`, `max_y`, starting at 0;
+- `area` = Σ collision width × height (`i32`);
+- `ground` = whether any unit has pathing flag 1.
+
+If `k == 0`, stop. Then:
+
+1. `size = trunc(sqrt(2.0 * area))` (`cvttsd2si`, equal to the integer square root at these
+   magnitudes).
+2. `anchor = adjusted = requested`.
+3. If `ground` and `allow_adjust`:
+   - The centre is `(sx / k, sy / k)` (`u32` division, truncated to `u16`).
+   - `k == 1`: `adjust_unit_position_to_walkable_pathing(first unit, &adjusted)`.
+     If the unit type fits at `adjusted` (`placement.md` 1.1), nothing changes. Otherwise the
+     point is moved, with the unit's own position as the origin.
+   - `k > 1`: `adjust_sized_position_to_walkable_pathing(centre, &adjusted, size, size)`:
+     - If a `size × size` box fits at `adjusted`, nothing changes. To fit:
+       - `x - size/2 >= 0` and `x - size/2 + size < W`;
+       - the same in y, against `H`, with no 32-pixel margin;
+       - the point is walkable;
+       - the box is clear of contours with extents `((size-1)/2, (size-1)/2, size - size/2 - 1,
+         size - size/2 - 1)`.
+     - Otherwise it is moved, with the centre as the origin and extents `size/2` and
+       `size - size/2`.
+   - Both end in `adjust_position_to_walkable_pathing`. If the point is unwalkable
+     or in another region group than the origin, the target region becomes the last reachable
+     region on the way (`find_last_reachable_pathing_region`). Then a position search in that
+     region nudges the point out of unwalkable ground. These helpers belong to the pathing spec.
+   - Clamp `adjusted` to `0..=W-1` and `0..=H-1`.
+4. If `k >= 2`:
+   - **Inside the group**: if `requested` is within `min..=max` on both axes (inclusive), set
+     flag 4 and offset `(0, 0)`.
+   - **Otherwise, with ground units**: set flag 8. If `max_x - min_x <= 0xc0` and
+     `max_y - min_y <= 0xc0`, set `offset = anchor - (sx / k, sy / k)` and flags 1 and 2.
+   - **Otherwise, air only**: the same with a limit of 0x100.
+
+**Per-unit destination** (`compute_command_selection_unit_destination`). With
+`ref = adjusted` for a ground pather and `anchor` (the requested point) otherwise, and `p` the
+unit's sprite position:
+
+1. `dest = requested`.
+2. Flag 4: `dest.x = clamp(p.x, ref.x - 32, ref.x + 32)`, and the same for `y`.
+3. Otherwise: flag 1 gives `dest.x = p.x + offset.x`, and flag 2 gives `dest.y = p.y + offset.y`
+   (`i16` wrapping).
+4. Clamp to the unit type's move bounds:
+   - `x < left` becomes `left`; `x >= W - right` becomes `W - right - 1`;
+   - `y < top` becomes `top`; `y >= H - bottom - 32` becomes `H - bottom - 33`.
+5. **Air units are done.** For a ground pather, `R = region at ref`:
+   - If the type fits at `dest` and the region at `dest` is `R` or one of `R`'s ground neighbours
+     (`get_pathing_region_ground_neighbours`), keep `dest`.
+   - Otherwise walk from `dest` towards `ref`:
+     - `d = approximate_distance(dest, ref)`, or 1 if 0;
+     - `step = d >= 8 ? d / 4 : d`, then `min(step, 16)`;
+     - for `t = step, 2*step, ...` while `t <= d`: `probe = dest + (ref - dest) * t / d`, with each
+       axis a signed `i32` division truncated to `i16`. The first probe that fits and lies in `R`
+       or a ground neighbour of `R` is the destination.
+     - If none does, the destination is `ref`.
+
+The per-unit step is used only when the order has no target unit and no fog type. A fog-typed
+point is used as given.
+
+### 4.2 Right click (0x14, 0x60)
+
+`recv_right_click` → `issue_right_click_to_command_selection`:
+
+1. If `x >= W` or `y >= H` (unsigned), nothing happens.
+2. `target` = the tag's unit or null. Prepare group movement (4.1, `allow_adjust = 1`).
+3. **Fog target.** If there is no target and `fow_type != 0xe4`, and the tile at `(x, y)` is
+   visible to `command_user`:
+   - Visible means the tile flag bit `command_user` is clear.
+   - `target = find_unit_in_square_0x60(x, y, fow_type)`. This is the first unit, in
+     unit finder order within ±0x60, of exactly that type whose placement box contains `(x, y)`:
+     `(pw/2 - x + ux) <u pw` and the same in y.
+   - The fog type is then dropped, whether or not a unit was found.
+   - On a fogged tile the fog type is kept.
+4. For each selected unit:
+   1. `action` = `get_unit_right_click_action`:
+      - a burrowed lurker: 3;
+      - otherwise the units.dat right-click action;
+      - but 0 on a landed building that can rally becomes 2.
+      - A hallucination with action 4 or 5 uses 1.
+   2. The secondary-order global is set to 0x17.
+   3. `order = resolver[action]` (table, below). Resolvers see a per-unit copy of
+      the target.
+   4. 0x17: skip the unit.
+   5. 0x27 (rally to unit): if `unit_can_rally`, `unit_set_rally_target_from_unit(unit, target)`.
+   6. Otherwise, if the unit is the target itself: skip.
+   7. 0x28 (rally to point): if it can rally, `unit_set_rally_position(unit, x, y)` with the raw
+      command point.
+   8. 0x08 (attack): if the unit has a subunit, the subunit is first issued its units.dat
+      attack-unit order on the target, honouring the queue flag. **This happens before the
+      parent's requirement check.** Then `order` becomes the parent's attack-unit order.
+   9. `check_order_requirements(order, command_user, unit)`. On failure, skip.
+   10. Issue the order:
+       - with a target: on the target unit;
+       - otherwise at the point: the fog type, if any, with the raw point; else the 4.1
+         destination;
+       - then, if a resolver set the secondary-order global, that order the same way.
+   11. Set the user action flag.
+
+**Resolvers**:
+
+| Action | Resolver | Result |
+|---|---|---|
+| 0, 6 | | 0x17 (nothing) |
+| 1 | `resolve_move_attack_right_click_order` | see below |
+| 2 | | see below |
+| 3 | | target that is not a beacon, not a single-entity type and an enemy: 0x08; else units.dat return-to-idle order |
+| 4 | | worker resolver; if it gives 0xbd or there is no target: action 1 |
+| 5 | | see below |
+
+**Action 1** (move or attack):
+
+1. A landed building gives 0x17.
+2. With a target that is neither a beacon nor a single-entity type, in this order:
+   - an enemy (`units_are_enemies`) gives **0x08**;
+   - a target that can transport units, where this unit can enter it, gives **0x5c**;
+   - an unburrowed target gives **0x31** (follow);
+   - otherwise **0x06** (move).
+3. With no target: a fog type gives **0x85**; otherwise **0x06**.
+
+**Action 2** (move, no attack):
+
+1. A landed building that can rally gives **0x27** with a target, **0x28** without; one that
+   cannot rally gives 0x17.
+2. With a target, in this order:
+   - this unit is a transport and passes `check_order_targeting(0x5e)`: **0x5e**;
+   - the target is a transport this unit can enter: **0x5c**;
+   - the target is unburrowed:
+     - a queen passing `check_tech_targeting(tech 0x0c)`: **0x1b** (infest);
+     - a medic (0x22): **0xb1**;
+     - anything else: **0x31**.
+   - otherwise **0x06**.
+3. With no target: a queen with a fog type gives **0x85**; otherwise **0x06**.
+
+**Worker resolver** (`resolve_worker_resource_right_click_order`):
+
+- A single-entity target gives 0x06.
+- A mineral field gives **0x55**, or 0x06 if the worker carries a powerup.
+- A completed gas building usable by this worker, or a Vespene Geyser (0xBC), gives **0x51**, or
+  0x06 with a powerup.
+- An active town hall of the worker's own player gives **0x5a** when carrying minerals and
+  **0x54** when carrying gas.
+- Anything else gives 0xbd.
+
+**Action 5** (harvest and repair, SCV). The worker resolver runs first; a result other than 0xbd
+is final. Otherwise, by target:
+
+1. **A landed, incomplete building.** Action 1 if:
+   - it belongs to another player;
+   - or it is not Terran (race 1);
+   - or it is an add-on;
+   - or its builder (`unit_related`) exists and its order target is this building.
+
+   Otherwise **0x21** (resume construction).
+2. **Any other target**:
+   - Not allied (`alliance[unit.player][target.player] == 0`): action 1.
+   - A non-building transport this unit can enter: **0x5c**.
+   - Otherwise:
+     - `check_order_targeting(0x22, target, x, y)` passes: **0x22** (repair);
+     - else a transport this unit can enter: **0x5c**;
+     - else action 1.
+
+**What the command changes immediately** (not through an order): rally targets and points; the
+subunit's attack order; the user action flag.
+
+### 4.3 Targeted order (0x15, 0x61)
+
+`recv_targeted_order` → `issue_targeted_order_to_command_selection`:
+
+1. If `x >= W` or `y >= H`, nothing happens. **Orders 0x74 and 0x76 (burrowing and unburrowing)
+   are refused** before anything else. Positions are passed sign-extended here, zero-extended in
+   right click; the bound check makes that moot.
+2. Prepare group movement (4.1) with the order's can-be-obstructed flag. This runs even if the
+   order is then refused.
+3. **Refused orders** (byte table for ids up to 0x9b; above 0x9b all are allowed):
+   0x00, 0x0f, 0x14, 0x19, 0x1d, 0x1e, 0x1f, 0x20, 0x21, 0x24, 0x2e, 0x47, 0x48, 0x49, 0x50 to
+   0x53, 0x55 to 0x59. A refused order does nothing.
+4. For each selected unit:
+   1. Requirements: if orders.dat gives the order a tech (not 0x2c),
+      `check_tech_use_requirements(tech)`; otherwise `check_order_requirements(order)`. Failure:
+      skip.
+   2. The unit being its own target is allowed only for:
+      - a landed building with 0x27 or 0x28;
+      - the defiler family with 0x77;
+      - a transport with 0x70.
+
+      Otherwise skip.
+   3. The unit must have a right-click action other than 0 (after 4.2's building adjustment), or
+      be a landed building issuing 0x27, 0x28, 0x43 or 0x5f. A unit whose current order is 0x7d
+      is skipped, unless the order is 0x00.
+   4. Order rewriting:
+      - **Medic** (0x22) with 0x0e or 0x08: the order becomes 0xb1.
+      - **0x08 for any other unit**: the order becomes the units.dat attack-unit order with a
+        target, or the attack-move order without one. If that is 0x17, the unit is skipped. A
+        unit with a subunit gives the subunit the same choice from the subunit's type.
+   5. 0x27: if it can rally, rally to the target. 0x28: rally to `(x, y)`. Set the user action
+      flag.
+   6. Anything else: issue on the target, or at the point (a fog type with the raw point,
+      otherwise the 4.1 destination). Then the subunit's order, if any, the same way, honouring
+      the queue flag. Set the user action flag.
+
+Tech energy, range and target validity are **not** checked here, apart from the requirement
+programs. They are the order body's.
+
+### 4.4 Train (0x1f) and train fighter (0x27)
+
+**Train** (`recv_train`):
+
+1. The selection must be single.
+2. `check_unit_requirements(type, command_user, unit)` must pass.
+3. `type` must be ≤ 0x69.
+4. `prepare_build_unit(unit, type)`:
+   - The build queue is 5 slots, read circularly from `current_build_slot`.
+   - Take the first empty slot (0xe4).
+   - `check_unit_resources_and_supply(player, type, check_supply, 1)`, where `check_supply` is
+     whether that slot is the current one. Supply is only checked for the unit that will start
+     now.
+   - If it passes: write the type into the slot. If the type is not a building, **minerals and
+     gas are spent now** (`spend_cached_resources`).
+   - A full queue or a failed check refuses the command.
+5. On success, the secondary order becomes 0x26 if it is not already
+   (`unit_set_secondary_order_if_changed`).
+
+**Train fighter** (summary): every selected unit with a hangar.
+
+- The fighter is 0x49 for the carrier family, 0x55 for the reaver family.
+- `check_unit_requirements(fighter)`, then `prepare_build_unit`, which spends at once.
+- Then secondary order 0x3f, unless hangar training is already active (secondary state 2). The
+  queue entry and the spend still happen in that case.
+
+### 4.5 Build (0x0c)
+
+`recv_build`:
+
+1. The selection must be single.
+2. The tile must be within the map: `x_tile < game+0xe4` and `y_tile < game+0xe6`.
+3. `check_build_command_requirements`:
+   - 0x19, 0x1e, 0x1f, 0x20, 0x24: `check_unit_requirements(type)` then
+     `check_order_requirements(order)`;
+   - 0x2e, 0x47: the unit's own type must equal `type`, then the order requirements;
+   - 0x9b: the same as 0x2e when `game+0xe608 <= 0x258` *(field not identified)*;
+   - anything else is refused.
+4. `execute_build_command`. The placement player is **the unit's owner**, not
+   `command_user`.
+   - **Not an add-on**: `update_building_placement_state(unit, player, x_tile, y_tile, type, ...)`,
+the placement validation `placement.md` 1.11 names. On success, build at
+     `(x_tile * 32 + pw / 2, y_tile * 32 + ph / 2)`.
+   - **Add-on**: validate the add-on at the tile. Then validate the builder at the tile minus the
+     add-on offset (`units_dat_placement_dimensions[0x7a + type] / 32`). Build at the builder's
+     centre there.
+5. `issue_build_order`. Build orders are never queued.
+   - 0x47 (land): immediate order at the point.
+   - A drone in order 0x46 that cannot be interrupted, or in 0x1a: nothing.
+   - A nydus canal with 0x2e, or any unit with 0x9b: immediate order at the point.
+   - Otherwise `check_unit_resources_and_supply(player, type, 1, 1)` must pass. Then:
+     - immediate order at the point;
+     - the build queue is cleared;
+     - a non-building builder gets `prepare_build_unit(builder, type)`, which spends nothing
+       because the type is a building;
+     - a building builder records the add-on type (`unit_set_build_addon_unit_id`).
+
+Placement validation and its failure codes (`handle_build_placement_result`) belong
+to the placement spec.
+
+### 4.6 Simple orders (summary)
+
+Every selected unit, in slot order, passing `check_order_requirements` for the order:
+
+| Command | Order | Queue |
+|---|---|---|
+| Stop 0x1a | 0x01 | honoured |
+| Carrier stop 0x1b | 0x34 | immediate |
+| Reaver stop 0x1c | 0x07 | immediate |
+| Order nothing 0x1d | 0x17 | immediate |
+| Return cargo 0x1e | 0x5a when carrying minerals, 0x54 when carrying gas; others skipped | honoured |
+| Hold position 0x2b | by type: carrier family 0x39, reaver family 0x3e, queen family 0x6c, suicide units 0x88, medic 0xb2, else 0x6b | honoured |
+| Siege 0x26 | 0x62, tank family not already in 0x62, tech 5 | honoured |
+| Unsiege 0x25 | 0x63, siege family not already in 0x63, tech 5 | honoured |
+| Unload all 0x28 | 0x6f, only transports with passengers | honoured |
+
+### 4.7 Abilities (summary)
+
+**Cloak (0x21).** Every selected unit:
+
+- The tech is 0x0a for the ghost family and unit 0x33, 0x09 for the wraith family; other units
+  fail.
+- `check_tech_use_requirements` must pass.
+- `start_cloaking`: if not cloaked and energy ≥ `techdata energy << 8`, **spend the
+  energy now** and set secondary order 0x6d.
+
+**Decloak (0x22).** The same check, then secondary order 0x6e.
+
+**Burrow (0x2c).** Every burrowable unit (units.dat 0x100000) with tech 0x0b that is not burrowed
+and not already in 0x74: order 0x74, queue honoured.
+
+**Unburrow (0x2d).** Every burrowable unit with tech 0x0b: `begin_unburrow`. It
+acts only in 0x74 or 0x75 or on a lurker, and issues 0x76 at once. The queue flag is ignored.
+
+**Lift off (0x2f).** `x: i16` +1, `y: i16` +3.
+
+- The selection must be single: a landed building that can fly, with no construction, research
+  or upgrade running.
+- Order 0x48 requirements must pass.
+- `x` and `y` are compared signed with `W` and `H`, so negative values pass.
+- Effect: immediate 0x48 at `(x, y)`, then the return-to-idle order appended at `(x, y - 42)`.
+
+**Stim (0x36).** Every selected unit with tech 0 (`try_activate_stim`), if
+`hp > 0xa00`:
+
+- **one RNG draw (source 0x1f)** to pick the sound;
+- `damage_unit(unit, 0xa00, ...)`;
+- if the stim timer is below 37, it becomes 37 and the speed is updated.
+
+A unit already above 37 still takes the damage and the draw.
+
+### 4.8 Morph, research, upgrade (summary)
+
+**Unit morph (0x23).** Every selected unit:
+
+- Hydralisk (0x26) to 0x67 needs tech 0x20.
+- Larva (0x23) and mutalisk (0x2b) need `check_unit_requirements(target)`.
+- Anything else is refused.
+- If the current order is not 0x2a and `prepare_build_unit` succeeds, which spends minerals and
+  gas now: immediate 0x2a.
+
+**Building morph (0x35).** The selection must be single; unit and target both in 0x82..=0x98, and
+`check_unit_requirements(target)`.
+
+- `prepare_build_unit` runs **before** the "already in 0x2b" test, so an already-morphing
+  building gains a second queue entry.
+- Then immediate 0x2b. Buildings are not charged here; the morph order does that *(inferred)*.
+
+**Research (0x30, `u8` tech) and upgrade (0x32, `u8` id).** The selection must be single and pass
+`check_tech_research_requirements` or `check_upgrade_requirements`.
+
+- `start_research` or `start_upgrade`:
+  - sets the tech or upgrade and its timer;
+  - **spends now**;
+  - sets the researching or upgrading bit;
+  - plays iscript animation 0x13.
+- Then immediate order 0x4b or 0x4c.
+
+### 4.9 Cancels (summary)
+
+| Command | Who | Effect |
+|---|---|---|
+| Cancel construction 0x18 | single, owned | `cancel_unit`: only an incomplete unit not removed and not type 0x2c; refund in `cancel_unit_impl` (not read) |
+| Cancel morph 0x19 | every selected unit owned by `command_user` | `cancel_unit` |
+| Cancel train 0x20 | single, completed, owned, not 0x23, 0x2b, 0x26, 0x83, 0x84, 0x8d or 0x8f | see below |
+| Cancel research 0x31 | single owned building | `cancel_research`: full refund, clears the state, animation 0x14 |
+| Cancel upgrade 0x33 | single owned building | `cancel_upgrade`: full refund of the current level's cost |
+| Cancel addon 0x34 | single, constructing an add-on | `cancel_addon_construction` → `cancel_unit(add-on)` |
+| Cancel nuke 0x2e | every selected ghost, **no ownership check** | `cancel_unit_nuclear_strike`: unlinks ghost and missile; no refund |
+
+**Cancel train** reads a `u16` slot:
+
+- 0xfe: cancel the last queued unit (`cancel_last_queued_unit`).
+- 0xff: nothing.
+- Any other value: `cancel_queued_unit(unit, slot)`:
+  - Refused if `slot > 4` or the slot is empty.
+  - Slot 0 with a unit already in production cancels that unit.
+  - Otherwise a non-building type is refunded through `refund_unit_resources`.
+  - The queue shift was not read.
+
+### 4.10 Unload (0x29, 0x62) (summary)
+
+The tag names the **passenger**, not the selection.
+
+- It must resolve, be in a transport, and be owned by `command_user`. The transport's owner is not
+  checked.
+- `try_unload_unit` fails if:
+  - a transport that is not a landed building has an order timer that is not 0;
+  - the transport is disabled;
+  - there is no unload position (`find_transport_unload_position`, `placement.md` 1.11).
+- Otherwise:
+  - the transport's order timer becomes 15;
+  - the passenger is moved and removed from the transport;
+  - the passenger gets its idle order;
+  - weapon cooldowns are set (30 frames for unit 0x53).
+
+### 4.11 Merge archon (0x2a) and dark archon (0x5a) (summary)
+
+1. Only the **first** selected unit is checked: tech 0x17 for archon, 0x1c for dark archon. If it
+   fails, nothing happens.
+2. `L` = every selected high templar (0x43) or dark templar (0x3d), in slot order. There is no
+   owner check.
+3. For `i` in `0..n-1`, skipping empty entries:
+   - scan `j > i` with `d = dx² + dy²` (`i32`, sprite positions);
+   - on a strictly smaller `d`, set `L[j] = previous best`, then `best = L[j]` as it was.
+   - So the winner leaves the list, and a displaced earlier best moves into the winner's slot.
+4. Pair `L[i]` and `best`: immediate order 0x69 (or 0xb7) for each, targeting the other.
+
+This is OpenBW's `morph_archon_impl` exactly.
+
+### 4.12 Alliance, vision and cheats
+
+**Alliance (0x0e)** (summary). Ignored unless the game allows alliances:
+
+- the game template allows them;
+- not tournament mode;
+- no matchmaker session.
+
+Melee ladder games normally refuse it.
+
+Otherwise the `u32` gives twelve 2-bit values: `alliance[command_user][j] = (v >> 2j) & 3`, at
+`game + 0xe544 + command_user * 12 + j`. Then every unit of that player whose order uses weapon
+targeting, and whose target's player is now allied, drops that target if it is no longer an
+enemy.
+
+**Shared vision (0x0d)** (summary). A `u8` mask.
+
+- Each set bit is checked with `can_change_shared_vision_between_players`, which always passes in
+  a replay. Any failure aborts the command.
+- Writes `game + 0xfc + command_user * 4 = mask | 1 << command_user | (old & 0xff00)`.
+
+**Cheat (0x12).** Ignored in multiplayer (`apply_cheat_flags_and_grant_resources` returns at once
+when `is_multiplayer`). Whether `is_multiplayer` is set while playing back a multiplayer replay
+was not checked.
+
+### 4.13 Leave game (0x57) (summary)
+
+The handler acts only in a replay. It calls `handle_game_player_departure(-1, command_user,
+reason, false)`. A live game reaches the same function from the network layer
+*(the live caller was not found)*. For a non-team game:
+
+1. Clear the player's trigger list.
+2. If the player's game result byte (`game + 0xe610 + p`) is 0:
+   - set it to 1 or 2 by reason;
+   - eliminate the player (`eliminate_defeated_player`):
+     - the player's slot type becomes 0x0a (human) or 0x0b (computer);
+     - outside capture-the-flag and sudden death, every unit goes through
+       `cancel_addon_construction_and_make_unit_neutral` (not read).
+3. Clear the player's selection.
+
+Alliances and shared vision are untouched.
+
+## 5. Ordering and RNG
+
+- Commands run with the RNG enabled. The draws on command paths found so far:
+  - **stim**: one draw, source 0x1f, per stimmed unit;
+  - whatever the order issue path, unit creation, death and neutralising do inside the calls
+    named above. Those belong to their own specs.
+- Selection, hotkey, right-click resolution, group movement, train, build and cancel validation
+  make no draw.
+- Per-unit loops follow selection slot order. Group movement is prepared from the whole selection
+  before the first unit is given its order, so no unit's new order affects another's destination.
+- The selection walk purges dead units as it goes. Preparing group movement walks it once before
+  the per-unit walk, so both see the same units.
+
+## 6. Observability
+
+- **Selections** are read by every later command of that player, and by nothing in the object
+  step. They have to be kept exactly, including slot order and the unrestricted slot 0.
+- **Hotkey groups** are read only by later hotkey commands. They live in the game struct, so a
+  full-state dump sees them.
+- **History stamps** are read only by snapshots and by the client's recent-group lookup. Only
+  their order matters (3.6).
+- **Rally points, user action flags, build queues, research and upgrade state, resources and
+  energy** written by commands are read by the order bodies and production.
+- Pause credits, cheat flags, game speed, latency, turn rate, pings and chat are not simulation
+  state for a replay simulator.
+
+## 7. Limits and failure
+
+- Live: a malformed or unknown command drops the rest of that player's turn. Replay: only that
+  command.
+- Selections hold 12. Select refuses a count above 12; shift select refuses a result above 12.
+- The build queue holds 5. Train and morph are refused when it is full, or when
+  `check_unit_requirements` finds slot 4 in use.
+- Hotkey group index 18 is accepted and addresses the next player's group 0 (3.5).
+- `selection_hotkey_last_used_frames` is `u16`. With all eight stamps at 0xffff, the slot search
+  picks none *(cannot happen before 65,535 turns)*.
+
+## 8. Differences from OpenBW (1.16.1)
+
+- **Selection ownership.** OpenBW's `action_select` and `action_shift_select` admit any
+  multi-selectable unit after the first. SC:R also requires `unit.player == command_user` for
+  every slot after 0.
+- **Hotkeys and selection history.** OpenBW has no hotkey handling at all. SC:R keeps 18 groups
+  per player in the game struct, rewrites groups on recall, and snapshots the selection into
+  history groups 10 to 17 (3.5, 3.6).
+- **Targeted order.**
+  - SC:R refuses orders 0x74 and 0x76 at the command.
+  - It accepts order 0x9b (CTFCOP2), which OpenBW refuses.
+  - The self-target exceptions are explicit (landed building rally, defiler 0x77, transport 0x70).
+- **Right click.**
+  - SC:R turns a hallucination's harvest action into move/attack.
+  - Action 5 resumes an unfinished Terran building with 0x21 only when its builder is not working
+    on it.
+  - Not compared resolver by resolver against OpenBW's `get_default_order`.
+- **Unit tags.** OpenBW knows only 11-bit indices. SC:R switches to 13 bits when the unit capacity
+  is above 1700, for legacy and extended commands alike.
+- **Extended commands** 0x60 to 0x66 and the network-only 0x5f and 0x66 do not exist in 1.16.1.
+- **Group movement** matches OpenBW's `calc_group_move` and `get_group_move_pos` in every detail
+  compared:
+  - the inclusive inside test;
+  - the 192 and 256 spreads;
+  - the area square root;
+  - the walk step and fallback;
+  - the region and neighbour test.
+
+  Not compared: whether SC:R's `find_last_reachable_pathing_region` equals OpenBW's long-path
+  search.
+
+## 9. Differences from `broodrep`'s parsing
+
+What a replay reader must do, compared with `broodrep` today, to feed this engine the commands the
+game executes:
+
+1. **Read extended tags as `u32`.**
+   - `broodrep` reads 0x63 to 0x65 as a `u16` tag plus 2 bytes of padding, and 0x60, 0x61 and
+     0x62 as a `u16` tag plus a `u16` "extra". The game reads one `u32` tag (layouts in 2.1).
+   - Decode the tag with `s = 13` when the replay's unit limit (`LMTS` units) is above 1700,
+     else `s = 11`: index `t & ((1 << s) - 1)`, use counter `t >> s`, compared in full (2.2).
+   - The same width rule applies to the zero-extended tags of the legacy commands.
+   - Under the extended limit, `broodrep`'s tags are wrong.
+2. **Keep the user byte per command and resolve it as the game does.** Match it against the
+   storm id of the replay's 12 player and 4 observer slots, and use that slot's player id. A
+   command whose user matches no slot is skipped (1.1).
+3. **Keep file order, and merge consecutive records with the same frame tag into one batch**
+   (1.1). The engine runs at most one batch per step, so the reader must not reorder or
+   deduplicate frames.
+4. **Lengths come from the game's rule**, not a per-id guess:
+   - 0x09 to 0x0b: `2 + 2 * count`;
+   - 0x63 to 0x65: `2 + 4 * count`;
+   - everything else: the 2.1 table.
+
+   A select command with `count > 12` is still read at that length; the engine ignores it.
+5. **Refuse ids the game cannot have written.** `broodrep` accepts 0x38 to 0x48, 0x54, 0x5b and
+   others. The game has no replay length for them. Ids with a length but no handler (0x24) must
+   still reach the engine as "skip this command".
+6. **Pass through 0x57 (leave game).** In a replay it eliminates the player (4.13), so it is
+   simulation input, not metadata.
+7. **0x37, 0x5d, 0x5f and 0x66.**
+   - `broodrep` gives 0x37 6 data bytes. The game's table gives length 1, but 0x37 is never
+     recorded.
+   - `broodrep` does not know 0x5d (5 bytes), 0x5f (2) or 0x66 (4). None can appear in a replay
+     this build wrote.
+   - A reader may treat all four as errors.
+
+The reader may drop commands the table marks "no" before handing a batch to the engine. Dropping
+one changes nothing the simulation sees, as long as per-command skipping is preserved. One caveat:
+the trigger step takes the game speed's frame delay (`subsystems.md`, open question). Until that
+is settled, keep 0x0f.
+
+## 10. Design notes
+
+- Selections as 8 × 12 slot indices, plus hotkey groups as tags, carried in the snapshot state.
+- Commands are a decoded enum, built once per replay and per relay turn. The step function takes
+  a frame's batch in order, with the player resolved.
+- The ruleset carries nothing new from this spec. The tag width is a property of the pool limits.
+
+## 11. Open questions
+
+- **History stamps.**
+  - The value of `game_frame_count` when frame 0's commands run, live and in playback.
+  - Whether the stamps are reset at game start.
+  - Whether a long game wraps them differently live and in playback.
+
+  A capture of the stamps and groups 10 to 17 after a few selections answers the first two.
+- The live caller of `handle_game_player_departure`, and `cancel_addon_construction_and_make_unit_neutral`.
+- Whether `command_user` and `unique_command_user` can differ in a melee game.
+- Refund amounts in `cancel_unit_impl` and the queue shift in `cancel_queued_unit`.
+- The field at `game + 0xe608` that gates order 0x9b in build commands.
+- Whether `is_multiplayer` is set during playback of a multiplayer replay, which decides whether a
+  replay's cheat commands could act.
+- The live path's frame stall when no turn is ready (1.2) is inferred, not read.

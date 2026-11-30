@@ -153,7 +153,7 @@ for the new body to set.
 ### 1.5 The active unit's body
 
 `step_active_unit_body`, run for each active-list unit in pass 9 of `kernel.md` 3.2,
-and for revealers in pass 14:
+and for each revealer in pass 14 (the walk, next unit chosen before the step):
 
 1. Selection-circle flashing, for units that are neither subunits nor hidden. Presentation only.
 2. `step_unit_timers`, in this order:

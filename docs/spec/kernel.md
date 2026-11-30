@@ -93,14 +93,16 @@ start, before the frame loop; see `game-start.md`.
 7. On a vision refresh frame: revealer list, reveal each unit's area.
 8. **Active list, visibility**: update each unit's visibility, and for units with invisibility
    effects run the secondary order wait (3.7).
-9. **Active list, body** (`step_active_unit_body`): timers, main order, secondary
-   order, subunit, then the unit's own iscript step (`orders.md` 1.5). During the subunit's
-   body the iscript unit context is the subunit, but the flingy context stays the parent.
+9. **Active list, body** (`step_active_unit_body`): timers (`unit-timers.md`), main
+   order, secondary order, subunit, then the unit's own iscript step (`orders.md` 1.5). During the
+   subunit's body the iscript unit context is the subunit, but the flingy context stays the
+   parent.
 10. **Hidden list** (`step_hidden_unit_frame`).
 11. Invisible list: refresh cloak states.
 12. Pylon power update, only if flagged as needed.
 13. Lurker hit ring: advance one frame.
-14. **Revealer list, body.** Revealers get their order step last.
+14. **Revealer list, body**: the same `step_active_unit_body` as pass 9, timers included, on each
+    revealer (the walk). Revealers get their order step last.
 
 So every active unit moves before any active unit's order body runs, and an order body sees
 every unit's position after this frame's movement.

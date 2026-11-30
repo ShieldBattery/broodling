@@ -268,7 +268,7 @@ Not specified here; each is a starting point for a later pass.
 | `teleport_unit_through_nydus_canal` | | Near-point at the exit. |
 | `trigger_move_unit_callback` | | Trigger Move Unit. |
 | `order_spawning_larva` | | The larva search of 1.7 during play. |
-| Build command validity | | `check_building_placement`: tiles (`check_building_placement_tiles`), units (`check_building_placement_unit_collisions`, which uses the **border** query, unit-finder.md 4.1), gas (`check_gas_building_placement`). |
+| Build command validity | | Reached from the build command through `execute_build_command`, which calls `update_building_placement_state` for the building and, for an add-on, again for the builder; see `commands.md` 4.5. `check_building_placement`: tiles (`check_building_placement_tiles`), units (`check_building_placement_unit_collisions`, which uses the **border** query, unit-finder.md 4.1), gas (`check_gas_building_placement`). |
 
 ## 2. State
 
