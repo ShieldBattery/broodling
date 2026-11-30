@@ -149,9 +149,10 @@ full search; in outline:
 3. Starting collision tracking is where an air unit that can move, other than an Interceptor,
    draws its repulse direction (source 0x25) if the slot has not had one before (section 7). So
    the draw comes before the movement reset.
-4. The first order is chosen by the owner's type: rescuable gets 0xA1, neutral 0xA2, a computer
-   the rules' computer idle order, anyone else the human idle order. It goes through the order
-   queue.
+4. The first order is chosen by the owner's type: rescuable (type 3) gets 0xA1, neutral (type 7)
+   0xA2, a computer the rules' computer idle order, anyone else the human idle order. It is
+   issued immediately, so it is activated at once with order wait 0 (`orders.md` 1.3, 1.4). A
+   single-entity type is issued its human idle order a second time.
 
 ## 5. Units at game start
 

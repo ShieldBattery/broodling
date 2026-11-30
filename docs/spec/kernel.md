@@ -94,7 +94,8 @@ start, before the frame loop; see `game-start.md`.
 8. **Active list, visibility**: update each unit's visibility, and for units with invisibility
    effects run the secondary order wait (3.7).
 9. **Active list, body** (`step_active_unit_body`): timers, main order, secondary
-   order, subunit.
+   order, subunit, then the unit's own iscript step (`orders.md` 1.5). During the subunit's
+   body the iscript unit context is the subunit, but the flingy context stays the parent.
 10. **Hidden list** (`step_hidden_unit_frame`).
 11. Invisible list: refresh cloak states.
 12. Pylon power update, only if flagged as needed.
@@ -178,9 +179,10 @@ left alone therefore runs its main order body every 9 frames.
 
 - The wait is 0 when a unit is created and whenever a queued order becomes the active one.
 - Disabled units skip the gate without decrementing. Hidden units use the same gate.
-- Individual orders also write the wait. Seen so far: 0 in hold position, bunker guard, attack,
-  gathering and the zergling family when the cooldown is 0; 15 when a disable ends; 75 in return
-  resources; computed values in the attack code. The orders spec owns the full list.
+- Individual orders also write the wait: `orders.md` 3.3 lists every writer found.
+- Orders that run every frame fall through to the gate afterwards, so they count the wait down
+  too. A hidden unit whose order is Nothing (and a few others) returns before the gate, so its
+  wait does not count down.
 
 **Main order timer walk.** A countdown starts at 10. Each unit step it is read and decremented,
 and the walk runs when the value read was 1, so first on the 10th step. The walk assigns order
@@ -309,4 +311,5 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
 - Does the computer AI step draw from the RNG or change state in a game with only human
   players?
 - What does the unsynced C runtime generator feed?
-- The complete list of writers of the order wait.
+- Resolved as far as the readable code goes: the writers of the order wait are listed in
+  `orders.md` 3.3.

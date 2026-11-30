@@ -144,7 +144,9 @@ end.
 ### 1.7 Larva position
 
 `find_larva_spawn_position(hatchery)`, used for starting larvae and by
-`order_spawning_larva`. It makes no draws and **ignores units entirely**.
+`order_spawning_larva`. It makes no draws and **ignores units entirely**. When a
+hatchery spawns during play (which frames, the count of three and the timers) is in `orders.md`
+1.6.6.
 
 **Weights.** Each hatchery holds four signed 16-bit side weights at unit offset 0x128: left, top,
 right, bottom, in that order. They are zeroed with the rest of that field range when the unit is

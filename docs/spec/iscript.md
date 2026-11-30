@@ -179,7 +179,7 @@ drawn while cloaked.
 |---|---|
 | `SignalOrder(m)`, `OrderDone(m)` | Sets or clears bits `m` in the context flingy's order signal. |
 | `NoBreakCodeStart` | Marks the unit and its sprite as not interruptible. |
-| `NoBreakCodeEnd` | Clears both marks. Then, if an order is queued and allowed to interrupt: run-to-idle (6.3) and activate the queued order. |
+| `NoBreakCodeEnd` | Clears both marks. Then, if the queue is not empty and the unit's "immediate order pending" flag is set: run-to-idle (6.3) and activate the queued order (`orders.md` 1.4). |
 | `IgnoreRest` | With an order target: waits 10 and repeats itself, so every 11 frames. Without: clears the not-interruptible marks, runs run-to-idle, and continues. |
 | `PowerupConditionalJump` | Jumps if this image is not its sprite's main image. |
 | `TriggerTargetRangeConditionalJump(d)` | Jumps if the target is within `d` pixels, measured to its collision box inset by a quarter. No jump without a target. |

@@ -322,12 +322,17 @@ current destination is **kept** if the target unit is unchanged and the stored p
 target's position or lies on its collision border, expanded for the mover. Then the same hook,
 timer, immovable and queued-order steps.
 
-Variants also set the facing target, or act only when the update timer is 0.
+Variants also set the facing target, or act only when the update timer is 0. The Move order
+uses `set_unit_move_target_position` and `set_unit_move_target_unit`,
+which set the facing target to the point or to the target's position.
 
 **Stop** (`stop_moving`): nothing if already coasting. Otherwise the target becomes
 the position and the path-end hints are cleared; a moving control-0 unit instead targets the
 point its halt distance ahead along its movement direction and starts coasting. Then clamp, and
-set the timer to 15.
+set the timer to 15. The Stop and Hold Position orders use
+`stop_moving_and_reset_target_waypoint`: mark pathing stopped, stop as above,
+clamp, store the result as move target and waypoint if it changed, and set the facing target to
+the move target.
 
 **Reset** (`reset_unit_movement`): frees the path and returns to Init. Called on
 hide and show, burrow, lift-off and landing, archon merge and similar.

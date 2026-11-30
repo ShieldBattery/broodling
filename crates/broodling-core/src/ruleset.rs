@@ -41,11 +41,13 @@ const BUILD_ORDER_QUEUE_LIMITS: u32 = 8153;
 /// The first build with the current handling of a mismatched "current unit is" requirement.
 const BUILD_CURRENT_UNIT_REQUIREMENT: u32 = 6342;
 
-/// Which orders may be queued on a unit regardless of the order queue limits.
+/// Which units may be issued an order regardless of the order queue limits, by the order the
+/// unit is **currently running** (not the order being queued; `docs/spec/orders.md` 1.3).
 ///
 /// The limits are a cap on the orders one unit may have queued and a refusal to queue when the
-/// order pool is nearly full. An order they wrongly refuse is never run, which for a collision
-/// reset leaves a worker permanently able to walk through other units.
+/// order pool is nearly full. An order they wrongly refuse is never run, which for a harvester
+/// re-queueing its collision reset leaves a worker permanently able to walk through other
+/// units.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum QueueLimitExemption {
     /// Every order is exempt: the limits do not exist. Builds before 8153.
