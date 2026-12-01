@@ -194,3 +194,27 @@ impl Game {
         }
     }
 }
+
+/// FNV-1a over everything written to it.
+struct Fnv(u64);
+
+impl core::fmt::Write for Fnv {
+    fn write_str(&mut self, s: &str) -> core::fmt::Result {
+        for b in s.bytes() {
+            self.0 = (self.0 ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+        }
+        Ok(())
+    }
+}
+
+impl Game {
+    /// A digest of the whole exported state ([`Self::export`]) and the frame: equal games give
+    /// equal digests, and it depends on nothing but the state (no addresses, no hash seeds).
+    /// Costs an export and its formatting, so it is for checks, not for every step.
+    pub fn digest(&self) -> u64 {
+        use core::fmt::Write as _;
+        let mut h = Fnv(0xcbf2_9ce4_8422_2325);
+        let _ = write!(h, "{} {:?}", self.frame, self.export());
+        h.0
+    }
+}

@@ -79,6 +79,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "broodling-cli"
+version = "0.1.0"
+dependencies = [
+ "broodling-core",
+ "broodling-load",
+]
+
+[[package]]
 name = "broodling-core"
 version = "0.1.0"
 dependencies = [

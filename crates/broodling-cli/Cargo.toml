@@ -1,0 +1,20 @@
+[package]
+name = "broodling-cli"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Plays replays headless: timing and memory, and the allocation and determinism checks"
+
+# The workspace forbids unsafe code, which no inner `allow` can lift. This crate needs one
+# `unsafe impl GlobalAlloc` (the counting allocator, `src/count_alloc.rs`), so it denies unsafe
+# code instead and allows it in that module alone. The rest matches the workspace.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[dependencies]
+broodling-core = { path = "../broodling-core" }
+broodling-load = { path = "../broodling-load" }

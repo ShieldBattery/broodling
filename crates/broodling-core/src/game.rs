@@ -332,6 +332,11 @@ impl Game {
         self.inexact_count
     }
 
+    /// The shared terrain, to import another game on the same map without building it again.
+    pub fn terrain(&self) -> Option<std::sync::Arc<crate::terrain::Terrain>> {
+        self.world.terrain_arc()
+    }
+
     /// Map size in pixels.
     pub const fn map_size(&self) -> (u16, u16) {
         self.map_size

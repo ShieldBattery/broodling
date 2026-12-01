@@ -1,0 +1,150 @@
+//! Playing replays headless, for measurement and for the engine-wide checks: no allocation while
+//! stepping (`tests/no_alloc.rs`) and determinism (`tests/determinism.rs`).
+
+pub mod count_alloc;
+
+use broodling_core::Game;
+use broodling_core::command::FrameCommands;
+use broodling_core::frame::ReplayCursor;
+use broodling_core::setup::GameSetup;
+use std::path::{Path, PathBuf};
+
+/// A replay file and the name it goes by.
+#[derive(Clone, Debug)]
+pub struct ReplayFile {
+    pub name: String,
+    pub path: PathBuf,
+}
+
+/// The repository root.
+pub fn repo() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// Every distinct replay under `assets/oracle`, once each however many captures share it, named
+/// by its capture folder (a `-long` one where there is one), in name order.
+pub fn oracle_replays() -> Vec<ReplayFile> {
+    let Ok(dirs) = std::fs::read_dir(repo().join("assets/oracle")) else {
+        return Vec::new();
+    };
+    let mut found: Vec<(String, PathBuf, Vec<u8>)> = Vec::new();
+    let mut dirs: Vec<_> = dirs.filter_map(Result::ok).map(|e| e.path()).collect();
+    dirs.sort();
+    for dir in dirs {
+        let Some(rep) = std::fs::read_dir(&dir).ok().and_then(|files| {
+            files
+                .filter_map(Result::ok)
+                .map(|f| f.path())
+                .find(|p| p.extension().is_some_and(|x| x == "rep"))
+        }) else {
+            continue;
+        };
+        let Ok(bytes) = std::fs::read(&rep) else {
+            continue;
+        };
+        let name = dir
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        match found.iter_mut().find(|(_, _, b)| *b == bytes) {
+            Some(f) => {
+                if name.ends_with("-long") && !f.0.ends_with("-long") {
+                    f.0 = name;
+                }
+            }
+            None => found.push((name, rep, bytes)),
+        }
+    }
+    let mut out: Vec<ReplayFile> = found
+        .into_iter()
+        .map(|(name, path, _)| ReplayFile { name, path })
+        .collect();
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    out
+}
+
+/// How far the checks play each replay: to its end in a release build, its first 2000 frames in
+/// a debug one (where whole replays would take minutes) unless `BROODLING_CHECK_ALL` is set.
+pub fn check_frames() -> u32 {
+    if cfg!(debug_assertions) && std::env::var_os("BROODLING_CHECK_ALL").is_none() {
+        2000
+    } else {
+        u32::MAX
+    }
+}
+
+/// A replay being played: the game, its commands and where playback is.
+pub struct Session {
+    pub setup: GameSetup,
+    pub game: Game,
+    pub batches: Vec<FrameCommands>,
+    /// The frames the replay holds commands for: the game ends when the counter reaches it.
+    pub frames: u32,
+    cursor: ReplayCursor,
+}
+
+impl Session {
+    /// Load a replay and start its game, through the early steps.
+    pub fn load(path: &Path) -> Result<Self, String> {
+        let setup_from = |p: &Path| {
+            let bytes = std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))?;
+            broodling_load::game_setup_from_replay(&bytes).map_err(|e| e.to_string())
+        };
+        let mut loaded = setup_from(path)?;
+        let batches = loaded.commands().map_err(|e| e.to_string())?;
+        Self::start(loaded.setup, batches, loaded.frames)
+    }
+
+    /// Start a game from its setup and commands, through the early steps.
+    pub fn start(
+        setup: GameSetup,
+        batches: Vec<FrameCommands>,
+        frames: u32,
+    ) -> Result<Self, String> {
+        let mut game = Game::start(&setup).map_err(|e| e.to_string())?;
+        game.run_early_steps();
+        Ok(Self {
+            setup,
+            game,
+            batches,
+            frames,
+            cursor: ReplayCursor::default(),
+        })
+    }
+
+    /// Whether the replay has no frame left.
+    pub fn done(&self) -> bool {
+        self.game.frame >= self.frames
+    }
+
+    /// One iteration of the game loop with the replay's commands for it.
+    pub fn step(&mut self) {
+        let commands = self
+            .cursor
+            .take(&self.batches, self.game.frame)
+            .unwrap_or(&[]);
+        self.game.step_frame(commands);
+    }
+
+    /// [`Self::step`] in its two halves, timed: the commands run, the object step and the
+    /// trigger step. Returns the number of commands and the two durations in nanoseconds.
+    pub fn step_timed(&mut self) -> (usize, u64, u64) {
+        let commands = self
+            .cursor
+            .take(&self.batches, self.game.frame)
+            .unwrap_or(&[]);
+        let t = std::time::Instant::now();
+        self.game.step_frame_objects(commands);
+        let objects = t.elapsed().as_nanos() as u64;
+        let t = std::time::Instant::now();
+        self.game.step_triggers();
+        (commands.len(), objects, t.elapsed().as_nanos() as u64)
+    }
+
+    /// Carry on from a copy of the game: its export imported into a fresh one.
+    pub fn reimport(&mut self) -> Result<(), String> {
+        let image = self.game.export();
+        let terrain = self.game.terrain();
+        self.game = Game::import(&self.setup, terrain, &image).map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}
