@@ -204,6 +204,11 @@ pub struct Game {
     /// Set while the frame's commands run: ShieldBattery's order queue limit tells an order a
     /// command issued from one the game inserts (`LogicFix::OrderQueueLimits`).
     pub(crate) processing_commands: bool,
+    /// The game player the running command acts as (`command_user`).
+    pub(crate) command_user: u8,
+    /// The slot whose command is running (`unique_command_user`): its selection
+    /// and hotkeys are the command's.
+    pub(crate) unique_command_user: u8,
     /// A team game's main players (game +0xDC) and the lobby's starting races (game +0xD0).
     pub team: TeamState,
     /// The frame counter, used only to stamp inexactness reports so far.
@@ -279,6 +284,8 @@ impl Game {
             alliances_allowed: false,
             play: crate::setup::Play::default(),
             processing_commands: false,
+            command_user: 0,
+            unique_command_user: 0,
             team: TeamState::default(),
             frame: 0,
             rng: Rng::new(config.seed),

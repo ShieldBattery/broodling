@@ -47,7 +47,7 @@ impl Game {
     /// Unit Morph (0x23, `recv_unit_morph`): every selected unit passing its check
     /// that is not already morphing reserves the type (spending its cost) and starts 0x2A.
     pub(crate) fn command_unit_morph(&mut self, player: u8, t: UnitId) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let ok = match self.units[unit].unit_id.0 {
                 HYDRALISK if t.0 == LURKER => {

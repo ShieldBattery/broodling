@@ -50,6 +50,8 @@ pub(super) fn players(s: &Snapshot) -> Result<Players, ConvertError> {
     for (i, rec) in t.players.iter().enumerate().take(12) {
         p.kinds[i] = rec.player_type;
         p.races[i] = rec.race;
+        p.forces[i] = rec.team;
+        p.storm_ids[i] = u8::try_from(rec.storm_id).unwrap_or(0xff);
     }
     p.minerals = t.minerals;
     p.gas = t.gas;
@@ -73,6 +75,7 @@ pub(super) fn players(s: &Snapshot) -> Result<Players, ConvertError> {
     for race in 0..3 {
         p.completed.supply[race] = signed(&g.supply[race][0]);
         p.all.supply[race] = signed(&g.supply[race][1]);
+        p.supply_max[race] = signed(&g.supply[race][2]);
     }
     let sc = &t.scores;
     for (all, done, set) in [

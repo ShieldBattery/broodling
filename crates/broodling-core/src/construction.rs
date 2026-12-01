@@ -329,7 +329,7 @@ impl Game {
 
     /// Build (0x0c, `recv_build`).
     pub(crate) fn command_build(&mut self, player: u8, order: OrderId, tile: Point, ty: UnitId) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         if n != 1 || ty.index() >= units::COUNT {
             return;
         }

@@ -143,7 +143,9 @@ impl Game {
         if slot >= SELECTION_SIZE || self.selection_hidden(unit) {
             return false;
         }
-        if slot >= 1 && (!self.can_be_group_selected(unit) || self.units[unit].player != player) {
+        if slot >= 1
+            && (!self.can_be_group_selected(unit) || self.units[unit].player != self.command_user)
+        {
             return false;
         }
         self.selections.units[usize::from(player)][slot] = unit;
@@ -216,7 +218,7 @@ impl Game {
         let mut group = [0; SELECTION_SIZE];
         let owned = self.selections.units[p]
             .iter()
-            .take_while(|s| s.is_some() && self.units[**s].player == player);
+            .take_while(|s| s.is_some() && self.units[**s].player == self.command_user);
         for (g, &u) in group.iter_mut().zip(owned) {
             *g = self.command_tag(u);
         }
@@ -261,7 +263,7 @@ impl Game {
         let mut len = group_len(&self.selections.groups[index]);
         let sel = self.selections.units[usize::from(player)];
         for &u in sel.iter().take_while(|s| s.is_some()) {
-            if self.units[u].player != player {
+            if self.units[u].player != self.command_user {
                 break;
             }
             let tag = self.command_tag(u);
@@ -301,7 +303,7 @@ impl Game {
         let mut i = 0;
         while i < n {
             let unit = self.unit_from_command_tag(group[i]).filter(|&u| {
-                self.units[u].player == player
+                self.units[u].player == self.command_user
                     && !self.selection_hidden(u)
                     && (n <= 1 || self.can_be_group_selected(u))
             });
@@ -324,9 +326,15 @@ impl Game {
         }
     }
 
-    /// `next_command_selected_unit` over the whole selection: removed and dying
-    /// units are dropped from every selection as they are met. Returns the units in slot order.
-    pub(crate) fn command_selection(&mut self, player: u8) -> ([Slot; SELECTION_SIZE], usize) {
+    /// `next_command_selected_unit` over the command's selection, the
+    /// `unique_command_user`'s.
+    pub(crate) fn command_selection(&mut self) -> ([Slot; SELECTION_SIZE], usize) {
+        self.selection_of(self.unique_command_user)
+    }
+
+    /// `next_command_selected_unit` over `player`'s whole selection: removed and dying units are
+    /// dropped from every selection as they are met. Returns the units in slot order.
+    pub(crate) fn selection_of(&mut self, player: u8) -> ([Slot; SELECTION_SIZE], usize) {
         let p = usize::from(player).min(SELECTING_PLAYERS - 1);
         let mut i = 0;
         while i < SELECTION_SIZE {

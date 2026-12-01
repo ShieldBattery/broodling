@@ -1040,7 +1040,7 @@ In a team game (`is_team_game`: multiplayer with a template team count) steps 1 
 when no connected human remains on the team. Stock playback is not multiplayer and never takes
 that branch. ShieldBattery playback does, and on the replay side the player it marks is the
 command user's force byte, not the player (`live-vs-replay.md` 3.5, witnessed in
-`sbteam-long`).
+`sbteam-full`).
 
 **Live versus replay.** The live path (a network player id, not −1) also sets the trigger
 execution timer to 1 (`schedule_trigger_execution_immediate`), which moves the

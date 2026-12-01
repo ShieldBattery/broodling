@@ -39,7 +39,7 @@ mode columns follow from it, except where ShieldBattery overrides the stock code
 
 | # | Where | Flag | Stock playback (engine today) | Live | ShieldBattery playback | Synced effect | Status |
 |---|---|---|---|---|---|---|---|
-| A1 | `handle_game_player_departure` (branch) | `is_replay` | Reached only from `recv_leave_game` with net −1: result byte 2, trigger timer untouched | Player from the net id; `schedule_trigger_execution_immediate` sets the trigger timer to 1; reason 0x40000006 gives result 1 (`mark_trigger_player_departed`); `+0x2C72[net]` = 1 on a drop | As stock, except that SB's own dispatcher sets the trigger timer to 1 on a replayed Leave Game (SB) | Trigger phase (so victory and elimination frames); result byte 1 vs 2; `+0xF1` storm player count | Read; witnessed in both playback modes (`polestar-f14495` 14528, `polestar-sb-f14495`, `sbteam-long` 1350 and 1398) |
+| A1 | `handle_game_player_departure` (branch) | `is_replay` | Reached only from `recv_leave_game` with net −1: result byte 2, trigger timer untouched | Player from the net id; `schedule_trigger_execution_immediate` sets the trigger timer to 1; reason 0x40000006 gives result 1 (`mark_trigger_player_departed`); `+0x2C72[net]` = 1 on a drop | As stock, except that SB's own dispatcher sets the trigger timer to 1 on a replayed Leave Game (SB) | Trigger phase (so victory and elimination frames); result byte 1 vs 2; `+0xF1` storm player count | Read; witnessed in both playback modes (`polestar-f14495` 14528, `polestar-sb-f14495`, `sbteam-full` 1350 and 1398) |
 | A2 | `update_trigger_victory_states` | `is_multiplayer` | Every trigger list kept | A player whose per-run state is not 0 or 4 loses its list | As live | Trigger lists, so later Defeat runs and unit-count cache copies | Read; stock side witnessed (`death.md` 1.10) |
 | A3 | Selection-history stamps (`record_selection_history_snapshot`) read `game_frame_count` | neither: network turns | One turn per frame: the stamp reads frame + 1 | One increment per network turn; turns run during a pause | As stock (SB stamps frame + 1) | Which history group a snapshot overwrites, when two fall in one paused frame *(inferred)* | Read; stock side witnessed (`commands.md` 3.6) |
 | A4 | Shared vision: `can_change_shared_vision_between_players` | `is_replay` | Always accepted | Observer, template, tournament and matchmaker tests; one refusal drops the command | As stock | Vision word `+0xFC`, only if a refused command was recorded *(inferred: it is not)* | Read; stock side witnessed (`pvt-long` 10580) |
@@ -165,23 +165,34 @@ its force byte (+0x0A) in the variable the non-team path overwrites with the pla
 `is_team_game` it is not overwritten, so:
 
 1. `count_connected_human_players_on_team(force)` counts the slots of that force
-   whose type is human and whose storm id is an active net player (`net_players[id]` state 1).
-   In brooddump's playback none is (witnessed for both teams below, one of them holding storm
-   id 0), so the count is 0. *ShieldBattery's own playback registers one net player, the
-   viewer, at its local storm id (`game_state.rs`, `init_network_player_info(local, 0, 1, 5)`,
-   "almost certainly 0"); if that entry reads as active, a departure from the force holding
-   that storm id is not marked there. Not checked: brooddump has no Storm session to match.*
+   whose type is still human (2) and whose storm id is an active net player
+   (`is_active_game_net_player`: below 8 and `net_players[id]` state 1). During
+   playback the one active net player is the viewer, at storm id 0. ShieldBattery's replay
+   session registers it there (`game_state.rs`: `create_lobby`, whose `init_game_network`
+   clears the table, then `init_network_player_info(local, 0, 1, 5)`, whose `init_net_player`
+   writes state 1, "almost certainly" at storm id 0), and nothing clears it again. brooddump's
+   single-player path has the same entry active (witnessed below). A replay's player table keeps
+   the original lobby's storm ids, so the slot with storm id 0 counts as connected while it is
+   human. Nothing else synced reads the net players.
 2. `mark_trigger_player_dropped` or `_departed` runs with **the force number as the player**:
    that slot's trigger list is cleared, and if its result byte is 0 it is set (2, or 1 for
    reason 0x40000006) and `eliminate_defeated_player` runs on it, which eliminates every slot
    of **that slot's** force (B8).
 3. `clear_player_selection(command_user)`: the main player's selection, not the leaver's.
 
-Witnessed in `sbteam-long`, a Team Melee of force 1 (slots 0 and 1, main 0) against force 2
-(slot 3, main 3), with empty slot 2 in force 1. Slot 3 leaves at 1350: force 2 marks player 2,
-whose force is 1, so slots 0 and 1 become 0x0A; slot 2's result is 2. Slot 1 leaves at 1398:
-force 1 marks player 1, result 2. Slot 0 keeps result 0 and its units, slot 1 keeps its
-selection, and slot 3 wins (result 3, its list freed by A2).
+Witnessed in `sbteam-full`, a Team Melee of force 1 (slots 0 and 1, main
+0, storm ids 0 and 1) against force 2 (slot 3, main 3, storm id 2), with empty slot 2 in force
+1. Slot 3 leaves at 1350: force 2 counts nobody connected and marks player 2, whose force is
+1, so slots 0 and 1 become 0x0A; slot 2's result is 2. Slot 1 leaves at 1398: force 1's
+storm-0 slot is no longer human, so it marks player 1, result 2. Slot 0 keeps result 0 and its
+units, slot 1 keeps its selection, and slot 3 wins (result 3, its list freed by A2).
+
+The count decides `sbteam2-flags` (another position of the corpus, a one-against-one Team
+Melee: slot 0 with storm id 0 in force 1, slot 3 in force 2). Both leave at frame 50, slot 0
+first: force 1 still holds a connected human, slot 0 itself, so nothing is marked; then slot
+3's force 2 marks player 2, whose force 1 is eliminated (slot 0 becomes 0x0A), and slot 3 wins
+at 53 with slot 1's result still 0. Of the owner's team replays with `Sbat`, 13 reach such a
+counted departure first.
 
 ### 3.6 The captures
 
@@ -211,6 +222,10 @@ capture's `mode` file) it plays a replay as ShieldBattery does:
 4. ShieldBattery's logic fixes, each by the replay's game logic version and disabled mask, and
    the replay-playback part of its command filter (section 3.4). Which were active is written
    to `dumps/sb-playback.txt` in the capture.
+5. In a team game the trigger-active flags are rewritten as the walk with the flag set gives
+   them (section 4.1). Captures before this item (`sbteam-zero`, `sbteam-long`,
+   `sbteam-viewer`, `sbteam2-leave`) have the slots' flags instead ({0, 1, 3} in `sbteam`,
+   where ShieldBattery has {0}); nothing else in them differs, and they are not enrolled.
 
 ### 4.1 Why the flag is set at `init_unit_data`
 
@@ -228,6 +243,7 @@ between the seed and `init_unit_data`, in order:
 | `finalize_new_game_players` (colours, `remap_players_for_team_game`) | Never runs for a replay, flag or not | Same |
 | Local player's race, the allied storm-id mask, the chat recipient, skins, network timing | Local or cosmetic | Absent; no synced effect |
 | `count_team_race_slots`, inside `init_game_map` before `init_unit_data` | Team supply maxima from the unrestored table | Overwritten (item 2), as ShieldBattery overwrites it |
+| `initialize_trigger_runtime` (reached through a table, before `init_unit_data`: brooddump's walk saw the flag clear) | `player_trigger_active_flags` from `next_active_player_id`, which in a team game walks the main-player table not yet restored, all zero: only player 0 is flagged | Recomputed the same way at item 2, before the restore (item 5) |
 
 `initialize_starting_units_and_camera`, which creates the team start, comes after
 `init_unit_data` in `init_game_map`, so it runs with the flag set and the restored table in both.
@@ -245,7 +261,8 @@ Captures of the same frames in both modes, compared with `tests/mode_diff.rs`:
 | Pole Star, frames 14495 to 14575 (a leave, then the victory) | the trigger timer from the leave (A1), so the trigger phase, the victory frame (14531 against 14542), the winner's trigger list freed (A2), and the unit-count caches |
 | Anthem, frames 14195 to 14273 (a leave, then the victory) | the same, victory at 14229 against 14232 |
 | A ShieldBattery Team Melee replay, `init` and both early steps | the team start (B2 to B7): main players `[0, 3]`, one base per team, other teammates owning nothing, no triggers for them |
-| The same replay, frames 1300 to 1400 (`sbteam-long`: both leaves, then the victory) | section 3.5: the empty slot 2 and slot 1 marked, the whole of force 1 eliminated by the first leave of the other team, no unit changing owner, the leaver's own selection kept |
+| The same replay, frames 1300 to 1400 (`sbteam-full`: both leaves, then the victory) | section 3.5: the empty slot 2 and slot 1 marked, the whole of force 1 eliminated by the first leave of the other team, no unit changing owner, the leaver's own selection kept |
+| Another Team Melee, frames 40 to 130 (`sbteam2-flags`: two leaves in one frame) | section 3.5: the first leaver's force still holds the storm-0 human, so nothing is marked; the second marks its force byte |
 
 ### 4.3 Selection circles
 
@@ -282,5 +299,7 @@ The three modes are then:
 any other as stock playback. That is the faithful result for a ShieldBattery replay, team or
 not, and for a ShieldBattery team replay it is the only one that plays the game as it was
 played. The oracle tests take each capture's recorded mode (section 4), and the soak reports
-the two populations in separate columns. A team game (`multiplayer` and a team count) reports
-the run inexact at the start until B4 to B9 are built.
+the two populations in separate columns. A team game (`multiplayer` and a team count) plays
+B4 to B9: the team start (`start/team.rs`), the main players' supply maxima, the two command
+users (`command/exec.rs`), the main-player trigger walk, the team elimination and the departure
+of section 3.5.

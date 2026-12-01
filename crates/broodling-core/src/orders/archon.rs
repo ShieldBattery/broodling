@@ -50,7 +50,7 @@ impl Game {
     /// selection, in order, pairs with the nearest later one still unpaired
     /// (`take_nearest_unit_candidate`) and both get the merge order at once.
     pub(crate) fn command_merge_archon(&mut self, player: u8, dark: bool) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         let Some(&first) = sel[..n].first() else {
             return;
         };

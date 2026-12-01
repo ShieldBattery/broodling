@@ -14,6 +14,7 @@ fn setup() -> GameSetup {
             kind: player_kind::HUMAN,
             race: r,
             force: 0,
+            storm_id: 0,
         };
     }
     GameSetup {

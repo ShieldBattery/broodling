@@ -50,7 +50,7 @@ impl Game {
     /// Return cargo (0x1e): 0x5a for a worker carrying minerals, 0x54 for gas;
     /// other units are skipped.
     pub(crate) fn command_return_cargo(&mut self, player: u8, queued: bool) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let c = self.units[unit].worker.cargo_flags;
             let order = if c & 0x2 != 0 {
@@ -69,7 +69,7 @@ impl Game {
     /// Carrier Stop (0x1b) and Reaver Stop (0x1c): 0x34 or 0x07, at
     /// once, for every selected unit passing its order requirements.
     pub(crate) fn command_hangar_stop(&mut self, player: u8, order: OrderId) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             if self.check_order_requirements(order, player, unit) {
                 self.issue_immediate_order_without_target(unit, order);
@@ -79,7 +79,7 @@ impl Game {
 
     /// Hold Position (0x2b): the hold order of the type's family.
     pub(crate) fn command_hold_position(&mut self, player: u8, queued: bool) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let order = OrderId(match self.units[unit].unit_id.0 {
                 0x48 | 0x52 => 0x39,
@@ -99,7 +99,7 @@ impl Game {
     /// already in Siege Mode, or every sieged tank (0x1E, 0x19) not already in Tank Mode, that
     /// may use tech 5 gets 0x62 or 0x63. No order requirement check.
     pub(crate) fn command_siege(&mut self, player: u8, siege: bool, queued: bool) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         let (family, order): (&[u16], OrderId) = if siege {
             (&[0x05, 0x17], OrderId(0x62))
         } else {
@@ -119,7 +119,7 @@ impl Game {
     /// Unload all (0x28): 0x6F for every unit passing its order requirements
     /// (can transport) with a passenger that resolves.
     pub(crate) fn command_unload_all(&mut self, player: u8, queued: bool) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             if self.check_order_requirements(UNLOAD, player, unit) && self.has_passengers(unit) {
                 self.issue_or_queue_without_target(unit, UNLOAD, queued);
@@ -130,7 +130,7 @@ impl Game {
     /// Stim (0x36; `spells.md` 2.2): `try_activate_stim` on every selected unit
     /// passing Stim Packs' use requirement.
     pub(crate) fn command_stim(&mut self, player: u8) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             if !self.check_tech_use_requirements(0, player, unit) {
                 continue;
@@ -168,7 +168,7 @@ impl Game {
     /// cloaking tech runs `start_cloaking`: unless already needing detection, it
     /// pays the tech's energy now and takes the Cloak secondary order.
     pub(crate) fn command_cloak(&mut self, player: u8) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let tech = cloaking_tech(self.units[unit].unit_id.0);
             if !self.check_tech_use_requirements(tech, player, unit) {
@@ -193,7 +193,7 @@ impl Game {
     /// Decloak (0x22, `recv_decloak`): the same requirement, then the Decloak
     /// secondary order, whose body drops the Cloak.
     pub(crate) fn command_decloak(&mut self, player: u8) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let tech = cloaking_tech(self.units[unit].unit_id.0);
             if self.check_tech_use_requirements(tech, player, unit) {
@@ -246,7 +246,7 @@ impl Game {
 
     /// Stop (0x1a): order 0x01.
     pub(crate) fn command_stop(&mut self, player: u8, queued: bool) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             if self.check_order_requirements(STOP, player, unit) {
                 self.issue_or_queue_without_target(unit, STOP, queued);

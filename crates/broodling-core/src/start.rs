@@ -7,6 +7,7 @@
 //! down to 0.
 
 mod map;
+mod team;
 #[cfg(test)]
 mod tests;
 
@@ -14,7 +15,7 @@ use crate::creep::{requires_creep, spreads_creep};
 use crate::game::{Game, GameConfig};
 use crate::geom::Point;
 use crate::list::Slot;
-use crate::placement::{overlord_position, start_footprint};
+use crate::placement::start_footprint;
 use crate::players::Players;
 use crate::ruleset::Ruleset;
 use crate::setup::{GameSetup, player_kind, race};
@@ -71,7 +72,6 @@ const CURSOR_MARKER: SpriteId = SpriteId(0x13e);
 const STARTING_MINERALS: u32 = 50;
 
 const LARVA: UnitId = UnitId(0x23);
-const OVERLORD: UnitId = UnitId(0x2a);
 
 impl Game {
     /// Run `game-start.md` 2 from the reseed through map initialisation and the starting units,
@@ -121,10 +121,16 @@ impl Game {
             g.team.starting_races = team.starting_races;
         }
         if g.play.is_team_game() {
-            // later: `live-vs-replay.md` 2.2 B4 to B9, the shared bases and team control.
-            g.mark_inexact(crate::game::Inexact::Unsupported(
-                "a team game's shared bases",
-            ));
+            match setup.team {
+                // ShieldBattery's team init recomputes the supply maxima (B5).
+                Some(t) => {
+                    g.players.supply_max =
+                        team::team_supply_max(setup.num_teams, t.main_players, t.starting_races);
+                }
+                None => g.mark_inexact(crate::game::Inexact::Unsupported(
+                    "a team game without its main players",
+                )),
+            }
         }
         if setup.game_type == TOP_VS_BOTTOM {
             g.players.ally_forces(&setup.players);
@@ -144,7 +150,18 @@ impl Game {
         }
         self.load_doodads(&setup.map.doodads);
         self.load_map_units(&setup.map);
-        self.create_starting_units();
+        // `initialize_starting_units_and_camera`.
+        if self.play.is_team_game() {
+            // `get_team_game_team_count`: Top vs Bottom counts two teams.
+            let teams = if setup.game_type == TOP_VS_BOTTOM {
+                2
+            } else {
+                setup.num_teams
+            };
+            self.create_team_starting_units(teams);
+        } else {
+            self.create_starting_units();
+        }
         // `rebuild_ai_pathing_state`: only the resource bytes outlive it in a game without
         // computer players.
         self.rebuild_resource_areas();
@@ -161,11 +178,7 @@ impl Game {
             self.create_starting_main_building(player, r);
             let start = self.start_locations[p];
             if r == race::ZERG {
-                let (mw, mh) = self.map_size_i32();
-                let pos = overlord_position(start, mw, mh);
-                if let Some(u) = self.create_unit(OVERLORD, pos.x, pos.y, player) {
-                    self.finish_unit(u);
-                }
+                self.create_starting_overlord(player);
             }
             let worker = match r {
                 race::ZERG => UnitId(0x29),

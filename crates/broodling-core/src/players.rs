@@ -15,6 +15,9 @@ use broodling_rules::generated::{techdata, units, upgrades};
 pub const PLAYERS: usize = PLAYER_SLOTS;
 /// Unit types.
 const TYPES: usize = units::COUNT;
+/// Every player's supply maximum per race in melee, in half supply *(inferred: no writer
+/// found)*.
+pub const MELEE_SUPPLY_MAX: i32 = 400;
 
 /// units.dat group flag bits (`star_edit_group_flags`).
 pub mod group {
@@ -56,6 +59,10 @@ pub struct Players {
     /// Each slot's player type id (`setup::player_kind`).
     pub kinds: [u8; PLAYERS],
     pub races: [u8; PLAYERS],
+    /// Each slot's force (player info +0x0A): its team in a team game.
+    pub forces: [u8; PLAYERS],
+    /// Each slot's Storm id (player info +4), 0xFF for none.
+    pub storm_ids: [u8; PLAYERS],
     pub minerals: [u32; PLAYERS],
     pub gas: [u32; PLAYERS],
     pub cumulative_minerals: [u32; PLAYERS],
@@ -78,6 +85,9 @@ pub struct Players {
     pub all: Counters,
     /// Completed units (`player_unit_counters_apply_a`); `supply` is supply provided.
     pub completed: Counters,
+    /// The supply maximum by race, `[race][player]`, in half supply: 400 in melee, a team
+    /// game's per main player (`live-vs-replay.md` B5).
+    pub supply_max: [[i32; PLAYERS]; 3],
     /// The score rows and the per-type kills and deaths.
     pub scores: Scores,
 }
@@ -104,6 +114,8 @@ impl Players {
         Self {
             kinds: players.map(|p| p.kind),
             races: players.map(|p| p.race),
+            forces: players.map(|p| p.force),
+            storm_ids: players.map(|p| p.storm_id),
             minerals: [starting_minerals; PLAYERS],
             gas: [0; PLAYERS],
             cumulative_minerals: [starting_minerals; PLAYERS],
@@ -119,6 +131,7 @@ impl Players {
             upgrading: [0; PLAYERS],
             all: Counters::new(),
             completed: Counters::new(),
+            supply_max: [[MELEE_SUPPLY_MAX; PLAYERS]; 3],
             scores: Scores::default(),
         }
     }
@@ -253,6 +266,7 @@ mod tests {
                 kind: player_kind::HUMAN,
                 race: 0,
                 force,
+                storm_id: 0,
             };
         }
         let mut p = Players::from_setup(&setup, 50);

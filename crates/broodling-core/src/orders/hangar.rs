@@ -130,7 +130,7 @@ impl Game {
     /// passes the fighter's unit requirements queues it, paid at once; the secondary order is
     /// set to 0x3F afresh unless a fighter is already in production (state 2).
     pub(crate) fn command_train_fighter(&mut self, player: u8) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let id = self.units[unit].unit_id.0;
             if !uses_hangar(id) {

@@ -12,6 +12,7 @@ fn setup() -> GameSetup {
         kind: player_kind::HUMAN,
         race: race::TERRAN,
         force: 0,
+        storm_id: 0,
     };
     GameSetup {
         seed: 1,

@@ -25,8 +25,8 @@ const fn three_quarters(cost: u16) -> u16 {
 
 impl Game {
     /// The one live selected unit, if exactly one.
-    fn single_selected(&mut self, player: u8) -> Option<Slot> {
-        let (sel, n) = self.command_selection(player);
+    fn single_selected(&mut self) -> Option<Slot> {
+        let (sel, n) = self.command_selection();
         (n == 1).then_some(sel[0])
     }
 
@@ -62,7 +62,7 @@ impl Game {
 
     /// Research (0x30, `recv_research`).
     pub(crate) fn command_research(&mut self, player: u8, tech: u8) {
-        let Some(unit) = self.single_selected(player) else {
+        let Some(unit) = self.single_selected() else {
             return;
         };
         if self.check_tech_research_requirements(tech, player, unit)
@@ -74,7 +74,7 @@ impl Game {
 
     /// Upgrade (0x32, `recv_upgrade`).
     pub(crate) fn command_upgrade(&mut self, player: u8, upgrade: u8) {
-        let Some(unit) = self.single_selected(player) else {
+        let Some(unit) = self.single_selected() else {
             return;
         };
         if self.check_upgrade_requirements(upgrade, player, unit)
@@ -201,7 +201,7 @@ impl Game {
     /// Cancel Research (0x31, `cancel_research`): a full refund; the order is left
     /// to end itself.
     pub(crate) fn command_cancel_research(&mut self, player: u8) {
-        let Some(unit) = self.single_selected(player) else {
+        let Some(unit) = self.single_selected() else {
             return;
         };
         let u = &self.units[unit];
@@ -274,7 +274,7 @@ impl Game {
 
     /// Cancel Upgrade (0x33, `cancel_upgrade`).
     pub(crate) fn command_cancel_upgrade(&mut self, player: u8) {
-        let Some(unit) = self.single_selected(player) else {
+        let Some(unit) = self.single_selected() else {
             return;
         };
         let u = &self.units[unit];

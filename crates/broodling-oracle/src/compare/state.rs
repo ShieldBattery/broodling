@@ -399,8 +399,13 @@ fn players(c: &mut Comparison, g: &Game, s: &Snapshot) {
         c.check(
             "player.slot",
             &at,
-            (rec.player_type, rec.race),
-            (p.kinds[i], p.races[i]),
+            (
+                rec.player_type,
+                rec.race,
+                rec.team,
+                u8::try_from(rec.storm_id).unwrap_or(0xff),
+            ),
+            (p.kinds[i], p.races[i], p.forces[i], p.storm_ids[i]),
         );
         c.check("player.alliances", &at, t.alliances[i], p.alliances[i]);
         c.check("player.vision", &at, t.visions[i], p.shared_vision[i]);

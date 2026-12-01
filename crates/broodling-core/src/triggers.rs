@@ -157,13 +157,44 @@ fn tick(t: &mut u16) -> bool {
 
 impl Game {
     /// `initialize_game_victory_triggers` for a melee game: every active player gets the two
-    /// melee triggers.
+    /// melee triggers. Also the trigger-active flags of `initialize_trigger_runtime`,
+    ///which runs earlier, before `init_unit_data`: in a team game its walk reads
+    /// the main-player table before ShieldBattery restores it, as the replay's start leaves it,
+    /// all zero, so only player 0 can be flagged (`live-vs-replay.md` 3.2 item 1; witnessed in
+    /// `sbteam-full`).
     pub(crate) fn initialize_melee_triggers(&mut self) {
+        let active = self.trigger_players_mask();
+        let started = if self.play.is_team_game() {
+            core::array::from_fn(|p| p == 0 && self.player_is_active(0))
+        } else {
+            active
+        };
         for p in 0..8 {
-            let active = self.player_is_active(p);
-            self.triggers.lists[p] = active.then(MeleeList::default);
-            self.triggers.started_active[p] = active;
+            self.triggers.lists[p] = active[p].then(MeleeList::default);
+            self.triggers.started_active[p] = started[p];
         }
+    }
+
+    /// The players `next_active_player_id` walks, in its order: slots 0 to 7, or
+    /// in a team game (`is_multiplayer` and a team count) the main-player table, so that only
+    /// main players get triggers, count as opponents and are resolved (`live-vs-replay.md` B7).
+    fn trigger_players(&self) -> impl Iterator<Item = usize> + '_ {
+        let team = self.play.is_team_game();
+        let slots = (0..8).filter(move |_| !team);
+        let mains = (self.team.main_players.into_iter())
+            .filter(move |_| team)
+            .map(usize::from)
+            .filter(|&p| p < 8);
+        slots.chain(mains).filter(|&p| self.player_is_active(p))
+    }
+
+    /// [`Self::trigger_players`] as a set.
+    fn trigger_players_mask(&self) -> [bool; 8] {
+        let mut mask = [false; 8];
+        for p in self.trigger_players() {
+            mask[p] = true;
+        }
+        mask
     }
 
     /// `next_active_player_id`'s test: slot type 1 to 4 or 7 and not eliminated or departed.
@@ -205,8 +236,14 @@ impl Game {
         // `invalidate_trigger_unit_count_cache`: the first Command condition tested copies.
         let mut cached = false;
         let mut ran = false;
-        for p in 0..8 {
-            if self.triggers.lists[p].is_none() || !self.player_is_active(p) {
+        let mut order = [0usize; 8];
+        let mut n = 0;
+        for p in self.trigger_players() {
+            order[n] = p;
+            n += 1;
+        }
+        for &p in &order[..n] {
+            if self.triggers.lists[p].is_none() {
                 continue;
             }
             ran = true;
@@ -322,8 +359,9 @@ impl Game {
             return 0;
         }
         let a = &self.players.alliances;
+        let walked = self.trigger_players_mask();
         let counted = |p: usize| {
-            self.player_is_active(p)
+            walked[p]
                 && !matches!(
                     self.players.kinds[p],
                     player_kind::NEUTRAL | player_kind::RESCUE_PASSIVE
@@ -352,7 +390,7 @@ impl Game {
     /// keeps its list there (witnessed: anthem-f14195 frame 14232, fs2v2-f10745 10791,
     /// polestar-f14495 14542).
     fn resolve_victory_states(&mut self) {
-        let active: [bool; 8] = core::array::from_fn(|p| self.player_is_active(p));
+        let active = self.trigger_players_mask();
         let mut state = self.triggers.victory_states;
         if (0..8).any(|p| active[p] && state[p] >= 3) {
             for p in 0..8 {

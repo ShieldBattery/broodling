@@ -48,7 +48,7 @@ impl Game {
             return;
         }
         let target = self.unit_from_command_tag(target_tag).unwrap_or(Slot::NONE);
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         let obstructable = orders::UNKNOWN_10
             .get(order.index())
             .is_some_and(|&b| b != 0);

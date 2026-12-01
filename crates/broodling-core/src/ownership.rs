@@ -89,18 +89,33 @@ fn uses(table: &'static [(u16, &'static [u8])], ty: u16) -> impl Iterator<Item =
 }
 
 impl Game {
-    /// Leave Game (0x57) in a replay: `handle_game_player_departure(-1, player, reason)`
-    /// for a non-team game, then the player's selection cleared.
+    /// Leave Game (0x57) in a replay: `handle_game_player_departure(-1, command_user, reason)`,
+    ///replay side.
+    ///
+    /// The player marked is the command user, except in a team game, where it is the command
+    /// user's force byte: the replay side loads it into the variable the non-team path then
+    /// overwrites with the player (`live-vs-replay.md` 3.5, witnessed in `sbteam-full`). A team
+    /// game marks it only when no connected human remains on that force. Either way the
+    /// selection cleared is the command user's.
     pub(crate) fn command_leave_game(&mut self, player: u8, reason: u32) {
         let p = usize::from(player);
-        if p < 8 {
+        let marked = if self.play.is_team_game() {
+            let force = self.players.forces.get(p).copied();
+            force.filter(|&f| self.connected_humans_in_force(f) == 0)
+        } else {
+            Some(player)
+        };
+        if let Some(m) = marked.filter(|&m| m < 8) {
             // `mark_trigger_player_departed` / `_dropped`: the list is
             // freed (`clear_player_trigger_list`).
-            self.triggers.lists[p] = None;
-            if self.triggers.results[p] == 0 {
-                self.triggers.results[p] = if reason == DROPPED { 1 } else { 2 };
-                self.eliminate_defeated_player(player);
+            let i = usize::from(m);
+            self.triggers.lists[i] = None;
+            if self.triggers.results[i] == 0 {
+                self.triggers.results[i] = if reason == DROPPED { 1 } else { 2 };
+                self.eliminate_defeated_player(m);
             }
+        }
+        if p < 8 {
             // `clear_player_selection`.
             self.selections.units[p] = [Slot::NONE; crate::select::SELECTION_SIZE];
         }
@@ -116,14 +131,44 @@ impl Game {
         }
     }
 
-    /// `eliminate_defeated_player(p)` in a non-team melee game: the slot becomes
-    /// a left player's, and each of its units, from the head of its list, goes to player 11.
+    /// `count_connected_human_players_on_team`: the human slots of `force` whose
+    /// Storm id is a net player in the game.
+    fn connected_humans_in_force(&self, force: u8) -> usize {
+        (0..8)
+            .filter(|&i| {
+                self.players.forces[i] == force
+                    && self.players.kinds[i] == player_kind::HUMAN
+                    && self.net_player_in_game(self.players.storm_ids[i])
+            })
+            .count()
+    }
+
+    /// `is_active_game_net_player` during playback: the viewer is the only net
+    /// player in the game, at Storm id 0, so the slot that had Storm id 0 counts as connected
+    /// (`live-vs-replay.md` 3.5; witnessed in `sbteam2-flags`). Only a team game asks.
+    const fn net_player_in_game(&self, storm_id: u8) -> bool {
+        storm_id == 0
+    }
+
+    /// `eliminate_defeated_player(p)`: the slot becomes a left player's (in a
+    /// team game every slot of p's force, B8), then each of p's units, from the head of its
+    /// list, goes to player 11.
     pub(crate) fn eliminate_defeated_player(&mut self, player: u8) {
         let p = usize::from(player);
-        match self.players.kinds[p] {
-            player_kind::COMPUTER => self.players.kinds[p] = LEFT_COMPUTER,
-            player_kind::HUMAN => self.players.kinds[p] = LEFT_HUMAN,
+        let leave = |kind: &mut u8| match *kind {
+            player_kind::COMPUTER => *kind = LEFT_COMPUTER,
+            player_kind::HUMAN => *kind = LEFT_HUMAN,
             _ => {}
+        };
+        if self.play.is_team_game() {
+            let force = self.players.forces[p];
+            for i in (0..8).rev() {
+                if self.players.forces[i] == force {
+                    leave(&mut self.players.kinds[i]);
+                }
+            }
+        } else {
+            leave(&mut self.players.kinds[p]);
         }
         let mut cur = self.units.players[p].head();
         while let Some(unit) = cur.get() {

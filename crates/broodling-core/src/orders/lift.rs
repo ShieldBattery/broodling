@@ -38,7 +38,7 @@ impl Game {
     /// with nothing under construction, researched or upgraded, inside the map's right and
     /// bottom edges (no lower bound).
     pub(crate) fn command_lift_off(&mut self, player: u8, pos: Point) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         if n != 1 {
             return;
         }

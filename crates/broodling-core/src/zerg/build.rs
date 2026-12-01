@@ -346,7 +346,7 @@ impl Game {
     /// (0x82..=0x98) toward a type in the same range that passes its requirements reserves the
     /// type (a building, so nothing is spent) and, unless already morphing, starts 0x2B.
     pub(crate) fn command_building_morph(&mut self, player: u8, t: UnitId) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         if n != 1 {
             return;
         }

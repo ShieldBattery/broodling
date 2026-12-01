@@ -1,9 +1,13 @@
 //! Executing one command (`process_commands`, `commands.md` 1.1 and 4): the handler by id, with
-//! `command_user` and `unique_command_user` both the command's player (they are equal in melee).
+//! `unique_command_user` the command's slot and `command_user` the game player it acts as (the
+//! same slot, but its team's main player under ShieldBattery's dispatch of a shared-control game,
+//! `live-vs-replay.md` A9 and B6). The selection and hotkey arrays are indexed by the first;
+//! ownership, spending and everything else go by the second.
 
 use super::{Command, HotkeyAction};
 use crate::game::{Game, Inexact};
 use crate::geom::Point;
+use crate::setup::Dispatch;
 use crate::unit_pool::UnitTag;
 use broodling_rules::OrderId;
 
@@ -17,8 +21,36 @@ fn raw_tags(tags: &[UnitTag], out: &mut [u32; 13]) -> usize {
 }
 
 impl Game {
-    /// Run one command as `player`. `stamp` is the selection history stamp of this frame.
-    pub fn execute_command(&mut self, player: u8, command: &Command, stamp: u16) {
+    /// The game player slot `slot`'s commands act as: the slot itself, or under ShieldBattery's
+    /// dispatch of a shared-control game (Team Melee, Team Free For All, Team Capture the Flag)
+    /// its force's main player (`process_replay_commands`, `command_game_player`).
+    fn command_user_for(&mut self, slot: u8) -> u8 {
+        let shared = matches!(self.play.game_type, 0x0b..=0x0d);
+        if self.play.dispatch != Dispatch::ShieldBattery || !shared {
+            return slot;
+        }
+        let force = self
+            .players
+            .forces
+            .get(usize::from(slot))
+            .copied()
+            .unwrap_or(0);
+        let main = (force.checked_sub(1))
+            .and_then(|t| self.team.main_players.get(usize::from(t)).copied())
+            .filter(|&m| m < 8);
+        main.unwrap_or_else(|| {
+            self.mark_inexact(Inexact::Unsupported(
+                "a shared-control command with no main player",
+            ));
+            slot
+        })
+    }
+
+    /// Run one command of slot `slot`. `stamp` is the selection history stamp of this frame.
+    pub fn execute_command(&mut self, slot: u8, command: &Command, stamp: u16) {
+        let player = self.command_user_for(slot);
+        self.command_user = player;
+        self.unique_command_user = slot;
         let mut buf = [0u32; 13];
         match command {
             Command::Select { tags } => {
@@ -29,7 +61,7 @@ impl Game {
                 } else {
                     &buf[..n]
                 };
-                self.command_select(player, tags, stamp);
+                self.command_select(slot, tags, stamp);
             }
             Command::SelectAdd { tags } => {
                 let n = raw_tags(tags, &mut buf);
@@ -38,7 +70,7 @@ impl Game {
                 } else {
                     &buf[..n]
                 };
-                self.command_select_add(player, tags, stamp);
+                self.command_select_add(slot, tags, stamp);
             }
             Command::SelectRemove { tags } => {
                 let n = raw_tags(tags, &mut buf);
@@ -47,7 +79,7 @@ impl Game {
                 } else {
                     &buf[..n]
                 };
-                self.command_select_remove(player, tags, stamp);
+                self.command_select_remove(slot, tags, stamp);
             }
             Command::Hotkey { action, group } => {
                 let op = match *action {
@@ -56,7 +88,7 @@ impl Game {
                     HotkeyAction::Add => 2,
                     HotkeyAction::Other(o) => o,
                 };
-                self.command_hotkey(player, op, *group, stamp);
+                self.command_hotkey(slot, op, *group, stamp);
             }
             Command::RightClick {
                 pos,

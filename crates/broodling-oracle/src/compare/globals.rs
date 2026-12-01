@@ -6,9 +6,6 @@ use crate::snapshot::{Globals, Snapshot};
 use broodling_core::Game;
 use broodling_core::list::Slot;
 
-/// Supply max per race in melee, in half supply.
-const SUPPLY_MAX: i32 = 400;
-
 pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
     let Some(r) = &s.globals else {
         c.check("globals.decoded", "dump", true, false);
@@ -30,7 +27,7 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
             let ours = [
                 p.completed.supply[race][i],
                 p.all.supply[race][i],
-                SUPPLY_MAX,
+                p.supply_max[race][i],
             ];
             let theirs = r.supply[race].map(|k| k[i] as i32);
             c.check("player.supply", &format!("{at} race {race}"), theirs, ours);

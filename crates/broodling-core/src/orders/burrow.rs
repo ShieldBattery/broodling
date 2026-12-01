@@ -26,7 +26,7 @@ impl Game {
     /// Burrow (0x2c): every burrowable selected unit with Burrowing that is not
     /// burrowed or burrowing gets 0x74, queued when asked.
     pub(crate) fn command_burrow(&mut self, player: u8, queued: bool) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let u = &self.units[unit];
             if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & BURROWABLE == 0
@@ -44,7 +44,7 @@ impl Game {
     /// Unburrow (0x2d): `begin_unburrow` on every burrowable selected unit with
     /// Burrowing; the queue flag is ignored.
     pub(crate) fn command_unburrow(&mut self, player: u8) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let id = self.units[unit].unit_id;
             if units::SPECIAL_ABILITY_FLAGS[id.index()] & BURROWABLE != 0

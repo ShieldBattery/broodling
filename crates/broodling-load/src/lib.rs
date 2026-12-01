@@ -121,6 +121,7 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
             kind: slot.player_type as u8,
             race: slot.race as u8,
             force: slot.team,
+            storm_id: slot.network_id,
         };
     }
     // `broodrep` reads every race above 2 as Random (6); the game copies the header's byte as it

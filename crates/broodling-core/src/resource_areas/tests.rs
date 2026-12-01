@@ -30,6 +30,7 @@ fn setup() -> GameSetup {
         kind: player_kind::HUMAN,
         race: race::TERRAN,
         force: 0,
+        storm_id: 0,
     };
     let units = vec![
         unit(START, 320, 320, 0, 0),

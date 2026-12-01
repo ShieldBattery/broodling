@@ -16,8 +16,6 @@ pub(crate) const TRAIN: OrderId = OrderId(0x26);
 /// The rally's orders: Move and Follow.
 const MOVE: OrderId = OrderId(0x06);
 const FOLLOW: OrderId = OrderId(0x31);
-/// Supply max per race in a melee game *(inferred: no writer found)*, in half supply.
-const SUPPLY_MAX: i32 = 400;
 /// The three eggs a cancel refunds by their queue: larva Egg, Cocoon, Lurker Egg.
 const EGG: u16 = 0x24;
 const COCOON: u16 = 0x3b;
@@ -68,12 +66,12 @@ impl Game {
     /// `check_unit_supply(player, type)`.
     pub(crate) fn check_unit_supply(&self, player: u8, id: UnitId) -> bool {
         let Some(r) = race(id) else {
-            return supply_allows(id, 0, 0, SUPPLY_MAX);
+            return supply_allows(id, 0, 0, crate::players::MELEE_SUPPLY_MAX);
         };
         let p = usize::from(player);
         let used = self.players.all.supply[r][p];
         let provided = self.players.completed.supply[r][p];
-        supply_allows(id, used, provided, SUPPLY_MAX)
+        supply_allows(id, used, provided, self.players.supply_max[r][p])
     }
 
     /// `check_unit_resources_and_supply(player, type, check_supply)`.
@@ -114,7 +112,7 @@ impl Game {
     /// Cancel construction (0x18): the single selected unit, if its owner sent it,
     /// through `cancel_unit`.
     pub(crate) fn command_cancel_construction(&mut self, player: u8) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         if n == 1 && self.units[sel[0]].player == player {
             self.cancel_unit(sel[0]);
         }
@@ -123,7 +121,7 @@ impl Game {
     /// Cancel Add-on (0x34, `recv_cancel_addon`): a single selected, completed building
     /// of the commanding player that is building an add-on cancels it.
     pub(crate) fn command_cancel_addon(&mut self, player: u8) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         if n != 1 {
             return;
         }
@@ -140,7 +138,7 @@ impl Game {
     /// Cancel Morph (0x19, `recv_cancel_morph`): `cancel_unit` on every selected unit
     /// of the commanding player.
     pub(crate) fn command_cancel_morph(&mut self, player: u8) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         for &u in &sel[..n] {
             if self.units[u].player == player {
                 self.cancel_unit(u);
@@ -238,7 +236,7 @@ impl Game {
 
     /// Train (0x1f), `recv_train`.
     pub(crate) fn command_train(&mut self, player: u8, id: UnitId) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         if n != 1 {
             return;
         }
@@ -349,7 +347,7 @@ impl Game {
     /// larva, Mutalisk, Hydralisk, Hatchery, Lair, Spire or Creep Colony; slot 0xFE cancels the
     /// last queued unit, 0xFF nothing, slots up to 4 that one, then the queue closes up.
     pub(crate) fn command_cancel_train(&mut self, player: u8, slot: u16) {
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         if n != 1 {
             return;
         }

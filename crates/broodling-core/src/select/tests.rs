@@ -117,11 +117,11 @@ fn the_selection_walk_purges_dead_units_everywhere() {
     g.command_select(0, &[at, bt], 1);
     g.command_select(1, &[bt], 1);
     g.units[a].flingy.sprite = Slot::NONE;
-    let (units, n) = g.command_selection(0);
+    let (units, n) = g.selection_of(0);
     assert_eq!((units[0], n), (b, 1));
     g.units[b].order = crate::orders::id::DIE;
     g.units[b].order_state = 1;
-    let (_, n) = g.command_selection(1);
+    let (_, n) = g.selection_of(1);
     assert_eq!(n, 0);
     assert_eq!(
         sel(&g, 0),

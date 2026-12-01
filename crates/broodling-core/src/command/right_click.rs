@@ -469,7 +469,7 @@ impl Game {
             return;
         }
         let target = self.unit_from_command_tag(target_tag).unwrap_or(Slot::NONE);
-        let (sel, n) = self.command_selection(player);
+        let (sel, n) = self.command_selection();
         let group = self.prepare_group_move(&sel[..n], pos, true);
         let mut fow = fow;
         let mut target = target;

@@ -45,6 +45,8 @@ pub struct PlayerSetup {
     pub race: u8,
     /// The force (team) byte of the record.
     pub force: u8,
+    /// The record's Storm id (`network_id`): the net player the slot was in the game.
+    pub storm_id: u8,
 }
 
 /// One `THG2` entry (`docs/spec/map-init.md` 3.5), every field raw.
@@ -171,6 +173,8 @@ pub struct Play {
     pub multiplayer: bool,
     /// The game template's team count.
     pub num_teams: u8,
+    /// The game type id.
+    pub game_type: u16,
     pub dispatch: Dispatch,
     pub logic: LogicVersion,
 }
@@ -181,6 +185,7 @@ impl Play {
             replay: matches!(setup.source, GameSource::Replay(_)),
             multiplayer: setup.multiplayer,
             num_teams: setup.num_teams,
+            game_type: setup.game_type,
             dispatch: setup.dispatch,
             logic: setup.logic,
         }
