@@ -35,9 +35,11 @@ two Dark Templar trained from frame 9926 are cloaked in `finish_unit_post` while
 flags 0x300 when their images' cloak ends, are drawn in draw function 6 (the replay viewer's
 family), keep a detection status of their owner's bit alone, recompute it on the secondary order
 wait's cadence, and are never on the invisible list. Units created hold a detection status of
-0xFFFFFFFF until a cloak. **Not witnessed:** a detector in range (no dump shows a Dark Templar
-detected), reference clearing on lost detection, the invisible list, decloaking, burrow, the
-arbiter field and energy upkeep.
+0xFFFFFFFF until a cloak. **A detector in range** is witnessed on `pvz-f9295` (every frame 9295
+to 9600): a Dark Templar's status goes from its owner's bit to 0x6 at frame 9380 when Zerg detection
+reaches it, on the 30-frame cadence, with every unit's state matching until it dies at 9458.
+**Not witnessed:** reference clearing on lost detection, the invisible list, decloaking, burrow,
+the arbiter field and energy upkeep.
 
 ## 1. Contract
 
