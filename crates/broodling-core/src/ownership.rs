@@ -1,0 +1,289 @@
+//! A player leaving and ownership changes (`death.md` 1.8, `commands.md` 4.13): the Leave Game
+//! command, `eliminate_defeated_player`, and `set_unit_player` with what it carries across.
+
+use crate::game::{Game, Inexact};
+use crate::list::Slot;
+use crate::orders::id as order;
+use crate::setup::player_kind;
+use crate::unit::status;
+use broodling_rules::OrderId;
+use broodling_rules::generated::{orders, units};
+use broodling_rules::iscript::Animation;
+
+/// The neutral player every unit of a leaving player is given to.
+const NEUTRAL: u8 = 11;
+/// The departure reason "was dropped" (result byte 1); any other gives 2.
+const DROPPED: u32 = 0x4000_0006;
+/// The slot types of a player who has left: human, computer.
+const LEFT_HUMAN: u8 = 0x0a;
+const LEFT_COMPUTER: u8 = 0x0b;
+
+/// The techs each unit type uses (records `[type, techs..]` walked from the last).
+const TECH_USERS: [(u16, &[u8]); 23] = [
+    (0x00, &[0x00]),
+    (0x20, &[0x00]),
+    (0x09, &[0x06, 0x07, 0x02]),
+    (0x01, &[0x01, 0x0a]),
+    (0x02, &[0x03]),
+    (0x05, &[0x05]),
+    (0x1e, &[0x05]),
+    (0x08, &[0x09]),
+    (0x0c, &[0x08]),
+    (0x2d, &[0x0c, 0x12, 0x0d, 0x11]),
+    (0x25, &[0x0b]),
+    (0x26, &[0x0b]),
+    (0x29, &[0x0b]),
+    (0x32, &[0x0b]),
+    (0x2e, &[0x0b, 0x0e, 0x0f, 0x10]),
+    (0x43, &[0x17, 0x13, 0x14]),
+    (0x47, &[0x15, 0x16]),
+    (0x22, &[0x22, 0x18, 0x1e]),
+    (0x3c, &[0x19]),
+    (0x3d, &[0x1c]),
+    (0x3f, &[0x1b, 0x1d, 0x1f]),
+    (0x67, &[0x20]),
+    (0x26, &[0x20]),
+];
+
+/// The upgrades each unit type uses (records `[type, upgrades..]`, walked from the
+/// last).
+const UPGRADE_USERS: [(u16, &[u8]); 25] = [
+    (0x00, &[0x10]),
+    (0x02, &[0x11]),
+    (0x09, &[0x13]),
+    (0x01, &[0x14, 0x15]),
+    (0x08, &[0x16]),
+    (0x0c, &[0x17]),
+    (0x2a, &[0x18, 0x19, 0x1a]),
+    (0x25, &[0x1b, 0x1c]),
+    (0x26, &[0x1d, 0x1e]),
+    (0x2d, &[0x1f]),
+    (0x2e, &[0x20]),
+    (0x42, &[0x21]),
+    (0x41, &[0x22]),
+    (0x53, &[0x23, 0x24]),
+    (0x45, &[0x25]),
+    (0x54, &[0x26, 0x27]),
+    (0x43, &[0x28]),
+    (0x46, &[0x29, 0x2a]),
+    (0x48, &[0x2b]),
+    (0x47, &[0x2c]),
+    (0x03, &[0x36]),
+    (0x27, &[0x35, 0x34]),
+    (0x22, &[0x33]),
+    (0x3f, &[0x31]),
+    (0x3c, &[0x2f]),
+];
+
+/// The first Brood War tech and upgrade, written only in a Brood War game.
+const FIRST_BW_TECH: u8 = 0x18;
+const FIRST_BW_UPGRADE: u8 = 0x2e;
+
+/// Each `(record, id)` of a type in a table, records walked from the last.
+fn uses(table: &'static [(u16, &'static [u8])], ty: u16) -> impl Iterator<Item = u8> {
+    table
+        .iter()
+        .rev()
+        .filter(move |(t, _)| *t == ty)
+        .flat_map(|(_, ids)| ids.iter().copied())
+}
+
+impl Game {
+    /// Leave Game (0x57) in a replay: `handle_game_player_departure(-1, player, reason)`
+    /// for a non-team game, then the player's selection cleared.
+    pub(crate) fn command_leave_game(&mut self, player: u8, reason: u32) {
+        let p = usize::from(player);
+        if p < 8 {
+            // `mark_trigger_player_departed` / `_dropped`.
+            self.triggers.has_triggers[p] = false;
+            if self.triggers.results[p] == 0 {
+                self.triggers.results[p] = if reason == DROPPED { 1 } else { 2 };
+                self.eliminate_defeated_player(player);
+            }
+            // `clear_player_selection`.
+            self.selections.units[p] = [Slot::NONE; crate::select::SELECTION_SIZE];
+        }
+    }
+
+    /// `eliminate_defeated_player(p)` in a non-team melee game: the slot becomes
+    /// a left player's, and each of its units, from the head of its list, goes to player 11.
+    pub(crate) fn eliminate_defeated_player(&mut self, player: u8) {
+        let p = usize::from(player);
+        match self.players.kinds[p] {
+            player_kind::COMPUTER => self.players.kinds[p] = LEFT_COMPUTER,
+            player_kind::HUMAN => self.players.kinds[p] = LEFT_HUMAN,
+            _ => {}
+        }
+        let mut cur = self.units.players[p].head();
+        while let Some(unit) = cur.get() {
+            cur = self.units.player_links[unit.index()].next;
+            // `cancel_addon_construction_and_make_unit_neutral`.
+            if self.constructing_addon(unit) {
+                // later: `cancel_addon_construction`.
+                self.mark_inexact(Inexact::Unsupported("an add-on under construction leaving"));
+            }
+            self.set_unit_player(unit, NEUTRAL);
+            if self.units[unit].status_flags & status::HALLUCINATION == 0 {
+                self.set_secondary_order(unit, order::NOTHING);
+            }
+        }
+    }
+
+    /// `unit_is_constructing_secondary_target`: building an add-on that is not
+    /// finished.
+    fn constructing_addon(&self, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        let t = u.secondary_order_target.unit;
+        u.secondary_order.0 == 0x25
+            && u.status_flags & status::GROUNDED_BUILDING != 0
+            && t.is_some()
+            && self.units[t].status_flags & status::COMPLETED == 0
+    }
+
+    /// `set_unit_player(unit, q)`.
+    pub(crate) fn set_unit_player(&mut self, unit: Slot, q: u8) {
+        let (old, ty) = (self.units[unit].player, self.units[unit].unit_id.0);
+        let (o, n) = (usize::from(old), usize::from(q));
+        for t in uses(&TECH_USERS, ty) {
+            let ti = usize::from(t);
+            let had = self.players.tech_researched[o][ti] != 0;
+            if had
+                && self.players.tech_researched[n][ti] == 0
+                && (t < FIRST_BW_TECH || self.brood_war)
+            {
+                self.players.tech_researched[n][ti] = 1;
+            }
+        }
+        for u in uses(&UPGRADE_USERS, ty) {
+            let ui = usize::from(u);
+            let level = self.players.upgrade_level[o][ui];
+            if level > self.players.upgrade_level[n][ui] && (u < FIRST_BW_UPGRADE || self.brood_war)
+            {
+                self.players.upgrade_level[n][ui] = level;
+            }
+        }
+        self.selections.remove_everywhere(unit);
+        if self.units[unit].status_flags & status::GROUNDED_BUILDING != 0 {
+            // `unit_build_queue_entry_is_unit(unit, 0)`: the current entry, at most 0x69.
+            let u = &self.units[unit];
+            if u.build_queue[usize::from(u.current_build_slot) % 5] <= 0x69 {
+                self.clear_build_queue(unit);
+                self.unit_set_animation(unit, Animation::WorkingToIdle, true);
+            }
+            if self.units[unit].building.tech != 0x2c {
+                self.cancel_research(unit);
+            }
+            if self.units[unit].building.upgrade != 0x3d {
+                self.cancel_upgrade(unit);
+            }
+        }
+        if matches!(ty, 0x48 | 0x51..=0x53) {
+            self.clear_build_queue(unit);
+        }
+        self.unit_changing_player(unit, q);
+        if q < 8 {
+            self.mark_inexact(Inexact::Unsupported("a unit given to a playing player"));
+        }
+        // `player_gained_upgrade` for each of the type's upgrades the new owner has.
+        for u in uses(&UPGRADE_USERS, ty) {
+            if self.players.upgrade_level(q, u) != 0 {
+                self.player_gained_upgrade(q, u);
+            }
+        }
+        let u = &self.units[unit];
+        let single = units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x800 != 0;
+        if self.constructing_addon(unit)
+            || u.status_flags & status::COMPLETED == 0
+            || single
+            || matches!(ty, 0x49 | 0x55 | 0x0e)
+            || u.status_flags & status::LOADED != 0
+        {
+            return;
+        }
+        let idle = match self.players.kinds[n] {
+            player_kind::COMPUTER => units::COMPUTER_AI_IDLE[usize::from(ty)],
+            player_kind::RESCUE_PASSIVE => 0xa1,
+            player_kind::NEUTRAL => 0xa2,
+            _ => units::HUMAN_AI_IDLE[usize::from(ty)],
+        };
+        self.issue_immediate_order_without_target(unit, OrderId(idle));
+    }
+
+    /// `unit_changing_player(unit, q, 1)`: counters, the player lists, stale
+    /// weapon targets, power, the turret and speed upgrades.
+    fn unit_changing_player(&mut self, unit: Slot, q: u8) {
+        if self.units[unit].player == q {
+            return;
+        }
+        let morphing = self.is_morphing_zerg_building(unit);
+        if morphing {
+            self.units[unit].status_flags |= status::COMPLETED;
+        }
+        let completed = self.units[unit].status_flags & status::COMPLETED != 0;
+        self.count_unit(unit, -1);
+        if completed {
+            self.count_completed(unit, -1);
+        }
+        let old = usize::from(self.units[unit].player);
+        self.units.players[old].unlink(&mut self.units.player_links, unit);
+        self.units[unit].player = q;
+        let lists = &mut self.units;
+        lists.players[usize::from(q)].push_head(&mut lists.player_links, unit);
+        self.count_unit(unit, 1);
+        if completed {
+            self.count_completed(unit, 1);
+        }
+        if morphing {
+            self.units[unit].status_flags &= !status::COMPLETED;
+        }
+        self.clear_stale_weapon_targets(unit);
+        let u = &self.units[unit];
+        if crate::command::race_of(u.unit_id) == 2
+            && u.status_flags & status::GROUNDED_BUILDING != 0
+        {
+            self.pylon_refresh = true;
+        }
+        let sub = self.units[unit].subunit;
+        if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
+            self.unit_changing_player(sub, q);
+        }
+        self.apply_speed_upgrades(unit);
+    }
+
+    /// `clear_stale_weapon_target_references(u)`: a weapon-targeting order's
+    /// target is dropped where the two units are no longer enemies: `u`'s own, then that of
+    /// every active and hidden unit (or its turret, which stands for it) aimed at `u`.
+    fn clear_stale_weapon_targets(&mut self, u: Slot) {
+        let weapon_order =
+            |g: &Game, x: Slot| orders::USE_WEAPON_TARGETING[g.units[x].order.index()] != 0;
+        let t = self.units[u].order_target.unit;
+        if t.is_some() && weapon_order(self, u) && !self.units_are_enemies(u, t) {
+            self.units[u].order_target.unit = Slot::NONE;
+        }
+        for hidden in [false, true] {
+            let list = if hidden {
+                self.units.hidden
+            } else {
+                self.units.active
+            };
+            let mut cur = list.head();
+            while let Some(n) = cur.get() {
+                cur = self.units.links[n.index()].next;
+                let sub = self.units[n].subunit;
+                let x = if sub.is_some()
+                    && crate::collision::is_subunit_type(self.units[sub].unit_id)
+                {
+                    sub
+                } else {
+                    n
+                };
+                if self.units[x].order_target.unit == u
+                    && weapon_order(self, x)
+                    && !self.units_are_enemies(x, u)
+                {
+                    self.units[x].order_target.unit = Slot::NONE;
+                }
+            }
+        }
+    }
+}

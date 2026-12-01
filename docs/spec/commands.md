@@ -1016,9 +1016,13 @@ reason, false)`. A live game reaches the same function from the network layer
        `cancel_addon_construction_and_make_unit_neutral`: it becomes player 11's
        through `set_unit_player`, and a non-hallucination's secondary order becomes 0x17
        (`death.md` 1.8).
-3. Clear the player's selection.
+3. Clear the player's selection (`clear_player_selection`: the 12 entries, game state that
+   later commands read; hotkeys are untouched).
 
-Alliances and shared vision are untouched.
+Alliances, shared vision and resources are untouched. The reason byte of a replay's command is never
+0x40000006, so a replayed leave always sets result 2. Witnessed: Pole Star frame 14528, with the
+victory at 14542 (`polestar-f14495`). Team games (`is_team_game`: multiplayer with a template team
+count) skip all of this while a connected human teammate remains; they are refused at start here.
 
 **Live versus replay.** The live path (a network player id, not −1) also sets the trigger
 execution timer to 1 (`schedule_trigger_execution_immediate`), which moves the

@@ -210,10 +210,16 @@ impl Game {
         if !building || u.status_flags & status::COMPLETED == 0 || u.player != player {
             return;
         }
-        let tech = u.building.tech;
-        if tech == NO_TECH {
-            return;
+        if u.building.tech != NO_TECH {
+            self.cancel_research(unit);
         }
+    }
+
+    /// `cancel_research`: the full cost back to the unit's owner, the
+    /// researching bit and the unit's fields cleared, WorkingToIdle.
+    pub(crate) fn cancel_research(&mut self, unit: Slot) {
+        let player = self.units[unit].player;
+        let tech = self.units[unit].building.tech;
         let t = usize::from(tech);
         self.pay(
             player,
@@ -277,10 +283,16 @@ impl Game {
         if u.status_flags & status::COMPLETED == 0 || u.player != player || !building {
             return;
         }
-        let up = u.building.upgrade;
-        if up == NO_UPGRADE {
-            return;
+        if u.building.upgrade != NO_UPGRADE {
+            self.cancel_upgrade(unit);
         }
+    }
+
+    /// `cancel_upgrade`: the cost at the current level back to the unit's
+    /// owner, the upgrading bit and the unit's fields cleared, WorkingToIdle.
+    pub(crate) fn cancel_upgrade(&mut self, unit: Slot) {
+        let player = self.units[unit].player;
+        let up = self.units[unit].building.upgrade;
         let (m, g) = self.upgrade_cost(player, up);
         self.pay(player, m, g, true);
         self.players.upgrading[usize::from(player)] &= !(1 << up);

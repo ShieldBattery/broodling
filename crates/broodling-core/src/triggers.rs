@@ -6,7 +6,7 @@
 //! in the trigger step changes state): the elapsed-time tick, which counts the game's seconds at
 //! game +0xE608 every 16 frames, and the leaderboard refresh timer with the same cycle.
 
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::setup::player_kind;
 
 /// The execution timer's reload after a run.
@@ -30,6 +30,9 @@ pub struct Triggers {
     pub results: [u8; 8],
     /// Whether each player still has its trigger list.
     pub has_triggers: [bool; 8],
+    /// `player_trigger_active_flags`: the players active at the start, never
+    /// cleared when one leaves or is eliminated.
+    pub started_active: [bool; 8],
 }
 
 impl Default for Triggers {
@@ -41,6 +44,7 @@ impl Default for Triggers {
             elapsed_seconds: 0,
             results: [0; 8],
             has_triggers: [false; 8],
+            started_active: [false; 8],
         }
     }
 }
@@ -61,7 +65,9 @@ impl Game {
     /// melee triggers.
     pub(crate) fn initialize_melee_triggers(&mut self) {
         for p in 0..8 {
-            self.triggers.has_triggers[p] = self.player_is_active(p);
+            let active = self.player_is_active(p);
+            self.triggers.has_triggers[p] = active;
+            self.triggers.started_active[p] = active;
         }
     }
 
@@ -147,9 +153,11 @@ impl Game {
                     state[p] = 2;
                 }
             }
-            if (0..8).all(|p| !self.triggers.has_triggers[p] || state[p] >= 3) {
+            // Over the players active at the start: one who has left, at 0, keeps this from 5.
+            let started = self.triggers.started_active;
+            if (0..8).all(|p| !started[p] || state[p] >= 3) {
                 for p in 0..8 {
-                    if self.triggers.has_triggers[p] {
+                    if started[p] {
                         state[p] = 5;
                     }
                 }
@@ -159,8 +167,7 @@ impl Game {
             if state[p] != 0 && self.triggers.results[p] == 0 {
                 self.triggers.results[p] = state[p];
                 if state[p] == 2 {
-                    // later: `eliminate_defeated_player` (`death.md` 1.8).
-                    self.mark_inexact(Inexact::Unsupported("eliminating a player"));
+                    self.eliminate_defeated_player(p as u8);
                 }
             }
             if !matches!(state[p], 0 | 4) {
@@ -221,6 +228,5 @@ mod tests {
         g.triggers.execution_timer = 0;
         g.step_triggers();
         assert_eq!(g.triggers.results, [0, 0, 0, 2, 0, 0, 0, 0]);
-        assert!(g.inexact().is_some(), "elimination is not built");
     }
 }

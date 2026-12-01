@@ -371,9 +371,11 @@ links (step 2 and 3 of 1.5 handle those); AI records; and hotkey tags.
    3. Unless a hallucination, secondary order 0x17 if not already.
 4. Local vision masks (replay and observer only).
 
-Subunits are on the player list *(inferred: `unit_death_cleanup` unlinks them from it)*; a turret
-reached after its base has already moved (step 5 of `set_unit_player` recurses) only repeats the
-harmless steps. A unit that has been killed but not yet stepped into `order_die` is still on the
+Subunits are on the player list, and a turret always comes before its base there (`create_unit`
+allocates the base first and both are inserted at the head; `unit_changing_player` moves the base
+then recurses into the turret, again at the head), so the turret moves first and the base's
+recursion returns early. The other order cannot happen; it would be harmful (the prefetched next
+would be the moved turret, at the head of player 11's list). A unit that has been killed but not yet stepped into `order_die` is still on the
 list: it changes owner, and its new idle order is refused because it holds Die.
 
 **`set_unit_player(unit, q)`**, in order:
@@ -383,9 +385,12 @@ list: it changes owner, and its new idle order is refused because it holds Die.
 2. For each upgrade the type uses (table): raise `q`'s level to the old owner's
    if higher. So player 11 accumulates the techs and upgrade levels of every type it is given.
 3. Removed from all selections and the client selection.
-4. A landed building (flag 0x2): if queue entry 0 is a unit type (id at most 0x69),
-   `clear_build_queue` and animation 0x14 (WorkingToIdle) inline; research and upgrade cancelled
-   (command refunds, `production.md`).
+4. A landed building (flag 0x2): if the current queue entry (`unit_build_queue_entry_is_unit(unit,
+   0)`, relative to the current slot) is at most 0x69, `clear_build_queue` and animation 0x14
+   (WorkingToIdle); then, separately, `cancel_research` and `cancel_upgrade` (
+   the 100 % command refunds) credited to the **old owner**. A unit in production that
+   was already given to 11 (it comes earlier in the list) is refunded to 11 by `clear_build_queue`
+   (witnessed: a Gateway's Dragoon, Pole Star frame 14528).
 5. Carrier (0x48) and the reaver family (0x51..0x53): `clear_build_queue`.
 6. `unit_changing_player(unit, q, 1)`, unless already `q`: AI removal; a morphing
    Zerg building gets its completed flag for the duration; counters −1 on the old owner (all
@@ -396,9 +401,10 @@ list: it changes owner, and its new idle order is refused because it holds Die.
    uses weapon targeting and the two are no longer enemies); a Protoss landed building sets the
    pylon refresh flag; `give_ai` (nothing for 11); its subunit, recursively; speed upgrade flags
    re-applied; a carried flag is dropped.
-7. `q` below 8: sprite player bytes. Not for 11.
-8. Upgrades of the new owner applied to the unit (`player_gained_upgrade` for each upgrade with a
-   non-zero level).
+7. `q` below 8: sprite player bytes. Not for 11, so player 11's units keep the old owner's sprite
+   player, which `units_are_enemies` reads for a player-11 target.
+8. For each of the **type's** upgrades (the table of step 2) at a non-zero level for `q`:`
+   player_gained_upgrade`, which walks all of `q`'s units.
 9. Stop here if the unit is building an add-on, is incomplete, is a single-entity type
    (powerups), an Interceptor (0x49), Scarab (0x55) or Nuclear Missile (0x0E), or has unit flag
    0x40 (inside a transport).
@@ -469,7 +475,10 @@ After every player's triggers have run:
 
 1. *(Single player only: cheat states.)*
 2. If any active player's per-run state is 3 or more, every active player still at 0 gets 2; then,
-   if every player with a trigger list is at 3 or more, they all get 5.
+   if every player of `player_trigger_active_flags` (set at game start for each active
+   player, never cleared) is at 3 or more, they all get 5. A player who has left still has its flag
+   and stays at 0, so the last player standing after a leave gets 3, not 5 (witnessed: Pole Star
+   frame 14542, `polestar-f14495`).
 3. For players 0 to 7 in order: a non-zero per-run state is stored in the game result byte
    (+0xE610) **only if that byte is 0**; if the byte is now 2, `eliminate_defeated_player`.
 4. In multiplayer, a player whose per-run state is not 0 or 4 has its trigger list cleared.

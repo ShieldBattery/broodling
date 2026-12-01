@@ -114,6 +114,7 @@ impl Game {
             // Cheats are ignored in multiplayer.
             Command::Cheat { .. } => {}
             Command::CancelTrain { slot } => self.command_cancel_train(player, *slot),
+            Command::LeaveGame { reason } => self.command_leave_game(player, u32::from(*reason)),
             Command::UnloadAll { queued } => self.command_unload_all(player, *queued),
             Command::Alliance { values } => self.command_alliance(player, *values),
             Command::SharedVision { mask } => self.command_shared_vision(player, *mask),
