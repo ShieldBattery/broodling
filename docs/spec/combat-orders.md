@@ -413,10 +413,13 @@ Guard; else face and attack as above (the attack is then refused by range).
 
 **Stay In Range (0x15)**, (unnamed), gated (Goliath's, Siege Tank's attack order). No target →
 `stop_moving_and_reset_target_waypoint`, begin next. Target position copied. Cannot attack →
-without flag 0x08000000 and computer AI, prepend Move to the target position; begin next.
-`in = unit_target_in_current_weapon_range`. State 0: not `in` → `unit_update_move_target_unit`;
-on `in` or success, state 1 and continue, else return. State 1: `in` → stop and reset waypoint;
-else `unit_update_move_target_unit_if_ready`, returning if false. Then, for Goliath (0x03) and
+with neither flag 0x08000000 nor a computer AI, prepend Move (0x06) to the target position; begin
+next. `in = unit_target_in_current_weapon_range`. State 0: not `in` →
+`unit_update_move_target_unit`; on `in` or success, state 1 and go straight to the facing tail
+below (**no stop on the first run**: a unit already in range keeps its move target and walks on;
+witnessed on tank-mode Siege Tanks ordered to attack while moving, Pole Star frame 12007), else
+return. State 1: `in` → stop and reset waypoint; else `unit_update_move_target_unit_if_ready`,
+returning if false. Then, for Goliath (0x03) and
 Alan Schezar (0x11) not moving: if `|(i8)(dir_to_target - facing)| >= 0x20` (-0x80 counts as
 0x80), facing target = target position. The parent never fires; its turret does.
 

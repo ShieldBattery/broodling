@@ -139,16 +139,24 @@ impl Game {
         }
         self.units[unit].order_target.pos = self.unit_pos(t);
         if !self.can_attack_unit(unit, t, true) {
+            // A player's own attack (not an automatic one) walks on to where the target was.
+            if self.units[unit].status_flags & AUTO_ATTACK == 0 {
+                let p = Target {
+                    pos: self.units[unit].order_target.pos,
+                    unit: Slot::NONE,
+                };
+                self.prepend_order(unit, OrderId(0x06), p);
+            }
             return self.begin_next_queued_or_idle_order(unit);
         }
         let inside = self.target_in_current_weapon_range(unit, t);
         if self.units[unit].order_state == 0 {
+            // The first run neither stops nor retargets a unit already in range.
             if !inside {
                 self.update_move_target_unit(unit, t);
             }
             self.units[unit].order_state = 1;
-        }
-        if inside {
+        } else if inside {
             self.stop_moving_and_reset_target_waypoint(unit);
         } else if !self.update_move_target_unit_if_ready(unit, t) {
             return;
