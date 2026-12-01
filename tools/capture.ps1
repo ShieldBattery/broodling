@@ -71,6 +71,7 @@ while ($true) {
 }
 $lock.ReleaseMutex()
 
-Copy-Item -LiteralPath $Replay -Destination $OutDir -Force
+# Keep the replay beside its dumps, unless it was played from there already.
+if ((Split-Path -Parent $Replay) -ne $OutDir) { Copy-Item -LiteralPath $Replay -Destination $OutDir -Force }
 $count = @(Get-ChildItem -LiteralPath $dumpDir -Filter "*.bin" -ErrorAction SilentlyContinue).Count
 "captured $count dump files into $dumpDir in $([int]((Get-Date) - $t0).TotalSeconds)s"
