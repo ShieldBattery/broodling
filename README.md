@@ -4,8 +4,10 @@ A headless engine that runs StarCraft: Brood War / Remastered game logic. Player
 exact game state comes out. No rendering and no input handling.
 
 It is being built to match StarCraft: Remastered build 13515 exactly, and every piece is checked
-against state captured from the real game. `AGENTS.md` has the ground rules and
-`docs/subsystems.md` the map of the work.
+against state captured from the real game. Melee games with human players are in scope so far,
+and twelve whole recorded games match the real game to their last frame. `AGENTS.md` has the
+ground rules, `docs/subsystems.md` the map of the work and where it stands, and `docs/unbuilt.md`
+and `docs/soak.md` what still stops a run.
 
 ## Layout
 
@@ -55,14 +57,15 @@ imports each dump, runs the work to the next one (the trigger step, that frame's
 object step) and compares: a step that reports no unbuilt subsystem must give the real state
 exactly, and each capture keeps a floor of equal steps that only rises. It prints the map of the
 unbuilt (see `docs/unbuilt.md`); `BROODLING_STEP_CAPTURE=<folder>` runs one capture,
-`BROODLING_STEP_REPORT=<file>` writes the map, `BROODLING_STEP_TRACE=1` names each step as it runs.
+`BROODLING_STEP_REPORT=<file>` writes the map, `BROODLING_STEP_TRACE=1` names each step as it runs
+and `BROODLING_STEP_DETAIL=1` prints the differences of each differing exact step.
 
 `replay_run`, `round_trip` and `step_conformance` want `--release`. Each runs its captures in
 parallel, one worker per hardware thread (`BROODLING_TEST_THREADS=<n>` sets the count; about
 450 MB at most with 28), and prints each capture whole, in name order. On 28 threads the whole
-release suite takes about a minute and a half. In a debug build (plain `cargo test --workspace`,
-about three minutes) the last two check every tenth dump or step and skip the floors;
-`BROODLING_STEP_ALL=1` makes the step test check every step anyway.
+release suite takes about three and a half minutes. In a debug build (plain
+`cargo test --workspace`, about three minutes) the last two check every tenth dump or step and
+skip the floors; `BROODLING_STEP_ALL=1` makes the step test check every step anyway.
 
 A capture is held to a test only once this tree has **enrolled** it there: a row in
 `ENROLLED` (`frame0`, `early_steps`), `DUMP_FLOOR` (`round_trip`), `EQUAL_FLOOR`
@@ -86,7 +89,8 @@ Two checks hold the whole engine to its standing rules, over every distinct repl
 `crates/broodling-cli/tests/no_alloc.rs` fails on any allocation, reallocation or free inside a
 step while the game is exact, and `tests/determinism.rs` plays each replay three times (once
 through an export and import halfway) and requires identical state digests (`Game::digest`).
-The core's `clippy.toml` rejects hash maps, clocks and threads.
+`BROODLING_REPLAY=<capture>` checks one replay and `BROODLING_CHECK_ALL=1` plays whole replays in
+debug too. The core's `clippy.toml` rejects hash maps, clocks and threads.
 
 To time the engine (each step's least time over three plays, since other work on the machine
 adds noise):

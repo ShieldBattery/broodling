@@ -1,11 +1,10 @@
-# Subsystem map (draft 0)
+# Subsystem map
 
-A first cut of what the BW / SC:R simulation is made of: the subsystems, the synced state each
-one owns, and the behaviours that leak across them. It is the index the per-subsystem specs will
-hang off.
-
-Nothing here has been checked against the 13515 binaries for this project yet. Every line carries
-the source it came from:
+What the BW / SC:R simulation is made of: the subsystems, the synced state each one owns, the
+behaviours that leak across them, and how far each is built. It is the index the per-subsystem
+specs under `docs/spec/` hang off; those are read from the 13515 binary and say, claim by claim,
+what a capture has witnessed. The tags below mark where a line first came from, before the binary
+was read, and a spec that disagrees with a tagged line supersedes it:
 
 - `[sb]` — ShieldBattery's rollback snapshot inventory (`shieldbattery/game/src/rollback/ranges.rs`),
   which lists the memory SC:R's simulation reads and writes.
@@ -84,9 +83,11 @@ frames, takes 7 to 13 seconds.
 **Measured** (`broodling bench`, release, each step's least time over three plays): the twelve
 games that stay exact to their end average 16 to 85 µs per step for the 1v1s, 69 for a 2v2 and
 91 for a seven-player FFA: 3 to 28 times under the game's own step. The worst 1% of steps run
-50 to 750 µs and the worst single step about 2 ms. A started game holds 2.3 MiB of heap at the extended limits (1.3 at the legacy
-ones) plus its map's terrain (0.26 MiB for 128x128), and stepping allocates nothing
-(`crates/broodling-cli/tests/no_alloc.rs`). A function-level profile is still to be taken.
+50 to 750 µs and the worst single step about 2 ms. A started game holds 2.3 MiB of heap at the
+extended limits (1.3 at the legacy ones) plus its map's terrain (0.26 MiB for 128x128), and
+stepping allocates nothing (`crates/broodling-cli/tests/no_alloc.rs`). Over a corpus the soak
+plays about 430,000 frames a second on 28 threads. A timed function-level profile is still to be
+taken.
 
 The levers below are hypotheses, ranked by expected payoff. None is measured yet.
 
@@ -124,11 +125,11 @@ To keep cleverness from making correctness undebuggable:
 - **Measure before designing.** A profile of OpenBW on a replay, and ShieldBattery's rollback
   benchmark for the real game's step cost, show where a faithful implementation spends its time.
 
-## Frame pipeline (draft)
+## Frame pipeline
 
 The top level is read from the 13515 binary (`step_game_logic` in the 64-bit
-build); it is not yet witnessed by a capture. The inside of the object step is still a draft from
-the other sources.
+build), and so is the object step (`docs/spec/kernel.md`). Whole games played through it match
+the real game to their end (see the validation ladder).
 
 The simulation frame counter is the `u32` at offset 0x14c of the game struct. The global the
 database names `game_frame_count` is a network turn counter, advanced only by `step_network`,
@@ -230,8 +231,10 @@ These constrain the architecture, so they are settled before any subsystem is bu
 
 ## Subsystems
 
-Each entry lists the synced state it owns, the known leaks, and the best existing leads.
-"v1" assumes the proposed first scope: melee replays, human players only.
+Each entry lists the synced state it owns, the known leaks, the best existing leads, and what is
+built. The scope so far is melee games with human players only. What stops a run is kept current
+in two places this map does not repeat: `docs/unbuilt.md` (by step, over the captures) and
+`docs/soak.md` (by whole replay, over a corpus).
 
 ### 1. Kernel: frame loop, RNG, pools, lists
 
@@ -244,7 +247,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   `[nb scr-order-process-gate-and-restagger]`.
 - **Spec**: `docs/spec/kernel.md`, read from the binary. It confirms the neobrood claims above
   (second-position insertion, the gate cadence, the draw before unit allocation).
-- **v1**: yes, first.
+- **Built**: all of it except pausing, which a replay never records.
 
 ### 2. Rules data and map load
 
@@ -260,7 +263,14 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   map entries a melee game creates, unit properties, per-player tables and melee victory.
 - **Leads**: `broodmap`, `broodcasc`. The rules tables are baked into `broodling-rules` by
   `cargo xtask gen-rules`.
-- **v1**: yes. Frame-0 conformance is the first end-to-end test.
+- **Built**: melee, free for all, one on one and Top vs Bottom games from current and legacy
+  (pre-1.18) replays. Not built, by how many replays of the soak's corpus (`docs/soak.md`) each
+  turns away at start:
+  - a computer player in the game: 1781 replays;
+  - other game types: 239 replays, of type 10 (Use Map Settings) 183, 11 (Team Melee) 51, 12
+    (Team Free for All) 3, and one each of types 16 and 20, which `broodrep` does not name;
+  - and, among games that start, damage overlays on a building the map places damaged and map
+    sprites with ids past `sprites.dat`.
 
 ### 3. Terrain and pathing data
 
@@ -273,7 +283,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   grounded buildings are **not** in the contours, contrary to
   `[nb scr-grounded-buildings-live-in-terrain-contours]`; units enter only the pathfinder's
   per-search scratch edges (`docs/spec/pathfinding.md` 1.1).
-- **v1**: yes. Region generation is a good isolated early target: pure function of the map.
+- **Built**: all of it.
 
 ### 4. Commands and selection
 
@@ -290,7 +300,8 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   movement `[nb command-publication-after-movement]`.
 - **Spec**: `docs/spec/commands.md`, read from the binary.
 - **Leads**: `broodrep` exposes per-frame commands for all replay formats.
-- **v1**: yes. Encoding commands, the reverse direction, belongs to the bot layer.
+- **Built**: every command a melee replay uses except the few the soak ranks (Cancel addon
+  among them). Encoding commands, the reverse direction, belongs to the bot layer.
 
 ### 5. Iscript, images and sprites
 
@@ -308,7 +319,8 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   succeeds. The engine counts synced users only and flags a run where such an allocation fails.
 - **Spec**: `docs/spec/iscript.md` for the interpreter, `docs/spec/sprites.md` for the containers,
   which fields the simulation reads, and the draw-function transitions that are simulation.
-- **v1**: yes. A real VM, built before anything that depends on animation timing.
+- **Built**: the whole interpreter, images, sprites and lone sprites; fog sprites are
+  counted against the pools, not simulated.
 
 ### 6. Movement and collision
 
@@ -318,7 +330,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   (collision recovery, return-cargo movement, gather approach) and about fifty further learnings.
   Its implementation was the part its review called structurally decorative, so the state machine
   needs reading from the binary as a whole.
-- **v1**: yes. Highest risk.
+- **Built**: all of it, including collision recovery and the repulse field.
 
 ### 7. Pathfinding
 
@@ -327,8 +339,8 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   limits that truncate searches and change the result: 125 open and 350 nodes for regions, 150
   open and 250 nodes for the short search, both read from the binary; fallback outcomes that
   rewrite the move target `[nb drained-short-path-fallback-...]`.
-- **Spec**: docs/spec/pathfinding.md
-- **v1**: yes.
+- **Spec**: `docs/spec/pathfinding.md`.
+- **Built**: all of it.
 
 ### 8. Spatial queries
 
@@ -340,7 +352,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   return candidates in the same order, which means carrying the equal-edge order as state.
 - **Spec**: `docs/spec/unit-finder.md`, and `docs/spec/placement.md` for the searches built on
   it.
-- **v1**: yes.
+- **Built**: all of it.
 
 ### 9. Orders
 
@@ -351,15 +363,11 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   carrier and reaver hangars; nukes; critters; death.
 - **Leads**: neobrood has learnings for most families, strongest for gathering and construction,
   with dated coverage audits for combat, spellcasting and Zerg production.
-- **Spec**: `docs/spec/orders.md`.
-- **Spec**: `docs/spec/gathering.md`.
-- **Spec**: `docs/spec/construction.md`.
-- **Spec**: `docs/spec/combat-orders.md`.
-- **Spec**: docs/spec/death.md
-- **Spec**: docs/spec/special-units.md
-- **Spec**: docs/spec/spells.md
-- **Spec**: docs/spec/spells-protoss.md
-- **v1**: yes, family by family in the order replays need them.
+- **Spec**: `docs/spec/orders.md`, `gathering.md`, `construction.md`, `combat-orders.md`,
+  `death.md`, `special-units.md`, `spells.md` and `spells-protoss.md`.
+- **Built**: family by family in the order replays need them; most of every family is built.
+  The orders still missing are the ones `docs/soak.md` ranks (unloading on the move leads by
+  far), each reported by its id and name when a run reaches it.
 
 ### 10. Weapons, bullets and damage
 
@@ -377,8 +385,11 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   cleared, and the lurker ring and last spawner compare units by identity.
 - **Leads**: the single-hit damage pipeline is captured bit-exactly
   `[nb scr-single-hit-damage-pipeline]`.
-- **Spec**: docs/spec/weapons.md
-- **v1**: yes.
+- **Spec**: `docs/spec/weapons.md`.
+- **Built**: attacks, bullets, splash, bounces, the lurker ring and the explosions of Irradiate,
+  Dark Swarm, Consume, Disruption Web, Optical Flare, Parasite and Spawn Broodlings. The other
+  spell explosions (Lockdown, EMP Shockwave, Ensnare, Plague, Stasis Field, Yamato Gun,
+  Restoration, Corrosive Acid, Mind Control, Feedback, Maelstrom) are reported by name.
 
 ### 11. Status effects, energy and timers
 
@@ -387,9 +398,10 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   cadence is a per-unit phase counter (unit +0x1B2) that is never restaggered, not a global
   tick. A medic's being-healed flag is cleared in the target's own step, so it depends on list
   order `[nb medic-heal-order-and-acquisition]`.
-- **Spec**: `docs/spec/unit-timers.md`.
-- **Spec**: docs/spec/spells.md
-- **v1**: yes.
+- **Spec**: `docs/spec/unit-timers.md` and `docs/spec/spells.md`.
+- **Built**: the timers, energy, regeneration and the effects of the built spells. Not built:
+  the ticks and expiry of Stasis, Ensnare, Lockdown, Maelstrom, Plague and acid spores, and some
+  effects across a type change, a burrow or inside a transport.
 
 ### 12. Vision, detection and cloak
 
@@ -399,7 +411,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   elevation blocks sight `[nb engine-vision-and-sprite-visibility]`.
 - **Bot layer**: this is also the source of its per-player view.
 - **Spec**: `docs/spec/vision.md`.
-- **v1**: yes.
+- **Built**: all of it.
 
 ### 13. Creep
 
@@ -408,7 +420,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
 - **Leaks**: recession draws from the RNG `[nb scr-global-creep-recession]`; creep changes
   walkability.
 - **Spec**: `docs/spec/creep.md`.
-- **v1**: yes.
+- **Built**: all of it, recession included.
 
 ### 14. Players and economy
 
@@ -416,14 +428,15 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   player array.
 - **Spec**: `docs/spec/production.md`: resources, supply and unit counters, the requirement
   programs, training, Zerg morphs, research, upgrades, cancels and refunds.
-- **v1**: yes.
+- **Built**: all of it, scores included; a few requirement ops are reported by name.
 
 ### 15. Triggers
 
 - **Owns** `[sb]`: per-player trigger lists, wait flags and timers, victory states, unit-count
   caches, the execution, elapsed-time and leaderboard timers.
-- **Spec**: docs/spec/death.md
-- **v1**: melee victory and defeat only. Use Map Settings later.
+- **Spec**: `docs/spec/death.md` (1.9 to 1.11) and `docs/spec/map-init.md` 3.10.
+- **Built**: melee victory and defeat, with each trigger's run state and a player leaving. Use
+  Map Settings triggers are later.
 
 ### 16. Computer AI
 
@@ -434,7 +447,7 @@ Each entry lists the synced state it owns, the known leaks, and the best existin
   each resource's area byte are built at map init and recounted every 451 frames by
   `step_ai_frame`, and every cargo deposit adds to the player's AI available-resource counters.
   None of it is read by human-game simulation. The rest of `step_ai_frame` is unread.
-- **v1**: no.
+- **Built**: only the resource areas; games with computer players are refused at start.
 
 ### Not simulation
 
@@ -461,49 +474,55 @@ One file per subsystem under `docs/spec/`:
 Each rung is cheaper to debug than the one after it.
 
 1. **Pure functions.** Arithmetic helpers and tables, tested exhaustively against the real game.
-2. **Load.** Frame-0 state from map and replay header: regions, placed units, RNG state.
+2. **Load.** Frame-0 state from map and replay header, and the two object steps before frame 1.
 3. **Purpose-built replays.** One short scene per contract, written with neobrood's
    `replay-writer`, run in real SC:R for the expected result.
-4. **Single-step conformance.** Import a full-state dump of frame N, step once, compare with the
-   dump of frame N+1. Built: `Game::import` (`broodling-core` `import`) takes a plain description
-   of the whole state, which the oracle fills from a dump (`broodling-oracle` `import`).
-5. **Windows, then full replays** over a corpus.
+4. **Single-step conformance.** Import a full-state dump of one frame (`Game::import`, filled
+   from the dump by `broodling-oracle` `import`), step once, compare with the next dump.
+5. **Windows, then full replays**, against captures; then a corpus with no oracle.
 6. **Hash agreement** with real clients, for the bot layer only.
 
-**Where the project stands.** Rungs 2 and 5 are partly climbed on real captures, with every
-decoded class of state compared (`broodling-oracle` `compare`), the draw count since the seed
-equal, and no run flagged inexact:
+**Where the project stands.** Every comparison covers every decoded class of state
+(`broodling-oracle` `compare`) and the draw count since the seed, and a run flagged inexact does
+not count as a match. The tests print the current numbers; these are from 1 December 2026.
 
-- frame 0 (`init`) of every capture with a replay: five games (Pole Star three times, Anthem
-  ZvP, Dragon's Lair ZvP, and Fighting Spirit, a 2v2 Top vs Bottom), `tests/frame0.rs`;
-- the two early object steps of the same five: `tests/early_steps.rs`;
-- frames 96 to 104 of one game (Pole Star, runA and runB), after the object step and after the
-  trigger step of each frame, played from game start with the replay's commands:
-  `tests/opening.rs`;
-- **the whole Pole Star replay through frame 3700**, played from game start and compared at every
-  dump of `polestar-long` (every 5 frames to 400, every 20 to 1000, every 100 after) and of the
-  dense windows `polestar-f250`, `-f1000`, `-f1290`, `-f2200`, `-f3300`: `tests/replay_run.rs`,
-  whose `FRONTIER` (3700, 8316 draws from the seed in both) only moves forward. That covers the
-  whole mining economy (cargo, return, deposit, depot and patch searches), training with rallies,
-  right click and targeted orders, Follow, group moves onto walkable ground, Terran construction
-  with its SCV loop, the start of a Protoss warp-in, the Probe and SCV sparks with their miss
-  rolls, hallucination and mineral deaths, and fog sprites left out of the pool comparison.
+- **Rung 1:** unit tests beside the code, against values read from the binary.
+- **Rung 2:** `tests/frame0.rs` and `tests/early_steps.rs` over the captures enrolled for them
+  (17 and 11), legacy pre-1.18 games among them.
+- **Rung 3:** not used as its own rung yet. Captures of real games, dense windows around one
+  behaviour (the `-fNNNN` captures), have served instead.
+- **Rung 4:** `tests/round_trip.rs` imports every dump of every capture and compares it with
+  itself: zero differences (11207 dumps in 69 captures), so the import and the comparison cover
+  the same state. `tests/step_conformance.rs` steps each pair of consecutive dumps from the
+  imported first: all 5976 pairs are equal, and `KNOWN_DIFFERENCES` is empty. A capture is held
+  to it once enrolled (`README.md`). Its by-product, **the map of the unbuilt**, is
+  `docs/unbuilt.md`.
+- **Rung 5:** `tests/replay_run.rs` plays each capture's replay from the start and compares it at
+  every dump up to its `FRONTIERS` frame, which only moves forward. Twelve whole games match to
+  their end: Pole Star TvP, Anthem ZvP, Dragon's Lair ZvP, a Fighting Spirit 2v2 Top vs Bottom,
+  a seven-player free for all, and the `tvz`, `tvz2`, `tvt`, `pvz`, `pvt`, `ptz` and `pvp` games.
+  Four match part of the way: `mix-long` to frame 19400 of 43954, `tvp-long` to 24200 of 36351,
+  and two legacy games, `ffa8-long` (eight players) to 21600 of 46002 and `tvb6-long` (a
+  six-player Top vs Bottom) to 16600, its dumps running to 47300.
+- **Rung 5, the corpus:** `broodling soak` (`docs/soak.md`) plays a private folder of 5124
+  replays with no oracle. Of the 3097 the engine starts, 2773 reach their end without reaching
+  anything unbuilt and 324 stop on something unbuilt, ranked there; none panics, with overflow
+  checks on. Without an oracle, reaching the end is not proof a replay matched the real game;
+  the captures above are that proof. The other 2027 are refused at start, the largest gap by far
+  (subsystem 2).
+- **Rung 6:** not started.
 
-The last known gap, the computer AI's resource areas (`map-init.md` 3.11), is closed: each
-resource's area byte and the whole area table match at init, and no class is excused at any
-compared point. The Pole Star run's frontier and what stops it are kept in
-`tests/replay_run.rs` (`FRONTIERS`).
+Tests that need no real game run alongside the ladder:
 
-**Rung 4 stands on every capture.** `tests/round_trip.rs` imports each dump of every capture and
-compares it with itself: zero differences in every class (9377 dumps in 60 captures), which shows
-that the import and the comparison cover the same state. `tests/step_conformance.rs` steps each
-pair of consecutive dumps from the imported first: of 5247 pairs, 5142 are equal, 105 reach a
-subsystem that is not built (reported by its hook), and none differs while every subsystem it
-reached is built (`KNOWN_DIFFERENCES` is empty). The test fails if an exact pair of an enrolled
-capture differs or a capture's count of equal pairs falls below its floor; a new capture is
-enrolled with one command (`README.md`). Its by-product, **the map of the unbuilt** (which unbuilt subsystem stops how many steps, and which
-state differs then, each with an example pair), is kept in `docs/unbuilt.md` and regenerated by
-the command at its top whenever a subsystem lands.
+- **Unit tests** beside the code.
+- **Engine-wide checks** (`crates/broodling-cli/tests`), over every distinct replay of the
+  captures: no allocation, reallocation or free inside a step while the game is exact, and
+  determinism: three plays, one through an export and import halfway, give identical state
+  digests (`Game::digest`). The core's `clippy.toml` rejects hash maps, clocks and threads.
+- **Fuzzing**: `cargo fuzz` targets in `fuzz/`, run under WSL as in `broodrep/fuzz`. Random and
+  mutated command streams must never panic.
+- **Soak**: whole replays over a corpus (rung 5 above), with throughput.
+
 Game struct offsets the oracle reads, each validated against the Pole Star dumps
 (`crates/broodling-oracle/src/snapshot/globals.rs`): minerals +0x00, gas +0x30, cumulative gas
 +0x60, cumulative minerals +0x90, hotkey groups +0xD70 (`commands.md` 3.1), supply +0x3054 to
@@ -511,15 +530,6 @@ Game struct offsets the oracle reads, each validated against the Pole Star dumps
 seconds +0xE608 (`map-init.md` 3.10), game result bytes +0xE610; and outside the struct the
 `selections` range (unit pointers), `selection_hotkey_last_used_frames`, and the three trigger
 countdowns.
-
-Tests that need no real game run alongside the ladder:
-
-- **Unit tests** beside the code.
-- **Properties**: stepping is deterministic; restoring a snapshot and stepping gives the same
-  state as stepping without the snapshot; an optimised path agrees with the plain engine.
-- **Fuzzing**: random and mutated command streams must never panic and must hold the properties
-  above. `cargo fuzz` under WSL, set up as in `broodrep/fuzz`.
-- **Soak**: whole replays over a corpus, tracking speed and memory as well as agreement.
 
 ## Decisions
 
@@ -544,12 +554,13 @@ Tests that need no real game run alongside the ladder:
 
 ## Open questions
 
-- The command timing rule (see the frame pipeline).
+- What game-speed value the trigger step is given during playback.
 - ShieldBattery's reproduction of the order-queue check gates a second floating-worker fix on
   build 9713 or later (`shieldbattery/game/src/bw_scr/game.rs`). No comparison against 9713 was
   found in the 13515 binary. Either it is somewhere the scan missed or the fix takes another
   form.
-- Whether any computer-AI state is touched in a game with only human players.
+- How much of the computer AI's state a game with only human players touches beyond the
+  resource areas (subsystem 16).
 
 ## Version gates
 
@@ -634,8 +645,3 @@ ruleset value**, resolved once when a game starts from the replay's version, `BF
 ShieldBattery logic version. Simulation code tests a named rule ("harvester may bypass queue
 limit"), never a build number. SC:R's own gates and ShieldBattery's fixes need this anyway, so
 older versions become more entries in the same table, plus a rules-data set per version.
-
-## Open questions
-
-- What game-speed value the trigger step is given during playback.
-- Whether any computer-AI state is touched in a game with only human players.
