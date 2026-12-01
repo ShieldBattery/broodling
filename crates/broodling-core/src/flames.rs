@@ -1,7 +1,7 @@
 //! Building damage flames (`unit-timers.md` 3.8): the flame images a completed building shows
 //! as its hit points fall, and takes away as they rise.
 
-use crate::game::Game;
+use crate::game::{Game, Inexact};
 use crate::list::Slot;
 use crate::sprite::Placement;
 use crate::unit::status;
@@ -40,20 +40,24 @@ pub(crate) fn flame_states(image: ImageId) -> u8 {
     })
 }
 
-/// The state hit points call for (`unit_update_building_overlay_state_from_hitpoints`): with
-/// `M` the rules maximum and `F` the flame states, `(hp - r - M/3 - 1) / step`, at least 0,
-/// where `step = (M - M/3) / (F + 1)` and `r = (M - M/3) % step`.
-pub(crate) fn target_state(max: i32, states: u8, hp: i32) -> u8 {
+/// The state hit points call for (`unit_update_building_overlay_state_from_hitpoints`): with `M`
+/// the rules maximum and `F` the flame states, `(hp - r - M/3 - 1) / step`, at least 0, where
+/// `step = (M - M/3) / (F + 1)` and `r = (M - M/3) % step`. `None` for a step of 0, which has no
+/// defined result (no stock type is that small).
+pub(crate) fn target_state(max: i32, states: u8, hp: i32) -> Option<u8> {
     let third = max / 3;
     let span = (max - third) as u32;
     let step = span / (u32::from(states) + 1);
+    if step == 0 {
+        return None;
+    }
     let r = span % step;
     let t = (hp
         .wrapping_sub(r as i32)
         .wrapping_sub(third)
         .wrapping_sub(1))
         / step as i32;
-    t.max(0) as u8
+    Some(t.max(0) as u8)
 }
 
 impl Game {
@@ -85,8 +89,10 @@ impl Game {
             return;
         }
         let max = units::HIT_POINTS[u.unit_id.index()];
-        let t = target_state(max, self.unit_flame_states(unit), u.flingy.hp);
         let sprite = u.flingy.sprite;
+        let Some(t) = target_state(max, self.unit_flame_states(unit), u.flingy.hp) else {
+            return self.mark_inexact(Inexact::NonStock("a flame step of zero"));
+        };
         while self.units[unit].overlay_state < t {
             self.flames_shrink(sprite);
             self.units[unit].overlay_state += 1;
@@ -161,6 +167,10 @@ impl Game {
             return;
         }
         let half = u32::from(flame_states(main_id) >> 1);
+        if half == 0 {
+            // The game draws first; what follows has no defined result.
+            return self.mark_inexact(Inexact::NonStock("a flame slot drawn from no states"));
+        }
         let n = u32::from(self.rng.draw()) % half + 1;
         let (mut counted, mut i) = (0, 0u16);
         let (slot, offset) = loop {
@@ -217,8 +227,19 @@ mod tests {
         let f = flame_states(ImageId(image));
         let max = 1250 << 8;
         assert!(f > 0);
-        assert_eq!(target_state(max, f, max), f);
-        assert_eq!(target_state(max, f, max / 3), 0);
+        assert_eq!(target_state(max, f, max), Some(f));
+        assert_eq!(target_state(max, f, max / 3), Some(0));
+        assert_eq!(target_state(2, 4, 2), None, "a step of 0");
+    }
+
+    #[test]
+    fn stock_flame_images_have_a_used_slot() {
+        for i in 0..images::COUNT {
+            if images::DAMAGE_OVERLAY[i] != 0 {
+                let f = flame_states(ImageId(i as u16));
+                assert!(f >= 2, "image {i:#x}: {f}");
+            }
+        }
     }
 
     #[test]

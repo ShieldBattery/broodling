@@ -416,6 +416,11 @@ damaging a completed Zerg building from frame 2581, with Zerg regeneration givin
 through `unit_add_hitpoints`; every dump through frame 2900 matches. Whether a flame image was
 created in that stretch was not checked, so the image placement is not yet witnessed.
 
+Two divisions have no defined result: `step` when `M - third < F + 1`, and the slot draw when `F <
+2`. Stock data reaches neither (every image with a damage overlay has a used slot, tested in
+`flames.rs`, and raw hit points are at least 0x100), so both report a non-stock input. A second
+reading of these rules on the Pole Star branch agrees on the state, the placement and the walk.
+
 ### 3.9 Other per-frame flags
 
 - **Disruption web** (`step_units`, `kernel.md` 3.2 passes 3 and 4): flag 0x8000 is
