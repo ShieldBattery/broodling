@@ -22,7 +22,7 @@ const MOVE: OrderId = OrderId(0x06);
 
 impl Game {
     /// Set the auto-attack flag on the unit and the unit in its raw subunit field.
-    pub(super) fn flag_auto_attack(&mut self, unit: Slot) {
+    pub(crate) fn flag_auto_attack(&mut self, unit: Slot) {
         self.units[unit].status_flags |= AUTO_ATTACK;
         let sub = self.units[unit].subunit;
         if sub.is_some() {

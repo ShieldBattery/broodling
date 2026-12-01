@@ -2,7 +2,7 @@
 //! points, turning on an enemy that attacked or came into range.
 
 use crate::flingy::Target;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::{NO_FOW, QueuedOrder};
 use crate::unit::status;
@@ -49,9 +49,21 @@ impl Game {
             return;
         }
         self.units[unit].order_timer = 15;
-        if self.units[unit].unit_id.0 == MEDIC {
-            // later: `find_medic_heal_target`, and Medic Heal (0xB0) before the Patrol.
-            return self.mark_inexact(Inexact::Unsupported("a Medic's patrol"));
+        if self.units[unit].unit_id.0 == MEDIC
+            && let Some(h) = self.find_medic_heal_target(unit)
+            && self.units[unit].order_target.unit.is_none()
+        {
+            // As a retaliation, with Medic Heal on the injured unit and no previous attacker.
+            let current = self.units[unit].order_target;
+            self.prepend_order(unit, PATROL, current);
+            let heal = Target {
+                pos: self.unit_pos(h),
+                unit: h,
+            };
+            self.prepend_order(unit, OrderId(0xb0), heal);
+            self.units[unit].previous_attacker = Slot::NONE;
+            self.begin_next_clearing(unit);
+            return self.flag_auto_attack(unit);
         }
         let reached = self.reached(unit);
         if reached != 0 {

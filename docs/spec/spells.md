@@ -254,6 +254,10 @@ body.
 
 ### 2.1 Medic: 0xAF, 0xB0..0xB3
 
+Built from this section. Witnessed on `pvt-long` (exact through 18400): Medics in 0xAF searching
+every gate and finding nothing, and Heal Move (0xB1). Not witnessed: a heal (no Medic's energy
+drops in that stretch), Medic Heal's states, Hold Position and 0xB3.
+
 **Heal target search** (`find_medic_heal_target`): null unless
 `check_tech_use_requirements(0x22, medic's player, medic)`. Then (human owner)
 `find_nearest_unit_around_unit(medic, 0xA0, is_valid_medic_autoheal_target, medic)`: the nearest

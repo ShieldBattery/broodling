@@ -14,6 +14,7 @@ mod gather_state;
 pub(crate) mod idle;
 mod land;
 mod lift;
+mod medic;
 mod mine;
 mod neutral;
 mod repair;

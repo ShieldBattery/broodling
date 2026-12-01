@@ -141,6 +141,10 @@ impl Game {
             0x1f => self.order_probe_build(unit),
             0x21 => self.order_constructing(unit),
             0x22 => self.order_repair(unit),
+            0xb0 => self.order_medic_heal(unit),
+            0xb1 => self.order_medic_move(unit),
+            0xb2 => self.order_medic_hold_position(unit),
+            0xb3 => self.order_medic_heal_to_idle(unit),
             0x1a => self.order_drone_build(unit),
             0x29 => self.order_zerg_birth(unit),
             0x2a => self.order_unit_morph(unit),
@@ -208,6 +212,7 @@ impl Game {
             0xa4 => self.order_init_pylon_power(unit),
             0x6b => self.order_hold_position(unit),
             0x98 => self.order_patrol(unit),
+            0xaf => self.order_medic_idle(unit),
             0x6c | 0x88 => {
                 if self.units[unit].order_state == 0 {
                     self.stop_moving_and_reset_target_waypoint(unit);

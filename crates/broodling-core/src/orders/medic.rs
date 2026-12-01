@@ -1,0 +1,254 @@
+//! The Medic (`spells.md` 2.1): the heal target search, one heal, and the orders 0xAF (idle,
+//! gated), 0xB0 (heal), 0xB1 (heal move), 0xB2 (hold position) and 0xB3 (heal to idle), the last
+//! four every frame.
+
+use crate::finder::{Origin, Rect};
+use crate::flingy::Target;
+use crate::flingy::flags as fl;
+use crate::game::Game;
+use crate::list::Slot;
+use crate::orders::{NO_FOW, QueuedOrder};
+use crate::timers::is_disabled;
+use crate::unit::status;
+use broodling_rules::OrderId;
+use broodling_rules::generated::units;
+use broodling_rules::iscript::Animation;
+
+/// The Healing tech.
+const HEALING: u8 = 0x22;
+const MEDIC_HEAL: OrderId = OrderId(0xb0);
+const MEDIC_MOVE: OrderId = OrderId(0xb1);
+const MEDIC_TO_IDLE: OrderId = OrderId(0xb3);
+/// Half the side of the square searched for a heal target.
+const SEARCH: i16 = 0xa0;
+/// How close a Medic heals from, box to box.
+const REACH: i32 = 30;
+/// The most hit points (1/256) one heal restores.
+const MAX_HEAL: u32 = 0xc8;
+/// units.dat special ability flags.
+const BUILDING: u32 = 0x1;
+const ORGANIC: u32 = 0x1_0000;
+
+/// What one heal attempt did (`medic_try_heal_target`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Heal {
+    Failed,
+    Healed,
+    NoEnergy,
+    OutOfRange,
+}
+
+impl Game {
+    /// `find_medic_heal_target` for a human Medic: with Healing, the nearest unit
+    /// within 160 of it that is not being healed, not a hallucination and can be healed.
+    pub(crate) fn find_medic_heal_target(&mut self, m: Slot) -> Option<Slot> {
+        let player = self.units[m].player;
+        if !self.check_tech_use_requirements(HEALING, player, m) {
+            return None;
+        }
+        let p = self.unit_pos(m);
+        let area = Rect::new(
+            p.x.wrapping_sub(SEARCH),
+            p.y.wrapping_sub(SEARCH),
+            p.x.wrapping_add(SEARCH),
+            p.y.wrapping_add(SEARCH),
+        );
+        let o = Origin {
+            x: p.x,
+            y: p.y,
+            unit: Some(m),
+        };
+        let pos = |u: Slot| {
+            let q = self.unit_pos(u);
+            (q.x, q.y)
+        };
+        self.finder.nearest(o, area, pos, |c| {
+            let u = &self.units[c];
+            u.effects.being_healed == 0
+                && u.status_flags & status::HALLUCINATION == 0
+                && self.medic_can_heal(m, c)
+        })
+    }
+
+    /// `medic_can_heal_target(m, t)`.
+    fn medic_can_heal(&self, m: Slot, t: Slot) -> bool {
+        if t.is_none() || t == m {
+            return false;
+        }
+        let (mu, tu) = (&self.units[m], &self.units[t]);
+        let flags = units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()];
+        mu.status_flags & status::HALLUCINATION == 0
+            && flags & ORGANIC != 0
+            && flags & BUILDING == 0
+            && tu.status_flags & status::FLYING == 0
+            && !self.units_are_enemies(m, t)
+            && mu.player < 8
+            && tu.player < 8
+            && tu.flingy.hp < units::HIT_POINTS[tu.unit_id.index()]
+            && !is_disabled(tu)
+    }
+
+    /// `medic_try_heal_target(m, t)`: a target already being healed is swapped for
+    /// a new search's; then within reach, up to 200 (1/256) hit points for half that in energy.
+    fn medic_try_heal(&mut self, m: Slot, t: Slot) -> Heal {
+        let player = self.units[m].player;
+        if !self.check_tech_use_requirements(HEALING, player, m) || !self.medic_can_heal(m, t) {
+            return Heal::Failed;
+        }
+        let mut t = t;
+        if self.units[t].effects.being_healed != 0 {
+            let Some(n) = self.find_medic_heal_target(m) else {
+                return Heal::Failed;
+            };
+            t = n;
+            self.set_medic_target(m, t);
+            self.update_move_target_unit(m, t);
+        }
+        if !self.units_within(m, t, REACH) {
+            return Heal::OutOfRange;
+        }
+        let tu = &self.units[t];
+        let missing = units::HIT_POINTS[tu.unit_id.index()].wrapping_sub(tu.flingy.hp) as u32;
+        let a = missing.min(MAX_HEAL);
+        let cost = (a >> 1) as u16;
+        if self.units[m].energy < cost {
+            return Heal::NoEnergy;
+        }
+        self.units[m].energy -= cost;
+        self.add_hitpoints(t, a as i32);
+        self.units[t].effects.being_healed = 1;
+        Heal::Healed
+    }
+
+    /// `set_unit_order_target`: the unit and its position.
+    fn set_medic_target(&mut self, m: Slot, t: Slot) {
+        self.units[m].order_target = Target {
+            pos: self.unit_pos(t),
+            unit: t,
+        };
+    }
+
+    /// 0xAF Medic (`order_medic_idle`), gated: a heal target starts Medic Heal.
+    pub(crate) fn order_medic_idle(&mut self, m: Slot) {
+        let Some(t) = self.find_medic_heal_target(m) else {
+            return;
+        };
+        self.issue_immediate_order_without_target(m, MEDIC_HEAL);
+        self.set_medic_target(m, t);
+        self.update_move_target_unit(m, t);
+    }
+
+    /// 0xB0 Medic Heal (`order_medic_heal`), every frame.
+    pub(crate) fn order_medic_heal(&mut self, m: Slot) {
+        let r = self.medic_try_heal(m, self.units[m].order_target.unit);
+        if r == Heal::Failed {
+            self.stop_moving(m);
+            return self.begin_next_queued_or_idle_order(m);
+        }
+        let t = self.units[m].order_target.unit;
+        if self.units[m].order_state == 0 {
+            // A false return from the update has already activated the next order; this
+            // activates again.
+            if t.is_none() || !self.update_move_target_unit_if_ready(m, t) || self.reached(m) == 2 {
+                return self.begin_next_queued_or_idle_order(m);
+            }
+            if self.units_within(m, t, REACH) {
+                self.stop_moving(m);
+                self.units[m].order_state = 1;
+            }
+        } else if self.units[m].order_state == 1 {
+            if r == Heal::Healed {
+                self.medic_healing(m, t);
+            } else {
+                self.units[m].order_state = 0;
+            }
+        }
+    }
+
+    /// A heal landed: the healing animation and the return to idle queued ahead, unless already
+    /// running, then face the target.
+    fn medic_healing(&mut self, m: Slot, t: Slot) {
+        if self.units[m].flingy.order_signal & 1 == 0 {
+            self.unit_set_animation(m, Animation::SpecialState1, true);
+            if self.first_queued(m) != Some(MEDIC_TO_IDLE) {
+                self.prepend_order(m, MEDIC_TO_IDLE, Target::default());
+            }
+        }
+        let p = self.unit_pos(t);
+        self.set_facing_target(m, p);
+    }
+
+    /// 0xB1 Heal Move (`order_medic_move`), every frame.
+    pub(crate) fn order_medic_move(&mut self, m: Slot) {
+        let u = self.units[m].order_target.unit;
+        if u.is_some() && self.medic_can_heal(m, u) {
+            self.issue_immediate_order_without_target(m, MEDIC_HEAL);
+            self.set_medic_target(m, u);
+            return self.update_move_target_unit(m, u);
+        }
+        if u.is_some() {
+            self.units[m].order_target.pos = self.unit_pos(u);
+        }
+        if self.units[m].move_target_update_timer == 0 {
+            let p = self.units[m].order_target.pos;
+            self.update_move_target_position(m, p);
+        }
+        if self.reached(m) != 0 {
+            return self.begin_next_queued_or_idle_order(m);
+        }
+        if self.units[m].order_timer != 0 {
+            return;
+        }
+        self.units[m].order_timer = 15;
+        let Some(t) = self.find_medic_heal_target(m) else {
+            return;
+        };
+        let old = self.units[m].order_target;
+        self.issue_immediate_order(m, MEDIC_HEAL, old, NO_FOW);
+        self.update_move_target_unit(m, t);
+        self.set_medic_target(m, t);
+        self.append_order(
+            m,
+            QueuedOrder {
+                order: MEDIC_MOVE,
+                fow: NO_FOW,
+                target: old,
+            },
+        );
+    }
+
+    /// 0xB2 Medic Hold Position (`order_medic_hold_position`), every frame.
+    pub(crate) fn order_medic_hold_position(&mut self, m: Slot) {
+        if self.units[m].order_state == 0 {
+            self.stop_moving_and_reset_target_waypoint(m);
+            self.flag_auto_attack(m);
+            self.units[m].order_state = 1;
+            self.unit_set_animation(m, Animation::WalkingToIdle, true);
+        }
+        let r = self.medic_try_heal(m, self.units[m].order_target.unit);
+        if r == Heal::Healed {
+            let t = self.units[m].order_target.unit;
+            return self.medic_healing(m, t);
+        }
+        if r == Heal::OutOfRange {
+            self.units[m].order_target.unit = Slot::NONE;
+        }
+        self.unit_set_animation(m, Animation::WalkingToIdle, true);
+        if self.units[m].order_timer != 0 {
+            return;
+        }
+        self.units[m].order_timer = 15;
+        match self.find_medic_heal_target(m) {
+            Some(t) => self.set_medic_target(m, t),
+            None => self.units[m].order_target.unit = Slot::NONE,
+        }
+    }
+
+    /// 0xB3 Medic Heal, to idle (`order_medic_heal_to_idle`), every frame.
+    pub(crate) fn order_medic_heal_to_idle(&mut self, m: Slot) {
+        if self.units[m].flingy.flags & fl::MOVING == 0 {
+            self.unit_set_animation(m, Animation::WalkingToIdle, true);
+        }
+        self.begin_next_clearing(m);
+    }
+}
