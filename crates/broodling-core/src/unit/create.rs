@@ -158,6 +158,9 @@ impl Game {
         u.order_queue_count = 0;
         u.order_wait = 0;
         u.previous_unit_id = 0;
+        u.rank = 0;
+        u.kills = 0;
+        u.previous_hp = 1;
         u.death_timer = 0;
         u.stim_timer = 0;
         u.ensnare_timer = 0;
@@ -171,10 +174,17 @@ impl Game {
         if !self.initialize_unit_type(slot, id, x, y, player) {
             return false;
         }
-        let wireframe = self.rng.draw();
         let u = &mut self.units[slot];
         u.build_queue = [NO_UNIT; 5];
         u.current_build_slot = 0;
+        let card = if crate::command::can_rally(id.0) {
+            0xe8
+        } else {
+            0xe7
+        };
+        self.set_buttons(slot, card);
+        let wireframe = self.rng.draw();
+        let u = &mut self.units[slot];
         u.wireframe_seed = wireframe as u8;
         u.flingy.hp = if is_subunit_type(id) {
             1
@@ -382,14 +392,14 @@ impl Game {
         self.players.apply_all(player, id, supply, count);
     }
 
-    /// `player_unit_counters_apply_a` for one unit.
-    pub(crate) fn count_completed(&mut self, slot: Slot, count: i32) {
+    /// `player_unit_counters_apply_a` for one unit; `score` is its third argument.
+    pub(crate) fn count_completed(&mut self, slot: Slot, count: i32, score: bool) {
         let u = &self.units[slot];
         if u.status_flags & status::HALLUCINATION != 0 || is_subunit_type(u.unit_id) {
             return;
         }
         let (player, id) = (u.player, u.unit_id);
-        self.players.apply_completed(player, id, count);
+        self.players.apply_completed(player, id, count, score);
     }
 
     /// `switch_construction_image`: free every image and create the construction image (when
@@ -417,6 +427,16 @@ impl Game {
         let facing = self.units[slot].flingy.facing;
         self.sprite_set_facing_direction(sprite, facing);
         self.units[slot].overlay_state = self.unit_flame_states(slot);
+    }
+
+    /// `unit_set_buttons_if_allowed`: a disabled unit that is not a building takes
+    /// only card 0xE4.
+    pub(crate) fn set_buttons(&mut self, slot: Slot, card: u16) {
+        let u = &mut self.units[slot];
+        let building = rules_flags(u.unit_id) & rules_flag::BUILDING != 0;
+        if !crate::timers::is_disabled(u) || building || card == 0xe4 {
+            u.buttons = card;
+        }
     }
 
     /// `unit_set_iscript_animation` style request on a unit's sprite with the unit as the
@@ -456,6 +476,22 @@ mod tests {
         assert_eq!(build_hp_gain(100, 0), 1);
         // Nexus: 750 shields over 1800 frames.
         assert_eq!(build_shield_gain(750, 1800), (19200, 96));
+    }
+
+    #[test]
+    fn flame_states_count_frame_0_of_the_damage_table() {
+        use broodling_rules::lo::{LoKind, overlay_table};
+        // The game reads 22 entries; every stock table has them.
+        for i in 0..broodling_rules::generated::images::COUNT {
+            if let Some(lo) = overlay_table(ImageId(i as u16), LoKind::Damage) {
+                assert!(lo.per_frame >= 22, "image {i}");
+            }
+        }
+        // Pole Star frame 3356: a Pylon reads 4.
+        let sprite = flingy::SPRITE[usize::from(units::FLINGY[0x9c])];
+        let pylon = ImageId(sprites::IMAGE[usize::from(sprite)]);
+        assert_eq!(crate::flames::flame_states(pylon), 4);
+        assert_eq!(crate::flames::flame_states(ImageId(0)), 0);
     }
 
     #[test]

@@ -410,4 +410,26 @@ mod tests {
         assert!(!supply_allows(scv, 399, 800, 400), "over max");
         assert!(supply_allows(UnitId(0x6a), 30, 0, 400), "no supply cost");
     }
+
+    /// Pole Star f9981 -> f9982: Command Center 3145, its queue empty at current slot 4 after
+    /// trained SCVs, takes the Comsat Build command and is at slot 0 the next frame.
+    #[test]
+    fn clearing_the_queue_refunds_units_and_restarts_at_slot_0() {
+        let mut g = crate::testkit::game();
+        let cc = g.create_unit(UnitId(0x6a), 500, 500, 0).expect("created");
+        g.units[cc].current_build_slot = 4;
+        g.clear_build_queue(cc);
+        assert_eq!(g.units[cc].current_build_slot, 0);
+
+        // Queued, not started: an SCV refunded in full, a building type for nothing.
+        g.players.minerals[0] = 0;
+        let u = &mut g.units[cc];
+        u.current_build_slot = 3;
+        u.build_queue[4] = 7;
+        u.build_queue[0] = 0x6d;
+        g.clear_build_queue(cc);
+        assert_eq!(g.players.minerals[0], 50);
+        assert_eq!(g.units[cc].build_queue, [NO_UNIT; 5]);
+        assert_eq!(g.units[cc].current_build_slot, 0);
+    }
 }

@@ -28,7 +28,7 @@ impl Game {
         self.count_unit(unit, -1);
         let completed = self.units[unit].status_flags & status::COMPLETED != 0;
         if completed {
-            self.count_completed(unit, -1);
+            self.count_completed(unit, -1, true);
         }
         let sprite = self.units[unit].flingy.sprite;
         let visibility = sprite.is_some().then(|| self.sprites[sprite].visibility);
@@ -47,7 +47,7 @@ impl Game {
         }
         self.count_unit(unit, 1);
         if completed {
-            self.count_completed(unit, 1);
+            self.count_completed(unit, 1, true);
         }
         if let Some(c) = cloak {
             self.restore_cloak_draw(unit, unit, c);
@@ -189,6 +189,8 @@ impl Game {
             let hp = ((m_new.wrapping_mul(old_hp >> 8)) / m_old) << 8;
             if hp == 0 { 1 } else { hp }
         };
+        self.update_strength(unit);
+        let u = &mut self.units[unit];
         if orders::INTERRUPTIBLE[order.index()] == 0 {
             u.status_flags |= status::ORDER_NOT_INTERRUPTIBLE;
         } else {
@@ -202,6 +204,12 @@ impl Game {
         u.order = order;
         u.order_state = state;
         u.order_target = target;
+        let card = if u.status_flags & status::COMPLETED != 0 {
+            to.0
+        } else {
+            0xe4
+        };
+        self.set_buttons(unit, card);
         true
     }
 
@@ -214,9 +222,9 @@ impl Game {
         Point::new(x as i16, y as i16)
     }
 
-    /// `unit_changing_player(unit, q)`: counters off the old owner, to the head
-    /// of the new owner's list, counters on, the turret likewise.
-    pub(crate) fn change_unit_player(&mut self, unit: Slot, q: u8) {
+    /// `unit_changing_player(unit, q, score)`: counters off the old owner, to the
+    /// head of the new owner's list, counters on (scored when `score`), the turret likewise.
+    pub(crate) fn change_unit_player(&mut self, unit: Slot, q: u8, score: bool) {
         let old = self.units[unit].player;
         if old == q {
             return;
@@ -224,14 +232,14 @@ impl Game {
         let completed = self.units[unit].status_flags & status::COMPLETED != 0;
         self.count_unit(unit, -1);
         if completed {
-            self.count_completed(unit, -1);
+            self.count_completed(unit, -1, false);
         }
         self.units.players[usize::from(old)].unlink(&mut self.units.player_links, unit);
         self.units.players[usize::from(q)].push_head(&mut self.units.player_links, unit);
         self.units[unit].player = q;
         self.count_unit(unit, 1);
         if completed {
-            self.count_completed(unit, 1);
+            self.count_completed(unit, 1, score);
         }
         // `clear_stale_weapon_target_references` acts only on orders that target with weapons,
         // and a resource has no attackers in a human game; reported if it could matter.
@@ -242,7 +250,7 @@ impl Game {
         }
         let sub = self.units[unit].subunit;
         if sub.is_some() && is_subunit_type(self.units[sub].unit_id) {
-            self.change_unit_player(sub, q);
+            self.change_unit_player(sub, q, score);
         }
     }
 
@@ -255,11 +263,12 @@ impl Game {
         } else {
             self.geyser_in_tile(t.pos)?
         };
-        self.count_completed(geyser, -1);
+        self.count_completed(geyser, -1, true);
         self.units[geyser].status_flags &= !status::COMPLETED;
         let player = self.units[builder].player;
-        self.change_unit_player(geyser, player);
+        self.change_unit_player(geyser, player, false);
         self.transform_unit(geyser, ty);
+        self.set_buttons(geyser, 0xe7);
         let sprite = self.units[geyser].flingy.sprite;
         if sprite.is_some() {
             self.create_image(sprite, GAS_BUILDING_BASE, (0, 0), Placement::AfterMain);
@@ -278,7 +287,7 @@ impl Game {
             self.with_creep(|creep, _| creep.remove_unit_creep_area(id, p.x.into(), p.y.into()));
         }
         if self.units[unit].status_flags & status::COMPLETED != 0 {
-            self.count_completed(unit, -1);
+            self.count_completed(unit, -1, false);
         }
         self.units[unit].status_flags &= !status::COMPLETED;
         let geyser = UnitId(VESPENE_GEYSER);
@@ -289,13 +298,13 @@ impl Game {
         u.order_state = 0;
         u.order_fow_unit = crate::orders::NO_FOW;
         u.flingy.hp = units::HIT_POINTS[geyser.index()];
-        self.change_unit_player(unit, 11);
+        self.change_unit_player(unit, 11, false);
         let sprite = self.units[unit].flingy.sprite;
         if sprite.is_some() {
             self.sprites[sprite].player = 11;
         }
         self.units[unit].status_flags |= status::COMPLETED;
-        self.count_completed(unit, 1);
+        self.count_completed(unit, 1, true);
     }
 
     /// `find_unit_of_type_at_point_in_same_tile(0xBC, p)`: the first geyser of the

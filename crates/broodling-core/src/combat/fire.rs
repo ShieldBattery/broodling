@@ -2,8 +2,8 @@
 //! opcodes' weapon, the spawn point, the explosion of a bullet, the damage pipeline down to hit
 //! points and shields, and the victim's reaction.
 //!
-//! Scores, death statistics and the attacker's kill count are not kept: nothing in the
-//! simulation reads them.
+//! A kill is recorded in the scores and the per-type deaths and kills (`scores`), and credited
+//! to an enemy attacker's kill count.
 
 use super::NO_WEAPON;
 use crate::finder::Rect;
@@ -299,6 +299,7 @@ impl Game {
                 self.show_shield_overlay(t, facing);
             }
         }
+        self.update_strength(t);
     }
 
     /// `show_shield_overlay_for_direction` (`weapons.md` 1.8): image 0x1A8 at the
@@ -349,7 +350,7 @@ impl Game {
         t: Slot,
         d: u32,
         attacker: Slot,
-        _player: u8,
+        player: u8,
         reveal: bool,
     ) {
         if self.units[t].flingy.hp == 0 {
@@ -361,6 +362,7 @@ impl Game {
         let hp = self.units[t].flingy.hp;
         if (d as i32) < hp {
             self.units[t].flingy.hp = hp - d as i32;
+            self.update_strength(t);
             self.update_flames(t);
             return;
         }
@@ -376,6 +378,23 @@ impl Game {
         }
         self.units[t].flingy.hp = 0;
         self.kill_unit(t);
+        self.record_unit_death(t, player);
+        if attacker.is_some() && self.units_are_enemies(attacker, t) {
+            self.increment_kills(attacker);
+        }
+    }
+
+    /// `increment_unit_kills`: saturating at 255, and an Interceptor credits its
+    /// carrier too.
+    fn increment_kills(&mut self, unit: Slot) {
+        let u = &mut self.units[unit];
+        u.kills = u.kills.saturating_add(1);
+        if u.unit_id.0 == 0x49
+            && let Some(h) = u.held.hangar_child
+            && h.parent.is_some()
+        {
+            self.increment_kills(h.parent);
+        }
     }
 
     /// `unit_was_hit(victim, attacker, reveal)` (`weapons.md` 1.10), for a human

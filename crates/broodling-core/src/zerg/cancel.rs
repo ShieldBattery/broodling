@@ -65,6 +65,7 @@ impl Game {
         let (id, player) = (u.unit_id, u.player);
         let h = i32::from(u.previous_hp) << 8;
         self.refund_three_quarters(player, id);
+        self.players.scores.drone_returned(player);
         if id.0 != EXTRACTOR {
             return self.cancel_into_drone(unit, id, h);
         }

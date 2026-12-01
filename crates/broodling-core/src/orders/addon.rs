@@ -134,7 +134,8 @@ impl Game {
     pub(crate) fn link_building_to_addon(&mut self, b: Slot, a: Slot) {
         self.units[b].building.addon = a;
         let player = self.units[b].player;
-        self.change_unit_player(a, player);
+        // Unscored.
+        self.change_unit_player(a, player, false);
         self.unit_set_animation(a, Animation::Landing, true);
         if self.units[a].unit_id.0 == 0x6c {
             self.mark_inexact(Inexact::Unsupported(

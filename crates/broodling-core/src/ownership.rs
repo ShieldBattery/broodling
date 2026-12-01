@@ -222,7 +222,7 @@ impl Game {
         let completed = self.units[unit].status_flags & status::COMPLETED != 0;
         self.count_unit(unit, -1);
         if completed {
-            self.count_completed(unit, -1);
+            self.count_completed(unit, -1, false);
         }
         let old = usize::from(self.units[unit].player);
         self.units.players[old].unlink(&mut self.units.player_links, unit);
@@ -231,7 +231,7 @@ impl Game {
         lists.players[usize::from(q)].push_head(&mut lists.player_links, unit);
         self.count_unit(unit, 1);
         if completed {
-            self.count_completed(unit, 1);
+            self.count_completed(unit, 1, true);
         }
         if morphing {
             self.units[unit].status_flags &= !status::COMPLETED;

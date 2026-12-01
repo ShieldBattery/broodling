@@ -6,6 +6,7 @@
 //! original and Brood War halves of the tech and upgrade tables apart; here each is one table
 //! indexed by the rules id.
 
+use crate::scores::Scores;
 use crate::setup::{PLAYER_SLOTS, PlayerSetup};
 use broodling_rules::UnitId;
 use broodling_rules::generated::{techdata, units, upgrades};
@@ -77,6 +78,8 @@ pub struct Players {
     pub all: Counters,
     /// Completed units (`player_unit_counters_apply_a`); `supply` is supply provided.
     pub completed: Counters,
+    /// The score rows and the per-type kills and deaths.
+    pub scores: Scores,
 }
 
 impl Players {
@@ -116,6 +119,7 @@ impl Players {
             upgrading: [0; PLAYERS],
             all: Counters::new(),
             completed: Counters::new(),
+            scores: Scores::default(),
         }
     }
 
@@ -159,12 +163,12 @@ impl Players {
         if let Some(race) = race_of(g) {
             c.supply[race][p] += supply_required * count;
         }
-        tally_groups(c, g, unit, p, count);
+        tally_groups(c, g, is_egg(unit), p, count);
     }
 
-    /// `player_unit_counters_apply_a`: the completed counters and supply provided. Scores are
-    /// not kept.
-    pub(crate) fn apply_completed(&mut self, player: u8, unit: UnitId, count: i32) {
+    /// `player_unit_counters_apply_a`: the completed counters and supply provided, and with
+    /// `score` the score rows.
+    pub(crate) fn apply_completed(&mut self, player: u8, unit: UnitId, count: i32, score: bool) {
         let p = usize::from(player);
         let c = &mut self.completed;
         let n = &mut c.by_type[unit.index()][p];
@@ -173,7 +177,12 @@ impl Players {
         if let Some(race) = race_of(g) {
             c.supply[race][p] += i32::from(units::SUPPLY_PROVIDED[unit.index()]) * count;
         }
-        tally_groups(c, g, unit, p, count);
+        // No egg rule here (binary (unnamed); witnessed: player 11's eight egg doodads on Pole
+        // Star leave its completed men at 0).
+        tally_groups(c, g, false, p, count);
+        if score {
+            self.scores.completed(player, unit, count);
+        }
     }
 }
 
@@ -196,15 +205,18 @@ const fn race_of(group_flags: u8) -> Option<usize> {
     }
 }
 
-/// The men, building and factory totals. An egg counts as men. LEAD(openbw): unverified.
-fn tally_groups(c: &mut Counters, g: u8, unit: UnitId, p: usize, count: i32) {
+/// The men, building and factory totals by group flags; `egg` counts as men when it has neither
+/// flag (the all-units counters only).
+fn tally_groups(c: &mut Counters, g: u8, egg: bool, p: usize, count: i32) {
     if g & group::FACTORY != 0 {
         c.factories[p] += count;
     }
-    if g & group::MEN != 0 || is_egg(unit) {
+    if g & group::MEN != 0 {
         c.men[p] += count;
     } else if g & group::BUILDING != 0 {
         c.buildings[p] += count;
+    } else if egg {
+        c.men[p] += count;
     }
 }
 
@@ -266,7 +278,7 @@ mod tests {
         p.apply_all(0, UnitId(7), 2, 1);
         assert_eq!(p.all.supply[1][0], 2);
         assert_eq!(p.all.men[0], 1);
-        p.apply_completed(0, UnitId(0x6a), 1);
+        p.apply_completed(0, UnitId(0x6a), 1, false);
         assert_eq!(p.completed.supply[1][0], 20);
         assert_eq!(p.completed.buildings[0], 1);
         p.apply_all(0, UnitId(7), 2, -1);

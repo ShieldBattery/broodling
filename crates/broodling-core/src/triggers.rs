@@ -7,7 +7,9 @@
 //! game +0xE608 every 16 frames, and the leaderboard refresh timer with the same cycle.
 
 use crate::game::Game;
+use crate::players::PLAYERS;
 use crate::setup::player_kind;
+use broodling_rules::generated::units;
 
 /// The execution timer's reload after a run.
 const TRIGGER_PERIOD: u16 = 30;
@@ -33,6 +35,11 @@ pub struct Triggers {
     /// `player_trigger_active_flags`: the players active at the start, never
     /// cleared when one leaves or is eliminated.
     pub started_active: [bool; 8],
+    /// The per-type unit counts as the run's first Command condition copied them
+    /// (`prepare_trigger_unit_count_cache_all_map`), all units and completed,
+    /// `[type][player]`.
+    pub all_units_cache: Box<[[u32; PLAYERS]]>,
+    pub completed_units_cache: Box<[[u32; PLAYERS]]>,
 }
 
 impl Default for Triggers {
@@ -45,6 +52,8 @@ impl Default for Triggers {
             results: [0; 8],
             has_triggers: [false; 8],
             started_active: [false; 8],
+            all_units_cache: vec![[0; PLAYERS]; units::COUNT].into_boxed_slice(),
+            completed_units_cache: vec![[0; PLAYERS]; units::COUNT].into_boxed_slice(),
         }
     }
 }
@@ -74,11 +83,18 @@ impl Game {
     /// `next_active_player_id`'s test: slot type 1 to 4 or 7 and not eliminated or departed.
     fn player_is_active(&self, p: usize) -> bool {
         let kind = self.players.kinds[p];
-        let playing = matches!(kind, 1..=4 | player_kind::NEUTRAL);
-        let result = self.triggers.results.get(p).copied().unwrap_or(0);
-        let gone =
-            matches!(kind, 0x0a | 0x0b) || (matches!(kind, 1 | 2) && matches!(result, 1 | 2));
-        playing && !gone
+        matches!(kind, 1..=4 | player_kind::NEUTRAL) && !self.player_gone(p)
+    }
+
+    /// `player_is_eliminated_or_departed`: below 8, and slot type 0x0A or 0x0B,
+    /// or a human or computer whose result byte is 1 or 2.
+    pub(crate) fn player_gone(&self, p: usize) -> bool {
+        if p >= 8 {
+            return false;
+        }
+        let kind = self.players.kinds[p];
+        let result = self.triggers.results[p];
+        matches!(kind, 0x0a | 0x0b) || (matches!(kind, 1 | 2) && matches!(result, 1 | 2))
     }
 
     /// `step_triggers`.
@@ -98,9 +114,16 @@ impl Game {
     /// One trigger run: each active player's two triggers, then the resolution.
     fn run_melee_triggers(&mut self) {
         let mut state = [0u8; 8];
+        let mut cached = false;
         for (p, s) in state.iter_mut().enumerate() {
             if !self.triggers.has_triggers[p] || !self.player_is_active(p) {
                 continue;
+            }
+            if !cached {
+                // The first player's Defeat condition: nothing has changed a count since the
+                // run invalidated the cache.
+                self.copy_unit_count_cache();
+                cached = true;
             }
             let kind = self.players.kinds[p];
             if !matches!(kind, 1 | 2) {
@@ -114,6 +137,25 @@ impl Game {
             }
         }
         self.resolve_victory_states(state);
+    }
+
+    /// The count copies of `prepare_trigger_unit_count_cache_all_map`. Its third copy, of the
+    /// score and supply tables (game +0x2CF4, 0x540 bytes), is not kept: no capture holds it,
+    /// and in a melee run nothing changes those tables between the copy and its reads.
+    fn copy_unit_count_cache(&mut self) {
+        let t = &mut self.triggers;
+        let pairs = [
+            (&mut t.all_units_cache, &self.players.all.by_type),
+            (
+                &mut t.completed_units_cache,
+                &self.players.completed.by_type,
+            ),
+        ];
+        for (cache, counts) in pairs {
+            for (row, src) in cache.iter_mut().zip(counts.iter()) {
+                *row = src.map(|n| n as u32);
+            }
+        }
     }
 
     /// `trigger_opponent_count`.

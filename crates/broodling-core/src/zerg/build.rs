@@ -27,6 +27,11 @@ const DRONE_SHADOW: i8 = 7;
 const GAS_BUILDING_BASE: ImageId = ImageId(0x159);
 /// Order flag 4: die without the Death animation (`kill_unit_without_death_animation`).
 const NO_DEATH_ANIMATION: u8 = 0x4;
+/// Button sets of a Zerg building under construction, without and with a rally point, and of a
+/// building morphing.
+const BUILDING_CARD: u16 = 0xe9;
+const BUILDING_RALLY_CARD: u16 = 0xea;
+const MORPHING_CARD: u16 = 0xec;
 
 use super::is_morph_result;
 
@@ -194,7 +199,7 @@ impl Game {
         if ty.0 == EXTRACTOR {
             return self.drone_build_extractor(unit, ty);
         }
-        self.count_completed(unit, -1);
+        self.count_completed(unit, -1, false);
         self.units[unit].status_flags &= !status::COMPLETED;
         self.transform_unit(unit, ty);
         self.init_zerg_building(unit);
@@ -225,6 +230,12 @@ impl Game {
     /// building's footprint (creep.md 3.5).
     fn init_zerg_building(&mut self, unit: Slot) {
         self.stop_recession(unit);
+        let card = if crate::command::can_rally(self.units[unit].unit_id.0) {
+            BUILDING_RALLY_CARD
+        } else {
+            BUILDING_CARD
+        };
+        self.set_buttons(unit, card);
         self.switch_construction_image(unit, true);
         let max = units::HIT_POINTS[self.units[unit].unit_id.index()] as u32;
         self.units[unit].flingy.hp = (max / 10) as i32;
@@ -314,7 +325,7 @@ impl Game {
             // gained by its higher maximum, and the build time is spent.
             let h = self.units[unit].flingy.hp;
             self.units[unit].status_flags |= status::COMPLETED;
-            self.count_completed(unit, -1);
+            self.count_completed(unit, -1, false);
             self.units[unit].status_flags &= !status::COMPLETED;
             self.transform_unit(unit, q);
             let previous = UnitId(self.units[unit].previous_unit_id);
@@ -365,6 +376,7 @@ impl Game {
         }
         self.spend_unit_cost(player, q);
         self.units[unit].status_flags &= !status::COMPLETED;
+        self.set_buttons(unit, MORPHING_CARD);
         self.switch_construction_image(unit, true);
         self.units[unit].remaining_build_time = units::BUILD_TIME[q.index()];
         self.issue_immediate_order_without_target(unit, ZERG_BUILD_SELF);

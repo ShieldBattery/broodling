@@ -153,6 +153,9 @@ impl Game {
         let u = &mut self.units[unit];
         let max = units::HIT_POINTS[u.unit_id.index()];
         u.flingy.hp = u.flingy.hp.wrapping_add(n).min(max);
+        if self.units[unit].status_flags & status::COMPLETED != 0 {
+            self.update_strength(unit);
+        }
         self.update_flames(unit);
     }
 

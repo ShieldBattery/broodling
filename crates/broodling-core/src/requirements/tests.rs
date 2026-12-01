@@ -12,7 +12,7 @@ const PROBE: UnitId = UnitId(0x40);
 fn unit(g: &mut Game, id: UnitId) -> Slot {
     let u = g.create_unit(id, 500, 500, 0).expect("created");
     g.units[u].status_flags |= status::COMPLETED;
-    g.count_completed(u, 1);
+    g.count_completed(u, 1, false);
     u
 }
 
@@ -82,5 +82,24 @@ fn harvest_orders_need_a_worker_and_move_needs_a_right_click_action() {
     assert!(
         !g.check_order_requirements(OrderId(0x55), 0, probe),
         "no 0xFF1E"
+    );
+}
+
+/// Witness: Pole Star TvP f7193, SCV 3113 constructing (0x21) is in a selection that right
+/// clicks a mineral; the game leaves it building.
+#[test]
+fn a_constructing_scv_takes_only_stop() {
+    let mut g = testkit::game();
+    let scv = unit(&mut g, SCV);
+    assert!(g.check_order_requirements(OrderId(0x55), 0, scv));
+    g.units[scv].order = OrderId(0x21);
+    assert!(!g.check_order_requirements(OrderId(0x55), 0, scv));
+    assert!(!g.check_order_requirements(OrderId(0x06), 0, scv));
+    assert!(g.check_order_requirements(OrderId(0x01), 0, scv));
+    let archon = unit(&mut g, UnitId(0x44));
+    g.units[archon].order = OrderId(0x6a);
+    assert!(
+        !g.check_order_requirements(OrderId(0x01), 0, archon),
+        "a merging archon takes not even Stop"
     );
 }

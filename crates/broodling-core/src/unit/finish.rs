@@ -40,7 +40,7 @@ impl Game {
             let sub = self.units[unit].subunit;
             if sub.is_some() {
                 // LEAD(openbw): unverified. The subunit is completed and moved with its parent.
-                self.count_completed(sub, 1);
+                self.count_completed(sub, 1, false);
                 self.units[sub].status_flags |= status::COMPLETED;
                 self.move_unit(sub, pos);
             }
@@ -65,6 +65,8 @@ impl Game {
             u.shields = i32::from(units::SHIELD_AMOUNT[id.index()]) << 8;
             u.remaining_build_time = 0;
         }
+        self.set_buttons(unit, id.0);
+        let u = &mut self.units[unit];
         if u.status_flags & status::GROUNDED_BUILDING != 0 {
             u.parasites = 0;
             u.blind = 0;
@@ -99,7 +101,7 @@ impl Game {
         } else {
             self.units[unit].status_flags |= status::COMPLETED;
         }
-        self.count_completed(unit, 1);
+        self.count_completed(unit, 1, true);
         if rf & INITIALLY_CLOAKED != 0 {
             // While still hidden (vision.md 1.9).
             self.cloak_unit(unit);
@@ -135,7 +137,7 @@ impl Game {
             let idle = OrderId(units::HUMAN_AI_IDLE[id.index()]);
             self.issue_immediate_order_without_target(unit, idle);
         }
-        // `unit_update_strength` feeds the AI only.
+        self.update_strength(unit);
     }
 
     /// `show_unit` (placement.md 1.10).

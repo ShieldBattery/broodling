@@ -205,7 +205,7 @@ impl Game {
         self.selections.remove_everywhere(unit);
         self.count_unit(unit, -1);
         if self.units[unit].status_flags & status::COMPLETED != 0 {
-            self.count_completed(unit, -1);
+            self.count_completed(unit, -1, false);
         }
         let p = usize::from(self.units[unit].player);
         self.units.players[p].unlink(&mut self.units.player_links, unit);

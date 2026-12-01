@@ -181,6 +181,11 @@ impl Game {
         let sprite = self.units[unit].flingy.sprite;
         self.sprites[sprite].flags &= !sprite_flags::NO_BREAK;
         self.unit_set_animation(unit, Animation::SpecialState1, true);
+        // The card 0xE4 and the partner's kills, u8 wrapping (witness:
+        // anthem-long f12400, Dark Archon 3131 reads 228 and 2 kills).
+        self.set_buttons(unit, 0xe4);
+        let kills = self.units[p].kills;
+        self.units[unit].kills = self.units[unit].kills.wrapping_add(kills);
         if m.dark {
             self.units[unit].energy = 0x3200;
         }
@@ -241,6 +246,8 @@ impl Game {
                 u.status_flags |= status::CAN_MOVE;
                 u.flingy.order_signal &= !4;
                 self.reset_unit_movement(unit);
+                // The card goes back to the type.
+                self.set_buttons(unit, self.units[unit].unit_id.0);
                 let idle = OrderId(units::HUMAN_AI_IDLE[self.units[unit].unit_id.index()]);
                 self.issue_order_without_target(unit, idle, false);
                 self.begin_next_clearing(unit);

@@ -181,6 +181,10 @@ impl Game {
                 }
                 self.units[unit].flingy.hp = hp;
             }
+            // `unit_set_hp` runs whether or not the value changed.
+            if self.units[unit].status_flags & status::COMPLETED != 0 {
+                self.update_strength(unit);
+            }
         }
         if elements & 0x4 != 0 {
             let max = u32::from(units::SHIELD_AMOUNT[i]);
@@ -237,7 +241,8 @@ impl Game {
     /// `mark_unit_and_children_hallucinated`.
     fn mark_hallucinated(&mut self, unit: Slot) {
         self.count_unit(unit, -1);
-        self.count_completed(unit, -1);
+        self.count_completed(unit, -1, true);
+        self.set_buttons(unit, 0xf4);
         self.units[unit].status_flags |= status::HALLUCINATION;
         let sprite = self.units[unit].flingy.sprite;
         if sprite.is_some() {
@@ -248,6 +253,7 @@ impl Game {
             return;
         }
         self.shorten_death_timer(unit, HALLUCINATION_TIMER);
+        self.update_strength(unit);
         self.set_secondary_order(unit, HALLUCINATION_ORDER);
         let sub = self.units[unit].subunit;
         if sub.is_some() {

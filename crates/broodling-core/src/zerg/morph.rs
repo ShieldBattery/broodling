@@ -98,9 +98,11 @@ impl Game {
             self.issue_immediate_order_without_target(unit, idle);
             return;
         }
-        self.count_completed(unit, -1);
+        self.count_completed(unit, -1, false);
         self.units[unit].status_flags &= !status::COMPLETED;
         self.transform_unit(unit, UnitId(egg));
+        // `unit_set_buttons_if_allowed(unit, unit_id(unit))`.
+        self.set_buttons(unit, egg);
         let u = &mut self.units[unit];
         u.remaining_build_time = units::BUILD_TIME[t.index()];
         u.order_state = 1;
