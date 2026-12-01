@@ -12,6 +12,7 @@
 
 mod create;
 mod finish;
+mod speed;
 mod transform;
 
 pub(crate) use create::max_energy;

@@ -18,6 +18,7 @@ const EXTRACTOR: u16 = 0x95;
 const DRONE_LAND: OrderId = OrderId(0x46);
 const DRONE_BUILD: OrderId = OrderId(0x1a);
 const ZERG_BUILD_SELF: OrderId = OrderId(0x2d);
+const BUILDING_MORPH: OrderId = OrderId(0x2b);
 /// The order signal the building's iscript sends when its last animation ends.
 const BUILT: u8 = 4;
 /// The shadow's y offset while a Drone is on the ground.
@@ -305,13 +306,64 @@ impl Game {
         }
         u.flingy.order_signal &= !BUILT;
         if is_morph_result(q.0) {
-            // later: the morph's transform and hit point carry-over.
-            return self.mark_inexact(Inexact::Unsupported("completing a building morph"));
+            // The old type leaves the completed counts, the new type keeps the hit points
+            // gained by its higher maximum, and the build time is spent.
+            let h = self.units[unit].flingy.hp;
+            self.units[unit].status_flags |= status::COMPLETED;
+            self.count_completed(unit, -1);
+            self.units[unit].status_flags &= !status::COMPLETED;
+            self.transform_unit(unit, q);
+            let previous = UnitId(self.units[unit].previous_unit_id);
+            let hp = units::HIT_POINTS[q.index()]
+                .wrapping_sub(units::HIT_POINTS[previous.index()])
+                .wrapping_add(h);
+            self.set_hp(unit, hp.max(0x100));
+            self.units[unit].remaining_build_time = 0;
         }
         self.complete_unit_without_placement(unit);
         self.unit_set_animation(unit, Animation::AlmostBuilt, true);
         let pos = self.unit_pos(unit);
         self.place_completion_creep(q, pos.x.into(), pos.y.into());
+    }
+
+    /// Building Morph (0x35, `recv_building_morph`): a single selected Zerg building
+    /// (0x82..=0x98) toward a type in the same range that passes its requirements reserves the
+    /// type (a building, so nothing is spent) and, unless already morphing, starts 0x2B.
+    pub(crate) fn command_building_morph(&mut self, player: u8, t: UnitId) {
+        let (sel, n) = self.command_selection(player);
+        if n != 1 {
+            return;
+        }
+        let unit = sel[0];
+        let in_range = |id: u16| id.wrapping_sub(0x82) <= 0x16;
+        if !in_range(self.units[unit].unit_id.0)
+            || !in_range(t.0)
+            || !self.check_unit_requirements(t, player, unit)
+        {
+            return;
+        }
+        if self.prepare_build_unit(unit, t) && self.units[unit].order != BUILDING_MORPH {
+            self.issue_immediate_order_without_target(unit, BUILDING_MORPH);
+        }
+    }
+
+    /// Building Morph (0x2B, `order_building_morph`), gated: without the cost the
+    /// idle order is queued behind it and it retries at the next gate; with it, the cost is
+    /// spent, the building loses its completed flag (its counters stay), shows its construction
+    /// image and goes to Zerg Build Self.
+    pub(crate) fn order_building_morph(&mut self, unit: Slot) {
+        let q = self.drone_building(unit);
+        let player = self.units[unit].player;
+        if !self.can_afford(player, q) {
+            let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
+            return self.issue_order_without_target(unit, idle, false);
+        }
+        self.spend_unit_cost(player, q);
+        self.units[unit].status_flags &= !status::COMPLETED;
+        self.switch_construction_image(unit, true);
+        self.units[unit].remaining_build_time = units::BUILD_TIME[q.index()];
+        self.issue_immediate_order_without_target(unit, ZERG_BUILD_SELF);
+        self.unit_set_animation(unit, Animation::SpecialState1, true);
     }
 
     /// `place_creep_spreading_unit(type, x, y)` (`creep.md` 3.3).

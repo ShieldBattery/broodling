@@ -5,7 +5,7 @@ use super::gather::gid;
 use crate::finder::Origin;
 use crate::finder::Rect;
 use crate::flingy::Target;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
 use crate::sprite::{Placement, image_flags};
@@ -207,8 +207,9 @@ impl Game {
         if path.len() <= 2 {
             return direct;
         }
-        // later: the sum over the region centres is read from the spec's wording only.
-        self.mark_inexact(Inexact::Unsupported("a patch search across three regions"));
+        // Three regions or more: the sum of the steps between consecutive region centres, each
+        // `get_pathing_region_center_point` (the stored centre `>> 8`), in route
+        // order (`estimate_unit_path_distance`).
         let centre = |r: u16| {
             let c = regions.regions()[usize::from(r)].center;
             ((c[0] >> 8) as i32, (c[1] >> 8) as i32)

@@ -1,7 +1,7 @@
 //! Research and upgrades (`production.md` 1.5; `commands.md` 4.8, 4.9): the commands, starting
 //! and cancelling, and the orders 0x4B and 0x4C that count down and complete them.
 
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::OrderId;
@@ -177,8 +177,7 @@ impl Game {
                     self.players.upgrade_level[p][usize::from(u)] = target;
                 }
                 if UNIT_UPGRADES.contains(&u) {
-                    // later: `player_gained_upgrade`'s speed and cooldown flags.
-                    self.mark_inexact(Inexact::Unsupported("an upgrade applied to units"));
+                    self.player_gained_upgrade(player, u);
                 }
             }
         }

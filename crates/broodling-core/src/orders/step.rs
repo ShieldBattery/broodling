@@ -175,6 +175,7 @@ impl Game {
             0x17 => self.order_nothing(unit),
             0x19 => self.order_drone_start_build(unit),
             0x46 => self.order_drone_land(unit),
+            0x2b => self.order_building_morph(unit),
             0x24 => self.order_place_addon(unit),
             0x31 => self.order_follow(unit),
             0x4a => self.order_lifting_off(unit),

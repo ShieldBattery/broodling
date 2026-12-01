@@ -338,33 +338,7 @@ impl Game {
             u.build_gain.1 = gain;
         }
         self.apply_speed_upgrades(slot);
-        if flingy::MOVEMENT_CONTROL[usize::from(units::FLINGY[i])] >= 2 {
-            self.update_unit_speed_iscript(slot);
-        }
-    }
-
-    /// `unit_apply_speed_upgrades`: the types whose speed flag is set without an
-    /// upgrade, and the upgraded ones. Upgrades are 0 at game start; a set flag with modified
-    /// speeds is not supported yet.
-    fn apply_speed_upgrades(&mut self, slot: Slot) {
-        let u = &self.units[slot];
-        let level = |up: u8| self.players.upgrade_level(u.player, up) != 0;
-        let speed = match u.unit_id.0 {
-            0x35 | 0x39 | 0x4d | 0x50 | 0x58 | 0x67 | 0x36 => true,
-            0x02 | 0x13 => level(0x11),
-            0x25 => level(0x1b),
-            0x26 => level(0x1d),
-            0x27 => level(0x35),
-            0x2a => level(0x1a),
-            0x41 => level(0x22),
-            0x45 => level(0x25),
-            0x46 => level(0x2a),
-            0x54 => level(0x27),
-            _ => false,
-        };
-        if speed {
-            self.mark_inexact(Inexact::Unsupported("speed upgrades"));
-        }
+        self.update_unit_speed(slot);
     }
 
     /// `unit_set_secondary_order_if_changed`.
