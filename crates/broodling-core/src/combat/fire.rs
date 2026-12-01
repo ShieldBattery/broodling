@@ -187,7 +187,7 @@ impl Game {
             0x15 => self.optical_flare_effect(bullet),
             6 => self.parasite_effect(bullet),
             7 => self.spawn_broodlings_effect(bullet),
-            _ => self.mark_inexact(Inexact::Unsupported("a spell explosion")),
+            other => self.mark_inexact(Inexact::Unsupported(unbuilt_explosion(other))),
         }
     }
 
@@ -562,6 +562,24 @@ impl Game {
         }
         found.clear();
         self.query.give(found);
+    }
+}
+
+/// The inexact reason of a weapons.dat explosion type with no effect built yet, by name.
+const fn unbuilt_explosion(kind: u8) -> &'static str {
+    match kind {
+        4 => "explosion 4 (Lockdown)",
+        8 => "explosion 8 (EMP Shockwave)",
+        0xa => "explosion 10 (Ensnare)",
+        0xb => "explosion 11 (Plague)",
+        0xc => "explosion 12 (Stasis Field)",
+        0xf => "explosion 15 (Yamato Gun)",
+        0x10 => "explosion 16 (Restoration)",
+        0x12 => "explosion 18 (Corrosive Acid)",
+        0x13 => "explosion 19 (Mind Control)",
+        0x14 => "explosion 20 (Feedback)",
+        0x16 => "explosion 22 (Maelstrom)",
+        _ => "an explosion type with no effect",
     }
 }
 

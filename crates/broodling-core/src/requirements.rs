@@ -332,7 +332,7 @@ impl Game {
             _ => {
                 // Ops no stock program of this order path reaches: add-ons, hangars, nukes,
                 // spider mines, the unit-specific link and the right-click tests.
-                self.mark_inexact(Inexact::Unsupported("a requirement op"));
+                self.mark_inexact(Inexact::Unsupported(unbuilt_op(op, mode)));
                 Step::End(false)
             }
         }
@@ -353,6 +353,143 @@ impl Game {
         u.build_queue[usize::from(u.current_build_slot) % 5] != NONE_TYPE
             || u.building.tech != NO_TECH
             || u.building.upgrade != NO_UPGRADE
+    }
+}
+
+/// The inexact reason of an op this interpreter does not run yet, by op and interpreter.
+fn unbuilt_op(op: Op, mode: Interpreter) -> &'static str {
+    let generic = mode == Interpreter::Generic;
+    match (op, generic) {
+        (Op::Has(_), true) => "requirement op unit count, generic interpreter",
+        (Op::Has(_), false) => "requirement op unit count, units interpreter",
+        (Op::Or, true) => "requirement op 0xFF01 (or), generic interpreter",
+        (Op::Or, false) => "requirement op 0xFF01 (or), units interpreter",
+        (Op::CurrentUnitIs(_), true) => {
+            "requirement op 0xFF02 (current unit is), generic interpreter"
+        }
+        (Op::CurrentUnitIs(_), false) => {
+            "requirement op 0xFF02 (current unit is), units interpreter"
+        }
+        (Op::HasAny(_), true) => "requirement op 0xFF03 (has any), generic interpreter",
+        (Op::HasAny(_), false) => "requirement op 0xFF03 (has any), units interpreter",
+        (Op::HasAddon(_), true) => "requirement op 0xFF04 (has add-on), generic interpreter",
+        (Op::HasAddon(_), false) => "requirement op 0xFF04 (has add-on), units interpreter",
+        (Op::Landed, true) => "requirement op 0xFF05 (landed), generic interpreter",
+        (Op::Landed, false) => "requirement op 0xFF05 (landed), units interpreter",
+        (Op::Lifted, true) => "requirement op 0xFF06 (lifted), generic interpreter",
+        (Op::Lifted, false) => "requirement op 0xFF06 (lifted), units interpreter",
+        (Op::Idle, true) => "requirement op 0xFF07 (idle), generic interpreter",
+        (Op::Idle, false) => "requirement op 0xFF07 (idle), units interpreter",
+        (Op::NotConstructing, true) => {
+            "requirement op 0xFF08 (not constructing), generic interpreter"
+        }
+        (Op::NotConstructing, false) => {
+            "requirement op 0xFF08 (not constructing), units interpreter"
+        }
+        (Op::NotResearching, true) => {
+            "requirement op 0xFF09 (not researching), generic interpreter"
+        }
+        (Op::NotResearching, false) => "requirement op 0xFF09 (not researching), units interpreter",
+        (Op::NotUpgrading, true) => "requirement op 0xFF0A (not upgrading), generic interpreter",
+        (Op::NotUpgrading, false) => "requirement op 0xFF0A (not upgrading), units interpreter",
+        (Op::NotScvConstructing, true) => {
+            "requirement op 0xFF0B (not an SCV constructing), generic interpreter"
+        }
+        (Op::NotScvConstructing, false) => {
+            "requirement op 0xFF0B (not an SCV constructing), units interpreter"
+        }
+        (Op::NoAddon, true) => "requirement op 0xFF0C (no add-on), generic interpreter",
+        (Op::NoAddon, false) => "requirement op 0xFF0C (no add-on), units interpreter",
+        (Op::NoUnitLink, true) => {
+            "requirement op 0xFF0D (no unit-specific link), generic interpreter"
+        }
+        (Op::NoUnitLink, false) => {
+            "requirement op 0xFF0D (no unit-specific link), units interpreter"
+        }
+        (Op::HangarSpace, true) => "requirement op 0xFF0E (hangar space), generic interpreter",
+        (Op::HangarSpace, false) => "requirement op 0xFF0E (hangar space), units interpreter",
+        (Op::CheckedTechResearched, true) => {
+            "requirement op 0xFF0F (checked tech researched), generic interpreter"
+        }
+        (Op::CheckedTechResearched, false) => {
+            "requirement op 0xFF0F (checked tech researched), units interpreter"
+        }
+        (Op::NoNuke, true) => "requirement op 0xFF10 (no nuke), generic interpreter",
+        (Op::NoNuke, false) => "requirement op 0xFF10 (no nuke), units interpreter",
+        (Op::NotBurrowed, true) => "requirement op 0xFF11 (not burrowed), generic interpreter",
+        (Op::NotBurrowed, false) => "requirement op 0xFF11 (not burrowed), units interpreter",
+        (Op::NotLanded, true) => "requirement op 0xFF12 (not landed), generic interpreter",
+        (Op::NotLanded, false) => "requirement op 0xFF12 (not landed), units interpreter",
+        (Op::LandedGeneric, true) => "requirement op 0xFF13 (landed), generic interpreter",
+        (Op::LandedGeneric, false) => "requirement op 0xFF13 (landed), units interpreter",
+        (Op::RightClickEligible, true) => {
+            "requirement op 0xFF14 (eligible right-click), generic interpreter"
+        }
+        (Op::RightClickEligible, false) => {
+            "requirement op 0xFF14 (eligible right-click), units interpreter"
+        }
+        (Op::CanAttack, true) => "requirement op 0xFF15 (can attack), generic interpreter",
+        (Op::CanAttack, false) => "requirement op 0xFF15 (can attack), units interpreter",
+        (Op::Worker, true) => "requirement op 0xFF16 (worker), generic interpreter",
+        (Op::Worker, false) => "requirement op 0xFF16 (worker), units interpreter",
+        (Op::FlyingBuildingType, true) => {
+            "requirement op 0xFF17 (flying building type), generic interpreter"
+        }
+        (Op::FlyingBuildingType, false) => {
+            "requirement op 0xFF17 (flying building type), units interpreter"
+        }
+        (Op::CanTransport, true) => "requirement op 0xFF18 (can transport), generic interpreter",
+        (Op::CanTransport, false) => "requirement op 0xFF18 (can transport), units interpreter",
+        (Op::SingleEntity, true) => "requirement op 0xFF19 (single entity), generic interpreter",
+        (Op::SingleEntity, false) => "requirement op 0xFF19 (single entity), units interpreter",
+        (Op::SubunitType, true) => "requirement op 0xFF1A (subunit type), generic interpreter",
+        (Op::SubunitType, false) => "requirement op 0xFF1A (subunit type), units interpreter",
+        (Op::HasSpiderMines, true) => {
+            "requirement op 0xFF1B (has spider mines), generic interpreter"
+        }
+        (Op::HasSpiderMines, false) => {
+            "requirement op 0xFF1B (has spider mines), units interpreter"
+        }
+        (Op::Hero, true) => "requirement op 0xFF1C (hero), generic interpreter",
+        (Op::Hero, false) => "requirement op 0xFF1C (hero), units interpreter",
+        (Op::HasRightClick, true) => {
+            "requirement op 0xFF1D (has a right-click action), generic interpreter"
+        }
+        (Op::HasRightClick, false) => {
+            "requirement op 0xFF1D (has a right-click action), units interpreter"
+        }
+        (Op::AllowHallucination, true) => {
+            "requirement op 0xFF1E (allow hallucination), generic interpreter"
+        }
+        (Op::AllowHallucination, false) => {
+            "requirement op 0xFF1E (allow hallucination), units interpreter"
+        }
+        (Op::UpgradeLevelJump { .. }, true) => {
+            "requirement op 0xFF1F (upgrade level jump), generic interpreter"
+        }
+        (Op::UpgradeLevelJump { .. }, false) => {
+            "requirement op 0xFF1F (upgrade level jump), units interpreter"
+        }
+        (Op::SectionLevel1, true) => "requirement op 0xFF20 (level 1 section), generic interpreter",
+        (Op::SectionLevel1, false) => "requirement op 0xFF20 (level 1 section), units interpreter",
+        (Op::SectionLevel2, true) => "requirement op 0xFF21 (level 2 section), generic interpreter",
+        (Op::SectionLevel2, false) => "requirement op 0xFF21 (level 2 section), units interpreter",
+        (Op::AlwaysFail, true) => "requirement op 0xFF22 (always fail), generic interpreter",
+        (Op::AlwaysFail, false) => "requirement op 0xFF22 (always fail), units interpreter",
+        (Op::Never, true) => "requirement op 0xFF23 (never), generic interpreter",
+        (Op::Never, false) => "requirement op 0xFF23 (never), units interpreter",
+        (Op::BroodWar, true) => "requirement op 0xFF24 (Brood War), generic interpreter",
+        (Op::BroodWar, false) => "requirement op 0xFF24 (Brood War), units interpreter",
+        (Op::TechResearched(_), true) => {
+            "requirement op 0xFF25 (tech researched), generic interpreter"
+        }
+        (Op::TechResearched(_), false) => {
+            "requirement op 0xFF25 (tech researched), units interpreter"
+        }
+        (Op::Burrowed, true) => "requirement op 0xFF26 (burrowed), generic interpreter",
+        (Op::Burrowed, false) => "requirement op 0xFF26 (burrowed), units interpreter",
+        (Op::End, true) => "requirement op 0xFFFF (end), generic interpreter",
+        (Op::End, false) => "requirement op 0xFFFF (end), units interpreter",
     }
 }
 
