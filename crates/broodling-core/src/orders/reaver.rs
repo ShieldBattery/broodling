@@ -126,10 +126,15 @@ impl Game {
                 && self.units[t].flingy.flags & fl::MOVING != 0
             {
                 self.set_move_target_to_intercept(unit, t);
-            } else if !self.update_move_target_unit_if_ready(unit, t) {
-                // later: the update began the next order (0x41 again, no target), which has no
-                // defined result.
-                return self.mark_inexact(Inexact::Unsupported("a scarab losing its target"));
+            } else {
+                self.update_move_target_unit_if_ready(unit, t);
+            }
+            // The game reads the order target again here. A Scarab that lost sight of its target
+            // at its move target began the next order, 0x41 with no target, whose outcome the
+            // engine cannot know.
+            let t = self.units[unit].order_target.unit;
+            if t.is_none() {
+                return self.mark_inexact(Inexact::Unsupported("a scarab with no target"));
             }
             let w = units::GROUND_WEAPON[self.units[unit].unit_id.index()];
             let reach = weapons::INNER_SPLASH_RADIUS[usize::from(w)] >> 1;

@@ -273,7 +273,13 @@ Nothing if hp is 0. Then `unit_was_hit(unit, attacker, reveal)` if the attacker 
   `hp = 0`; `kill_unit`; `record_unit_death_statistics(unit, player)` (`unit-timers.md` 3.10).
   Then if the attacker is not null and `units_are_enemies(attacker, unit)`, the attacker's kill
   count (unit +0xD3, u8) increments, saturating at 0xFF (`increment_unit_kills`).
-  Its tail also credits an Interceptor's hangar parent, recursively.
+  Its tail also credits an Interceptor's hangar parent. Read from the 32-bit build, whose body
+  is plain (kill byte +0x8F): a loop that increments the unit's byte (saturating), then
+  while the unit is an Interceptor (0x49) with a non-null hangar parent (32-bit +0xC0, read by
+  (unnamed)) moves to the parent and increments again. Only the Interceptor type climbs: a Scarab
+  that is itself credited (never through a bullet, whose parent is already the Reaver) does not
+  credit its Reaver. An orphaned Interceptor (its Carrier died, which nulls the link) credits only
+  itself. The caller then calls an empty function.
 
 Credit goes to the bullet's parent and player, so a Scarab's kill counts for the Reaver and a
 turret's for its base. A parent that died in flight is null (2.3): no kill count, but the score

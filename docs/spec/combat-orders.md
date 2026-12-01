@@ -121,8 +121,11 @@ any failure drops the candidate:
 3. **`can_attack_unit(attacker, candidate, detect = true)`**:
    attacker not disabled (`unit_is_disabled`); candidate not invincible and not hidden; with
    `detect`, candidate not invisible to the attacker (`unit_is_invisible_to`, `vision.md` 1.9);
-   then by attacker family: carrier family → yes; reaver family → candidate not in the air and in
-   the same pathing group; queen family → `unit_can_be_infested`; Arbiter (0x47) with computer AI
+   then by attacker family: carrier family (`unit_is_carrier_family`: 0x48, 0x52) →
+   yes; reaver family (`unit_is_reaver_family`: `(id - 0x51) & 0xFFFD == 0`, so 0x51
+   and 0x53) → candidate not in the air (`unit_is_air`, unit flag 0x4) and
+   `are_units_in_same_pathing_group` (the group ids of the regions at the two units'
+   positions) (re-read from the binary for the engine's Reaver and Carrier arms); queen family → `unit_can_be_infested`; Arbiter (0x47) with computer AI
    → no; otherwise, with `w` = the subunit if it is a subunit type else the attacker: candidate in
    the air (unit flag 0x4) → `units.dat air weapon[w] != 0x82`; else
    `unit_ground_weapon_id(w) != 0x82` (0x82 for an unburrowed Lurker, else the raw

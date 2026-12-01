@@ -458,10 +458,12 @@ the kill happens in the next frame's body (the state 6 test is not reached in th
 `step_unit_timers`, Death animation, no damage) if it never gets there. A target that becomes
 invisible to the owner beyond 0x1C0, with the scarab standing at its move target, makes
 `unit_update_move_target_unit_if_ready` begin next: that is the Scarab's units.dat return-to-idle
-order, **0x41 itself** (not 0x17), activated with no target and state 0. The same call then goes
-on to measure the "there" test against the new order target unit (none); that path is not read
-and the engine flags it. A target that dies is cleared, and the
-scarab detonates when it reaches its last move target.
+order, **0x41 itself** (not 0x17), activated with no target and state 0. The same call then reads
+the order target unit again and measures the "there" test against it with
+`unit_is_within_distance_of_unit`. With the new 0x41 active there is no target, and the engine
+marks the run inexact. If the new order did not activate (the order was not interruptible), the
+kept target is measured. The engine measures the re-read target and flags only the null case. A
+target that dies is cleared, and the scarab detonates when it reaches its last move target.
 
 ### 1.12 Nukes
 
