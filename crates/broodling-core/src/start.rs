@@ -28,12 +28,10 @@ use std::sync::Arc;
 /// Why a setup cannot be started.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StartError {
-    /// Only Melee (2), Free For All (3), One on One (4) and Top vs Bottom (15) are started;
-    /// other game types run other map sections or trigger files.
+    /// Only Melee (2), Free For All (3), One on One (4), Team Melee (11), Team Free For All (12)
+    /// and Top vs Bottom (15) are started; other game types run other map sections or trigger
+    /// files.
     GameType(u16),
-    /// A team game (template team count non-zero): teammates share one base, built by
-    /// `create_team_game_starting_units`, which is not read.
-    TeamGame(u8),
     /// A computer player needs the AI, which does not exist yet.
     ComputerPlayer(u8),
     /// A human slot whose race is not Zerg, Terran or Protoss (random must be resolved first).
@@ -48,7 +46,6 @@ impl std::fmt::Display for StartError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::GameType(t) => write!(f, "game type {t} is not a melee game"),
-            Self::TeamGame(n) => write!(f, "a team game ({n} teams) shares bases"),
             Self::ComputerPlayer(p) => write!(f, "player {p} is a computer player"),
             Self::Race { player, race } => write!(f, "player {player} has unresolved race {race}"),
             Self::Terrain(e) => write!(f, "map terrain: {e}"),
@@ -58,9 +55,14 @@ impl std::fmt::Display for StartError {
 
 impl std::error::Error for StartError {}
 
-/// The melee game types: Melee, Free For All, One on One, and Top vs Bottom, which is melee
-/// with team alliances and shared vision (`reset_trigger_alliance_matrix`).
-const MELEE_TYPES: [u16; 4] = [2, 3, 4, TOP_VS_BOTTOM];
+/// The game types a replay plays as melee: Melee, Free For All, One on One, Top vs Bottom (melee
+/// with team alliances and shared vision, `reset_trigger_alliance_matrix`), and the team games,
+/// Team Melee and Team Free For All. A team game's shared bases (`is_team_game`)
+/// need `is_multiplayer`, which replay playback does not set, so a team game's replay starts one
+/// base per human slot and plays every slot as its own player (`game-start.md` 3.1 step 5).
+const MELEE_TYPES: [u16; 6] = [2, 3, 4, TEAM_MELEE, TEAM_FREE_FOR_ALL, TOP_VS_BOTTOM];
+const TEAM_MELEE: u16 = 0x0b;
+const TEAM_FREE_FOR_ALL: u16 = 0x0c;
 /// `is_top_vs_bottom_game`: the template's game type is 0x0F.
 const TOP_VS_BOTTOM: u16 = 0x0f;
 /// The move-order cursor marker, the first sprite a game creates.
@@ -77,9 +79,6 @@ impl Game {
     pub fn start(setup: &GameSetup) -> Result<Self, StartError> {
         if !MELEE_TYPES.contains(&setup.game_type) {
             return Err(StartError::GameType(setup.game_type));
-        }
-        if setup.num_teams != 0 {
-            return Err(StartError::TeamGame(setup.num_teams));
         }
         for (i, p) in setup.players.iter().enumerate().take(8) {
             if p.kind == player_kind::COMPUTER || p.kind == player_kind::COMPUTER_CONTROLLED {

@@ -47,8 +47,12 @@ fn only_human_melee_games_start() {
         Some(StartError::Race { player: 0, race: 6 })
     );
     let mut s = setup();
+    s.game_type = 11;
     s.num_teams = 2;
-    assert_eq!(Game::start(&s).err(), Some(StartError::TeamGame(2)));
+    assert!(
+        Game::start(&s).is_ok(),
+        "a Team Melee replay starts as melee"
+    );
     let mut s = setup();
     s.game_type = 15;
     assert!(Game::start(&s).is_ok(), "Top vs Bottom starts as melee");

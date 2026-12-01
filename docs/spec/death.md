@@ -540,7 +540,8 @@ command handler passes `net = -1` (`commands.md` 4.13):
 result 1; any other → `mark_trigger_player_dropped`, result 2**.
    The two database names are swapped against the message. Both: if `player` is below 8 and not
    an observer, clear its trigger list; if its result byte is 0, set it and
-   `eliminate_defeated_player`. *(Team game: only when no connected human remains on the team.)*
+   `eliminate_defeated_player`. *(Live team game: only when no connected human remains on the
+   team. A replay is not multiplayer, so it never takes the team branch.)*
 3. `clear_player_selection(player)`.
 4. Game byte +0xF1 = the player count from `storm_get_player_slot_bounds` *(not read further)*.
 

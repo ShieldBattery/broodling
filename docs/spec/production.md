@@ -67,8 +67,9 @@ change only at game start (`map-init.md` 2.8) and on deposit (`gathering.md`).
 | Protoss | `G+0x3174` | `G+0x31A4` | `G+0x31D4` |
 
 A type's race comes from units.dat group flags: bit 0x01 Zerg, 0x02 Terran, 0x04 Protoss, none
-otherwise (`unit_type_race_index`). Max is 400 in a melee game: no writer was found,
-but every race's max reads 400 for all twelve players in the Pole Star captures (runA, runB, from
+otherwise (`unit_type_race_index`). Max is 400 for every player outside a live team
+game, set by `count_team_race_slots` (`map-init.md` 2.8), and every race's max reads
+400 for all twelve players in the Pole Star captures (runA, runB, from
 `init` to frame 104; OpenBW uses a constant 200 supply). The same dumps confirm the provided and
 used offsets above (Terran 20 provided and 10 used with a Command Center and five SCVs, one in
 production; Protoss 18 and 8 with a Nexus and four Probes).
@@ -726,9 +727,6 @@ No ShieldBattery `LogicFix` touching production was looked for.
 
 ## 8. Open questions
 
-- Where supply max (400 in melee, *inferred*) and the counters are initialised. No writer of
-  `G+0x30B4`, `G+0x3144` or `G+0x31D4` was found; the on-disk `.text` is encrypted, so a byte scan
-  of the file does not work.
 - The hidden spans of `cancel_unit_impl` and `cancel_queued_unit` are assumed to be integrity
   checks only; a capture of a cancel train and a blocked exit would confirm the queue shift and
   the refund.

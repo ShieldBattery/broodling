@@ -38,6 +38,7 @@ const ENROLLED: &[&str] = &[
     "polestar-long",
     "runA",
     "runB",
+    "team11-zero",
     "tvb6-zero",
 ];
 

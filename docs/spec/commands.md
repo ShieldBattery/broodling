@@ -1027,8 +1027,9 @@ reason, false)`. A live game reaches the same function from the network layer
 
 Alliances, shared vision and resources are untouched. The reason byte of a replay's command is never
 0x40000006, so a replayed leave always sets result 2. Witnessed: Pole Star frame 14528, with the
-victory at 14542 (`polestar-f14495`). Team games (`is_team_game`: multiplayer with a template team
-count) skip all of this while a connected human teammate remains; they are refused at start here.
+victory at 14542 (`polestar-f14495`). Live team games (`is_team_game`: multiplayer with a template
+team count) skip all of this while a connected human teammate remains; a replay never takes that
+branch, since playback is not multiplayer (`game-start.md` 3.1 step 5).
 
 **Live versus replay.** The live path (a network player id, not −1) also sets the trigger
 execution timer to 1 (`schedule_trigger_execution_immediate`), which moves the

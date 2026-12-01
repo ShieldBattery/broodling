@@ -271,10 +271,12 @@ It also sets:
 are not reset in `init_game`, `init_game_map` or `init_units`. That the game
 struct is zeroed earlier and supply accrues from the starting units is *(inferred)*. The counter
 functions only add (`production.md` 1.1: every caller of `player_unit_counters_apply_a` and
-`_b` is a creation, completion, transform, death or owner change), so they need a zero start. No
-writer of the supply maxima (`G+0x30B4`, `G+0x3144`, `G+0x31D4`; 400 in melee *(inferred)*) was
-found either; the executable's `.text` is encrypted on disk, so a byte scan of the file cannot
-find one.
+`_b` is a creation, completion, transform, death or owner change), so they need a zero start.
+Both are set by `count_team_race_slots` (called): it zeroes
+`G+0x2CF4..G+0x3234` (scores and supply) and the 0xAB00 bytes of unit counts from `G+0x3234`,
+then, outside a live team game, sets every race's supply maximum (`G+0x30B4` Zerg, `G+0x3144`
+Terran, `G+0x31D4` Protoss) to 400 for all twelve players (`game-start.md` 3.1 step 5 has the
+live team-game values).
 
 ## 3. Ordering and RNG
 
@@ -831,9 +833,7 @@ Values out of range are not checked:
 ## 8. Open questions
 
 - Resolved: unit id 231 is Buildings and the Opponents condition is read (`death.md` 1.9).
-- Where supply, unit counts and score are reset at game start, and where the supply maxima are
-  set (2.8: the counters only accumulate, so they start at zero; no writer found), and the eight
-  bytes of 3 written at `G+0xE628`.
+- The eight bytes of 3 written at `G+0xE628`.
 - Whether `G+0x10350` is always set in SC:R, which would make the Brood War-only skip dead.
 - Whether source 0x1A (creep spread) collides with the id `movement.md` gives ScoutPath.
 - Whether any mineral, geyser or damage-overlay script draws during map initialisation.
