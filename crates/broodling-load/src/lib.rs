@@ -62,12 +62,40 @@ impl LoadedReplay {
     ///
     /// Legacy (pre-1.21) replays use the same record framing and the same commands, only
     /// without the extended ids; their tags are 11 bits wide because their limits are legacy.
+    ///
+    /// A section can end in a fragment shorter than a record header (a recorded game cut off
+    /// mid-write). The game peeks it as the next frame tag and reads it as a batch only on a step
+    /// whose frame is past the last full batch's (`read_replay_command_data`;
+    /// `docs/spec/commands.md` 1.1). When the last batch is at or past the frame before the
+    /// replay's end, no such step exists and the fragment is inert, so it is dropped; otherwise
+    /// the engine cannot know what runs, and the fragment is refused.
     pub fn commands(&mut self) -> Result<Vec<FrameCommands>, LoadError> {
         let Some(raw) = self.replay.read_raw_section(ReplaySection::Commands)? else {
             return Ok(Vec::new());
         };
         let users = UserMap::from_slots(self.replay.slots());
-        Ok(decode_commands(&raw, &users)?)
+        Ok(decode_replay_commands(&raw, &users, self.frames)?)
+    }
+}
+
+/// [`decode_commands`] with the replay's end frame, which decides whether a trailing fragment
+/// shorter than a record header is inert ([`LoadedReplay::commands`]).
+pub fn decode_replay_commands(
+    raw: &[u8],
+    users: &UserMap,
+    end_frame: u32,
+) -> Result<Vec<FrameCommands>, CommandError> {
+    match decode_commands(raw, users) {
+        Err(e @ CommandError::TrailingBytes { offset, .. }) => {
+            let batches = decode_commands(&raw[..offset], users)?;
+            let last = batches.last().map_or(0, |b| b.frame);
+            if last.saturating_add(1) >= end_frame {
+                Ok(batches)
+            } else {
+                Err(e)
+            }
+        }
+        r => r,
     }
 }
 

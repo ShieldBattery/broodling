@@ -342,6 +342,21 @@ fn malformed_streams_error_cleanly() {
 }
 
 #[test]
+fn a_trailing_fragment_is_inert_only_at_the_replays_end() {
+    let users = UserMap::identity(8);
+    // A record at frame 452, then three bytes of a LeaveGame with no record header.
+    let mut data = record(452, &[0, 0x57, 3]);
+    data.extend_from_slice(&[1, 0x57, 3]);
+    let batches = crate::decode_replay_commands(&data, &users, 452).unwrap();
+    assert_eq!(batches.len(), 1);
+    assert_eq!(batches[0].frame, 452);
+    assert!(matches!(
+        crate::decode_replay_commands(&data, &users, 460),
+        Err(CommandError::TrailingBytes { left: 3, .. })
+    ));
+}
+
+#[test]
 fn never_panics_on_noise() {
     // A cheap deterministic scramble over many lengths and seeds.
     let users = UserMap::identity(8);
