@@ -582,6 +582,18 @@ the counters (the old type stays counted as completed until 1.5.4 state 6 settle
 
 Hp does not grow during a morph; at completion it gains `M(Q) - M(old)`.
 
+The command (`recv_building_morph`) refuses a selection of more than one unit before
+anything else. Completion (1.5.4 state 6 on a morph result): `h = hp`; completed flag on,
+`apply_a(-1, score 0)`, flag off; `transform_unit(unit, Q)`; `unit_set_hp(max(0x100, M(Q) -
+M(previous type) + h))`; build time 0; then the common tail.
+
+**Witnessed** every frame by `anthem-f2700`: a Spawning Pool reaching state 5 at frame 2792,
+state 6 at 2793 and completing at 2799 (`complete_unit_without_placement`, AlmostBuilt, no creep
+for a type that requires it); a Hatchery's Lair morph from frame 5211 (0x2B, its construction
+image, 0x2D without hit point growth) reaching state 5 at 6713, state 6 at 6714 and becoming a
+Lair at 6720 with the hit points above, its larva and creep timers restarting and its completion
+creep laid. `anthem-long` is exact through frame 9000 around them.
+
 #### 1.5.6 Cancelling a Zerg building — `cancel_unit_construction`
 
 Reached from `cancel_unit` for an incomplete Zerg landed building (`production.md` 1.6, which also

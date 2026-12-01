@@ -544,7 +544,11 @@ cursor order, strictly smaller `approximate_distance` from `p` to the candidate'
    elevation is below 12), so: different region group, 0x7FFF; same region, approximate
    distance; otherwise a region path is computed (`calculate_path`): failure 0x7FFE; two regions
    or fewer, approximate distance; more, the sum of approximate distances between consecutive
-   region centres along the path. 768 or 512 pixels for the two searches.
+   region centres along the path. 768 or 512 pixels for the two searches. Read:
+   the centres are `get_pathing_region_center_point` (the stored centre `>> 8` as
+   `i16`), summed from the path's first region to its last; the two-region and same-region
+   cases measure from the unit's position. Witnessed for a three-region search on `anthem-long`
+   at frame 6395 (exact through 9000).
 
 The "without active gatherer" filter adds: C's `has active gatherer` is 0 (and, for a computer
 owner with `avoid_ai_used`, C's AI-used byte is 0).

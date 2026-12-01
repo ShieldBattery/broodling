@@ -503,6 +503,25 @@ unit list in its order (`get_first_player_unit`, `unit_next_player_unit`):
 The effects of the speed flag are `unit-timers.md` 3.7. The table is the jump table
  (byte index (unnamed) by `upgrade - 0x11`).
 
+**What is readable of `player_gained_upgrade`.** (unnamed): the switch, which
+leaves three locals: a predicate (`unit_id_matches`, or `unit_is_vulture_family` for 0x11) with
+its type (`rsp+0x34`, `rsp+0x38`), a cooldown flag (`rsp+0x408`, set only for 0x1C) and a speed
+flag (`rsp+0x410`, cleared only for 0x1C). The decompiler shows the cases for 0x11, 0x1A, 0x1B,
+0x1C, 0x1D, 0x22 and 0x25; the others of the table were read from the jump table.
+(unnamed) is anti-tamper code (an `rdtsc` gate and self-modifying jumps) and is
+unreadable; it is taken to have no game effect. (unnamed): with a type other
+than 0xE4 and a predicate, walk the owner's unit list (`get_first_player_unit`,
+`unit_next_player_unit`) and for each unit the predicate accepts: the cooldown flag
+(`unit_set_cooldown_upgrade`, flag 0x20000000) if set; then, if the speed flag is set, unit flag
+0x10000000 and `unit_update_speed`. Which unit's owner the walk uses comes through the hidden
+span (the function's first argument outside the tamper path).
+
+**Capture-derived** for the hidden span: Metabolic Boost started at Anthem frame 5869 completes
+at frame 7484 (`anthem-f2700`, every frame 7470 to 7500): the six Zerglings of the upgrading
+player all carry flag 0x10000000 from that frame, with their Walking-measured top speeds, and
+nothing else in the game state differs from the readable code's prediction. So the hidden span
+writes nothing observable there and the walk uses the upgrading building's owner.
+
 ### 1.6 Cancel and refunds
 
 **`cancel_queued_unit(producer, k)`**, `k` relative to the current slot:

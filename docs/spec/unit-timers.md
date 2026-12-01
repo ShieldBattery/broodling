@@ -346,7 +346,18 @@ turn rate from the three buffed functions. It is called on these events only:
 Iscript movers also read the modifier live: the `Move` opcode applies `unit_modified_top_speed`
 each time it runs.
 
-**Upgrade flags** (`unit_apply_speed_upgrades`), set only, never cleared:
+`unit_update_speed`'s readable part: the iscript test reads the units.dat type's
+flingy movement type, not the unit's current one; the three setters (`flingy_set_top_speed`,
+`_acceleration`, `_turn_speed`) are plain stores. An anti-tamper span sits between the test and
+the stores.
+
+**Upgrade flags** (`unit_apply_speed_upgrades`), set only, never cleared. A type
+outside the table (and any id above 0x67) returns without a speed update. In the table, each
+case ends with `unit_update_speed`; setting the speed flag also runs it once before that, so a
+flagged unit is updated twice (an iscript mover measures its Walking script twice). For 0x25 the
+speed flag and its update come first, then the cooldown flag, then the final update; for 0x36
+the speed flag, an update, the cooldown flag, an update. `initialize_unit_type` then calls
+`unit_update_speed` once more.
 
 | Unit | Speed flag if | Cooldown flag if |
 |---|---|---|
