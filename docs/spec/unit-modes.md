@@ -310,9 +310,11 @@ On the signal, in order:
    = 0x1F8 for a Lurker, else 0x12C; sprite elevation = 1.
 4. Secondary order = 0x6D if changed (target and state cleared); detection status = 0x80000000.
 5. `unit_hide_status_overlays_for_burrow`: a defensive matrix is passed through
-   `damage_defensive_matrix` with its own remaining value and then its value and timer restored *(net
-   effect inferred: the overlay goes, the matrix stays)*; irradiate overlays 0x17C..0x17E, ensnare
-   0x180..0x182, plague 0x184..0x186 removed from the unit or subunit.
+   `damage_defensive_matrix` with its own remaining value and then its value and timer restored
+   (the absorb ends it, freeing its images, and the unit is burrowed so no hit flash is added; the
+   matrix stays); one irradiate overlay 0x17C..0x17E, ensnare 0x180..0x182, plague 0x184..0x186
+   each removed from the unit or subunit. Witnessed for irradiate: `burrow-f20630` (an irradiated
+   unit burrowing at 20648); the matrix, ensnare and plague branches are read only.
 6. Issue immediate 0x75. Since 0x74 set flag 0x1000, this trims the interruptible tail, appends 0x75
    and does not activate; then begin next clearing activates the queue head (0x75 unless a
    non-interruptible order was already queued).
@@ -350,7 +352,7 @@ activation always comes from the clearing call, with the interruptible tail alre
 |---|---|
 | 0 | Sprite elevation = units.dat elevation; no-collision flag cleared; `mark_overlapping_units_for_collision_recheck`; sprite flag 0x40 cleared; secondary order 0x17 if changed; inline animation 0x1A (Unburrow); sound (local); state 1. Return. |
 | 1 | Detection status 0x80000000; secondary order wait 0; state 2; continue. |
-| 2 | On order signal bit 4: clear it; `reset_unit_movement`; flags &= ~0x810; sprite id = the units.dat flingy's sprite; `unit_reapply_status_effects`; `clear_burrow_image_flag`; every image's direction = the unit's facing; state 3. Return. |
+| 2 | On order signal bit 4: clear it; `reset_unit_movement`; flags &= ~0x810; sprite id = the units.dat flingy's sprite; `unit_reapply_status_effects` (`unit-timers.md` 3.4, every unit, not only one under an effect); `clear_burrow_image_flag`; every image's direction = the unit's facing; state 3. Return. Witnessed under irradiate: `unburrow-f17240` (17254). |
 | 3 | Empty queue: queue the return-to-idle order. Begin next clearing. |
 
 **Visibility.** State 0 sets the secondary order to 0x17, so that frame's secondary step adds no

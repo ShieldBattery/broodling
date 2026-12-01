@@ -31,6 +31,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("anthem-sb-f14195", 79),
     ("anthem-windows", 164),
     ("anthem-zvp", 3),
+    ("burrow-f20630", 201),
     ("cocoon-f14630", 201),
     ("cv-f25330", 201),
     ("cv-f27400", 201),
@@ -134,6 +135,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("tvz-long", 265),
     ("tvz2-long", 386),
     ("tvz2-windows", 290),
+    ("unburrow-f17240", 201),
 ];
 
 /// What one capture gave: its dumps checked, classes with counts, failures, and its log.

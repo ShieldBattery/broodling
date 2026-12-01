@@ -51,6 +51,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("anthem-sb-f14195", 78),
     ("anthem-windows", 160),
     ("anthem-zvp", 2),
+    ("burrow-f20630", 200),
     ("cocoon-f14630", 200),
     ("cv-f25330", 200),
     ("cv-f27400", 200),
@@ -149,6 +150,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("tvz-long", 0),
     ("tvz2-long", 0),
     ("tvz2-windows", 285),
+    ("unburrow-f17240", 200),
 ];
 
 /// Pairs checked in a debug build: one in this many.

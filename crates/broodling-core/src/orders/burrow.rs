@@ -132,20 +132,32 @@ impl Game {
         }
         self.set_secondary_order(unit, order::CLOAK);
         self.units[unit].detection_status = NOT_COMPUTED;
-        if self.has_status_overlay_effect(unit) {
-            // later: `unit_hide_status_overlays_for_burrow`.
-            self.mark_inexact(Inexact::Unsupported("burrowing under a status effect"));
-        }
+        self.hide_status_overlays_for_burrow(unit);
         self.issue_immediate_order_without_target(unit, BURROWED);
         self.begin_next_clearing(unit);
     }
 
-    /// Whether the unit has a matrix, irradiate, ensnare or plague, whose overlays burrowing
-    /// and unburrowing touch.
-    fn has_status_overlay_effect(&self, unit: Slot) -> bool {
-        let u = &self.units[unit];
-        let e = &u.effects;
-        e.matrix_absorb != 0 || e.irradiate != 0 || u.ensnare_timer != 0 || e.plague != 0
+    /// `unit_hide_status_overlays_for_burrow`: a matrix absorbs its own remainder,
+    /// which takes its images away, and then gets its absorb and timer back; one irradiate,
+    /// ensnare and plague overlay each is removed. `unit_reapply_status_effects` puts them back
+    /// at the unburrow.
+    fn hide_status_overlays_for_burrow(&mut self, unit: Slot) {
+        let e = self.units[unit].effects;
+        if e.matrix_absorb != 0 {
+            self.damage_defensive_matrix(unit, u32::from(e.matrix_absorb));
+            let now = &mut self.units[unit].effects;
+            now.matrix_absorb = e.matrix_absorb;
+            now.matrix = e.matrix;
+        }
+        if self.units[unit].effects.irradiate != 0 {
+            self.remove_unit_or_subunit_overlay(unit, 0x17c, 0x17e);
+        }
+        if self.units[unit].ensnare_timer != 0 {
+            self.remove_unit_or_subunit_overlay(unit, 0x180, 0x182);
+        }
+        if self.units[unit].effects.plague != 0 {
+            self.remove_unit_or_subunit_overlay(unit, 0x184, 0x186);
+        }
     }
 
     /// 0x75 Burrowed, gated.
@@ -198,15 +210,12 @@ impl Game {
                         !(status::BURROWED | status::PASSIVELY_CLOAKED);
                     let fid = units::FLINGY[self.units[unit].unit_id.index()];
                     let sprite = self.units[unit].flingy.sprite;
-                    if self.has_status_overlay_effect(unit) {
-                        // later: `unit_reapply_status_effects`.
-                        self.mark_inexact(Inexact::Unsupported(
-                            "unburrowing under a status effect",
-                        ));
-                    }
                     if sprite.is_some() {
                         self.sprites[sprite].id =
                             broodling_rules::SpriteId(flingy::SPRITE[usize::from(fid)]);
+                    }
+                    self.reapply_status_effects(unit);
+                    if sprite.is_some() {
                         self.clear_burrow_image_flag(sprite);
                         let facing = self.units[unit].flingy.facing;
                         self.sprite_set_facing_direction(sprite, facing);

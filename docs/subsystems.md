@@ -398,8 +398,8 @@ in two places this map does not repeat: `docs/unbuilt.md` (by step, over the cap
   order `[nb medic-heal-order-and-acquisition]`.
 - **Spec**: `docs/spec/unit-timers.md` and `docs/spec/spells.md`.
 - **Built**: the timers, energy, regeneration, every status tick and expiry, and the effects of
-  the built spells. Not built: status effects copied to a two-unit egg's twin, irradiate inside a
-  transport, and the overlays across a burrow.
+  the built spells. Not built: status effects copied to a two-unit egg's twin and irradiate
+  inside a transport.
 
 ### 12. Vision, detection and cloak
 
