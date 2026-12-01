@@ -166,10 +166,10 @@ impl Game {
                 }
                 // A canal unlinks itself and its partner, then kills the partner.
                 0x86 => {
-                    let partner = self.units[unit].held.nydus_exit.unwrap_or(Slot::NONE);
+                    let partner = self.units[unit].building.nydus_partner;
                     if partner.is_some() {
-                        self.units[unit].held.nydus_exit = Some(Slot::NONE);
-                        self.units[partner].held.nydus_exit = Some(Slot::NONE);
+                        self.units[unit].building.nydus_partner = Slot::NONE;
+                        self.units[partner].building.nydus_partner = Slot::NONE;
                         self.kill_unit(partner);
                     }
                 }

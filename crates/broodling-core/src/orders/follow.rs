@@ -73,7 +73,7 @@ impl Game {
     /// completed exit, the same owner, and a Zerg ground unit.
     fn can_enter_nydus_canal(&self, unit: Slot, canal: Slot) -> bool {
         let (u, c) = (&self.units[unit], &self.units[canal]);
-        let exit = c.held.nydus_exit.unwrap_or(Slot::NONE);
+        let exit = c.building.nydus_partner;
         c.status_flags & status::COMPLETED != 0
             && exit.is_some()
             && self.units[exit].status_flags & status::COMPLETED != 0

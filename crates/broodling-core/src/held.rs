@@ -1,7 +1,7 @@
 //! State the engine carries without modelling it yet.
 //!
 //! A game imported mid-way (`crate::import`) holds everything the real game had, including state
-//! of subsystems that are not built: nydus exits and powerups.
+//! of subsystems that are not built: powerups.
 //! Nothing in the step reads these fields except to report that a
 //! subsystem that does not exist would have acted on them. When a subsystem is built, its
 //! fields move out of here into the records it owns.
@@ -24,7 +24,6 @@ pub struct UnitHeld {
     pub spread_high: u8,
     /// The AI pointer, as presence.
     pub has_ai: bool,
-    pub nydus_exit: Option<Slot>,
     pub powerup: Option<Powerup>,
     /// Resource view: the AI's use mark.
     pub ai_used_resource: u8,

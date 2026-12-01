@@ -293,6 +293,9 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
             (opt(o.silo_nuke), o.silo_ready),
         );
     }
+    if let Some(n) = r.nydus_exit {
+        c.check("building.nydus", at, n, opt(u.building.nydus_partner));
+    }
     if let Some(rally) = r.rally {
         c.check("building.rally", at, rally, target(u.rally));
     }

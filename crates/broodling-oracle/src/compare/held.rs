@@ -37,12 +37,10 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
             "held.unit views",
             at,
             (
-                r.nydus_exit,
                 r.powerup.map(|p| (p.origin, p.carrier)),
                 r.resource.map_or(0, |x| x.ai_used_resource),
             ),
             (
-                u.nydus_exit.map(opt),
                 u.powerup
                     .map(|p| (super::units::point(p.origin), opt(p.carrier))),
                 u.ai_used_resource,

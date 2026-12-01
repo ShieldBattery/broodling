@@ -331,7 +331,7 @@ impl Game {
             // 0xFF0D: `unit_specific2_unit_pointer` (+0x128) null: +1, else fail 8/0. The only
             // stock program with it (0x2E) first requires a Nydus Canal, whose field is its exit.
             Op::NoUnitLink if generic && u.unit_id.0 == 0x86 => {
-                test(u.held.nydus_exit.unwrap_or(Slot::NONE).is_none())
+                test(u.building.nydus_partner.is_none())
             }
             Op::NoUnitLink if generic => {
                 self.mark_inexact(Inexact::NonStock("requirement op 0xFF0D on a non-canal"));

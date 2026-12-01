@@ -265,6 +265,7 @@ fn unit(r: &UnitSnap, sprites: &Sprites, stale: bool) -> Result<Unit, ConvertErr
                 is_landing: b.is_landing,
                 silo_nuke: r.nuke_silo.map_or(Slot::NONE, |s| slot(s.nuke)),
                 silo_ready: r.nuke_silo.map_or(0, |s| s.has_nuke),
+                nydus_partner: r.nydus_exit.map_or(Slot::NONE, slot),
             }),
         buttons: r.buttons,
         kills: r.kills,
@@ -308,7 +309,6 @@ fn held(r: &UnitSnap) -> UnitHeld {
         unk125: r.status.unk125,
         spread_high: (r.bullet_spread_seed >> 8) as u8,
         has_ai: r.has_ai,
-        nydus_exit: r.nydus_exit.map(slot),
         powerup: r.powerup.map(|p| Powerup {
             origin: point(p.origin),
             carrier: slot(p.carrier),

@@ -106,6 +106,8 @@ pub struct BuildingFields {
     pub upgrade_level: u8,
     /// A Nuclear Silo's missile, trained or training (+0x128).
     pub silo_nuke: Slot,
+    /// A Nydus Canal's partner: its exit, or an exit's canal (+0x128).
+    pub nydus_partner: Slot,
     /// 1 once the silo's missile is ready to launch (+0x130).
     pub silo_ready: u32,
 }
