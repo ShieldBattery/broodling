@@ -211,7 +211,7 @@ impl Game {
         let Some(bullet) = self.context.bullet.get() else {
             return false;
         };
-        let parent = self.bullets.arena[bullet].parent;
+        let parent = self.bullets[bullet].parent;
         if parent.is_none() {
             return false;
         }

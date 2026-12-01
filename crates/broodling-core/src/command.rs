@@ -185,5 +185,11 @@ pub struct FrameCommands {
     pub commands: Vec<PlayerCommand>,
 }
 
+mod exec;
+mod group;
+mod right_click;
+
+pub(crate) use right_click::is_mineral_field;
+
 #[cfg(test)]
 mod tests;

@@ -138,7 +138,10 @@ impl Game {
         match o {
             0xa5 => self.kill_unit(unit),
             0xa6 => self.order_critter(unit),
-            0x96 | 0x97 => self.mark_inexact(Inexact::Unsupported("collision reset orders")),
+            0x58 => self.order_mining_interrupted(unit),
+            0x59 => self.order_waiting_interrupted(unit),
+            0x96 => self.order_reset_collision(unit),
+            0x97 => self.order_reset_harvest_collision(unit),
             _ => self.mark_inexact(Inexact::Unsupported("an every-frame order body")),
         }
     }
@@ -153,6 +156,13 @@ impl Game {
             0x0c | 0x0d => {}
             0x17 => self.order_nothing(unit),
             0x4d => self.order_larva(unit),
+            0x4f | 0x51 => self.order_harvest_move(unit),
+            0x52 => self.order_wait_for_gas(unit),
+            0x53 => self.order_in_gas_building(unit),
+            0x54 | 0x5a => self.order_return_resources(unit),
+            0x55 => self.order_move_to_minerals(unit),
+            0x56 => self.order_wait_for_minerals(unit),
+            0x57 => self.order_mining(unit),
             0x5d => self.order_transport_idle(unit),
             0x65 => self.order_spread_creep_init(unit),
             0x6c | 0x88 => {
@@ -179,7 +189,8 @@ impl Game {
         match o {
             0x4e => self.order_spawning_larva(unit),
             0x66 => self.order_spread_creep(unit),
-            0x25 | 0x26 | 0x3f | 0x44 | 0x6d | 0x6e | 0x83 => {
+            0x26 => self.order_train(unit),
+            0x25 | 0x3f | 0x44 | 0x6d | 0x6e | 0x83 => {
                 self.mark_inexact(Inexact::Unsupported("a secondary order body"));
             }
             _ => {}

@@ -1,0 +1,356 @@
+//! Right click (`commands.md` 4.2): the action by unit type, the resolver table that turns an
+//! action and a target into an order, and the per-unit issue.
+//!
+//! The binary's secondary-order global is written 0x17 before each resolver and
+//! read after the issue, but no resolver writes it in build 13515, so the secondary issue it
+//! guards never happens and is not modelled.
+
+use super::group::GroupMove;
+use crate::flingy::Target;
+use crate::game::{Game, Inexact};
+use crate::geom::Point;
+use crate::list::Slot;
+use crate::orders::NO_FOW;
+use crate::unit::status;
+use broodling_rules::OrderId;
+use broodling_rules::generated::{orders, units};
+
+/// The resolvers' "nothing" (skip the unit) and the worker resolver's "not a resource".
+const NOTHING: u8 = 0x17;
+const NOT_A_RESOURCE: u8 = 0xbd;
+
+/// units.dat special ability flags the resolvers read.
+mod flag {
+    pub const SINGLE_ENTITY: u32 = 0x800;
+    pub const RESOURCE_DEPOT: u32 = 0x1000;
+}
+
+/// Orders a queued command cannot be queued behind (`unit_issue_or_queue_order_by_target_kind`).
+const UNQUEUEABLE_CURRENT: [u8; 6] = [0x02, 0x03, 0x17, 0x5d, 0x98, 0xaf];
+
+/// `unit_can_rally`.
+pub(crate) const fn can_rally(id: u16) -> bool {
+    matches!(
+        id,
+        0x6a | 0x6f | 0x71 | 0x72 | 0x82..=0x85 | 0x9a | 0x9b | 0xa0 | 0xa7
+    )
+}
+
+/// Mineral fields 0xB0..0xB2.
+pub(crate) const fn is_mineral_field(id: u16) -> bool {
+    matches!(id, 0xb0..=0xb2)
+}
+
+/// Beacons and flag beacons, which the move resolver does not treat as targets.
+/// LEAD(openbw): unverified (`unit_is_beacon`'s range).
+const fn is_beacon(id: u16) -> bool {
+    matches!(id, 0xc2..=0xc7)
+}
+
+fn rules_flags(id: broodling_rules::UnitId) -> u32 {
+    units::SPECIAL_ABILITY_FLAGS[id.index()]
+}
+
+impl Game {
+    /// `get_unit_right_click_action`.
+    pub(crate) fn right_click_action(&self, unit: Slot) -> u8 {
+        let u = &self.units[unit];
+        if u.unit_id.0 == 0x67 && u.status_flags & status::BURROWED != 0 {
+            return 3;
+        }
+        let action = units::RIGHT_CLICK_ACTION[u.unit_id.index()];
+        if action == 0 && u.status_flags & status::GROUNDED_BUILDING != 0 && can_rally(u.unit_id.0)
+        {
+            return 2;
+        }
+        action
+    }
+
+    /// `unit_is_active_town_hall`.
+    pub(crate) fn is_active_town_hall(&self, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        let landed_depot = u.status_flags & status::GROUNDED_BUILDING != 0
+            && rules_flags(u.unit_id) & flag::RESOURCE_DEPOT != 0;
+        (landed_depot && u.status_flags & status::COMPLETED != 0)
+            || matches!(u.unit_id.0, 0x84 | 0x85)
+            || (u.unit_id.0 == 0x83 && u.status_flags & status::COMPLETED == 0)
+    }
+
+    /// `unit_is_completed_gas_building_for_worker`.
+    pub(crate) fn is_gas_building_for(&self, building: Slot, worker: Slot) -> bool {
+        let b = &self.units[building];
+        matches!(b.unit_id.0, 0x6e | 0x9d | 0x95)
+            && b.status_flags & status::COMPLETED != 0
+            && b.player == self.units[worker].player
+    }
+
+    /// Cargo flags with neither the gas nor the mineral bit: a powerup.
+    pub(crate) fn carries_powerup(&self, unit: Slot) -> bool {
+        let c = self.units[unit].worker.cargo_flags;
+        c != 0 && c & 0x3 == 0
+    }
+
+    /// The enemy test of the resolvers (`units_are_enemies`).
+    fn enemies(&self, unit: Slot, target: Slot) -> bool {
+        let (a, b) = (self.units[unit].player, self.units[target].player);
+        self.players.alliances[usize::from(a)][usize::from(b)] == 0
+    }
+
+    /// Whether `unit` could enter `target` as a transport. Not modelled: a transport target
+    /// marks the run inexact and is treated as no transport.
+    fn can_enter(&mut self, _unit: Slot, target: Slot) -> bool {
+        if units::SPACE_PROVIDED[self.units[target].unit_id.index()] != 0 {
+            self.mark_inexact(Inexact::Unsupported("right-clicking a transport"));
+        }
+        false
+    }
+
+    /// Action 1, move or attack.
+    fn resolve_move_attack(&mut self, unit: Slot, target: Slot, fow: u16) -> u8 {
+        if self.units[unit].status_flags & status::GROUNDED_BUILDING != 0 {
+            return NOTHING;
+        }
+        if target.is_some() {
+            let t = self.units[target].unit_id;
+            if !is_beacon(t.0) && rules_flags(t) & flag::SINGLE_ENTITY == 0 {
+                if self.enemies(unit, target) {
+                    return 0x08;
+                }
+                if self.can_enter(unit, target) {
+                    return 0x5c;
+                }
+                if self.units[target].status_flags & status::BURROWED == 0 {
+                    return 0x31;
+                }
+                return 0x06;
+            }
+        }
+        if target.is_none() && fow != NO_FOW {
+            0x85
+        } else {
+            0x06
+        }
+    }
+
+    /// `resolve_worker_resource_right_click_order`.
+    fn resolve_worker(&self, unit: Slot, target: Slot) -> u8 {
+        if target.is_none() {
+            return NOT_A_RESOURCE;
+        }
+        let t = self.units[target].unit_id;
+        if rules_flags(t) & flag::SINGLE_ENTITY != 0 {
+            return 0x06;
+        }
+        let powerup = self.carries_powerup(unit);
+        if is_mineral_field(t.0) {
+            return if powerup { 0x06 } else { 0x55 };
+        }
+        if self.is_gas_building_for(target, unit) || t.0 == 0xbc {
+            return if powerup { 0x06 } else { 0x51 };
+        }
+        if self.is_active_town_hall(target) && self.units[target].player == self.units[unit].player
+        {
+            let c = self.units[unit].worker.cargo_flags;
+            if c & 0x2 != 0 {
+                return 0x5a;
+            }
+            if c & 0x1 != 0 {
+                return 0x54;
+            }
+        }
+        NOT_A_RESOURCE
+    }
+
+    /// The resolver table.
+    fn resolve_right_click(&mut self, action: u8, unit: Slot, target: Slot, fow: u16) -> u8 {
+        match action {
+            1 => self.resolve_move_attack(unit, target, fow),
+            4 => match self.resolve_worker(unit, target) {
+                NOT_A_RESOURCE => self.resolve_move_attack(unit, target, fow),
+                o => o,
+            },
+            5 => match self.resolve_worker(unit, target) {
+                NOT_A_RESOURCE if target.is_some() => {
+                    self.mark_inexact(Inexact::Unsupported("the SCV repair right click"));
+                    self.resolve_move_attack(unit, target, fow)
+                }
+                NOT_A_RESOURCE => self.resolve_move_attack(unit, target, fow),
+                o => o,
+            },
+            2 | 3 => {
+                self.mark_inexact(Inexact::Unsupported("right-click actions 2 and 3"));
+                NOTHING
+            }
+            _ => NOTHING,
+        }
+    }
+
+    /// `issue_right_click_to_command_selection`.
+    pub(crate) fn command_right_click(
+        &mut self,
+        player: u8,
+        pos: Point,
+        target_tag: u32,
+        fow: u16,
+        queued: bool,
+    ) {
+        let (w, h) = self.map_size_i32();
+        if i32::from(pos.x as u16) >= w || i32::from(pos.y as u16) >= h {
+            return;
+        }
+        let target = self.unit_from_command_tag(target_tag).unwrap_or(Slot::NONE);
+        let (sel, n) = self.command_selection(player);
+        let group = self.prepare_group_move(&sel[..n], pos, true);
+        let mut fow = fow;
+        if target.is_none() && fow != NO_FOW {
+            // later: a fogged target on a visible tile is looked up and the fog type dropped.
+            self.mark_inexact(Inexact::Unsupported("a fogged right-click target"));
+            fow = NO_FOW;
+        }
+        for &unit in &sel[..n] {
+            let mut action = self.right_click_action(unit);
+            if self.units[unit].status_flags & status::HALLUCINATION != 0 && matches!(action, 4 | 5)
+            {
+                action = 1;
+            }
+            let order = self.resolve_right_click(action, unit, target, fow);
+            match order {
+                NOTHING => continue,
+                0x27 | 0x28 => {
+                    self.mark_inexact(Inexact::Unsupported("rally points"));
+                    continue;
+                }
+                _ => {}
+            }
+            if unit == target {
+                continue;
+            }
+            let mut order = OrderId(order);
+            if order.0 == 0x08 {
+                self.mark_inexact(Inexact::Unsupported("attack right clicks"));
+                order = OrderId(units::ATTACK_UNIT[self.units[unit].unit_id.index()]);
+            }
+            if !self.check_order_requirements(order, player, unit) {
+                continue;
+            }
+            let clicked = Target { pos, unit: target };
+            self.issue_command_order(unit, order, clicked, fow, &group, queued);
+            self.units[unit].order_flags |= 2;
+        }
+    }
+
+    /// `unit_issue_or_queue_order_targeting_unit` / `_at_position`, then
+    /// `unit_issue_or_queue_order_by_target_kind`. `clicked` is the command's
+    /// target unit and raw point: with a unit, the order stores its current position; without
+    /// one, a fog type keeps the raw point and anything else takes the group destination.
+    pub(crate) fn issue_command_order(
+        &mut self,
+        unit: Slot,
+        order: OrderId,
+        clicked: Target,
+        fow: u16,
+        group: &GroupMove,
+        queued: bool,
+    ) {
+        let (target, pos) = (clicked.unit, clicked.pos);
+        let (target, fow) = if target.is_some() {
+            let p = self.unit_pos(target);
+            (
+                Target {
+                    pos: p,
+                    unit: target,
+                },
+                NO_FOW,
+            )
+        } else if fow != NO_FOW {
+            (
+                Target {
+                    pos,
+                    unit: Slot::NONE,
+                },
+                fow,
+            )
+        } else {
+            let p = self.group_destination(group, unit);
+            (
+                Target {
+                    pos: p,
+                    unit: Slot::NONE,
+                },
+                NO_FOW,
+            )
+        };
+        let current = self.units[unit].order.0;
+        let queue = queued
+            && orders::QUEUEABLE[order.index()] == 1
+            && !UNQUEUEABLE_CURRENT.contains(&current);
+        if !queue {
+            self.issue_immediate_order(unit, order, target, fow);
+        } else if !self.orders.is_low() && self.units[unit].order_queue_count < 8 {
+            self.append_queued_order(unit, order, target, fow);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testkit;
+    use broodling_rules::UnitId;
+
+    fn unit(g: &mut Game, id: u16, player: u8) -> Slot {
+        let u = g
+            .create_unit(UnitId(id), 500, 500, player)
+            .expect("created");
+        g.units[u].status_flags |= status::COMPLETED;
+        u
+    }
+
+    #[test]
+    fn workers_resolve_resources_and_fall_back_to_move() {
+        let mut g = testkit::game();
+        let scv = unit(&mut g, 7, 0);
+        let probe = unit(&mut g, 0x40, 0);
+        let mineral = unit(&mut g, 0xb0, 11);
+        let geyser = unit(&mut g, 0xbc, 11);
+        assert_eq!(g.right_click_action(scv), 5);
+        assert_eq!(g.right_click_action(probe), 4);
+        for w in [scv, probe] {
+            let a = g.right_click_action(w);
+            assert_eq!(g.resolve_right_click(a, w, mineral, NO_FOW), 0x55);
+            assert_eq!(g.resolve_right_click(a, w, geyser, NO_FOW), 0x51);
+            assert_eq!(g.resolve_right_click(a, w, Slot::NONE, NO_FOW), 0x06);
+            assert_eq!(g.resolve_right_click(a, w, Slot::NONE, 0x10), 0x85);
+        }
+        g.units[scv].worker.cargo_flags = 0x10;
+        assert_eq!(
+            g.resolve_right_click(5, scv, mineral, NO_FOW),
+            0x06,
+            "a powerup"
+        );
+    }
+
+    #[test]
+    fn town_halls_take_cargo_and_buildings_rally() {
+        let mut g = testkit::game();
+        let scv = unit(&mut g, 7, 0);
+        let cc = unit(&mut g, 0x6a, 0);
+        assert_eq!(
+            g.right_click_action(cc),
+            2,
+            "a landed building that can rally"
+        );
+        assert!(g.is_active_town_hall(cc));
+        g.units[scv].worker.cargo_flags = 2;
+        assert_eq!(g.resolve_worker(scv, cc), 0x5a);
+        g.units[scv].worker.cargo_flags = 1;
+        assert_eq!(g.resolve_worker(scv, cc), 0x54);
+        g.units[scv].worker.cargo_flags = 0;
+        assert_eq!(g.resolve_worker(scv, cc), NOT_A_RESOURCE);
+        let enemy = unit(&mut g, 7, 1);
+        assert_eq!(g.resolve_move_attack(scv, enemy, NO_FOW), 0x08);
+        let friend = unit(&mut g, 7, 0);
+        assert_eq!(g.resolve_move_attack(scv, friend, NO_FOW), 0x31);
+        assert_eq!(g.resolve_move_attack(cc, Slot::NONE, NO_FOW), NOTHING);
+    }
+}

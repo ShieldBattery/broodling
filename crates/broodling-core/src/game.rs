@@ -1,4 +1,4 @@
-﻿//! The game state: one struct owning every piece of simulation state.
+//! The game state: one struct owning every piece of simulation state.
 //!
 //! Subsystems are `impl Game` blocks in their own modules. Everything is addressed by slot, never
 //! by reference, so nested operations (an instruction creating an image whose Init runs inline,
@@ -155,6 +155,10 @@ pub struct Game {
     /// The unit finder (unit-finder spec).
     pub(crate) finder: Finder,
     pub players: Players,
+    /// Selections, hotkey groups and the selection history (`commands.md` 3).
+    pub selections: crate::select::Selections,
+    /// The trigger step's state.
+    pub triggers: crate::triggers::Triggers,
     pub(crate) orders: Orders,
     /// Start locations of player slots 0 to 7 in pixels; (0, 0) where the map has none.
     pub start_locations: [Point; 8],
@@ -215,6 +219,8 @@ impl Game {
             world: World::blank(config.map_tiles.0, config.map_tiles.1),
             finder: Finder::new(l.units as usize, max_w, max_h),
             players: Players::new(),
+            selections: crate::select::Selections::default(),
+            triggers: crate::triggers::Triggers::default(),
             orders: Orders::new(l.orders),
             start_locations: [Point::default(); 8],
             countdowns: Countdowns::default(),
@@ -321,7 +327,7 @@ impl Game {
             sprites: self.sprites.count().used(),
             images: self.images.count().used(),
             lone_sprites: self.lone.count().used(),
-            bullets: self.bullets.arena.count().used(),
+            bullets: self.bullets.count,
         }
     }
 

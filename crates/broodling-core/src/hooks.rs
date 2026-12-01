@@ -7,7 +7,6 @@
 use crate::game::{Game, Inexact};
 use crate::iscript::WeaponSlot;
 use crate::list::Slot;
-use broodling_rules::WeaponId;
 
 impl Game {
     /// `AttackWith` / `Attack` / `AttackShiftProjectiles`: fire the unit's weapon in `slot` at
@@ -23,19 +22,19 @@ impl Game {
         self.mark_inexact(Inexact::Unsupported("casting a spell"));
     }
 
-    /// `UseWeapon`: create the weapon's bullet at the order target's position (bullets).
-    pub(crate) fn hook_use_weapon(&mut self, _unit: Slot, _weapon: WeaponId) {
-        self.mark_inexact(Inexact::Unsupported("UseWeapon"));
-    }
-
     /// `AttackMelee`: apply the ground weapon's damage to the order target (damage). The RNG
     /// draw that follows is made by the caller.
     pub(crate) fn hook_melee_damage(&mut self, _unit: Slot) {
         self.mark_inexact(Inexact::Unsupported("melee damage"));
     }
 
-    /// `DoMissileDamage` / `DoGroundDamage`: the bullet hits (damage).
-    pub(crate) fn hook_bullet_damage(&mut self, _bullet: Slot) {
-        self.mark_inexact(Inexact::Unsupported("bullet damage"));
+    /// `DoMissileDamage` / `DoGroundDamage` (`do_missile_damage`, `weapons.md` 5.2): the
+    /// bullet's explosion by its weapon's effect. Effect 0 (the harvest weapons) does nothing;
+    /// the others need damage, splash and the spells.
+    pub(crate) fn hook_bullet_damage(&mut self, bullet: Slot) {
+        let w = self.bullets[bullet].weapon;
+        if broodling_rules::generated::weapons::HIT_TYPE[w.index()] != 0 {
+            self.mark_inexact(Inexact::Unsupported("bullet damage"));
+        }
     }
 }

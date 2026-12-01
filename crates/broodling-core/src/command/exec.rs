@@ -1,0 +1,82 @@
+//! Executing one command (`process_commands`, `commands.md` 1.1 and 4): the handler by id, with
+//! `command_user` and `unique_command_user` both the command's player (they are equal in melee).
+
+use super::{Command, HotkeyAction};
+use crate::game::{Game, Inexact};
+use crate::geom::Point;
+use crate::unit_pool::UnitTag;
+
+/// A fixed buffer of raw tags: a command holds at most 12 that the game reads.
+fn raw_tags(tags: &[UnitTag], out: &mut [u32; 13]) -> usize {
+    let n = tags.len().min(out.len());
+    for (o, t) in out.iter_mut().zip(tags) {
+        *o = t.raw();
+    }
+    n
+}
+
+impl Game {
+    /// Run one command as `player`. `stamp` is the selection history stamp of this frame.
+    pub fn execute_command(&mut self, player: u8, command: &Command, stamp: u16) {
+        let mut buf = [0u32; 13];
+        match command {
+            Command::Select { tags } => {
+                // More than 12 tags: the handler refuses the command (the count test).
+                let n = raw_tags(tags, &mut buf);
+                let tags = if tags.len() > 12 {
+                    &buf[..13]
+                } else {
+                    &buf[..n]
+                };
+                self.command_select(player, tags, stamp);
+            }
+            Command::SelectAdd { tags } => {
+                let n = raw_tags(tags, &mut buf);
+                let tags = if tags.len() > 12 {
+                    &buf[..13]
+                } else {
+                    &buf[..n]
+                };
+                self.command_select_add(player, tags, stamp);
+            }
+            Command::SelectRemove { tags } => {
+                let n = raw_tags(tags, &mut buf);
+                let tags = if tags.len() > 12 {
+                    &buf[..13]
+                } else {
+                    &buf[..n]
+                };
+                self.command_select_remove(player, tags, stamp);
+            }
+            Command::Hotkey { action, group } => {
+                let op = match *action {
+                    HotkeyAction::Assign => 0,
+                    HotkeyAction::Recall => 1,
+                    HotkeyAction::Add => 2,
+                    HotkeyAction::Other(o) => o,
+                };
+                self.command_hotkey(player, op, *group, stamp);
+            }
+            Command::RightClick {
+                pos,
+                target,
+                fow_type,
+                queued,
+            } => self.command_right_click(
+                player,
+                Point::new(pos.x, pos.y),
+                target.raw(),
+                fow_type.0,
+                *queued,
+            ),
+            Command::Train { unit_type } => self.command_train(player, *unit_type),
+            // Commands with no effect on a replay's simulation: keep-alives, chat, pings, speed
+            // and the other ids the game reads and ignores. The game speed's frame delay feeds
+            // only the trigger step's timers, which tick per frame in a replay.
+            Command::NoEffect { .. } | Command::GameSpeed { .. } => {}
+            // Cheats are ignored in multiplayer.
+            Command::Cheat { .. } => {}
+            _ => self.mark_inexact(Inexact::Unsupported("a command")),
+        }
+    }
+}

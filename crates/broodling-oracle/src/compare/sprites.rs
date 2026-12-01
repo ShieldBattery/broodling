@@ -89,7 +89,14 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
     );
 }
 
-fn sprite(c: &mut Comparison, g: &Game, s: &Snapshot, at: &str, ours: Slot, r: &SpriteSnap) {
+pub(super) fn sprite(
+    c: &mut Comparison,
+    g: &Game,
+    s: &Snapshot,
+    at: &str,
+    ours: Slot,
+    r: &SpriteSnap,
+) {
     let o = g.sprite(ours);
     c.check("sprite.id", at, r.sprite_id, o.id.0);
     c.check("sprite.player", at, r.player, o.player);

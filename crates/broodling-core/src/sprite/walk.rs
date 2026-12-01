@@ -149,7 +149,7 @@ impl Game {
     pub(crate) fn or_context_signal(&mut self, bits: u8) {
         match self.context.flingy {
             FlingyRef::Unit(u) => self.units[u].flingy.order_signal |= bits,
-            FlingyRef::Bullet(b) => self.bullets.arena[b].flingy.order_signal |= bits,
+            FlingyRef::Bullet(b) => self.bullets[b].flingy.order_signal |= bits,
             FlingyRef::None => self.mark_inexact(Inexact::NullContext("order signal")),
         }
     }
@@ -158,7 +158,7 @@ impl Game {
     pub(crate) fn clear_context_signal(&mut self, bits: u8) {
         match self.context.flingy {
             FlingyRef::Unit(u) => self.units[u].flingy.order_signal &= !bits,
-            FlingyRef::Bullet(b) => self.bullets.arena[b].flingy.order_signal &= !bits,
+            FlingyRef::Bullet(b) => self.bullets[b].flingy.order_signal &= !bits,
             FlingyRef::None => self.mark_inexact(Inexact::NullContext("order signal")),
         }
     }

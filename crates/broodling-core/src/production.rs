@@ -1,0 +1,212 @@
+//! Training (`production.md` 1.1, 1.3; `commands.md` 4.4): the Train command's reservation and
+//! spend, the build queue, and the producer's secondary order 0x26 with the unit in production.
+
+use crate::game::{Game, Inexact};
+use crate::list::Slot;
+use crate::orders::id as order;
+use crate::unit::status;
+use broodling_rules::generated::units;
+use broodling_rules::iscript::Animation;
+use broodling_rules::{OrderId, UnitId};
+
+/// An empty build queue slot.
+const NO_UNIT: u16 = 0xe4;
+/// Secondary order Train.
+pub(crate) const TRAIN: OrderId = OrderId(0x26);
+/// Supply max per race in a melee game *(inferred: no writer found)*, in half supply.
+const SUPPLY_MAX: i32 = 400;
+
+/// units.dat special ability flags read here.
+mod flag {
+    pub const BUILDING: u32 = 0x1;
+    pub const TWO_PER_EGG: u32 = 0x400;
+    pub const IGNORE_SUPPLY: u32 = 0x0100_0000;
+}
+
+/// A type's race index (`unit_type_race_index`): 0 Zerg, 1 Terran, 2 Protoss.
+fn race(id: UnitId) -> Option<usize> {
+    let g = units::STAR_EDIT_GROUP_FLAGS[id.index()];
+    [0x1, 0x2, 0x4].iter().position(|&b| g & b != 0)
+}
+
+/// The supply test of `check_unit_supply`: `used`, `provided` and `max` of the
+/// type's race, all in half supply.
+pub(crate) fn supply_allows(id: UnitId, used: i32, provided: i32, max: i32) -> bool {
+    let flags = units::SPECIAL_ABILITY_FLAGS[id.index()];
+    let mut c = i32::from(units::SUPPLY_REQUIRED[id.index()]);
+    if flags & flag::TWO_PER_EGG != 0 {
+        c *= 2;
+    }
+    if c == 0 || flags & flag::IGNORE_SUPPLY != 0 {
+        return true;
+    }
+    if id.0 == 0x67 {
+        c -= i32::from(units::SUPPLY_REQUIRED[0x26]);
+    }
+    if used + c > max {
+        return false;
+    }
+    let avail = (provided.min(max) as u32).wrapping_sub(used as u32);
+    avail.wrapping_sub(c as u32) as i32 >= 0
+}
+
+impl Game {
+    /// `check_unit_supply(player, type)`.
+    fn check_unit_supply(&self, player: u8, id: UnitId) -> bool {
+        let Some(r) = race(id) else {
+            return supply_allows(id, 0, 0, SUPPLY_MAX);
+        };
+        let p = usize::from(player);
+        let used = self.players.all.supply[r][p];
+        let provided = self.players.completed.supply[r][p];
+        supply_allows(id, used, provided, SUPPLY_MAX)
+    }
+
+    /// `check_unit_resources_and_supply(player, type, check_supply)`.
+    fn check_unit_resources_and_supply(&self, player: u8, id: UnitId, check_supply: bool) -> bool {
+        let p = usize::from(player);
+        let i = id.index();
+        self.players.minerals[p] >= u32::from(units::MINERAL_COST[i])
+            && self.players.gas[p] >= u32::from(units::VESPENE_COST[i])
+            && (!check_supply || self.check_unit_supply(player, id))
+    }
+
+    /// `prepare_build_unit(unit, type)`: reserve the first empty queue slot from
+    /// the current one, spending a non-building's cost now.
+    pub(crate) fn prepare_build_unit(&mut self, unit: Slot, id: UnitId) -> bool {
+        let u = &self.units[unit];
+        let current = usize::from(u.current_build_slot);
+        let Some(k) = (0..5).find(|k| u.build_queue[(current + k) % 5] == NO_UNIT) else {
+            return false;
+        };
+        let player = u.player;
+        if !self.check_unit_resources_and_supply(player, id, k == 0) {
+            return false;
+        }
+        self.units[unit].build_queue[(current + k) % 5] = id.0;
+        if units::SPECIAL_ABILITY_FLAGS[id.index()] & flag::BUILDING == 0 {
+            let p = usize::from(player);
+            self.players.minerals[p] -= u32::from(units::MINERAL_COST[id.index()]);
+            self.players.gas[p] -= u32::from(units::VESPENE_COST[id.index()]);
+        }
+        true
+    }
+
+    /// Train (0x1f), `recv_train`.
+    pub(crate) fn command_train(&mut self, player: u8, id: UnitId) {
+        let (sel, n) = self.command_selection(player);
+        if n != 1 {
+            return;
+        }
+        let unit = sel[0];
+        if !self.check_unit_requirements(id, player, unit)
+            || id.0 > 0x69
+            || !self.prepare_build_unit(unit, id)
+        {
+            return;
+        }
+        self.set_secondary_order(unit, TRAIN);
+    }
+
+    /// Secondary order Train (`order_train`).
+    pub(crate) fn order_train(&mut self, unit: Slot) {
+        let u = &self.units[unit];
+        if race(u.unit_id) == Some(0) && u.unit_id.0 != 0x82 {
+            return;
+        }
+        if u.secondary_order_state < 2 {
+            let t = u.build_queue[usize::from(u.current_build_slot)];
+            if t == NO_UNIT {
+                self.set_secondary_order(unit, order::NOTHING);
+                self.unit_set_animation(unit, Animation::WorkingToIdle, true);
+                return;
+            }
+            let child = self.create_trained_unit(unit, UnitId(t));
+            let u = &mut self.units[unit];
+            u.secondary_order_target.unit = child;
+            if child.is_none() {
+                u.secondary_order_state = 1;
+            } else {
+                u.secondary_order_state = 2;
+                self.unit_set_animation(unit, Animation::IsWorking, true);
+            }
+            return;
+        }
+        let child = self.units[unit].secondary_order_target.unit;
+        if child.is_none() {
+            self.end_training_step(unit);
+            return;
+        }
+        match self.step_train(child) {
+            Some(false) => {}
+            Some(true) => {
+                // The rally (`apply_rally_point_order_to_unit`) acts only with a rally point,
+                // and no rally command is supported yet, so no producer has one.
+                if self.units[child].unit_id.0 == 0x0e {
+                    self.mark_inexact(Inexact::Unsupported("hiding a trained nuclear missile"));
+                }
+                let u = &mut self.units[unit];
+                u.build_queue[usize::from(u.current_build_slot)] = NO_UNIT;
+                u.current_build_slot = (u.current_build_slot + 1) % 5;
+                self.end_training_step(unit);
+            }
+            None => {
+                // later: `cancel_queued_unit(producer, 0)` (`production.md` 1.6).
+                self.mark_inexact(Inexact::Unsupported("a trained unit with no room to exit"));
+                self.end_training_step(unit);
+            }
+        }
+    }
+
+    /// Back to state 0 with no target.
+    fn end_training_step(&mut self, unit: Slot) {
+        let u = &mut self.units[unit];
+        u.secondary_order_target.unit = Slot::NONE;
+        u.secondary_order_state = 0;
+    }
+
+    /// The creation half of state 0 and 1: a landed building (or a hangar user, or an egg)
+    /// creates the unit at its sprite position if supply allows.
+    fn create_trained_unit(&mut self, unit: Slot, id: UnitId) -> Slot {
+        let u = &self.units[unit];
+        if u.status_flags & status::GROUNDED_BUILDING == 0 && u.unit_id.0 != 0x24 {
+            self.mark_inexact(Inexact::Unsupported("training by a unit with a hangar"));
+            return Slot::NONE;
+        }
+        let player = u.player;
+        if !self.check_unit_supply(player, id) {
+            return Slot::NONE;
+        }
+        let pos = self.sprites[u.flingy.sprite].pos;
+        self.create_unit(id, pos.x, pos.y, player)
+            .unwrap_or(Slot::NONE)
+    }
+
+    /// `step_train(child, gain, true)`: `Some(false)` while building,
+    /// `Some(true)` once finished, `None` if finishing failed.
+    fn step_train(&mut self, child: Slot) -> Option<bool> {
+        let u = &mut self.units[child];
+        let max = units::HIT_POINTS[u.unit_id.index()];
+        u.flingy.hp = (u.flingy.hp + i32::from(u.build_gain.0)).min(max);
+        if u.remaining_build_time != 0 {
+            u.remaining_build_time -= 1;
+            return Some(false);
+        }
+        self.finish_unit(child).then_some(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn supply_needs_room_under_provided_and_max() {
+        let scv = UnitId(7);
+        assert!(supply_allows(scv, 8, 20, 400));
+        assert!(supply_allows(scv, 18, 20, 400), "exactly full");
+        assert!(!supply_allows(scv, 19, 20, 400));
+        assert!(!supply_allows(scv, 399, 800, 400), "over max");
+        assert!(supply_allows(UnitId(0x6a), 30, 0, 400), "no supply cost");
+    }
+}

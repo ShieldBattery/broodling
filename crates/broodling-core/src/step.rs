@@ -44,9 +44,7 @@ impl Game {
             TileVision::new(&mut self.world.flags, w, h).reset_visibility();
         }
         self.step_units();
-        if !self.bullets.active.is_empty() {
-            self.mark_inexact(Inexact::Unsupported("stepping bullets"));
-        }
+        self.step_bullets();
         // Non-unit flingies are created only by iscript opcode 0x12, which reports itself.
         self.step_lone_sprites();
         // Fog sprites follow the local player's vision and are not simulated (kernel 5.1).

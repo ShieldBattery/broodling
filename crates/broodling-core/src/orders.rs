@@ -4,6 +4,8 @@
 //! Which pool slot an order takes is not observable (kernel spec 4), so the pool is an
 //! [`Arena`]: only the count against the `LMTS` limit is reproduced.
 
+mod gather;
+mod gather_state;
 mod idle;
 mod neutral;
 mod step;
@@ -121,6 +123,64 @@ impl Game {
             u.order_queue
                 .insert_after(&mut self.orders.links, tail, slot);
         }
+    }
+
+    /// A command's queued order (`append_order_targeting_unit` and friends): appended at the
+    /// tail, nothing activated. The caller has made the limit tests.
+    pub(crate) fn append_queued_order(
+        &mut self,
+        unit: Slot,
+        order: OrderId,
+        target: Target,
+        fow: u16,
+    ) {
+        self.append_order(unit, QueuedOrder { order, fow, target });
+    }
+
+    /// `prepend_order_*` (spec 1.2): before the head, or into an empty queue. No pool-low test
+    /// and, for a human owner, no highlight limit.
+    pub(crate) fn prepend_order(&mut self, unit: Slot, order: OrderId, target: Target) {
+        let o = QueuedOrder {
+            order,
+            fow: NO_FOW,
+            target,
+        };
+        let head = self.units[unit].order_queue.head();
+        if head.is_none() {
+            return self.append_order(unit, o);
+        }
+        let Some(slot) = self.orders.arena.alloc() else {
+            return;
+        };
+        self.orders.arena[slot] = o;
+        let u = &mut self.units[unit];
+        if highlighted(order) {
+            u.order_queue_count = u.order_queue_count.wrapping_add(1);
+        }
+        u.order_queue
+            .insert_before(&mut self.orders.links, head, slot);
+    }
+
+    /// `remove_first_queued_order_by_id`: the first match from the head.
+    pub(crate) fn remove_first_queued(&mut self, unit: Slot, order: OrderId) {
+        let found = self.units[unit]
+            .order_queue
+            .iter(&self.orders.links)
+            .find(|&o| self.orders.arena[o].order == order);
+        if let Some(o) = found {
+            self.remove_queued_order(unit, o);
+        }
+    }
+
+    /// The order at the head of the queue, if any.
+    pub(crate) fn first_queued(&self, unit: Slot) -> Option<OrderId> {
+        let head = self.units[unit].order_queue.head().get()?;
+        Some(self.orders.arena[head].order)
+    }
+
+    /// `issue_order_*` (spec 1.3): `prepare_issue_order` without activation.
+    pub(crate) fn issue_order_without_target(&mut self, unit: Slot, order: OrderId, clear: bool) {
+        self.prepare_issue_order(unit, order, Target::default(), NO_FOW, clear);
     }
 
     /// `clear_order_queue`: remove every order from the head.

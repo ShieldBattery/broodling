@@ -1,14 +1,38 @@
-//! The bullet record and its storage. Bullets are only defined here; creating and stepping them
-//! is a later stage.
+//! Bullets (`weapons.md` 1.3, 1.4, 2): the record, the pool with its free list, creation and the
+//! bullet step.
 //!
-//! Bullet slot identity is not observable (kernel spec 4), but the active list's order is: it is
-//! the order bullets are stepped in, and their scripts draw from the RNG. So the arena's slot
-//! choice is free while the active list is a real ordered list.
+//! The free list is the game's: a bullet slot keeps its previous occupant's move target, which
+//! decides flingy flag 0x1 at creation (`initialize_flingy`), so slot choice leaks into state.
+//! Freed slots go to the second position of the free list, which starts `0, N-1, ..., 1`
+//! (witnessed in the Pole Star captures). The active list's order is the step order.
+//!
+//! Of the bullet states only what the mining spark uses is built: the init state and the dying
+//! state. The others mark the run inexact.
 
-use crate::arena::Arena;
-use crate::flingy::{Flingy, Target};
+use crate::flingy::{Flingy, Target, flags as fflags};
+use crate::game::{FlingyRef, Game, Inexact};
+use crate::geom::Point;
 use crate::list::{Link, List, Slot};
-use broodling_rules::WeaponId;
+use crate::sprite::sprite_flags;
+use broodling_rules::generated::{flingy, weapons};
+use broodling_rules::iscript::Animation;
+use broodling_rules::{FlingyId, SpriteId, WeaponId};
+
+/// Unit status 0x8000, "cannot attack" (the disruption web flag).
+const CANNOT_ATTACK: u32 = 0x8000;
+/// Weapons a unit under a disruption web still fires (`create_bullet`).
+const WEB_EXEMPT: [u8; 21] = [
+    0x06, 0x20, 0x21, 0x22, 0x32, 0x33, 0x36, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x44, 0x45, 0x52,
+    0x53, 0x54, 0x66, 0x69, 0x6a,
+];
+/// Halo Rockets, capped at 80% of the pool.
+const HALO_ROCKETS: u8 = 0x67;
+
+/// Bullet states (`weapons.md` 2.2).
+pub mod state {
+    pub const INIT: u8 = 0;
+    pub const DYING: u8 = 5;
+}
 
 /// One bullet (fields as the oracle's `BulletSnap`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,21 +70,270 @@ impl Default for Bullet {
     }
 }
 
-/// The bullet pool and the active list.
+/// The bullet pool: records, the active and free lists over one link set, and the count.
 #[derive(Clone, Debug)]
 pub struct Bullets {
-    pub arena: Arena<Bullet>,
+    pub records: Box<[Bullet]>,
     pub links: Box<[Link]>,
-    /// In step order. later: creation inserts here.
+    /// In step order.
     pub active: List,
+    pub free: List,
+    /// Active bullets (`active_bullet_count`).
+    pub count: u32,
+    capacity: u32,
 }
 
 impl Bullets {
     pub fn new(limit: u32) -> Self {
+        let n = limit as usize;
+        let mut links = vec![Link::UNLINKED; n].into_boxed_slice();
+        let mut free = List::EMPTY;
+        for i in 0..n {
+            free.insert_second(&mut links, Slot::new(i));
+        }
         Self {
-            arena: Arena::new(limit),
-            links: vec![Link::UNLINKED; limit as usize].into_boxed_slice(),
+            records: vec![Bullet::default(); n].into_boxed_slice(),
+            links,
             active: List::EMPTY,
+            free,
+            count: 0,
+            capacity: limit,
+        }
+    }
+}
+
+impl core::ops::Index<Slot> for Bullets {
+    type Output = Bullet;
+    fn index(&self, slot: Slot) -> &Bullet {
+        &self.records[slot.index()]
+    }
+}
+
+impl core::ops::IndexMut<Slot> for Bullets {
+    fn index_mut(&mut self, slot: Slot) -> &mut Bullet {
+        &mut self.records[slot.index()]
+    }
+}
+
+impl Game {
+    /// `fire_weapon_at_order_target_position` (iscript `UseWeapon`): at the order
+    /// target position, with the unit's player and facing, twice for a damage factor of 2.
+    pub(crate) fn fire_weapon_at_order_target(&mut self, unit: Slot, w: WeaponId) {
+        let Some(&fl) = weapons::FLINGY.get(w.index()) else {
+            return self.mark_inexact(Inexact::NonStock("a weapon past the table"));
+        };
+        if fl == 0 {
+            return;
+        }
+        let times = if weapons::PROJECTILE_COUNT[w.index()] == 2 {
+            2
+        } else {
+            1
+        };
+        for _ in 0..times {
+            let u = &self.units[unit];
+            let (pos, player, facing) = (u.order_target.pos, u.player, u.flingy.facing);
+            self.create_bullet(w, pos, player, facing, unit);
+        }
+    }
+
+    /// `create_bullet` and `initialize_bullet`.
+    pub(crate) fn create_bullet(
+        &mut self,
+        w: WeaponId,
+        pos: Point,
+        player: u8,
+        direction: u8,
+        firing: Slot,
+    ) -> Option<Slot> {
+        let slot = self.bullets.free.head().get()?;
+        let cap = (self.bullets.capacity as f32 * 0.8) as u32;
+        if w.0 == HALO_ROCKETS && self.bullets.count >= cap {
+            return None;
+        }
+        if firing.is_some()
+            && self.units[firing].status_flags & CANNOT_ATTACK != 0
+            && !WEB_EXEMPT.contains(&w.0)
+        {
+            return None;
+        }
+        if !self.initialize_bullet_flingy(slot, w, pos, player, direction) {
+            return None;
+        }
+        self.bullets.free.unlink(&mut self.bullets.links, slot);
+        self.bullets
+            .active
+            .insert_second(&mut self.bullets.links, slot);
+        self.bullets.count += 1;
+        let b = &mut self.bullets[slot];
+        b.weapon = w;
+        b.flingy.flags |= fflags::NO_WALK_ANIM_OR_ATTACKING;
+        b.death_timer = weapons::REMOVE_AFTER[w.index()];
+        b.flags = 0;
+        b.bounces_remaining = 0;
+        b.state = state::INIT;
+        b.target = Target::default();
+        if weapons::LAUNCH_SPIN[w.index()] != 0 {
+            self.mark_inexact(Inexact::Unsupported("launch spin"));
+        }
+        let fu = &self.units[firing];
+        let indirect = crate::collision::is_subunit_type(fu.unit_id) || fu.unit_id.0 == 0x55;
+        let hallucination = fu.status_flags & crate::unit::status::HALLUCINATION != 0;
+        let ot = fu.order_target;
+        if indirect {
+            self.mark_inexact(Inexact::Unsupported("bullets fired by turrets and scarabs"));
+        }
+        let b = &mut self.bullets[slot];
+        b.parent = firing;
+        if hallucination {
+            b.flags |= 0x2;
+        }
+        b.previous_bounce_target = Slot::NONE;
+        let sprite = b.flingy.sprite;
+        let (elevation_of, target) = match ot.unit.get() {
+            Some(t) => (
+                t,
+                Target {
+                    pos: self.unit_pos(t),
+                    unit: t,
+                },
+            ),
+            None => (
+                firing,
+                Target {
+                    pos: ot.pos,
+                    unit: Slot::NONE,
+                },
+            ),
+        };
+        self.bullets[slot].target = target;
+        let base = self.sprites[self.units[elevation_of].flingy.sprite].elevation;
+        self.set_sprite_elevation(sprite, base.wrapping_add(1));
+        match weapons::BULLET_TYPE[w.index()] {
+            5 => {}
+            _ => self.mark_inexact(Inexact::Unsupported("a bullet behaviour")),
+        }
+        Some(slot)
+    }
+
+    /// `initialize_flingy` for a bullet: movement state from the weapon's flingy, a move target
+    /// reset (flag 0x1) only if the slot's stale move target differs, then the sprite.
+    fn initialize_bullet_flingy(
+        &mut self,
+        slot: Slot,
+        w: WeaponId,
+        pos: Point,
+        player: u8,
+        direction: u8,
+    ) -> bool {
+        let fid = FlingyId(weapons::FLINGY[w.index()] as u8);
+        let f = &mut self.bullets[slot].flingy;
+        f.flingy_id = fid;
+        f.flags = 0;
+        f.next_speed = 0;
+        f.top_speed = flingy::SPEED[fid.index()];
+        f.acceleration = flingy::ACCELERATION[fid.index()];
+        f.turn_rate = flingy::TURN_RADIUS[fid.index()];
+        f.movement_type = flingy::MOVEMENT_CONTROL[fid.index()];
+        f.position = pos;
+        f.exact_position = (i32::from(pos.x) << 8, i32::from(pos.y) << 8);
+        if f.move_target.pos != pos {
+            f.move_target.pos = pos;
+            f.next_waypoint = pos;
+            f.move_target.unit = Slot::NONE;
+            f.flags = 1;
+        }
+        f.facing_target = pos;
+        f.facing = direction;
+        f.movement_direction = direction;
+        f.hp = 1;
+        f.order_signal = 0;
+        let sprite_id = SpriteId(flingy::SPRITE[fid.index()]);
+        let Some(sprite) = self.create_sprite(sprite_id, pos.x.into(), pos.y.into(), player) else {
+            return false;
+        };
+        self.bullets[slot].flingy.sprite = sprite;
+        self.bullets[slot].player = player;
+        self.sprite_set_facing_direction(sprite, direction);
+        true
+    }
+
+    /// `step_bullets`: from the head, the next chosen before each step.
+    pub(crate) fn step_bullets(&mut self) {
+        let mut cur = self.bullets.active.head();
+        while let Some(b) = cur.get() {
+            cur = self.bullets.links[b.index()].next;
+            self.context.flingy = FlingyRef::Bullet(b);
+            self.context.bullet = b;
+            let sprite = self.bullets[b].flingy.sprite;
+            if sprite.is_some() {
+                self.update_visibility_point(sprite);
+                if self.step_sprite(sprite) != crate::sprite::SpriteStep::Alive {
+                    self.bullets[b].flingy.sprite = Slot::NONE;
+                }
+            }
+            self.step_bullet_frame(b);
+        }
+    }
+
+    /// `update_visibility_point`: a visible sprite's mask is the tile's visible
+    /// bits.
+    fn update_visibility_point(&mut self, sprite: Slot) {
+        let s = &self.sprites[sprite];
+        if s.flags & sprite_flags::HIDDEN != 0 {
+            return;
+        }
+        let p = s.pos;
+        if let Some(i) = self.world.tile_at(i32::from(p.x), i32::from(p.y)) {
+            self.sprites[sprite].visibility = !(self.world.flags[i] as u8);
+        }
+    }
+
+    /// `step_bullet_frame`.
+    fn step_bullet_frame(&mut self, b: Slot) {
+        match self.bullets[b].state {
+            state::INIT => {
+                if self.bullets[b].flingy.order_signal & 1 == 0 {
+                    return;
+                }
+                self.bullets[b].flingy.order_signal &= !1;
+                match weapons::BULLET_TYPE[self.bullets[b].weapon.index()] {
+                    2 | 4 | 5 | 6 => {
+                        self.set_bullet_state(b, state::DYING);
+                        self.bullet_animation(b, Animation::Death);
+                        self.step_bullet_frame(b);
+                    }
+                    _ => self.mark_inexact(Inexact::Unsupported("a moving bullet")),
+                }
+            }
+            state::DYING => {
+                if self.bullets[b].flingy.sprite.is_none() {
+                    self.bullets.active.unlink(&mut self.bullets.links, b);
+                    self.bullets.free.insert_second(&mut self.bullets.links, b);
+                    self.bullets.count -= 1;
+                }
+            }
+            _ => self.mark_inexact(Inexact::Unsupported("a bullet state")),
+        }
+    }
+
+    /// A state change: state, and the target refreshed to its unit's position.
+    fn set_bullet_state(&mut self, b: Slot, s: u8) {
+        let t = self.bullets[b].target;
+        let pos = match t.unit.get() {
+            Some(u) if self.units[u].flingy.sprite.is_some() => self.unit_pos(u),
+            _ => t.pos,
+        };
+        let r = &mut self.bullets[b];
+        r.state = s;
+        r.target.pos = pos;
+    }
+
+    /// `unit_set_iscript_animation` on a bullet's sprite, forced.
+    fn bullet_animation(&mut self, b: Slot, anim: Animation) {
+        let sprite = self.bullets[b].flingy.sprite;
+        if sprite.is_some() {
+            self.sprite_set_animation(sprite, anim, true);
         }
     }
 }

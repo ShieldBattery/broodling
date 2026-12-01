@@ -11,7 +11,7 @@ fn slots(it: impl Iterator<Item = Slot>) -> Vec<usize> {
     it.map(Slot::index).collect()
 }
 
-fn opt(s: Slot) -> Option<usize> {
+pub(super) fn opt(s: Slot) -> Option<usize> {
     s.get().map(Slot::index)
 }
 
@@ -19,7 +19,7 @@ fn point(p: broodling_core::geom::Point) -> snap::Point {
     snap::Point { x: p.x, y: p.y }
 }
 
-fn target(t: Target) -> snap::Target {
+pub(super) fn target(t: Target) -> snap::Target {
     snap::Target {
         pos: point(t.pos),
         unit: opt(t.unit),
@@ -268,7 +268,7 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
     }
 }
 
-fn flingy(c: &mut Comparison, at: &str, f: &Flingy, r: &snap::Flingy) {
+pub(super) fn flingy(c: &mut Comparison, at: &str, f: &Flingy, r: &snap::Flingy) {
     c.check("flingy.id", at, r.flingy_id, u16::from(f.flingy_id.0));
     c.check("flingy.flags", at, r.flags, f.flags);
     c.check("flingy.facing", at, r.facing, f.facing);

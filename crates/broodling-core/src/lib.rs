@@ -11,6 +11,7 @@ pub mod command;
 pub mod creep;
 pub mod finder;
 pub mod flingy;
+pub mod frame;
 pub mod game;
 pub mod geom;
 mod hooks;
@@ -23,8 +24,11 @@ pub mod path;
 pub mod placement;
 pub mod players;
 pub mod pool_count;
+mod production;
+mod requirements;
 pub mod rng;
 pub mod ruleset;
+pub mod select;
 pub mod setup;
 pub mod sprite;
 pub mod start;
@@ -33,6 +37,7 @@ pub mod terrain;
 #[cfg(test)]
 mod testkit;
 mod timers;
+pub mod triggers;
 pub mod unit;
 pub mod unit_pool;
 

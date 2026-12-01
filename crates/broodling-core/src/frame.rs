@@ -1,0 +1,122 @@
+//! The frame loop (`subsystems.md` "Frame pipeline", `commands.md` 1.1, `kernel.md` 3.1): the
+//! frame's commands, the frame counter, the object step and the trigger step.
+//!
+//! The RNG is enabled for all three phases (`kernel.md` 3.5) and nothing else in a frame draws,
+//! so the engine keeps it enabled throughout.
+
+use crate::command::{FrameCommands, PlayerCommand};
+use crate::game::Game;
+
+/// Which replay batch runs on which frame (`step_replay_commands`, `commands.md` 1.1): at most
+/// one batch per step, a batch tagged `N` runs on the step whose frame counter reads `N`, or at
+/// once if its tag already lags the counter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ReplayCursor {
+    /// The next unread batch.
+    next: usize,
+    /// The frame of the last batch read, -1 before the first.
+    held_frame: i64,
+    /// The batch read but not yet run.
+    held: Option<usize>,
+}
+
+impl Default for ReplayCursor {
+    fn default() -> Self {
+        Self {
+            next: 0,
+            held_frame: -1,
+            held: None,
+        }
+    }
+}
+
+impl ReplayCursor {
+    /// The batch to run on the step whose frame counter reads `frame`, if any.
+    pub fn take<'a>(
+        &mut self,
+        batches: &'a [FrameCommands],
+        frame: u32,
+    ) -> Option<&'a [PlayerCommand]> {
+        let f = i64::from(frame);
+        if f > self.held_frame {
+            let i = self.next;
+            let batch = batches.get(i)?;
+            self.next += 1;
+            self.held_frame = i64::from(batch.frame);
+            if self.held_frame <= f {
+                return Some(&batch.commands);
+            }
+            self.held = Some(i);
+            None
+        } else if f == self.held_frame {
+            let i = self.held.take()?;
+            Some(&batches[i].commands)
+        } else {
+            None
+        }
+    }
+}
+
+impl Game {
+    /// One iteration of the game loop: `commands` (the batch for the current frame counter), the
+    /// counter increment, the object step and the trigger step.
+    pub fn step_frame(&mut self, commands: &[PlayerCommand]) {
+        self.step_frame_objects(commands);
+        self.step_triggers();
+    }
+
+    /// The first half of [`Self::step_frame`]: the commands, the counter and the object step.
+    pub fn step_frame_objects(&mut self, commands: &[PlayerCommand]) {
+        // The selection history stamp is the network turn counter, which a replay's playback
+        // advances once per iteration after the commands: it reads frame + 1 while they run
+        // (witnessed: commands of frames 15 and 51 stamped 16 and 52).
+        let stamp = self.frame.wrapping_add(1) as u16;
+        for c in commands {
+            self.execute_command(c.player, &c.command, stamp);
+        }
+        self.frame = self.frame.wrapping_add(1);
+        self.step_objects();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::command::Command;
+
+    fn batch(frame: u32) -> FrameCommands {
+        FrameCommands {
+            frame,
+            commands: vec![PlayerCommand {
+                player: 0,
+                command: Command::NoEffect { id: frame as u8 },
+            }],
+        }
+    }
+
+    fn run(batches: &[FrameCommands], frames: u32) -> Vec<(u32, u8)> {
+        let mut c = ReplayCursor::default();
+        let mut out = Vec::new();
+        for f in 0..frames {
+            if let Some(cmds) = c.take(batches, f)
+                && let Command::NoEffect { id } = cmds[0].command
+            {
+                out.push((f, id));
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn a_batch_runs_on_its_tag() {
+        let b = [batch(0), batch(3), batch(4)];
+        assert_eq!(run(&b, 6), vec![(0, 0), (3, 3), (4, 4)]);
+    }
+
+    #[test]
+    fn lagging_tags_run_one_batch_per_step() {
+        // Tags that lag the counter run late, one per step.
+        let b = [batch(2), batch(1), batch(1), batch(7)];
+        assert_eq!(run(&b, 9), vec![(2, 2), (3, 1), (4, 1), (7, 7)]);
+    }
+}

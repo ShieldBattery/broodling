@@ -68,6 +68,8 @@ pub struct WorkerFields {
     /// Links in a resource's queue of waiting workers. Oracle: unverified.
     pub prev_awaiting: Slot,
     pub next_awaiting: Slot,
+    /// What the worker carries (binary unit +0x144): 1 gas, 2 minerals, other bits a powerup.
+    pub cargo_flags: u8,
 }
 
 /// The resource view of the unit unions (resource containers).

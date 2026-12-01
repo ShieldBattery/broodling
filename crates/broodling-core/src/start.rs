@@ -99,6 +99,7 @@ impl Game {
         g.pylon_refresh = true;
         g.players = Players::from_setup(&setup.players, STARTING_MINERALS);
         g.init_game_map(setup);
+        g.initialize_melee_triggers();
         Ok(g)
     }
 

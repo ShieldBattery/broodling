@@ -8,6 +8,7 @@
 //! real dumps confirm each one are in [`layout`].
 
 mod finder;
+mod globals;
 pub mod layout;
 mod position;
 mod read;
@@ -20,6 +21,7 @@ use crate::error::DumpError;
 use crate::pool::Pool;
 use crate::view::{Links, PLAYER_LISTS, StateView, UNIT_SIZE};
 pub use finder::FinderArrays;
+pub use globals::Globals;
 use layout as l;
 pub use position::PositionDecoder;
 use std::collections::BTreeSet;
@@ -330,6 +332,12 @@ pub struct Snapshot {
     /// Every order in a unit's queue, by slot.
     pub orders: Vec<OrderSnap>,
     pub free: FreeCounts,
+    /// The bullet free list in order: a bullet slot keeps its previous occupant's move target,
+    /// which creation reads, so which slot a bullet takes is observable.
+    pub bullet_free_list: Vec<usize>,
+    /// Selections, resources, counters and trigger timers; None for a dump that lacks one of
+    /// their ranges.
+    pub globals: Option<Globals>,
 }
 
 /// The pools of a dump, located once.
@@ -500,6 +508,8 @@ impl Snapshot {
             bullets,
             orders,
             free,
+            bullet_free_list: p.bullets.walk_from("first_free_bullet", l::FLINGY_NEXT)?,
+            globals: globals::read(&p).ok(),
         })
     }
 

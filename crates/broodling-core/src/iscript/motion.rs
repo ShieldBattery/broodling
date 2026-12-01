@@ -155,7 +155,7 @@ impl Game {
             }
             I::UseWeapon(w) => {
                 if let Some(unit) = self.unit_or_mark("UseWeapon") {
-                    self.hook_use_weapon(unit, w);
+                    self.fire_weapon_at_order_target(unit, w);
                 }
             }
             I::AttackMelee(count) => {
