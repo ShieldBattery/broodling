@@ -20,8 +20,8 @@ construction (3970, `production.md`), and an Assimilator warping in over its gey
 1.4.1, with the `[0xD3, 0x158, 0x15A]` list and its warp draws), and a Barracks lifting off
 (4563, 1.7.1), a Factory's Machine Shop (the Build command's add-on path, 0x24, the add-on's
 growth through secondary 0x25 and the link, from frame 6324; `find_matching_addon` finding
-nothing at a Factory's completion, 5141). Not reached: power changing anything, repair, landing's
-touchdown, Zerg. Addresses are for that executable; function names are
+nothing at a Factory's completion, 5141), and the Barracks landing again (touchdown between 5100
+and 5200, 1.7.2). Not reached: power changing anything, repair, Zerg. Addresses are for that executable; function names are
 the Binary Ninja database's, corrected in place where they mislead. Unit ids, order ids and flags
 are hex as the game uses them; order names follow `crates/broodling-rules/src/generated/orders.rs`.
 Divisions written `/` are signed and truncate toward zero, as the binary computes them; `>>` on a
@@ -731,8 +731,11 @@ the landing dust is the lift-off dust's chain (1.7.1) with images.dat's landing 
 the sprite position after `move_unit`, and elevation 4 + 1 = 5. Because state 1 set unit flag
 0x1000, the immediate idle order of step 2 is only queued; step 4 activates it.
 
-Witnessed so far (`polestar-f4595`): the Build command's land path (`commands.md` 4.5) at frame
-4598 and states 0 and 1 in flight through 4713. The touchdown is not reached in a capture yet.
+Witnessed (`polestar-f4595`): the Build command's land path (`commands.md` 4.5) at frame 4598
+and states 0 and 1 in flight through 4713. The touchdown falls between the `polestar-long` dumps
+of frames 5100 (still 0x47 state 1) and 5200 (landed, idle), and the run stays exact through
+7400, so state 3 as built matches at 100-frame resolution (no units under the footprint, no
+add-on); a dense capture of the touchdown frames has not been taken.
 
 ## 2. State
 
