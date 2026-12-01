@@ -93,9 +93,13 @@ impl Game {
             }
             return self.begin_next_clearing(unit);
         }
-        if self.units[unit].building.addon.is_some() {
-            // later: `cancel_addon_construction_and_make_unit_neutral` and the add-on's LiftOff.
-            self.mark_inexact(Inexact::Unsupported("lifting off from an add-on"));
+        // The add-on is left behind to player 11 and plays its LiftOff; the sound, alert and
+        // interface refresh are local.
+        let addon = self.units[unit].building.addon;
+        if addon.is_some() {
+            self.make_unit_neutral(addon);
+            self.units[unit].building.addon = Slot::NONE;
+            self.unit_set_animation(addon, Animation::LiftOff, true);
         }
         if crate::command::can_rally(self.units[unit].unit_id.0) {
             self.units[unit].rally.unit = unit;

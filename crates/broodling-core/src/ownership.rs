@@ -118,15 +118,21 @@ impl Game {
         let mut cur = self.units.players[p].head();
         while let Some(unit) = cur.get() {
             cur = self.units.player_links[unit.index()].next;
-            // `cancel_addon_construction_and_make_unit_neutral`.
-            if self.constructing_addon(unit) {
-                // later: `cancel_addon_construction`.
-                self.mark_inexact(Inexact::Unsupported("an add-on under construction leaving"));
-            }
-            self.set_unit_player(unit, NEUTRAL);
-            if self.units[unit].status_flags & status::HALLUCINATION == 0 {
-                self.set_secondary_order(unit, order::NOTHING);
-            }
+            self.make_unit_neutral(unit);
+        }
+    }
+
+    /// `cancel_addon_construction_and_make_unit_neutral`: an add-on under
+    /// construction cancelled, the unit given to player 11, and unless a hallucination its
+    /// secondary order Nothing.
+    pub(crate) fn make_unit_neutral(&mut self, unit: Slot) {
+        if self.constructing_addon(unit) {
+            // later: `cancel_addon_construction`.
+            self.mark_inexact(Inexact::Unsupported("an add-on under construction leaving"));
+        }
+        self.set_unit_player(unit, NEUTRAL);
+        if self.units[unit].status_flags & status::HALLUCINATION == 0 {
+            self.set_secondary_order(unit, order::NOTHING);
         }
     }
 

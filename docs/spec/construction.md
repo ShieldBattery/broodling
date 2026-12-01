@@ -669,7 +669,9 @@ order for an AI unit, secondary order 0x17.
   tile. Run when a Terran building completes (1.3.3) and when it lands (1.7.2).
 - On lift-off the add-on is detached: `cancel_addon_construction_and_make_unit_neutral`
   (cancel its construction if it is building one, owner 11, secondary order 0x17
-  unless it is a hallucination), the link cleared, anim 0x12 on it.
+  unless it is a hallucination), the link cleared, anim 0x12 (LiftOff) on it with the add-on as
+  the iscript unit (`order_liftoff`). Witnessed: a Command Center lifting off its
+  Comsat Station in a legacy 8-player melee, frame 10879 (`ffa8-long`).
 
 ### 1.7 Lift-off and landing
 

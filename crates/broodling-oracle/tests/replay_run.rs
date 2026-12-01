@@ -73,7 +73,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("tvp-long", 24200),
     ("mix-f9495", 9600),
     ("mix-f0001", 105),
-    ("ffa8-long", 10800),
+    ("ffa8-long", 12700),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.
