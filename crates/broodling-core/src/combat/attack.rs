@@ -233,7 +233,7 @@ impl Game {
     }
 
     /// The target is visible to the unit's owner and detected (`unit_target_visibility_mask`).
-    fn can_see(&self, unit: Slot, t: Slot) -> bool {
+    pub(super) fn can_see(&self, unit: Slot, t: Slot) -> bool {
         let owner = self.units[unit].player;
         let sprite = self.units[t].flingy.sprite;
         sprite.is_some()
@@ -395,7 +395,7 @@ impl Game {
     }
 
     /// `unit_weapon_cooldown` (`unit-timers.md` 3.7): the weapon's cooldown, clamped 5 to 250.
-    fn weapon_cooldown(&mut self, unit: Slot, w: u8) -> u8 {
+    pub(super) fn weapon_cooldown(&mut self, unit: Slot, w: u8) -> u8 {
         let u = &self.units[unit];
         let mut c = i32::from(weapons::WEAPON_COOLDOWN[usize::from(w)]);
         if u.effects.acid_spore_count != 0

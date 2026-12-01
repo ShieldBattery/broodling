@@ -191,7 +191,7 @@ mod right_click;
 mod simple;
 mod targeted;
 
-pub(crate) use right_click::{can_rally, is_mineral_field};
+pub(crate) use right_click::{can_rally, is_mineral_field, race_of};
 
 #[cfg(test)]
 mod tests;

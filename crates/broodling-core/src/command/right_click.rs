@@ -38,7 +38,7 @@ const RESUME_CONSTRUCTION: u8 = 0x21;
 const REPAIR: u8 = 0x22;
 
 /// `unit_race`: group flag 0x1 Zerg (0), else 0x4 Protoss (2), else 0x2 Terran (1), else 4.
-fn race_of(id: broodling_rules::UnitId) -> u8 {
+pub(crate) fn race_of(id: broodling_rules::UnitId) -> u8 {
     let g = units::STAR_EDIT_GROUP_FLAGS[id.index()];
     if g & 0x1 != 0 {
         0
@@ -122,13 +122,10 @@ impl Game {
         self.players.alliances[usize::from(a)][usize::from(b)] == 0
     }
 
-    /// Whether `unit` could enter `target` as a transport. Not modelled: a transport target
-    /// marks the run inexact and is treated as no transport.
-    fn can_enter(&mut self, _unit: Slot, target: Slot) -> bool {
-        if units::SPACE_PROVIDED[self.units[target].unit_id.index()] != 0 {
-            self.mark_inexact(Inexact::Unsupported("right-clicking a transport"));
-        }
-        false
+    /// Whether `unit` could enter `target` as a transport (`unit_can_transport_units`, then
+    /// `unit_can_enter_transport`; `unit-modes.md` 1.2).
+    fn can_enter(&mut self, unit: Slot, target: Slot) -> bool {
+        self.can_transport_units(target) && self.can_enter_transport(unit, target)
     }
 
     /// Action 1, move or attack.

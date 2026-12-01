@@ -199,13 +199,6 @@ impl Game {
         }
     }
 
-    /// Pick Up idle (0x5D): a human-owned transport with no unit to pick up does nothing.
-    pub(super) fn order_transport_idle(&mut self, unit: Slot) {
-        if self.units[unit].order_target.unit.is_some() {
-            self.mark_inexact(Inexact::Unsupported("picking up a unit"));
-        }
-    }
-
     /// Initing Creep Growth (0x65): the idle order, then secondary Spread Creep.
     pub(super) fn order_spread_creep_init(&mut self, unit: Slot) {
         let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);

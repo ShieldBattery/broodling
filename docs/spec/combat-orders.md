@@ -149,7 +149,8 @@ burrowed state beyond what `can_attack_unit` and detection give.
 **Priority** (inlined in the callback; also `unit_attack_target_priority`, same
 result). `C` is the candidate, `S` the ranking subject:
 
-1. `C` is a Bunker (0x7D): `S` = its first loaded unit if any, else `C`; skip to step 3.
+1. `C` is a Bunker (0x7D): `S` = its first loaded unit if any, else `C`; skip to step 3. (The
+   engine takes the first passenger slot that resolves, `unit-modes.md` 1.2 *(inferred)*.)
 2. `C` is Larva, Egg, Cocoon or Lurker Egg (0x23, 0x24, 0x3B, 0x61): **5**, done.
 3. `S` is a worker (units.dat flag 0x8): 2. Else `can_attack_unit(S, attacker, true)`: 0. Else
    `S` has no attack capability: 3 if `S` can move (unit flag 0x20000), else 4. Else 2.

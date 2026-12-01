@@ -9,7 +9,12 @@ the invisible list and the pass-11 cloak transitions are `vision.md` 1.8 and 1.9
 transitions are `sprites.md` 6.3 and 6.4; a dying transport or passenger is `death.md` 1.5.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
+*(inferred)*. **Witnessed** by `tests/replay_run.rs` on Pole Star (`polestar-f4595`, every frame
+4595 to 4800): three Marines right-clicking a Bunker under construction get Follow (the Bunker
+cannot be entered until completed, 1.2), then entering it once complete: Enter Transport walking to
+the Bunker, the load of 1.3 with the move onto the Bunker, the hidden pass's switch to Bunker Guard
+(1.6), and Bunker Guard's idle timer. Nothing else here is witnessed yet. Addresses are for that
+executable; function names are
 the Binary Ninja database's. Order ids, unit ids, image and sprite ids and flags are hex as the game
 uses them; names follow `crates/broodling-rules/src/generated/orders.rs`, with OpenBW's name in
 parentheses where it helps. Scope: melee games with human players; computer-AI branches are named

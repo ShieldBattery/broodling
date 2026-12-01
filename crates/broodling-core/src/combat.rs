@@ -5,6 +5,7 @@
 
 mod attack;
 mod fire;
+mod stationary;
 
 use crate::finder::{FinderBox, Rect};
 use crate::game::{Game, Inexact};
@@ -27,6 +28,7 @@ const LURKER: u16 = 0x67;
 /// The buckets and their capacity.
 const BUCKETS: usize = 6;
 const BUCKET_SIZE: usize = 16;
+type Buckets = [[Slot; BUCKET_SIZE]; BUCKETS];
 
 /// The circular distance between two directions.
 pub(crate) const fn circular_distance(a: u8, b: u8) -> u8 {
@@ -187,14 +189,15 @@ impl Game {
     /// The acquisition priority of a candidate (`unit_attack_target_priority`).
     fn target_priority(&mut self, attacker: Slot, c: Slot) -> u8 {
         let id = self.units[c].unit_id.0;
-        if id == 0x7d {
-            // later: a bunker ranks by its first passenger.
-            self.mark_inexact(Inexact::Unsupported("ranking a bunker"));
-        }
-        if matches!(id, 0x23 | 0x24 | 0x3b | 0x61) {
+        let s = if id == 0x7d {
+            // A bunker ranks by its first loaded unit.
+            let first = (0..8).map(|i| self.passenger(c, i)).find(|p| p.is_some());
+            first.unwrap_or(c)
+        } else if matches!(id, 0x23 | 0x24 | 0x3b | 0x61) {
             return 5;
-        }
-        let s = c;
+        } else {
+            c
+        };
         let mut p = if units::SPECIAL_ABILITY_FLAGS[self.units[s].unit_id.index()] & WORKER != 0 {
             2
         } else if self.can_attack_unit(s, attacker, true) {
@@ -208,7 +211,7 @@ impl Game {
         } else {
             2
         };
-        if self.units[s].status_flags & status::COMPLETED == 0 {
+        if self.units[s].status_flags & status::COMPLETED == 0 || s != c {
             p += 1;
         }
         if p == 0 && self.units[s].status_flags & CANNOT_ATTACK != 0 {
@@ -249,6 +252,30 @@ impl Game {
         let max = max << 5;
         let min = self.acquisition_min_range(unit);
         let pos = self.unit_pos(unit);
+        let (buckets, counts) = self.acquisition_buckets(unit, min, max);
+        let b = (0..BUCKETS).find(|&b| counts[b] != 0)?;
+        let mut best = buckets[b][0];
+        if counts[b] > 1 {
+            let mut best_d = u32::MAX;
+            for &c in &buckets[b][..counts[b]] {
+                let p = self.unit_pos(c);
+                let d = approximate_distance(
+                    i32::from(p.x) - i32::from(pos.x),
+                    i32::from(p.y) - i32::from(pos.y),
+                ) as u32;
+                if d < best_d {
+                    best_d = d;
+                    best = c;
+                }
+            }
+        }
+        Some(best)
+    }
+
+    /// The border query of half-size `max + 0x40` around the unit, each candidate in x-array
+    /// order filtered and put in its priority bucket (combat-orders 1.2 step 4).
+    fn acquisition_buckets(&mut self, unit: Slot, min: u32, max: u32) -> (Buckets, [usize; 6]) {
+        let pos = self.unit_pos(unit);
         let half = (max + 0x40) as i16;
         let rect = Rect::new(
             pos.x.wrapping_sub(half),
@@ -271,23 +298,23 @@ impl Game {
         }
         found.clear();
         self.query = found;
-        let b = (0..BUCKETS).find(|&b| counts[b] != 0)?;
-        let mut best = buckets[b][0];
-        if counts[b] > 1 {
-            let mut best_d = u32::MAX;
-            for &c in &buckets[b][..counts[b]] {
-                let p = self.unit_pos(c);
-                let d = approximate_distance(
-                    i32::from(p.x) - i32::from(pos.x),
-                    i32::from(p.y) - i32::from(pos.y),
-                ) as u32;
-                if d < best_d {
-                    best_d = d;
-                    best = c;
-                }
-            }
+        (buckets, counts)
+    }
+
+    /// `pick_random_target(unit)`: the same search with no minimum range; in the
+    /// first nonempty bucket one candidate, or with two or more a draw (source 0x13) picks.
+    pub(crate) fn pick_random_target(&mut self, unit: Slot) -> Option<Slot> {
+        let mut max = u32::from(self.acquisition_range_of(unit)) << 5;
+        if self.units[unit].status_flags & status::IN_BUNKER != 0 {
+            max += 0x40;
         }
-        Some(best)
+        let (buckets, counts) = self.acquisition_buckets(unit, 0, max);
+        let b = (0..BUCKETS).find(|&b| counts[b] != 0)?;
+        if counts[b] == 1 {
+            return Some(buckets[b][0]);
+        }
+        let r = self.rng.draw();
+        Some(buckets[b][(u32::from(r) % counts[b] as u32) as usize])
     }
 
     /// `collect_attack_target_priority_candidate`: the candidate's bucket, or

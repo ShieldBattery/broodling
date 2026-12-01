@@ -218,6 +218,9 @@ pub struct Unit {
     pub spread_index: u8,
     /// A rally-capable building's rally point and unit (+0x170, +0x178; `production.md` 1.5).
     pub rally: Target,
+    /// A transport's passenger slots (+0xF4 and the high bits at +0x1C2): unique ids, 0 empty
+    /// (`unit-modes.md` 1.2).
+    pub passengers: [u32; 8],
 }
 
 impl Default for Unit {
@@ -275,6 +278,7 @@ impl Default for Unit {
             building: BuildingFields::default(),
             spread_index: 0,
             rally: Target::default(),
+            passengers: [0; 8],
         }
     }
 }

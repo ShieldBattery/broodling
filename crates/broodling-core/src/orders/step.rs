@@ -172,7 +172,10 @@ impl Game {
             0x55 => self.order_move_to_minerals(unit),
             0x56 => self.order_wait_for_minerals(unit),
             0x57 => self.order_mining(unit),
+            0x5c => self.order_enter_transport(unit),
             0x5d => self.order_transport_idle(unit),
+            0x5e => self.order_load_unit_transport(unit),
+            0x5f => self.order_load_unit_bunker(unit),
             0x65 => self.order_spread_creep_init(unit),
             0xa4 => self.order_init_pylon_power(unit),
             0x6c | 0x88 => {
@@ -248,7 +251,9 @@ impl Game {
                 u.order_wait = read.wrapping_sub(1);
                 if read == 0 {
                     u.order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
-                    if matches!(o, 0x05 | 0x60 | 0x9c | 0xa1) {
+                    if o == 0x05 {
+                        self.order_bunker_guard(unit);
+                    } else if matches!(o, 0x60 | 0x9c | 0xa1) {
                         self.mark_inexact(Inexact::Unsupported("a hidden unit's gated order"));
                     }
                 }
