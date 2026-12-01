@@ -162,6 +162,10 @@ impl Game {
         self.units[unit].previous_unit_id = old.0;
         self.units[unit].previous_hp = ((old_hp >> 8) as u16).max(1);
         let sprite = self.units[unit].flingy.sprite;
+        // The new sprite takes the old one's player byte, not the unit's:
+        //an Egg given to player 11 by a leave hatches under its first owner's
+        // sprite player (witnessed: fs2v2-f10745 frame 10802).
+        let sprite_player = sprite.is_some().then(|| self.sprites[sprite].player);
         if sprite.is_some() {
             self.destroy_sprite(sprite);
             self.units[unit].flingy.sprite = Slot::NONE;
@@ -171,6 +175,12 @@ impl Game {
         let player = self.units[unit].player;
         if !self.initialize_unit_type(unit, to, pos.x, pos.y, player) {
             return false;
+        }
+        let new_sprite = self.units[unit].flingy.sprite;
+        if let Some(p) = sprite_player
+            && new_sprite.is_some()
+        {
+            self.sprites[new_sprite].player = p;
         }
         let u = &mut self.units[unit];
         u.resource = resource;
@@ -254,6 +264,23 @@ impl Game {
         }
     }
 
+    /// `apply_to_unit_and_subunit_chain(unit, p)`: the sprite player of the unit
+    /// and of each subunit-type unit down its subunit chain. (Each changed sprite's images are
+    /// also marked for redraw, which is not kept.)
+    pub(crate) fn set_sprite_player_chain(&mut self, unit: Slot, p: u8) {
+        let mut cur = unit;
+        loop {
+            let sprite = self.units[cur].flingy.sprite;
+            if sprite.is_some() {
+                self.sprites[sprite].player = p;
+            }
+            cur = self.units[cur].subunit;
+            if cur.is_none() || !is_subunit_type(self.units[cur].unit_id) {
+                return;
+            }
+        }
+    }
+
     /// `build_refinery(builder, type)` (inline in the SCV's Build): the geyser at
     /// the builder's target becomes the gas building, same slot, resources kept.
     pub(crate) fn build_refinery(&mut self, builder: Slot, ty: UnitId) -> Option<Slot> {
@@ -267,6 +294,7 @@ impl Game {
         self.units[geyser].status_flags &= !status::COMPLETED;
         let player = self.units[builder].player;
         self.change_unit_player(geyser, player, false);
+        self.set_sprite_player_chain(geyser, player);
         self.transform_unit(geyser, ty);
         self.set_buttons(geyser, 0xe7);
         let sprite = self.units[geyser].flingy.sprite;

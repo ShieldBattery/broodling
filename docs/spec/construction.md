@@ -815,7 +815,10 @@ idle order (no units under the footprint, no add-on).
    gets `build_queue[current] = 0xE4`. Order, state and target restored.
 8. All-units counters +1, completed counters +1 if completed; selection and draw state restored.
    The draw state includes the old sprite's **visibility mask**, put on the new sprite
-   (witnessed: a converted geyser seen only by its builder's player, frame 3777).
+   (witnessed: a converted geyser seen only by its builder's player, frame 3777), and the old
+   sprite's **player byte**, not the unit's: an Egg given to player
+   11 by a leave hatches under its first owner's sprite player (witnessed: fs2v2-f10745 frame
+   10802).
 9. Back in `transform_unit`: an invisible building drops its invisibility (secondary order 0x17);
    the position is clamped to the new type's extents (`move_unit` if it changed);
    `begin_collision_tracking` if not hidden; the subunit is reinitialised; status overlays
@@ -849,7 +852,8 @@ the same:
    None: return null.
 2. Completed counters −1 for the geyser (`apply_negative_one(geyser, 1)`); clear its completed flag.
 3. `unit_changing_player(geyser, builder's player)` (counters move between players; no power
-   refresh, since the unit is still a geyser), then the subunit chain.
+   refresh, since the unit is still a geyser), then the sprite player byte of it and its subunit
+   chain (`apply_to_unit_and_subunit_chain`), which step 4 then carries over.
 4. `transform_unit(geyser, type)` (2.3): same slot, resources kept.
 5. Buttons; insert image 0x159; **hp = `M(type) / 10`** (unsigned).
 
