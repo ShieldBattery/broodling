@@ -811,7 +811,8 @@ the placement validation `placement.md` 1.11 names. On success, build at
    - A nydus canal with 0x2e, or any unit with 0x9b: immediate order at the point.
    - Otherwise `check_unit_resources_and_supply(player, type, 1, 1)` must pass. Then:
      - immediate order at the point;
-     - the build queue is cleared;
+     - the build queue is cleared (`clear_build_queue`: all five 0xE4 and the current slot 0;
+       witnessed on a Command Center building a Comsat Station, Pole Star frame 9981);
      - a non-building builder gets `prepare_build_unit(builder, type)`, which spends nothing
        because the type is a building;
      - a building builder records the add-on type (`unit_set_build_addon_unit_id`).

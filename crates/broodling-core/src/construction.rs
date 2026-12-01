@@ -404,6 +404,8 @@ impl Game {
             unit: Slot::NONE,
         };
         self.issue_immediate_order(unit, order, target, NO_FOW);
+        // `clear_build_queue` also returns the current slot to 0 (witnessed: a Command
+        // Center's Comsat Station, Pole Star frame 9981).
         self.clear_build_queue(unit);
         if rules_flags(self.units[unit].unit_id) & flag::BUILDING == 0 {
             self.prepare_build_unit(unit, ty);
