@@ -93,6 +93,11 @@ pub const ORDER_WAIT: u32 = 0x85;
 pub const PREVIOUS_UNIT_ID: u32 = 0x88;
 /// `secondary_order_wait`. Unverified (all zero).
 pub const SECONDARY_ORDER_WAIT: u32 = 0x91;
+/// `invisibility_effects`, u8 (32-bit counterpart of the 64-bit +0xDA, read from
+/// `unit_add_invisibility_effect`).
+pub const INVISIBILITY_EFFECTS: u32 = 0x96;
+/// `detection_status`, u32 (64-bit +0x148).
+pub const DETECTION_STATUS: u32 = 0xe4;
 /// `movement_state`. Plausible: 0 at `init`, 10 / 25 in mining workers.
 pub const MOVEMENT_STATE: u32 = 0x97;
 /// `build_queue`, five u16. Verified: 228 (none) in every slot.

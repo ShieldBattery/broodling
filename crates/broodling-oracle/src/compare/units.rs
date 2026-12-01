@@ -145,6 +145,18 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
         u.secondary_order_wait,
     );
     c.check(
+        "unit.invisibility effects",
+        at,
+        r.invisibility_effects,
+        u.invisibility_effects,
+    );
+    c.check(
+        "unit.detection status",
+        at,
+        r.detection_status,
+        u.detection_status,
+    );
+    c.check(
         "unit.secondary order target",
         at,
         r.secondary_order_target,

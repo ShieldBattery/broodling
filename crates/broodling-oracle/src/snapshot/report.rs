@@ -158,7 +158,7 @@ impl Display for UnitSnap {
             f,
             "u{} type={} player={} hp={} shields={} energy={} flags={:#010x} sprite={} use={} \
              sub={} {} mstate={} order={} ostate={} osignal={} ofow={} otimer={} owait={} otgt={} \
-             queue={} sorder={} sostate={} swait={} stgt={} cd={},{},{} bq=[{}] bslot={} \
+             queue={} sorder={} sostate={} swait={} invis={} det={:#x} stgt={} cd={},{},{} bq=[{}] bslot={} \
              btime={} bgain={},{} prev_type={} wireframe={} mtimer={} death={} search={} \
              repulse={},{} chunk={},{}",
             self.slot,
@@ -184,6 +184,8 @@ impl Display for UnitSnap {
             self.secondary_order,
             self.secondary_order_state,
             self.secondary_order_wait,
+            self.invisibility_effects,
+            self.detection_status,
             self.secondary_order_target,
             self.cooldowns[0],
             self.cooldowns[1],

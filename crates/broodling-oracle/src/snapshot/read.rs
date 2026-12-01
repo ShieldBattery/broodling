@@ -162,6 +162,8 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize) -> Result<UnitSnap, DumpError> {
         secondary_order: r.u8(l::SECONDARY_ORDER),
         secondary_order_state: r.u8(l::SECONDARY_ORDER_STATE),
         secondary_order_wait: r.u8(l::SECONDARY_ORDER_WAIT),
+        invisibility_effects: r.u8(l::INVISIBILITY_EFFECTS),
+        detection_status: r.u32(l::DETECTION_STATUS),
         secondary_order_target: target(
             p,
             r,

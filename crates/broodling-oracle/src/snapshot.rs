@@ -148,6 +148,10 @@ pub struct UnitSnap {
     pub secondary_order_state: u8,
     /// Unverified.
     pub secondary_order_wait: u8,
+    /// The invisibility effects counted this frame (vision.md 1.9).
+    pub invisibility_effects: u8,
+    /// Bit n: player n detects the unit (vision.md 1.8).
+    pub detection_status: u32,
     /// Unverified.
     pub secondary_order_target: Target,
     /// Ground, air and spell cooldowns. Unverified.
