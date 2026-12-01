@@ -1,0 +1,13 @@
+# The simulation's result never depends on hash-map iteration order, wall-clock time or threads
+# (AGENTS.md); clippy rejects the types and calls that would bring them in.
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "iteration order is seeded per process" },
+    { path = "std::collections::HashSet", reason = "iteration order is seeded per process" },
+    { path = "std::hash::RandomState", reason = "seeded per process" },
+    { path = "std::time::Instant", reason = "the simulation does not read the clock" },
+    { path = "std::time::SystemTime", reason = "the simulation does not read the clock" },
+]
+disallowed-methods = [
+    { path = "std::thread::spawn", reason = "the simulation is single-threaded" },
+    { path = "std::thread::scope", reason = "the simulation is single-threaded" },
+]
