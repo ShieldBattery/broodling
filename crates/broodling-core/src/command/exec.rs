@@ -112,6 +112,8 @@ impl Game {
             Command::NoEffect { .. } | Command::GameSpeed { .. } => {}
             // Cheats are ignored in multiplayer.
             Command::Cheat { .. } => {}
+            Command::Alliance { values } => self.command_alliance(player, *values),
+            Command::SharedVision { mask } => self.command_shared_vision(player, *mask),
             _ => self.mark_inexact(Inexact::Unsupported("a command")),
         }
     }

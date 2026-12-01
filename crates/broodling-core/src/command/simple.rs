@@ -90,6 +90,33 @@ impl Game {
         }
     }
 
+    /// Alliance (0x0e; `commands.md` 4.12): the player's row of twelve 2-bit values. Whether a
+    /// game allows the command is not modelled; a command that leaves the row as it is changes
+    /// nothing either way, and only a change is reported.
+    pub(crate) fn command_alliance(&mut self, player: u8, values: u32) {
+        let p = usize::from(player);
+        let row: [u8; 12] = core::array::from_fn(|j| ((values >> (2 * j)) & 3) as u8);
+        if self.players.alliances.get(p) != Some(&row) {
+            // later: the allowed test (template, tournament, matchmaker), the write, and the
+            // dropped targets of units newly allied.
+            self.mark_inexact(crate::game::Inexact::Unsupported("an alliance change"));
+        }
+    }
+
+    /// Shared vision (0x0d; `commands.md` 4.12): `mask | 1 << player | (old & 0xff00)`, the low
+    /// byte of the wire value. Only a change is reported, as for alliances.
+    pub(crate) fn command_shared_vision(&mut self, player: u8, mask: u16) {
+        let p = usize::from(player);
+        let Some(&old) = self.players.shared_vision.get(p) else {
+            return;
+        };
+        let new = u32::from(mask & 0xff) | (1 << player) | (old & 0xff00);
+        if new != old {
+            // later: `can_change_shared_vision_between_players` and the write.
+            self.mark_inexact(crate::game::Inexact::Unsupported("a shared vision change"));
+        }
+    }
+
     /// Stop (0x1a): order 0x01.
     pub(crate) fn command_stop(&mut self, player: u8, queued: bool) {
         let (sel, n) = self.command_selection(player);

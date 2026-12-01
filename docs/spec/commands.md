@@ -649,7 +649,9 @@ also 0x17. This branch is dead.
 2. With a target, in this order:
    - this unit is a transport (`unit_can_transport_units`: not a hallucination, an Overlord only
      with Ventral Sacs, some space provided) and passes `check_order_targeting(0x5e)`
-     (the target is this unit's player's and could enter it): **0x5e**;
+     (case: target not null, the target is this unit's player's and
+     could enter it; `x`, `y` passed as 0 and unread): **0x5e** (an Overlord without Ventral
+     Sacs right-clicking a unit, Fighting Spirit 2v2 frame 6);
    - the target is a transport this unit can enter: **0x5c**;
    - the target is unburrowed:
      - a queen passing `check_tech_targeting(tech 0x0c)`: **0x1b** (infest);
@@ -976,6 +978,11 @@ Otherwise the `u32` gives twelve 2-bit values: `alliance[command_user][j] = (v >
 `game + 0xe544 + command_user * 12 + j`. Then every unit of that player whose order uses weapon
 targeting, and whose target's player is now allied, drops that target if it is no longer an
 enemy.
+
+The engine checks only that a command leaves the row unchanged (then allowed or not, nothing
+happens); the allowed test and a real change are not built. Witnessed: the Fighting Spirit 2v2
+Top vs Bottom replay sends Alliance and Shared Vision commands restating the team setup at frames
+308, 457 and 1629, with no effect (`fs2v2-long`).
 
 **Shared vision (0x0d)** (summary). A `u8` mask.
 
