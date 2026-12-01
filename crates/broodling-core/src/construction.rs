@@ -1,0 +1,352 @@
+//! Building placement validity (`construction.md` 1.1, `update_building_placement_state`)
+//!and the Build command (`commands.md` 4.5).
+//!
+//! Only the result's zero-ness is simulation; the nonzero codes are kept because they are
+//! cheap and make tests readable.
+
+use crate::finder::Rect;
+use crate::game::{Game, Inexact};
+use crate::geom::Point;
+use crate::list::Slot;
+use crate::orders::NO_FOW;
+use crate::setup::player_kind;
+use crate::sprite::sprite_flags;
+use crate::unit::status;
+use broodling_rules::generated::units;
+use broodling_rules::{OrderId, UnitId};
+
+/// units.dat special ability flags read here.
+mod flag {
+    pub const BUILDING: u32 = 0x1;
+    pub const ADDON: u32 = 0x2;
+    pub const RESOURCE_DEPOT: u32 = 0x1000;
+    pub const RESOURCE_CONTAINER: u32 = 0x2000;
+    pub const REQUIRES_CREEP: u32 = 0x2_0000;
+    pub const REQUIRES_PSI: u32 = 0x8_0000;
+}
+
+/// Tile flags read here.
+const OCCUPIED: u32 = 0x0800_0000;
+const CREEP: u32 = 0x0040_0000;
+/// Terrain masks of the tile pass: partially walkable and unbuildable, and creep for non-Zerg.
+const ZERG_MASK: u32 = 0x2080_0000;
+const OTHER_MASK: u32 = 0x20c0_0000;
+const VESPENE_GEYSER: u16 = 0xbc;
+const NYDUS_CANAL: u16 = 0x86;
+
+/// The gas buildings: Refinery, Extractor, Assimilator.
+const fn is_gas_building(id: u16) -> bool {
+    matches!(id, 0x6e | 0x95 | 0x9d)
+}
+
+fn rules_flags(id: UnitId) -> u32 {
+    units::SPECIAL_ABILITY_FLAGS[id.index()]
+}
+
+/// Whether a finder box overlaps the tile at `(x, y)` (pixels of its top-left corner):
+/// `L < X + 32`, `R > X`, `T < Y + 32`, `B > Y`.
+fn overlaps_tile(b: crate::finder::FinderBox, x: i32, y: i32) -> bool {
+    b.left < x + 32 && b.right > x && b.top < y + 32 && b.bottom > y
+}
+
+impl Game {
+    /// The fog bits of a player (`get_player_visible_tile_flag`, `_explored_`): "not visible"
+    /// and "not explored", both 0 unless the player's record type is human.
+    fn fog_bits(&self, player: u8) -> (u32, u32) {
+        if self.players.kinds.get(usize::from(player)) == Some(&player_kind::HUMAN) {
+            (1 << player, 1 << (u32::from(player) + 8))
+        } else {
+            (0, 0)
+        }
+    }
+
+    /// `update_building_placement_state(builder, player, tx, ty, type, _, also_invisible = 0,
+    /// include_invisible, force = 0)`: 0 when the building may be placed.
+    pub(crate) fn placement_state(
+        &mut self,
+        builder: Slot,
+        player: u8,
+        tx: i16,
+        ty: i16,
+        building: UnitId,
+        include_invisible: bool,
+    ) -> u8 {
+        let [pw, ph] = units::PLACEBOX_SIZE[building.index()].map(i32::from);
+        let (tw, th) = (pw / 32, ph / 32);
+        let (mw, mh) = (i32::from(self.world.width()), i32::from(self.world.height()));
+        let (tx, ty) = (i32::from(tx), i32::from(ty));
+        if tx < 0 || ty < 0 || tx + tw > mw || ty + th > mh {
+            return 3;
+        }
+        if builder.is_some() {
+            let b = &self.units[builder];
+            let landed = b.status_flags & status::GROUNDED_BUILDING != 0;
+            let air = b.status_flags & status::FLYING != 0;
+            if !landed && !air && !self.same_pathing_group(builder, tx * 32, ty * 32) {
+                return 7;
+            }
+        }
+        let (nv, ne) = self.fog_bits(player);
+        if is_gas_building(building.0) {
+            return self.gas_placement(tx, ty, nv, ne);
+        }
+        let rf = rules_flags(building);
+        if rf & flag::REQUIRES_PSI != 0 {
+            // later: `unit_type_has_pylon_power_at` with the psi field mask (1.1.4).
+            self.mark_inexact(Inexact::Unsupported("pylon power at a building site"));
+        }
+        if builder.is_some() && self.units[builder].unit_id.0 == NYDUS_CANAL {
+            self.mark_inexact(Inexact::Unsupported("placing a nydus exit"));
+            return 0;
+        }
+        let zerg = units::STAR_EDIT_GROUP_FLAGS[building.index()] & 1 != 0;
+        let mut codes = [0u8; 8 * 6];
+        let mut t = 0;
+        for row in 0..th {
+            for col in 0..tw {
+                let i = ((ty + row) * mw + tx + col) as usize;
+                let f = self.world.flags[i];
+                let code = if f & ne != 0 {
+                    0xa
+                } else if rf & flag::REQUIRES_CREEP != 0 {
+                    u8::from(f & nv == 0 && f & CREEP == 0) * 5
+                } else {
+                    let mask = if zerg { ZERG_MASK } else { OTHER_MASK };
+                    let beacon = (0xc2..=0xc7).contains(&building.0) && f & 0x8000_0000 != 0;
+                    if f & nv == 0 && f & mask != 0 && !beacon {
+                        4
+                    } else if rf & flag::RESOURCE_DEPOT != 0
+                        && self.resource_too_close(tx + col, ty + row)
+                    {
+                        2
+                    } else {
+                        0
+                    }
+                };
+                if let Some(c) = codes.get_mut((row * tw + col) as usize) {
+                    *c = code;
+                }
+                t = t.max(code);
+            }
+        }
+        let u = self.unit_pass(builder, building, tx, ty, nv, include_invisible, &codes);
+        t.max(u)
+    }
+
+    /// `unit_can_path_to_position` for a ground builder: the same region group.
+    fn same_pathing_group(&self, unit: Slot, x: i32, y: i32) -> bool {
+        let Some(t) = self.world.terrain() else {
+            return true;
+        };
+        let p = self.unit_pos(unit);
+        let r = t.regions();
+        r.group_at(p.x as u16, p.y as u16) == r.group_at(x as u16, y as u16)
+    }
+
+    /// The depot test of the tile pass: a resource container's x edge within
+    /// `[tile_x - 96, tile_y - 96, tile_x + 128, tile_y + 128]` (border query).
+    fn resource_too_close(&mut self, col: i32, row: i32) -> bool {
+        let x0 = ((col + 4) * 32 - 0xe0) as i16;
+        let y0 = ((row + 4) * 32 - 0xe0) as i16;
+        let rect = Rect::new(x0, y0, x0.wrapping_add(0xe0), y0.wrapping_add(0xe0));
+        let mut found = core::mem::take(&mut self.query);
+        self.finder.border_query(rect, &mut found);
+        let hit = found
+            .iter()
+            .any(|&u| rules_flags(self.units[u].unit_id) & flag::RESOURCE_CONTAINER != 0);
+        found.clear();
+        self.query = found;
+        hit
+    }
+
+    /// `check_gas_building_placement` (1.1.3): the geyser's footprint, explored, and a geyser
+    /// at its centre unless no tile of it is visible.
+    fn gas_placement(&mut self, tx: i32, ty: i32, nv: u32, ne: u32) -> u8 {
+        let [pw, ph] = units::PLACEBOX_SIZE[usize::from(VESPENE_GEYSER)].map(i32::from);
+        let mw = i32::from(self.world.width());
+        let mut any_visible = false;
+        for row in 0..ph / 32 {
+            for col in 0..pw / 32 {
+                let f = self.world.flags[((ty + row) * mw + tx + col) as usize];
+                if f & ne != 0 {
+                    return 0xa;
+                }
+                any_visible |= f & nv == 0;
+            }
+        }
+        if nv != 0 && !any_visible {
+            return 0;
+        }
+        let (x, y) = (tx * 32 + pw / 2, ty * 32 + ph / 2);
+        let rect = Rect::new(x as i16, y as i16, x as i16, y as i16);
+        let mut found = core::mem::take(&mut self.query);
+        self.finder.border_query(rect, &mut found);
+        let hit = found.iter().any(|&u| {
+            let p = self.unit_pos(u);
+            self.units[u].unit_id.0 == VESPENE_GEYSER
+                && i32::from(p.x) / 32 == x / 32
+                && i32::from(p.y) / 32 == y / 32
+        });
+        found.clear();
+        self.query = found;
+        if hit { 0 } else { 8 }
+    }
+
+    /// `check_building_placement_unit_collisions` (1.1.5): one border query over the new
+    /// building's collision box, then each footprint tile whose tile code is 0 and which is
+    /// visible.
+    #[allow(clippy::too_many_arguments)] // The binary's own argument list, kept flat.
+    fn unit_pass(
+        &mut self,
+        builder: Slot,
+        building: UnitId,
+        tx: i32,
+        ty: i32,
+        nv: u32,
+        include_invisible: bool,
+        codes: &[u8],
+    ) -> u8 {
+        let [pw, ph] = units::PLACEBOX_SIZE[building.index()].map(i32::from);
+        let [l, t, r, b] = units::BOUNDS[building.index()].map(i32::from);
+        let (cx, cy) = (tx * 32 + pw / 2, ty * 32 + ph / 2);
+        let rect = Rect::new(
+            (cx - l) as i16,
+            (cy - t) as i16,
+            (cx + r) as i16,
+            (cy + b) as i16,
+        );
+        let mut found = core::mem::take(&mut self.query);
+        self.finder.border_query(rect, &mut found);
+        let mw = i32::from(self.world.width());
+        let addon = rules_flags(building) & flag::ADDON != 0;
+        let builder_player = if builder.is_some() {
+            self.units[builder].player
+        } else {
+            0
+        };
+        let mut worst = 0u8;
+        for row in 0..ph / 32 {
+            for col in 0..pw / 32 {
+                if codes.get((row * (pw / 32) + col) as usize) != Some(&0) {
+                    continue;
+                }
+                let f = self.world.flags[((ty + row) * mw + tx + col) as usize];
+                if f & nv != 0 {
+                    continue;
+                }
+                let (x, y) = ((tx + col) * 32, (ty + row) * 32);
+                if f & OCCUPIED != 0 && !self.builder_covers(builder, x, y) {
+                    worst = worst.max(4);
+                    continue;
+                }
+                let blocker = found.iter().copied().find(|&u| {
+                    let v = &self.units[u];
+                    let invisible = v.status_flags & status::INVISIBILITY != 0
+                        && v.detection_status & (1 << builder_player) == 0;
+                    (!addon || v.status_flags & status::CAN_MOVE == 0)
+                        && u != builder
+                        && v.status_flags & (status::FLYING | status::GROUNDED_BUILDING) == 0
+                        && !matches!(v.unit_id.0, 0xca | 0x69)
+                        && !self.sprite_hidden(u)
+                        && (!invisible || include_invisible)
+                        && self
+                            .finder
+                            .stored_box(u)
+                            .is_some_and(|fb| overlaps_tile(fb, x, y))
+                });
+                if let Some(u) = blocker {
+                    let v = &self.units[u];
+                    let invisible = v.status_flags & status::INVISIBILITY != 0
+                        && v.detection_status & (1 << builder_player) == 0;
+                    worst = worst.max(if invisible { 1 } else { 4 });
+                }
+            }
+        }
+        found.clear();
+        self.query = found;
+        worst
+    }
+
+    /// The occupied-tile exemption: the builder is a shown landed building other than a Nydus
+    /// Canal whose finder box overlaps the tile.
+    fn builder_covers(&self, builder: Slot, x: i32, y: i32) -> bool {
+        if builder.is_none() {
+            return false;
+        }
+        let b = &self.units[builder];
+        let sprite = b.flingy.sprite;
+        b.status_flags & status::GROUNDED_BUILDING != 0
+            && b.unit_id.0 != NYDUS_CANAL
+            && sprite.is_some()
+            && self.sprites[sprite].flags & sprite_flags::HIDDEN == 0
+            && self
+                .finder
+                .stored_box(builder)
+                .is_some_and(|fb| overlaps_tile(fb, x, y))
+    }
+
+    /// `check_unit_resources_and_supply(player, type, 1, 1)`.
+    pub(crate) fn can_afford(&self, player: u8, ty: UnitId) -> bool {
+        self.check_unit_resources_and_supply(player, ty, true)
+    }
+
+    /// `spend_cached_resources`: the type's minerals and gas.
+    pub(crate) fn spend_unit_cost(&mut self, player: u8, ty: UnitId) {
+        let p = usize::from(player);
+        let pl = &mut self.players;
+        pl.minerals[p] = pl.minerals[p].wrapping_sub(u32::from(units::MINERAL_COST[ty.index()]));
+        pl.gas[p] = pl.gas[p].wrapping_sub(u32::from(units::VESPENE_COST[ty.index()]));
+    }
+
+    /// Build (0x0c, `recv_build`).
+    pub(crate) fn command_build(&mut self, player: u8, order: OrderId, tile: Point, ty: UnitId) {
+        let (sel, n) = self.command_selection(player);
+        if n != 1 || ty.index() >= units::COUNT {
+            return;
+        }
+        let unit = sel[0];
+        if tile.x as u16 >= self.world.width() || tile.y as u16 >= self.world.height() {
+            return;
+        }
+        let allowed = match order.0 {
+            0x19 | 0x1e | 0x1f | 0x20 | 0x24 => {
+                self.check_unit_requirements(ty, player, unit)
+                    && self.check_order_requirements(order, player, unit)
+            }
+            0x2e | 0x47 => {
+                self.units[unit].unit_id == ty && self.check_order_requirements(order, player, unit)
+            }
+            0x9b => {
+                self.triggers.elapsed_seconds <= 0x258
+                    && self.units[unit].unit_id == ty
+                    && self.check_order_requirements(order, player, unit)
+            }
+            _ => false,
+        };
+        if !allowed {
+            return;
+        }
+        if rules_flags(ty) & flag::ADDON != 0 || order.0 != 0x1e {
+            // later: add-ons, Probe and Drone builds, landing and the Nydus exit.
+            return self.mark_inexact(Inexact::Unsupported("a build other than an SCV's"));
+        }
+        let owner = self.units[unit].player;
+        if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
+            return;
+        }
+        let [pw, ph] = units::PLACEBOX_SIZE[ty.index()];
+        let at = Point::new(tile.x * 32 + pw / 2, tile.y * 32 + ph / 2);
+        if !self.can_afford(owner, ty) {
+            return;
+        }
+        let target = crate::flingy::Target {
+            pos: at,
+            unit: Slot::NONE,
+        };
+        self.issue_immediate_order(unit, order, target, NO_FOW);
+        self.units[unit].build_queue = [0xe4; 5];
+        if rules_flags(self.units[unit].unit_id) & flag::BUILDING == 0 {
+            self.prepare_build_unit(unit, ty);
+        }
+    }
+}

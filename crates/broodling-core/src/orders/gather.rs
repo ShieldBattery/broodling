@@ -54,7 +54,7 @@ impl Game {
 
     /// `unit_move_target_reached_state`: 0 away from the move target, 1 there, 2 there while
     /// immovable.
-    fn reached(&self, unit: Slot) -> u8 {
+    pub(crate) fn reached(&self, unit: Slot) -> u8 {
         if !self.at_move_target(unit) {
             0
         } else if self.units[unit].status_flags & status::IMMOVABLE != 0 {

@@ -4,6 +4,7 @@
 //! Which pool slot an order takes is not observable (kernel spec 4), so the pool is an
 //! [`Arena`]: only the count against the `LMTS` limit is reproduced.
 
+mod build;
 mod gather;
 mod gather_state;
 mod idle;
@@ -107,7 +108,7 @@ fn highlighted(order: OrderId) -> bool {
 
 impl Game {
     /// `append_order` (spec 1.2) at the tail. An empty pool changes nothing.
-    fn append_order(&mut self, unit: Slot, o: QueuedOrder) {
+    pub(crate) fn append_order(&mut self, unit: Slot, o: QueuedOrder) {
         let Some(slot) = self.orders.arena.alloc() else {
             return;
         };

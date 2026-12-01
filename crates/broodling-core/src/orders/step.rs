@@ -136,6 +136,9 @@ impl Game {
     /// An every-frame body.
     fn every_frame_body(&mut self, unit: Slot, o: u8) {
         match o {
+            0x1e => self.order_scv_build(unit),
+            0x21 => self.order_constructing(unit),
+            0x2c => self.order_terran_build_self(unit),
             0xa5 => self.kill_unit(unit),
             0xa6 => self.order_critter(unit),
             0x58 => self.order_mining_interrupted(unit),

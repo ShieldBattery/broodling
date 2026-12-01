@@ -84,6 +84,11 @@ impl Game {
                 *queued,
             ),
             Command::Train { unit_type } => self.command_train(player, *unit_type),
+            Command::Build {
+                order,
+                tile,
+                unit_type,
+            } => self.command_build(player, *order, Point::new(tile.x, tile.y), *unit_type),
             Command::ReturnCargo { queued } => self.command_return_cargo(player, *queued),
             Command::Stop { queued } => self.command_stop(player, *queued),
             // Commands with no effect on a replay's simulation: keep-alives, chat, pings, speed
