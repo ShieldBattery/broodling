@@ -170,12 +170,14 @@ impl Game {
         }
     }
 
-    /// "Grow": the build time, then hit points and shields by their gains, clamped.
+    /// "Grow": the build time, then hit points through `unit_add_hitpoints` (which
+    /// moves a completed building's flames), then shields by their gain, clamped.
     fn warp_grow(&mut self, b: Slot) {
         let u = &mut self.units[b];
         u.remaining_build_time = u.remaining_build_time.saturating_sub(1);
-        let max = units::HIT_POINTS[u.unit_id.index()];
-        u.flingy.hp = u.flingy.hp.wrapping_add(i32::from(u.build_gain.0)).min(max);
+        let gain = i32::from(u.build_gain.0);
+        self.add_hitpoints(b, gain);
+        let u = &mut self.units[b];
         let shields = i32::from(units::SHIELD_AMOUNT[u.unit_id.index()]) << 8;
         u.shields = shields.min(u.shields + i32::from(u.build_gain.1));
     }
