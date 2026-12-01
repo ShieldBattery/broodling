@@ -30,7 +30,9 @@ impl Game {
             return Slot::NONE;
         }
         let slot = Slot::new(index - 1);
-        let live = self.units[slot].flingy.sprite.is_some() && self.units[slot].order.0 != 0;
+        // `unit_from_unique_id`: not removed, and not in Die with order state 1.
+        let u = &self.units[slot];
+        let live = u.flingy.sprite.is_some() && !(u.order.0 == 0 && u.order_state == 1);
         if live && u32::from(self.units.pool.counter(slot)) == tag >> shift {
             slot
         } else {
