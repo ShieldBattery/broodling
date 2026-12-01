@@ -290,7 +290,7 @@ impl Game {
             p.x.wrapping_add(0x100),
             p.y.wrapping_add(0x100),
         );
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let mut n = 0;
         for &c in &found {
@@ -303,7 +303,7 @@ impl Game {
             }
         }
         found.clear();
-        self.query = found;
+        self.query.give(found);
         n
     }
 

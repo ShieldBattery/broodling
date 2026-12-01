@@ -131,14 +131,14 @@ impl Game {
             bottom = ph - 1;
         }
         let rect = Rect::new(left as i16, top as i16, right as i16, bottom as i16);
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let sustained = found.iter().any(|&u| {
             let r = &self.units[u];
             r.status_flags & status::GROUNDED_BUILDING != 0 && unit_area_holds(r, tx, ty, self)
         });
         found.clear();
-        self.query = found;
+        self.query.give(found);
         sustained
     }
 }

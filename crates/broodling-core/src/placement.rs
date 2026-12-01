@@ -260,14 +260,14 @@ impl Game {
     fn placement_blocker(&mut self, unit: Slot, x: i16, y: i16) -> Option<(Slot, FinderBox)> {
         let b = box_at(extents(self.units[unit].unit_id), x.into(), y.into());
         let rect = Rect::new(b.left as i16, b.top as i16, b.right as i16, b.bottom as i16);
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.area_query(rect, &mut found);
         let blocker = found
             .iter()
             .copied()
             .find(|&c| self.blocks_placement(c, unit));
         found.clear();
-        self.query = found;
+        self.query.give(found);
         blocker.map(|c| (c, self.unit_box(c)))
     }
 

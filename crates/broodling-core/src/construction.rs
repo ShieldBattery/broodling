@@ -177,13 +177,13 @@ impl Game {
         let x0 = ((col + 4) * 32 - 0xe0) as i16;
         let y0 = ((row + 4) * 32 - 0xe0) as i16;
         let rect = Rect::new(x0, y0, x0.wrapping_add(0xe0), y0.wrapping_add(0xe0));
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let hit = found
             .iter()
             .any(|&u| rules_flags(self.units[u].unit_id) & flag::RESOURCE_CONTAINER != 0);
         found.clear();
-        self.query = found;
+        self.query.give(found);
         hit
     }
 
@@ -208,7 +208,7 @@ impl Game {
         let (x, y) = (tx * 32 + pw / 2, ty * 32 + ph / 2);
         // `find_units_containing_point_by_position_search`: the units whose box holds the point.
         let rect = Rect::new(x as i16, y as i16, x as i16, y as i16);
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.area_query(rect, &mut found);
         let hit = found.iter().any(|&u| {
             let p = self.unit_pos(u);
@@ -217,7 +217,7 @@ impl Game {
                 && i32::from(p.y) / 32 == y / 32
         });
         found.clear();
-        self.query = found;
+        self.query.give(found);
         if hit { 0 } else { 8 }
     }
 
@@ -244,7 +244,7 @@ impl Game {
             (cx + r) as i16,
             (cy + b) as i16,
         );
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let mw = i32::from(self.world.width());
         let addon = rules_flags(building) & flag::ADDON != 0;
@@ -292,7 +292,7 @@ impl Game {
             }
         }
         found.clear();
-        self.query = found;
+        self.query.give(found);
         worst
     }
 

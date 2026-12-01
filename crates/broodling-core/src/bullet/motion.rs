@@ -152,7 +152,7 @@ impl Game {
             p.x.wrapping_add(0x60),
             p.y.wrapping_add(0x60),
         );
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let player = self.units[parent].player;
         let mut hit = None;
@@ -168,7 +168,7 @@ impl Game {
             }
         }
         found.clear();
-        self.query = found;
+        self.query.give(found);
         hit
     }
 

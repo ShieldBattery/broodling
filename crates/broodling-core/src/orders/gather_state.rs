@@ -95,18 +95,15 @@ impl Game {
         };
         // The filter is pure, so it is evaluated up front for every candidate the finder can
         // offer and looked up during the search (no allocation: the query scratch is reused).
-        let mut found = core::mem::take(&mut self.query);
-        found.clear();
-        self.finder.area_query(area, &mut found);
-        let mut accepted = core::mem::take(&mut found);
+        let mut accepted = self.query.take();
+        self.finder.area_query(area, &mut accepted);
         accepted.retain(|&c| self.mineral_filter(c, worker, origin, i32::from(r), free_only));
         let pos = |u: Slot| {
             let p = self.unit_pos(u);
             (p.x, p.y)
         };
         let best = self.finder.nearest(o, area, pos, |c| accepted.contains(&c));
-        accepted.clear();
-        self.query = accepted;
+        self.query.give(accepted);
         best
     }
 

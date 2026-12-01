@@ -146,14 +146,14 @@ impl Game {
     fn landed_building_under(&mut self, tank: Slot) -> bool {
         let b = self.unit_box(tank);
         let rect = Rect::new(b.left as i16, b.top as i16, b.right as i16, b.bottom as i16);
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.area_query(rect, &mut found);
         let hit = found.iter().any(|&u| {
             let f = self.units[u].status_flags;
             u != tank && f & status::GROUNDED_BUILDING != 0 && f & status::NO_COLLIDE == 0
         });
         found.clear();
-        self.query = found;
+        self.query.give(found);
         hit
     }
 

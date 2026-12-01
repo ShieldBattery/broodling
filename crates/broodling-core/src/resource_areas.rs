@@ -282,7 +282,7 @@ impl Build {
     /// query returns for `bounds` that match around the seed (the seed among them).
     fn score(&mut self, g: &mut Game, seed: Slot, bounds: Rect) -> u32 {
         let sp = g.unit_pos(seed);
-        let mut found = core::mem::take(&mut g.query);
+        let mut found = g.query.take();
         g.finder.border_query(bounds, &mut found);
         let mut score = 1u32;
         for &u in &found {
@@ -291,7 +291,7 @@ impl Build {
             }
         }
         found.clear();
-        g.query = found;
+        g.query.give(found);
         score
     }
 

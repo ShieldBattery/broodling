@@ -377,13 +377,13 @@ impl Game {
             i32::from(step.position.x) - i32::from(p.x),
             i32::from(step.position.y) - i32::from(p.y),
         );
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.movement_sweep(unit, dx, dy, &mut found);
         let blocker = found.iter().copied().find(|&c| {
             self.units[c].status_flags & status::GROUND_UNIT != 0 && self.blocks_movement(c, unit)
         });
         found.clear();
-        self.query = found;
+        self.query.give(found);
         blocker
     }
 

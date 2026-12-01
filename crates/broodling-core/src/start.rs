@@ -174,13 +174,13 @@ impl Game {
         let [pw, ph] = units::PLACEBOX_SIZE[id.index()];
         let start = self.start_locations[usize::from(player)];
         let (rect, pos) = start_footprint(pw, ph, start.x, start.y);
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.area_query(rect, &mut found);
         for &u in &found {
             self.kill_without_death_animation(u);
         }
         found.clear();
-        self.query = found;
+        self.query.give(found);
         let Some(building) = self.create_unit(id, pos.x, pos.y, player) else {
             return;
         };

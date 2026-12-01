@@ -312,7 +312,7 @@ impl Game {
             pos.x.wrapping_add(half),
             pos.y.wrapping_add(half),
         );
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let mut buckets = [[Slot::NONE; BUCKET_SIZE]; BUCKETS];
         let mut counts = [0usize; BUCKETS];
@@ -326,7 +326,7 @@ impl Game {
             }
         }
         found.clear();
-        self.query = found;
+        self.query.give(found);
         (buckets, counts)
     }
 

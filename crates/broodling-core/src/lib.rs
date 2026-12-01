@@ -41,6 +41,7 @@ pub mod resource_areas;
 pub mod rng;
 pub mod ruleset;
 pub mod scores;
+mod scratch;
 pub mod select;
 pub mod setup;
 pub mod sprite;

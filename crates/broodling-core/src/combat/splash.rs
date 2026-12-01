@@ -125,14 +125,14 @@ impl Game {
             p.x.wrapping_add(o),
             p.y.wrapping_add(o),
         );
-        let mut found = core::mem::take(&mut self.splash_query);
+        let mut found = self.query.take();
         self.finder.area_query(rect, &mut found);
         ((i32::from(p.x), i32::from(p.y)), found)
     }
 
     fn return_splash_area(&mut self, mut found: Vec<Slot>) {
         found.clear();
-        self.splash_query = found;
+        self.query.give(found);
     }
 
     /// The tests every splash shares: not the parent, an enemy (or the target) for effects 3

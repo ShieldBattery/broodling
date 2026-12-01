@@ -167,13 +167,13 @@ impl Game {
         if self.players.completed.by_type[usize::from(DISRUPTION_WEB)][11] == 0 {
             return;
         }
-        let mut webs = core::mem::take(&mut self.splash_query);
+        let mut webs = self.query.take();
         webs.extend(
             self.units
                 .player_units(11)
                 .filter(|&u| self.units[u].unit_id.0 == DISRUPTION_WEB),
         );
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         for &w in &webs {
             let b = self.unit_box(w);
             let rect = crate::finder::Rect::new(
@@ -192,9 +192,9 @@ impl Game {
             }
             found.clear();
         }
-        self.query = found;
+        self.query.give(found);
         webs.clear();
-        self.splash_query = webs;
+        self.query.give(webs);
     }
 
     /// `step_active_unit_body` (orders spec 1.5).

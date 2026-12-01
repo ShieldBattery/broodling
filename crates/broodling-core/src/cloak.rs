@@ -225,14 +225,14 @@ impl Game {
             p.x.wrapping_add(DETECTOR_SEARCH),
             p.y.wrapping_add(DETECTOR_SEARCH),
         );
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let mut mask = 0;
         for &d in &found {
             mask |= self.detected_by(d, unit);
         }
         found.clear();
-        self.query = found;
+        self.query.give(found);
         let mut cur = self.units.revealers.head();
         while let Some(d) = cur.get() {
             cur = self.units.links[d.index()].next;

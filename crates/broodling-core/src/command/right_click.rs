@@ -331,7 +331,7 @@ impl Game {
             p.x.wrapping_add(0x60),
             p.y.wrapping_add(0x60),
         );
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let hit = found.iter().copied().find(|&u| {
             let id = self.units[u].unit_id;
@@ -346,7 +346,7 @@ impl Game {
             inside(w / 2, w, p.x, s.x) && inside(h / 2, h, p.y, s.y)
         });
         found.clear();
-        self.query = found;
+        self.query.give(found);
         hit
     }
 

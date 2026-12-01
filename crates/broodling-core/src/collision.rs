@@ -163,7 +163,7 @@ impl Game {
     pub(crate) fn mark_overlapping_units(&mut self, unit: Slot) {
         let b = self.unit_box(unit);
         let rect = Rect::new(b.left as i16, b.top as i16, b.right as i16, b.bottom as i16);
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.area_query(rect, &mut found);
         let unit_is_building = self.units[unit].status_flags & status::GROUNDED_BUILDING != 0;
         let own = self.finder.stored_box(unit);
@@ -179,7 +179,7 @@ impl Game {
             }
         }
         found.clear();
-        self.query = found;
+        self.query.give(found);
     }
 
     /// Whether an air unit takes part in the repulse field.

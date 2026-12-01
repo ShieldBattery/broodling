@@ -163,7 +163,7 @@ impl Game {
             i32::from(p.x) - i32::from(pw / 2),
             i32::from(p.y) - i32::from(ph / 2),
         );
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let hit = found.iter().copied().find(|&a| {
             let u = &self.units[a];
@@ -180,7 +180,7 @@ impl Game {
             tile(x) == tile(bx) && tile(y) == tile(by)
         });
         found.clear();
-        self.query = found;
+        self.query.give(found);
         hit
     }
 }

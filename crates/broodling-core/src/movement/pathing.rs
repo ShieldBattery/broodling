@@ -68,7 +68,7 @@ pub(crate) struct View<'a> {
     pub units: &'a UnitSlots,
     pub sprites: &'a Arena<Sprite>,
     pub players: &'a Players,
-    pub query: &'a mut Vec<Slot>,
+    pub query: &'a mut crate::scratch::QueryScratch,
     pub mover: Slot,
     /// The unit a repath exempts (the path's dodge unit).
     pub exempt: Slot,
@@ -131,7 +131,7 @@ impl Units for View<'_> {
         );
         let e = extents_of(self.units[self.mover].unit_id);
         let (x, y) = (i32::from(at.x), i32::from(at.y));
-        let mut found = core::mem::take(self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let first = found.iter().copied().find(|&c| {
             let Some(b) = self.finder.stored_box(c) else {
@@ -144,7 +144,7 @@ impl Units for View<'_> {
                 && self.blocks_pathing(c)
         });
         found.clear();
-        *self.query = found;
+        self.query.give(found);
         first
     }
 
@@ -153,7 +153,7 @@ impl Units for View<'_> {
     }
 
     fn area_blockers(&mut self, rect: Rect, f: &mut dyn FnMut(Slot, FinderBox, Extents)) {
-        let mut found = core::mem::take(self.query);
+        let mut found = self.query.take();
         self.finder.area_query(rect, &mut found);
         for &c in &found {
             if blocks(self.units, self.players, c, self.mover)
@@ -163,11 +163,11 @@ impl Units for View<'_> {
             }
         }
         found.clear();
-        *self.query = found;
+        self.query.give(found);
     }
 
     fn pathing_overlaps(&mut self, rect: Rect, f: &mut dyn FnMut(Slot, FinderBox)) {
-        let mut found = core::mem::take(self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         for &c in &found {
             if !is_door(self.units[c].unit_id.0)
@@ -178,7 +178,7 @@ impl Units for View<'_> {
             }
         }
         found.clear();
-        *self.query = found;
+        self.query.give(found);
         self.include_unreached = false;
     }
 

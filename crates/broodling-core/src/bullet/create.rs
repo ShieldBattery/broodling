@@ -198,13 +198,13 @@ impl Game {
         let b = self.unit_box(target);
         let rect =
             crate::finder::Rect::new(b.left as i16, b.top as i16, b.right as i16, b.bottom as i16);
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.area_query(rect, &mut found);
         let hit = found
             .iter()
             .any(|&u| self.units[u].unit_id.index() == DARK_SWARM);
         found.clear();
-        self.query = found;
+        self.query.give(found);
         hit
     }
 }

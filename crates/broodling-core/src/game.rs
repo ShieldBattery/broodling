@@ -173,10 +173,8 @@ pub struct Game {
     pub countdowns: Countdowns,
     pub(crate) repulse: RepulseField,
     pub(crate) ruleset: Ruleset,
-    /// Scratch for finder query results, reserved once so queries do not allocate.
-    pub(crate) query: Vec<Slot>,
-    /// A splash's own query results: its hits run the hit reaction's query in the middle.
-    pub(crate) splash_query: Vec<Slot>,
+    /// Buffers for finder query results, reserved once so queries do not allocate.
+    pub(crate) query: crate::scratch::QueryScratch,
     /// Lurker spine hits of the last 32 frames (`weapons.md` 5.4).
     pub(crate) lurker_ring: crate::combat::LurkerRing,
     /// `local_visions`: the players whose view the local client draws. It only chooses a cloaked
@@ -250,8 +248,7 @@ impl Game {
             countdowns: Countdowns::default(),
             repulse: RepulseField::new(),
             ruleset: Ruleset::CURRENT,
-            query: Vec::with_capacity(l.units as usize + 1),
-            splash_query: Vec::with_capacity(l.units as usize + 1),
+            query: crate::scratch::QueryScratch::new(l.units as usize + 1),
             lurker_ring: crate::combat::LurkerRing::default(),
             local_visions: 0xff,
             limits: l,

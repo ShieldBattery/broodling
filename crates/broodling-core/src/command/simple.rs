@@ -216,7 +216,7 @@ impl Game {
             return;
         };
         *row = core::array::from_fn(|j| ((values >> (2 * j)) & 3) as u8);
-        let mut units = core::mem::take(&mut self.query);
+        let mut units = self.query.take();
         units.extend(self.units.player_units(player));
         for &u in &units {
             let t = self.units[u].order_target.unit;
@@ -229,7 +229,7 @@ impl Game {
             }
         }
         units.clear();
-        self.query = units;
+        self.query.give(units);
     }
 
     /// Shared vision (0x0d, `recv_shared_vision_command`; `commands.md` 4.12): the

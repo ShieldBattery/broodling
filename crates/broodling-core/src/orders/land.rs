@@ -133,7 +133,7 @@ impl Game {
     /// The crush pass (`landing_kill_footprint_candidate`): every other unit in the
     /// box that is not an enemy dies if burrowed or pinned.
     fn crush_under(&mut self, unit: Slot, rect: Rect) {
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         for &other in found.iter() {
             if other == unit || self.units_are_enemies(unit, other) {
@@ -144,7 +144,7 @@ impl Game {
             }
         }
         found.clear();
-        self.query = found;
+        self.query.give(found);
     }
 
     /// The queue after landing: a Move or Follow head gets a lift-off before it; otherwise the
@@ -172,7 +172,7 @@ impl Game {
 
     /// The blocked pass: any other live unit pinned in the box makes the building lift again.
     fn lift_for_blockers(&mut self, unit: Slot, rect: Rect) {
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let mut blocked = false;
         for &other in found.iter() {
@@ -182,7 +182,7 @@ impl Game {
             }
         }
         found.clear();
-        self.query = found;
+        self.query.give(found);
         if blocked {
             self.issue_immediate_order_without_target(unit, LIFTOFF);
             let idle = self.idle_order(unit);

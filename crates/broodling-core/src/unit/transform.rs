@@ -339,7 +339,7 @@ impl Game {
     /// point query whose position is in `p`'s tile.
     pub(crate) fn geyser_in_tile(&mut self, p: Point) -> Option<Slot> {
         let rect = crate::finder::Rect::new(p.x, p.y, p.x, p.y);
-        let mut found = core::mem::take(&mut self.query);
+        let mut found = self.query.take();
         self.finder.area_query(rect, &mut found);
         let hit = found.iter().copied().find(|&u| {
             let q = self.unit_pos(u);
@@ -348,7 +348,7 @@ impl Game {
                 && q.y / 32 == p.y / 32
         });
         found.clear();
-        self.query = found;
+        self.query.give(found);
         hit
     }
 }
