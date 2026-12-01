@@ -513,7 +513,8 @@ Tests that need no real game run alongside the ladder:
   rare uses of game-breaking bugs fixed along the way.
 - **ShieldBattery logic versions:** all of them eventually. The modifications are small and
   swap in as versioned rules, so the first pass may ignore them and target stock SC:R.
-- **Lobby resolution:** to be built, and it must give the game's own results. ShieldBattery
+- **Lobby resolution:** built in `broodling-lobby` for the melee family, and it must give the
+  game's own results; ShieldBattery replays witness it (`spec/lobby.md`). ShieldBattery
   today creates a normal game lobby in the background and lets the game randomise races,
   colours and start positions, so a replay or a relay could take the resolved players from the
   game. Live observing changes that: it needs the replay header while the game is still being

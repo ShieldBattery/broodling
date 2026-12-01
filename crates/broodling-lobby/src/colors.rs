@@ -83,7 +83,7 @@ pub(crate) fn randomize(
         }
         pool &= !excluded(slots, &choice, tileset);
         let index = rng.below_or_eq(pool.count_ones().wrapping_sub(1));
-        // An empty pool cannot happen: at most 17 of the 22 entries are ever excluded.
+        // The pool cannot be empty: the exclusions and seven other colours never cover 22 entries.
         let c = nth_set_bit(pool, index).unwrap_or(0);
         choice[i] = c;
         out[i] = Color::Palette(c);

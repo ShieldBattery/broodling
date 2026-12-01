@@ -16,6 +16,7 @@ against state captured from the real game. `AGENTS.md` has the ground rules and
 | `crates/broodling-rules` | The game's rules tables, baked into Rust source. |
 | `crates/broodling-tiles` | Terrain tileset data, baked the same way. |
 | `crates/broodling-load` | Builds the engine's input from a replay: the game setup and the commands. |
+| `crates/broodling-lobby` | Resolves a lobby and its seed into the players a game starts with, as the game does. |
 | `crates/broodling-oracle` | Reads full-state dumps of the real game and compares the engine against them. |
 | `xtask` | Generators for the baked data. |
 | `tools/capture.ps1` | Captures state dumps by playing a replay in the real game under brooddump. |

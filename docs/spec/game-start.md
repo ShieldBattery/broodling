@@ -28,11 +28,13 @@ All of this runs inside `game_loop`. The RNG is enabled for the whole of
 
 1. **Pool limits** are applied.
 2. **Frame counter** is set to 0.
-3. **Seed.** A live game takes the wall-clock time in seconds; a replay takes the value in its
-   header. The RNG is seeded.
+3. **Seed.** A live game takes the wall-clock time in seconds, which a multiplayer game gets
+   from the host's `0x48` lobby command (`lobby.md` 1); a replay takes the value in its header.
+   The RNG is seeded.
 4. **Player set-up**, which draws: random races are resolved, and a new live game also
-   randomises colours, team slots and start locations. A replay copies its players from the
-   header and skips the randomising.
+   randomises colours, start slots and the start location order, in that order (`lobby.md` 4,
+   witnessed by ShieldBattery replays from the first draw after the seed to the last). A replay
+   copies its players from the header and skips the randomising.
 5. **The RNG is seeded again with the same seed.** Every draw so far is discarded. That no path
    skips this is *(inferred)*; one block before it is obfuscated. The reseed (`reset_synced_rng`)
 has no static caller and `init_game` is reached through obfuscated code, so its
@@ -185,8 +187,9 @@ What follows from this:
 - Resolved: a replay's header gives each slot's final type and race, and slot i starts at the
   map's start location entry owned by player i (`map-init.md` 2.7). The start location is not
   a separate input.
-- Whether ShieldBattery lets the game randomise or resolves these itself before launch, and
-  where a relay would get the seed.
+- Resolved: ShieldBattery writes the lobby's player table and lets the game randomise; the seed
+  is its server's, sent in the `0x48` lobby command and recorded in the header (`lobby.md` 1,
+  6).
 - Resolved: which starting-unit function a game uses (section 3.1 step 5). The team-game function
   itself was not read in detail.
 - Whether the HUD update between the early steps is free of simulation effects.
