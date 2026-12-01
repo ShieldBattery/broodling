@@ -160,6 +160,13 @@ pub(super) fn sprite(p: &Pools<'_>, slot: usize, fog: bool) -> Result<SpriteSnap
     let what = format!("sprite {slot}");
     let image = |offset, field: &str| p.images.slot_of(r.u32(offset), &format!("{what} {field}"));
     let (x, y) = p.positions.decode(p.dump, r.raw())?;
+    let images = p.images.walk_both(
+        r.u32(l::SPRITE_FIRST_IMAGE),
+        r.u32(l::SPRITE_LAST_IMAGE),
+        l::IMAGE_NEXT,
+        l::IMAGE_PREV,
+        &format!("{what} images"),
+    )?;
     Ok(SpriteSnap {
         slot,
         sprite_id: r.u16(l::SPRITE_ID),
@@ -172,12 +179,13 @@ pub(super) fn sprite(p: &Pools<'_>, slot: usize, fog: bool) -> Result<SpriteSnap
         size: (r.u8(l::SPRITE_SIZE_WH), r.u8(l::SPRITE_SIZE_WH + 1)),
         position: Point { x, y },
         main_image: image(l::SPRITE_MAIN_IMAGE, "main image")?,
-        images: p.images.walk(
-            r.u32(l::SPRITE_FIRST_IMAGE),
-            l::IMAGE_NEXT,
-            &format!("{what} images"),
-        )?,
-        last_image: image(l::SPRITE_LAST_IMAGE, "last image")?,
+        images: images.clone(),
+        // The last image in the pool: a selection circle at the tail is another pool's.
+        last_image: if p.images.holds(r.u32(l::SPRITE_LAST_IMAGE)) {
+            image(l::SPRITE_LAST_IMAGE, "last image")?
+        } else {
+            images.last().copied()
+        },
         fog,
         local: Local(SpriteLocal {
             flash_timer: r.u8(l::SPRITE_FLASH_TIMER),

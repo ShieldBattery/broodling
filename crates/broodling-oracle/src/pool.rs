@@ -160,6 +160,58 @@ impl<'a> Pool<'a> {
         Ok(out)
     }
 
+    /// Whether `ptr` is the start of a slot of this pool.
+    pub fn holds(&self, ptr: u32) -> bool {
+        ptr.checked_sub(self.storage.start())
+            .is_some_and(|d| d % self.stride == 0 && ((d / self.stride) as usize) < self.capacity)
+    }
+
+    /// The slots of a doubly linked list from `first` to `last` (`next` and `prev` links), leaving
+    /// out nodes that are not in this pool. A node outside the pool is an image of another pool the
+    /// dump does not hold (a selection circle, `snapshot::unsynced`), so it is passed by walking
+    /// forward from `first` up to it and backward from `last` down to it.
+    pub fn walk_both(
+        &self,
+        first: u32,
+        last: u32,
+        next: u32,
+        prev: u32,
+        what: &str,
+    ) -> Result<Vec<usize>, DumpError> {
+        let mut out = Vec::new();
+        let mut at = first;
+        while at != 0 && self.holds(at) {
+            if out.len() >= self.capacity {
+                return Err(DumpError::ListCycle {
+                    what: what.to_string(),
+                });
+            }
+            let Some(slot) = self.slot_of(at, what)? else {
+                break;
+            };
+            out.push(slot);
+            at = self.record(slot)?.u32(next);
+        }
+        if at == 0 || first == 0 {
+            return Ok(out);
+        }
+        // A foreign node: take the tail from the other end.
+        let mut tail = Vec::new();
+        let mut at = last;
+        while at != 0 && self.holds(at) {
+            let Some(slot) = self.slot_of(at, what)? else {
+                break;
+            };
+            if out.contains(&slot) || tail.len() >= self.capacity {
+                break;
+            }
+            tail.push(slot);
+            at = self.record(slot)?.u32(prev);
+        }
+        out.extend(tail.into_iter().rev());
+        Ok(out)
+    }
+
     /// Follow a list whose head pointer is the first word of the global range `head`.
     pub fn walk_from(&self, head: &str, next: u32) -> Result<Vec<usize>, DumpError> {
         let range = self.dump.only(head)?;
@@ -183,6 +235,10 @@ mod tests {
         for &(slot, next) in links {
             storage[slot * 8 + 4..slot * 8 + 8].copy_from_slice(&next.to_le_bytes());
         }
+        dump_of(capacity, storage)
+    }
+
+    fn dump_of(capacity: u32, storage: Vec<u8>) -> Dump {
         let header: Vec<u8> = [0x2000u32, 4, capacity | 0x8000_0000]
             .iter()
             .flat_map(|v| v.to_le_bytes())
@@ -220,6 +276,28 @@ mod tests {
         assert_eq!(p.walk_from("head", 4).unwrap(), [2, 0, 3]);
         assert_eq!(p.record(2).unwrap().u32(4), ptr(0));
         assert!(p.record(4).is_err());
+    }
+
+    /// A list 1, 3, (foreign), 0 is read as 1, 3, 0: forward to the foreign node, backward from
+    /// the last to it.
+    #[test]
+    fn walks_both_ways_around_a_foreign_node() {
+        const FOREIGN: u32 = 0x9000;
+        let mut storage = vec![0u8; 32];
+        let mut link = |slot: usize, prev: u32, next: u32| {
+            storage[slot * 8..slot * 8 + 4].copy_from_slice(&prev.to_le_bytes());
+            storage[slot * 8 + 4..slot * 8 + 8].copy_from_slice(&next.to_le_bytes());
+        };
+        link(1, 0, ptr(3));
+        link(3, ptr(1), FOREIGN);
+        link(0, FOREIGN, 0);
+        let d = dump_of(4, storage);
+        let p = Pool::locate(&d, "things", 8).unwrap();
+        assert!(!p.holds(FOREIGN) && p.holds(ptr(3)));
+        assert_eq!(p.walk_both(ptr(1), ptr(0), 4, 0, "x").unwrap(), [1, 3, 0]);
+        // A foreign node at the tail: the last pointer is foreign too.
+        assert_eq!(p.walk_both(ptr(1), FOREIGN, 4, 0, "x").unwrap(), [1, 3]);
+        assert_eq!(p.walk_both(0, 0, 4, 0, "x").unwrap(), Vec::<usize>::new());
     }
 
     #[test]

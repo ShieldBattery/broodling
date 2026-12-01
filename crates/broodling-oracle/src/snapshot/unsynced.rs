@@ -39,8 +39,12 @@ impl<T: fmt::Debug> fmt::Debug for Local<T> {
 
 /// `images.dat` ids of the health bar (0x230) and the selection circles (0x231..=0x244, solid
 /// then dashed): every image running iscript 0x121 (`sprites.md` 8.1). They come from pools of
-/// their own that the dumps do not hold, so the snapshot never decodes one; the predicate is for
-/// code that walks an image list built some other way.
+/// their own that the dumps do not hold (`init_images`: 12 health bars, 80 circles),
+/// so the snapshot leaves them out of a sprite's image list: `Pool::walk_both` passes them. A
+/// stock capture never has one, since the capturing viewer selects nothing; a ShieldBattery-mode
+/// capture of a team game does, where a teammate's selection gives the viewer's view a dashed
+/// circle (`add_shared_team_selection_visual`, only under `is_team_game`). The
+/// predicate is for code that walks an image list built some other way.
 pub const fn is_local_image(image_id: u16) -> bool {
     matches!(image_id, 0x230..=0x244)
 }
