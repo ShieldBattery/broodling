@@ -574,7 +574,8 @@ hall** (`unit_is_active_town_hall`: landed building flag 0x2 and units.dat flag
 0x83 that is morphing), it has W's owner, and `unit_can_path_to_position(W, its position)`.
 "Morphing" is `unit_is_morphing_zerg_building` (`vision.md` 1.4): a Hatchery on its
 way to a Lair, not one under construction. Witnessed at Anthem frame 10956: a returning Drone
-passes a Hatchery placed at 10783 for a completed one.
+passes a Hatchery placed at 10783 for a completed one; Fighting Spirit 2v2 frame 5391 likewise, a
+Drone returning past its owner's unfinished Hatchery (`fs2v2-f5295`).
 Nearest by `approximate_distance` between positions, first found on ties.
 
 ### 2.5 Resource areas

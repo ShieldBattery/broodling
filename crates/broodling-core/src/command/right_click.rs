@@ -92,7 +92,9 @@ impl Game {
         action
     }
 
-    /// `unit_is_active_town_hall`.
+    /// `unit_is_active_town_hall`: a landed resource depot that is completed, or
+    /// an incomplete Lair or Hive, or a Hatchery morphing (`unit_is_morphing_zerg_building`:
+    ///the current build slot holds a morph result).
     pub(crate) fn is_active_town_hall(&self, unit: Slot) -> bool {
         let u = &self.units[unit];
         let counted = u.status_flags & status::COMPLETED != 0

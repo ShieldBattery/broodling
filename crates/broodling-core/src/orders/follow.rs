@@ -36,10 +36,10 @@ impl Game {
             return;
         }
         self.units[unit].order_timer = FOLLOW_PERIOD;
-        let (a, b) = (self.units[unit].player, self.units[t].player);
-        if self.players.alliances[usize::from(a)][usize::from(b)] == 0 {
-            // later: Guard when the follower `can_attack_unit` its enemy target.
-            self.mark_inexact(Inexact::Unsupported("following an enemy"));
+        let b = self.units[t].player;
+        if self.units_are_enemies(unit, t) && self.can_attack_unit(unit, t, true) {
+            // An enemy the follower can attack ends the follow in Guard.
+            return self.issue_immediate_order_without_target(unit, broodling_rules::OrderId(0x02));
         }
         if self.units[unit].status_flags & status::FLYING == 0 && !self.same_group_units(unit, t) {
             return self.stop_moving_and_reset_target_waypoint(unit);

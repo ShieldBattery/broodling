@@ -533,7 +533,8 @@ frontier (frame 3700).
 4. **State 1** (and the end of state 0): if the order timer is not 0, stop. Otherwise order timer
    = 7 (lowered before each body, so the rest runs every 8th frame). Then, in order:
    - `T` is an enemy the unit can attack (`units_are_enemies`, `can_attack_unit`): issue Guard
-     (0x02) immediately, without a target.
+     (0x02) immediately, without a target (witnessed: Fighting Spirit 2v2 frame 5938,
+     `fs2v2-long`).
    - The unit is not in the air and `T` is not in its region group
      (`are_units_in_same_pathing_group`): `stop_moving_and_reset_target_waypoint`;
      the order stays.
