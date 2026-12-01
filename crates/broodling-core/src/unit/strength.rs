@@ -144,15 +144,24 @@ pub(crate) fn unit_strength(u: &Unit, row: usize, used_space: u32) -> u16 {
 impl crate::game::Game {
     /// `unit_update_strength`.
     pub(crate) fn update_strength(&mut self, unit: crate::list::Slot) {
+        let used = if self.units[unit].unit_id.0 == BUNKER {
+            self.transport_used_space(unit)
+        } else {
+            0
+        };
         let u = &self.units[unit];
-        if u.unit_id.0 == BUNKER && u.passengers.iter().any(|&t| t != 0) {
-            // `transport_used_space` walks the passengers, which are not modelled.
-            return self.mark_inexact(crate::game::Inexact::Unsupported(
-                "a loaded Bunker's strength",
-            ));
-        }
-        let strength = (unit_strength(u, 0, 0), unit_strength(u, 1, 0));
+        let strength = (unit_strength(u, 0, used), unit_strength(u, 1, used));
         self.units[unit].strength = strength;
+    }
+
+    /// `transport_used_space`: the space required by each of the eight passenger
+    /// slots that resolves.
+    fn transport_used_space(&self, t: crate::list::Slot) -> u32 {
+        (0..8)
+            .map(|i| self.passenger(t, i))
+            .filter(|p| p.is_some())
+            .map(|p| u32::from(units::SPACE_REQUIRED[self.units[p].unit_id.index()]))
+            .sum()
     }
 }
 
