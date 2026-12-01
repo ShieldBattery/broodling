@@ -610,7 +610,8 @@ covers the Terran and Protoss cancel: 75 % refund, then `kill_unit`). Refunds ar
 - **A morph** (incomplete, `Q` a morph result): `refund_unit_cost_to_player(player, Q)`;
   `build_queue[current] = 0xE4`; `h = hp`; completed flag on, completed counters −1, flag off;
   `complete_unit_without_placement` (counters back, finished image, hp to maximum); `hp = h`;
-  anim 0xF. The unit stays its old type.
+  anim 0xF. The unit stays its old type. Witnessed: a Lair morph cancelled, Fighting Spirit 2v2 frame
+  10462 (`fs2v2-long`).
 - **A new building**: `h = previous_hp << 8` (the Drone's integer hp, 2.4);
   `refund_unit_cost_to_player(player, type)`; the score counters undo the Drone's production:
   unit score (game + 0x2DE4[player]) −= the `u16` (`movzx edx, word`: the Drone's entry

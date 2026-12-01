@@ -2,10 +2,11 @@
 //! 1.5.6): a morph goes back to its old type, an Extractor gives back a Drone beside the geyser,
 //! any other building turns back into its Drone.
 
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::iscript::Animation;
 use broodling_rules::{OrderId, SpriteId, UnitId};
 
 const DRONE: UnitId = UnitId(0x29);
@@ -54,13 +55,29 @@ impl Game {
         self.start_recession(building, p.x.into(), p.y.into(), false);
     }
 
+    /// A cancelled morph (`construction.md` 1.5.6): 3/4 of the morph's cost back, the queue
+    /// slot emptied, and the building completed again as its old type with its hit points kept.
+    fn cancel_building_morph(&mut self, unit: Slot, morph: UnitId) {
+        let player = self.units[unit].player;
+        self.refund_three_quarters(player, morph);
+        let u = &mut self.units[unit];
+        u.build_queue[usize::from(u.current_build_slot) % 5] = 0xe4;
+        let h = u.flingy.hp;
+        // The completed counters take the old type off; completion puts it back.
+        u.status_flags |= status::COMPLETED;
+        self.count_completed(unit, -1, true);
+        self.units[unit].status_flags &= !status::COMPLETED;
+        self.complete_unit_without_placement(unit);
+        self.set_hp(unit, h);
+        self.unit_set_animation(unit, Animation::AlmostBuilt, true);
+    }
+
     /// `cancel_unit_construction`, reached from `cancel_unit` for an incomplete Zerg building.
     pub(crate) fn cancel_zerg_building(&mut self, unit: Slot) {
         let u = &self.units[unit];
         let queued = u.build_queue[usize::from(u.current_build_slot) % 5];
         if u.status_flags & status::COMPLETED == 0 && crate::zerg::is_morph_result(queued) {
-            // later: the morph's refund and the building completing as its old type.
-            return self.mark_inexact(Inexact::Unsupported("cancelling a building morph"));
+            return self.cancel_building_morph(unit, UnitId(queued));
         }
         let (id, player) = (u.unit_id, u.player);
         let h = i32::from(u.previous_hp) << 8;
