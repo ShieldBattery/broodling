@@ -103,8 +103,11 @@ impl Game {
         match self.units[unit].order.0 {
             0x00 => return self.order_die(unit),
             0x30 => return self.order_protoss_build_self(unit),
-            0x81 | 0xae => {
-                return self.mark_inexact(Inexact::Unsupported("nuke tracking and warp-in orders"));
+            o @ (0x81 | 0xae) => {
+                return self.mark_inexact(Inexact::Order {
+                    site: "every frame",
+                    order: o,
+                });
             }
             _ => {}
         }
@@ -165,7 +168,10 @@ impl Game {
             0x59 => self.order_waiting_interrupted(unit),
             0x96 => self.order_reset_collision(unit),
             0x97 => self.order_reset_harvest_collision(unit),
-            _ => self.mark_inexact(Inexact::Unsupported("an every-frame order body")),
+            _ => self.mark_inexact(Inexact::Order {
+                site: "every frame",
+                order: o,
+            }),
         }
     }
 
@@ -224,7 +230,10 @@ impl Game {
                 self.order_nothing(unit);
             }
             0x09 | 0x1c | 0x23 | 0x36 | 0x3c | 0x50 | 0x72 => self.order_obscured_target(unit),
-            o if gated(o) => self.mark_inexact(Inexact::Unsupported("a gated order body")),
+            o if gated(o) => self.mark_inexact(Inexact::Order {
+                site: "gated",
+                order: o,
+            }),
             _ => {}
         }
     }
@@ -246,8 +255,11 @@ impl Game {
             // `order_cloak` and `order_decloak` (vision.md 1.9).
             0x6d => self.add_invisibility_effect(unit),
             0x6e => self.set_secondary_order(unit, crate::orders::id::NOTHING),
-            0x3f | 0x44 | 0x83 => {
-                self.mark_inexact(Inexact::Unsupported("a secondary order body"));
+            o @ (0x3f | 0x44 | 0x83) => {
+                self.mark_inexact(Inexact::Order {
+                    site: "secondary",
+                    order: o,
+                });
             }
             _ => {}
         }
@@ -284,8 +296,11 @@ impl Game {
                 self.issue_immediate_order_without_target(unit, to);
             }
             0x53 => self.order_in_gas_building(unit),
-            0x11 | 0x1d | 0x61 | 0x7d | 0x96 | 0x97 => {
-                self.mark_inexact(Inexact::Unsupported("a hidden unit's order body"));
+            o @ (0x11 | 0x1d | 0x61 | 0x7d | 0x96 | 0x97) => {
+                self.mark_inexact(Inexact::Order {
+                    site: "hidden",
+                    order: o,
+                });
             }
             0x17 | 0x18 | 0xa2 | 0xaf | 0xb0 => {}
             o => {
@@ -297,13 +312,20 @@ impl Game {
                     if o == 0x05 {
                         self.order_bunker_guard(unit);
                     } else if matches!(o, 0x60 | 0x9c | 0xa1) {
-                        self.mark_inexact(Inexact::Unsupported("a hidden unit's gated order"));
+                        self.mark_inexact(Inexact::Order {
+                            site: "hidden gated",
+                            order: o,
+                        });
                     }
                 }
             }
         }
-        if matches!(self.units[unit].secondary_order.0, 0x3f | 0x6d | 0x6e) {
-            self.mark_inexact(Inexact::Unsupported("a hidden unit's secondary order"));
+        let o = self.units[unit].secondary_order.0;
+        if matches!(o, 0x3f | 0x6d | 0x6e) {
+            self.mark_inexact(Inexact::Order {
+                site: "hidden secondary",
+                order: o,
+            });
         }
         self.step_unit_sprite(unit);
     }

@@ -82,6 +82,8 @@ pub struct Bullet {
     pub bounces_remaining: u8,
     pub previous_bounce_target: Slot,
     pub spread_seed: u8,
+    /// Fields no built bullet behaviour writes (`crate::held`).
+    pub held: crate::held::BulletHeld,
 }
 
 impl Default for Bullet {
@@ -98,6 +100,7 @@ impl Default for Bullet {
             bounces_remaining: 0,
             previous_bounce_target: Slot::NONE,
             spread_seed: 0,
+            held: crate::held::BulletHeld::default(),
         }
     }
 }
@@ -208,6 +211,9 @@ impl Game {
         b.death_timer = weapons::REMOVE_AFTER[w.index()];
         b.flags = 0;
         b.bounces_remaining = 0;
+        // The unit-shaped fields read (0, 0, 0xE4, 0, cooldowns 0) on every live bullet of every
+        // capture, whatever the slot held before, so creation writes them.
+        b.held = crate::held::BulletHeld::default();
         b.state = state::INIT;
         b.target = Target::default();
         self.apply_launch_spin(slot, w, firing);

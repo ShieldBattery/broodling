@@ -120,7 +120,10 @@ impl Game {
             Command::UnloadAll { queued } => self.command_unload_all(player, *queued),
             Command::Alliance { values } => self.command_alliance(player, *values),
             Command::SharedVision { mask } => self.command_shared_vision(player, *mask),
-            _ => self.mark_inexact(Inexact::Unsupported("a command")),
+            c => self.mark_inexact(Inexact::Command {
+                id: c.wire_id(),
+                order: c.order(),
+            }),
         }
     }
 }

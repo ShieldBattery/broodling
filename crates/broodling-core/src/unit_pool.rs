@@ -80,6 +80,22 @@ impl UnitPool {
         Self::new(limits.units, links)
     }
 
+    /// A pool in a given state (state import): the free list over the caller's links, the
+    /// unit count and every slot's use counter.
+    pub fn from_parts(capacity: u32, free: List, count: u32, counters: Box<[u8]>) -> Self {
+        Self {
+            free,
+            count,
+            capacity,
+            shift: if capacity <= LEGACY_CAPACITY {
+                SHIFT_LEGACY
+            } else {
+                SHIFT_EXTENDED
+            },
+            counters,
+        }
+    }
+
     /// Units currently allocated.
     pub const fn count(&self) -> u32 {
         self.count

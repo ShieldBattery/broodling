@@ -227,6 +227,18 @@ pub struct Unit {
     pub worker: WorkerFields,
     pub resource: ResourceFields,
     pub building: BuildingFields,
+    /// The command card shown (+0xD8): the type once complete, 0xE4 to 0xF4 for the special
+    /// cards (`unit_set_buttons_if_allowed`).
+    pub buttons: u16,
+    /// Kills credited (+0xD3), saturating at 255, and the rank (+0xD2), which only loading and
+    /// EUD write; both zeroed at creation.
+    pub kills: u8,
+    pub rank: u8,
+    /// The computer AI's air and ground strength (+0x1D0, +0x1D2; [`strength`]). Not reset at
+    /// creation: a new unit keeps its slot's old values until it completes.
+    pub strength: (u16, u16),
+    /// Fields no built subsystem reads yet (`crate::held`).
+    pub held: crate::held::UnitHeld,
     /// The next 3x3-area bullet's spread table index (unit +0x1C0, low byte; `weapons.md` 1.4
     /// behaviour 8).
     pub spread_index: u8,
@@ -294,6 +306,11 @@ impl Default for Unit {
             worker: WorkerFields::default(),
             resource: ResourceFields::default(),
             building: BuildingFields::default(),
+            buttons: 0,
+            kills: 0,
+            rank: 0,
+            strength: (0, 0),
+            held: crate::held::UnitHeld::default(),
             spread_index: 0,
             rally: Target::default(),
             passengers: [0; 8],

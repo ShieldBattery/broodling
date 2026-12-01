@@ -105,6 +105,21 @@ impl List {
         tail: Slot::NONE,
     };
 
+    /// A list of `slots` in order, written into `links` (state import). Every slot must be off
+    /// every other list of this link set.
+    pub fn from_slots(links: &mut [Link], slots: &[Slot]) -> Self {
+        for (i, &s) in slots.iter().enumerate() {
+            links[s.index()] = Link {
+                prev: if i == 0 { Slot::NONE } else { slots[i - 1] },
+                next: slots.get(i + 1).copied().unwrap_or(Slot::NONE),
+            };
+        }
+        Self {
+            head: slots.first().copied().unwrap_or(Slot::NONE),
+            tail: slots.last().copied().unwrap_or(Slot::NONE),
+        }
+    }
+
     /// The first slot, or [`Slot::NONE`].
     pub const fn head(&self) -> Slot {
         self.head

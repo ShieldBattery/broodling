@@ -42,6 +42,16 @@ impl Default for LurkerRing {
 }
 
 impl LurkerRing {
+    /// A ring in a given state (state import).
+    pub(crate) fn from_parts(rows: [[(Slot, Slot); 16]; 32], row: u8, fill: u8) -> Self {
+        Self { rows, row, fill }
+    }
+
+    /// The rows, the current row and its fill.
+    pub(crate) fn parts(&self) -> (&[[(Slot, Slot); 16]; 32], u8, u8) {
+        (&self.rows, self.row, self.fill)
+    }
+
     /// `advance_lurker_hit_tracking_frame`: the next row, emptied.
     pub(crate) fn advance(&mut self) {
         self.row = (self.row + 1) % 32;

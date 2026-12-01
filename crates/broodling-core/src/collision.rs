@@ -41,6 +41,18 @@ impl RepulseField {
         }
     }
 
+    /// A field holding `cells` row-major (state import); `None` unless 171 by 171.
+    pub fn from_cells(cells: &[u8]) -> Option<Self> {
+        (cells.len() == REPULSE_SIDE * REPULSE_SIDE).then(|| Self {
+            cells: cells.into(),
+        })
+    }
+
+    /// Every chunk's count, row-major.
+    pub fn cells(&self) -> &[u8] {
+        &self.cells
+    }
+
     /// The count of the chunk `(cx, cy)`.
     pub fn count(&self, cx: u8, cy: u8) -> u8 {
         self.cells[usize::from(cy) * REPULSE_SIDE + usize::from(cx)]

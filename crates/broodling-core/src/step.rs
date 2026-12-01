@@ -25,6 +25,9 @@ impl Game {
     /// `step_objects` (kernel spec 3.1).
     pub fn step_objects(&mut self) {
         self.recede_creep();
+        // `step_ai_frame` recounts the resource areas every 451 steps (`gathering.md` 2.5). The
+        // table is read only by the computer AI, EUD and saved games, so it is not kept
+        // (`resource_areas`), and the recount is not run.
         // 2. `step_ai_frame`: with no computer players it writes no unit, sprite or RNG state;
         //    its periodic clear of unit flag 0x80 has nothing to clear, since only the computer
         //    AI sets that flag.

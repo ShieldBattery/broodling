@@ -190,6 +190,7 @@ mod group;
 mod right_click;
 mod simple;
 mod targeted;
+mod wire;
 
 pub(crate) use right_click::{can_rally, is_mineral_field, race_of};
 

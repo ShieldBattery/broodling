@@ -1,0 +1,214 @@
+//! `Game::import`: building a game from a [`StateImage`].
+
+use super::{ImportError, StateImage};
+use crate::finder::{Finder, max_extents};
+use crate::game::{Game, GameConfig};
+use crate::list::{List, Slot};
+use crate::path::Searcher;
+use crate::rng::Rng;
+use crate::ruleset::Ruleset;
+use crate::setup::GameSetup;
+use crate::terrain::Terrain;
+use crate::unit_pool::UnitPool;
+use crate::world::World;
+use std::sync::Arc;
+
+impl Game {
+    /// A game in the state `state` describes, on the map and rules of `setup`. `terrain` is the
+    /// map's terrain (`Terrain::build` of `setup.map`, shareable between imports); a game with
+    /// no terrain reports every terrain query inexact.
+    pub fn import(
+        setup: &GameSetup,
+        terrain: Option<Arc<Terrain>>,
+        state: &StateImage,
+    ) -> Result<Self, ImportError> {
+        let mut g = Self::new(GameConfig {
+            limits: setup.limits,
+            map_tiles: (setup.map.width, setup.map.height),
+            tileset: setup.map.tileset,
+            seed: state.rng_seed,
+            brood_war: true,
+        });
+        g.ruleset = Ruleset::resolve(setup.source);
+        if let Some(t) = terrain {
+            g.searcher = Some(Box::new(Searcher::new(&t)));
+            g.world = World::new(t);
+        }
+        g.frame = state.frame;
+        g.rng = Rng::new(state.rng_seed);
+        g.countdowns = state.countdowns;
+        g.players = state.players.clone();
+        g.selections = state.selections.clone();
+        g.triggers = state.triggers.clone();
+        g.start_locations = state.start_locations;
+        g.pylon_refresh = state.pylon_refresh;
+        g.pathing_exempt = state.pathing_exempt;
+        g.context = state.context;
+        g.held = state.held.clone();
+        g.paths = state.paths.clone();
+        let (rows, row, fill) = state.lurker_ring;
+        g.lurker_ring = crate::combat::LurkerRing::from_parts(rows, row, fill);
+        g.repulse = crate::collision::RepulseField::from_cells(&state.repulse)
+            .ok_or(ImportError::Repulse)?;
+        g.import_tiles(state)?;
+        let (lists, recede, retry) = &state.receding;
+        g.world.receding = crate::creep::RecedingCreep::from_lists(lists, *recede, *retry)
+            .ok_or(ImportError::RecedingCreep)?;
+        let sprites = g.import_sprites(state)?;
+        g.import_units(state, &sprites)?;
+        g.import_bullets(state, &sprites)?;
+        let (w, h) = max_extents();
+        let f = &state.finder;
+        g.finder = Finder::from_arrays(g.limits().units as usize, w, h, &f.x, &f.y, &f.indices)
+            .map_err(ImportError::Finder)?;
+        Ok(g)
+    }
+
+    fn import_tiles(&mut self, state: &StateImage) -> Result<(), ImportError> {
+        let n = usize::from(self.world.width()) * usize::from(self.world.height());
+        let t = &state.tiles;
+        if t.flags.len() != n || t.tile_ids.len() != n || t.creep_originals.len() != n {
+            return Err(ImportError::TileCount);
+        }
+        self.world.flags = t.flags.clone().into_boxed_slice();
+        self.world.tile_ids = t.tile_ids.clone().into_boxed_slice();
+        self.world.creep_originals = t.creep_originals.clone().into_boxed_slice();
+        Ok(())
+    }
+
+    /// Every sprite with its images, then the lone sprite list. Returns each described sprite's
+    /// slot.
+    fn import_sprites(&mut self, state: &StateImage) -> Result<Vec<Slot>, ImportError> {
+        let mut slots = Vec::with_capacity(state.sprites.len());
+        let mut images = Vec::new();
+        for s in &state.sprites {
+            let sprite = self
+                .sprites
+                .alloc()
+                .ok_or(ImportError::PoolFull("sprites"))?;
+            images.clear();
+            for image in &s.images {
+                let slot = self.images.alloc().ok_or(ImportError::PoolFull("images"))?;
+                let mut record = *image;
+                record.parent = sprite;
+                self.images[slot] = record;
+                images.push(slot);
+            }
+            let mut record = s.sprite;
+            record.images = List::from_slots(&mut self.image_links, &images);
+            match s.main.and_then(|m| images.get(m)) {
+                Some(&main) => {
+                    record.main_image = main;
+                    record.main_image_ended = false;
+                }
+                None => {
+                    record.main_image = Slot::NONE;
+                    record.main_image_ended = true;
+                }
+            }
+            self.sprites[sprite] = record;
+            slots.push(sprite);
+        }
+        let mut records = Vec::with_capacity(state.lone_sprites.len());
+        for &i in &state.lone_sprites {
+            let sprite = *slots.get(i).ok_or(ImportError::BadSprite(i))?;
+            let record = self
+                .lone
+                .alloc()
+                .ok_or(ImportError::PoolFull("lone sprites"))?;
+            self.lone[record] = sprite;
+            records.push(record);
+        }
+        self.lone_active = List::from_slots(&mut self.lone_links, &records);
+        Ok(slots)
+    }
+
+    fn import_units(&mut self, state: &StateImage, sprites: &[Slot]) -> Result<(), ImportError> {
+        let cap = self.limits().units;
+        let mut counters = vec![0u8; cap as usize].into_boxed_slice();
+        let mut queue = Vec::new();
+        for u in &state.units {
+            check(u.slot, cap, "unit")?;
+            let mut record = u.unit.clone();
+            record.flingy.sprite = sprite_of(sprites, record.flingy.sprite)?;
+            self.pylons.auras[u.slot.index()] = sprite_of(sprites, u.pylon_aura)?;
+            queue.clear();
+            for o in &u.queue {
+                let slot = self
+                    .orders
+                    .arena
+                    .alloc()
+                    .ok_or(ImportError::PoolFull("orders"))?;
+                self.orders.arena[slot] = *o;
+                queue.push(slot);
+            }
+            record.order_queue = List::from_slots(&mut self.orders.links, &queue);
+            self.units.records[u.slot.index()] = record;
+            counters[u.slot.index()] = u.use_counter;
+        }
+        let l = &state.lists;
+        for list in [&l.active, &l.hidden, &l.dying, &l.revealers, &l.free]
+            .into_iter()
+            .chain(&l.players)
+            .chain([&l.invisible, &l.pylons])
+        {
+            for &s in list {
+                check(s, cap, "unit list")?;
+            }
+        }
+        self.pylons.list = List::from_slots(&mut self.pylons.links, &l.pylons);
+        let u = &mut self.units;
+        u.active = List::from_slots(&mut u.links, &l.active);
+        u.hidden = List::from_slots(&mut u.links, &l.hidden);
+        u.dying = List::from_slots(&mut u.links, &l.dying);
+        u.revealers = List::from_slots(&mut u.links, &l.revealers);
+        let free = List::from_slots(&mut u.links, &l.free);
+        for (p, list) in l.players.iter().enumerate() {
+            u.players[p] = List::from_slots(&mut u.player_links, list);
+        }
+        u.invisible = List::from_slots(&mut u.invisible_links, &l.invisible);
+        let count = cap - l.free.len() as u32;
+        u.pool = UnitPool::from_parts(cap, free, count, counters);
+        Ok(())
+    }
+
+    fn import_bullets(&mut self, state: &StateImage, sprites: &[Slot]) -> Result<(), ImportError> {
+        let cap = self.limits().bullets;
+        let b = &state.bullets;
+        for &(slot, ref bullet) in &b.records {
+            check(slot, cap, "bullet")?;
+            let mut record = *bullet;
+            record.flingy.sprite = sprite_of(sprites, record.flingy.sprite)?;
+            self.bullets.records[slot.index()] = record;
+        }
+        for &s in b.active.iter().chain(&b.free) {
+            check(s, cap, "bullet list")?;
+        }
+        let bullets = &mut self.bullets;
+        bullets.active = List::from_slots(&mut bullets.links, &b.active);
+        bullets.free = List::from_slots(&mut bullets.links, &b.free);
+        bullets.count = b.active.len() as u32;
+        bullets.last_spawner = b.last_spawner;
+        bullets.last_side = b.last_side;
+        Ok(())
+    }
+}
+
+/// A described sprite index (as a slot) to the sprite's arena slot.
+fn sprite_of(sprites: &[Slot], index: Slot) -> Result<Slot, ImportError> {
+    match index.get() {
+        None => Ok(Slot::NONE),
+        Some(i) => sprites
+            .get(i.index())
+            .copied()
+            .ok_or(ImportError::BadSprite(i.index())),
+    }
+}
+
+fn check(slot: Slot, capacity: u32, what: &'static str) -> Result<(), ImportError> {
+    let index = slot.get().map_or(usize::MAX, Slot::index);
+    if index >= capacity as usize {
+        return Err(ImportError::BadSlot(what, index));
+    }
+    Ok(())
+}

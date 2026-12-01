@@ -1,0 +1,56 @@
+//! Export then import gives the same game: equal descriptions now, and after stepping both.
+
+use crate::game::Game;
+use crate::limits::PoolLimits;
+use crate::ruleset::GameSource;
+use crate::setup::{GameSetup, MapSetup, PlayerSetup, player_kind, race};
+use crate::terrain::{MapTiles, Terrain};
+use std::sync::Arc;
+
+fn setup() -> GameSetup {
+    let mut players = [PlayerSetup::default(); 12];
+    for (p, r) in [(0, race::TERRAN), (1, race::ZERG)] {
+        players[p] = PlayerSetup {
+            kind: player_kind::HUMAN,
+            race: r,
+            force: 0,
+        };
+    }
+    GameSetup {
+        seed: 7,
+        limits: PoolLimits::EXTENDED,
+        source: GameSource::Live,
+        game_type: 2,
+        game_sub_type: 0,
+        players,
+        num_teams: 0,
+        map: MapSetup {
+            width: 64,
+            height: 64,
+            tileset: 0,
+            tiles: vec![0; 64 * 64],
+            ..MapSetup::default()
+        },
+    }
+}
+
+#[test]
+fn an_imported_game_steps_like_the_original() {
+    let s = setup();
+    let mut a = Game::start(&s).expect("starts");
+    a.run_early_steps();
+    for _ in 0..30 {
+        a.step_frame(&[]);
+    }
+    let image = a.export();
+    let terrain = Arc::new(Terrain::build(&MapTiles::from(&s.map)).expect("terrain"));
+    let mut b = Game::import(&s, Some(terrain), &image).expect("imports");
+    assert!(image == b.export(), "the import holds what was exported");
+    assert!(!image.units.is_empty() && !image.sprites.is_empty());
+    for _ in 0..200 {
+        a.step_frame(&[]);
+        b.step_frame(&[]);
+    }
+    assert!(a.export() == b.export(), "stepping agrees");
+    assert_eq!(a.rng.seed(), b.rng.seed());
+}

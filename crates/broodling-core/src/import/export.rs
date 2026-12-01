@@ -1,0 +1,189 @@
+//! `Game::export`: the [`StateImage`] of a game, the inverse of `Game::import`.
+//!
+//! Sprites are described in a canonical order (each unit's sprite and pylon aura by unit slot,
+//! then each bullet's by bullet slot, then the lone sprites in list order, then any other live
+//! sprite), so two games in the same state export equal descriptions even when their sprite
+//! slots differ.
+
+use super::{
+    BulletsImage, FinderImage, SpriteImage, StateImage, TilesImage, UnitImage, UnitListsImage,
+};
+use crate::game::Game;
+use crate::list::{Link, List, Slot};
+
+/// Sprite arena slots in description order, with the reverse map.
+struct SpriteOrder {
+    order: Vec<Slot>,
+    index: Vec<Option<usize>>,
+}
+
+impl SpriteOrder {
+    fn add(&mut self, slot: Slot) {
+        if let Some(i) = slot.get().map(Slot::index)
+            && self.index[i].is_none()
+        {
+            self.index[i] = Some(self.order.len());
+            self.order.push(slot);
+        }
+    }
+
+    /// The description index of a sprite slot, as a slot.
+    fn of(&self, slot: Slot) -> Slot {
+        slot.get()
+            .and_then(|s| self.index[s.index()])
+            .map_or(Slot::NONE, Slot::new)
+    }
+}
+
+fn walk(list: List, links: &[Link]) -> Vec<Slot> {
+    list.iter(links).collect()
+}
+
+impl Game {
+    /// Describe this game's state.
+    pub fn export(&self) -> StateImage {
+        let u = &self.units;
+        let cap = u.pool.capacity() as usize;
+        let mut sprites = SpriteOrder {
+            order: Vec::new(),
+            index: vec![None; self.limits().sprites as usize],
+        };
+        let used: Vec<Slot> = (0..cap)
+            .map(Slot::new)
+            .filter(|&s| u.pool.counter(s) != 0)
+            .collect();
+        for &s in &used {
+            sprites.add(u[s].flingy.sprite);
+            sprites.add(self.pylons.auras[s.index()]);
+        }
+        let b = &self.bullets;
+        let mut bullet_slots: Vec<Slot> = walk(b.active, &b.links);
+        let free_bullets = walk(b.free, &b.links);
+        bullet_slots.sort_by_key(|s| s.index());
+        for &s in &bullet_slots {
+            sprites.add(b[s].flingy.sprite);
+        }
+        let lone: Vec<Slot> = self.lone_sprites().collect();
+        for &s in &lone {
+            sprites.add(s);
+        }
+        for (s, _) in self.sprites.iter_live() {
+            sprites.add(s);
+        }
+        let units = used
+            .iter()
+            .map(|&s| {
+                let mut unit = u[s].clone();
+                unit.flingy.sprite = sprites.of(unit.flingy.sprite);
+                unit.order_queue = List::EMPTY;
+                UnitImage {
+                    slot: s,
+                    use_counter: u.pool.counter(s),
+                    pylon_aura: sprites.of(self.pylons.auras[s.index()]),
+                    unit,
+                    queue: self.order_queue(s).collect(),
+                }
+            })
+            .collect();
+        let sprite_images = sprites
+            .order
+            .iter()
+            .map(|&s| {
+                let images: Vec<Slot> = self.sprite_images(s).collect();
+                let record = self.sprites[s];
+                let main = (!record.main_image_ended)
+                    .then(|| images.iter().position(|&i| i == record.main_image))
+                    .flatten();
+                let mut sprite = record;
+                sprite.images = List::EMPTY;
+                sprite.main_image = Slot::NONE;
+                sprite.main_image_ended = false;
+                SpriteImage {
+                    sprite,
+                    images: images
+                        .iter()
+                        .map(|&i| {
+                            let mut image = self.images[i];
+                            image.parent = Slot::NONE;
+                            image
+                        })
+                        .collect(),
+                    main,
+                }
+            })
+            .collect();
+        let mut records: Vec<_> = bullet_slots.iter().chain(&free_bullets).copied().collect();
+        records.sort_by_key(|s| s.index());
+        let bullets = BulletsImage {
+            records: records
+                .iter()
+                .map(|&s| {
+                    let mut bullet = b[s];
+                    bullet.flingy.sprite = sprites.of(bullet.flingy.sprite);
+                    (s, bullet)
+                })
+                .collect(),
+            active: walk(b.active, &b.links),
+            free: free_bullets,
+            last_spawner: b.last_spawner,
+            last_side: b.last_side,
+        };
+        let f = &self.finder;
+        let finder = FinderImage {
+            x: f.x_entries().collect(),
+            y: f.y_entries().collect(),
+            indices: (0..cap)
+                .map(Slot::new)
+                .filter_map(|s| f.edge_indices(s).map(|i| (s, i)))
+                .collect(),
+        };
+        let w = &self.world;
+        StateImage {
+            frame: self.frame,
+            rng_seed: self.rng.seed(),
+            countdowns: self.countdowns,
+            units,
+            lists: UnitListsImage {
+                active: walk(u.active, &u.links),
+                hidden: walk(u.hidden, &u.links),
+                dying: walk(u.dying, &u.links),
+                revealers: walk(u.revealers, &u.links),
+                free: walk(*u.pool.free_list(), &u.links),
+                players: core::array::from_fn(|p| walk(u.players[p], &u.player_links)),
+                invisible: walk(u.invisible, &u.invisible_links),
+                pylons: walk(self.pylons.list, &self.pylons.links),
+            },
+            sprites: sprite_images,
+            lone_sprites: lone.iter().map(|&s| sprites.of(s).index()).collect(),
+            bullets,
+            paths: self.paths.clone(),
+            finder,
+            tiles: TilesImage {
+                flags: w.flags.to_vec(),
+                tile_ids: w.tile_ids.to_vec(),
+                creep_originals: w.creep_originals.to_vec(),
+            },
+            players: self.players.clone(),
+            selections: self.selections.clone(),
+            triggers: self.triggers.clone(),
+            repulse: self.repulse.cells().to_vec(),
+            receding: {
+                let r = &w.receding;
+                (
+                    core::array::from_fn(|n| r.list(n).collect()),
+                    r.recede_timer,
+                    r.retry_timer,
+                )
+            },
+            lurker_ring: {
+                let (rows, row, fill) = self.lurker_ring.parts();
+                (*rows, row, fill)
+            },
+            start_locations: self.start_locations,
+            pylon_refresh: self.pylon_refresh,
+            pathing_exempt: self.pathing_exempt,
+            context: self.context,
+            held: self.held.clone(),
+        }
+    }
+}

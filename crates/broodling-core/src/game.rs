@@ -40,6 +40,11 @@ pub enum Pool {
 pub enum Inexact {
     /// A subsystem that does not exist yet would have acted here.
     Unsupported(&'static str),
+    /// An order body that does not exist yet would have run: where (every frame, gated,
+    /// secondary, hidden) and the order id.
+    Order { site: &'static str, order: u8 },
+    /// A command whose handler does not exist yet: its wire id and the order it names.
+    Command { id: u8, order: Option<u8> },
     /// A sprite, image or lone sprite allocation failed. The game's own pool use includes fog
     /// sprites, which depend on the local player's vision, so failing here is not proof the
     /// game failed too (sprites spec 8.4).
@@ -55,6 +60,9 @@ pub enum Inexact {
     /// offset its table has no entry for, ...).
     NonStock(&'static str),
 }
+
+/// How many distinct inexactness reasons a game remembers.
+pub const INEXACT_REASONS: usize = 16;
 
 /// The first departure from the exact contract, with the frame it happened on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -203,6 +211,8 @@ pub struct Game {
     script_by_id: Box<[u16]>,
     inexact: Option<InexactEvent>,
     inexact_count: u32,
+    /// The first distinct reasons, in order (fixed size: stepping does not allocate).
+    inexact_reasons: [Option<Inexact>; INEXACT_REASONS],
     /// The path pool (pathfinding spec 1.2).
     pub(crate) paths: crate::path::PathPool,
     /// Pathfinding scratch, built once per map; `None` for a game with no map.
@@ -216,6 +226,8 @@ pub struct Game {
     pub(crate) pathing_exempt: Slot,
     /// Pylon power needs recomputing (kernel spec 3.2 pass 12); set at map load.
     pub(crate) pylon_refresh: bool,
+    /// State no built subsystem reads yet (`crate::held`).
+    pub held: crate::held::Held,
     /// The pylons whose power has started (`construction.md` 1.1.4).
     pub(crate) pylons: crate::power::Pylons,
 }
@@ -263,12 +275,14 @@ impl Game {
             script_by_id: Program::STOCK.script_table(),
             inexact: None,
             inexact_count: 0,
+            inexact_reasons: [None; INEXACT_REASONS],
             paths: crate::path::PathPool::new(),
             searcher: None,
             vision_refresh: false,
             reveal_flag: false,
             pathing_exempt: Slot::NONE,
             pylon_refresh: false,
+            held: crate::held::Held::default(),
             pylons: crate::power::Pylons::new(l.units as usize),
         }
     }
@@ -290,6 +304,11 @@ impl Game {
     /// only counted.
     pub fn mark_inexact(&mut self, reason: Inexact) {
         self.inexact_count = self.inexact_count.saturating_add(1);
+        if !self.inexact_reasons.contains(&Some(reason))
+            && let Some(free) = self.inexact_reasons.iter_mut().find(|r| r.is_none())
+        {
+            *free = Some(reason);
+        }
         if self.inexact.is_none() {
             self.inexact = Some(InexactEvent {
                 frame: self.frame,
@@ -301,6 +320,11 @@ impl Game {
     /// The first departure from the exact contract, if any.
     pub const fn inexact(&self) -> Option<InexactEvent> {
         self.inexact
+    }
+
+    /// The distinct reasons recorded, first first (up to [`INEXACT_REASONS`]).
+    pub fn inexact_reasons(&self) -> impl Iterator<Item = Inexact> + '_ {
+        self.inexact_reasons.iter().map_while(|r| *r)
     }
 
     /// How many departures were recorded in all.
@@ -368,6 +392,32 @@ impl Game {
     /// The flyers' repulse field.
     pub const fn repulse_field(&self) -> &RepulseField {
         &self.repulse
+    }
+
+    /// Whether pylon power is due for a recompute.
+    pub const fn pylon_refresh(&self) -> bool {
+        self.pylon_refresh
+    }
+
+    /// The unit a repath exempts (`pathing_ignored_unit`).
+    pub const fn pathing_exempt(&self) -> Slot {
+        self.pathing_exempt
+    }
+
+    /// A pylon's aura sprite, or [`Slot::NONE`].
+    pub fn pylon_aura(&self, unit: Slot) -> Slot {
+        self.pylons.auras[unit.index()]
+    }
+
+    /// The lurker hit ring (`weapons.md` 5.4): its 32 rows of (lurker, unit) pairs, the current
+    /// row and its fill.
+    pub fn lurker_ring(&self) -> (&[[(Slot, Slot); 16]; 32], u8, u8) {
+        self.lurker_ring.parts()
+    }
+
+    /// The pylon list, in order.
+    pub fn pylon_list(&self) -> impl Iterator<Item = Slot> + '_ {
+        self.pylons.list.iter(&self.pylons.links)
     }
 
     /// The path pool.

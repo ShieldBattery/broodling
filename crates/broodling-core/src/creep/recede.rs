@@ -79,6 +79,29 @@ impl Default for RecedingCreep {
 }
 
 impl RecedingCreep {
+    /// The state with these lists, each from the head, and timers (state import). Entries are
+    /// taken in pool order; which entry holds a tile is not observable. False beyond the pool.
+    pub fn from_lists(
+        lists: &[Vec<(u8, u8)>; LISTS],
+        recede_timer: i32,
+        retry_timer: i32,
+    ) -> Option<Self> {
+        let mut r = Self {
+            recede_timer,
+            retry_timer,
+            ..Self::default()
+        };
+        for (n, list) in lists.iter().enumerate() {
+            // Pushed at the head, so the last first.
+            for &(x, y) in list.iter().rev() {
+                if !r.register(x, y, n as u8) {
+                    return None;
+                }
+            }
+        }
+        Some(r)
+    }
+
     /// The free count.
     pub const fn free_count(&self) -> u16 {
         self.free_count
