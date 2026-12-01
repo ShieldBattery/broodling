@@ -85,9 +85,7 @@ impl Game {
             self.prepend_order(scv, id::RESET_COLLISION, Target::default());
         }
         let building = if ty.0 == REFINERY {
-            // later: the geyser's conversion (`construction.md` 2.5).
-            self.mark_inexact(Inexact::Unsupported("building a refinery"));
-            None
+            self.build_refinery(scv, ty)
         } else {
             self.create_unit(ty, target.x, target.y, player)
         };

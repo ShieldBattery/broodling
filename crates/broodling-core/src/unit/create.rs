@@ -220,7 +220,14 @@ impl Game {
     }
 
     /// `initialize_unit_type`.
-    fn initialize_unit_type(&mut self, slot: Slot, id: UnitId, x: i16, y: i16, player: u8) -> bool {
+    pub(super) fn initialize_unit_type(
+        &mut self,
+        slot: Slot,
+        id: UnitId,
+        x: i16,
+        y: i16,
+        player: u8,
+    ) -> bool {
         let saved = self.context.unit;
         self.context.unit = slot;
         let fid = FlingyId(units::FLINGY[id.index()]);
