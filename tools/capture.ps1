@@ -28,6 +28,14 @@ New-Item -ItemType Directory -Force $OutDir | Out-Null
 $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 $dumpDir = Join-Path $OutDir "dumps"
 
+# One capture at a time on this machine: the wait below takes every new StarCraft process for
+# its own, so two captures running together would wait on, or time out and kill, each other's.
+$lock = New-Object System.Threading.Mutex($false, "Global\broodling-capture")
+try { [void]$lock.WaitOne() } catch {
+    # A capture that died holding the lock leaves it abandoned, which still grants it here.
+    if ($_.Exception.GetBaseException() -isnot [System.Threading.AbandonedMutexException]) { throw }
+}
+
 $before = @(Get-Process StarCraft -ErrorAction SilentlyContinue | ForEach-Object Id)
 
 foreach ($k in @(Get-ChildItem Env: | Where-Object { $_.Name -like "BROODDUMP_*" })) {
@@ -57,9 +65,11 @@ while ($true) {
     if ($elapsed -gt $TimeoutSec) {
         $scr | Stop-Process -Force -ErrorAction SilentlyContinue
         if (-not $launcher.HasExited) { $launcher | Stop-Process -Force -ErrorAction SilentlyContinue }
+        $lock.ReleaseMutex()
         throw "timed out after $TimeoutSec s"
     }
 }
+$lock.ReleaseMutex()
 
 Copy-Item -LiteralPath $Replay -Destination $OutDir -Force
 $count = @(Get-ChildItem -LiteralPath $dumpDir -Filter "*.bin" -ErrorAction SilentlyContinue).Count
