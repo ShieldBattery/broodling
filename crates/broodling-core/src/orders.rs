@@ -13,6 +13,7 @@ mod follow;
 mod gas;
 mod gather;
 mod gather_state;
+mod hallucination;
 pub(crate) mod idle;
 mod instant;
 mod land;

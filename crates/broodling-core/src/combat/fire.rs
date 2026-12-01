@@ -93,9 +93,18 @@ impl Game {
     pub(crate) fn spell_order_is_invalid(&mut self, unit: Slot) -> bool {
         let order = self.units[unit].order.index();
         if orders::USE_WEAPON_TARGETING[order] != 0 {
-            // later: `check_weapon_targeting_flags(unit, weapon, target)`.
-            self.mark_inexact(Inexact::Unsupported("a spell with weapon targeting"));
-            return true;
+            // `check_weapon_targeting_flags(unit, weapon, target)`.
+            let w = usize::from(orders::WEAPON[order]);
+            let t = self.units[unit].order_target.unit;
+            if w >= 0x82 {
+                return true;
+            }
+            let flags = weapons::TARGET_FLAGS[w];
+            if t.is_none() {
+                return flags & 0x40 == 0;
+            }
+            let own = self.units[t].player == self.units[unit].player;
+            return !self.weapon_can_target(w, t) || (flags & 0x100 != 0 && !own);
         }
         let tech = orders::TECH[order];
         let target = self.units[unit].order_target;
@@ -174,6 +183,8 @@ impl Game {
             9 => self.irradiate_effect(bullet),
             0xd => self.dark_swarm_effect(bullet),
             0xe => self.consume_effect(bullet),
+            0x15 => self.optical_flare_effect(bullet),
+            6 => self.parasite_effect(bullet),
             _ => self.mark_inexact(Inexact::Unsupported("a spell explosion")),
         }
     }

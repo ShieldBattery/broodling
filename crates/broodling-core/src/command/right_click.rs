@@ -7,7 +7,7 @@
 
 use super::group::GroupMove;
 use crate::flingy::Target;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::orders::NO_FOW;
@@ -285,11 +285,8 @@ impl Game {
             return 0x06;
         }
         match id.0 {
-            QUEEN => {
-                // later: `check_tech_targeting(0x0c)` decides between Infest (0x1b) and Follow.
-                self.mark_inexact(Inexact::Unsupported("a queen's right click on a unit"));
-                0x31
-            }
+            // `check_tech_targeting(Infestation)`, which reads no position: Infest, else Follow.
+            QUEEN if self.check_tech_targeting(unit, 0x0c, target, Point::default()) => 0x1b,
             MEDIC => 0xb1,
             _ => 0x31,
         }

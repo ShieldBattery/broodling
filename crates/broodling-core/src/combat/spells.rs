@@ -1,8 +1,9 @@
 //! The spell explosions of `do_missile_damage` built so far (`weapons.md` 5.2) and the status
 //! effects they leave: Irradiate (`spells.md` 2.3, `unit-timers.md` 3.3 to 3.5), Dark Swarm
-//! (`spells.md` 3.1) and Consume (`spells.md` 3.4).
+//! (`spells.md` 3.1), Consume (`spells.md` 3.4) and Optical Flare (`spells.md` 2.9).
 
 use super::fire::Hit;
+use crate::cadence::VisionCountdown;
 use crate::finder::Rect;
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
@@ -21,6 +22,7 @@ const DARK_SWARM: UnitId = UnitId(0xca);
 /// The swarm's lifetime in frames.
 const DARK_SWARM_TIMER: u16 = 0x384;
 const CONSUME: u8 = 0x10;
+const OPTICAL_FLARE_OVERLAY: u16 = 0x3d0;
 /// units.dat special ability flags.
 const BUILDING: u32 = 0x1;
 const ORGANIC: u32 = 0x1_0000;
@@ -29,6 +31,37 @@ impl Game {
     /// `unit_is_removed_or_dying`: no sprite, or running Die.
     fn removed_or_dying(&self, u: Slot) -> bool {
         self.units[u].flingy.sprite.is_none() || self.units[u].order.0 == 0
+    }
+
+    /// Effect 0x15, `apply_optical_flare(target, player)` when the target is
+    /// alive: a hallucination dies; anything else is blinded by the bullet's player, takes the
+    /// flare overlay, and vision is recomputed on the next object step.
+    pub(super) fn optical_flare_effect(&mut self, bullet: Slot) {
+        let b = self.bullets[bullet];
+        let t = b.target.unit;
+        if t.is_none() || self.removed_or_dying(t) {
+            return;
+        }
+        if self.units[t].status_flags & status::HALLUCINATION != 0 {
+            return self.kill_unit(t);
+        }
+        // `unit_add_blinding_player`; the sound is local.
+        self.units[t].blind |= (1u32 << (u32::from(b.player) % 32)) as u8;
+        let s = self.overlay_size_index(t);
+        self.add_top_overlay_to_subunit_or_self(t, ImageId(OPTICAL_FLARE_OVERLAY + s));
+        self.countdowns.vision = VisionCountdown::from_raw(1);
+    }
+
+    /// Effect 6 when the target is alive: `unit_add_parasiting_player`, the
+    /// bullet's player joins the target's parasite mask. The sound is local and the computer AI
+    /// hook does nothing for a human's unit.
+    pub(super) fn parasite_effect(&mut self, bullet: Slot) {
+        let b = self.bullets[bullet];
+        let t = b.target.unit;
+        if t.is_none() || self.removed_or_dying(t) {
+            return;
+        }
+        self.units[t].parasites |= (1u32 << (u32::from(b.player) % 32)) as u8;
     }
 
     /// Effect 9: the target, if alive, is irradiated (the sound draws nothing).

@@ -73,8 +73,11 @@ impl Game {
                     && units::STAR_EDIT_GROUP_FLAGS[tu.unit_id.index()] & 1 != 0
                     && tu.unit_id.0 != 0x23
             }
-            0x0c | 0x14 | 0x1b | 0x1d => {
-                // later: Infestation, Hallucination, Mind Control and Feedback.
+            // Hallucination: anything but an Interceptor or a building.
+            0x14 => !building && tu.unit_id.0 != 0x49,
+            0x0c => crate::combat::can_be_infested(tu),
+            0x1b | 0x1d => {
+                // later: Mind Control and Feedback.
                 self.mark_inexact(Inexact::Unsupported("a unit spell's target rules"));
                 true
             }

@@ -459,7 +459,9 @@ player.
    (`vision.md` has what blindness does to sight).
 
 The weapon is behaviour 1 (follow), target flags 0x02 (ground) and its bullet makes the miss
-roll; validity is the tech's (not a building), so an air target is valid.
+roll; validity is the tech's (not a building), so an air target is valid. The mask bit is
+`(1 << (player % 32))` truncated to a byte, as for parasites. Witnessed: six flares in a 13515
+three-player melee from frame 9277, the first frame by frame.
 
 ### 2.10 Scanner Sweep (0x8B)
 
@@ -541,7 +543,9 @@ Effect 6 when the target is alive: a local sound, `unit_add_parasiting_player(ta
 player)` (parasite mask +0x1B1 `|= 1 << player`), and for computer-owned victims the AI hit hook.
 No timer, no overlay, no unit-was-hit reaction. Valid targets (WT, flags 0x13): air or ground, not
 a building, not invincible. What the mask does for vision is `vision.md`; finishing a building and
-Restoration clear it.
+Restoration clear it. The mask bit is `(1 << (player % 32))` truncated to a byte
+(`unit_add_parasiting_player`). Witnessed: two parasites in a 13515 three-player melee
+from frame 11083, the first frame by frame.
 
 ### 3.6 Spawn Broodlings
 

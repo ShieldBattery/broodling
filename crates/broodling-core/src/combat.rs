@@ -25,6 +25,22 @@ use broodling_rules::generated::{units, weapons};
 
 /// No weapon.
 pub(crate) const NO_WEAPON: u8 = 0x82;
+const COMMAND_CENTER: u16 = 0x6a;
+
+/// `unit_can_be_infested` (`spells.md` 3.7): a completed Command Center below half
+/// its displayed hit points (signed division; the maximum is the Command Center's, or the
+/// displayed hit points, or 1, when that is 0).
+pub(crate) fn can_be_infested(u: &crate::unit::Unit) -> bool {
+    if u.status_flags & status::COMPLETED == 0 || u.unit_id.0 != COMMAND_CENTER {
+        return false;
+    }
+    let displayed = (u.flingy.hp + 0xff) >> 8;
+    let mut max = units::HIT_POINTS[usize::from(COMMAND_CENTER)] >> 8;
+    if max == 0 {
+        max = if displayed != 0 { displayed } else { 1 };
+    }
+    displayed.wrapping_mul(100).wrapping_div(max) < 50
+}
 /// units.dat special ability flags read here.
 const WORKER: u32 = 0x8;
 const SUBUNIT: u32 = 0x10;
@@ -110,11 +126,14 @@ impl Game {
             return false;
         }
         match self.units[a].unit_id.0 {
-            0x48 | 0x52 | 0x53 | 0x51 | 0x2d | 0x31 => {
-                // later: the carrier, reaver and queen families (`special-units.md`).
-                self.mark_inexact(Inexact::Unsupported("hangar or queen targeting"));
+            0x48 | 0x52 | 0x53 | 0x51 => {
+                // later: the carrier and reaver families (`special-units.md`).
+                self.mark_inexact(Inexact::Unsupported("hangar targeting"));
                 false
             }
+            // The queen family (`unit_is_queen_family`) attacks only what it can
+            // infest.
+            0x2d | 0x31 => can_be_infested(&self.units[t]),
             _ => {
                 let w = self.weapon_holder(a);
                 if self.units[t].status_flags & status::FLYING != 0 {

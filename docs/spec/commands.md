@@ -662,7 +662,8 @@ also 0x17. This branch is dead.
      Sacs right-clicking a unit, Fighting Spirit 2v2 frame 6);
    - the target is a transport this unit can enter: **0x5c**;
    - the target is unburrowed:
-     - a queen passing `check_tech_targeting(tech 0x0c)`: **0x1b** (infest);
+     - a queen passing `check_tech_targeting(tech 0x0c)`: **0x1b** (infest); else 0x31 below
+       (witnessed, a 13515 three-player melee, frame 11270);
      - a medic (0x22): **0xb1**;
      - anything else: **0x31**.
    - otherwise **0x06**.

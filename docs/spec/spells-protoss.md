@@ -301,6 +301,11 @@ no kills, the units.dat initial facing (or the drawn one), 1350 frames of life. 
 copied from the original. What kills it is `death.md` 1.3 (any status effect, the storm timer,
 Maelstrom, Mind Control); its damage rules are `weapons.md` 1.7 step 3 and 1.8.
 
+The placement search is `find_unit_placement_near_point(copy, origin, out, no bounds, 0, 0)`;
+step 4 is `sprite_set_images_direction_index` then `flingy_set_direction(copy, i << 3)`; the idle
+order is units.dat's human AI idle order. Witnessed: Hallucinations of Medics in a 13515
+three-player melee from frame 10786, frame by frame through the copies' placement.
+
 ### 1.9 Recall (0x89, Teleport)
 
 `order_recall`, gated (the body runs only on the caster's order gate, every 9
