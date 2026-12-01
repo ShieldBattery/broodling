@@ -25,8 +25,10 @@ the stale-slot flingy flag 0x1 (1.4 step 1). The draw counts stay equal through 
 step of the spark's path draws. **The Probe's spark**, weapon 0x3F (behaviour 2, effect 0), is
 witnessed by `tests/replay_run.rs` on the whole Pole Star replay (`polestar-long`): its creation
 makes the one miss-roll draw of 1.4 (the first at frame 112), with a mineral field as the target
-and the Probe as the parent, and both sparks stay exact through frame 3700. Nothing else here is
-witnessed yet.
+and the Probe as the parent, and both sparks stay exact through frame 3700. **Moving bullets** (2.2 states 1 and 2): a Photon
+Cannon's shots from Pole Star frame 7411 (`polestar-long`, exact through 7600), the init exit,
+the flingy step with its re-face and walk-animation requests (`movement.md` 5.6), the follow
+retarget and arrival. Nothing else here is witnessed yet.
 
 Weapons table columns used (one byte per weapon unless noted; each byte table is 0x90 long, so
 ids 0x82..0x8F read padding *(inferred zero)*):

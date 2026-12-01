@@ -19,6 +19,7 @@ use broodling_rules::iscript::Animation;
 use broodling_rules::{FlingyId, SpriteId, WeaponId};
 
 mod create;
+mod motion;
 
 /// Unit status 0x8000, "cannot attack" (the disruption web flag).
 const CANNOT_ATTACK: u32 = 0x8000;
@@ -57,6 +58,9 @@ fn spread_offset(i: u8) -> (i32, i32) {
 /// Bullet states (`weapons.md` 2.2).
 pub mod state {
     pub const INIT: u8 = 0;
+    pub const MOVE: u8 = 1;
+    pub const FOLLOW: u8 = 2;
+    pub const PERSIST: u8 = 4;
     pub const DYING: u8 = 5;
 }
 
@@ -335,15 +339,12 @@ impl Game {
                     return;
                 }
                 self.bullets[b].flingy.order_signal &= !1;
-                match weapons::BULLET_TYPE[self.bullets[b].weapon.index()] {
-                    2 | 4 | 5 | 6 => {
-                        self.set_bullet_state(b, state::DYING);
-                        self.bullet_animation(b, Animation::Death);
-                        self.step_bullet_frame(b);
-                    }
-                    _ => self.mark_inexact(Inexact::Unsupported("a moving bullet")),
-                }
+                let behaviour = weapons::BULLET_TYPE[self.bullets[b].weapon.index()];
+                self.bullet_leaves_init(b, behaviour);
             }
+            state::MOVE => self.bullet_move(b),
+            state::FOLLOW => self.bullet_follow(b),
+            state::PERSIST => self.bullet_persist(b),
             state::DYING => {
                 if self.bullets[b].flingy.sprite.is_none() {
                     self.bullets.active.unlink(&mut self.bullets.links, b);
