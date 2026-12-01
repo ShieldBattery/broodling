@@ -89,7 +89,7 @@ impl Game {
         r.death_timer = t.wrapping_sub(1);
         if t == 0 {
             self.bullet_dies(b);
-        } else if t.wrapping_sub(1) % 7 == 0 {
+        } else if t.wrapping_sub(1).is_multiple_of(7) {
             self.do_missile_damage(b);
         }
     }
