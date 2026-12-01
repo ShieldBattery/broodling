@@ -128,10 +128,14 @@ pub(super) fn sprite(
     let real_main = r
         .main_image
         .and_then(|m| theirs.iter().position(|i| i.slot == m));
-    let main = (!o.main_image_ended)
-        .then(|| mine.iter().position(|&i| i == o.main_image))
-        .flatten();
-    c.check("sprite.main image", at, real_main, main);
+    // A main image that has ended leaves the game's pointer dangling, and a later image may
+    // reuse its slot (witnessed: a dying Scourge's Death overlay, TvZ frame 16398). Image slot
+    // identity is not modelled (`kernel.md` 4), and the engine reports any simulation read of a
+    // dangling main image, so the pointer is compared only while the main image lives.
+    if !o.main_image_ended {
+        let main = mine.iter().position(|&i| i == o.main_image);
+        c.check("sprite.main image", at, real_main, main);
+    }
     for (k, (&i, t)) in mine.iter().zip(&theirs).enumerate() {
         let m = g.image(i);
         let at = format!("{at} image {k} (id {})", t.image_id);
