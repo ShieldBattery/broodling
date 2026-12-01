@@ -120,4 +120,3 @@ impl Game {
         self.reset_unit_movement(unit);
     }
 }
-
