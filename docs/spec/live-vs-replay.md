@@ -164,26 +164,62 @@ on.
 ## 4. A witness for the other side
 
 brooddump starts a replay on the stock single-player path (`is_replay` set, `select_map_entry`
-with no lobby, `init_game_network(0)`), so `is_multiplayer` stays 0. Reproducing ShieldBattery
-playback behind an option takes, from the ShieldBattery source:
+with no lobby, `init_game_network(0)`), so `is_multiplayer` stays 0. With
+`BROODDUMP_SB_PLAYBACK=1` (`tools/capture.ps1 -SbPlayback`, which records `sb-playback` in the
+capture's `mode` file) it plays a replay as ShieldBattery does:
 
-1. Read `Sbat` from the replay before launch.
-2. Set `is_multiplayer` to 1. ShieldBattery sets it right after `choose_snp` and builds a
-   multiplayer lobby and a one-player Storm session around it; brooddump has neither, and
-   `select_map_entry` without a lobby or the Storm turn receive may not survive the flag.
-   Cheapest to try first: write the flag later, on entry to brooddump's existing `init_game`
-   hook, which is after the lobby and network set-up and before `init_unit_data`. If the turn
-   loop then stalls, answer the turn receive as ready in replay mode; porting ShieldBattery's
-   lobby creation is the last resort.
-3. Hook `init_unit_data` (`init_units`, already resolved by brooddump's analysis) and, when the
-   main players are set, write game +0xDC, game +0xD0 and the supply maxima as section 3.2 does.
-4. Route team commands as section 3.2 item 2, by hooking `step_replay_commands` (already
-   resolved) or `process_game_commands`.
+1. `is_multiplayer` is set on entry to `init_unit_data`, and stays set.
+2. There, when `Sbat` has main players, game +0xDC, game +0xD0 and the supply maxima are written
+   as section 3.2 item 1 does.
+3. A replayed command of a shared-control game runs as its team's main player; a replayed Leave
+   Game sets the trigger timer to 1; a replayed command runs with the turn count at frame + 1
+   (section 3.2).
+4. ShieldBattery's logic fixes, each by the replay's game logic version and disabled mask, and
+   the replay-playback part of its command filter (section 3.4). Which were active is written
+   to `dumps/sb-playback.txt` in the capture.
 
-Step 2 alone, on any existing capture, gives a second witness of every `is_multiplayer` branch
-in section 2 for the same replay; steps 3 and 4 add the team path, on one of the 45
-ShieldBattery team replays. It is feasible; whether the flag survives brooddump's launch path is
-the one unknown, and it is answered by trying step 2 first.
+### 4.1 Why the flag is set at `init_unit_data`
+
+ShieldBattery has the flag set from the start of the process. In `init_game` (read in the 32-bit
+build; the 64-bit one is obfuscated) the flag first chooses the seed: clear, a replay takes
+`set_game_random_seed(header seed)`; set, single-player set-up and the seed are skipped and the
+game keeps the seed a lobby's `0x48` record left. brooddump has no lobby, so a flag set before
+that point gives the wrong seed (tried: every state differs from frame 0). Every other reader
+between the seed and `init_unit_data`, in order:
+
+| Reader | With the flag set | brooddump |
+|---|---|---|
+| `copy_replay_players` then `resolve_random_player_races` (`is_team_game`) | Copies each computer slot's race to its force, but only for a slot whose race is still random (`lobby.md` 4.1 pass 2); a replay header holds resolved races, so nothing changes. Its draws are discarded by the reseed | Same state |
+| `cache_initial_player_types_and_races` | Not flag-dependent; game +0xD0 holds the header's races in both | Overwritten from `Sbat` (item 2) |
+| `finalize_new_game_players` (colours, `remap_players_for_team_game`) | Never runs for a replay, flag or not | Same |
+| Local player's race, the allied storm-id mask, the chat recipient, skins, network timing | Local or cosmetic | Absent; no synced effect |
+| `count_team_race_slots`, inside `init_game_map` before `init_unit_data` | Team supply maxima from the unrestored table | Overwritten (item 2), as ShieldBattery overwrites it |
+
+`initialize_starting_units_and_camera`, which creates the team start, comes after
+`init_unit_data` in `init_game_map`, so it runs with the flag set and the restored table in both.
+So for a replay the flag at `init_unit_data` gives ShieldBattery's synced state. If a future
+reader is found, the point to set it instead is on return from `copy_replay_players`:
+replay-only, after the seed is read.
+
+### 4.2 What the flag changes, witnessed
+
+Captures of the same frames in both modes, compared with `tests/mode_diff.rs`:
+
+| Window | What differs from stock |
+|---|---|
+| Pole Star, init to frame 400, and frames 4395 to 4600 | nothing |
+| Pole Star, frames 14495 to 14575 (a leave, then the victory) | the trigger timer from the leave (A1), so the trigger phase, the victory frame (14531 against 14542), the winner's trigger list freed (A2), and the unit-count caches |
+| Anthem, frames 14195 to 14273 (a leave, then the victory) | the same, victory at 14229 against 14232 |
+| A ShieldBattery Team Melee replay, `init` and both early steps | the team start (B2 to B7): main players `[0, 3]`, one base per team, other teammates owning nothing, no triggers for them |
+
+### 4.3 Selection circles
+
+In a ShieldBattery-mode capture of a team game a teammate's selection gives the capturing
+viewer a dashed selection circle (`add_shared_team_selection_visual`, behind
+`is_team_game`, for a teammate of `local_unique_player_id`). The circle comes from a fixed pool
+of 80 outside the image pool (`init_images`) and sits in the sprite's image list, so the snapshot
+passes it (`snapshot::unsynced`). It runs iscript 0x121 and nothing in the simulation reads it:
+local only.
 
 ## 5. Proposal
 
@@ -210,7 +246,6 @@ The three modes are then:
 `broodling-load` chooses: a replay with an `Sbat` section loads as **ShieldBattery playback**,
 any other as stock playback. That is the faithful result for a ShieldBattery replay, team or
 not, and for a ShieldBattery team replay it is the only one that plays the game as it was
-played. The oracle tests set stock playback explicitly, since every capture is of it, until
-brooddump's option (section 4) gives ShieldBattery-mode captures. Until the logic fixes are
+played. The oracle tests take each capture's recorded mode (section 4). Until the logic fixes are
 built, a ShieldBattery replay whose version turns one on reports the run inexact at the first
 place the fix would act, not silently.
