@@ -38,24 +38,19 @@ desyncs (soak #38, #746, #756).
 ## Results
 
 Of the **36** sampled exact replays, **33** matched the real game at every dump to their last frame
-on the first pass, and **3** diverged silently (no unbuilt path reported): **92 %**. After the first
-fix below, 34 match to the end.
+on the first pass, and **3** diverged silently (no unbuilt path reported): **92 %**. Each had its
+own cause; all three are fixed and all 36 now match to the end.
 
 | Replay | Frames | First differing dump (sparse) | First class | What it was |
 |---|---:|---|---|---|
 | #6 (6 players) | 28940 | 12000 (11640 dense) | `player.minerals` | **Fixed.** `cancel_unit` refused only a unit in Die state 1; the binary refuses any removed or dying unit (`unit_is_removed_or_dying`), so the engine refunded a building killed earlier in the frame. Witness `audit6-f11630`. |
-| #4901 (no build, TvP) | 53540 | 35000 (34920 at 20-frame spacing) | `unit.order target` | Open. One Siege Tank turret's order target position, then equal again from 36000: a transient field. |
-| #4973 (no build, ZvZ) | 9612 | 9611 (9590 dense; 9500 matches) | `bullet.count`, unit positions | Open. A ZvZ that differs widely in its last 100 frames. |
+| #4901 (no build, TvP) | 53540 | 35000 (34906 dense) | `unit.order target` | **Fixed.** A targeted order's turret is issued at its parent's group destination (reuses the parent's context); the engine computed one from the turret's own position and ground flag. Witness `audit4901-f34900`. |
+| #4973 (no build, ZvZ) | 9612 | 9611 (9579 dense) | `unit.order` | **Fixed.** The right-click resolvers' enemy test is `units_are_enemies`, which reads a player 11 unit's owner from its sprite; the engine read the alliance table, so Mutalisks followed a defeated player's unit instead of attacking it. Witness `audit4973-f9500`. |
 
 The three known desync replays:
 
 | Replay | Frames | Result |
 |---|---:|---|
 | #38 (legacy, 7 players) | 29194 | Matches to its last frame since the hotkey fix (1a861a8). |
-| #756 (build 9411 TvT) | 69943 | Matches to 57000; the engine then reports an unbuilt order (0x71, gated) at 57264, still unbuilt on main 6016a3f, so the sparse dumps show no silent desync before it. |
-| #746 (build 9411 ZvT) | 19780 | Matches every frame from 16000 to 16043 (`audit746-f16000`), and the engine reports an unbuilt path at 16044 ("a build other than a worker's"). The window's earlier difference is no longer reproduced. |
-
-## Open divergences
-
-Narrowing captures, kept but not yet enrolled: `audit-4901` and `audit4901-n1` (#4901),
-`audit-4973` and `audit4973-end` (#4973).
+| #756 (build 9411 TvT) | 69943 | Matches to 57000; the engine then reports an unbuilt order (0x71, Fire Yamato Gun, being built) at 57264, so the sparse dumps show no silent desync before it. |
+| #746 (build 9411 ZvT) | 19780 | Matches every frame from 16000 to 16043 (`audit746-f16000`). The engine then reached the Nydus exit, unbuilt at the time and since landed (6016a3f); the window's earlier difference is no longer reproduced. |

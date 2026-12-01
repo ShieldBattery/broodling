@@ -119,12 +119,6 @@ impl Game {
         c != 0 && c & 0x3 == 0
     }
 
-    /// The enemy test of the resolvers (`units_are_enemies`).
-    fn enemies(&self, unit: Slot, target: Slot) -> bool {
-        let (a, b) = (self.units[unit].player, self.units[target].player);
-        self.players.alliances[usize::from(a)][usize::from(b)] == 0
-    }
-
     /// Whether `unit` could enter `target` as a transport (`unit_can_transport_units`, then
     /// `unit_can_enter_transport`; `unit-modes.md` 1.2).
     fn can_enter(&mut self, unit: Slot, target: Slot) -> bool {
@@ -139,7 +133,7 @@ impl Game {
         if target.is_some() {
             let t = self.units[target].unit_id;
             if !is_beacon(t.0) && rules_flags(t) & flag::SINGLE_ENTITY == 0 {
-                if self.enemies(unit, target) {
+                if self.units_are_enemies(unit, target) {
                     return 0x08;
                 }
                 if self.can_enter(unit, target) {
@@ -299,7 +293,7 @@ impl Game {
             let t = self.units[target].unit_id;
             if !is_beacon(t.0)
                 && rules_flags(t) & flag::SINGLE_ENTITY == 0
-                && self.enemies(unit, target)
+                && self.units_are_enemies(unit, target)
             {
                 return 0x08;
             }
@@ -546,6 +540,22 @@ impl Game {
         group: &GroupMove,
         queued: bool,
     ) {
+        self.issue_command_order_as(unit, unit, order, clicked, fow, group, queued);
+    }
+
+    /// [`Self::issue_command_order`] with the group destination computed for `placed`: a
+    /// targeted order's turret is sent to its parent's destination.
+    #[allow(clippy::too_many_arguments)] // The game's inputs, plus the unit placed.
+    pub(crate) fn issue_command_order_as(
+        &mut self,
+        unit: Slot,
+        placed: Slot,
+        order: OrderId,
+        clicked: Target,
+        fow: u16,
+        group: &GroupMove,
+        queued: bool,
+    ) {
         let (target, pos) = (clicked.unit, clicked.pos);
         let (target, fow) = if target.is_some() {
             let p = self.unit_pos(target);
@@ -565,7 +575,7 @@ impl Game {
                 fow,
             )
         } else {
-            let p = self.group_destination(group, unit);
+            let p = self.group_destination(group, placed);
             (
                 Target {
                     pos: p,

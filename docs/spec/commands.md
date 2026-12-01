@@ -671,7 +671,9 @@ also 0x17. This branch is dead.
 
 1. A landed building gives 0x17.
 2. With a target that is neither a beacon nor a single-entity type, in this order:
-   - an enemy (`units_are_enemies`) gives **0x08**;
+   - an enemy (`units_are_enemies`, which reads a player 11 unit's owner from its sprite, so a
+     defeated player's unit given to player 11 is still an enemy; witnessed `audit4973-f9500`
+     9579, where Mutalisks attack such a unit rather than follow it) gives **0x08**;
    - a target that can transport units, where this unit can enter it, gives **0x5c**;
    - an unburrowed target gives **0x31** (follow);
    - otherwise **0x06** (move).
@@ -790,7 +792,9 @@ gives the subunit no order, unlike step 4.8. Two independent readings of (unname
       flag.
    6. Anything else: issue on the target, or at the point (a fog type with the raw point,
       otherwise the 4.1 destination). Then the subunit's order, if any, the same way, honouring
-      the queue flag. Set the user action flag. Witnessed: sieged tanks given an attack on the
+      the queue flag, and at the **parent's** destination (reuses the context the
+      parent's computed): a turret's own position and ground flag do not enter it (witnessed
+      `audit4901-f34900` 34906, a Siege Tank's turret). Set the user action flag. Witnessed: sieged tanks given an attack on the
       ground at Pole Star frame 10414 (`polestar-long`, exact through 10500).
 
 Tech energy, range and target validity are **not** checked here, apart from the requirement

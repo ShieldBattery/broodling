@@ -124,7 +124,7 @@ impl Game {
                     let clicked = Target { pos, unit: target };
                     self.issue_command_order(unit, o, clicked, fow, &group, queued);
                     if let Some((sub, so)) = sub_order {
-                        self.issue_command_order(sub, so, clicked, fow, &group, queued);
+                        self.issue_command_order_as(sub, unit, so, clicked, fow, &group, queued);
                     }
                 }
             }
