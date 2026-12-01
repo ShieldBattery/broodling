@@ -131,4 +131,8 @@ pub struct GameSetup {
     /// `create_team_game_starting_units`, `is_team_game`); zero for
     /// melee and Top vs Bottom.
     pub num_teams: u8,
+    /// Whether the Alliance command acts (`alliances_allowed`): the game template
+    /// allows allies (`allies_enabled`, template +0xF) and is not in tournament mode (+0x12).
+    /// Its matchmaker tests read the viewer's session, which a replay being played has none of.
+    pub alliances_allowed: bool,
 }

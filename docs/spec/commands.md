@@ -975,23 +975,22 @@ This is OpenBW's `morph_archon_impl` exactly.
 
 ### 4.12 Alliance, vision and cheats
 
-**Alliance (0x0e)** (summary). Ignored unless the game allows alliances:
+**Alliance (0x0e)** (`recv_alliance`). Ignored unless `alliances_allowed`:
 
-- the game template allows them;
-- not tournament mode;
-- no matchmaker session.
-
-Melee ladder games normally refuse it.
+- the game template allows them (`allies_enabled`, template +0xF, == 1; replay header 0x90);
+- not tournament mode (template +0x12; header 0x93);
+- no matchmaker session (`matchmaker_session_count <= 0`, no matchmaker string): the viewer's
+  session, never present while a replay plays.
 
 Otherwise the `u32` gives twelve 2-bit values: `alliance[command_user][j] = (v >> 2j) & 3`, at
-`game + 0xe544 + command_user * 12 + j`. Then every unit of that player whose order uses weapon
-targeting, and whose target's player is now allied, drops that target if it is no longer an
-enemy.
+`game + 0xe544 + command_user * 12 + j`. `rebuild_local_player_relation_cache` (local view only)
+runs. Then every unit of that player, in player-list order, with an order target unit, whose
+order uses weapon targeting and whose target's player is now allied (value nonzero), runs
+`unit_clear_order_target_if_not_enemy` (`units_are_enemies` false clears the target
+unit).
 
-The engine checks only that a command leaves the row unchanged (then allowed or not, nothing
-happens); the allowed test and a real change are not built. Witnessed: the Fighting Spirit 2v2
-Top vs Bottom replay sends Alliance and Shared Vision commands restating the team setup at frames
-308, 457 and 1629, with no effect (`fs2v2-long`).
+Witnessed: a 13515 seven-player melee allying at frame 1237 (`ffa7-long`); the Fighting Spirit 2v2
+Top vs Bottom replay restating the team setup at frames 308, 457 and 1629 (`fs2v2-long`).
 
 **Shared vision (0x0d)** (summary). A `u8` mask. Witnessed as a real change at frame 10580 of
 `pvt-long` (exact through 18400).

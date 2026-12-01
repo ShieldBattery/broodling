@@ -28,6 +28,7 @@ fn setup() -> GameSetup {
             ..MapSetup::default()
         },
         num_teams: 0,
+        alliances_allowed: false,
     }
 }
 

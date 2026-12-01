@@ -24,6 +24,7 @@ fn setup() -> GameSetup {
         game_sub_type: 0,
         players,
         num_teams: 0,
+        alliances_allowed: false,
         map: MapSetup {
             width: 64,
             height: 64,

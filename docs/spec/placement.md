@@ -240,7 +240,9 @@ The clear is `for_each_unit_in_area` (unit-finder.md 4.2, area-query inclusion) 
 `kill_unit_in_starting_building_area`, which passes each unit to
 `kill_unit_without_death_animation` and always continues. So **every unit in the finder whose box
 meets the rectangle is removed, in area-query order**, the list being fixed before the first
-removal. Hidden units are not in the finder and survive.
+removal. Hidden units are not in the finder and survive. Witnessed: five neutral map units
+(types 0xB2, 0x5F, 0x59) standing in start footprints on a 13515 seven-player melee map, removed
+at frame 0 and gone by the first capture (`ffa7-long`).
 
 Then the building is created and finished. If the type spreads creep or requires it (units.dat
 flag 0x20000), creep is set up and `try_spawn_starting_larva` runs twice.

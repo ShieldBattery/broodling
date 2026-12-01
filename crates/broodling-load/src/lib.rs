@@ -140,6 +140,13 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
     let num_teams = *header
         .get(HEADER_NUM_TEAMS)
         .ok_or(LoadError::BadReplaySection("header"))?;
+    let byte = |at: usize| {
+        header
+            .get(at)
+            .copied()
+            .ok_or(LoadError::BadReplaySection("header"))
+    };
+    let alliances_allowed = byte(HEADER_ALLIES_ENABLED)? == 1 && byte(HEADER_TOURNAMENT_MODE)? == 0;
 
     // `broodrep`'s own fallback for a missing `LMTS` disagrees with the game's legacy table.
     let limits = match unwrapped_section(&mut replay, ReplaySection::Limits, "LMTS")? {
@@ -194,6 +201,7 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
             players,
             map,
             num_teams,
+            alliances_allowed,
         },
         frames,
         replay,
@@ -204,6 +212,9 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
 /// copies it back): game type u16 at +0, sub type u16 at +2,..., team count u8 at
 /// +0x10. The game type at 0x81 equals the one at 0x3C in every capture.
 const HEADER_NUM_TEAMS: usize = 0x91;
+/// The template's `allies_enabled` (+0xF, 1 = allowed) and `tournament_mode` (+0x12).
+const HEADER_ALLIES_ENABLED: usize = 0x90;
+const HEADER_TOURNAMENT_MODE: usize = 0x93;
 
 /// The little-endian u32 at `at`, if the payload reaches that far.
 fn word(payload: &[u8], at: usize) -> Option<u32> {

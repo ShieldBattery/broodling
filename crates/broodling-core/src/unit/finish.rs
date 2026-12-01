@@ -5,7 +5,7 @@
 use super::create::rules_flags;
 use super::status;
 use crate::collision::{extents, is_subunit_type};
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::orders::id as order;
@@ -245,13 +245,5 @@ impl Game {
         } else {
             u.flingy.flags & !q
         };
-    }
-
-    /// `kill_unit_without_death_animation`: not supported yet. Reached at game start only by a
-    /// map unit that cannot be placed or a unit standing in a start location.
-    pub(crate) fn hook_remove_unit(&mut self, _unit: Slot) {
-        self.mark_inexact(Inexact::Unsupported(
-            "removing a unit without a death animation",
-        ));
     }
 }

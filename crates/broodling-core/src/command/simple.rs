@@ -3,6 +3,7 @@
 
 use crate::flingy::Target;
 use crate::game::Game;
+use crate::list::Slot;
 use crate::orders::NO_FOW;
 use crate::unit::status;
 use broodling_rules::OrderId;
@@ -174,17 +175,34 @@ impl Game {
         }
     }
 
-    /// Alliance (0x0e; `commands.md` 4.12): the player's row of twelve 2-bit values. Whether a
-    /// game allows the command is not modelled; a command that leaves the row as it is changes
-    /// nothing either way, and only a change is reported.
+    /// Alliance (0x0e, `recv_alliance`; `commands.md` 4.12): where the game allows
+    /// alliances, the player's row becomes the twelve 2-bit values; then each of the player's
+    /// units whose order uses weapon targeting drops a target now allied that is no longer an
+    /// enemy (`unit_clear_order_target_if_not_enemy`). The relation cache rebuilt in
+    /// between is the local view's.
     pub(crate) fn command_alliance(&mut self, player: u8, values: u32) {
-        let p = usize::from(player);
-        let row: [u8; 12] = core::array::from_fn(|j| ((values >> (2 * j)) & 3) as u8);
-        if self.players.alliances.get(p) != Some(&row) {
-            // later: the allowed test (template, tournament, matchmaker), the write, and the
-            // dropped targets of units newly allied.
-            self.mark_inexact(crate::game::Inexact::Unsupported("an alliance change"));
+        if !self.alliances_allowed {
+            return;
         }
+        let p = usize::from(player);
+        let Some(row) = self.players.alliances.get_mut(p) else {
+            return;
+        };
+        *row = core::array::from_fn(|j| ((values >> (2 * j)) & 3) as u8);
+        let mut units = core::mem::take(&mut self.query);
+        units.extend(self.units.player_units(player));
+        for &u in &units {
+            let t = self.units[u].order_target.unit;
+            if t.is_none() || orders::USE_WEAPON_TARGETING[self.units[u].order.index()] == 0 {
+                continue;
+            }
+            let allied = self.players.alliances[p][usize::from(self.units[t].player)] != 0;
+            if allied && !self.units_are_enemies(u, t) {
+                self.units[u].order_target.unit = Slot::NONE;
+            }
+        }
+        units.clear();
+        self.query = units;
     }
 
     /// Shared vision (0x0d, `recv_shared_vision_command`; `commands.md` 4.12): the

@@ -65,6 +65,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("pvz-f12170", 12260),
     ("pvz-f9295", 9600),
     ("pvt-long", 18400),
+    ("ffa7-long", 13700),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

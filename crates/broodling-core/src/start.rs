@@ -103,6 +103,7 @@ impl Game {
             brood_war: true,
         });
         g.ruleset = Ruleset::resolve(setup.source);
+        g.alliances_allowed = setup.alliances_allowed;
         g.searcher = Some(Box::new(crate::path::Searcher::new(&terrain)));
         g.world = World::new(Arc::new(terrain));
         // Map load flags the pylon refresh (`game-start.md` 3.1).
@@ -176,7 +177,7 @@ impl Game {
         let mut found = core::mem::take(&mut self.query);
         self.finder.area_query(rect, &mut found);
         for &u in &found {
-            self.hook_remove_unit(u);
+            self.kill_without_death_animation(u);
         }
         found.clear();
         self.query = found;

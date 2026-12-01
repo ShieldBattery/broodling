@@ -30,6 +30,7 @@ impl Game {
             brood_war: true,
         });
         g.ruleset = Ruleset::resolve(setup.source);
+        g.alliances_allowed = setup.alliances_allowed;
         if let Some(t) = terrain {
             g.searcher = Some(Box::new(Searcher::new(&t)));
             g.world = World::new(t);

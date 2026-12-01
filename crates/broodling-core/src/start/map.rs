@@ -132,7 +132,7 @@ impl Game {
             self.initialize_unit_creep(u);
         }
         if !self.finish_unit(u) {
-            self.hook_remove_unit(u);
+            self.kill_without_death_animation(u);
             return None;
         }
         // `add_guard_ai_to_unit` acts only for computer players.

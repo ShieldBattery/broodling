@@ -188,6 +188,8 @@ pub struct Game {
     pub(crate) map_size: (u16, u16),
     pub(crate) tileset: u8,
     pub(crate) brood_war: bool,
+    /// Whether the Alliance command acts ([`crate::setup::GameSetup::alliances_allowed`]).
+    pub(crate) alliances_allowed: bool,
     /// The frame counter, used only to stamp inexactness reports so far.
     pub frame: u32,
     pub rng: Rng,
@@ -259,6 +261,7 @@ impl Game {
             ),
             tileset: config.tileset,
             brood_war: config.brood_war,
+            alliances_allowed: false,
             frame: 0,
             rng: Rng::new(config.seed),
             units: Units::new(l.units),
