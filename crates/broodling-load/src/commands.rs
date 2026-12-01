@@ -12,8 +12,11 @@ use broodling_core::unit_pool::UnitTag;
 use broodling_rules::{OrderId, TechId, UnitId, UpgradeId};
 use broodrep::Player;
 
+mod stale;
 #[cfg(test)]
 mod tests;
+
+use stale::{BatchRead, StaticBatch};
 
 /// Why a command stream was refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -28,6 +31,9 @@ pub enum CommandError {
     /// Fewer than the 5 bytes of a record header remain.
     #[error("{left} stray bytes after the last command record, at byte {offset}")]
     TrailingBytes { offset: usize, left: usize },
+    /// A held batch that outgrew the static buffers, whose run the engine cannot know (spec 1.1).
+    #[error("the held batch of frame {frame} outgrew the batch buffers")]
+    StaleBatch { frame: u32 },
 }
 
 /// Maps the user byte of a command to a player id, as the game does: the first of the replay's
@@ -244,6 +250,8 @@ pub fn decode_command(b: &[u8]) -> Command {
 /// Decodes the whole raw command section.
 pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands>, CommandError> {
     let mut batches: Vec<FrameCommands> = Vec::new();
+    let mut buffers = StaticBatch::new();
+    let mut read = BatchRead::default();
     let mut at = 0usize;
     while at < data.len() {
         let header = data.get(at..at + 5).ok_or(CommandError::TrailingBytes {
@@ -258,6 +266,10 @@ pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands
             offset: start,
         })?;
         if batches.last().is_none_or(|b| b.frame != frame) {
+            if let Some(last) = batches.last_mut() {
+                buffers.finish(&read, last, users)?;
+            }
+            read = buffers.begin(frame);
             batches.push(FrameCommands {
                 frame,
                 commands: Vec::new(),
@@ -266,6 +278,7 @@ pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands
         let Some(batch) = batches.last_mut() else {
             unreachable!("a batch was just pushed");
         };
+        StaticBatch::record(&mut read, block.len(), batch.commands.len());
 
         let mut pos = 0usize;
         while pos < block.len() {
@@ -292,9 +305,13 @@ pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands
                     command: decode_command(body),
                 });
             }
+            buffers.command(&mut read, user, body);
             pos += 1 + len;
         }
         at = end;
+    }
+    if let Some(last) = batches.last_mut() {
+        buffers.finish(&read, last, users)?;
     }
     Ok(batches)
 }

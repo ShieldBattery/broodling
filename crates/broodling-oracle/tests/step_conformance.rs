@@ -54,6 +54,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("audit6-f11630", 11),
     ("audit746-f16000", 43),
     ("burrow-f20630", 200),
+    ("cancel-f590", 30),
     ("cocoon-f14630", 200),
     ("cv-ctx-f27400", 100),
     ("cv-f25330", 200),

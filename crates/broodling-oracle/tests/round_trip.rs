@@ -34,6 +34,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("audit6-f11630", 12),
     ("audit746-f16000", 44),
     ("burrow-f20630", 201),
+    ("cancel-f590", 31),
     ("cocoon-f14630", 201),
     ("cv-ctx-f27400", 101),
     ("cv-f25330", 201),

@@ -125,6 +125,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("lurkmorph-f48690", 48890),
     ("audit6-f11630", 11641),
     ("audit746-f16000", 16043),
+    ("cancel-f590", 620),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

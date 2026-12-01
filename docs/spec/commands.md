@@ -77,6 +77,26 @@ The replay command step:
 7. The RNG is enabled for the whole batch and disabled after it. `command_user` is then restored
    to the local player.
 
+**Held batches over 512 bytes.** Each call builds its batch descriptor afresh over static buffers:
+512 bytes of command data and 512 `u32` lengths directly after it, with the user bytes in a table
+of 524 just before. `read_replay_command_data` copies each command's bytes and length there, until
+a record whose size plus the data read so far is 512 or more: before that record the batch moves to
+a heap copy (the data and the length table regrown together), and the rest is written there. The
+heap copy is freed when the call returns. A batch that runs in the call that read it runs whole. A
+**held** batch runs on a later call, from a descriptor over the static buffers again: the commands
+before the moving record are intact, and each later one runs as its own user with whatever length
+an earlier batch left at its index, over whatever bytes earlier batches left at the running offset
+(`process_commands` with length 0 does nothing). Only batches past 512 bytes move, which ordinary
+play never writes: a cheat client spamming one-byte commands does. `broodling-load` keeps this
+model (`commands/stale.rs`) and refuses a replay whose held batch outgrows it, since the engine
+cannot know what the game would run.
+
+Witnessed by `cancel-f590` (a build-10145 TvZ, soak #4, by a cheat client, every frame 590 to
+620 chained from frame 0): from frame 595, 300 Cancel Morph commands on a Supply Depot under
+construction in batches of three records; the third record moves each batch, and in the batches
+that are held (a frame after one with no commands) its 116 cancels are dropped, so each such
+frame refunds 184 times, not 300.
+
 **Live game** (`process_received_game_commands`, called from `step_network`):
 
 - Storm ids are walked **7 down to 0**. Observer storm ids are not walked, so an observer's turn

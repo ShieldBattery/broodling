@@ -292,6 +292,43 @@ fn batches_merge_only_consecutive_records() {
     assert_eq!(shape, vec![(4, 2), (9, 0), (4, 1)]);
 }
 
+/// Two records of 28 Builds each (448 data bytes, 56 commands), then `last`.
+fn big_batch(frame: u32, user: u8, last: &[u8]) -> Vec<u8> {
+    let build = [user, 0x0c, 0x1e, 1, 0, 2, 0, 0x6a, 0];
+    let full: Vec<u8> = build.iter().copied().cycle().take(9 * 28).collect();
+    let mut data = record(frame, &full);
+    data.extend(record(frame, &full));
+    data.extend(record(frame, last));
+    data
+}
+
+#[test]
+fn a_held_batch_past_512_bytes_runs_from_the_static_buffers() {
+    let users = UserMap::identity(2);
+    let stops: Vec<u8> = [1, 0x1a, 1].iter().copied().cycle().take(3 * 22).collect();
+    // Frame 1 leaves a Stop as the 57th length and at data offset 448; frame 3's third record
+    // takes it past 512 bytes, so held on step 2 it runs that Stop as its 57th command, as
+    // player 1, and nothing after it (the lengths past it are still zero).
+    let mut data = big_batch(1, 0, &[0, 0x1a, 0]);
+    data.extend(big_batch(3, 1, &stops));
+    let batches = decode_commands(&data, &users).unwrap();
+    assert_eq!(batches[0].commands.len(), 57);
+    let held = &batches[1].commands;
+    assert_eq!(held.len(), 57);
+    assert_eq!(
+        held[56],
+        PlayerCommand {
+            player: 1,
+            command: Command::Stop { queued: false }
+        }
+    );
+    // Run on the step it is read (tag 2), the same batch runs whole from the heap copy.
+    let mut data = big_batch(1, 0, &[0, 0x1a, 0]);
+    data.extend(big_batch(2, 1, &stops));
+    let batches = decode_commands(&data, &users).unwrap();
+    assert_eq!(batches[1].commands.len(), 56 + 22);
+}
+
 #[test]
 fn malformed_streams_error_cleanly() {
     let users = UserMap::identity(1);
