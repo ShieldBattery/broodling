@@ -227,7 +227,10 @@ impl Game {
             0x66 => self.order_spread_creep(unit),
             0x26 => self.order_train(unit),
             0x25 => self.order_build_addon(unit),
-            0x3f | 0x44 | 0x6d | 0x6e | 0x83 => {
+            // `order_cloak` and `order_decloak` (vision.md 1.9).
+            0x6d => self.add_invisibility_effect(unit),
+            0x6e => self.set_secondary_order(unit, crate::orders::id::NOTHING),
+            0x3f | 0x44 | 0x83 => {
                 self.mark_inexact(Inexact::Unsupported("a secondary order body"));
             }
             _ => {}
