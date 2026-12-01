@@ -387,7 +387,7 @@ in two places this map does not repeat: `docs/unbuilt.md` (by step, over the cap
   `[nb scr-single-hit-damage-pipeline]`.
 - **Spec**: `docs/spec/weapons.md`.
 - **Built**: attacks, bullets, splash, bounces, the lurker ring and every spell explosion but
-  Ensnare, Yamato Gun and Restoration, which are reported by name.
+  Yamato Gun and Restoration, which are reported by name.
 
 ### 11. Status effects, energy and timers
 

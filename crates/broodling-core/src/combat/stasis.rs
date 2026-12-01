@@ -1,5 +1,6 @@
-//! Stasis Field (`spells-protoss.md` 1.3, `unit-timers.md` 3.4) and the disable shared with
-//! lockdown and maelstrom (`spells-protoss.md` 1.1): `disable_unit` and the disable end.
+//! Stasis Field (`spells-protoss.md` 1.3, `unit-timers.md` 3.4), Ensnare (`spells.md` 3.3) and
+//! the disable shared with lockdown and maelstrom (`spells-protoss.md` 1.1): `disable_unit` and
+//! the disable end.
 
 use crate::finder::Rect;
 use crate::game::{Game, Inexact};
@@ -15,6 +16,12 @@ const STASIS_SPRITE: SpriteId = SpriteId(0x169);
 const STASIS_OVERLAY: u16 = 0x16d;
 /// The ensnare overlays, small to large.
 const ENSNARE_OVERLAY: u16 = 0x180;
+/// The ensnare cloud's lone sprite.
+const ENSNARE_SPRITE: SpriteId = SpriteId(0x16c);
+/// Status ticks of a new ensnare.
+const ENSNARE_TIMER: u8 = 0x4b;
+/// Half the side of the square ensnared.
+const ENSNARE_REACH: i16 = 0x40;
 /// Status ticks of a new stasis.
 const STASIS_TIMER: u8 = 0x83;
 /// Half the side of the square the field covers.
@@ -107,6 +114,51 @@ impl Game {
         }
     }
 
+    /// Effect 0xA, `apply_ensnare_at_position(bullet position, parent)`: the lone
+    /// sprite (player 0, elevation 0x13), then every unit of the border query `± 64` that is not
+    /// the source, a building, invincible or burrowed is ensnared (`ensnare_area_callback`),
+    ///allies and air units included.
+    pub(super) fn ensnare_effect(&mut self, bullet: Slot) {
+        let b = self.bullets[bullet];
+        // `unit_position_x(bullet)`: the bullet sprite's position.
+        let p = self.sprites[b.flingy.sprite].pos;
+        let (x, y) = (i32::from(p.x), i32::from(p.y));
+        if let Some(s) = self.create_lone_sprite(ENSNARE_SPRITE, x, y, 0) {
+            self.set_sprite_elevation(s, 0x13);
+            self.update_visibility_point(s);
+        }
+        let rect = Rect::new(
+            p.x.wrapping_sub(ENSNARE_REACH),
+            p.y.wrapping_sub(ENSNARE_REACH),
+            p.x.wrapping_add(ENSNARE_REACH),
+            p.y.wrapping_add(ENSNARE_REACH),
+        );
+        let mut found = self.query.take();
+        self.finder.border_query(rect, &mut found);
+        for &u in &found {
+            let f = self.units[u].status_flags;
+            let building = units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & BUILDING;
+            if u == b.parent || f & (status::INVINCIBLE | status::BURROWED) != 0 || building != 0 {
+                continue;
+            }
+            self.apply_ensnare(u);
+        }
+        found.clear();
+        self.query.give(found);
+    }
+
+    /// `apply_ensnare`: the overlay only on a fresh, unburrowed unit; the timer
+    /// to 75 and the speed recomputed always.
+    fn apply_ensnare(&mut self, unit: Slot) {
+        let u = &self.units[unit];
+        if u.ensnare_timer == 0 && u.status_flags & status::BURROWED == 0 {
+            let s = self.overlay_size_index(unit);
+            self.add_top_overlay_to_subunit_or_self(unit, ImageId(ENSNARE_OVERLAY + s));
+        }
+        self.units[unit].ensnare_timer = ENSNARE_TIMER;
+        self.update_unit_speed(unit);
+    }
+
     /// `unit_reapply_ensnare`: the overlay again unless burrowed, and the speed
     /// recomputed as if freshly ensnared; the timer is kept.
     fn reapply_ensnare(&mut self, unit: Slot) {
@@ -116,7 +168,7 @@ impl Game {
             let s = self.overlay_size_index(unit);
             self.add_top_overlay_to_subunit_or_self(unit, ImageId(ENSNARE_OVERLAY + s));
         }
-        self.units[unit].ensnare_timer = 0x4b;
+        self.units[unit].ensnare_timer = ENSNARE_TIMER;
         self.update_unit_speed(unit);
         self.units[unit].ensnare_timer = timer;
     }

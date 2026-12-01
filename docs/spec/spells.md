@@ -535,11 +535,14 @@ position**:
 
 1. Lone sprite 0x16C at `(x, y)`, player 0; on success elevation 0x13 and its visibility point
    updated.
-2. Border query of half-size 64. For each unit that is not the source, not a building, not
-   invincible and not burrowed: `apply_ensnare`: if the timer was 0, top overlay
-   `0x180 + size`; ensnare timer (+0x1A2) = 75; `unit_update_speed`.
+2. Border query of half-size 64 (`find_unit_in_square_with_callback`, the source as context).
+   For each unit that is not the source, not a building, not invincible and not burrowed
+   (`ensnare_area_callback`): `apply_ensnare`: if the timer was 0 and
+   the unit is not burrowed, top overlay `0x180 + size`; ensnare timer (+0x1A2) = 75;
+   `unit_update_speed`.
 
-Allies are included. Air units are included.
+Allies are included. Air units are included. Built; not witnessed: no corpus replay the engine
+plays casts Ensnare.
 
 ### 3.4 Consume
 

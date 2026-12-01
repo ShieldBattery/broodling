@@ -182,6 +182,7 @@ impl Game {
             0x18 => self.air_splash(bullet),
             4 => self.lockdown_effect(bullet),
             8 => self.emp_effect(bullet),
+            0xa => self.ensnare_effect(bullet),
             9 => self.irradiate_effect(bullet),
             0xb => self.plague_effect(bullet),
             0xc => self.stasis_field_effect(bullet),
@@ -620,7 +621,6 @@ impl Game {
 const fn unbuilt_explosion(kind: u8) -> &'static str {
     match kind {
         8 => "explosion 8 (EMP Shockwave)",
-        0xa => "explosion 10 (Ensnare)",
         0xc => "explosion 12 (Stasis Field)",
         0xf => "explosion 15 (Yamato Gun)",
         0x10 => "explosion 16 (Restoration)",
