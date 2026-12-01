@@ -97,6 +97,25 @@ pub fn reason_name(r: Inexact) -> String {
     }
 }
 
+/// Run on `game` the work `transition` names, from a dump taken at `frame`.
+pub fn run_transition(
+    game: &mut Game,
+    batches: &[FrameCommands],
+    frame: u32,
+    transition: Transition,
+) {
+    match transition {
+        Transition::EarlyStep => game.step_objects(),
+        Transition::Triggers => game.step_triggers(),
+        Transition::Frame { triggers } => {
+            if triggers {
+                game.step_triggers();
+            }
+            game.step_frame_objects(commands_at(batches, frame));
+        }
+    }
+}
+
 /// Import `from`, run `transition`, compare with `to`.
 pub fn step_and_compare(
     setup: &GameSetup,
@@ -108,16 +127,7 @@ pub fn step_and_compare(
 ) -> Result<StepResult, String> {
     let image = state_image(from).map_err(|e| e.to_string())?;
     let mut game = Game::import(setup, Some(terrain.clone()), &image).map_err(|e| e.to_string())?;
-    match transition {
-        Transition::EarlyStep => game.step_objects(),
-        Transition::Triggers => game.step_triggers(),
-        Transition::Frame { triggers } => {
-            if triggers {
-                game.step_triggers();
-            }
-            game.step_frame_objects(commands_at(batches, from.frame));
-        }
-    }
+    run_transition(&mut game, batches, from.frame, transition);
     Ok(StepResult {
         comparison: compare_all(&game, to),
         inexact: game.inexact(),

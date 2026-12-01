@@ -1,0 +1,308 @@
+//! Chained step conformance over every capture: each window of consecutive dumps is imported
+//! once, at its first dump, and stepped through to its last, compared at every dump on the way.
+//!
+//! Where `step_conformance` imports afresh before each pair, so that a value the image carries
+//! but the engine does not keep up is restored every step, this one keeps the engine's own state
+//! across the window: it is what the image leaves out that the steps after an import need.
+//!
+//! A window stops at its first dump that differs or after a step that leaves the contract. The
+//! count per capture is the dumps matched by chaining, summed over its windows; [`CHAIN_FLOOR`]
+//! holds it as a ratchet that only moves up. `BROODLING_ENROL=1` (release) rewrites the floors,
+//! enrolling every capture on disk; `BROODLING_STEP_CAPTURE=<name>` runs one capture. A debug
+//! build chains at most [`DEBUG_STEPS`] steps per window and skips the floors.
+
+#[macro_use]
+mod common;
+
+use broodling_core::Game;
+use broodling_core::frame::ReplayCursor;
+use broodling_oracle::compare::compare_all;
+use broodling_oracle::conformance::{Point, Transition};
+use broodling_oracle::import::state_image;
+use broodling_oracle::{Dump, Snapshot};
+use std::collections::BTreeMap;
+
+/// Dumps matched by chaining, per capture.
+const CHAIN_FLOOR: &[(&str, usize)] = &[
+    ("acid-f19400", 200),
+    ("addon-f7950", 60),
+    ("anthem-f10895", 105),
+    ("anthem-f14195", 78),
+    ("anthem-f2700", 230),
+    ("anthem-f2900", 100),
+    ("anthem-long", 2),
+    ("anthem-sb-f14195", 78),
+    ("anthem-windows", 160),
+    ("anthem-zvp", 2),
+    ("burrow-f20630", 200),
+    ("cocoon-f14630", 200),
+    ("cv-f25330", 200),
+    ("cv-f27400", 200),
+    ("cv-f30440", 280),
+    ("cv-long", 2),
+    ("cxaddon-windows", 13),
+    ("cxaddon-zero", 2),
+    ("dlair-f10695", 104),
+    ("dlair-long", 2),
+    ("dlair-sb-end", 120),
+    ("dragons-lair-zvp", 2),
+    ("ffa7-f7340", 100),
+    ("ffa7-sb-end", 120),
+    ("ffa7-windows", 145),
+    ("ffa8-f23655", 64),
+    ("ffa8-f36800", 99),
+    ("ffa8-windows", 300),
+    ("ffa8-zero", 2),
+    ("fighting-spirit-2v2", 2),
+    ("fs2v2-f10745", 90),
+    ("fs2v2-f5295", 105),
+    ("fs2v2-f9795", 104),
+    ("fs2v2-long", 2),
+    ("fs2v2-sb-end", 120),
+    ("fs2v2-windows", 90),
+    ("hallu-windows", 33),
+    ("hallu-zero", 2),
+    ("landq-windows", 17),
+    ("landq-zero", 2),
+    ("lurkmorph-f48690", 200),
+    ("mael-windows", 64),
+    ("mael-zero", 2),
+    ("mapdmg-zero", 2),
+    ("mapspr-zero", 2),
+    ("mix-f0001", 104),
+    ("mix-f9495", 105),
+    ("noexit-f18490", 150),
+    ("nostalgia-f7660", 200),
+    ("nydus-f27150", 150),
+    ("nydus2-f16035", 275),
+    ("nydus3-f18445", 230),
+    ("polestar-f1000", 100),
+    ("polestar-f10495", 105),
+    ("polestar-f11995", 104),
+    ("polestar-f1290", 70),
+    ("polestar-f13545", 254),
+    ("polestar-f14095", 104),
+    ("polestar-f14495", 80),
+    ("polestar-f2200", 100),
+    ("polestar-f250", 12),
+    ("polestar-f3300", 100),
+    ("polestar-f3700", 100),
+    ("polestar-f3800", 100),
+    ("polestar-f4395", 205),
+    ("polestar-f4595", 205),
+    ("polestar-f5095", 105),
+    ("polestar-f6295", 105),
+    ("polestar-f7095", 205),
+    ("polestar-f9895", 105),
+    ("polestar-long", 2),
+    ("polestar-sb-f14495", 80),
+    ("polestar-sb-f4395", 205),
+    ("polestar-sb-opening", 2),
+    ("polestar-windows", 200),
+    ("power-f5432", 68),
+    ("ptz-sb-end", 120),
+    ("ptz-windows", 170),
+    ("pvp-sb-end", 120),
+    ("pvt-sb-end", 120),
+    ("pvz-f12170", 90),
+    ("pvz-f9295", 305),
+    ("pvz-sb-end", 120),
+    ("runA", 19),
+    ("runB", 19),
+    ("sbteam-full", 83),
+    ("sbteam-stock-zero", 2),
+    ("sbteam2-flags", 93),
+    ("taucross-f6795", 155),
+    ("team11-zero", 2),
+    ("turret-f23760", 140),
+    ("turret-f30430", 130),
+    ("turret23-f17810", 9),
+    ("turret23-f23360", 19),
+    ("turret30-f24870", 9),
+    ("tvb6-nuke", 65),
+    ("tvb6-zero", 2),
+    ("tvp-f20160", 230),
+    ("tvp-zero", 2),
+    ("tvt-windows", 140),
+    ("tvz-f11495", 104),
+    ("tvz-f13995", 83),
+    ("tvz-f15530", 60),
+    ("tvz-f16295", 104),
+    ("tvz-f16790", 75),
+    ("tvz-f8295", 105),
+    ("tvz-f9110", 120),
+    ("tvz-sb-end", 120),
+    ("tvz2-windows", 285),
+    ("unburrow-f17240", 200),
+];
+
+/// Steps chained per window in a debug build.
+const DEBUG_STEPS: usize = 5;
+
+fn point(f: &common::DumpFile) -> Point {
+    Point {
+        frame: f.frame,
+        step: f.step,
+        frame_end: f.boundary == "frame_end",
+    }
+}
+
+/// What one capture gave.
+struct ChainResult {
+    matched: usize,
+    failures: Vec<String>,
+    log: String,
+}
+
+/// The windows of consecutive dumps: each dump with the transition that reaches it from the one
+/// before (none for a window's first).
+fn windows(files: Vec<common::DumpFile>) -> Vec<Vec<(common::DumpFile, Option<Transition>)>> {
+    let mut out: Vec<Vec<(common::DumpFile, Option<Transition>)>> = Vec::new();
+    for file in files {
+        let t = out
+            .last()
+            .and_then(|w| w.last())
+            .and_then(|(prev, _)| Transition::between(point(prev), point(&file)));
+        match t {
+            Some(_) => out.last_mut().expect("a window").push((file, t)),
+            None => out.push(vec![(file, None)]),
+        }
+    }
+    out.retain(|w| w.len() > 1);
+    out
+}
+
+fn chain_capture(capture: &common::Capture, max_steps: usize) -> ChainResult {
+    let mut out = ChainResult {
+        matched: 0,
+        failures: Vec::new(),
+        log: String::new(),
+    };
+    let (setup, batches) = capture.load();
+    let terrain = common::terrain(&setup);
+    let read = |f: &common::DumpFile| {
+        Snapshot::read(&Dump::load(&f.stem).expect("dump loads")).expect("dump decodes")
+    };
+    for window in windows(capture.dump_files()) {
+        let (first, _) = &window[0];
+        let start = read(first);
+        let image = match state_image(&start) {
+            Ok(i) => i,
+            Err(e) => {
+                out.failures
+                    .push(format!("{} f{}: {e}", capture.name, first.frame));
+                continue;
+            }
+        };
+        let mut game = match Game::import(&setup, Some(terrain.clone()), &image) {
+            Ok(g) => g,
+            Err(e) => {
+                out.failures
+                    .push(format!("{} f{}: {e}", capture.name, first.frame));
+                continue;
+            }
+        };
+        // The replay cursor as it stands before the first frame the window steps.
+        let mut cursor = ReplayCursor::default();
+        for f in 0..first.frame {
+            let _ = cursor.take(&batches, f);
+        }
+        let last = window.last().map_or(first.frame, |(f, _)| f.frame);
+        let mut matched = 0;
+        let mut stop = None;
+        for (i, (file, t)) in window.iter().enumerate().skip(1).take(max_steps) {
+            let from_frame = window[i - 1].0.frame;
+            match t.expect("a window's later dumps have a transition") {
+                Transition::EarlyStep => game.step_objects(),
+                Transition::Triggers => game.step_triggers(),
+                Transition::Frame { triggers } => {
+                    if triggers {
+                        game.step_triggers();
+                    }
+                    let commands = cursor.take(&batches, from_frame).unwrap_or(&[]);
+                    game.step_frame_objects(commands);
+                }
+            }
+            if let Some(e) = game.inexact() {
+                stop = Some(format!("left the contract at f{}: {:?}", e.frame, e.reason));
+                break;
+            }
+            let c = compare_all(&game, &read(file));
+            if !c.diffs.is_empty() {
+                let classes: Vec<&str> = c.by_class().keys().copied().collect();
+                stop = Some(format!("f{} differs: {}", file.frame, classes.join(", ")));
+                break;
+            }
+            matched += 1;
+        }
+        say!(
+            out.log,
+            "{} f{}-f{last}: {matched} of {} dumps matched by chaining{}",
+            capture.name,
+            first.frame,
+            window.len() - 1,
+            stop.map_or(String::new(), |s| format!("; {s}"))
+        );
+        out.matched += matched;
+    }
+    out
+}
+
+#[test]
+fn windows_step_like_the_real_game_from_one_import() {
+    let only = std::env::var("BROODLING_STEP_CAPTURE").ok();
+    let debug = cfg!(debug_assertions);
+    let enrol = common::enrolling();
+    assert!(
+        !enrol || !debug,
+        "enrol in a release build, every window chained whole"
+    );
+    let max_steps = if debug { DEBUG_STEPS } else { usize::MAX };
+    let mut captures = common::captures();
+    captures.retain(|c| only.as_ref().is_none_or(|o| *o == c.name));
+    let results = common::par_map(
+        &captures,
+        |c| c.dump_files().len(),
+        |c| common::guarded(|| chain_capture(c, max_steps)),
+    );
+    let mut failures = Vec::new();
+    let mut measured = BTreeMap::new();
+    for (c, r) in captures.iter().zip(results) {
+        let floor = CHAIN_FLOOR
+            .iter()
+            .find(|(n, _)| *n == c.name)
+            .map(|&(_, f)| f);
+        let r = match r {
+            Ok(r) => r,
+            Err(e) => {
+                if floor.is_some() {
+                    failures.push(format!("{}: {e}", c.name));
+                }
+                continue;
+            }
+        };
+        print!("{}", r.log);
+        if floor.is_some() {
+            failures.extend(r.failures.iter().cloned());
+        }
+        if !debug
+            && let Some(floor) = floor
+            && r.matched < floor
+        {
+            failures.push(format!(
+                "{}: {} dumps matched by chaining, below the floor of {floor}",
+                c.name, r.matched
+            ));
+        }
+        if r.failures.is_empty() && r.matched > 0 {
+            measured.insert(c.name.clone(), r.matched);
+        }
+    }
+    if enrol && failures.is_empty() {
+        common::write_floors("step_chain.rs", "CHAIN_FLOOR", &measured);
+    }
+    if common::oracle_has_captures() && only.is_none() {
+        assert!(!captures.is_empty(), "captures are on disk but none loaded");
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
