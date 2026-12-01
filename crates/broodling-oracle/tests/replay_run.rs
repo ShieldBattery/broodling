@@ -92,6 +92,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("taucross-f6795", 6950),
     ("nostalgia-f7660", 7860),
     ("nydus-f27150", 27284),
+    ("noexit-f18490", 18640),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

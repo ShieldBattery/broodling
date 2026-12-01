@@ -83,6 +83,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("mix-f0001", 104),
     ("mix-f9495", 105),
     ("mix-long", 0),
+    ("noexit-f18490", 150),
     ("nostalgia-f7660", 200),
     ("nydus-f27150", 149),
     ("polestar-f1000", 100),

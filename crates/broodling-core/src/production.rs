@@ -256,9 +256,10 @@ impl Game {
                 u.current_build_slot = (u.current_build_slot + 1) % 5;
                 self.end_training_step(unit);
             }
+            // No room to exit: the child is cancelled with a full refund and the queue moves
+            // on; a blocked exit is not retried.
             None => {
-                // later: `cancel_queued_unit(producer, 0)` (`production.md` 1.6).
-                self.mark_inexact(Inexact::Unsupported("a trained unit with no room to exit"));
+                self.cancel_queued_unit(unit, 0);
                 self.end_training_step(unit);
             }
         }
@@ -337,31 +338,16 @@ impl Game {
             }
             s => usize::from(s),
         };
-        if k > 4 {
-            return;
-        }
-        let cur = usize::from(self.units[unit].current_build_slot);
-        if self.units[unit].build_queue[(cur + k) % 5] == NO_UNIT {
-            return;
-        }
         self.cancel_queued_unit(unit, k);
-        // The shift: close up from the cancelled slot, at most 4 - k times.
-        let q = &mut self.units[unit].build_queue;
-        let mut i = k;
-        while i < 4 && q[(cur + i) % 5] != NO_UNIT {
-            q[(cur + i) % 5] = q[(cur + i + 1) % 5];
-            i += 1;
-        }
-        q[(cur + i) % 5] = NO_UNIT;
     }
 
-    /// `cancel_queued_unit(unit, k)` without the shift, which `clear_build_queue`
-    /// makes moot: the child in production is cancelled for slot 0, else a non-building type is
-    /// refunded in full.
+    /// `cancel_queued_unit(unit, k)`: the child in production is cancelled for
+    /// slot 0, else a non-building type is refunded in full; then the queue closes up.
     fn cancel_queued_unit(&mut self, unit: Slot, k: usize) {
         let u = &self.units[unit];
-        let t = u.build_queue[(usize::from(u.current_build_slot) + k) % 5];
-        if t == NO_UNIT {
+        let cur = usize::from(u.current_build_slot);
+        let t = u.build_queue[(cur + k) % 5];
+        if k > 4 || t == NO_UNIT {
             return;
         }
         let child = u.secondary_order_target.unit;
@@ -374,6 +360,14 @@ impl Game {
                 pl.minerals[p].wrapping_add(u32::from(units::MINERAL_COST[usize::from(t)]));
             pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[usize::from(t)]));
         }
+        // The shift: close up from the cancelled slot, at most 4 - k times.
+        let q = &mut self.units[unit].build_queue;
+        let mut i = k;
+        while i < 4 && q[(cur + i) % 5] != NO_UNIT {
+            q[(cur + i) % 5] = q[(cur + i + 1) % 5];
+            i += 1;
+        }
+        q[(cur + i) % 5] = NO_UNIT;
     }
 
     /// Back to state 0 with no target.
@@ -456,5 +450,19 @@ mod tests {
         assert_eq!(g.players.minerals[0], 50);
         assert_eq!(g.units[cc].build_queue, [NO_UNIT; 5]);
         assert_eq!(g.units[cc].current_build_slot, 0);
+    }
+
+    /// A cancelled slot is refunded and the slots behind it close up, wrapping the ring.
+    #[test]
+    fn cancelling_a_queued_unit_closes_up_the_queue() {
+        let mut g = crate::testkit::game();
+        let cc = g.create_unit(UnitId(0x6a), 500, 500, 0).expect("created");
+        g.players.minerals[0] = 0;
+        let u = &mut g.units[cc];
+        u.current_build_slot = 3;
+        u.build_queue = [0, NO_UNIT, NO_UNIT, 7, 7];
+        g.cancel_queued_unit(cc, 1);
+        assert_eq!(g.players.minerals[0], 50);
+        assert_eq!(g.units[cc].build_queue, [NO_UNIT, NO_UNIT, NO_UNIT, 7, 0]);
     }
 }

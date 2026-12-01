@@ -314,6 +314,8 @@ order state (+0x146) is the phase.
       Terran links a matching add-on (`construction.md` 1.6.3).
    - On failure: `cancel_queued_unit(producer, 0)` (1.6), state 0, target cleared. **A blocked
      exit is not retried**: the child is cancelled with a full refund and the queue moves on.
+     Witnessed, chained from game start: `noexit-f18490` (a PvT, a unit with no room to
+     leave its producer at 18516, exact to 18640).
    - On success with the child completed: if the child is a Nuclear Missile (0x0E) hide it;
      otherwise apply the rally below. Then `queue[current] = 0xE4`, `current = (current + 1) % 5`,
      state 0, target cleared. The next queued type is created on the next frame.
