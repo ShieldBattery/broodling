@@ -462,6 +462,28 @@ Each rung is cheaper to debug than the one after it.
 5. **Windows, then full replays** over a corpus.
 6. **Hash agreement** with real clients, for the bot layer only.
 
+**Where the project stands.** Rungs 2 and 5 are partly climbed on real captures, with every
+decoded class of state compared (`broodling-oracle` `compare`), the draw count since the seed
+equal, and no run flagged inexact:
+
+- frame 0 (`init`) of three captures (Pole Star twice, Anthem): `tests/frame0.rs`;
+- the two early object steps of the same three: `tests/early_steps.rs`;
+- frames 96 to 104 of one game (Pole Star, runA and runB), after the object step and after the
+  trigger step of each frame, played from game start with the replay's commands:
+  `tests/opening.rs`. That window covers the frame loop, selection and hotkeys, right click,
+  Train, walking, the first collision, mining and the harvest sparks.
+
+The one known gap is the computer AI's resource areas (`map-init.md` 3.11). Nothing after frame
+104 has a capture yet.
+
+Game struct offsets the oracle reads, each validated against the Pole Star dumps
+(`crates/broodling-oracle/src/snapshot/globals.rs`): minerals +0x00, gas +0x30, cumulative gas
++0x60, cumulative minerals +0x90, hotkey groups +0xD70 (`commands.md` 3.1), supply +0x3054 to
++0x31D4 (`production.md` 1.1), unit counters by type +0x3234 (all) and +0x5CF4 (completed), elapsed
+seconds +0xE608 (`map-init.md` 3.10), game result bytes +0xE610; and outside the struct the
+`selections` range (unit pointers), `selection_hotkey_last_used_frames`, and the three trigger
+countdowns.
+
 Tests that need no real game run alongside the ladder:
 
 - **Unit tests** beside the code.

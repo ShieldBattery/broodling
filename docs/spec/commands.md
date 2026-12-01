@@ -13,9 +13,26 @@ order bodies belong to `orders.md`.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. Rows marked "summary" were read by a delegated pass at the level given and not
-re-checked line by line. Nothing here is witnessed yet. Addresses are for that executable and
+re-checked line by line. Addresses are for that executable and
 function names are the Binary Ninja database's. Ids are hex as the game uses them: commands are
 bytes, orders are `u8`, unit types are `u16`.
+
+**Witnessed** by `crates/broodling-oracle/tests/opening.rs`, which plays the commands of a Pole
+Star replay (two captures, runA and runB) through the engine and compares the full state after
+the object step and after the trigger step of every frame 96 to 104 (36 points):
+
+- the timing rule of 1.1 (a batch tagged F runs before the counter goes from F to F + 1), over
+  the replay's first 104 frames, including two players' batches;
+- Select (3.2): single units of the player's own, a single non-owned mineral field in slot 0, and
+  groups of four workers with their history snapshot (3.6);
+- Hotkey assign (3.5, groups 1 and 3); recall is not in these frames;
+- Right click (4.2) with no target (the Move path through group movement, 4.1) and on mineral
+  fields (the worker resolver, 0x55), for SCVs (action 5) and Probes (action 4);
+- Train (4.4): the reservation, the immediate spend and secondary order 0x26;
+- the per-player selections, all 144 hotkey groups and the history stamps, at all 36 points.
+
+Nothing else here is witnessed yet: shift select and deselect, recall, the other commands,
+targeted orders, queued commands, and a group point moved to walkable ground.
 
 ## 1. Contract
 
@@ -390,7 +407,22 @@ value, only its order:
   - the `u16` stamp wraps after 65,536 turns, which in a replay is 65,536 frames;
   - whether the counter is 0 when frame 0's commands run (a tie with the initial zeros).
 
-The model the engine needs is open (section 8).
+**The playback value.** `game_frame_count` is incremented only in `step_network`
+ and in the campaign briefing handshake. In `step_game_logic` the replay commands
+run first, then `advance_turn_timer_and_step_network`, then the frame
+counter increment and the object step; in playback a turn runs every iteration. So while a
+frame F's replay commands run the counter reads F + 1:
+
+- **Witnessed** on Pole Star (runA, runB): `game_frame_count` reads frame + 1 at every dump from
+  frame 96 to 104 (both boundaries); the Select commands of frames 15 and 51 left stamps 16 and 52
+  (player 0's and player 3's history slot 7), and the engine's stamp of frame + 1 matches every
+  stamp and history group at all 36 compared points.
+- **Inferred**: that frame 0's commands see 1, not 0. The counter is 0 at `init` and the two
+  early object steps touch neither counter, so one increment must come between game start and the
+  first iteration. The only candidate found is the tail of the lobby `step_network` call that
+  handles the start-game turn; the code around it is obfuscated, so this is not confirmed.
+
+The engine therefore stamps with frame + 1 (open for live games, section 11).
 
 ### 3.7 How units leave a selection
 
@@ -533,12 +565,30 @@ point is used as given.
       attack-unit order on the target, honouring the queue flag. **This happens before the
       parent's requirement check.** Then `order` becomes the parent's attack-unit order.
    9. `check_order_requirements(order, command_user, unit)`. On failure, skip.
-   10. Issue the order:
-       - with a target: on the target unit;
+   10. Issue the order, through `unit_issue_or_queue_order_targeting_unit` or
+       `unit_issue_or_queue_order_at_position`, both into
+       `unit_issue_or_queue_order_by_target_kind`:
+       - with a target: on the target unit. The stored position is the **target's current
+         position**, never the click point, on both the immediate path
+         (`issue_immediate_order_targeting_unit`) and the queued one
+         (`append_order_targeting_unit`);
        - otherwise at the point: the fog type, if any, with the raw point; else the 4.1
-         destination;
-       - then, if a resolver set the secondary-order global, that order the same way.
-   11. Set the user action flag.
+         destination (`compute_command_selection_unit_destination`, called);
+       - immediate (`issue_immediate_order_by_target_kind`: order flag 1, a
+         replacing `prepare_issue_order`, `do_next_queued_order`) unless the queue rule of
+         section 4's common pieces holds; a queued order is appended at the tail with nothing
+         activated, or refused at 8 highlighted orders or a low pool.
+       - The binary then reads the secondary-order global to issue a
+         second order the same way. **No resolver writes it** in build 13515: its only writes
+         are the 0x17 of step 2 and one in `resolve_and_issue_unit_right_click_order`,
+also 0x17. This branch is dead.
+   11. Set the user action flag: `unit_set_user_action_flag(unit, 1)` stores
+       bit **0x02** of unit +0xD7 (`and 0xfd`, then `or` the value times 2), the byte whose bit
+       0x01 is "order flag 1" (orders.md 1.3, 1.4). It runs only after the requirement check
+       passed. Its one reader, `unit_get_user_action_flag`, is movement state
+       0x11 after a path is built: a set flag is cleared and, for movement type 2, rolls the
+       path's reaction delay (`movement.md` 4.3, 4.4); `unit_stop_movement_for_pathing`
+        also clears it.
 
 **Resolvers**:
 
@@ -681,7 +731,9 @@ programs. They are the order body's.
    - 0x19, 0x1e, 0x1f, 0x20, 0x24: `check_unit_requirements(type)` then
      `check_order_requirements(order)`;
    - 0x2e, 0x47: the unit's own type must equal `type`, then the order requirements;
-   - 0x9b: the same as 0x2e when `game+0xe608 <= 0x258` *(field not identified)*;
+   - 0x9b: the same as 0x2e when `game+0xe608 <= 0x258`. The field is the elapsed game
+     seconds, which the trigger step counts once every 16 frames (`map-init.md` 3.10; witnessed
+     on Pole Star, 6 at frame 96), so the test is "within the first 600 game seconds";
    - anything else is refused.
 4. `execute_build_command`. The placement player is **the unit's owner**, not
    `command_user`.
@@ -1006,8 +1058,9 @@ is settled, keep 0x0f.
 ## 11. Open questions
 
 - **History stamps.**
-  - The value of `game_frame_count` when frame 0's commands run, live and in playback.
-  - Whether the stamps are reset at game start.
+  - The value of `game_frame_count` when frame 0's commands run, live and in playback. Playback
+    reads frame + 1 from frame 15 on (witnessed, 3.6); 1 at frame 0 is inferred.
+  - Whether the stamps are reset at game start. They read 0 at `init` on Pole Star.
   - Whether a long game wraps them differently live and in playback.
 
   A capture of the stamps and groups 10 to 17 after a few selections answers the first two.

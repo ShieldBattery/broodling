@@ -577,7 +577,19 @@ death.
 
 - **When.** The execution timer is a u16. It is post-decremented, and the triggers run only when
   its old value was 0, after which it is reset to 30. From the initial 1, they first run on the
-  second call, then every 31 calls.
+  second call, then every 31 calls. Witnessed on Pole Star (runA, runB): the timer reads 30
+  after frame 95's step and 29 to 21 after frames 96 to 104, so the runs fall on frames 2, 33,
+  64 and 95, and the dumps show no other change from the runs while both players have buildings.
+- **Two per-frame countdowns**, not read from the binary but witnessed on the same captures,
+  where they and the execution timer are the only state the trigger step changes (diff of every
+  dumped range between each frame's `objects` and `frame_end` dumps, frames 96 to 104):
+  - `trigger_elapsed_time_tick_timer` (u16): if 0, reload 15, else decrement; it starts at 15
+    at `init`. On each reload the u32 at **game +0xE608**, the elapsed game seconds, increments
+    (5 to 6 in frame 96's trigger step, so a game second is 16 frames). This is the field
+    `commands.md` 4.5 tests against 0x258 (600 seconds).
+  - `leaderboard_refresh_timer` (u16): the same cycle and start, with no other effect seen.
+  - Both tick once per frame in a replay played at whatever speed it was captured. Whether the
+    frame delay `step_triggers` is passed changes their step is still open (`subsystems.md`).
 - **The run:**
   1. The per-player victory flags are cleared.
   2. Each active player's list runs (`execute_player_triggers`).

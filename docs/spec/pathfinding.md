@@ -43,10 +43,20 @@ short beside the Hatchery, so its endpoint (3808, 3865) replaces the move target
 through 1.7.3, with "stuck" clear, and both records match byte for byte. The workers' CheckIllegal
 runs 1.10's first test (1.8.1) and finds them free, with no draws.
 
-Not witnessed: the stale-record claims of 1.2 (no record was allocated or freed between two dumps
-a frame apart), the short search under real unit obstacles (the four records see only buildings
-and minerals, because the movers gather), the legal-position search and its draws (1.10),
-the slides (1.9) and FixCollision (1.11).
+`crates/broodling-oracle/tests/opening.rs` then runs the engine from game start through frame 104
+of runA and runB with the replay's commands, and every one of the 1024 records (free ones byte for
+byte), the free-list head and every unit's path slot and clearance rect equal the game's after the
+object step and after the trigger step of each frame 96 to 104. Over those frames eight workers
+built paths when ordered to their minerals (StartPath, with the commanded unit's user action
+flag) and to new patches, and freed them on arrival (AtMoveTarget), so the records reused and the
+stale bytes left in freed ones (1.2) are witnessed cumulatively, though not a single allocation
+between two dumps. One Probe met a unit in FollowPath at frame 65 and went through FixCollision
+(1.11) into WaitFree, then FaceTarget, matching through frame 104 (`movement.md`).
+
+Not witnessed: a single allocation or free between two dumps a frame apart, the short search
+under real unit obstacles (the records see only buildings and minerals, because the movers
+gather), the legal-position search and its draws (1.10), the slides (1.9), and FixCollision's
+other responses.
 
 **The headline.** Nothing changes the regions or the contours after map load. Buildings and other
 units are obstacles only inside one search, as edges copied into a scratch workspace from the unit

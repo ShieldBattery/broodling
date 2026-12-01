@@ -12,8 +12,12 @@ uses them.
 **Witnessed** by `crates/broodling-oracle/tests/early_steps.rs` on Pole Star (runA and runB): the
 critter body's state 0 for the five hallucinated Kakarus (two source-0x30 draws each in early
 step 1, the target, the clamp, the move target, state 1), and the hallucination secondary order
-0x95 with the death timer counting 1350 → 1349 → 1348. Nothing else here (death itself, state 1
-arrival and pauses, the other critters) is witnessed yet.
+0x95 with the death timer counting 1350 → 1349 → 1348. `tests/opening.rs` extends this through
+frame 104 on the same captures: the Kakarus' critter bodies and death timers (which parts of
+the body the 104 frames reach was not tallied), and the trigger step's cadence with both players keeping their
+buildings: runs on frames 2, 33, 64 and 95, no state change from a run, and the two per-frame
+countdowns with the elapsed game seconds (`map-init.md` 3.10; 1.10 below). Nothing else here
+(death itself, a Defeat or Victory firing, elimination, the other critters) is witnessed yet.
 
 **Boundaries.** The killing hit, death statistics, score and the attacker's kill count belong to
 `weapons.md` 1.9. This spec starts at `kill_unit`. Movement, the unit finder, iscript, creep
@@ -449,6 +453,12 @@ After every player's triggers have run:
 3. For players 0 to 7 in order: a non-zero per-run state is stored in the game result byte
    (+0xE610) **only if that byte is 0**; if the byte is now 2, `eliminate_defeated_player`.
 4. In multiplayer, a player whose per-run state is not 0 or 4 has its trigger list cleared.
+
+**Cadence and the step's other state.** Runs fall on frames 2, 33, 64, 95, ... (witnessed on Pole
+Star, runA and runB). Every frame, before or after any run, the trigger step also counts the
+elapsed-time tick (reload 15; each reload adds one to the elapsed game seconds at game +0xE608)
+and the leaderboard refresh timer (the same cycle); `map-init.md` 3.10 has the evidence. The
+result bytes at +0xE610 read 0 for every player through frame 104 in those captures.
 
 **What a melee game does.** At the run where player B's last building is gone, B's Defeat fires
 (state 2) and B is eliminated in step 3: its slot type becomes 0x0A and all its units player 11's.

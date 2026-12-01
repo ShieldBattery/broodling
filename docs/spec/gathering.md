@@ -7,10 +7,34 @@ collision-free state. It extends `orders.md`: the queue, activation, the gate (e
 a unit left alone) and the every-frame versus gated split are that spec's, and are not repeated.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
+*(inferred)*. Addresses are for that executable; function names are
 the Binary Ninja database's, corrected where they mislead (section 7). Order ids, unit ids, image
 ids and flags are hex as the game uses them; order names follow
 `crates/broodling-rules/src/generated/orders.rs`, with OpenBW's name in parentheses.
+
+**Witnessed** by `crates/broodling-oracle/tests/opening.rs` (Pole Star, runA and runB, the full
+state after the object step and after the trigger step of frames 96 to 104, with equal draw
+counts). The replay's first 104 frames send four SCVs (from frame 21) and four Probes (from frame
+64) to mineral fields by right click, and exercise:
+
+- the entry step (1.2): the gathering flag 0x800000 and the 0x97 behind the gathering orders;
+- 0x55 state 0 (move to the patch, record it), state 1 at the gates until within 10 pixels, and
+  state 3 on arrival (facing target, prepend 0x56) for three SCVs; the Probes are still in states
+  1 and 3 at frame 104;
+- 0x56 state 0: three SCVs claim a free patch (2.1, queue `[0x57, 0x58, 0x97]`, order wait 0);
+  one SCV finds its patch taken and joins its waiting list (state 2, 0x59 prepended) from frame 77
+  to 93;
+- a command reaching a waiting worker: the activation takes the head 0x59 (unlink, begin next
+  clearing), then 0x97, which re-queues itself behind the commanded 0x55 and activates it;
+- 0x57 state 0 waiting a gate to face the patch, the order target point 20 pixels ahead, state 4
+  (AlmostBuilt, order timer 75) and state 5 counting down (75, 57, 53 at frame 96), with the
+  mining sparks (`weapons.md`);
+- the gathering workers walking through each other under the collision rule of 1.2.
+
+Not reached by frame 104: the end of a mining cycle (GndAttkToIdle, extraction, release and the
+wake of a waiter, 0x58), the cargo, the return trip, the depot search, deposit, 0x55 with no
+usable target (the `harvest target position` search), gas, and 0x96. Whether the state-1 search
+for a free patch ran for the worker that ended up waiting is not recorded by the comparison.
 
 ## 1. Contract
 

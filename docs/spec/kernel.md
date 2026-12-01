@@ -34,9 +34,18 @@ first Guard bodies; and one list change inside a walk: a larva created by its Ha
 pass 9 is inserted at the second position of the active list and, the walk having chosen before
 the step, is not visited that frame (its first body runs in step 2).
 
-Not yet exercised: subunits, any freed slot (so reuse order), the remaining walk rules of 3.3 (a
-removal during a walk, a unit moved to another list mid-walk, and every after-the-step case), the
-main walk at step 10 and the secondary walk at step 150. Function names are the Binary Ninja
+The opening comparison (`broodling-oracle` `tests/opening.rs`) witnesses, on Pole Star (runA and
+runB), the frame loop (commands, counter increment, object step, trigger step; `subsystems.md`
+"Frame pipeline") and 104 frames of the object step on one game: the whole state after the object
+step and after the trigger step of every frame 96 to 104 equals the real game's, with the draw
+counts equal (637 draws from the seed at frame 96, 644 at frame 104). That covers the main order
+timer walk on step 10 (and its effect on every later gate), a unit created in pass 9 by a
+building's secondary order going to the hidden list and being stepped by pass 10, and the bullet
+pass, including freed bullet slots and their reuse order (5.1).
+
+Not yet exercised: subunits, a freed unit slot (so unit reuse order), the remaining walk rules of
+3.3 (a removal during a walk, a unit moved to another list mid-walk, and every after-the-step
+case) and the secondary walk at step 150. Function names are the Binary Ninja
 database's; where a name there is misleading, the note says so.
 
 ## 1. Contract
@@ -256,15 +265,28 @@ Who reads what, which is what decides where work can be skipped.
 - **List order** is read by every walk above and by the two timer walks, which turn list
   position into a phase. It cannot be recomputed from other state.
 - **Unit slot identity** is read through unit tags in commands and stored targets.
-- **Sprite, image, bullet and order slot identity does not leak** in a game without EUD. Every
+- **Sprite, image and order slot identity does not leak** in a game without EUD. Every
   reference to each pool's storage was traced to its function:
   - Sprite slot indices are used only as keys for drawing and skins, as a drawing tie-break, and
     in saving and loading.
   - Images are indexed directly only by drawing, the placement preview and saving.
-  - Bullets and orders are indexed only by initialisation, saving and loading. The low-order-pool
-    check depends on the count alone.
+  - Orders are indexed only by initialisation, saving and loading. The low-order-pool check
+    depends on the count alone.
 
-  So these pools need only a free count. The cursor marker still consumes a sprite slot, so it
+  So these pools need only a free count.
+- **Bullet slot identity leaks**, through a record's stale contents rather than through an
+  index. A freed bullet keeps its bytes, and creation does not clear the slot it takes.
+  `initialize_flingy` (inline) zeroes the flingy flags
+  and then, only if the spawn point differs from the slot's existing move target, sets the move
+  target and next waypoint to the spawn point, clears the move target unit and sets flingy flag
+  0x1. So flag 0x1 and, where they are not rewritten, the move target fields depend on the
+  previous occupant of the slot. Witnessed: on Pole Star at frame 96 (runA and runB) the three
+  harvest sparks show flingy flags 0x09, 0x09 and 0x08 (0x8 from `initialize_bullet`), and the
+  engine reproduces them only with the game's slots. Bullets therefore keep the game's free
+  list (5.1). The earlier reading (indexed only by initialisation, saving and loading) was
+  right about indices and missed the stale record.
+- **Non-unit flingies** (iscript opcode 0x12, `step_flingies`) are *(inferred)* to go through the
+  same `initialize_flingy` and so to leak the same way; their creation path was not read (8). The cursor marker still consumes a sprite slot, so it
   has to be counted; fog sprites cannot be (5.1). The result also rests on no walk ever stepping
   into a freed image, which holds for melee games (`iscript.md` 7.3). Two limits on this result: the search did not cover pointer
   comparisons used as an ordering, and EUD maps do expose sprite indices and addresses to
@@ -287,7 +309,11 @@ Every pool initialises its free list the same way: slot 0 first, then each furth
 after the head in index order. The list is therefore `0, N-1, N-2, ..., 1`.
 
 - Allocation takes the head.
-- A freed slot is inserted at the second position. Read directly for every pool.
+- A freed slot is inserted at the second position. Read directly for every pool. Witnessed for
+  bullets on Pole Star (runA): the free list reads `0, 399, 398, ...` at `init`; slot 397 freed
+  between frames 97 and 98 gives `396, 397, 395, ...`, and slot 0 freed before frame 104 gives
+  `396, 0, 397, ...`. A later reading of `release_active_bullet_to_free_list` as a push at the
+  head is contradicted by these dumps; the second position is right.
 
 So a fresh game hands out slots `0, N-1, N-2, ...`, and a freed slot is reused after exactly one
 other allocation.
@@ -352,9 +378,12 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
   frame.
 - **The unit free list is index links too**, because 5.1's reuse order is observable through
   tags.
-- **Every other pool is a counter.** Sprites, images, bullets and orders can then be stored
-  however suits their owners, including inline in the object that owns them, with no pool at
-  all. Only the count against the limit has to match.
+- **The bullet free list is index links too**, with records that survive a free, because the
+  slot a bullet takes decides what `initialize_flingy` finds there (4). The active list's order
+  is the step order and is a real list as well.
+- **Every other pool is a counter.** Sprites, images and orders can then be stored however suits
+  their owners, including inline in the object that owns them, with no pool at all. Only the
+  count against the limit has to match.
 - **Order wait as a wake frame**, if the writer list in 3.7 proves complete.
 - **The RNG is one `u32`.** The enable flag is a property of which phase is running, so it does
   not need to be state: nothing outside the three enabled phases should be drawing.
@@ -363,6 +392,9 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
 
 - Is any pointer comparison used as an ordering in simulation code? This is the gap left in the
   slot identity result.
+- Do non-unit flingies (iscript opcode 0x12) and any other pool whose records are initialised in
+  place rather than cleared make their slots observable the way bullets do (4)? The flingy pool's
+  creation path was not read; sprites and images were traced and do not.
 - Does unlinking a unit clear its own links, or leave them pointing at its old neighbours? It
   matters only if a unit can be unlinked during the movement or visibility walk without being
   inserted into another list in the same step. The implementation clears them.

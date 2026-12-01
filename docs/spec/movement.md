@@ -26,12 +26,36 @@ captures (runA and runB on Pole Star, anthem):
 - **Paths.** Two larvae: CheckIllegal → AnotherPath → FollowPath (done) in step 2, through the
   real `make_path`; one route ends short and its endpoint replaces the move target (7.3).
 
-Not yet exercised: walking a path (FollowPath's step and its collision tests), every collision
-and slide state (FixCollision onward), MoveToLegal, StartPath with its delay, the turret step,
-LumpWannabe, the repulse push itself (no chunk held two flyers), and `stop_moving`. The states
-FailedPath, RetryPath, TurnAndStart, FaceTarget, NewMoveTarget, Repath, RepathMovers, WaitFree,
-GetFree, SlidePrep, SlideFree, ForceMoveFree, FixTerrain and TerrainSlide are implemented after
-OpenBW's handlers and remain `LEAD(openbw)` beyond what this spec states.
+`crates/broodling-oracle/tests/opening.rs` extends this through frame 104 of Pole Star (runA and
+runB; the whole state equal at both boundaries of frames 96 to 104, draw counts equal), with four
+SCVs and four Probes walking to mineral fields and the Kakarus wandering. The workers' states at
+the end of each frame (sampled once per frame by the engine's trace, so states entered and left
+inside one pass are inferred from their neighbours):
+
+- Dormant → (StartPath, FollowPath) → ScoutPath on the frame a move order wakes the unit, then
+  FollowPath and ScoutPath alternating while walking: FollowPath's step with its collision tests,
+  the 30-frame scouting cadence, paths built through `make_path`, and StartPath with the user
+  action flag of a commanded unit (`commands.md` 4.2 step 11), which for these movement-type-0
+  units goes on without the delay roll;
+- FollowPath → AtMoveTarget on arrival, → AtRest, → Dormant, and Dormant → AtRest → Dormant
+  again when an order body moves the target slightly (mining's facing);
+- FollowPath → Init → CheckIllegal → FollowPath for an SCV whose movement was reset by a new
+  order (frames 45 to 47);
+- **one collision**: a Probe in FollowPath ends frame 65 in **WaitFree** (so FixCollision ran in
+  that pass), frame 66 in **FaceTarget**, and frame 67 back in ScoutPath. WaitFree and FaceTarget
+  are among the `LEAD(openbw)` states below, and the real state matched through frame 104;
+- gathering workers passing through each other with the gathering flag (`gathering.md` 1.2): no
+  collision state appears between them.
+
+No slide state (SlidePrep, SlideFree, TerrainSlide), FixTerrain, MoveToLegal, Repath or
+RepathMovers was seen at a frame end. Nothing in the `LEAD(openbw)` states needed correcting.
+
+Not yet exercised: the slide states, MoveToLegal, StartPath's delay roll (movement type 2), the
+turret step, LumpWannabe, the repulse push itself (no chunk held two flyers), and `stop_moving`.
+The states FailedPath, RetryPath, TurnAndStart, FaceTarget, NewMoveTarget, Repath, RepathMovers,
+WaitFree, GetFree, SlidePrep, SlideFree, ForceMoveFree, FixTerrain and TerrainSlide are
+implemented after OpenBW's handlers and remain `LEAD(openbw)` beyond what this spec states;
+WaitFree and FaceTarget now have one witnessed pass each.
 
 **The headline.** State by state, SC:R's movement matches OpenBW's 1.16.1 code, with the short
 list of exceptions in section 8. OpenBW's `bwgame.h` is therefore a trustworthy guide to the

@@ -8,11 +8,21 @@ what they write so the two specs meet. Spell effects are dispatched here (5.3) a
 later spells pass.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names
+*(inferred)*. Addresses are for that executable; function names
 are the Binary Ninja database's. Weapon, unit, image and flag ids are hex as the game uses them.
 Several of these functions are interleaved with anti-tamper code (opaque predicates, `rdtsc`
 checks, a 10% `rdtsc`-gated integrity check inside `damage_unit`); none of it touches simulation
 state and it is ignored below.
+
+**Witnessed** by `crates/broodling-oracle/tests/opening.rs` (Pole Star, runA and runB, frames 96
+to 104, both boundaries of each frame) for the SCV's harvest spark, weapon 0x0E (behaviour 5,
+effect 0) fired by `UseWeapon` from the mining animation: creation at the order target position
+with the firing unit's player and facing (1.2, 1.4), parent, target unit and position, sprite
+elevation, death time 255 and flags; state 0 to state 5 with Death at the first signal (2.2),
+the effect-0 `DoMissileDamage` doing nothing (5.2); removal once the sprite has gone; the active
+list's order and the free list's order (second-position insertion for both, `kernel.md` 5.1); and
+the stale-slot flingy flag 0x1 (1.4 step 1). The draw counts stay equal through frame 104, so no
+step of the spark's path draws. Nothing else here is witnessed yet.
 
 Weapons table columns used (one byte per weapon unless noted; each byte table is 0x90 long, so
 ids 0x82..0x8F read padding *(inferred zero)*):
@@ -86,7 +96,11 @@ By behaviour:
 
 Then, if the weapon's flingy is not 0, `create_bullet(w, x, y, unit player, unit facing,
 unit)`. `UseWeapon` skips all of this: flingy check, then the order target position, with the
-same player, facing and parent.
+same player, facing and parent. Read: `create_bullet(w, order target x, order
+target y, player, facing direction, unit)`, the order target position taken as stored (for a
+mining SCV, the point 20 pixels ahead that `gathering.md` 1.3 0x57 writes), and a second identical
+call when the damage factor is 2, the facing re-read. Witnessed for weapon 0x0E: the sparks sit at
+the SCVs' order target points with their facings (Pole Star, frames 96 to 104).
 
 ### 1.4 Creation (`create_bullet`, `initialize_bullet`)
 
@@ -106,7 +120,13 @@ On success the slot moves to the **second position** of the active bullet list (
 
 1. Flingy and sprite from the weapon's flingy at `(x, y)`, with the given direction and player.
    The flingy step zeroes the order signal, so the `step_initializing_bullet_frame` call that
-   follows is a no-op.
+   follows is a no-op. The slot is not cleared first: `initialize_flingy` zeroes
+   the flingy flags and then, only if `(x, y)` differs from the slot's stale move target, sets
+   the move target and next waypoint to `(x, y)`, clears the move target unit and sets flingy
+   flag 0x1. Behaviours 2 to 6 never rewrite the move target after
+   that (1.4 step 6), so the previous occupant decides flag 0x1 and the move target of every
+   appear-type bullet: **bullet slot identity is observable** (`kernel.md` 4). Witnessed: the
+   three harvest sparks at frame 96 on Pole Star carry flags 0x09, 0x09 and 0x08.
 2. Weapon id; flingy flag 0x8 (for a bullet: no start/stop walk animations, `movement.md` 5.4);
    death timer = weapons death time; flags = 0; bounces = 0; state 0 with no target
    (`unit_set_order_raw`).
@@ -364,6 +384,12 @@ following and hitting a cloaked or burrowed unit.
   next chosen before the step. Per bullet: context flingy and bullet = it (the context unit stays
   stale, `iscript.md` 4); visibility point update; sprite step (its iscript); if the sprite
   emptied, the bullet's sprite reference becomes null; then `step_bullet_frame`.
+- The visibility point update (`update_visibility_point`) is skipped for no sprite
+  or a hidden one (sprite flag 0x20). Otherwise the sprite's visibility mask becomes the
+  complement of the low byte of the flag word of the tile under the sprite's position (the
+  players that see the tile), written only when it changes; a change in the local player's bit
+  also sets image flag 0x1 (redraw, local only). It writes nothing else, and its input is synced
+  tile vision. Witnessed with the sparks' sprites (Pole Star, frames 96 to 104).
 - A bullet created during the unit step goes to the second position before the bullet walk
   starts, so it is stepped in the same frame. No stock Init animation signals before its first
   wait (checked over all 398 scripts), so the signal always comes from the bullet's own step with
@@ -392,8 +418,10 @@ factor 2 the whole sequence happens twice. Spell effects may draw; not read here
 
 ## 4. Observability
 
-- **Bullets are not observable by slot** (`kernel.md` 4); list order is, through the order hits
-  land and draws happen.
+- **Bullet slots are observable** through the stale record `initialize_flingy` reads (1.4 step
+  1, `kernel.md` 4), so the free list's order matters: `0, N-1, ..., 1` at game start, allocation
+  from the head, a freed slot at the second position (witnessed on Pole Star, `kernel.md` 5.1).
+  List order is observable too, through the order hits land and draws happen.
 - **Target position** matters for the position spells (plague, stasis, dark swarm, disruption
   web, maelstrom) and as the fallback move point when the target unit is cleared.
 - **Unit identity leaks** through stored unit references compared by identity: the previous

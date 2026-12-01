@@ -9,9 +9,20 @@ Construction of buildings by workers, build-self orders and add-ons belong to th
 spec (`construction.md`); here a completed building is only a producer.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
+*(inferred)*. Addresses are for that executable; function names are
 the Binary Ninja database's. Unit, order, tech and upgrade ids are hex as the game uses them.
 `G` is the game struct (`map-init.md` 2.8); per-player arrays are `u32[12]` unless stated.
+
+**Witnessed** by `crates/broodling-oracle/tests/opening.rs` (Pole Star, runA and runB, both
+boundaries of frames 96 to 104) for one SCV trained by the Terran Command Center at frame 11:
+Train's checks and reservation (the unit program `FF02 0x6A, FF08, FF05`, the queue slot, the
+spend of 50 minerals at the command, secondary order 0x26); `order_train`'s creation of the child
+in the next object step (state 2, IsWorking, the child hidden with order 0x17 and not in the unit
+finder); the child's hit points growing by its build gain every frame (5484 at frame 96) and its
+build time counting down (216 at frame 96); the producer's secondary state and target; and the
+resources, the supply provided, used and max of every race and player, and the all and
+completed unit counters by type, at all 36 points. Completion, rally, cancel and every other
+part of this spec are not witnessed yet.
 
 Three bodies are partly hidden by the anti-tamper code `orders.md` describes: `cancel_unit_impl`,
 the middle of `cancel_queued_unit` and of
@@ -46,8 +57,11 @@ change only at game start (`map-init.md` 2.8) and on deposit (`gathering.md`).
 | Protoss | `G+0x3174` | `G+0x31A4` | `G+0x31D4` |
 
 A type's race comes from units.dat group flags: bit 0x01 Zerg, 0x02 Terran, 0x04 Protoss, none
-otherwise (`unit_type_race_index`). Max is 400 in a melee game *(inferred: no writer
-was found; OpenBW uses a constant 200 supply)*.
+otherwise (`unit_type_race_index`). Max is 400 in a melee game: no writer was found,
+but every race's max reads 400 for all twelve players in the Pole Star captures (runA, runB, from
+`init` to frame 104; OpenBW uses a constant 200 supply). The same dumps confirm the provided and
+used offsets above (Terran 20 provided and 10 used with a Command Center and five SCVs, one in
+production; Protoss 18 and 8 with a Nexus and four Probes).
 
 **Supply check** (`check_unit_supply`; `check_unit_resources_and_supply`
 has the same supply half), for player `p` and type `T`:
@@ -178,6 +192,15 @@ button UI. The error code (`dat_requirement_error`) is UI only.
 "Unused" means no shipped program of that stream contains the op; one has no defined result, and
 the engine marks the run inexact where it meets one.
 
+Two of the generic tests, read in `check_dat_requirements`:
+
+- **0xFF14** is `unit_has_eligible_right_click_action`: the unit is not a landed
+  building (unit flag 0x2 clear) and `get_unit_right_click_action` is neither 0
+  nor 3. Move (0x06, `FF14 FF1E`) therefore refuses landed buildings and burrowed Lurkers.
+  0xFF1D is the plain "right-click action is not 0" test.
+- **0xFF16** (worker) is units.dat special ability flag 0x8 (`unit_is_worker`). It is the whole
+  program of the gathering orders 0x4F, 0x50, 0x54, 0x55, 0x56 and 0x5A.
+
 **0xFF02 in the units interpreter.** State across the program: `pending` (starts 0) and
 `unmatched` (starts 1). For 0xFF02 `X`:
 
@@ -241,9 +264,22 @@ order state (+0x146) is the phase.
      failure shows a message). Any other producer skips creation.
    - The secondary target becomes the new unit or none. None: state 1 (try again next frame, with
      no draw and no message). A unit: state 2 and animation 0x13 (IsWorking), inline.
+   - `order_train` writes nothing to the child and calls nothing on it: the child's hidden-list
+     place, order 0x17, flags and build fields all come from `create_unit` and
+     `initialize_unit` (re-read; witnessed, the child at frame 96 has order 0x17,
+     movement state 6 and status 0x00130000). Only the secondary target's unit is set; its
+     position stays as `unit_set_secondary_order` left it (0, 0 in the capture).
+   - Both animations go through `unit_set_iscript_animation(unit, anim, 1)`, which reaches
+     `image_set_iscript_animation` per image: IsWorking is not restarted on an
+     image already playing it (nor Walking), so a producer that keeps training does not restart
+     the animation. State 2 makes no animation call; WorkingToIdle comes from state 0 finding an
+     empty slot.
 3. **State 2.** With no target (it died and `remove_references` cleared it): state 0, target
    cleared. Otherwise `step_train(child, gain, true)`:
-   1. `unit_add_hitpoints(child, build_hp_gain)` (`gain` is +0xEC; cheat 0x2 multiplies by 16).
+   1. `unit_add_hitpoints(child, build_hp_gain)` (`gain` is +0xEC; cheat 0x2 multiplies by 16):
+      hit points (+0x10, `i32`) plus the gain, clamped at the units.dat maximum. No shields and
+      no other synced field are written (a health-bar redraw flag is UI); the overlay and
+      strength updates run only for a completed unit.
    2. If `remaining_build_time` (+0xF0) is not 0: decrement it (cheat 0x2: subtract 16, floor 0)
       and report success.
    3. Otherwise `finish_unit(child)` (`unit-creation.md` 4): `finish_unit_pre`, then the placement
