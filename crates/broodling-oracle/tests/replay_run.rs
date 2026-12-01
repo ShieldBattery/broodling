@@ -105,6 +105,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("turret30-f24870", 24879),
     ("turret-f30430", 30560),
     ("tvb6-f47220", 47298),
+    ("cocoon-f14630", 14830),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

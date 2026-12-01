@@ -30,6 +30,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("anthem-sb-f14195", 79),
     ("anthem-windows", 164),
     ("anthem-zvp", 3),
+    ("cocoon-f14630", 201),
     ("cv-f25330", 201),
     ("cv-f27400", 201),
     ("cv-f30440", 281),

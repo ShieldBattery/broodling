@@ -577,7 +577,9 @@ writes 0xE4 to all five and sets the current slot to 0.
 is removed or dying, completed, or a Guardian (0x2C), Lurker (0x67) or Devourer (0x3E). The body
 (`cancel_unit_impl`; readable code):
 
-1. Refused if `U` is a Nydus Canal (0x86) with an exit, or a Mutalisk (0x2B) or Hydralisk (0x26).
+1. Refused if `U` is a Nydus Canal (0x86) with a partner (+0x128: a canal's exit, or an exit's
+   canal, so an exit under construction cannot be cancelled), or a Mutalisk (0x2B) or Hydralisk
+   (0x26).
 2. A landed building: a Zerg one goes to `cancel_unit_construction` (
    `construction.md` 1.5.6) and returns 1. Any other refunds 75 % of its own type and continues
    at step 4.
@@ -593,7 +595,8 @@ is removed or dying, completed, or a Guardian (0x2C), Lurker (0x67) or Devourer 
    (`previous_unit_id`'s flingy, sprite, image), order signal bit 4 cleared,
    animation 0x0E (SpecialState2) inline, immediate Zerg Birth (0x29). Birth then completes the
    reverted unit (no offset after a Cocoon, the Hydralisk gets none as a ground unit), with no
-   rally. Returns 1.
+   rally. Returns 1. Witnessed: a Lurker Egg cancelled at frame 14645 of `cocoon-f14630`, the
+   Hydralisk reverting, hatching through Zerg Birth, walking off and morphing again by 14800.
 5. A Nuclear Missile: its related silo's +0x128 and order state are cleared. Then, and for
    everything else, `kill_unit(U)`. Returns 1.
 

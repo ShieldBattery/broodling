@@ -5,9 +5,9 @@ use crate::game::{Game, Inexact};
 use crate::list::Slot;
 use crate::orders::id as order;
 use crate::unit::status;
-use broodling_rules::generated::units;
+use broodling_rules::generated::{self, units};
 use broodling_rules::iscript::Animation;
-use broodling_rules::{OrderId, UnitId};
+use broodling_rules::{ImageId, OrderId, UnitId};
 
 /// An empty build queue slot.
 pub(crate) const NO_UNIT: u16 = 0xe4;
@@ -22,6 +22,13 @@ const SUPPLY_MAX: i32 = 400;
 const EGG: u16 = 0x24;
 const COCOON: u16 = 0x3b;
 const LURKER_EGG: u16 = 0x61;
+/// What a cancelled Cocoon and Lurker Egg go back to.
+const MUTALISK: u16 = 0x2b;
+const HYDRALISK: u16 = 0x26;
+const NYDUS_CANAL: u16 = 0x86;
+const ZERG_BIRTH: OrderId = OrderId(0x29);
+/// The order signal bit a hatch animation sends.
+const HATCHED: u8 = 4;
 
 /// units.dat special ability flags read here.
 mod flag {
@@ -141,12 +148,40 @@ impl Game {
         }
     }
 
-    /// `cancel_unit(U)` (body `cancel_unit_impl`; `production.md` 1.6), for the
-    /// cases built: an incomplete Terran or Protoss building, refunded 75 % and killed.
+    /// Step 4 of `cancel_unit`: a Cocoon or Lurker Egg goes back to the Mutalisk
+    /// or Hydralisk it was, still showing the egg's image, and hatches again through Zerg Birth.
+    fn revert_unit_morph(&mut self, unit: Slot) {
+        let to = if self.units[unit].unit_id.0 == COCOON {
+            MUTALISK
+        } else {
+            HYDRALISK
+        };
+        self.transform_unit(unit, UnitId(to));
+        let u = &mut self.units[unit];
+        u.remaining_build_time = 0;
+        u.build_queue[usize::from(u.current_build_slot) % 5] = NO_UNIT;
+        // The egg's image: `previous_unit_id`'s flingy, its sprite, that sprite's image.
+        let egg = usize::from(u.previous_unit_id);
+        let sprite = u.flingy.sprite;
+        let image = generated::sprites::IMAGE
+            [usize::from(generated::flingy::SPRITE[usize::from(units::FLINGY[egg])])];
+        if sprite.is_some() {
+            self.replace_images(sprite, ImageId(image), 0);
+        }
+        self.units[unit].flingy.order_signal &= !HATCHED;
+        self.unit_set_animation(unit, Animation::SpecialState2, true);
+        self.issue_immediate_order_without_target(unit, ZERG_BIRTH);
+    }
+
+    /// `cancel_unit(U)` (body `cancel_unit_impl`, readable;
+    /// `production.md` 1.6), for every case but a Nuclear Missile.
     pub(crate) fn cancel_unit(&mut self, unit: Slot) -> bool {
         let u = &self.units[unit];
         let dying = u.order == order::DIE && u.order_state == 1;
+        // A Nydus Canal with a partner (an exit, or the canal of an exit) is never cancelled.
+        let linked = u.unit_id.0 == NYDUS_CANAL && u.building.nydus_partner.is_some();
         if dying
+            || linked
             || u.status_flags & status::COMPLETED != 0
             || matches!(u.unit_id.0, 0x2c | 0x67 | 0x3e | 0x2b | 0x26)
         {
@@ -154,7 +189,7 @@ impl Game {
         }
         let zerg = race(u.unit_id) == Some(0);
         let landed = u.status_flags & status::GROUNDED_BUILDING != 0;
-        if landed && zerg && u.unit_id.0 != 0x86 {
+        if landed && zerg {
             self.cancel_zerg_building(unit);
             return true;
         }
@@ -170,20 +205,20 @@ impl Game {
             } else {
                 u.unit_id.index()
             };
-            if matches!(u.unit_id.0, COCOON | LURKER_EGG) {
-                // later: the revert to a Mutalisk or Hydralisk (step 4).
-                self.mark_inexact(Inexact::Unsupported("cancelling a cocoon or lurker egg"));
-                return false;
-            }
             let p = usize::from(u.player);
+            let morph = matches!(u.unit_id.0, COCOON | LURKER_EGG);
             let pl = &mut self.players;
             pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(units::MINERAL_COST[ty]));
             pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[ty]));
-            self.kill_unit(unit);
+            if morph {
+                self.revert_unit_morph(unit);
+            } else {
+                self.kill_unit(unit);
+            }
             return true;
         }
-        if !landed || zerg || u.unit_id.0 == 0x86 {
-            // later: nuclear missiles and the Nydus Canal.
+        if !landed || zerg {
+            // later: nuclear missiles.
             self.mark_inexact(Inexact::Unsupported(
                 "cancelling a unit other than a building",
             ));
