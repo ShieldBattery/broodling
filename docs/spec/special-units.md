@@ -158,6 +158,11 @@ Scarab), mover `U`, target `T`:
    `(f & ~4) | 1`, next waypoint and no target unit only if the point changed; the facing target
    likewise, separately).
 
+Witnessed for the Scarab (`mix-f9495` frames 9582 and 9583, every frame): a Scarab at (262, 580)
+intercepting an SCV moving right at (171, 338) then (175, 338) measures `D` = 280 and 278, so
+`t` = 280 / 32 = 8 and 278 / 16 = 17, and aims at x = 211 and 260 (`approximate_distance` would
+give 259 and 257, aiming at 255 the second time).
+
 **Detonation.** SpecialState1 of iscript 87 is `CastSpell; SignalOrder(1)`: `attack_with_weapon`
 with the orders.dat weapon of 0x14, weapon 6 (Spider Mines: behaviour 5 appear on attacker, effect
 2 radial splash 50/75/100, 125 explosive, target flags 0x12 ground and not building). The order
@@ -231,8 +236,13 @@ Both lists push at the head. A child in production is on neither list but has it
   upgrade 0x2B (Carrier Capacity) at level ≥ 1, else 4; reaver family 10 if hero, else 10 with
   upgrade 0x24 (Reaver Capacity), else 5; others 0.
 - **Queued count**: build queue slots (+0xDC..+0xE4) holding 0x49 or 0x55, all five
-  regardless of the current slot. The 0xFF0E "hangar space" requirement is
-  `child count + queued < capacity` (`production.md`). The child in production still occupies its
+  regardless of the current slot. The 0xFF0E "hangar space" requirement
+  (`check_unit_requirements`) is `held + queued < capacity` in `u8`,
+  where `held` is the child count (inside + in flight) for the carrier family but **only the
+  inside count** for the reaver family, and 0xFF for any other unit (always fails). So a Scarab
+  in flight leaves room for another; an Interceptor in flight does not. Witnessed: `mix-long`
+  frame 12880, a Reaver holding four Scarabs with a fifth in flight accepts Train Fighter
+  (`production.md` 1.2 said child count for both, corrected there). The child in production still occupies its
   queue slot until it completes.
 
 ### 1.5 Train Fighter (secondary 0x3F)

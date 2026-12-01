@@ -8,7 +8,7 @@ use crate::combat::CANNOT_ATTACK;
 use crate::death::SELF_DESTRUCTED;
 use crate::flingy::flags as fl;
 use crate::game::{Game, Inexact};
-use crate::geom::{DIRECTION_VECTORS, Point, approximate_distance, xy_direction};
+use crate::geom::xy_direction;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::OrderId;
@@ -125,7 +125,7 @@ impl Game {
             if self.units_within(unit, t, INTERCEPT_RANGE)
                 && self.units[t].flingy.flags & fl::MOVING != 0
             {
-                self.intercept(unit, t);
+                self.set_move_target_to_intercept(unit, t);
             } else if !self.update_move_target_unit_if_ready(unit, t) {
                 // later: the update began the next order (0x41 again, no target), which has no
                 // defined result.
@@ -142,51 +142,5 @@ impl Game {
             self.unit_set_animation(unit, Animation::SpecialState1, true);
             self.units[unit].order_state = 6;
         }
-    }
-
-    /// `set_flingy_move_target_to_intercept(unit, t)` (special-units.md 1.2).
-    fn intercept(&mut self, unit: Slot, t: Slot) {
-        let s = (self.units[unit].flingy.top_speed as i32).wrapping_mul(2) >> 8;
-        let tf = self.units[t].flingy;
-        let tpos = self.unit_pos(t);
-        if tf.move_target.pos == tf.position || s <= 0 {
-            let f = &mut self.units[unit].flingy;
-            if f.move_target.pos != tpos {
-                f.move_target.pos = tpos;
-                f.flags = (f.flags & !fl::COASTING) | fl::TURN_PENDING;
-                f.next_waypoint = tpos;
-                f.move_target.unit = Slot::NONE;
-            }
-            f.facing_target = tpos;
-            return;
-        }
-        if tf.flags & fl::COASTING != 0 {
-            return self.set_move_target_and_waypoints(unit, tf.move_target.pos);
-        }
-        let upos = self.unit_pos(unit);
-        let time = approximate_distance(
-            i32::from(tpos.x) - i32::from(upos.x),
-            i32::from(tpos.y) - i32::from(upos.y),
-        ) / s;
-        let top = tf.top_speed as i32;
-        let speed = if self.units[unit].flingy.movement_type == 2 {
-            top
-        } else {
-            (tf.next_speed + i32::from(tf.acceleration).wrapping_mul(time) / 2).min(top)
-        };
-        let d = speed.wrapping_mul(time);
-        let (vx, vy) = DIRECTION_VECTORS[usize::from(tf.movement_direction)];
-        let (w, h) = self.map_size_i32();
-        let x = (i32::from(tpos.x) + ((vx.wrapping_mul(d) >> 8) >> 8)).clamp(0, w - 1);
-        let y = (i32::from(tpos.y) + ((vy.wrapping_mul(d) >> 8) >> 8)).clamp(0, h - 1);
-        self.set_move_target_and_waypoints(unit, Point::new(x as i16, y as i16));
-    }
-
-    /// `set_flingy_move_target_and_waypoints`: the move target as
-    /// `set_flingy_move_target` sets it, and the facing target.
-    fn set_move_target_and_waypoints(&mut self, unit: Slot, p: Point) {
-        let f = &mut self.units[unit].flingy;
-        f.set_move_target(p);
-        f.facing_target = p;
     }
 }

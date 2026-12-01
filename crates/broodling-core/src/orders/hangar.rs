@@ -94,16 +94,25 @@ impl Game {
         }
     }
 
-    /// Requirement 0xFF0E: children plus fighters queued (all five slots) below
-    /// the capacity. A unit without a hangar has capacity 0 and always fails.
+    /// Requirement 0xFF0E (check_unit_requirements): a Carrier's
+    /// children, or a Reaver's Scarabs **inside** only, plus the fighters queued (all five
+    /// slots), a `u8` sum below the capacity. A Scarab in flight leaves room. A
+    /// unit without a hangar starts from 0xFF and always fails.
     pub(crate) fn hangar_has_space(&self, unit: Slot) -> bool {
+        let id = self.units[unit].unit_id.0;
+        let held = if is_carrier_family(id) {
+            self.hangar_child_count(unit)
+        } else if is_reaver_family(id) {
+            self.hangar_inside_count(unit)
+        } else {
+            return false;
+        };
         let queued = self.units[unit]
             .build_queue
             .iter()
             .filter(|&&t| t == INTERCEPTOR || t == SCARAB)
-            .count();
-        usize::from(self.hangar_child_count(unit)) + queued
-            < usize::from(self.max_hangar_capacity(unit))
+            .count() as u8;
+        held.wrapping_add(queued) < self.max_hangar_capacity(unit)
     }
 
     /// `issue_immediate_order_targeting_unit`: the target's position with it, or
@@ -467,6 +476,22 @@ mod tests {
         assert!(!g.hangar_has_space(p), "3 and 1 queued of 4");
         g.units[p].unit_id = UnitId(0x3c);
         assert!(!g.hangar_has_space(p), "no hangar, no space");
+    }
+
+    /// Witnessed on `mix-long` frame 12880: a Reaver with four Scarabs inside and one in flight
+    /// trains a fifth.
+    #[test]
+    fn a_reaver_counts_only_the_scarabs_inside() {
+        let (mut g, p, kids) = carrier(5);
+        g.units[p].unit_id = UnitId(0x53);
+        for &c in &kids[..4] {
+            g.add_fighter_to_hangar(p, c);
+        }
+        let links = &mut g.units.hangar_links;
+        g.units.records[0].hangar_outside.push_head(links, kids[4]);
+        assert!(g.hangar_has_space(p), "4 inside of 5");
+        g.units[p].unit_id = UnitId(0x48);
+        assert!(!g.hangar_has_space(p), "a Carrier counts the one in flight");
     }
 
     #[test]

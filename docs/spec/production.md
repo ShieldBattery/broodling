@@ -182,7 +182,7 @@ button UI. The error code (`dat_requirement_error`) is UI only.
 | 0xFF0B | SCV (7) in order 0x21: fail 5/0; else +1 | count (unused) |
 | 0xFF0C no add-on | has one: fail 4 (or pending error)/0; else +1 | count (unused) |
 | 0xFF0D | count (unused) | unit-specific pointer at +0x128 (nydus exit, silo nuke) set: fail 8/0; else +1 |
-| 0xFF0E hangar space | (hangar children + queued children) `< capacity`: +1; else fail 3/0; a unit without a hangar always fails | count (unused) |
+| 0xFF0E hangar space | (held + queued children) `< capacity` in `u8`: +1; else fail 3/0. Held is the child count for a Carrier but the **inside** count for a Reaver (`special-units.md` 1.4); a unit without a hangar starts from 0xFF and always fails | count (unused) |
 | 0xFF0F | count (unused) | the checked tech researched (or a Lurker for tech 0x0B, or cheat 0x1000): +1; else nothing |
 | 0xFF10 no nuke | +0x128 set: fail 3/0; else +1 | count (unused) |
 | 0xFF11 not burrowed | burrowed: fail 5/0; else +1 | not burrowed or AI-owned: +1, else fail 5/0 |
