@@ -35,7 +35,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("fs2v2-f5295", 5400),
     ("dlair-long", 12200),
     ("dlair-f10695", 10799),
-    ("anthem-long", 13300),
+    ("anthem-long", 13900),
     ("anthem-f2900", 3000),
     ("anthem-f2700", 7500),
     ("anthem-f10895", 11000),

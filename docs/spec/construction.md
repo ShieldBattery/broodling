@@ -612,10 +612,14 @@ covers the Terran and Protoss cancel: 75 % refund, then `kill_unit`). Refunds ar
   - **Extractor**: `create_unit(0x29, extractor position, player)`; on success
     `complete_unit_without_placement` (no placement search) and `hp = h`; then `kill_unit(extractor)`
     either way (it becomes a geyser, 2.5).
-  - **Otherwise**: lone sprite 0xB6 at the position, elevation + 1; **`transform_unit(unit, 0x29)`**
-    back into a Drone in the same slot; AI bookkeeping; `complete_unit_without_placement` (the Drone
-    stays at the building's centre); shadow offset 7; issue 0x96 immediately; queue the idle order;
-    `hp = h`; start creep recession (`add_creep_tiles_in_region(type, x, y, false)`, `creep.md`).
+  - **Otherwise**: lone sprite 0xB6 at the position, elevation + 1, its visibility from the tile
+    (`update_visibility_point`); **`transform_unit(unit, 0x29)`** back into a Drone in the same
+    slot; AI bookkeeping; `complete_unit_without_placement` (the Drone stays at the building's
+    centre); shadow image y offset 7 (`sprite_set_shadow_image_y_offset`); issue 0x96
+    immediately; queue the Drone's units.dat return-to-idle order (`clear` false); `hp = h`; start
+    creep recession with the building's type at the Drone's position
+    (`add_creep_tiles_in_region(type, x, y, false)`, `creep.md` 3.4). Read;
+    witnessed at Anthem frame 13347 (`anthem-long`, exact through 13900).
 
 ### 1.6 Add-ons
 

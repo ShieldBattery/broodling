@@ -5,10 +5,12 @@
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
 use crate::unit::status;
-use broodling_rules::UnitId;
 use broodling_rules::generated::units;
+use broodling_rules::{OrderId, SpriteId, UnitId};
 
 const DRONE: UnitId = UnitId(0x29);
+/// The lone sprite a cancelled building leaves.
+const CANCEL_SPRITE: SpriteId = SpriteId(0xb6);
 const EXTRACTOR: u16 = 0x95;
 
 impl Game {
@@ -28,6 +30,30 @@ impl Game {
         self.update_flames(unit);
     }
 
+    /// A cancelled building other than an Extractor turns back into its Drone in the same slot
+    /// (`cancel_unit_construction`..): a lone sprite 0xB6 above it, the transform,
+    /// completion where it stands, shadow offset 7, Reset Collision at once with the idle order
+    /// queued behind it, the Drone's hit points back, and the footprint's creep starting to
+    /// recede.
+    fn cancel_into_drone(&mut self, unit: Slot, building: UnitId, h: i32) {
+        let p = self.unit_pos(unit);
+        if let Some(s) = self.create_lone_sprite(CANCEL_SPRITE, p.x.into(), p.y.into(), 0) {
+            let e = self.sprites[self.units[unit].flingy.sprite].elevation;
+            self.set_sprite_elevation(s, e.wrapping_add(1));
+            self.update_visibility_point(s);
+        }
+        self.transform_unit(unit, DRONE);
+        self.complete_unit_without_placement(unit);
+        let sprite = self.units[unit].flingy.sprite;
+        self.set_shadow_y_offset(sprite, 7);
+        self.issue_immediate_order_without_target(unit, crate::orders::id::RESET_COLLISION);
+        let idle = OrderId(units::RETURN_TO_IDLE[DRONE.index()]);
+        self.issue_order_without_target(unit, idle, false);
+        self.set_hp(unit, h);
+        let p = self.unit_pos(unit);
+        self.start_recession(building, p.x.into(), p.y.into(), false);
+    }
+
     /// `cancel_unit_construction`, reached from `cancel_unit` for an incomplete Zerg building.
     pub(crate) fn cancel_zerg_building(&mut self, unit: Slot) {
         let u = &self.units[unit];
@@ -40,9 +66,7 @@ impl Game {
         let h = i32::from(u.previous_hp) << 8;
         self.refund_three_quarters(player, id);
         if id.0 != EXTRACTOR {
-            // later: lone sprite 0xB6, the building turning back into its Drone and the
-            // footprint's creep starting to recede.
-            return self.mark_inexact(Inexact::Unsupported("cancelling a Zerg building"));
+            return self.cancel_into_drone(unit, id, h);
         }
         let p = self.unit_pos(unit);
         if let Some(drone) = self.create_unit(DRONE, p.x, p.y, player) {

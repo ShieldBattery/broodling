@@ -26,6 +26,8 @@ pub struct World {
     pub(crate) tile_ids: Box<[u16]>,
     /// The id each creep tile replaced; 0 for none (`creep.md` 2.1).
     pub(crate) creep_originals: Box<[u16]>,
+    /// The receding creep tiles and the recede timers (`creep.md` 2.2).
+    pub(crate) receding: crate::creep::RecedingCreep,
 }
 
 impl World {
@@ -39,6 +41,7 @@ impl World {
             flags: vec![VISION_BITS; n].into_boxed_slice(),
             tile_ids: vec![0; n].into_boxed_slice(),
             creep_originals: vec![0; n].into_boxed_slice(),
+            receding: crate::creep::RecedingCreep::default(),
         }
     }
 
@@ -59,7 +62,13 @@ impl World {
             flags,
             tile_ids,
             creep_originals: vec![0; n].into_boxed_slice(),
+            receding: crate::creep::RecedingCreep::default(),
         }
+    }
+
+    /// The receding creep (`creep.md` 2.2).
+    pub const fn receding(&self) -> &crate::creep::RecedingCreep {
+        &self.receding
     }
 
     pub const fn width(&self) -> u16 {

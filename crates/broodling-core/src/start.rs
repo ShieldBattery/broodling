@@ -10,8 +10,8 @@ mod map;
 #[cfg(test)]
 mod tests;
 
-use crate::creep::{CreepMap, requires_creep, spreads_creep};
-use crate::game::{Game, GameConfig, Inexact};
+use crate::creep::{requires_creep, spreads_creep};
+use crate::game::{Game, GameConfig};
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::placement::{overlord_position, start_footprint};
@@ -194,23 +194,11 @@ impl Game {
 
     /// `initialize_unit_creep_spread` (creep.md 3.3) for a unit at its position.
     pub(crate) fn initialize_unit_creep(&mut self, unit: Slot) {
-        let Some(tileset) = self.world.terrain().map(Terrain::tileset) else {
-            self.mark_inexact(Inexact::Unsupported("creep on a game with no map"));
-            return;
-        };
-        let (w, h) = (self.world.width(), self.world.height());
         let id = self.units[unit].unit_id;
         let pos = self.units[unit].flingy.position;
-        let world = &mut self.world;
-        let mut creep = CreepMap::new(
-            &mut world.flags,
-            &mut world.tile_ids,
-            &mut world.creep_originals,
-            w,
-            h,
-            tileset,
-        );
-        creep.initialize_unit_creep_spread(&mut self.rng, id, pos.x.into(), pos.y.into());
+        self.with_creep(|creep, rng| {
+            creep.initialize_unit_creep_spread(rng, id, pos.x.into(), pos.y.into());
+        });
     }
 
     /// `try_spawn_starting_larva` (placement.md 1.7).

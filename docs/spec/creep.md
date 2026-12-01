@@ -333,7 +333,15 @@ So one tile recedes per `lut + 1` frames: every 2 frames while 897 or more entri
 10 frames while fewer than 256 are. With nothing receding the timer still cycles, period 10; its
 phase is state. Confirmed again: with empty lists the timer is the only thing the
 step writes, and the nine-list scan returns before any draw (`kernel.md` 3.1 step 1). Nothing
-reads that phase until a tile recedes, so it is not yet observable in any capture.
+reads that phase until a tile recedes. Witnessed all the same: the dumps hold the dcreep
+globals, and the recede timer's phase matches at every dump of `anthem-long` from frame 0, counting
+the two early object steps.
+
+**Witnessed** on `anthem-long`: a Zerg building cancelled at frame 13347 registers its footprint
+(`add_creep_tiles_in_region`, completed 0), and the recession that follows matches at every dump
+through 13900: each list's tiles in order, the sizes, the free count, both timers, the tiles' flags
+and ids and the draws. Not witnessed: a death's recession and its retry (4.4), a pool running out,
+stopping recession (3.5), and a neighbour recount moving a receding entry between lists.
 
 ### 3.5 Stopping recession
 

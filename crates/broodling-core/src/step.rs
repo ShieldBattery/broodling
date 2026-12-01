@@ -24,8 +24,7 @@ impl Game {
 
     /// `step_objects` (kernel spec 3.1).
     pub fn step_objects(&mut self) {
-        // 1. `update_dcreep_lists`: with no receding creep (recession is not built) it only
-        //    counts down its own recede timer, which nothing else reads.
+        self.recede_creep();
         // 2. `step_ai_frame`: with no computer players it writes no unit, sprite or RNG state;
         //    its periodic clear of unit flag 0x80 has nothing to clear, since only the computer
         //    AI sets that flag.

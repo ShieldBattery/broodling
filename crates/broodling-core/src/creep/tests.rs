@@ -39,6 +39,7 @@ struct Map {
     flags: Vec<u32>,
     ids: Vec<u16>,
     originals: Vec<u16>,
+    receding: RecedingCreep,
 }
 
 impl Map {
@@ -62,6 +63,7 @@ impl Map {
             flags: t.tile_flags().to_vec(),
             ids: t.tile_ids().to_vec(),
             originals: vec![0; ids.len()],
+            receding: RecedingCreep::default(),
         }
     }
 
@@ -73,6 +75,7 @@ impl Map {
             self.w,
             self.h,
             &TEST,
+            &mut self.receding,
         )
     }
 

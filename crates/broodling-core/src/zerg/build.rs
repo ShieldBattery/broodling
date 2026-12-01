@@ -221,9 +221,10 @@ impl Game {
         }
     }
 
-    /// `initialize_zerg_building_construction`. Stopping creep recession at the
-    /// building finds nothing to stop: no tile recedes until recession exists.
+    /// `initialize_zerg_building_construction`: recession stops under the new
+    /// building's footprint (creep.md 3.5).
     fn init_zerg_building(&mut self, unit: Slot) {
+        self.stop_recession(unit);
         self.switch_construction_image(unit, true);
         let max = units::HIT_POINTS[self.units[unit].unit_id.index()] as u32;
         self.units[unit].flingy.hp = (max / 10) as i32;
@@ -321,6 +322,7 @@ impl Game {
             self.units[unit].remaining_build_time = 0;
         }
         self.complete_unit_without_placement(unit);
+        self.stop_recession(unit);
         self.unit_set_animation(unit, Animation::AlmostBuilt, true);
         let pos = self.unit_pos(unit);
         self.place_completion_creep(q, pos.x.into(), pos.y.into());

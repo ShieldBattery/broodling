@@ -46,6 +46,7 @@ struct Tiles {
     flags: Vec<u32>,
     ids: Vec<u16>,
     originals: Vec<u16>,
+    receding: broodling_core::creep::RecedingCreep,
 }
 
 /// The map the witness works on.
@@ -88,6 +89,7 @@ impl World {
                 .collect(),
             ids: u16s(&read_words::<2>(&dump, "tileset_indexed_map_tiles", n)?.concat()),
             originals: u16s(&read_words::<2>(&dump, "creep_original_tiles", n)?.concat()),
+            receding: broodling_core::creep::RecedingCreep::default(),
         };
         let hatcheries: Vec<_> = snap
             .units
@@ -164,6 +166,7 @@ impl World {
             flags,
             ids: self.terrain.tile_ids().to_vec(),
             originals: vec![0; self.terrain.tile_ids().len()],
+            receding: broodling_core::creep::RecedingCreep::default(),
         }
     }
 
@@ -175,6 +178,7 @@ impl World {
             self.w,
             self.h,
             self.tileset,
+            &mut t.receding,
         )
     }
 

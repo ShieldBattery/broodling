@@ -1,5 +1,6 @@
-//! Creep growth and placement (creep.md 1 to 3.3): the set-up when a creep building is created,
-//! one growth step, and the creep a Zerg building lays when it completes.
+//! Creep growth, placement and recession (creep.md 1 to 3.5): the set-up when a creep building
+//! is created, one growth step, the creep a Zerg building lays when it completes, and receding
+//! creep (registering tiles, the recede step, stopping it).
 //!
 //! Like [`crate::vision`], this works on borrowed state ([`CreepMap`]) so the game can own the
 //! arrays. The synced state a creep change writes (creep.md 4.0) is:
@@ -13,11 +14,12 @@
 //! writes [`CREEP_TILE_ID`] and every reader here tests the group), megatile bit 15, flag
 //! 0x40000000 and the creep border array (all display state, creep.md 2.5).
 //!
-//! later: receding creep (the dcreep lists, `update_dcreep_lists`, recession when a building
-//! dies or lifts off, and stopping it when one completes, creep.md 2.2 and 3.4 to 3.5). Its one
-//! hook into the code here is marked in [`CreepMap::place`].
+//! Deciding which tiles of a dying or cancelled building recede needs the unit finder (the
+//! sustain test, creep.md 3.4 step 4), so that scan is the game's (`crate::recession`); this
+//! module registers the tiles it picks.
 
 mod area;
+mod recede;
 #[cfg(test)]
 mod tests;
 
@@ -25,6 +27,7 @@ pub use area::{
     CreepArea, TileRect, creep_area, in_creep_ellipse, requires_creep, spreads_creep,
     tile_has_creep,
 };
+pub use recede::RecedingCreep;
 
 use crate::rng::Rng;
 use crate::terrain::flags::{bit, retile};
@@ -68,6 +71,8 @@ pub struct CreepMap<'a> {
     width: u16,
     height: u16,
     tileset: &'static Tileset,
+    /// The receding tiles, refiled when a neighbour's creep changes.
+    receding: &'a mut RecedingCreep,
 }
 
 impl std::fmt::Debug for CreepMap<'_> {
@@ -100,6 +105,7 @@ impl<'a> CreepMap<'a> {
         width: u16,
         height: u16,
         tileset: &'static Tileset,
+        receding: &'a mut RecedingCreep,
     ) -> Self {
         let n = usize::from(width) * usize::from(height);
         assert!(flags.len() >= n && tile_ids.len() >= n && originals.len() >= n);
@@ -110,6 +116,7 @@ impl<'a> CreepMap<'a> {
             width,
             height,
             tileset,
+            receding,
         }
     }
 
@@ -171,8 +178,99 @@ impl<'a> CreepMap<'a> {
         }
         self.tile_ids[i] = CREEP_TILE_ID;
         self.flags[i] = retile(self.flags[i], self.tileset, CREEP_TILE_ID);
-        // later: re-file the receding neighbours' dcreep entries by their new creep neighbour
-        // counts (creep.md 3.1 step 5). No tile has a dcreep entry until recession exists.
+        self.refile_neighbours(i);
+    }
+
+    /// The tile-change callback's last step (`reveal_creep_tiles_around_position`, creep.md 3.1
+    /// step 5): each receding creep neighbour, in the table's order, moves to the head of the list
+    /// for its new count if the count changed. A receding flag with no entry (only from cv5 flag
+    /// 0x1000 at load) has no defined result; it is skipped here.
+    fn refile_neighbours(&mut self, i: usize) {
+        const AROUND: [(i32, i32); 8] = [
+            (-1, -1),
+            (0, -1),
+            (1, -1),
+            (-1, 0),
+            (1, 0),
+            (-1, 1),
+            (0, 1),
+            (1, 1),
+        ];
+        let w = usize::from(self.width);
+        let (x, y) = ((i % w) as i32, (i / w) as i32);
+        for (dx, dy) in AROUND {
+            let (nx, ny) = (x + dx, y + dy);
+            let Some(n) = self.index(nx, ny) else {
+                continue;
+            };
+            if !tile_has_creep(self.tile_ids[n]) || self.flags[n] & bit::CREEP_RECEDING == 0 {
+                continue;
+            }
+            let count = self.neighbour_count(nx, ny);
+            if let Some(e) = self.receding.find(nx as u8, ny as u8) {
+                self.receding.refile(e, count);
+            }
+        }
+    }
+
+    /// `register_dcreep_entry`: the tile joins the head of the list for its creep
+    /// neighbour count and is flagged receding. False when the pool is full. No draw.
+    pub fn register_receding(&mut self, tx: i32, ty: i32) -> bool {
+        let i = self.index(tx, ty).expect("registered tiles are on the map");
+        let count = self.neighbour_count(tx, ty);
+        if !self.receding.register(tx as u8, ty as u8, count) {
+            return false;
+        }
+        self.flags[i] |= bit::CREEP_RECEDING;
+        true
+    }
+
+    /// The recede step's part after its timer (`update_dcreep_lists`, creep.md 3.4):
+    /// in the lowest non-empty list, the entry `rand_between(0, size - 1)` from the head (one
+    /// draw, source 0x1B) loses its creep and its entry. Call it each object step; it counts its
+    /// own wait.
+    pub fn recede_step(&mut self, rng: &mut Rng) {
+        if !self.receding.tick() {
+            return;
+        }
+        let Some((n, size)) = self.receding.lowest() else {
+            return;
+        };
+        let pick = rng.draw_range(0, i32::from(size) - 1);
+        let (e, x, y) = self
+            .receding
+            .nth(n, pick as usize)
+            .expect("the pick is within the list");
+        let i = self
+            .index(i32::from(x), i32::from(y))
+            .expect("entries are on the map");
+        self.receding.release(e);
+        self.flags[i] &= !bit::CREEP_RECEDING;
+        self.remove(i);
+    }
+
+    /// `stop_creep_disappearing_at_building` (creep.md 3.5): every receding tile of
+    /// the type's area (inside the ellipse for a spreading area) keeps its creep and leaves the
+    /// lists. No draw.
+    pub fn stop_receding(&mut self, unit_type: UnitId, x: i32, y: i32, completed: bool) {
+        let area = creep_area(unit_type, x, y, completed, self.width, self.height);
+        let r = area.rect;
+        for ty in r.top..=r.bottom {
+            for tx in r.left..=r.right {
+                let Some(i) = self.index(tx, ty) else {
+                    continue;
+                };
+                if self.flags[i] & bit::CREEP_RECEDING == 0
+                    || (area.ellipse && !in_creep_ellipse(tx, ty, x, y))
+                {
+                    continue;
+                }
+                if let Some(e) = self.receding.find(tx as u8, ty as u8) {
+                    self.receding.release(e);
+                    self.flags[i] &= !bit::CREEP_RECEDING;
+                }
+            }
+        }
     }
 
     fn candidate(&self, tx: i32, ty: i32, area: &CreepArea, x: i32, y: i32) -> Candidate {
@@ -341,6 +439,7 @@ impl<'a> CreepMap<'a> {
         self.tile_ids[i] = original;
         self.originals[i] = 0;
         self.flags[i] = retile(self.flags[i], self.tileset, original);
+        self.refile_neighbours(i);
     }
 
     /// `place_unit_creep_area(type, x, y, return_false)`: every creep tile of the

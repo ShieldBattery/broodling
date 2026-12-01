@@ -2,7 +2,7 @@
 //! Stop, Guard, Player Guard, Nothing, Move, the Hatchery's creep and larva orders, Larva and
 //! Pick Up idle.
 
-use crate::creep::{CreepMap, SpreadResult};
+use crate::creep::SpreadResult;
 use crate::finder::{FinderBox, Rect};
 use crate::game::{Game, Inexact};
 use crate::geom::{Point, approximate_distance};
@@ -231,22 +231,11 @@ impl Game {
 
     /// `advance_unit_creep_spread(0x85, x, y)`: always with the Hive's type.
     fn advance_creep(&mut self, unit: Slot) -> SpreadResult {
-        let Some(tileset) = self.world.terrain().map(crate::terrain::Terrain::tileset) else {
-            self.mark_inexact(Inexact::Unsupported("creep on a game with no map"));
-            return SpreadResult::Exhausted;
-        };
-        let (w, h) = (self.world.width(), self.world.height());
         let pos = self.units[unit].flingy.position;
-        let world = &mut self.world;
-        let mut creep = CreepMap::new(
-            &mut world.flags,
-            &mut world.tile_ids,
-            &mut world.creep_originals,
-            w,
-            h,
-            tileset,
-        );
-        creep.advance_unit_creep_spread(&mut self.rng, HIVE, pos.x.into(), pos.y.into())
+        self.with_creep(|creep, rng| {
+            creep.advance_unit_creep_spread(rng, HIVE, pos.x.into(), pos.y.into())
+        })
+        .unwrap_or(SpreadResult::Exhausted)
     }
 
     /// Secondary Spawning Larva (0x4E; orders spec 1.6.6).

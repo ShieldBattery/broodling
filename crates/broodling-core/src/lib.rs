@@ -31,6 +31,7 @@ pub mod players;
 pub mod pool_count;
 mod power;
 mod production;
+mod recession;
 mod requirements;
 mod research;
 pub mod resource_areas;

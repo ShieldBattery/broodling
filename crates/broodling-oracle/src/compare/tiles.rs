@@ -16,6 +16,50 @@ pub struct DumpTiles {
     pub flags: Vec<u32>,
     pub tile_ids: Vec<u16>,
     pub creep_originals: Vec<u16>,
+    /// The receding creep, when the dump holds it.
+    pub receding: Option<DumpReceding>,
+}
+
+/// The observable dcreep state (`creep.md` 2.2) of a 32-bit dump: entries of 0x14 bytes, next
+/// link at +0, tile at +0x10 and +0x11; ten list heads and ten sizes, the tenth being the free
+/// list and the free count.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DumpReceding {
+    /// Each list's tiles from the head.
+    pub lists: Vec<Vec<(u8, u8)>>,
+    pub sizes: [u16; 9],
+    pub free_count: u16,
+    pub recede_timer: i32,
+    pub retry_timer: i32,
+}
+
+impl DumpReceding {
+    fn read(dump: &Dump) -> Result<Option<Self>, DumpError> {
+        if dump.named("dcreep_list_begin").next().is_none() {
+            return Ok(None);
+        }
+        let heads = dump.only("dcreep_list_begin")?;
+        let sizes = dump.only("dcreep_list_size")?;
+        let mut r = Self {
+            recede_timer: dump.u32_at(dump.only("dcreep_next_update")?, 0)? as i32,
+            retry_timer: dump.u32_at(dump.only("dcreep_unit_next_update")?, 0)? as i32,
+            free_count: dump.u16_at(sizes, 18)?,
+            ..Self::default()
+        };
+        for n in 0..9 {
+            r.sizes[n] = dump.u16_at(sizes, 2 * n as u32)?;
+            let mut list = Vec::new();
+            let mut e = dump.u32_at(heads, 4 * n as u32)?;
+            // A list longer than the pool would be a broken dump.
+            while e != 0 && list.len() <= 1024 {
+                let tile = dump.read_abs(e + 0x10, 2)?;
+                list.push((tile[0], tile[1]));
+                e = u32::from_le_bytes(dump.read_abs(e, 4)?.try_into().expect("four bytes"));
+            }
+            r.lists.push(list);
+        }
+        Ok(Some(r))
+    }
 }
 
 impl DumpTiles {
@@ -43,12 +87,28 @@ impl DumpTiles {
                 .collect(),
             tile_ids: u16s(bytes("tileset_indexed_map_tiles", 2)?),
             creep_originals: u16s(bytes("creep_original_tiles", 2)?),
+            receding: DumpReceding::read(dump)?,
         })
     }
 }
 
 pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot, t: &DumpTiles) {
     let w = g.world();
+    if let Some(d) = &t.receding {
+        let r = w.receding();
+        for (n, real) in d.lists.iter().enumerate() {
+            let ours: Vec<_> = r.list(n).collect();
+            c.check("creep.receding list", &format!("list {n}"), real, &ours);
+        }
+        c.check("creep.receding sizes", "lists", d.sizes, r.sizes());
+        c.check("creep.receding free", "pool", d.free_count, r.free_count());
+        c.check(
+            "creep.timers",
+            "recede, retry",
+            (d.recede_timer, d.retry_timer),
+            (r.recede_timer, r.retry_timer),
+        );
+    }
     let width = usize::from(w.width());
     c.check("map size", "tiles", s.map_tiles, (w.width(), w.height()));
     let at = |i: usize| format!("tile ({}, {})", i % width, i / width);

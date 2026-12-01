@@ -44,6 +44,7 @@ impl Game {
             w,
             h,
             tileset,
+            &mut world.receding,
         );
         Some(f(&mut creep, &mut self.rng))
     }
