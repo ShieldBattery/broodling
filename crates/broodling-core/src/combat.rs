@@ -6,7 +6,10 @@
 mod attack;
 mod fire;
 mod pursuit;
+mod splash;
 mod stationary;
+
+pub(crate) use splash::LurkerRing;
 
 use crate::finder::{FinderBox, Rect};
 use crate::game::{Game, Inexact};

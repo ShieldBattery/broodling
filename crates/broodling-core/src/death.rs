@@ -133,7 +133,10 @@ impl Game {
         }
         let hidden = self.sprite_hidden(unit);
         let u = &self.units[unit];
-        if u.status_flags & status::LOADED != 0 || units::SPACE_PROVIDED[id.index()] != 0 {
+        // In a transport, or a transport able to carry units with a passenger (an empty slot is
+        // skipped, so an empty transport changes nothing).
+        let carrying = self.can_transport_units(unit) && u.passengers.iter().any(|&p| p != 0);
+        if u.status_flags & status::LOADED != 0 || carrying {
             self.mark_inexact(Inexact::Unsupported("transports at death"));
         }
         self.remove_references(unit, true);

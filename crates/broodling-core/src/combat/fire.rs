@@ -136,12 +136,14 @@ impl Game {
                 };
                 self.hit_unit(t, bullet, divisor);
             }
-            _ => self.mark_inexact(Inexact::Unsupported("a splash or spell explosion")),
+            2 | 3 | 5 => self.ground_splash(bullet),
+            0x18 => self.air_splash(bullet),
+            _ => self.mark_inexact(Inexact::Unsupported("a spell explosion")),
         }
     }
 
     /// `hit_unit(target, bullet, divisor)`.
-    fn hit_unit(&mut self, t: Slot, bullet: Slot, divisor: u32) {
+    pub(super) fn hit_unit(&mut self, t: Slot, bullet: Slot, divisor: u32) {
         let b = self.bullets[bullet];
         if b.flags & 0x2 != 0 {
             return self.mark_inexact(Inexact::Unsupported("a hallucinated hit"));
@@ -305,7 +307,12 @@ impl Game {
             self.update_flames(t);
             return;
         }
-        if units::SPACE_PROVIDED[self.units[t].unit_id.index()] != 0 {
+        // A transport that can carry units (an Overlord only with Ventral Sacs) and is not a
+        // building deals with its passengers first; with none there is nothing.
+        if self.can_transport_units(t)
+            && units::SPECIAL_ABILITY_FLAGS[self.units[t].unit_id.index()] & BUILDING == 0
+            && self.units[t].passengers.iter().any(|&p| p != 0)
+        {
             self.mark_inexact(Inexact::Unsupported(
                 "a transport's passengers at its death",
             ));

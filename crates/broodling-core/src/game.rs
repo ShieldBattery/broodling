@@ -167,6 +167,10 @@ pub struct Game {
     pub(crate) ruleset: Ruleset,
     /// Scratch for finder query results, reserved once so queries do not allocate.
     pub(crate) query: Vec<Slot>,
+    /// A splash's own query results: its hits run the hit reaction's query in the middle.
+    pub(crate) splash_query: Vec<Slot>,
+    /// Lurker spine hits of the last 32 frames (`weapons.md` 5.4).
+    pub(crate) lurker_ring: crate::combat::LurkerRing,
     limits: PoolLimits,
     /// Map size in pixels.
     pub(crate) map_size: (u16, u16),
@@ -229,6 +233,8 @@ impl Game {
             repulse: RepulseField::new(),
             ruleset: Ruleset::CURRENT,
             query: Vec::with_capacity(l.units as usize + 1),
+            splash_query: Vec::with_capacity(l.units as usize + 1),
+            lurker_ring: crate::combat::LurkerRing::default(),
             limits: l,
             map_size: (
                 config.map_tiles.0.wrapping_mul(32),

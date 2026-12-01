@@ -267,9 +267,13 @@ impl Game {
                 0x06
             };
         }
-        if units::SPACE_PROVIDED[id.index()] != 0 {
-            // later: `check_order_targeting(0x5e)` for a transport picking the target up.
-            self.mark_inexact(Inexact::Unsupported("a transport's right click on a unit"));
+        // `check_order_targeting(unit, 0x5E, target)`: an own unit that could enter
+        // this transport.
+        if self.can_transport_units(unit)
+            && self.units[target].player == self.units[unit].player
+            && self.can_enter_transport(target, unit)
+        {
+            return 0x5e;
         }
         if self.can_enter(unit, target) {
             return 0x5c;

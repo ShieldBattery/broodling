@@ -87,8 +87,8 @@ impl Game {
         // 11. The invisible list: no unit can gain an invisibility effect yet (cloaking reports
         //     itself), so it is always empty.
         self.update_protoss_building_power();
-        // 13. The lurker hit ring advances one frame; no lurker exists yet (its attack reports
-        //     itself), so the ring is always empty.
+        // 13. The lurker hit ring advances one frame.
+        self.lurker_ring.advance();
         let mut walk = ChooseBefore::new(&self.units.revealers);
         while let Some(u) = walk.advance(&self.units.links) {
             self.set_unit_context(u);
