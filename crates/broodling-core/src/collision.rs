@@ -4,6 +4,7 @@
 
 use crate::finder::{FinderBox, Rect};
 use crate::game::Game;
+use crate::geom::Point;
 use crate::list::Slot;
 use crate::terrain::flags::bit;
 use crate::unit::status;
@@ -115,8 +116,14 @@ impl Game {
     /// (placement.md 1.8). Off-map tiles cannot occur for a building inside the map and are
     /// skipped.
     fn set_footprint_occupied(&mut self, unit: Slot, occupied: bool) {
+        let pos = self.sprites[self.units[unit].flingy.sprite].pos;
+        self.set_footprint_occupied_at(unit, pos, occupied);
+    }
+
+    /// The same over the footprint the unit's type would have at `pos`
+    /// (`set_unit_placement_tile_flag` and its clear, a landing building's reservation).
+    pub(crate) fn set_footprint_occupied_at(&mut self, unit: Slot, pos: Point, occupied: bool) {
         let u = &self.units[unit];
-        let pos = self.sprites[u.flingy.sprite].pos;
         let [pw, ph] = units::PLACEBOX_SIZE[u.unit_id.index()].map(i32::from);
         let (tw, th) = (pw / 32, ph / 32);
         let tx = i32::from(pos.x) / 32 - tw / 2;

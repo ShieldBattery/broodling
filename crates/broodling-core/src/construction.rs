@@ -331,6 +331,19 @@ impl Game {
         if !allowed {
             return;
         }
+        if order.0 == 0x47 && rules_flags(ty) & flag::ADDON == 0 {
+            // Landing: placement at the tile, then the order at the point, never queued.
+            let owner = self.units[unit].player;
+            if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
+                return;
+            }
+            let [pw, ph] = units::PLACEBOX_SIZE[ty.index()];
+            let target = crate::flingy::Target {
+                pos: Point::new(tile.x * 32 + pw / 2, tile.y * 32 + ph / 2),
+                unit: Slot::NONE,
+            };
+            return self.issue_immediate_order(unit, order, target, NO_FOW);
+        }
         if rules_flags(ty) & flag::ADDON != 0 || !matches!(order.0, 0x1e | 0x1f) {
             // later: add-ons, Probe and Drone builds, landing and the Nydus exit.
             return self.mark_inexact(Inexact::Unsupported("a build other than an SCV's"));

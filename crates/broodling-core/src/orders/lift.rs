@@ -12,7 +12,7 @@ use broodling_rules::generated::{images, units};
 use broodling_rules::iscript::Animation;
 use broodling_rules::{OrderId, SpriteId};
 
-const LIFTOFF: OrderId = OrderId(0x48);
+pub(super) const LIFTOFF: OrderId = OrderId(0x48);
 const LIFTING_OFF: OrderId = OrderId(0x4a);
 /// units.dat special ability flags: building, worker, subunit, flying building.
 const BUILDING: u32 = 0x1;
@@ -23,11 +23,13 @@ const FLYING_BUILDING: u32 = 0x20;
 const LIFT_HEIGHT: i16 = 0x2a;
 /// The first dust sprite; entry `i` of a pass creates `DUST + (i - first)`.
 const DUST: u16 = 0x143;
-/// The lift-off speed: top, current and next.
-const LIFT_SPEED: i32 = 0x100;
+/// The lift-off and landing speed: top, current and next.
+pub(super) const LIFT_SPEED: i32 = 0x100;
+/// The LO table kind of the lift-off dust.
+const LIFT_OFF_DUST: u8 = 4;
 
 /// The type's units.dat special ability flags.
-fn ability(g: &Game, unit: Slot) -> u32 {
+pub(super) fn ability(g: &Game, unit: Slot) -> u32 {
     units::SPECIAL_ABILITY_FLAGS[g.units[unit].unit_id.index()]
 }
 
@@ -127,17 +129,8 @@ impl Game {
     /// 0x4A (`order_lifting_off`), gated.
     pub(super) fn order_lifting_off(&mut self, unit: Slot) {
         let state = self.units[unit].order_state;
-        if state == 0 {
-            let p = self.unit_pos(unit);
-            let f = &self.units[unit].flingy;
-            let t = f.facing_target;
-            let dir = xy_direction(
-                i32::from(t.x) - i32::from(p.x),
-                i32::from(t.y) - i32::from(p.y),
-            );
-            if t != p && f.movement_direction != dir {
-                return;
-            }
+        if state == 0 && !self.facing_ready(unit) {
+            return;
         }
         if state <= 1 {
             let k = self.lift_height(unit);
@@ -174,8 +167,21 @@ impl Game {
         self.begin_next_clearing(unit);
     }
 
+    /// The facing test of lift-off and landing: the facing target is the position, or the
+    /// movement direction points at it.
+    pub(super) fn facing_ready(&self, unit: Slot) -> bool {
+        let p = self.unit_pos(unit);
+        let f = &self.units[unit].flingy;
+        let t = f.facing_target;
+        let dir = xy_direction(
+            i32::from(t.x) - i32::from(p.x),
+            i32::from(t.y) - i32::from(p.y),
+        );
+        t == p || f.movement_direction == dir
+    }
+
     /// `k`: 7 for a worker, else 0x2A.
-    fn lift_height(&self, unit: Slot) -> i16 {
+    pub(super) fn lift_height(&self, unit: Slot) -> i16 {
         if ability(self, unit) & WORKER != 0 {
             7
         } else {
@@ -185,7 +191,7 @@ impl Game {
 
     /// Freeze or unfreeze the shadow: flag 0x4 on the last image, if it is drawn
     /// as a shadow.
-    fn freeze_shadow(&mut self, sprite: Slot, frozen: bool) {
+    pub(super) fn freeze_shadow(&mut self, sprite: Slot, frozen: bool) {
         let Some(last) = self.sprites[sprite].images.tail().get() else {
             return;
         };
@@ -208,16 +214,16 @@ impl Game {
         if images::LIFT_OFF_DUST_OVERLAY[self.images[main].id.index()] == 0 {
             return;
         }
-        self.dust_pass(sprite, main, 0, false);
-        self.dust_pass(sprite, main, 0x10, true);
+        self.dust_pass(sprite, main, LIFT_OFF_DUST, 0, false);
+        self.dust_pass(sprite, main, LIFT_OFF_DUST, 0x10, true);
     }
 
-    /// One pass of `sprite_apply_image_overlay_offsets` over nine entries from
-    /// `first`: an entry that is not (0x7F, 0x7F) after the flip gives dust sprite
-    /// `0x143 + (i - first)` at the sprite's position plus the entry, one level above it.
-    fn dust_pass(&mut self, sprite: Slot, main: Slot, first: i8, flip: bool) {
+    /// One pass of `sprite_apply_image_overlay_offsets` over nine entries of LO
+    /// table `kind` from `first`: an entry that is not (0x7F, 0x7F) after the flip gives dust
+    /// sprite `0x143 + (i - first)` at the sprite's position plus the entry, one level above it.
+    pub(super) fn dust_pass(&mut self, sprite: Slot, main: Slot, kind: u8, first: i8, flip: bool) {
         for i in first..=first + 8 {
-            let Some((ox, oy)) = self.overlay_offset(main, 4, i) else {
+            let Some((ox, oy)) = self.overlay_offset(main, kind, i) else {
                 return;
             };
             if ox == 0x7f && oy == 0x7f {

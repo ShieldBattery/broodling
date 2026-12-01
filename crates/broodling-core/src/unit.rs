@@ -96,6 +96,8 @@ pub struct BuildingFields {
     /// Upgrade being researched (61 = none).
     pub upgrade: u8,
     pub larva_timer: u8,
+    /// 1 while a flying building lands (+0x117).
+    pub is_landing: u8,
     pub creep_timer: u8,
     pub upgrade_level: u8,
 }

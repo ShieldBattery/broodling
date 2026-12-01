@@ -139,6 +139,7 @@ impl Game {
             0x1f => self.order_probe_build(unit),
             0x21 => self.order_constructing(unit),
             0x2c => self.order_terran_build_self(unit),
+            0x47 => self.order_building_land(unit),
             0x48 => self.order_liftoff(unit),
             0xa5 => self.kill_unit(unit),
             0xa6 => self.order_critter(unit),
