@@ -95,7 +95,10 @@ Witnessed by `cancel-f590` (a build-10145 TvZ, soak #4, by a cheat client, every
 620 chained from frame 0): from frame 595, 300 Cancel Morph commands on a Supply Depot under
 construction in batches of three records; the third record moves each batch, and in the batches
 that are held (a frame after one with no commands) its 116 cancels are dropped, so each such
-frame refunds 184 times, not 300.
+frame refunds 184 times, not 300. And by `restore-f22690`, exact from frame 0 across the rest:
+at frame 2314 a held batch's last three commands, a queued order, a Select and a Hotkey recall,
+run as the batch two frames before left them: the same queued order, then that batch's Hotkey
+recall in place of the Select, then nothing (a zero length).
 
 **Live game** (`process_received_game_commands`, called from `step_network`):
 

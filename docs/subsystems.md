@@ -386,8 +386,7 @@ in two places this map does not repeat: `docs/unbuilt.md` (by step, over the cap
 - **Leads**: the single-hit damage pipeline is captured bit-exactly
   `[nb scr-single-hit-damage-pipeline]`.
 - **Spec**: `docs/spec/weapons.md`.
-- **Built**: attacks, bullets, splash, bounces, the lurker ring and every spell explosion but
-  Yamato Gun and Restoration, which are reported by name.
+- **Built**: attacks, bullets, splash, bounces, the lurker ring and every spell explosion.
 
 ### 11. Status effects, energy and timers
 

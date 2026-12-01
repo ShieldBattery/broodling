@@ -190,6 +190,14 @@ impl Game {
             0xe => self.consume_effect(bullet),
             0x11 => self.disruption_web_effect(bullet),
             0x15 => self.optical_flare_effect(bullet),
+            0x10 => self.restoration_effect(bullet),
+            0xf => {
+                // Yamato Gun: the target, if still set, is hit whether or not the bullet missed.
+                let t = self.bullets[bullet].target.unit;
+                if t.is_some() {
+                    self.hit_unit(t, bullet, 1);
+                }
+            }
             0x16 => self.maelstrom_effect(bullet),
             0x12 => {
                 let b = &self.bullets[bullet];
@@ -622,8 +630,6 @@ const fn unbuilt_explosion(kind: u8) -> &'static str {
     match kind {
         8 => "explosion 8 (EMP Shockwave)",
         0xc => "explosion 12 (Stasis Field)",
-        0xf => "explosion 15 (Yamato Gun)",
-        0x10 => "explosion 16 (Restoration)",
         0x12 => "explosion 18 (Corrosive Acid)",
         0x13 => "explosion 19 (Mind Control)",
         0x14 => "explosion 20 (Feedback)",

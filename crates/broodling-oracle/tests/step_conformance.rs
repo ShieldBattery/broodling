@@ -136,6 +136,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("pvz-f9295", 305),
     ("pvz-long", 0),
     ("pvz-sb-end", 120),
+    ("restore-f22690", 200),
     ("runA", 19),
     ("runB", 19),
     ("sbteam-full", 83),
@@ -167,6 +168,9 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("tvz2-long", 0),
     ("tvz2-windows", 285),
     ("unburrow-f17240", 200),
+    ("yamato-f46390", 200),
+    ("yamato-f46590", 200),
+    ("yamato2-f57250", 200),
 ];
 
 /// Pairs checked in a debug build: one in this many.

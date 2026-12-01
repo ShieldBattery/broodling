@@ -116,6 +116,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("pvz-f9295", 306),
     ("pvz-long", 273),
     ("pvz-sb-end", 121),
+    ("restore-f22690", 201),
     ("runA", 21),
     ("runB", 21),
     ("sbteam-full", 270),
@@ -152,6 +153,9 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("tvz2-long", 386),
     ("tvz2-windows", 290),
     ("unburrow-f17240", 201),
+    ("yamato-f46390", 201),
+    ("yamato-f46590", 201),
+    ("yamato2-f57250", 201),
 ];
 
 /// What one capture gave: its dumps checked, classes with counts, failures, and its log.

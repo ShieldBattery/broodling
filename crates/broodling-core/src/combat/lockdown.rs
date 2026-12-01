@@ -54,22 +54,31 @@ impl Game {
         self.apply_lockdown(unit, timer);
     }
 
-    /// The lockdown row of the status tick: decrement, and expire at 0 (`unit_expire_lockdown`):
-    ///the buttons back unless still disabled, then the disable end.
+    /// The lockdown row of the status tick: decrement, and expire at 0.
     pub(crate) fn lockdown_tick(&mut self, unit: Slot) {
         let e = &mut self.units[unit].effects;
         if e.lockdown == 0 {
             return;
         }
         e.lockdown -= 1;
-        if e.lockdown != 0 {
-            return;
+        if e.lockdown == 0 {
+            self.expire_lockdown(unit);
         }
+    }
+
+    /// `unit_expire_lockdown`, with the timer already 0: the buttons back unless
+    /// still disabled, then the disable end.
+    pub(super) fn expire_lockdown(&mut self, unit: Slot) {
+        self.restore_buttons_unless_disabled(unit);
+        self.end_disable_effect(unit, LOCKDOWN_OVERLAY, LOCKDOWN_OVERLAY + 2);
+    }
+
+    /// `unit_set_buttons_if_allowed(unit, unit_id(unit))` when nothing else disables the unit.
+    fn restore_buttons_unless_disabled(&mut self, unit: Slot) {
         if !crate::timers::is_disabled(&self.units[unit]) {
             let id = self.units[unit].unit_id.0;
             self.set_buttons(unit, id);
         }
-        self.end_disable_effect(unit, LOCKDOWN_OVERLAY, LOCKDOWN_OVERLAY + 2);
     }
 
     /// Effect 0x16, `apply_maelstrom_at_position(x, y, caster)`, for a stored
@@ -134,20 +143,21 @@ impl Game {
         self.apply_maelstrom(unit, timer);
     }
 
-    /// The maelstrom row of the status tick (`unit_expire_maelstrom` at 0).
+    /// The maelstrom row of the status tick: decrement, and expire at 0.
     pub(crate) fn maelstrom_tick(&mut self, unit: Slot) {
         let e = &mut self.units[unit].effects;
         if e.maelstrom == 0 {
             return;
         }
         e.maelstrom -= 1;
-        if e.maelstrom != 0 {
-            return;
+        if e.maelstrom == 0 {
+            self.expire_maelstrom(unit);
         }
-        if !crate::timers::is_disabled(&self.units[unit]) {
-            let id = self.units[unit].unit_id.0;
-            self.set_buttons(unit, id);
-        }
+    }
+
+    /// `unit_expire_maelstrom`, with the timer already 0.
+    pub(super) fn expire_maelstrom(&mut self, unit: Slot) {
+        self.restore_buttons_unless_disabled(unit);
         self.end_disable_effect(unit, MAELSTROM_OVERLAY, MAELSTROM_OVERLAY + 2);
     }
 }

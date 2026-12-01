@@ -126,6 +126,10 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("audit6-f11630", 11641),
     ("audit746-f16000", 16043),
     ("cancel-f590", 620),
+    ("restore-f22690", 22890),
+    ("yamato-f46390", 46590),
+    ("yamato-f46590", 46790),
+    ("yamato2-f57250", 57450),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

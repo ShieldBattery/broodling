@@ -440,8 +440,17 @@ not invincible), 150 energy paid when the animation starts. The Battlecruiser's 
 charge overlay 0x21F, whose script fires the weapon 44 frames later (1.5) and re-tests validity
 then: a target that died, hid or entered stasis during the charge gets no shot, and the energy is
 gone. The bullet (behaviour 0) flies to the target's position at firing (miss roll, source 1) and
-on arrival effect 0xF calls `hit_unit(target, bullet, 1)` if the target unit is still set, **with
-no miss check**: 260 damage, explosive (type 1), through the normal pipeline (`weapons.md` 1.7).
+on arrival effect 0xF calls `hit_unit(target, bullet, 1)` if the target unit is
+still set, **with no miss check** and no test that it is alive: 260 damage, explosive (type 1),
+through the normal pipeline (`weapons.md` 1.7). Two shots landing on one target in a frame both
+hit, the second on whatever the first left.
+
+Witnessed: `yamato2-f57250`, a build-9411 TvT, exact from frame 0 to 57450: an obscured 0x72 from
+57096 turning into 0x71 at 57264 for six Battlecruisers on one Command Center, the casts from
+57306 (energy paid, the charge overlay) and two shots landing at 57349 and 57428. And
+`yamato-f46390` and `yamato-f46590`, a build-10145 TvZ (soak #4), exact from frame 0 to 46790:
+six Battlecruisers approaching Spore Colonies from 46406, the casts from 46563, two shots on one
+colony in frame 46608 (the second killing it) and more to 46690.
 
 ### 2.8 Restoration
 
@@ -460,7 +469,17 @@ first):
    subunit re-enabled, worker resume).
 
 Not cleared: stasis, defensive matrix, stim, storm timer. Valid on any non-building target of any
-player.
+player. The overlay size is read before the hallucination test (no effect). The lockdown and
+maelstrom branches are their expiries (`unit_expire_lockdown`,
+`unit_expire_maelstrom`): the buttons back unless the unit is still disabled, then
+`end_unit_disable_effect`. Acid spores are `unit_clear_acid_spores`, blindness
+`unit_clear_blindness` (the mask only: vision is not refreshed here).
+
+Witnessed: `restore-f22690`, a build-10145 TvZ (soak #4), exact from frame 0 to 22890: Medics
+restoring Science Vessels from 22712, three of them plagued (22712 and twice at 22751, the
+overlay removed and the timer cleared) and the rest unaffected. The ensnare, irradiate,
+lockdown, maelstrom, acid spore, parasite, blindness and hallucination branches are not
+witnessed.
 
 ### 2.9 Optical Flare
 

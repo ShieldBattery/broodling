@@ -108,6 +108,18 @@ impl Game {
         }
     }
 
+    /// `unit_clear_acid_spores`: with any spores, the count and the nine timers
+    /// cleared and the overlay removed.
+    pub(super) fn clear_acid_spores(&mut self, unit: Slot) {
+        let e = &mut self.units[unit].effects;
+        if e.acid_spore_count == 0 {
+            return;
+        }
+        e.acid_spore_count = 0;
+        e.acid_spores = [0; 9];
+        self.remove_unit_or_subunit_overlay(unit, ACID_SPORE_OVERLAY, ACID_SPORE_LAST);
+    }
+
     /// `unit_reapply_acid_spores`: the overlay for the count, burrowed or not.
     pub(crate) fn reapply_acid_spores(&mut self, unit: Slot) {
         let id = self.acid_spore_overlay(unit);

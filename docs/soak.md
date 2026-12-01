@@ -15,23 +15,18 @@ so an overflow is caught as a panic. The corpus below is a private folder of 512
 
 | outcome | stock playback | ShieldBattery playback |
 |---|---:|---:|
-| exact to the end | 789 | 2346 |
-| left the contract | 2 | 0 |
-| refused | 706 | 1281 |
+| exact to the end | 790 | 2346 |
+| refused | 707 | 1281 |
 
-First departure, by replays it stops first (3137 started):
+First departure, by replays it stops first (3136 started):
 
 | reason | replays stopped | median frame | frames after it |
 |---|---:|---:|---:|
-| order 0x71 Fire Yamato Gun (gated) | 1 | 57264 | 12679 |
-| order 0xb4 Restoration (gated) | 1 | 22702 | 29500 |
 
 Every reason, by replays that reach it at all (a game keeps its first 16):
 
 | reason | replays |
 |---|---:|
-| order 0x71 Fire Yamato Gun (gated) | 2 |
-| order 0xb4 Restoration (gated) | 1 |
 
 Refusals:
 
@@ -41,6 +36,7 @@ Refusals:
 | start: game type 10 is not a melee game | 183 |
 | load: replay: failed to fill whole buffer | 5 |
 | load: the replay has no embedded map | 2 |
+| commands: commands: the held batch of frame 6624 outgrew the batch buffers | 1 |
 | start: game type 16 is not a melee game | 1 |
 | start: game type 20 is not a melee game | 1 |
 
@@ -48,4 +44,4 @@ Panics:
 
 none
 
-20419548 frames in 51.7 s on 28 threads: 394909 frames/s in all, 14104 per thread
+20399598 frames in 89.4 s on 28 threads: 228171 frames/s in all, 8149 per thread

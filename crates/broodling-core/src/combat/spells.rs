@@ -1,7 +1,7 @@
 //! The spell explosions of `do_missile_damage` built so far (`weapons.md` 5.2) and the status
 //! effects they leave: Irradiate (`spells.md` 2.3, `unit-timers.md` 3.3 to 3.5), Dark Swarm
-//! (`spells.md` 3.1), Plague (`spells.md` 3.2), Consume (`spells.md` 3.4) and Optical Flare
-//! (`spells.md` 2.9).
+//! (`spells.md` 3.1), Plague (`spells.md` 3.2), Consume (`spells.md` 3.4), Restoration
+//! (`spells.md` 2.8) and Optical Flare (`spells.md` 2.9).
 
 use super::fire::Hit;
 use crate::cadence::VisionCountdown;
@@ -32,6 +32,8 @@ const EMP: usize = 0x21;
 /// Feedback's weapon.
 const FEEDBACK: u8 = 0x6a;
 const OPTICAL_FLARE_OVERLAY: u16 = 0x3d0;
+/// The restoration overlays, small to large.
+const RESTORATION_OVERLAY: u16 = 0x3c7;
 /// The plague weapon: its damage gives the tick damage.
 const PLAGUE: usize = 0x3c;
 const PLAGUE_OVERLAY: u16 = 0x184;
@@ -402,9 +404,56 @@ impl Game {
             self.damage_unit(unit, amount, Slot::NONE, 0xff, true);
         }
         if self.units[unit].effects.plague == 0 {
-            // `unit_expire_plague`.
-            self.remove_unit_or_subunit_overlay(unit, PLAGUE_OVERLAY, PLAGUE_OVERLAY + 2);
+            self.expire_plague(unit);
         }
+    }
+
+    /// `unit_expire_plague`: the overlay goes and the timer is cleared.
+    fn expire_plague(&mut self, unit: Slot) {
+        self.remove_unit_or_subunit_overlay(unit, PLAGUE_OVERLAY, PLAGUE_OVERLAY + 2);
+        self.units[unit].effects.plague = 0;
+    }
+
+    /// Effect 0x10 when the target is alive (after a local sound): `restore_unit`.
+    /// A hallucination dies. Anything else takes the restoration overlay, burrowed or not, and
+    /// loses its parasites, blindness, ensnare, plague, irradiate, lockdown, maelstrom and acid
+    /// spores, each ending in that order as it would on its own.
+    pub(super) fn restoration_effect(&mut self, bullet: Slot) {
+        let t = self.bullets[bullet].target.unit;
+        if t.is_none() || self.removed_or_dying(t) {
+            return;
+        }
+        if self.units[t].status_flags & status::HALLUCINATION != 0 {
+            return self.kill_unit(t);
+        }
+        let s = self.overlay_size_index(t);
+        self.add_top_overlay_to_subunit_or_self(t, ImageId(RESTORATION_OVERLAY + s));
+        let u = &mut self.units[t];
+        u.parasites = 0;
+        // `unit_clear_blindness`: the mask only; vision is not refreshed here.
+        u.blind = 0;
+        if u.ensnare_timer != 0 {
+            self.expire_ensnare(t);
+        }
+        if self.units[t].effects.plague != 0 {
+            self.expire_plague(t);
+        }
+        if self.units[t].effects.irradiate != 0 {
+            self.remove_unit_or_subunit_overlay(t, IRRADIATE_OVERLAY, IRRADIATE_OVERLAY + 2);
+            let e = &mut self.units[t].effects;
+            e.irradiate = 0;
+            e.irradiated_by = Slot::NONE;
+            e.irradiate_player = 8;
+        }
+        if self.units[t].effects.lockdown != 0 {
+            self.units[t].effects.lockdown = 0;
+            self.expire_lockdown(t);
+        }
+        if self.units[t].effects.maelstrom != 0 {
+            self.units[t].effects.maelstrom = 0;
+            self.expire_maelstrom(t);
+        }
+        self.clear_acid_spores(t);
     }
 
     /// Effect 0xE, `consume_unit(caster, target)` when both are alive: a valid
