@@ -9,6 +9,7 @@ use crate::production::NO_UNIT;
 use crate::unit::status;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
+use broodling_rules::lo::LoKind;
 use broodling_rules::{OrderId, UnitId};
 
 const UNIT_MORPH: OrderId = OrderId(0x2a);
@@ -21,6 +22,8 @@ const MUTALISK: u16 = 0x2b;
 const COCOON: u16 = 0x3b;
 const LURKER_EGG: u16 = 0x61;
 const LURKER: u16 = 0x67;
+const ZERGLING: u16 = 0x25;
+const SCOURGE: u16 = 0x2f;
 /// Tech 0x20, Lurker Aspect: the Hydralisk's morph test.
 const LURKER_ASPECT: u8 = 0x20;
 /// units.dat flag: two units hatch from one egg.
@@ -141,10 +144,11 @@ impl Game {
         let id = u.unit_id;
         let previous = u.previous_unit_id;
         let two = units::SPECIAL_ABILITY_FLAGS[id.index()] & TWO_PER_EGG != 0;
-        if two {
-            // later: `create_second_egg_unit`, the twin at the landing dust's second offset.
-            self.mark_inexact(Inexact::Unsupported("the second unit of a two-unit egg"));
-        }
+        let second = if two {
+            self.create_second_egg_unit(unit)
+        } else {
+            None
+        };
         self.switch_construction_image(unit, false);
         self.complete_unit_without_placement(unit);
         let pos = self.unit_pos(unit);
@@ -165,7 +169,70 @@ impl Game {
         if previous != COCOON && previous != LURKER_EGG {
             let hatchery = self.units[unit].connected;
             self.apply_rally(hatchery, unit);
+            if let Some(s) = second {
+                self.apply_rally(hatchery, s);
+            }
         }
         self.begin_next_clearing(unit);
+    }
+
+    /// `create_second_egg_unit` (named `clamp_unit_position_to_collision_extents`):
+    /// the egg steps to its birth image's landing-dust offset 0 and its twin is created at
+    /// offset 1, both clamped into the map, then the twin is completed.
+    fn create_second_egg_unit(&mut self, unit: Slot) -> Option<Slot> {
+        let id = self.units[unit].unit_id;
+        let sprite = self.units[unit].flingy.sprite;
+        let main = self.sprites[sprite].main_image.get()?;
+        let dust = LoKind::LandingDust as u8;
+        let a = self.overlay_offset(main, dust, 0)?;
+        let b = self.overlay_offset(main, dust, 1)?;
+        let pos = self.unit_pos(unit);
+        let at = |o: (i8, i8)| {
+            Point::new(
+                pos.x.wrapping_add(i16::from(o.0)),
+                pos.y.wrapping_add(i16::from(o.1)),
+            )
+        };
+        let first = self.clamp_type_position(id, at(a));
+        let twin = self.clamp_type_position(id, at(b));
+        self.move_unit(unit, first);
+        let player = self.units[unit].player;
+        let second = self.create_unit(id, twin.x, twin.y, player)?;
+        let direction = match id.0 {
+            ZERGLING => 0x90,
+            SCOURGE => 0x10,
+            _ => 0,
+        };
+        self.set_unit_direction(second, direction);
+        self.complete_unit_without_placement(second);
+        self.copy_status_effects(second, unit);
+        Some(second)
+    }
+
+    /// `copy_and_reapply_unit_status_effects(dst, src)`: the status block
+    /// (`copy_unit_status_effects`: death timer, every status timer, the status
+    /// cycle, parasites, blind, acid spores and the bullet spread index) is copied, then each
+    /// active effect is reapplied and the speed updated. Irradiate's credit fields are not kept.
+    fn copy_status_effects(&mut self, dst: Slot, src: Slot) {
+        let s = &self.units[src];
+        let (death, effects, stim, ensnare) =
+            (s.death_timer, s.effects, s.stim_timer, s.ensnare_timer);
+        let (parasites, blind, spread) = (s.parasites, s.blind, s.spread_index);
+        let d = &mut self.units[dst];
+        let healed = d.effects.being_healed;
+        d.death_timer = death;
+        d.effects = effects;
+        d.effects.being_healed = healed;
+        d.stim_timer = stim;
+        d.ensnare_timer = ensnare;
+        d.parasites = parasites;
+        d.blind = blind;
+        d.spread_index = spread;
+        let e = &effects;
+        let active = e.matrix | e.lockdown | e.maelstrom | e.irradiate | e.stasis | e.plague;
+        if active != 0 || ensnare != 0 || stim != 0 || e.acid_spore_count != 0 {
+            // later: each effect's overlay and flags reapplied, then `unit_update_speed`.
+            self.mark_inexact(Inexact::Unsupported("status effects on a two-unit egg"));
+        }
     }
 }

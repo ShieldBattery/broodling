@@ -27,8 +27,11 @@ part of this spec are not witnessed yet.
 **Witnessed** for the larva morph (1.4) by `anthem-long` (Anthem ZvP, played from game start,
 every dump to frame 1500): the Unit Morph command on a larva (frame 9 and five more Drones), the
 spend, the egg with the Drone's build time counting down, the hatch on `sigorder 4`, the Drone's
-birth image, Zerg Birth with its -7 offset, and the supply and counters through the egg. The
-Overlord, two-unit eggs, cocoons, the rally and the supply-refused path are not witnessed yet.
+birth image, Zerg Birth with its -7 offset, and the supply and counters through the egg. Later
+dumps of the same capture witness Overlords (-42, frame 2076) and Zerglings (frame 2819, hatched
+at 3273: the egg moved to landing-dust offset 0, the twin created at offset 1 and completed
+before the egg, its status cycle copied), every dump through frame 3500. Cocoons, the rally and
+the supply-refused path are not witnessed yet.
 
 Three bodies are partly hidden by the anti-tamper code `orders.md` describes: `cancel_unit_impl`,
 the middle of `cancel_queued_unit` and of
@@ -399,8 +402,12 @@ The re-initialisation (`transform_unit_reinitialize`):
       `complete_unit_without_placement`, whose `finish_unit_pre` sets the direction again from
       the rules (Zergling 10, so 80; Scourge 0), so the first write is lost *(read; the rules
       direction is not 32, so no draw)*; then copy the egg's status effects onto it
-      (`copy_and_reapply_unit_status_effects`). If the egg was selected by the local player, the
-      new unit is added to the local selection (UI).
+      (`copy_and_reapply_unit_status_effects`). The copy (`copy_unit_status_effects`)
+takes the death timer, every status timer, irradiate's credit, parasites,
+      blind, acid spores, **the status cycle** (0x1B2, so the twin ticks in phase with its egg,
+      `unit-timers.md` 3.2) and **the bullet spread index** (0x1C0); each active effect is then
+      reapplied and the speed updated. If the egg was selected by the local player, the new unit
+      is added to the local selection (UI).
 3. Switch to the finished image (Init inline), then `complete_unit_without_placement(unit)`:
    hit points and shields to the maximum (its build time was set by the transform), direction
    from the rules, completed, counters, shown, idle order issued.

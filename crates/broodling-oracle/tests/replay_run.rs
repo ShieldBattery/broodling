@@ -27,7 +27,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("polestar-f4595", 4800),
     ("polestar-f6295", 6400),
     ("polestar-f7095", 7300),
-    ("anthem-long", 3200),
+    ("anthem-long", 3500),
     ("anthem-f2900", 3000),
 ];
 
