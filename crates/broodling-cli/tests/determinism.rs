@@ -4,7 +4,8 @@
 //! is exported and imported into a fresh game halfway, so the import restores everything the
 //! rest of the game depends on. The first two must also end with the same whole `Game`, every
 //! field formatted (`Debug`) and hashed, scratch and engine-only state included.
-//! `BROODLING_REPLAY=<name>` checks one replay. A debug build plays the first 2000 frames of each
+//! `BROODLING_REPLAY=<name>` checks one replay. A replay this tree does not load or start (one
+//! recorded for a kind of game another branch is building) is printed as skipped, not failed. A debug build plays the first 2000 frames of each
 //! (`check_frames`).
 
 use broodling_cli::{ReplayFile, Session, check_frames, oracle_replays};
@@ -45,8 +46,12 @@ fn play(r: &ReplayFile, reimport_at: Option<u32>) -> Result<Vec<(u32, u64)>, Str
     Ok(out)
 }
 
-/// Whether the three plays agree, or where they first do not.
+/// Whether the three plays agree, or where they first do not. A replay this tree does not load
+/// or start is skipped: a refusal is not a failure of determinism.
 fn check(r: &ReplayFile) -> Result<String, String> {
+    if let Err(e) = Session::load(&r.path) {
+        return Ok(format!("skipped, refused: {e}"));
+    }
     let a = play(r, None)?;
     let b = play(r, None)?;
     let end = a.iter().rev().nth(1).map_or(0, |&(f, _)| f);

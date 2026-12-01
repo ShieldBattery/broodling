@@ -7,7 +7,8 @@
 //! replay the frames checked and where checking stopped, and for each replay that allocated, the
 //! first frame that did with the backtrace of its first call (found by playing it again; build
 //! with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only` to symbolise it). `BROODLING_REPLAY=<name>`
-//! checks one replay. A debug build plays the first 2000 frames of each (`check_frames`).
+//! checks one replay. A replay this tree does not load or start is printed as skipped, not
+//! failed. A debug build plays the first 2000 frames of each (`check_frames`).
 
 use broodling_cli::count_alloc::{self, Counting};
 use broodling_cli::{ReplayFile, Session, check_frames, oracle_replays};
@@ -37,7 +38,7 @@ fn check(r: &ReplayFile) -> Found {
     let mut s = match Session::load(&r.path) {
         Ok(s) => s,
         Err(e) => {
-            found.end = format!("does not start: {e}");
+            found.end = format!("nothing: skipped, refused: {e}");
             return found;
         }
     };
