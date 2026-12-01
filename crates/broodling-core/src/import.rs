@@ -133,8 +133,8 @@ pub struct StateImage {
     pub pylon_refresh: bool,
     /// `pathing_ignored_unit`.
     pub pathing_exempt: Slot,
-    /// The iscript context. The game keeps these between steps but dumps do not hold them; every
-    /// step sets them before use.
+    /// The iscript context. Dumps do not hold it; between object steps all three are none, since
+    /// the unit walk and the bullet walk each clear theirs when done (iscript spec 4).
     pub context: IscriptContext,
     pub held: Held,
 }

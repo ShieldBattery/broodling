@@ -329,6 +329,11 @@ impl Game {
             }
             self.step_bullet_frame(b);
         }
+        // Both cleared after the walk. Left stale, the last bullet of
+        // the frame would swap the next frame's unit `SpriteOverlay` to the halo trail when a
+        // Goliath fired it (witnessed: `cv-f27400` 27447).
+        self.context.flingy = FlingyRef::None;
+        self.context.bullet = Slot::NONE;
     }
 
     /// `update_visibility_point`: a visible sprite's mask is the tile's visible
@@ -389,5 +394,25 @@ impl Game {
         if sprite.is_some() {
             self.sprite_set_animation(sprite, anim, true);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::game::FlingyRef;
+    use crate::list::Slot;
+
+    /// Witnessed on `cv-f27400` 27447: a stale Goliath missile would swap the next frame's
+    /// `SpriteOverlay`.
+    #[test]
+    fn the_bullet_walk_leaves_no_context_bullet() {
+        let mut g = crate::testkit::game();
+        g.context.bullet = Slot::new(3);
+        g.context.flingy = FlingyRef::Bullet(Slot::new(3));
+        g.context.unit = Slot::new(5);
+        g.step_bullets();
+        assert!(g.context.bullet.is_none());
+        assert_eq!(g.context.flingy, FlingyRef::None);
+        assert_eq!(g.context.unit, Slot::new(5), "the unit stays as it was");
     }
 }

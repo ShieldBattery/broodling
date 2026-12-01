@@ -80,8 +80,9 @@ pub enum FlingyRef {
     Bullet(Slot),
 }
 
-/// The three iscript context references. Callers set them; nothing clears them, so they go
-/// stale exactly as the game's do (iscript spec 4).
+/// The three iscript context references. Callers set them; the unit step and the bullet step
+/// clear theirs when done, and anything else leaves them stale exactly as the game's go
+/// (iscript spec 2, 4).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct IscriptContext {
     pub unit: Slot,

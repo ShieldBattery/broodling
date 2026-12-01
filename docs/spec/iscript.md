@@ -27,8 +27,9 @@ Per image, eight bytes: script, position, return position, current animation and
 
 Per game: three context references, "the unit, the flingy and the bullet currently being
 stepped" (section 4): `active_iscript_unit`, `active_iscript_flingy`,
-`active_iscript_bullet`. They are set by whoever is stepping and
-are not cleared afterwards, so their staleness is observable.
+`active_iscript_bullet`. They are set by whoever is stepping;
+only the bullet walk clears its two at its end (section 4), so the unit and a flingy set
+elsewhere can go stale observably.
 
 Per game, mutated by scripts: **the forward offset of each weapon**. One instruction overwrites
 it in what is otherwise rules data (section 5.6), so it is state, not a constant.
@@ -134,6 +135,15 @@ draws today.
 | A lone sprite | unchanged (stale) | unchanged (stale) | unchanged (stale) |
 | Test mode (3.1), per step | the unit, then restored | unchanged | unchanged |
 | Run-to-idle (6.3), while it runs | the unit, then restored | **the unit**, then restored | unchanged |
+| After the whole bullet walk (`step_bullets`) | unchanged | **none** | **none** |
+
+The bullet walk ends by writing null to `active_iscript_bullet` and `active_iscript_flingy`
+(past an anti-tamper span; OpenBW clears both the same way), and those
+two stores and the per-bullet ones are the only writes of the bullet
+reference. So no bullet is ever stale outside the walk: the next frame's unit scripts see no
+context bullet. Witnessed: `cv-f27400` 27447, a unit's `SpriteOverlay` of sprite 0x17C made the
+frame after a Goliath's missile was the last bullet stepped (with Charon Boosters), which the game
+did not swap to 0x1F9 (5.3, the `SpriteOverlay` swap).
 
 Consequences:
 
