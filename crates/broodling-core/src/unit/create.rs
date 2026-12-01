@@ -168,6 +168,12 @@ impl Game {
         u.invisibility_effects = 0;
         u.parasites = 0;
         u.blind = 0;
+        // The same block holds Irradiate's credit and the bullet spread word.
+        u.spread_index = 0;
+        u.held.spread_high = 0;
+        u.held.irradiated_by = Slot::NONE;
+        u.held.irradiate_player = 0;
+        u.held.unk125 = 0;
         u.status_flags = 0;
         u.order_flags = 0;
         u.pathing_flags = 0;

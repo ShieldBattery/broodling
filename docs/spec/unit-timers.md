@@ -65,7 +65,9 @@ completion and death as section 3.10 lists.
 | flags | 0x140 | u32 | Bits used here: 0x1 completed, 0x2 landed building, 0x4 air, 0x100 and 0x200 invisibility, 0x400 disabled, 0x800 cloak paid for by another unit *(meaning inferred from OpenBW's "passively cloaked")*, 0x8000 under disruption web, 0x0400_0000 invincible, 0x1000_0000 speed upgrade, 0x2000_0000 cooldown upgrade, 0x4000_0000 hallucination. |
 
 Initial values (`initialize_unit` zeroes 0x19C..0x1C3 with one block): every status
-field above is 0, including irradiate player (0, not 8) and the status cycle.
+field above is 0, including irradiate player (0, not 8) and the status cycle, and so is the
+bullet spread word at 0x1C0 (a reused slot does not keep its last owner's index: witnessed,
+tvz-long frame 10200).
 `initialize_unit_type` sets last attacking player to 8 and the building overlay
 state to the main image's flame-state count (3.8); `switch_construction_image` resets the latter
 for the new main image.
