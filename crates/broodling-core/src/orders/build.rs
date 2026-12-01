@@ -261,7 +261,10 @@ impl Game {
         self.units[scv].order_target.pos = target;
         let pos = self.unit_pos(scv);
         let delta = (target.x.wrapping_sub(pos.x), target.y.wrapping_sub(pos.y));
-        if self.step_blocked_by_terrain(scv, delta) {
+        // `unit_pathing_blocks_movement_delta` itself, not the movement wrapper that sends
+        // non-ground units to the map-bounds test: the SCV has lost its ground flag here, yet
+        // its clearance rect is refreshed (witnessed, Pole Star frame 3341).
+        if self.pathing_blocks_delta(scv, delta) {
             let ix0 = w16(px0 + l + 1).max(sx0);
             let ix1 = w16(px1 - r - 1).min(sx1);
             let iy0 = w16(py0 + t + 1).max(sy0);

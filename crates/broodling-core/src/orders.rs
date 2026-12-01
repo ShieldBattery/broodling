@@ -11,9 +11,9 @@ mod gather_state;
 mod idle;
 mod neutral;
 mod step;
-mod warp;
 #[cfg(test)]
 mod tests;
+mod warp;
 
 pub(crate) use step::UNDER_WEB;
 

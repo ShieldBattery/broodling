@@ -4,9 +4,9 @@
 use crate::game::{Game, Inexact};
 use crate::list::{ChooseAfter, Link, List, Slot};
 use crate::unit::status;
+use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
 use broodling_rules::{OrderId, SpriteId, UnitId};
-use broodling_rules::generated::units;
 
 /// units.dat special ability flag: the building needs psi.
 const REQUIRES_PSI: u32 = 0x8_0000;
@@ -77,8 +77,7 @@ impl Game {
         }
         self.pylons.list.iter(&self.pylons.links).any(|p| {
             let pos = self.unit_pos(p);
-            self.units[p].player == player
-                && in_psi_field(i32::from(pos.x), i32::from(pos.y), x, y)
+            self.units[p].player == player && in_psi_field(i32::from(pos.x), i32::from(pos.y), x, y)
         })
     }
 
@@ -120,8 +119,7 @@ impl Game {
             let was_disabled = r.status_flags & status::DISABLED != 0;
             let completed = r.status_flags & status::COMPLETED != 0;
             let pos = self.unit_pos(u);
-            let powered =
-                self.has_pylon_power_at(r.unit_id, pos.x.into(), pos.y.into(), r.player);
+            let powered = self.has_pylon_power_at(r.unit_id, pos.x.into(), pos.y.into(), r.player);
             if powered {
                 self.units[u].status_flags &= !status::DISABLED;
                 if completed && was_disabled {

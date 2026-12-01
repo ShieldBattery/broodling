@@ -104,9 +104,7 @@ impl Game {
             0x00 => return self.order_die(unit),
             0x30 => return self.order_protoss_build_self(unit),
             0x81 | 0xae => {
-                return self.mark_inexact(Inexact::Unsupported(
-                    "nuke tracking and warp-in orders",
-                ));
+                return self.mark_inexact(Inexact::Unsupported("nuke tracking and warp-in orders"));
             }
             _ => {}
         }

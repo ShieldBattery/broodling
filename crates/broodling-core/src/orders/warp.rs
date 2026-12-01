@@ -62,7 +62,12 @@ impl Game {
                     && self.units[probe].order_queue.is_empty()
                 {
                     let pos = self.unit_pos(b);
-                    self.issue_immediate_order(probe, WAIT_FOR_GAS, Target { pos, unit: b }, NO_FOW);
+                    self.issue_immediate_order(
+                        probe,
+                        WAIT_FOR_GAS,
+                        Target { pos, unit: b },
+                        NO_FOW,
+                    );
                 } else {
                     self.begin_next_queued_or_idle_order(probe);
                 }

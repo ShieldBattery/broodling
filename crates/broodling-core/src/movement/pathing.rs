@@ -370,7 +370,23 @@ impl Game {
         }
     }
 
-    /// `unit_pathing_blocks_movement_delta` for a ground unit, the map bounds for any other.
+    /// `unit_pathing_blocks_movement_delta` whatever the unit's ground flag:
+    /// the clearance rect and the segment test.
+    pub(crate) fn pathing_blocks_delta(&mut self, unit: Slot, d: (i16, i16)) -> bool {
+        let pos = self.unit_pos(unit);
+        let e = extents_of(self.units[unit].unit_id);
+        let Some(terrain) = self.world.terrain_arc() else {
+            self.mark_inexact(Inexact::Unsupported("terrain test on a game with no map"));
+            return false;
+        };
+        let mut clearance = self.units[unit].clearance;
+        let blocked = step_blocked(terrain.contours(), e, &mut clearance, pos, d);
+        self.units[unit].clearance = clearance;
+        blocked
+    }
+
+    /// `unit_movement_is_blocked_by_terrain`: the step test for a ground unit,
+    /// the map bounds for any other.
     pub(crate) fn step_blocked_by_terrain(&mut self, unit: Slot, d: (i16, i16)) -> bool {
         let pos = self.unit_pos(unit);
         let u = &self.units[unit];
