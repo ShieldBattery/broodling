@@ -320,6 +320,9 @@ impl Game {
         let mut cur = self.units.dying.head();
         while let Some(u) = cur.get() {
             cur = self.units.links[u.index()].next;
+            // The iscript unit and flingy are the dying unit; the bullet is
+            // left as it was.
+            self.set_unit_context(u);
             let sprite = self.units[u].flingy.sprite;
             if sprite.is_some() && self.sprites[sprite].flags & sprite_flags::HIDDEN != 0 {
                 self.destroy_sprite(sprite);

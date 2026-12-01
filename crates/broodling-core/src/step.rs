@@ -98,7 +98,7 @@ impl Game {
     }
 
     /// The iscript unit and flingy context for a unit's step.
-    fn set_unit_context(&mut self, unit: Slot) {
+    pub(crate) fn set_unit_context(&mut self, unit: Slot) {
         self.context.unit = unit;
         self.context.flingy = FlingyRef::Unit(unit);
     }

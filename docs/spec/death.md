@@ -505,6 +505,9 @@ which moves the trigger phase. The replay path does not (4.1).
 
 For each dying-list unit, the next taken first:
 
+0. The iscript unit and flingy globals are set to the unit; the
+   iscript bullet global is not touched. A dying building's script can read the unit (its
+   `liftoffcondjmp`, Pole Star frame 12053 on a Bunker killed by a bullet).
 1. If it has a sprite and is hidden: `destroy_sprite`, link null.
 2. `flingy_step_sprite_and_clear_if_empty`: one iscript step; a sprite left with no images is
    destroyed and dropped.
