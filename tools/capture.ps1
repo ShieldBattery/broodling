@@ -3,7 +3,7 @@
 #   tools\capture.ps1 -Replay <file.rep> -OutDir assets\oracle\<name> [-Frames "1-50,100"]
 #       [-Boundaries "init,early,objects"] [-ExitFrame 120] [-Static init]
 #
-# The game runs in the background (no focus, no cursor capture) at 16x replay speed. Dumps land in
+# The game runs in the background (no focus, no cursor capture, muted) at 16x replay speed. Dumps land in
 # <OutDir>\dumps; see brooddump's full_dump config for the meaning of the options. Nothing from
 # brooddump is copied here: this only launches it.
 param(
@@ -13,12 +13,14 @@ param(
     [string]$Boundaries = "init,early",
     [int]$ExitFrame = 10,
     [string]$Static = "init",
-    [string]$Brooddump = (Join-Path $PSScriptRoot "..\..\brooddump"),
+    [string]$Brooddump = "",
     [int]$TimeoutSec = 600
 )
 $ErrorActionPreference = "Stop"
 
 $Replay = (Resolve-Path -LiteralPath $Replay).Path
+# Resolved here, not as a parameter default: $PSScriptRoot is empty there when run with -File.
+if (-not $Brooddump) { $Brooddump = Join-Path (Split-Path -Parent $PSCommandPath) "..\..\brooddump" }
 $Brooddump = (Resolve-Path -LiteralPath $Brooddump).Path
 $launcherExe = Join-Path $Brooddump "target\debug\launcher.exe"
 if (-not (Test-Path -LiteralPath $launcherExe)) { throw "build brooddump first: $launcherExe is missing" }
