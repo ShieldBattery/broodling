@@ -517,9 +517,13 @@ impl Game {
             }
             let mut order = OrderId(order);
             if order.0 == 0x08 {
-                if self.units[unit].subunit.is_some() {
-                    // later: the turret's own attack order on the target, queue honoured.
-                    self.mark_inexact(Inexact::Unsupported("attack right clicks with a turret"));
+                // The turret is issued its own attack-unit order on the target first, before
+                // the parent's requirement check, queue honoured.
+                let sub = self.units[unit].subunit;
+                if sub.is_some() {
+                    let so = OrderId(units::ATTACK_UNIT[self.units[sub].unit_id.index()]);
+                    let clicked = Target { pos, unit: target };
+                    self.issue_command_order(sub, so, clicked, fow, &group, queued);
                 }
                 order = OrderId(units::ATTACK_UNIT[self.units[unit].unit_id.index()]);
             }

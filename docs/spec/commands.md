@@ -600,7 +600,8 @@ point is used as given.
       fields decoded from the dumps at 32-bit unit +0xF8 point, +0xFC unit).
    8. 0x08 (attack): if the unit has a subunit, the subunit is first issued its units.dat
       attack-unit order on the target, honouring the queue flag. **This happens before the
-      parent's requirement check.** Then `order` becomes the parent's attack-unit order.
+      parent's requirement check.** Then `order` becomes the parent's attack-unit order. Witnessed:
+      Siege Tanks right-clicking an enemy, TvZ frame 15498 (`tvz-long`).
    9. `check_order_requirements(order, command_user, unit)`. On failure, skip.
    10. Issue the order, through `unit_issue_or_queue_order_targeting_unit` or
        `unit_issue_or_queue_order_at_position`, both into

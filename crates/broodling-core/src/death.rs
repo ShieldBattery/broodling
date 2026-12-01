@@ -40,9 +40,27 @@ impl Game {
         }
         let sub = self.units[unit].subunit;
         if sub.is_some() && !crate::collision::is_subunit_type(self.units[unit].unit_id) {
-            // later: the turret's main image moves to the parent's sprite, then the turret is
-            // destroyed (`transfer_unit_order_to_unit`).
-            self.mark_inexact(Inexact::Unsupported("the death of a unit with a turret"));
+            // `transfer_unit_order_to_unit`: the turret's main image moves to the
+            // front of the parent's sprite, then the turret is destroyed.
+            let (ss, ps) = (
+                self.units[sub].flingy.sprite,
+                self.units[unit].flingy.sprite,
+            );
+            if ss.is_some()
+                && ps.is_some()
+                && let Some(img) = self.sprites[ss].main_image.get()
+            {
+                self.sprites[ss].images.unlink(&mut self.image_links, img);
+                self.sprites[ps]
+                    .images
+                    .push_head(&mut self.image_links, img);
+                let i = &mut self.images[img];
+                i.parent = ps;
+                i.flags &= !crate::sprite::image_flags::DIRECTIONAL;
+                self.sprites[ss].main_image = Slot::NONE;
+            }
+            self.destroy_unit(sub);
+            self.units[unit].subunit = Slot::NONE;
         }
         self.units[unit].order_state = 1;
         if self.sprite_hidden(unit) {
@@ -142,7 +160,12 @@ impl Game {
         self.remove_references(unit, true);
         self.clear_bullet_references(unit);
         if crate::collision::is_subunit_type(id) {
-            self.mark_inexact(Inexact::Unsupported("a turret's death"));
+            // Step 7: onto the dying list, off its player's list, no subunit link; the
+            // all-units counter skips subunit types.
+            self.units.dying.insert_second(&mut self.units.links, unit);
+            let p = usize::from(self.units[unit].player);
+            self.units.players[p].unlink(&mut self.units.player_links, unit);
+            self.units[unit].subunit = Slot::NONE;
             return;
         }
         if !hidden && matches!(id.0, 0x6e | 0x95 | 0x9d) {

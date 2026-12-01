@@ -197,7 +197,7 @@ or `step_hidden_unit_frame` (hidden), with no state test:
 2. A subunit `S`: `S`'s sprite's main image moves to the front of the unit's sprite's image list
    (`transfer_unit_order_to_unit`: the image's sprite becomes the parent's and its
    flag 0x8 is cleared; `S`'s sprite loses its main image), then `destroy_unit(S)`, subunit link
-   cleared.
+   cleared. Witnessed: a Siege Tank dying, TvZ frame 15991 (`tvz-long`).
 3. Order state = 1.
 4. Hidden: `hide_unit` (no effect) and `destroy_unit`.
 5. Otherwise a hallucination with flag 0x80000000 clear: 1.3.
