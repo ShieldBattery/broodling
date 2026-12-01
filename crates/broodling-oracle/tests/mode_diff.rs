@@ -2,8 +2,7 @@
 //! (`docs/spec/live-vs-replay.md`): each dump of the second is imported and compared with the
 //! first's dump of the same frame and boundary, and every differing class is printed with the
 //! first frame it differs at. A tool, not a check: it runs only when
-//! `MODE_PAIRS=<stock capture>:<other capture>[,...]` is set, and reads the second capture's
-//! folder directly whatever its mode.
+//! `MODE_PAIRS=<stock capture>:<other capture>[,...]` is set.
 
 mod common;
 
@@ -25,12 +24,7 @@ fn mode_differences() {
             .iter()
             .find(|c| c.name == stock)
             .expect("stock capture");
-        let dir = common::repo().join("assets/oracle").join(sb);
-        let b = &common::Capture {
-            name: sb.to_string(),
-            dumps: dir.join("dumps"),
-            replay: a.replay.clone(),
-        };
+        let b = caps.iter().find(|c| c.name == sb).expect("other capture");
         let (setup, _) = a.load();
         let terrain = common::terrain(&setup);
         let fa = a.dump_files();

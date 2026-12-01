@@ -41,8 +41,10 @@ const ENROLLED: &[&str] = &[
     "mapdmg-zero",
     "mapspr-zero",
     "polestar-long",
+    "polestar-sb-opening",
     "runA",
     "runB",
+    "sbteam-stock-zero",
     "team11-zero",
     "tvb6-zero",
     "tvp-zero",
@@ -59,9 +61,11 @@ fn has_early(cap: &Capture) -> bool {
 fn run(cap: &Capture) -> Vec<String> {
     let name = cap.name.as_str();
     let bytes = std::fs::read(&cap.replay).expect("replay reads");
-    let setup = broodling_load::game_setup_from_replay(&bytes)
-        .expect("replay loads")
-        .setup;
+    let setup = cap.mode.apply(
+        broodling_load::game_setup_from_replay(&bytes)
+            .expect("replay loads")
+            .setup,
+    );
     let mut game = match Game::start(&setup) {
         Ok(g) => g,
         Err(e) => return vec![format!("{name}: the game does not start: {e}")],

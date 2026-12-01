@@ -31,7 +31,9 @@ pub(crate) mod gid {
     pub const RETURN_MINERALS: OrderId = OrderId(0x5a);
 }
 
-/// `unit_first_queued_order_in_mask_0x7dd`: 0x4F, 0x51, 0x52, 0x53, 0x55..0x59.
+/// `unit_first_queued_order_in_mask_0x7dd`: 0x4F, 0x51, 0x52, 0x53, 0x55..0x59, the orders
+/// that move to, wait at or work a resource. ShieldBattery's `is_uncollided_harvest_order` is
+/// the same set.
 pub(crate) const fn in_gather_mask(o: u8) -> bool {
     let d = o.wrapping_sub(0x4f);
     d <= 10 && 0x7dd & (1 << d) != 0
@@ -371,6 +373,9 @@ impl Game {
     pub(crate) fn order_reset_harvest_collision(&mut self, unit: Slot) {
         if self.first_queued(unit).is_some_and(|o| in_gather_mask(o.0)) {
             self.issue_order_without_target(unit, order::RESET_HARVEST_COLLISION, false);
+            if self.logic_fix(crate::ruleset::LogicFix::HarvestCollisionRestore) {
+                self.requeue_collision_reset_first(unit);
+            }
             return self.begin_next_clearing(unit);
         }
         self.units[unit].status_flags &= !(NO_UNIT_COLLISION | GATHERING);
@@ -381,6 +386,28 @@ impl Game {
         }
         self.reset_unit_movement(unit);
         self.begin_next_clearing(unit);
+    }
+
+    /// ShieldBattery's `HarvestCollisionRestore` (`game_thread.rs`
+    /// `order_reset_collision_harvester`): the collision reset just queued again at the end goes
+    /// to the front of the queue once a non-harvest order is queued behind the harvest orders.
+    fn requeue_collision_reset_first(&mut self, unit: Slot) {
+        let links = &self.orders.links;
+        let queue = self.units[unit].order_queue;
+        let Some(requeued) = queue.tail().get() else {
+            return;
+        };
+        if self.orders.arena[requeued].order != order::RESET_HARVEST_COLLISION {
+            return;
+        }
+        let first_other = queue
+            .iter(links)
+            .find(|&o| !in_gather_mask(self.orders.arena[o].order.0));
+        if first_other.is_some_and(|o| o != requeued) {
+            let u = &mut self.units[unit];
+            u.order_queue.unlink(&mut self.orders.links, requeued);
+            u.order_queue.push_head(&mut self.orders.links, requeued);
+        }
     }
 
     /// 0x96 (`order_reset_collision`), every frame.

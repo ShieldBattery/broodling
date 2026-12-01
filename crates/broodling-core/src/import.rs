@@ -136,6 +136,8 @@ pub struct StateImage {
     /// The iscript context. Dumps do not hold it; between object steps all three are none, since
     /// the unit walk and the bullet walk each clear theirs when done (iscript spec 4).
     pub context: IscriptContext,
+    /// A team game's main players and starting races.
+    pub team: crate::game::TeamState,
     pub held: Held,
 }
 

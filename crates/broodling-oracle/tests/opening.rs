@@ -92,7 +92,8 @@ fn run(name: &str, dir: &Path, replay: &Path) -> Vec<String> {
     let bytes = std::fs::read(replay).expect("replay reads");
     let mut loaded = broodling_load::game_setup_from_replay(&bytes).expect("replay loads");
     let batches = loaded.commands().expect("commands decode");
-    let setup = loaded.setup;
+    // Every capture these read is of stock playback.
+    let setup = loaded.setup.into_stock_playback();
     let mut game = Game::start(&setup).expect("game starts");
     game.run_early_steps();
     let tracing = std::env::var_os("BROODLING_TRACE").is_some();

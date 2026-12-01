@@ -104,6 +104,16 @@ impl Game {
             // `clear_player_selection`.
             self.selections.units[p] = [Slot::NONE; crate::select::SELECTION_SIZE];
         }
+        if !self.play.replay {
+            // later: the live path (`live-vs-replay.md` A1): the player from the net id, the
+            // dropped result, the trigger timer.
+            self.mark_inexact(crate::game::Inexact::Unsupported("a live departure"));
+        } else if self.play.dispatch == crate::setup::Dispatch::ShieldBattery {
+            // ShieldBattery's replay dispatch forces the next trigger pass after a replayed
+            // Leave Game, as the live departure does (witnessed: polestar-sb-f14495 frame
+            // 14528, anthem-sb-f14195 14226).
+            self.triggers.execution_timer = 1;
+        }
     }
 
     /// `eliminate_defeated_player(p)` in a non-team melee game: the slot becomes

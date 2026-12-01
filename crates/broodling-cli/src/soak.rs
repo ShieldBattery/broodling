@@ -45,6 +45,8 @@ pub struct Played {
     pub outcome: Outcome,
     /// Every distinct reason the run left the contract for (up to the game's limit).
     pub reasons: Vec<String>,
+    /// Whether the loader played it as ShieldBattery does (a replay with `Sbat`).
+    pub shieldbattery: bool,
 }
 
 /// A reason in words specific enough to act on: an order or a command by id and name.
@@ -134,6 +136,7 @@ fn play(r: &ReplayFile, index: usize) -> Played {
         frames: 0,
         outcome: Outcome::Exact,
         reasons: Vec::new(),
+        shieldbattery: false,
     };
     // Kept outside the guard so a panic still says where it was.
     let mut frame: Option<u32> = None;
@@ -166,6 +169,7 @@ fn play(r: &ReplayFile, index: usize) -> Played {
                 };
             }
         };
+        played.shieldbattery = loaded.setup.multiplayer;
         let mut s = match Session::start(loaded.setup, batches, loaded.frames) {
             Ok(s) => s,
             Err(e) => {
@@ -232,7 +236,9 @@ pub fn run(replays: &[ReplayFile], workers: usize) -> Vec<Played> {
 pub fn report(results: &[Played], wall: f64, workers: usize) -> String {
     let mut s = String::new();
     let n = results.len();
-    let mut by_outcome: BTreeMap<&str, usize> = BTreeMap::new();
+    // Outcomes by how the loader plays the replay: ShieldBattery playback for a replay with
+    // `Sbat`, stock playback for any other (refused replays are counted where they loaded).
+    let mut by_outcome: BTreeMap<&str, [usize; 2]> = BTreeMap::new();
     for p in results {
         let k = match &p.outcome {
             Outcome::Refused { .. } => "refused",
@@ -240,11 +246,14 @@ pub fn report(results: &[Played], wall: f64, workers: usize) -> String {
             Outcome::Exact => "exact to the end",
             Outcome::Inexact { .. } => "left the contract",
         };
-        *by_outcome.entry(k).or_default() += 1;
+        by_outcome.entry(k).or_default()[usize::from(p.shieldbattery)] += 1;
     }
-    let _ = writeln!(s, "{n} replays\n\n| outcome | replays |\n|---|---:|");
-    for (k, c) in &by_outcome {
-        let _ = writeln!(s, "| {k} | {c} |");
+    let _ = writeln!(
+        s,
+        "{n} replays\n\n| outcome | stock playback | ShieldBattery playback |\n|---|---:|---:|"
+    );
+    for (k, [stock, sb]) in &by_outcome {
+        let _ = writeln!(s, "| {k} | {stock} | {sb} |");
     }
     let started: Vec<&Played> = results
         .iter()
@@ -420,6 +429,7 @@ mod tests {
                 frames: 10,
                 outcome: Outcome::Exact,
                 reasons: Vec::new(),
+                shieldbattery: false,
             },
             Played {
                 index: 1,
@@ -430,10 +440,12 @@ mod tests {
                     remaining: 15,
                 },
                 reasons: vec!["x".into(), "y".into()],
+                shieldbattery: true,
             },
         ];
         let s = report(&results, 1.0, 1);
-        assert!(s.contains("| exact to the end | 1 |"), "{s}");
+        assert!(s.contains("| exact to the end | 1 | 0 |"), "{s}");
+        assert!(s.contains("| left the contract | 0 | 1 |"), "{s}");
         assert!(s.contains("| x | 1 | 5 | 15 |"), "{s}");
         assert!(s.contains("| y | 1 |"), "{s}");
     }

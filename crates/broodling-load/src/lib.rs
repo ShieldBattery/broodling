@@ -12,7 +12,9 @@ use std::io::Cursor;
 use broodling_core::command::FrameCommands;
 use broodling_core::limits::PoolLimits;
 use broodling_core::ruleset::{GameSource, ReplayVersion};
-use broodling_core::setup::{GameSetup, PLAYER_SLOTS, PlayerSetup};
+use broodling_core::setup::{
+    Dispatch, GameSetup, LogicVersion, PLAYER_SLOTS, PlayerSetup, TeamInit,
+};
 use broodrep::{BroodrepError, GameType, Replay, ReplaySection};
 
 pub use commands::{CommandError, UserMap, command_length, decode_command, decode_commands};
@@ -190,6 +192,7 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
         .read_raw_section(ReplaySection::MapData)?
         .ok_or(LoadError::NoMap)?;
     let map = read_map(&chk)?;
+    let shieldbattery = shieldbattery_playback(&mut replay)?;
 
     Ok(LoadedReplay {
         setup: GameSetup {
@@ -202,10 +205,67 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
             map,
             num_teams,
             alliances_allowed,
+            multiplayer: shieldbattery.is_some(),
+            team: shieldbattery.and_then(|s| s.team),
+            dispatch: if shieldbattery.is_some() {
+                Dispatch::ShieldBattery
+            } else {
+                Dispatch::Stock
+            },
+            logic: shieldbattery.map(|s| s.logic).unwrap_or_default(),
         },
         frames,
         replay,
     })
+}
+
+/// What a replay's `Sbat` section sets up for ShieldBattery playback.
+#[derive(Clone, Copy, Debug)]
+struct ShieldBatteryPlayback {
+    team: Option<TeamInit>,
+    logic: LogicVersion,
+}
+
+/// `Sbat`'s starting races (ShieldBattery's `replay.rs`, `add_shieldbattery_data`), raw: the
+/// parsed form keeps only Zerg, Terran, Protoss and Random.
+const SBAT_STARTING_RACES: usize = 0x1a;
+
+/// A replay with a ShieldBattery `Sbat` section loads as ShieldBattery playback
+/// (`docs/spec/live-vs-replay.md` 5): the multiplayer flag, its dispatch, its logic version, and
+/// a team game's main players and starting races.
+fn shieldbattery_playback(
+    replay: &mut Replay<Cursor<Vec<u8>>>,
+) -> Result<Option<ShieldBatteryPlayback>, LoadError> {
+    let Some(data) = replay.get_shieldbattery_section()? else {
+        return Ok(None);
+    };
+    let raw = replay
+        .read_raw_section(ReplaySection::ShieldBattery)?
+        .unwrap_or_default();
+    let mut main_players = data.team_game_main_players;
+    // As ShieldBattery reads it: any main player past 7 other than "no team" means no team game.
+    if main_players.iter().any(|&p| p >= 8 && p != 0xff) {
+        main_players = [0; 4];
+    }
+    let mut starting_races = [0u8; 12];
+    match raw.get(SBAT_STARTING_RACES..SBAT_STARTING_RACES + 12) {
+        Some(races) => starting_races.copy_from_slice(races),
+        None => {
+            for (dst, race) in starting_races.iter_mut().zip(data.starting_races) {
+                *dst = race as u8;
+            }
+        }
+    }
+    Ok(Some(ShieldBatteryPlayback {
+        team: (main_players != [0; 4]).then_some(TeamInit {
+            main_players,
+            starting_races,
+        }),
+        logic: LogicVersion {
+            version: data.game_logic_version.unwrap_or(0),
+            disabled: data.disabled_logic_fixes.unwrap_or(0),
+        },
+    }))
 }
 
 /// The header holds the game template from 0x81 (`restore_game_data_from_replay_header`

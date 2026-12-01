@@ -30,6 +30,8 @@ pub struct Capture {
     pub name: String,
     pub dumps: PathBuf,
     pub replay: PathBuf,
+    /// How the real game played the replay; the engine plays it the same way.
+    pub mode: broodling_oracle::captures::PlaybackMode,
 }
 
 /// One state dump of a capture.
@@ -64,14 +66,12 @@ pub fn captures() -> Vec<Capture> {
             } else {
                 dir.clone()
             };
-            // The engine plays stock playback only so far (`captures::PlaybackMode`).
-            (broodling_oracle::captures::PlaybackMode::of(&dir)
-                == broodling_oracle::captures::PlaybackMode::Stock)
-                .then(|| Capture {
-                    name: e.file_name().to_string_lossy().into_owned(),
-                    dumps,
-                    replay,
-                })
+            Some(Capture {
+                name: e.file_name().to_string_lossy().into_owned(),
+                mode: broodling_oracle::captures::PlaybackMode::of(&dir),
+                dumps,
+                replay,
+            })
         })
         .collect();
     out.sort_by(|a, b| a.name.cmp(&b.name));
@@ -112,7 +112,7 @@ impl Capture {
         let bytes = std::fs::read(&self.replay).expect("replay reads");
         let mut loaded = broodling_load::game_setup_from_replay(&bytes).expect("replay loads");
         let commands = loaded.commands().expect("commands decode");
-        (loaded.setup, commands)
+        (self.mode.apply(loaded.setup), commands)
     }
 }
 

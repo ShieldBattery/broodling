@@ -1009,14 +1009,16 @@ Top vs Bottom replay restating the team setup at frames 308, 457 and 1629 (`fs2v
 - Writes `game + 0xfc + command_user * 4 = mask | 1 << command_user | (old & 0xff00)`.
 
 **Cheat (0x12).** Ignored in multiplayer (`apply_cheat_flags_and_grant_resources` returns at once
-when `is_multiplayer`). Whether `is_multiplayer` is set while playing back a multiplayer replay
-was not checked.
+when `is_multiplayer`). Stock playback is not multiplayer, ShieldBattery playback is
+(`live-vs-replay.md` 1, 3.2).
 
 ### 4.13 Leave game (0x57) (summary)
 
-The handler acts only in a replay. It calls `handle_game_player_departure(-1, command_user,
-reason, false)`. A live game reaches the same function from the network layer
-*(the live caller was not found)*. For a non-team game:
+The handler acts only in a replay (`is_replay`). It calls `handle_game_player_departure(-1,
+command_user, reason, false)`, whose branch is chosen by `is_replay` too: the
+replay side takes the player from its argument, the live side from the network id. A live game
+reaches the same function from the network layer *(the live caller was not found)*. For a
+non-team game:
 
 1. Clear the player's trigger list.
 2. If the player's game result byte (`game + 0xe610 + p`) is 0:
@@ -1032,13 +1034,18 @@ reason, false)`. A live game reaches the same function from the network layer
 
 Alliances, shared vision and resources are untouched. The reason byte of a replay's command is never
 0x40000006, so a replayed leave always sets result 2. Witnessed: Pole Star frame 14528, with the
-victory at 14542 (`polestar-f14495`). Live team games (`is_team_game`: multiplayer with a template
-team count) skip all of this while a connected human teammate remains; a replay never takes that
-branch, since playback is not multiplayer (`game-start.md` 3.1 step 5).
+victory at 14542 (`polestar-f14495`).
+
+In a team game (`is_team_game`: multiplayer with a template team count) steps 1 and 2 run only
+when no connected human remains on the team. Stock playback is not multiplayer and never takes
+that branch. ShieldBattery playback does, and on the replay side the player it marks is the
+command user's force byte, not the player (`live-vs-replay.md` 3.5, witnessed in
+`sbteam-long`).
 
 **Live versus replay.** The live path (a network player id, not −1) also sets the trigger
 execution timer to 1 (`schedule_trigger_execution_immediate`), which moves the
-trigger phase; the replay path does not (`death.md` 4.1).
+trigger phase; the replay path does not (`death.md` 4.1), but ShieldBattery's dispatcher sets it
+after a replayed Leave Game (`live-vs-replay.md` 3.2).
 
 ## 5. Ordering and RNG
 
@@ -1169,6 +1176,4 @@ is settled, keep 0x0f.
 - Whether `command_user` and `unique_command_user` can differ in a melee game.
 - Refund amounts in `cancel_unit_impl` and the queue shift in `cancel_queued_unit`.
 - The field at `game + 0xe608` that gates order 0x9b in build commands.
-- Whether `is_multiplayer` is set during playback of a multiplayer replay, which decides whether a
-  replay's cheat commands could act.
 - The live path's frame stall when no turn is ready (1.2) is inferred, not read.

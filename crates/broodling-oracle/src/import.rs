@@ -88,6 +88,10 @@ pub fn state_image(snap: &Snapshot) -> Result<StateImage, ConvertError> {
         pylon_refresh: snap.misc.pylon_refresh != 0,
         pathing_exempt: slot(snap.misc.pathing_ignored_unit),
         context: Default::default(),
+        team: broodling_core::game::TeamState {
+            main_players: snap.game.team_game_main_player,
+            starting_races: snap.game.starting_races,
+        },
         held: tables::held(snap),
         sprites: sprites.images,
     })

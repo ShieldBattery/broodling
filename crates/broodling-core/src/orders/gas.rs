@@ -12,6 +12,41 @@ use crate::path::legal::clip;
 use broodling_rules::OrderId;
 use broodling_rules::generated::units;
 
+/// The offsets from a gas building's position ShieldBattery's `GasWorkerUnwalkableExit` tries, in
+/// order: every multiple of 8 within 72 by 40, those 72 or 40 out last, then the nearest first,
+/// ties by x then y (`game_thread.rs` `find_walkable_position_for_gas_worker`, which lists them).
+const UNWALKABLE_EXIT_SEARCH: [(i16, i16); 209] = unwalkable_exit_search();
+
+const fn unwalkable_exit_search() -> [(i16, i16); 209] {
+    const fn key((x, y): (i16, i16)) -> i32 {
+        let edge = (x == 72 || x == -72 || y == 40 || y == -40) as i32;
+        let (x, y) = (x as i32, y as i32);
+        edge << 30 | (x * x + y * y) << 16 | (x + 128) << 8 | (y + 128)
+    }
+    let mut out = [(0, 0); 209];
+    let mut n = 0;
+    let mut x = -72;
+    while x <= 72 {
+        let mut y = -40;
+        while y <= 40 {
+            out[n] = (x, y);
+            n += 1;
+            y += 8;
+        }
+        x += 8;
+    }
+    let mut i = 1;
+    while i < out.len() {
+        let mut j = i;
+        while j > 0 && key(out[j]) < key(out[j - 1]) {
+            out.swap(j, j - 1);
+            j -= 1;
+        }
+        i += 1;
+    }
+    out
+}
+
 /// Order timers inside the building and after a blocked exit.
 const INSIDE: u8 = 37;
 const BLOCKED_EXIT: u8 = 18;
@@ -19,6 +54,12 @@ const BLOCKED_EXIT: u8 = 18;
 impl Game {
     /// 0x53 (`order_harvest_gas`): gated while active, every frame while hidden.
     pub(crate) fn order_in_gas_building(&mut self, w: Slot) {
+        if self.logic_fix(crate::ruleset::LogicFix::GasWorkerUnwalkableExit)
+            && self.units[w].order_state == 5
+            && self.units[w].order_timer == 0
+        {
+            self.free_gas_worker_from_unwalkable(w);
+        }
         let t = self.units[w].order_target.unit;
         let hidden = self.sprite_hidden(w);
         if !hidden && (t.is_none() || !self.is_gas_building_for(t, w) || self.carries_powerup(w)) {
@@ -40,6 +81,37 @@ impl Game {
             }
             5 if self.units[w].order_timer == 0 => self.leave_gas_building(w, t),
             _ => {}
+        }
+    }
+
+    /// ShieldBattery's `GasWorkerUnwalkableExit` (`game_thread.rs` `order_harvest_gas`), before
+    /// the order runs on the frame the worker leaves: one in an unwalkable region is moved, with
+    /// `move_unit`, to the first spot near the building's position that is on the map and in a
+    /// walkable region. The exit search then starts from there.
+    fn free_gas_worker_from_unwalkable(&mut self, w: Slot) {
+        let Some(terrain) = self.world.terrain() else {
+            return;
+        };
+        let regions = terrain.regions();
+        let unwalkable = |p: Point| {
+            regions
+                .regions()
+                .get(usize::from(regions.region_at(p.x as u16, p.y as u16)))
+                .is_some_and(|r| !r.is_walkable())
+        };
+        let gas = self.units[w].order_target.unit;
+        if !unwalkable(self.unit_pos(w)) || gas.is_none() {
+            return;
+        }
+        let at = self.unit_pos(gas);
+        let (mw, mh) = self.map_size_i32();
+        let found = UNWALKABLE_EXIT_SEARCH.iter().find_map(|&(dx, dy)| {
+            let p = Point::new(at.x.checked_add(dx)?, at.y.checked_add(dy)?);
+            let on_map = p.x >= 0 && p.y >= 0 && i32::from(p.x) < mw && i32::from(p.y) < mh;
+            (on_map && !unwalkable(p)).then_some(p)
+        });
+        if let Some(p) = found {
+            self.move_unit(w, p);
         }
     }
 
@@ -129,5 +201,20 @@ impl Game {
             None => self.find_placement_near_point_in(w, to, None, true)?,
         };
         Some((p, dir))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::UNWALKABLE_EXIT_SEARCH as S;
+
+    #[test]
+    fn unwalkable_exit_search_follows_shieldbattery_list() {
+        assert_eq!(S[..5], [(0, 0), (-8, 0), (0, -8), (0, 8), (8, 0)]);
+        assert_eq!(S[13..15], [(-16, -8), (-16, 8)]);
+        assert_eq!(S[68..70], [(32, 16), (-40, 0)]);
+        assert_eq!(S[152..155], [(64, 32), (0, -40), (0, 40)]);
+        assert_eq!(S[183..185], [(-72, 0), (72, 0)]);
+        assert_eq!(S[208], (72, 40));
     }
 }

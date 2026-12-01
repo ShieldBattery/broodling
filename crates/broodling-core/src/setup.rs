@@ -135,4 +135,88 @@ pub struct GameSetup {
     /// allows allies (`allies_enabled`, template +0xF) and is not in tournament mode (+0x12).
     /// Its matchmaker tests read the viewer's session, which a replay being played has none of.
     pub alliances_allowed: bool,
+    /// The game's `is_multiplayer` (`docs/spec/live-vs-replay.md`): clear for stock playback of
+    /// a replay, set for a live game and for ShieldBattery's playback. Whether the game is a
+    /// replay being played (`is_replay`) is [`GameSource`]'s.
+    pub multiplayer: bool,
+    /// A team game's main players and starting races, which a replay's header does not hold
+    /// (from ShieldBattery's `Sbat` section, or a live lobby).
+    pub team: Option<TeamInit>,
+    /// How a replay's commands are handed to the game: as the stock client does, or as
+    /// ShieldBattery does (`live-vs-replay.md` 3.2).
+    pub dispatch: Dispatch,
+    /// The ShieldBattery game logic version and disabled fixes the game was played with.
+    pub logic: LogicVersion,
+}
+
+impl GameSetup {
+    /// This replay as the stock client plays it, whatever ShieldBattery recorded in it: the
+    /// multiplayer flag clear, stock dispatch, no team restore and no ShieldBattery logic.
+    pub fn into_stock_playback(mut self) -> Self {
+        self.multiplayer = false;
+        self.team = None;
+        self.dispatch = Dispatch::Stock;
+        self.logic = LogicVersion::default();
+        self
+    }
+}
+
+/// How a game is being played, as the game's own flags say (`docs/spec/live-vs-replay.md` 1):
+/// simulation code tests these, never a mode by name.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Play {
+    /// `is_replay`: the commands come from a replay.
+    pub replay: bool,
+    /// `is_multiplayer`.
+    pub multiplayer: bool,
+    /// The game template's team count.
+    pub num_teams: u8,
+    pub dispatch: Dispatch,
+    pub logic: LogicVersion,
+}
+
+impl Play {
+    pub fn of(setup: &GameSetup) -> Self {
+        Self {
+            replay: matches!(setup.source, GameSource::Replay(_)),
+            multiplayer: setup.multiplayer,
+            num_teams: setup.num_teams,
+            dispatch: setup.dispatch,
+            logic: setup.logic,
+        }
+    }
+
+    /// `is_team_game`: multiplayer, and the template has teams.
+    pub const fn is_team_game(&self) -> bool {
+        self.multiplayer && self.num_teams != 0
+    }
+}
+
+/// A team game's state the replay header does not hold (`live-vs-replay.md` 2.2, 3.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TeamInit {
+    /// Each team's main player (game +0xDC), 0xFF for an absent team.
+    pub main_players: [u8; 4],
+    /// The races of the lobby slots before the team remap (game +0xD0).
+    pub starting_races: [u8; 12],
+}
+
+/// How a replay's commands reach the game.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Dispatch {
+    /// `step_replay_commands`: each command runs as its own slot.
+    #[default]
+    Stock,
+    /// ShieldBattery's `process_replay_commands`: a team game's command runs as the team's main
+    /// player, and a replayed Leave Game forces the next trigger pass.
+    ShieldBattery,
+}
+
+/// ShieldBattery's game logic version and the fixes the game turned off (`live-vs-replay.md`
+/// 3.4). Version 0, the default, is a game without ShieldBattery's logic changes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LogicVersion {
+    pub version: u16,
+    /// Bits of the fixes turned off (`LogicFix::disable_bit` in ShieldBattery).
+    pub disabled: u32,
 }

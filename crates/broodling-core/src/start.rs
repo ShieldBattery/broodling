@@ -108,6 +108,24 @@ impl Game {
         // Map load flags the pylon refresh (`game-start.md` 3.1).
         g.pylon_refresh = true;
         g.players = Players::from_setup(&setup.players, STARTING_MINERALS);
+        g.play = crate::setup::Play::of(setup);
+        // `cache_initial_player_types_and_races`: the header's races; a team
+        // game's lobby races and main players, which the header does not hold, come with the
+        // setup (ShieldBattery's `Sbat`) and are written where ShieldBattery writes them, before
+        // `init_unit_data` (`live-vs-replay.md` 4.1).
+        for (dst, p) in g.team.starting_races.iter_mut().zip(&setup.players) {
+            *dst = p.race;
+        }
+        if let Some(team) = setup.team {
+            g.team.main_players = team.main_players;
+            g.team.starting_races = team.starting_races;
+        }
+        if g.play.is_team_game() {
+            // later: `live-vs-replay.md` 2.2 B4 to B9, the shared bases and team control.
+            g.mark_inexact(crate::game::Inexact::Unsupported(
+                "a team game's shared bases",
+            ));
+        }
         if setup.game_type == TOP_VS_BOTTOM {
             g.players.ally_forces(&setup.players);
         }

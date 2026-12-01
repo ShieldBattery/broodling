@@ -69,7 +69,6 @@ pub struct Held {
     pub countdown_timer: u32,
     pub leaderboard: [u8; 16],
     pub pauses_remaining: [u8; 8],
-    pub team_game_main_player: [u8; 4],
     pub active_net_players: u8,
     pub player_randomization: [u32; 8],
     /// `(id, storm id, team)` of each of the 12 player records.

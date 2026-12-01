@@ -41,11 +41,13 @@ const ENROLLED: &[&str] = &[
     "mix-f0001",
     "mix-long",
     "polestar-long",
+    "polestar-sb-opening",
     "pvp-long",
     "pvt-long",
     "pvz-long",
     "runA",
     "runB",
+    "sbteam-stock-zero",
     "team11-zero",
     "tvb6-zero",
     "tvp-zero",
@@ -123,7 +125,7 @@ fn run(cap: &Capture) -> Vec<String> {
     };
     let bytes = std::fs::read(&cap.replay).expect("replay reads");
     let loaded = broodling_load::game_setup_from_replay(&bytes).expect("replay loads");
-    let setup = loaded.setup;
+    let setup = cap.mode.apply(loaded.setup);
     let game = match Game::start(&setup) {
         Ok(g) => g,
         Err(e) => return vec![format!("{name}: the game does not start: {e}")],

@@ -25,6 +25,10 @@ fn setup() -> GameSetup {
         players,
         num_teams: 0,
         alliances_allowed: false,
+        multiplayer: false,
+        team: None,
+        dispatch: crate::setup::Dispatch::Stock,
+        logic: crate::setup::LogicVersion::default(),
         map: MapSetup {
             width: 64,
             height: 64,

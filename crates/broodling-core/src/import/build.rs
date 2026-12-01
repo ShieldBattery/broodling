@@ -31,6 +31,8 @@ impl Game {
         });
         g.ruleset = Ruleset::resolve(setup.source);
         g.alliances_allowed = setup.alliances_allowed;
+        g.play = crate::setup::Play::of(setup);
+        g.team = state.team;
         let terrain = match terrain {
             Some(t) => t,
             None => {

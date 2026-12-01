@@ -47,7 +47,7 @@ use crate::flingy::Target;
 use crate::game::Game;
 use crate::geom::Point;
 use crate::list::{Link, List, Slot};
-use crate::ruleset::QueueLimitExemption;
+use crate::ruleset::{LogicFix, QueueLimitExemption};
 use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::generated::{orders, units};
@@ -257,6 +257,7 @@ impl Game {
         if self.units[unit].order == id::DIE {
             return;
         }
+        let shieldbattery_limits = self.logic_fix(LogicFix::OrderQueueLimits);
         while let Some(tail) = self.units[unit].order_queue.tail().get() {
             let t = self.orders.arena[tail].order;
             let remove = if clear {
@@ -270,6 +271,23 @@ impl Game {
             self.remove_queued_order(unit, tail);
         }
         let new = QueuedOrder { order, fow, target };
+        if shieldbattery_limits {
+            // ShieldBattery's `prepare_issue_order` and `can_allocate_order`
+            // (`bw_scr/game.rs`): Die always fits; an order a command issued needs fewer than 12
+            // queued and the pool not low; one the game inserts, fewer than 20. No flying-SCV
+            // exception, and Cloak is queued like any other order.
+            let queued = self.units[unit].order_queue.len(&self.orders.links);
+            let fits = order == id::DIE
+                || if self.processing_commands {
+                    queued < 12 && !self.orders.is_low()
+                } else {
+                    queued < 20
+                };
+            if fits {
+                self.append_order(unit, new);
+            }
+            return;
+        }
         if self.units[unit].order == id::BUILD
             && order == id::RESET_COLLISION
             && self.units[unit].order_queue_count >= 8
@@ -301,8 +319,14 @@ impl Game {
         self.issue_immediate_order(unit, order, Target::default(), NO_FOW);
     }
 
-    /// `do_next_queued_order` (spec 1.4): activate the head of the queue.
+    /// `do_next_queued_order` (spec 1.4): activate the head of the queue, then ShieldBattery's
+    /// `RestartStalledWalk` where it applies.
     pub fn do_next_queued_order(&mut self, unit: Slot) {
+        self.do_next_queued_order_body(unit);
+        self.restart_stalled_walk(unit);
+    }
+
+    fn do_next_queued_order_body(&mut self, unit: Slot) {
         // Step 1, the computer-owned burrowed preamble, is not reached by human players.
         let u = &self.units[unit];
         let Some(head) = u.order_queue.head().get() else {

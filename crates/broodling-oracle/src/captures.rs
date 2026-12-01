@@ -19,6 +19,18 @@ pub enum PlaybackMode {
 }
 
 impl PlaybackMode {
+    /// The setup a replay's loader made (which plays a ShieldBattery replay as ShieldBattery
+    /// does), as this mode plays it.
+    pub fn apply(
+        self,
+        setup: broodling_core::setup::GameSetup,
+    ) -> broodling_core::setup::GameSetup {
+        match self {
+            Self::Stock => setup.into_stock_playback(),
+            Self::ShieldBattery => setup,
+        }
+    }
+
     /// The mode recorded in a capture folder.
     pub fn of(dir: &Path) -> Self {
         match std::fs::read_to_string(dir.join("mode")) {
@@ -141,9 +153,7 @@ pub fn discover(root: &Path) -> Vec<Capture> {
             replay: replay.clone(),
             mode: PlaybackMode::of(&dir),
         };
-        // The engine plays stock playback only so far; a capture of another mode is left out
-        // until it can be played the same way (`docs/spec/live-vs-replay.md` 5).
-        if capture.mode == PlaybackMode::Stock && !capture.dump_names().is_empty() {
+        if !capture.dump_names().is_empty() {
             out.push(capture);
         }
     }

@@ -343,14 +343,14 @@ impl Game {
         marked.iter().filter(|&&m| m).count() as u32
     }
 
-    /// `update_trigger_victory_states` in a replay.
+    /// `update_trigger_victory_states`.
     ///
     /// Its single-player cheat states do not apply. Giving the local player 2 also sets the
     /// result-check timer to 45, which a melee run has already done: a state of 3 or more comes
     /// only from a Victory action. The trigger lists of the players whose state is not 0 or 4
-    /// are freed only in multiplayer (`is_multiplayer`), which a replay is not: a winner keeps
-    /// its list (witnessed: anthem-f14195 frame 14232, fs2v2-f10745 10791, polestar-f14495
-    /// 14542).
+    /// are freed only in multiplayer (`is_multiplayer`), which stock playback is not: a winner
+    /// keeps its list there (witnessed: anthem-f14195 frame 14232, fs2v2-f10745 10791,
+    /// polestar-f14495 14542).
     fn resolve_victory_states(&mut self) {
         let active: [bool; 8] = core::array::from_fn(|p| self.player_is_active(p));
         let mut state = self.triggers.victory_states;
@@ -376,6 +376,15 @@ impl Game {
                 self.triggers.results[p] = s;
                 if s == 2 {
                     self.eliminate_defeated_player(p as u8);
+                }
+            }
+        }
+        // Multiplayer only (`live-vs-replay.md` A2; witnessed under ShieldBattery playback:
+        // polestar-sb-f14495 frame 14531, anthem-sb-f14195 14229).
+        if self.play.multiplayer {
+            for (p, &s) in state.iter().enumerate() {
+                if !matches!(s, 0 | 4) {
+                    self.triggers.lists[p] = None;
                 }
             }
         }

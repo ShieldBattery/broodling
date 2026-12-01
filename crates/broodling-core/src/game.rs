@@ -156,6 +156,15 @@ impl Default for Countdowns {
     }
 }
 
+/// A team game's state (`docs/spec/live-vs-replay.md` 2.2): read only under `is_team_game`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TeamState {
+    /// Each team's main player (game +0xDC), 0xFF for an absent team; zero outside team games.
+    pub main_players: [u8; 4],
+    /// The lobby slots' races before the team remap (game +0xD0).
+    pub starting_races: [u8; 12],
+}
+
 /// All simulation state.
 #[derive(Clone, Debug)]
 pub struct Game {
@@ -189,6 +198,14 @@ pub struct Game {
     pub(crate) brood_war: bool,
     /// Whether the Alliance command acts ([`crate::setup::GameSetup::alliances_allowed`]).
     pub(crate) alliances_allowed: bool,
+    /// How the game is played: the game's `is_replay` and `is_multiplayer` and what goes with
+    /// them (`docs/spec/live-vs-replay.md`).
+    pub(crate) play: crate::setup::Play,
+    /// Set while the frame's commands run: ShieldBattery's order queue limit tells an order a
+    /// command issued from one the game inserts (`LogicFix::OrderQueueLimits`).
+    pub(crate) processing_commands: bool,
+    /// A team game's main players (game +0xDC) and the lobby's starting races (game +0xD0).
+    pub team: TeamState,
     /// The frame counter, used only to stamp inexactness reports so far.
     pub frame: u32,
     pub rng: Rng,
@@ -260,6 +277,9 @@ impl Game {
             tileset: config.tileset,
             brood_war: config.brood_war,
             alliances_allowed: false,
+            play: crate::setup::Play::default(),
+            processing_commands: false,
+            team: TeamState::default(),
             frame: 0,
             rng: Rng::new(config.seed),
             units: Units::new(l.units),

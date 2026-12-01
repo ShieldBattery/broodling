@@ -540,8 +540,12 @@ countdowns.
   a swappable library.
 - **Game version:** the latest SC:R (13515). That covers SC:R replays in general, apart from
   rare uses of game-breaking bugs fixed along the way.
-- **ShieldBattery logic versions:** all of them eventually. The modifications are small and
-  swap in as versioned rules, so the first pass may ignore them and target stock SC:R.
+- **ShieldBattery playback:** a replay with an `Sbat` section plays as ShieldBattery plays it
+  (`is_multiplayer` set, its team table, its command dispatch and its logic fixes), since that
+  is how the game was played; any other replay plays as stock playback. The mode is the two
+  flags the binary tests plus the two ShieldBattery-only fields (`spec/live-vs-replay.md` 5).
+  Every logic fix is built as a named rule (`ruleset.rs` `LogicFix`); none acts in the corpus
+  (`broodling fixes`), so none is witnessed.
 - **Lobby resolution:** built in `broodling-lobby` for the melee family, and it must give the
   game's own results; ShieldBattery replays witness it (`spec/lobby.md`). ShieldBattery
   today creates a normal game lobby in the background and lets the game randomise races,

@@ -6,7 +6,11 @@
 //! a named question and never compares build numbers itself.
 //!
 //! The gates below were read from the 1.23.10g (build 13515) executable. None has been checked
-//! against a capture of the game playing an old replay yet.
+//! against a capture of the game playing an old replay yet. ShieldBattery's logic fixes
+//! ([`LogicFix`]) are another such variation, chosen by the game's logic version.
+
+use crate::game::Game;
+use crate::setup::LogicVersion;
 
 /// Where the commands being simulated come from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,6 +123,112 @@ impl Ruleset {
             queue_limit_exemption,
             current_unit_requirement,
         }
+    }
+}
+
+/// ShieldBattery's game logic fixes (`docs/spec/live-vs-replay.md` 3.4): changes ShieldBattery
+/// makes to how the game plays, each applied when the game's logic version has it and the game
+/// did not turn it off (ShieldBattery's `replay.rs` `LogicFix`, `game_thread.rs`
+/// `logic_fix_active`). Stock games, and stock playback of any replay, have version 0: none.
+/// One of ShieldBattery's fixes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LogicFix {
+    /// Die always fits in a unit's order queue; an order issued without queueing is limited to
+    /// 12 queued orders, one the game inserts itself to 20 (`orders::prepare_issue_order`).
+    OrderQueueLimits,
+    /// A worker that entered a gas building on unwalkable terrain can still get out.
+    GasWorkerUnwalkableExit,
+    /// The cost check answers for the None unit id as the 64-bit build does. Only the AI asks,
+    /// and games with computer players are not started, so nothing applies it yet.
+    NoneUnitCostMatches64Bit,
+    /// A worker gets its collision back before a non-harvest order queued behind a harvest
+    /// order.
+    HarvestCollisionRestore,
+    /// A unit an attack had stalled mid-move starts walking again when given somewhere to go.
+    RestartStalledWalk,
+}
+
+impl LogicFix {
+    /// The logic version that introduced the fix.
+    pub const fn introduced_in(self) -> u16 {
+        match self {
+            Self::OrderQueueLimits => 1,
+            Self::GasWorkerUnwalkableExit => 3,
+            Self::NoneUnitCostMatches64Bit => 4,
+            Self::HarvestCollisionRestore => 5,
+            Self::RestartStalledWalk => 6,
+        }
+    }
+
+    /// The bit that turns the fix off, for the fixes a game may play without.
+    pub const fn disable_bit(self) -> Option<u32> {
+        match self {
+            Self::RestartStalledWalk => Some(1),
+            _ => None,
+        }
+    }
+
+    /// Whether a game played with `logic` applies the fix.
+    pub const fn active(self, logic: LogicVersion) -> bool {
+        logic.version >= self.introduced_in()
+            && match self.disable_bit() {
+                Some(bit) => logic.disabled & bit == 0,
+                None => true,
+            }
+    }
+}
+
+impl Game {
+    /// Whether this game applies `fix`.
+    pub(crate) const fn logic_fix(&self, fix: LogicFix) -> bool {
+        fix.active(self.play.logic)
+    }
+
+    /// ShieldBattery's `RestartStalledWalk` (`game_thread.rs` `restart_stalled_walk`), after
+    /// `do_next_queued_order` and after the Attack Unit order: a unit flagged as moving to
+    /// somewhere it is not, under iscript-controlled movement, held still by one of its attack
+    /// animations, has the moving flag cleared so its next movement starts the walk.
+    pub(crate) fn restart_stalled_walk(&mut self, unit: crate::list::Slot) {
+        const MOVING: u8 = 0x2;
+        const ATTACK_ANIMATION: u8 = 0x8;
+        const ISCRIPT_CONTROLLED: u8 = 2;
+        if !self.logic_fix(LogicFix::RestartStalledWalk)
+            || self.units[unit].order == crate::orders::id::DIE
+        {
+            return;
+        }
+        let f = &self.units[unit].flingy;
+        if f.movement_type != ISCRIPT_CONTROLLED
+            || f.flags & (MOVING | ATTACK_ANIMATION) != MOVING
+            || f.move_target.pos == f.position
+        {
+            return;
+        }
+        let sprite = f.sprite;
+        let stalled = sprite.is_some()
+            && self.sprites[sprite]
+                .main_image
+                .get()
+                .is_some_and(|i| matches!(self.images[i].iscript.animation, 2 | 3 | 5 | 6 | 8 | 9));
+        if stalled {
+            self.units[unit].flingy.flags &= !MOVING;
+        }
+    }
+}
+
+#[cfg(test)]
+mod logic_fix_tests {
+    use super::LogicFix;
+    use crate::setup::LogicVersion;
+
+    #[test]
+    fn a_fix_needs_its_version_and_no_disable_bit() {
+        let v = |version, disabled| LogicVersion { version, disabled };
+        assert!(!LogicFix::OrderQueueLimits.active(v(0, 0)));
+        assert!(LogicFix::OrderQueueLimits.active(v(1, 0)));
+        assert!(!LogicFix::HarvestCollisionRestore.active(v(3, 0)));
+        assert!(LogicFix::RestartStalledWalk.active(v(6, 0)));
+        assert!(!LogicFix::RestartStalledWalk.active(v(6, 1)));
     }
 }
 

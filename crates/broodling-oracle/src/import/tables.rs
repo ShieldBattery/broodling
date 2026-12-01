@@ -235,7 +235,6 @@ pub(super) fn held(s: &Snapshot) -> Held {
         countdown_timer: g.countdown_timer,
         leaderboard: g.leaderboard,
         pauses_remaining: g.pauses_remaining,
-        team_game_main_player: g.team_game_main_player,
         active_net_players: g.active_net_players,
         player_randomization: g.player_randomization,
         player_records: g

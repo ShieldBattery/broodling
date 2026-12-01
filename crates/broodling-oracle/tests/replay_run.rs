@@ -78,6 +78,10 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("ffa8-f23655", 23719),
     ("ffa8-f36800", 36899),
     ("team11-long", 31300),
+    ("polestar-sb-opening", 400),
+    ("polestar-sb-f4395", 4600),
+    ("polestar-sb-f14495", 14575),
+    ("anthem-sb-f14195", 14273),
     ("cv-long", 30800),
     ("cv-f25330", 25530),
     ("cv-f27400", 27600),
@@ -181,7 +185,7 @@ fn run(cap: &Capture, log: &mut String) -> Option<Outcome> {
     let bytes = std::fs::read(&cap.replay).expect("replay reads");
     let mut loaded = broodling_load::game_setup_from_replay(&bytes).expect("replay loads");
     let batches = loaded.commands().expect("commands decode");
-    let setup = loaded.setup;
+    let setup = cap.mode.apply(loaded.setup);
     let mut game = match Game::start(&setup) {
         Ok(g) => g,
         Err(e) => {

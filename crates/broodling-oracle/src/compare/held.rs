@@ -58,19 +58,23 @@ fn game(c: &mut Comparison, g: &Game, s: &Snapshot) {
     let m = &s.misc;
     c.check("held.custom score", "game", t.custom_score, h.custom_score);
     c.check(
+        "game.team",
+        "game",
+        (t.team_game_main_player, t.starting_races),
+        (g.team.main_players, g.team.starting_races),
+    );
+    c.check(
         "held.game setup",
         "game",
         (
             t.player_forces,
             t.force_flags,
-            t.team_game_main_player,
             t.active_net_players,
             t.player_randomization,
         ),
         (
             h.player_forces,
             h.force_flags,
-            h.team_game_main_player,
             h.active_net_players,
             h.player_randomization,
         ),

@@ -507,7 +507,8 @@ After every player's triggers have run:
 3. For players 0 to 7 in order: a non-zero per-run state is stored in the game result byte
    (+0xE610) **only if that byte is 0**; if the byte is now 2, `eliminate_defeated_player`.
 4. In multiplayer (`is_multiplayer`), a player whose per-run state is not 0 or 4 has its trigger
-   list cleared. A replay is not multiplayer, so a winner and a defeated player keep their lists
+   list cleared (witnessed in ShieldBattery playback: `polestar-sb-f14495`, `anthem-sb-f14195`).
+   Stock playback is not multiplayer, so a winner and a defeated player keep their lists
    (witnessed: anthem-f14195 frame 14232, fs2v2-f10745 10791, polestar-f14495 14542), and a
    winner's Defeat condition copies the unit count caches at every later run (anthem-f14195
    frame 14263, polestar-f14495 14573).
@@ -546,17 +547,20 @@ command handler passes `net = -1` (`commands.md` 4.13):
 result 1; any other → `mark_trigger_player_dropped`, result 2**.
    The two database names are swapped against the message. Both: if `player` is below 8 and not
    an observer, clear its trigger list; if its result byte is 0, set it and
-   `eliminate_defeated_player`. *(Live team game: only when no connected human remains on the
-   team. A replay is not multiplayer, so it never takes the team branch.)*
+   `eliminate_defeated_player`. *(Team game: only when no connected human remains on the
+   team. Stock playback is not multiplayer and never takes this branch; in ShieldBattery
+   playback the player passed is the command user's force byte, `live-vs-replay.md` 3.5.)*
 3. `clear_player_selection(player)`.
 4. Game byte +0xF1 = the player count from `storm_get_player_slot_bounds` *(not read further)*.
 
 The leaver's units become player 11's inside the command step, before the frame's object step.
 Alliances and shared vision are untouched.
 
-**Live versus replay.** A live departure (`net` not −1) also marks the network player left and
-**sets the trigger execution timer to 1** (`schedule_trigger_execution_immediate`),
-which moves the trigger phase. The replay path does not (4.1).
+**Live versus replay.** The branch is chosen by `is_replay`. A live departure (`net` not −1)
+also marks the network player left and **sets the trigger execution timer to 1**
+(`schedule_trigger_execution_immediate`), which moves the trigger phase. The replay
+path does not (4.1); ShieldBattery's dispatcher sets the timer after a replayed Leave Game
+(`live-vs-replay.md` 3.2).
 
 ### 1.12 The dying-list pass (`step_units`, `kernel.md` 3.2 pass 5)
 

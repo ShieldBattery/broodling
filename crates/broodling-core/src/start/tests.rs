@@ -29,6 +29,10 @@ fn setup() -> GameSetup {
         },
         num_teams: 0,
         alliances_allowed: false,
+        multiplayer: false,
+        team: None,
+        dispatch: crate::setup::Dispatch::Stock,
+        logic: crate::setup::LogicVersion::default(),
     }
 }
 

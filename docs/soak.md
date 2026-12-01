@@ -10,8 +10,19 @@ cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir> > docs/s
 ```
 
 (then put this header back). `BROODLING_SOAK_WHERE=<text>` also prints to stderr, for each
-replay whose first departure contains the text, its position and frame. The `soak` profile is release with overflow checks, so an
-overflow is caught as a panic. The corpus below is a private folder of 5124 replays
+replay whose first departure contains the text, its position and frame. Replays with an `Sbat`
+section play as ShieldBattery playback, the rest as stock playback, and the outcome table counts
+the two separately. The `soak` profile is release with overflow checks, so an overflow is
+caught as a panic. The corpus below is a private folder of 5124 replays of every kind; the
+report is aggregates only, and names a replay, when it must, by its position in the sorted
+listing.
+
+"Exact to the end" means no step reached a subsystem that is not built; with no oracle it is
+not proof the game matched (the captures are that proof). A run that leaves the contract keeps
+playing to its end, so the second table counts every reason a replay reaches (a game remembers
+its first 16), not only the first.
+
+5124 replays
 
 | outcome | replays |
 |---|---:|

@@ -196,7 +196,10 @@ impl Game {
             0x02 => self.order_guard(unit),
             0x03 => self.order_player_guard(unit),
             0x06 | 0x33 => self.order_move(unit),
-            0x0a => self.order_attack_unit(unit),
+            0x0a => {
+                self.order_attack_unit(unit);
+                self.restart_stalled_walk(unit);
+            }
             0x0b => self.order_attack_fixed_range(unit),
             0x0e => self.order_attack_move(unit),
             0x12 => self.order_tower_guard(unit),
