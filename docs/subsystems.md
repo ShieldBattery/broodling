@@ -602,9 +602,19 @@ reads it:
   and gate 2 the old handling (build 0, below 6342), which changes only an error code.
 - Witnessed: a legacy 8-player melee (`ffa8-zero` at frame 0 and both early steps, `ffa8-long`
   from frame 105).
-- Not yet seen: a legacy replay of original StarCraft (not Brood War). `Game::start` assumes Brood
-  War (`brood_war`, which skips Brood War-only map units and drives the hero sprite rule); whether
-  the game derives that flag from the replay is not read.
+- **The Brood War flag** (game +0x10350) is not taken from a replay. `load_replay_file_contents`
+  reads the header's engine byte (header +0) only to fail an expansion replay when the flag is 0;
+an engine-0 replay changes nothing, and `save_replay` writes the
+  flag into that byte. The flag is the playing client's, set by the menus and the
+  launch path (`run_title_screen` sets it for a launched map), so a replay of original
+  StarCraft played in SC:R runs on Brood War rules, as `Game::start` assumes (`brood_war: true`).
+  Its simulation readers, for the record: `create_chk_unit` (Brood War-only units),
+  `check_dat_requirements` / `check_unit_requirements` (opcode 0xFF24), `unit_armor_bonus`
+  (the Ultralisk family's +2), `unit_apply_speed_upgrades` (unit 0x30), `get_attack_range` and
+  `get_target_acquisition_range` (0x11/0x12 with weapon 0xA, and 0x4E), the Goliath-family sprite
+  overlay, `player_set_tech_researched` (ids >= 0x18) and `player_set_upgrade_level` (ids >= 0x2E),
+  the AI's melee scripts, and the map's era and CHK version checks. No other rules data depends on
+  the replay. Not yet witnessed with an engine-0 replay.
 
 ## Later goals
 
