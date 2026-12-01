@@ -55,6 +55,9 @@ impl Game {
         self.step_dying_units();
         let mut walk = ChooseAfter::new(&self.units.active);
         while let Some(u) = walk.advance(&self.units.links) {
+            // Both contexts are the unit: a walk animation started by the
+            // movement runs inline and signals this unit's flingy.
+            self.set_unit_context(u);
             self.step_active_unit_frame(u);
         }
         if self.vision_refresh {

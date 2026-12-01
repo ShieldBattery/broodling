@@ -135,7 +135,12 @@ start, before the frame loop; see `game-start.md`.
    and has its visibility updated every frame (`vision.md` 1.3, 1.7). A unit with flag 0x4000 (its creep
    recession could not register, pool full) first retries it (`throttled_creep_update`);
 while that fails it is not freed (`creep.md` 4.4).
-6. **Active list, movement** (`step_active_unit_frame`).
+6. **Active list, movement** (`step_active_unit_frame`), with the iscript unit and
+   flingy contexts both set to the unit first. A walk animation the movement starts
+   runs inline (`image_set_iscript_animation` steps the script), so its order signals land on the
+   moving unit: a Valkyrie's Walking sets its order signal 0x40, witnessed at frame 8354 of
+   `tvz-f8295`. An attached subunit's movement switches only the unit context to the subunit and
+   back.
 7. On a vision refresh frame: revealer list, reveal each unit's area.
 8. **Active list, visibility**: update each unit's visibility, and for units with invisibility
    flags (0x300) zero the invisibility effect count, then run the secondary order wait (3.7;
