@@ -124,7 +124,7 @@ unit flag 0x1000 holds the mine to it. States above 6 return.
 | 3 | `T = find_spider_mine_target`. None: return (retry next gate). Found: **order target unit = T** (position not touched); animation 0x1A (UnBurrow) inline; sprite flag 0x40 cleared; secondary order 0x17 if changed (ends the burrow cloak: `vision.md` 1.9); state 4; fall into 4. |
 | 4 | Order signal bit 4 (the UnBurrow script, three `Wait(1)`): clear it; sprite elevation = units.dat elevation (4); no-collide cleared. Order target unit none: **state 1** (it will burrow again). Else `set_flingy_move_target_to_intercept(mine, T)` (below), state 5, return. Signal not set: return. |
 | 5 | `reveal_spider_mine` (`reset_unit_movement`, unit flags 0x10 and 0x800 cleared, sprite id back to the flingy's sprite), **every gate**. Target none, or not within 0x240 (576) of the mine: stop, state 1, return. Else intercept again; then within 0x1E (30): order target unit = none, order target position = own position, animation 0x0D (SpecialState1) inline, state 6, and the state 6 test runs in the same call. Else reached is 2: stop, state 1. |
-| 6 | Order signal bit 1: `kill_unit`. |
+| 6 | Order signal bit 1 (tested, **not cleared**): `kill_unit`. The dying mine keeps the bit (witnessed: a mine detonating in a legacy 8-player melee, frame 16600, `ffa8-windows`). |
 
 **Target search** (`find_spider_mine_target`): none if the mine has unit flag 0x8000
 (cannot attack). Otherwise `find_nearest_unit_around_unit(mine, acq << 5, is_valid_spider_mine_target)`

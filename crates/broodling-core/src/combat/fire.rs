@@ -186,6 +186,7 @@ impl Game {
             0x11 => self.disruption_web_effect(bullet),
             0x15 => self.optical_flare_effect(bullet),
             6 => self.parasite_effect(bullet),
+            7 => self.spawn_broodlings_effect(bullet),
             _ => self.mark_inexact(Inexact::Unsupported("a spell explosion")),
         }
     }
@@ -396,7 +397,7 @@ impl Game {
 
     /// `increment_unit_kills`: saturating at 255, and an Interceptor credits its
     /// Carrier too while it has one (an orphan's parent is none).
-    fn increment_kills(&mut self, unit: Slot) {
+    pub(super) fn increment_kills(&mut self, unit: Slot) {
         let u = &mut self.units[unit];
         u.kills = u.kills.saturating_add(1);
         let parent = u.hangar_parent;

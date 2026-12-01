@@ -6,6 +6,7 @@ use super::fire::Hit;
 use crate::cadence::VisionCountdown;
 use crate::finder::Rect;
 use crate::game::{Game, Inexact};
+use crate::geom::Point;
 use crate::list::Slot;
 use crate::unit::{max_energy, status};
 use broodling_rules::generated::{units, weapons};
@@ -26,6 +27,9 @@ const DISRUPTION_WEB: UnitId = UnitId(0x69);
 const DISRUPTION_WEB_TIMER: u16 = 0x168;
 const CONSUME: u8 = 0x10;
 const OPTICAL_FLARE_OVERLAY: u16 = 0x3d0;
+const BROODLING: UnitId = UnitId(0x28);
+/// A Broodling's default death timer (`unit_get_default_death_timer`).
+const BROODLING_TIMER: u16 = 0x708;
 /// units.dat special ability flags.
 const BUILDING: u32 = 0x1;
 const ORGANIC: u32 = 0x1_0000;
@@ -185,6 +189,55 @@ impl Game {
         self.set_sprite_elevation(sprite, 0xb);
         self.complete_unit_without_placement(s);
         self.shorten_death_timer(s, timer);
+    }
+
+    /// Effect 7 when the parent and the target are alive, `spawn_broodlings(caster, target)`
+    /// (`spells.md` 3.6): unless the target is a hallucination two Broodlings,
+    /// each at the first point the Broodling fits or else where the caster could be placed near
+    /// it, the second starting 4 pixels further; then the target dies, credited to the caster.
+    pub(super) fn spawn_broodlings_effect(&mut self, bullet: Slot) {
+        let b = self.bullets[bullet];
+        let (caster, t) = (b.parent, b.target.unit);
+        if caster.is_none()
+            || t.is_none()
+            || self.removed_or_dying(caster)
+            || self.removed_or_dying(t)
+        {
+            return;
+        }
+        if self.units[t].status_flags & status::HALLUCINATION == 0 {
+            let tp = self.unit_pos(t);
+            let mut p = Point::new(tp.x.wrapping_sub(2), tp.y.wrapping_sub(2));
+            for _ in 0..2 {
+                if !self.unit_type_fits_at(BROODLING, p.x, p.y) {
+                    let bounds = Rect::new(
+                        p.x.wrapping_sub(32),
+                        p.y.wrapping_sub(32),
+                        p.x.wrapping_add(32),
+                        p.y.wrapping_add(32),
+                    );
+                    match self.find_placement_near_point_in(caster, p, Some(bounds), false) {
+                        Some(out) => p = out,
+                        None => {
+                            p = Point::new(p.x.wrapping_add(4), p.y.wrapping_add(4));
+                            continue;
+                        }
+                    }
+                }
+                let at = self.clamp_to_map(BROODLING, p);
+                let player = self.units[caster].player;
+                // A failure shows an error to the caster's player and nothing else.
+                if let Some(u) = self.create_unit(BROODLING, at.x, at.y, player) {
+                    self.complete_unit_without_placement(u);
+                    self.shorten_death_timer(u, BROODLING_TIMER);
+                }
+                p = Point::new(p.x.wrapping_add(4), p.y.wrapping_add(4));
+            }
+        }
+        let player = self.units[caster].player;
+        self.record_unit_death(t, player);
+        self.kill_unit(t);
+        self.increment_kills(caster);
     }
 
     /// Effect 0xE, `consume_unit(caster, target)` when both are alive: a valid

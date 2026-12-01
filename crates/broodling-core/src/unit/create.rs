@@ -155,6 +155,9 @@ impl Game {
         u.order_queue = crate::list::List::EMPTY;
         u.previous_attacker = Slot::NONE;
         u.connected = Slot::NONE;
+        // +0x170, inside the zeroed 0x160..0x187 (witnessed: a Barracks placed in a reused slot,
+        // legacy 8-player melee frame 17851).
+        u.rally = crate::flingy::Target::default();
         u.order_queue_count = 0;
         u.order_wait = 0;
         u.previous_unit_id = 0;

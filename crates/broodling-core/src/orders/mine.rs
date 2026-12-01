@@ -142,7 +142,8 @@ impl Game {
                     self.units[mine].order_state = 6;
                 }
                 6 => {
-                    if self.take_signal(mine, 1) {
+                    // The signal is tested, not cleared: the dying mine keeps it.
+                    if self.units[mine].flingy.order_signal & 1 != 0 {
                         self.kill_unit(mine);
                     }
                     return;
