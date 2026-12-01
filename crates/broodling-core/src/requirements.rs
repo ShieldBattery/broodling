@@ -11,7 +11,8 @@ use crate::list::Slot;
 use crate::ruleset::CurrentUnitRequirement;
 use crate::timers::is_disabled;
 use crate::unit::status;
-use broodling_rules::generated::requirements::{ORDERS, TECH_USE, UNITS};
+use broodling_rules::generated::requirements::{ORDERS, TECH_RESEARCH, TECH_USE, UNITS, UPGRADES};
+use broodling_rules::generated::{techdata, upgrades};
 use broodling_rules::requirements::{Op, Programs};
 use broodling_rules::{OrderId, UnitId};
 
@@ -119,6 +120,60 @@ impl Game {
             unit,
         )
         .0
+    }
+
+    /// `check_tech_research_requirements(tech, player, unit)`: bound, owner,
+    /// completed, not disabled, available, not being researched, not researched, then the program
+    /// and the hallucination rule.
+    pub(crate) fn check_tech_research_requirements(
+        &mut self,
+        tech: u8,
+        player: u8,
+        unit: Slot,
+    ) -> bool {
+        let p = usize::from(player);
+        let t = usize::from(tech);
+        if t >= techdata::COUNT || !self.unit_may_take(player, unit) {
+            return false;
+        }
+        let pl = &self.players;
+        if pl.tech_available[p][t] == 0
+            || pl.researching[p] & (1 << t) != 0
+            || pl.tech_researched[p][t] != 0
+        {
+            return false;
+        }
+        let (passed, hallucination_ok) =
+            self.run_program(&TECH_RESEARCH, t, Interpreter::Generic, player, unit);
+        passed && (hallucination_ok || self.units[unit].status_flags & status::HALLUCINATION == 0)
+    }
+
+    /// `check_upgrade_requirements(upgrade, player, unit)`: bound, owner,
+    /// completed, not disabled, below the maximum level, not in progress, then the program.
+    pub(crate) fn check_upgrade_requirements(
+        &mut self,
+        upgrade: u8,
+        player: u8,
+        unit: Slot,
+    ) -> bool {
+        let p = usize::from(player);
+        let u = usize::from(upgrade);
+        if u >= upgrades::COUNT || !self.unit_may_take(player, unit) {
+            return false;
+        }
+        let pl = &self.players;
+        if pl.upgrade_level[p][u] >= pl.upgrade_max[p][u] || pl.upgrading[p] & (1 << u) != 0 {
+            return false;
+        }
+        let (passed, hallucination_ok) =
+            self.run_program(&UPGRADES, u, Interpreter::Generic, player, unit);
+        passed && (hallucination_ok || self.units[unit].status_flags & status::HALLUCINATION == 0)
+    }
+
+    /// The research and upgrade preamble: owned by `player`, completed, not disabled.
+    fn unit_may_take(&self, player: u8, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        u.player == player && u.status_flags & status::COMPLETED != 0 && !is_disabled(u)
     }
 
     /// Run one program: whether it passed, and whether it ran 0xFF1E (allow hallucination). An

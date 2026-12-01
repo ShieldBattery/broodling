@@ -93,6 +93,10 @@ impl Game {
             Command::Stop { queued } => self.command_stop(player, *queued),
             Command::CancelConstruction => self.command_cancel_construction(player),
             Command::LiftOff { pos } => self.command_lift_off(player, Point::new(pos.x, pos.y)),
+            Command::Research { tech } => self.command_research(player, tech.0),
+            Command::Upgrade { upgrade } => self.command_upgrade(player, upgrade.0),
+            Command::CancelResearch => self.command_cancel_research(player),
+            Command::CancelUpgrade => self.command_cancel_upgrade(player),
             // Commands with no effect on a replay's simulation: keep-alives, chat, pings, speed
             // and the other ids the game reads and ignores. The game speed's frame delay feeds
             // only the trigger step's timers, which tick per frame in a replay.

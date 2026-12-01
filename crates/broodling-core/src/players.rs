@@ -69,6 +69,10 @@ pub struct Players {
     pub tech_researched: [[u8; techdata::COUNT]; PLAYERS],
     pub upgrade_max: [[u8; upgrades::COUNT]; PLAYERS],
     pub upgrade_level: [[u8; upgrades::COUNT]; PLAYERS],
+    /// Bit t: tech t is being researched (game +0x10140, six bytes per player).
+    pub researching: [u64; PLAYERS],
+    /// Bit u: upgrade u is in progress (game +0x102F0, eight bytes per player).
+    pub upgrading: [u64; PLAYERS],
     /// All units, incomplete included (`player_unit_counters_apply_b`).
     pub all: Counters,
     /// Completed units (`player_unit_counters_apply_a`); `supply` is supply provided.
@@ -108,6 +112,8 @@ impl Players {
             tech_researched: [[0; techdata::COUNT]; PLAYERS],
             upgrade_max: [upgrades::MAX_LEVEL; PLAYERS],
             upgrade_level: [[0; upgrades::COUNT]; PLAYERS],
+            researching: [0; PLAYERS],
+            upgrading: [0; PLAYERS],
             all: Counters::new(),
             completed: Counters::new(),
         }

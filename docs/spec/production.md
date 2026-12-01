@@ -445,6 +445,30 @@ as the command, `orders.md` 3.2).
 3. Animation 0x14 inline; clear the upgrading bit; upgrade = 0x3D; target level = 0; the idle or
    0x9C order as for research.
 
+**Details from a second reading**:
+
+- The commands take a single live selected unit, run the requirement check, then `start_*`,
+  and issue 0x4B/0x4C immediately only if `start_*` succeeded. **Resources are checked only in
+  `start_*`** (`check_tech_resources` / `check_upgrade_resources`: minerals then gas, signed
+  `>=`), after the requirements; a failure spends and issues nothing.
+- Upgrade cost and time at the current level `L`, all `u16` wrapping: minerals
+  `base + factor * L`, gas likewise, time `factor * L + base`. Spending touches only current
+  minerals and gas.
+- The researching and upgrading bits are per player, a bit per id (game +0x10140, 6 bytes a
+  player; +0x102F0, 8 bytes a player). The requirement preambles: id bound, owner, completed,
+  not disabled; research then tests availability, the researching bit and researched; upgrade
+  tests `level >= max` and the upgrading bit; then the program, then the hallucination rule.
+  There is no busy test in the preamble: 0xFF07 in the programs does that.
+- A Brood War tech or upgrade (0x18 and up, 0x2E and up) is written on completion only in a
+  Brood War game.
+- **Cancel** (0x31, 0x33): single selection, completed, owned (and a building). A full refund
+  at the current level, the bit cleared, the field reset with the timer 0, WorkingToIdle
+  forced. **The order is not touched**: 0x4B/0x4C ends on its next body through its tail,
+  forcing WorkingToIdle a second time.
+
+Witnessed: Siege Tech (tech 5) started by a Machine Shop at Pole Star frame 7321
+(`polestar-long`, exact through 7400).
+
 **Immediate effects.** No tech has one: tech flags are read when used. Upgrades are read when
 used (armor, weapon damage and range, sight, energy maximum, hangar capacity), except those
 `player_gained_upgrade` applies to the owner's existing units, walking the player's

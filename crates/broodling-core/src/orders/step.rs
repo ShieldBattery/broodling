@@ -141,6 +141,8 @@ impl Game {
             0x2c => self.order_terran_build_self(unit),
             0x47 => self.order_building_land(unit),
             0x48 => self.order_liftoff(unit),
+            0x4b => self.order_research_tech(unit),
+            0x4c => self.order_upgrade(unit),
             0xa5 => self.kill_unit(unit),
             0xa6 => self.order_critter(unit),
             0x58 => self.order_mining_interrupted(unit),
