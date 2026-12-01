@@ -39,10 +39,12 @@ issued at the point, immediate unless queued. Nothing checks energy or distance 
 
 **0x8B Place Scanner** (`order_scanner_sweep`), gated, no state:
 
-1. `unit_has_insufficient_energy(unit, techdata energy[4] << 8)` (50 energy in stock
-   data; single-player cheat 0x800 always passes): a local status message, begin next. No spend.
-2. `p` = order target position, clamped for type 0x21 (extents 13, 13, 13, 17: `x` in
-   `[13, W - 14]`, `y` in `[13, H - 50]`). **No range test**: the Comsat sweeps anywhere.
+1. `unit_has_insufficient_energy(unit, techdata energy[4] << 8)` (energy (+0xE6)
+   below the cost, unsigned, so equal energy is enough; 50 energy in stock data; single-player
+   cheat 0x800 always passes): a local status message, begin next. No spend.
+2. `p` = order target position, clamped for type 0x21 by its collision extents (13, 13, 13, 17:
+   `x` in `[13, W - 14]`, `y` in `[13, H - 50]`); the order target itself is not written. **No
+   range test**: the Comsat sweeps anywhere.
 3. `S = create_unit(0x21, p, comsat's player)` (`unit-creation.md` 3). Failure: a local error
    message, begin next, no spend.
 4. `complete_unit_without_placement(S)` (= `finish_unit_pre` then `finish_unit_post`,
@@ -51,8 +53,10 @@ issued at the point, immediate unless queued. Nothing checks energy or distance 
    list to the **revealer list** at the second position and `reveal_unit_area(S)` runs at once
    (`vision.md` 1.3); it is never shown, so it never enters the unit finder, never starts collision
    tracking and makes no repulse draw. Then its human idle order **0x8C** is issued immediately.
-5. A local sound. **Energy spent** (`unit_spend_energy`, 50 << 8), then begin next (the Comsat's
-   idle order 0x17).
+5. A local sound. **Energy spent** (`unit_spend_energy`, a plain 16-bit subtraction
+   of 50 << 8; cheat 0x800 skips it), then begin next (the Comsat's idle order 0x17).
+
+Witnessed: a sweep from Pole Star frame 12935 (`polestar-long`).
 
 Draws for one sweep, in order: 0x0E, the Init script's (none: iscript 81 and the nine sprite-380
 overlays it creates use no random opcodes), 0x0F, 0x24.

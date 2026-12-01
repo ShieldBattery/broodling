@@ -205,7 +205,7 @@ impl Game {
     }
 
     /// The move-target clamp: x to `left..=W - right - 1`, y to `top..=H - bottom - 33`.
-    fn clamp_to_map(&self, id: broodling_rules::UnitId, p: Point) -> Point {
+    pub(crate) fn clamp_to_map(&self, id: broodling_rules::UnitId, p: Point) -> Point {
         let [l, t, r, b] = extents(id).map(i32::from);
         let (mw, mh) = self.map_size_i32();
         let x = i32::from(p.x).max(l).min(mw - r - 1);
