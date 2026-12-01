@@ -1,6 +1,7 @@
 //! The spell explosions of `do_missile_damage` built so far (`weapons.md` 5.2) and the status
 //! effects they leave: Irradiate (`spells.md` 2.3, `unit-timers.md` 3.3 to 3.5), Dark Swarm
-//! (`spells.md` 3.1), Consume (`spells.md` 3.4) and Optical Flare (`spells.md` 2.9).
+//! (`spells.md` 3.1), Plague (`spells.md` 3.2), Consume (`spells.md` 3.4) and Optical Flare
+//! (`spells.md` 2.9).
 
 use super::fire::Hit;
 use crate::cadence::VisionCountdown;
@@ -31,6 +32,16 @@ const EMP: usize = 0x21;
 /// Feedback's weapon.
 const FEEDBACK: u8 = 0x6a;
 const OPTICAL_FLARE_OVERLAY: u16 = 0x3d0;
+/// The plague weapon: its damage gives the tick damage.
+const PLAGUE: usize = 0x3c;
+const PLAGUE_OVERLAY: u16 = 0x184;
+/// Half the side of the square plagued around the target position.
+const PLAGUE_SEARCH: i16 = 0x40;
+/// The plague timer, in status ticks.
+const PLAGUE_TIMER: u8 = 0x4b;
+/// The tick damage's divisor: one more than the timer, so a whole plague deals a little less
+/// than the weapon's damage.
+const PLAGUE_DIVISOR: u32 = 0x4c;
 const BROODLING: UnitId = UnitId(0x28);
 /// A Broodling's default death timer (`unit_get_default_death_timer`).
 const BROODLING_TIMER: u16 = 0x708;
@@ -325,6 +336,75 @@ impl Game {
         self.record_unit_death(t, player);
         self.kill_unit(t);
         self.increment_kills(caster);
+    }
+
+    /// Effect 0xB, `apply_plague_at_position(x, y, parent)` at the bullet's target
+    /// position: the border query of half-size 64, unclamped. `plague_area_callback`
+    /// plagues every unit but the parent that is neither invincible nor burrowed,
+    /// then, with a parent, the unit is hit by it (reveal on).
+    pub(super) fn plague_effect(&mut self, bullet: Slot) {
+        let b = self.bullets[bullet];
+        let p = b.target.pos;
+        let rect = Rect::new(
+            p.x.wrapping_sub(PLAGUE_SEARCH),
+            p.y.wrapping_sub(PLAGUE_SEARCH),
+            p.x.wrapping_add(PLAGUE_SEARCH),
+            p.y.wrapping_add(PLAGUE_SEARCH),
+        );
+        let source = b.parent;
+        let mut found = self.query.take();
+        self.finder.border_query(rect, &mut found);
+        for &u in &found {
+            if u == source
+                || self.units[u].status_flags & (status::INVINCIBLE | status::BURROWED) != 0
+            {
+                continue;
+            }
+            self.apply_plague(u);
+            if source.is_some() {
+                self.unit_was_hit(u, source, true);
+            }
+        }
+        found.clear();
+        self.query.give(found);
+    }
+
+    /// `apply_plague`: the overlay only on a fresh, unburrowed unit; the timer
+    /// always.
+    fn apply_plague(&mut self, unit: Slot) {
+        let u = &self.units[unit];
+        if u.effects.plague == 0 && u.status_flags & status::BURROWED == 0 {
+            let s = self.overlay_size_index(unit);
+            self.add_top_overlay_to_subunit_or_self(unit, ImageId(PLAGUE_OVERLAY + s));
+        }
+        self.units[unit].effects.plague = PLAGUE_TIMER;
+    }
+
+    /// `unit_reapply_plague`: `apply_plague` from a zero timer, the timer kept.
+    pub(crate) fn reapply_plague(&mut self, unit: Slot) {
+        let timer = self.units[unit].effects.plague;
+        self.units[unit].effects.plague = 0;
+        self.apply_plague(unit);
+        self.units[unit].effects.plague = timer;
+    }
+
+    /// The plague row of the status tick: decrement, damage, then expire at 0.
+    pub(crate) fn plague_tick(&mut self, unit: Slot) {
+        if self.units[unit].effects.plague == 0 {
+            return;
+        }
+        self.units[unit].effects.plague -= 1;
+        // `apply_plague_damage_tick`: `(damage << 8) / 76` of weapon 0x3C, only
+        // while the hp stay above it, so it never kills; no attacker and player -1.
+        let amount = (u32::from(weapons::DAMAGE_AMOUNT[PLAGUE]) << 8) / PLAGUE_DIVISOR;
+        let u = &self.units[unit];
+        if u.status_flags & status::INVINCIBLE == 0 && u.flingy.hp > amount as i32 {
+            self.damage_unit(unit, amount, Slot::NONE, 0xff, true);
+        }
+        if self.units[unit].effects.plague == 0 {
+            // `unit_expire_plague`.
+            self.remove_unit_or_subunit_overlay(unit, PLAGUE_OVERLAY, PLAGUE_OVERLAY + 2);
+        }
     }
 
     /// Effect 0xE, `consume_unit(caster, target)` when both are alive: a valid

@@ -72,8 +72,8 @@ impl Game {
     }
 
     /// `unit_reapply_status_effects`, after a type change, an unburrow and the
-    /// like: each active effect in the game's order. Lockdown, maelstrom, ensnare, plague and
-    /// acid spores are not built.
+    /// like: each active effect in the game's order. Lockdown, maelstrom, ensnare and acid
+    /// spores are not built.
     pub(crate) fn reapply_status_effects(&mut self, unit: Slot) {
         let u = &self.units[unit];
         let e = u.effects;
@@ -95,9 +95,11 @@ impl Game {
             self.units[unit].effects.stasis = 0;
             self.apply_stasis(unit, stasis);
         }
-        let e = self.units[unit].effects;
-        if e.plague != 0 || e.acid_spore_count != 0 {
-            self.mark_inexact(Inexact::Unsupported("reapplying plague or acid spores"));
+        if self.units[unit].effects.plague != 0 {
+            self.reapply_plague(unit);
+        }
+        if self.units[unit].effects.acid_spore_count != 0 {
+            self.mark_inexact(Inexact::Unsupported("reapplying acid spores"));
         }
     }
 

@@ -115,7 +115,8 @@ start, before the frame loop; see `game-start.md`.
    display only), then reset tile visibility: the visible byte of every map tile `|= 0xFF`,
    skipped under the single-player vision cheats (`vision.md` 1.2).
 4. Unit step (3.2).
-5. Bullets (`step_bullets`): the active bullet list from the head.
+5. Bullets (`step_bullets`): the active bullet list from the head. Its tail
+    sets the iscript flingy and bullet contexts to null.
 6. Non-unit flingies (`step_flingies`). One with no sprite is moved to its free
    list.
 7. Lone sprites, then fog sprites (`update_lone_sprite_visibility`; despite the

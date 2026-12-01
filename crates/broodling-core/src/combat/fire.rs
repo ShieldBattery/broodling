@@ -182,6 +182,7 @@ impl Game {
             0x18 => self.air_splash(bullet),
             8 => self.emp_effect(bullet),
             9 => self.irradiate_effect(bullet),
+            0xb => self.plague_effect(bullet),
             0xc => self.stasis_field_effect(bullet),
             0xd => self.dark_swarm_effect(bullet),
             0xe => self.consume_effect(bullet),
@@ -410,7 +411,7 @@ impl Game {
 
     /// `unit_was_hit(victim, attacker, reveal)` (`weapons.md` 1.10), for a human
     /// victim.
-    fn unit_was_hit(&mut self, v: Slot, a: Slot, reveal: bool) {
+    pub(super) fn unit_was_hit(&mut self, v: Slot, a: Slot, reveal: bool) {
         let ap = self.units[a].player;
         let vp = self.units[v].player;
         if ap == vp {
@@ -573,7 +574,6 @@ const fn unbuilt_explosion(kind: u8) -> &'static str {
         4 => "explosion 4 (Lockdown)",
         8 => "explosion 8 (EMP Shockwave)",
         0xa => "explosion 10 (Ensnare)",
-        0xb => "explosion 11 (Plague)",
         0xc => "explosion 12 (Stasis Field)",
         0xf => "explosion 15 (Yamato Gun)",
         0x10 => "explosion 16 (Restoration)",

@@ -41,6 +41,8 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("ffa7-f7340", 101),
     ("ffa7-long", 232),
     ("ffa7-windows", 146),
+    ("ffa8-f23655", 65),
+    ("ffa8-f36800", 100),
     ("ffa8-long", 539),
     ("ffa8-windows", 303),
     ("ffa8-zero", 3),

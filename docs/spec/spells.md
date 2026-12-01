@@ -523,6 +523,9 @@ so every unit). For each unit that is not the source, not invincible and not bur
    reaction, reveal, ally alert; nothing for the caster's own units).
 
 Buildings and allied units are included. Recasting refreshes the timer to 75 without an image.
+The tick damage, expiry and reapply are `unit-timers.md` 3.3 to 3.5. Witnessed: a plague on eight
+units at `ffa8` 23701, frame by frame to 23719 (`ffa8-f23655`), and five more casts to 45900, a
+hundred frames from the end, at 100-frame dumps (`ffa8-long`).
 
 ### 3.3 Ensnare
 
@@ -777,6 +780,6 @@ lone sprite 0x16C have no drawing instruction. Bullet Init scripts draw as `weap
   0x1B, or the right-click resolver's tech check).
 - Which column is orders.dat "keep target while disabled" in the generated table (`unknown_9` by
   position; 0xB0 has it set).
-- Witnesses wanted: a stim timing, an irradiate recast, an ensnare and a plague with several
-  units (draw count), a medic on hold position (one draw per frame), a Yamato on a target that dies
+- Witnesses wanted: a stim timing, an irradiate recast, an ensnare with several units (draw
+  count), a medic on hold position (one draw per frame), a Yamato on a target that dies
   during the charge, and a broodling spawn against a wall.
