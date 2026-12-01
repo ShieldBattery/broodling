@@ -309,11 +309,14 @@ WalkingToIdle and Walking begin with `OrderDone(1)`.
 
 1. `U` and `medic_can_heal_target(U)`: issue 0xB0 immediately (no target), order target = `U`,
    `unit_update_move_target_unit(U)`; return. Else with `U`: order target position = `U`'s.
-2. `unit_update_move_target_position_if_ready(order target position)`; at the move target →
-   begin next.
+2. `unit_update_move_target_position_if_ready(order target position)` (with the update
+   timer at 0, `unit_update_move_target_position`; only a computer's `ai_prepare_moving_to` can
+   refuse it, which returns); reached state not 0 (at the move target) → begin next.
 3. Order timer not 0 → return; set it to 15. `t = find_medic_heal_target`; none → return.
-4. Issue 0xB0 immediately with the current target, `unit_update_move_target_unit(t)`, order target
-   = `t`, then `append_order` 0xB1 at the old point, or on `U` if there was one.
+4. Issue 0xB0 immediately with the current target (`issue_immediate_order_with_target`),
+   `unit_update_move_target_unit(t)`, order target = `t`, then `append_order` 0xB1 (fow 0xE4) at the
+   old point, or on `U` at its position if there was one. Witnessed: Medics from TvZ frame 11468
+   (`tvz-long`).
 
 **0xB2 Medic Hold Position** (`order_medic_hold_position`, every frame):
 
