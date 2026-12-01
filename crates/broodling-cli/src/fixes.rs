@@ -1,0 +1,104 @@
+//! Where ShieldBattery's logic fixes act: every replay with a logic version is played twice in
+//! the engine, as loaded and with the logic version taken away, and the replays whose state
+//! digests part are listed with the first sampled frame that differs. Those are the replays to
+//! capture in both modes, so `mode_diff` can witness the fix. Replays are named by their
+//! position in the sorted listing.
+
+use crate::soak::replays_under;
+use crate::{ReplayFile, Session};
+use broodling_core::setup::LogicVersion;
+use std::fmt::Write as _;
+use std::path::Path;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// Frames between compared digests.
+const SAMPLE: u32 = 250;
+
+/// What two plays of a replay showed.
+enum Outcome {
+    /// No logic version, or the replay does not start.
+    Skipped,
+    /// Played in both modes to the end, at this logic version, without the digests parting.
+    Same(u16),
+    /// The first sampled frame the digests part at.
+    Parts(u16, u32),
+}
+
+/// Play `r` with its logic version and without.
+fn play(r: &ReplayFile) -> Outcome {
+    parting(r).unwrap_or(Outcome::Skipped)
+}
+
+fn parting(r: &ReplayFile) -> Option<Outcome> {
+    let bytes = std::fs::read(&r.path).ok()?;
+    let mut loaded = broodling_load::game_setup_from_replay(&bytes).ok()?;
+    let logic = loaded.setup.logic;
+    if logic.version == 0 {
+        return None;
+    }
+    let batches = loaded.commands().ok()?;
+    let mut without = loaded.setup.clone();
+    without.logic = LogicVersion::default();
+    let mut a = Session::start(loaded.setup, batches.clone(), loaded.frames).ok()?;
+    let mut b = Session::start(without, batches, loaded.frames).ok()?;
+    while !a.done() {
+        a.step();
+        b.step();
+        if (a.game.frame % SAMPLE == 0 || a.done()) && a.game.digest() != b.game.digest() {
+            return Some(Outcome::Parts(logic.version, a.game.frame));
+        }
+    }
+    Some(Outcome::Same(logic.version))
+}
+
+/// The report for every replay under `dir`.
+pub fn fixes(dir: &Path, workers: usize) -> String {
+    let replays = replays_under(dir);
+    let next = AtomicUsize::new(0);
+    let found: Mutex<Vec<(usize, u16, u32)>> = Mutex::new(Vec::new());
+    let same = Mutex::new([0usize; 16]);
+    std::thread::scope(|s| {
+        for _ in 0..workers.max(1) {
+            s.spawn(|| {
+                while let Some((i, r)) = {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    replays.get(i).map(|r| (i, r))
+                } {
+                    match play(r) {
+                        Outcome::Skipped => {}
+                        Outcome::Same(version) => {
+                            if let Ok(mut n) = same.lock() {
+                                n[usize::from(version).min(15)] += 1;
+                            }
+                        }
+                        Outcome::Parts(version, frame) => {
+                            if let Ok(mut f) = found.lock() {
+                                f.push((i, version, frame));
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+    let mut found = found.into_inner().unwrap_or_default();
+    found.sort_unstable();
+    let same = same.into_inner().unwrap_or_default();
+    let played = found.len() + same.iter().sum::<usize>();
+    let mut s = format!(
+        "{} of {played} replays with a logic version change with the fixes \
+         (by {SAMPLE}-frame samples):\n",
+        found.len()
+    );
+    for (version, n) in same.iter().enumerate().filter(|&(_, &n)| n != 0) {
+        let _ = writeln!(s, "unchanged at logic version {version}: {n}");
+    }
+    for (i, version, frame) in found {
+        let _ = writeln!(
+            s,
+            "#{i}: logic version {version}, first parts by frame {frame}"
+        );
+    }
+    s
+}

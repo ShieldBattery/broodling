@@ -100,6 +100,7 @@ cargo run --release -p broodling-cli --bin broodling -- bench [<replay>...]  # e
 cargo run --release -p broodling-cli --bin broodling -- sizes <replay>       # record and game sizes
 cargo run --release -p broodling-cli --bin broodling -- profile <replay>     # where one game's time goes
 cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir>      # a corpus, ranked (docs/soak.md)
+cargo run --profile soak -p broodling-cli --bin broodling -- fixes <dir>     # where ShieldBattery's logic fixes act
 ```
 
 To look at a capture directly:

@@ -9,6 +9,8 @@
 //!   no oracle, in parallel, each guarded; prints counts by outcome, the reasons runs leave the
 //!   contract ranked, every distinct panic and the throughput, naming replays only by their
 //!   position in the sorted listing. Build with `--profile soak` to also catch overflows.
+//! - `broodling fixes <dir>`: the replays under `dir` whose game ShieldBattery's logic fixes
+//!   change, found by playing each twice in the engine (`fixes.rs`).
 //! - `broodling profile <replay>`: where one replay's time goes without a profiler: the object
 //!   step against the trigger step, a least-squares fit of the step time to the live units,
 //!   bullets and commands of each frame, and the slowest frames with those counts. Both take
@@ -27,7 +29,7 @@ use std::time::Instant;
 static ALLOC: Counting = Counting;
 
 const USAGE: &str = "usage: broodling bench [<replay>...] | broodling sizes [<replay>] \
-                     | broodling profile <replay> | broodling soak <dir>";
+                     | broodling profile <replay> | broodling soak <dir> | broodling fixes <dir>";
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -53,6 +55,17 @@ fn main() {
             Ok(())
         }
         Some("sizes") => sizes(replays().first()),
+        Some("fixes") => match rest.first() {
+            Some(dir) => {
+                let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
+                print!(
+                    "{}",
+                    broodling_cli::fixes::fixes(std::path::Path::new(dir), workers)
+                );
+                Ok(())
+            }
+            None => Err(USAGE.to_string()),
+        },
         Some("soak") => match rest.first() {
             Some(dir) => {
                 let workers = std::thread::available_parallelism().map_or(1, |n| n.get());

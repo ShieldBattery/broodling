@@ -2,6 +2,7 @@
 //! stepping (`tests/no_alloc.rs`) and determinism (`tests/determinism.rs`).
 
 pub mod count_alloc;
+pub mod fixes;
 pub mod names;
 pub mod soak;
 
