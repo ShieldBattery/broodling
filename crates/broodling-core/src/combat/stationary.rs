@@ -163,7 +163,7 @@ impl Game {
         if w == NO_WEAPON {
             return false;
         }
-        let d = box_distance(self.unit_box(unit), self.unit_box(t));
+        let d = box_distance(self.attacker_box(unit), self.unit_box(t));
         let minr = weapons::MINIMUM_RANGE[usize::from(w)];
         if (minr != 0 && d < minr) || d > self.attack_range(unit, w) {
             return false;

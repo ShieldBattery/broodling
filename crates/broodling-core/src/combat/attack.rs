@@ -30,6 +30,16 @@ impl Game {
         }
     }
 
+    /// The box an attacker's range is measured from (`unit_collision_rect_distance`
+    /// and its point form (unnamed)): a turret's is its base unit's.
+    pub(super) fn attacker_box(&self, unit: Slot) -> crate::finder::FinderBox {
+        if crate::collision::is_subunit_type(self.units[unit].unit_id) {
+            self.unit_box(self.units[unit].subunit)
+        } else {
+            self.unit_box(unit)
+        }
+    }
+
     /// The units.dat attack-unit order of a unit.
     fn attack_unit_order(&self, unit: Slot) -> OrderId {
         OrderId(units::ATTACK_UNIT[self.units[unit].unit_id.index()])
@@ -456,7 +466,7 @@ impl Game {
         if self.units[unit].flingy.flags & fl::NO_WALK_ANIM_OR_ATTACKING != 0 {
             return;
         }
-        let b = self.unit_box(unit);
+        let b = self.attacker_box(unit);
         let d = if t.is_some() {
             box_distance(b, self.unit_box(t))
         } else {

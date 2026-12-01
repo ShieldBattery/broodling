@@ -210,7 +210,11 @@ else the unit. Weapon: `T` in the air → units.dat air weapon of `w`, else
 `T`. Else `unit_target_in_range(w, get_attack_range(unit, weapon), T)` (1.1, with the moving
 lead of `w`). Both distance tests go through `unit_is_within_distance_of_unit`,
 which **measures a subunit from its base unit's collision box**, so a turret's range and
-minimum range are taken from the hull; only the moving lead is the turret's own.
+minimum range are taken from the hull; only the moving lead is the turret's own. The same
+redirect is in `unit_collision_rect_distance` and its point form,
+which `do_attack` and `unit_try_stationary_attack` use for their range tests; `get_attack_range`
+there takes the turret itself. Witnessed: a tank-mode turret firing as its hull stops, Pole Star
+frame 10593 (`polestar-f10495`).
 
 **Previous attacker writes** (`unit_was_hit`, called by the damage code of
 `weapons.md`; the decision is recorded here because Player Guard consumes it). With attacker `A`
