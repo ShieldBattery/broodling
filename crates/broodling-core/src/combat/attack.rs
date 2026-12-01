@@ -322,7 +322,7 @@ impl Game {
             return false;
         }
         let minr = weapons::MINIMUM_RANGE[usize::from(weapon)];
-        if minr != 0 && box_distance(self.unit_box(w), self.unit_box(t)) <= minr {
+        if minr != 0 && self.units_within(w, t, minr as i32) {
             return false;
         }
         let range = self.attack_range(unit, weapon);
@@ -348,7 +348,8 @@ impl Game {
         {
             d += crate::movement::stopping_distance(f) >> 8;
         }
-        box_distance(self.unit_box(unit), self.unit_box(t)) <= d as u32
+        // `unit_is_within_distance_of_unit`: a turret measures from its base's box.
+        self.units_within(unit, t, d)
     }
 
     /// `unit_update_attack_target_movement`: whether to try the attack.

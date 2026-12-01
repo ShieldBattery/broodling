@@ -208,7 +208,9 @@ or is undetected (`unit_target_visibility_mask`). `w` = the subunit if a subunit
 else the unit. Weapon: `T` in the air → units.dat air weapon of `w`, else
 `unit_ground_weapon_id(w)`; `>= 0x82` → false. False if `minr != 0` and `w` is within `minr` of
 `T`. Else `unit_target_in_range(w, get_attack_range(unit, weapon), T)` (1.1, with the moving
-lead of `w`).
+lead of `w`). Both distance tests go through `unit_is_within_distance_of_unit`,
+which **measures a subunit from its base unit's collision box**, so a turret's range and
+minimum range are taken from the hull; only the moving lead is the turret's own.
 
 **Previous attacker writes** (`unit_was_hit`, called by the damage code of
 `weapons.md`; the decision is recorded here because Player Guard consumes it). With attacker `A`

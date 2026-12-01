@@ -49,8 +49,13 @@ pub(crate) const fn extraction(amount: u16, mineral: bool) -> (u16, u8, bool) {
 
 impl Game {
     /// `unit_is_within_distance_of_unit(a, b, d)`: the gap between the collision
-    /// boxes, each with right and bottom + 1.
+    /// boxes, each with right and bottom + 1. A turret measures from its base unit's box.
     pub(crate) fn units_within(&self, a: Slot, b: Slot, d: i32) -> bool {
+        let a = if crate::collision::is_subunit_type(self.units[a].unit_id) {
+            self.units[a].subunit
+        } else {
+            a
+        };
         let (p, q) = (self.unit_box(a), self.unit_box(b));
         let gap = |l1: i32, r1: i32, l2: i32, r2: i32| (l2 - (r1 + 1)).max(l1 - (r2 + 1)).max(0);
         let dx = gap(p.left, p.right, q.left, q.right);
