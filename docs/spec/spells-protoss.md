@@ -345,6 +345,11 @@ teleport happens on the third gate after the cast, **27 frames** later for an un
 
 ### 1.10 Archon and Dark Archon merges (0x69, 0xB7, 0x6A)
 
+Witnessed for the Dark Archon on `anthem-long` (Merge Dark Archon at frame 12363; exact through
+13300): the pairing, the approach, the merge with the cloaked Dark Templar's draw state carried
+into the new sprite (`production.md` 1.4, `transform_unit`) and then decloaked, the partner's
+removal, and the summon through to its idle order. The Archon is not witnessed.
+
 The pairing and the two immediate orders are `commands.md` 4.11. Both bodies run every frame.
 `order_archon_warp` (High Templar, 0x69) and `order_dark_archon_meld` (
 Dark Templar, 0xB7) differ only in the order id, the distances, the new type and the Dark Archon

@@ -951,10 +951,11 @@ The tag names the **passenger**, not the selection.
 
 1. Only the **first** selected unit is checked: tech 0x17 for archon, 0x1c for dark archon. If it
    fails, nothing happens.
-2. `L` = every selected high templar (0x43) or dark templar (0x3d), in slot order. There is no
-   owner check.
+2. `L` = every selected high templar (0x43) for the archon, or dark templar (0x3d) for the dark
+   archon (`recv_merge_dark_archon`), in selection order. There is no owner check.
 3. For `i` in `0..n-1`, skipping empty entries:
-   - scan `j > i` with `d = dx² + dy²` (`i32`, sprite positions);
+   - scan `j > i` with `d = dx² + dy²` (`i32`, unit positions, compared unsigned from
+     0x7FFFFFFF; `take_nearest_unit_candidate`);
    - on a strictly smaller `d`, set `L[j] = previous best`, then `best = L[j]` as it was.
    - So the winner leaves the list, and a displaced earlier best moves into the winner's slot.
 4. Pair `L[i]` and `best`: immediate order 0x69 (or 0xb7) for each, targeting the other.
