@@ -287,7 +287,7 @@ impl Game {
 
     /// State 7's turn test: the facing target is the position, or the facing is within the
     /// ground weapon's attack angle of the direction to it.
-    fn faces_target(&self, scv: Slot) -> bool {
+    pub(super) fn faces_target(&self, scv: Slot) -> bool {
         let f = &self.units[scv].flingy;
         if f.facing_target == f.position {
             return true;

@@ -16,6 +16,7 @@ mod land;
 mod lift;
 mod mine;
 mod neutral;
+mod repair;
 mod scanner;
 mod siege;
 mod step;

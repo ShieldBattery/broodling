@@ -378,6 +378,12 @@ test then takes it over.
 
 #### 1.3.4 Repair (0x22, every frame) — `order_repair`
 
+Witnessed from frame 6547 of `tvz-long` (exact through 9100): SCVs repairing Terran buildings,
+paying and adding hit points. Read again: the stop tests run in the order null,
+damaged, stasis, (computer) movable, in a transport, mechanical, completed; then a non-Terran
+target (`unit_race`, Terran only without the Zerg and Protoss group bits) ends the order without the
+related clear. States 6 to 8 end with the tick; other states only tick.
+
 `T` = order target. **Stop** (anim 0xC, next order, then `T.related = null` unless `T` is in a
 transport) when `T` is null, or hp is not below maximum, or stasis, or (computer owner only) a
 movable `T` not targeting this SCV, or `T` in a transport, or not mechanical, or not completed. A
@@ -396,7 +402,8 @@ player cannot afford `m` minerals and `g` gas, anim 0xC and next order; else tim
 −= `m`, gas −= `g`. Then `unit_add_hitpoints(T, T's build hp gain)`; at maximum, stop (as above).
 
 **Cost basis** (`compute_build_cost_basis`) from `T`'s units.dat mineral cost `m0`
-and gas cost `g0`, `G` = `T`'s effective build hp gain, `H = M * 3` (`i32`):
+and gas cost `g0`, `G` = `T`'s effective build hp gain, `H = M * 3` (`i32`), `M` the units.dat hit
+points (already in 1/256, `unit_max_hitpoints_fixed`):
 
 - `L = max(m0, g0)` if either is 0, else `min(m0, g0)`. `L == 0`: `(0, 0, 0xFFFF)`.
 - `c = i16(H / (G * L))` (signed). If `c != 0`: `L == m0` gives `(1, g0 / m0, c)`; otherwise
