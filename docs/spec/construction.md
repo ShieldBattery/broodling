@@ -96,7 +96,9 @@ code over tiles (unsigned bytes). `F` is the tile's flags word.
 
 **A. Nydus exit** (the builder's type is 0x86): per tile, `F & NE` → 0xA; else `also_invisible`
 and `F & NV` → 9; else no creep (`F & C == 0`) → 5, where `C` is 0x00400000, or 0x40000000 with
-`also_invisible` (`creep.md` 4.1). Creep is required on every tile, visible or not.
+`also_invisible` (`creep.md` 4.1). Creep is required on every tile, visible or not. The pass is
+chosen by the **builder**, so it also runs for the Build command a canal sends (1.1.6). Witnessed:
+`nydus-f27150` (27284), `nydus3-f18445` (18452).
 
 **B. Requires creep** (units.dat flag 0x20000; every Zerg building but Hatchery and Extractor):
 per tile, `F & NE` → 0xA; then, if `force` or `also_invisible` or `F & NV == 0` (visible), no creep
@@ -236,7 +238,8 @@ like any ground unit, subject to the invisibility rule.
 | Drone Land (0x46), Drone Build (0x1A) | 0 | 0 | 1 | **1** | likewise (0x1A: the drone's position) |
 | Building Land (0x47) | 0 | 0 | 1 | 0 | likewise, own type |
 | Place Add-On (0x24) | 0 | 0 | 1 | 0 | add-on centre (1.6.1) |
-| Nydus exit (0x2E) | *(not read)* | | | | |
+| Build command, Nydus exit (`issue_build_order`: immediate 0x2E at the point, no cost) | 1 | 0 | 0 | 0 | command tile |
+| Nydus exit (0x2E, 1.5.7) | 0 | 0 | 1 | 0 | order target − the canal's `pw/2, ph/2`, / 32 (signed, toward zero) |
 
 So at command time invisible units never block and fogged tiles skip terrain, creep and unit tests;
 on arrival invisible units block; a Drone also tests creep and units on fogged tiles. The
@@ -631,6 +634,25 @@ covers the Terran and Protoss cancel: 75 % refund, then `kill_unit`). Refunds ar
     (`add_creep_tiles_in_region(type, x, y, false)`, `creep.md` 3.4). Read;
     witnessed at Anthem frame 13347 (`anthem-long`, exact through 13900).
 
+#### 1.5.7 Build Nydus Exit (0x2E, gated) — `order_build_nydus_exit`
+
+The Build command (`commands.md` 4.5) gives a canal its 0x2E at the exit's centre with no cost
+test (`issue_build_order`: a Nydus Canal with 0x2E is issued at once). The body:
+
+1. Placement (1.1, row 0x2E of 1.1.6) at the order point less half the **canal's** placement box,
+   divided by 32. Nonzero: a local notification and begin next.
+2. `create_unit(0x86, order target, canal's player)` (one draw, `unit-creation.md`). Failure: a
+   local message and begin next.
+3. `switch_construction_image(exit, true)` again (its images are freed and made anew, so image
+   slots move), **hp = `M / 10`**, issue 0x2D immediately (1.5.4 builds it like any Zerg
+   building), buttons 0xE4, `stop_creep_disappearing_at_building` (`creep.md` 3.5).
+4. The two canals' +0x128 point at each other (`unit_set_nydus_partner`), then begin next.
+
+A canal with a partner cannot be cancelled (`production.md` 1.6 step 1), so neither can its exit
+under construction, and its 0x2E requirement fails (`production.md`, op 0xFF0D). Witnessed by
+`nydus3-f18445`: an exit placed at frame 18453, completed at 19061, and the units carried through
+it from 22359 (`unit-modes.md` 1.8); and by `nydus-f27150` (an exit placed at 27285).
+
 ### 1.6 Add-ons
 
 #### 1.6.1 Place Add-On (0x24, gated) — `order_place_addon`
@@ -962,8 +984,7 @@ beyond the scripts they start.
 - Drone → Hatchery larva weights (2.3): is the drone's gather link always null by then?
 - Resolved: replacing a sprite's images runs the new image's Init, through
   `initialize_image_draw_state` (1.4.1).
-- `switch_construction_image`, `order_build_nydus_exit` (0x2E) and the Nydus placement caller: not
-  yet read.
+- `switch_construction_image`: not yet read in full.
 - The refresh caller (a mis-split region that also gives a unit to player 11).
 - Which units carry flag 0x20000 (can move) while burrowed, which decides whether burrowed units
   block add-on placement.

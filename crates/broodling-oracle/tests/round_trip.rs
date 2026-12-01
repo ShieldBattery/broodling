@@ -68,6 +68,8 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("noexit-f18490", 151),
     ("nostalgia-f7660", 201),
     ("nydus-f27150", 151),
+    ("nydus2-f16035", 278),
+    ("nydus3-f18445", 233),
     ("polestar-f1000", 101),
     ("polestar-f10495", 106),
     ("polestar-f11995", 105),

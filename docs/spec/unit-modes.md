@@ -284,6 +284,11 @@ list → **second position of the active list**; `reveal_unit_area`, `update_uni
 and its subunit. **Even a failed attempt moves the unit to the second position of the active list
 and re-inserts it into the finder.** There is no cooldown on either canal.
 
+Step 1 is `detach_unit_references_and_reset_movement` with its second argument 1, which is
+`hide_unit` without the selections: a unit going through a canal stays selected. Witnessed by
+`nydus3-f18445`: Follow onto a completed canal handing over to 0x2F and eighteen units carried
+through, every frame 22350 to 22480. A failed placement at the exit is not witnessed.
+
 ### 1.9 Burrow (0x74), gated
 
 Every burrowable unit (units.dat flag 0x100000) runs the same body. Issued by the Burrow command

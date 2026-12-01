@@ -3,7 +3,7 @@
 //! shares with the attack and spell orders (`unit_update_move_target_unit_if_ready`).
 //!No draws.
 
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::setup::player_kind;
 use crate::unit::status;
@@ -16,6 +16,7 @@ const FOLLOW_RANGE: i32 = 0x60;
 const UPDATE_RANGE: i32 = 0x1c0;
 const NYDUS_CANAL: u16 = 0x86;
 const SHIELD_BATTERY: u16 = 0xac;
+const ENTER_NYDUS_CANAL: broodling_rules::OrderId = broodling_rules::OrderId(0x2f);
 
 impl Game {
     /// 0x31 Follow.
@@ -28,9 +29,7 @@ impl Game {
             self.set_unit_move_target_unit(unit, t);
             match self.units[t].unit_id.0 {
                 NYDUS_CANAL if self.can_enter_nydus_canal(unit, t) => {
-                    // later: Enter Nydus Canal (0x2F, `order_enter_nydus_canal`).
-                    // Unreachable while placing an exit is unbuilt.
-                    return self.mark_inexact(Inexact::Unsupported("entering a nydus canal"));
+                    return self.issue_immediate_order_targeting(unit, ENTER_NYDUS_CANAL, t);
                 }
                 SHIELD_BATTERY if self.can_shield_battery_recharge(unit, t) => {
                     let to = super::battery::RECHARGE_SHIELDS_UNIT;

@@ -28,6 +28,7 @@ mod medic;
 mod mine;
 mod neutral;
 mod nuke;
+mod nydus;
 mod reaver;
 mod repair;
 mod scanner;

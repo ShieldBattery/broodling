@@ -514,9 +514,10 @@ completed exit (+0x128), the owners match, and the unit is a Zerg (`unit_race` 0
 (unit flag 0x4 clear). `can_shield_battery_recharge` is `spells-protoss.md` 1.11. Only a target
 that qualifies leaves Follow; a canal or battery that does not is followed like any unit. The
 Nydus branch issues 0x2F (`order_enter_nydus_canal`, then
-`teleport_unit_through_nydus_canal`), which is a hook: it cannot be reached while
-placing an exit is unbuilt. Witnessed: a Lurker following an exit-less canal (`nydus-f27150`,
-frame 27183, exact through 27284); the battery branch by the 1.11 witnesses.
+`teleport_unit_through_nydus_canal`; `unit-modes.md` 1.8). Witnessed: a Lurker
+following an exit-less canal (`nydus-f27150`, frame 27183, exact through 27300); units following a
+canal with a completed exit and entering it (`nydus3-f18445`, eighteen of them from 22359); the
+battery branch by the 1.11 witnesses.
 
 **`order_obscured_target`** (0x09, 0x1C, 0x23, 0x36, 0x3C, 0x50, 0x72), (unnamed), gated. State
 0: a unit that can move sets its move target to the order point (state 1 on success); one that

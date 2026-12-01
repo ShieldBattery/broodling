@@ -113,10 +113,8 @@ impl Game {
         {
             return 6;
         }
-        if builder.is_some() && self.units[builder].unit_id.0 == NYDUS_CANAL {
-            self.mark_inexact(Inexact::Unsupported("placing a nydus exit"));
-            return 0;
-        }
+        // A Nydus exit (the builder is a canal) needs creep on every tile, seen or not.
+        let exit = builder.is_some() && self.units[builder].unit_id.0 == NYDUS_CANAL;
         let zerg = units::STAR_EDIT_GROUP_FLAGS[building.index()] & 1 != 0;
         let mut codes = [0u8; 8 * 6];
         let mut t = 0;
@@ -126,6 +124,8 @@ impl Game {
                 let f = self.world.flags[i];
                 let code = if f & ne != 0 {
                     0xa
+                } else if exit {
+                    u8::from(f & CREEP == 0) * 5
                 } else if rf & flag::REQUIRES_CREEP != 0 {
                     u8::from((force || f & nv == 0) && f & CREEP == 0) * 5
                 } else {
@@ -369,8 +369,21 @@ impl Game {
             return self.issue_immediate_order(unit, order, target, NO_FOW);
         }
         let addon = rules_flags(ty) & flag::ADDON != 0;
+        if order.0 == 0x2e && self.units[unit].unit_id.0 == NYDUS_CANAL {
+            // A canal placing its exit: placement at the tile, then the order at the point.
+            let owner = self.units[unit].player;
+            if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
+                return;
+            }
+            let [pw, ph] = units::PLACEBOX_SIZE[ty.index()];
+            let target = crate::flingy::Target {
+                pos: Point::new(tile.x * 32 + pw / 2, tile.y * 32 + ph / 2),
+                unit: Slot::NONE,
+            };
+            return self.issue_immediate_order(unit, order, target, NO_FOW);
+        }
         if !(matches!(order.0, 0x19 | 0x1e | 0x1f) || (addon && order.0 == 0x24)) {
-            // later: the Nydus exit.
+            // later: 0x9B, a capture-the-flag order.
             return self.mark_inexact(Inexact::Unsupported("a build other than a worker's"));
         }
         let owner = self.units[unit].player;

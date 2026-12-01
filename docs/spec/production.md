@@ -214,9 +214,10 @@ Two of the generic tests, read in `check_dat_requirements`:
 - **0xFF0D** is `unit_specific2_unit_pointer` (the union at +0x128) null. Its only
   stock program is order 0x2E (Build Nydus Exit), `is Nydus Canal, FF0D`; the current-unit group
   fails first for any other type, so only a canal's +0x128 (its exit) is ever read. The engine
-  reads the canal's exit and reports any other unit reaching the op as non-stock. Witnessed up to
-  the exit's placement: `nydus-f27150` (legacy, frame 27284; the step itself stops at the unbuilt
-  Nydus exit build, so the pass is seen only through the game going on to place the exit).
+  reads the canal's exit and reports any other unit reaching the op as non-stock. Witnessed
+  passing, by the exit being placed: `nydus-f27150` (legacy, frame 27284) and `nydus3-f18445`
+  (frame 18452). A canal that already has an exit failing it is read, not witnessed (no corpus
+  replay asks twice).
 - **0xFF1A** is `unit_is_subunit_type` (units.dat flag 0x10). Its stock programs are
   0x04 Turret Guard and 0x16 Turret Attack, both `FF1A FF1E`. A right click whose selection holds
   a turret checks 0x16 against the turret itself (`issue_right_click_to_command_selection`).
