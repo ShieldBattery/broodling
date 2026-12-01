@@ -395,15 +395,13 @@ impl Game {
     }
 
     /// `increment_unit_kills`: saturating at 255, and an Interceptor credits its
-    /// carrier too.
+    /// Carrier too while it has one (an orphan's parent is none).
     fn increment_kills(&mut self, unit: Slot) {
         let u = &mut self.units[unit];
         u.kills = u.kills.saturating_add(1);
-        if u.unit_id.0 == 0x49
-            && let Some(h) = u.held.hangar_child
-            && h.parent.is_some()
-        {
-            self.increment_kills(h.parent);
+        let parent = u.hangar_parent;
+        if u.unit_id.0 == 0x49 && parent.is_some() {
+            self.increment_kills(parent);
         }
     }
 
@@ -588,5 +586,19 @@ mod tests {
             0,
             "independent size takes nothing"
         );
+    }
+
+    #[test]
+    fn an_interceptor_credits_its_carrier_until_orphaned() {
+        let mut g = crate::testkit::game();
+        let (carrier, child) = (Slot::new(0), Slot::new(1));
+        g.units[carrier].unit_id = broodling_rules::UnitId(0x48);
+        g.units[child].unit_id = broodling_rules::UnitId(0x49);
+        g.units[child].hangar_parent = carrier;
+        g.increment_kills(child);
+        assert_eq!((g.units[child].kills, g.units[carrier].kills), (1, 1));
+        g.units[child].hangar_parent = Slot::NONE;
+        g.increment_kills(child);
+        assert_eq!((g.units[child].kills, g.units[carrier].kills), (2, 1));
     }
 }
