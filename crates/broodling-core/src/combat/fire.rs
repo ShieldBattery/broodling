@@ -404,16 +404,16 @@ impl Game {
             let burrowed = vu.status_flags & status::BURROWED != 0;
             if vid.0 == 0x23 {
             } else if burrowed && vu.effects.irradiate == 0 && vid.0 != 0x67 {
-                // later: `begin_unburrow` for a burrowable unit.
-                self.mark_inexact(Inexact::Unsupported("a burrowed unit hit"));
+                // `begin_unburrow` acts only on a unit in Burrow or Burrowed (or a Lurker), so a
+                // spider mine is left as it is.
+                if matches!(vu.order.0, 0x74 | 0x75) {
+                    // later: `begin_unburrow` (`unit-modes.md` 1.10).
+                    self.mark_inexact(Inexact::Unsupported("a burrowed unit hit"));
+                }
             } else if flags & BUILDING != 0
                 || (flags & WORKER == 0 && self.can_attack_unit(v, src, true))
             {
-                self.units[v].previous_attacker = src;
-                let sub = self.units[v].subunit;
-                if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
-                    self.mark_inexact(Inexact::Unsupported("a turret's previous attacker"));
-                }
+                self.set_previous_attacker(v, src);
             } else if !(burrowed && vid.0 == 0x67) {
                 self.flee(v, src);
             }
@@ -491,6 +491,19 @@ impl Game {
 
     /// Step 8 of `unit_was_hit`: the victim's own nearby armed units take the attacker as their
     /// previous attacker.
+    /// The previous attacker written on a unit and, through its subunit field, on a turret,
+    /// which also takes the unit's last attacking player.
+    fn set_previous_attacker(&mut self, u: Slot, src: Slot) {
+        self.units[u].previous_attacker = src;
+        let sub = self.units[u].subunit;
+        if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
+            let p = self.units[u].last_attacking_player;
+            let s = &mut self.units[sub];
+            s.last_attacking_player = p;
+            s.previous_attacker = src;
+        }
+    }
+
     fn alert_neighbours(&mut self, v: Slot, src: Slot) {
         let p = self.unit_pos(v);
         let rect = Rect::new(
@@ -517,7 +530,7 @@ impl Game {
             }
             let cur = self.units[u].previous_attacker;
             if self.should_switch_attack_target(u, cur, src) {
-                self.units[u].previous_attacker = src;
+                self.set_previous_attacker(u, src);
             }
         }
         found.clear();
