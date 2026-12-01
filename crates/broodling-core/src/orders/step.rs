@@ -234,7 +234,8 @@ impl Game {
                 };
                 self.issue_immediate_order_without_target(unit, to);
             }
-            0x11 | 0x1d | 0x53 | 0x61 | 0x7d | 0x96 | 0x97 => {
+            0x53 => self.order_in_gas_building(unit),
+            0x11 | 0x1d | 0x61 | 0x7d | 0x96 | 0x97 => {
                 self.mark_inexact(Inexact::Unsupported("a hidden unit's order body"));
             }
             0x17 | 0x18 | 0xa2 | 0xaf | 0xb0 => {}

@@ -6,6 +6,7 @@
 
 mod build;
 mod follow;
+mod gas;
 mod gather;
 mod gather_state;
 pub(crate) mod idle;

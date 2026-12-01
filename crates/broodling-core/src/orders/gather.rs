@@ -45,7 +45,7 @@ pub(crate) fn direction_offset(direction: u8, speed: i32) -> Point {
 
 impl Game {
     /// The entry step: set the gathering flag and put the harvester reset at the queue head.
-    fn gather_entry(&mut self, unit: Slot) {
+    pub(super) fn gather_entry(&mut self, unit: Slot) {
         if self.units[unit].status_flags & GATHERING == 0 {
             self.units[unit].status_flags |= GATHERING;
             self.prepend_order(unit, order::RESET_HARVEST_COLLISION, Target::default());
@@ -165,12 +165,6 @@ impl Game {
         if self.units[unit].order_state == 0 {
             self.begin_gathering_or_wait(unit, t);
         }
-    }
-
-    /// 0x53 (`order_harvest_gas`): the worker inside the gas building. Not built: entering
-    /// hides the worker and leaving searches an exit position (`gathering.md` 1.3, 1.6).
-    pub(crate) fn order_in_gas_building(&mut self, _unit: Slot) {
-        self.mark_inexact(Inexact::Unsupported("harvesting inside a gas building"));
     }
 
     /// 0x55 (`order_harvest_minerals_move`).

@@ -39,8 +39,11 @@ minerals, the next trip, the state-1 search for a free patch (2.3, with the bord
 corrected at frame 259), 0x55 with no usable target, the Return Cargo command (frames 1139 on),
 0x96 after construction, and the death of a mined-out field with its waiters (2.1, frame 3157).
 
-Not reached by frame 3700: gas (the Refinery completes at 3764), and a waiting worker's patch
-dying under it.
+Gas is witnessed by the dense capture `polestar-f4395` (every frame 4395 to 4562): SCVs entering
+the Refinery (0x53 state 0, hidden), the stay inside, the exit position of 1.6 with the facing
+toward the depot, the gas cargo and 0x54, through several trips.
+
+Not reached: a waiting worker's patch dying under it, a blocked gas exit.
 
 ## 1. Contract
 
@@ -185,8 +188,8 @@ Runs gated while W is active and **every frame, before the gate, while W is hidd
 walk of the same frame (pass 10) reaches W, since it was inserted before the walk started, so W's
 timers run twice in frame F (36 left after it) and once per frame after. The timer reads 0 in the
 hidden step of **frame F + 36**, and W exits there. It is back in the active list from then, and
-its next body step (0x97, then 0x54) is at F + 37 *(the count is derived from the list rules;
-witness it)*. A failed exit retries after 18 more frames.
+its next body step (0x97, then 0x54) is at F + 37 (witnessed frame by frame in `polestar-f4395`).
+A failed exit retries after 18 more frames.
 
 #### 0x55: move to minerals (`order_harvest_minerals_move`)
 
@@ -698,8 +701,8 @@ byte are built is in `map-init.md` 3.11.
 
 ## 8. Open questions
 
-- Witness the 81-frame mining cycle, the 36-frame stay inside a gas building and the one-frame
-  0x97 between mining and returning with a capture of one worker's trips.
+- Witness the 81-frame mining cycle and the one-frame 0x97 between mining and returning with a
+  dense capture of one worker's trips (the stay inside a gas building is witnessed).
 - Whether the worker and mineral animations started here contain random opcodes or `nobreak`
   sections in the stock data (a `nobreak` in GndAttkToIdle would defer the 0x97 activation at the
   end of mining).

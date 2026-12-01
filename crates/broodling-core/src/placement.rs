@@ -303,15 +303,26 @@ impl Game {
         origin: Point,
         fallback: bool,
     ) -> Option<Point> {
+        self.find_placement_near_point_in(unit, origin, None, fallback)
+    }
+
+    /// `find_unit_placement_near_point` (1.4) with the caller's bounds, if any.
+    pub(crate) fn find_placement_near_point_in(
+        &mut self,
+        unit: Slot,
+        origin: Point,
+        bounds: Option<Rect>,
+        fallback: bool,
+    ) -> Option<Point> {
         let (mw, mh) = self.map_size_i32();
         let (x, y) = (origin.x, origin.y);
         let bounds = clamp_bounds(
-            Rect::new(
+            bounds.unwrap_or(Rect::new(
                 x.wrapping_sub(128),
                 y.wrapping_sub(128),
                 x.wrapping_add(127),
                 y.wrapping_add(127),
-            ),
+            )),
             mw,
             mh,
         );
