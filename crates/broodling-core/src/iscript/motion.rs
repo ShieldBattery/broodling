@@ -150,7 +150,7 @@ impl Game {
             }
             I::CastSpell => {
                 if let Some(unit) = self.unit_or_mark("CastSpell") {
-                    self.hook_cast_spell(unit);
+                    self.cast_spell(unit);
                 }
             }
             I::UseWeapon(w) => {

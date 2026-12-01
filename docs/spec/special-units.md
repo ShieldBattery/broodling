@@ -147,11 +147,16 @@ Scarab), mover `U`, target `T`:
    `T`'s position, set move target and next waypoint to it, flingy flags `(f & ~4) | 1`, move
    target unit none; facing target = `T`'s position if it differs. Done.
 3. `T` coasting (flingy flag 0x4): `set_flingy_move_target_and_waypoints(U, T's move target)`.
-4. Else `t = approximate_distance(U.pos, T.pos) / s` (signed, toward zero). `v = T.top_speed` if
+4. Else `t = D / s` (signed, toward zero), `D` the intercept's own estimate (not`
+   `approximate_distance`): with `M`, `m` the larger and smaller of `|dx|`, `|dy|` between the sprite
+   positions and `w = (m >> 1) + m`, `M + (M >> 5) + (w >> 7)` when `M >> 2 >= m`, else`
+   `M + (w >> 2) + (w >> 5) + (w >> 7) - (M >> 7)`. `v = T.top_speed` if
    `U`'s movement control is 2, else `min(T.next_speed + (T.acceleration × t) / 2, T.top_speed)`
    (signed, the halving toward zero). `d = v × t`; `p = T.pos + ((dirvec[T.movement_direction] × d)
    >> 8) >> 8` per axis (arithmetic), each axis clamped to `[0, size - 1]`;
-   `set_flingy_move_target_and_waypoints(U, p)`.
+   `set_flingy_move_target_and_waypoints(U, p)` (the move target, flags`
+   `(f & ~4) | 1`, next waypoint and no target unit only if the point changed; the facing target
+   likewise, separately).
 
 **Detonation.** SpecialState1 of iscript 87 is `CastSpell; SignalOrder(1)`: `attack_with_weapon`
 with the orders.dat weapon of 0x14, weapon 6 (Spider Mines: behaviour 5 appear on attacker, effect
@@ -161,8 +166,15 @@ target unit was cleared first, so the bullet has no target unit and sits at the 
 The bullet's parent is the mine: radial splash hits the mine's own player's units too, but not the
 mine itself (`splash_full` step 1), and **kill credit goes to the mine**, not the Vulture. Whether
 the splash lands in the detonation frame's bullet pass depends on weapon 6's flingy script
-*(inferred to be the same frame, `weapons.md` 3.1; not tabulated)*. `spell_order_is_invalid`,
-which can skip `CastSpell`, was not read.
+*(inferred to be the same frame, `weapons.md` 3.1; not tabulated)*. `CastSpell` is opcode 0x27:
+the orders.dat weapon of the current order (nothing at 0x82 or above), then`
+`spell_order_is_invalid`: with orders.dat weapon targeting,`
+`check_weapon_targeting_flags`; else valid for tech 0x2C or above; else `check_tech_targeting`,
+which for tech 3 asks that the tile at the order target position be walkable or have creep`
+(`pixel_tile_matches_flag_masks(x, y, 0x410000, 0)`). Then `attack_with_weapon`:`
+fire_weapon` once, twice for a damage factor of 2. Witnessed: Pole Star mines burrowing and searching from frame
+13549 (`polestar-f13545`); no mine there finds a target, so states 4 to 6, the intercept and the
+detonation are not yet witnessed.
 
 **Target loss.** A target that dies is cleared by `remove_references`; a target that burrows,
 cloaks or flies off is kept (no re-test during the chase) until it leaves 576. Either way the mine

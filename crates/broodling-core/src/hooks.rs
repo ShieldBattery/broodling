@@ -4,16 +4,10 @@
 //! contract, and does the most neutral thing. Replacing a hook with the real subsystem is the
 //! whole of wiring it in.
 
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 
 impl Game {
-    /// `CastSpell`: fire the current order's weapon if the spell order is still valid
-    /// (orders, bullets). Nothing is fired.
-    pub(crate) fn hook_cast_spell(&mut self, _unit: Slot) {
-        self.mark_inexact(Inexact::Unsupported("casting a spell"));
-    }
-
     /// `AttackMelee`: apply the ground weapon's damage to the order target. The RNG draw that
     /// follows is made by the caller.
     pub(crate) fn hook_melee_damage(&mut self, unit: Slot) {

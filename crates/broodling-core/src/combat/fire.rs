@@ -69,6 +69,53 @@ impl Game {
         }
     }
 
+    /// Iscript `CastSpell`: the current order's orders.dat weapon, if it has one
+    /// and the spell order is still valid, through `attack_with_weapon` (once, or
+    /// twice for a damage factor of 2).
+    pub(crate) fn cast_spell(&mut self, unit: Slot) {
+        let order = self.units[unit].order.index();
+        let w = orders::WEAPON[order];
+        if w >= NO_WEAPON || self.spell_order_is_invalid(unit) {
+            return;
+        }
+        let times = if weapons::PROJECTILE_COUNT[usize::from(w)] == 2 {
+            2
+        } else {
+            1
+        };
+        for _ in 0..times {
+            self.fire_weapon(unit, WeaponId(w));
+        }
+    }
+
+    /// `spell_order_is_invalid` for a human unit: weapon targeting when the
+    /// order uses it, else the tech's targeting; an order with no tech is valid.
+    fn spell_order_is_invalid(&mut self, unit: Slot) -> bool {
+        let order = self.units[unit].order.index();
+        if orders::USE_WEAPON_TARGETING[order] != 0 {
+            // later: `check_weapon_targeting_flags(unit, weapon, target)`.
+            self.mark_inexact(Inexact::Unsupported("a spell with weapon targeting"));
+            return true;
+        }
+        match orders::TECH[order] {
+            t if t >= 0x2c => false,
+            // Spider Mines: the tile at the order target position is walkable or has creep
+            // (`pixel_tile_matches_flag_masks(x, y, 0x410000, 0)`).
+            3 => {
+                let p = self.units[unit].order_target.pos;
+                let w = usize::from(self.map_size.0 / 32);
+                let i = (p.y as usize / 32) * w + p.x as usize / 32;
+                let flags = self.world.tile_flags().get(i).copied().unwrap_or(0);
+                flags & 0x41_0000 == 0
+            }
+            _ => {
+                // later: `check_tech_targeting` for the other techs.
+                self.mark_inexact(Inexact::Unsupported("casting a spell"));
+                true
+            }
+        }
+    }
+
     /// `fire_weapon`: the spawn point by behaviour, then the bullet.
     fn fire_weapon(&mut self, unit: Slot, w: WeaponId) {
         let u = &self.units[unit];
