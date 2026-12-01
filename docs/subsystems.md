@@ -81,6 +81,13 @@ at about 0.25 to 0.45 ms (`shieldbattery/docs/rollback.md`), measured inside the
 game sizes behind that figure are not recorded there. At that rate a 20-minute game, about 28,600
 frames, takes 7 to 13 seconds.
 
+**Measured** (`broodling bench`, release, each step's least time over three plays): the twelve
+games that stay exact to their end average 16 to 85 µs per step for the 1v1s, 69 for a 2v2 and
+91 for a seven-player FFA: 3 to 28 times under the game's own step. The worst 1% of steps run
+50 to 750 µs and the worst single step about 2 ms. A started game holds 2.3 MiB of heap at the extended limits (1.3 at the legacy
+ones) plus its map's terrain (0.26 MiB for 128x128), and stepping allocates nothing
+(`crates/broodling-cli/tests/no_alloc.rs`). A function-level profile is still to be taken.
+
 The levers below are hypotheses, ranked by expected payoff. None is measured yet.
 
 1. **Deadlines instead of countdowns.** Iscript waits, order timers, cooldowns, status timers and

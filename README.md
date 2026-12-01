@@ -18,6 +18,7 @@ against state captured from the real game. `AGENTS.md` has the ground rules and
 | `crates/broodling-load` | Builds the engine's input from a replay: the game setup and the commands. |
 | `crates/broodling-lobby` | Resolves a lobby and its seed into the players a game starts with, as the game does. |
 | `crates/broodling-oracle` | Reads full-state dumps of the real game and compares the engine against them. |
+| `crates/broodling-cli` | Plays replays headless: the `broodling` timing tool and the no-allocation and determinism checks. |
 | `xtask` | Generators for the baked data. |
 | `tools/capture.ps1` | Captures state dumps by playing a replay in the real game under brooddump. |
 | `fuzz/` | `cargo fuzz` targets, in a workspace of their own. |
@@ -79,6 +80,22 @@ prints, ready to paste, each differing exact pair of a capture not yet enrolled:
 added to `KNOWN_DIFFERENCES` with what is known, after which the capture enrols. Do it in the same
 commit as the capture's `FRONTIERS` row in `tests/replay_run.rs`. A test whose enrolled captures
 fail writes nothing.
+
+Two checks hold the whole engine to its standing rules, over every distinct replay under
+`assets/oracle` (to its end in release, the first 2000 frames in debug):
+`crates/broodling-cli/tests/no_alloc.rs` fails on any allocation, reallocation or free inside a
+step while the game is exact, and `tests/determinism.rs` plays each replay three times (once
+through an export and import halfway) and requires identical state digests (`Game::digest`).
+The core's `clippy.toml` rejects hash maps, clocks and threads.
+
+To time the engine (each step's least time over three plays, since other work on the machine
+adds noise):
+
+```
+cargo run --release -p broodling-cli --bin broodling -- bench [<replay>...]  # every replay by default
+cargo run --release -p broodling-cli --bin broodling -- sizes <replay>       # record and game sizes
+cargo run --release -p broodling-cli --bin broodling -- profile <replay>     # where one game's time goes
+```
 
 To look at a capture directly:
 
