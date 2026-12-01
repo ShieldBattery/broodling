@@ -53,6 +53,12 @@ stale bytes left in freed ones (1.2) are witnessed cumulatively, though not a si
 between two dumps. One Probe met a unit in FollowPath at frame 65 and went through FixCollision
 (1.11) into WaitFree, then FaceTarget, matching through frame 104 (`movement.md`).
 
+The stored destination (1.3 step 5) is witnessed on Polypoid (`mix-f0001`, frame 1): a Bengalaas
+standing in an unwalkable region wanders to (3117, 810), over unwalkable tiles. The build nudges
+the target to (3125, 778) and the short search does not reach it; the game's record keeps (3117,
+810) as the destination and leaves flingy flag 0x40 clear. Storing the nudged endpoint, as the
+engine first did, set 0x40.
+
 Not witnessed: a single allocation or free between two dumps a frame apart, the short search
 under real unit obstacles (the records see only buildings and minerals, because the movers
 gather), the legal-position search and its draws (1.10), the slides (1.9), and FixCollision's
@@ -193,7 +199,10 @@ region search 1.4, then the build 1.5). Fail (return 0) if it fails or yields ze
    - the region cursor = min(cursor, region count), a **signed 8-bit** compare of the search's
      cursor's low byte with the count byte, so -1 stays -1;
    - the waypoints, then the regions at word `2 * waypoint_count`;
-   - source = position and destination = the endpoint.
+   - source = position and destination = the endpoint if the search reached its final endpoint,
+     else `target` (to (unnamed), written). An
+     endpoint the build moved without reaching it, such as a nudge (1.7.2), is not stored; on an
+     extension the destination is `target`, not the old record's.
 
    The next waypoint (+4) is written only in step 6. The dodge unit, saved speed and slide
    direction are not written.

@@ -61,3 +61,8 @@ fn anthem_matches_the_game() {
         &repo().join("assets/oracle/anthem-zvp/ZvP-1v1-Anthem_0.910-1774561239.rep"),
     );
 }
+
+#[test]
+fn polypoid_matches_the_game() {
+    run("mix-f0001", &repo().join("assets/oracle/mix-f0001/mix.rep"));
+}
