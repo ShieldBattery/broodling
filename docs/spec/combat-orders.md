@@ -8,7 +8,12 @@ activation, the 9-frame gate, every-frame versus gated orders, run to idle, the 
 mapping) is `orders.md`; this spec extends it.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
+*(inferred)*. **Witnessed** by `tests/replay_run.rs` on Pole Star (`polestar-long` and the dense
+captures `polestar-f3700`, `polestar-f3800`, `polestar-f4395`; exact from the Attack Move command
+at frame 3707 through 4562): Attack Move's publish and acquisition, the auto-target pick with its
+priorities and ranges, Attack Unit with its target update and approach, `do_attack` with the
+cooldown draws, firing, the hit reaction and Player Guard's retaliation. Not reached: the
+computer, bunkers, carriers and reavers, cloaked targets. Addresses are for that executable; function names are
 the Binary Ninja database's, corrected in place where they mislead. Order ids, unit ids, flags and
 draw sources are hex as the game uses them. Scope: melee, human players. Paths taken only by
 computer-owned units (`unit->ai` set, or `unit_player_is_computer`) are named, not specified.

@@ -246,7 +246,9 @@ All values 24.8 fixed, signed 32-bit compares unless noted.
 
 Shield overlay (`show_shield_overlay_for_direction`): image 0x1A8 added at the top of
 the sprite's image list, direction index `((facing - 0x7C) >> 3) & 0x1F` (unsigned), offset from
-the main image's shield LO table. It takes an image slot.
+the main image's shield LO table, indexed by the main image's direction field and **not negated
+for a flipped main image** (`sprites.md` 5.1). It takes an image slot. Witnessed frames 3828 to
+3845 (`polestar-f3800`): list head, offset (5, 8) with the main image flipped.
 
 ### 1.9 Hit points, death and credit (`damage_unit`)
 
@@ -293,10 +295,13 @@ full reading.
    - Burrowed, not irradiated, not a Lurker: if it can burrow, `begin_unburrow`.
    - A building, or a non-worker that `can_attack_unit(victim, src)`: previous attacker = `src`,
      copied with last attacking player to its turret.
-   - Otherwise, except a burrowed Lurker (without AI always; with AI when (unnamed), not
-     read, is true): **flee**. `s` = the victim, or its base if
-     it is a subunit. If orders.dat column (unnamed) is set for `s`'s order, it can move, and
-     its cover is not 0xFF: issue Move (6) immediately to the flee point.
+   - Otherwise, except a burrowed Lurker (without AI always; with AI when (unnamed), an AI-only
+     test, is true; `guard_ai_unit_at_home` is true for a human's unit): **flee**. `s` = the
+     victim, or its base if it is a subunit. If orders.dat column (unnamed) (OpenBW's `unk11`,
+     `UNKNOWN_11` in the generated rules: set for the idle and guard orders, clear for every
+     gathering order) is set for `s`'s order, it can move, and its cover is not 0xFF: issue Move
+     (6) immediately (clearing the queue) to the flee point. Witnessed at frame 3828
+     (`polestar-f3800`).
 8. Computer-AI victims stop here. Otherwise, **alert**: border query (`unit-finder.md` 4.1)
    `[x - 96, y - 96, x + 96, y + 96]` around the victim's sprite position. Each other unit of the
    victim's player that is not an Arbiter-family unit, not a worker, not burrowed, has an attack
@@ -308,7 +313,9 @@ full reading.
 attacker's sprite position to the victim's. For `L` in 192, 128, 64, 32, 16: `p` = victim's
 position + `(dirvec[dir] * L) >> 8`, clamped to `[0, map - 1]` per axis. Taken at once if the
 victim lacks the primary pathing flag; otherwise only if it is in the victim's pathing group and
-`ai_unit_can_reach_position`. If none qualifies, the victim's own position.
+`ai_unit_can_reach_position`. If none qualifies, the victim's own position. For a human's unit
+`ai_unit_can_reach_position` reduces to the pathing-group test, since the region targets it
+reads are only set for computer players *(inferred; consistent with the witnessed flee)*.
 
 ## 2. State
 
@@ -563,10 +570,10 @@ F + 32. A full row records nothing more that frame, but the hits still land.
 
 - Resolved: the spell handlers in 5.2 and `spell_order_is_invalid` (`spells.md` 1.4, 2, 3;
   `spells-protoss.md`).
-- Not yet read: `can_attack_unit`,
-  `units_are_enemies`, `unit_has_attack_capability`; `ai_unit_can_reach_position` and the pathing
-  group test of the flee point; which orders.dat column (unnamed) is (OpenBW's `unk11`);
-  the tail of `increment_unit_kills` (obfuscated after the increment); `unit_update_strength`.
+- Not yet read in full: `ai_unit_can_reach_position` for a computer player; the tail of
+  `increment_unit_kills` (obfuscated after the increment); `unit_update_strength`.
+  (`can_attack_unit`, `units_are_enemies` and `unit_has_attack_capability` are in
+  `combat-orders.md`.)
 - That human players' units never have unit +0x1C8 (AI) set is *(inferred)*; every "computer AI
   only" branch above rests on it.
 - Weapon ids 0x82..0x8F read table padding, assumed zero (no flingy, factor 0).

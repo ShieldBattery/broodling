@@ -504,6 +504,10 @@ is removed or dying, completed, or a Guardian (0x2C), Lurker (0x67) or Devourer 
 5. A Nuclear Missile: its related silo's +0x128 and order state are cleared. Then, and for
    everything else, `kill_unit(U)`. Returns 1.
 
+The 75 % refund is `cost * 3 / 4` per resource, minerals and gas. Witnessed through step 2 for a
+Protoss building (the Cancel Construction command on a warping Pylon, `polestar-long` frame
+3970).
+
 **Refund summary.**
 
 | What is cancelled | Refund | Unit |

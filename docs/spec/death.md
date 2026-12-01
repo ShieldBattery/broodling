@@ -231,7 +231,8 @@ In order. `U` is the dying unit.
        killed.
      - 0x9C Pylon: the aura sprite (+0x128) is destroyed and cleared; the pylon is unlinked from
        the pylon list (`unlink_pylon_from_power_list`); the pylon refresh flag is
-       set (`kernel.md` 3.2 pass 12).
+       set (`kernel.md` 3.2 pass 12). Witnessed: a Pylon cancelled under construction,
+       `polestar-long` frame 3971.
 3. **Transport.** If `U` is inside a transport: `remove_unit_from_transport(U, true)`:
 `U` is moved to the transport's position (`move_unit`, still hidden, no sound),
    its passenger slot and high bits are cleared, related unit = null, in-transport cleared,
