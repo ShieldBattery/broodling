@@ -380,8 +380,9 @@ impl Game {
     fn counted_supply(&self, slot: Slot) -> i32 {
         let u = &self.units[slot];
         let mut id = u.unit_id;
-        if crate::players::is_egg(id) && u.build_queue[0] != NO_UNIT {
-            id = UnitId(u.build_queue[0]);
+        let queued = u.build_queue[usize::from(u.current_build_slot) % 5];
+        if crate::players::is_egg(id) && queued != NO_UNIT {
+            id = UnitId(queued);
         }
         let mut supply = i32::from(units::SUPPLY_REQUIRED[id.index()]);
         let two = rules_flags(id) & flag::TWO_PER_EGG != 0;

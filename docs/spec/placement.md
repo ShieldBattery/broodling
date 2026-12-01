@@ -198,7 +198,9 @@ Ties go to the earlier side: bottom, then left, right, top.
 weight is decremented, then one side gains 25 if its weight is below 100. The side is the worker's
 position against the hatchery's collision box: top if `y < box.top`, else bottom if
 `y > box.bottom`, else right if `x >= box.left`, else left. Spawning a larva does not change the
-weights.
+weights. The box is the hatchery's collision rect at its position and the point the worker's
+position (`unit_collision_rect`). Witnessed with the larvae that follow on
+`anthem-long` (Drones returning to the Hatchery from frame 192, every dump to frame 1500).
 
 **Starting larvae** (`try_spawn_starting_larva`): find a position; create unit 0x23
 there; finish it without a placement search (`complete_unit_without_placement`, which

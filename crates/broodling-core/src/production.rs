@@ -10,7 +10,7 @@ use broodling_rules::iscript::Animation;
 use broodling_rules::{OrderId, UnitId};
 
 /// An empty build queue slot.
-const NO_UNIT: u16 = 0xe4;
+pub(crate) const NO_UNIT: u16 = 0xe4;
 /// Secondary order Train.
 pub(crate) const TRAIN: OrderId = OrderId(0x26);
 /// The rally's orders: Move and Follow.
@@ -55,7 +55,7 @@ pub(crate) fn supply_allows(id: UnitId, used: i32, provided: i32, max: i32) -> b
 
 impl Game {
     /// `check_unit_supply(player, type)`.
-    fn check_unit_supply(&self, player: u8, id: UnitId) -> bool {
+    pub(crate) fn check_unit_supply(&self, player: u8, id: UnitId) -> bool {
         let Some(r) = race(id) else {
             return supply_allows(id, 0, 0, SUPPLY_MAX);
         };
@@ -207,6 +207,9 @@ impl Game {
     /// can rally sends the child to its rally unit (Follow, same owner only) or point (Move);
     /// nothing for a rally on itself or a point with x 0.
     pub(crate) fn apply_rally(&mut self, producer: Slot, child: Slot) {
+        if producer.is_none() {
+            return;
+        }
         let p = &self.units[producer];
         if !crate::command::can_rally(p.unit_id.0) {
             return;
@@ -228,6 +231,38 @@ impl Game {
                 unit: Slot::NONE,
             };
             self.issue_immediate_order(child, MOVE, target, crate::orders::NO_FOW);
+        }
+    }
+
+    /// `clear_build_queue`: cancel relative slots 4 down to 0, then empty all five
+    /// and reset the current slot.
+    pub(crate) fn clear_build_queue(&mut self, unit: Slot) {
+        for k in (0..5).rev() {
+            self.cancel_queued_unit(unit, k);
+        }
+        let u = &mut self.units[unit];
+        u.build_queue = [NO_UNIT; 5];
+        u.current_build_slot = 0;
+    }
+
+    /// `cancel_queued_unit(unit, k)` without the shift, which `clear_build_queue`
+    /// makes moot: the child in production is cancelled for slot 0, else a non-building type is
+    /// refunded in full.
+    fn cancel_queued_unit(&mut self, unit: Slot, k: usize) {
+        let u = &self.units[unit];
+        let t = u.build_queue[(usize::from(u.current_build_slot) + k) % 5];
+        if t == NO_UNIT {
+            return;
+        }
+        let child = u.secondary_order_target.unit;
+        if k == 0 && child.is_some() {
+            self.cancel_unit(child);
+        } else if units::SPECIAL_ABILITY_FLAGS[usize::from(t)] & flag::BUILDING == 0 {
+            let p = usize::from(u.player);
+            let pl = &mut self.players;
+            pl.minerals[p] =
+                pl.minerals[p].wrapping_add(u32::from(units::MINERAL_COST[usize::from(t)]));
+            pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[usize::from(t)]));
         }
     }
 

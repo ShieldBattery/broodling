@@ -140,6 +140,8 @@ impl Game {
             0x1e => self.order_scv_build(unit),
             0x1f => self.order_probe_build(unit),
             0x21 => self.order_constructing(unit),
+            0x29 => self.order_zerg_birth(unit),
+            0x2a => self.order_unit_morph(unit),
             0x2c => self.order_terran_build_self(unit),
             0x47 => self.order_building_land(unit),
             0x48 => self.order_liftoff(unit),

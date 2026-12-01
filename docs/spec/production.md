@@ -24,6 +24,12 @@ resources, the supply provided, used and max of every race and player, and the a
 completed unit counters by type, at all 36 points. Completion, rally, cancel and every other
 part of this spec are not witnessed yet.
 
+**Witnessed** for the larva morph (1.4) by `anthem-long` (Anthem ZvP, played from game start,
+every dump to frame 1500): the Unit Morph command on a larva (frame 9 and five more Drones), the
+spend, the egg with the Drone's build time counting down, the hatch on `sigorder 4`, the Drone's
+birth image, Zerg Birth with its -7 offset, and the supply and counters through the egg. The
+Overlord, two-unit eggs, cocoons, the rally and the supply-refused path are not witnessed yet.
+
 Three bodies are partly hidden by the anti-tamper code `orders.md` describes: `cancel_unit_impl`,
 the middle of `cancel_queued_unit` and of
 `player_gained_upgrade`. The readable code on each side is specified;

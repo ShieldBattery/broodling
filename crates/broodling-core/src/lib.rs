@@ -51,3 +51,4 @@ pub use game::{Game, GameConfig, Inexact, InexactEvent};
 pub mod visibility;
 pub mod vision;
 pub mod world;
+mod zerg;

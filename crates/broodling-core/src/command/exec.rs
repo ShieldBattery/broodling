@@ -84,6 +84,7 @@ impl Game {
                 *queued,
             ),
             Command::Train { unit_type } => self.command_train(player, *unit_type),
+            Command::UnitMorph { unit_type } => self.command_unit_morph(player, *unit_type),
             Command::Build {
                 order,
                 tile,

@@ -98,7 +98,7 @@ impl Game {
     }
 
     /// The position clamp of a type's extents to the map (`move_unit`'s).
-    fn clamp_type_position(&self, id: UnitId, p: Point) -> Point {
+    pub(crate) fn clamp_type_position(&self, id: UnitId, p: Point) -> Point {
         let [l, t, r, b] = units::BOUNDS[id.index()].map(i32::from);
         let (mw, mh) = self.map_size_i32();
         let x = i32::from(p.x).max(l).min(mw - r - 1);

@@ -1,0 +1,171 @@
+//! Unit morphs (`production.md` 1.4, `commands.md` 4.8): the Unit Morph command, order 0x2A
+//! turning a Larva, Hydralisk or Mutalisk into its egg and the egg into the new type, and Zerg
+//! Birth (0x29) completing it.
+
+use crate::game::{Game, Inexact};
+use crate::geom::Point;
+use crate::list::Slot;
+use crate::production::NO_UNIT;
+use crate::unit::status;
+use broodling_rules::generated::units;
+use broodling_rules::iscript::Animation;
+use broodling_rules::{OrderId, UnitId};
+
+const UNIT_MORPH: OrderId = OrderId(0x2a);
+const ZERG_BIRTH: OrderId = OrderId(0x29);
+
+const LARVA: u16 = 0x23;
+const EGG: u16 = 0x24;
+const HYDRALISK: u16 = 0x26;
+const MUTALISK: u16 = 0x2b;
+const COCOON: u16 = 0x3b;
+const LURKER_EGG: u16 = 0x61;
+const LURKER: u16 = 0x67;
+/// Tech 0x20, Lurker Aspect: the Hydralisk's morph test.
+const LURKER_ASPECT: u8 = 0x20;
+/// units.dat flag: two units hatch from one egg.
+const TWO_PER_EGG: u32 = 0x400;
+/// The order signal iscript's `sigorder 4` sets when a hatch animation ends.
+const HATCHED: u8 = 4;
+/// units.dat "unknown 0" byte of the types that are born 7 pixels higher (the Drone).
+const LOW_HOVER_CLASS: u8 = 0xc1;
+
+/// The egg a type morphs through, for the three types that can morph.
+const fn egg_of(id: u16) -> Option<u16> {
+    match id {
+        LARVA => Some(EGG),
+        HYDRALISK => Some(LURKER_EGG),
+        MUTALISK => Some(COCOON),
+        _ => None,
+    }
+}
+
+impl Game {
+    /// Unit Morph (0x23, `recv_unit_morph`): every selected unit passing its check
+    /// that is not already morphing reserves the type (spending its cost) and starts 0x2A.
+    pub(crate) fn command_unit_morph(&mut self, player: u8, t: UnitId) {
+        let (sel, n) = self.command_selection(player);
+        for &unit in &sel[..n] {
+            let ok = match self.units[unit].unit_id.0 {
+                HYDRALISK if t.0 == LURKER => {
+                    self.check_tech_use_requirements(LURKER_ASPECT, player, unit)
+                }
+                LARVA | MUTALISK => self.check_unit_requirements(t, player, unit),
+                _ => false,
+            };
+            if ok && self.units[unit].order != UNIT_MORPH && self.prepare_build_unit(unit, t) {
+                self.issue_immediate_order_without_target(unit, UNIT_MORPH);
+            }
+        }
+    }
+
+    /// The type in the current build queue slot (`unit_current_build_queue_id`).
+    fn queued_type(&self, unit: Slot) -> UnitId {
+        let u = &self.units[unit];
+        UnitId(u.build_queue[usize::from(u.current_build_slot) % 5])
+    }
+
+    /// Unit Morph (0x2A, `order_unit_morph`), every frame.
+    pub(crate) fn order_unit_morph(&mut self, unit: Slot) {
+        match self.units[unit].order_state {
+            0 => self.start_unit_morph(unit),
+            1 => {
+                let u = &mut self.units[unit];
+                if u.remaining_build_time != 0 {
+                    u.remaining_build_time -= 1;
+                    return;
+                }
+                self.unit_set_animation(unit, Animation::SpecialState1, true);
+                self.units[unit].order_state = 2;
+            }
+            2 => self.hatch_unit_morph(unit),
+            _ => {}
+        }
+    }
+
+    /// State 0: the supply test, then the unit leaves the completed counts and becomes its egg.
+    fn start_unit_morph(&mut self, unit: Slot) {
+        let Some(egg) = egg_of(self.units[unit].unit_id.0) else {
+            return;
+        };
+        let t = self.queued_type(unit);
+        if !self.check_unit_supply(self.units[unit].player, t) {
+            self.clear_build_queue(unit);
+            let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
+            self.issue_immediate_order_without_target(unit, idle);
+            return;
+        }
+        self.count_completed(unit, -1);
+        self.units[unit].status_flags &= !status::COMPLETED;
+        self.transform_unit(unit, UnitId(egg));
+        let u = &mut self.units[unit];
+        u.remaining_build_time = units::BUILD_TIME[t.index()];
+        u.order_state = 1;
+    }
+
+    /// State 2: on the hatch signal the egg becomes the queued type, which is completed at once
+    /// if it has no construction image, else shows its birth image and goes to Zerg Birth.
+    fn hatch_unit_morph(&mut self, unit: Slot) {
+        let u = &mut self.units[unit];
+        if u.flingy.order_signal & HATCHED == 0 {
+            return;
+        }
+        u.flingy.order_signal &= !HATCHED;
+        let old = u.unit_id.0;
+        let t = self.queued_type(unit);
+        self.transform_unit(unit, t);
+        let u = &mut self.units[unit];
+        u.build_queue[usize::from(u.current_build_slot) % 5] = NO_UNIT;
+        if units::CONSTRUCTION_IMAGE[t.index()] == 0 {
+            self.complete_unit_without_placement(unit);
+            if old == EGG {
+                let hatchery = self.units[unit].connected;
+                self.apply_rally(hatchery, unit);
+            }
+            return;
+        }
+        self.switch_construction_image(unit, true);
+        self.unit_set_animation(unit, Animation::SpecialState1, true);
+        self.issue_immediate_order_without_target(unit, ZERG_BIRTH);
+    }
+
+    /// Zerg Birth (0x29, `order_zerg_birth`), every frame: on the hatch signal the
+    /// unit takes its own image, completes, steps off the egg's spot and takes the hatchery's
+    /// rally.
+    pub(crate) fn order_zerg_birth(&mut self, unit: Slot) {
+        let u = &mut self.units[unit];
+        if u.flingy.order_signal & HATCHED == 0 {
+            return;
+        }
+        u.flingy.order_signal &= !HATCHED;
+        let id = u.unit_id;
+        let previous = u.previous_unit_id;
+        let two = units::SPECIAL_ABILITY_FLAGS[id.index()] & TWO_PER_EGG != 0;
+        if two {
+            // later: `create_second_egg_unit`, the twin at the landing dust's second offset.
+            self.mark_inexact(Inexact::Unsupported("the second unit of a two-unit egg"));
+        }
+        self.switch_construction_image(unit, false);
+        self.complete_unit_without_placement(unit);
+        let pos = self.unit_pos(unit);
+        let mut y = pos.y;
+        if !two && previous != COCOON {
+            y = y.wrapping_add(if units::UNKNOWN_0[id.index()] == LOW_HOVER_CLASS {
+                -7
+            } else if self.units[unit].status_flags & status::FLYING != 0 {
+                -42
+            } else {
+                0
+            });
+        }
+        let to = self.clamp_type_position(id, Point::new(pos.x, y));
+        if to != pos {
+            self.move_unit(unit, to);
+        }
+        if previous != COCOON && previous != LURKER_EGG {
+            let hatchery = self.units[unit].connected;
+            self.apply_rally(hatchery, unit);
+        }
+        self.begin_next_clearing(unit);
+    }
+}

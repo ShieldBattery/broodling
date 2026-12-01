@@ -3,7 +3,7 @@
 //! in `gather_state`.
 
 use crate::flingy::Target;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::{DIRECTION_VECTORS, Point, xy_direction};
 use crate::list::Slot;
 use crate::orders::id as order;
@@ -359,7 +359,7 @@ impl Game {
                     self.begin_next_queued_or_idle_order(unit);
                     self.deposit_cargo(unit);
                     if matches!(self.units[d].unit_id.0, 0x83..=0x85) {
-                        self.mark_inexact(Inexact::Unsupported("larva side weights"));
+                        self.update_larva_weights(d, unit);
                     }
                 }
             },
