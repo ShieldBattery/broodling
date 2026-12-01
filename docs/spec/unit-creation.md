@@ -146,7 +146,9 @@ order, after initialisation.
    target, state 0 and fow unit 0xE4. The secondary order is 0x17; its target and state are
    cleared only if the slot's old secondary order was not 0x17.
 7. The unit is pushed at the head of its player's list, then counted (`unit-timers.md` 3.10).
-8. A non-building has its sprite hidden. The Vulture family gets 3 mines.
+8. A non-building has its sprite hidden. The Vulture family (`unit_is_vulture_family`:
+0x02, 0x13) gets 3 mines (the byte at +0x108); every other unit's is
+   0 from `initialize_unit_type`'s clearing of the unit-specific block.
 9. A building starts collision tracking on its tiles, then switches to its construction image:
    all its images are freed and the rules' construction image (or the sprite's image if there is
    none) is created, with Init inline. Its sprite's visibility becomes 0.

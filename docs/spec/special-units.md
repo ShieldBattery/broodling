@@ -106,7 +106,12 @@ Pass 14: its full body (timers, 0x8C, iscript). Since passes 7 and 8 of `F + 163
      facing (`flingy_set_direction`, overwriting the drawn direction); **count −1**; begin next.
   4. Otherwise (computer: begin next when reached is not 0); keep moving.
 
-Draws per mine: 0x0E, 0x0F, 0x24; iscript 87's Init (an underlay) draws nothing.
+Draws per mine: 0x0E, 0x0F, 0x24; iscript 87's Init (an underlay) draws nothing. The range test is
+`unit_position_in_range(vulture, 20, order target position)` (the Vulture's exact
+position). After `complete_unit_without_placement`: `flingy_set_direction(M, Vulture facing)`,
+the count's byte decrement, begin next. Op 0xFF1B reads the count as
+an unsigned byte (`unit_vulture_mine_count`) and fails with error 8, result 0, when it
+is 0. Witnessed: mines laid from Pole Star frame 13462 (`polestar-long`).
 
 **0x14 Vulture Mine** (`order_spider_mine`), gated; orders.dat interruptible 0, so
 unit flag 0x1000 holds the mine to it. States above 6 return.

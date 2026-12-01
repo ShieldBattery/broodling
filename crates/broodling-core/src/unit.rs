@@ -235,6 +235,8 @@ pub struct Unit {
     /// A transport's passenger slots (+0xF4 and the high bits at +0x1C2): unique ids, 0 empty
     /// (`unit-modes.md` 1.2).
     pub passengers: [u32; 8],
+    /// A Vulture's spider mines (+0x108; special-units.md 1.2).
+    pub mine_count: u8,
 }
 
 impl Default for Unit {
@@ -295,6 +297,7 @@ impl Default for Unit {
             spread_index: 0,
             rally: Target::default(),
             passengers: [0; 8],
+            mine_count: 0,
         }
     }
 }

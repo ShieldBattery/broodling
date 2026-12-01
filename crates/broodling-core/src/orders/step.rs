@@ -198,6 +198,8 @@ impl Game {
             0x5f => self.order_load_unit_bunker(unit),
             0x64 => self.order_watch_target(unit),
             0x6f => self.order_unload(unit),
+            0x14 => self.order_spider_mine(unit),
+            0x84 => self.order_place_mine(unit),
             0x8b => self.order_scanner_sweep(unit),
             0x8c => self.order_scanner(unit),
             0x65 => self.order_spread_creep_init(unit),

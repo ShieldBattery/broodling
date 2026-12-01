@@ -201,8 +201,11 @@ impl Game {
                 self.set_sprite_visibility(sprite, 0);
             }
         } else {
-            // The Vulture family's mine count (unit +0x108) is not kept: no Vulture exists at
-            // game start, and mines are not modelled yet.
+            // `unit_is_vulture_family`; `initialize_unit_type` zeroed the count
+            // with the rest of the unit-specific block.
+            if matches!(id.0, 0x02 | 0x13) {
+                self.units[slot].mine_count = 3;
+            }
             if sprite.is_some() {
                 self.hide_sprite(sprite);
             }
@@ -275,6 +278,7 @@ impl Game {
         u.worker = WorkerFields::default();
         u.resource = ResourceFields::default();
         u.building = BuildingFields::default();
+        u.mine_count = 0;
         u.secondary_order_wait = 0;
         u.unit_id = id;
         if self.step_sprite(sprite) != SpriteStep::Alive {
