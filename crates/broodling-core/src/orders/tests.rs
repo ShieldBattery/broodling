@@ -137,3 +137,25 @@ fn the_highlight_count_follows_the_queue() {
     g.do_next_queued_order(s);
     assert_eq!(g.units[s].order_queue_count, 0);
 }
+
+#[test]
+fn the_adjusted_border_keeps_only_the_left_and_top_edges_as_expected() {
+    use crate::finder::FinderBox;
+    use crate::geom::Point;
+    // A mineral field (32/16/31/15) at (4000, 176) and an SCV (11 each way): the true border
+    // is x 3956..=4043, y 148..=203; the binary's right bound is 4055 and its bottom 191.
+    let field = FinderBox {
+        left: 3968,
+        top: 160,
+        right: 4031,
+        bottom: 191,
+    };
+    let scv = [11, 11, 11, 11];
+    let on = |x, y| idle::on_adjusted_border(Point::new(x, y), field, scv);
+    assert!(on(3956, 180), "the left edge");
+    assert!(on(4000, 148), "the top edge");
+    assert!(on(4055, 170), "the right edge, pushed out by left and top");
+    assert!(!on(4043, 170), "the true right edge is not kept");
+    assert!(!on(3956, 203), "the true lower corner is not kept");
+    assert!(on(4000, 191), "the unexpanded bottom");
+}

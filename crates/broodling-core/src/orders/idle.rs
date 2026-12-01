@@ -25,6 +25,24 @@ const fn is_hatchery_family(unit: UnitId) -> bool {
     matches!(unit.0, 0x83..=0x85)
 }
 
+/// `unit_point_is_on_adjusted_target_border` as the binary computes it, with the
+/// target's collision box and the mover's extents `[left, top, right, bottom]`: the left and top
+/// bounds are pushed out by the mover's right and bottom extents plus one, the right bound by the
+/// mover's left **and top** extents plus two, and the bottom is not expanded at all. So a point
+/// on the true lower or right border is not kept.
+pub(crate) fn on_adjusted_border(p: Point, target: FinderBox, mover: [i32; 4]) -> bool {
+    let [l, t, r, b] = mover;
+    let (x0, x1, y0, y1) = (
+        target.left - r - 1,
+        target.right + l + 1 + t + 1,
+        target.top - b - 1,
+        target.bottom,
+    );
+    let (x, y) = (i32::from(p.x), i32::from(p.y));
+    ((x == x0 || x == x1) && (y0..=y1).contains(&y))
+        || ((y == y0 || y == y1) && (x0..=x1).contains(&x))
+}
+
 /// `larva_set_parent_edge`: the side of the hatchery's box the point is on.
 pub(crate) fn larva_parent_edge(b: FinderBox, x: i32, y: i32) -> u8 {
     if x < b.left {
@@ -215,18 +233,8 @@ impl Game {
         let f = &self.units[unit].flingy;
         let keep = f.move_target.unit == target && {
             let p = f.move_target.pos;
-            let [l, t, r, b] = units::BOUNDS[self.units[unit].unit_id.index()].map(i32::from);
-            let tb = self.unit_box(target);
-            let (x0, x1, y0, y1) = (
-                tb.left - r - 1,
-                tb.right + l + 1,
-                tb.top - b - 1,
-                tb.bottom + t + 1,
-            );
-            let (x, y) = (i32::from(p.x), i32::from(p.y));
-            p == tpos
-                || ((x == x0 || x == x1) && (y0..=y1).contains(&y))
-                || ((y == y0 || y == y1) && (x0..=x1).contains(&x))
+            let mover = units::BOUNDS[self.units[unit].unit_id.index()].map(i32::from);
+            p == tpos || on_adjusted_border(p, self.unit_box(target), mover)
         };
         if !keep {
             if let Some(path) = self.units[unit].path {

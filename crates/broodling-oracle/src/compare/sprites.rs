@@ -47,20 +47,28 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
             r,
         );
     }
-    c.check("fog.count", "fog sprites", s.fow_sprites.len(), 0);
+    // Fog sprites follow the local player's vision and are not simulated (kernel spec 5.1,
+    // `subsystems.md` 5): their sprites and images are given back to the game's free counts,
+    // and their own pool is not compared.
+    let fog: Vec<&SpriteSnap> = s
+        .fow_sprites
+        .iter()
+        .filter_map(|l| l.sprite.and_then(|i| s.sprite(i)))
+        .collect();
+    let fog_images: usize = fog.iter().map(|f| f.images.len()).sum();
     let used = g.pool_use();
     let l = g.limits();
     let free = |cap: u32, used: u32| (cap - used) as usize;
     c.check(
         "pool.free",
         "sprites",
-        s.free.sprites,
+        s.free.sprites + fog.len(),
         free(l.sprites, used.sprites),
     );
     c.check(
         "pool.free",
         "images",
-        s.free.images,
+        s.free.images + fog_images,
         free(l.images, used.images),
     );
     c.check(
@@ -80,12 +88,6 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
         "bullets",
         s.free.bullets,
         free(l.bullets, used.bullets),
-    );
-    c.check(
-        "pool.free",
-        "fog sprites",
-        s.free.fow_sprites,
-        l.fog_sprites as usize,
     );
 }
 
