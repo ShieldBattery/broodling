@@ -468,7 +468,9 @@ Hold Position's facing write on a true stationary attack is skipped only when th
 subunit-type subunit (`unit_is_subunit`) and the unit itself is not of the Goliath
 family (`unit_is_goliath_family`: 0x03, 0x11).
 
-**Patrol (0x98)**, (unnamed), gated.
+**Patrol (0x98)**, (unnamed), gated. Witnessed from frame 5714 of `tvz-long` (exact through
+9100): the re-issue with the return leg queued, and the legs swapping at each end. Not witnessed:
+retaliation, acquisition and the Medic's heal search (the engine reports a Medic's Patrol).
 
 1. State 0 with a queue head that is not 0x98: issue Patrol immediately with the current target,
    then append Patrol at the unit's own position; return. (The re-issued Patrol runs next gate.)

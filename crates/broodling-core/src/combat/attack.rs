@@ -22,7 +22,7 @@ const MOVE: OrderId = OrderId(0x06);
 
 impl Game {
     /// Set the auto-attack flag on the unit and the unit in its raw subunit field.
-    fn flag_auto_attack(&mut self, unit: Slot) {
+    pub(super) fn flag_auto_attack(&mut self, unit: Slot) {
         self.units[unit].status_flags |= AUTO_ATTACK;
         let sub = self.units[unit].subunit;
         if sub.is_some() {
@@ -193,7 +193,7 @@ impl Game {
 
     /// Prepend `order` with the current target, then the attack order on `t` before it, and
     /// begin it (the shared tail of Attack Move's acquisition and retaliation).
-    fn interrupt_to_attack(&mut self, unit: Slot, order: OrderId, t: Slot) {
+    pub(super) fn interrupt_to_attack(&mut self, unit: Slot, order: OrderId, t: Slot) {
         let current = self.units[unit].order_target;
         self.prepend_order(unit, order, current);
         let attack = self.attack_unit_order(unit);

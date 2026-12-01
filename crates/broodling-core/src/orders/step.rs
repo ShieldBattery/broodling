@@ -206,6 +206,7 @@ impl Game {
             0x85 => self.order_right_click(unit),
             0xa4 => self.order_init_pylon_power(unit),
             0x6b => self.order_hold_position(unit),
+            0x98 => self.order_patrol(unit),
             0x6c | 0x88 => {
                 if self.units[unit].order_state == 0 {
                     self.stop_moving_and_reset_target_waypoint(unit);

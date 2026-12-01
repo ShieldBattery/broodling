@@ -5,6 +5,7 @@
 
 mod attack;
 mod fire;
+mod patrol;
 mod pursuit;
 mod splash;
 mod stationary;
