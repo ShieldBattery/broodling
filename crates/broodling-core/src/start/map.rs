@@ -48,11 +48,6 @@ impl Game {
     pub(super) fn load_doodads(&mut self, doodads: &[MapDoodad]) {
         for d in doodads {
             if d.flags & DOODAD_IS_SPRITE != 0 {
-                if usize::from(d.id) >= broodling_rules::generated::sprites::COUNT {
-                    // Named here rather than in `create_sprite`: the map, not a script, asked.
-                    self.mark_inexact(Inexact::NonStock("a map sprite id beyond sprites.dat"));
-                    continue;
-                }
                 self.create_lone_sprite(SpriteId(d.id), d.x.into(), d.y.into(), d.owner);
                 continue;
             }
@@ -179,19 +174,9 @@ impl Game {
             if hp == 0 {
                 hp = 1;
             }
-            let hp = (hp as i32).min(max);
-            if hp != self.units[unit].flingy.hp {
-                if self.units[unit].status_flags & status::GROUNDED_BUILDING != 0 {
-                    self.mark_inexact(Inexact::Unsupported(
-                        "damage overlays on a building the map places damaged",
-                    ));
-                }
-                self.units[unit].flingy.hp = hp;
-            }
-            // `unit_set_hp` runs whether or not the value changed.
-            if self.units[unit].status_flags & status::COMPLETED != 0 {
-                self.update_strength(unit);
-            }
+            // `unit_set_hp` runs whether or not the value changed: a building
+            // placed damaged gains its flames here.
+            self.set_hp(unit, (hp as i32).min(max));
         }
         if elements & 0x4 != 0 {
             let max = u32::from(units::SHIELD_AMOUNT[i]);

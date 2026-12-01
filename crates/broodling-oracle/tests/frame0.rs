@@ -31,6 +31,8 @@ const ENROLLED: &[&str] = &[
     "ffa8-zero",
     "fighting-spirit-2v2",
     "fs2v2-long",
+    "mapdmg-zero",
+    "mapspr-zero",
     "mix-f0001",
     "mix-long",
     "polestar-long",

@@ -16,17 +16,21 @@ impl Game {
     /// off the map (exact: the coordinates are compared as unsigned 16-bit values, so a negative
     /// one fails), or no image slot is free (reported inexact).
     pub fn create_sprite(&mut self, id: SpriteId, x: i32, y: i32, player: u8) -> Option<Slot> {
-        if id.index() >= sprites::COUNT {
-            self.mark_inexact(Inexact::NonStock("sprite id out of range"));
-            return None;
-        }
         let Some(slot) = self.sprites.alloc() else {
             self.mark_inexact(Inexact::PoolExhausted(Pool::Sprites));
             return None;
         };
+        // The position is tested before sprites.dat is read (`initialize_sprite_from_dat`),
+        //so an id past the table at a point off the map fails quietly: maps
+        // pad their THG2 sections with all-0xFFFF sprite entries.
         let (ux, uy) = (x as u16, y as u16);
         if ux >= self.map_size.0 || uy >= self.map_size.1 {
             self.sprites.free(slot);
+            return None;
+        }
+        if id.index() >= sprites::COUNT {
+            self.sprites.free(slot);
+            self.mark_inexact(Inexact::NonStock("sprite id out of range"));
             return None;
         }
         let mut sprite = Sprite {

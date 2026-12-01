@@ -365,8 +365,10 @@ then `build_pathing_state`. That is the minitile grid, the tile
 - **Entry layout:** u16 id, u16 x, u16 y, u8 owner, an unread byte, u16 flags.
 - **Order:** entries are handled in file order.
 
-**Sprite entry** (`flags & 0x1000`): `create_lone_sprite(id, x, y, owner)`. No
-check is made on the id.
+**Sprite entry** (`flags & 0x1000`): `create_lone_sprite(id, x, y, owner)`. No check is made on the
+id. The position is tested before sprites.dat is read (`initialize_sprite_from_dat`), so the
+all-0xFFFF padding entries many maps carry fail quietly (witnessed: `mapspr-zero`); an id past the
+table at a point on the map has no defined result.
 
 - **Free list.** It takes the head of the lone-sprite free list. If the list is empty it
   silently does nothing.
@@ -492,7 +494,8 @@ Divisions are unsigned 32-bit, and products wrap at 32 bits.
    0. It is clamped to the maximum, signed. It is stored through `unit_set_hp` whenever the
    element is valid, so for a completed unit the strengths are recomputed (`unit-timers.md` 3.6)
    and a building with a damage overlay updates its overlays, which can create images, even when
-   hp is unchanged.
+   hp is unchanged. Witnessed: a building the map places damaged starts with its flames
+   (`mapdmg-zero`).
 2. **Shields** (element 2): `points = max_shields * shield% / 100`, clamped to `max_shields`.
    Shields become `points << 8`.
 3. **Energy** (element 3): `points = (max energy >> 8) * energy% / 100`, then truncated to u8,

@@ -24,11 +24,15 @@ impl Game {
         pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[ty.index()]) * 3 / 4);
     }
 
-    /// `unit_set_hp`: set and clamp to the maximum, then the damage flames.
+    /// `unit_set_hp`: set and clamp to the maximum, then the damage flames and,
+    /// for a completed unit, the strengths.
     pub(crate) fn set_hp(&mut self, unit: Slot, hp: i32) {
         let u = &mut self.units[unit];
         u.flingy.hp = hp.min(units::HIT_POINTS[u.unit_id.index()]);
         self.update_flames(unit);
+        if self.units[unit].status_flags & status::COMPLETED != 0 {
+            self.update_strength(unit);
+        }
     }
 
     /// A cancelled building other than an Extractor turns back into its Drone in the same slot

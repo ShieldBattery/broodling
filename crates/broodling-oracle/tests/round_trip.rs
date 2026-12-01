@@ -43,6 +43,8 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("fs2v2-f9795", 105),
     ("fs2v2-long", 191),
     ("fs2v2-windows", 93),
+    ("mapdmg-zero", 3),
+    ("mapspr-zero", 3),
     ("mix-f0001", 106),
     ("mix-f9495", 106),
     ("mix-long", 520),
