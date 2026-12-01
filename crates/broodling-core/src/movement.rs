@@ -295,14 +295,7 @@ impl Game {
     /// `set_flingy_move_target`: nothing if unchanged; else the move target and
     /// next waypoint, no target unit, coasting cleared and a turn pending.
     pub(crate) fn set_flingy_move_target(&mut self, unit: Slot, p: Point) {
-        let f = &mut self.units[unit].flingy;
-        if f.move_target.pos == p {
-            return;
-        }
-        f.move_target.pos = p;
-        f.move_target.unit = Slot::NONE;
-        f.next_waypoint = p;
-        f.flags = (f.flags & !fl::COASTING) | fl::TURN_PENDING;
+        self.units[unit].flingy.set_move_target(p);
     }
 
     /// `flingy_set_facing_target`: write only if changed.

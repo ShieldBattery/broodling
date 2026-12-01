@@ -210,6 +210,9 @@ pub struct Unit {
     pub worker: WorkerFields,
     pub resource: ResourceFields,
     pub building: BuildingFields,
+    /// The next 3x3-area bullet's spread table index (unit +0x1C0, low byte; `weapons.md` 1.4
+    /// behaviour 8).
+    pub spread_index: u8,
 }
 
 impl Default for Unit {
@@ -265,6 +268,7 @@ impl Default for Unit {
             worker: WorkerFields::default(),
             resource: ResourceFields::default(),
             building: BuildingFields::default(),
+            spread_index: 0,
         }
     }
 }

@@ -107,6 +107,19 @@ impl Default for Flingy {
 }
 
 impl Flingy {
+    /// `set_flingy_move_target`: only if the point differs, the move target (with
+    /// no unit) and the next waypoint, coasting cleared and a turn pending. The facing target is
+    /// untouched.
+    pub fn set_move_target(&mut self, p: Point) {
+        if self.move_target.pos == p {
+            return;
+        }
+        self.move_target.pos = p;
+        self.move_target.unit = Slot::NONE;
+        self.next_waypoint = p;
+        self.flags = (self.flags & !flags::COASTING) | flags::TURN_PENDING;
+    }
+
     /// Set the speed as `flingy_set_speed` does (binary (unnamed), used by iscript `Move`):
     /// next speed always; current speed and velocity only if the current speed changes.
     pub fn set_speed(&mut self, speed: i32) {

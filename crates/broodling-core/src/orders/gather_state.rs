@@ -164,7 +164,7 @@ impl Game {
     }
 
     /// `get_terrain_elevation_at_position`.
-    fn elevation_at(&self, p: Point) -> Elevation {
+    pub(crate) fn elevation_at(&self, p: Point) -> Elevation {
         let Some(t) = self.world.terrain() else {
             return Elevation::Low;
         };

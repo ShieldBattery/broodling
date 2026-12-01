@@ -18,6 +18,8 @@ use broodling_rules::generated::{flingy, weapons};
 use broodling_rules::iscript::Animation;
 use broodling_rules::{FlingyId, SpriteId, WeaponId};
 
+mod create;
+
 /// Unit status 0x8000, "cannot attack" (the disruption web flag).
 const CANNOT_ATTACK: u32 = 0x8000;
 /// Weapons a unit under a disruption web still fires (`create_bullet`).
@@ -27,6 +29,30 @@ const WEB_EXEMPT: [u8; 23] = [
 ];
 /// Halo Rockets, capped at 80% of the pool.
 const HALO_ROCKETS: u8 = 0x67;
+/// The 3x3-area spread offsets, subtracted from the target; the (0, 0) sentinel
+/// after them ends the cycle.
+const SPREAD: [(i32, i32); 15] = [
+    (1, 1),
+    (51, 31),
+    (7, 12),
+    (-36, -52),
+    (-49, 25),
+    (40, -46),
+    (-4, -19),
+    (28, 50),
+    (50, -15),
+    (-54, -13),
+    (11, -53),
+    (15, -9),
+    (-19, 50),
+    (-17, 8),
+    (0, 0),
+];
+
+/// The spread table entry `i`; past the table reads as the sentinel.
+fn spread_offset(i: u8) -> (i32, i32) {
+    SPREAD.get(usize::from(i)).copied().unwrap_or((0, 0))
+}
 
 /// Bullet states (`weapons.md` 2.2).
 pub mod state {
@@ -81,6 +107,9 @@ pub struct Bullets {
     /// Active bullets (`active_bullet_count`).
     pub count: u32,
     capacity: u32,
+    /// The unit that last spun a bullet, and the side it took.
+    pub last_spawner: Slot,
+    pub last_side: u8,
 }
 
 impl Bullets {
@@ -98,6 +127,8 @@ impl Bullets {
             free,
             count: 0,
             capacity: limit,
+            last_spawner: Slot::NONE,
+            last_side: 0,
         }
     }
 }
@@ -173,9 +204,7 @@ impl Game {
         b.bounces_remaining = 0;
         b.state = state::INIT;
         b.target = Target::default();
-        if weapons::LAUNCH_SPIN[w.index()] != 0 {
-            self.mark_inexact(Inexact::Unsupported("launch spin"));
-        }
+        self.apply_launch_spin(slot, w, firing);
         let fu = &self.units[firing];
         let indirect = crate::collision::is_subunit_type(fu.unit_id) || fu.unit_id.0 == 0x55;
         let hallucination = fu.status_flags & crate::unit::status::HALLUCINATION != 0;
@@ -209,11 +238,20 @@ impl Game {
         self.bullets[slot].target = target;
         let base = self.sprites[self.units[elevation_of].flingy.sprite].elevation;
         self.set_sprite_elevation(sprite, base.wrapping_add(1));
-        match weapons::BULLET_TYPE[w.index()] {
-            5 => {}
-            _ => self.mark_inexact(Inexact::Unsupported("a bullet behaviour")),
-        }
+        self.bullet_behaviour_on_create(slot, w, direction, firing);
         Some(slot)
+    }
+
+    /// `flingy_set_position` on a bullet: exact and pixel position, then the
+    /// sprite, unconditionally.
+    fn set_bullet_position(&mut self, bullet: Slot, p: Point) {
+        let f = &mut self.bullets[bullet].flingy;
+        f.exact_position = (i32::from(p.x) << 8, i32::from(p.y) << 8);
+        f.position = p;
+        let sprite = f.sprite;
+        if sprite.is_some() {
+            self.move_sprite(sprite, p);
+        }
     }
 
     /// `initialize_flingy` for a bullet: movement state from the weapon's flingy, a move target
