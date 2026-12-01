@@ -13,6 +13,7 @@
 
 pub mod captures;
 pub mod compare;
+pub mod conformance;
 pub mod dump;
 pub mod error;
 pub mod import;
