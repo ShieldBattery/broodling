@@ -4,8 +4,9 @@
 use crate::flingy::Target;
 use crate::game::Game;
 use crate::orders::NO_FOW;
+use crate::unit::status;
 use broodling_rules::OrderId;
-use broodling_rules::generated::orders;
+use broodling_rules::generated::{orders, techdata};
 
 /// Orders a queued command cannot be queued behind (`unit_issue_or_queue_order_by_target_kind`).
 const UNQUEUEABLE_CURRENT: [u8; 6] = [0x02, 0x03, 0x17, 0x5d, 0x98, 0xaf];
@@ -13,6 +14,18 @@ const STOP: OrderId = OrderId(0x01);
 const RETURN_GAS: OrderId = OrderId(0x54);
 const RETURN_MINERALS: OrderId = OrderId(0x5a);
 const UNLOAD: OrderId = OrderId(0x6f);
+const DECLOAK: OrderId = OrderId(0x6e);
+
+/// `unit_cloaking_tech_id`: Personnel Cloaking for the Ghost family
+/// (`unit_is_ghost_family`) and Infested Kerrigan, Cloaking Field for the Wraith
+/// family, else none (0x2C).
+const fn cloaking_tech(unit: u16) -> u8 {
+    match unit {
+        0x01 | 0x10 | 0x33 | 0x63 | 0x64 | 0x68 => 0x0a,
+        0x08 | 0x15 => 0x09,
+        _ => 0x2c,
+    }
+}
 
 impl Game {
     /// Issue `order` with no target, queued when `queued` and the queue rule allows it.
@@ -119,6 +132,44 @@ impl Game {
             if self.units[unit].stim_timer < 37 {
                 self.units[unit].stim_timer = 37;
                 self.update_unit_speed(unit);
+            }
+        }
+    }
+
+    /// Cloak (0x21, `recv_cloak`; `vision.md` 1.9): each selected unit allowed its
+    /// cloaking tech runs `start_cloaking`: unless already needing detection, it
+    /// pays the tech's energy now and takes the Cloak secondary order.
+    pub(crate) fn command_cloak(&mut self, player: u8) {
+        let (sel, n) = self.command_selection(player);
+        for &unit in &sel[..n] {
+            let tech = cloaking_tech(self.units[unit].unit_id.0);
+            if !self.check_tech_use_requirements(tech, player, unit) {
+                continue;
+            }
+            let u = &self.units[unit];
+            if u.status_flags & status::REQUIRES_DETECTOR != 0 {
+                continue;
+            }
+            let Some(&cost) = techdata::ENERGY_COST.get(usize::from(tech)) else {
+                continue;
+            };
+            let cost = cost << 8;
+            if u.energy < cost {
+                continue;
+            }
+            self.units[unit].energy -= cost;
+            self.set_secondary_order(unit, crate::orders::id::CLOAK);
+        }
+    }
+
+    /// Decloak (0x22, `recv_decloak`): the same requirement, then the Decloak
+    /// secondary order, whose body drops the Cloak.
+    pub(crate) fn command_decloak(&mut self, player: u8) {
+        let (sel, n) = self.command_selection(player);
+        for &unit in &sel[..n] {
+            let tech = cloaking_tech(self.units[unit].unit_id.0);
+            if self.check_tech_use_requirements(tech, player, unit) {
+                self.set_secondary_order(unit, DECLOAK);
             }
         }
     }

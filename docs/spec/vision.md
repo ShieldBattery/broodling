@@ -430,7 +430,11 @@ becomes 0x17, so that frame's body adds no effect and pass 11 decloaks the unit.
 0x33, 9 for the Wraith family, else 0x2C), `start_cloaking`: nothing if 0x100 is
 set; the tech's energy cost (`<< 8`) is required and spent unless the energy cheat is on; then
 secondary order 0x6D. `recv_decloak`: the same check, then secondary order 0x6E,
-whose body (`order_decloak`) sets secondary order 0x17.
+whose body (`order_decloak`) sets secondary order 0x17. "Cloaked" in `start_cloaking`
+is `unit_is_cloaked` (flag 0x100 only); the Ghost family is 0x01, 0x10, 0x63, 0x64 and 0x68
+(`unit_is_ghost_family`). The upkeep is raw (10 or 13 in 1/256 energy, compared and
+spent unshifted). Witnessed: Wraith cloaks and decloaks in a build-9411 TvT from frame 13734, the
+first cloak and decloak frame by frame.
 
 ### 1.10 Game start
 
