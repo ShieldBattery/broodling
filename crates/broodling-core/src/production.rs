@@ -13,6 +13,9 @@ use broodling_rules::{OrderId, UnitId};
 const NO_UNIT: u16 = 0xe4;
 /// Secondary order Train.
 pub(crate) const TRAIN: OrderId = OrderId(0x26);
+/// The rally's orders: Move and Follow.
+const MOVE: OrderId = OrderId(0x06);
+const FOLLOW: OrderId = OrderId(0x31);
 /// Supply max per race in a melee game *(inferred: no writer found)*, in half supply.
 const SUPPLY_MAX: i32 = 400;
 
@@ -140,10 +143,10 @@ impl Game {
         match self.step_train(child) {
             Some(false) => {}
             Some(true) => {
-                // The rally (`apply_rally_point_order_to_unit`) acts only with a rally point,
-                // and no rally command is supported yet, so no producer has one.
                 if self.units[child].unit_id.0 == 0x0e {
                     self.mark_inexact(Inexact::Unsupported("hiding a trained nuclear missile"));
+                } else {
+                    self.apply_rally(unit, child);
                 }
                 let u = &mut self.units[unit];
                 u.build_queue[usize::from(u.current_build_slot)] = NO_UNIT;
@@ -155,6 +158,34 @@ impl Game {
                 self.mark_inexact(Inexact::Unsupported("a trained unit with no room to exit"));
                 self.end_training_step(unit);
             }
+        }
+    }
+
+    /// `apply_rally_point_order_to_unit` (inline in `order_train`): a producer that
+    /// can rally sends the child to its rally unit (Follow, same owner only) or point (Move);
+    /// nothing for a rally on itself or a point with x 0.
+    pub(crate) fn apply_rally(&mut self, producer: Slot, child: Slot) {
+        let p = &self.units[producer];
+        if !crate::command::can_rally(p.unit_id.0) {
+            return;
+        }
+        let rally = p.rally;
+        if rally.unit == producer || rally.pos.x == 0 {
+            return;
+        }
+        if rally.unit.is_some() && self.units[rally.unit].player == self.units[child].player {
+            let pos = self.unit_pos(rally.unit);
+            let target = crate::flingy::Target {
+                pos,
+                unit: rally.unit,
+            };
+            self.issue_immediate_order(child, FOLLOW, target, crate::orders::NO_FOW);
+        } else {
+            let target = crate::flingy::Target {
+                pos: rally.pos,
+                unit: Slot::NONE,
+            };
+            self.issue_immediate_order(child, MOVE, target, crate::orders::NO_FOW);
         }
     }
 

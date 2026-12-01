@@ -8,9 +8,11 @@ use crate::flingy::Target;
 use crate::game::{Game, Inexact};
 use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
+use crate::sprite::{Placement, image_flags};
 use crate::terrain::flags::bit;
 use crate::timers::is_disabled;
 use crate::vision::Elevation;
+use broodling_rules::ImageId;
 use broodling_rules::iscript::Animation;
 
 /// The patch searches' radii.
@@ -376,20 +378,69 @@ impl Game {
             return;
         }
         if self.units[w].worker.cargo_flags & 0x3 != 0 {
-            self.mark_inexact(Inexact::Unsupported("replacing a worker's cargo"));
+            self.remove_cargo_overlays(w);
             self.units[w].worker.cargo_flags = 0;
         }
-        if self.units[w].worker.cargo_flags == 0 {
-            self.units[w].worker.cargo_flags |= if mineral { 2 } else { 1 };
-            // later: the cargo overlay image (`set_worker_resource_cargo_if_empty`).
-            self.mark_inexact(Inexact::Unsupported("cargo overlay images"));
-            self.units[w].worker.carried_resources = n;
+        let base: u16 = match id {
+            0x9d => 0x18f,
+            0x95 => 0x191,
+            0x6e => 0x193,
+            _ => 0x18d,
+        };
+        let image = ImageId(if n >= 8 { base } else { base + 1 });
+        self.set_cargo_if_empty(w, image, n, mineral);
+    }
+
+    /// `set_worker_resource_cargo_if_empty`: only for a worker carrying nothing:
+    /// the cargo flag, the cargo image directly before the main image (Init inline, direction
+    /// index 0, none of the iscript overlay fix-ups), its special offset, and the count, which
+    /// is set even if the image was not created.
+    fn set_cargo_if_empty(&mut self, w: Slot, image: ImageId, n: u8, mineral: bool) {
+        if self.units[w].worker.cargo_flags != 0 {
+            return;
+        }
+        self.units[w].worker.cargo_flags |= if mineral { 2 } else { 1 };
+        let sprite = self.units[w].flingy.sprite;
+        if let Some(created) = self.add_overlay_above_main_image(sprite, image)
+            && self.images[created].flags & image_flags::SPECIAL_OFFSET == 0
+        {
+            self.images[created].flags |= image_flags::SPECIAL_OFFSET;
+            self.update_special_offset(created);
+        }
+        self.units[w].worker.carried_resources = n;
+    }
+
+    /// `sprite_add_overlay_above_main_image` (`sprite_add_image_relative`): at
+    /// offset (0, 0) directly before the main image, then direction index 0.
+    fn add_overlay_above_main_image(&mut self, sprite: Slot, image: ImageId) -> Option<Slot> {
+        let main = self.sprites[sprite].main_image;
+        let created = self.create_image(sprite, image, (0, 0), Placement::Before(main))?;
+        if !self.images.is_live(created) {
+            return None;
+        }
+        self.image_set_direction_index(created, 0);
+        Some(created)
+    }
+
+    /// `remove_worker_cargo_overlays`: the first cargo shadow (0x195..=0x1A2),
+    /// then the first cargo image (0x188..=0x194, else 0x3BE..=0x3BF), each freed.
+    fn remove_cargo_overlays(&mut self, w: Slot) {
+        let sprite = self.units[w].flingy.sprite;
+        let find = |g: &Self, lo: u16, hi: u16| {
+            g.sprite_images(sprite)
+                .find(|&i| (lo..=hi).contains(&g.images[i].id.0))
+        };
+        if let Some(shadow) = find(self, 0x195, 0x1a2) {
+            self.end_image(shadow);
+        }
+        if let Some(cargo) = find(self, 0x188, 0x194).or_else(|| find(self, 0x3be, 0x3bf)) {
+            self.end_image(cargo);
         }
     }
 
     /// `deposit_worker_resource_cargo(W)`.
     pub(crate) fn deposit_cargo(&mut self, w: Slot) {
-        // later: `remove_worker_cargo_overlays`, with the overlay images above.
+        self.remove_cargo_overlays(w);
         let k = self.units[w].worker;
         let p = usize::from(self.units[w].player);
         let n = u32::from(k.carried_resources);

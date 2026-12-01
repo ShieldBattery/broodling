@@ -266,6 +266,9 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
             o.upgrade_level,
         );
     }
+    if let Some(rally) = r.rally {
+        c.check("building.rally", at, rally, target(u.rally));
+    }
 }
 
 pub(super) fn flingy(c: &mut Comparison, at: &str, f: &Flingy, r: &snap::Flingy) {

@@ -189,7 +189,7 @@ mod exec;
 mod group;
 mod right_click;
 
-pub(crate) use right_click::is_mineral_field;
+pub(crate) use right_click::{can_rally, is_mineral_field};
 
 #[cfg(test)]
 mod tests;

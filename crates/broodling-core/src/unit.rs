@@ -213,6 +213,8 @@ pub struct Unit {
     /// The next 3x3-area bullet's spread table index (unit +0x1C0, low byte; `weapons.md` 1.4
     /// behaviour 8).
     pub spread_index: u8,
+    /// A rally-capable building's rally point and unit (+0x170, +0x178; `production.md` 1.5).
+    pub rally: Target,
 }
 
 impl Default for Unit {
@@ -269,6 +271,7 @@ impl Default for Unit {
             resource: ResourceFields::default(),
             building: BuildingFields::default(),
             spread_index: 0,
+            rally: Target::default(),
         }
     }
 }

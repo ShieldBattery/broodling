@@ -144,6 +144,10 @@ pub const REPULSE_MISC: u32 = 0x14c;
 /// `repulse_chunk_x`, `repulse_chunk_y`. Verified: `position / 48` on air units.
 pub const REPULSE_CHUNK: u32 = 0x14e;
 
+/// The rally point (two i16) and rally unit pointer of a rally-capable building (`bw_dat`
+/// `rally_pylon`; 64-bit +0x170 / +0x178). The pylon list links overlay it on pylons.
+pub const RALLY: u32 = 0xf8;
+
 // --- unit_specific / unit_specific2 interpretations ---------------------------------------------
 
 /// Worker union, from `SPECIFIC`: `powerup` pointer. Unverified (all null).

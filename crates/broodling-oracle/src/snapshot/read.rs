@@ -190,7 +190,20 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize) -> Result<UnitSnap, DumpError> {
         worker: worker_fields,
         resource: resource_fields,
         building: building_fields,
+        rally: if can_rally(unit_id) {
+            Some(target(p, r, l::RALLY, &format!("{what} rally"))?)
+        } else {
+            None
+        },
     })
+}
+
+/// `unit_can_rally`.
+const fn can_rally(id: u16) -> bool {
+    matches!(
+        id,
+        0x6a | 0x6f | 0x71 | 0x72 | 0x82..=0x85 | 0x9a | 0x9b | 0xa0 | 0xa7
+    )
 }
 
 pub(super) fn sprite(p: &Pools<'_>, slot: usize) -> Result<SpriteSnap, DumpError> {

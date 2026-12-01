@@ -18,6 +18,11 @@ use broodling_rules::generated::{orders, units};
 /// The resolvers' "nothing" (skip the unit) and the worker resolver's "not a resource".
 const NOTHING: u8 = 0x17;
 const NOT_A_RESOURCE: u8 = 0xbd;
+/// The rally results, handled by the command itself rather than issued.
+const RALLY_TO_UNIT: u8 = 0x27;
+const RALLY_TO_POINT: u8 = 0x28;
+const QUEEN: u16 = 0x2d;
+const MEDIC: u16 = 0x22;
 
 /// units.dat special ability flags the resolvers read.
 mod flag {
@@ -177,12 +182,72 @@ impl Game {
                 NOT_A_RESOURCE => self.resolve_move_attack(unit, target, fow),
                 o => o,
             },
-            2 | 3 => {
-                self.mark_inexact(Inexact::Unsupported("right-click actions 2 and 3"));
-                NOTHING
-            }
+            2 => self.resolve_move_only(unit, target, fow),
+            3 => self.resolve_burrowed_lurker(unit, target),
             _ => NOTHING,
         }
+    }
+
+    /// Action 2, move without attacking.
+    fn resolve_move_only(&mut self, unit: Slot, target: Slot, fow: u16) -> u8 {
+        let u = &self.units[unit];
+        if u.status_flags & status::GROUNDED_BUILDING != 0 {
+            return match (can_rally(u.unit_id.0), target.is_some()) {
+                (false, _) => NOTHING,
+                (true, true) => RALLY_TO_UNIT,
+                (true, false) => RALLY_TO_POINT,
+            };
+        }
+        let id = u.unit_id;
+        if target.is_none() {
+            return if id.0 == QUEEN && fow != NO_FOW {
+                0x85
+            } else {
+                0x06
+            };
+        }
+        if units::SPACE_PROVIDED[id.index()] != 0 {
+            // later: `check_order_targeting(0x5e)` for a transport picking the target up.
+            self.mark_inexact(Inexact::Unsupported("a transport's right click on a unit"));
+        }
+        if self.can_enter(unit, target) {
+            return 0x5c;
+        }
+        if self.units[target].status_flags & status::BURROWED != 0 {
+            return 0x06;
+        }
+        match id.0 {
+            QUEEN => {
+                // later: `check_tech_targeting(0x0c)` decides between Infest (0x1b) and Follow.
+                self.mark_inexact(Inexact::Unsupported("a queen's right click on a unit"));
+                0x31
+            }
+            MEDIC => 0xb1,
+            _ => 0x31,
+        }
+    }
+
+    /// Action 3, a burrowed lurker: attack an enemy target, else its
+    /// return-to-idle order.
+    fn resolve_burrowed_lurker(&self, unit: Slot, target: Slot) -> u8 {
+        if target.is_some() {
+            let t = self.units[target].unit_id;
+            if !is_beacon(t.0)
+                && rules_flags(t) & flag::SINGLE_ENTITY == 0
+                && self.enemies(unit, target)
+            {
+                return 0x08;
+            }
+        }
+        units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]
+    }
+
+    /// `unit_set_rally_target_from_unit`: the unit (itself if none) and its
+    /// sprite position.
+    fn set_rally_to_unit(&mut self, unit: Slot, target: Slot) {
+        let t = if target.is_some() { target } else { unit };
+        let pos = self.unit_pos(t);
+        self.units[unit].rally = Target { pos, unit: t };
     }
 
     /// `issue_right_click_to_command_selection`.
@@ -214,15 +279,28 @@ impl Game {
                 action = 1;
             }
             let order = self.resolve_right_click(action, unit, target, fow);
+            // Rallies skip the requirement check and the user action flag.
             match order {
                 NOTHING => continue,
-                0x27 | 0x28 => {
-                    self.mark_inexact(Inexact::Unsupported("rally points"));
+                RALLY_TO_UNIT => {
+                    if can_rally(self.units[unit].unit_id.0) {
+                        self.set_rally_to_unit(unit, target);
+                    }
                     continue;
                 }
                 _ => {}
             }
             if unit == target {
+                continue;
+            }
+            if order == RALLY_TO_POINT {
+                if can_rally(self.units[unit].unit_id.0) {
+                    // `unit_set_rally_position`: the raw command point.
+                    self.units[unit].rally = Target {
+                        pos,
+                        unit: Slot::NONE,
+                    };
+                }
                 continue;
             }
             let mut order = OrderId(order);

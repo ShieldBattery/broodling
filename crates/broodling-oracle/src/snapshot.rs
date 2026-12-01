@@ -174,6 +174,8 @@ pub struct UnitSnap {
     pub worker: Option<WorkerSnap>,
     pub resource: Option<ResourceSnap>,
     pub building: Option<BuildingSnap>,
+    /// The rally point and unit, for the types that can rally (`unit_can_rally`).
+    pub rally: Option<Target>,
 }
 
 /// One sprite.
