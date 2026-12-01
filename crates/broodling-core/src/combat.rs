@@ -3,6 +3,7 @@
 //!
 //! Computer-owned paths are not reached (games with computer players are refused at start).
 
+mod acid;
 mod attack;
 mod fire;
 mod lockdown;

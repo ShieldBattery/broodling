@@ -167,20 +167,21 @@ impl Game {
         self.update_flames(unit);
     }
 
-    /// `step_unit_status_effect_timers` (`unit-timers.md` 3.3). Stasis, stim, the
-    /// matrix, irradiate, lockdown, maelstrom, plague and storm are built; every other expiry and
-    /// damage tick is a hook.
+    /// `step_unit_status_effect_timers` (`unit-timers.md` 3.3).
     fn status_tick(&mut self, unit: Slot) {
         self.stasis_tick(unit);
         let u = &mut self.units[unit];
-        let e = &u.effects;
-        // Any unbuilt effect is reported once the built ones have ticked, which they do not
-        // depend on.
-        let unbuilt = u.ensnare_timer != 0 || e.acid_spores.iter().any(|&s| s != 0);
         if u.stim_timer != 0 {
             u.stim_timer -= 1;
             if u.stim_timer == 0 {
                 self.update_unit_speed(unit);
+            }
+        }
+        let u = &mut self.units[unit];
+        if u.ensnare_timer != 0 {
+            u.ensnare_timer -= 1;
+            if u.ensnare_timer == 0 {
+                self.expire_ensnare(unit);
             }
         }
         let e = &mut self.units[unit].effects;
@@ -198,10 +199,7 @@ impl Game {
         self.plague_tick(unit);
         let e = &mut self.units[unit].effects;
         e.storm = e.storm.saturating_sub(1);
-        if unbuilt {
-            // later: ensnare and acid spores (`unit-timers.md` 3.3 to 3.5).
-            self.mark_inexact(Inexact::Unsupported("status effect ticks and expiry"));
-        }
+        self.acid_spore_tick(unit);
     }
 
     /// `kill_unit` (orders spec 1.6.1): clear the queue, order flag 1, issue Die at

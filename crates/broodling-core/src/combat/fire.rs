@@ -190,6 +190,18 @@ impl Game {
             0x11 => self.disruption_web_effect(bullet),
             0x15 => self.optical_flare_effect(bullet),
             0x16 => self.maelstrom_effect(bullet),
+            0x12 => {
+                let b = &self.bullets[bullet];
+                let t = b.target.unit;
+                if t.is_none() || b.flags & 0x1 != 0 {
+                    return;
+                }
+                let hallucinated = b.flags & 0x2 != 0;
+                self.hit_unit(t, bullet, 1);
+                if !hallucinated {
+                    self.corrosive_acid_effect(bullet);
+                }
+            }
             6 => self.parasite_effect(bullet),
             7 => self.spawn_broodlings_effect(bullet),
             other => self.mark_inexact(Inexact::Unsupported(unbuilt_explosion(other))),

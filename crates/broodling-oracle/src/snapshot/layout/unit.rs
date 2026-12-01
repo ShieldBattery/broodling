@@ -93,12 +93,13 @@ pub const PARASITED_BY: u32 = 0x121;
 /// `master_spell_timer`: the 8-frame status cycle (`unit-timers.md`). Verified: 0..=7 on every
 /// unit, spread across units.
 pub const MASTER_SPELL_TIMER: u32 = 0x122;
-/// `is_blind`, `maelstrom_timer`, `_unk125`, `acid_spore_count`. Unverified (zero).
+/// `is_blind`, `maelstrom_timer`, `_unk125`, `acid_spore_count`. The count verified by
+/// `acid-f19400` (1 to 3).
 pub const IS_BLIND: u32 = 0x123;
 pub const MAELSTROM_TIMER: u32 = 0x124;
 pub const UNIT_UNK125: u32 = 0x125;
 pub const ACID_SPORE_COUNT: u32 = 0x126;
-/// `acid_spore_timers`, nine bytes. Unverified (zero).
+/// `acid_spore_timers`, nine bytes. Verified by `acid-f19400` (150 counting down).
 pub const ACID_SPORE_TIMERS: u32 = 0x127;
 /// `bullet_spread_seed`, u16. Unverified: zero everywhere.
 pub const UNIT_BULLET_SPREAD_SEED: u32 = 0x130;

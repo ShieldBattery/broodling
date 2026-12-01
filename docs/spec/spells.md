@@ -631,6 +631,12 @@ in the air, not invincible, and not invisible-and-undetected by the bullet's pla
 3. The timer slot: the first of the nine timers that is 0, else the first holding the smallest
    value; it becomes **150** (0x96). Decay is `unit-timers.md` 3.3 row 10.
 
+The hit itself (`hit_unit(target, bullet, 1)`) comes first and needs the target; a missed bullet
+(flag 1) does nothing at all, a hallucination's (flag 2) only its hallucinated hit. The square is
+around the bullet sprite's position, not the target's. Witnessed by `acid-f19400`: Devourer volleys
+on Corsairs from frame 19418, counts building to 3 with their timers and overlays,
+every frame to 19600.
+
 ## 4. Protoss spells and remaining abilities
 
 | Order or effect | Where |

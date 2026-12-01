@@ -220,10 +220,13 @@ is no longer disabled; that is UI only.
 if `damage < absorb left` (signed), subtract it; otherwise end the matrix as in the table. Then,
 if the timer is still nonzero and the unit is not burrowed, add the hit flash `0x179 + size`.
 
-**Acid spores**: if the count is nonzero after the decrements and the unit (or its subunit) does
-not already carry exactly the image for the current count, remove one image in 0x3DA-0x3E5 and add
-the right one. If the count was nonzero before this tick and is now 0, remove one image in
-0x3DA-0x3E5.
+**Acid spores** (`step_unit_acid_spore_timers`, the tail call of the status tick): if
+the count is nonzero after the decrements and the unit (or its subunit) does not already carry
+exactly the image for the current count, remove one image in 0x3DA-0x3E5 and add the right one.
+If the count was nonzero before this tick and is now 0, remove one image in 0x3DA-0x3E5.
+Witnessed ticking by `acid-f19400` (19418 to 19600); a spore running out is not, as one lasts
+1200 frames. Ensnare's tick and expiry (`unit_expire_ensnare`) are read; no corpus
+replay casts Ensnare.
 
 Starting to burrow hides irradiate, ensnare and plague overlays and removes the matrix images
 without ending the matrix (`unit_hide_status_overlays_for_burrow`, from
@@ -238,8 +241,10 @@ nonzero: matrix (`check_tech_targeting(unit, 6, unit)` failing zeroes the timer 
 absorb and leaves the images; else timer and absorb zeroed, `apply_defensive_matrix`, both
 restored), lockdown, maelstrom, irradiate (`check_weapon_targeting_flags(unit, 0x22,
 unit)` failing zeroes the timer and the credit unit but not the player; else the overlay again
-unless burrowed, fields kept), ensnare, stasis (timer zeroed, then `unit_apply_stasis`
-with the old value), plague, and acid spores when the count is nonzero. Callers: `transform_unit`
+unless burrowed, fields kept), ensnare (timer saved and zeroed, the overlay `0x180 +
+size` unless burrowed, timer 0x4B, `unit_update_speed`, the saved timer back), stasis
+(timer zeroed, then `unit_apply_stasis` with the old value), plague, and acid spores
+when the count is nonzero (the overlay for the count, **with no burrow test**). Callers: `transform_unit`
 (tail call (unnamed)), `switch_construction_image`, `order_unburrow`, hangar production.
 Witnessed: `mix-long` 33446, a type change under a status effect, exact to 37000.
 

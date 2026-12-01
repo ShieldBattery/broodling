@@ -21,6 +21,7 @@ use std::collections::BTreeMap;
 
 /// The dumps each capture holds; a capture with fewer is incomplete on this disk.
 const DUMP_FLOOR: &[(&str, usize)] = &[
+    ("acid-f19400", 201),
     ("addon-f7950", 61),
     ("anthem-f10895", 106),
     ("anthem-f14195", 79),

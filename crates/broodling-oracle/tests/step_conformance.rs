@@ -41,6 +41,7 @@ const KNOWN_DIFFERENCES: &[(&str, u32, &str)] = &[];
 
 /// The fewest equal pairs each capture must give when every pair is checked. Only ever raised.
 const EQUAL_FLOOR: &[(&str, usize)] = &[
+    ("acid-f19400", 200),
     ("addon-f7950", 60),
     ("anthem-f10895", 105),
     ("anthem-f14195", 78),

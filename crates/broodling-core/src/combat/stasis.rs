@@ -13,6 +13,8 @@ use broodling_rules::{ImageId, OrderId, SpriteId};
 const STASIS_SPRITE: SpriteId = SpriteId(0x169);
 /// The stasis overlays, small to large.
 const STASIS_OVERLAY: u16 = 0x16d;
+/// The ensnare overlays, small to large.
+const ENSNARE_OVERLAY: u16 = 0x180;
 /// Status ticks of a new stasis.
 const STASIS_TIMER: u8 = 0x83;
 /// Half the side of the square the field covers.
@@ -72,7 +74,7 @@ impl Game {
     }
 
     /// `unit_reapply_status_effects`, after a type change, an unburrow and the
-    /// like: each active effect in the game's order. Ensnare and acid spores are not built.
+    /// like: each active effect in the game's order.
     pub(crate) fn reapply_status_effects(&mut self, unit: Slot) {
         let u = &self.units[unit];
         let e = u.effects;
@@ -89,7 +91,7 @@ impl Game {
             self.reapply_irradiate(unit);
         }
         if self.units[unit].ensnare_timer != 0 {
-            self.mark_inexact(Inexact::Unsupported("reapplying ensnare"));
+            self.reapply_ensnare(unit);
         }
         let stasis = self.units[unit].effects.stasis;
         if stasis != 0 {
@@ -101,8 +103,30 @@ impl Game {
             self.reapply_plague(unit);
         }
         if self.units[unit].effects.acid_spore_count != 0 {
-            self.mark_inexact(Inexact::Unsupported("reapplying acid spores"));
+            self.reapply_acid_spores(unit);
         }
+    }
+
+    /// `unit_reapply_ensnare`: the overlay again unless burrowed, and the speed
+    /// recomputed as if freshly ensnared; the timer is kept.
+    fn reapply_ensnare(&mut self, unit: Slot) {
+        let timer = self.units[unit].ensnare_timer;
+        self.units[unit].ensnare_timer = 0;
+        if self.units[unit].status_flags & status::BURROWED == 0 {
+            let s = self.overlay_size_index(unit);
+            self.add_top_overlay_to_subunit_or_self(unit, ImageId(ENSNARE_OVERLAY + s));
+        }
+        self.units[unit].ensnare_timer = 0x4b;
+        self.update_unit_speed(unit);
+        self.units[unit].ensnare_timer = timer;
+    }
+
+    /// `unit_expire_ensnare`: the overlay goes, the timer is cleared and the speed
+    /// recomputed.
+    pub(crate) fn expire_ensnare(&mut self, unit: Slot) {
+        self.remove_unit_or_subunit_overlay(unit, ENSNARE_OVERLAY, ENSNARE_OVERLAY + 2);
+        self.units[unit].ensnare_timer = 0;
+        self.update_unit_speed(unit);
     }
 
     /// `disable_unit`. The selection and button refresh at the end are local.

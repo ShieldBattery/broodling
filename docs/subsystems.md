@@ -386,10 +386,8 @@ in two places this map does not repeat: `docs/unbuilt.md` (by step, over the cap
 - **Leads**: the single-hit damage pipeline is captured bit-exactly
   `[nb scr-single-hit-damage-pipeline]`.
 - **Spec**: `docs/spec/weapons.md`.
-- **Built**: attacks, bullets, splash, bounces, the lurker ring and the explosions of Irradiate,
-  Dark Swarm, Consume, Disruption Web, Optical Flare, Parasite and Spawn Broodlings. The other
-  spell explosions (Lockdown, EMP Shockwave, Ensnare, Plague, Stasis Field, Yamato Gun,
-  Restoration, Corrosive Acid, Mind Control, Feedback, Maelstrom) are reported by name.
+- **Built**: attacks, bullets, splash, bounces, the lurker ring and every spell explosion but
+  Ensnare, Yamato Gun and Restoration, which are reported by name.
 
 ### 11. Status effects, energy and timers
 
@@ -399,9 +397,9 @@ in two places this map does not repeat: `docs/unbuilt.md` (by step, over the cap
   tick. A medic's being-healed flag is cleared in the target's own step, so it depends on list
   order `[nb medic-heal-order-and-acquisition]`.
 - **Spec**: `docs/spec/unit-timers.md` and `docs/spec/spells.md`.
-- **Built**: the timers, energy, regeneration and the effects of the built spells. Not built:
-  the ticks and expiry of Stasis, Ensnare, Lockdown, Maelstrom, Plague and acid spores, and some
-  effects across a type change, a burrow or inside a transport.
+- **Built**: the timers, energy, regeneration, every status tick and expiry, and the effects of
+  the built spells. Not built: status effects copied to a two-unit egg's twin, irradiate inside a
+  transport, and the overlays across a burrow.
 
 ### 12. Vision, detection and cloak
 
