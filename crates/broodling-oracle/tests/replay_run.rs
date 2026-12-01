@@ -82,6 +82,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("cv-f27400", 27600),
     ("cv-f30440", 30720),
     ("tvp-f20160", 20390),
+    ("cxaddon-windows", 6001),
+    ("landq-windows", 4255),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

@@ -753,7 +753,9 @@ reserving it), is-landing = 1, move target = target, freeze the shadow, unit fla
      always continues): each unit other than itself that is **not an enemy** is killed
      (`kill_unit`) if it is burrowed, or if it has no eligible right-click action and can attack.
      Enemies are never killed here.
-  2. **Queue**: a head of 0x06 (Move) or 0x31 (Follow) gets 0x48 inserted before it. Otherwise
+  2. **Queue**: a head of 0x06 (Move) or 0x31 (Follow) gets 0x48 inserted before it
+     (`insert_order_before_without_target`: no target, fow 0xe4, the AI highlight limit only), so
+     the activation in step 4 lifts off again and then takes the move. Otherwise
      every queued order is removed from the tail, except a 0x24 head; an empty queue then gets the
      idle order immediately.
   3. **Blocked pass**: a second border query; any unit other than itself, not dying (order not 0),

@@ -932,7 +932,7 @@ A unit already above 37 still takes the damage and the draw.
 | Cancel train 0x20 | single, completed, owned, not 0x23, 0x2b, 0x26, 0x83, 0x84, 0x8d or 0x8f | see below |
 | Cancel research 0x31 | single owned building | `cancel_research`: full refund, clears the state, animation 0x14; the order is left to finish on its next body (`production.md` 1.6) |
 | Cancel upgrade 0x33 | single owned building | `cancel_upgrade`: full refund of the current level's cost |
-| Cancel addon 0x34 | single, constructing an add-on | `cancel_addon_construction` → `cancel_unit(add-on)` |
+| Cancel addon 0x34 | single, completed, owned, constructing an add-on (`unit_is_constructing_secondary_target`) | `cancel_addon_construction` → `cancel_unit(add-on)` |
 | Cancel nuke 0x2e | every selected ghost, **no ownership check** | `cancel_unit_nuclear_strike`: unlinks ghost and missile; no refund |
 
 **Cancel train** reads a `u16` slot:

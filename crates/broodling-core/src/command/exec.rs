@@ -104,6 +104,7 @@ impl Game {
             Command::Unload { passenger } => self.command_unload(player, passenger.raw()),
             Command::CancelMorph => self.command_cancel_morph(player),
             Command::CancelConstruction => self.command_cancel_construction(player),
+            Command::CancelAddon => self.command_cancel_addon(player),
             Command::LiftOff { pos } => self.command_lift_off(player, Point::new(pos.x, pos.y)),
             Command::Research { tech } => self.command_research(player, tech.0),
             Command::Upgrade { upgrade } => self.command_upgrade(player, upgrade.0),

@@ -113,6 +113,23 @@ impl Game {
         }
     }
 
+    /// Cancel Add-on (0x34, `recv_cancel_addon`): a single selected, completed building
+    /// of the commanding player that is building an add-on cancels it.
+    pub(crate) fn command_cancel_addon(&mut self, player: u8) {
+        let (sel, n) = self.command_selection(player);
+        if n != 1 {
+            return;
+        }
+        let b = sel[0];
+        let u = &self.units[b];
+        if self.constructing_addon(b)
+            && u.status_flags & status::COMPLETED != 0
+            && u.player == player
+        {
+            self.cancel_addon_construction(b);
+        }
+    }
+
     /// Cancel Morph (0x19, `recv_cancel_morph`): `cancel_unit` on every selected unit
     /// of the commanding player.
     pub(crate) fn command_cancel_morph(&mut self, player: u8) {

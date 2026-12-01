@@ -3,7 +3,8 @@
 
 use super::lift::{LIFT_SPEED, LIFTOFF};
 use crate::finder::Rect;
-use crate::game::{Game, Inexact};
+use crate::flingy::Target;
+use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::orders::NO_FOW;
@@ -151,8 +152,8 @@ impl Game {
     /// queue is emptied back to a Place Add-On head, and an empty queue gets the idle order.
     fn fix_landing_queue(&mut self, unit: Slot) {
         if matches!(self.first_queued(unit), Some(OrderId(0x06 | 0x31))) {
-            // later: the inserted 0x48 and its target.
-            return self.mark_inexact(Inexact::Unsupported("landing with a move queued"));
+            // `insert_order_before_without_target`: no target and no fow, before the head.
+            return self.prepend_order(unit, LIFTOFF, Target::default());
         }
         loop {
             let q = self.units[unit].order_queue;
