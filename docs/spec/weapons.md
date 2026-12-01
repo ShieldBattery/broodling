@@ -361,13 +361,15 @@ animation (1) forced (`unit_set_iscript_animation`, stepped once inline).
 | 1 move (`step_moving_bullet_frame`) | Flingy step (`step_flingy_and_commit`, `movement.md` 5). If the pixel position is outside `[0, map width) x [0, map height)`, death timer = 0. Clamp to the map (`flingy_clamp_position_to_map`: an out-of-range axis is set to 0 or size - 1 and the exact position of both axes is rebuilt from the pixel position). `t` = timer; timer = `t - 1` (u8). Dies if `t == 0` or the position equals the move target. |
 | 2 follow | No target unit: state 1. Missed (flag 0x1): state 1 (with the unit, so the position refreshes). Otherwise move target, next waypoint and facing target = the target's sprite position (`set_flingy_move_target_and_waypoints`, writing only what differs; a changed move target goes through `set_flingy_move_target`, so turn pending is set and the bullet turns, which the cumulative turn-rate increase of `movement.md` 5.6 shows: witnessed, Dragon's Lair frame 9100, `dlair-long`). Then the state-1 step. |
 | 6 hit near target | As 2, except the point is the target's sprite position minus spread[index], each axis clamped to `[0, size - 1]`. |
-| 3 bounce | If a target unit and not missed: move target and waypoints = its sprite position. Flingy step; out of bounds sets the timer to 0, which this state never reads; clamp. At the move target: bounces `-= 1`; at 0, dies. Else, if the parent is not null, search (below); previous bounce target = current target (parent null or not). Found: SpecialState1 (0xD) forced and stepped inline, **then** target unit = found (position not refreshed). Not found: dies. |
+| 3 bounce | If a target unit and not missed: move target and waypoints = its sprite position. Flingy step; out of bounds sets the timer to 0, which this state never reads; clamp. At the move target (position equal to move target after the clamp): bounces `-= 1` (u8), and dies if the result is 0. Else, if the parent is not null, search (below); previous bounce target = current target (parent null or not). Found: SpecialState1 (0xD) forced and stepped inline, **then** target unit = found (position not refreshed). Not found: dies. |
 | 4 persist | `t` = timer; timer = `t - 1`. `t == 0`: dies. Else if `(t - 1) % 7 == 0`: `do_missile_damage` directly. |
 | 5 dying | If the sprite is gone: unlink from the active list, insert into the free list at the second position, active count `-= 1`. |
 
-**Bounce search**: `find_unit_in_square_with_callback(bullet sprite position, 96)` (border query,
-`unit-finder.md` 4.1, first accepted): `can_attack_unit(parent, u)`, not invisible to the parent,
-an enemy of the parent, not the current target and not the previous bounce target.
+**Bounce search**: `find_unit_in_square_with_callback(bullet sprite position, 96)` (
+border query, `unit-finder.md` 4.1, first accepted), callback `is_valid_bullet_bounce_target`,
+in order: `can_attack_unit(parent, u, 1)`, not invisible to the parent's player,`
+units_are_enemies(parent, u)`, not the current target and not the previous bounce target.
+Witnessed: Mutalisk glaives from Fighting Spirit 2v2 frame 7972 (`fs2v2-long`).
 
 **Bounce damage**: the bullet's SpecialState1 and Death scripts call `DoMissileDamage`, so each
 arrival hits the old target before the target changes; the divisor is `3^(2 - bounces)` in u8

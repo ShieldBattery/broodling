@@ -60,8 +60,10 @@ pub mod state {
     pub const INIT: u8 = 0;
     pub const MOVE: u8 = 1;
     pub const FOLLOW: u8 = 2;
+    pub const BOUNCE: u8 = 3;
     pub const PERSIST: u8 = 4;
     pub const DYING: u8 = 5;
+    pub const NEAR_TARGET: u8 = 6;
 }
 
 /// One bullet (fields as the oracle's `BulletSnap`).
@@ -350,7 +352,9 @@ impl Game {
             }
             state::MOVE => self.bullet_move(b),
             state::FOLLOW => self.bullet_follow(b),
+            state::BOUNCE => self.bullet_bounce(b),
             state::PERSIST => self.bullet_persist(b),
+            state::NEAR_TARGET => self.bullet_near_target(b),
             state::DYING => {
                 if self.bullets[b].flingy.sprite.is_none() {
                     self.bullets.active.unlink(&mut self.bullets.links, b);
