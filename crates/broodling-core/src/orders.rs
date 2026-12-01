@@ -8,6 +8,7 @@ mod addon;
 mod archon;
 mod build;
 mod burrow;
+mod cast;
 mod follow;
 mod gas;
 mod gather;

@@ -123,6 +123,9 @@ whatever the number of storms.
 A hallucination hit by a storm also dies at its next secondary-order step through the storm timer
 (`order_hallucinated`, `death.md` 1.3), unless the hit killed it.
 
+The order is 0x8E, `order_cast_spell` (`spells.md` 1.3). Witnessed: nine storms in the PvZ
+(12183 to 18835), the first frame by frame from 12170 to 12260.
+
 ### 1.3 Stasis Field
 
 Weapon 0x53 (behaviour 5, effect 0xC, flingy 172). `do_missile_damage` calls

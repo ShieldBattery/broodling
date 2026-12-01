@@ -121,6 +121,9 @@ change). Nothing else: no validity, energy, range or visibility test in this sta
 The body is gated, so all of this happens once every 9 frames, except that a facing failure in
 step 8 sets the order wait to 0 and the body runs again next frame (`orders.md` 1.5).
 
+Witnessed for Psionic Storm (a position spell, no `T`): nine casts in the PvZ from frame 12183,
+the first frame by frame from 12170 to 12260 (approach, cooldown draw, animation, bullet and hits).
+
 ### 1.4 Validity: `spell_order_is_invalid`
 
 For a human-owned caster, with `T` the order target unit and `(x, y)` the order target position:

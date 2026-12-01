@@ -492,18 +492,7 @@ impl Game {
         if self.units[unit].flingy.flags & fl::NO_WALK_ANIM_OR_ATTACKING != 0 {
             return;
         }
-        let b = self.attacker_box(unit);
-        let d = if t.is_some() {
-            box_distance(b, self.unit_box(t))
-        } else {
-            let p = self.units[unit].order_target.pos;
-            super::box_point_distance(b, p.x.into(), p.y.into())
-        };
-        let minr = weapons::MINIMUM_RANGE[usize::from(w)];
-        if (minr != 0 && d < minr)
-            || d > self.attack_range(unit, w)
-            || self.units[unit].pathing_flags & PATH_UNSETTLED != 0
-        {
+        if !self.weapon_reaches(unit, w) || self.units[unit].pathing_flags & PATH_UNSETTLED != 0 {
             return;
         }
         let f = &self.units[unit].flingy;
@@ -528,6 +517,22 @@ impl Game {
         self.units[unit].cooldowns[0] = c2;
         self.units[unit].cooldowns[1] = c2;
         self.unit_set_animation(unit, anim, true);
+    }
+
+    /// The range part of `unit_can_fire_weapon`: box to box to the order target
+    /// unit, or box to point to the order target position, within the minimum and the attack
+    /// range, with no moving lead.
+    pub(crate) fn weapon_reaches(&self, unit: Slot, w: u8) -> bool {
+        let t = self.units[unit].order_target.unit;
+        let b = self.attacker_box(unit);
+        let d = if t.is_some() {
+            box_distance(b, self.unit_box(t))
+        } else {
+            let p = self.units[unit].order_target.pos;
+            super::box_point_distance(b, p.x.into(), p.y.into())
+        };
+        let minr = weapons::MINIMUM_RANGE[usize::from(w)];
+        !(minr != 0 && d < minr) && d <= self.attack_range(unit, w)
     }
 
     /// `unit_weapon_cooldown` (`unit-timers.md` 3.7): the weapon's cooldown, clamped 5 to 250.

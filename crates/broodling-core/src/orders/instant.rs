@@ -3,7 +3,7 @@
 
 use crate::combat::circular_distance;
 use crate::game::{Game, Inexact};
-use crate::geom::xy_direction;
+use crate::geom::{Point, xy_direction};
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::{techdata, units};
@@ -22,7 +22,7 @@ impl Game {
         range: u32,
     ) -> bool {
         let t = self.units[caster].order_target.unit;
-        if t.is_none() || !self.check_tech_targeting(tech, t) {
+        if t.is_none() || !self.check_tech_targeting(tech, t, self.unit_pos(t)) {
             self.begin_next_queued_or_idle_order(caster);
             return false;
         }
@@ -33,21 +33,40 @@ impl Game {
         self.spell_cast_target_movement(caster, t, range)
     }
 
-    /// `check_tech_targeting` against a target unit.
-    fn check_tech_targeting(&mut self, tech: u8, t: Slot) -> bool {
-        let tu = &self.units[t];
+    /// `check_tech_targeting` (`spells.md` 1.4) for a target unit `t` (or none)
+    /// and position `p`.
+    pub(crate) fn check_tech_targeting(&mut self, tech: u8, t: Slot, p: Point) -> bool {
         match tech {
-            // Defensive Matrix: anything not invincible, in stasis or a building.
-            6 => {
-                tu.status_flags & status::INVINCIBLE == 0
-                    && tu.effects.stasis == 0
-                    && units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()] & BUILDING == 0
+            // The position spells: EMP, Scanner, Dark Swarm, Plague, Ensnare, Storm, Recall,
+            // Stasis, Disruption Web and Maelstrom.
+            0x02 | 0x04 | 0x0e | 0x0f | 0x11 | 0x13 | 0x15 | 0x16 | 0x19 | 0x1f => return true,
+            // Spider Mines: the tile is walkable or has creep (`pixel_tile_matches_flag_masks`).
+            0x03 => {
+                let w = usize::from(self.map_size.0 / 32);
+                let i = (p.y as usize / 32) * w + p.x as usize / 32;
+                let flags = self.world.tile_flags().get(i).copied().unwrap_or(0);
+                return flags & 0x41_0000 != 0;
             }
-            _ => {
-                // later: the other instant casts' target rules.
-                self.mark_inexact(Inexact::Unsupported("an instant cast's target rules"));
+            _ => {}
+        }
+        if t.is_none() {
+            return false;
+        }
+        let tu = &self.units[t];
+        if tu.status_flags & status::INVINCIBLE != 0 || tu.effects.stasis != 0 {
+            return false;
+        }
+        match tech {
+            // Matrix, Irradiate, Restoration, Optical Flare: anything but a building.
+            0x06 | 0x07 | 0x18 | 0x1e => {
+                units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()] & BUILDING == 0
+            }
+            0x0c | 0x10 | 0x14 | 0x1b | 0x1d => {
+                // later: Infestation, Consume, Hallucination, Mind Control and Feedback.
+                self.mark_inexact(Inexact::Unsupported("a unit spell's target rules"));
                 true
             }
+            _ => false,
         }
     }
 
