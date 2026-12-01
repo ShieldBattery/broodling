@@ -411,7 +411,9 @@ target = order target position, and if the parent is not moving (its flingy 0x2 
 not its attack-unit order → Turret Guard; else if the parent's right-click action is 3 → Turret
 Guard; else face and attack as above (the attack is then refused by range).
 
-**Stay In Range (0x15)**, (unnamed), gated (Goliath's, Siege Tank's attack order). No target →
+**Stay In Range (0x15)**, (unnamed), gated (the attack order of the Goliath, the tank-mode Siege
+Tank, the Shuttle and the Overlord; the last two cannot attack, so a targeted Attack walks them to
+the target: witnessed for an Overlord at Anthem frame 13899, `anthem-long`). No target →
 `stop_moving_and_reset_target_waypoint`, begin next. Target position copied. Cannot attack →
 with neither flag 0x08000000 nor a computer AI, prepend Move (0x06) to the target position; begin
 next. `in = unit_target_in_current_weapon_range`. State 0: not `in` →
