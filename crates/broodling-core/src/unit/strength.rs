@@ -93,7 +93,7 @@ const fn hp_displayed(u: &Unit) -> u32 {
 
 /// `unit_max_hitpoints_displayed`: the type's whole hit points, or the current
 /// ones when that is 0, at least 1.
-fn max_hp_displayed(u: &Unit) -> u32 {
+pub(crate) fn max_hp_displayed(u: &Unit) -> u32 {
     let m = (units::HIT_POINTS[u.unit_id.index()] >> 8) as u32;
     if m != 0 { m } else { hp_displayed(u).max(1) }
 }

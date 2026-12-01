@@ -104,6 +104,10 @@ pub struct BuildingFields {
     pub is_landing: u8,
     pub creep_timer: u8,
     pub upgrade_level: u8,
+    /// A Nuclear Silo's missile, trained or training (+0x128).
+    pub silo_nuke: Slot,
+    /// 1 once the silo's missile is ready to launch (+0x130).
+    pub silo_ready: u32,
 }
 
 /// The status effect fields `initialize_unit` zeroes as one block (`unit-timers.md` 2.1), except
@@ -254,6 +258,8 @@ pub struct Unit {
     pub passengers: [u32; 8],
     /// A Vulture's spider mines (+0x108; special-units.md 1.2).
     pub mine_count: u8,
+    /// A Ghost's nuke target dot while it tracks a missile (+0x128): a lone sprite's sprite.
+    pub nuke_dot: Slot,
     /// A Carrier's or Reaver's completed children in the hangar, newest first (+0x108 head,
     /// +0x118 count; special-units.md 1.4), over [`Units::hangar_links`].
     pub hangar_inside: List,
@@ -330,6 +336,7 @@ impl Default for Unit {
             rally: Target::default(),
             passengers: [0; 8],
             mine_count: 0,
+            nuke_dot: Slot::NONE,
             hangar_inside: List::EMPTY,
             hangar_outside: List::EMPTY,
             hangar_parent: Slot::NONE,

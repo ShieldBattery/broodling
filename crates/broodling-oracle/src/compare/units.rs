@@ -284,6 +284,15 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
             o.upgrade_level,
         );
     }
+    if let Some(n) = r.nuke_silo {
+        let o = &u.building;
+        c.check(
+            "building.silo",
+            at,
+            (n.nuke, n.has_nuke),
+            (opt(o.silo_nuke), o.silo_ready),
+        );
+    }
     if let Some(rally) = r.rally {
         c.check("building.rally", at, rally, target(u.rally));
     }

@@ -138,9 +138,8 @@ impl Game {
         if crate::orders::uses_hangar(id.0) {
             self.clear_hangar_children(unit);
         } else if matches!(id.0, 0x01 | 0x10 | 0x64 | 0x68) {
-            // A ghost's nuke dot gets its Death animation and is forgotten. Only
-            // Nuke Track (0x81, state 0) creates the dot, and that order is not
-            // built: a run that reaches it is already inexact, so here the dot is always null.
+            // A ghost's nuke dot gets its Death animation and is forgotten.
+            self.end_nuke_dot(unit);
         } else {
             let completed_gas = matches!(id.0, 0x6e | 0x95 | 0x9d) && completed;
             if crate::command::is_mineral_field(id.0) || completed_gas {
@@ -152,23 +151,17 @@ impl Game {
                 0x0e => {
                     let silo = self.units[unit].connected;
                     if silo.is_some() && self.units[silo].unit_id.0 == 0x6c {
-                        self.units[silo].held.nuke_silo = Some(crate::held::NukeSilo {
-                            nuke: Slot::NONE,
-                            has_nuke: 0,
-                        });
+                        let b = &mut self.units[silo].building;
+                        b.silo_nuke = Slot::NONE;
+                        b.silo_ready = 0;
                     }
                 }
                 // A silo kills its missile; `has_nuke` is left as it was.
                 0x6c => {
-                    let nuke = self.units[unit]
-                        .held
-                        .nuke_silo
-                        .map_or(Slot::NONE, |s| s.nuke);
+                    let nuke = self.units[unit].building.silo_nuke;
                     if nuke.is_some() {
                         self.kill_unit(nuke);
-                        if let Some(s) = &mut self.units[unit].held.nuke_silo {
-                            s.nuke = Slot::NONE;
-                        }
+                        self.units[unit].building.silo_nuke = Slot::NONE;
                     }
                 }
                 // A canal unlinks itself and its partner, then kills the partner.

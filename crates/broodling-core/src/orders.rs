@@ -26,6 +26,7 @@ mod matrix;
 mod medic;
 mod mine;
 mod neutral;
+mod nuke;
 mod reaver;
 mod repair;
 mod scanner;

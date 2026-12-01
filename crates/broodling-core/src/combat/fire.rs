@@ -201,15 +201,23 @@ impl Game {
             return self.mark_inexact(Inexact::Unsupported("a hallucinated hit"));
         }
         let w = b.weapon.index();
-        if weapons::HIT_TYPE[w] == 5 {
-            return self.mark_inexact(Inexact::Unsupported("nuclear damage"));
-        }
-        let level = self
-            .players
-            .upgrade_level(b.player, weapons::DAMAGE_UPGRADE[w]);
-        let amount = u32::from(weapons::DAMAGE_AMOUNT[w])
-            .wrapping_add(u32::from(weapons::DAMAGE_BONUS[w]).wrapping_mul(u32::from(level)))
-            << 8;
+        let amount = if weapons::HIT_TYPE[w] == 5 {
+            // Nuclear (`bullet_damage_amount`): two thirds of the target's whole max
+            // hp plus max shields, at least 500.
+            let id = self.units[t].unit_id.index();
+            let mut m = crate::unit::strength::max_hp_displayed(&self.units[t]) as i32;
+            if units::SHIELD_ENABLED[id] != 0 {
+                m += i32::from(units::SHIELD_AMOUNT[id]);
+            }
+            ((m * 2 / 3).max(500) as u32) << 8
+        } else {
+            let level = self
+                .players
+                .upgrade_level(b.player, weapons::DAMAGE_UPGRADE[w]);
+            u32::from(weapons::DAMAGE_AMOUNT[w])
+                .wrapping_add(u32::from(weapons::DAMAGE_BONUS[w]).wrapping_mul(u32::from(level)))
+                << 8
+        };
         let hit = Hit {
             weapon: w as u8,
             divisor,

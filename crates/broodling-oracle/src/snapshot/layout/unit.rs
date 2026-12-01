@@ -141,9 +141,13 @@ pub const NYDUS_LINKED: u32 = super::SPECIFIC2;
 /// Powerup view: `orig_pos`, then the carrying `worker`. Unverified: no powerup in any capture.
 pub const POWERUP_ORIG_POS: u32 = super::SPECIFIC2;
 pub const POWERUP_WORKER: u32 = super::SPECIFIC2 + 0x4;
-/// Nuclear silo view: `nuke` unit pointer, `has_nuke` u32. Unverified: no silo in any capture.
+/// Nuclear silo view: `nuke` unit pointer, `has_nuke` u32. Verified: a silo training, readying and
+/// launching its missile (`tvb6-nuke`).
 pub const SILO_NUKE: u32 = super::SPECIFIC2;
 pub const SILO_HAS_NUKE: u32 = super::SPECIFIC2 + 0x4;
+/// Ghost view: the nuke target dot, a lone sprite pointer, while the Ghost tracks a missile.
+/// Verified: imports mid-track step like the game (`tvb6-nuke` 28531 to 28540).
+pub const GHOST_NUKE_DOT: u32 = super::SPECIFIC2;
 /// Pylon view: the aura sprite pointer. Verified: a sprite of id 0x141 at the pylon's position.
 pub const PYLON_AURA: u32 = super::SPECIFIC2;
 /// Hatchery, lair and hive view: the larva side weights, four i16 left, top, right, bottom

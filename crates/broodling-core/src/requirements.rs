@@ -294,6 +294,9 @@ impl Game {
             Op::NotScvConstructing if !generic => test(!(u.unit_id.0 == 7 && u.order.0 == 0x21)),
             Op::NotBurrowed => test(u.status_flags & status::BURROWED == 0),
             Op::NoAddon if !generic => test(u.building.addon.is_none()),
+            // 0xFF10: the +0x128 link set fails 3/0. Stock programs test it only on a silo, where
+            // the link is the missile.
+            Op::NoNuke if !generic && u.unit_id.0 == 0x6c => test(u.building.silo_nuke.is_none()),
             // 0xFF0E: hangar space (special-units.md 1.4), else fail 3/0.
             Op::HangarSpace if !generic => test(self.hangar_has_space(unit)),
             Op::HasAddon(x) if !generic => {

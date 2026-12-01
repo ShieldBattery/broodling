@@ -512,12 +512,14 @@ target that dies is cleared, and the scarab detonates when it reaches its last m
   `N` = silo +0x128; silo +0x128 and +0x130 cleared; a sound; issue immediate 0x7D to `N` at the
   ghost's order target position; `N` related = ghost; sprite direction index 0; `show_unit(N)`
   (an air mover: a 0x25 repulse draw if the slot never had one, `unit-creation.md` 7
-  *(inferred)*); ghost related = `N`; issue immediate 0x81 to the ghost at its own position.
-- **0x81**: state 0: animation 0x0D inline; a lone sprite 0xE7 at `N`'s order target position with
+  *(inferred)*); ghost related = `N`; issue immediate 0x81 to the ghost at its own position;
+  the ghost's button set becomes 0xED (`unit_set_buttons_if_allowed`).
+- **0x81**: state 0: animation 0x0D (SpecialState1) inline; a lone sprite 0xE7 at `N`'s order target position with
   the ghost's player, kept at ghost +0x128, elevation ghost + 1, visibility point updated; state 6.
   State 6: when related is none or its order state is 5: queue the return-to-idle order if the
-  queue is empty, begin next clearing 0x1000, animation 0x0C inline, the dot's Death animation and
-  +0x128 cleared.
+  queue is empty, begin next clearing 0x1000, button set = the unit id, animation 0x0C
+  (WalkingToIdle) inline, the dot's Death animation and +0x128 cleared. The ghost's death does
+  the same to the dot (`death.md` 1.5).
 - **0x7D** (missile): with order state below 5 and no related unit (the ghost link was cleared):
   `kill_unit`. State 0: a sound; move to `(x, 14)` (14 = 0x0E's top extent); order timer 90;
   state 1. State 1: timer ≤ 45 or reached → local launch messages, state 2. State 2: timer 0 or
@@ -528,6 +530,16 @@ target that dies is cleared, and the scarab detonates when it reaches its last m
   `show_unit`; state 5. State 5: **exact** within 10 of the move target → order target unit =
   itself, animation 0x0D inline (`CastSpell` with weapon 0x1F, `SignalOrder(1)`), state 6, then
   the state 6 test: signal 1 → clear it, `kill_unit_without_death_animation`.
+
+The animation in state 5 is 0x0D (SpecialState1), whose `CastSpell` fires the order's weapon 0x1F;
+its splash is effect 5, whose damage is `weapons.md` 1.5. The missile's whole path, the dot, the
+ghost's button sets and the splash are witnessed frame by frame in `tvb6-nuke` (a silo readied at
+27028, a launch at 28531, the track's end at 28873 and the detonation at 28944), and at 100-frame
+dumps to 31300 in `tvb6-long`. The silo state (+0x128, +0x130) is compared with the units; the
+ghost's dot is read from its +0x128 as a lone sprite pointer.
+
+`link_building_to_addon` would hand a silo's missile to the new owner, but tests the wrong unit
+(`construction.md` 1.6.3): a missile keeps its owner when its silo is taken over.
 
 ## 2. State
 

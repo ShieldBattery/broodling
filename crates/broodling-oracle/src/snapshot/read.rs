@@ -39,6 +39,20 @@ impl Rd<'_, '_> {
         self.resolve(&self.p.sprites, r.u32(offset), what)
     }
 
+    /// A lone sprite pointer of the record at `offset`, as the slot of that lone sprite's sprite.
+    pub fn lone_sprite(
+        &self,
+        r: Record<'_>,
+        offset: u32,
+        what: &str,
+    ) -> Result<Option<usize>, DumpError> {
+        let Some(lone) = self.resolve(&self.p.lone, r.u32(offset), what)? else {
+            return Ok(None);
+        };
+        let record = self.p.lone.record(lone)?;
+        self.resolve(&self.p.sprites, record.u32(l::LONE_SPRITE), what)
+    }
+
     pub fn order(
         &self,
         r: Record<'_>,

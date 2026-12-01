@@ -268,6 +268,8 @@ pub struct UnitSnap {
     /// Powerups.
     pub powerup: Option<PowerupSnap>,
     pub nuke_silo: Option<SiloSnap>,
+    /// Ghosts: the nuke target dot's sprite while tracking a missile.
+    pub nuke_dot: Option<usize>,
     pub pylon: Option<PylonSnap>,
     /// Hatcheries, lairs and hives: larva side weights left, top, right, bottom.
     pub larva_weights: Option<[i16; 4]>,

@@ -247,7 +247,7 @@ impl Game {
             Some(false) => {}
             Some(true) => {
                 if self.units[child].unit_id.0 == 0x0e {
-                    self.mark_inexact(Inexact::Unsupported("hiding a trained nuclear missile"));
+                    self.hide_unit(child);
                 } else {
                     self.apply_rally(unit, child);
                 }

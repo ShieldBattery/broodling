@@ -3,7 +3,7 @@
 
 use crate::finder::Rect;
 use crate::flingy::Target;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::orders::NO_FOW;
@@ -137,11 +137,8 @@ impl Game {
         // Unscored.
         self.change_unit_player(a, player, false);
         self.unit_set_animation(a, Animation::Landing, true);
-        if self.units[a].unit_id.0 == 0x6c {
-            self.mark_inexact(Inexact::Unsupported(
-                "a Nuclear Silo's missile changing owner",
-            ));
-        }
+        // The game then hands a silo's missile to the player too, but it tests `b` for the silo,
+        //which is never one: the missile keeps its owner.
     }
 
     /// `find_matching_addon(b)`: a neutral add-on of the right type whose

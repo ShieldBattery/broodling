@@ -75,6 +75,7 @@ impl Game {
             .map(|&s| {
                 let mut unit = u[s].clone();
                 unit.flingy.sprite = sprites.of(unit.flingy.sprite);
+                unit.nuke_dot = sprites.of(unit.nuke_dot);
                 unit.order_queue = List::EMPTY;
                 unit.hangar_inside = List::EMPTY;
                 unit.hangar_outside = List::EMPTY;

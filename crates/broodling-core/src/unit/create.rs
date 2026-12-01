@@ -151,6 +151,8 @@ impl Game {
         u.worker = WorkerFields::default();
         u.resource = ResourceFields::default();
         u.building = BuildingFields::default();
+        // The Ghost view of the same union (+0x128).
+        u.nuke_dot = Slot::NONE;
         u.larva_weights = [0; 4];
         u.order_queue = crate::list::List::EMPTY;
         u.previous_attacker = Slot::NONE;

@@ -6,7 +6,7 @@ use crate::snapshot::{BulletSnap, Flingy, ImageSnap, Snapshot, SpriteSnap, UnitS
 use broodling_core::bullet::Bullet;
 use broodling_core::finder::Rect;
 use broodling_core::flingy::Flingy as CoreFlingy;
-use broodling_core::held::{BulletHeld, NukeSilo, Powerup, UnitHeld};
+use broodling_core::held::{BulletHeld, Powerup, UnitHeld};
 use broodling_core::import::{BulletsImage, FinderImage, SpriteImage, UnitImage};
 use broodling_core::list::{List, Slot};
 use broodling_core::orders::QueuedOrder;
@@ -263,6 +263,8 @@ fn unit(r: &UnitSnap, sprites: &Sprites, stale: bool) -> Result<Unit, ConvertErr
                 creep_timer: b.creep_timer,
                 upgrade_level: b.upgrade_level,
                 is_landing: b.is_landing,
+                silo_nuke: r.nuke_silo.map_or(Slot::NONE, |s| slot(s.nuke)),
+                silo_ready: r.nuke_silo.map_or(0, |s| s.has_nuke),
             }),
         buttons: r.buttons,
         kills: r.kills,
@@ -274,6 +276,10 @@ fn unit(r: &UnitSnap, sprites: &Sprites, stale: bool) -> Result<Unit, ConvertErr
         spread_index: r.bullet_spread_seed as u8,
         rally: r.rally.map(target).unwrap_or_default(),
         mine_count: r.vulture_mines.unwrap_or(0),
+        nuke_dot: match r.nuke_dot {
+            Some(d) if !stale => sprites.index(Some(d))?,
+            _ => Slot::NONE,
+        },
         passengers: passengers(r),
         hangar_inside: List::EMPTY,
         hangar_outside: List::EMPTY,
@@ -306,10 +312,6 @@ fn held(r: &UnitSnap) -> UnitHeld {
         powerup: r.powerup.map(|p| Powerup {
             origin: point(p.origin),
             carrier: slot(p.carrier),
-        }),
-        nuke_silo: r.nuke_silo.map(|s| NukeSilo {
-            nuke: slot(s.nuke),
-            has_nuke: s.has_nuke,
         }),
         ai_used_resource: r.resource.map_or(0, |x| x.ai_used_resource),
     }

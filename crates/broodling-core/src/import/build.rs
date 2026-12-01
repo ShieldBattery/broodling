@@ -136,6 +136,7 @@ impl Game {
             check(u.slot, cap, "unit")?;
             let mut record = u.unit.clone();
             record.flingy.sprite = sprite_of(sprites, record.flingy.sprite)?;
+            record.nuke_dot = sprite_of(sprites, record.nuke_dot)?;
             self.pylons.auras[u.slot.index()] = sprite_of(sprites, u.pylon_aura)?;
             queue.clear();
             for o in &u.queue {

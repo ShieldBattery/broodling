@@ -35,8 +35,8 @@ use crate::unit::Unit;
 pub struct UnitImage {
     pub slot: Slot,
     pub use_counter: u8,
-    /// The record. `flingy.sprite` is an index into [`StateImage::sprites`] (as a slot) or
-    /// [`Slot::NONE`]; `order_queue`, `hangar_inside` and `hangar_outside` are ignored.
+    /// The record. `flingy.sprite` and `nuke_dot` are indices into [`StateImage::sprites`] (as
+    /// slots) or [`Slot::NONE`]; `order_queue`, `hangar_inside` and `hangar_outside` are ignored.
     pub unit: Unit,
     /// A pylon's aura sprite, as an index into [`StateImage::sprites`], or [`Slot::NONE`].
     pub pylon_aura: Slot,

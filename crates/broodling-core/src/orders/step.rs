@@ -103,10 +103,11 @@ impl Game {
         match self.units[unit].order.0 {
             0x00 => return self.order_die(unit),
             0x30 => return self.order_protoss_build_self(unit),
-            o @ (0x81 | 0xae) => {
+            0x81 => return self.order_nuke_track(unit),
+            0xae => {
                 return self.mark_inexact(Inexact::Order {
                     site: "every frame",
-                    order: o,
+                    order: 0xae,
                 });
             }
             _ => {}
@@ -161,6 +162,7 @@ impl Game {
             0x63 => self.order_tank_mode(unit),
             0x69 => self.order_archon_warp(unit),
             0x6a => self.order_archon_summon(unit),
+            0x7c => self.order_nuke_train(unit),
             0xb7 => self.order_dark_archon_meld(unit),
             0xa5 => self.kill_unit(unit),
             0xa6 => self.order_critter(unit),
@@ -200,6 +202,10 @@ impl Game {
             0x13 => self.order_tower_attack(unit),
             0x0c | 0x0d => {}
             0x17 => self.order_nothing(unit),
+            0x7d => self.order_nuke_launch(unit),
+            0x7e => self.order_nuke_paint(unit),
+            0x7f => self.order_nuke_unit(unit),
+            0x80 => self.order_nuke_ground(unit),
             0x19 => self.order_drone_start_build(unit),
             0x46 => self.order_drone_land(unit),
             0x2b => self.order_building_morph(unit),
@@ -318,7 +324,8 @@ impl Game {
                 self.issue_immediate_order_without_target(unit, to);
             }
             0x53 => self.order_in_gas_building(unit),
-            o @ (0x11 | 0x1d | 0x61 | 0x7d | 0x96 | 0x97) => {
+            0x7d => self.order_nuke_launch(unit),
+            o @ (0x11 | 0x1d | 0x61 | 0x96 | 0x97) => {
                 self.mark_inexact(Inexact::Order {
                     site: "hidden",
                     order: o,

@@ -663,7 +663,9 @@ order for an AI unit, secondary order 0x17.
 #### 1.6.3 Add-on links
 
 - `link_building_to_addon(b, a)`: `b.addon = a`; `unit_changing_player(a, b.player)`
-  and its subunits; anim 0x11 on `a`; a Nuclear Silo's missile changes owner too.
+  and its subunits; anim 0x11 on `a` (with the iscript unit context `a`, then restored). The
+  tail would hand a Nuclear Silo's missile (+0x128) to `b`'s player too, but it tests `b`, not
+  `a`, for the silo type; `b` is never a silo, so the missile keeps its owner.
 - `find_matching_addon(b)`: a border query over `b`'s placement box grown by 32 on
   each side (`[x - pw/2 - 32, y - ph/2 - 32, + pw + 64, + ph + 64]`, 16-bit); the first unit that
   is an add-on, owned by player 11, whose type's parent (`find_matching_unit_for_addon`) is `b`'s

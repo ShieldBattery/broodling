@@ -20,6 +20,7 @@ const VULTURES: [u16; 2] = [0x02, 0x13];
 const HANGAR_OWNERS: [u16; 4] = [0x48, 0x51, 0x52, 0x53];
 const HANGAR_CHILDREN: [u16; 2] = [0x49, 0x55];
 const NUKE_SILO: u16 = 0x6c;
+const GHOSTS: [u16; 4] = [0x01, 0x10, 0x64, 0x68];
 const HATCHERIES: [u16; 3] = [0x83, 0x84, 0x85];
 const NYDUS_CANAL: u16 = 0x86;
 const PYLON: u16 = 0x9c;
@@ -265,6 +266,10 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
                 })
             })
             .transpose()?,
+        nuke_dot: when(is(&GHOSTS))
+            .map(|()| rd.lone_sprite(r, l::GHOST_NUKE_DOT, &format!("{what} nuke dot")))
+            .transpose()?
+            .flatten(),
         pylon,
         larva_weights: when(is(&HATCHERIES))
             .map(|()| [0, 2, 4, 6].map(|k| r.i16(l::LARVA_WEIGHTS + k))),
