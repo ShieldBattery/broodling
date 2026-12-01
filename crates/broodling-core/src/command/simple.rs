@@ -115,18 +115,16 @@ impl Game {
         }
     }
 
-    /// Shared vision (0x0d; `commands.md` 4.12): `mask | 1 << player | (old & 0xff00)`, the low
-    /// byte of the wire value. Only a change is reported, as for alliances.
+    /// Shared vision (0x0d, `recv_shared_vision_command`; `commands.md` 4.12): the
+    /// player's word becomes `mask | 1 << player | (old & 0xff00)`, from the low byte of the wire
+    /// value. Each requested bit's `can_change_shared_vision_between_players` always passes in a
+    /// replay. Nothing else happens: the new vision applies from the next reveal and detection.
     pub(crate) fn command_shared_vision(&mut self, player: u8, mask: u16) {
         let p = usize::from(player);
         let Some(&old) = self.players.shared_vision.get(p) else {
             return;
         };
-        let new = u32::from(mask & 0xff) | (1 << player) | (old & 0xff00);
-        if new != old {
-            // later: `can_change_shared_vision_between_players` and the write.
-            self.mark_inexact(crate::game::Inexact::Unsupported("a shared vision change"));
-        }
+        self.players.shared_vision[p] = u32::from(mask & 0xff) | (1 << player) | (old & 0xff00);
     }
 
     /// Stop (0x1a): order 0x01.

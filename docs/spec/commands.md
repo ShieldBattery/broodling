@@ -990,7 +990,8 @@ happens); the allowed test and a real change are not built. Witnessed: the Fight
 Top vs Bottom replay sends Alliance and Shared Vision commands restating the team setup at frames
 308, 457 and 1629, with no effect (`fs2v2-long`).
 
-**Shared vision (0x0d)** (summary). A `u8` mask.
+**Shared vision (0x0d)** (summary). A `u8` mask. Witnessed as a real change at frame 10580 of
+`pvt-long` (exact through 18400).
 
 - Each set bit is checked with `can_change_shared_vision_between_players`, which always passes in
   a replay. Any failure aborts the command.
