@@ -125,8 +125,13 @@ any failure drops the candidate:
    yes; reaver family (`unit_is_reaver_family`: `(id - 0x51) & 0xFFFD == 0`, so 0x51
    and 0x53) → candidate not in the air (`unit_is_air`, unit flag 0x4) and
    `are_units_in_same_pathing_group` (the group ids of the regions at the two units'
-   positions) (re-read from the binary for the engine's Reaver and Carrier arms); queen family → `unit_can_be_infested`; Arbiter (0x47) with computer AI
-   → no; otherwise, with `w` = the subunit if it is a subunit type else the attacker: candidate in
+   positions) (re-read from the binary for the engine's Reaver and Carrier arms); queen family → `unit_can_be_infested`; then
+   **Arbiter with an AI** → no: `unit_id(attacker) == 0x47` (the attacker's own id through
+   (unnamed), not a family test, so Danimoth 0x56 and a subunit are never refused) and the
+   attacker's AI pointer (64-bit unit +0x1C8, `cmp qword [rdi+0x1c8], 0`) not null.
+   The pointer is set only for units a computer player's AI has taken on, so in the human melee
+   games in scope it is always null and the arm never fires; the engine leaves it out until
+   computer players start. Otherwise, with `w` = the subunit if it is a subunit type else the attacker: candidate in
    the air (unit flag 0x4) → `units.dat air weapon[w] != 0x82`; else
    `unit_ground_weapon_id(w) != 0x82` (0x82 for an unburrowed Lurker, else the raw
    column, no subunit fallback).
