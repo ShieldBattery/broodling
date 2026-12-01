@@ -7,7 +7,15 @@ morphs, research, the economy counters and the requirement programs belong to `p
 creating a unit to `unit-creation.md`; creep to `creep.md`.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
+*(inferred)*. **Witnessed** by `tests/replay_run.rs` on the whole Pole Star replay
+(`polestar-long`, exact through frame 3700; dense captures `polestar-f1290` and `polestar-f3300`):
+the Build command and placement validity with a passing result (1.1, 1.1.6) for a Supply Depot
+(frame 1295) and two Barracks (2032, 2055); the SCV's 0x1E arrival, payment, 0x96 queueing and
+building creation (1.3.1); 0x2C's milestones (1.3.2); the whole 0x21 loop with its wander draws,
+turn-to-face timer draws and growth to completion and the done path (1.3.3); the Probe's 0x1F
+through placing two Pylons (frames 3308 and 3490, 1.4.1), the warp anchor, and 0x30 state 0
+(1.4.2). Not reached: power changing anything, the rest of the warp-in, add-ons, repair, lift-off,
+Zerg, gas buildings. Addresses are for that executable; function names are
 the Binary Ninja database's, corrected in place where they mislead. Unit ids, order ids and flags
 are hex as the game uses them; order names follow `crates/broodling-rules/src/generated/orders.rs`.
 Divisions written `/` are signed and truncate toward zero, as the binary computes them; `>>` on a
@@ -158,9 +166,24 @@ also clears the pylon list head, the refresh flag and the aura-visibility flag.
 - **Lookup**: as above, column `(HW + x - P.x) / 32` and row `(HH + y - P.y) / 32`, both in
   `0..2 hw` and `0..2 hh` once the range test passes; index `column + 2 hw * row`.
 
-OpenBW's 8 × 5 `psi_field_mask` (`HW = 256`, `HH = 160`) is the expected result, indexed by
-`|dx|` (minus 1 when negative) and `|dy|` the same way, which is equivalent to this lookup. The
-generator should bake the mask from `thingy\Juice01.grp` and check it against OpenBW's.
+**The result**, computed with this algorithm from the extracted `Juice01.grp` (frame 0 is 252 by
+154, so `hw = 8`, `hh = 5`, **`HW = 256`, `HH = 160`**). The mask lives on the heap, so it cannot
+be read from the database; the algorithm above was confirmed instruction by instruction. 16 by 10
+cells, rows top to bottom, columns left to right:
+
+```
+0000011111100000
+0011111111111100
+0111111111111110
+1111111111111111   (four rows)
+0111111111111110
+0011111111111100
+0000011111100000
+```
+
+Its bottom-right quadrant equals OpenBW's 8 × 5 `psi_field_mask`, indexed by `|dx|` (minus 1 when
+negative) and `|dy|` the same way, which is equivalent to this lookup. The engine keeps the mask as
+a constant (`crates/broodling-core/src/power.rs`).
 
 #### 1.1.5 Unit pass
 
@@ -252,7 +275,8 @@ The build command issues 0x1E immediately at the building's centre with the type
      `check_unit_resources_and_supply(player, type, 1, 1)`, else next order.
   3. Placement (1.1.6), else next order (and a UI notification).
   4. `spend_cached_resources(player)` (production spec).
-  5. The SCV loses its ground-unit flag; sprite elevation = units.dat elevation + 1.
+  5. The SCV loses its ground-unit flag (unit flag 0x100000; 0x96 sets it back); sprite
+     elevation = units.dat elevation + 1.
   6. With an empty queue: append 0x96, then the return-to-idle order. Otherwise insert 0x96 before
      the queue head.
   7. Not a Refinery: `create_unit(type, target, player)` (all of `unit-creation.md` 2 and 3). A
@@ -262,7 +286,8 @@ The build command issues 0x1E immediately at the building's centre with the type
   8. `build_queue[current] = 0xE4`.
   9. No building: activate the return-to-idle order immediately; stop. (0x96 is still queued.)
   10. `building.related = SCV`; **the SCV's order is written raw: 0x21, state 3, target unit =
-      building** (no activation, flags untouched); the building is issued 0x2C immediately.
+      building** (no activation, flags untouched, the target position left as the build point);
+      the building is issued 0x2C immediately.
 
 #### 1.3.2 Build Self, Terran (0x2C, every frame) — `order_terran_build_self`
 
@@ -313,7 +338,11 @@ collision extents `l, t, r, b`, all 16-bit:
 1. `x = rand_between(sx0, sx1, source 9)`, then `y = rand_between(sy0, sy1, source 9)`
    (`kernel.md` 3.5 ranged draw). Clamp to the map for the SCV's type
    (`clamp_unit_type_position_to_map_bounds`); store as the order target.
-2. If `unit_pathing_blocks_movement_delta(SCV, target - position)`:
+2. If `unit_pathing_blocks_movement_delta(SCV, target - position)` (`pathfinding.md` 1.8.3,
+   called directly, **not** through the movement wrapper `unit_movement_is_blocked_by_terrain`
+   that sends non-ground units to the map-bounds test: the SCV has lost its ground flag here, yet
+   the clearance rect test runs and may recompute and store the SCV's cached clearance rect;
+   witnessed, `polestar-f3300` frame 3341):
    `x = rand_between(ix0, ix1, 9)`, then `y = rand_between(iy0, iy1, 9)`, clamp, store.
 3. `set_unit_move_target_position(target)`; on success state 5 and progress. On failure (only the
    computer hook) return without progress.
@@ -377,12 +406,18 @@ No draws.
 - **State 1**: within `d` (`unit_position_in_range`): `stop_moving_and_reset_target_waypoint`,
   state 2. Else, when at the move target, set the move target again.
 - **State 2**: nothing while flingy flag 2 (moving) is set. Out of range: as state 1's else. In
-  range: `try_start_probe_building` (resources and supply, then placement 1.1.6, then
-  `spend_cached_resources`; failure: next order). Then `create_unit(type, target, player)`, or for
-  an Assimilator the geyser conversion (2.5); `build_queue[current] = 0xE4`; no building: next
-  order. Otherwise **replace all the building's images with image 0xD3** (warp anchor, direction
-  0; `clear_sprite_selection_indicators`, misnamed), for an Assimilator also insert
-  image 0x158; order target unit = building; issue 0x30 to it immediately; state 3.
+  range: `try_start_probe_building` (resources and supply, then placement 1.1.6 at
+  tile `((x - pw/2) >> 5, (y - ph/2) >> 5)`, halving truncating, shift flooring, then
+  `spend_cached_resources`; failure: a UI notice and the next order, the build queue untouched).
+  Then `create_unit(type, target, player)`, or for an Assimilator `build_refinery(probe, 0x9D)`
+  (2.5); `build_queue[current] = 0xE4` (before the null test); no building: next order. Otherwise
+  **replace all the building's images with image 0xD3** (warp anchor, facing 0; below). For an
+  Assimilator, `sprite_insert_image_into_list(sprite, 0x158, 0, 0)` links image 0x158 **directly
+  after the main image** (the anchor); its Init (`playframtile 0; imgul 0x15A; wait 15`) adds the
+  shadow 0x15A after it, so the list is `[0xD3, 0x158, 0x15A]`, and its later steps run
+  `creategasoverlays` and `waitrand 5 50`, which **draw** every few frames during the warp. Then
+  order target unit = building; `add_building_ai` (computer AI only); issue 0x30 to it
+  immediately; state 3.
 - **State 3**: if the target is an Assimilator and the queue is empty, issue 0x52 targeting it
   immediately, else activate the next order; then anim 0xC.
 
@@ -391,18 +426,35 @@ inline: no approach move.
 
 The Probe keeps its collision and ground flag throughout and is not linked to the building.
 
+**Replacing a sprite's images** (`clear_sprite_selection_indicators(sprite, image, facing)`,
+misnamed; also used by 1.4.2 and the Zerg morphs): the selection circle, health bar
+and team circles (separate pools, UI) are removed first and re-added afterwards. Every image is
+freed in list order, `next` read first, by `free_image` (as `End`: the second position of the
+image free list). The list is then empty, so the new image (`allocate_image`, `initialize_image`
+at offset (0, 0), `initialize_image_draw_state`) becomes the only element and the main image; if
+allocation fails the sprite keeps a stale main image. `initialize_image_draw_state` sets the
+header and starts animation 0, **stepping Init inline** (so the new image's Init runs and may
+draw). Then `image_set_direction_index(image, 0)` and, for every image of the sprite,
+`image_set_facing_direction(image, facing)` (special offset refresh, then the turning direction;
+a no-op for a fresh image at facing 0). The warp anchor 0xD3 runs script 0xBF (`playfram 2;
+wait 2`, then frames 3 to 13 and a loop over 8 to 13), draw function 9, no draws. A Pylon's
+`[0xBD, 0xBF]` becomes `[0xD3]`. Witnessed: the Pylons placed at Pole Star frames 3308 and 3490.
+
 #### 1.4.2 Build Self, Protoss (0x30, every frame, before the disabled test) — (unnamed)
 
-"**Grow**": `step_remaining_build_time` (decrement if not 0); `unit_add_hitpoints(gain)`; then
+"**Grow**": `step_remaining_build_time` (decrement if not 0, by 16 floored at 0
+under cheat flag 2; its result is ignored); `unit_add_hitpoints(gain)`; then
 `shields = min(S << 8, shields + shield gain)`.
 
 | State | Action |
 |---|---|
-| 0 | Build time not 0: grow. At 0: anim 0xD (a sound), state 1, grow. |
-| 1 | Order signal bit 0 (value 1): clear it; replace the images with the sprite's sprites.dat image (direction 0); run script 0xC1 on the main image (`image_run_iscript_c1_then_restore_header`: header 0xC1, Init stepped once, header restored, draw function 0xC, stepped again); state 2. No growth. |
-| 2 | Signal bit 0: clear; replace the images again; anim 0x15 (WarpIn); state 3. No growth. |
-| 3 | Signal bit 0: clear; `complete_unit_without_placement`; `mark_overlapping_units_for_collision_recheck`; if the disabled flag is set, anim 0x18; then grow (no effect, values are at maximum). |
+| 0 | Build time not 0: grow. At 0: anim 0xD on the warp anchor (stepped inline; the anchor's 0xD script is `playfram 0; wait 2; playfram 1; wait 2; sigorder 1` then a wait loop, and that `sigorder` is the signal state 1 waits for), a local sound, state 1, grow. |
+| 1 | Order signal bit 0 (value 1): clear it; replace the images with the sprite's sprites.dat image (facing 0; for a Pylon 0xBD, whose Init adds the shadow 0xBF); run **iscript id** 0xC1 on the main image (`image_run_iscript_c1_then_restore_header`): header = 0xC1's, animation 0, position its Init, wait 0, return 0; one step (`warpoverlay 0; wait 1`); **only the header** is restored to the image's own script (position, wait and animation stay inside 0xC1's code); draw function 0xC (the parameter as `warpoverlay` left it); one more step (`warpoverlay 1; wait 1`). Later frames run `warpoverlay n; wait 1` for n = 2 to 0x12, then `warpoverlay 0x13; sigorder 1` and a `wait 125` loop: that signal moves state 2. State 2. No growth. |
+| 2 | Signal bit 0: clear; replace the images again; anim 0x15 (WarpIn, `imgol 0xBE`: the flash); state 3. No growth. |
+| 3 | Signal bit 0 (the test is `(state - 2) & signal`): clear; `complete_unit_without_placement`; `mark_overlapping_units_for_collision_recheck`; if the disabled flag is set, anim 0x18; then grow (no effect, values are at maximum). Without the signal nothing, and no growth. |
 | > 3 | Grow. |
+
+No draws in the body; the scripts above make none either.
 
 The state-3 signal is the warp flash's (`sprites.md` 6.3: draw function 0x11 ORs **1** into the
 order signal). So a warping building gains hp and shields only in state 0, `bt + 1` times.
@@ -807,9 +859,8 @@ beyond the scripts they start.
 - What a Terran building's death does to its constructing SCV (the `unit_death_cleanup` worker
   case, `orders.md` 1.6.1) was not read here.
 - Drone → Hatchery larva weights (2.3): is the drone's gather link always null by then?
-- Whether replacing a sprite's images (`clear_sprite_selection_indicators`) runs the new image's
-  Init: `initialize_image` does not, so the warp anchor's first script step and its
-  draws need checking.
+- Resolved: replacing a sprite's images runs the new image's Init, through
+  `initialize_image_draw_state` (1.4.1).
 - `switch_construction_image`, `order_build_nydus_exit` (0x2E) and the Nydus placement caller: not
   yet read.
 - The refresh caller (a mis-split region that also gives a unit to player 11).

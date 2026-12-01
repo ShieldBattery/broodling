@@ -328,7 +328,10 @@ visible. Every pylon's aura takes a sprite and its images, in sync.
 player's vision gets a frozen copy, which takes a sprite slot and image slots from the shared
 pools (`sprites.md` 8.2). How many are free therefore depends on who is watching. It changes
 nothing until a sprite or image allocation fails, so the engine counts synced users only and
-reports a run as inexact if one ever fails.
+reports a run as inexact if one ever fails. A capture shows them: Pole Star (`polestar-long`)
+has four fog sprites at frame 1200, so the game's free sprite and image counts are below the
+engine's by those four sprites and their images. The oracle adds each fog sprite's sprite and
+images back to the game's free counts before comparing, and does not compare the fog pool.
 
 ### 5.2 Running out
 

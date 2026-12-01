@@ -193,8 +193,10 @@ type 7.
   cumulative gas `G+0x60` are set to 0.
 - Any other `resource_type` zeroes all four.
 - The template's gas value is never read.
-- The value itself is data from `Templates\templates.lst`. Melee's 50 is *(inferred)* from
-  OpenBW.
+- The value itself is data from `Templates\templates.lst`, and a replay carries the whole
+  template in its header (from 0x81; `game-start.md` 3.1 step 5). `resource_type` (header 0x8A)
+  is 1 and `mineral_value` (header 0x98) is 50 in all five captured replays (melee, one on one
+  and Top vs Bottom).
 
 **Alliances and vision.** `reset_trigger_alliance_matrix`:
 - Alliances are `G+0xE544`, u8[12][12]; vision is `G+0xFC`, u32[12].
@@ -205,7 +207,15 @@ type 7.
      players is set to 2.
   4. Players of type 3 or 7 get their whole row and column set to 1.
 - Vision starts as `vision[i] = 1 << i`.
-- Team (top-vs-bottom) games ally teammates at 2 and share vision.
+- **Top vs Bottom** (`is_top_vs_bottom_game`: the template's game type is 0x0F, the
+  only simulation reader of that test) adds one pass (to (unnamed)): for every
+  pair `i`, `j` in 0..=10 (signed `< 0xB` loops) whose player record type bytes (+8) are both
+  non-zero, `alliance[i][j] = force[i] == force[j] ? 2 : 0` (force is the record's byte +0xA, the
+  replay header's team field), and on a match `vision[i] |= 1 << j`. The diagonal of an active
+  player therefore becomes 2, enemies become 0 even if step 3 set them, and row and column 11
+  keep 1. The game's sub type and `allies_enabled` are not read here. No draws. Witnessed
+  indirectly: the 2v2 Fighting Spirit capture (forces 1, 0, 0, 1) matches at `init` and after
+  both early steps; the matrix itself is not decoded from dumps yet.
 - A human melee game therefore starts with every pair of players unallied and vision self-only.
 
 **Availability, tech and upgrades.** `initialize_map_dat_overrides`, inside

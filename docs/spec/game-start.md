@@ -8,8 +8,10 @@ internally belongs to that subsystem's own spec.
 *(inferred)*. The two object steps at frame counter 0 are also witnessed by a capture. Addresses
 are for that executable; function names are the Binary Ninja database's. **Witnessed:** the
 state at `init` (section 2 steps 5 to 8) by the frame-0 comparison (`unit-creation.md`, Status) on
-three captures, with the RNG seed equal after 538 draws from the replay seed on Pole Star and 490
-on Anthem, the counters and countdowns at their initial values, and no fog sprites.
+every capture with a replay and an `init` dump (`tests/frame0.rs` finds them): five games, with
+the RNG seed equal after 538 draws from the replay seed on Pole Star, 490 on Anthem (ZvP), 446 on
+Dragon's Lair (ZvP) and 798 on Fighting Spirit (a 2v2 Top vs Bottom), the counters and countdowns
+at their initial values, and no fog sprites.
 
 ## 1. Contract
 
@@ -79,8 +81,18 @@ has no static caller and `init_game` is reached through obfuscated code, so its
    2. An overlord, if the player is Zerg.
    3. Four workers.
 
-   A workers-only game creates just the four workers. Team games use a different function, not
-   yet read.
+   A workers-only game creates just the four workers. **Team games** use another function:
+   `initialize_starting_units_and_camera` calls `create_team_game_starting_units`
+    when `is_team_game` (multiplayer and the template's team count
+   `num_teams` is not 0) holds, else `create_starting_units`. The team function gives each team's
+   representative one main building (and an overlord for Zerg) and four workers per teammate. It
+   is chosen by the team count, not the game type: **Top vs Bottom (type 0x0F) has a team count
+   of 0 and takes the melee path above** (witnessed: `fighting-spirit-2v2` matches at `init` and
+   after both early steps). The team function itself was not read in detail; the engine refuses
+   a game with a non-zero team count. A replay carries the whole game template in its header
+   (`restore_game_data_from_replay_header` copies it back), from 0x81: game type
+   `u16` at +0, sub type at +2, team count `u8` at +0x10 (header 0x91), mineral value at +0x17
+   (header 0x98, 50 in every capture so far).
 6. AI pathing state is rebuilt. No draws.
 
 A replay reads the map from the copy stored inside it. A live game reads the map file. Both go
@@ -121,7 +133,8 @@ tile and path record, all equal except the AI's resource-area byte, which is not
 (`map-init.md` 3.11). The draw counts from the seed agree after each step: 564 and 564 on Pole
 Star (runA and runB; step 1 makes 26 draws, 16 Guard bodies and two per Kakaru, step 2 none), 503
 and 504 on Anthem (step 1 makes 13, including a third larva; step 2 makes one, that larva's first
-Larva body). This also confirms that the HUD update between the steps changes nothing the
+Larva body), 465 and 466 on Dragon's Lair, 829 and 832 on Fighting Spirit (Top vs Bottom). This
+also confirms that the HUD update between the steps changes nothing the
 comparison covers.
 
 What follows from this:
@@ -174,7 +187,8 @@ What follows from this:
   a separate input.
 - Whether ShieldBattery lets the game randomise or resolves these itself before launch, and
   where a relay would get the seed.
-- The team-game starting unit function.
+- Resolved: which starting-unit function a game uses (section 3.1 step 5). The team-game function
+  itself was not read in detail.
 - Whether the HUD update between the early steps is free of simulation effects.
 
 Lobby resolution is specified in `lobby.md`, and unit creation, including the starting units, in

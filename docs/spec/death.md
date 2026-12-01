@@ -16,8 +16,21 @@ step 1, the target, the clamp, the move target, state 1), and the hallucination 
 frame 104 on the same captures: the Kakarus' critter bodies and death timers (which parts of
 the body the 104 frames reach was not tallied), and the trigger step's cadence with both players keeping their
 buildings: runs on frames 2, 33, 64 and 95, no state change from a run, and the two per-frame
-countdowns with the elapsed game seconds (`map-init.md` 3.10; 1.10 below). Nothing else here
-(death itself, a Defeat or Victory firing, elimination, the other critters) is witnessed yet.
+countdowns with the elapsed game seconds (`map-init.md` 3.10; 1.10 below).
+
+`tests/replay_run.rs` on the whole Pole Star replay (`polestar-long`, exact through frame 3700,
+dense capture `polestar-f1290`) witnesses **death** in two forms:
+
+- the five Kakarus' timed life (1.3, 3.3): the death timer reaching 0 at frame 1348, `kill_unit`,
+  `order_die` taking the hallucination path (lone sprite 0x176 with the unit's elevation + 1 and
+  visibility, `hide_unit`, `destroy_unit`), `unit_death_cleanup` with `remove_references`, the
+  dying list at the second position, and the slots freed by the next dying-list pass into the unit
+  free list at the second position (free list `[3132, 3206, 3207, 3208, 3209, 3205, …]`);
+- a mined-out mineral field at frame 3157 (1.4 step 6 with the Death animation, 1.5 step 2's
+  gatherer release, a landed building with nothing to cancel), freed when its Death script ends.
+
+Not witnessed yet: a Defeat or Victory firing, elimination, the other critters, and every type
+link of 1.5 beyond the resource's.
 
 **Boundaries.** The killing hit, death statistics, score and the attacker's kill count belong to
 `weapons.md` 1.9. This spec starts at `kill_unit`. Movement, the unit finder, iscript, creep

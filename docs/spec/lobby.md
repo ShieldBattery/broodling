@@ -117,6 +117,14 @@ Exactly one of three branches.
 3. Other active human players go into the first inactive slot. No draw.
 4. Type-1 computers become inactive.
 
+"Team count" is the game template's `num_teams` (`is_team_game`). **Top vs Bottom
+(type 0x0F) is not a team game in this sense**: its team count is 0, so it takes the branch below
+like melee. Its sides come from the force byte instead: the lobby
+(`configure_team_or_top_vs_bottom_lobby_slots`) gives the first `sub type` occupied
+map slots one force and the rest another, and the replay records the result in each player's
+team field. The game reads only whether two forces are equal (`map-init.md` 2.8); the 2v2
+Fighting Spirit capture records 1, 0, 0, 1 for slots 0 to 3.
+
 **Melee and other non-map-settings games**: `randomize_players_across_starting_slots`.
 It does nothing unless the game type uses random positions.
 

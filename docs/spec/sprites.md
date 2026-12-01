@@ -521,7 +521,9 @@ which takes a sprite slot and creates it from the same sprite id. **This runs
 
 Every pylon, when its power is initialised, creates sprite 0x141 at its position, player 0,
 elevation 1 (`add_pylon_aura`, from `order_init_pylon_power`). This is
-synced and costs a sprite and its images. Only the aura's hidden flag and visibility are local.
+synced and costs a sprite and its images: an ordinary sprite in the tile-row list, not a lone
+sprite, with four images (0x248's Init adds 0x24A, 0x249 and 0x24B, each before its creator;
+`orders.md` 1.6.9), no draws. Only the aura's hidden flag and visibility are local.
 Local code (`refresh_pylon_aura_visibility`, `show_pylon_auras`) re-creates an aura
 only for a pylon whose aura pointer is null, which needs an earlier creation to have failed for
 lack of a sprite slot. The aura sprite has no owner that steps it *(inferred)*.
@@ -554,7 +556,10 @@ on the viewer's vision setting.
 
 Their Init (7.2) makes no RNG draw and creates only images for stock buildings, resources and
 traps. Below the pool limits the only lasting difference is the fog sprite's own slots, plus
-whatever free-list reordering that causes.
+whatever free-list reordering that causes. The engine cannot reproduce them, since they follow
+whoever watched the capture. Witnessed: Pole Star (`polestar-long`) has four fog sprites at
+frame 1200, and only the free sprite and image counts differ (by their sprites and images). The
+oracle adds them back before comparing (`kernel.md` 5.1).
 
 ### 8.3 Local-only draw-function choices
 

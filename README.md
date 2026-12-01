@@ -34,10 +34,15 @@ without them those tests skip. With them:
 ```
 cargo test -p broodling-oracle --test frame0 -- --nocapture       # state before the first step
 cargo test -p broodling-oracle --test early_steps -- --nocapture  # after each early object step
+cargo test --release -p broodling-oracle --test replay_run -- --nocapture  # whole replays
 ```
 
 Each prints the classes of state compared and the number of random draws since the seed, for the
-game and for the engine.
+game and for the engine. Every folder under `assets/oracle/` holding a replay and dumps is a
+capture. `replay_run` plays each replay from the start and compares at every dump; it stops two
+dumps after the first difference unless `BROODLING_ALL=1`. `BROODLING_CAPTURE=<folder>` runs one
+capture, `BROODLING_UNTIL=<frame>` stops early, and `BROODLING_WATCH=<slot>` prints one unit's
+orders in the game and the engine at each dump.
 
 To look at a capture directly:
 

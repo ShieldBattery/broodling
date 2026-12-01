@@ -420,16 +420,40 @@ flyers.
    `top..=H - bottom - 33`.
 5. Set the target and waypoint, clear the target unit, set turn pending, clear coasting.
 6. Set the move-target update timer to 15 and clear immovable.
-7. Set the "queued order follows" flag from the order queue.
+7. Set the "queued order follows" flag (flingy 0x20) if the queue's head order has orders.dat
+   column 7 equal to 0, else clear it (confirmed in the binary).
 
-**Set a move target to a unit** (`unit_update_move_target_unit`): no clamping. The
-current destination is **kept** if the target unit is unchanged and the stored point is the
-target's position or lies on its collision border, expanded for the mover. Then the same hook,
-timer, immovable and queued-order steps.
+**Set a move target to a unit** (`unit_update_move_target_unit`): no clamping.
 
-Variants also set the facing target, or act only when the update timer is 0. The Move order
-uses `set_unit_move_target_position` and `set_unit_move_target_unit`,
-which set the facing target to the point or to the target's position.
+1. **Keep.** If the target unit is unchanged and the stored point is the target's position or
+   passes `unit_point_is_on_adjusted_target_border`, only the ignore-tile-collision
+   flag is cleared; the timer is not touched. That border test is lopsided as the binary computes
+   it. With the target's collision box (`L, T, R, B`, inclusive) and the mover's extents `m`:
+   - `XL = L - m.right - 1`, `YT = T - m.bottom - 1`;
+   - `XR = R + m.left + 1 + m.top + 1`: the mover's **top** extent is added to the right bound;
+   - `YB = B`: the bottom is **not expanded**.
+
+   Kept if `x` is `XL` or `XR` and `YT <= y <= YB`, or `y` is `YT` or `YB` and `XL <= x <= XR`
+   (signed 16-bit, inclusive). So a point on the true lower or right border of the target is not
+   kept and is replaced by the target's centre. Witnessed: `polestar-f1000` frame 1010, an SCV
+   at the lower-left corner of a mineral field's border has its move target rewritten to the
+   field's centre with the timer at 15.
+2. Otherwise the computer-player hook (`ai_prepare_moving_to`, which can refuse), the path's
+   "target changed" mark, `flingy_set_move_target_unit` (its only caller: point and
+   waypoint to the target's position, the unit, flags `(f & ~4) | 1`; nothing if point and unit
+   are both unchanged), the timer to 15, the ignore-tile-collision flag cleared, and the
+   queued-order flag as above. No clamping and no facing change.
+
+**The timer-gated form** (`unit_update_move_target_unit_if_ready`): with the update
+timer not 0, nothing (returns 1). Otherwise, if the target's sprite is visible to the unit's player
+or the unit is within 0x1C0 of it (`unit_is_within_distance_of_unit`), the update above. Otherwise,
+if the unit stands at its move target (reached state 1), the next queued or idle order (returns 0).
+Its callers are Follow and the attack, spell, repair, medic, transport and scarab orders; no
+gathering order and no movement code calls it.
+
+The Move order uses `set_unit_move_target_position` and `set_unit_move_target_unit`,
+which set the facing target to the point or to the target's position; the latter
+sets it even when the destination is kept.
 
 **Stop** (`stop_moving`): nothing if already coasting. Otherwise the target becomes
 the position and the path-end hints are cleared; a moving control-0 unit instead targets the

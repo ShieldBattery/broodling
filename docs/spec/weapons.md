@@ -22,7 +22,11 @@ elevation, death time 255 and flags; state 0 to state 5 with Death at the first 
 the effect-0 `DoMissileDamage` doing nothing (5.2); removal once the sprite has gone; the active
 list's order and the free list's order (second-position insertion for both, `kernel.md` 5.1); and
 the stale-slot flingy flag 0x1 (1.4 step 1). The draw counts stay equal through frame 104, so no
-step of the spark's path draws. Nothing else here is witnessed yet.
+step of the spark's path draws. **The Probe's spark**, weapon 0x3F (behaviour 2, effect 0), is
+witnessed by `tests/replay_run.rs` on the whole Pole Star replay (`polestar-long`): its creation
+makes the one miss-roll draw of 1.4 (the first at frame 112), with a mineral field as the target
+and the Probe as the parent, and both sparks stay exact through frame 3700. Nothing else here is
+witnessed yet.
 
 Weapons table columns used (one byte per weapon unless noted; each byte table is 0x90 long, so
 ids 0x82..0x8F read padding *(inferred zero)*):
@@ -146,7 +150,7 @@ the side is the opposite of the last side; otherwise the side is
 | Behaviour | Creation |
 |---|---|
 | 0 fly, don't follow; 1 fly and follow; 7 bounce | Bounce sets bounces = 3. With a target unit and a non-null parent: **one draw** `rand(1)`; if `(r & 0xFF) <= miss_chance(parent, target)` (unsigned), flag 0x1 and the target position moves by `-(dirvec[d] * 30) >> 8` per axis, `d` the direction argument (the firing unit's facing, before spin). Move target = target position (16-bit, `set_flingy_move_target`: next waypoint too, facing target untouched). |
-| 2 appear on target unit; 4 appear on target site | The same draw and test; on a miss, flag 0x1 and the **bullet** moves to its position minus that offset (`flingy_set_position`). The target position is not changed. |
+| 2 appear on target unit; 4 appear on target site | The same draw and test (one branch for both): only with the bullet's target unit (the firing unit's order target unit) and its parent both non-null. Since the test is `<=`, a chance of 0 still misses on a low byte of 0. On a miss, flag 0x1 and the **bullet** moves to its current sprite position minus that offset (`flingy_set_position`: exact position `(x << 8, y << 8)`, pixel position, then `move_sprite`, unconditionally and nothing else). The target position is not changed. |
 | 3 persist on target site | Bullet moved to the target position. No draw. |
 | 5 appear on attacker | Nothing. |
 | 6 self-destruct | If the parent is not null: parent flag 0x80000000, then `kill_unit_without_death_animation(parent)` (`orders.md` 1.6.1). No draw. |
@@ -161,11 +165,13 @@ The spread table (signed 32-bit pairs, subtracted): (1,1) (51,31) (7,12) (-36,-5
 Reaver for a Scarab):
 
 1. `c` = the target's cover (`unit_existing_cover_score`): 0 for an air target.
-   Otherwise 0xFF if the target is not a building, the neutral player (11) has a completed Dark
+   Otherwise 0xFF if the target is not a building (`unit_is_building`: units.dat
+   flag 0x1, false for ids from 0xE4), the neutral player (11) has a completed Dark
    Swarm (0xCA, `G+0x5CF4`), and the area query (`unit-finder.md` 4.2) over the target's
    collision box finds a 0xCA. Otherwise 0x77 if the tile under the target's sprite position has
-   tile flag 0x00100000; else 0.
-2. If either unit is in the air, `c`.
+   tile flag 0x00100000 (`get_map_tile_flags_at`, position / 32 truncating toward
+   zero); else 0.
+2. If either unit is in the air (`unit_is_air`: unit flag 0x4), `c`.
 3. If the attacker's terrain elevation is at least the target's, `c`. Elevation
    (`get_terrain_elevation_at_position`) reads the creep-original tile where one is
    recorded: 2 if the minitile is high, else 1 if mid, else 0.

@@ -309,7 +309,9 @@ Only if the producer can rally (`unit_can_rally`: 0x6A, 0x6F, 0x71, 0x72, 0x82..
 0x9A, 0x9B, 0xA0, 0xA7). With rally unit `R` (+0x178) and point `(rx, ry)` (+0x170, +0x172,
 `i16`): nothing if `R` is the producer itself, nothing if `rx == 0`; else if `R` exists and has
 the child's owner, immediate Follow (0x31) on `R`; else immediate Move (0x06) to `(rx, ry)`. A
-rally on a mineral field (player 11) is therefore a Move (`gathering.md`).
+rally on a mineral field (player 11) is therefore a Move (`gathering.md`). Witnessed: the SCVs
+and Probes trained after their Command Center's and Nexus's rallies to a point (Pole Star from
+frames 146 and 581, `polestar-long`) are sent there with Move.
 
 **First order of the produced unit.** `finish_unit_post` issues the human idle order immediately
 (`unit-creation.md` 4.3; Guard for every trained combat unit and worker). A rally then issues

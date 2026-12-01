@@ -466,15 +466,25 @@ Each rung is cheaper to debug than the one after it.
 decoded class of state compared (`broodling-oracle` `compare`), the draw count since the seed
 equal, and no run flagged inexact:
 
-- frame 0 (`init`) of three captures (Pole Star twice, Anthem): `tests/frame0.rs`;
-- the two early object steps of the same three: `tests/early_steps.rs`;
+- frame 0 (`init`) of every capture with a replay: five games (Pole Star three times, Anthem
+  ZvP, Dragon's Lair ZvP, and Fighting Spirit, a 2v2 Top vs Bottom), `tests/frame0.rs`;
+- the two early object steps of the same five: `tests/early_steps.rs`;
 - frames 96 to 104 of one game (Pole Star, runA and runB), after the object step and after the
   trigger step of each frame, played from game start with the replay's commands:
-  `tests/opening.rs`. That window covers the frame loop, selection and hotkeys, right click,
-  Train, walking, the first collision, mining and the harvest sparks.
+  `tests/opening.rs`;
+- **the whole Pole Star replay through frame 3700**, played from game start and compared at every
+  dump of `polestar-long` (every 5 frames to 400, every 20 to 1000, every 100 after) and of the
+  dense windows `polestar-f250`, `-f1000`, `-f1290`, `-f2200`, `-f3300`: `tests/replay_run.rs`,
+  whose `FRONTIER` (3700, 8316 draws from the seed in both) only moves forward. That covers the
+  whole mining economy (cargo, return, deposit, depot and patch searches), training with rallies,
+  right click and targeted orders, Follow, group moves onto walkable ground, Terran construction
+  with its SCV loop, the start of a Protoss warp-in, the Probe and SCV sparks with their miss
+  rolls, hallucination and mineral deaths, and fog sprites left out of the pool comparison.
 
-The one known gap is the computer AI's resource areas (`map-init.md` 3.11). Nothing after frame
-104 has a capture yet.
+The one known gap at every compared point is the computer AI's resource areas (`map-init.md`
+3.11). The Pole Star run stops being exact at frame 3708: the Attack Move (0x0E) ordered at frame
+3707 needs the combat orders (`combat-orders.md`), and the Refinery placed at 3764 needs the geyser
+conversion (`construction.md` 2.5).
 
 Game struct offsets the oracle reads, each validated against the Pole Star dumps
 (`crates/broodling-oracle/src/snapshot/globals.rs`): minerals +0x00, gas +0x30, cumulative gas

@@ -31,10 +31,16 @@ counts). The replay's first 104 frames send four SCVs (from frame 21) and four P
   mining sparks (`weapons.md`);
 - the gathering workers walking through each other under the collision rule of 1.2.
 
-Not reached by frame 104: the end of a mining cycle (GndAttkToIdle, extraction, release and the
-wake of a waiter, 0x58), the cargo, the return trip, the depot search, deposit, 0x55 with no
-usable target (the `harvest target position` search), gas, and 0x96. Whether the state-1 search
-for a free patch ran for the worker that ended up waiting is not recorded by the comparison.
+**Witnessed further** by `tests/replay_run.rs` on the whole Pole Star replay (`polestar-long`,
+exact through frame 3700, with dense captures `polestar-f250` and `polestar-f1000`): the end of
+every mining cycle (GndAttkToIdle, extraction, release and the wake of a waiter, 0x58), the cargo
+images (1.5, from frame 155), the return trip, the depot search, deposit and the credited
+minerals, the next trip, the state-1 search for a free patch (2.3, with the border samples
+corrected at frame 259), 0x55 with no usable target, the Return Cargo command (frames 1139 on),
+0x96 after construction, and the death of a mined-out field with its waiters (2.1, frame 3157).
+
+Not reached by frame 3700: gas (the Refinery completes at 3764), and a waiting worker's patch
+dying under it.
 
 ## 1. Contract
 
@@ -347,17 +353,29 @@ not 0:
 the unit has AI, the player's AI byte is 2 and it has at least 12 workers) gets
    `n + 1`. Never for a human.
 3. `set_worker_resource_cargo_if_empty(W, i, n, mineral)`: only if the cargo
-   flags (unit +0x144) are 0: flags |= 2 for minerals, 1 for gas; add image `i` as an overlay
-   above the main image (`sprite_add_overlay_above_main_image`; its Init runs inline); if
-   created, set its image flag 0x80 if clear and update its special overlay offset; **cargo count
-   (worker +0x123, `u8`) = n** whether or not the image was created.
+   flags (unit +0x144) are 0 (otherwise nothing at all is written, the count included): flags |=
+   2 for minerals, 1 for gas, before the image; add image `i`
+   (`sprite_add_overlay_above_main_image` → `sprite_add_image_relative`):
+   allocated, linked **directly before the main image** (at the head only if the main image was
+   first), at offset (0, 0), Init run inline, then `image_set_direction_index(i, 0)`. It does not
+   copy the main image's direction and runs **none** of the iscript overlay fix-ups (no
+   hallucination draw function, no cloak handling, no frame refresh); it uses no context unit. If
+   created and its flag 0x80 is clear, the flag is set and `image_update_special_overlay_offset`
+    writes entry 0 of the main image's special LO table at the main image's frame,
+   x negated when the main image is flipped. **Cargo count (worker +0x123, `u8`) = n** whether or
+   not the image was created. A UI refresh follows. Witnessed: the carried ore chunk (0x18D) on
+   every returning SCV and Probe of `polestar-long` from frame 155, list `[0x18D, body, shadow]`,
+   offset from the body's frame.
 
 An anti-tamper block in the middle (a time-stamp test against the network turn counter) writes
 only non-simulation state.
 
 **`remove_worker_cargo_overlays(W)`**: free the first image on W's sprite in
 0x195..0x1A2 (the cargo shadows), then the first in 0x188..0x194, or if none the first in
-0x3BE..0x3BF. One image of each kind at most.
+0x3BE..0x3BF. One image of each kind at most. The search walks from the first image
+(`unit_has_image_type_in_range`, ranges inclusive), and each found image is freed by
+`free_image`, the same as `End`: unlinked, inserted at the second position of the
+image free list, no script run and the main image not reassigned.
 
 **`deposit_worker_resource_cargo(W)`**: remove the cargo overlays; with `n` the cargo
 count, for W's owner `p`: minerals carried → `minerals[p] += n`, `cumulative_minerals[p] += n`;
@@ -456,7 +474,8 @@ active list).
   fields zeroed; their orders are untouched. Then `remove_references(R, 1)` clears, in every
   active and hidden unit: an order target, move target or `current harvest target` equal to R,
   and `is harvesting` with `harvest target` when `harvest target` is R; and removes queued orders
-  targeting R. `harvest target position` is never cleared.
+  targeting R. `harvest target position` is never cleared. Witnessed: a mined-out field on Pole
+  Star at frame 3157 (`polestar-long`), the state equal at frames 3200 and 3300.
 
   A waiter's next gate then sees 0x56 with no target and issues immediate 0x55; the activation
   takes the head 0x59 (no target left, nothing to unlink), then 0x97, which re-queues itself and
@@ -500,12 +519,17 @@ cursor order, strictly smaller `approximate_distance` from `p` to the candidate'
 1. C is a mineral field 0xB0..0xB2.
 2. Not every tile around C is occupied
    (`unit_collision_border_samples_all_have_flag_27`, flag 0x08000000). With C's
-   collision box `L, T, R, B` (signed, tiles by `/ 32` truncating toward zero), `nw = (L..R
-   width) / 32`, `nh = (height) / 32`: the row above, `max(T/32 - 1, 0)`, and the row below,
-   `min(B/32 + 1, H_tiles - 1)`, each sampled at columns `L/32 .. L/32 + nw - 1`; the column to
-   the left, `max(L/32 - 1, 0)`, and to the right, `min(R/32 + 1, W_tiles - 1)`, each sampled at
-   rows `T/32 .. T/32 + nh - 1`. C is rejected only if every sample is occupied. For a mineral
-   field (32 by 16) that is one tile above and one below, and no side columns.
+   collision box `L, T, R, B` (`unit_collision_rect`: position minus or plus the
+   units.dat extents, all edges inclusive; tiles by `/ 32` truncating toward zero), the counts are
+   the inclusive sizes: `nw = (left + 1 + right) / 32` (`unit_collision_width`) and
+   `nh = (top + 1 + bottom) / 32` (`unit_collision_height`), not `(R - L) / 32`. The
+   row above, `max(T/32 - 1, 0)`, and the row below, `min(B/32 + 1, H_tiles - 1)`, are each
+   sampled at columns `L/32 .. L/32 + nw - 1`; the column to the left, `max(L/32 - 1, 0)`, and to
+   the right, `min(R/32 + 1, W_tiles - 1)`, each at rows `T/32 .. T/32 + nh - 1`; corners never.
+   C is rejected only if every sample is occupied (so a box with no samples is rejected). A
+   mineral field's box is 64 by 32 (extents 32, 16, 31, 15): two tiles above, two below, and one
+   on each side. Witnessed: `polestar-f250` frame 259, where a field with both tiles above and
+   below it occupied by other fields is still chosen because a side tile is free.
 3. `unit_can_path_to_position(W, C's position)`: W is a ground pather, so W and C's position must
    be in the same region group (`is_unit_in_same_pathing_group_as_position`).
 4. Terrain elevation at the search origin equals elevation at C's position

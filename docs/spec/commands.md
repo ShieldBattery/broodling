@@ -486,7 +486,8 @@ If `k == 0`, stop. Then:
    - The centre is `(sx / k, sy / k)` (`u32` division, truncated to `u16`).
    - `k == 1`: `adjust_unit_position_to_walkable_pathing(first unit, &adjusted)`.
      If the unit type fits at `adjusted` (`placement.md` 1.1), nothing changes. Otherwise the
-     point is moved, with the unit's own position as the origin.
+     point is moved, with the unit's **sprite** position as the origin and its units.dat
+     collision extents as the box.
    - `k > 1`: `adjust_sized_position_to_walkable_pathing(centre, &adjusted, size, size)`:
      - If a `size × size` box fits at `adjusted`, nothing changes. To fit:
        - `x - size/2 >= 0` and `x - size/2 + size < W`;
@@ -496,10 +497,25 @@ If `k == 0`, stop. Then:
          size - size/2 - 1)`.
      - Otherwise it is moved, with the centre as the origin and extents `size/2` and
        `size - size/2`.
-   - Both end in `adjust_position_to_walkable_pathing`. If the point is unwalkable
-     or in another region group than the origin, the target region becomes the last reachable
-     region on the way (`find_last_reachable_pathing_region`). Then a position search in that
-     region nudges the point out of unwalkable ground. These helpers belong to the pathing spec.
+   - Both end in `adjust_position_to_walkable_pathing(origin, &adjusted, box)`,
+     which makes no draw:
+     1. `R` = the point's **tile-primary** region (`get_tile_primary_pathing_region`:
+        a split tile's mask-clear region) if the point is walkable (`placement.md` 1.1 step 2)
+        and that region's group equals the group of the tile-primary region at the origin.
+     2. Otherwise `R = find_last_reachable_pathing_region(origin, point)`: the
+        point's region (minitile-resolved, `get_region`) if it is the origin's;
+        else the long path of `pathfinding.md` 1.4 from the origin to the point, and `R` is the
+        last region of its route (so with both in one group the point's own region, with
+        different groups the last region of the origin's group before the route leaves it), or
+        the point's region if the search returns nothing.
+     3. **Always** snap the point into `R` (`initialize_pathing_position_search`,
+        `pathfinding.md` 1.7.1): even a walkable point that needed no search lands on its tile's
+        centre `(tx * 32 + 16, ty * 32 + 16)`.
+     4. Nudge it off unwalkable region tiles with the box (`pathfinding.md` 1.7.2), writing the
+        point directly: the first passing spiral point, or, if every test fails, the snapped
+        point minus (40, 40), where the spiral ends.
+
+     Witnessed: Pole Star frame 963, a Probe sent to an unreachable point (`polestar-long`).
    - Clamp `adjusted` to `0..=W-1` and `0..=H-1`.
 4. If `k >= 2`:
    - **Inside the group**: if `requested` is within `min..=max` on both axes (inclusive), set
@@ -557,10 +573,18 @@ point is used as given.
    3. `order = resolver[action]` (table, below). Resolvers see a per-unit copy of
       the target.
    4. 0x17: skip the unit.
-   5. 0x27 (rally to unit): if `unit_can_rally`, `unit_set_rally_target_from_unit(unit, target)`.
+   5. 0x27 (rally to unit): if `unit_can_rally`, `unit_set_rally_target_from_unit(unit, target)`
+       with the command's target (after the fog lookup of step 3), then the next
+      unit. It writes rally unit (+0x178) = the target, or the unit itself when the target is
+      null, and rally point (+0x170, +0x172) = that unit's **sprite** position. This comes before
+      step 6, so a building may rally to itself.
    6. Otherwise, if the unit is the target itself: skip.
-   7. 0x28 (rally to point): if it can rally, `unit_set_rally_position(unit, x, y)` with the raw
-      command point.
+   7. 0x28 (rally to point): if it can rally, `unit_set_rally_position(unit, x, y)` (
+      rally unit null, rally point the raw command point), then the next unit.
+
+      **Neither rally checks requirements or sets the user action flag** (both jump past step
+      11). Witnessed: the Nexus rallies of Pole Star frames 581 and 758 (`polestar-long`, rally
+      fields decoded from the dumps at 32-bit unit +0xF8 point, +0xFC unit).
    8. 0x08 (attack): if the unit has a subunit, the subunit is first issued its units.dat
       attack-unit order on the target, honouring the queue flag. **This happens before the
       parent's requirement check.** Then `order` becomes the parent's attack-unit order.
@@ -613,8 +637,9 @@ also 0x17. This branch is dead.
 
 **Action 2** (move, no attack):
 
-1. A landed building that can rally gives **0x27** with a target, **0x28** without; one that
-   cannot rally gives 0x17.
+1. A landed building that can rally gives **0x27** with any target (itself, an enemy or
+   anything else: `neg; sbb; add 0x28`), **0x28** without; one that cannot rally
+   gives 0x17.
 2. With a target, in this order:
    - this unit is a transport and passes `check_order_targeting(0x5e)`: **0x5e**;
    - the target is a transport this unit can enter: **0x5c**;
@@ -635,23 +660,29 @@ also 0x17. This branch is dead.
   **0x54** when carrying gas.
 - Anything else gives 0xbd.
 
-**Action 5** (harvest and repair, SCV). The worker resolver runs first; a result other than 0xbd
-is final. Otherwise, by target:
+**Action 5** (harvest and repair, SCV). With no target: action 1. The worker resolver runs first;
+a result other than 0xbd is final. Otherwise, by target:
 
 1. **A landed, incomplete building.** Action 1 if:
    - it belongs to another player;
-   - or it is not Terran (race 1);
+   - or it is not Terran (`unit_race`: group flag 0x1 gives 0, else 0x4 gives 2, else 0x2
+     gives 1, else 4);
    - or it is an add-on;
    - or its builder (`unit_related`) exists and its order target is this building.
 
    Otherwise **0x21** (resume construction).
-2. **Any other target**:
+2. **Any other target**, in this order:
    - Not allied (`alliance[unit.player][target.player] == 0`): action 1.
-   - A non-building transport this unit can enter: **0x5c**.
-   - Otherwise:
-     - `check_order_targeting(0x22, target, x, y)` passes: **0x22** (repair);
-     - else a transport this unit can enter: **0x5c**;
-     - else action 1.
+   - Not a building, and a transport this unit can enter: **0x5c**.
+   - `check_order_targeting(unit, 0x22, target, x, y)` passes: **0x22** (repair).
+     For 0x22 it passes when the target is Terran, mechanical (units.dat flag 0x40000000),
+     completed, and its hit points (`i32`, signed) are below the units.dat maximum. There is no
+     owner or alliance test and no exclusion of the repairer itself.
+   - Else a transport this unit can enter: **0x5c**.
+   - Else action 1.
+
+Witnessed: Pole Star frame 2225, an SCV right-clicked on another own SCV at full hit points
+gets Follow (0x31) through action 1 (`polestar-f2200`).
 
 **What the command changes immediately** (not through an order): rally targets and points; the
 subunit's attack order; the user action flag.
@@ -693,7 +724,10 @@ subunit's attack order; the user action flag.
       the queue flag. Set the user action flag.
 
 Tech energy, range and target validity are **not** checked here, apart from the requirement
-programs. They are the order body's.
+programs. They are the order body's. Witnessed: the Nexus rally-to-point targeted orders (0x28)
+of Pole Star frames 581 and 758 (`polestar-long`). The orders.dat column read as "can be
+obstructed" is the generated tables' `UNKNOWN_10` *(the column's identity is OpenBW's naming:
+`can_be_obstructed` is the tenth flag; not checked against (unnamed))*.
 
 ### 4.4 Train (0x1f) and train fighter (0x27)
 
@@ -767,7 +801,7 @@ Every selected unit, in slot order, passing `check_order_requirements` for the o
 | Carrier stop 0x1b | 0x34 | immediate |
 | Reaver stop 0x1c | 0x07 | immediate |
 | Order nothing 0x1d | 0x17 | immediate |
-| Return cargo 0x1e | 0x5a when carrying minerals, 0x54 when carrying gas; others skipped | honoured |
+| Return cargo 0x1e | 0x5a when carrying minerals, 0x54 when carrying gas; others skipped (witnessed, Pole Star frames 1139 to 3029) | honoured |
 | Hold position 0x2b | by type: carrier family 0x39, reaver family 0x3e, queen family 0x6c, suicide units 0x88, medic 0xb2, else 0x6b | honoured |
 | Siege 0x26 | 0x62, tank family not already in 0x62, tech 5 | honoured |
 | Unsiege 0x25 | 0x63, siege family not already in 0x63, tech 5 | honoured |

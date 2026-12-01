@@ -501,6 +501,47 @@ the pylon list, link it at the head, add its power aura and set the pylon-refres
 `unit_begin_next_queued_or_idle_order_clearing_flag_1000`, which with the now empty queue issues
 0x17 immediately a second time. Both activations are draw-free and leave the same state.
 
+- **Linked** means: the pylon is the head (`first_pylon`), or its next or previous
+  link is set. The links are unit +0x170 (previous) and +0x178 (next), overlaying the rally
+  fields (32-bit +0xF8, +0xFC). Insertion is at the head.
+- **The aura** (`add_pylon_aura`): `create_sprite_from_pool(0x141, x, y, player 0)`,
+  an ordinary sprite in the tile-row list (not a lone sprite), elevation 1, its pointer stored at
+  unit +0x128 even when null. Its main image 0x248's Init adds overlays 0x24A, 0x249 and 0x24B,
+  each directly before its creator: four images, one sprite, no draws. Nothing steps it.
+- Already linked: no aura and no refresh, but the idle orders are issued the same.
+
+Not witnessed yet: Pole Star's first Pylon is placed at frame 3308 but completes after the
+frontier (frame 3700).
+
+#### 1.6.10 Follow (0x31, gated)
+
+`order_follow`. No draws. `T` = the order target unit.
+
+1. `T` null: the next queued or idle order.
+2. A unit with computer AI only: if its own displayed hit points equal its maximum, the next
+   order.
+3. **State 0**: `set_unit_move_target_unit(unit, T)` (`movement.md` 7.1; it fails only through
+   the computer hook, leaving state 0). A Nydus Canal `T` the unit can enter: issue 0x2F at it
+   immediately; a Shield Battery `T` that can recharge it: 0x42; either ends the body. Otherwise
+   state 1 and fall through.
+4. **State 1** (and the end of state 0): if the order timer is not 0, stop. Otherwise order timer
+   = 7 (lowered before each body, so the rest runs every 8th frame). Then, in order:
+   - `T` is an enemy the unit can attack (`units_are_enemies`, `can_attack_unit`): issue Guard
+     (0x02) immediately, without a target.
+   - The unit is not in the air and `T` is not in its region group
+     (`are_units_in_same_pathing_group`): `stop_moving_and_reset_target_waypoint`;
+     the order stays.
+   - `T`'s owner (remapped as an observer slot if flagged) has record type 3 or 4 and the unit
+     is not within 1 of `T`: `set_unit_move_target_unit(unit, T)`.
+   - Not within 0x60 of `T`: `unit_update_move_target_unit_if_ready(unit, T)`.
+   - Within 0x60 and `T` is a landed building or the unit's queue is not empty: the next order.
+   - Otherwise `stop_moving_and_reset_target_waypoint`; the order stays.
+
+"Within" is `unit_is_within_distance_of_unit` (`gathering.md` 1.3: the gap between
+the two collision boxes with right and bottom + 1, `approximate_distance` unsigned). Witnessed:
+Pole Star frame 2226, an SCV following another (`polestar-f2200`): state 1, order timer 7 and
+move-target update timer 15 after the first body.
+
 ### 1.7 Hidden units
 
 `step_hidden_unit_frame`, for each hidden-list unit in pass 10 of `kernel.md` 3.2:
@@ -612,7 +653,7 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0x2B Morph (building) | `order_building_morph` | | construction, Zerg (`construction.md` 1.5.5) |
 | 0x2E Build (nydus exit) | `order_build_nydus_exit` | | construction, Zerg |
 | 0x2F Enter Nydus Canal | `order_enter_nydus_canal` | | transports |
-| 0x31 Follow | `order_follow` | | move family |
+| 0x31 Follow | `order_follow` | | 1.6.10 |
 | 0x32, 0x38, 0x39 | `order_carrier_idle_attack_unit_or_hold_position` | | hangars |
 | 0x34 Carrier Stop | `order_carrier_stop` | | hangars |
 | 0x35 Carrier Attack | `order_carrier_attack` | | hangars |
