@@ -180,6 +180,7 @@ impl Game {
             }
             2 | 3 | 5 => self.ground_splash(bullet),
             0x18 => self.air_splash(bullet),
+            8 => self.emp_effect(bullet),
             9 => self.irradiate_effect(bullet),
             0xc => self.stasis_field_effect(bullet),
             0xd => self.dark_swarm_effect(bullet),

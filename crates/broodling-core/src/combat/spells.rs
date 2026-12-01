@@ -26,6 +26,8 @@ const DISRUPTION_WEB: UnitId = UnitId(0x69);
 /// The web's lifetime in frames.
 const DISRUPTION_WEB_TIMER: u16 = 0x168;
 const CONSUME: u8 = 0x10;
+/// The EMP weapon: its inner splash radius is the shockwave's reach.
+const EMP: usize = 0x21;
 /// Feedback's weapon.
 const FEEDBACK: u8 = 0x6a;
 const OPTICAL_FLARE_OVERLAY: u16 = 0x3d0;
@@ -193,6 +195,60 @@ impl Game {
             player: e.irradiate_player,
         };
         self.do_weapon_damage(u, amount, hit);
+    }
+
+    /// Effect 8, `apply_emp_shockwave_at_position(x, y, parent)` at the bullet's
+    /// sprite position: the border query of half-size inner splash[0x21], left and
+    /// top clamped to 0 or else right and bottom to the map; every unit but the parent and its
+    /// subunit, a hallucination dying, anything else not in stasis losing its energy and
+    /// shields.
+    pub(super) fn emp_effect(&mut self, bullet: Slot) {
+        let b = self.bullets[bullet];
+        let p = if b.flingy.sprite.is_some() {
+            self.sprites[b.flingy.sprite].pos
+        } else {
+            b.flingy.position
+        };
+        let r = weapons::INNER_SPLASH_RADIUS[EMP] as i16;
+        let (mw, mh) = self.map_size;
+        let mut rect = Rect::new(
+            p.x.wrapping_sub(r),
+            p.y.wrapping_sub(r),
+            p.x.wrapping_add(r),
+            p.y.wrapping_add(r),
+        );
+        if rect.left >= 0 {
+            rect.right = rect.right.min(mw as i16);
+        } else {
+            rect.left = 0;
+        }
+        if rect.top >= 0 {
+            rect.bottom = rect.bottom.min(mh as i16);
+        } else {
+            rect.top = 0;
+        }
+        let source = b.parent;
+        let source_sub = if source.is_some() {
+            self.units[source].subunit
+        } else {
+            Slot::NONE
+        };
+        let mut found = self.query.take();
+        self.finder.border_query(rect, &mut found);
+        for &u in &found {
+            if u == source || (source.is_some() && u == source_sub) {
+                continue;
+            }
+            if self.units[u].status_flags & status::HALLUCINATION != 0 {
+                self.kill_unit(u);
+            } else if self.units[u].effects.stasis == 0 {
+                let t = &mut self.units[u];
+                t.energy = 0;
+                t.shields = 0;
+            }
+        }
+        found.clear();
+        self.query.give(found);
     }
 
     /// Effect 0xD, `create_dark_swarm_at_position`: a neutral swarm at the

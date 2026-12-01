@@ -428,6 +428,10 @@ not invincible. The unit is disabled from then on (`orders.md` 1.8); expiry is
 No player, invincibility, burrow, air or type test: allies, the caster's other units, buildings
 and units without energy or shields are all included. No draw.
 
+`do_missile_damage` effect 8 calls it with the bullet's sprite position and parent;
+the source's subunit is `unit_subunit` (the raw field). Witnessed: `mix-long` 37625
+(a Science Vessel's EMP), exact to 43900, the end of the capture.
+
 ### 2.7 Yamato Gun
 
 Order 0x71 through 1.3, weapon 0x1E (WT, flags 0x03: any air or ground unit, buildings included,
