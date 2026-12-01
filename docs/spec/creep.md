@@ -343,6 +343,12 @@ through 13900: each list's tiles in order, the sizes, the free count, both timer
 and ids and the draws. Not witnessed: a death's recession and its retry (4.4), a pool running out,
 stopping recession (3.5), and a neighbour recount moving a receding entry between lists.
 
+**A Zerg building's death** (`unit_death_cleanup`): `unit_race` 0
+(Zerg); a morphing building gets flag 0x1 with no counter change; `update_creep_spread_for_unit`;
+on 0, unit flag 0x4000. The dying pass then calls `throttled_creep_update` every frame
+the flag is set, success or not, since nothing clears it: a failure keeps a spriteless unit
+unfreed, a success lets the pass go on. Built; not witnessed.
+
 ### 3.5 Stopping recession
 
 `stop_creep_disappearing_at_building(unit)`: area per 1.2 with the unit's current

@@ -70,6 +70,28 @@ impl Game {
         true
     }
 
+    /// `update_creep_spread_for_unit`: recession for a unit's own type, position
+    /// and completed state.
+    pub(crate) fn unit_recession(&mut self, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        let (ty, p) = (u.unit_id, u.flingy.position);
+        let completed = u.status_flags & status::COMPLETED != 0;
+        self.start_recession(ty, p.x.into(), p.y.into(), completed)
+    }
+
+    /// `throttled_creep_update` (creep.md 4.4): a dying unit whose recession found
+    /// the pool full retries it once the shared retry timer runs out, then waits 3 frames again
+    /// unless the retry registered everything.
+    pub(crate) fn throttled_creep_update(&mut self, unit: Slot) -> bool {
+        let r = &mut self.world.receding;
+        if r.retry_timer != 0 {
+            r.retry_timer -= 1;
+            return false;
+        }
+        r.retry_timer = 3;
+        self.unit_recession(unit)
+    }
+
     /// `stop_creep_disappearing_at_building` for a unit at its position.
     pub(crate) fn stop_recession(&mut self, unit: Slot) {
         let u = &self.units[unit];

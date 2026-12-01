@@ -177,8 +177,14 @@ impl Game {
                 self.clear_build_queue(unit);
             }
             if units::STAR_EDIT_GROUP_FLAGS[id.index()] & 1 != 0 {
-                // later: a morphing building completed, then `update_creep_spread_for_unit`.
-                self.mark_inexact(Inexact::Unsupported("a Zerg building's death"));
+                // A morphing building recedes with its completed area; a full
+                // pool leaves the rest for the dying-list retry.
+                if self.is_morphing_zerg_building(unit) {
+                    self.units[unit].status_flags |= status::COMPLETED;
+                }
+                if !self.unit_recession(unit) {
+                    self.units[unit].status_flags |= CREEP_RETRY;
+                }
             }
         }
         self.free_unit_path(unit);
@@ -335,8 +341,12 @@ impl Game {
             if sprite.is_some() && self.step_sprite(sprite) != SpriteStep::Alive {
                 self.units[u].flingy.sprite = Slot::NONE;
             }
-            if self.units[u].status_flags & CREEP_RETRY != 0 {
-                self.mark_inexact(Inexact::Unsupported("a dying unit's creep update"));
+            // Flag 0x4000 is never cleared: the retry runs every frame the unit is dying.
+            if self.units[u].status_flags & CREEP_RETRY != 0
+                && !self.throttled_creep_update(u)
+                && self.units[u].flingy.sprite.is_none()
+            {
+                continue;
             }
             if self.units[u].flingy.sprite.is_some() {
                 let player = self.units[u].player;
