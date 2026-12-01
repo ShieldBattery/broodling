@@ -95,6 +95,22 @@ impl Game {
         e.irradiate_player = player;
     }
 
+    /// `unit_reapply_irradiate`: a unit weapon 0x22 can no longer target loses
+    /// the timer and the credit (not the player); otherwise the overlay is added again unless
+    /// burrowed.
+    pub(crate) fn reapply_irradiate(&mut self, unit: Slot) {
+        if !self.weapon_can_target(IRRADIATE, unit) {
+            let e = &mut self.units[unit].effects;
+            e.irradiate = 0;
+            e.irradiated_by = Slot::NONE;
+            return;
+        }
+        if self.units[unit].status_flags & status::BURROWED == 0 {
+            let s = self.overlay_size_index(unit);
+            self.add_top_overlay_to_subunit_or_self(unit, ImageId(IRRADIATE_OVERLAY + s));
+        }
+    }
+
     /// The irradiate row of the status tick: decrement, damage, then expire at 0.
     pub(crate) fn irradiate_tick(&mut self, unit: Slot) {
         if self.units[unit].effects.irradiate == 0 {

@@ -71,6 +71,36 @@ impl Game {
         self.disable_unit(unit);
     }
 
+    /// `unit_reapply_status_effects`, after a type change, an unburrow and the
+    /// like: each active effect in the game's order. Lockdown, maelstrom, ensnare, plague and
+    /// acid spores are not built.
+    pub(crate) fn reapply_status_effects(&mut self, unit: Slot) {
+        let u = &self.units[unit];
+        let e = u.effects;
+        if e.matrix != 0 {
+            self.reapply_defensive_matrix(unit);
+        }
+        if e.lockdown != 0 || e.maelstrom != 0 {
+            self.mark_inexact(Inexact::Unsupported("reapplying lockdown or maelstrom"));
+        }
+        if self.units[unit].effects.irradiate != 0 {
+            self.reapply_irradiate(unit);
+        }
+        if self.units[unit].ensnare_timer != 0 {
+            self.mark_inexact(Inexact::Unsupported("reapplying ensnare"));
+        }
+        let stasis = self.units[unit].effects.stasis;
+        if stasis != 0 {
+            // `unit_reapply_stasis`.
+            self.units[unit].effects.stasis = 0;
+            self.apply_stasis(unit, stasis);
+        }
+        let e = self.units[unit].effects;
+        if e.plague != 0 || e.acid_spore_count != 0 {
+            self.mark_inexact(Inexact::Unsupported("reapplying plague or acid spores"));
+        }
+    }
+
     /// `disable_unit`. The selection and button refresh at the end are local.
     pub(crate) fn disable_unit(&mut self, unit: Slot) {
         let sub = self.units[unit].subunit;

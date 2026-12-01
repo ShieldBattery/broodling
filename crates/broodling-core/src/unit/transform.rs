@@ -67,22 +67,8 @@ impl Game {
             self.begin_collision_tracking(unit);
         }
         self.transform_turret(unit);
-        let u = &self.units[unit];
-        let e = &u.effects;
-        let timers = [
-            e.matrix,
-            e.lockdown,
-            e.maelstrom,
-            e.irradiate,
-            u.ensnare_timer,
-            e.stasis,
-            e.plague,
-            e.acid_spore_count,
-        ];
-        if timers.iter().any(|&t| t != 0) {
-            // later: `unit_reapply_status_effects`.
-            self.mark_inexact(Inexact::Unsupported("status effects across a type change"));
-        }
+        // The tail call.
+        self.reapply_status_effects(unit);
     }
 
     /// A cloaked unit's draw state before a type change (`transform_unit_preserving_sprite_state`):

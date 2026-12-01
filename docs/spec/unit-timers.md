@@ -233,6 +233,16 @@ egg hatching copy and re-add them (`copy_and_reapply_unit_status_effects`). Each
 re-add creates the overlay again (Init inline), and re-adding ensnare recomputes speed.
 Application (timer values, overlays added, stacking) is `spells.md`.
 
+`unit_reapply_status_effects` runs, in this order, each reapply whose timer is
+nonzero: matrix (`check_tech_targeting(unit, 6, unit)` failing zeroes the timer and
+absorb and leaves the images; else timer and absorb zeroed, `apply_defensive_matrix`, both
+restored), lockdown, maelstrom, irradiate (`check_weapon_targeting_flags(unit, 0x22,
+unit)` failing zeroes the timer and the credit unit but not the player; else the overlay again
+unless burrowed, fields kept), ensnare, stasis (timer zeroed, then `unit_apply_stasis`
+with the old value), plague, and acid spores when the count is nonzero. Callers: `transform_unit`
+(tail call (unnamed)), `switch_construction_image`, `order_unburrow`, hangar production.
+Witnessed: `mix-long` 33446, a type change under a status effect, exact to 37000.
+
 ### 3.5 Regeneration and decay
 
 | What | Amount (raw) | Cadence | Conditions | Bound |

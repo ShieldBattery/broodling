@@ -55,6 +55,26 @@ impl Game {
         e.matrix_absorb = ABSORB;
     }
 
+    /// `unit_reapply_defensive_matrix`: a unit the matrix can no longer target
+    /// loses it (its images stay); otherwise it is applied afresh with the timer and absorb kept.
+    pub(crate) fn reapply_defensive_matrix(&mut self, unit: Slot) {
+        let p = self.unit_pos(unit);
+        if !self.check_tech_targeting(unit, DEFENSIVE_MATRIX, unit, p) {
+            let e = &mut self.units[unit].effects;
+            e.matrix = 0;
+            e.matrix_absorb = 0;
+            return;
+        }
+        let e = self.units[unit].effects;
+        let m = &mut self.units[unit].effects;
+        m.matrix = 0;
+        m.matrix_absorb = 0;
+        self.apply_defensive_matrix(unit);
+        let m = &mut self.units[unit].effects;
+        m.matrix = e.matrix;
+        m.matrix_absorb = e.matrix_absorb;
+    }
+
     /// `damage_defensive_matrix(unit, a)`: absorb `a`, or end the matrix if it is
     /// not less than what is left; a matrix that holds flashes.
     pub(crate) fn damage_defensive_matrix(&mut self, unit: Slot, a: u32) {
