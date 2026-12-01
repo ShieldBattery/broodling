@@ -2,7 +2,7 @@
 //! commands, `begin_unburrow`, and the orders Burrow (0x74), Burrowed (0x75) and Unburrow (0x76).
 
 use crate::flingy::{Target, flags as fl};
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::NO_FOW;
 use crate::orders::id as order;
@@ -17,6 +17,8 @@ const BURROWED: OrderId = OrderId(0x75);
 const UNBURROW: OrderId = OrderId(0x76);
 const BURROWING_TECH: u8 = 0x0b;
 const LURKER: u16 = 0x67;
+const HYDRALISK: u16 = 0x26;
+const UNIT_MORPH: OrderId = OrderId(0x2a);
 /// units.dat special ability flag: the type can burrow.
 const BURROWABLE: u32 = 0x10_0000;
 
@@ -160,16 +162,26 @@ impl Game {
         }
     }
 
-    /// 0x75 Burrowed, gated.
+    /// 0x75 Burrowed (`order_burrowed`), gated. A human unit other than a Lurker
+    /// waits, unless it is a Hydralisk told to morph.
     pub(super) fn order_burrowed(&mut self, unit: Slot) {
         let id = self.units[unit].unit_id.0;
         if id == LURKER {
             return self.begin_next_clearing(unit);
         }
         let head = self.order_queue(unit).next().map(|o| o.order);
-        if id == 0x26 && head == Some(OrderId(0x2a)) {
-            // later: Unburrow issued and the Morph appended after it.
-            self.mark_inexact(Inexact::Unsupported("a burrowed Hydralisk morphing"));
+        if id == HYDRALISK && head == Some(UNIT_MORPH) {
+            // Unburrow replaces the interruptible Morph (flag 0x1000 keeps it from starting),
+            // the Morph goes back in behind it, and the clearing call starts the Unburrow.
+            self.issue_immediate_order_without_target(unit, UNBURROW);
+            let after = self.units[unit].order_queue.head();
+            let morph = crate::orders::QueuedOrder {
+                order: UNIT_MORPH,
+                fow: NO_FOW,
+                target: Target::default(),
+            };
+            self.append_order_after(unit, morph, after);
+            self.begin_next_clearing(unit);
         }
     }
 

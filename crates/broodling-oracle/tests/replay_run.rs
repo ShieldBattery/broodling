@@ -110,6 +110,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("acid-f19400", 19600),
     ("burrow-f20630", 20830),
     ("unburrow-f17240", 17440),
+    ("lurkmorph-f48690", 48890),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

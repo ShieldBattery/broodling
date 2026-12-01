@@ -80,6 +80,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("hallu-zero", 2),
     ("landq-windows", 17),
     ("landq-zero", 2),
+    ("lurkmorph-f48690", 200),
     ("mael-windows", 64),
     ("mael-zero", 2),
     ("mapdmg-zero", 2),

@@ -137,6 +137,13 @@ fn highlighted(order: OrderId) -> bool {
 impl Game {
     /// `append_order` (spec 1.2) at the tail. An empty pool changes nothing.
     pub(crate) fn append_order(&mut self, unit: Slot, o: QueuedOrder) {
+        let tail = self.units[unit].order_queue.tail();
+        self.append_order_after(unit, o, tail);
+    }
+
+    /// `append_order` with its `after` argument: behind that queued order, or at the head of an
+    /// empty queue.
+    pub(crate) fn append_order_after(&mut self, unit: Slot, o: QueuedOrder, after: Slot) {
         let Some(slot) = self.orders.arena.alloc() else {
             return;
         };
@@ -145,12 +152,11 @@ impl Game {
         if highlighted(o.order) {
             u.order_queue_count = u.order_queue_count.wrapping_add(1);
         }
-        let tail = u.order_queue.tail();
-        if tail.is_none() {
+        if after.is_none() {
             u.order_queue.push_head(&mut self.orders.links, slot);
         } else {
             u.order_queue
-                .insert_after(&mut self.orders.links, tail, slot);
+                .insert_after(&mut self.orders.links, after, slot);
         }
     }
 

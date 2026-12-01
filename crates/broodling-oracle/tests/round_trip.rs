@@ -60,6 +60,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("hallu-zero", 3),
     ("landq-windows", 18),
     ("landq-zero", 3),
+    ("lurkmorph-f48690", 201),
     ("mael-windows", 66),
     ("mael-zero", 3),
     ("mapdmg-zero", 3),
