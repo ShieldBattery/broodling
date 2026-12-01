@@ -572,6 +572,19 @@ oracle adds them back before comparing (`kernel.md` 5.1).
 
 ### 8.3 Local-only draw-function choices
 
+**`local_visions` is not simulation state, and no synced result depends on it.** It is the local
+client's view: the players whose vision a client draws (`vision.md` 1.8). It decides only which
+family a cloaked unit's images use: 2..=4 or 5..=7 above ground, 3 or 0 burrowed, with images not
+drawn while cloaked hidden (image flag 0x40) in the undetected burrowed case. What was checked,
+reader by reader: the transition updates (6.3) run the same steps for 2 and 5 and for 4 and 7 and
+write the same unit flags on the same frame, and 0, 3 and 6 have no update; `add_overlay_iscript`
+copies whichever of 2..=7 the main image has, so a new overlay follows the same steps; the
+hallucination test reads only draw function 0 on a new overlay of a hallucination, which cannot
+cloak; the lift-off and landing code reads only the shadow (0xA) and warp flash (0x11) functions;
+image flag 0x40 is drawing only (2.1). No other reader of the draw-function byte exists in the
+simulation. The engine holds `Game::local_visions` only so its images match the captures, which
+are replays played with every player's vision on (every player bit).
+
 - `update_cloak_state` rewrites draw functions only when the local player's detection of the unit
   changed. Moving 2..4 to 5..7 and back preserves the update each image runs (6.3), and 0 and 3
   map to 6 and 3, which have none. The exception is the burrowed branch, which sets 2..=7 to 0.
