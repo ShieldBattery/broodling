@@ -45,7 +45,8 @@ pub enum Transition {
 impl Transition {
     /// The work from `a` to `b`, or `None` if `b` does not directly follow `a`.
     pub fn between(a: Point, b: Point) -> Option<Self> {
-        let regular = |p: Point| p.step == p.frame + 2;
+        // Every frame-0 dump is an early step: the first loop iteration counts to 1 first.
+        let regular = |p: Point| p.frame >= 1 && p.step == p.frame + 2;
         if !a.frame_end && b.frame_end {
             return (a.step == b.step && a.frame == b.frame).then_some(Self::Triggers);
         }
@@ -248,5 +249,32 @@ impl Tally {
             }
         }
         s
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Point, Transition};
+
+    const fn at(frame: u32, step: u32, frame_end: bool) -> Point {
+        Point {
+            frame,
+            step,
+            frame_end,
+        }
+    }
+
+    #[test]
+    fn work_between_dumps() {
+        let early = Transition::between(at(0, 1, false), at(0, 2, false));
+        assert_eq!(early, Some(Transition::EarlyStep));
+        // The last early step is followed by frame 1's commands and object step, no triggers.
+        let first = Transition::between(at(0, 2, false), at(1, 3, false));
+        assert_eq!(first, Some(Transition::Frame { triggers: false }));
+        let regular = Transition::between(at(1, 3, false), at(2, 4, false));
+        assert_eq!(regular, Some(Transition::Frame { triggers: true }));
+        let end = Transition::between(at(1, 3, false), at(1, 3, true));
+        assert_eq!(end, Some(Transition::Triggers));
+        assert_eq!(Transition::between(at(1, 3, false), at(3, 5, false)), None);
     }
 }
