@@ -1,0 +1,16 @@
+[package]
+name = "broodling-lobby"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Resolves a StarCraft lobby and its seed into the players the game starts with"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+broodling-core = { path = "../broodling-core" }
+broodmap = { path = "../../../broodmap/broodmap" }
+broodrep = { path = "../../../broodrep/broodrep" }
+proptest = "1"
