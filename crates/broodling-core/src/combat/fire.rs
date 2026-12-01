@@ -405,11 +405,9 @@ impl Game {
         );
         let mut found = core::mem::take(&mut self.query);
         self.finder.border_query(rect, &mut found);
-        let list = found.clone();
-        found.clear();
-        self.query = found;
         let vp = self.units[v].player;
-        for u in list {
+        // The loop body runs no unit-finder query, so the borrowed buffer is safe to hold.
+        for &u in found.iter() {
             let r = &self.units[u];
             let id = r.unit_id;
             if u == v
@@ -426,6 +424,8 @@ impl Game {
                 self.units[u].previous_attacker = src;
             }
         }
+        found.clear();
+        self.query = found;
     }
 }
 
