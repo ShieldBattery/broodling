@@ -14,6 +14,7 @@ pub(crate) mod idle;
 mod land;
 mod lift;
 mod neutral;
+mod siege;
 mod step;
 #[cfg(test)]
 mod tests;

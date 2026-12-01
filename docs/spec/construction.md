@@ -798,7 +798,8 @@ idle order (no units under the footprint, no add-on).
    bytes 0x114, 0x115 = 0x2C, 0x3D, path and movement state cleared, flame state, remaining build
    time = `bt` (0 → 1), both gains, speed.
 6. Clear the disabled flag. **Hp = `((M_new >> 8) * (old hp >> 8) / (M_old >> 8)) << 8`**
-   (signed 32-bit; `M_old >> 8 == 0` gives 1), then 0 → 1 (raw).
+   (signed 32-bit), then 0 → 1 (raw); **`M_old >> 8 == 0` gives 0x100** (a turret's, whose
+   maximum is under one point; corrected from "gives 1", `unit-modes.md` 1.12).
 7. Unit flag 0x1000 from the saved order's `interruptible` column; 0x2000 cleared. A landed building
    gets `build_queue[current] = 0xE4`. Order, state and target restored.
 8. All-units counters +1, completed counters +1 if completed; selection and draw state restored.

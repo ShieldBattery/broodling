@@ -28,23 +28,10 @@ impl Game {
         if completed {
             self.count_completed(unit, -1);
         }
-        let u = &self.units[unit];
-        let (order, state, target) = (u.order, u.order_state, u.order_target);
-        let (old, old_hp) = (u.unit_id, u.flingy.hp);
-        let (resource, larva) = (u.resource, u.larva_weights);
-        let w = u.worker;
-        self.units[unit].previous_unit_id = old.0;
-        self.units[unit].previous_hp = ((old_hp >> 8) as u16).max(1);
         let sprite = self.units[unit].flingy.sprite;
         let visibility = sprite.is_some().then(|| self.sprites[sprite].visibility);
-        if sprite.is_some() {
-            self.destroy_sprite(sprite);
-            self.units[unit].flingy.sprite = Slot::NONE;
-        }
-        self.free_unit_path(unit);
         let pos = self.units[unit].flingy.position;
-        let player = self.units[unit].player;
-        if !self.initialize_unit_type(unit, to, pos.x, pos.y, player) {
+        if !self.reinitialize_type(unit, to) {
             return self.mark_inexact(Inexact::Unsupported("a type change with no sprite"));
         }
         // Step 8 restores the draw state: the new sprite keeps the old one's visibility mask
@@ -55,30 +42,6 @@ impl Game {
         {
             self.set_sprite_visibility(new_sprite, v);
         }
-        let u = &mut self.units[unit];
-        u.resource = resource;
-        u.larva_weights = larva;
-        u.worker.harvest_target = w.harvest_target;
-        u.worker.prev_awaiting = w.prev_awaiting;
-        u.worker.next_awaiting = w.next_awaiting;
-        u.status_flags &= !status::DISABLED;
-        let m_new = units::HIT_POINTS[to.index()] >> 8;
-        let m_old = (units::HIT_POINTS[old.index()] >> 8).max(1);
-        let hp = ((m_new.wrapping_mul(old_hp >> 8)) / m_old) << 8;
-        u.flingy.hp = if hp == 0 { 1 } else { hp };
-        if orders::INTERRUPTIBLE[order.index()] == 0 {
-            u.status_flags |= status::ORDER_NOT_INTERRUPTIBLE;
-        } else {
-            u.status_flags &= !status::ORDER_NOT_INTERRUPTIBLE;
-        }
-        u.status_flags &= !status::NO_BREAK;
-        if u.status_flags & status::GROUNDED_BUILDING != 0 {
-            let slot = usize::from(u.current_build_slot) % 5;
-            u.build_queue[slot] = 0xe4;
-        }
-        u.order = order;
-        u.order_state = state;
-        u.order_target = target;
         self.count_unit(unit, 1);
         if completed {
             self.count_completed(unit, 1);
@@ -93,9 +56,111 @@ impl Game {
         if !hidden {
             self.begin_collision_tracking(unit);
         }
-        if self.units[unit].subunit.is_some() {
-            self.mark_inexact(Inexact::Unsupported("a type change with a turret"));
+        self.transform_turret(unit);
+        let u = &self.units[unit];
+        let e = &u.effects;
+        let timers = [
+            e.matrix,
+            e.lockdown,
+            e.maelstrom,
+            e.irradiate,
+            u.ensnare_timer,
+            e.stasis,
+            e.plague,
+            e.acid_spore_count,
+        ];
+        if timers.iter().any(|&t| t != 0) {
+            // later: `unit_reapply_status_effects`.
+            self.mark_inexact(Inexact::Unsupported("status effects across a type change"));
         }
+    }
+
+    /// The turret part of `transform_unit`: the subunit becomes the new type's subunit through
+    /// the bare reinitialisation (no counters, collision, clamp or visibility restore), its sprite
+    /// is marked a turret, its image offset is the parent's special overlay entry 0, and it takes
+    /// the parent sprite's visibility mask.
+    fn transform_turret(&mut self, parent: Slot) {
+        let s = self.units[parent].subunit;
+        if s.is_none() {
+            return;
+        }
+        let new_sub = UnitId(units::SUB_UNIT_1[self.units[parent].unit_id.index()]);
+        if self.units[s].status_flags & status::INVISIBILITY != 0 {
+            self.mark_inexact(Inexact::Unsupported("an invisible turret changing type"));
+        }
+        let saved = self.context.unit;
+        self.context.unit = s;
+        let ok = self.reinitialize_type(s, new_sub);
+        self.context.unit = saved;
+        if !ok {
+            return self.mark_inexact(Inexact::Unsupported("a type change with no sprite"));
+        }
+        let ss = self.units[s].flingy.sprite;
+        self.mark_turret_sprite(ss);
+        let ps = self.units[parent].flingy.sprite;
+        if let (Some(pm), Some(sm)) = (
+            self.sprites[ps].main_image.get(),
+            self.sprites[ss].main_image.get(),
+        ) && let Some(offset) = self.overlay_offset(pm, 2, 0)
+        {
+            self.images[sm].offset = offset;
+        }
+        let v = self.sprites[ps].visibility;
+        self.set_sprite_visibility(ss, v);
+    }
+
+    /// `transform_unit_reinitialize`: the new type in place, keeping order, state,
+    /// target and the second unit-specific block; hp rescaled. False if no sprite was made.
+    fn reinitialize_type(&mut self, unit: Slot, to: UnitId) -> bool {
+        let u = &self.units[unit];
+        let (order, state, target) = (u.order, u.order_state, u.order_target);
+        let (old, old_hp) = (u.unit_id, u.flingy.hp);
+        let (resource, larva) = (u.resource, u.larva_weights);
+        let w = u.worker;
+        self.units[unit].previous_unit_id = old.0;
+        self.units[unit].previous_hp = ((old_hp >> 8) as u16).max(1);
+        let sprite = self.units[unit].flingy.sprite;
+        if sprite.is_some() {
+            self.destroy_sprite(sprite);
+            self.units[unit].flingy.sprite = Slot::NONE;
+        }
+        self.free_unit_path(unit);
+        let pos = self.units[unit].flingy.position;
+        let player = self.units[unit].player;
+        if !self.initialize_unit_type(unit, to, pos.x, pos.y, player) {
+            return false;
+        }
+        let u = &mut self.units[unit];
+        u.resource = resource;
+        u.larva_weights = larva;
+        u.worker.harvest_target = w.harvest_target;
+        u.worker.prev_awaiting = w.prev_awaiting;
+        u.worker.next_awaiting = w.next_awaiting;
+        u.status_flags &= !status::DISABLED;
+        // `(M_new >> 8) * (hp >> 8) / (M_old >> 8) << 8`, 0 raised to 1; an old maximum below
+        // one point (a turret's) gives 0x100.
+        let m_new = units::HIT_POINTS[to.index()] >> 8;
+        let m_old = units::HIT_POINTS[old.index()] >> 8;
+        u.flingy.hp = if m_old == 0 {
+            0x100
+        } else {
+            let hp = ((m_new.wrapping_mul(old_hp >> 8)) / m_old) << 8;
+            if hp == 0 { 1 } else { hp }
+        };
+        if orders::INTERRUPTIBLE[order.index()] == 0 {
+            u.status_flags |= status::ORDER_NOT_INTERRUPTIBLE;
+        } else {
+            u.status_flags &= !status::ORDER_NOT_INTERRUPTIBLE;
+        }
+        u.status_flags &= !status::NO_BREAK;
+        if u.status_flags & status::GROUNDED_BUILDING != 0 {
+            let slot = usize::from(u.current_build_slot) % 5;
+            u.build_queue[slot] = 0xe4;
+        }
+        u.order = order;
+        u.order_state = state;
+        u.order_target = target;
+        true
     }
 
     /// The position clamp of a type's extents to the map (`move_unit`'s).

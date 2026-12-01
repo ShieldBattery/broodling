@@ -69,6 +69,27 @@ impl Game {
         }
     }
 
+    /// Siege (0x26) and Unsiege (0x25): every tank (0x05, 0x17) not
+    /// already in Siege Mode, or every sieged tank (0x1E, 0x19) not already in Tank Mode, that
+    /// may use tech 5 gets 0x62 or 0x63. No order requirement check.
+    pub(crate) fn command_siege(&mut self, player: u8, siege: bool, queued: bool) {
+        let (sel, n) = self.command_selection(player);
+        let (family, order): (&[u16], OrderId) = if siege {
+            (&[0x05, 0x17], OrderId(0x62))
+        } else {
+            (&[0x1e, 0x19], OrderId(0x63))
+        };
+        for &unit in &sel[..n] {
+            let u = &self.units[unit];
+            if !family.contains(&u.unit_id.0) || u.order == order {
+                continue;
+            }
+            if self.check_tech_use_requirements(5, player, unit) {
+                self.issue_or_queue_without_target(unit, order, queued);
+            }
+        }
+    }
+
     /// Stop (0x1a): order 0x01.
     pub(crate) fn command_stop(&mut self, player: u8, queued: bool) {
         let (sel, n) = self.command_selection(player);

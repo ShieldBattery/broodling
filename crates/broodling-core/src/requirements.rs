@@ -230,6 +230,18 @@ impl Game {
                         Step::Add(0)
                     }
                 }
+                // 0xFF0F: the tech being checked is researched (a Lurker counts for tech 0x0B):
+                // +1, else nothing.
+                Op::CheckedTechResearched if mode == Interpreter::Generic => {
+                    let researched = self
+                        .players
+                        .tech_researched
+                        .get(usize::from(player))
+                        .and_then(|row| row.get(id))
+                        .is_some_and(|&r| r != 0);
+                    let lurker = id == 0x0b && self.units[unit].unit_id.0 == 0x67;
+                    Step::Add(i32::from(researched || lurker))
+                }
                 Op::UpgradeLevelJump { .. } if mode == Interpreter::Units => Step::End(false),
                 Op::UpgradeLevelJump { level1, level2 } => {
                     let level = self.players.upgrade_level(player, id as u8);
@@ -302,6 +314,11 @@ impl Game {
                     != 0,
             ),
             Op::HasRightClick if generic => test(self.right_click_action(unit) != 0),
+            // 0xFF1C: a hero (units.dat special ability flag 0x40): +1, else nothing.
+            Op::Hero if generic => Step::Add(i32::from(
+                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x40
+                    != 0,
+            )),
             Op::FlyingBuildingType if generic => test(
                 broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x20
                     != 0,

@@ -364,14 +364,25 @@ Tank family: 0x05 and 0x17 (Duke) in tank mode, 0x1E and 0x19 in siege mode. `S`
 | 3 | Return unless order signal bit 1 (value 1). Clear it. Queue empty: queue the return-to-idle order (Guard). Else queue head not 0x64: issue immediate the return-to-idle order (tail trim of every trailing interruptible order, Guard appended, activation refused by flag 0x1000). Then begin next clearing on the tank; on `S`, queue its idle order if its queue is empty, then begin next clearing. |
 
 Nothing else is damaged: a sieging tank kills itself if a landed building overlaps it, and moves
-no other unit.
+no other unit. With no building, state 1 continues into state 2's test in the same frame.
 
 `transform_unit` is `construction.md` 2.3: finder removal and reinsertion, a new sprite whose Init
-runs inline, `unit_specific` zeroed, hp rescaled (150 both ways, so unchanged), flag 0x1000 from the
-saved order (0x62: set), **order, state, order target and queue kept**, turret reinitialised. The
-signal in state 3 comes from the new type's script; it is not cleared on entering state 3, so a
-bit left set earlier ends the order on that same frame *(read; whether any script leaves it set is
-open)*.
+runs inline, `unit_specific` zeroed, hp rescaled (whole points kept, the fraction lost), flag 0x1000
+from the saved order (0x62: set), **order, state, order target and queue kept**. The turret goes
+through the bare `transform_unit_reinitialize` to `units.dat` subunit 1 of the new
+type (0x06 ↔ 0x1F, 0x18 ↔ 0x1A), with the unit context switched to it: no counters, no collision
+tracking, no position clamp, no visibility restore; its order (0x18 on the tank) is kept; its hp
+becomes 0x100, since its old maximum is under one point; its sprite is marked a turret, its main
+image offset is the parent's special overlay entry 0, and it takes the parent sprite's visibility
+mask. Then `unit_reapply_status_effects` on the parent. `initialize_unit_type` zeroes the order
+signal before the new script's first step, so no stale bit 1 can carry over; a bit raised by the
+new type's first inline step ends the order that same frame.
+
+The commands (`recv_siege`, `recv_unsiege`) test the family and that the
+unit is not already in the order, then `check_tech_use_requirements(5)` (no order requirement
+check), and issue or queue with no target. Witnessed: two tanks sieging at Pole Star frames 9348
+and 9390 (`polestar-long`, exact through 9900), with the sieged turrets' Turret Guard and Turret
+Attack and the tech-use program's 0xFF1C (hero) and 0xFF0F (checked tech researched).
 
 ### 1.13 Tank Mode (0x63), every frame
 
