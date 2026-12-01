@@ -217,7 +217,7 @@ Two of the generic tests, read in `check_dat_requirements`:
   reads the canal's exit and reports any other unit reaching the op as non-stock. Witnessed
   passing, by the exit being placed: `nydus-f27150` (legacy, frame 27284) and `nydus3-f18445`
   (frame 18452). A canal that already has an exit failing it is read, not witnessed (no corpus
-  replay asks twice).
+  replay asks twice; `docs/unwitnessed.md`).
 - **0xFF1A** is `unit_is_subunit_type` (units.dat flag 0x10). Its stock programs are
   0x04 Turret Guard and 0x16 Turret Attack, both `FF1A FF1E`. A right click whose selection holds
   a turret checks 0x16 against the turret itself (`issue_right_click_to_command_selection`).

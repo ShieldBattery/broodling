@@ -4,7 +4,8 @@ Written by `tests/step_conformance.rs` over every capture on disk: for each pair
 consecutive dumps, the inexact reasons (the unbuilt subsystem a hook reported) and the
 classes that differ, by frequency, each with one example pair. Regenerate with
 `BROODLING_STEP_REPORT=docs/unbuilt.md cargo test --release -p broodling-oracle
---test step_conformance`.
+--test step_conformance`. What is built but shown by no capture is listed by hand
+in `docs/unwitnessed.md`.
 
 ```text
 5976 pairs: 5976 equal, 0 inexact, 0 differing while exact

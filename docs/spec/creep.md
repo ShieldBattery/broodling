@@ -340,14 +340,16 @@ the two early object steps.
 **Witnessed** on `anthem-long`: a Zerg building cancelled at frame 13347 registers its footprint
 (`add_creep_tiles_in_region`, completed 0), and the recession that follows matches at every dump
 through 13900: each list's tiles in order, the sizes, the free count, both timers, the tiles' flags
-and ids and the draws. Not witnessed: a death's recession and its retry (4.4), a pool running out,
-stopping recession (3.5), and a neighbour recount moving a receding entry between lists.
+and ids and the draws. Since witnessed: a Zerg building's death receding and a neighbour recount
+moving a receding entry between lists (`fs2v2-f10745` 10774 and 10779, every frame), and
+stopping recession (3.5) in whole games (`ffa8-long` 14255, `tvb6-long` 17525). Not witnessed:
+the pool running out and the retry (4.4): no corpus replay fills it (`docs/unwitnessed.md`).
 
 **A Zerg building's death** (`unit_death_cleanup`): `unit_race` 0
 (Zerg); a morphing building gets flag 0x1 with no counter change; `update_creep_spread_for_unit`;
 on 0, unit flag 0x4000. The dying pass then calls `throttled_creep_update` every frame
 the flag is set, success or not, since nothing clears it: a failure keeps a spriteless unit
-unfreed, a success lets the pass go on. Built; not witnessed.
+unfreed, a success lets the pass go on. Built; not witnessed (no corpus replay fills the pool).
 
 ### 3.5 Stopping recession
 

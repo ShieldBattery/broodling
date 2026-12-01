@@ -344,7 +344,8 @@ Witnessed, every step exact: Carriers dying with Interceptors in flight (`cv-f27
 `cv-f30440` 30505 and 30512: the 0x27 draws and the orphans' deaths 15 to 45 frames on), a Carrier
 dying with an Interceptor in production (`cv-f30440` 30702), an Interceptor shot down beside its
 living Carrier (30461), and Reavers dying with Scarabs inside and in production (`tvp-f20160`
-20175, 20382). A dying parent with a Scarab in flight is not witnessed.
+20175, 20382). A Reaver dying with a Scarab in flight: `scarab-f10100` (a legacy PvT, frame
+10118, every frame to 10250, exact from frame 0).
 
 ### 1.7 `remove_references(U, include_hidden)`
 
@@ -683,7 +684,9 @@ replay playback compensates elsewhere is open (8).
 ## 5. Limits and failure
 
 - `kill_unit` is refused at a low order pool for a unit whose current order is not 0x00 or 0x97
-  (`orders.md` 5): the unit lives on with its queue already cleared *(read; not witnessed)*.
+  (`orders.md` 5): the unit lives on with its queue already cleared. Witnessed by `cancel-f590`
+  (frame 595: a cheat client's queued orders hold the pool at 90%, and each Cancel Morph's kill of
+  a Supply Depot under construction is refused).
 - A lone sprite 0x176 that cannot be allocated is skipped; the hallucination still dies.
 - A dying Zerg building whose recession cannot register (dcreep pool full) stays on the dying list
   until it can (`creep.md` 4.4), keeping its slot.

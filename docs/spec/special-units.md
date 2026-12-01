@@ -178,8 +178,9 @@ the orders.dat weapon of the current order (nothing at 0x82 or above), then`
 which for tech 3 asks that the tile at the order target position be walkable or have creep`
 (`pixel_tile_matches_flag_masks(x, y, 0x410000, 0)`). Then `attack_with_weapon`:`
 fire_weapon` once, twice for a damage factor of 2. Witnessed: Pole Star mines burrowing and searching from frame
-13549 (`polestar-f13545`); no mine there finds a target, so states 4 to 6, the intercept and the
-detonation are not yet witnessed.
+13549 (`polestar-f13545`); no mine there finds a target. Mines unburrowing at a target (state 4
+on) since run in whole games that stay exact (`tvt-long` 24390, `ffa8-long` 12116, `tvb6-long`
+9940).
 
 **Target loss.** A target that dies is cleared by `remove_references`; a target that burrows,
 cloaks or flies off is kept (no re-test during the chase) until it leaves 576. Either way the mine
@@ -374,7 +375,8 @@ carrier never fires; its interceptors do.
   by: order target unit present → order rewritten raw to 0x3D.) While no target is found the order
   stays 0x37 and keeps moving: it is the hangar units' attack-move.
 - **0x34 Carrier Stop** (`order_carrier_stop`), gated: stop and reset; every outside
-  child gets immediate 0x45; issue immediate 0x32 on the current order target unit.
+  child gets immediate 0x45; issue immediate 0x32 on the current order target unit. Witnessed by
+  `cstop-f23390` (a legacy TvP, frame 23403, every frame, exact from frame 0).
 - 0x36 (Carrier Attack, obscured) is `order_obscured_target` (`combat-orders.md` 1.7).
 
 ### 1.9 Reaver orders (reaver family)
@@ -395,7 +397,8 @@ carrier never fires; its interceptors do.
   retarget, prepending 0x3D.
 - **0x07 Reaver Stop** (`order_reaver_stop`): stop and reset; every outside scarab
   gets immediate **0xA5** (Self Destructing: `kill_unit` at its next order step, with its Death
-  animation and no damage); issue immediate 0x3A on the current target unit.
+  animation and no damage); issue immediate 0x3A on the current target unit. Witnessed with a
+  Scarab in flight by `rstop-f16790` (`tvp-long`'s game, frame 16800, every frame).
 - 0x3C is `order_obscured_target`.
 
 ### 1.10 Interceptor: Strafe Unit (0x40) and Return (0x45)
@@ -650,6 +653,8 @@ weapons fired here (6, 0x36, 0x52, 0x1F) has a miss roll (behaviour 5).
   hallucination test (set by sap, scarab and self-destruct weapons).
 - Whether weapon 6's bullet hits in the detonation frame (its flingy's Init script).
 - The local messages in nuke launch state 1 are assumed UI only.
-- Witnesses wanted: a sweep's frames of reveal and removal; a mine's arm time and trigger on a
-  burrowed unit; a reaver's facing retry; a Reaver dying with a Scarab in flight; Carrier Stop
-  (0x34) recalling Interceptors. (The interceptor launch cadence and its 0x0B draws: `cv-f25330`.)
+- Witness wanted: a mine triggering on a burrowed unit (no corpus replay, `docs/unwitnessed.md`).
+  Since witnessed: sweeps ending (`polestar-f14095` 14148, `tvz-f15530` 15535, `yamato-f46390`
+  46515, and whole games); a reaver's facing retry (`mix-f9495` 9510, `tvp-f20160` 20215); a
+  Reaver dying with a Scarab in flight (`scarab-f10100`); Carrier Stop recalling Interceptors
+  (`cstop-f23390`). (The interceptor launch cadence and its 0x0B draws: `cv-f25330`.)

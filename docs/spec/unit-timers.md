@@ -224,9 +224,9 @@ if the timer is still nonzero and the unit is not burrowed, add the hit flash `0
 the count is nonzero after the decrements and the unit (or its subunit) does not already carry
 exactly the image for the current count, remove one image in 0x3DA-0x3E5 and add the right one.
 If the count was nonzero before this tick and is now 0, remove one image in 0x3DA-0x3E5.
-Witnessed ticking by `acid-f19400` (19418 to 19600); a spore running out is not, as one lasts
-1200 frames. Ensnare's tick and expiry (`unit_expire_ensnare`) are read; no corpus
-replay casts Ensnare.
+Witnessed ticking by `acid-f19400` (19418 to 19600), and a spore running out by `spore-f30300`
+(frame 30354, exact from frame 0). Ensnare's tick and expiry (`unit_expire_ensnare`)
+are read; no corpus replay casts Ensnare (`docs/unwitnessed.md`).
 
 Starting to burrow hides irradiate, ensnare and plague overlays and removes the matrix images
 without ending the matrix (`unit_hide_status_overlays_for_burrow`, from

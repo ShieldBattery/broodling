@@ -831,7 +831,8 @@ reads it (1.6.6).
   whose current order is not 0x00 or 0x97.
 - **`kill_unit` is subject to that refusal.** It clears the queue, so the highlight count is not
   the problem, but with the pool at 90% or more a unit whose current order is not 0x00 or 0x97 is
-  not given Die and keeps its order *(read; not witnessed, and unreachable in ordinary melee)*.
+  not given Die and keeps its order. Unreachable in ordinary melee; witnessed by `cancel-f590`,
+  where a cheat client fills the pool (`death.md` 5).
 - A replacing issue to a unit with 8 highlighted queued orders is refused after the tail trim, so
   the queue may shrink and the new order still not be added.
 - `insert_order_before` has no pool-low test and no limit for human-owned units.

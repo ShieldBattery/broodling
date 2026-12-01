@@ -213,7 +213,8 @@ bullet's target unit, its parent (null if the caster died in flight) and the bul
 - **Caster disabled** (lockdown, stasis, maelstrom): `disable_unit` (2.5) runs to idle, which
   turns CastSpell into WalkingToIdle, so the opcode and `SignalOrder(2)` never run. Disabled units
   run no order; when the effect ends the caster is still in state 2 and waits for a signal that
-  never comes, until a new order *(inferred from the read pieces; witness needed)*.
+  never comes, until a new order *(inferred from the read pieces; no corpus replay disables a
+  caster mid-cast, `docs/unwitnessed.md`)*.
 - **Queue:** spells are not queueable (1.1). A queued order behind a spell is activated by its
   end.
 
@@ -412,8 +413,8 @@ lockdown timer is 0, top overlay `0x169 + size` (no burrow test); timer (+0x1A3)
 131)`; `disable_unit` (1.8). So recasting never shortens it, never adds a second image, and runs
 `disable_unit` again. Valid targets (WT, flags 0x17): mechanical, not a building, air or ground,
 not invincible. The unit is disabled from then on (`orders.md` 1.8); expiry is
-`unit-timers.md` 3.4. Built, but not witnessed: no replay of the corpus casts it before leaving
-the contract for another reason.
+`unit-timers.md` 3.4. Built, but not witnessed: no corpus replay the engine plays casts it
+(`docs/unwitnessed.md`).
 
 ### 2.6 EMP Shockwave
 
@@ -479,7 +480,7 @@ Witnessed: `restore-f22690`, a build-10145 TvZ (soak #4), exact from frame 0 to 
 restoring Science Vessels from 22712, three of them plagued (22712 and twice at 22751, the
 overlay removed and the timer cleared) and the rest unaffected. The ensnare, irradiate,
 lockdown, maelstrom, acid spore, parasite, blindness and hallucination branches are not
-witnessed.
+witnessed (`docs/unwitnessed.md`).
 
 ### 2.9 Optical Flare
 
@@ -561,7 +562,7 @@ position**:
    `unit_update_speed`.
 
 Allies are included. Air units are included. Built; not witnessed: no corpus replay the engine
-plays casts Ensnare.
+plays casts Ensnare (`docs/unwitnessed.md`).
 
 ### 3.4 Consume
 
@@ -800,7 +801,7 @@ lone sprite 0x16C have no drawing instruction. Bullet Init scripts draw as `weap
 
 ## 11. Open questions
 
-- The caster left in state 2 after being disabled mid-cast (1.6): witness needed.
+- The caster left in state 2 after being disabled mid-cast (1.6): witness needed (`docs/unwitnessed.md`).
 - `find_unit_placement_near_point` for broodlings uses the caster's type and air flag: confirm in
   a capture that a broodling can spawn on an air-free but ground-blocked point.
 - Infestation completion: the full effect of `unit_changing_player`, the overlay table

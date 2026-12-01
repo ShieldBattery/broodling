@@ -396,7 +396,8 @@ Witnessed: `mix-long` 37003 (cast) and its teleport, exact to 37600.
 Witnessed for the Dark Archon on `anthem-long` (Merge Dark Archon at frame 12363; exact through
 13300): the pairing, the approach, the merge with the cloaked Dark Templar's draw state carried
 into the new sprite (`production.md` 1.4, `transform_unit`) and then decloaked, the partner's
-removal, and the summon through to its idle order. The Archon is not witnessed.
+removal, and the summon through to its idle order. The Archon's summon is witnessed by
+`nydus-f27150` (frame 27151, every frame) and in the whole games that reach one.
 
 The pairing and the two immediate orders are `commands.md` 4.11. Both bodies run every frame.
 `order_archon_warp` (High Templar, 0x69) and `order_dark_archon_meld` (
@@ -529,8 +530,10 @@ Built in `orders/battery.rs`. Witnessed, chained from game start and step by ste
 both recharged at once from one battery's energy and finishing at 6815 and 6823, the overlays,
 0x5B and the battery's Working animations) and `nostalgia-f7660` (a 1.18–1.20 PvP: 0x43 with a
 qualifying target unit at 7673 and 7829, Follow turning into 0x42, through to the end of each
-recharge). Not witnessed: a recharge cut off by the battery running dry, a disabled battery, an
-order given during a recharge (0x5B ahead of it), and a computer-owned target.
+recharge). And `battery-f6570` (a 1.09 PvP: a recharge cut off by the battery running dry at
+6585) and `battery-f5500` (the same game: an order given during a recharge, which runs after
+0x5B at 5513). Not witnessed: a disabled battery (no corpus replay, `docs/unwitnessed.md`) and a
+computer-owned target (out of scope).
 
 ### 1.12 Arbiter initialisation (0x82)
 

@@ -130,6 +130,12 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("yamato-f46390", 46590),
     ("yamato-f46590", 46790),
     ("yamato2-f57250", 57450),
+    ("battery-f5500", 5580),
+    ("battery-f6570", 6700),
+    ("cstop-f23390", 23500),
+    ("rstop-f16790", 16870),
+    ("scarab-f10100", 10250),
+    ("spore-f30300", 30420),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.
