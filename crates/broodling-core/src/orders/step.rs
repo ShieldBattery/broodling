@@ -209,11 +209,6 @@ impl Game {
         }
     }
 
-    /// `order_die`: the death sequence (`death.md` 1.4 to 1.7) is not built.
-    pub(crate) fn order_die(&mut self, _unit: Slot) {
-        self.mark_inexact(Inexact::Unsupported("death"));
-    }
-
     /// `step_hidden_unit_frame` (orders spec 1.7).
     pub(crate) fn step_hidden_unit_frame(&mut self, unit: Slot) {
         let sub = self.units[unit].subunit;

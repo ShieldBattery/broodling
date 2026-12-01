@@ -10,6 +10,7 @@ pub mod collision;
 pub mod command;
 mod construction;
 pub mod creep;
+mod death;
 pub mod finder;
 pub mod flingy;
 pub mod frame;

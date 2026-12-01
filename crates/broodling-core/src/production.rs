@@ -66,7 +66,12 @@ impl Game {
     }
 
     /// `check_unit_resources_and_supply(player, type, check_supply)`.
-    pub(crate) fn check_unit_resources_and_supply(&self, player: u8, id: UnitId, check_supply: bool) -> bool {
+    pub(crate) fn check_unit_resources_and_supply(
+        &self,
+        player: u8,
+        id: UnitId,
+        check_supply: bool,
+    ) -> bool {
         let p = usize::from(player);
         let i = id.index();
         self.players.minerals[p] >= u32::from(units::MINERAL_COST[i])

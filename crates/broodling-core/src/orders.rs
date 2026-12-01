@@ -192,7 +192,7 @@ impl Game {
     }
 
     /// `remove_queued_order`: unlink, adjust the highlight count, free the slot.
-    fn remove_queued_order(&mut self, unit: Slot, slot: Slot) -> QueuedOrder {
+    pub(crate) fn remove_queued_order(&mut self, unit: Slot, slot: Slot) -> QueuedOrder {
         let o = self.orders.arena[slot];
         let u = &mut self.units[unit];
         u.order_queue.unlink(&mut self.orders.links, slot);

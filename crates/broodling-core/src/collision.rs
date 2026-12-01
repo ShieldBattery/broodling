@@ -100,7 +100,6 @@ impl Game {
     }
 
     /// `end_collision_tracking`.
-    #[allow(dead_code)] // hiding, lift-off and death call it; none exists yet but the tests do
     pub(crate) fn end_collision_tracking(&mut self, unit: Slot) {
         self.finder.remove(unit);
         let flags = self.units[unit].status_flags;

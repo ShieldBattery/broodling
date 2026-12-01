@@ -153,13 +153,6 @@ impl Game {
         }
     }
 
-    /// Pass 5, the dying list (`death.md` 1.12). Nothing can die yet: `order_die` reports itself.
-    fn step_dying_units(&mut self) {
-        if !self.units.dying.is_empty() {
-            self.mark_inexact(Inexact::Unsupported("the dying-unit pass"));
-        }
-    }
-
     /// Pass 8's invisibility work: the effect count zeroed, then the secondary order wait.
     fn step_cloak_wait(&mut self, unit: Slot) {
         let u = &mut self.units[unit];

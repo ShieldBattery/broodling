@@ -50,6 +50,14 @@ impl Game {
         ) else {
             return;
         };
+        let range = u32::from(self.unit_sight_range(unit));
+        self.reveal_around(unit, mask, range);
+    }
+
+    /// Reveal `range` tiles around the unit's position to the players in `mask`, seen from the
+    /// unit's height (`reveal_fog_area`, vision.md 1.3).
+    pub(crate) fn reveal_around(&mut self, unit: Slot, mask: u32, range: u32) {
+        let u = &self.units[unit];
         let pos = u.flingy.position;
         let (x, y) = (i32::from(pos.x), i32::from(pos.y));
         let viewer = if u.status_flags & status::FLYING != 0 {
@@ -67,7 +75,6 @@ impl Game {
                 .map_or(0, |i| terrain.megatiles()[i]);
             Viewer::Ground(Elevation::at(terrain.tileset(), m, x, y))
         };
-        let range = u32::from(self.unit_sight_range(unit));
         let (w, h) = (self.world.width(), self.world.height());
         TileVision::new(&mut self.world.flags, w, h).reveal(x, y, range, viewer, mask);
     }

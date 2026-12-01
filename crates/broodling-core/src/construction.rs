@@ -73,7 +73,10 @@ impl Game {
     ) -> u8 {
         let [pw, ph] = units::PLACEBOX_SIZE[building.index()].map(i32::from);
         let (tw, th) = (pw / 32, ph / 32);
-        let (mw, mh) = (i32::from(self.world.width()), i32::from(self.world.height()));
+        let (mw, mh) = (
+            i32::from(self.world.width()),
+            i32::from(self.world.height()),
+        );
         let (tx, ty) = (i32::from(tx), i32::from(ty));
         if tx < 0 || ty < 0 || tx + tw > mw || ty + th > mh {
             return 3;

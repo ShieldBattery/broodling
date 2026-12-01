@@ -1,0 +1,317 @@
+//! Death (`death.md` 1.4, 1.5, 1.7, 1.12): the Die order, hiding and destroying a unit, the
+//! death cleanup with its reference walks, and the dying-list pass that frees the slot.
+//!
+//! The type-specific links of the cleanup that no supported game state can reach yet (hangars,
+//! nukes, nydus partners, transports, add-ons, research, gas buildings turning back into
+//! geysers, turrets) mark the run inexact where they would act.
+
+use crate::flingy::Target;
+use crate::game::{Game, Inexact};
+use crate::list::Slot;
+use crate::orders::id as order;
+use crate::setup::player_kind;
+use crate::sprite::{SpriteStep, sprite_flags};
+use crate::unit::status;
+use broodling_rules::SpriteId;
+use broodling_rules::generated::units;
+use broodling_rules::iscript::Animation;
+
+/// Order flag 4: die without the Death animation.
+const NO_DEATH_ANIMATION: u8 = 0x4;
+/// Unit flag 0x80000000: the unit destroyed itself (scarab, spider mine, self-destruct).
+const SELF_DESTRUCTED: u32 = 0x8000_0000;
+/// Unit flag 0x4000: a creep update is pending on the dying list.
+const CREEP_RETRY: u32 = 0x4000;
+/// The hallucination's death sprite.
+const HALLUCINATION_DEATH: SpriteId = SpriteId(0x176);
+/// units.dat special ability flags read here.
+const BUILDING: u32 = 0x1;
+
+/// Rally-capable types (`unit_can_rally`), whose rally unit is cleared to a point.
+fn can_rally(id: u16) -> bool {
+    crate::command::can_rally(id)
+}
+
+impl Game {
+    /// `order_die`, every frame, before the disabled test.
+    pub(crate) fn order_die(&mut self, unit: Slot) {
+        if self.units[unit].order_flags & NO_DEATH_ANIMATION != 0 {
+            self.hide_unit(unit);
+        }
+        let sub = self.units[unit].subunit;
+        if sub.is_some() && !crate::collision::is_subunit_type(self.units[unit].unit_id) {
+            // later: the turret's main image moves to the parent's sprite, then the turret is
+            // destroyed (`transfer_unit_order_to_unit`).
+            self.mark_inexact(Inexact::Unsupported("the death of a unit with a turret"));
+        }
+        self.units[unit].order_state = 1;
+        if self.sprite_hidden(unit) {
+            self.hide_unit(unit);
+            self.destroy_unit(unit);
+            return;
+        }
+        let u = &self.units[unit];
+        if u.status_flags & status::HALLUCINATION != 0 && u.status_flags & SELF_DESTRUCTED == 0 {
+            let sprite = u.flingy.sprite;
+            let pos = u.flingy.position;
+            let (elevation, visibility) = (
+                self.sprites[sprite].elevation,
+                self.sprites[sprite].visibility,
+            );
+            if let Some(s) =
+                self.create_lone_sprite(HALLUCINATION_DEATH, pos.x.into(), pos.y.into(), 0)
+            {
+                self.set_sprite_elevation(s, elevation.wrapping_add(1));
+                self.set_sprite_visibility(s, visibility);
+            }
+            self.hide_unit(unit);
+            self.destroy_unit(unit);
+            return;
+        }
+        self.unit_set_animation(unit, Animation::Death, true);
+        self.unit_death_cleanup(unit);
+    }
+
+    /// `hide_unit`: references without the hidden walk, bullet references,
+    /// selections, collision tracking, movement, active to hidden list, sprites hidden. A unit
+    /// already hidden is left alone.
+    pub(crate) fn hide_unit(&mut self, unit: Slot) {
+        if self.sprite_hidden(unit) {
+            return;
+        }
+        self.remove_references(unit, false);
+        self.clear_bullet_references(unit);
+        self.selections.remove_everywhere(unit);
+        self.end_collision_tracking(unit);
+        self.reset_unit_movement(unit);
+        self.units.active.unlink(&mut self.units.links, unit);
+        self.units.hidden.insert_second(&mut self.units.links, unit);
+        let sprite = self.units[unit].flingy.sprite;
+        self.hide_sprite(sprite);
+        let sub = self.units[unit].subunit;
+        if sub.is_some() && self.units[sub].flingy.sprite.is_some() {
+            let s = self.units[sub].flingy.sprite;
+            self.hide_sprite(s);
+        }
+    }
+
+    /// `destroy_unit`: the subunit first, then the cleanup and the sprite.
+    pub(crate) fn destroy_unit(&mut self, unit: Slot) {
+        let sub = self.units[unit].subunit;
+        if sub.is_some() && !crate::collision::is_subunit_type(self.units[unit].unit_id) {
+            self.destroy_unit(sub);
+            self.units[unit].subunit = Slot::NONE;
+        }
+        self.unit_death_cleanup(unit);
+        let sprite = self.units[unit].flingy.sprite;
+        if sprite.is_some() {
+            self.destroy_sprite(sprite);
+            self.units[unit].flingy.sprite = Slot::NONE;
+        }
+    }
+
+    /// `unit_death_cleanup`.
+    pub(crate) fn unit_death_cleanup(&mut self, unit: Slot) {
+        let id = self.units[unit].unit_id;
+        let rf = units::SPECIAL_ABILITY_FLAGS[id.index()];
+        if matches!(
+            id.0,
+            0x48 | 0x52 | 0x53 | 0x51 | 0x49 | 0x55 | 0x0e | 0x6c | 0x86
+        ) || matches!(id.0, 0x01 | 0x10 | 0x64 | 0x68)
+        {
+            self.mark_inexact(Inexact::Unsupported(
+                "hangar, nuke and nydus links at death",
+            ));
+        }
+        if crate::command::is_mineral_field(id.0) {
+            self.mark_inexact(Inexact::Unsupported("a resource's gatherers at its death"));
+        }
+        if id.0 == 0x9c {
+            self.mark_inexact(Inexact::Unsupported("a pylon's death"));
+        }
+        let hidden = self.sprite_hidden(unit);
+        let u = &self.units[unit];
+        if u.status_flags & status::LOADED != 0 || units::SPACE_PROVIDED[id.index()] != 0 {
+            self.mark_inexact(Inexact::Unsupported("transports at death"));
+        }
+        self.remove_references(unit, true);
+        self.clear_bullet_references(unit);
+        if crate::collision::is_subunit_type(id) {
+            self.mark_inexact(Inexact::Unsupported("a turret's death"));
+            return;
+        }
+        if !hidden && matches!(id.0, 0x6e | 0x95 | 0x9d) {
+            self.mark_inexact(Inexact::Unsupported(
+                "a gas building turning back into a geyser",
+            ));
+            return;
+        }
+        self.stop_moving(unit);
+        if !hidden {
+            self.end_collision_tracking(unit);
+        }
+        let flags = self.units[unit].status_flags;
+        if rf & BUILDING == 0 && flags & status::INVISIBILITY != 0 {
+            self.mark_inexact(Inexact::Unsupported("a cloaked unit's death"));
+        }
+        if flags & status::GROUNDED_BUILDING != 0 {
+            self.mark_inexact(Inexact::Unsupported("a landed building's death"));
+        }
+        self.free_unit_path(unit);
+        let u = &self.units[unit];
+        let trained = u.secondary_order_target.unit;
+        if trained.is_some() && matches!(u.secondary_order.0, 0x26 | 0x3f) {
+            self.kill_unit(trained);
+        }
+        if self.units[unit].secondary_order != order::NOTHING {
+            let u = &mut self.units[unit];
+            u.secondary_order = order::NOTHING;
+            u.secondary_order_state = 0;
+            u.secondary_order_target = Target::default();
+        }
+        if self.units[unit].worker.powerup.is_some() {
+            self.mark_inexact(Inexact::Unsupported("dropping a carried powerup"));
+        }
+        self.selections.remove_everywhere(unit);
+        self.count_unit(unit, -1);
+        if self.units[unit].status_flags & status::COMPLETED != 0 {
+            self.count_completed(unit, -1);
+        }
+        let p = usize::from(self.units[unit].player);
+        self.units.players[p].unlink(&mut self.units.player_links, unit);
+        let list = if matches!(id.0, 0x21 | 0x65) {
+            &mut self.units.revealers
+        } else if hidden {
+            &mut self.units.hidden
+        } else {
+            &mut self.units.active
+        };
+        list.unlink(&mut self.units.links, unit);
+        self.units.dying.insert_second(&mut self.units.links, unit);
+    }
+
+    /// `remove_references(U, include_hidden)`: every active unit (and with
+    /// `include_hidden` every hidden one) forgets `dead` (1.7).
+    pub(crate) fn remove_references(&mut self, dead: Slot, include_hidden: bool) {
+        let mut cur = self.units.active.head();
+        while let Some(u) = cur.get() {
+            cur = self.units.links[u.index()].next;
+            self.clear_references_to(u, dead);
+        }
+        if !include_hidden {
+            return;
+        }
+        let mut cur = self.units.hidden.head();
+        while let Some(u) = cur.get() {
+            cur = self.units.links[u.index()].next;
+            self.clear_references_to(u, dead);
+        }
+        let w = &self.units[dead].worker;
+        let target = w.harvest_target;
+        if units::SPECIAL_ABILITY_FLAGS[self.units[dead].unit_id.index()] & 0x8 != 0
+            && target.is_some()
+        {
+            // later: `remove_worker_from_resource_gathering` (`gathering.md` 2.1).
+            self.mark_inexact(Inexact::Unsupported("a worker's death while gathering"));
+        }
+    }
+
+    /// `clear_unit_references_to_unit` on one unit and its subunit.
+    fn clear_references_to(&mut self, u: Slot, dead: Slot) {
+        let dead_pos = self.units[dead].flingy.position;
+        let r = &mut self.units[u];
+        for t in [
+            &mut r.secondary_order_target.unit,
+            &mut r.order_target.unit,
+            &mut r.flingy.move_target.unit,
+            &mut r.previous_attacker,
+            &mut r.connected,
+        ] {
+            if *t == dead {
+                *t = Slot::NONE;
+            }
+        }
+        let flags = units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()];
+        if flags & 0x8 != 0 {
+            if r.worker.current_harvest_target == dead {
+                r.worker.current_harvest_target = Slot::NONE;
+            }
+            if r.worker.is_harvesting != 0 && r.worker.harvest_target == dead {
+                r.worker.is_harvesting = 0;
+                r.worker.harvest_target = Slot::NONE;
+            }
+        } else if r.status_flags & status::GROUNDED_BUILDING != 0 && r.building.addon == dead {
+            r.building.addon = Slot::NONE;
+        }
+        if can_rally(r.unit_id.0) && r.rally.unit == dead {
+            r.rally = Target {
+                pos: dead_pos,
+                unit: Slot::NONE,
+            };
+        }
+        let sub = r.subunit;
+        if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
+            self.clear_references_to(sub, dead);
+        }
+        let mut cur = self.units[u].order_queue.head();
+        while let Some(o) = cur.get() {
+            cur = self.orders.links[o.index()].next;
+            if self.orders.arena[o].target.unit == dead {
+                self.remove_queued_order(u, o);
+            }
+        }
+    }
+
+    /// `clear_unit_references_from_bullets` (`weapons.md` 2.3).
+    pub(crate) fn clear_bullet_references(&mut self, dead: Slot) {
+        let pos = self.units[dead].flingy.position;
+        let mut cur = self.bullets.active.head();
+        while let Some(b) = cur.get() {
+            cur = self.bullets.links[b.index()].next;
+            let r = &mut self.bullets[b];
+            if r.target.unit == dead {
+                r.target = Target {
+                    pos,
+                    unit: Slot::NONE,
+                };
+            }
+            if r.parent == dead {
+                r.parent = Slot::NONE;
+            }
+        }
+    }
+
+    /// The dying-list pass (`death.md` 1.12, kernel pass 5).
+    pub(crate) fn step_dying_units(&mut self) {
+        let mut cur = self.units.dying.head();
+        while let Some(u) = cur.get() {
+            cur = self.units.links[u.index()].next;
+            let sprite = self.units[u].flingy.sprite;
+            if sprite.is_some() && self.sprites[sprite].flags & sprite_flags::HIDDEN != 0 {
+                self.destroy_sprite(sprite);
+                self.units[u].flingy.sprite = Slot::NONE;
+            }
+            let sprite = self.units[u].flingy.sprite;
+            if sprite.is_some() && self.step_sprite(sprite) != SpriteStep::Alive {
+                self.units[u].flingy.sprite = Slot::NONE;
+            }
+            if self.units[u].status_flags & CREEP_RETRY != 0 {
+                self.mark_inexact(Inexact::Unsupported("a dying unit's creep update"));
+            }
+            if self.units[u].flingy.sprite.is_some() {
+                let player = self.units[u].player;
+                if self.vision_refresh
+                    && self.players.kinds.get(usize::from(player)) == Some(&player_kind::HUMAN)
+                {
+                    let mask = self.players.shared_vision[usize::from(player)];
+                    self.reveal_around(u, mask, 1);
+                }
+                self.update_unit_visibility(u);
+                continue;
+            }
+            self.clear_order_queue(u);
+            self.units.dying.unlink(&mut self.units.links, u);
+            self.units.pool.release(&mut self.units.links, u);
+        }
+    }
+}

@@ -260,10 +260,7 @@ impl Game {
         let mut target = self.clamp_type_to_map(id, Point::new(x as i16, y as i16));
         self.units[scv].order_target.pos = target;
         let pos = self.unit_pos(scv);
-        let delta = (
-            target.x.wrapping_sub(pos.x),
-            target.y.wrapping_sub(pos.y),
-        );
+        let delta = (target.x.wrapping_sub(pos.x), target.y.wrapping_sub(pos.y));
         if self.step_blocked_by_terrain(scv, delta) {
             let ix0 = w16(px0 + l + 1).max(sx0);
             let ix1 = w16(px1 - r - 1).min(sx1);
@@ -300,7 +297,10 @@ impl Game {
         );
         let d = f.facing.wrapping_sub(want);
         let w = units::GROUND_WEAPON[self.units[scv].unit_id.index()];
-        let angle = weapons::ATTACK_ANGLE.get(usize::from(w)).copied().unwrap_or(0);
+        let angle = weapons::ATTACK_ANGLE
+            .get(usize::from(w))
+            .copied()
+            .unwrap_or(0);
         d.min(0u8.wrapping_sub(d)) <= angle
     }
 
