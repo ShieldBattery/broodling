@@ -58,7 +58,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("fs2v2-long", 2),
     ("fs2v2-windows", 90),
     ("mix-f0001", 104),
-    ("mix-f9495", 0),
+    ("mix-f9495", 105),
     ("mix-long", 0),
     ("polestar-f1000", 100),
     ("polestar-f10495", 105),
