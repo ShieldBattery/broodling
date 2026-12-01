@@ -9,6 +9,7 @@ mod patrol;
 mod pursuit;
 mod spells;
 mod splash;
+mod stasis;
 mod stationary;
 
 pub(crate) use attack::AUTO_ATTACK;

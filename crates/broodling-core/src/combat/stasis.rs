@@ -1,0 +1,163 @@
+//! Stasis Field (`spells-protoss.md` 1.3, `unit-timers.md` 3.4) and the disable shared with
+//! lockdown and maelstrom (`spells-protoss.md` 1.1): `disable_unit` and the disable end.
+
+use crate::finder::Rect;
+use crate::game::{Game, Inexact};
+use crate::list::Slot;
+use crate::unit::status;
+use broodling_rules::generated::{orders, units};
+use broodling_rules::iscript::Animation;
+use broodling_rules::{ImageId, OrderId, SpriteId};
+
+/// The field's lone sprite.
+const STASIS_SPRITE: SpriteId = SpriteId(0x169);
+/// The stasis overlays, small to large.
+const STASIS_OVERLAY: u16 = 0x16d;
+/// Status ticks of a new stasis.
+const STASIS_TIMER: u8 = 0x83;
+/// Half the side of the square the field covers.
+const STASIS_REACH: i16 = 0x30;
+const INTERCEPTOR_RETURN: OrderId = OrderId(0x45);
+/// units.dat special ability flags.
+const BUILDING: u32 = 0x1;
+const TYPE_INVINCIBLE: u32 = 0x2000_0000;
+
+impl Game {
+    /// Effect 0xC, `apply_stasis_field_at_position(x, y, caster)`, for a stored
+    /// target position other than (0, 0): the field's lone sprite, then every unit
+    /// of the border query `± 48` that is not the caster, invincible (so not already in stasis),
+    /// a building or burrowed is put in stasis (`stasis_field_area_callback`).
+    pub(super) fn stasis_field_effect(&mut self, bullet: Slot) {
+        let b = self.bullets[bullet];
+        let p = b.target.pos;
+        if p.x == 0 && p.y == 0 {
+            return;
+        }
+        let (x, y) = (i32::from(p.x), i32::from(p.y));
+        if let Some(s) = self.create_lone_sprite(STASIS_SPRITE, x, y, 0) {
+            self.sprites[s].elevation = 0x11;
+            self.update_visibility_point(s);
+        }
+        let rect = Rect::new(
+            p.x.wrapping_sub(STASIS_REACH),
+            p.y.wrapping_sub(STASIS_REACH),
+            p.x.wrapping_add(STASIS_REACH),
+            p.y.wrapping_add(STASIS_REACH),
+        );
+        let mut found = self.query.take();
+        self.finder.border_query(rect, &mut found);
+        for &u in &found {
+            let f = self.units[u].status_flags;
+            let building = units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & BUILDING;
+            if u == b.parent || f & (status::INVINCIBLE | status::BURROWED) != 0 || building != 0 {
+                continue;
+            }
+            self.apply_stasis(u, STASIS_TIMER);
+        }
+        found.clear();
+        self.query.give(found);
+    }
+
+    /// `unit_apply_stasis(unit, duration)`: a fresh stasis adds the overlay and
+    /// makes the unit invincible; the timer keeps the larger value; then `disable_unit`.
+    fn apply_stasis(&mut self, unit: Slot, duration: u8) {
+        if self.units[unit].effects.stasis == 0 {
+            let s = self.overlay_size_index(unit);
+            self.add_top_overlay_to_subunit_or_self(unit, ImageId(STASIS_OVERLAY + s));
+            self.units[unit].status_flags |= status::INVINCIBLE;
+        }
+        let e = &mut self.units[unit].effects;
+        e.stasis = e.stasis.max(duration);
+        self.disable_unit(unit);
+    }
+
+    /// `disable_unit`. The selection and button refresh at the end are local.
+    pub(crate) fn disable_unit(&mut self, unit: Slot) {
+        let sub = self.units[unit].subunit;
+        if sub.is_some() {
+            self.units[sub].status_flags |= status::DISABLED;
+        }
+        self.stop_moving(unit);
+        if matches!(self.units[unit].unit_id.0, 0x01 | 0x10 | 0x64 | 0x68) {
+            // `cancel_unit_nuclear_strike`: unlinks a missile in the related field.
+            let r = self.units[unit].connected;
+            if r.is_some() && self.units[r].unit_id.0 == 0x0e {
+                self.units[unit].connected = Slot::NONE;
+                self.units[r].connected = Slot::NONE;
+            }
+        }
+        if matches!(self.units[unit].unit_id.0, 0x48 | 0x52) {
+            // `order_carrier_interceptors_return`.
+            let mut cur = self.units[unit].hangar_outside.head();
+            while let Some(c) = cur.get() {
+                cur = self.units.hangar_links[c.index()].next;
+                self.issue_immediate_order_without_target(c, INTERCEPTOR_RETURN);
+            }
+        }
+        let u = &mut self.units[unit];
+        if matches!(u.order.0, 0x22 | 0x46) {
+            u.order_state = 0;
+        }
+        // orders.dat column 9: the order keeps its target unit while disabled.
+        if orders::UNKNOWN_9[u.order.index()] == 0 {
+            u.order_target.unit = Slot::NONE;
+        }
+        self.reset_unbreakable_iscript(unit);
+        self.set_buttons(unit, 0xe4);
+    }
+
+    /// The stasis row of the status tick: decrement, and expire at 0 (`unit_expire_stasis`).
+    pub(crate) fn stasis_tick(&mut self, unit: Slot) {
+        let e = &mut self.units[unit].effects;
+        if e.stasis == 0 {
+            return;
+        }
+        e.stasis -= 1;
+        if e.stasis != 0 {
+            return;
+        }
+        if !crate::timers::is_disabled(&self.units[unit]) {
+            let id = self.units[unit].unit_id.0;
+            self.set_buttons(unit, id);
+        }
+        // `unit_clear_temporary_invincibility`: kept for an invincible type.
+        let id = self.units[unit].unit_id;
+        if id.index() >= units::COUNT
+            || units::SPECIAL_ABILITY_FLAGS[id.index()] & TYPE_INVINCIBLE == 0
+        {
+            self.units[unit].status_flags &= !status::INVINCIBLE;
+        }
+        self.end_disable_effect(unit, STASIS_OVERLAY, STASIS_OVERLAY + 2);
+    }
+
+    /// `end_unit_disable_effect(unit, lo, hi)`.
+    fn end_disable_effect(&mut self, unit: Slot, lo: u16, hi: u16) {
+        let sprite = self.units[unit].flingy.sprite;
+        let sub = self.units[unit].subunit;
+        let mut image = self.first_image_in_range(sprite, lo, hi);
+        if sub.is_some() {
+            if image.is_none() {
+                image = self.first_image_in_range(self.units[sub].flingy.sprite, lo, hi);
+            }
+            if !crate::timers::is_disabled(&self.units[unit]) {
+                self.units[sub].status_flags &= !status::DISABLED;
+                let idle = OrderId(units::RETURN_TO_IDLE[self.units[sub].unit_id.index()]);
+                self.issue_immediate_order_without_target(sub, idle);
+            }
+        }
+        if let Some(i) = image {
+            self.image_set_animation(i, Animation::Death);
+        }
+        let u = &self.units[unit];
+        // `resume_waiting_worker_gathering_if_resource_idle` acts only on a
+        // worker waiting in 0x52 or 0x56 state 2.
+        if !crate::timers::is_disabled(u)
+            && matches!(u.order.0, 0x52 | 0x56)
+            && u.order_state == 2
+            && u.worker.harvest_target.is_some()
+        {
+            self.mark_inexact(Inexact::Unsupported("a waiting worker leaving a disable"));
+        }
+        self.units[unit].order_wait = 15;
+    }
+}

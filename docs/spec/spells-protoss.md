@@ -150,6 +150,19 @@ secondary order on its next body step. Expiry is `unit-timers.md` 3.4. Re-applic
 transformation (`unit_reapply_stasis`) zeroes the timer and calls the same function
 with the old value, so the overlay and invincibility are recreated.
 
+The callback's tests are exactly: not the caster, not invincible (`unit_is_invincible`, flag
+0x04000000), not a building (`unit_is_building`: units.dat flag 1, false for ids
+`>= 0xE4`), not burrowed. The position test is in `do_missile_damage` (bullet
++0x78 and +0x7A, either nonzero). `disable_unit`'s keep-target column is orders.dat column 9
+(array (unnamed), two 0xC0-byte columns after column 7).
+`cancel_unit_nuclear_strike` clears the ghost's and the missile's related links
+only when the related unit is a Nuclear Missile. Expiry (`unit_expire_stasis`):
+timer 0; if not disabled, the type's button card; `unit_clear_temporary_invincibility`
+(flag 0x04000000 cleared unless the id is below 0xE4 with units.dat flag
+0x20000000); `end_unit_disable_effect(0x16D, 0x16F)`.
+
+Witnessed: `mix-long` 23303 (an Arbiter's stasis) through its expiry, exact to 27000.
+
 ### 1.4 Maelstrom
 
 Weapon 0x6C (behaviour 5, effect 0x16). `apply_maelstrom_at_position(target position, parent)`,
