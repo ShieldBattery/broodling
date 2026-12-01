@@ -117,6 +117,8 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("runB", 19),
     ("taucross-f6795", 155),
     ("team11-zero", 2),
+    ("turret-f23760", 140),
+    ("turret-f30430", 130),
     ("tvb6-nuke", 65),
     ("tvb6-zero", 2),
     ("tvp-f20160", 230),

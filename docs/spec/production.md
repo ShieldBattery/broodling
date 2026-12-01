@@ -211,6 +211,19 @@ Two of the generic tests, read in `check_dat_requirements`:
   0xFF1D is the plain "right-click action is not 0" test.
 - **0xFF16** (worker) is units.dat special ability flag 0x8 (`unit_is_worker`). It is the whole
   program of the gathering orders 0x4F, 0x50, 0x54, 0x55, 0x56 and 0x5A.
+- **0xFF0D** is `unit_specific2_unit_pointer` (the union at +0x128) null. Its only
+  stock program is order 0x2E (Build Nydus Exit), `is Nydus Canal, FF0D`; the current-unit group
+  fails first for any other type, so only a canal's +0x128 (its exit) is ever read. The engine
+  reads the canal's exit and reports any other unit reaching the op as non-stock. Witnessed up to
+  the exit's placement: `nydus-f27150` (legacy, frame 27284; the step itself stops at the unbuilt
+  Nydus exit build, so the pass is seen only through the game going on to place the exit).
+- **0xFF1A** is `unit_is_subunit_type` (units.dat flag 0x10). Its stock programs are
+  0x04 Turret Guard and 0x16 Turret Attack, both `FF1A FF1E`. A right click whose selection holds
+  a turret checks 0x16 against the turret itself (`issue_right_click_to_command_selection`).
+  Witnessed: `turret-f23760` (legacy, a Goliath turret at 23778) and `turret-f30430` (1.23, a
+  Goliath turret at 30445), each step equal to the game. Neither game is exact from frame 0
+  (both differ from the real game before their windows for reasons not yet found), so neither
+  window is chained from game start.
 
 **0xFF02 in the units interpreter.** State across the program: `pending` (starts 0) and
 `unmatched` (starts 1). For 0xFF02 `X`:

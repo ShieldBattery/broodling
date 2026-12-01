@@ -328,13 +328,25 @@ impl Game {
                 broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x40
                     != 0,
             )),
+            // 0xFF0D: `unit_specific2_unit_pointer` (+0x128) null: +1, else fail 8/0. The only
+            // stock program with it (0x2E) first requires a Nydus Canal, whose field is its exit.
+            Op::NoUnitLink if generic && u.unit_id.0 == 0x86 => {
+                test(u.held.nydus_exit.unwrap_or(Slot::NONE).is_none())
+            }
+            Op::NoUnitLink if generic => {
+                self.mark_inexact(Inexact::NonStock("requirement op 0xFF0D on a non-canal"));
+                Step::End(false)
+            }
+            // 0xFF1A: `unit_is_subunit_type` (units.dat flag 0x10): +1, else fail
+            // 0x13/0.
+            Op::SubunitType if generic => test(crate::collision::is_subunit_type(u.unit_id)),
             Op::FlyingBuildingType if generic => test(
                 broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x20
                     != 0,
             ),
             _ => {
                 // Ops no stock program of this order path reaches: add-ons, hangars, nukes,
-                // spider mines, the unit-specific link and the right-click tests.
+                // spider mines and the right-click tests.
                 self.mark_inexact(Inexact::Unsupported(unbuilt_op(op, mode)));
                 Step::End(false)
             }
