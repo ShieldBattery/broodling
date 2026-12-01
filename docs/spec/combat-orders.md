@@ -219,7 +219,8 @@ frame 10593 (`polestar-f10495`).
 **Previous attacker writes** (`unit_was_hit`, called by the damage code of
 `weapons.md`; the decision is recorded here because Player Guard consumes it). With attacker `A`
 of another player: `last_attacking_player = A.player`; (computer: previous attacker set if empty,
-AI hook); reveal `A` to the victim's owner if asked and `A` is detected; `A` in a bunker → `A` =
+AI hook); reveal `A` to the victim's owner if asked and `A` is detected (at `A`'s own position); `A`
+in a bunker → `A` = its related unit =
 the bunker. Then if `should_switch_attack_target(V, V.previous_attacker, A)` (`A` is
 not the current one and is an enemy; true if there is none, or it cannot be attacked, or it is no
 enemy, or `A` is in current weapon range and the current is not):

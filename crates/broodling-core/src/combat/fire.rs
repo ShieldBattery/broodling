@@ -343,10 +343,12 @@ impl Game {
         if reveal && vp < 8 && !self.invisible_to(a, vp) {
             self.reveal_around(a, 1 << vp, 1);
         }
-        if self.units[a].status_flags & status::IN_BUNKER != 0 {
-            self.mark_inexact(Inexact::Unsupported("an attacker in a bunker"));
-        }
-        let src = a;
+        // From here on a unit firing from a bunker is the bunker, its related unit.
+        let src = if self.units[a].status_flags & status::IN_BUNKER != 0 {
+            self.units[a].connected
+        } else {
+            a
+        };
         let current = self.units[v].previous_attacker;
         if self.should_switch_attack_target(v, current, src) {
             let vu = &self.units[v];
