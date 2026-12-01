@@ -162,20 +162,23 @@ impl Game {
             }
         }
         if flags & status::GROUNDED_BUILDING != 0 {
-            // Step 12 acts only on an add-on, research, an upgrade, a queued unit or a Zerg
-            // building; a mineral field or an idle building has none of them.
+            // Step 12, in order: add-ons, research, upgrade, the
+            // queue, then Zerg creep.
+            let b = &self.units[unit].building;
+            if b.addon.is_some() || b.addon_type != 0 {
+                // later: `cancel_addon_construction` and `unit_detach_addon`.
+                self.mark_inexact(Inexact::Unsupported("an add-on at its building's death"));
+            }
+            self.cancel_research_on_unit_death(unit);
+            self.cancel_upgrade_on_unit_death(unit);
+            // `unit_build_queue_entry_is_unit`: the current entry is at most 0x69.
             let u = &self.units[unit];
-            let b = &u.building;
-            let current = u.build_queue[usize::from(u.current_build_slot) % 5];
-            let zerg = units::STAR_EDIT_GROUP_FLAGS[id.index()] & 1 != 0;
-            if b.addon.is_some()
-                || b.addon_type != 0
-                || b.tech != 0x2c
-                || b.upgrade != 0x3d
-                || current < 0xe4
-                || zerg
-            {
-                self.mark_inexact(Inexact::Unsupported("a busy or Zerg building's death"));
+            if u.build_queue[usize::from(u.current_build_slot) % 5] <= 0x69 {
+                self.clear_build_queue(unit);
+            }
+            if units::STAR_EDIT_GROUP_FLAGS[id.index()] & 1 != 0 {
+                // later: a morphing building completed, then `update_creep_spread_for_unit`.
+                self.mark_inexact(Inexact::Unsupported("a Zerg building's death"));
             }
         }
         self.free_unit_path(unit);

@@ -18,6 +18,11 @@ const FIRST_BW_UPGRADE: u8 = 0x2e;
 /// The upgrades `player_gained_upgrade` applies to existing units (`production.md` 1.5).
 const UNIT_UPGRADES: [u8; 10] = [0x11, 0x1a, 0x1b, 0x1c, 0x1d, 0x22, 0x25, 0x27, 0x2a, 0x35];
 
+/// A death refund: `cost * 3 / 4`, the cost zero-extended, so the signed division truncates.
+const fn three_quarters(cost: u16) -> u16 {
+    (cost as u32 * 3 / 4) as u16
+}
+
 impl Game {
     /// The one live selected unit, if exactly one.
     fn single_selected(&mut self, player: u8) -> Option<Slot> {
@@ -221,6 +226,44 @@ impl Game {
         b.tech = NO_TECH;
         b.research_time = 0;
         self.unit_set_animation(unit, Animation::WorkingToIdle, true);
+    }
+
+    /// `cancel_research_on_unit_death`: 3/4 of the cost back (each resource
+    /// truncated), the researching bit and the unit's fields cleared; no animation.
+    pub(crate) fn cancel_research_on_unit_death(&mut self, unit: Slot) {
+        let tech = self.units[unit].building.tech;
+        if tech == NO_TECH {
+            return;
+        }
+        let player = self.units[unit].player;
+        let t = usize::from(tech);
+        let (m, g) = (techdata::MINERAL_COST[t], techdata::GAS_COST[t]);
+        self.pay(player, three_quarters(m), three_quarters(g), true);
+        if tech < 64 {
+            self.players.researching[usize::from(player)] &= !(1 << tech);
+        }
+        let b = &mut self.units[unit].building;
+        b.tech = NO_TECH;
+        b.research_time = 0;
+    }
+
+    /// `cancel_upgrade_on_unit_death`: 3/4 of the cost at the player's current
+    /// level back, the upgrading bit and the unit's fields cleared; no animation.
+    pub(crate) fn cancel_upgrade_on_unit_death(&mut self, unit: Slot) {
+        let up = self.units[unit].building.upgrade;
+        if up == NO_UPGRADE {
+            return;
+        }
+        let player = self.units[unit].player;
+        let (m, g) = self.upgrade_cost(player, up);
+        self.pay(player, three_quarters(m), three_quarters(g), true);
+        if up < 64 {
+            self.players.upgrading[usize::from(player)] &= !(1 << up);
+        }
+        let b = &mut self.units[unit].building;
+        b.upgrade = NO_UPGRADE;
+        b.research_time = 0;
+        b.upgrade_level = 0;
     }
 
     /// Cancel Upgrade (0x33, `cancel_upgrade`).

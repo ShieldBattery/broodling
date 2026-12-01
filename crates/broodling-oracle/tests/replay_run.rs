@@ -33,7 +33,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("polestar-f11995", 12099),
     ("fs2v2-long", 7900),
     ("fs2v2-f5295", 5400),
-    ("dlair-long", 12100),
+    ("dlair-long", 12200),
     ("dlair-f10695", 10799),
     ("anthem-long", 13300),
     ("anthem-f2900", 3000),

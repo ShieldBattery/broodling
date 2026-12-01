@@ -272,9 +272,15 @@ In order. `U` is the dying unit.
     clears its occupied footprint (`unit-finder.md`).
 11. Not a building: invisibility effects cleared; off the invisible list if no longer counted; a
     cloaked unit is decloaked (with a local sound).
-12. A landed building (producer death, `production.md` 1.6): cancel an add-on under construction;
-    detach an add-on (`unit_detach_addon`); cancel research and upgrade (75 % refunds); if the
-    current queue entry is a unit type, `clear_build_queue`; local placement refresh. **Zerg**
+12. A landed building (producer death, `production.md` 1.6): cancel an
+    add-on under construction (order 0x25 with an incomplete current build unit); detach an add-on
+    (`unit_detach_addon`); cancel research (tech not 0x2C) and upgrade (not 0x3D), tested
+    separately (75 % refunds, `cancel_research_on_unit_death` and
+    `cancel_upgrade_on_unit_death`: each resource `cost * 3 / 4` truncated, the
+    upgrade's cost at the player's current level in 16 bits; the player's bit cleared; tech or
+    upgrade, research time and target level reset; no animation); if the current queue entry is
+    at most 0x69 (`unit_build_queue_entry_is_unit`), `clear_build_queue`; local
+    placement refresh. Witnessed: a Forge destroyed while upgrading, Dragon's Lair frame 12120. **Zerg**
     (race 0): a morphing building gets its completed flag set, then
     `update_creep_spread_for_unit` (`creep.md` 3.4); on failure unit flag 0x4000.
 13. A flying-building type whose landing byte (+0x117) is set: clear tile flag
