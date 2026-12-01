@@ -12,13 +12,15 @@
 //!   move up: raise one when a subsystem is built.
 //!
 //! Both apply to the captures with a floor. A capture without one (newly recorded) is stepped and
-//! reported only; it is enrolled by giving it a floor and listing its open differences.
+//! reported only, its differing exact pairs printed as `KNOWN_DIFFERENCES` rows to add.
+//! `BROODLING_ENROL=1` (release) rewrites [`EQUAL_FLOOR`] from the run, enrolling every capture
+//! on disk; see `README.md`.
 //!
 //! Run with `--release -- --nocapture`. A debug build checks every tenth pair only and skips the
 //! floors, so `cargo test --workspace` stays usable; `BROODLING_STEP_ALL=1` checks every pair in
 //! any build. `BROODLING_STEP_CAPTURE=<name>` limits the run to one capture,
 //! `BROODLING_STEP_REPORT=<file>` writes the map there, `BROODLING_STEP_TRACE=1` prints each
-//! pair before it runs. Captures run in parallel, each printed whole in name order
+//! pair before it runs, `BROODLING_STEP_DETAIL=1` the differences of each differing exact pair. Captures run in parallel, each printed whole in name order
 //! (`BROODLING_TEST_THREADS` sets the workers).
 
 #[macro_use]
@@ -45,33 +47,12 @@ const KNOWN_DIFFERENCES: &[(&str, u32, &str)] = &[
     ("polestar-f14495", 14528, TRIGGER_RUN),
     ("polestar-f14495", 14541, TRIGGER_RUN),
     ("polestar-f14495", 14572, TRIGGER_RUN),
-    ("mix-f0001", 5, CRITTER_PATH),
-    ("mix-f0001", 11, CRITTER_PATH),
-    ("mix-f0001", 17, CRITTER_PATH),
-    ("mix-f0001", 23, CRITTER_PATH),
-    ("mix-f0001", 29, CRITTER_PATH),
-    ("mix-f0001", 35, CRITTER_PATH),
-    ("mix-f0001", 41, CRITTER_PATH),
-    ("mix-f0001", 47, CRITTER_PATH),
-    ("mix-f0001", 53, CRITTER_PATH),
-    ("mix-f0001", 59, CRITTER_PATH),
-    ("mix-f0001", 65, CRITTER_PATH),
-    ("mix-f0001", 71, CRITTER_PATH),
-    ("mix-f0001", 77, CRITTER_PATH),
-    ("mix-f0001", 83, CRITTER_PATH),
-    ("mix-f0001", 89, CRITTER_PATH),
-    ("mix-f0001", 95, CRITTER_PATH),
-    ("mix-f0001", 101, CRITTER_PATH),
 ];
 
 /// The trigger run writes each melee trigger's flags and current action, the victory states,
 /// the current player and the result-check timer, and a leave frees the leaver's list; the
 /// engine holds those (`held`) and does not run them yet.
 const TRIGGER_RUN: &str = "the trigger step's node state, victory states and timer are held";
-
-/// mix-long (Polypoid): a critter's path (unit type 0x5a, path record and flingy flags) differs
-/// every six frames from frame 5; the pathfinding divergence of frame 1 under investigation.
-const CRITTER_PATH: &str = "a critter's path record and flingy flags differ every six frames";
 
 /// The fewest equal pairs each capture must give when every pair is checked. Only ever raised.
 const EQUAL_FLOOR: &[(&str, usize)] = &[
@@ -85,14 +66,16 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("dlair-f10695", 104),
     ("dlair-long", 2),
     ("dragons-lair-zvp", 2),
+    ("ffa7-long", 0),
     ("fighting-spirit-2v2", 2),
     ("fs2v2-f10745", 86),
     ("fs2v2-f5295", 105),
     ("fs2v2-f9795", 104),
     ("fs2v2-long", 2),
     ("fs2v2-windows", 90),
-    ("mix-f0001", 86),
+    ("mix-f0001", 103),
     ("mix-f9495", 0),
+    ("mix-long", 0),
     ("polestar-f1000", 100),
     ("polestar-f10495", 105),
     ("polestar-f11995", 104),
@@ -113,15 +96,26 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("polestar-f9895", 105),
     ("polestar-long", 2),
     ("polestar-windows", 200),
-    ("pvz-f12170", 75),
+    ("ptz-long", 0),
+    ("ptz-windows", 170),
+    ("pvp-long", 0),
+    ("pvt-long", 0),
+    ("pvz-f12170", 90),
     ("pvz-f9295", 305),
+    ("pvz-long", 0),
     ("runA", 19),
     ("runB", 19),
+    ("tvp-long", 0),
+    ("tvt-long", 0),
+    ("tvt-windows", 140),
     ("tvz-f11495", 104),
     ("tvz-f13995", 83),
-    ("tvz-f16295", 20),
-    ("tvz-f16790", 4),
+    ("tvz-f16295", 104),
+    ("tvz-f16790", 75),
     ("tvz-f8295", 105),
+    ("tvz-long", 0),
+    ("tvz2-long", 0),
+    ("tvz2-windows", 285),
 ];
 
 /// Pairs checked in a debug build: one in this many.
@@ -155,14 +149,21 @@ fn print_window(log: &mut String, capture: &str, first: u32, last: u32, t: &Tall
 /// What one capture gave: its tally, failures and log.
 struct CaptureResult {
     tally: Tally,
+    /// Equal pairs, for enrolment.
+    equal: usize,
+    /// Exact pairs of a capture not enrolled that differ: `KNOWN_DIFFERENCES` rows to add.
+    unlisted: Vec<String>,
     failures: Vec<String>,
     log: String,
 }
 
 fn check_capture(capture: &common::Capture, sampled: bool, trace: bool) -> CaptureResult {
+    let detail = std::env::var_os("BROODLING_STEP_DETAIL").is_some();
     let stride = if sampled { DEBUG_STRIDE } else { 1 };
     let mut out = CaptureResult {
         tally: Tally::default(),
+        equal: 0,
+        unlisted: Vec::new(),
         failures: Vec::new(),
         log: String::new(),
     };
@@ -208,10 +209,21 @@ fn check_capture(capture: &common::Capture, sampled: bool, trace: bool) -> Captu
                     .iter()
                     .any(|&(n, fr, _)| n == capture.name && fr == pf.frame);
                 if r.inexact.is_none() && !known {
-                    for class in r.comparison.by_class().keys() {
-                        if !enrolled {
-                            say!(out.log, "{at}: {class} differs (capture not enrolled)");
-                        } else if !EXACT_CLASSES_ALLOWED.iter().any(|(c, _)| c == class) {
+                    let classes = r.comparison.by_class();
+                    if detail && !classes.is_empty() {
+                        say!(out.log, "{at}:\n{}", r.comparison.summary(4));
+                    }
+                    if !enrolled && !classes.is_empty() {
+                        let names: Vec<&str> = classes.keys().copied().collect();
+                        out.unlisted.push(format!(
+                            "    (\"{}\", {}, \"{} differ\"),",
+                            capture.name,
+                            pf.frame,
+                            names.join(", ")
+                        ));
+                    }
+                    for class in classes.keys().filter(|_| enrolled) {
+                        if !EXACT_CLASSES_ALLOWED.iter().any(|(c, _)| c == class) {
                             out.failures
                                 .push(format!("{at}: {class} differs in an exact pair"));
                         }
@@ -233,6 +245,7 @@ fn check_capture(capture: &common::Capture, sampled: bool, trace: bool) -> Captu
     if let Some((first, t)) = window.take() {
         print_window(&mut out.log, &capture.name, first, last_frame, &t);
     }
+    out.equal = equal;
     if !sampled
         && let Some(&(_, floor)) = EQUAL_FLOOR.iter().find(|(n, _)| *n == capture.name)
         && equal < floor
@@ -257,12 +270,21 @@ fn every_consecutive_pair_steps_like_the_real_game() {
         |c| c.dump_files().len(),
         |c| check_capture(c, sampled, trace),
     );
+    let enrol = common::enrolling();
+    assert!(
+        !enrol || !sampled,
+        "enrol in a release build, every pair checked"
+    );
     let mut total = Tally::default();
     let mut failures = Vec::new();
-    for r in results {
+    let mut unlisted = Vec::new();
+    let mut equal = std::collections::BTreeMap::new();
+    for (c, r) in captures.iter().zip(results) {
         print!("{}", r.log);
         total.merge(r.tally);
         failures.extend(r.failures);
+        unlisted.extend(r.unlisted);
+        equal.insert(c.name.clone(), r.equal);
     }
     let report = total.report();
     println!("== the map of the unbuilt ==\n{report}");
@@ -276,6 +298,16 @@ fn every_consecutive_pair_steps_like_the_real_game() {
             "--test step_conformance`.\n\n```text\n",
         );
         std::fs::write(path, format!("{header}{report}```\n")).expect("report writes");
+    }
+    if !unlisted.is_empty() {
+        println!(
+            "exact pairs differing in captures not enrolled: once enrolled, each needs a \
+             KNOWN_DIFFERENCES row (with what is known) or a fix:\n{}",
+            unlisted.join("\n")
+        );
+    }
+    if enrol && failures.is_empty() {
+        common::write_floors("step_conformance.rs", "EQUAL_FLOOR", &equal);
     }
     if common::oracle_has_captures() && only.is_none() {
         assert!(!captures.is_empty(), "captures are on disk but none loaded");

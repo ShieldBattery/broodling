@@ -4,6 +4,7 @@
 
 use broodling_core::setup::GameSetup;
 use broodling_core::terrain::{MapTiles, Terrain};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -115,6 +116,48 @@ impl Capture {
 /// The map's terrain, built once per capture.
 pub fn terrain(setup: &GameSetup) -> Arc<Terrain> {
     Arc::new(Terrain::build(&MapTiles::from(&setup.map)).expect("terrain builds"))
+}
+
+/// Whether this run enrols the captures on disk (`BROODLING_ENROL=1`): the floor tables are
+/// rewritten from what the run measured instead of checked.
+pub fn enrolling() -> bool {
+    std::env::var_os("BROODLING_ENROL").is_some()
+}
+
+/// Rewrites the table `const NAME: &[(&str, usize)] = &[ .. ];` in the test source `file`: one
+/// row per capture, by name, each the higher of its old floor and `measured`. A capture not
+/// measured (not on this disk) keeps its row.
+pub fn write_floors(file: &str, name: &str, measured: &BTreeMap<String, usize>) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join(file);
+    let src = std::fs::read_to_string(&path).expect("test source reads");
+    let start = src
+        .find(&format!("const {name}: &[(&str, usize)] = &["))
+        .expect("the table is in the file");
+    let end = start + src[start..].find("\n];").expect("the table ends") + 3;
+    let mut rows: BTreeMap<String, usize> = src[start..end]
+        .lines()
+        .filter_map(|l| {
+            let (n, v) = l.trim().strip_prefix("(\"")?.split_once("\", ")?;
+            Some((n.to_string(), v.strip_suffix("),")?.parse().ok()?))
+        })
+        .collect();
+    for (n, &v) in measured {
+        let row = rows.entry(n.clone()).or_default();
+        *row = (*row).max(v);
+    }
+    let mut table = format!("const {name}: &[(&str, usize)] = &[\n");
+    for (n, v) in &rows {
+        table.push_str(&format!("    (\"{n}\", {v}),\n"));
+    }
+    table.push_str("];");
+    let out = format!("{}{table}{}", &src[..start], &src[end..]);
+    std::fs::write(&path, out).expect("test source writes");
+    println!(
+        "enrolled: {name} in tests/{file} rewritten, {} rows",
+        rows.len()
+    );
 }
 
 /// Appends a line to a capture's log, which is printed once the capture is done so that output

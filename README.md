@@ -63,6 +63,20 @@ release suite takes about a minute and a half. In a debug build (plain `cargo te
 about three minutes) the last two check every tenth dump or step and skip the floors;
 `BROODLING_STEP_ALL=1` makes the step test check every step anyway.
 
+A new capture is checked by `round_trip` and `step_conformance` but not held to their ratchets
+until it is **enrolled**, which is one command:
+
+```
+BROODLING_ENROL=1 cargo test --release -p broodling-oracle --test round_trip --test step_conformance -- --nocapture
+```
+
+It rewrites `DUMP_FLOOR` (in `tests/round_trip.rs`) and `EQUAL_FLOOR` (in
+`tests/step_conformance.rs`) from the run, giving every capture on disk a row and raising no floor
+below what it had, and prints, ready to paste, each differing exact pair of a capture that was not
+enrolled. Each of those pairs is fixed or added to `KNOWN_DIFFERENCES` with what is known, in the
+same commit as the capture's `FRONTIERS` row in `tests/replay_run.rs`. Nothing is written if the
+run fails.
+
 To look at a capture directly:
 
 ```

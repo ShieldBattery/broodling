@@ -28,6 +28,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("dlair-f10695", 105),
     ("dlair-long", 205),
     ("dragons-lair-zvp", 3),
+    ("ffa7-long", 232),
     ("fighting-spirit-2v2", 3),
     ("fs2v2-f10745", 91),
     ("fs2v2-f5295", 106),
@@ -57,6 +58,8 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("polestar-f9895", 106),
     ("polestar-long", 228),
     ("polestar-windows", 205),
+    ("ptz-long", 204),
+    ("ptz-windows", 174),
     ("pvp-long", 188),
     ("pvt-long", 346),
     ("pvz-f12170", 91),
@@ -64,6 +67,9 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("pvz-long", 273),
     ("runA", 21),
     ("runB", 21),
+    ("tvp-long", 443),
+    ("tvt-long", 364),
+    ("tvt-windows", 142),
     ("tvz-f11495", 105),
     ("tvz-f13995", 84),
     ("tvz-f16295", 105),
@@ -77,6 +83,8 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
 /// What one capture gave: its dumps checked, classes with counts, failures, and its log.
 struct CaptureResult {
     dumps: usize,
+    /// The dumps on disk, for enrolment.
+    on_disk: usize,
     totals: BTreeMap<String, usize>,
     failures: Vec<String>,
     log: String,
@@ -85,6 +93,7 @@ struct CaptureResult {
 fn check_capture(capture: &common::Capture, stride: usize) -> CaptureResult {
     let mut r = CaptureResult {
         dumps: 0,
+        on_disk: 0,
         totals: BTreeMap::new(),
         failures: Vec::new(),
         log: String::new(),
@@ -92,6 +101,7 @@ fn check_capture(capture: &common::Capture, stride: usize) -> CaptureResult {
     let (setup, _) = capture.load();
     let terrain = common::terrain(&setup);
     let files = capture.dump_files();
+    r.on_disk = files.len();
     if let Some(&(_, floor)) = DUMP_FLOOR.iter().find(|(n, _)| *n == capture.name)
         && files.len() < floor
     {
@@ -151,6 +161,11 @@ fn every_dump_survives_import_and_comparison() {
         .and_then(|s| s.parse().ok())
         .unwrap_or(if cfg!(debug_assertions) { 10 } else { 1 })
         .max(1);
+    let enrol = common::enrolling();
+    assert!(
+        !enrol || stride == 1,
+        "enrol in a release build, every dump checked"
+    );
     let captures = common::captures();
     let results = common::par_map(
         &captures,
@@ -160,8 +175,10 @@ fn every_dump_survives_import_and_comparison() {
     let mut failures = Vec::new();
     let mut totals: BTreeMap<String, usize> = BTreeMap::new();
     let mut dumps = 0;
-    for r in results {
+    let mut on_disk = BTreeMap::new();
+    for (c, r) in captures.iter().zip(results) {
         print!("{}", r.log);
+        on_disk.insert(c.name.clone(), r.on_disk);
         dumps += r.dumps;
         for (class, count) in r.totals {
             *totals.entry(class).or_default() += count;
@@ -174,6 +191,9 @@ fn every_dump_survives_import_and_comparison() {
     }
     for f in failures.iter().take(20) {
         println!("{f}");
+    }
+    if enrol && failures.is_empty() {
+        common::write_floors("round_trip.rs", "DUMP_FLOOR", &on_disk);
     }
     if common::oracle_has_captures() {
         assert!(dumps > 0, "captures are on disk but no dump was checked");
