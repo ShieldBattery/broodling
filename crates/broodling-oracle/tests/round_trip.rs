@@ -74,6 +74,8 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("pvz-long", 273),
     ("runA", 21),
     ("runB", 21),
+    ("tvb6-long", 553),
+    ("tvb6-zero", 3),
     ("tvp-long", 443),
     ("tvt-long", 364),
     ("tvt-windows", 142),

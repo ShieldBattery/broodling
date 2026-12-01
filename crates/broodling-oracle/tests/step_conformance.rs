@@ -94,6 +94,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("pvz-long", 0),
     ("runA", 19),
     ("runB", 19),
+    ("tvb6-zero", 2),
     ("tvp-long", 0),
     ("tvt-long", 0),
     ("tvt-windows", 140),

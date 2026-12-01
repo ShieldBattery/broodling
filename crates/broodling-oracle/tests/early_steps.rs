@@ -36,6 +36,7 @@ const ENROLLED: &[&str] = &[
     "polestar-long",
     "runA",
     "runB",
+    "tvb6-zero",
 ];
 
 /// Kept equal to `frame0.rs`'s list.
