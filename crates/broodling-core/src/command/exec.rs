@@ -84,6 +84,8 @@ impl Game {
                 *queued,
             ),
             Command::Train { unit_type } => self.command_train(player, *unit_type),
+            Command::ReturnCargo { queued } => self.command_return_cargo(player, *queued),
+            Command::Stop { queued } => self.command_stop(player, *queued),
             // Commands with no effect on a replay's simulation: keep-alives, chat, pings, speed
             // and the other ids the game reads and ignores. The game speed's frame delay feeds
             // only the trigger step's timers, which tick per frame in a replay.
