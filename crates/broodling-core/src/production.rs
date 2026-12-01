@@ -100,6 +100,43 @@ impl Game {
         true
     }
 
+    /// Cancel construction (0x18): the single selected unit, if its owner sent it,
+    /// through `cancel_unit`.
+    pub(crate) fn command_cancel_construction(&mut self, player: u8) {
+        let (sel, n) = self.command_selection(player);
+        if n == 1 && self.units[sel[0]].player == player {
+            self.cancel_unit(sel[0]);
+        }
+    }
+
+    /// `cancel_unit(U)` (body `cancel_unit_impl`; `production.md` 1.6), for the
+    /// cases built: an incomplete Terran or Protoss building, refunded 75 % and killed.
+    pub(crate) fn cancel_unit(&mut self, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        let dying = u.order == order::DIE && u.order_state == 1;
+        if dying
+            || u.status_flags & status::COMPLETED != 0
+            || matches!(u.unit_id.0, 0x2c | 0x67 | 0x3e | 0x2b | 0x26)
+        {
+            return false;
+        }
+        let zerg = race(u.unit_id) == Some(0);
+        if u.status_flags & status::GROUNDED_BUILDING == 0 || zerg || u.unit_id.0 == 0x86 {
+            // later: eggs, cocoons, units in production, Zerg buildings and the Nydus Canal.
+            self.mark_inexact(Inexact::Unsupported(
+                "cancelling a unit other than a building",
+            ));
+            return false;
+        }
+        // `refund_unit_cost_to_player`: `(cost * 3) / 4` per resource.
+        let (id, p) = (u.unit_id.index(), usize::from(u.player));
+        let pl = &mut self.players;
+        pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(units::MINERAL_COST[id]) * 3 / 4);
+        pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[id]) * 3 / 4);
+        self.kill_unit(unit);
+        true
+    }
+
     /// Train (0x1f), `recv_train`.
     pub(crate) fn command_train(&mut self, player: u8, id: UnitId) {
         let (sel, n) = self.command_selection(player);

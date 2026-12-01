@@ -129,7 +129,7 @@ impl Game {
             self.release_all_gatherers(unit);
         }
         if id.0 == 0x9c {
-            self.mark_inexact(Inexact::Unsupported("a pylon's death"));
+            self.pylon_death(unit);
         }
         let hidden = self.sprite_hidden(unit);
         let u = &self.units[unit];

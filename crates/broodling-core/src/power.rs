@@ -52,6 +52,8 @@ pub(crate) fn in_psi_field(px: i32, py: i32, x: i32, y: i32) -> bool {
 pub struct Pylons {
     pub list: List,
     pub links: Box<[Link]>,
+    /// Each pylon's aura sprite (unit +0x128), or [`Slot::NONE`].
+    pub auras: Box<[Slot]>,
 }
 
 impl Pylons {
@@ -59,6 +61,7 @@ impl Pylons {
         Self {
             list: List::EMPTY,
             links: vec![Link::UNLINKED; unit_capacity].into_boxed_slice(),
+            auras: vec![Slot::NONE; unit_capacity].into_boxed_slice(),
         }
     }
 
@@ -89,14 +92,31 @@ impl Game {
             self.pylons.list.push_head(&mut self.pylons.links, unit);
             // `add_pylon_aura`: a plain sprite at the pylon, player 0, elevation 1.
             let pos = self.unit_pos(unit);
-            if let Some(s) = self.create_sprite(AURA, pos.x.into(), pos.y.into(), 0) {
+            let aura = self.create_sprite(AURA, pos.x.into(), pos.y.into(), 0);
+            if let Some(s) = aura {
                 self.set_sprite_elevation(s, 1);
             }
+            self.pylons.auras[unit.index()] = aura.unwrap_or(Slot::NONE);
             self.pylon_refresh = true;
         }
         let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
         self.issue_immediate_order_without_target(unit, idle);
         self.begin_next_clearing(unit);
+    }
+
+    /// A pylon's part of `unit_death_cleanup` (`death.md` 1.5 step 2): its aura destroyed,
+    /// unlinked from the pylon list (`unlink_pylon_from_power_list`), and the power
+    /// refresh flagged, even for a pylon that never powered up.
+    pub(crate) fn pylon_death(&mut self, unit: Slot) {
+        let aura = core::mem::replace(&mut self.pylons.auras[unit.index()], Slot::NONE);
+        if aura.is_some() {
+            self.destroy_sprite(aura);
+        }
+        if self.pylons.contains(unit) {
+            self.pylons.list.unlink(&mut self.pylons.links, unit);
+            self.pylons.links[unit.index()] = Link::UNLINKED;
+        }
+        self.pylon_refresh = true;
     }
 
     /// Pass 12, `update_protoss_building_power`, when flagged.
