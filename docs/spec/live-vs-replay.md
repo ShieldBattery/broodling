@@ -204,7 +204,9 @@ Fighting Spirit 2v2, the seven-player free for all, and the `tvz`, `pvt`, `pvz`,
 three), and four are not (`mix`, `tvp`, `tvt` and `tvz2`; nor are `team11`, `tvb6` and `ffa8`).
 For the ten, the faithful ShieldBattery result differs from the witnessed one wherever section 2
 reads `is_multiplayer` (A2 at a victory, A10, A11) and wherever a logic fix of their version is
-on.
+on. Each of the ten also has a ShieldBattery-mode capture of its ending, enrolled in that mode
+and matched to its last frame: `polestar-sb-f14495`, `anthem-sb-f14195`, and `<game>-sb-end` (the
+last 120 frames) for the other eight.
 
 ## 4. A witness for the other side
 
