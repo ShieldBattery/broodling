@@ -101,6 +101,7 @@ impl Game {
             Command::Unsiege { queued } => self.command_siege(player, false, *queued),
             Command::MergeArchon => self.command_merge_archon(player, false),
             Command::MergeDarkArchon => self.command_merge_archon(player, true),
+            Command::Unload { passenger } => self.command_unload(player, passenger.raw()),
             Command::CancelMorph => self.command_cancel_morph(player),
             Command::CancelConstruction => self.command_cancel_construction(player),
             Command::LiftOff { pos } => self.command_lift_off(player, Point::new(pos.x, pos.y)),

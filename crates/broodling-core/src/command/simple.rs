@@ -148,6 +148,22 @@ impl Game {
         }
     }
 
+    /// Unload (0x29 and 0x62, `recv_unload`; `commands.md` 4.10): the tag names the
+    /// passenger, which must be live, have a related transport, be in it, and belong to the
+    /// commanding player; then `try_unload_unit`. The transport's owner is not checked.
+    pub(crate) fn command_unload(&mut self, player: u8, passenger: u32) {
+        let Some(p) = self.unit_from_command_tag(passenger) else {
+            return;
+        };
+        let u = &self.units[p];
+        if u.connected.is_some()
+            && u.status_flags & crate::unit::status::LOADED != 0
+            && u.player == player
+        {
+            self.try_unload_unit(p);
+        }
+    }
+
     /// Cloak (0x21, `recv_cloak`; `vision.md` 1.9): each selected unit allowed its
     /// cloaking tech runs `start_cloaking`: unless already needing detection, it
     /// pays the tech's energy now and takes the Cloak secondary order.

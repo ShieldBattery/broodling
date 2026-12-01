@@ -949,7 +949,8 @@ A unit already above 37 still takes the damage and the draw.
 
 The tag names the **passenger**, not the selection.
 
-- It must resolve, be in a transport, and be owned by `command_user`. The transport's owner is not
+- It must resolve (`recv_unload`), have a related unit, be in a transport, and be owned
+  by `command_user`. The transport's owner is not
   checked.
 - `try_unload_unit` fails if:
   - a transport that is not a landed building has an order timer that is not 0;
