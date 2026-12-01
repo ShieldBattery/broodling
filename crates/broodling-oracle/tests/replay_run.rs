@@ -19,7 +19,7 @@ use broodling_oracle::snapshot::Snapshot;
 
 /// `(capture, frame)`: every dump up to and including `frame` equals the real game, and nothing
 /// before it left the exact contract.
-const FRONTIERS: &[(&str, u32)] = &[("polestar-long", 255)];
+const FRONTIERS: &[(&str, u32)] = &[("polestar-long", 580)];
 
 /// `(class, reason)`: classes allowed to differ at every dump.
 const KNOWN_GAPS: &[(&str, &str)] = &[(
@@ -45,6 +45,34 @@ impl DrawCounter {
     }
 }
 
+/// One unit's order state in the game and the engine (`BROODLING_WATCH=<slot>`).
+fn watch_unit(game: &Game, snap: &Snapshot, slot: usize, frame: u32) {
+    let Some(r) = snap.unit(slot) else {
+        return;
+    };
+    let u = &game.units[broodling_core::list::Slot::new(slot)];
+    let queue: Vec<u8> = game
+        .order_queue(broodling_core::list::Slot::new(slot))
+        .map(|o| o.order.0)
+        .collect();
+    println!(
+        "    watch f{frame} game o{:02x}/{} t{} w{} {:?} q{:?} | engine o{:02x}/{} t{} w{} {:?} q{:?} pos {:?}",
+        r.order,
+        r.order_state,
+        r.order_timer,
+        r.order_wait,
+        r.order_target,
+        r.order_queue.len(),
+        u.order.0,
+        u.order_state,
+        u.order_timer,
+        u.order_wait,
+        u.order_target,
+        queue,
+        u.flingy.position
+    );
+}
+
 /// What one capture's run found.
 struct Outcome {
     /// The last dump frame up to which every dump matched with the run exact.
@@ -65,6 +93,9 @@ fn run(cap: &Capture) -> Option<Outcome> {
     let name = cap.name.as_str();
     let all = std::env::var_os("BROODLING_ALL").is_some();
     let until: Option<u32> = std::env::var("BROODLING_UNTIL")
+        .ok()
+        .and_then(|s| s.parse().ok());
+    let watch: Option<usize> = std::env::var("BROODLING_WATCH")
         .ok()
         .and_then(|s| s.parse().ok());
     let bytes = std::fs::read(&cap.replay).expect("replay reads");
@@ -128,6 +159,9 @@ fn run(cap: &Capture) -> Option<Outcome> {
             if !KNOWN_GAPS.iter().any(|&(cl, _)| cl == class) {
                 failing.push(format!("{class} ({})", diffs.len()));
             }
+        }
+        if let Some(slot) = watch {
+            watch_unit(&game, &snap, slot, d.frame);
         }
         let inexact = game.inexact();
         println!(

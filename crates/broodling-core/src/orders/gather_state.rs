@@ -150,8 +150,9 @@ impl Game {
             i32::from(self.world.height()),
         );
         let (l, t, r, btm) = (b.left / 32, b.top / 32, b.right / 32, b.bottom / 32);
-        let nw = (b.right - b.left) / 32;
-        let nh = (b.bottom - b.top) / 32;
+        // `unit_collision_width` / `_height`: the inclusive box's size.
+        let nw = (b.right - b.left + 1) / 32;
+        let nh = (b.bottom - b.top + 1) / 32;
         let occupied = |x: i32, y: i32| {
             (0..w).contains(&x)
                 && (0..h).contains(&y)
@@ -522,6 +523,26 @@ mod tests {
         assert_eq!(g.units[field].resource.first_awaiting_worker, c);
         assert_eq!(g.units[c].worker.next_awaiting, Slot::NONE);
         assert_eq!(g.units[field].resource.has_awaiting_workers, 1);
+    }
+
+    #[test]
+    fn a_field_is_boxed_in_only_when_both_tiles_above_and_below_are_occupied() {
+        let mut g = crate::testkit::game();
+        // 64 by 32 at (96, 304), box 64..=127 x 288..=319: two tiles wide and one high, so
+        // the samples are columns 2 and 3 of rows 8 and 10, and row 9 of columns 1 and 4. The
+        // counts are the inclusive sizes over 32 (`unit_collision_width`), not `(R - L) / 32`.
+        let field = g
+            .create_unit(broodling_rules::UnitId(0xb0), 96, 304, 11)
+            .expect("created");
+        let w = usize::from(g.world.width());
+        let b = g.unit_box(field);
+        assert_eq!((b.left, b.top, b.right, b.bottom), (64, 288, 127, 319));
+        let samples = [(2, 8), (3, 8), (2, 10), (3, 10), (1, 9), (4, 9)];
+        for (i, &(x, y)) in samples.iter().enumerate() {
+            assert!(!g.border_fully_occupied(field), "{i} of 6 occupied");
+            g.world.flags[y * w + x] |= bit::OCCUPIED;
+        }
+        assert!(g.border_fully_occupied(field));
     }
 
     #[test]
