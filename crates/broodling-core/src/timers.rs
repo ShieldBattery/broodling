@@ -151,13 +151,7 @@ impl Game {
         let u = &mut self.units[unit];
         let max = units::HIT_POINTS[u.unit_id.index()];
         u.flingy.hp = u.flingy.hp.wrapping_add(n).min(max);
-        if u.status_flags & status::COMPLETED != 0
-            && u.status_flags & status::GROUNDED_BUILDING != 0
-        {
-            // later: the building damage flames follow hit points (`unit-timers.md` 3.8); the
-            // flame state is not kept yet.
-            self.mark_inexact(Inexact::Unsupported("building damage flames"));
-        }
+        self.update_flames(unit);
     }
 
     /// `step_unit_status_effect_timers` (`unit-timers.md` 3.3). Every expiry and

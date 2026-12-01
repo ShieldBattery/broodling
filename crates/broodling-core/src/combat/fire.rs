@@ -267,12 +267,7 @@ impl Game {
         let hp = self.units[t].flingy.hp;
         if (d as i32) < hp {
             self.units[t].flingy.hp = hp - d as i32;
-            if self.units[t].status_flags & status::COMPLETED != 0
-                && self.units[t].status_flags & status::GROUNDED_BUILDING != 0
-            {
-                // later: the damage flames of a burning building (`unit-timers.md` 3.8).
-                self.mark_inexact(Inexact::Unsupported("a damaged building's flames"));
-            }
+            self.update_flames(t);
             return;
         }
         if units::SPACE_PROVIDED[self.units[t].unit_id.index()] != 0 {

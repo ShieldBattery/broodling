@@ -392,7 +392,18 @@ The offset of a flame is its slot's entry in the damage table at the main image'
 with the main image's flip (`sprites.md` 5.1). It is inserted into the sprite's image list by
 `sprite_add_damage_overlay_image`: with no flames present, before the first image;
 otherwise the first `L` images are walked (`L` the number of large flames) and it goes before the
-first whose y offset is below the flame's, or after those `L` images. Its Init runs inline.
+first whose y offset is below the flame's, or after those `L` images. Its Init runs inline, then
+its direction index is set to 0 (`sprite_add_image_relative`).
+
+Read again: "no flames present" is the small and large counts
+passed in both being 0, and that path always adds the **small** image of the slot. Decrement
+counts the flames before freeing the small one it grows; increment counts them after freeing the
+large one it shrinks. The random walk counts a used slot even when it already has a large flame.
+The state is set to the main image's count by `initialize_unit_type` and again at
+the end of every `switch_construction_image`. Exercised on `anthem-long` by Probes
+damaging a completed Zerg building from frame 2581, with Zerg regeneration giving hit points back
+through `unit_add_hitpoints`; every dump through frame 2900 matches. Whether a flame image was
+created in that stretch was not checked, so the image placement is not yet witnessed.
 
 ### 3.9 Other per-frame flags
 

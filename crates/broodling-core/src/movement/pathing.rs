@@ -228,7 +228,7 @@ impl Game {
     }
 
     /// The unit's fields pathfinding reads.
-    fn path_unit(&self, unit: Slot) -> PathUnit {
+    pub(crate) fn path_unit(&self, unit: Slot) -> PathUnit {
         let u = &self.units[unit];
         let f = &u.flingy;
         PathUnit {

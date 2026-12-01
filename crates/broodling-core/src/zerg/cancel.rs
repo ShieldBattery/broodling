@@ -6,7 +6,7 @@ use crate::game::{Game, Inexact};
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::UnitId;
-use broodling_rules::generated::{images, units};
+use broodling_rules::generated::units;
 
 const DRONE: UnitId = UnitId(0x29);
 const EXTRACTOR: u16 = 0x95;
@@ -21,22 +21,11 @@ impl Game {
         pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[ty.index()]) * 3 / 4);
     }
 
-    /// `unit_set_hp`: set and clamp to the maximum. A completed unit whose main
-    /// image has damage overlays would update its flames, which are not kept yet.
+    /// `unit_set_hp`: set and clamp to the maximum, then the damage flames.
     pub(crate) fn set_hp(&mut self, unit: Slot, hp: i32) {
         let u = &mut self.units[unit];
         u.flingy.hp = hp.min(units::HIT_POINTS[u.unit_id.index()]);
-        let sprite = u.flingy.sprite;
-        let completed = u.status_flags & status::COMPLETED != 0;
-        let main = if sprite.is_some() {
-            self.sprites[sprite].main_image.get()
-        } else {
-            None
-        };
-        if completed && main.is_some_and(|m| images::DAMAGE_OVERLAY[self.images[m].id.index()] != 0)
-        {
-            self.mark_inexact(Inexact::Unsupported("building damage flames"));
-        }
+        self.update_flames(unit);
     }
 
     /// `cancel_unit_construction`, reached from `cancel_unit` for an incomplete Zerg building.

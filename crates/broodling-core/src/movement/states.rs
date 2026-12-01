@@ -231,11 +231,19 @@ impl Game {
         Next::Done
     }
 
-    /// MoveToLegal's step: true when the walk is over (OpenBW `is_moving_along_path` false, or
-    /// facing the waypoint with the step off the map).
+    /// MoveToLegal's step (`unit_try_apply_path_movement_step`): true when the walk
+    /// is over, that is when the path's waypoint may not be kept
+    /// (`unit_can_keep_current_path_waypoint`, which also ends it early once the unit is within
+    /// 16 pixels and turning), or when the step would leave the map while facing the waypoint.
     fn move_to_legal_step(&mut self, unit: Slot) -> bool {
         let pos = self.unit_pos(unit);
-        if pos == self.units[unit].flingy.next_waypoint {
+        let Some(terrain) = self.world.terrain_arc() else {
+            self.mark_inexact(crate::game::Inexact::Unsupported(
+                "pathing on a game with no map",
+            ));
+            return true;
+        };
+        if !crate::path::make::can_keep_waypoint(&terrain, &self.paths, &self.path_unit(unit)) {
             return true;
         }
         let step = self.calculate_step(unit);

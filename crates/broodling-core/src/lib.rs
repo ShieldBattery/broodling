@@ -13,6 +13,7 @@ mod construction;
 pub mod creep;
 mod death;
 pub mod finder;
+mod flames;
 pub mod flingy;
 pub mod frame;
 pub mod game;

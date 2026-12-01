@@ -190,6 +190,9 @@ pub struct Unit {
     /// Integer hit points before the last type change, 0 made 1 (+0xF2): a cancelled Zerg
     /// building gives them back to its Drone (`construction.md` 1.5.6).
     pub previous_hp: u16,
+    /// The damage flame state (+0xEB, `unit-timers.md` 3.8): the main image's flame states
+    /// with no flames shown, one less for each flame step.
+    pub overlay_state: u8,
     /// Drawn on creation (source 0x0F), `unit-creation.md` 3.2.
     pub wireframe_seed: u8,
     pub move_target_update_timer: u8,
@@ -264,6 +267,7 @@ impl Default for Unit {
             build_gain: (0, 0),
             previous_unit_id: 0,
             previous_hp: 0,
+            overlay_state: 0,
             wireframe_seed: 0,
             move_target_update_timer: 0,
             death_timer: 0,

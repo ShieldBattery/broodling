@@ -326,8 +326,9 @@ impl Game {
         u.move_target_update_timer = 0;
         set_bit(&mut flags, status::INVINCIBLE, rf & flag::INVINCIBLE != 0);
         u.status_flags = flags;
-        // The building overlay state (`unit-timers.md` 3.8) is not kept yet: nothing reads it
-        // before a building is damaged.
+        let states = self.unit_flame_states(slot);
+        let u: &mut Unit = &mut self.units[slot];
+        u.overlay_state = states;
         let build_time = units::BUILD_TIME[i];
         u.remaining_build_time = build_time.max(1);
         u.build_gain.0 = build_hp_gain(units::HIT_POINTS[i], build_time);
@@ -437,6 +438,7 @@ impl Game {
         self.context.unit = saved;
         let facing = self.units[slot].flingy.facing;
         self.sprite_set_facing_direction(sprite, facing);
+        self.units[slot].overlay_state = self.unit_flame_states(slot);
     }
 
     /// `unit_set_iscript_animation` style request on a unit's sprite with the unit as the
