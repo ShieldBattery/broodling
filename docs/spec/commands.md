@@ -687,6 +687,25 @@ gets Follow (0x31) through action 1 (`polestar-f2200`).
 **What the command changes immediately** (not through an order): rally targets and points; the
 subunit's attack order; the user action flag.
 
+**Order 0x85, Right Click Action** (`order_right_click`, gated), what a fogged
+right-click becomes. The fog type is the unit's order fow field (+0x6C), written only when an
+order is activated (`do_next_queued_order`: the queued fow for a positional order, else 0xE4).
+
+- State 0: `set_unit_move_target_position(order target)`; state 1 (state 0 is kept only if the
+  computer hook refuses). No can-move test.
+- State 1: if the tile at the target is still fogged to the owner (flag bit `player` set),
+  nothing: the unit walks on, and waits there indefinitely. Once visible,
+  `resolve_and_issue_unit_right_click_order`: the right-click action as in step
+  4.1, `find_unit_in_square_0x60(x, y, fow)` (called whatever it finds), the resolver with fow
+  0xE4; 0x17 → `stop_moving_and_reset_target_waypoint`, begin next; 8 → the attack-unit order;
+  the order requirements (a failure leaves 0x85 in state 1, so it retries); 0x27 and 0x28 set the
+  rally as in steps 4.5 and 4.7 and leave 0x85 running; anything else is **prepended** (on the
+  unit with its position, or at the point) and activated through begin next, so orders queued
+  behind 0x85 survive.
+
+Witnessed: Pole Star frame 4862 (`polestar-long`), an SCV right-clicking a fogged Vespene Geyser
+(fow 0xBC) gets 0x85, exact through frame 5100.
+
 ### 4.3 Targeted order (0x15, 0x61)
 
 `recv_targeted_order` → `issue_targeted_order_to_command_selection`:

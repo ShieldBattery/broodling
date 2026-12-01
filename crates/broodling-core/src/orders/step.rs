@@ -177,6 +177,7 @@ impl Game {
             0x5e => self.order_load_unit_transport(unit),
             0x5f => self.order_load_unit_bunker(unit),
             0x65 => self.order_spread_creep_init(unit),
+            0x85 => self.order_right_click(unit),
             0xa4 => self.order_init_pylon_power(unit),
             0x6c | 0x88 => {
                 if self.units[unit].order_state == 0 {

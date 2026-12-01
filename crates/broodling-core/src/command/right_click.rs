@@ -311,6 +311,110 @@ impl Game {
         self.units[unit].rally = Target { pos, unit: t };
     }
 
+    /// Whether the tile under `p` is visible to `player`: its flag bit `player` is clear.
+    fn tile_visible_to(&self, p: Point, player: u8) -> bool {
+        self.world
+            .tile_at(i32::from(p.x), i32::from(p.y))
+            .is_some_and(|i| self.world.flags[i] & (1 << u32::from(player & 31)) == 0)
+    }
+
+    /// `find_unit_in_square_0x60(x, y, type)`: the first unit of the border query
+    /// within ±0x60 of exactly that type whose placement box contains the point.
+    fn find_unit_in_square_0x60(&mut self, p: Point, ty: u16) -> Option<Slot> {
+        let rect = crate::finder::Rect::new(
+            p.x.wrapping_sub(0x60),
+            p.y.wrapping_sub(0x60),
+            p.x.wrapping_add(0x60),
+            p.y.wrapping_add(0x60),
+        );
+        let mut found = core::mem::take(&mut self.query);
+        self.finder.border_query(rect, &mut found);
+        let hit = found.iter().copied().find(|&u| {
+            let id = self.units[u].unit_id;
+            if id.0 != ty {
+                return false;
+            }
+            let [w, h] = units::PLACEBOX_SIZE[id.index()].map(i32::from);
+            let s = self.sprites[self.units[u].flingy.sprite].pos;
+            let inside = |half: i32, size: i32, at: i16, of: i16| {
+                ((half - i32::from(at) + i32::from(of)) as u32) < size as u32
+            };
+            inside(w / 2, w, p.x, s.x) && inside(h / 2, h, p.y, s.y)
+        });
+        found.clear();
+        self.query = found;
+        hit
+    }
+
+    /// 0x85 Right Click Action (`order_right_click`), gated: walk to the remembered
+    /// point, and once its tile is visible resolve the right click again there.
+    pub(crate) fn order_right_click(&mut self, unit: Slot) {
+        let p = self.units[unit].order_target.pos;
+        if self.units[unit].order_state == 0 {
+            self.set_unit_move_target_position(unit, p);
+            self.units[unit].order_state = 1;
+            return;
+        }
+        if self.units[unit].order_state != 1 || !self.tile_visible_to(p, self.units[unit].player) {
+            return;
+        }
+        // `resolve_and_issue_unit_right_click_order`.
+        let mut action = self.right_click_action(unit);
+        if self.units[unit].status_flags & status::HALLUCINATION != 0 && matches!(action, 4 | 5) {
+            action = 1;
+        }
+        let fow = self.units[unit].order_fow_unit;
+        let target = self.find_unit_in_square_0x60(p, fow).unwrap_or(Slot::NONE);
+        let order = self.resolve_right_click(action, unit, target, NO_FOW);
+        if order == NOTHING {
+            self.stop_moving_and_reset_target_waypoint(unit);
+            return self.begin_next_queued_or_idle_order(unit);
+        }
+        let order = if order == 0x08 {
+            OrderId(units::ATTACK_UNIT[self.units[unit].unit_id.index()])
+        } else {
+            OrderId(order)
+        };
+        let player = self.units[unit].player;
+        if !self.check_order_requirements(order, player, unit) {
+            return;
+        }
+        match order.0 {
+            RALLY_TO_UNIT | RALLY_TO_POINT => {
+                if can_rally(self.units[unit].unit_id.0) {
+                    let t = if order.0 == RALLY_TO_UNIT {
+                        let r = if target.is_some() { target } else { unit };
+                        Target {
+                            pos: self.unit_pos(r),
+                            unit: r,
+                        }
+                    } else {
+                        Target {
+                            pos: p,
+                            unit: Slot::NONE,
+                        }
+                    };
+                    self.units[unit].rally = t;
+                }
+                return;
+            }
+            _ => {}
+        }
+        let t = if target.is_some() {
+            Target {
+                pos: self.unit_pos(target),
+                unit: target,
+            }
+        } else {
+            Target {
+                pos: p,
+                unit: Slot::NONE,
+            }
+        };
+        self.prepend_order(unit, order, t);
+        self.begin_next_queued_or_idle_order(unit);
+    }
+
     /// `issue_right_click_to_command_selection`.
     pub(crate) fn command_right_click(
         &mut self,
@@ -328,9 +432,13 @@ impl Game {
         let (sel, n) = self.command_selection(player);
         let group = self.prepare_group_move(&sel[..n], pos, true);
         let mut fow = fow;
-        if target.is_none() && fow != NO_FOW {
-            // later: a fogged target on a visible tile is looked up and the fog type dropped.
-            self.mark_inexact(Inexact::Unsupported("a fogged right-click target"));
+        let mut target = target;
+        if target.is_none() && fow != NO_FOW && self.tile_visible_to(pos, player) {
+            // A remembered unit on a visible tile is looked up; the fog type is dropped either
+            // way. On a fogged tile it is kept and the unit gets 0x85.
+            target = self
+                .find_unit_in_square_0x60(pos, fow)
+                .unwrap_or(Slot::NONE);
             fow = NO_FOW;
         }
         for &unit in &sel[..n] {
