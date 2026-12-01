@@ -71,6 +71,20 @@ impl Game {
         building: UnitId,
         include_invisible: bool,
     ) -> u8 {
+        let spot = (tx, ty, building);
+        self.placement_state_forced(builder, player, spot, include_invisible, false)
+    }
+
+    /// The same with `force`, which a Drone passes (1.1.6): fogged tiles are tested for creep
+    /// and units as if visible.
+    pub(crate) fn placement_state_forced(
+        &mut self,
+        builder: Slot,
+        player: u8,
+        (tx, ty, building): (i16, i16, UnitId),
+        include_invisible: bool,
+        force: bool,
+    ) -> u8 {
         let [pw, ph] = units::PLACEBOX_SIZE[building.index()].map(i32::from);
         let (tw, th) = (pw / 32, ph / 32);
         let (mw, mh) = (
@@ -113,7 +127,7 @@ impl Game {
                 let code = if f & ne != 0 {
                     0xa
                 } else if rf & flag::REQUIRES_CREEP != 0 {
-                    u8::from(f & nv == 0 && f & CREEP == 0) * 5
+                    u8::from((force || f & nv == 0) && f & CREEP == 0) * 5
                 } else {
                     let mask = if zerg { ZERG_MASK } else { OTHER_MASK };
                     let beacon = (0xc2..=0xc7).contains(&building.0) && f & 0x8000_0000 != 0;
@@ -133,7 +147,17 @@ impl Game {
                 t = t.max(code);
             }
         }
-        let u = self.unit_pass(builder, building, tx, ty, nv, include_invisible, &codes);
+        // A forced test sees every tile as visible to the unit pass.
+        let nv_units = if force { 0 } else { nv };
+        let u = self.unit_pass(
+            builder,
+            building,
+            tx,
+            ty,
+            nv_units,
+            include_invisible,
+            &codes,
+        );
         t.max(u)
     }
 
@@ -345,9 +369,9 @@ impl Game {
             return self.issue_immediate_order(unit, order, target, NO_FOW);
         }
         let addon = rules_flags(ty) & flag::ADDON != 0;
-        if !(matches!(order.0, 0x1e | 0x1f) || (addon && order.0 == 0x24)) {
-            // later: Drone builds and the Nydus exit.
-            return self.mark_inexact(Inexact::Unsupported("a build other than an SCV's"));
+        if !(matches!(order.0, 0x19 | 0x1e | 0x1f) || (addon && order.0 == 0x24)) {
+            // later: the Nydus exit.
+            return self.mark_inexact(Inexact::Unsupported("a build other than a worker's"));
         }
         let owner = self.units[unit].player;
         if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
@@ -369,6 +393,9 @@ impl Game {
             let [pw, ph] = units::PLACEBOX_SIZE[ty.index()];
             Point::new(tile.x * 32 + pw / 2, tile.y * 32 + ph / 2)
         };
+        if self.drone_ignores_build(unit) {
+            return;
+        }
         if !self.can_afford(owner, ty) {
             return;
         }
@@ -377,7 +404,7 @@ impl Game {
             unit: Slot::NONE,
         };
         self.issue_immediate_order(unit, order, target, NO_FOW);
-        self.units[unit].build_queue = [0xe4; 5];
+        self.clear_build_queue(unit);
         if rules_flags(self.units[unit].unit_id) & flag::BUILDING == 0 {
             self.prepare_build_unit(unit, ty);
         } else {

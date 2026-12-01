@@ -1,0 +1,332 @@
+//! Zerg construction (`construction.md` 1.5.1 to 1.5.4): the Drone's Build, Land and Build
+//! orders, the Drone becoming the building, and the building's Zerg Build Self.
+
+use crate::flingy::Target;
+use crate::game::{Game, Inexact};
+use crate::list::Slot;
+use crate::orders::NO_FOW;
+use crate::orders::id;
+use crate::production::NO_UNIT;
+use crate::sprite::Placement;
+use crate::unit::status;
+use broodling_rules::generated::units;
+use broodling_rules::iscript::Animation;
+use broodling_rules::{ImageId, OrderId, UnitId};
+
+const DRONE: u16 = 0x29;
+const EXTRACTOR: u16 = 0x95;
+const DRONE_LAND: OrderId = OrderId(0x46);
+const DRONE_BUILD: OrderId = OrderId(0x1a);
+const ZERG_BUILD_SELF: OrderId = OrderId(0x2d);
+/// The order signal the building's iscript sends when its last animation ends.
+const BUILT: u8 = 4;
+/// The shadow's y offset while a Drone is on the ground.
+const DRONE_SHADOW: i8 = 7;
+/// The image under a gas building while it is built.
+const GAS_BUILDING_BASE: ImageId = ImageId(0x159);
+/// Order flag 4: die without the Death animation (`kill_unit_without_death_animation`).
+const NO_DEATH_ANIMATION: u8 = 0x4;
+
+use super::is_morph_result;
+
+impl Game {
+    /// `issue_build_order`'s Drone test: a Drone landing for good (0x46, not interruptible) or
+    /// already building (0x1A) ignores a Build command.
+    pub(crate) fn drone_ignores_build(&self, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        let locked = status::ORDER_NOT_INTERRUPTIBLE | status::NO_BREAK;
+        u.unit_id.0 == DRONE
+            && ((u.order == DRONE_LAND && u.status_flags & locked != 0) || u.order == DRONE_BUILD)
+    }
+
+    /// Drone Start Build (0x19, `order_drone_build`), gated: Land at the target now,
+    /// then Build there queued.
+    pub(crate) fn order_drone_start_build(&mut self, unit: Slot) {
+        let pos = self.units[unit].order_target.pos;
+        let at = Target {
+            pos,
+            unit: Slot::NONE,
+        };
+        self.issue_immediate_order(unit, DRONE_LAND, at, NO_FOW);
+        self.prepare_issue_order(unit, DRONE_BUILD, at, NO_FOW, false);
+    }
+
+    /// The queued building type.
+    fn drone_building(&self, unit: Slot) -> UnitId {
+        let u = &self.units[unit];
+        UnitId(u.build_queue[usize::from(u.current_build_slot) % 5])
+    }
+
+    /// `update_building_placement_state` at the footprint around `(x, y)`, forced (1.1.6).
+    fn drone_placement(&mut self, unit: Slot, ty: UnitId, x: i16, y: i16) -> u8 {
+        let [pw, ph] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);
+        let tx = (i32::from(x) - pw / 2).div_euclid(32) as i16;
+        let ty_tile = (i32::from(y) - ph / 2).div_euclid(32) as i16;
+        let player = self.units[unit].player;
+        self.placement_state_forced(unit, player, (tx, ty_tile, ty), true, true)
+    }
+
+    /// Drone Land (0x46, `order_drone_land`), gated.
+    pub(crate) fn order_drone_land(&mut self, unit: Slot) {
+        match self.units[unit].order_state {
+            0 => {
+                let p = self.units[unit].order_target.pos;
+                let to = crate::geom::Point::new(p.x, p.y.wrapping_sub(7));
+                self.set_unit_move_target_position(unit, to);
+                self.units[unit].order_state = 1;
+            }
+            1 => self.drone_land_arrive(unit),
+            2 => self.drone_land_settle(unit),
+            _ => {}
+        }
+    }
+
+    /// The failure of state 1: drop a queued Build and go idle.
+    fn drone_land_fail(&mut self, unit: Slot) {
+        if self.first_queued(unit) == Some(DRONE_BUILD) {
+            let head = self.units[unit].order_queue.head();
+            self.remove_queued_order(unit, head);
+        }
+        let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
+        self.issue_immediate_order_without_target(unit, idle);
+    }
+
+    /// State 1: at the move target, test the spot, then step onto it.
+    fn drone_land_arrive(&mut self, unit: Slot) {
+        let r = self.reached(unit);
+        if r == 0 {
+            return;
+        }
+        let ty = self.drone_building(unit);
+        let target = self.units[unit].order_target.pos;
+        let placement = self.drone_placement(unit, ty, target.x, target.y);
+        if ty.0 == EXTRACTOR && r == 1 {
+            if placement != 0 {
+                return self.drone_land_fail(unit);
+            }
+            if let Some(geyser) = self.geyser_in_tile(target)
+                && self.units_within(unit, geyser, 32)
+            {
+                return self.drone_onto_geyser(unit, target);
+            }
+        }
+        if placement != 0 || r == 2 {
+            return self.drone_land_fail(unit);
+        }
+        let exact = self.units[unit].flingy.exact_position;
+        if !crate::orders::position_in_range(exact, target, 128) {
+            return self.drone_land_fail(unit);
+        }
+        // `set_unit_move_target_position` always succeeds for a unit without computer AI.
+        self.set_unit_move_target_position(unit, target);
+        let sprite = self.units[unit].flingy.sprite;
+        self.freeze_shadow(sprite, true);
+        self.units[unit].status_flags |= status::ORDER_NOT_INTERRUPTIBLE;
+        self.units[unit].order_state = 2;
+    }
+
+    /// State 1 beside a geyser for an Extractor: the Drone leaves the ground, queues its
+    /// collision reset and idle order, and climbs onto the target.
+    fn drone_onto_geyser(&mut self, unit: Slot, target: crate::geom::Point) {
+        self.units[unit].status_flags &= !status::GROUND_UNIT;
+        let e = units::ELEVATION_LEVEL[self.units[unit].unit_id.index()];
+        let sprite = self.units[unit].flingy.sprite;
+        self.set_sprite_elevation(sprite, e.wrapping_add(1));
+        let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
+        for o in [id::RESET_COLLISION, idle] {
+            self.prepare_issue_order(unit, o, Target::default(), NO_FOW, false);
+        }
+        self.set_unit_move_target_position(unit, target);
+        self.units[unit].status_flags |= status::ORDER_NOT_INTERRUPTIBLE;
+        self.units[unit].order_state = 2;
+    }
+
+    /// State 2: on arriving, the Build order takes over, or the Drone gives up.
+    fn drone_land_settle(&mut self, unit: Slot) {
+        let r = self.reached(unit);
+        if r == 0 {
+            return;
+        }
+        let sprite = self.units[unit].flingy.sprite;
+        self.set_shadow_y_offset(sprite, 0);
+        self.freeze_shadow(sprite, false);
+        let build_next = self.first_queued(unit) == Some(DRONE_BUILD);
+        if r == 2 {
+            if build_next {
+                let head = self.units[unit].order_queue.head();
+                self.remove_queued_order(unit, head);
+            }
+        } else if build_next {
+            let target = self.units[unit].order_target.pos;
+            self.move_unit(unit, target);
+            return self.begin_next_clearing(unit);
+        }
+        self.drone_back_up(unit);
+    }
+
+    /// The Drone stands up again: shadow at 7, the collision reset ahead of its next order.
+    fn drone_back_up(&mut self, unit: Slot) {
+        let sprite = self.units[unit].flingy.sprite;
+        self.set_shadow_y_offset(sprite, DRONE_SHADOW);
+        self.prepend_order(unit, id::RESET_COLLISION, Target::default());
+        self.begin_next_clearing(unit);
+    }
+
+    /// Drone Build (0x1A, `order_drone_build2`), every frame.
+    pub(crate) fn order_drone_build(&mut self, unit: Slot) {
+        let pos = self.unit_pos(unit);
+        if pos != self.units[unit].order_target.pos {
+            return self.drone_back_up(unit);
+        }
+        let ty = self.drone_building(unit);
+        let player = self.units[unit].player;
+        if self.drone_placement(unit, ty, pos.x, pos.y) != 0
+            || self.unit_pos(unit) != self.units[unit].order_target.pos
+            || !self.can_afford(player, ty)
+        {
+            return self.drone_back_up(unit);
+        }
+        self.spend_unit_cost(player, ty);
+        if self.units[unit].worker.powerup.is_some() {
+            return self.mark_inexact(Inexact::Unsupported("a Drone building with a powerup"));
+        }
+        if ty.0 == EXTRACTOR {
+            return self.drone_build_extractor(unit, ty);
+        }
+        self.count_completed(unit, -1);
+        self.units[unit].status_flags &= !status::COMPLETED;
+        self.transform_unit(unit, ty);
+        self.init_zerg_building(unit);
+    }
+
+    /// The Extractor branch of 0x1A: the geyser becomes the Extractor and the Drone is removed
+    /// without a death animation; with no geyser the Drone stands up again, its cost spent.
+    fn drone_build_extractor(&mut self, unit: Slot, ty: UnitId) {
+        let Some(extractor) = self.build_refinery(unit, ty) else {
+            let sprite = self.units[unit].flingy.sprite;
+            self.set_shadow_y_offset(sprite, DRONE_SHADOW);
+            self.freeze_shadow(sprite, true);
+            let p = self.unit_pos(unit);
+            self.set_facing_target(unit, crate::geom::Point::new(p.x, p.y.wrapping_sub(7)));
+            self.prepend_order(unit, id::RESET_COLLISION, Target::default());
+            return self.begin_next_clearing(unit);
+        };
+        self.units[unit].order_flags |= NO_DEATH_ANIMATION;
+        self.kill_unit(unit);
+        self.init_zerg_building(extractor);
+        let sprite = self.units[extractor].flingy.sprite;
+        if sprite.is_some() {
+            self.create_image(sprite, GAS_BUILDING_BASE, (0, 0), Placement::AfterMain);
+        }
+    }
+
+    /// `initialize_zerg_building_construction`. Stopping creep recession at the
+    /// building finds nothing to stop: no tile recedes until recession exists.
+    fn init_zerg_building(&mut self, unit: Slot) {
+        self.switch_construction_image(unit, true);
+        let max = units::HIT_POINTS[self.units[unit].unit_id.index()] as u32;
+        self.units[unit].flingy.hp = (max / 10) as i32;
+        self.issue_immediate_order_without_target(unit, ZERG_BUILD_SELF);
+        let u = &mut self.units[unit];
+        u.build_queue[usize::from(u.current_build_slot) % 5] = NO_UNIT;
+    }
+
+    /// Zerg Build Self (0x2D, `order_zerg_build_self`), every frame.
+    pub(crate) fn order_zerg_build_self(&mut self, unit: Slot) {
+        let u = &self.units[unit];
+        let queued = u.build_queue[usize::from(u.current_build_slot) % 5];
+        let q = if is_morph_result(queued) {
+            UnitId(queued)
+        } else {
+            u.unit_id
+        };
+        let bt = u32::from(units::BUILD_TIME[q.index()]);
+        let remaining = u32::from(u.remaining_build_time);
+        match u.order_state {
+            0 => {
+                if remaining < (bt * 3) >> 2 {
+                    self.units[unit].order_state = 1;
+                }
+            }
+            1 => {
+                if self.units[unit].unit_id.0 == EXTRACTOR {
+                    let sprite = self.units[unit].flingy.sprite;
+                    let base = self
+                        .sprite_images(sprite)
+                        .find(|&i| self.images[i].id == GAS_BUILDING_BASE);
+                    if let Some(i) = base {
+                        self.end_image(i);
+                    }
+                }
+                self.unit_set_animation(unit, Animation::SpecialState1, true);
+                self.units[unit].order_state = 2;
+            }
+            2 => {
+                if remaining < bt >> 1 {
+                    self.units[unit].order_state = 3;
+                }
+            }
+            3 => {
+                self.unit_set_animation(unit, Animation::SpecialState2, true);
+                self.units[unit].order_state = 4;
+            }
+            4 => {
+                if remaining == 0 {
+                    self.units[unit].order_state = 5;
+                }
+            }
+            5 => {
+                self.unit_set_animation(unit, Animation::AlmostBuilt, true);
+                self.units[unit].order_state = 6;
+            }
+            6 => return self.finish_zerg_building(unit, q),
+            _ => {}
+        }
+        self.step_zerg_building(unit, q);
+    }
+
+    /// The "step" of build self: the timer, and hit points unless it is a morph.
+    fn step_zerg_building(&mut self, unit: Slot, q: UnitId) {
+        let u = &mut self.units[unit];
+        if u.remaining_build_time != 0 {
+            u.remaining_build_time -= 1;
+        }
+        if !is_morph_result(q.0) {
+            let max = units::HIT_POINTS[u.unit_id.index()];
+            u.flingy.hp = u.flingy.hp.wrapping_add(i32::from(u.build_gain.0)).min(max);
+        }
+    }
+
+    /// State 6: on the building's signal it completes and lays its creep.
+    fn finish_zerg_building(&mut self, unit: Slot, q: UnitId) {
+        let u = &mut self.units[unit];
+        if u.flingy.order_signal & BUILT == 0 {
+            return;
+        }
+        u.flingy.order_signal &= !BUILT;
+        if is_morph_result(q.0) {
+            // later: the morph's transform and hit point carry-over.
+            return self.mark_inexact(Inexact::Unsupported("completing a building morph"));
+        }
+        self.complete_unit_without_placement(unit);
+        self.unit_set_animation(unit, Animation::AlmostBuilt, true);
+        let pos = self.unit_pos(unit);
+        self.place_completion_creep(q, pos.x.into(), pos.y.into());
+    }
+
+    /// `place_creep_spreading_unit(type, x, y)` (`creep.md` 3.3).
+    fn place_completion_creep(&mut self, ty: UnitId, x: i32, y: i32) {
+        self.with_creep(|creep, _| creep.place_creep_spreading_unit(ty, x, y));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn morph_results_are_the_five_building_morphs() {
+        let all: Vec<u16> = (0..0xe4).filter(|&i| is_morph_result(i)).collect();
+        assert_eq!(all, [0x84, 0x85, 0x89, 0x90, 0x92]);
+    }
+}

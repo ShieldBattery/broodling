@@ -474,7 +474,10 @@ impl Game {
             }
             let mut order = OrderId(order);
             if order.0 == 0x08 {
-                self.mark_inexact(Inexact::Unsupported("attack right clicks"));
+                if self.units[unit].subunit.is_some() {
+                    // later: the turret's own attack order on the target, queue honoured.
+                    self.mark_inexact(Inexact::Unsupported("attack right clicks with a turret"));
+                }
                 order = OrderId(units::ATTACK_UNIT[self.units[unit].unit_id.index()]);
             }
             if !self.check_order_requirements(order, player, unit) {

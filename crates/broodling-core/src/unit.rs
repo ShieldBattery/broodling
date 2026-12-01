@@ -187,6 +187,9 @@ pub struct Unit {
     /// Hit point and shield gain per frame while building, in 1/256.
     pub build_gain: (u16, u16),
     pub previous_unit_id: u16,
+    /// Integer hit points before the last type change, 0 made 1 (+0xF2): a cancelled Zerg
+    /// building gives them back to its Drone (`construction.md` 1.5.6).
+    pub previous_hp: u16,
     /// Drawn on creation (source 0x0F), `unit-creation.md` 3.2.
     pub wireframe_seed: u8,
     pub move_target_update_timer: u8,
@@ -260,6 +263,7 @@ impl Default for Unit {
             remaining_build_time: 0,
             build_gain: (0, 0),
             previous_unit_id: 0,
+            previous_hp: 0,
             wireframe_seed: 0,
             move_target_update_timer: 0,
             death_timer: 0,

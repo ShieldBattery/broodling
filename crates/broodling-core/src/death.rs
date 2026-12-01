@@ -143,10 +143,7 @@ impl Game {
             return;
         }
         if !hidden && matches!(id.0, 0x6e | 0x95 | 0x9d) {
-            self.mark_inexact(Inexact::Unsupported(
-                "a gas building turning back into a geyser",
-            ));
-            return;
+            return self.gas_building_to_geyser(unit);
         }
         self.stop_moving(unit);
         if !hidden {

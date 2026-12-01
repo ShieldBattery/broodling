@@ -20,6 +20,7 @@ mod tests;
 mod transport;
 mod warp;
 
+pub(crate) use build::position_in_range;
 pub(crate) use step::UNDER_WEB;
 
 use crate::arena::Arena;

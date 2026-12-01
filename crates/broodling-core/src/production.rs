@@ -121,7 +121,12 @@ impl Game {
             return false;
         }
         let zerg = race(u.unit_id) == Some(0);
-        if u.status_flags & status::GROUNDED_BUILDING == 0 || zerg || u.unit_id.0 == 0x86 {
+        let landed = u.status_flags & status::GROUNDED_BUILDING != 0;
+        if landed && zerg && u.unit_id.0 != 0x86 {
+            self.cancel_zerg_building(unit);
+            return true;
+        }
+        if !landed || zerg || u.unit_id.0 == 0x86 {
             // later: eggs, cocoons, units in production, Zerg buildings and the Nydus Canal.
             self.mark_inexact(Inexact::Unsupported(
                 "cancelling a unit other than a building",

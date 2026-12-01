@@ -497,6 +497,16 @@ a building's placement or completion: a building placed in power stays enabled u
 
 ### 1.5 Zerg
 
+**Witnessed** on `anthem-long` (Anthem ZvP, every dump from game start to frame 2400): a Spawning
+Pool from frame 1552 (1.5.1 to 1.5.4 up to state 4, the Drone's placement forced, its transform
+and `M / 10` hit points) and an Extractor from frame 1824 (the Drone stepping onto the geyser, the
+geyser conversion with the Drone removed, the 0x159 image put back after the construction image,
+and state 1 freeing it), then that Extractor cancelled at frame 1921 (1.5.6: 75 % refund, the new
+Drone given the Extractor's `previous_hp`, which is the geyser's and so clamps to the Drone's
+maximum, and the Extractor's death turning
+it back into a geyser, `orders.md` 1.6.1 step 5). Building completion (state 6), morphs and a
+non-Extractor cancel are not witnessed yet.
+
 #### 1.5.1 Drone Start Build (0x19, gated) — (unnamed)
 
 Issue 0x46 at the order target immediately, then queue 0x1A at the same point (`clear = false`).

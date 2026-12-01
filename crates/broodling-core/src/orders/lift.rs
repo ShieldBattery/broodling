@@ -191,7 +191,7 @@ impl Game {
 
     /// Freeze or unfreeze the shadow: flag 0x4 on the last image, if it is drawn
     /// as a shadow.
-    pub(super) fn freeze_shadow(&mut self, sprite: Slot, frozen: bool) {
+    pub(crate) fn freeze_shadow(&mut self, sprite: Slot, frozen: bool) {
         let Some(last) = self.sprites[sprite].images.tail().get() else {
             return;
         };

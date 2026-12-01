@@ -34,6 +34,7 @@ impl Game {
         let (resource, larva) = (u.resource, u.larva_weights);
         let w = u.worker;
         self.units[unit].previous_unit_id = old.0;
+        self.units[unit].previous_hp = ((old_hp >> 8) as u16).max(1);
         let sprite = self.units[unit].flingy.sprite;
         let visibility = sprite.is_some().then(|| self.sprites[sprite].visibility);
         if sprite.is_some() {
@@ -160,9 +161,39 @@ impl Game {
         Some(geyser)
     }
 
+    /// The death of a visible gas building (`unit_death_cleanup`; `orders.md` 1.6.1
+    /// step 5): an Extractor's footprint loses its creep at once, then the unit becomes a
+    /// completed Vespene Geyser of player 11 with full hit points and its idle order set raw.
+    pub(crate) fn gas_building_to_geyser(&mut self, unit: Slot) {
+        let id = self.units[unit].unit_id;
+        if id.0 == 0x95 {
+            let p = self.unit_pos(unit);
+            self.with_creep(|creep, _| creep.remove_unit_creep_area(id, p.x.into(), p.y.into()));
+        }
+        if self.units[unit].status_flags & status::COMPLETED != 0 {
+            self.count_completed(unit, -1);
+        }
+        self.units[unit].status_flags &= !status::COMPLETED;
+        let geyser = UnitId(VESPENE_GEYSER);
+        self.transform_unit(unit, geyser);
+        let u = &mut self.units[unit];
+        u.order = broodling_rules::OrderId(units::HUMAN_AI_IDLE[geyser.index()]);
+        u.order_target = crate::flingy::Target::default();
+        u.order_state = 0;
+        u.order_fow_unit = crate::orders::NO_FOW;
+        u.flingy.hp = units::HIT_POINTS[geyser.index()];
+        self.change_unit_player(unit, 11);
+        let sprite = self.units[unit].flingy.sprite;
+        if sprite.is_some() {
+            self.sprites[sprite].player = 11;
+        }
+        self.units[unit].status_flags |= status::COMPLETED;
+        self.count_completed(unit, 1);
+    }
+
     /// `find_unit_of_type_at_point_in_same_tile(0xBC, p)`: the first geyser of the
     /// point query whose position is in `p`'s tile.
-    fn geyser_in_tile(&mut self, p: Point) -> Option<Slot> {
+    pub(crate) fn geyser_in_tile(&mut self, p: Point) -> Option<Slot> {
         let rect = crate::finder::Rect::new(p.x, p.y, p.x, p.y);
         let mut found = core::mem::take(&mut self.query);
         self.finder.area_query(rect, &mut found);

@@ -331,6 +331,38 @@ impl<'a> CreepMap<'a> {
         placed
     }
 
+    /// Remove creep from an on-map tile (`remove_creep_tile_modifier` and the tile-change
+    /// callback, creep.md 3.1): a tile with no original (map creep) is left alone.
+    fn remove(&mut self, i: usize) {
+        let original = self.originals[i];
+        if original == 0 {
+            return;
+        }
+        self.tile_ids[i] = original;
+        self.originals[i] = 0;
+        self.flags[i] = retile(self.flags[i], self.tileset, original);
+    }
+
+    /// `place_unit_creep_area(type, x, y, return_false)`: every creep tile of the
+    /// type's completed area (inside the ellipse for a spreading type) loses its creep at once,
+    /// with no recession and no draw. A gas building's death uses it (creep.md 3.4).
+    pub fn remove_unit_creep_area(&mut self, unit_type: UnitId, x: i32, y: i32) {
+        let area = creep_area(unit_type, x, y, true, self.width, self.height);
+        let r = area.rect;
+        for ty in r.top..=r.bottom {
+            for tx in r.left..=r.right {
+                let Some(i) = self.index(tx, ty) else {
+                    continue;
+                };
+                if tile_has_creep(self.tile_ids[i])
+                    && (!area.ellipse || in_creep_ellipse(tx, ty, x, y))
+                {
+                    self.remove(i);
+                }
+            }
+        }
+    }
+
     fn mark_occupied(&mut self, r: TileRect, set: bool) {
         for ty in r.top..=r.bottom {
             for tx in r.left..=r.right {
