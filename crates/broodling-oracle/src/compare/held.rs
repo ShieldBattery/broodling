@@ -34,34 +34,6 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
             (u.spread_high, u.has_ai),
         );
         c.check(
-            "held.unit hangar",
-            at,
-            r.hangar.map(|h| {
-                (
-                    h.first_inside,
-                    h.first_outside,
-                    h.inside_count,
-                    h.outside_count,
-                )
-            }),
-            u.hangar.map(|h| {
-                (
-                    opt(h.first_inside),
-                    opt(h.first_outside),
-                    h.inside_count,
-                    h.outside_count,
-                )
-            }),
-        );
-        c.check(
-            "held.unit hangar child",
-            at,
-            r.hangar_child
-                .map(|h| (h.parent, h.next, h.prev, h.is_outside)),
-            u.hangar_child
-                .map(|h| (opt(h.parent), opt(h.next), opt(h.prev), h.is_outside)),
-        );
-        c.check(
             "held.unit views",
             at,
             (

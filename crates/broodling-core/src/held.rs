@@ -1,7 +1,7 @@
 //! State the engine carries without modelling it yet.
 //!
 //! A game imported mid-way (`crate::import`) holds everything the real game had, including state
-//! of subsystems that are not built: hangars.
+//! of subsystems that are not built: nydus exits, powerups, nuke silos.
 //! Nothing in the step reads these fields except to report that a
 //! subsystem that does not exist would have acted on them. When a subsystem is built, its
 //! fields move out of here into the records it owns.
@@ -24,31 +24,11 @@ pub struct UnitHeld {
     pub spread_high: u8,
     /// The AI pointer, as presence.
     pub has_ai: bool,
-    pub hangar: Option<Hangar>,
-    pub hangar_child: Option<HangarChild>,
     pub nydus_exit: Option<Slot>,
     pub powerup: Option<Powerup>,
     pub nuke_silo: Option<NukeSilo>,
     /// Resource view: the AI's use mark.
     pub ai_used_resource: u8,
-}
-
-/// A carrier's or reaver's hangar.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Hangar {
-    pub first_inside: Slot,
-    pub first_outside: Slot,
-    pub inside_count: u8,
-    pub outside_count: u8,
-}
-
-/// An interceptor's or scarab's place in its parent's hangar.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct HangarChild {
-    pub parent: Slot,
-    pub next: Slot,
-    pub prev: Slot,
-    pub is_outside: u8,
 }
 
 /// A powerup's origin and carrier.

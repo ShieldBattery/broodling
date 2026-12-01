@@ -53,7 +53,7 @@ pub struct StatusSnap {
     pub acid_spore_timers: [u8; 9],
 }
 
-/// Carrier and reaver view: the hangar. Unverified (none in any capture).
+/// Carrier and reaver view: the hangar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct HangarSnap {
     pub first_inside: Option<usize>,
@@ -62,7 +62,7 @@ pub struct HangarSnap {
     pub outside_count: u8,
 }
 
-/// Interceptor and scarab view: the link into the parent's hangar lists. Unverified.
+/// Interceptor and scarab view: the link into the parent's hangar lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct HangarChildSnap {
     pub parent: Option<usize>,

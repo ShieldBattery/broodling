@@ -76,12 +76,19 @@ impl Game {
                 let mut unit = u[s].clone();
                 unit.flingy.sprite = sprites.of(unit.flingy.sprite);
                 unit.order_queue = List::EMPTY;
+                unit.hangar_inside = List::EMPTY;
+                unit.hangar_outside = List::EMPTY;
+                let hangar = (
+                    walk(u[s].hangar_inside, &u.hangar_links),
+                    walk(u[s].hangar_outside, &u.hangar_links),
+                );
                 UnitImage {
                     slot: s,
                     use_counter: u.pool.counter(s),
                     pylon_aura: sprites.of(self.pylons.auras[s.index()]),
                     unit,
                     queue: self.order_queue(s).collect(),
+                    hangar,
                 }
             })
             .collect();

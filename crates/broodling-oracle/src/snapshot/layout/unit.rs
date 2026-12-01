@@ -114,13 +114,13 @@ pub const STRENGTH: u32 = 0x138;
 // --- unit_specific views beyond worker and building ----------------------------------------------
 
 /// Carrier and reaver view of `SPECIFIC`: `first_inside_child`, `first_outside_child` unit
-/// pointers, then `in_hangar_count`, `out_hangar_count`. Unverified: no carrier or reaver in any
-/// capture.
+/// pointers, then `in_hangar_count`, `out_hangar_count`. Verified: the engine's hangar lists and
+/// counts match these on pvt-long, pvp-long and the mix captures.
 pub const HANGAR_INSIDE: u32 = super::SPECIFIC;
 pub const HANGAR_OUTSIDE: u32 = super::SPECIFIC + 0x4;
 pub const HANGAR_COUNTS: u32 = super::SPECIFIC + 0x8;
 /// Interceptor and scarab view: `parent`, `next`, `prev` unit pointers, `is_outside_hangar`.
-/// Unverified: none in any capture.
+/// Verified with the parent's view.
 pub const CHILD_PARENT: u32 = super::SPECIFIC;
 pub const CHILD_NEXT: u32 = super::SPECIFIC + 0x4;
 pub const CHILD_PREV: u32 = super::SPECIFIC + 0x8;

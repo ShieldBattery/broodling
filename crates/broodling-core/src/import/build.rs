@@ -144,6 +144,13 @@ impl Game {
                 queue.push(slot);
             }
             record.order_queue = List::from_slots(&mut self.orders.links, &queue);
+            let (inside, outside) = &u.hangar;
+            for &s in inside.iter().chain(outside) {
+                check(s, cap, "hangar child")?;
+            }
+            let links = &mut self.units.hangar_links;
+            record.hangar_inside = List::from_slots(links, inside);
+            record.hangar_outside = List::from_slots(links, outside);
             self.units.records[u.slot.index()] = record;
             counters[u.slot.index()] = u.use_counter;
         }

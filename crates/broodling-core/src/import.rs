@@ -36,12 +36,14 @@ pub struct UnitImage {
     pub slot: Slot,
     pub use_counter: u8,
     /// The record. `flingy.sprite` is an index into [`StateImage::sprites`] (as a slot) or
-    /// [`Slot::NONE`]; `order_queue` is ignored.
+    /// [`Slot::NONE`]; `order_queue`, `hangar_inside` and `hangar_outside` are ignored.
     pub unit: Unit,
     /// A pylon's aura sprite, as an index into [`StateImage::sprites`], or [`Slot::NONE`].
     pub pylon_aura: Slot,
     /// The queued orders, front first.
     pub queue: Vec<QueuedOrder>,
+    /// A Carrier's or Reaver's children in the hangar and in flight, each from the head.
+    pub hangar: (Vec<Slot>, Vec<Slot>),
 }
 
 /// A sprite and its images, first to last.

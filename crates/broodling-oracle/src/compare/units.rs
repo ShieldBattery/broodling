@@ -208,6 +208,7 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
     c.check("unit.repulse", at, r.repulse, u.repulse);
     c.check("unit.repulse chunk", at, r.repulse_chunk, u.repulse_chunk);
     super::state::unit_more(c, at, u, r);
+    hangar(c, g, at, u, r, s);
     if let Some(w) = &r.worker {
         let o = &u.worker;
         c.check("worker.powerup", at, w.powerup, opt(o.powerup));
@@ -286,6 +287,67 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
     if let Some(rally) = r.rally {
         c.check("building.rally", at, rally, target(u.rally));
     }
+}
+
+/// A Carrier's or Reaver's two hangar lists, each as (child, previous) from the head, with the
+/// stored counts; an Interceptor's or Scarab's parent and whether it is in flight. A child's own
+/// links are compared only through the lists: the game leaves them stale on a dead child.
+fn hangar(c: &mut Comparison, g: &Game, at: &str, u: &Unit, r: &UnitSnap, s: &Snapshot) {
+    if let Some(h) = &r.hangar {
+        let links = &g.units.hangar_links;
+        let ours = |l: List| -> Vec<(usize, Option<usize>)> {
+            l.iter(links)
+                .map(|x| (x.index(), opt(links[x.index()].prev)))
+                .collect()
+        };
+        let inside = ours(u.hangar_inside);
+        let outside = ours(u.hangar_outside);
+        c.check(
+            "hangar.counts",
+            at,
+            (h.inside_count, h.outside_count),
+            (inside.len() as u8, outside.len() as u8),
+        );
+        c.check("hangar.inside", at, dump_hangar(s, h.first_inside), inside);
+        c.check(
+            "hangar.outside",
+            at,
+            dump_hangar(s, h.first_outside),
+            outside,
+        );
+    }
+    if let Some(h) = &r.hangar_child {
+        c.check(
+            "hangar.child",
+            at,
+            (h.parent, h.is_outside),
+            (opt(u.hangar_parent), u8::from(u.hangar_in_flight)),
+        );
+    }
+}
+
+/// A hangar list in a dump as (child, previous) from `head`, cut at a unit that is not a live
+/// child or after as many steps as there are units.
+fn dump_hangar(s: &Snapshot, head: Option<usize>) -> Vec<(usize, Option<usize>)> {
+    let mut out = Vec::new();
+    let mut cur = head;
+    while let Some(x) = cur {
+        let Some(h) = s
+            .units
+            .iter()
+            .find(|u| u.slot == x)
+            .and_then(|u| u.hangar_child)
+        else {
+            out.push((x, None));
+            break;
+        };
+        out.push((x, h.prev));
+        if out.len() > s.units.len() {
+            break;
+        }
+        cur = h.next;
+    }
+    out
 }
 
 pub(super) fn flingy(c: &mut Comparison, at: &str, f: &Flingy, r: &snap::Flingy) {

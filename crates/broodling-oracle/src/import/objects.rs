@@ -6,7 +6,7 @@ use crate::snapshot::{BulletSnap, Flingy, ImageSnap, Snapshot, SpriteSnap, UnitS
 use broodling_core::bullet::Bullet;
 use broodling_core::finder::Rect;
 use broodling_core::flingy::Flingy as CoreFlingy;
-use broodling_core::held::{BulletHeld, Hangar, HangarChild, NukeSilo, Powerup, UnitHeld};
+use broodling_core::held::{BulletHeld, NukeSilo, Powerup, UnitHeld};
 use broodling_core::import::{BulletsImage, FinderImage, SpriteImage, UnitImage};
 use broodling_core::list::{List, Slot};
 use broodling_core::orders::QueuedOrder;
@@ -277,8 +277,11 @@ fn unit(r: &UnitSnap, sprites: &Sprites, stale: bool) -> Result<Unit, ConvertErr
         passengers: passengers(r),
         hangar_inside: List::EMPTY,
         hangar_outside: List::EMPTY,
-        hangar_parent: Slot::NONE,
-        hangar_in_flight: false,
+        hangar_parent: match r.hangar_child {
+            Some(h) if !stale => slot(h.parent),
+            _ => Slot::NONE,
+        },
+        hangar_in_flight: !stale && r.hangar_child.is_some_and(|h| h.is_outside != 0),
     })
 }
 
@@ -299,18 +302,6 @@ fn held(r: &UnitSnap) -> UnitHeld {
         unk125: r.status.unk125,
         spread_high: (r.bullet_spread_seed >> 8) as u8,
         has_ai: r.has_ai,
-        hangar: r.hangar.map(|h| Hangar {
-            first_inside: slot(h.first_inside),
-            first_outside: slot(h.first_outside),
-            inside_count: h.inside_count,
-            outside_count: h.outside_count,
-        }),
-        hangar_child: r.hangar_child.map(|h| HangarChild {
-            parent: slot(h.parent),
-            next: slot(h.next),
-            prev: slot(h.prev),
-            is_outside: h.is_outside,
-        }),
         nydus_exit: r.nydus_exit.map(slot),
         powerup: r.powerup.map(|p| Powerup {
             origin: point(p.origin),
@@ -349,6 +340,13 @@ pub(super) fn units(snap: &Snapshot, sprites: &Sprites) -> Result<Vec<UnitImage>
                     })
                     .collect::<Result<Vec<_>, ConvertError>>()?
             };
+            let hangar = match &r.hangar {
+                Some(h) if !stale => (
+                    hangar_list(snap, h.first_inside)?,
+                    hangar_list(snap, h.first_outside)?,
+                ),
+                _ => Default::default(),
+            };
             let pylon_aura = match &r.pylon {
                 Some(p) if !stale => sprites.index(p.aura)?,
                 _ => Slot::NONE,
@@ -359,9 +357,30 @@ pub(super) fn units(snap: &Snapshot, sprites: &Sprites) -> Result<Vec<UnitImage>
                 pylon_aura,
                 unit: unit(r, sprites, stale)?,
                 queue,
+                hangar,
             })
         })
         .collect()
+}
+
+/// A hangar list from its head, along each child's next link.
+pub(crate) fn hangar_list(snap: &Snapshot, head: Option<usize>) -> Result<Vec<Slot>, ConvertError> {
+    let mut out = Vec::new();
+    let mut cur = head;
+    while let Some(s) = cur {
+        if out.len() > snap.units.len() {
+            return Err(err(format!("hangar list from {head:?} does not end")));
+        }
+        out.push(Slot::new(s));
+        cur = snap
+            .units
+            .iter()
+            .find(|u| u.slot == s)
+            .and_then(|u| u.hangar_child)
+            .ok_or_else(|| err(format!("hangar child {s} is not a live child")))?
+            .next;
+    }
+    Ok(out)
 }
 
 fn bullet(r: &BulletSnap, sprite: Slot) -> Bullet {
