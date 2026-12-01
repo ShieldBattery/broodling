@@ -150,6 +150,14 @@ For a human-owned caster, with `T` the order target unit and `(x, y)` the order 
      a building, a non-hallucinated spellcaster (`unit_is_non_hallucinated_spellcaster`). Every
      other tech is invalid.
 
+The 64-bit body is obscured; the 32-bit build reads plainly: `check_tech_targeting`
+(an `rdtsc` integrity check, then the logic) and the per-tech rules
+(target in stasis: error 0x384; then a jump table on `tech - 6`: 6, 7, 0x18, 0x1E not a building,
+error 0x36D; 0x0C infestable, 0x366; 0x10 Consume, 0x381; 0x14 not 0x49 (0x36C) and not a
+building; 0x1B same player 0x52F, a building 0x36D, then a type table on `id - 0x0D` refusing
+exactly 0x0D, 0x23, 0x24, 0x3B, 0x49, 0x55, 0x61 with 0x36C; 0x1D a building 0x36D, not a
+non-hallucinated spellcaster 0x532; any other tech 0x36C). This confirms the list above.
+
 The CastSpell iscript opcode re-runs this test when it fires (`iscript.md` 5.6): an invalid order
 fires no bullet, and the energy and cooldown stay spent.
 

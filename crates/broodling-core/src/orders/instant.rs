@@ -2,7 +2,7 @@
 //! own order body runs before it takes effect.
 
 use crate::combat::circular_distance;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::{Point, xy_direction};
 use crate::list::Slot;
 use crate::unit::status;
@@ -10,6 +10,8 @@ use broodling_rules::generated::{techdata, units};
 
 /// units.dat special ability flag: a building.
 const BUILDING: u32 = 0x1;
+/// units.dat special ability flag: a spellcaster.
+const SPELLCASTER: u32 = 0x20_0000;
 
 impl Game {
     /// `prepare_targeted_tech_cast`: true when the caster is in range of its order
@@ -76,10 +78,18 @@ impl Game {
             // Hallucination: anything but an Interceptor or a building.
             0x14 => !building && tu.unit_id.0 != 0x49,
             0x0c => crate::combat::can_be_infested(tu),
-            0x1b | 0x1d => {
-                // later: Mind Control and Feedback.
-                self.mark_inexact(Inexact::Unsupported("a unit spell's target rules"));
-                true
+            // Mind Control: another player's non-building, not a Spider Mine, Larva, Egg, Cocoon,
+            // Interceptor, Scarab or Lurker Egg.
+            0x1b => {
+                tu.player != self.units[caster].player
+                    && !building
+                    && !matches!(tu.unit_id.0, 0x0d | 0x23 | 0x24 | 0x3b | 0x49 | 0x55 | 0x61)
+            }
+            // Feedback: a non-building, non-hallucinated spellcaster.
+            0x1d => {
+                !building
+                    && units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()] & SPELLCASTER != 0
+                    && tu.status_flags & status::HALLUCINATION == 0
             }
             _ => false,
         }

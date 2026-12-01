@@ -264,6 +264,17 @@ frame by frame (`ffa7-windows`).
 5. In both cases: **caster's shields = 0** (raw), caster energy `-= 150 << 8`, a sound, begin
    next.
 
+The 32-bit body agrees, including a second, unreachable hallucination test after the
+overlay. `give_unit` hands passengers and hangar children over through a predicate
+that is `set_unit_player` returning 0, so the walks never stop early and children get
+`set_unit_player`, not `give_unit`. `any_linked_child_matches_predicate` walks the
+inside list (head +0x108, count +0x118), then the outside list (+0x110, +0x119), by count.
+`set_unit_player` for a playing player only adds `apply_to_unit_and_subunit_chain` (
+the sprite player of the unit and its subunit chain, marking each image for redraw) to the
+player 11 path. Witnessed: `tvp-long` 28939, a Mind Control on an SCV, exact to 36300 (the end
+of the capture). Feedback is not witnessed: its energy read is the whole u16
+(`unit_energy_fraction` is `movzx eax, word [rcx+0xE6]`).
+
 **`give_unit`** (the trigger Give Units path) does nothing, silently, for a hallucination, a
 mineral field or geyser, a hangar child (Interceptor, Scarab), an add-on, or a unit already owned
 by the player; a refusal still costs the energy, shows the overlay and zeroes the caster's shields

@@ -189,10 +189,10 @@ impl Game {
         }
         self.unit_changing_player(unit, q);
         if q < 8 {
-            // `apply_to_unit_and_subunit_chain`: only a playing player's units take its sprite
-            // player; a unit made player 11's keeps its old one.
+            // `apply_to_unit_and_subunit_chain`: only a playing player's units
+            // take its sprite player; a unit made player 11's keeps its old one. The images'
+            // redraw flag it also sets is not kept.
             self.set_sprite_player_chain(unit, q);
-            self.mark_inexact(Inexact::Unsupported("a unit given to a playing player"));
         }
         // `player_gained_upgrade` for each of the type's upgrades the new owner has.
         for u in uses(&UPGRADE_USERS, ty) {

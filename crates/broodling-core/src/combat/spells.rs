@@ -26,6 +26,8 @@ const DISRUPTION_WEB: UnitId = UnitId(0x69);
 /// The web's lifetime in frames.
 const DISRUPTION_WEB_TIMER: u16 = 0x168;
 const CONSUME: u8 = 0x10;
+/// Feedback's weapon.
+const FEEDBACK: u8 = 0x6a;
 const OPTICAL_FLARE_OVERLAY: u16 = 0x3d0;
 const BROODLING: UnitId = UnitId(0x28);
 /// A Broodling's default death timer (`unit_get_default_death_timer`).
@@ -36,8 +38,21 @@ const ORGANIC: u32 = 0x1_0000;
 
 impl Game {
     /// `unit_is_removed_or_dying`: no sprite, or running Die.
-    fn removed_or_dying(&self, u: Slot) -> bool {
+    pub(crate) fn removed_or_dying(&self, u: Slot) -> bool {
         self.units[u].flingy.sprite.is_none() || self.units[u].order.0 == 0
+    }
+
+    /// Feedback's hit (`order_feedback`): `do_weapon_damage(t, energy, weapon
+    /// 0x6A, divisor 1, direction 1, caster, caster's player)`.
+    pub(crate) fn feedback_damage(&mut self, t: Slot, energy: u16, caster: Slot) {
+        let hit = Hit {
+            weapon: FEEDBACK,
+            divisor: 1,
+            facing: 1,
+            attacker: caster,
+            player: self.units[caster].player,
+        };
+        self.do_weapon_damage(t, u32::from(energy), hit);
     }
 
     /// Effect 0x15, `apply_optical_flare(target, player)` when the target is

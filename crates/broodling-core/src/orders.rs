@@ -11,6 +11,7 @@ mod build;
 mod burrow;
 mod carrier;
 mod cast;
+mod dark_archon;
 mod follow;
 mod gas;
 mod gather;

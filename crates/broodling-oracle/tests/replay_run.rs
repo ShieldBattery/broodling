@@ -70,7 +70,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("ffa7-windows", 13900),
     ("pvp-long", 10700),
     ("mix-long", 37600),
-    ("tvp-long", 28900),
+    ("tvp-long", 36300),
     ("mix-f9495", 9600),
     ("mix-f0001", 105),
     ("ffa8-long", 21600),

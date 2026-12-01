@@ -234,6 +234,8 @@ impl Game {
             }
             0x94 => self.order_hallucination(unit),
             0x89 => self.order_recall(unit),
+            0xb6 => self.order_mind_control(unit),
+            0xb8 => self.order_feedback(unit),
             0x65 => self.order_spread_creep_init(unit),
             0x85 => self.order_right_click(unit),
             0xa4 => self.order_init_pylon_power(unit),
