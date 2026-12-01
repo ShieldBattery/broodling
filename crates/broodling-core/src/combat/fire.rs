@@ -166,6 +166,41 @@ impl Game {
         self.do_weapon_damage(t, amount, hit);
     }
 
+    /// `apply_melee_weapon_damage`, iscript `AttackMelee`: the ground weapon's
+    /// damage with its upgrade bonus to the order target, divisor 1, at the attacker's facing.
+    /// An unburrowed Lurker would use weapon 0x82; a hallucination only pretends.
+    pub(crate) fn apply_melee_weapon_damage(&mut self, unit: Slot) {
+        let u = &self.units[unit];
+        let t = u.order_target.unit;
+        if t.is_none() {
+            return;
+        }
+        let w = if u.unit_id.0 == 0x67 && u.status_flags & status::BURROWED == 0 {
+            0x82
+        } else {
+            units::GROUND_WEAPON[u.unit_id.index()]
+        };
+        if u.status_flags & status::HALLUCINATION != 0 || usize::from(w) >= weapons::COUNT {
+            return self.mark_inexact(Inexact::Unsupported(
+                "a hallucination's or Lurker's melee hit",
+            ));
+        }
+        let wi = usize::from(w);
+        let level = self
+            .players
+            .upgrade_level(u.player, weapons::DAMAGE_UPGRADE[wi]);
+        let bonus = weapons::DAMAGE_BONUS[wi].wrapping_mul(u16::from(level));
+        let amount = (u32::from(weapons::DAMAGE_AMOUNT[wi]) + u32::from(bonus)) << 8;
+        let hit = Hit {
+            weapon: w,
+            divisor: 1,
+            facing: u.flingy.facing,
+            attacker: unit,
+            player: u.player,
+        };
+        self.do_weapon_damage(t, amount, hit);
+    }
+
     /// `do_weapon_damage` (`weapons.md` 1.7).
     fn do_weapon_damage(&mut self, t: Slot, amount: u32, hit: Hit) {
         let Hit {

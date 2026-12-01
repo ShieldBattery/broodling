@@ -358,7 +358,11 @@ visibility bit for the pursuer's owner unless the target is invisible to it; the
 distance is the pursuer's own; the components are `(v × 3d) >> 8` and the offset added is that
 `>> 8` again (so pixels); the timer test is `unit_update_move_target_position_if_ready`.
 Witnessed: Zerglings chasing Probes (`anthem-long`, from frame 3501, every dump
-through frame 3700).
+through frame 3700), and their `AttackMelee` hits (`apply_melee_weapon_damage`: the
+ground weapon, or 0x82 for an unburrowed Lurker; `(damage + bonus × upgrade level) << 8` as
+`u16` sums, divisor 1, the attacker's facing; a hallucination goes to `hallucination_hit`): the
+Probes' hit points and shields match every dump from 3800 to 5100, where the only difference
+left is the Photon Cannons' order timers (Tower Guard, not built on this branch).
 
 ### 1.7 Order bodies
 

@@ -14,9 +14,9 @@ impl Game {
         self.mark_inexact(Inexact::Unsupported("casting a spell"));
     }
 
-    /// `AttackMelee`: apply the ground weapon's damage to the order target (damage). The RNG
-    /// draw that follows is made by the caller.
-    pub(crate) fn hook_melee_damage(&mut self, _unit: Slot) {
-        self.mark_inexact(Inexact::Unsupported("melee damage"));
+    /// `AttackMelee`: apply the ground weapon's damage to the order target. The RNG draw that
+    /// follows is made by the caller.
+    pub(crate) fn hook_melee_damage(&mut self, unit: Slot) {
+        self.apply_melee_weapon_damage(unit);
     }
 }
