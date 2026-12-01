@@ -188,6 +188,7 @@ pub struct FrameCommands {
 mod exec;
 mod group;
 mod right_click;
+mod targeted;
 
 pub(crate) use right_click::{can_rally, is_mineral_field};
 

@@ -11,7 +11,7 @@ use crate::list::Slot;
 use crate::ruleset::CurrentUnitRequirement;
 use crate::timers::is_disabled;
 use crate::unit::status;
-use broodling_rules::generated::requirements::{ORDERS, UNITS};
+use broodling_rules::generated::requirements::{ORDERS, TECH_USE, UNITS};
 use broodling_rules::requirements::{Op, Programs};
 use broodling_rules::{OrderId, UnitId};
 
@@ -81,6 +81,35 @@ impl Game {
         // After the program a hallucination fails unless the program ran 0xFF1E.
         passed
             && (allow_hallucination || self.units[unit].status_flags & status::HALLUCINATION == 0)
+    }
+
+    /// `check_tech_use_requirements(tech, player, unit)`: owner, completed, not
+    /// disabled, not a hallucination, the tech available to the player, then the techdata use
+    /// program.
+    pub(crate) fn check_tech_use_requirements(&mut self, tech: u8, player: u8, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        let available = self
+            .players
+            .tech_available
+            .get(usize::from(player))
+            .and_then(|row| row.get(usize::from(tech)))
+            .is_some_and(|&a| a != 0);
+        if u.player != player
+            || u.status_flags & status::COMPLETED == 0
+            || is_disabled(u)
+            || u.status_flags & status::HALLUCINATION != 0
+            || !available
+        {
+            return false;
+        }
+        self.run_program(
+            &TECH_USE,
+            usize::from(tech),
+            Interpreter::Generic,
+            player,
+            unit,
+        )
+        .0
     }
 
     /// Run one program: whether it passed, and whether it ran 0xFF1E (allow hallucination). An

@@ -69,6 +69,20 @@ impl Game {
                 fow_type.0,
                 *queued,
             ),
+            Command::TargetedOrder {
+                pos,
+                target,
+                fow_type,
+                order,
+                queued,
+            } => self.command_targeted_order(
+                player,
+                Point::new(pos.x, pos.y),
+                target.raw(),
+                fow_type.0,
+                *order,
+                *queued,
+            ),
             Command::Train { unit_type } => self.command_train(player, *unit_type),
             // Commands with no effect on a replay's simulation: keep-alives, chat, pings, speed
             // and the other ids the game reads and ignores. The game speed's frame delay feeds

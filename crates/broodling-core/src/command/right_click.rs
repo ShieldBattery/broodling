@@ -244,7 +244,7 @@ impl Game {
 
     /// `unit_set_rally_target_from_unit`: the unit (itself if none) and its
     /// sprite position.
-    fn set_rally_to_unit(&mut self, unit: Slot, target: Slot) {
+    pub(super) fn set_rally_to_unit(&mut self, unit: Slot, target: Slot) {
         let t = if target.is_some() { target } else { unit };
         let pos = self.unit_pos(t);
         self.units[unit].rally = Target { pos, unit: t };
