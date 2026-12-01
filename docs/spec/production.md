@@ -33,10 +33,11 @@ at 3273: the egg moved to landing-dust offset 0, the twin created at offset 1 an
 before the egg, its status cycle copied), every dump through frame 3500. Cocoons, the rally and
 the supply-refused path are not witnessed yet.
 
-Three bodies are partly hidden by the anti-tamper code `orders.md` describes: `cancel_unit_impl`,
-the middle of `cancel_queued_unit` and of
-`player_gained_upgrade`. The readable code on each side is specified;
-the hidden spans are assumed to be integrity checks with no game effect, as in `orders.md`.
+Three bodies are partly hidden in the 64-bit build by the anti-tamper code `orders.md` describes:
+`cancel_unit_impl`, the middle of `cancel_queued_unit`
+ and of `player_gained_upgrade`. The readable
+code on each side is specified; the hidden spans of the first two are assumed to be integrity
+checks with no game effect, as in `orders.md`. The third is read whole in the 32-bit build (1.5).
 
 ## 1. Contract
 
@@ -509,18 +510,27 @@ its type (`rsp+0x34`, `rsp+0x38`), a cooldown flag (`rsp+0x408`, set only for 0x
 flag (`rsp+0x410`, cleared only for 0x1C). The decompiler shows the cases for 0x11, 0x1A, 0x1B,
 0x1C, 0x1D, 0x22 and 0x25; the others of the table were read from the jump table.
 (unnamed) is anti-tamper code (an `rdtsc` gate and self-modifying jumps) and is
-unreadable; it is taken to have no game effect. (unnamed): with a type other
-than 0xE4 and a predicate, walk the owner's unit list (`get_first_player_unit`,
-`unit_next_player_unit`) and for each unit the predicate accepts: the cooldown flag
-(`unit_set_cooldown_upgrade`, flag 0x20000000) if set; then, if the speed flag is set, unit flag
-0x10000000 and `unit_update_speed`. Which unit's owner the walk uses comes through the hidden
-span (the function's first argument outside the tamper path).
+unreadable there. (unnamed): with a type other than 0xE4 and a predicate, walk the
+owner's unit list (`get_first_player_unit`, `unit_next_player_unit`) and for each unit the
+predicate accepts: the cooldown flag (`unit_set_cooldown_upgrade`, flag 0x20000000) if set; then,
+if the speed flag is set, unit flag 0x10000000 and `unit_update_speed`.
 
-**Capture-derived** for the hidden span: Metabolic Boost started at Anthem frame 5869 completes
-at frame 7484 (`anthem-f2700`, every frame 7470 to 7500): the six Zerglings of the upgrading
-player all carry flag 0x10000000 from that frame, with their Walking-measured top speeds, and
-nothing else in the game state differs from the readable code's prediction. So the hidden span
-writes nothing observable there and the walk uses the upgrading building's owner.
+**The 32-bit build reads whole** (`player_gained_upgrade`, thiscall: the unit in `ecx`,
+the upgrade byte on the stack; Binary Ninja splits it). Its obfuscation
+is junk bytes behind opaque branches (complementary pairs aimed at one place, or always-taken
+`jno`/`jbe`/`jae` after a flag-fixing instruction), so every `rdtsc` in it is unreachable. Each
+case only stores the predicate and type and jumps to the join; the join and the loop
+(to (unnamed)) are straight-line code. The walk reads the player byte (+0x4C) of the function's
+own unit argument, which nothing reassigns: the upgrading building's owner. The only game-state
+writes are the two flags and `unit_update_speed`. The switch (index table (unnamed), jump table
+(unnamed)) agrees with the table above, including the three cases the 64-bit decompiler did not
+show: 0x27 → `unit_id_matches` 0x54, 0x2A → `unit_id_matches` 0x46, 0x35 → the Ultralisk-family
+predicate (0x27 or 0x30, the type argument ignored). This is a static reading: the
+anti-tamper code patching these bytes at run time is not excluded, and nothing suggests it.
+
+Witness: Metabolic Boost started at Anthem frame 5869 completes at frame 7484 (`anthem-f2700`,
+every frame 7470 to 7500): the six Zerglings of the upgrading player all carry flag 0x10000000
+from that frame, with their Walking-measured top speeds, and nothing else differs.
 
 ### 1.6 Cancel and refunds
 

@@ -123,8 +123,8 @@ impl Game {
 
     /// `player_gained_upgrade`: each unit of the owner's list, in list order, of a
     /// type the upgrade reaches gets the cooldown flag (Adrenal Glands) or the speed flag and a
-    /// speed update. The span (unnamed) is anti-tamper code and is taken to have
-    /// no game effect.
+    /// speed update. The 64-bit span hidden by anti-tamper code reads whole in the 32-bit build
+    /// and writes nothing else.
     pub(crate) fn player_gained_upgrade(&mut self, player: u8, upgrade: u8) {
         let Some((types, cooldown)) = upgrade_targets(upgrade) else {
             return;
