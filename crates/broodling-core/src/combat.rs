@@ -1,0 +1,360 @@
+//! Combat decisions (`combat-orders.md` 1.1, 1.2): weapons and ranges, who may attack whom, and
+//! target acquisition with its priority buckets. The attack orders are in `combat/attack.rs`.
+//!
+//! Computer-owned paths are not reached (games with computer players are refused at start).
+
+mod attack;
+mod fire;
+
+use crate::finder::{FinderBox, Rect};
+use crate::game::{Game, Inexact};
+use crate::geom::{approximate_distance, xy_direction};
+use crate::list::Slot;
+use crate::orders::idle::{acquisition_range, box_distance};
+use crate::timers::is_disabled;
+use crate::unit::status;
+use broodling_rules::UnitId;
+use broodling_rules::generated::{units, weapons};
+
+/// No weapon.
+pub(crate) const NO_WEAPON: u8 = 0x82;
+/// units.dat special ability flags read here.
+const WORKER: u32 = 0x8;
+const SUBUNIT: u32 = 0x10;
+/// Unit flag 0x8000: cannot attack.
+pub(crate) const CANNOT_ATTACK: u32 = 0x8000;
+const LURKER: u16 = 0x67;
+/// The buckets and their capacity.
+const BUCKETS: usize = 6;
+const BUCKET_SIZE: usize = 16;
+
+/// The circular distance between two directions.
+pub(crate) const fn circular_distance(a: u8, b: u8) -> u8 {
+    let d = a.wrapping_sub(b);
+    if d > 128 { 0u8.wrapping_sub(d) } else { d }
+}
+
+/// Box-to-point distance (`unit_collision_rect_distance_to_point`).
+pub(crate) fn box_point_distance(b: FinderBox, x: i32, y: i32) -> u32 {
+    let gap = |l: i32, r: i32, p: i32| {
+        let g = l - p;
+        if g < 0 { (p - (r + 1)).max(0) } else { g }
+    };
+    approximate_distance(gap(b.left, b.right, x), gap(b.top, b.bottom, y)) as u32
+}
+
+/// A type's raw ground weapon (`unit_ground_weapon_id`): none for an unburrowed Lurker.
+fn ground_weapon_of(id: UnitId, burrowed: bool) -> u8 {
+    if id.0 == LURKER && !burrowed {
+        NO_WEAPON
+    } else {
+        units::GROUND_WEAPON[id.index()]
+    }
+}
+
+impl Game {
+    /// `unit_ground_weapon_id`.
+    pub(crate) fn ground_weapon(&self, unit: Slot) -> u8 {
+        let u = &self.units[unit];
+        ground_weapon_of(u.unit_id, u.status_flags & status::BURROWED != 0)
+    }
+
+    /// The unit that holds the weapons: its turret if it has one, else itself.
+    pub(crate) fn weapon_holder(&self, unit: Slot) -> Slot {
+        let sub = self.units[unit].subunit;
+        if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
+            sub
+        } else {
+            unit
+        }
+    }
+
+    /// `units_are_enemies(a, c)`: `c`'s player, or its sprite's when `c` is
+    /// player 11's, is not allied to `a`'s.
+    pub(crate) fn units_are_enemies(&self, a: Slot, c: Slot) -> bool {
+        let cu = &self.units[c];
+        let p = if cu.player == 11 && cu.flingy.sprite.is_some() {
+            self.sprites[cu.flingy.sprite].player
+        } else {
+            cu.player
+        };
+        let row = &self.players.alliances[usize::from(self.units[a].player)];
+        row.get(usize::from(p)) == Some(&0)
+    }
+
+    /// `unit_is_invisible_to(u, player)`: cloaked or requiring detection, and not detected.
+    pub(crate) fn invisible_to(&self, u: Slot, player: u8) -> bool {
+        let r = &self.units[u];
+        r.status_flags & status::INVISIBILITY != 0
+            && r.detection_status & (1u32 << u32::from(player.min(31))) == 0
+    }
+
+    /// `can_attack_unit(attacker, target, detect)`.
+    pub(crate) fn can_attack_unit(&mut self, a: Slot, t: Slot, detect: bool) -> bool {
+        if t.is_none() || is_disabled(&self.units[a]) {
+            return false;
+        }
+        let tu = &self.units[t];
+        if tu.status_flags & status::INVINCIBLE != 0 || self.sprite_hidden(t) {
+            return false;
+        }
+        if detect && self.invisible_to(t, self.units[a].player) {
+            return false;
+        }
+        match self.units[a].unit_id.0 {
+            0x48 | 0x52 | 0x53 | 0x51 | 0x2d | 0x31 => {
+                // later: the carrier, reaver and queen families (`special-units.md`).
+                self.mark_inexact(Inexact::Unsupported("hangar or queen targeting"));
+                false
+            }
+            _ => {
+                let w = self.weapon_holder(a);
+                if self.units[t].status_flags & status::FLYING != 0 {
+                    units::AIR_WEAPON[self.units[w].unit_id.index()] != NO_WEAPON
+                } else {
+                    self.ground_weapon(w) != NO_WEAPON
+                }
+            }
+        }
+    }
+
+    /// `get_attack_range(unit, w)`: the weapon's maximum range plus the bunker and
+    /// upgrade bonuses.
+    pub(crate) fn attack_range(&self, unit: Slot, w: u8) -> u32 {
+        let mut r = if usize::from(w) < weapons::COUNT && w < NO_WEAPON {
+            weapons::MAXIMUM_RANGE[usize::from(w)]
+        } else {
+            0
+        };
+        let u = &self.units[unit];
+        let level = |up: u8| self.players.upgrade_level(u.player, up) != 0;
+        if u.status_flags & status::IN_BUNKER != 0 {
+            r += 0x40;
+        }
+        r += match u.unit_id.0 {
+            0x00 if level(0x10) => 0x20,
+            0x26 if level(0x1e) => 0x20,
+            0x42 if level(0x21) => 0x40,
+            0x4e if self.brood_war => 0x40,
+            0x03 | 0x04 if w == 8 && level(0x36) => 0x60,
+            0x11 | 0x12 if w == 0x0a && self.brood_war => 0x60,
+            _ => 0,
+        };
+        r
+    }
+
+    /// `get_target_acquisition_range`: the derived acquisition range plus the
+    /// upgrade bonuses, in tiles; 0 for a cloaked ghost not holding position.
+    pub(crate) fn acquisition_range_of(&self, unit: Slot) -> u8 {
+        let u = &self.units[unit];
+        if matches!(u.unit_id.0, 0x01 | 0x10 | 0x63 | 0x64 | 0x68)
+            && u.status_flags & status::INVISIBILITY != 0
+            && u.order.0 != 0x6b
+        {
+            return 0;
+        }
+        let level = |up: u8| self.players.upgrade_level(u.player, up) != 0;
+        let bonus = match u.unit_id.0 {
+            0x00 if level(0x10) => 1,
+            0x26 if level(0x1e) => 1,
+            0x42 if level(0x21) => 2,
+            0x4e if self.brood_war => 2,
+            0x03 | 0x04 if level(0x36) => 3,
+            0x11 | 0x12 if self.brood_war => 3,
+            _ => 0,
+        };
+        acquisition_range(u.unit_id).wrapping_add(bonus)
+    }
+
+    /// `unit_has_attack_capability`.
+    pub(crate) fn has_attack_capability(&mut self, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        let id = u.unit_id;
+        if matches!(id.0, 0x48 | 0x52 | 0x53 | 0x51) {
+            self.mark_inexact(Inexact::Unsupported("a hangar unit's attack capability"));
+            return false;
+        }
+        if self.ground_weapon(unit) != NO_WEAPON || units::AIR_WEAPON[id.index()] != NO_WEAPON {
+            return true;
+        }
+        let sub = u.subunit;
+        sub.is_some()
+            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & SUBUNIT != 0
+            && (units::GROUND_WEAPON[self.units[sub].unit_id.index()] != NO_WEAPON
+                || units::AIR_WEAPON[self.units[sub].unit_id.index()] != NO_WEAPON)
+    }
+
+    /// The acquisition priority of a candidate (`unit_attack_target_priority`).
+    fn target_priority(&mut self, attacker: Slot, c: Slot) -> u8 {
+        let id = self.units[c].unit_id.0;
+        if id == 0x7d {
+            // later: a bunker ranks by its first passenger.
+            self.mark_inexact(Inexact::Unsupported("ranking a bunker"));
+        }
+        if matches!(id, 0x23 | 0x24 | 0x3b | 0x61) {
+            return 5;
+        }
+        let s = c;
+        let mut p = if units::SPECIAL_ABILITY_FLAGS[self.units[s].unit_id.index()] & WORKER != 0 {
+            2
+        } else if self.can_attack_unit(s, attacker, true) {
+            0
+        } else if !self.has_attack_capability(s) {
+            if self.units[s].status_flags & status::CAN_MOVE != 0 {
+                3
+            } else {
+                4
+            }
+        } else {
+            2
+        };
+        if self.units[s].status_flags & status::COMPLETED == 0 {
+            p += 1;
+        }
+        if p == 0 && self.units[s].status_flags & CANNOT_ATTACK != 0 {
+            p = 1;
+        }
+        p
+    }
+
+    /// The minimum range of a unit's weapons for acquisition (combat-orders 1.2 step 3).
+    fn acquisition_min_range(&self, unit: Slot) -> u32 {
+        let u = &self.units[unit];
+        let sub = u.subunit;
+        let pick = |own: u8, of_sub: u8| if own != NO_WEAPON { own } else { of_sub };
+        let sub_id = sub.is_some().then(|| self.units[sub].unit_id);
+        let g = pick(
+            self.ground_weapon(unit),
+            sub_id.map_or(NO_WEAPON, |s| units::GROUND_WEAPON[s.index()]),
+        );
+        let a = pick(
+            units::AIR_WEAPON[u.unit_id.index()],
+            sub_id.map_or(NO_WEAPON, |s| units::AIR_WEAPON[s.index()]),
+        );
+        [g, a]
+            .into_iter()
+            .filter(|&w| w != NO_WEAPON)
+            .map(|w| weapons::MINIMUM_RANGE[usize::from(w)])
+            .min()
+            .unwrap_or(0)
+    }
+
+    /// `pick_auto_target(unit)`: the nearest candidate of the best priority found
+    /// by the border query around the unit, ties to the first found. No draws.
+    pub(crate) fn pick_auto_target(&mut self, unit: Slot) -> Option<Slot> {
+        let mut max = u32::from(self.acquisition_range_of(unit));
+        if self.units[unit].status_flags & status::IN_BUNKER != 0 {
+            max += 2;
+        }
+        let max = max << 5;
+        let min = self.acquisition_min_range(unit);
+        let pos = self.unit_pos(unit);
+        let half = (max + 0x40) as i16;
+        let rect = Rect::new(
+            pos.x.wrapping_sub(half),
+            pos.y.wrapping_sub(half),
+            pos.x.wrapping_add(half),
+            pos.y.wrapping_add(half),
+        );
+        let mut found = core::mem::take(&mut self.query);
+        self.finder.border_query(rect, &mut found);
+        let mut buckets = [[Slot::NONE; BUCKET_SIZE]; BUCKETS];
+        let mut counts = [0usize; BUCKETS];
+        for &c in &found {
+            if let Some(p) = self.acquisition_candidate(unit, c, min, max) {
+                let n = &mut counts[usize::from(p)];
+                if *n < BUCKET_SIZE {
+                    buckets[usize::from(p)][*n] = c;
+                    *n += 1;
+                }
+            }
+        }
+        found.clear();
+        self.query = found;
+        let b = (0..BUCKETS).find(|&b| counts[b] != 0)?;
+        let mut best = buckets[b][0];
+        if counts[b] > 1 {
+            let mut best_d = u32::MAX;
+            for &c in &buckets[b][..counts[b]] {
+                let p = self.unit_pos(c);
+                let d = approximate_distance(
+                    i32::from(p.x) - i32::from(pos.x),
+                    i32::from(p.y) - i32::from(pos.y),
+                ) as u32;
+                if d < best_d {
+                    best_d = d;
+                    best = c;
+                }
+            }
+        }
+        Some(best)
+    }
+
+    /// `collect_attack_target_priority_candidate`: the candidate's bucket, or
+    /// `None` when it is dropped.
+    fn acquisition_candidate(&mut self, unit: Slot, c: Slot, min: u32, max: u32) -> Option<u8> {
+        if c == unit {
+            return None;
+        }
+        let owner = self.units[unit].player;
+        let sprite = self.units[c].flingy.sprite;
+        if sprite.is_none() || u32::from(self.sprites[sprite].visibility) & (1 << owner) == 0 {
+            return None;
+        }
+        if !self.can_attack_unit(unit, c, true) || !self.units_are_enemies(unit, c) {
+            return None;
+        }
+        let d = box_distance(self.unit_box(unit), self.unit_box(c));
+        if (min != 0 && d <= min) || d > max {
+            return None;
+        }
+        let f = self.weapon_holder(unit);
+        if self.units[f].status_flags & status::CAN_TURN == 0 {
+            let w = self.ground_weapon(f);
+            if self.units[f].unit_id.0 == LURKER {
+                self.mark_inexact(Inexact::Unsupported("a lurker's acquisition arc"));
+            } else if !self.target_in_attack_angle(f, w, c) {
+                return None;
+            }
+        }
+        Some(self.target_priority(unit, c))
+    }
+
+    /// `unit_target_in_attack_angle(unit, w, target)`.
+    fn target_in_attack_angle(&self, unit: Slot, w: u8, t: Slot) -> bool {
+        let (p, q) = (self.unit_pos(unit), self.unit_pos(t));
+        let dir = xy_direction(
+            i32::from(q.x) - i32::from(p.x),
+            i32::from(q.y) - i32::from(p.y),
+        );
+        let angle = weapons::ATTACK_ANGLE
+            .get(usize::from(w))
+            .copied()
+            .unwrap_or(0);
+        circular_distance(self.units[unit].flingy.facing, dir) <= angle
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn circular_distance_wraps() {
+        assert_eq!(circular_distance(10, 250), 16);
+        assert_eq!(circular_distance(250, 10), 16);
+        assert_eq!(circular_distance(0, 128), 128);
+    }
+
+    #[test]
+    fn a_point_one_past_the_right_edge_touches() {
+        let b = FinderBox {
+            left: 10,
+            top: 10,
+            right: 20,
+            bottom: 20,
+        };
+        assert_eq!(box_point_distance(b, 21, 15), 0);
+        assert_eq!(box_point_distance(b, 9, 15), 1);
+    }
+}

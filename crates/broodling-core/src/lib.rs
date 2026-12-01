@@ -7,6 +7,7 @@ pub mod arena;
 pub mod bullet;
 pub mod cadence;
 pub mod collision;
+mod combat;
 pub mod command;
 mod construction;
 pub mod creep;

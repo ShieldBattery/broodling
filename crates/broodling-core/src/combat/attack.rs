@@ -1,0 +1,412 @@
+//! The attack orders (`combat-orders.md` 1.3 to 1.7): retargeting, issuing an attack, Attack
+//! Move's acquisition, closing in and the attack decision.
+
+use super::{CANNOT_ATTACK, NO_WEAPON, circular_distance};
+use crate::flingy::{Target, flags as fl};
+use crate::game::{Game, Inexact};
+use crate::geom::xy_direction;
+use crate::list::Slot;
+use crate::orders::idle::box_distance;
+use crate::unit::status;
+use broodling_rules::OrderId;
+use broodling_rules::generated::{units, weapons};
+use broodling_rules::iscript::Animation;
+
+/// Unit flag 0x08000000: the attack came from the unit itself.
+pub(crate) const AUTO_ATTACK: u32 = 0x0800_0000;
+/// Unit flag 0x8: retaliating.
+const RETALIATING: u32 = 0x8;
+/// Pathing flag 0x2: the path is not settled.
+const PATH_UNSETTLED: u8 = 0x2;
+const MOVE: OrderId = OrderId(0x06);
+
+impl Game {
+    /// Set the auto-attack flag on the unit and the unit in its raw subunit field.
+    fn flag_auto_attack(&mut self, unit: Slot) {
+        self.units[unit].status_flags |= AUTO_ATTACK;
+        let sub = self.units[unit].subunit;
+        if sub.is_some() {
+            self.units[sub].status_flags |= AUTO_ATTACK;
+        }
+    }
+
+    /// The units.dat attack-unit order of a unit.
+    fn attack_unit_order(&self, unit: Slot) -> OrderId {
+        OrderId(units::ATTACK_UNIT[self.units[unit].unit_id.index()])
+    }
+
+    /// The target with its current position (`*_targeting_unit`).
+    fn target_of(&self, t: Slot) -> Target {
+        Target {
+            pos: self.unit_pos(t),
+            unit: t,
+        }
+    }
+
+    /// `attack_unit(unit, target, auto)`.
+    pub(crate) fn attack_unit(&mut self, unit: Slot, target: Slot, auto: bool) {
+        if self.units[target].unit_id.0 == 0x49 {
+            self.mark_inexact(Inexact::Unsupported("attacking an interceptor"));
+        }
+        let order = self.attack_unit_order(unit);
+        let t = self.target_of(target);
+        self.issue_immediate_order(unit, order, t, crate::orders::NO_FOW);
+        if auto {
+            self.flag_auto_attack(unit);
+        }
+        let sub = self.units[unit].subunit;
+        if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
+            self.mark_inexact(Inexact::Unsupported("a turret's attack"));
+        }
+    }
+
+    /// `retaliate_against_previous_attacker` for a non-computer unit: true when it
+    /// attacked.
+    pub(crate) fn retaliate(&mut self, unit: Slot) -> bool {
+        let p = self.units[unit].previous_attacker;
+        if p.is_none() {
+            return false;
+        }
+        if self.units_are_enemies(unit, p) && self.can_attack_unit(unit, p, true) {
+            self.attack_unit(unit, p, true);
+            self.units[unit].status_flags |= RETALIATING;
+            return true;
+        }
+        self.units[unit].previous_attacker = Slot::NONE;
+        false
+    }
+
+    /// Prepend `order` with the current target, then the attack order on `t` before it, and
+    /// begin it (the shared tail of Attack Move's acquisition and retaliation).
+    fn interrupt_to_attack(&mut self, unit: Slot, order: OrderId, t: Slot) {
+        let current = self.units[unit].order_target;
+        self.prepend_order(unit, order, current);
+        let attack = self.attack_unit_order(unit);
+        let tt = self.target_of(t);
+        self.prepend_order(unit, attack, tt);
+    }
+
+    /// `acquire_auto_attack_target(unit, order)`.
+    pub(crate) fn acquire_auto_attack_target(&mut self, unit: Slot, order: OrderId) {
+        if self.acquisition_range_of(unit) == 0 {
+            return;
+        }
+        let Some(t) = self.pick_auto_target(unit) else {
+            return;
+        };
+        self.stop_moving(unit);
+        self.interrupt_to_attack(unit, order, t);
+        self.begin_next_clearing(unit);
+        self.flag_auto_attack(unit);
+    }
+
+    /// `attack_move_publish_destination_and_retaliate(unit, order)`: whether the
+    /// caller goes on.
+    pub(crate) fn attack_move_publish(&mut self, unit: Slot, order: OrderId) -> bool {
+        if self.units[unit].order_state == 0 {
+            let p = self.units[unit].order_target.pos;
+            self.set_unit_move_target_position(unit, p);
+            self.units[unit].order_state = 1;
+        }
+        let p = self.units[unit].previous_attacker;
+        if p.is_none() {
+            return true;
+        }
+        let owner = self.units[unit].player;
+        let pu = &self.units[p];
+        if !self.units_are_enemies(unit, p)
+            || self.sprite_hidden(p)
+            || pu.status_flags & status::INVINCIBLE != 0
+            || self.invisible_to(p, owner)
+        {
+            return true;
+        }
+        self.stop_moving(unit);
+        self.interrupt_to_attack(unit, order, p);
+        self.units[unit].previous_attacker = Slot::NONE;
+        self.begin_next_clearing(unit);
+        self.flag_auto_attack(unit);
+        false
+    }
+
+    /// Attack Move (0x0E), gated.
+    pub(crate) fn order_attack_move(&mut self, unit: Slot) {
+        const ATTACK_MOVE: OrderId = OrderId(0x0e);
+        if !self.attack_move_publish(unit, ATTACK_MOVE) {
+            return;
+        }
+        if self.units[unit].order_timer != 0 {
+            return;
+        }
+        self.units[unit].order_timer = 15;
+        if self.reached(unit) != 0 {
+            return self.begin_next_queued_or_idle_order(unit);
+        }
+        self.acquire_auto_attack_target(unit, ATTACK_MOVE);
+    }
+
+    /// Attack Unit (0x0A), gated.
+    pub(crate) fn order_attack_unit(&mut self, unit: Slot) {
+        self.update_attack_target(unit);
+        if self.update_attack_target_movement(unit) {
+            self.do_attack(unit);
+        }
+    }
+
+    /// `update_attack_target(unit)`, for a non-computer unit.
+    pub(crate) fn update_attack_target(&mut self, unit: Slot) {
+        if self.units[unit].status_flags & AUTO_ATTACK == 0 {
+            return;
+        }
+        let mut best = i32::MAX;
+        let mut sel = self.units[unit].order_target.unit;
+        if sel.is_some() {
+            if !self.can_attack_unit(unit, sel, true) {
+                sel = Slot::NONE;
+            } else {
+                best = i32::from(self.target_priority(unit, sel));
+                if best == 0 {
+                    if self.target_in_current_weapon_range(unit, sel) {
+                        return;
+                    }
+                    best = 1;
+                }
+            }
+        }
+        let p = self.units[unit].previous_attacker;
+        if p.is_some() {
+            if !self.can_attack_unit(unit, p, true) || !self.units_are_enemies(unit, p) {
+                self.units[unit].previous_attacker = Slot::NONE;
+            } else {
+                let mut pp = i32::from(self.target_priority(unit, p));
+                if pp == 0 && !self.target_in_current_weapon_range(unit, p) {
+                    pp = 1;
+                }
+                if pp < best {
+                    sel = p;
+                    best = pp;
+                }
+            }
+        }
+        if (sel.is_none() || best != 0)
+            && let Some(c) = self.pick_auto_target(unit)
+            && i32::from(self.target_priority(unit, c)) < best
+        {
+            sel = c;
+        }
+        if sel.is_some() && !self.can_attack_unit(unit, sel, true) {
+            return;
+        }
+        self.units[unit].order_target.unit = sel;
+        let sub = self.units[unit].subunit;
+        if sub.is_some() {
+            let so = self.units[sub].order;
+            if so == self.attack_unit_order(sub) || so.0 == 0x6b {
+                self.units[sub].order_target.unit = sel;
+            }
+        }
+    }
+
+    /// `unit_target_in_current_weapon_range(unit, T)`.
+    pub(crate) fn target_in_current_weapon_range(&mut self, unit: Slot, t: Slot) -> bool {
+        if t.is_none() {
+            return true;
+        }
+        if !self.can_see(unit, t) {
+            return false;
+        }
+        let w = self.weapon_holder(unit);
+        let weapon = if self.units[t].status_flags & status::FLYING != 0 {
+            units::AIR_WEAPON[self.units[w].unit_id.index()]
+        } else {
+            self.ground_weapon(w)
+        };
+        if weapon >= NO_WEAPON {
+            return false;
+        }
+        let minr = weapons::MINIMUM_RANGE[usize::from(weapon)];
+        if minr != 0 && box_distance(self.unit_box(w), self.unit_box(t)) <= minr {
+            return false;
+        }
+        let range = self.attack_range(unit, weapon);
+        self.target_in_range(w, range, t)
+    }
+
+    /// The target is visible to the unit's owner and detected (`unit_target_visibility_mask`).
+    fn can_see(&self, unit: Slot, t: Slot) -> bool {
+        let owner = self.units[unit].player;
+        let sprite = self.units[t].flingy.sprite;
+        sprite.is_some()
+            && u32::from(self.sprites[sprite].visibility) & (1 << owner) != 0
+            && !self.invisible_to(t, owner)
+    }
+
+    /// `unit_target_in_range(unit, d, target)`: box to box, with the moving lead.
+    fn target_in_range(&self, unit: Slot, d: u32, t: Slot) -> bool {
+        let (f, g) = (&self.units[unit].flingy, &self.units[t].flingy);
+        let mut d = d as i32;
+        if f.flags & fl::MOVING != 0
+            && (g.flags & fl::MOVING == 0
+                || circular_distance(f.movement_direction, g.movement_direction) > 0x20)
+        {
+            d += crate::movement::stopping_distance(f) >> 8;
+        }
+        box_distance(self.unit_box(unit), self.unit_box(t)) <= d as u32
+    }
+
+    /// `unit_update_attack_target_movement`: whether to try the attack.
+    fn update_attack_target_movement(&mut self, unit: Slot) -> bool {
+        let t = self.units[unit].order_target.unit;
+        if !self.can_attack_unit(unit, t, true) {
+            if t.is_none() || self.units[unit].status_flags & AUTO_ATTACK != 0 {
+                self.stop_moving(unit);
+            } else {
+                // A commanded attack on a unit it can no longer attack: walk to where it is.
+                let tt = Target {
+                    pos: self.unit_pos(t),
+                    unit: Slot::NONE,
+                };
+                self.prepend_order(unit, MOVE, tt);
+            }
+            self.begin_next_queued_or_idle_order(unit);
+            return false;
+        }
+        let tpos = self.unit_pos(t);
+        self.units[unit].order_target.pos = tpos;
+        self.set_facing_target(unit, tpos);
+        if self.units[unit].order_state == 0 {
+            if !self.target_in_current_weapon_range(unit, t) {
+                self.update_move_target_unit(unit, t);
+            }
+            self.units[unit].order_state = 1;
+            return true;
+        }
+        if !self.outside_attack_range(unit, t) {
+            if self.units[unit].unit_id.0 == 0x2f {
+                self.mark_inexact(Inexact::Unsupported("a scourge's pursuit"));
+            }
+            self.stop_moving(unit);
+            return true;
+        }
+        let u = &self.units[unit];
+        let air = |s: u32| s & status::FLYING != 0;
+        let give_up = (u.status_flags & AUTO_ATTACK != 0
+            && u.status_flags & RETALIATING == 0
+            && !air(u.status_flags)
+            && air(self.units[t].status_flags))
+            || self.reached(unit) == 2;
+        if give_up {
+            self.stop_moving_and_reset_target_waypoint(unit);
+            self.begin_next_queued_or_idle_order(unit);
+            return false;
+        }
+        let gw = self.ground_weapon(unit);
+        let melee = gw != NO_WEAPON && weapons::FLINGY[usize::from(gw)] == 0;
+        if melee || self.units[unit].unit_id.0 == 0x2f {
+            // later: `unit_update_pursuit_target_with_prediction` (1.6).
+            self.mark_inexact(Inexact::Unsupported("a melee unit's pursuit"));
+        } else {
+            self.update_move_target_unit_if_ready(unit, t);
+        }
+        false
+    }
+
+    /// `is_outside_attack_range`: not visible, or beyond the weapon's range with
+    /// the moving lead; no minimum range.
+    fn outside_attack_range(&mut self, unit: Slot, t: Slot) -> bool {
+        if !self.can_see(unit, t) {
+            return true;
+        }
+        let w = self.weapon_holder(unit);
+        let weapon = if self.units[t].status_flags & status::FLYING != 0 {
+            units::AIR_WEAPON[self.units[w].unit_id.index()]
+        } else {
+            self.ground_weapon(w)
+        };
+        let range = self.attack_range(unit, weapon);
+        !self.target_in_range(w, range, t)
+    }
+
+    /// `do_attack(unit, 5)` and `do_attack_main`.
+    pub(crate) fn do_attack(&mut self, unit: Slot) {
+        self.bullets.last_spawner = Slot::NONE;
+        if self.units[unit].status_flags & CANNOT_ATTACK != 0 {
+            return;
+        }
+        let t = self.units[unit].order_target.unit;
+        let (w, idx, anim) = if t.is_some() && self.units[t].status_flags & status::FLYING != 0 {
+            (
+                units::AIR_WEAPON[self.units[unit].unit_id.index()],
+                1usize,
+                Animation::AirAttkRpt,
+            )
+        } else {
+            (self.ground_weapon(unit), 0usize, Animation::GndAttkRpt)
+        };
+        if w == NO_WEAPON {
+            return;
+        }
+        let c = self.units[unit].cooldowns[idx];
+        if c != 0 {
+            let u = &mut self.units[unit];
+            if u.order_wait > c - 1 {
+                u.order_wait = c - 1;
+            }
+            return;
+        }
+        if self.units[unit].flingy.flags & fl::NO_WALK_ANIM_OR_ATTACKING != 0 {
+            return;
+        }
+        let b = self.unit_box(unit);
+        let d = if t.is_some() {
+            box_distance(b, self.unit_box(t))
+        } else {
+            let p = self.units[unit].order_target.pos;
+            super::box_point_distance(b, p.x.into(), p.y.into())
+        };
+        let minr = weapons::MINIMUM_RANGE[usize::from(w)];
+        if (minr != 0 && d < minr)
+            || d > self.attack_range(unit, w)
+            || self.units[unit].pathing_flags & PATH_UNSETTLED != 0
+        {
+            return;
+        }
+        let f = &self.units[unit].flingy;
+        if f.facing_target != f.position {
+            let pos = self.unit_pos(unit);
+            let dir = xy_direction(
+                i32::from(f.facing_target.x) - i32::from(pos.x),
+                i32::from(f.facing_target.y) - i32::from(pos.y),
+            );
+            if self.units[unit].unit_id.0 == 0x67 {
+                self.mark_inexact(Inexact::Unsupported("a lurker's attack arc"));
+            } else if circular_distance(f.facing, dir) > weapons::ATTACK_ANGLE[usize::from(w)] {
+                self.units[unit].order_wait = 0;
+                return;
+            }
+        }
+        self.units[unit].flingy.flags |= fl::NO_WALK_ANIM_OR_ATTACKING;
+        let base = self.weapon_cooldown(unit, w);
+        let jitter = (self.rng.draw() & 3) as u8;
+        let c2 = base.wrapping_add(jitter).wrapping_sub(1);
+        self.units[unit].cooldowns[0] = c2;
+        self.units[unit].cooldowns[1] = c2;
+        self.unit_set_animation(unit, anim, true);
+    }
+
+    /// `unit_weapon_cooldown` (`unit-timers.md` 3.7): the weapon's cooldown, clamped 5 to 250.
+    fn weapon_cooldown(&mut self, unit: Slot, w: u8) -> u8 {
+        let u = &self.units[unit];
+        let mut c = i32::from(weapons::WEAPON_COOLDOWN[usize::from(w)]);
+        if u.effects.acid_spore_count != 0
+            || u.stim_timer != 0
+            || u.ensnare_timer != 0
+            || u.status_flags & status::COOLDOWN_UPGRADE != 0
+        {
+            // later: the acid spore, stim, ensnare and cooldown upgrade adjustments.
+            self.mark_inexact(Inexact::Unsupported("a modified weapon cooldown"));
+        }
+        c = c.clamp(5, 250);
+        c as u8
+    }
+}

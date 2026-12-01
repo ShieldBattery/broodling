@@ -167,7 +167,7 @@ impl Game {
             I::DoMissileDamage | I::DoGroundDamage => {
                 // later: whether the game null-checks the bullet was not read.
                 if let Some(bullet) = self.context.bullet.get() {
-                    self.hook_bullet_damage(bullet);
+                    self.do_missile_damage(bullet);
                 }
             }
             I::TriggerTargetRangeConditionalJump { distance, target } => {
@@ -245,7 +245,7 @@ impl Game {
             return;
         };
         if self.units[unit].order_target.unit.is_some() {
-            self.hook_fire_weapon(unit, slot);
+            self.fire_unit_weapon(unit, slot);
         }
     }
 

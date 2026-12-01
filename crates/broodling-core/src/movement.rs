@@ -19,7 +19,7 @@ mod states;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use integrate::Step;
+pub(crate) use integrate::{Step, stopping_distance};
 
 use crate::flingy::flags as fl;
 use crate::game::Game;

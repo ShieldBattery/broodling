@@ -10,7 +10,6 @@ use crate::list::Slot;
 use crate::orders::id;
 use crate::setup::player_kind;
 use crate::terrain::flags::bit;
-use crate::unit::status;
 use broodling_rules::generated::{units, weapons};
 use broodling_rules::{OrderId, UnitId};
 
@@ -123,10 +122,8 @@ impl Game {
 
     /// Player Guard (0x03).
     pub(super) fn order_player_guard(&mut self, unit: Slot) {
-        if self.units[unit].previous_attacker.is_some() {
-            // later: retaliation (`attack_unit`), combat orders 1.3.
-            self.mark_inexact(Inexact::Unsupported("retaliating against an attacker"));
-            self.units[unit].previous_attacker = Slot::NONE;
+        if self.retaliate(unit) {
+            return;
         }
         let u = &mut self.units[unit];
         if u.order_timer != 0 {
@@ -138,64 +135,12 @@ impl Game {
             let parent = u.subunit;
             self.units[unit].flingy.facing_target = self.units[parent].flingy.facing_target;
         }
-        let mut range = u32::from(self.target_acquisition_range(unit));
-        if range == 0 {
+        if self.acquisition_range_of(unit) == 0 {
             return;
         }
-        if self.units[unit].status_flags & status::IN_BUNKER != 0 {
-            range += 2;
+        if let Some(t) = self.pick_auto_target(unit) {
+            self.attack_unit(unit, t, true);
         }
-        if self.auto_target_candidate(unit, range << 5) {
-            // later: `pick_auto_target`'s ranking and `attack_unit` (combat orders 1.2, 1.4).
-            self.mark_inexact(Inexact::Unsupported("acquiring an attack target"));
-        }
-    }
-
-    /// `get_target_acquisition_range` with no upgrades.
-    fn target_acquisition_range(&self, unit: Slot) -> u8 {
-        let u = &self.units[unit];
-        if matches!(u.unit_id.0, 0x01 | 0x10 | 0x63 | 0x64 | 0x68)
-            && u.status_flags & status::INVISIBILITY != 0
-            && u.order.0 != 0x6b
-        {
-            return 0;
-        }
-        acquisition_range(u.unit_id)
-    }
-
-    /// Whether `pick_auto_target`'s border query finds any candidate that passes the visibility,
-    /// enemy and range filters (combat orders 1.2). With none, the game writes only scratch.
-    fn auto_target_candidate(&mut self, unit: Slot, max: u32) -> bool {
-        let pos = self.unit_pos(unit);
-        let half = (max + 0x40) as i16;
-        let rect = Rect::new(
-            pos.x.wrapping_sub(half),
-            pos.y.wrapping_sub(half),
-            pos.x.wrapping_add(half),
-            pos.y.wrapping_add(half),
-        );
-        let owner = self.units[unit].player;
-        let mine = self.unit_box(unit);
-        let mut found = core::mem::take(&mut self.query);
-        self.finder.border_query(rect, &mut found);
-        let any = found.iter().any(|&c| {
-            if c == unit || self.sprite_hidden(c) {
-                return false;
-            }
-            let cu = &self.units[c];
-            let sprite = &self.sprites[cu.flingy.sprite];
-            let player = if cu.player == 11 {
-                sprite.player
-            } else {
-                cu.player
-            };
-            sprite.visibility & (1 << owner.min(7)) != 0
-                && self.players.alliances[usize::from(owner)][usize::from(player)] == 0
-                && box_distance(mine, self.unit_box(c)) <= max
-        });
-        found.clear();
-        self.query = found;
-        any
     }
 
     /// Nothing (0x17): activate a queued order if there is one.

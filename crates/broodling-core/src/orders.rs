@@ -8,7 +8,7 @@ mod build;
 mod follow;
 mod gather;
 mod gather_state;
-mod idle;
+pub(crate) mod idle;
 mod neutral;
 mod step;
 #[cfg(test)]

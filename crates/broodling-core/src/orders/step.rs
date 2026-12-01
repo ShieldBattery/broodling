@@ -156,6 +156,8 @@ impl Game {
             0x02 => self.order_guard(unit),
             0x03 => self.order_player_guard(unit),
             0x06 | 0x33 => self.order_move(unit),
+            0x0a => self.order_attack_unit(unit),
+            0x0e => self.order_attack_move(unit),
             0x0c | 0x0d => {}
             0x17 => self.order_nothing(unit),
             0x31 => self.order_follow(unit),

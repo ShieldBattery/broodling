@@ -182,9 +182,10 @@ impl Game {
             return 0;
         }
         let (x, y) = (tx * 32 + pw / 2, ty * 32 + ph / 2);
+        // `find_units_containing_point_by_position_search`: the units whose box holds the point.
         let rect = Rect::new(x as i16, y as i16, x as i16, y as i16);
         let mut found = core::mem::take(&mut self.query);
-        self.finder.border_query(rect, &mut found);
+        self.finder.area_query(rect, &mut found);
         let hit = found.iter().any(|&u| {
             let p = self.unit_pos(u);
             self.units[u].unit_id.0 == VESPENE_GEYSER
