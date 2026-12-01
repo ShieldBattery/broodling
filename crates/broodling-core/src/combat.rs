@@ -345,7 +345,13 @@ impl Game {
         if self.units[f].status_flags & status::CAN_TURN == 0 {
             let w = self.ground_weapon(f);
             if self.units[f].unit_id.0 == LURKER {
-                self.mark_inexact(Inexact::Unsupported("a lurker's acquisition arc"));
+                // `unit_target_in_attack_angle` turns a Lurker's facing byte toward the
+                // candidate and passes.
+                let (p, q) = (self.unit_pos(f), self.unit_pos(c));
+                self.units[f].flingy.facing = xy_direction(
+                    i32::from(q.x) - i32::from(p.x),
+                    i32::from(q.y) - i32::from(p.y),
+                );
             } else if !self.target_in_attack_angle(f, w, c) {
                 return None;
             }

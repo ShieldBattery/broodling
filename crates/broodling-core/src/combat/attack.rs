@@ -129,6 +129,24 @@ impl Game {
         }
     }
 
+    /// Attack Fixed Range (0x0B), gated: the Lurker's attack, which never moves.
+    pub(crate) fn order_attack_fixed_range(&mut self, unit: Slot) {
+        self.update_attack_target(unit);
+        let t = self.units[unit].order_target.unit;
+        if t.is_some() {
+            self.units[unit].order_target.pos = self.unit_pos(t);
+        }
+        if !self.can_attack_unit(unit, t, true) {
+            return self.begin_next_queued_or_idle_order(unit);
+        }
+        if !self.target_in_current_weapon_range(unit, t) {
+            return self.begin_next_queued_or_idle_order(unit);
+        }
+        let p = self.units[unit].order_target.pos;
+        self.set_facing_target(unit, p);
+        self.do_attack(unit);
+    }
+
     /// Stay In Range (0x15), gated: the attack order of a Goliath or tank-mode
     /// Siege Tank, whose turret does the firing.
     pub(crate) fn order_stay_in_range(&mut self, unit: Slot) {
@@ -496,7 +514,8 @@ impl Game {
                 i32::from(f.facing_target.y) - i32::from(pos.y),
             );
             if self.units[unit].unit_id.0 == 0x67 {
-                self.mark_inexact(Inexact::Unsupported("a lurker's attack arc"));
+                // A Lurker turns at once and fires: only its facing byte.
+                self.units[unit].flingy.facing = dir;
             } else if circular_distance(f.facing, dir) > weapons::ATTACK_ANGLE[usize::from(w)] {
                 self.units[unit].order_wait = 0;
                 return;

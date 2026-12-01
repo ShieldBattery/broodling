@@ -387,7 +387,9 @@ through `flingy_set_facing_target`, which stores only on change.
 `update_attack_target`; `unit_update_attack_target_movement`; if it returned true,
 (computer stim) `do_attack(unit, 5)`.
 
-**Attack Fixed Range (0x0B)**, (unnamed), gated (Lurker's attack order).
+**Attack Fixed Range (0x0B)**, (unnamed), gated (Lurker's attack order). Witnessed: Lurkers from TvZ
+frame 14080 (`tvz-long`); the Lurker's facing writes below are the byte at +0x39 only,
+no movement direction and no image refacing.
 `update_attack_target` (computer: target = `pick_auto_target`). Target present → order target
 position = its position. `!can_attack_unit(detect)` → begin next. In current weapon range →
 facing target = order target position, `do_attack(5)`. Otherwise human → begin next
