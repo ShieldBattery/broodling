@@ -481,7 +481,10 @@ After every player's triggers have run:
    frame 14542, `polestar-f14495`).
 3. For players 0 to 7 in order: a non-zero per-run state is stored in the game result byte
    (+0xE610) **only if that byte is 0**; if the byte is now 2, `eliminate_defeated_player`.
-4. In multiplayer, a player whose per-run state is not 0 or 4 has its trigger list cleared.
+4. In multiplayer (`is_multiplayer`), a player whose per-run state is not 0 or 4 has its trigger
+   list cleared. A replay is not multiplayer, so a winner keeps its list, and its Defeat condition
+   copies the unit count caches at every later run (witnessed: anthem-f14195 frame 14263,
+   polestar-f14495 14573).
 
 **Cadence and the step's other state.** Runs fall on frames 2, 33, 64, 95, ... (witnessed on Pole
 Star, runA and runB). Every frame, before or after any run, the trigger step also counts the

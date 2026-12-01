@@ -186,7 +186,10 @@ impl Game {
         marked.iter().filter(|&&m| m).count() as u32
     }
 
-    /// `update_trigger_victory_states`.
+    /// `update_trigger_victory_states` in a replay. The lists of the players whose
+    /// state is not 0 or 4 are freed only in multiplayer (`is_multiplayer`), which a replay is
+    /// not: a winner keeps its list, and its Defeat condition copies the unit count caches at
+    /// every later run (witnessed: anthem-f14195 frame 14263, polestar-f14495 14573).
     fn resolve_victory_states(&mut self, mut state: [u8; 8]) {
         let active: [bool; 8] = core::array::from_fn(|p| self.player_is_active(p));
         if (0..8).any(|p| active[p] && state[p] >= 3) {
@@ -211,9 +214,6 @@ impl Game {
                 if state[p] == 2 {
                     self.eliminate_defeated_player(p as u8);
                 }
-            }
-            if !matches!(state[p], 0 | 4) {
-                self.triggers.has_triggers[p] = false;
             }
         }
     }
