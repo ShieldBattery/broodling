@@ -282,7 +282,9 @@ A transport that dies from damage has already killed its passengers
     cloaked unit is decloaked (with a local sound).
 12. A landed building (producer death, `production.md` 1.6): cancel an
     add-on under construction (order 0x25 with an incomplete current build unit); detach an add-on
-    (`unit_detach_addon`); cancel research (tech not 0x2C) and upgrade (not 0x3D), tested
+    (`unit_detach_addon`: `cancel_addon_construction_and_make_unit_neutral` on the
+    add-on, the link cleared, anim 0x12 with the add-on as the iscript unit; witnessed in
+    `addon-f7950`); cancel research (tech not 0x2C) and upgrade (not 0x3D), tested
     separately (75 % refunds, `cancel_research_on_unit_death` and
     `cancel_upgrade_on_unit_death`: each resource `cost * 3 / 4` truncated, the
     upgrade's cost at the player's current level in 16 bits; the player's bit cleared; tech or

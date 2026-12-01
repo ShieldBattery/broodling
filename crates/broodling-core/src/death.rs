@@ -234,10 +234,11 @@ impl Game {
         if flags & status::GROUNDED_BUILDING != 0 {
             // Step 12, in order: add-ons, research, upgrade, the
             // queue, then Zerg creep.
-            let b = &self.units[unit].building;
-            if b.addon.is_some() || b.addon_type != 0 {
-                // later: `cancel_addon_construction` and `unit_detach_addon`.
-                self.mark_inexact(Inexact::Unsupported("an add-on at its building's death"));
+            if self.constructing_addon(unit) {
+                self.cancel_addon_construction(unit);
+            }
+            if self.units[unit].building.addon.is_some() {
+                self.detach_addon(unit);
             }
             self.cancel_research_on_unit_death(unit);
             self.cancel_upgrade_on_unit_death(unit);

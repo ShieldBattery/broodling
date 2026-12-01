@@ -95,11 +95,8 @@ impl Game {
         }
         // The add-on is left behind to player 11 and plays its LiftOff; the sound, alert and
         // interface refresh are local.
-        let addon = self.units[unit].building.addon;
-        if addon.is_some() {
-            self.make_unit_neutral(addon);
-            self.units[unit].building.addon = Slot::NONE;
-            self.unit_set_animation(addon, Animation::LiftOff, true);
+        if self.units[unit].building.addon.is_some() {
+            self.detach_addon(unit);
         }
         if crate::command::can_rally(self.units[unit].unit_id.0) {
             self.units[unit].rally.unit = unit;

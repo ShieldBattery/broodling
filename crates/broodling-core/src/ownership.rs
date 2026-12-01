@@ -1,7 +1,7 @@
 //! A player leaving and ownership changes (`death.md` 1.8, `commands.md` 4.13): the Leave Game
 //! command, `eliminate_defeated_player`, and `set_unit_player` with what it carries across.
 
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::id as order;
 use crate::setup::player_kind;
@@ -127,8 +127,7 @@ impl Game {
     /// secondary order Nothing.
     pub(crate) fn make_unit_neutral(&mut self, unit: Slot) {
         if self.constructing_addon(unit) {
-            // later: `cancel_addon_construction`.
-            self.mark_inexact(Inexact::Unsupported("an add-on under construction leaving"));
+            self.cancel_addon_construction(unit);
         }
         self.set_unit_player(unit, NEUTRAL);
         if self.units[unit].status_flags & status::HALLUCINATION == 0 {
@@ -138,13 +137,31 @@ impl Game {
 
     /// `unit_is_constructing_secondary_target`: building an add-on that is not
     /// finished.
-    fn constructing_addon(&self, unit: Slot) -> bool {
+    pub(crate) fn constructing_addon(&self, unit: Slot) -> bool {
         let u = &self.units[unit];
         let t = u.secondary_order_target.unit;
         u.secondary_order.0 == 0x25
             && u.status_flags & status::GROUNDED_BUILDING != 0
             && t.is_some()
             && self.units[t].status_flags & status::COMPLETED == 0
+    }
+
+    /// `cancel_addon_construction`: the add-on being built, if still incomplete,
+    /// is cancelled.
+    pub(crate) fn cancel_addon_construction(&mut self, b: Slot) {
+        let a = self.units[b].secondary_order_target.unit;
+        if a.is_some() && self.units[a].status_flags & status::COMPLETED == 0 {
+            self.cancel_unit(a);
+        }
+    }
+
+    /// `unit_detach_addon`: the add-on goes to player 11 and plays its LiftOff,
+    /// with itself as the iscript unit; the sound, alert and interface refresh are local.
+    pub(crate) fn detach_addon(&mut self, b: Slot) {
+        let addon = self.units[b].building.addon;
+        self.make_unit_neutral(addon);
+        self.units[b].building.addon = Slot::NONE;
+        self.unit_set_animation(addon, Animation::LiftOff, true);
     }
 
     /// `set_unit_player(unit, q)`.
