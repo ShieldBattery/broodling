@@ -14,8 +14,11 @@ the Build command and placement validity with a passing result (1.1, 1.1.6) for 
 building creation (1.3.1); 0x2C's milestones (1.3.2); the whole 0x21 loop with its wander draws,
 turn-to-face timer draws and growth to completion and the done path (1.3.3); the Probe's 0x1F
 through placing two Pylons (frames 3308 and 3490, 1.4.1), the warp anchor, and 0x30 state 0
-(1.4.2). Not reached: power changing anything, the rest of the warp-in, add-ons, repair, lift-off,
-Zerg, gas buildings. Addresses are for that executable; function names are
+(1.4.2). Further, on `polestar-long` and the dense captures `polestar-f3700`, `polestar-f3800` and
+`polestar-f4395`: a Refinery from its geyser (frame 3776, 2.3, 2.5), cancelling a building under
+construction (3970, `production.md`), and an Assimilator warping in over its geyser (4523,
+1.4.1, with the `[0xD3, 0x158, 0x15A]` list and its warp draws). Not reached: power changing
+anything, add-ons, repair, lift-off, Zerg. Addresses are for that executable; function names are
 the Binary Ninja database's, corrected in place where they mislead. Unit ids, order ids and flags
 are hex as the game uses them; order names follow `crates/broodling-rules/src/generated/orders.rs`.
 Divisions written `/` are signed and truncate toward zero, as the binary computes them; `>>` on a
@@ -124,7 +127,10 @@ other race 0x20C00000 (also creep), or 0x60800000 with `also_invisible`. Per til
 2. For a human player: if **no** footprint tile is visible, return 0 without looking for a geyser
    (with `also_invisible`, the geyser fog sprite 0x113 must sit exactly at `(x, y)`, else 8).
 3. `find_units_containing_point_by_position_search(x, y)` (`unit-finder.md` 4.1); the first unit of
-   type 0xBC whose position's tile equals `(x / 32, y / 32)` → 0. None → 8.
+   type 0xBC whose position's tile equals `(x / 32, y / 32)` → 0. None → 8. This is the area
+   query over the one-point rectangle (units whose box contains the point), not the border query:
+   a border query over a point finds nothing here (witnessed, frame 3764: with it the SCV's Build
+   became a harvest).
 
 No terrain, power or unit test applies to a gas building.
 
@@ -731,6 +737,8 @@ reserving it), is-landing = 1, move target = target, freeze the shadow, unit fla
 7. Unit flag 0x1000 from the saved order's `interruptible` column; 0x2000 cleared. A landed building
    gets `build_queue[current] = 0xE4`. Order, state and target restored.
 8. All-units counters +1, completed counters +1 if completed; selection and draw state restored.
+   The draw state includes the old sprite's **visibility mask**, put on the new sprite
+   (witnessed: a converted geyser seen only by its builder's player, frame 3777).
 9. Back in `transform_unit`: an invisible building drops its invisibility (secondary order 0x17);
    the position is clamped to the new type's extents (`move_unit` if it changed);
    `begin_collision_tracking` if not hidden; the subunit is reinitialised; status overlays
@@ -767,6 +775,9 @@ the same:
    refresh, since the unit is still a geyser), then the subunit chain.
 4. `transform_unit(geyser, type)` (2.3): same slot, resources kept.
 5. Buttons; insert image 0x159; **hp = `M(type) / 10`** (unsigned).
+
+Witnessed for a Refinery (frame 3776) and an Assimilator (4523; its images are then replaced by
+the warp anchor and 0x158, 1.4.1).
 
 The reverse, on death, is `orders.md` 1.6.1 step 5. When the dead unit is an Assimilator its
 ownership change refreshes power (1.4.3).

@@ -16,6 +16,8 @@ const ASSIMILATOR: u16 = 0x9d;
 const NO_UNIT: u16 = 0xe4;
 /// The warp anchor image a placed building shows first.
 const WARP_ANCHOR: ImageId = ImageId(0xd3);
+/// The geyser image an Assimilator's anchor keeps under it.
+const GEYSER: ImageId = ImageId(0x158);
 /// Build Self (Protoss) and Wait for Gas.
 const BUILD_SELF: OrderId = OrderId(0x30);
 const WAIT_FOR_GAS: OrderId = OrderId(0x52);
@@ -92,9 +94,7 @@ impl Game {
         }
         self.spend_unit_cost(player, ty);
         let building = if ty.0 == ASSIMILATOR {
-            // later: the geyser's conversion (`construction.md` 2.5) and image 0x158.
-            self.mark_inexact(Inexact::Unsupported("warping an assimilator"));
-            None
+            self.build_refinery(probe, ty)
         } else {
             self.create_unit(ty, target.x, target.y, player)
         };
@@ -105,6 +105,10 @@ impl Game {
         };
         let sprite = self.units[b].flingy.sprite;
         self.replace_images(sprite, WARP_ANCHOR, 0);
+        if ty.0 == ASSIMILATOR {
+            // The geyser image stays under the anchor through the warp; its Init adds the shadow.
+            self.create_image(sprite, GEYSER, (0, 0), Placement::AfterMain);
+        }
         self.units[probe].order_target.unit = b;
         self.issue_immediate_order_without_target(b, BUILD_SELF);
         self.units[probe].order_state = 3;
