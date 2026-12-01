@@ -208,6 +208,7 @@ impl Game {
                 }
                 self.order_nothing(unit);
             }
+            0x09 | 0x1c | 0x23 | 0x36 | 0x3c | 0x50 | 0x72 => self.order_obscured_target(unit),
             o if gated(o) => self.mark_inexact(Inexact::Unsupported("a gated order body")),
             _ => {}
         }

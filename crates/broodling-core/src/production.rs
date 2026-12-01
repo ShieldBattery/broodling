@@ -126,8 +126,21 @@ impl Game {
             self.cancel_zerg_building(unit);
             return true;
         }
+        if !landed && !zerg && u.unit_id.0 != 0x0e {
+            // A unit in production (step 3): refused at a low pool or 8 highlighted orders,
+            // else refunded in full and killed.
+            if self.orders.is_low() || u.order_queue_count >= 8 {
+                return false;
+            }
+            let (id, p) = (u.unit_id.index(), usize::from(u.player));
+            let pl = &mut self.players;
+            pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(units::MINERAL_COST[id]));
+            pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[id]));
+            self.kill_unit(unit);
+            return true;
+        }
         if !landed || zerg || u.unit_id.0 == 0x86 {
-            // later: eggs, cocoons, units in production, Zerg buildings and the Nydus Canal.
+            // later: eggs, cocoons, nuclear missiles, Zerg buildings and the Nydus Canal.
             self.mark_inexact(Inexact::Unsupported(
                 "cancelling a unit other than a building",
             ));
@@ -248,6 +261,55 @@ impl Game {
         let u = &mut self.units[unit];
         u.build_queue = [NO_UNIT; 5];
         u.current_build_slot = 0;
+    }
+
+    /// Cancel Train (0x20; `commands.md` 4.9): a single completed owned producer that is not a
+    /// larva, Mutalisk, Hydralisk, Hatchery, Lair, Spire or Creep Colony; slot 0xFE cancels the
+    /// last queued unit, 0xFF nothing, slots up to 4 that one, then the queue closes up.
+    pub(crate) fn command_cancel_train(&mut self, player: u8, slot: u16) {
+        let (sel, n) = self.command_selection(player);
+        if n != 1 {
+            return;
+        }
+        let unit = sel[0];
+        let u = &self.units[unit];
+        if u.status_flags & status::COMPLETED == 0
+            || u.player != player
+            || matches!(u.unit_id.0, 0x23 | 0x2b | 0x26 | 0x83 | 0x84 | 0x8d | 0x8f)
+        {
+            return;
+        }
+        let k = match slot {
+            0xff => return,
+            // `cancel_last_queued_unit`: the highest non-empty relative slot.
+            0xfe => {
+                let cur = usize::from(u.current_build_slot);
+                match (0..5)
+                    .rev()
+                    .find(|&k| u.build_queue[(cur + k) % 5] != NO_UNIT)
+                {
+                    Some(k) => k,
+                    None => return,
+                }
+            }
+            s => usize::from(s),
+        };
+        if k > 4 {
+            return;
+        }
+        let cur = usize::from(self.units[unit].current_build_slot);
+        if self.units[unit].build_queue[(cur + k) % 5] == NO_UNIT {
+            return;
+        }
+        self.cancel_queued_unit(unit, k);
+        // The shift: close up from the cancelled slot, at most 4 - k times.
+        let q = &mut self.units[unit].build_queue;
+        let mut i = k;
+        while i < 4 && q[(cur + i) % 5] != NO_UNIT {
+            q[(cur + i) % 5] = q[(cur + i + 1) % 5];
+            i += 1;
+        }
+        q[(cur + i) % 5] = NO_UNIT;
     }
 
     /// `cancel_queued_unit(unit, k)` without the shift, which `clear_build_queue`

@@ -422,6 +422,42 @@ impl Game {
         self.begin_next_queued_or_idle_order(unit);
     }
 
+    /// `order_obscured_target` (0x09, 0x1C, 0x23, 0x36, 0x3C, 0x50, 0x72), gated:
+    /// a targeted order given on a fogged unit. Walk to the point; once its tile is visible,
+    /// look the remembered type up and prepend the orders.dat obscured order on it.
+    pub(crate) fn order_obscured_target(&mut self, unit: Slot) {
+        let p = self.units[unit].order_target.pos;
+        if self.units[unit].order_state == 0 {
+            if self.units[unit].status_flags & status::CAN_MOVE != 0 {
+                self.set_unit_move_target_position(unit, p);
+            }
+            self.units[unit].order_state = 1;
+            return;
+        }
+        if !self.tile_visible_to(p, self.units[unit].player) {
+            return;
+        }
+        let fow = self.units[unit].order_fow_unit;
+        if let Some(t) = self.find_unit_in_square_0x60(p, fow) {
+            let mut order = OrderId(orders::OBSCURED_ORDER[self.units[unit].order.index()]);
+            let target = Target {
+                pos: self.unit_pos(t),
+                unit: t,
+            };
+            if order.0 == 0x08 {
+                order = OrderId(units::ATTACK_UNIT[self.units[unit].unit_id.index()]);
+                let sub = self.units[unit].subunit;
+                if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
+                    let so = OrderId(units::ATTACK_UNIT[self.units[sub].unit_id.index()]);
+                    self.prepend_order(sub, so, target);
+                    self.do_next_queued_order(sub);
+                }
+            }
+            self.prepend_order(unit, order, target);
+        }
+        self.begin_next_queued_or_idle_order(unit);
+    }
+
     /// `issue_right_click_to_command_selection`.
     pub(crate) fn command_right_click(
         &mut self,

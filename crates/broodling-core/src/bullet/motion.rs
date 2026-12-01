@@ -66,15 +66,12 @@ impl Game {
         if t.is_none() || r.flags & 0x1 != 0 {
             self.set_bullet_state(b, state::MOVE);
         } else {
-            // `set_flingy_move_target_and_waypoints`: only what differs.
+            // `set_flingy_move_target_and_waypoints`: a changed move target goes
+            // through `set_flingy_move_target` (next waypoint, turn pending, coasting cleared),
+            // then the facing target.
             let p = self.unit_pos(t);
             let f = &mut self.bullets[b].flingy;
-            if f.move_target.pos != p {
-                f.move_target.pos = p;
-            }
-            if f.next_waypoint != p {
-                f.next_waypoint = p;
-            }
+            f.set_move_target(p);
             if f.facing_target != p {
                 f.facing_target = p;
             }

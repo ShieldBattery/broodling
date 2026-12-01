@@ -264,7 +264,10 @@ impl Game {
         };
         let index = (facing.wrapping_sub(0x7c) >> 3) & 0x1f;
         let m = self.images[main];
-        let Some((x, y)) = broodling_rules::lo::shield_offset(m.id, m.frame, index) else {
+        // The shield table is read at the main image's direction field, not its frame
+        // (`sprites.md` 5.1; they differ on an animated building).
+        let Some((x, y)) = broodling_rules::lo::shield_offset(m.id, u16::from(m.direction), index)
+        else {
             return self.mark_inexact(Inexact::NonStock("a shield overlay with no offset"));
         };
         // Not negated for a flipped main image (witnessed, Pole Star frame 3845): the LO table

@@ -491,7 +491,8 @@ remembered fow type whose placement box contains the point: `(w/2 - px + ux) <u 
 Found: the orders.dat obscured order (0x08 → 0x0A via the attack-unit column, which also
 prepends the turret's attack order and activates it; 0x1B, 0x22, 0x35, 0x3B, 0x4F, 0x71) is
 prepended on it. Found or not, begin next. While the tile is not visible, nothing, including no
-arrival test.
+arrival test. Witnessed: Hydralisks attacking a fogged unit, Dragon's Lair frame 9547
+(`dlair-long`).
 
 ### 1.8 Later passes (table only)
 

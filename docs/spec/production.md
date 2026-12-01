@@ -565,7 +565,9 @@ is removed or dying, completed, or a Guardian (0x2C), Lurker (0x67) or Devourer 
    at step 4.
 3. Anything else: refused if `check_order_supply_available(U, 0)` fails (the order pool full or
    8 highlighted orders; `subsystems.md` gate 1). An egg (0x24, 0x3B, 0x61) refunds 100 % of its
-   queue's current type, anything else 100 % of its own type.
+   queue's current type, anything else 100 % of its own type. Witnessed: a Zealot in production
+   cancelled from its Gateway's queue (Cancel Train, slot 0), Dragon's Lair frame 10477
+   (`dlair-long`).
 4. A Cocoon or Lurker Egg reverts: `transform_unit` to 0x2B or 0x26, `remaining_build_time = 0`,
    `queue[current] = 0xE4`, the sprite's images replaced by the egg type's image
    (`previous_unit_id`'s flingy, sprite, image), order signal bit 4 cleared,
