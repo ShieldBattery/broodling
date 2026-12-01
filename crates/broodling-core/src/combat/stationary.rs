@@ -52,6 +52,40 @@ impl Game {
         }
     }
 
+    /// Hold Position (0x6B), gated.
+    pub(crate) fn order_hold_position(&mut self, unit: Slot) {
+        if self.units[unit].order_state == 0 {
+            self.stop_moving_and_reset_target_waypoint(unit);
+            self.units[unit].status_flags |= AUTO_ATTACK;
+            let sub = self.units[unit].subunit;
+            if sub.is_some() {
+                self.units[sub].status_flags |= AUTO_ATTACK;
+            }
+            self.units[unit].order_state = 1;
+        }
+        if self.try_stationary_attack(unit) {
+            let sub = self.units[unit].subunit;
+            let turret =
+                sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id);
+            // The Goliath family's turret does not take the facing from its parent here.
+            let goliath = matches!(self.units[unit].unit_id.0, 0x03 | 0x11);
+            if !turret || goliath {
+                let p = self.units[unit].order_target.pos;
+                self.set_facing_target(unit, p);
+            }
+            return;
+        }
+        if self.units[unit].order_timer != 0 {
+            return;
+        }
+        self.units[unit].order_timer = 15;
+        let t = self.pick_random_target(unit);
+        self.units[unit].order_target.unit = t.unwrap_or(Slot::NONE);
+        if t.is_some() {
+            self.units[unit].order_wait = 0;
+        }
+    }
+
     /// Tower Guard (0x12), gated: the idle order of Missile Turrets, Photon
     /// Cannons and the colonies.
     pub(crate) fn order_tower_guard(&mut self, unit: Slot) {

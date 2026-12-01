@@ -91,6 +91,7 @@ impl Game {
             } => self.command_build(player, *order, Point::new(tile.x, tile.y), *unit_type),
             Command::ReturnCargo { queued } => self.command_return_cargo(player, *queued),
             Command::Stop { queued } => self.command_stop(player, *queued),
+            Command::HoldPosition { queued } => self.command_hold_position(player, *queued),
             Command::CancelConstruction => self.command_cancel_construction(player),
             Command::LiftOff { pos } => self.command_lift_off(player, Point::new(pos.x, pos.y)),
             Command::Research { tech } => self.command_research(player, tech.0),

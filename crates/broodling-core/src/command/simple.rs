@@ -51,6 +51,24 @@ impl Game {
         }
     }
 
+    /// Hold Position (0x2b): the hold order of the type's family.
+    pub(crate) fn command_hold_position(&mut self, player: u8, queued: bool) {
+        let (sel, n) = self.command_selection(player);
+        for &unit in &sel[..n] {
+            let order = OrderId(match self.units[unit].unit_id.0 {
+                0x48 | 0x52 => 0x39,
+                0x53 | 0x51 => 0x3e,
+                0x2d | 0x31 => 0x6c,
+                0x2f | 0x32 => 0x88,
+                0x22 => 0xb2,
+                _ => 0x6b,
+            });
+            if self.check_order_requirements(order, player, unit) {
+                self.issue_or_queue_without_target(unit, order, queued);
+            }
+        }
+    }
+
     /// Stop (0x1a): order 0x01.
     pub(crate) fn command_stop(&mut self, player: u8, queued: bool) {
         let (sel, n) = self.command_selection(player);

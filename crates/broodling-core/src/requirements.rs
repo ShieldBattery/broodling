@@ -301,6 +301,7 @@ impl Game {
                 broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x8
                     != 0,
             ),
+            Op::HasRightClick if generic => test(self.right_click_action(unit) != 0),
             Op::FlyingBuildingType if generic => test(
                 broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x20
                     != 0,
