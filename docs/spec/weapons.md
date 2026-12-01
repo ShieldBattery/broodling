@@ -28,7 +28,11 @@ makes the one miss-roll draw of 1.4 (the first at frame 112), with a mineral fie
 and the Probe as the parent, and both sparks stay exact through frame 3700. **Moving bullets** (2.2 states 1 and 2): a Photon
 Cannon's shots from Pole Star frame 7411 (`polestar-long`, exact through 7600), the init exit,
 the flingy step with its re-face and walk-animation requests (`movement.md` 5.6), the follow
-retarget and arrival. Nothing else here is witnessed yet.
+retarget and arrival. **Splash** (5.3): a sieged tank's shell, effect 2, from Pole Star frame
+10420 (`polestar-long` exact through 10500, `polestar-f10495` every frame through 10592); a
+Corsair's air splash, effect 0x18, from Anthem frame 9030 (`anthem-long`, exact through 9900). A
+second reading of effects 2 and 3 made independently on the Pole Star branch agrees step for step.
+Nothing else here is witnessed yet.
 
 Weapons table columns used (one byte per weapon unless noted; each byte table is 0x90 long, so
 ids 0x82..0x8F read padding *(inferred zero)*):
@@ -260,7 +264,8 @@ Nothing if hp is 0. Then `unit_was_hit(unit, attacker, reveal)` if the attacker 
 - **Not lethal** (`d < hp`): `hp -= d`; strength; flame state if completed with a damage
   overlay (`unit-timers.md` 3.8); the UI notification if the attacker's player differs and
   `reveal`.
-- **Lethal**: a non-building transport kills each of its 8 passenger slots that is not dying and
+- **Lethal**: a non-building transport (`unit_can_transport_units`, so an Overlord without
+  Ventral Sacs is skipped) kills each of its 8 passenger slots that is not dying and
   whose order is not Die (`kill_unit`, then `record_unit_death_statistics(passenger, player)`);
   `hp = 0`; `kill_unit`; `record_unit_death_statistics(unit, player)` (`unit-timers.md` 3.10).
   Then if the attacker is not null and `units_are_enemies(attacker, unit)`, the attacker's kill
@@ -568,6 +573,10 @@ F + 32. A full row records nothing more that frame, but the hits still land.
 - **Weapon forward offsets** are per-game state initialised from the rules (`iscript.md` 10).
 - **Damage** is one pure function of (target state, amount, weapon, divisor) plus the reaction;
   test it exhaustively against the table in 1.7.
+- **Splash keeps its own query buffer.** A hit's reaction can run its own area query
+  (`unit_was_hit`'s ally alert, 1.10) while the splash walks its candidates, so the two cannot
+  share one. The air splash counts its candidates, draws, then walks the same list again for the
+  pick, rather than storing them: nothing changes between the two walks.
 
 ## 8. Open questions
 
@@ -585,4 +594,5 @@ F + 32. A full row records nothing more that frame, but the hits still land.
 - Whether a new game reloads the weapons table, resetting forward offsets changed by a previous
   game in the same process.
 - Witnesses needed: a uphill miss (draw and 30-pixel offset), a glave wurm's three hits, an air
-  splash pick, a lurker spine ring, and a plague cast on a moving unit.
+  splash pick among two or more candidates (the Corsair's splash at Anthem is witnessed, not
+  whether it drew), a lurker spine ring, a storm's timer, and a plague cast on a moving unit.

@@ -647,7 +647,9 @@ also 0x17. This branch is dead.
    anything else: `neg; sbb; add 0x28`), **0x28** without; one that cannot rally
    gives 0x17.
 2. With a target, in this order:
-   - this unit is a transport and passes `check_order_targeting(0x5e)`: **0x5e**;
+   - this unit is a transport (`unit_can_transport_units`: not a hallucination, an Overlord only
+     with Ventral Sacs, some space provided) and passes `check_order_targeting(0x5e)`
+     (the target is this unit's player's and could enter it): **0x5e**;
    - the target is a transport this unit can enter: **0x5c**;
    - the target is unburrowed:
      - a queen passing `check_tech_targeting(tech 0x0c)`: **0x1b** (infest);
