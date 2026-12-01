@@ -67,6 +67,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("pvt-long", 26500),
     ("ffa7-long", 15200),
     ("ffa7-windows", 13900),
+    ("pvp-long", 10700),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

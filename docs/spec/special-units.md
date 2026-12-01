@@ -237,6 +237,10 @@ Both lists push at the head. A child in production is on neither list but has it
 
 ### 1.5 Train Fighter (secondary 0x3F)
 
+Witnessed on `pvp-long` (exact to its last dump, 10700): a Reaver trains five Scarabs from frame
+7775 into its hangar and stops at capacity. None is launched in that game, and no build-13515
+replay in the corpus launches an Interceptor.
+
 **Command** (`commands.md` 4.4): the fighter (0x49 or 0x55) is queued and **paid at once**; the
 secondary order becomes 0x3F unless already in state 2. Cost from units.dat (Interceptor 25
 minerals, Scarab 15), supply 0.
