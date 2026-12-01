@@ -594,6 +594,13 @@ write to `local_visions` outside the replay vision UI, `eliminate_defeated_playe
 and the vision dialog was found, so its starting value in playback is open. The oracle compares a
 cloaked image's draw function modulo the family (5, 6, 7 as 2, 3, 4).
 
+No synced result reads `local_visions`, so it is not simulation state. The engine still holds it
+for one case the family mapping does not cover: a **burrowed** cloaked unit, where the detected
+branch sets draw functions 2..=7 to 0 and the undetected one sets 3 and hides the images not drawn
+while cloaked (image flag 0x40). Those are different values in the captures, not a family. The
+field can leave `Game` once the oracle also treats a burrowed cloaked image's 0 and 3, and its
+flag 0x40, as the viewer's; the choice then belongs to a consumer that draws.
+
 - `update_cloak_state` rewrites draw functions only when the local player's detection of the unit
   changed. Moving 2..4 to 5..7 and back preserves the update each image runs (6.3), and 0 and 3
   map to 6 and 3, which have none. The exception is the burrowed branch, which sets 2..=7 to 0.

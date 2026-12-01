@@ -1,0 +1,61 @@
+# The exactness audit
+
+The soak (`docs/soak.md`) plays every replay of a private corpus to its end with no oracle. "Exact to
+the end" there means only that no unbuilt code path was reached; it cannot see a built path that is
+wrong. This audit measures that: replays the soak calls exact are played in the real game under
+brooddump, captured sparsely, and compared state for state from frame 0 to their last frame.
+
+## Method
+
+- **Sample.** Chosen from the soak's exact replays by stratum (matchup, player count, length, build,
+  map size and tileset, heavy air, spell use and Zerg buildings), shuffled with a fixed seed and
+  taken greedily per stratum. A replay is named by its soak index, its position in the sorted
+  listing of the folder; the folder is private, so this file gives aggregates only.
+- **Capture.** `tools/capture.ps1` with `init,early`, then every 500 frames (every 1000 for games
+  over 30000 frames) and the last frame (the replay's engine frame count less one; the game runs to
+  the end with an exit frame past it). About 1.5 to 3 MB a dump, at most about 150 MB a game.
+- **Compare.** `replay_run` from frame 0 with the capture (`BROODLING_CAPTURE`), recording the last
+  matching dump, the first differing dump and its classes, and the first unbuilt departure.
+- **Keep.** A game that matches to its end keeps one line in the table below and its dumps are
+  deleted. A divergence is narrowed with dense captures (every 10 or 20 frames, then every frame),
+  fixed from the binary, and its dense captures are kept and enrolled.
+
+## Sample (first batch)
+
+36 replays the soak called exact, 763,033 frames in all, plus the three replays of known silent
+desyncs (soak #38, #746, #756).
+
+| Stratum | Replays |
+|---|---:|
+| PvT / TvZ / PvZ / ZvZ / PvP / TvT | 9 / 7 / 4 / 3 / 2 / 2 |
+| 3, 4 or 6 players; one single-player game | 3 / 2 / 3; 1 |
+| Length under 8000 / 8000-20000 / 20000-40000 / over 40000 frames | 9 / 10 / 14 / 3 |
+| No build number in the file (legacy and older files) / 9xxx / 10145-12409 / 13515 | 20 / 6 / 5 / 5 |
+| Maps 128x128 / 128x96 / 128x112 | 33 / 2 / 1 |
+| Tilesets: 4 / 6 / 7 / 1 / 0 | 25 / 5 / 3 / 2 / 1 |
+| Heavy air (20+ air units at once) / heavy spells (12+ casters) / 25+ Zerg buildings | 9 / 7 / 4 |
+
+## Results
+
+Of the **36** sampled exact replays, **33** matched the real game at every dump to their last frame
+on the first pass, and **3** diverged silently (no unbuilt path reported): **92 %**. After the first
+fix below, 34 match to the end.
+
+| Replay | Frames | First differing dump (sparse) | First class | What it was |
+|---|---:|---|---|---|
+| #6 (6 players) | 28940 | 12000 (11640 dense) | `player.minerals` | **Fixed.** `cancel_unit` refused only a unit in Die state 1; the binary refuses any removed or dying unit (`unit_is_removed_or_dying`), so the engine refunded a building killed earlier in the frame. Witness `audit6-f11630`. |
+| #4901 (no build, TvP) | 53540 | 35000 (34920 at 20-frame spacing) | `unit.order target` | Open. One Siege Tank turret's order target position, then equal again from 36000: a transient field. |
+| #4973 (no build, ZvZ) | 9612 | 9611 (9590 dense; 9500 matches) | `bullet.count`, unit positions | Open. A ZvZ that differs widely in its last 100 frames. |
+
+The three known desync replays:
+
+| Replay | Frames | Result |
+|---|---:|---|
+| #38 (legacy, 7 players) | 29194 | Matches to its last frame since the hotkey fix (1a861a8). |
+| #756 (build 9411 TvT) | 69943 | Matches to 57000; the engine then reports an unbuilt order (0x71, gated) at 57264, still unbuilt on main 6016a3f, so the sparse dumps show no silent desync before it. |
+| #746 (build 9411 ZvT) | 19780 | Matches every frame from 16000 to 16043 (`audit746-f16000`), and the engine reports an unbuilt path at 16044 ("a build other than a worker's"). The window's earlier difference is no longer reproduced. |
+
+## Open divergences
+
+Narrowing captures, kept but not yet enrolled: `audit-4901` and `audit4901-n1` (#4901),
+`audit-4973` and `audit4973-end` (#4973).
