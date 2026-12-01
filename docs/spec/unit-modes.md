@@ -445,6 +445,9 @@ first frame a unit is out of it (pass 11 count 0: decloak, 0x800 cleared). A sel
 the field has count 2; when it leaves, pass 11 sees count 1 with secondary 0x6D and 0x800 set and
 clears 0x800, so upkeep resumes the next frame.
 
+Witnessed: `mix-long` 19467 (two Arbiters warp in, run 0x82 and carry the field over their own
+units) through 23300 matches exactly with both built (`orders/arbiter.rs`).
+
 ## 2. State
 
 | Field | Offset | Owner here |

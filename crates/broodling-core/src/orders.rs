@@ -5,6 +5,7 @@
 //! [`Arena`]: only the count against the `LMTS` limit is reproduced.
 
 mod addon;
+mod arbiter;
 mod archon;
 mod build;
 mod burrow;

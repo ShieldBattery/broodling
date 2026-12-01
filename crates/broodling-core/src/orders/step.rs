@@ -167,6 +167,7 @@ impl Game {
             0x58 => self.order_mining_interrupted(unit),
             0x59 => self.order_waiting_interrupted(unit),
             0x41 => self.order_scarab_attack(unit),
+            0x82 => self.order_init_arbiter(unit),
             0x96 => self.order_reset_collision(unit),
             0x97 => self.order_reset_harvest_collision(unit),
             _ => self.mark_inexact(Inexact::Order {
@@ -269,7 +270,8 @@ impl Game {
             0x6d => self.add_invisibility_effect(unit),
             0x6e => self.set_secondary_order(unit, crate::orders::id::NOTHING),
             0x3f => self.order_train_fighter(unit),
-            o @ (0x44 | 0x83) => {
+            0x83 => self.order_cloaking_nearby_units(unit),
+            o @ 0x44 => {
                 self.mark_inexact(Inexact::Order {
                     site: "secondary",
                     order: o,
