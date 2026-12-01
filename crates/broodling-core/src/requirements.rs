@@ -69,10 +69,19 @@ impl Game {
         let u = &self.units[unit];
         let incomplete_ok = matches!(order.0, 0x27 | 0x28);
         let burrow_ok = u.unit_id.0 == 0x67 || order.0 == 0x76;
-        if u.player != player
+        // Units busy in an order that takes no commands: a constructing SCV takes
+        // only Stop; a ghost calling down a nuke, and types 0x44 and 0x3f in 0x6a, take none.
+        let busy = match (u.unit_id.0, u.order.0) {
+            (7, 0x21) => order.0 != 1,
+            (0x01 | 0x10 | 0x63 | 0x64 | 0x68, 0x81) | (0x44 | 0x3f, 0x6a) => true,
+            _ => false,
+        };
+        if order.0 >= 0xbd
+            || u.player != player
             || (u.status_flags & status::COMPLETED == 0 && !incomplete_ok)
             || is_disabled(u)
             || (u.status_flags & status::BURROWED != 0 && !burrow_ok)
+            || busy
         {
             return false;
         }
@@ -218,6 +227,10 @@ impl Game {
             Op::NotScvConstructing if !generic => test(!(u.unit_id.0 == 7 && u.order.0 == 0x21)),
             Op::NotBurrowed => test(u.status_flags & status::BURROWED == 0),
             Op::NoAddon if !generic => test(u.building.addon.is_none()),
+            Op::HasAddon(x) if !generic => {
+                let a = u.building.addon;
+                test(a.is_some() && self.units[a].unit_id == x)
+            }
             Op::Burrowed => test(u.status_flags & status::BURROWED != 0),
             Op::AlwaysFail | Op::Never => Step::End(false),
             Op::BroodWar => test(self.brood_war),

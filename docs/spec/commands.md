@@ -452,9 +452,15 @@ It queues when the flag is set, orders.dat allows queueing for the order, and th
   issued immediately. The queue limits and their version gate (`subsystems.md`, Version gates)
   are `orders.md`'s.
 - **Ownership is enforced by the requirement checks, not by the handlers:**
-  - `check_order_requirements` rejects a unit whose player is not `command_user`,
-    an incomplete unit (except for orders 0x27 and 0x28), a disabled unit, and a burrowed unit
-    (except a lurker, or order 0x76). It then runs the orders.dat requirement program.
+  - `check_order_requirements` rejects, in order: an order id of 0xBD or more; a
+    unit whose player is not `command_user`; an incomplete unit (except for orders 0x27 and
+    0x28); a disabled unit; a burrowed unit (except a lurker, or order 0x76); and a **busy unit**:
+an SCV (7) in Constructing (0x21) for any order but Stop (1), a ghost-family
+    unit in 0x81, and types 0x44 and 0x3F in 0x6A. It then runs the orders.dat requirement
+    program (none: refused). The busy gate makes a constructing SCV ignore right clicks, targeted
+    orders, Hold Position, Return Cargo and builds; only Stop reaches it (witnessed: Pole Star
+    frame 7193, `polestar-f7095`, an SCV finishing a Missile Turret kept building through a
+    right click on minerals).
   - `check_tech_use_requirements` checks owner, completed, not disabled, not a
     hallucination and the tech available, then the techdata use program.
   - `check_unit_requirements` checks owner, completed, not disabled, the unit

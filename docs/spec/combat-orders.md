@@ -424,6 +424,9 @@ immediately, flag 0x08000000 on unit and subunit field.
 begin next. Else `unit_update_move_target_position(own position)`, facing target = order target
 position.
 
+Tower Guard's idle timer and acquisition are witnessed on a Photon Cannon from Pole Star frame
+7137 (`polestar-long`, `polestar-f7095`, exact through 7300).
+
 **Bunker Guard (0x05)**, (unnamed), gated, hidden units (`orders.md` 1.7). Only Marine, Ghost
 and Firebat families: flag 0x08000000; `unit_try_stationary_attack` → face; else the timer gate
 and `pick_random_target` as in Hold Position.

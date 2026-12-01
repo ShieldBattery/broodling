@@ -3,13 +3,16 @@
 
 use super::attack::AUTO_ATTACK;
 use super::{CANNOT_ATTACK, NO_WEAPON, circular_distance};
-use crate::flingy::flags as fl;
+use crate::flingy::{Target, flags as fl};
 use crate::game::Game;
 use crate::geom::xy_direction;
 use crate::list::Slot;
 use crate::orders::idle::box_distance;
+use crate::timers::is_disabled;
 use crate::unit::status;
-use broodling_rules::SpriteId;
+use broodling_rules::{OrderId, SpriteId};
+
+const TOWER_ATTACK: OrderId = OrderId(0x13);
 use broodling_rules::generated::{units, weapons};
 use broodling_rules::iscript::Animation;
 
@@ -47,6 +50,41 @@ impl Game {
         if t.is_some() {
             self.units[unit].order_wait = 0;
         }
+    }
+
+    /// Tower Guard (0x12), gated: the idle order of Missile Turrets, Photon
+    /// Cannons and the colonies.
+    pub(crate) fn order_tower_guard(&mut self, unit: Slot) {
+        if is_disabled(&self.units[unit]) || self.units[unit].order_timer != 0 {
+            return;
+        }
+        self.units[unit].order_timer = 15;
+        let t = self.pick_random_target(unit).unwrap_or(Slot::NONE);
+        self.units[unit].order_target.unit = t;
+        if t.is_none() {
+            return;
+        }
+        let target = Target {
+            pos: self.unit_pos(t),
+            unit: t,
+        };
+        self.issue_immediate_order(unit, TOWER_ATTACK, target, crate::orders::NO_FOW);
+        self.units[unit].status_flags |= AUTO_ATTACK;
+        let sub = self.units[unit].subunit;
+        if sub.is_some() {
+            self.units[sub].status_flags |= AUTO_ATTACK;
+        }
+    }
+
+    /// Tower Attack (0x13), gated.
+    pub(crate) fn order_tower_attack(&mut self, unit: Slot) {
+        if is_disabled(&self.units[unit]) || !self.try_stationary_attack(unit) {
+            return self.begin_next_queued_or_idle_order(unit);
+        }
+        let pos = self.unit_pos(unit);
+        self.update_move_target_position(unit, pos);
+        let p = self.units[unit].order_target.pos;
+        self.set_facing_target(unit, p);
     }
 
     /// `unit_try_stationary_attack`: whether the unit is still attacking.
