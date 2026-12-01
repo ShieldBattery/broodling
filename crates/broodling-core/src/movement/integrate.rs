@@ -286,7 +286,7 @@ impl Game {
     }
 
     /// Re-face every image of the unit's sprite.
-    fn reface(&mut self, unit: Slot) {
+    pub(super) fn reface(&mut self, unit: Slot) {
         let f = &self.units[unit].flingy;
         let (sprite, facing) = (f.sprite, f.facing);
         if sprite.is_some() {

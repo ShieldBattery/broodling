@@ -266,10 +266,12 @@ impl Game {
         if self.units[unit].flingy.movement_direction == dir {
             return true;
         }
+        // `flingy_commit_turn`: the turn, then the sprite refaced.
         let f = &mut self.units[unit].flingy;
         f.calculate_step();
         f.movement_direction = f.new_direction;
         f.step_turning();
+        self.reface(unit);
         false
     }
 
