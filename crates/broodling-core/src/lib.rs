@@ -26,6 +26,7 @@ pub mod path;
 pub mod placement;
 pub mod players;
 pub mod pool_count;
+mod power;
 mod production;
 mod requirements;
 pub mod rng;

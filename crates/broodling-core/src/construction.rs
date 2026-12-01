@@ -94,9 +94,10 @@ impl Game {
             return self.gas_placement(tx, ty, nv, ne);
         }
         let rf = rules_flags(building);
-        if rf & flag::REQUIRES_PSI != 0 {
-            // later: `unit_type_has_pylon_power_at` with the psi field mask (1.1.4).
-            self.mark_inexact(Inexact::Unsupported("pylon power at a building site"));
+        if rf & flag::REQUIRES_PSI != 0
+            && !self.has_pylon_power_at(building, tx * 32 + pw / 2, ty * 32 + ph / 2, player)
+        {
+            return 6;
         }
         if builder.is_some() && self.units[builder].unit_id.0 == NYDUS_CANAL {
             self.mark_inexact(Inexact::Unsupported("placing a nydus exit"));
@@ -329,7 +330,7 @@ impl Game {
         if !allowed {
             return;
         }
-        if rules_flags(ty) & flag::ADDON != 0 || order.0 != 0x1e {
+        if rules_flags(ty) & flag::ADDON != 0 || !matches!(order.0, 0x1e | 0x1f) {
             // later: add-ons, Probe and Drone builds, landing and the Nydus exit.
             return self.mark_inexact(Inexact::Unsupported("a build other than an SCV's"));
         }

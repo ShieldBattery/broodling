@@ -208,6 +208,8 @@ pub struct Game {
     pub(crate) pathing_exempt: Slot,
     /// Pylon power needs recomputing (kernel spec 3.2 pass 12); set at map load.
     pub(crate) pylon_refresh: bool,
+    /// The pylons whose power has started (`construction.md` 1.1.4).
+    pub(crate) pylons: crate::power::Pylons,
 }
 
 impl Game {
@@ -256,6 +258,7 @@ impl Game {
             reveal_flag: false,
             pathing_exempt: Slot::NONE,
             pylon_refresh: false,
+            pylons: crate::power::Pylons::new(l.units as usize),
         }
     }
 

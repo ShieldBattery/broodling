@@ -102,9 +102,10 @@ impl Game {
     pub(crate) fn step_order(&mut self, unit: Slot) {
         match self.units[unit].order.0 {
             0x00 => return self.order_die(unit),
-            0x30 | 0x81 | 0xae => {
+            0x30 => return self.order_protoss_build_self(unit),
+            0x81 | 0xae => {
                 return self.mark_inexact(Inexact::Unsupported(
-                    "Protoss build self, nuke tracking and warp-in orders",
+                    "nuke tracking and warp-in orders",
                 ));
             }
             _ => {}
@@ -137,6 +138,7 @@ impl Game {
     fn every_frame_body(&mut self, unit: Slot, o: u8) {
         match o {
             0x1e => self.order_scv_build(unit),
+            0x1f => self.order_probe_build(unit),
             0x21 => self.order_constructing(unit),
             0x2c => self.order_terran_build_self(unit),
             0xa5 => self.kill_unit(unit),
@@ -169,6 +171,7 @@ impl Game {
             0x57 => self.order_mining(unit),
             0x5d => self.order_transport_idle(unit),
             0x65 => self.order_spread_creep_init(unit),
+            0xa4 => self.order_init_pylon_power(unit),
             0x6c | 0x88 => {
                 if self.units[unit].order_state == 0 {
                     self.stop_moving_and_reset_target_waypoint(unit);

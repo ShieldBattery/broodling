@@ -10,17 +10,9 @@ use crate::game::{FlingyRef, Game, Inexact};
 use crate::list::{ChooseAfter, ChooseBefore, Slot};
 use crate::unit::status;
 use crate::vision::TileVision;
-use broodling_rules::generated::units;
-use broodling_rules::iscript::Animation;
 
-/// units.dat special ability flag: the building needs psi.
-const REQUIRES_PSI: u32 = 0x8_0000;
-/// units.dat group flags.
-const ZERG: u8 = 0x1;
-const PROTOSS: u8 = 0x4;
-/// The Disruption Web unit and the Pylon.
+/// The Disruption Web unit.
 const DISRUPTION_WEB: u16 = 0x69;
-const PYLON: u16 = 0x9c;
 
 impl Game {
     /// The two object steps `init_game`'s caller makes before the frame loop,
@@ -178,49 +170,5 @@ impl Game {
             self.context.unit = unit;
         }
         self.step_unit_sprite(unit);
-    }
-
-    /// Pass 12, `update_protoss_building_power`, when flagged: with no pylon, a
-    /// landed Protoss building that needs psi is disabled and one that does not is enabled.
-    fn update_protoss_building_power(&mut self) {
-        if !self.pylon_refresh {
-            return;
-        }
-        let pylons = self
-            .units
-            .walk(self.units.active)
-            .any(|u| self.units[u].unit_id.0 == PYLON);
-        if pylons {
-            self.mark_inexact(Inexact::Unsupported("pylon power fields"));
-        }
-        let mut walk = ChooseAfter::new(&self.units.active);
-        while let Some(u) = walk.advance(&self.units.links) {
-            let r = &self.units[u];
-            let g = units::STAR_EDIT_GROUP_FLAGS[r.unit_id.index()];
-            let kind = self.players.kinds[usize::from(r.player)];
-            if r.status_flags & status::GROUNDED_BUILDING == 0
-                || g & PROTOSS == 0
-                || g & ZERG != 0
-                || kind == 3
-            {
-                continue;
-            }
-            let was_disabled = r.status_flags & status::DISABLED != 0;
-            let completed = r.status_flags & status::COMPLETED != 0;
-            if units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & REQUIRES_PSI == 0 {
-                self.units[u].status_flags &= !status::DISABLED;
-                if completed && was_disabled {
-                    self.unit_set_animation(u, Animation::Enable, false);
-                    // later: Working again for a building that is constructing or upgrading.
-                }
-            } else {
-                self.units[u].status_flags |= status::DISABLED;
-                self.reset_unbreakable_iscript(u);
-                if completed && !was_disabled {
-                    self.unit_set_animation(u, Animation::Disable, false);
-                }
-            }
-        }
-        self.pylon_refresh = false;
     }
 }
