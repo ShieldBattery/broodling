@@ -20,3 +20,10 @@ opt-level = 3
 [profile.release]
 codegen-units = 1
 lto = true
+
+# The corpus soak (`broodling soak`): release speed with overflow checks, so an arithmetic
+# overflow in one replay is caught and reported like any other panic.
+[profile.soak]
+inherits = "release"
+overflow-checks = true
+debug = "line-tables-only"

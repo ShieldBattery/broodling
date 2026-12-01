@@ -1,0 +1,425 @@
+//! The corpus soak: every replay in a folder loaded, started and played to its end with no
+//! oracle, in parallel, each guarded so that a panic stops only its own replay.
+//!
+//! The report names no replay or player: a replay is referred to by its position in the sorted
+//! listing of the folder, so the output can be shared even when the folder is private.
+
+use crate::names;
+use crate::{ReplayFile, Session};
+use broodling_core::Inexact;
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::path::Path;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Instant;
+
+/// How one replay went.
+#[derive(Clone, Debug)]
+pub enum Outcome {
+    /// The loader or `Game::start` refused it.
+    Refused { stage: &'static str, why: String },
+    /// It panicked, at `frame` if it had started; `inexact` if after the run left the contract.
+    Panicked {
+        frame: Option<u32>,
+        inexact: bool,
+        what: String,
+    },
+    /// Exact to its end.
+    Exact,
+    /// The first departure from the contract, its frame and the frames left after it.
+    Inexact {
+        first: String,
+        frame: u32,
+        remaining: u32,
+    },
+}
+
+/// One replay's result.
+#[derive(Clone, Debug)]
+pub struct Played {
+    /// Position in the sorted listing.
+    pub index: usize,
+    pub frames: u64,
+    pub outcome: Outcome,
+    /// Every distinct reason the run left the contract for (up to the game's limit).
+    pub reasons: Vec<String>,
+}
+
+/// A reason in words specific enough to act on: an order or a command by id and name.
+pub fn reason(r: Inexact) -> String {
+    let order = |o: u8| {
+        let name = names::ORDER.get(usize::from(o)).copied().unwrap_or("?");
+        format!("{o:#04x} {name}")
+    };
+    let command = |id: u8| {
+        let name = names::COMMAND
+            .iter()
+            .find(|(c, _)| *c == id)
+            .map_or("?", |(_, n)| n);
+        format!("{id:#04x} {name}")
+    };
+    match r {
+        Inexact::Unsupported(s) => s.to_string(),
+        Inexact::Order { site, order: o } => format!("order {} ({site})", order(o)),
+        Inexact::Command { id, order: None } => format!("command {}", command(id)),
+        Inexact::Command { id, order: Some(o) } => {
+            format!("command {} ordering {}", command(id), order(o))
+        }
+        Inexact::PoolExhausted(p) => format!("{p:?} pool exhausted"),
+        Inexact::NonStock(s) => format!("non-stock data: {s}"),
+        Inexact::NullContext(s) => format!("a missing context object: {s}"),
+        other => format!("{other:?}"),
+    }
+}
+
+/// Every `.rep` under `dir`, sorted by path.
+pub fn replays_under(dir: &Path) -> Vec<ReplayFile> {
+    fn walk(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for e in entries.filter_map(Result::ok) {
+            let p = e.path();
+            if p.is_dir() {
+                walk(&p, out);
+            } else if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("rep")) {
+                out.push(p);
+            }
+        }
+    }
+    let mut paths = Vec::new();
+    walk(dir, &mut paths);
+    paths.sort();
+    paths
+        .into_iter()
+        .enumerate()
+        .map(|(i, path)| ReplayFile {
+            name: format!("#{i}"),
+            path,
+        })
+        .collect()
+}
+
+thread_local! {
+    /// The last panic on this thread, as "message at file:line", from the hook.
+    static LAST_PANIC: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// Record panics instead of printing them: the soak reports each one itself.
+fn install_hook() {
+    std::panic::set_hook(Box::new(|info| {
+        let msg = info
+            .payload()
+            .downcast_ref::<String>()
+            .cloned()
+            .or_else(|| {
+                info.payload()
+                    .downcast_ref::<&str>()
+                    .map(|s| (*s).to_string())
+            })
+            .unwrap_or_else(|| "panic".to_string());
+        let at = info
+            .location()
+            .map(|l| format!(" at {}:{}", l.file().replace('\\', "/"), l.line()))
+            .unwrap_or_default();
+        LAST_PANIC.with(|p| *p.borrow_mut() = Some(format!("{msg}{at}")));
+    }));
+}
+
+fn play(r: &ReplayFile, index: usize) -> Played {
+    let mut played = Played {
+        index,
+        frames: 0,
+        outcome: Outcome::Exact,
+        reasons: Vec::new(),
+    };
+    // Kept outside the guard so a panic still says where it was.
+    let mut frame: Option<u32> = None;
+    let mut inexact = false;
+    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Outcome {
+        let bytes = match std::fs::read(&r.path) {
+            Ok(b) => b,
+            Err(e) => {
+                return Outcome::Refused {
+                    stage: "read",
+                    why: e.kind().to_string(),
+                };
+            }
+        };
+        let mut loaded = match broodling_load::game_setup_from_replay(&bytes) {
+            Ok(l) => l,
+            Err(e) => {
+                return Outcome::Refused {
+                    stage: "load",
+                    why: e.to_string(),
+                };
+            }
+        };
+        let batches = match loaded.commands() {
+            Ok(b) => b,
+            Err(e) => {
+                return Outcome::Refused {
+                    stage: "commands",
+                    why: e.to_string(),
+                };
+            }
+        };
+        let mut s = match Session::start(loaded.setup, batches, loaded.frames) {
+            Ok(s) => s,
+            Err(e) => {
+                return Outcome::Refused {
+                    stage: "start",
+                    why: e,
+                };
+            }
+        };
+        frame = Some(s.game.frame);
+        while !s.done() {
+            s.step();
+            frame = Some(s.game.frame);
+            inexact = inexact || s.game.inexact().is_some();
+        }
+        played.frames = u64::from(s.game.frame);
+        played.reasons = s.game.inexact_reasons().map(reason).collect();
+        match s.game.inexact() {
+            None => Outcome::Exact,
+            Some(e) => Outcome::Inexact {
+                first: reason(e.reason),
+                frame: e.frame,
+                remaining: s.frames.saturating_sub(e.frame),
+            },
+        }
+    }));
+    played.outcome = run.unwrap_or_else(|_| {
+        played.frames = u64::from(frame.unwrap_or(0));
+        Outcome::Panicked {
+            frame,
+            inexact,
+            what: LAST_PANIC
+                .with(|p| p.borrow_mut().take())
+                .unwrap_or_else(|| "panic".to_string()),
+        }
+    });
+    played
+}
+
+/// Play every replay on `workers` threads; results in listing order.
+pub fn run(replays: &[ReplayFile], workers: usize) -> Vec<Played> {
+    install_hook();
+    let next = AtomicUsize::new(0);
+    let out: Mutex<Vec<Played>> = Mutex::new(Vec::with_capacity(replays.len()));
+    std::thread::scope(|s| {
+        for _ in 0..workers.max(1) {
+            s.spawn(|| {
+                while let Some(r) = replays.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let index = r.name.trim_start_matches('#').parse().unwrap_or(0);
+                    let p = play(r, index);
+                    if let Ok(mut v) = out.lock() {
+                        v.push(p);
+                    }
+                }
+            });
+        }
+    });
+    let mut v = out.into_inner().unwrap_or_default();
+    v.sort_by_key(|p| p.index);
+    v
+}
+
+/// The aggregate report: outcomes, reasons ranked two ways, refusals, panics and throughput.
+pub fn report(results: &[Played], wall: f64, workers: usize) -> String {
+    let mut s = String::new();
+    let n = results.len();
+    let mut by_outcome: BTreeMap<&str, usize> = BTreeMap::new();
+    for p in results {
+        let k = match &p.outcome {
+            Outcome::Refused { .. } => "refused",
+            Outcome::Panicked { .. } => "panicked",
+            Outcome::Exact => "exact to the end",
+            Outcome::Inexact { .. } => "left the contract",
+        };
+        *by_outcome.entry(k).or_default() += 1;
+    }
+    let _ = writeln!(s, "{n} replays\n\n| outcome | replays |\n|---|---:|");
+    for (k, c) in &by_outcome {
+        let _ = writeln!(s, "| {k} | {c} |");
+    }
+    let started: Vec<&Played> = results
+        .iter()
+        .filter(|p| !matches!(p.outcome, Outcome::Refused { .. }))
+        .collect();
+    // First reasons: replays stopped, frames lost; any reason: replays touched.
+    let mut first: BTreeMap<&str, (usize, u64, Vec<u32>)> = BTreeMap::new();
+    let mut any: BTreeMap<&str, usize> = BTreeMap::new();
+    for p in &started {
+        if let Outcome::Inexact {
+            first: f,
+            frame,
+            remaining,
+        } = &p.outcome
+        {
+            let e = first.entry(f).or_default();
+            e.0 += 1;
+            e.1 += u64::from(*remaining);
+            e.2.push(*frame);
+        }
+        for r in &p.reasons {
+            *any.entry(r).or_default() += 1;
+        }
+    }
+    let mut ranked: Vec<_> = first.into_iter().collect();
+    ranked.sort_by(|a, b| b.1.0.cmp(&a.1.0).then(a.0.cmp(b.0)));
+    let _ = writeln!(
+        s,
+        "\nFirst departure, by replays it stops first ({} started):\n\n\
+         | reason | replays stopped | median frame | frames after it |\n|---|---:|---:|---:|",
+        started.len()
+    );
+    for (k, (c, lost, mut frames)) in ranked {
+        frames.sort_unstable();
+        let median = frames.get(frames.len() / 2).copied().unwrap_or(0);
+        let _ = writeln!(s, "| {k} | {c} | {median} | {lost} |");
+    }
+    let mut any: Vec<_> = any.into_iter().collect();
+    any.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    let _ = writeln!(
+        s,
+        "\nEvery reason, by replays that reach it at all (a game keeps its first {}):\n\n\
+         | reason | replays |\n|---|---:|",
+        broodling_core::game::INEXACT_REASONS
+    );
+    for (k, c) in any {
+        let _ = writeln!(s, "| {k} | {c} |");
+    }
+    let mut refusals: BTreeMap<String, usize> = BTreeMap::new();
+    for p in results {
+        if let Outcome::Refused { stage, why } = &p.outcome {
+            // Which slot refused does not matter to the ranking: "player 3 is ..." is "player N".
+            let why = match why.strip_prefix("player ").and_then(|r| r.split_once(' ')) {
+                Some((n, rest)) if n.parse::<u8>().is_ok() => format!("player N {rest}"),
+                _ => why.clone(),
+            };
+            *refusals.entry(format!("{stage}: {why}")).or_default() += 1;
+        }
+    }
+    let _ = writeln!(s, "\nRefusals:\n\n| stage: reason | replays |\n|---|---:|");
+    let mut refusals: Vec<_> = refusals.into_iter().collect();
+    refusals.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    for (k, c) in refusals {
+        let _ = writeln!(s, "| {k} | {c} |");
+    }
+    let mut panics: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for p in results {
+        if let Outcome::Panicked {
+            frame,
+            inexact,
+            what,
+        } = &p.outcome
+        {
+            panics.entry(what).or_default().push(format!(
+                "#{}{}{}",
+                p.index,
+                frame.map_or(" at load".to_string(), |f| format!(" frame {f}")),
+                if *inexact {
+                    " (after leaving the contract)"
+                } else {
+                    ""
+                }
+            ));
+        }
+    }
+    let _ = writeln!(s, "\nPanics:\n");
+    if panics.is_empty() {
+        let _ = writeln!(s, "none");
+    }
+    for (what, at) in &panics {
+        let shown: Vec<&str> = at.iter().take(5).map(String::as_str).collect();
+        let _ = writeln!(
+            s,
+            "- {} replays: {what}\n  e.g. {}",
+            at.len(),
+            shown.join(", ")
+        );
+    }
+    let frames: u64 = results.iter().map(|p| p.frames).sum();
+    let _ = writeln!(
+        s,
+        "\n{frames} frames in {wall:.1} s on {workers} threads: {:.0} frames/s in all, \
+         {:.0} per thread",
+        frames as f64 / wall,
+        frames as f64 / wall / workers as f64
+    );
+    s
+}
+
+/// Run the soak over `dir` and return the report.
+pub fn soak(dir: &Path, workers: usize) -> String {
+    let replays = replays_under(dir);
+    let t = Instant::now();
+    let results = run(&replays, workers);
+    report(&results, t.elapsed().as_secs_f64(), workers)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Outcome, Played, play, reason, report};
+    use crate::ReplayFile;
+    use broodling_core::Inexact;
+
+    #[test]
+    fn reasons_name_their_orders() {
+        let r = reason(Inexact::Order {
+            site: "gated",
+            order: 0x3a,
+        });
+        assert!(
+            r.starts_with("order 0x3a ") && r.ends_with(" (gated)"),
+            "{r}"
+        );
+        let c = reason(Inexact::Command {
+            id: 0x27,
+            order: None,
+        });
+        assert!(c.starts_with("command 0x27 "), "{c}");
+    }
+
+    #[test]
+    fn a_missing_file_is_refused_not_fatal() {
+        let r = ReplayFile {
+            name: "#0".into(),
+            path: "no such replay.rep".into(),
+        };
+        assert!(matches!(
+            play(&r, 0).outcome,
+            Outcome::Refused { stage: "read", .. }
+        ));
+    }
+
+    #[test]
+    fn the_report_counts_outcomes() {
+        let results = [
+            Played {
+                index: 0,
+                frames: 10,
+                outcome: Outcome::Exact,
+                reasons: Vec::new(),
+            },
+            Played {
+                index: 1,
+                frames: 20,
+                outcome: Outcome::Inexact {
+                    first: "x".into(),
+                    frame: 5,
+                    remaining: 15,
+                },
+                reasons: vec!["x".into(), "y".into()],
+            },
+        ];
+        let s = report(&results, 1.0, 1);
+        assert!(s.contains("| exact to the end | 1 |"), "{s}");
+        assert!(s.contains("| x | 1 | 5 | 15 |"), "{s}");
+        assert!(s.contains("| y | 1 |"), "{s}");
+    }
+}

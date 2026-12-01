@@ -2,6 +2,8 @@
 //! stepping (`tests/no_alloc.rs`) and determinism (`tests/determinism.rs`).
 
 pub mod count_alloc;
+pub mod names;
+pub mod soak;
 
 use broodling_core::Game;
 use broodling_core::command::FrameCommands;
