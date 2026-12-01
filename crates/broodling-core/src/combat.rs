@@ -336,7 +336,8 @@ impl Game {
         if !self.can_attack_unit(unit, c, true) || !self.units_are_enemies(unit, c) {
             return None;
         }
-        let d = box_distance(self.unit_box(unit), self.unit_box(c));
+        // Box to box, a turret measured from its base (`unit_collision_rect_distance`).
+        let d = box_distance(self.attacker_box(unit), self.unit_box(c));
         if (min != 0 && d <= min) || d > max {
             return None;
         }

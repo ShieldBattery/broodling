@@ -131,7 +131,10 @@ any failure drops the candidate:
    its sprite's player when the candidate's player is 11; enemy when
    `alliance[attacker.player][that] == 0`.
 5. **Range**: drop if `min != 0` and the candidate is within `min` (box to box, 1.1, so distance
-   `<= min` is dropped), or if it is not within `max`.
+   `<= min` is dropped), or if it is not within `max`. Box to box measures a turret from its base
+   unit's box (1.1), so a turret's acquisition reaches as far as its base's (witnessed: a sieged
+   tank's turret re-acquiring in Turret Attack's `update_attack_target`, Pole Star frame 14175,
+   `polestar-f14095`).
 6. **Arc**: `f` = the attacker's subunit if it is a subunit type, else the attacker. If `f` cannot
    turn (unit flag 0x10000 clear), drop unless `unit_target_in_attack_angle(f, ground weapon of
    f's type, candidate position)` (circular distance between `f`'s facing and the
