@@ -176,12 +176,15 @@ impl Game {
     /// `cancel_unit(U)` (body `cancel_unit_impl`, readable;
     /// `production.md` 1.6), for every case but a Nuclear Missile.
     pub(crate) fn cancel_unit(&mut self, unit: Slot) -> bool {
+        // `unit_is_removed_or_dying`: no sprite, or order Die in any state, so a
+        // unit killed earlier in the frame is not refunded (`audit6-f11630` 11640).
+        if self.removed_or_dying(unit) {
+            return false;
+        }
         let u = &self.units[unit];
-        let dying = u.order == order::DIE && u.order_state == 1;
         // A Nydus Canal with a partner (an exit, or the canal of an exit) is never cancelled.
         let linked = u.unit_id.0 == NYDUS_CANAL && u.building.nydus_partner.is_some();
-        if dying
-            || linked
+        if linked
             || u.status_flags & status::COMPLETED != 0
             || matches!(u.unit_id.0, 0x2c | 0x67 | 0x3e | 0x2b | 0x26)
         {

@@ -575,7 +575,9 @@ do nothing else.
 writes 0xE4 to all five and sets the current slot to 0.
 
 **`cancel_unit(U)`**, the cancel for anything incomplete. Refused (returns 0) if `U`
-is removed or dying, completed, or a Guardian (0x2C), Lurker (0x67) or Devourer (0x3E). The body
+is removed or dying (`unit_is_removed_or_dying`: no sprite, or order Die in **any**
+state, so a building killed earlier in the frame is not refunded; witnessed `audit6-f11630` 11640),
+completed, or a Guardian (0x2C), Lurker (0x67) or Devourer (0x3E). The body
 (`cancel_unit_impl`; readable code):
 
 1. Refused if `U` is a Nydus Canal (0x86) with a partner (+0x128: a canal's exit, or an exit's
