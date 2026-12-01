@@ -574,9 +574,25 @@ initialisation (`rebuild_resource_areas`, from `rebuild_ai_pathing_state`, which
 `init_game_map` calls; `map-init.md` 3.2 step 7): one area per start location, flagged by the slot's
 player type, then every resource container clustered into areas, writing each resource's
 `resource area` byte. `step_ai_frame` (pass 2 of `kernel.md` 3.2) calls
-`step_resource_area_statistics` every frame; on every 451st call (countdown reload
-450) it recounts each area's minerals, gas and counts and sets an area's occupied flag when any
-building is in its region group within approximate distance 384 and 12 path tiles of its centre.
+`step_resource_area_statistics` every frame. With no areas it does nothing; while
+the countdown is nonzero it only decrements it. Otherwise (the countdown is 0 at init, so the
+first call already recounts) it reloads the countdown with 450, so the recount runs every 451
+calls, and:
+
+1. For every area: clear the occupied bit, both counts (word +4) and both amounts (qword +8);
+   the start-location byte and the centre are kept (to (unnamed)).
+2. Over the active list in order, skipping units with no sprite or order 0:
+   - a resource container with a nonzero byte adds its amount and 1 to that area's mineral or
+     gas totals (by `unit_is_mineral_field`);
+   - otherwise a building marks the **first** area, in index order, that is not yet occupied,
+     is in the building's region group, and has its centre within `approximate_distance` 384
+     and `get_path_distance_tiles` 12 of the building. One building marks at most one area.
+
+It reads the byte and never writes it. Seen in polestar-long's dumps, not compared: area amounts
+fall in steps as minerals are mined, the field that dies at 3157 (area 18) leaves its area's
+count at a later recount, gas totals hold through a geyser becoming a Refinery, and areas gain
+the occupied bit once a building stands near them. The engine does not keep the table, so none
+of this is compared after init.
 No gathering function reads `resource area`; its readers are the AI, EUD access and saved games.
 In a human-only melee game it is written but never read by the simulation. How the areas and the
 byte are built is in `map-init.md` 3.11.

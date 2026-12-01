@@ -481,10 +481,10 @@ equal, and no run flagged inexact:
   with its SCV loop, the start of a Protoss warp-in, the Probe and SCV sparks with their miss
   rolls, hallucination and mineral deaths, and fog sprites left out of the pool comparison.
 
-The one known gap at every compared point is the computer AI's resource areas (`map-init.md`
-3.11). The Pole Star run stops being exact at frame 3708: the Attack Move (0x0E) ordered at frame
-3707 needs the combat orders (`combat-orders.md`), and the Refinery placed at 3764 needs the geyser
-conversion (`construction.md` 2.5).
+The last known gap, the computer AI's resource areas (`map-init.md` 3.11), is closed: each
+resource's area byte and the whole area table match at init, and no class is excused at any
+compared point. The Pole Star run's frontier and what stops it are kept in
+`tests/replay_run.rs` (`FRONTIERS`).
 
 Game struct offsets the oracle reads, each validated against the Pole Star dumps
 (`crates/broodling-oracle/src/snapshot/globals.rs`): minerals +0x00, gas +0x30, cumulative gas

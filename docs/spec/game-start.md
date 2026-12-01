@@ -129,8 +129,8 @@ During these two steps:
 **Witnessed in full.** `crates/broodling-oracle/tests/early_steps.rs` starts the engine from each
 capture's replay, runs the two early steps and compares the whole state after each with the
 game's dumps (`s000001` and `s000002`): every unit, flingy, sprite, image, list, finder entry,
-tile and path record, all equal except the AI's resource-area byte, which is not built yet
-(`map-init.md` 3.11). The draw counts from the seed agree after each step: 564 and 564 on Pole
+tile and path record, all equal, the AI's resource-area byte included (`map-init.md` 3.11).
+The draw counts from the seed agree after each step: 564 and 564 on Pole
 Star (runA and runB; step 1 makes 26 draws, 16 Guard bodies and two per Kakaru, step 2 none), 503
 and 504 on Anthem (step 1 makes 13, including a third larva; step 2 makes one, that larva's first
 Larva body), 465 and 466 on Dragon's Lair, 829 and 832 on Fighting Spirit (Top vs Bottom). This

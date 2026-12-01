@@ -12,8 +12,9 @@ twice, Anthem): the melee filters of 3.5 and 3.6, the THG2 sprites and doodad un
 state, the map unit properties actually present (hit points, resources and the mineral animation,
 hallucination), the post-`UNIT` visibility pass, the start locations, and every tile after
 creep. Not exercised: shields and energy properties below 100%, hangar, cloak, burrow and lift
-properties, removal of an unplaceable map unit, start locations from several `UNIT` sections, and
-the resource areas of 3.11, which the engine does not build yet. Unit ids, player types and flags are in hex as the game uses
+properties, removal of an unplaceable map unit, and start locations from several `UNIT` sections.
+The resource areas of 3.11 are witnessed on four maps (see there). Unit ids, player types and
+flags are in hex as the game uses
 them. `G` is the game struct. Player records are 0x24
 bytes: +8 type, +9 race, +0xA force.
 
@@ -629,8 +630,34 @@ death.
 `rebuild_resource_areas`, from `rebuild_ai_pathing_state` after the starting units.
 It is computer-AI data (`gathering.md` 2.5), but it writes each resource's **resource area** byte
 (unit +0x138), which the captures hold: every mineral field and geyser ends with a nonzero area.
-Not yet witnessed: the engine does not build it. No draws anywhere in its call tree, and nothing
-else writes +0x138 before the first object step.
+No draws anywhere in its call tree, and nothing else writes +0x138 before the first object step.
+
+**Witnessed** on every capture with an init dump (Pole Star as runA, runB and polestar-long,
+Anthem, Dragon's Lair, Fighting Spirit 2v2): the byte of every resource container at init (Pole
+Star 142, Anthem 148, Dragon's Lair 120, Fighting Spirit 122) and the whole table (count, centres,
+counts, amounts, start and occupied flags, AI fields zero, the countdown 0) equal
+`crates/broodling-core/src/resource_areas.rs`; the byte then stays equal at
+every later dump compared. Single changes to the implementation show what the captures pin: the
+geyser pass running first, ties in the seed choice going to the earlier candidate, the seed
+weights and the region-centre sum of the path distance each change bytes; the occupied flag
+changes only the table. Not pinned by any capture: the representative (taking the seed instead
+changes nothing on these maps, since the box centre and the members come out the same), its tie
+rule, and three-region path sums (treating them as direct changes nothing; routes of four or more
+regions are pinned).
+
+**Afterwards nothing rewrites the byte.** It is written by this function and
+`build_resource_areas_from_unit_classes`, and both run only here (`rebuild_ai_pathing_state`'s
+one caller is `init_game_map`). No other writer was found, though the byte shares its offset with
+the worker view of the union, so field cross-references cannot list them exhaustively; the
+captures stand in for that. The other users of the table, `find_unit_resource_area`'s second
+caller `find_enemy_expansion_attack_regions` (AI only) and
+`step_resource_area_statistics` (`gathering.md` 2.5), read the byte and never write
+it; the statistics step rewrites only the table. A geyser becoming a gas building is
+`transform_unit` on the same slot (`construction.md` 2.5), which keeps the resource fields. In
+polestar-long's dumps, geysers have become a Refinery by frames 3800 and 7900 and an Assimilator
+by 4600, each keeping its area; a mineral field dies at 3157; and no resource's byte changes
+through frame 14500. A gas building dying back into a geyser runs the same
+`transform_unit` (`death.md` 1.5 step 8), so the byte is inferred to survive it *(not captured)*.
 
 **State.** `resource_areas`, 0x2EE8 bytes: 250 records of 0x30 bytes, then
 `resource_area_count` (u32) and the statistics countdown (u32). All
@@ -663,8 +690,9 @@ split tiles by minitile, as `pathfinding.md`), its group the region's u16 at +2.
 **Algorithm.**
 1. **Start locations.** For slots 0 to 7 in order, every start location (2.7) that is not (0, 0)
    gets the next area, centred on it, flagged as a start location, and occupied if the slot's
-   type is 1 or 2. An unplayed slot with a start location still gets one, so on a 4-player map
-   areas 1 to 4 are the bases.
+   type is 1 or 2. (The binary maps an observer id `0x80..=0x83` to slot `id - 0x80 + 0xC`
+   first, which slots 0 to 7 never are.) An unplayed slot with a start location still gets one,
+   so on a 4-player map areas 1 to 4 are the bases.
 2. **Classify** the active list in order (index `i` counts every unit; at most 0xD48). A unit with
    no sprite, order 0x00 or no resource container flag gets class 0 and its byte is not touched.
    Otherwise the byte becomes 0 and the class 1 (mineral) or 2 (anything else); then
@@ -680,12 +708,15 @@ split tiles by minitile, as `pathfinding.md`), its group the region's u16 at +2.
    2. As many times as there are candidates: take the highest score (strictly greater, so ties go
       to the earlier candidate) and set it to 0. With its seed `S` and bounds `B`, sum the
       positions of every unit with `matches(u, S, B)` (no class test). If none, go on. If 249
-      areas exist, stop the whole pass. Otherwise create area `a`, and pick a representative
+      areas exist, end this pass (the mineral pass after a full geyser pass then ends at its
+      first match too). Otherwise create area `a`, and pick a representative
       (`find_resource_area_representative_unit`): among the units of class 1
       (unassigned **minerals**, in both passes), the one with the smallest path distance from
       the centroid `(Σx / n, Σy / n)` (u32 division), at most 20, the **later** one in list order
-      on a tie; or `S` if there is none. The representative becomes the candidate's seed and the
-      area's centre, with bounds `R ± 0x3C0`.
+      on a tie; or `S` if there is none. Its path distance is an inline copy of
+      `get_path_distance_tiles` from the centroid with the same result. The representative `R` is
+      the area's centre, with bounds `B' = R ± 0x3C0`. (The game also writes `R` and `B'` back
+      into the spent candidate, whose score is already 0, so nothing reads them.)
    3. Every unit with `matches(u, R, B')` and class 1 or 2 becomes class 3 or 4, is added to the
       area's count and amount, gets byte `a`, and widens a bounding box started at `R`. Units of
       other classes are skipped. The area's centre becomes the box's middle, `(min + max) / 2`

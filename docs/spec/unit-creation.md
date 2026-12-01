@@ -21,7 +21,7 @@ checks per capture:
 - each unit's sprite and its images in order, including iscript state;
 - pool use, the finder arrays, and every tile's flags, ids and creep originals.
 
-The one exception is the resource-area byte (`map-init.md` 3.11). The comparison covers map
+That includes the resource-area byte (`map-init.md` 3.11). The comparison covers map
 units, the THG2 doodad units (doors, eggs), five hallucinated air critters, and Terran, Protoss and
 Zerg starting units. It does not exercise: subunits, any creation or placement failure, slot reuse
 (and so section 7), air starting units other than the Overlord, and the paths the engine still
