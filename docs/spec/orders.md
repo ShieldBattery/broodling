@@ -282,7 +282,13 @@ order is already Die, `prepare_issue_order` does nothing. `kill_unit_without_dea
    counters, done.
 5. A visible Refinery, Extractor or Assimilator becomes a Vespene Geyser instead
    (`transform_unit(unit, 0xBC)`, order set raw to the geyser's human idle order 0x17, player 11)
-   and the function returns: it does not die.
+   and the function returns: it does not die. In order: an Extractor first loses
+   the creep of its footprint at once (`place_unit_creep_area`, `creep.md` 3.4); the completed
+   counters drop if it was completed; completed flag off; the transform; the raw order (no
+   target, state 0, fow 0xE4); hit points to the geyser's maximum; `unit_changing_player(unit,
+   11)`; the sprite's player set to 11 (`apply_to_unit_and_subunit_chain`); completed flag on and
+   the completed counters (with score) up. Witnessed for a cancelled Extractor (`anthem-long`,
+   frame 1921 onward).
 6. Otherwise: `stop_moving`; **`end_collision_tracking` (it leaves the unit finder here)** unless
    hidden; invisibility cleared and a cloaked unit decloaked; a landed building cancels add-on,
    research, upgrade and build queue, and Zerg buildings start creep recession; a landing
