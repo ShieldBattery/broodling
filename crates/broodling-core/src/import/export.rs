@@ -191,7 +191,7 @@ impl Game {
             pylon_refresh: self.pylon_refresh,
             pathing_exempt: self.pathing_exempt,
             context: self.context,
-            team: self.team,
+            shared_control: self.shared_control,
             held: self.held.clone(),
         }
     }

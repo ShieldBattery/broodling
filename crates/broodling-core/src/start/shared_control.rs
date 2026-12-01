@@ -1,5 +1,5 @@
-//! A team game's start (`live-vs-replay.md` 2.2 B4, B5): one base per team at its main player's
-//! start location, and supply maxima for the main players only.
+//! A shared control game's start (`live-vs-replay.md` 2.2 B4, B5): one base per team at its
+//! main player's start location, and supply maxima for the main players only.
 
 use crate::game::{Game, Inexact};
 use crate::placement::overlord_position;
@@ -8,7 +8,7 @@ use crate::setup::{player_kind, race};
 use broodling_rules::UnitId;
 
 /// `get_team_game_players_per_team`: the lobby slots of each team, by the
-/// template's team count. Any other count is an illegal team game, 0.
+/// template's team count. Any other count is illegal, 0.
 pub(crate) const fn players_per_team(teams: u8) -> usize {
     match teams {
         2 => 4,
@@ -22,7 +22,7 @@ pub(crate) const fn players_per_team(teams: u8) -> usize {
 /// `count_team_race_slots` computed before the team table was restored: each main player gets
 /// 400 per lobby slot of its team holding the race, at least 400; everyone else 0. The third
 /// team of a three-team game has two slots, and its first counts again for the missing one.
-pub(crate) fn team_supply_max(
+pub(crate) fn supply_max(
     teams: u8,
     main_players: [u8; 4],
     starting_races: [u8; PLAYERS],
@@ -51,22 +51,24 @@ impl Game {
     /// (or a computer) gets, at its main player's start location, the main building of its
     /// first lobby slot's race (with an Overlord for Zerg) and four workers whose races cycle
     /// over the team's lobby slots.
-    pub(super) fn create_team_starting_units(&mut self, teams: u8) {
+    pub(super) fn create_shared_control_starting_units(&mut self, teams: u8) {
         let per_team = players_per_team(teams);
         if per_team == 0 {
             self.mark_inexact(Inexact::Unsupported("an illegal team count"));
             return;
         }
-        let races = self.team.starting_races;
+        let races = self.shared_control.starting_races;
         for team in 1..=teams {
             if !self.force_has(team, player_kind::HUMAN)
                 && !self.force_has(team, player_kind::COMPUTER)
             {
                 continue;
             }
-            let player = self.team.main_players[usize::from(team - 1)];
+            let player = self.shared_control.main_players[usize::from(team - 1)];
             if player >= 8 {
-                self.mark_inexact(Inexact::Unsupported("a team with no main player"));
+                self.mark_inexact(Inexact::Unsupported(
+                    "a shared control team with no main player",
+                ));
                 continue;
             }
             let first = per_team * usize::from(team - 1);
@@ -90,7 +92,9 @@ impl Game {
                     race::PROTOSS => UnitId(0x40),
                     _ => {
                         // The game creates unit 0xE4, which has no row in units.dat.
-                        self.mark_inexact(Inexact::Unsupported("a team start worker of no race"));
+                        self.mark_inexact(Inexact::Unsupported(
+                            "a shared control start worker of no race",
+                        ));
                         continue;
                     }
                 };
@@ -120,7 +124,7 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
-    use super::team_supply_max;
+    use super::supply_max;
 
     const Z: u8 = 0;
     const T: u8 = 1;
@@ -130,7 +134,7 @@ mod tests {
     fn supply_goes_to_main_players_by_their_team_races() {
         // sbteam-zero's init: lobby races T P P T | Z T P Z, main players 0 and 3.
         let races = [T, P, P, T, Z, T, P, Z, 0, 0, 0, 0];
-        let max = team_supply_max(2, [0, 3, 0xff, 0xff], races);
+        let max = supply_max(2, [0, 3, 0xff, 0xff], races);
         assert_eq!(max[0][..4], [400, 0, 0, 800]);
         assert_eq!(max[1][..4], [800, 0, 0, 400]);
         assert_eq!(max[2][..4], [800, 0, 0, 400]);
@@ -141,7 +145,7 @@ mod tests {
     fn the_third_of_three_teams_counts_its_first_slot_twice() {
         let mut races = [7; 12];
         races[6..8].copy_from_slice(&[P, Z]);
-        let max = team_supply_max(3, [0, 3, 6, 0xff], races);
+        let max = supply_max(3, [0, 3, 6, 0xff], races);
         assert_eq!(max[usize::from(P)][6], 800);
         assert_eq!(max[usize::from(Z)][6], 400);
     }

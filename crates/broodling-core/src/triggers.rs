@@ -158,13 +158,13 @@ fn tick(t: &mut u16) -> bool {
 impl Game {
     /// `initialize_game_victory_triggers` for a melee game: every active player gets the two
     /// melee triggers. Also the trigger-active flags of `initialize_trigger_runtime`,
-    ///which runs earlier, before `init_unit_data`: in a team game its walk reads
+    ///which runs earlier, before `init_unit_data`: in a shared control game its walk reads
     /// the main-player table before ShieldBattery restores it, as the replay's start leaves it,
     /// all zero, so only player 0 can be flagged (`live-vs-replay.md` 3.2 item 1; witnessed in
     /// `sbteam-full`).
     pub(crate) fn initialize_melee_triggers(&mut self) {
         let active = self.trigger_players_mask();
-        let started = if self.play.is_team_game() {
+        let started = if self.play.shared_control() {
             core::array::from_fn(|p| p == 0 && self.player_is_active(0))
         } else {
             active
@@ -176,12 +176,12 @@ impl Game {
     }
 
     /// The players `next_active_player_id` walks, in its order: slots 0 to 7, or
-    /// in a team game (`is_multiplayer` and a team count) the main-player table, so that only
+    /// in a shared control game (`is_multiplayer` and a team count) the main-player table, so that only
     /// main players get triggers, count as opponents and are resolved (`live-vs-replay.md` B7).
     fn trigger_players(&self) -> impl Iterator<Item = usize> + '_ {
-        let team = self.play.is_team_game();
+        let team = self.play.shared_control();
         let slots = (0..8).filter(move |_| !team);
-        let mains = (self.team.main_players.into_iter())
+        let mains = (self.shared_control.main_players.into_iter())
             .filter(move |_| team)
             .map(usize::from)
             .filter(|&p| p < 8);

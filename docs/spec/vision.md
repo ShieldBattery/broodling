@@ -159,7 +159,7 @@ receive p's vision. Bit p is always set.
   `can_change_shared_vision_between_players` (lobby template, tournament mode,
   matchmaking, observer slots), and one refusal drops the whole command.
 - Initial value: `1 << p` for every p (`reset_trigger_alliance_matrix`,
-  `map-init.md`). Only Top vs Bottom adds teammates (its force pass); team games
+  `map-init.md`). Only Top vs Bottom adds teammates (its force pass); shared control games
   (`num_teams`) do not.
 
 ### 1.6 Reveal shape and line of sight

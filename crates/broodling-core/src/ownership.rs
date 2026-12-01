@@ -92,14 +92,14 @@ impl Game {
     /// Leave Game (0x57) in a replay: `handle_game_player_departure(-1, command_user, reason)`,
     ///replay side.
     ///
-    /// The player marked is the command user, except in a team game, where it is the command
-    /// user's force byte: the replay side loads it into the variable the non-team path then
-    /// overwrites with the player (`live-vs-replay.md` 3.5, witnessed in `sbteam-full`). A team
-    /// game marks it only when no connected human remains on that force. Either way the
-    /// selection cleared is the command user's.
+    /// The player marked is the command user, except in a shared control game, where it is the
+    /// command user's force byte: the replay side loads it into the variable the other path then
+    /// overwrites with the player (`live-vs-replay.md` 3.5, witnessed in `sbteam-full`). A
+    /// shared control game marks it only when no connected human remains on that force. Either
+    /// way the selection cleared is the command user's.
     pub(crate) fn command_leave_game(&mut self, player: u8, reason: u32) {
         let p = usize::from(player);
-        let marked = if self.play.is_team_game() {
+        let marked = if self.play.shared_control() {
             let force = self.players.forces.get(p).copied();
             force.filter(|&f| self.connected_humans_in_force(f) == 0)
         } else {
@@ -145,13 +145,13 @@ impl Game {
 
     /// `is_active_game_net_player` during playback: the viewer is the only net
     /// player in the game, at Storm id 0, so the slot that had Storm id 0 counts as connected
-    /// (`live-vs-replay.md` 3.5; witnessed in `sbteam2-flags`). Only a team game asks.
+    /// (`live-vs-replay.md` 3.5; witnessed in `sbteam2-flags`). Only a shared control game asks.
     const fn net_player_in_game(&self, storm_id: u8) -> bool {
         storm_id == 0
     }
 
     /// `eliminate_defeated_player(p)`: the slot becomes a left player's (in a
-    /// team game every slot of p's force, B8), then each of p's units, from the head of its
+    /// shared control game every slot of p's force, B8), then each of p's units, from the head of its
     /// list, goes to player 11.
     pub(crate) fn eliminate_defeated_player(&mut self, player: u8) {
         let p = usize::from(player);
@@ -160,7 +160,7 @@ impl Game {
             player_kind::HUMAN => *kind = LEFT_HUMAN,
             _ => {}
         };
-        if self.play.is_team_game() {
+        if self.play.shared_control() {
             let force = self.players.forces[p];
             for i in (0..8).rev() {
                 if self.players.forces[i] == force {

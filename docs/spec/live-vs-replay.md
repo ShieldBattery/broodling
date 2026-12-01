@@ -47,15 +47,17 @@ mode columns follow from it, except where ShieldBattery overrides the stock code
 | A6 | Version gates: `check_order_supply_available`, `active_order_can_bypass_queue_limits`, `check_unit_requirements` | `is_replay` (a live game has no `BFIX`/`GCFG`) *(inferred)* | The replay's `BFIX`, `GCFG` and build (`subsystems.md`, version gates) | Newest rules | As stock, but SB replaces `prepare_issue_order` and gates its own logic fixes (section 3.4) | Which orders may queue | Read; witnessed on legacy replays (`ffa8-*`) |
 | A7 | Game start (`game_loop`) | `is_replay` | Seed, players, map and pool limits (`LMTS`) from the replay | Lobby: random races, colours, slots, start order; seed from the `0x48` record; default or EUD pool tables | As stock for the header; then the SB init of section 3.2 | None if the reseed holds and `LMTS` matches | Read; stock side witnessed (frame 0 of every capture) |
 | A8 | Brood War flag (game +0x10350) | neither: the client's own flag | The viewer's | The creator's | The viewer's | Every Brood War rule | Read; not witnessed |
-| A9 | Command dispatch: `step_replay_commands` vs `process_received_game_commands` | `is_replay` | `command_user` = `unique_command_user` = the record's own slot; one command per call | `command_user` = `game_player_id_for_net_player` (the team's main player in a team game); `unique_command_user` = the issuer's slot; a whole turn per call | SB's own `process_replay_commands`: `command_user` = the team's main player for game types 0x0B to 0x0D, else the slot; unique = the slot (SB) | Melee: none. Team games: who owns and spends | Read |
+| A9 | Command dispatch: `step_replay_commands` vs `process_received_game_commands` | `is_replay` | `command_user` = `unique_command_user` = the record's own slot; one command per call | `command_user` = `game_player_id_for_net_player` (the team's main player in a shared control game); `unique_command_user` = the issuer's slot; a whole turn per call | SB's own `process_replay_commands`: `command_user` = the team's main player for game types 0x0B to 0x0D, else the slot; unique = the slot (SB) | Melee: none. Shared control: who owns and spends | Read |
 | A10 | Pause 0x10/0x11, game speed 0x0F | `is_multiplayer` | Never recorded; 0x0F sets the replay speed | Pause freezes frames; 0x0F ignored | As live | Only A3 | Read |
 | A11 | Cheat 0x12: `apply_cheat_flags_and_grant_resources` | `is_multiplayer` | Applied when the template enables cheats | Ignored | As live | Resources, upgrades, `cheat_flags` | Read; never in stock melee |
 
-### 2.2 Team games (Team Melee 0x0B, Team Free For All 0x0C, Team Capture the Flag 0x0D)
+### 2.2 Shared control games (Team Melee 0x0B, Team Free For All 0x0C, Team Capture the Flag 0x0D)
 
-All of these sit behind `is_team_game` = `is_multiplayer` and the template team
-count (`num_teams`, template +0x10, header 0x91) not 0. Under stock playback none runs, and a
-team game plays as melee with every human slot its own player (`game-start.md` 3.1 step 5;
+In these the players of a team control one set of units and buildings. All of the paths below
+sit behind `is_team_game` (the binary's name for a shared control game) =
+`is_multiplayer` and the template team count (`num_teams`, template +0x10, header 0x91) not 0.
+Under stock playback none runs, and a shared control game plays as melee with every human slot
+its own player (`game-start.md` 3.1 step 5;
 witnessed to the end of a four-player Team Melee replay, `team11-long`).
 
 | # | Where | Live (and ShieldBattery playback, with the SB init) | Synced effect |
@@ -68,7 +70,7 @@ witnessed to the end of a four-player Team Melee replay, `team11-long`).
 | B6 | Command users (remap tail) | A teammate's commands act as the main player (ownership, requirements, spending) and select into the teammate's own selection | Ownership, resources, selections |
 | B7 | `next_active_player_id` (tests `is_multiplayer` itself) | Walks the main-player table: only main players get Melee.trg, count as opponents and are resolved | Triggers, victory |
 | B8 | `eliminate_defeated_player(p)` | Every slot whose force (player info +0x0A) is p's: a human becomes 0x0A, a computer 0x0B; then p's own units go to player 11. p need not be a main player, and an empty slot has a force too | Slot types, unit owners |
-| B9 | Departure team branch (A1, section 3.5) | The departure is marked only when no connected human remains on the team. On the replay side the player it marks is the **force byte** of the command user, not the player | Which slot is eliminated, result bytes |
+| B9 | Departure in shared control (A1, section 3.5) | The departure is marked only when no connected human remains on the team. On the replay side the player it marks is the **force byte** of the command user, not the player | Which slot is eliminated, result bytes |
 | B10 | Capture the Flag beacons (`initialize_game_victory_triggers`) | One beacon per team at the main player | CTF only |
 
 ### 2.3 Rarer paths (Use Map Settings triggers)
@@ -96,7 +98,7 @@ Read in `shieldbattery/game/src` and `broodrep/src/shieldbattery.rs`.
 
 Appended to the replay file after the game writes it (`replay.rs` `add_shieldbattery_data`):
 format version, exe build, ShieldBattery version, **`team_game_main_players` (`u8[4]`, read from
-game +0xDC when the replay closes; `[0, 0, 0, 0]` means "not a team game", 0xFF an absent
+game +0xDC when the replay closes; `[0, 0, 0, 0]` means "not a shared control game", 0xFF an absent
 team)**, **`starting_races` (`u8[12]`, game +0xD0)**, the game id, user ids, and from later
 formats the game logic version, the disabled logic fixes and the random picks. On read, a main
 player of 8 or more other than 0xFF clears the whole table.
@@ -108,34 +110,35 @@ ShieldBattery plays a replay **with `is_multiplayer` set for the whole replay**:
 `game_state.rs` (about line 331) runs it for replays too, through a one-player local Storm
 session and the multiplayer lobby path (`create_lobby`, `init_network_player_info`,
 `ready_lobby_for_start`). So **ShieldBattery playback takes every `is_multiplayer` branch of
-section 2, not only the team path**, and every `is_replay` branch on its replay side.
+section 2, not only the shared control path**, and every `is_replay` branch on its replay side.
 
 On top of the flag:
 
-1. **Team init.** A hook just before `init_unit_data` (`game_thread.rs` `before_init_unit_data`,
-   about line 1048): when `team_game_main_players` is not `[0, 0, 0, 0]`, it writes game +0xDC
-   and game +0xD0 from `Sbat` and recomputes every supply maximum with `team_game_max_supplies`.
-   Its comment says the game has computed team supplies already by then: with the flag set the
-   team init runs, but from values a replay cannot rebuild, so the three are overwritten.
-   `team_game_max_supplies` is the rule of B5: `max(1, count) * 400` per race for each main
-   player, 0 for everyone else, 4, 3 or 2 players per team, and the third team of a three-team
-   game counting its first slot again. It agrees with `count_team_race_slots` as read.
+1. **Shared control init.** A hook just before `init_unit_data` (`game_thread.rs`
+   `before_init_unit_data`, about line 1048): when `team_game_main_players` is not `[0, 0, 0, 0]`,
+   it writes game +0xDC and game +0xD0 from `Sbat` and recomputes every supply maximum with
+   `team_game_max_supplies`. Its comment says the game has computed team supplies already by then:
+   with the flag set the shared control init runs, but from values a replay cannot rebuild, so the
+   three are overwritten. `team_game_max_supplies` is the rule of B5: `max(1, count) * 400` per race
+   for each main player, 0 for everyone else, 4, 3 or 2 players per team, and the third team of a
+   three-team game counting its first slot again. It agrees with `count_team_race_slots` as read.
 2. **Command routing** (B6, A9): ShieldBattery replaces `step_replay_commands` with its own
    `process_replay_commands`, which sets `command_user` to the team's main player for game
    types 0x0B to 0x0D.
 3. **Leave Game** (A1): a replayed Leave Game sets the trigger timer to 1, as the live path does.
 
-### 3.3 What a ShieldBattery team replay gives the engine
+### 3.3 What a ShieldBattery shared control replay gives the engine
 
 `team_game_main_players` and `starting_races`, with the header's remapped player table and the
-template's team count, are everything B2 to B9 read: the main-player table directly, the races
-of each team's lobby block for the starting units and the supply rule, and the force of every
-slot for B6 to B8. So **a ShieldBattery team replay is enough to run the live team start and
-team control**; a team replay without `Sbat` (one recorded outside ShieldBattery) is not, since
-its main players were never saved.
+template's team count, are everything B2 to B9 read: the main-player table directly, the races of
+each team's lobby block for the starting units and the supply rule, and the force of every slot for
+B6 to B8. So **a ShieldBattery shared control replay is enough to run the live shared control start
+and command routing**; such a replay without `Sbat` (one recorded outside ShieldBattery) is not,
+since its main players were never saved.
 
-The owner's folder holds 54 team-type replays, 45 of them with `Sbat` main players. The
-`team11` captures are of one of the other nine: a Battle.net replay with no `Sbat` section.
+The owner's folder holds 54 replays of the shared control types, 45 of them with `Sbat` main
+players. The `team11` captures are of one of the other nine: a Battle.net replay with no `Sbat`
+section.
 
 ### 3.4 Everything else ShieldBattery changes
 
@@ -156,12 +159,12 @@ The owner's folder holds 54 team-type replays, 45 of them with `Sbat` main playe
   disabled by the template, base colours randomised (synced draws), the team-remap backup of
   the map's player types.
 
-### 3.5 A departure in a ShieldBattery team replay
+### 3.5 A departure in a ShieldBattery shared control replay
 
 `recv_leave_game` calls `handle_game_player_departure(-1, command_user, reason, false)`, and
 ShieldBattery's dispatch has set `command_user` to the team's main player (section 3.2 item 2).
 On the replay side (`net` −1) the function reads the player info at `command_user` and keeps
-its force byte (+0x0A) in the variable the non-team path overwrites with the player. Under
+its force byte (+0x0A) in the variable the other path overwrites with the player. Under
 `is_team_game` it is not overwritten, so:
 
 1. `count_connected_human_players_on_team(force)` counts the slots of that force
@@ -187,12 +190,12 @@ Witnessed in `sbteam-full`, a Team Melee of force 1 (slots 0 and 1, main
 storm-0 slot is no longer human, so it marks player 1, result 2. Slot 0 keeps result 0 and its
 units, slot 1 keeps its selection, and slot 3 wins (result 3, its list freed by A2).
 
-The count decides `sbteam2-flags` (another position of the corpus, a one-against-one Team
-Melee: slot 0 with storm id 0 in force 1, slot 3 in force 2). Both leave at frame 50, slot 0
-first: force 1 still holds a connected human, slot 0 itself, so nothing is marked; then slot
-3's force 2 marks player 2, whose force 1 is eliminated (slot 0 becomes 0x0A), and slot 3 wins
-at 53 with slot 1's result still 0. Of the owner's team replays with `Sbat`, 13 reach such a
-counted departure first.
+The count decides `sbteam2-flags` (another position of the corpus, a one-against-one Team Melee:
+slot 0 with storm id 0 in force 1, slot 3 in force 2). Both leave at frame 50, slot 0 first: force 1
+still holds a connected human, slot 0 itself, so nothing is marked; then slot 3's force 2 marks
+player 2, whose force 1 is eliminated (slot 0 becomes 0x0A), and slot 3 wins at 53 with slot 1's
+result still 0. Of the owner's shared control replays with `Sbat`, 13 reach such a counted departure
+first.
 
 ### 3.6 The captures
 
@@ -224,10 +227,10 @@ capture's `mode` file) it plays a replay as ShieldBattery does:
 4. ShieldBattery's logic fixes, each by the replay's game logic version and disabled mask, and
    the replay-playback part of its command filter (section 3.4). Which were active is written
    to `dumps/sb-playback.txt` in the capture.
-5. In a team game the trigger-active flags are rewritten as the walk with the flag set gives
-   them (section 4.1). Captures before this item (`sbteam-zero`, `sbteam-long`,
-   `sbteam-viewer`, `sbteam2-leave`) have the slots' flags instead ({0, 1, 3} in `sbteam`,
-   where ShieldBattery has {0}); nothing else in them differs, and they are not enrolled.
+5. In a shared control game the trigger-active flags are rewritten as the walk with the flag set
+   gives them (section 4.1). Captures before this item (`sbteam-zero`, `sbteam-long`,
+   `sbteam-viewer`, `sbteam2-leave`) have the slots' flags instead ({0, 1, 3} in `sbteam`, where
+   ShieldBattery has {0}); nothing else in them differs, and they are not enrolled.
 
 ### 4.1 Why the flag is set at `init_unit_data`
 
@@ -245,9 +248,9 @@ between the seed and `init_unit_data`, in order:
 | `finalize_new_game_players` (colours, `remap_players_for_team_game`) | Never runs for a replay, flag or not | Same |
 | Local player's race, the allied storm-id mask, the chat recipient, skins, network timing | Local or cosmetic | Absent; no synced effect |
 | `count_team_race_slots`, inside `init_game_map` before `init_unit_data` | Team supply maxima from the unrestored table | Overwritten (item 2), as ShieldBattery overwrites it |
-| `initialize_trigger_runtime` (reached through a table, before `init_unit_data`: brooddump's walk saw the flag clear) | `player_trigger_active_flags` from `next_active_player_id`, which in a team game walks the main-player table not yet restored, all zero: only player 0 is flagged | Recomputed the same way at item 2, before the restore (item 5) |
+| `initialize_trigger_runtime` (reached through a table, before `init_unit_data`: brooddump's walk saw the flag clear) | `player_trigger_active_flags` from `next_active_player_id`, which in a shared control game walks the main-player table not yet restored, all zero: only player 0 is flagged | Recomputed the same way at item 2, before the restore (item 5) |
 
-`initialize_starting_units_and_camera`, which creates the team start, comes after
+`initialize_starting_units_and_camera`, which creates the shared control start, comes after
 `init_unit_data` in `init_game_map`, so it runs with the flag set and the restored table in both.
 So for a replay the flag at `init_unit_data` gives ShieldBattery's synced state. If a future
 reader is found, the point to set it instead is on return from `copy_replay_players`:
@@ -262,13 +265,13 @@ Captures of the same frames in both modes, compared with `tests/mode_diff.rs`:
 | Pole Star, init to frame 400, and frames 4395 to 4600 | nothing |
 | Pole Star, frames 14495 to 14575 (a leave, then the victory) | the trigger timer from the leave (A1), so the trigger phase, the victory frame (14531 against 14542), the winner's trigger list freed (A2), and the unit-count caches |
 | Anthem, frames 14195 to 14273 (a leave, then the victory) | the same, victory at 14229 against 14232 |
-| A ShieldBattery Team Melee replay, `init` and both early steps | the team start (B2 to B7): main players `[0, 3]`, one base per team, other teammates owning nothing, no triggers for them |
+| A ShieldBattery Team Melee replay, `init` and both early steps | the shared control start (B2 to B7): main players `[0, 3]`, one base per team, other teammates owning nothing, no triggers for them |
 | The same replay, frames 1300 to 1400 (`sbteam-full`: both leaves, then the victory) | section 3.5: the empty slot 2 and slot 1 marked, the whole of force 1 eliminated by the first leave of the other team, no unit changing owner, the leaver's own selection kept |
 | Another Team Melee, frames 40 to 130 (`sbteam2-flags`: two leaves in one frame) | section 3.5: the first leaver's force still holds the storm-0 human, so nothing is marked; the second marks its force byte |
 
 ### 4.3 Selection circles
 
-In a ShieldBattery-mode capture of a team game a teammate's selection gives the capturing
+In a ShieldBattery-mode capture of a shared control game a teammate's selection gives the capturing
 viewer a dashed selection circle (`add_shared_team_selection_visual`, behind
 `is_team_game`, for a teammate of `local_unique_player_id`). The circle comes from a fixed pool
 of 80 outside the image pool (`init_images`) and sits in the sprite's image list, so the snapshot
@@ -297,11 +300,11 @@ The three modes are then:
 | ShieldBattery playback | true | true | from `Sbat` when it has main players | ShieldBattery | the replay's version and mask |
 | Live (relay) | false | true | from the lobby | not used: commands come per net player | the game's version |
 
-`broodling-load` chooses: a replay with an `Sbat` section loads as **ShieldBattery playback**,
-any other as stock playback. That is the faithful result for a ShieldBattery replay, team or
-not, and for a ShieldBattery team replay it is the only one that plays the game as it was
-played. The oracle tests take each capture's recorded mode (section 4), and the soak reports
-the two populations in separate columns. A team game (`multiplayer` and a team count) plays
-B4 to B9: the team start (`start/team.rs`), the main players' supply maxima, the two command
-users (`command/exec.rs`), the main-player trigger walk, the team elimination and the departure
-of section 3.5.
+`broodling-load` chooses: a replay with an `Sbat` section loads as **ShieldBattery playback**, any
+other as stock playback. That is the faithful result for a ShieldBattery replay, team or not, and
+for a ShieldBattery shared control replay it is the only one that plays the game as it was played.
+The oracle tests take each capture's recorded mode (section 4), and the soak reports the two
+populations in separate columns. A shared control game (`multiplayer` and a team count) plays B4 to
+B9: the shared control start (`start/shared_control.rs`), the main players' supply maxima, the two
+command users (`command/exec.rs`), the main-player trigger walk, the elimination of a whole force
+and the departure of section 3.5.

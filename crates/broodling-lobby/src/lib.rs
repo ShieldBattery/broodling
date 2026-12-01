@@ -116,7 +116,7 @@ impl TryFrom<u16> for GameType {
             4 => Ok(Self::OneOnOne),
             15 => Ok(Self::TopVsBottom),
             10 => Err(LobbyError::UseMapSettings),
-            11..=13 => Err(LobbyError::TeamGame(id)),
+            11..=13 => Err(LobbyError::SharedControl(id)),
             _ => Err(LobbyError::UnknownGameType(id)),
         }
     }
@@ -191,9 +191,9 @@ pub struct Resolution {
 pub enum LobbyError {
     /// Use Map Settings moves players by the map's forces (`lobby.md` 4.4), not resolved here.
     UseMapSettings,
-    /// A team game (Team Melee, Team Free For All, Team Capture The Flag) places teams
-    /// differently (`lobby.md` 4.4) and is not resolved here.
-    TeamGame(u16),
+    /// A shared control game (Team Melee, Team Free For All, Team Capture The Flag) places
+    /// teams differently (`lobby.md` 4.4) and is not resolved here.
+    SharedControl(u16),
     /// A game type whose start position setting no capture has shown.
     UnknownGameType(u16),
     /// More players than slots the map lets players start in: the game would overwrite slot 0.
@@ -206,7 +206,9 @@ impl std::fmt::Display for LobbyError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::UseMapSettings => write!(f, "Use Map Settings lobbies are not resolved"),
-            Self::TeamGame(t) => write!(f, "game type {t} is a team game, not resolved"),
+            Self::SharedControl(t) => {
+                write!(f, "game type {t} is a shared control game, not resolved")
+            }
             Self::UnknownGameType(t) => write!(f, "game type {t} is not a known melee type"),
             Self::TooManyPlayers { players, slots } => {
                 write!(f, "{players} players but the map has {slots} start slots")

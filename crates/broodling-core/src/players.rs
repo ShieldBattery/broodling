@@ -59,7 +59,8 @@ pub struct Players {
     /// Each slot's player type id (`setup::player_kind`).
     pub kinds: [u8; PLAYERS],
     pub races: [u8; PLAYERS],
-    /// Each slot's force (player info +0x0A): its team in a team game.
+    /// Each slot's force (player info +0x0A): its team, which in a shared control game shares
+    /// one set of units.
     pub forces: [u8; PLAYERS],
     /// Each slot's Storm id (player info +4), 0xFF for none.
     pub storm_ids: [u8; PLAYERS],

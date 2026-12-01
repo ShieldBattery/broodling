@@ -13,7 +13,7 @@ use broodling_core::command::FrameCommands;
 use broodling_core::limits::PoolLimits;
 use broodling_core::ruleset::{GameSource, ReplayVersion};
 use broodling_core::setup::{
-    Dispatch, GameSetup, LogicVersion, PLAYER_SLOTS, PlayerSetup, TeamInit,
+    Dispatch, GameSetup, LogicVersion, PLAYER_SLOTS, PlayerSetup, SharedControl,
 };
 use broodrep::{BroodrepError, GameType, Replay, ReplaySection};
 
@@ -207,7 +207,7 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
             num_teams,
             alliances_allowed,
             multiplayer: shieldbattery.is_some(),
-            team: shieldbattery.and_then(|s| s.team),
+            shared_control: shieldbattery.and_then(|s| s.shared_control),
             dispatch: if shieldbattery.is_some() {
                 Dispatch::ShieldBattery
             } else {
@@ -223,7 +223,7 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
 /// What a replay's `Sbat` section sets up for ShieldBattery playback.
 #[derive(Clone, Copy, Debug)]
 struct ShieldBatteryPlayback {
-    team: Option<TeamInit>,
+    shared_control: Option<SharedControl>,
     logic: LogicVersion,
 }
 
@@ -233,7 +233,7 @@ const SBAT_STARTING_RACES: usize = 0x1a;
 
 /// A replay with a ShieldBattery `Sbat` section loads as ShieldBattery playback
 /// (`docs/spec/live-vs-replay.md` 5): the multiplayer flag, its dispatch, its logic version, and
-/// a team game's main players and starting races.
+/// a shared control game's main players and starting races.
 fn shieldbattery_playback(
     replay: &mut Replay<Cursor<Vec<u8>>>,
 ) -> Result<Option<ShieldBatteryPlayback>, LoadError> {
@@ -244,7 +244,7 @@ fn shieldbattery_playback(
         .read_raw_section(ReplaySection::ShieldBattery)?
         .unwrap_or_default();
     let mut main_players = data.team_game_main_players;
-    // As ShieldBattery reads it: any main player past 7 other than "no team" means no team game.
+    // As ShieldBattery reads it: any main player past 7 other than "no team" means no shared control.
     if main_players.iter().any(|&p| p >= 8 && p != 0xff) {
         main_players = [0; 4];
     }
@@ -258,7 +258,7 @@ fn shieldbattery_playback(
         }
     }
     Ok(Some(ShieldBatteryPlayback {
-        team: (main_players != [0; 4]).then_some(TeamInit {
+        shared_control: (main_players != [0; 4]).then_some(SharedControl {
             main_players,
             starting_races,
         }),

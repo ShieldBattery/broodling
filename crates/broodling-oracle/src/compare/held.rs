@@ -56,10 +56,13 @@ fn game(c: &mut Comparison, g: &Game, s: &Snapshot) {
     let m = &s.misc;
     c.check("held.custom score", "game", t.custom_score, h.custom_score);
     c.check(
-        "game.team",
+        "game.main players",
         "game",
         (t.team_game_main_player, t.starting_races),
-        (g.team.main_players, g.team.starting_races),
+        (
+            g.shared_control.main_players,
+            g.shared_control.starting_races,
+        ),
     );
     c.check(
         "held.game setup",

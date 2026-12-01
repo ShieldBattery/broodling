@@ -23,7 +23,7 @@ fn raw_tags(tags: &[UnitTag], out: &mut [u32; 13]) -> usize {
 impl Game {
     /// The game player slot `slot`'s commands act as: the slot itself, or under ShieldBattery's
     /// dispatch of a shared-control game (Team Melee, Team Free For All, Team Capture the Flag)
-    /// its force's main player (`process_replay_commands`, `command_game_player`).
+    /// its force's main player (live-vs-replay.md B6) (`process_replay_commands`, `command_game_player`).
     fn command_user_for(&mut self, slot: u8) -> u8 {
         let shared = matches!(self.play.game_type, 0x0b..=0x0d);
         if self.play.dispatch != Dispatch::ShieldBattery || !shared {
@@ -36,7 +36,12 @@ impl Game {
             .copied()
             .unwrap_or(0);
         let main = (force.checked_sub(1))
-            .and_then(|t| self.team.main_players.get(usize::from(t)).copied())
+            .and_then(|t| {
+                self.shared_control
+                    .main_players
+                    .get(usize::from(t))
+                    .copied()
+            })
             .filter(|&m| m < 8);
         main.unwrap_or_else(|| {
             self.mark_inexact(Inexact::Unsupported(

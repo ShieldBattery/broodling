@@ -158,8 +158,9 @@ impl Default for Countdowns {
 
 /// A team game's state (`docs/spec/live-vs-replay.md` 2.2): read only under `is_team_game`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TeamState {
-    /// Each team's main player (game +0xDC), 0xFF for an absent team; zero outside team games.
+pub struct SharedControlState {
+    /// Each team's main player (game +0xDC), 0xFF for an absent team; zero outside shared
+    /// control games.
     pub main_players: [u8; 4],
     /// The lobby slots' races before the team remap (game +0xD0).
     pub starting_races: [u8; 12],
@@ -209,8 +210,9 @@ pub struct Game {
     /// The slot whose command is running (`unique_command_user`): its selection
     /// and hotkeys are the command's.
     pub(crate) unique_command_user: u8,
-    /// A team game's main players (game +0xDC) and the lobby's starting races (game +0xD0).
-    pub team: TeamState,
+    /// A shared control game's main players (game +0xDC) and the lobby's starting races (game
+    /// +0xD0).
+    pub shared_control: SharedControlState,
     /// The frame counter, used only to stamp inexactness reports so far.
     pub frame: u32,
     pub rng: Rng,
@@ -286,7 +288,7 @@ impl Game {
             processing_commands: false,
             command_user: 0,
             unique_command_user: 0,
-            team: TeamState::default(),
+            shared_control: SharedControlState::default(),
             frame: 0,
             rng: Rng::new(config.seed),
             units: Units::new(l.units),

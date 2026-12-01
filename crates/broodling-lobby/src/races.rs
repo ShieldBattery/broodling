@@ -2,8 +2,8 @@
 //!
 //! Empty slots draw a race of their own, at once. Players who chose random take values from a
 //! three-race bag, which are then shuffled among them, so random players in one game tend to get
-//! different races. Team games also copy a computer's race to its team; they are refused before
-//! this runs.
+//! different races. Shared control games also copy a computer's race to its team; they are
+//! refused before this runs.
 
 use crate::rng::Rng;
 use crate::{Occupant, Race, RaceChoice, SLOTS, Slot};

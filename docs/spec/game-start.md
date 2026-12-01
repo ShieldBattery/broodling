@@ -83,25 +83,25 @@ has no static caller and `init_game` is reached through obfuscated code, so its
    2. An overlord, if the player is Zerg.
    3. Four workers.
 
-   A workers-only game creates just the four workers. **Team games** use another function:
+   A workers-only game creates just the four workers. **Shared control games** use another function:
    `initialize_starting_units_and_camera` calls `create_team_game_starting_units`
-    when `is_team_game` holds, else `create_starting_units`.
-   `is_team_game` is `is_multiplayer` (byte (unnamed)) **and** the template's team count
-   `num_teams` (template +0x10) not 0. It is chosen by the team count, not the game type:
-   **Top vs Bottom (type 0x0F) has a team count of 0 and takes the melee path above**
-   (witnessed: `fighting-spirit-2v2` matches at `init` and after both early steps).
+    when `is_team_game` (the binary's name for a shared control game)
+   holds, else `create_starting_units`. `is_team_game` is `is_multiplayer` (byte (unnamed))
+   **and** the template's team count `num_teams` (template +0x10) not 0. It is chosen by the team
+   count, not the game type: **Top vs Bottom (type 0x0F) has a team count of 0 and takes the melee
+   path above** (witnessed: `fighting-spirit-2v2` matches at `init` and after both early steps).
 
-   **A replay of a team game plays as melee.** Replay playback does not set `is_multiplayer`
-   (the same byte `update_trigger_victory_states` tests, `death.md` 1.10, where replays keep
-   winners' lists), so `is_team_game` is false while a replay plays and none of the team
+   **Stock playback of a shared control game plays as melee.** Stock playback does not set
+   `is_multiplayer` (the same byte `update_trigger_victory_states` tests, `death.md` 1.10, where
+   replays keep winners' lists), so `is_team_game` is false there and none of the shared control
    machinery runs: `create_starting_units` gives every human slot of the header its own base at
-   its own start location, supply maxima are the melee 400 for every player
-   (`count_team_race_slots`), Melee.trg goes to every active slot
-   (`next_active_player_id` walks slots, not the main-player table), and each
-   player's commands act as that player. Witnessed: a four-player Team Melee replay (2 teams of
-   2) matches at `init`, after both early steps, and at every dump to its end, frame 31300.
+   its own start location, supply maxima are the melee 400 for every player (`count_team_race_slots`),
+Melee.trg goes to every active slot (`next_active_player_id` walks
+   slots, not the main-player table), and each player's commands act as that player. Witnessed: a
+   four-player Team Melee replay (2 teams of 2) matches at `init`, after both early steps, and at
+   every dump to its end, frame 31300.
 
-   *Live team games, for the record (read, not witnessed):* `remap_players_for_team_game`
+   *Live shared control games, for the record (read, not witnessed):* `remap_players_for_team_game`
    (`lobby.md` 4.4) keeps each team's main player (game +0xDC, `u8[4]`, team t at +0xDB+t; it is
    not in the replay header) in a start-capable slot, and the team function gives that player,
    teams 1 upward, the main building of the race of the team's first lobby slot (an overlord for
@@ -209,8 +209,8 @@ What follows from this:
 - Resolved: ShieldBattery writes the lobby's player table and lets the game randomise; the seed
   is its server's, sent in the `0x48` lobby command and recorded in the header (`lobby.md` 1,
   6).
-- Resolved: which starting-unit function a game uses, and that a team game's replay takes the
-  melee one (section 3.1 step 5).
+- Resolved: which starting-unit function a game uses, and that a shared control game's replay takes
+  the melee one (section 3.1 step 5).
 - Whether the HUD update between the early steps is free of simulation effects.
 
 Lobby resolution is specified in `lobby.md`, and unit creation, including the starting units, in

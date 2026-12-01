@@ -377,9 +377,9 @@ links (step 2 and 3 of 1.5 handle those); AI records; and hotkey tags.
 
 **`eliminate_defeated_player(p)`**:
 
-1. Not a team game: a computer slot becomes type 0x0B, a human slot 0x0A. *(A team game turns
-   the slot type of every player 7 down to 0 sharing `p`'s team byte: computers 0x0B, humans
-   0x0A.)*
+1. Not a shared control game: a computer slot becomes type 0x0B, a human slot 0x0A. *(A shared
+   control game turns the slot type of every player 7 down to 0 sharing `p`'s team byte: computers
+   0x0B, humans 0x0A.)*
 2. Capture the flag or sudden death: each live non-subunit unit of `p` is killed (a carried flag
    is dropped instead). Not melee.
 3. Otherwise each unit of `p`'s player list, from the head, the next taken first:
@@ -543,13 +543,13 @@ eliminated in index order. Neither path draws.
 command handler passes `net = -1` (`commands.md` 4.13):
 
 1. Message text (local).
-2. Not a team game: by reason, **0x40000006 ("was dropped") → `mark_trigger_player_departed`,
-result 1; any other → `mark_trigger_player_dropped`, result 2**.
-   The two database names are swapped against the message. Both: if `player` is below 8 and not
-   an observer, clear its trigger list; if its result byte is 0, set it and
-   `eliminate_defeated_player`. *(Team game: only when no connected human remains on the
-   team. Stock playback is not multiplayer and never takes this branch; in ShieldBattery
-   playback the player passed is the command user's force byte, `live-vs-replay.md` 3.5.)*
+2. Not a shared control game: by reason, **0x40000006 ("was dropped") →
+   `mark_trigger_player_departed`, result 1; any other → `mark_trigger_player_dropped`,
+result 2**. The two database names are swapped against the message. Both: if
+   `player` is below 8 and not an observer, clear its trigger list; if its result byte is 0, set it
+   and `eliminate_defeated_player`. *(Shared control: only when no connected human remains on the
+   team. Stock playback is not multiplayer and never takes this branch; in ShieldBattery playback
+   the player passed is the command user's force byte, `live-vs-replay.md` 3.5.)*
 3. `clear_player_selection(player)`.
 4. Game byte +0xF1 = the player count from `storm_get_player_slot_bounds` *(not read further)*.
 

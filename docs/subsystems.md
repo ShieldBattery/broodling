@@ -504,11 +504,11 @@ not count as a match. The tests print the current numbers; these are from 1 Dece
   and two legacy games, `ffa8-long` (eight players) to 21600 of 46002 and `tvb6-long` (a
   six-player Top vs Bottom) to 16600, its dumps running to 47300.
 - **Rung 5, the corpus:** `broodling soak` (`docs/soak.md`) plays a private folder of 5124
-  replays with no oracle. Of the 3097 the engine starts, 2773 reach their end without reaching
-  anything unbuilt and 324 stop on something unbuilt, ranked there; none panics, with overflow
-  checks on. Without an oracle, reaching the end is not proof a replay matched the real game;
-  the captures above are that proof. The other 2027 are refused at start, the largest gap by far
-  (subsystem 2).
+  replays with no oracle. Of the 3137 the engine starts, 3135 reach their end without reaching
+  anything unbuilt (789 in stock playback, 2346 as ShieldBattery playback) and 2 stop on
+  something unbuilt, ranked there; none panics, with overflow checks on. Without an oracle,
+  reaching the end is not proof a replay matched the real game; the captures above are that
+  proof. The other 1987 are refused at start, the largest gap by far (subsystem 2).
 - **Rung 6:** not started.
 
 Tests that need no real game run alongside the ladder:
@@ -539,11 +539,11 @@ countdowns.
 - **Game version:** the latest SC:R (13515). That covers SC:R replays in general, apart from
   rare uses of game-breaking bugs fixed along the way.
 - **ShieldBattery playback:** a replay with an `Sbat` section plays as ShieldBattery plays it
-  (`is_multiplayer` set, its team table, its command dispatch and its logic fixes), since that
-  is how the game was played; any other replay plays as stock playback. The mode is the two
-  flags the binary tests plus the two ShieldBattery-only fields (`spec/live-vs-replay.md` 5).
-  Every logic fix is built as a named rule (`ruleset.rs` `LogicFix`); none acts in the corpus
-  (`broodling fixes`), so none is witnessed.
+  (`is_multiplayer` set, its main-player table, its command dispatch and its logic fixes), since
+  that is how the game was played; any other replay plays as stock playback. The mode is the two
+  flags the binary tests plus the two ShieldBattery-only fields (`spec/live-vs-replay.md` 5). Every
+  logic fix is built as a named rule (`ruleset.rs` `LogicFix`); none acts in the corpus (`broodling
+  fixes`), so none is witnessed.
 - **Lobby resolution:** built in `broodling-lobby` for the melee family, and it must give the
   game's own results; ShieldBattery replays witness it (`spec/lobby.md`). ShieldBattery
   today creates a normal game lobby in the background and lets the game randomise races,

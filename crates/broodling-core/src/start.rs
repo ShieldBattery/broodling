@@ -7,7 +7,7 @@
 //! down to 0.
 
 mod map;
-mod team;
+mod shared_control;
 #[cfg(test)]
 mod tests;
 
@@ -57,10 +57,11 @@ impl std::fmt::Display for StartError {
 impl std::error::Error for StartError {}
 
 /// The game types a replay plays as melee: Melee, Free For All, One on One, Top vs Bottom (melee
-/// with team alliances and shared vision, `reset_trigger_alliance_matrix`), and the team games,
-/// Team Melee and Team Free For All. A team game's shared bases (`is_team_game`)
-/// need `is_multiplayer`, which replay playback does not set, so a team game's replay starts one
-/// base per human slot and plays every slot as its own player (`game-start.md` 3.1 step 5).
+/// with team alliances and shared vision, `reset_trigger_alliance_matrix`), and the shared
+/// control types, Team Melee and Team Free For All. Shared control (`is_team_game`,
+///the binary's name for it) needs `is_multiplayer`, which stock playback does not
+/// set, so there such a replay starts one base per human slot and plays every slot as its own
+/// player (`game-start.md` 3.1 step 5); ShieldBattery playback starts one base per team.
 const MELEE_TYPES: [u16; 6] = [2, 3, 4, TEAM_MELEE, TEAM_FREE_FOR_ALL, TOP_VS_BOTTOM];
 const TEAM_MELEE: u16 = 0x0b;
 const TEAM_FREE_FOR_ALL: u16 = 0x0c;
@@ -113,22 +114,30 @@ impl Game {
         // game's lobby races and main players, which the header does not hold, come with the
         // setup (ShieldBattery's `Sbat`) and are written where ShieldBattery writes them, before
         // `init_unit_data` (`live-vs-replay.md` 4.1).
-        for (dst, p) in g.team.starting_races.iter_mut().zip(&setup.players) {
+        for (dst, p) in g
+            .shared_control
+            .starting_races
+            .iter_mut()
+            .zip(&setup.players)
+        {
             *dst = p.race;
         }
-        if let Some(team) = setup.team {
-            g.team.main_players = team.main_players;
-            g.team.starting_races = team.starting_races;
+        if let Some(sc) = setup.shared_control {
+            g.shared_control.main_players = sc.main_players;
+            g.shared_control.starting_races = sc.starting_races;
         }
-        if g.play.is_team_game() {
-            match setup.team {
+        if g.play.shared_control() {
+            match setup.shared_control {
                 // ShieldBattery's team init recomputes the supply maxima (B5).
                 Some(t) => {
-                    g.players.supply_max =
-                        team::team_supply_max(setup.num_teams, t.main_players, t.starting_races);
+                    g.players.supply_max = shared_control::supply_max(
+                        setup.num_teams,
+                        t.main_players,
+                        t.starting_races,
+                    );
                 }
                 None => g.mark_inexact(crate::game::Inexact::Unsupported(
-                    "a team game without its main players",
+                    "a shared control game without its main players",
                 )),
             }
         }
@@ -151,14 +160,14 @@ impl Game {
         self.load_doodads(&setup.map.doodads);
         self.load_map_units(&setup.map);
         // `initialize_starting_units_and_camera`.
-        if self.play.is_team_game() {
+        if self.play.shared_control() {
             // `get_team_game_team_count`: Top vs Bottom counts two teams.
             let teams = if setup.game_type == TOP_VS_BOTTOM {
                 2
             } else {
                 setup.num_teams
             };
-            self.create_team_starting_units(teams);
+            self.create_shared_control_starting_units(teams);
         } else {
             self.create_starting_units();
         }

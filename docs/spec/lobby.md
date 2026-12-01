@@ -26,7 +26,7 @@ is searched for a lobby (where each player sat, what each chose) that gives ever
 - The colour step (4.3) is witnessed only as a draw count: 7 draws in 2043 games, 8 in one, none
   in one. Colour values are not witnessed (section 7).
 - Not reproduced: two games, and one game with a lone player. Not searched: 17 games (section
-  7). Team games and Use Map Settings are not witnessed.
+  7). Shared control games and Use Map Settings are not witnessed.
 
 ## 1. Contract
 
@@ -121,18 +121,18 @@ race-6 slots whose type is 2 or 5.
     draw. The bag then resets to three races, none used. But if (`n == 2` and `R == 3`) or
     (`n == 5` and `R == 6`), the value is replaced by a draw over 0..=2. Either way it is not
     marked used in the fresh bag.
-- **Team games only** (`is_team_game`: multiplayer with a team count): after the
-  slot is handled, if its type is computer (1 or 5), its race byte is copied to every slot 0 to 7
-  of the same force, itself included, overwriting races teammates chose. For a type-5 slot that
-  byte is still 6.
+- **Shared control games only** (`is_team_game`, the binary's name for it: multiplayer
+  with a team count): after the slot is handled, if its type is computer (1 or 5), its race byte is
+  copied to every slot 0 to 7 of the same force, itself included, overwriting races teammates chose.
+  For a type-5 slot that byte is still 6.
 
 **Shuffle**, only if `R > 0`: sixteen times, swap `V[a]` and `V[b]` where `a` and `b` are each a
 draw over 0..=R-1. That is 32 draws.
 
 **Pass 3**, slots 7 down to 0: each race-6 slot of type 2 or 5 takes the next value from `V`.
-Outside team games this is exactly the `R` slots that filled `V`. In a team game the copy can make
-more such slots than `V` holds, when a random type-5 computer sits above a teammate already past:
-the races those slots get have no defined result.
+Outside shared control games this is exactly the `R` slots that filled `V`. In a shared control
+game the copy can make more such slots than `V` holds, when a random type-5 computer sits above a
+teammate already past: the races those slots get have no defined result.
 
 All draws in this step use source id 0x90.
 
@@ -213,13 +213,13 @@ For the melee family the candidates are the slots whose `OWNR` byte is 3 to 7, a
 Bottom every slot whose `OWNR` byte is not 0 (4.2). Players keep their own force, so in Top vs
 Bottom a top player can land in any slot.
 
-**Top vs Bottom (type 0x0F) is not a team game** in the sense of the next branch: "team count"
-is the game template's `num_teams` (`is_team_game`), which is 0 for it, so it takes
-this branch like melee. Its sides come from the force byte instead: the lobby
-(`configure_team_or_top_vs_bottom_lobby_slots`) gives the first `sub type` occupied
-map slots one force and the rest another, and the replay records the result in each player's
-team field. The game reads only whether two forces are equal (`map-init.md` 2.8); the 2v2
-Fighting Spirit capture records 1, 0, 0, 1 for slots 0 to 3.
+**Top vs Bottom (type 0x0F) is not a shared control game** in the sense of the next branch: "team
+count" is the game template's `num_teams` (`is_team_game`), which is 0 for it, so it
+takes this branch like melee. Its sides come from the force byte instead: the lobby
+(`configure_team_or_top_vs_bottom_lobby_slots`) gives the first `sub type` occupied map
+slots one force and the rest another, and the replay records the result in each player's team field.
+The game reads only whether two forces are equal (`map-init.md` 2.8); the 2v2 Fighting Spirit
+capture records 1, 0, 0, 1 for slots 0 to 3.
 
 **Team game** (`is_team_game`): `remap_players_for_team_game`.
 
@@ -291,9 +291,9 @@ It does not record the lobby: where each player sat before 4.4, or the colour ch
   reproduce either. Not explained.
 - **17 games** with six or more players and no recorded picks were not searched (too many
   lobbies), so neither confirm nor refute.
-- **Team games and Use Map Settings** are specified as far as read above and refused by `resolve`.
-  A team game's random computer can leave 4.1 pass 3 more slots than `V` holds, whose races no
-  implementation can know.
+- **Shared control games and Use Map Settings** are specified as far as read above and refused by
+  `resolve`. A shared control game's random computer can leave 4.1 pass 3 more slots than `V`
+  holds, whose races no implementation can know.
 - **A full witness** needs the lobby recorded with the game. ShieldBattery has it at launch: for
   each of its slots in order, the occupant (user, computer or empty), the race choice, the team,
   and the colour each slot starts with. Recording those, or keeping the launch setup alongside
@@ -314,8 +314,8 @@ generator's step (a test checks it against `broodling_core::rng`).
   (lobby slot, type, race, force), the colours, the race table of step 3, the start order and
   the draw count.
 - `initial_races(seed, &slots)` is 4.1 alone: ShieldBattery's `starting_races`.
-- Melee, Free For All, One on One and Top vs Bottom are resolved. Use Map Settings, team games
-  and game types no replay has shown are refused, as is a lobby with more players than start
+- Melee, Free For All, One on One and Top vs Bottom are resolved. Use Map Settings, shared control
+  games and game types no replay has shown are refused, as is a lobby with more players than start
   slots.
 - An inactive final slot is `None`: its record keeps the map's lobby bytes, which this does not
   decide and the engine does not read.

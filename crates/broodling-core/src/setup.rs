@@ -129,9 +129,10 @@ pub struct GameSetup {
     pub game_sub_type: u16,
     pub players: [PlayerSetup; PLAYER_SLOTS],
     pub map: MapSetup,
-    /// The game template's team count (`num_teams`). Non-zero makes a team game (shared bases,
-    /// `create_team_game_starting_units`, `is_team_game`); zero for
-    /// melee and Top vs Bottom.
+    /// The game template's team count (`num_teams`). Non-zero, in multiplayer, makes a shared
+    /// control game, where a team's players control one set of units (`is_team_game`,
+    /// the binary's name for it; `create_team_game_starting_units`); zero for melee
+    /// and Top vs Bottom.
     pub num_teams: u8,
     /// Whether the Alliance command acts (`alliances_allowed`): the game template
     /// allows allies (`allies_enabled`, template +0xF) and is not in tournament mode (+0x12).
@@ -141,9 +142,9 @@ pub struct GameSetup {
     /// a replay, set for a live game and for ShieldBattery's playback. Whether the game is a
     /// replay being played (`is_replay`) is [`GameSource`]'s.
     pub multiplayer: bool,
-    /// A team game's main players and starting races, which a replay's header does not hold
-    /// (from ShieldBattery's `Sbat` section, or a live lobby).
-    pub team: Option<TeamInit>,
+    /// A shared control game's main players and starting races, which a replay's header does
+    /// not hold (from ShieldBattery's `Sbat` section, or a live lobby).
+    pub shared_control: Option<SharedControl>,
     /// How a replay's commands are handed to the game: as the stock client does, or as
     /// ShieldBattery does (`live-vs-replay.md` 3.2).
     pub dispatch: Dispatch,
@@ -153,10 +154,11 @@ pub struct GameSetup {
 
 impl GameSetup {
     /// This replay as the stock client plays it, whatever ShieldBattery recorded in it: the
-    /// multiplayer flag clear, stock dispatch, no team restore and no ShieldBattery logic.
+    /// multiplayer flag clear, stock dispatch, no main-player restore and no ShieldBattery
+    /// logic.
     pub fn into_stock_playback(mut self) -> Self {
         self.multiplayer = false;
-        self.team = None;
+        self.shared_control = None;
         self.dispatch = Dispatch::Stock;
         self.logic = LogicVersion::default();
         self
@@ -191,18 +193,20 @@ impl Play {
         }
     }
 
-    /// `is_team_game`: multiplayer, and the template has teams.
-    pub const fn is_team_game(&self) -> bool {
+    /// `is_team_game` (the binary's name for a shared control game): multiplayer,
+    /// and the template has teams.
+    pub const fn shared_control(&self) -> bool {
         self.multiplayer && self.num_teams != 0
     }
 }
 
-/// A team game's state the replay header does not hold (`live-vs-replay.md` 2.2, 3.1).
+/// A shared control game's state the replay header does not hold (`live-vs-replay.md` 2.2,
+/// 3.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TeamInit {
+pub struct SharedControl {
     /// Each team's main player (game +0xDC), 0xFF for an absent team.
     pub main_players: [u8; 4],
-    /// The races of the lobby slots before the team remap (game +0xD0).
+    /// The races of the lobby slots before the main players are placed (game +0xD0).
     pub starting_races: [u8; 12],
 }
 
@@ -212,8 +216,8 @@ pub enum Dispatch {
     /// `step_replay_commands`: each command runs as its own slot.
     #[default]
     Stock,
-    /// ShieldBattery's `process_replay_commands`: a team game's command runs as the team's main
-    /// player, and a replayed Leave Game forces the next trigger pass.
+    /// ShieldBattery's `process_replay_commands`: a shared control game's command runs as its
+    /// team's main player, and a replayed Leave Game forces the next trigger pass.
     ShieldBattery,
 }
 

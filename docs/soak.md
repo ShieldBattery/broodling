@@ -15,15 +15,14 @@ so an overflow is caught as a panic. The corpus below is a private folder of 512
 
 | outcome | stock playback | ShieldBattery playback |
 |---|---:|---:|
-| exact to the end | 789 | 2310 |
-| left the contract | 2 | 36 |
+| exact to the end | 789 | 2346 |
+| left the contract | 2 | 0 |
 | refused | 706 | 1281 |
 
 First departure, by replays it stops first (3137 started):
 
 | reason | replays stopped | median frame | frames after it |
 |---|---:|---:|---:|
-| a team game's shared bases | 36 | 0 | 1003295 |
 | order 0x71 Fire Yamato Gun (gated) | 1 | 57264 | 12679 |
 | order 0xb4 Restoration (gated) | 1 | 22702 | 29500 |
 
@@ -31,7 +30,6 @@ Every reason, by replays that reach it at all (a game keeps its first 16):
 
 | reason | replays |
 |---|---:|
-| a team game's shared bases | 36 |
 | order 0x71 Fire Yamato Gun (gated) | 2 |
 | order 0xb4 Restoration (gated) | 1 |
 
@@ -50,4 +48,4 @@ Panics:
 
 none
 
-20419548 frames in 74.6 s on 28 threads: 273769 frames/s in all, 9777 per thread
+20419548 frames in 51.7 s on 28 threads: 394909 frames/s in all, 14104 per thread

@@ -295,6 +295,6 @@ is observable until the unit completes (`unit-timers.md` 3.6).
 
 ## 8. Open questions
 
-- Starting units in team games.
+- Starting units in shared control games.
 - Whether any Init animation actually reads the unit's type, which decides if the stale type id
   in section 7 can ever matter.

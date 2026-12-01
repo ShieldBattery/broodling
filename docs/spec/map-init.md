@@ -267,16 +267,15 @@ It also sets:
 - the elapsed-time and leaderboard tick timers to 15;
 - the trigger execution timer to 1.
 
-**Not found:** where supply used, provided and maximum, unit counts and score are reset. They
-are not reset in `init_game`, `init_game_map` or `init_units`. That the game
-struct is zeroed earlier and supply accrues from the starting units is *(inferred)*. The counter
-functions only add (`production.md` 1.1: every caller of `player_unit_counters_apply_a` and
-`_b` is a creation, completion, transform, death or owner change), so they need a zero start.
-Both are set by `count_team_race_slots` (called): it zeroes
-`G+0x2CF4..G+0x3234` (scores and supply) and the 0xAB00 bytes of unit counts from `G+0x3234`,
-then, outside a live team game, sets every race's supply maximum (`G+0x30B4` Zerg, `G+0x3144`
-Terran, `G+0x31D4` Protoss) to 400 for all twelve players (`game-start.md` 3.1 step 5 has the
-live team-game values).
+**Not found:** where supply used, provided and maximum, unit counts and score are reset. They are
+not reset in `init_game`, `init_game_map` or `init_units`. That the game struct is
+zeroed earlier and supply accrues from the starting units is *(inferred)*. The counter functions
+only add (`production.md` 1.1: every caller of `player_unit_counters_apply_a` and `_b` is a
+creation, completion, transform, death or owner change), so they need a zero start. Both are set by
+`count_team_race_slots` (called): it zeroes `G+0x2CF4..G+0x3234` (scores
+and supply) and the 0xAB00 bytes of unit counts from `G+0x3234`, then, outside a live shared control
+game, sets every race's supply maximum (`G+0x30B4` Zerg, `G+0x3144` Terran, `G+0x31D4` Protoss) to
+400 for all twelve players (`game-start.md` 3.1 step 5 has the live shared control values).
 
 ## 3. Ordering and RNG
 
