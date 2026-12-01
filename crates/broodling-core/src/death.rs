@@ -1,9 +1,10 @@
 //! Death (`death.md` 1.4, 1.5, 1.7, 1.12): the Die order, hiding and destroying a unit, the
 //! death cleanup with its reference walks, and the dying-list pass that frees the slot.
 //!
-//! The type-specific links of the cleanup that no supported game state can reach yet (nukes,
-//! nydus partners, transports, add-ons, research, gas buildings turning back into
-//! geysers, turrets) mark the run inexact where they would act.
+//! The type-specific links of the cleanup that no supported game state can reach yet (add-ons,
+//! research, gas buildings turning back into geysers, turrets) mark the run inexact where they
+//! would act. The nuke and nydus links act on the held silo and canal fields, which only an
+//! imported game can fill.
 
 use crate::flingy::Target;
 use crate::game::{Game, Inexact};
@@ -137,8 +138,9 @@ impl Game {
         if crate::orders::uses_hangar(id.0) {
             self.clear_hangar_children(unit);
         } else if matches!(id.0, 0x01 | 0x10 | 0x64 | 0x68) {
-            // later: a ghost's nuke dot.
-            self.mark_inexact(Inexact::Unsupported("a ghost's nuke link at death"));
+            // A ghost's nuke dot gets its Death animation and is forgotten. Only
+            // Nuke Track (0x81, state 0) creates the dot, and that order is not
+            // built: a run that reaches it is already inexact, so here the dot is always null.
         } else {
             let completed_gas = matches!(id.0, 0x6e | 0x95 | 0x9d) && completed;
             if crate::command::is_mineral_field(id.0) || completed_gas {
@@ -146,9 +148,37 @@ impl Game {
             }
             match id.0 {
                 0x49 | 0x55 if completed => self.unlink_hangar_child(unit),
-                0x0e | 0x6c | 0x86 => {
-                    // later: the silo's missile and the nydus partner.
-                    self.mark_inexact(Inexact::Unsupported("nuke and nydus links at death"));
+                // A Nuclear Missile empties the silo it is connected to.
+                0x0e => {
+                    let silo = self.units[unit].connected;
+                    if silo.is_some() && self.units[silo].unit_id.0 == 0x6c {
+                        self.units[silo].held.nuke_silo = Some(crate::held::NukeSilo {
+                            nuke: Slot::NONE,
+                            has_nuke: 0,
+                        });
+                    }
+                }
+                // A silo kills its missile; `has_nuke` is left as it was.
+                0x6c => {
+                    let nuke = self.units[unit]
+                        .held
+                        .nuke_silo
+                        .map_or(Slot::NONE, |s| s.nuke);
+                    if nuke.is_some() {
+                        self.kill_unit(nuke);
+                        if let Some(s) = &mut self.units[unit].held.nuke_silo {
+                            s.nuke = Slot::NONE;
+                        }
+                    }
+                }
+                // A canal unlinks itself and its partner, then kills the partner.
+                0x86 => {
+                    let partner = self.units[unit].held.nydus_exit.unwrap_or(Slot::NONE);
+                    if partner.is_some() {
+                        self.units[unit].held.nydus_exit = Some(Slot::NONE);
+                        self.units[partner].held.nydus_exit = Some(Slot::NONE);
+                        self.kill_unit(partner);
+                    }
                 }
                 0x9c => self.pylon_death(unit),
                 _ => {}

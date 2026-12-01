@@ -220,7 +220,11 @@ In order. `U` is the dying unit.
 2. **Type links**, exclusive:
    - A hangar user (Carrier and Reaver families): `unit_clear_hangar_children` (1.6).
    - Else a ghost family unit: a nuke dot (+0x128) gets `unit_set_iscript_animation(dot, Death,
-     1)` and the link is cleared.
+     1)` and the link is cleared. Only Nuke Track state 0 sets the dot, so while
+     that order is unbuilt the engine's ghosts never hold one and this arm does nothing. The
+     type cases below are a jump table indexed through (unnamed) by
+     `unit_id - 0x0E`. The silo and canal arms act on the held silo and canal fields, which
+     only an imported game can fill.
    - Else: a mineral field or a **completed** gas building first releases its gatherers
      (`gathering.md` 2.1 "Death of the resource"). Then by type:
      - 0x0E Nuclear Missile: if its related unit is a Nuclear Silo (0x6C), the silo's +0x128
