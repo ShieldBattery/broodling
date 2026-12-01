@@ -13,16 +13,65 @@ use broodling_oracle::compare::{DumpTiles, compare, draws_between, paths};
 use broodling_oracle::snapshot::Snapshot;
 
 /// Difference classes that are allowed to differ on a run, with the reason.
-const KNOWN_GAPS: &[(&str, &str, &str)] = &[(
-    "*",
-    "resource.area",
-    "the AI's resource areas (`rebuild_resource_areas`, gathering.md 2.5) are not \
-     built: they need the region search of pathfinding.md 1.4, and no simulation code reads them \
-     in a human game",
-)];
+const KNOWN_GAPS: &[(&str, &str, &str)] = &[];
 
 /// `(capture, reason)`: captures `Game::start` refuses on purpose.
 const OUT_OF_SCOPE: &[(&str, &str)] = &[];
+
+/// The game's resource-area table (`map-init.md` 3.11) against the engine's rebuild of it. The
+/// engine does not keep the table (only the AI reads it), so it is rebuilt here on a copy of the
+/// started game, which reproduces the one `Game::start` built. The dump's range is the same in
+/// both builds: 250 records of 0x30 bytes, the count, then the statistics countdown.
+fn area_table_differences(game: &Game, dump: &Dump) -> Vec<String> {
+    const RECORD: usize = 0x30;
+    let range = dump
+        .only("resource_areas")
+        .expect("the dump has the area table");
+    let t = dump.bytes(range).expect("the area table reads");
+    let u32_at = |o: usize| u32::from_le_bytes(t[o..o + 4].try_into().expect("4 bytes"));
+    let i16_at = |o: usize| i16::from_le_bytes([t[o], t[o + 1]]);
+    let ours = game.clone().rebuild_resource_areas();
+    let mut out = Vec::new();
+    let (count, countdown) = (u32_at(250 * RECORD), u32_at(250 * RECORD + 4));
+    if count as usize != ours.len() || countdown != 0 {
+        out.push(format!(
+            "count {count} countdown {countdown}, engine {}",
+            ours.len()
+        ));
+    }
+    for a in 0..250 {
+        let r = a * RECORD;
+        let game_area = (
+            (i16_at(r), i16_at(r + 2)),
+            (t[r + 4], t[r + 5], t[r + 6], t[r + 7]),
+            (u32_at(r + 8), u32_at(r + 12)),
+        );
+        let engine_area = a.checked_sub(1).and_then(|i| ours.get(i)).map_or(
+            ((0, 0), (0, 0, 0, 0), (0, 0)),
+            |e| {
+                (
+                    (e.center.x, e.center.y),
+                    (
+                        e.mineral_fields,
+                        e.geysers,
+                        u8::from(e.start_location),
+                        u8::from(e.occupied),
+                    ),
+                    (e.minerals, e.gas),
+                )
+            },
+        );
+        if game_area != engine_area {
+            out.push(format!(
+                "area {a}: game {game_area:?}, engine {engine_area:?}"
+            ));
+        }
+        if t[r + 16..r + RECORD].iter().any(|&b| b != 0) {
+            out.push(format!("area {a}: AI fields set at init"));
+        }
+    }
+    out
+}
 
 fn run(cap: &Capture) -> Vec<String> {
     let name = cap.name.as_str();
@@ -66,6 +115,13 @@ fn run(cap: &Capture) -> Vec<String> {
             unexpected.push(format!("{name}: {class}: {} differences", diffs.len()));
         }
     }
+    let areas = area_table_differences(&game, &dump);
+    println!("resource area table: {} differences", areas.len());
+    unexpected.extend(
+        areas
+            .into_iter()
+            .map(|d| format!("{name}: resource areas: {d}")),
+    );
     unexpected
 }
 

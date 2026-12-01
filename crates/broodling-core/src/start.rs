@@ -127,6 +127,9 @@ impl Game {
         self.load_doodads(&setup.map.doodads);
         self.load_map_units(&setup.map);
         self.create_starting_units();
+        // `rebuild_ai_pathing_state`: only the resource bytes outlive it in a game without
+        // computer players.
+        self.rebuild_resource_areas();
     }
 
     /// `create_starting_units`: players 7 down to 0 whose slot is human.

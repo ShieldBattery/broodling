@@ -20,10 +20,7 @@ fn repo() -> PathBuf {
 }
 
 /// `(class, reason)`: classes allowed to differ at every compared point.
-const KNOWN_GAPS: &[(&str, &str)] = &[(
-    "resource.area",
-    "the AI's resource areas are not built (frame-0 gap, map-init.md 3.11)",
-)];
+const KNOWN_GAPS: &[(&str, &str)] = &[];
 
 const FIRST: u32 = 96;
 const LAST: u32 = 104;

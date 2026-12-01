@@ -15,12 +15,7 @@ use broodling_oracle::snapshot::Snapshot;
 
 /// `(run, step, class, reason)`: differences allowed on a run ("*" for all) at a step (0 for
 /// both).
-const KNOWN_GAPS: &[(&str, u32, &str, &str)] = &[(
-    "*",
-    0,
-    "resource.area",
-    "the AI's resource areas are not built (frame-0 gap, map-init.md 3.11)",
-)];
+const KNOWN_GAPS: &[(&str, u32, &str, &str)] = &[];
 
 /// Kept equal to `frame0.rs`'s list.
 const OUT_OF_SCOPE: &[&str] = &[];

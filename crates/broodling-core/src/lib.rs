@@ -30,6 +30,7 @@ pub mod pool_count;
 mod power;
 mod production;
 mod requirements;
+pub mod resource_areas;
 pub mod rng;
 pub mod ruleset;
 pub mod select;

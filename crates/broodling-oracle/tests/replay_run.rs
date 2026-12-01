@@ -22,10 +22,7 @@ use broodling_oracle::snapshot::Snapshot;
 const FRONTIERS: &[(&str, u32)] = &[("polestar-long", 3800), ("polestar-f3700", 3800)];
 
 /// `(class, reason)`: classes allowed to differ at every dump.
-const KNOWN_GAPS: &[(&str, &str)] = &[(
-    "resource.area",
-    "the AI's resource areas are not built (frame-0 gap, map-init.md 3.11)",
-)];
+const KNOWN_GAPS: &[(&str, &str)] = &[];
 
 /// Dumps compared after the first differing one, unless `BROODLING_ALL` is set.
 const AFTER_FIRST_DIFF: usize = 2;
