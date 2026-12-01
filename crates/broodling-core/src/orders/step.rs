@@ -158,6 +158,7 @@ impl Game {
             0x06 | 0x33 => self.order_move(unit),
             0x0c | 0x0d => {}
             0x17 => self.order_nothing(unit),
+            0x31 => self.order_follow(unit),
             0x4d => self.order_larva(unit),
             0x4f | 0x51 => self.order_harvest_move(unit),
             0x52 => self.order_wait_for_gas(unit),

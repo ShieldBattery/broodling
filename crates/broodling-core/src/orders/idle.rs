@@ -229,6 +229,14 @@ impl Game {
     /// `set_unit_move_target_unit`: `unit_update_move_target_unit`, then the
     /// facing target is the target's position.
     pub(crate) fn set_unit_move_target_unit(&mut self, unit: Slot, target: Slot) {
+        self.update_move_target_unit(unit, target);
+        let tpos = self.unit_pos(target);
+        self.units[unit].flingy.facing_target = tpos;
+    }
+
+    /// `unit_update_move_target_unit` (movement.md 7.1): the target unit and its
+    /// position unless the current point is kept.
+    pub(crate) fn update_move_target_unit(&mut self, unit: Slot, target: Slot) {
         let tpos = self.unit_pos(target);
         let f = &self.units[unit].flingy;
         let keep = f.move_target.unit == target && {
@@ -244,7 +252,6 @@ impl Game {
             self.units[unit].flingy.move_target.unit = target;
             self.finish_move_target_update(unit);
         }
-        self.units[unit].flingy.facing_target = tpos;
     }
 
     /// Pick Up idle (0x5D): a human-owned transport with no unit to pick up does nothing.

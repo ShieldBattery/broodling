@@ -5,6 +5,7 @@
 //! [`Arena`]: only the count against the `LMTS` limit is reproduced.
 
 mod build;
+mod follow;
 mod gather;
 mod gather_state;
 mod idle;

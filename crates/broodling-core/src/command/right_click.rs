@@ -26,8 +26,29 @@ const MEDIC: u16 = 0x22;
 
 /// units.dat special ability flags the resolvers read.
 mod flag {
+    pub const BUILDING: u32 = 0x1;
+    pub const ADDON: u32 = 0x2;
     pub const SINGLE_ENTITY: u32 = 0x800;
     pub const RESOURCE_DEPOT: u32 = 0x1000;
+    pub const MECHANICAL: u32 = 0x4000_0000;
+}
+
+/// Resume construction (0x21) and Repair (0x22).
+const RESUME_CONSTRUCTION: u8 = 0x21;
+const REPAIR: u8 = 0x22;
+
+/// `unit_race`: group flag 0x1 Zerg (0), else 0x4 Protoss (2), else 0x2 Terran (1), else 4.
+fn race_of(id: broodling_rules::UnitId) -> u8 {
+    let g = units::STAR_EDIT_GROUP_FLAGS[id.index()];
+    if g & 0x1 != 0 {
+        0
+    } else if g & 0x4 != 0 {
+        2
+    } else if g & 0x2 != 0 {
+        1
+    } else {
+        4
+    }
 }
 
 /// Orders a queued command cannot be queued behind (`unit_issue_or_queue_order_by_target_kind`).
@@ -174,18 +195,61 @@ impl Game {
                 NOT_A_RESOURCE => self.resolve_move_attack(unit, target, fow),
                 o => o,
             },
-            5 => match self.resolve_worker(unit, target) {
-                NOT_A_RESOURCE if target.is_some() => {
-                    self.mark_inexact(Inexact::Unsupported("the SCV repair right click"));
-                    self.resolve_move_attack(unit, target, fow)
-                }
-                NOT_A_RESOURCE => self.resolve_move_attack(unit, target, fow),
-                o => o,
-            },
+            5 => self.resolve_harvest_repair(unit, target, fow),
             2 => self.resolve_move_only(unit, target, fow),
             3 => self.resolve_burrowed_lurker(unit, target),
             _ => NOTHING,
         }
+    }
+
+    /// Action 5, harvest and repair.
+    fn resolve_harvest_repair(&mut self, unit: Slot, target: Slot, fow: u16) -> u8 {
+        if target.is_none() {
+            return self.resolve_move_attack(unit, target, fow);
+        }
+        match self.resolve_worker(unit, target) {
+            NOT_A_RESOURCE => {}
+            o => return o,
+        }
+        let t = &self.units[target];
+        let player = self.units[unit].player;
+        if t.status_flags & status::GROUNDED_BUILDING != 0
+            && t.status_flags & status::COMPLETED == 0
+        {
+            let related = t.connected;
+            let resumable = t.player == player
+                && race_of(t.unit_id) == 1
+                && rules_flags(t.unit_id) & flag::ADDON == 0
+                && !(related.is_some() && self.units[related].order_target.unit == target);
+            return if resumable {
+                RESUME_CONSTRUCTION
+            } else {
+                self.resolve_move_attack(unit, target, fow)
+            };
+        }
+        if self.players.alliances[usize::from(player)][usize::from(t.player)] == 0 {
+            return self.resolve_move_attack(unit, target, fow);
+        }
+        if rules_flags(t.unit_id) & flag::BUILDING == 0 && self.can_enter(unit, target) {
+            return 0x5c;
+        }
+        if self.repair_target_ok(target) {
+            REPAIR
+        } else if self.can_enter(unit, target) {
+            0x5c
+        } else {
+            self.resolve_move_attack(unit, target, fow)
+        }
+    }
+
+    /// `check_order_targeting(unit, 0x22, T)`: a completed, damaged, mechanical
+    /// Terran unit. No owner test and no exclusion of the repairer itself.
+    fn repair_target_ok(&self, target: Slot) -> bool {
+        let t = &self.units[target];
+        race_of(t.unit_id) == 1
+            && rules_flags(t.unit_id) & flag::MECHANICAL != 0
+            && t.status_flags & status::COMPLETED != 0
+            && t.flingy.hp < units::HIT_POINTS[t.unit_id.index()]
     }
 
     /// Action 2, move without attacking.
