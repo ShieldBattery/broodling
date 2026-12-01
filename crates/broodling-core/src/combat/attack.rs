@@ -381,9 +381,11 @@ impl Game {
         }
         if !self.outside_attack_range(unit, t) {
             if self.units[unit].unit_id.0 == 0x2f {
-                self.mark_inexact(Inexact::Unsupported("a scourge's pursuit"));
+                // A Scourge keeps closing in: its weapon is its own explosion.
+                self.pursue_with_prediction(unit, t);
+            } else {
+                self.stop_moving(unit);
             }
-            self.stop_moving(unit);
             return true;
         }
         let u = &self.units[unit];

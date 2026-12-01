@@ -17,9 +17,9 @@ use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
 
 /// Order flag 4: die without the Death animation.
-const NO_DEATH_ANIMATION: u8 = 0x4;
+pub(crate) const NO_DEATH_ANIMATION: u8 = 0x4;
 /// Unit flag 0x80000000: the unit destroyed itself (scarab, spider mine, self-destruct).
-const SELF_DESTRUCTED: u32 = 0x8000_0000;
+pub(crate) const SELF_DESTRUCTED: u32 = 0x8000_0000;
 /// Unit flag 0x4000: a creep update is pending on the dying list.
 const CREEP_RETRY: u32 = 0x4000;
 /// The hallucination's death sprite.

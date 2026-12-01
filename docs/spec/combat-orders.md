@@ -336,7 +336,8 @@ returns "still attacking":
    body even when out of range; it will be refused by range).
 4. **State 1, in range** (`is_outside_attack_range` false: visible, and within
    `get_attack_range` with the moving lead; **no minimum-range test**): Scourge (0x2F) →
-   predictive pursuit (below), true; else `stop_moving`, true.
+   predictive pursuit (below), true; else `stop_moving`, true. (Scourge witnessed on Anthem from
+   frame 11623, with its self-destruct, `weapons.md` 1.4; exact through 12300.)
 5. **State 1, out of range**:
    - Human: if flag 0x08000000 and not 0x8, the unit is not in the air and the target is: give up
      (`stop_moving_and_reset_target_waypoint`, begin next, false). Else if

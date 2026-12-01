@@ -160,7 +160,7 @@ the side is the opposite of the last side; otherwise the side is
 | 2 appear on target unit; 4 appear on target site | The same draw and test (one branch for both): only with the bullet's target unit (the firing unit's order target unit) and its parent both non-null. Since the test is `<=`, a chance of 0 still misses on a low byte of 0. On a miss, flag 0x1 and the **bullet** moves to its current sprite position minus that offset (`flingy_set_position`: exact position `(x << 8, y << 8)`, pixel position, then `move_sprite`, unconditionally and nothing else). The target position is not changed. |
 | 3 persist on target site | Bullet moved to the target position. No draw. |
 | 5 appear on attacker | Nothing. |
-| 6 self-destruct | If the parent is not null: parent flag 0x80000000, then `kill_unit_without_death_animation(parent)` (`orders.md` 1.6.1). No draw. |
+| 6 self-destruct | If the parent is not null: parent flag 0x80000000, then `kill_unit_without_death_animation(parent)` (`orders.md` 1.6.1). No draw. Witnessed: Scourge, Anthem frame 11623. |
 | 8 attack 3x3 area | `i` = the firing unit's spread index (unit +0x1C0, low byte). Bullet spread index = `i`; target position `-=` table[i] per axis (16-bit). Move target = that. The unit's index becomes `i + 1`, or 0 if table[i + 1].x is 0. No draw. |
 | 9 go to max range | `r` = max range (0 for ids >= 0x82 outside extended data). `(dx, dy) = dirvec[bullet facing] * ((r + 20) << 8) >> 8`, then each `>> 8` arithmetic. Target position = firing unit's sprite position + that (16-bit); move target = target position. No draw. |
 

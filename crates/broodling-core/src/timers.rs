@@ -209,6 +209,13 @@ impl Game {
         self.prepare_issue_order(unit, order::DIE, target, crate::orders::NO_FOW, true);
         self.do_next_queued_order(unit);
     }
+
+    /// `kill_unit_without_death_animation`: order flag 4, then `kill_unit`; the
+    /// Die order hides and destroys the unit (`orders.md` 1.6.1).
+    pub(crate) fn kill_without_death_animation(&mut self, unit: Slot) {
+        self.units[unit].order_flags |= crate::death::NO_DEATH_ANIMATION;
+        self.kill_unit(unit);
+    }
 }
 
 /// Whether a unit is disabled (`unit_is_disabled`): flag 0x400 or a lockdown,

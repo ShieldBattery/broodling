@@ -103,9 +103,11 @@ impl Game {
             }
             5 => {}
             6 => {
-                // later: parent flag 0x80000000 and `kill_unit_without_death_animation`
-                // (death.md).
-                self.mark_inexact(Inexact::Unsupported("a self-destructing bullet"));
+                let parent = self.bullets[bullet].parent;
+                if parent.is_some() {
+                    self.units[parent].status_flags |= crate::death::SELF_DESTRUCTED;
+                    self.kill_without_death_animation(parent);
+                }
             }
             8 => {
                 let i = self.units[firing].spread_index;
