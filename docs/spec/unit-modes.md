@@ -215,6 +215,9 @@ Bunker on Unload All, Pole Star frame 11985 (`polestar-long`).
 3. Otherwise `set_unit_move_target_position(target)`. A human transport stops here. *(Computer:
    further checks that may prepend 0x6F early.)*
 
+Prepending uses `prepend_order_without_target` (target (0, 0) and none, fog type
+0xE4). Witnessed: `tvp-long` 24251 and `mix-long` 27085 (Shuttles), exact to 28900 and 33400.
+
 ### 1.6 While loaded
 
 A passenger is on the hidden list (`orders.md` 1.7): each frame its movement state machine, its

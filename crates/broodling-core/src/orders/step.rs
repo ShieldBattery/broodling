@@ -220,6 +220,7 @@ impl Game {
             0x5f => self.order_load_unit_bunker(unit),
             0x64 => self.order_watch_target(unit),
             0x6f => self.order_unload(unit),
+            0x70 => self.order_move_unload(unit),
             0x74 => self.order_burrow(unit),
             0x75 => self.order_burrowed(unit),
             0x76 => self.order_unburrow(unit),

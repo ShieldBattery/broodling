@@ -14,6 +14,7 @@ const ENTER_TRANSPORT: OrderId = OrderId(0x5c);
 const PICKUP_IDLE: OrderId = OrderId(0x5d);
 const PICKUP_TRANSPORT: OrderId = OrderId(0x5e);
 const PICKUP_AI: OrderId = OrderId(0x60);
+const UNLOAD: OrderId = OrderId(0x6f);
 const OVERLORD: u16 = 0x2a;
 const VENTRAL_SACS: u8 = 0x18;
 const REAVER: u16 = 0x53;
@@ -317,6 +318,28 @@ impl Game {
             return;
         }
         self.begin_next_queued_or_idle_order(t);
+    }
+
+    /// 0x70 Move Unload (`order_move_unload`), gated: a target unit becomes its
+    /// position once; within 16 of the point Unload is prepended and activated, else the
+    /// transport moves there. The computer's early-unload checks do not apply to humans.
+    pub(super) fn order_move_unload(&mut self, t: Slot) {
+        let u = &self.units[t];
+        if u.order_state == 0 && u.order_target.unit.is_some() {
+            let p = self.unit_pos(u.order_target.unit);
+            let u = &mut self.units[t];
+            u.order_state = 1;
+            u.order_target.pos = p;
+            u.order_target.unit = Slot::NONE;
+        }
+        let u = &self.units[t];
+        let p = u.order_target.pos;
+        if crate::orders::position_in_range(u.flingy.exact_position, p, 16) {
+            self.prepend_order(t, UNLOAD, Target::default());
+            self.do_next_queued_order(t);
+            return;
+        }
+        self.set_unit_move_target_position(t, p);
     }
 
     /// 0x5F Pick Up, a bunker (`order_load_unit_bunker`), gated.
