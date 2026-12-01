@@ -50,6 +50,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("dlair-long", 2),
     ("dragons-lair-zvp", 2),
     ("ffa7-long", 0),
+    ("ffa7-windows", 145),
     ("fighting-spirit-2v2", 2),
     ("fs2v2-f10745", 90),
     ("fs2v2-f5295", 105),

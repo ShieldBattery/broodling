@@ -6,7 +6,7 @@
 //! object step except the two early ones, so after the Nth object step it reads N - 2; the
 //! step-counted countdowns (`crate::cadence`) count object steps.
 
-use crate::game::{FlingyRef, Game, Inexact};
+use crate::game::{FlingyRef, Game};
 use crate::list::{ChooseAfter, ChooseBefore, Slot};
 use crate::unit::status;
 use crate::vision::TileVision;
@@ -120,7 +120,7 @@ impl Game {
     }
 
     /// Pass 3: clear the disruption web flag on every active ground unit and every unit that has
-    /// it, with its subunit (a transport's passengers instead; none can be loaded yet).
+    /// it, and on a transport's passengers or else its subunit.
     fn clear_web_flags(&mut self) {
         let mut walk = ChooseAfter::new(&self.units.active);
         while let Some(u) = walk.advance(&self.units.links) {
@@ -131,22 +131,70 @@ impl Game {
                 continue;
             }
             r.status_flags &= !crate::orders::UNDER_WEB;
-            let sub = r.subunit;
+            self.set_web_flag_on_carried(u, false);
+        }
+    }
+
+    /// The web flag on a transport's eight passenger slots that resolve, or else on the subunit.
+    fn set_web_flag_on_carried(&mut self, u: Slot, on: bool) {
+        let set = |g: &mut Self, s: Slot| {
+            let f = &mut g.units[s].status_flags;
+            if on {
+                *f |= crate::orders::UNDER_WEB;
+            } else {
+                *f &= !crate::orders::UNDER_WEB;
+            }
+        };
+        if self.can_transport_units(u) {
+            for i in 0..8 {
+                let p = self.passenger(u, i);
+                if p.is_some() {
+                    set(self, p);
+                }
+            }
+        } else {
+            let sub = self.units[u].subunit;
             if sub.is_some() {
-                self.units[sub].status_flags &= !crate::orders::UNDER_WEB;
+                set(self, sub);
             }
         }
     }
 
-    /// Pass 4: player 11's disruption webs.
+    /// Pass 4: with any completed web of player 11, each web in player 11's list
+    /// flags every ground unit the border query over its collision box finds
+    /// (`apply_disruption_web_to_unit`, which never stops the query).
     fn apply_disruption_webs(&mut self) {
-        if self
-            .units
-            .player_units(11)
-            .any(|u| self.units[u].unit_id.0 == DISRUPTION_WEB)
-        {
-            self.mark_inexact(Inexact::Unsupported("disruption web"));
+        if self.players.completed.by_type[usize::from(DISRUPTION_WEB)][11] == 0 {
+            return;
         }
+        let mut webs = core::mem::take(&mut self.splash_query);
+        webs.extend(
+            self.units
+                .player_units(11)
+                .filter(|&u| self.units[u].unit_id.0 == DISRUPTION_WEB),
+        );
+        let mut found = core::mem::take(&mut self.query);
+        for &w in &webs {
+            let b = self.unit_box(w);
+            let rect = crate::finder::Rect::new(
+                b.left as i16,
+                b.top as i16,
+                b.right as i16,
+                b.bottom as i16,
+            );
+            self.finder.border_query(rect, &mut found);
+            for &u in &found {
+                if self.units[u].status_flags & status::FLYING != 0 {
+                    continue;
+                }
+                self.units[u].status_flags |= crate::orders::UNDER_WEB;
+                self.set_web_flag_on_carried(u, true);
+            }
+            found.clear();
+        }
+        self.query = found;
+        webs.clear();
+        self.splash_query = webs;
     }
 
     /// `step_active_unit_body` (orders spec 1.5).

@@ -212,6 +212,12 @@ Air units are never flagged: a Corsair, Arbiter or Carrier over a web attacks no
 created in frame `F`'s bullet pass first flags units in `F + 1` and last in the frame its timer
 kills it, 360 frames of effect *(derived)*.
 
+Pass 4's query is `find_first_unit_in_rect_matching` (the border query) over
+`unit_collision_rect(web)`; pass 3 tests `unit_is_air` and, when set, the flag, then clears the
+unit and a transport's passenger slots (`transport_get_loaded_unit`) or else its subunit
+((unnamed)..). Witnessed: Corsair webs in a 13515 seven-player melee from frame 13764, the first
+frame by frame (`ffa7-windows`).
+
 ### 1.6 Feedback
 
 `order_feedback`, gated, caster a Dark Archon:

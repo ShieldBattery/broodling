@@ -183,6 +183,7 @@ impl Game {
             9 => self.irradiate_effect(bullet),
             0xd => self.dark_swarm_effect(bullet),
             0xe => self.consume_effect(bullet),
+            0x11 => self.disruption_web_effect(bullet),
             0x15 => self.optical_flare_effect(bullet),
             6 => self.parasite_effect(bullet),
             _ => self.mark_inexact(Inexact::Unsupported("a spell explosion")),

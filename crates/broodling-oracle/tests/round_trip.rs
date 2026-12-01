@@ -29,6 +29,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("dlair-long", 205),
     ("dragons-lair-zvp", 3),
     ("ffa7-long", 232),
+    ("ffa7-windows", 146),
     ("fighting-spirit-2v2", 3),
     ("fs2v2-f10745", 91),
     ("fs2v2-f5295", 106),

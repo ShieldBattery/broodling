@@ -218,7 +218,7 @@ impl Game {
             0x8b => self.order_scanner_sweep(unit),
             0x8c => self.order_scanner(unit),
             0x8d => self.order_defensive_matrix(unit),
-            0x77 | 0x78 | 0x8e | 0x8f | 0x91 | 0xb9 => self.order_cast_spell(unit),
+            0x77 | 0x78 | 0x8e | 0x8f | 0x91 | 0xb5 | 0xb9 => self.order_cast_spell(unit),
             0x94 => self.order_hallucination(unit),
             0x65 => self.order_spread_creep_init(unit),
             0x85 => self.order_right_click(unit),

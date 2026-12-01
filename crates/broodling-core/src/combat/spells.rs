@@ -21,6 +21,9 @@ const IRRADIATE_REACH: i32 = 0x20;
 const DARK_SWARM: UnitId = UnitId(0xca);
 /// The swarm's lifetime in frames.
 const DARK_SWARM_TIMER: u16 = 0x384;
+const DISRUPTION_WEB: UnitId = UnitId(0x69);
+/// The web's lifetime in frames.
+const DISRUPTION_WEB_TIMER: u16 = 0x168;
 const CONSUME: u8 = 0x10;
 const OPTICAL_FLARE_OVERLAY: u16 = 0x3d0;
 /// units.dat special ability flags.
@@ -160,16 +163,28 @@ impl Game {
     /// Effect 0xD, `create_dark_swarm_at_position`: a neutral swarm at the
     /// bullet's target position, clamped to the map, for 900 frames.
     pub(super) fn dark_swarm_effect(&mut self, bullet: Slot) {
-        let p = self.clamp_to_map(DARK_SWARM, self.bullets[bullet].target.pos);
+        self.create_field_unit(bullet, DARK_SWARM, DARK_SWARM_TIMER);
+    }
+
+    /// Effect 0x11, `create_disruption_web_at_position` (`spells-protoss.md` 1.5):
+    /// the same with a web for 360 frames.
+    pub(super) fn disruption_web_effect(&mut self, bullet: Slot) {
+        self.create_field_unit(bullet, DISRUPTION_WEB, DISRUPTION_WEB_TIMER);
+    }
+
+    /// A neutral field unit at the bullet's target position clamped to the map: no unit
+    /// collision, elevation 0xB, completed in place, and a death timer.
+    fn create_field_unit(&mut self, bullet: Slot, id: UnitId, timer: u16) {
+        let p = self.clamp_to_map(id, self.bullets[bullet].target.pos);
         // A failure shows an error to the caster's player and nothing else.
-        let Some(s) = self.create_unit(DARK_SWARM, p.x, p.y, 11) else {
+        let Some(s) = self.create_unit(id, p.x, p.y, 11) else {
             return;
         };
         self.units[s].status_flags |= status::NO_COLLIDE;
         let sprite = self.units[s].flingy.sprite;
         self.set_sprite_elevation(sprite, 0xb);
         self.complete_unit_without_placement(s);
-        self.shorten_death_timer(s, DARK_SWARM_TIMER);
+        self.shorten_death_timer(s, timer);
     }
 
     /// Effect 0xE, `consume_unit(caster, target)` when both are alive: a valid
