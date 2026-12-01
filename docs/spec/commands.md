@@ -839,7 +839,7 @@ Every selected unit, in slot order, passing `check_order_requirements` for the o
 | Hold position 0x2b | by type: carrier family 0x39, reaver family 0x3e, queen family 0x6c, suicide units 0x88, medic 0xb2, else 0x6b | honoured |
 | Siege 0x26 | 0x62, tank family not already in 0x62, tech 5 | honoured |
 | Unsiege 0x25 | 0x63, siege family not already in 0x63, tech 5 | honoured |
-| Unload all 0x28 | 0x6f, only transports with passengers | honoured |
+| Unload all 0x28 | 0x6f: the order requirements of 0x6f, whose program is the single op 0xFF18 (`unit_can_transport_units`), then `transport_has_loaded_units` (any of the 8 slots resolves); witnessed, Pole Star frame 11985 | honoured |
 
 ### 4.7 Abilities (summary)
 

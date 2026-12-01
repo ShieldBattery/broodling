@@ -504,7 +504,7 @@ impl Game {
     }
 
     /// `unit_weapon_cooldown` (`unit-timers.md` 3.7): the weapon's cooldown, clamped 5 to 250.
-    pub(super) fn weapon_cooldown(&mut self, unit: Slot, w: u8) -> u8 {
+    pub(crate) fn weapon_cooldown(&mut self, unit: Slot, w: u8) -> u8 {
         let u = &self.units[unit];
         let mut c = i32::from(weapons::WEAPON_COOLDOWN[usize::from(w)]);
         if u.effects.acid_spore_count != 0

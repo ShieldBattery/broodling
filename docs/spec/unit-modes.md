@@ -123,9 +123,12 @@ the transport leaves 0x5E/0x5D (1.5.2).
 4. **`remove_unit_from_transport(p, false)`**: find `p`'s slot by unique id; an unload
    sound (local); **`show_unit(p)`** (`placement.md` 1.10: vision, visibility, finder insert,
    movement reset, hidden → active list); then the slot (and high bits) cleared, `p.related` null,
-   flag 0x40 cleared, flag 0x20 cleared and flags re-synced from units.dat (can move restored),
-   `reset_unit_movement`; the same flag reset on a subunit-type subunit. Note `show_unit` runs while
-   0x40 and 0x20 are still set.
+   flag 0x40 cleared, then `unit_clear_flag_0x20_and_reset_movement`: flag 0x20
+   cleared, flag 0x20000 assigned from units.dat special ability flag 0x08000000
+   (`unit_sync_flags_from_units_dat`, which changes no other bit), and
+   `reset_unit_movement`; the same on a subunit-type subunit, whose 0x40 is left alone. Note
+   `show_unit` runs while 0x40 and 0x20 are still set. The slot is the first of
+   `0 .. space_provided` holding `p`'s unique id.
 5. Issue immediate the return-to-idle order (human; 0x9C for a computer owner).
 6. **Unless `t` is a landed building:** Reaver (0x53): order timer = 30. Anyone else: ground
    cooldown = `unit_weapon_cooldown(p, ground weapon)` if it has one (`unit_ground_weapon_id`: 0x82,
@@ -192,14 +195,16 @@ transport. *(Not specified: computer AI.)*
    unload of 1.4 on `p` inline, recording success. **A non-building transport stops after the
    first passenger seen**; a bunker tries every slot.
 3. No passenger seen: begin next.
-4. The last attempt failed: human → begin next (the order ends; the passenger stays loaded, moved
-   onto the transport). Computer: a landed building begins next; a transport
-   `redirect_ai_transport_after_failed_unload`.
+4. The last attempt failed: begin next (the order ends; the passenger stays loaded, moved onto the
+   transport), except a computer-owned transport that is not a landed building, which calls
+   `redirect_ai_transport_after_failed_unload` and returns.
 5. The last attempt succeeded: a bunker begins next; a transport returns while any slot still
    resolves, else begins next.
 
-A bunker therefore empties in one call, in slot order, each passenger getting its own search with
-the previous ones already placed.
+"Last attempt" is the last slot that resolved; an empty slot leaves the result as it was. A bunker
+therefore empties in one call, in slot order, each passenger getting its own search with the
+previous ones already placed, and always begins next after it. Witnessed: Marines leaving a
+Bunker on Unload All, Pole Star frame 11985 (`polestar-long`).
 
 #### 1.5.6 Move Unload (0x70)
 

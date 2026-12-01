@@ -314,6 +314,8 @@ impl Game {
                     != 0,
             ),
             Op::HasRightClick if generic => test(self.right_click_action(unit) != 0),
+            // 0xFF18: `unit_can_transport_units`: +1, else nothing.
+            Op::CanTransport if generic => Step::Add(i32::from(self.can_transport_units(unit))),
             // 0xFF1C: a hero (units.dat special ability flag 0x40): +1, else nothing.
             Op::Hero if generic => Step::Add(i32::from(
                 broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x40

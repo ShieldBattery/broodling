@@ -197,6 +197,7 @@ impl Game {
             0x5e => self.order_load_unit_transport(unit),
             0x5f => self.order_load_unit_bunker(unit),
             0x64 => self.order_watch_target(unit),
+            0x6f => self.order_unload(unit),
             0x65 => self.order_spread_creep_init(unit),
             0x85 => self.order_right_click(unit),
             0xa4 => self.order_init_pylon_power(unit),

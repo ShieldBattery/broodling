@@ -16,8 +16,11 @@ const PICKUP_TRANSPORT: OrderId = OrderId(0x5e);
 const PICKUP_AI: OrderId = OrderId(0x60);
 const OVERLORD: u16 = 0x2a;
 const VENTRAL_SACS: u8 = 0x18;
+const REAVER: u16 = 0x53;
 /// units.dat special ability flag: subunit.
 const SUBUNIT: u32 = 0x10;
+/// units.dat special ability flag: can move (status flag 0x20000).
+const DAT_CAN_MOVE: u32 = 0x0800_0000;
 
 impl Game {
     /// `unit_can_transport_units`: not a hallucination, an Overlord only with
@@ -183,6 +186,126 @@ impl Game {
             self.prepend_order(t, PICKUP_TRANSPORT, target);
             self.do_next_queued_order(t);
         }
+    }
+
+    /// `transport_has_loaded_units`: any of the eight slots resolves.
+    pub(crate) fn has_passengers(&self, t: Slot) -> bool {
+        (0..8).any(|i| self.passenger(t, i).is_some())
+    }
+
+    /// `try_unload_unit(p)` (`unit-modes.md` 1.4), also run inline by 0x6F.
+    pub(crate) fn try_unload_unit(&mut self, p: Slot) -> bool {
+        let t = self.units[p].connected;
+        if t.is_none() {
+            return false;
+        }
+        let landed = self.units[t].status_flags & status::GROUNDED_BUILDING != 0;
+        if (self.units[t].order_timer != 0 && !landed) || is_disabled(&self.units[t]) {
+            return false;
+        }
+        // `find_transport_unload_position`: the passenger is moved onto the
+        // transport first, and stays there when no position is found.
+        let tpos = self.unit_pos(t);
+        self.move_unit(p, tpos);
+        let Some(out) = self.find_placement_near_point(p, tpos, false) else {
+            return false;
+        };
+        self.units[t].order_timer = 15;
+        self.move_unit(p, out);
+        let sub = self.units[p].subunit;
+        if sub.is_some() {
+            self.move_unit(sub, out);
+        }
+        self.reset_unbreakable_iscript(p);
+        self.remove_unit_from_transport(p, t);
+        let idle = OrderId(units::RETURN_TO_IDLE[self.units[p].unit_id.index()]);
+        self.issue_immediate_order_without_target(p, idle);
+        if landed {
+            return true;
+        }
+        if self.units[p].unit_id.0 == REAVER {
+            self.units[p].order_timer = 30;
+            return true;
+        }
+        let g = self.ground_weapon(p);
+        if g != crate::combat::NO_WEAPON {
+            self.units[p].cooldowns[0] = self.weapon_cooldown(p, g);
+        }
+        let a = units::AIR_WEAPON[self.units[p].unit_id.index()];
+        if a != crate::combat::NO_WEAPON {
+            self.units[p].cooldowns[1] = self.weapon_cooldown(p, a);
+        }
+        self.units[p].cooldowns[2] = 30;
+        true
+    }
+
+    /// `remove_unit_from_transport(p, false)`: shown while still flagged as
+    /// loaded, then the slot, the link and the flags cleared.
+    fn remove_unit_from_transport(&mut self, p: Slot, t: Slot) {
+        if self.units[p].status_flags & status::LOADED == 0 {
+            return;
+        }
+        let tag = self.unit_tag(p);
+        let space = usize::from(units::SPACE_PROVIDED[self.units[t].unit_id.index()]);
+        // With no slot holding the id the game has no defined result; a loaded unit is always in a
+        // slot of its transport, so that case is never reached.
+        let slot = self.units[t].passengers[..space.min(8)]
+            .iter()
+            .position(|&s| s == tag);
+        self.show_unit(p);
+        if let Some(i) = slot {
+            self.units[t].passengers[i] = 0;
+        }
+        self.units[p].connected = Slot::NONE;
+        self.units[p].status_flags &= !status::LOADED;
+        self.leave_bunker(p);
+        let sub = self.units[p].subunit;
+        if sub.is_some()
+            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & SUBUNIT != 0
+        {
+            self.leave_bunker(sub);
+        }
+    }
+
+    /// `unit_clear_flag_0x20_and_reset_movement`: in-bunker cleared, can move
+    /// re-read from units.dat (`unit_sync_flags_from_units_dat`, which assigns
+    /// that one bit), and the movement reset.
+    fn leave_bunker(&mut self, u: Slot) {
+        let can_move =
+            units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & DAT_CAN_MOVE != 0;
+        let r = &mut self.units[u];
+        r.status_flags &= !(status::IN_BUNKER | status::CAN_MOVE);
+        if can_move {
+            r.status_flags |= status::CAN_MOVE;
+        }
+        self.reset_unit_movement(u);
+    }
+
+    /// 0x6F Unload (`order_unload`), gated: a bunker empties in one call, any
+    /// other transport puts out its first passenger and keeps the order while more remain.
+    pub(super) fn order_unload(&mut self, t: Slot) {
+        let landed = self.units[t].status_flags & status::GROUNDED_BUILDING != 0;
+        if !landed && self.units[t].order_timer != 0 {
+            return;
+        }
+        let (mut seen, mut ok) = (false, false);
+        for i in 0..8 {
+            let p = self.passenger(t, i);
+            if p.is_none() {
+                continue;
+            }
+            seen = true;
+            ok = self.try_unload_unit(p);
+            if !landed {
+                break;
+            }
+        }
+        // A computer transport whose unload failed is redirected instead; computer players
+        // are not run.
+        if seen && ok && !landed && self.has_passengers(t) {
+            return;
+        }
+        self.begin_next_queued_or_idle_order(t);
     }
 
     /// 0x5F Pick Up, a bunker (`order_load_unit_bunker`), gated.

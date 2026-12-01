@@ -12,6 +12,7 @@ const UNQUEUEABLE_CURRENT: [u8; 6] = [0x02, 0x03, 0x17, 0x5d, 0x98, 0xaf];
 const STOP: OrderId = OrderId(0x01);
 const RETURN_GAS: OrderId = OrderId(0x54);
 const RETURN_MINERALS: OrderId = OrderId(0x5a);
+const UNLOAD: OrderId = OrderId(0x6f);
 
 impl Game {
     /// Issue `order` with no target, queued when `queued` and the queue rule allows it.
@@ -86,6 +87,17 @@ impl Game {
             }
             if self.check_tech_use_requirements(5, player, unit) {
                 self.issue_or_queue_without_target(unit, order, queued);
+            }
+        }
+    }
+
+    /// Unload all (0x28): 0x6F for every unit passing its order requirements
+    /// (can transport) with a passenger that resolves.
+    pub(crate) fn command_unload_all(&mut self, player: u8, queued: bool) {
+        let (sel, n) = self.command_selection(player);
+        for &unit in &sel[..n] {
+            if self.check_order_requirements(UNLOAD, player, unit) && self.has_passengers(unit) {
+                self.issue_or_queue_without_target(unit, UNLOAD, queued);
             }
         }
     }
