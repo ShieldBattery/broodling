@@ -1,19 +1,16 @@
 //! Frame 0 from a replay against the real game: `Game::start` on each capture's replay, compared
 //! with the capture's `init` dump (after `init_game`, before the two early object steps) over
-//! the whole engine state. Prints a summary by difference class; run with `--nocapture`.
+//! the whole engine state. Every capture under `assets/oracle` with a replay and an `init` dump
+//! is run. Prints a summary by difference class; run with `--nocapture`.
 //!
 //! Classes listed in [`KNOWN_GAPS`] may differ (each with its reason); every other class must
-//! match exactly. Skipped when the dumps or replays are not on disk.
+//! match exactly. Captures the engine does not start are listed in [`OUT_OF_SCOPE`] by name.
 
 use broodling_core::Game;
 use broodling_oracle::Dump;
+use broodling_oracle::captures::{Capture, discover, oracle_dir};
 use broodling_oracle::compare::{DumpTiles, compare, draws_between, paths};
 use broodling_oracle::snapshot::Snapshot;
-use std::path::{Path, PathBuf};
-
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 /// Difference classes that are allowed to differ on a run, with the reason.
 const KNOWN_GAPS: &[(&str, &str, &str)] = &[(
@@ -24,30 +21,43 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[(
      in a human game",
 )];
 
-fn run(name: &str, dir: &Path, replay: &Path) -> Vec<String> {
-    let bytes = std::fs::read(replay).expect("replay reads");
+/// `(capture, reason)`: captures `Game::start` refuses on purpose.
+const OUT_OF_SCOPE: &[(&str, &str)] = &[];
+
+fn run(cap: &Capture) -> Vec<String> {
+    let name = cap.name.as_str();
+    let Some(init) = cap.find(0, "init") else {
+        println!("{name}: no init dump; skipping");
+        return Vec::new();
+    };
+    let bytes = std::fs::read(&cap.replay).expect("replay reads");
     let loaded = broodling_load::game_setup_from_replay(&bytes).expect("replay loads");
     let setup = loaded.setup;
-    let game = Game::start(&setup).expect("game starts");
-    let dump = Dump::load(&dir.join("state-f000000-s000000-b0-init")).expect("dump loads");
+    let game = match Game::start(&setup) {
+        Ok(g) => g,
+        Err(e) => return vec![format!("{name}: the game does not start: {e}")],
+    };
+    let dump = Dump::load(&cap.stem(&init)).expect("dump loads");
     let snap = Snapshot::read(&dump).expect("dump decodes");
     let tiles = DumpTiles::read(&dump, setup.map.width, setup.map.height).expect("tiles read");
     let mut c = compare(&game, &snap, &tiles);
     paths::compare(&mut c, &game, &snap, &dump).expect("paths decode");
     println!("== {name}");
-    println!(
-        "draws from the seed: game {:?}, engine {:?}",
-        draws_between(setup.seed, snap.rng_seed, 200_000),
-        draws_between(setup.seed, game.rng.seed(), 200_000)
-    );
+    let game_draws = draws_between(setup.seed, snap.rng_seed, 200_000);
+    let our_draws = draws_between(setup.seed, game.rng.seed(), 200_000);
+    println!("draws from the seed: game {game_draws:?}, engine {our_draws:?}");
+    let mut unexpected = Vec::new();
+    if game_draws.is_none() || game_draws != our_draws {
+        unexpected.push(format!("{name}: draw counts differ"));
+    }
     if let Some(e) = game.inexact() {
         println!(
             "inexact: {e:?} ({} departures in all)",
             game.inexact_count()
         );
+        unexpected.push(format!("{name}: the run is inexact: {e:?}"));
     }
     print!("{}", c.summary(4));
-    let mut unexpected = Vec::new();
     for (class, diffs) in c.by_class() {
         let allowed = KNOWN_GAPS
             .iter()
@@ -56,29 +66,22 @@ fn run(name: &str, dir: &Path, replay: &Path) -> Vec<String> {
             unexpected.push(format!("{name}: {class}: {} differences", diffs.len()));
         }
     }
-    if game.inexact().is_some() && !KNOWN_GAPS.iter().any(|g| g.1 == "inexact") {
-        unexpected.push(format!("{name}: the run is inexact: {:?}", game.inexact()));
-    }
     unexpected
 }
 
 #[test]
 fn frame_0_equals_the_real_game() {
-    let pole_star = repo().join("../neobrood/assets/replays/TvP-1v1-Pole_Star_1.1-1775940490.rep");
-    let anthem = repo().join("assets/oracle/anthem-zvp/ZvP-1v1-Anthem_0.910-1774561239.rep");
-    let runs = [
-        ("runA", "assets/oracle/runA", pole_star.clone()),
-        ("runB", "assets/oracle/runB", pole_star),
-        ("anthem", "assets/oracle/anthem-zvp/dumps", anthem),
-    ];
+    let captures = discover(&oracle_dir());
+    if captures.is_empty() {
+        println!("no captures on disk; skipping");
+    }
     let mut unexpected = Vec::new();
-    for (name, dir, replay) in runs {
-        let dir = repo().join(dir);
-        if !dir.is_dir() || !replay.exists() {
-            println!("{name}: dumps or replay not on disk; skipping");
+    for cap in &captures {
+        if let Some((_, why)) = OUT_OF_SCOPE.iter().find(|(n, _)| *n == cap.name) {
+            println!("{}: out of scope: {why}", cap.name);
             continue;
         }
-        unexpected.extend(run(name, &dir, &replay));
+        unexpected.extend(run(cap));
     }
     assert!(unexpected.is_empty(), "{}", unexpected.join("\n"));
 }

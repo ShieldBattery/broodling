@@ -27,6 +27,7 @@ fn setup() -> GameSetup {
             tiles: vec![0; 64 * 64],
             ..MapSetup::default()
         },
+        num_teams: 0,
     }
 }
 
@@ -44,6 +45,12 @@ fn only_human_melee_games_start() {
         Game::start(&s).err(),
         Some(StartError::Race { player: 0, race: 6 })
     );
+    let mut s = setup();
+    s.num_teams = 2;
+    assert_eq!(Game::start(&s).err(), Some(StartError::TeamGame(2)));
+    let mut s = setup();
+    s.game_type = 15;
+    assert!(Game::start(&s).is_ok(), "Top vs Bottom starts as melee");
     assert!(Game::start(&setup()).is_ok());
 }
 

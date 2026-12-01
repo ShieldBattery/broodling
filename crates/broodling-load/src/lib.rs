@@ -93,6 +93,12 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
     let game_type = raw_game_type(replay.game_type());
     let game_sub_type = replay.game_sub_type();
     let frames = replay.frames();
+    let header = replay
+        .read_raw_section(ReplaySection::Header)?
+        .unwrap_or_default();
+    let num_teams = *header
+        .get(HEADER_NUM_TEAMS)
+        .ok_or(LoadError::BadReplaySection("header"))?;
 
     // `broodrep`'s own fallback for a missing `LMTS` disagrees with the game's legacy table.
     let limits = match unwrapped_section(&mut replay, ReplaySection::Limits, "LMTS")? {
@@ -146,11 +152,17 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
             game_sub_type,
             players,
             map,
+            num_teams,
         },
         frames,
         replay,
     })
 }
+
+/// The header holds the game template from 0x81 (`restore_game_data_from_replay_header`
+/// copies it back): game type u16 at +0, sub type u16 at +2,..., team count u8 at
+/// +0x10. The game type at 0x81 equals the one at 0x3C in every capture.
+const HEADER_NUM_TEAMS: usize = 0x91;
 
 /// The little-endian u32 at `at`, if the payload reaches that far.
 fn word(payload: &[u8], at: usize) -> Option<u32> {

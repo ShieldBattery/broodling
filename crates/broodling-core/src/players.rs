@@ -113,6 +113,25 @@ impl Players {
         }
     }
 
+    /// The Top vs Bottom pass of `reset_trigger_alliance_matrix` (from (unnamed)):
+    /// for every pair of players 0 to 10 whose types are both non-zero, the alliance is 2 if
+    /// their forces are equal and 0 otherwise, and equal forces share vision. The diagonal of an
+    /// active player becomes 2; row and column 11 keep 1. No draws.
+    pub fn ally_forces(&mut self, players: &[PlayerSetup; PLAYERS]) {
+        for i in 0..PLAYERS - 1 {
+            for j in 0..PLAYERS - 1 {
+                if players[i].kind == 0 || players[j].kind == 0 {
+                    continue;
+                }
+                let same = players[i].force == players[j].force;
+                self.alliances[i][j] = if same { 2 } else { 0 };
+                if same {
+                    self.shared_vision[i] |= 1 << j;
+                }
+            }
+        }
+    }
+
     /// The player's level of an upgrade; 0 for a player or upgrade out of range.
     pub fn upgrade_level(&self, player: u8, upgrade: u8) -> u8 {
         self.upgrade_level
@@ -206,6 +225,32 @@ mod tests {
         assert_eq!(p.shared_vision[5], 1 << 5);
         assert_eq!(p.minerals[4], 50);
         assert_eq!(p.upgrade_max[2], upgrades::MAX_LEVEL);
+    }
+
+    #[test]
+    fn top_vs_bottom_allies_and_shares_vision_by_force() {
+        let mut setup = [PlayerSetup::default(); PLAYERS];
+        for (i, force) in [(0, 1), (1, 0), (2, 0), (3, 1)] {
+            setup[i] = PlayerSetup {
+                kind: player_kind::HUMAN,
+                race: 0,
+                force,
+            };
+        }
+        let mut p = Players::from_setup(&setup, 50);
+        p.ally_forces(&setup);
+        assert_eq!(p.alliances[0][3], 2);
+        assert_eq!(p.alliances[3][0], 2);
+        assert_eq!(
+            p.alliances[0][0], 2,
+            "an active player's diagonal becomes 2"
+        );
+        assert_eq!(p.alliances[0][1], 0);
+        assert_eq!(p.alliances[4][4], 1, "inactive slots keep the melee value");
+        assert_eq!(p.alliances[0][11], 1);
+        assert_eq!(p.shared_vision[1], 0b110);
+        assert_eq!(p.shared_vision[3], 0b1001);
+        assert_eq!(p.shared_vision[4], 1 << 4);
     }
 
     #[test]

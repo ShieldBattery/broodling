@@ -1,6 +1,7 @@
 //! Validation tooling: read dumps of the real game's simulation state and check the specs'
 //! claims against them.
 //!
+//! - [`captures`] finds the captures on disk and the dumps each holds.
 //! - [`dump`] parses a brooddump full-state dump (`.csv` plus `.bin`).
 //! - [`view`] reads the unit pool, the unit lists and the kernel globals out of one.
 //! - [`snapshot`] decodes the game's objects (units, sprites, images, bullets, orders) into a
@@ -10,6 +11,7 @@
 //!
 //! Nothing here is part of the simulation: it is I/O and checking, kept out of the core.
 
+pub mod captures;
 pub mod compare;
 pub mod dump;
 pub mod error;

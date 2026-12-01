@@ -127,4 +127,8 @@ pub struct GameSetup {
     pub game_sub_type: u16,
     pub players: [PlayerSetup; PLAYER_SLOTS],
     pub map: MapSetup,
+    /// The game template's team count (`num_teams`). Non-zero makes a team game (shared bases,
+    /// `create_team_game_starting_units`, `is_team_game`); zero for
+    /// melee and Top vs Bottom.
+    pub num_teams: u8,
 }
