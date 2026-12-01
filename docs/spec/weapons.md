@@ -218,7 +218,8 @@ All values 24.8 fixed, signed 32-bit compares unless noted.
 5. **Defensive matrix** (u16 matrix hp `M`, if not 0): `a = d <= M ? d : M`; `d -= a`;
    `damage_defensive_matrix(a)`: if `a < M`, `M -= a`; else `M = 0`, matrix timer
    0, front images 0x173..0x175 and back 0x176..0x178 removed. Then, if the timer is still set
-   and the unit is not burrowed, a hit overlay `0x179 + size index` on the unit or its subunit.
+   and the unit is not burrowed, a hit overlay `0x179 + size index` on the unit or its subunit
+   (added inside `damage_defensive_matrix`; witnessed frame by frame, TvZ 16790 to 16865).
 6. **Shields**, if the type has shields and shields `>= 0x100`: unless damage type 4 (ignore
    armor), `sa = plasma shields level (upgrade 0x0F) << 8` and `d = sa < d ? d - sa : 0x80`.
    Then `s = min(d, shields)`, `d -= s`.

@@ -16,13 +16,18 @@ const SUBUNIT: u32 = 0x10;
 impl Game {
     /// `get_sight_range` (vision.md 1.4) for a reveal, which never ignores blindness.
     pub(crate) fn unit_sight_range(&self, unit: Slot) -> u8 {
+        self.get_sight_range(unit, false)
+    }
+
+    /// `get_sight_range(unit, ignore_blindness)` (vision.md 1.4), in tiles.
+    pub(crate) fn get_sight_range(&self, unit: Slot, ignore_blindness: bool) -> u8 {
         let u = &self.units[unit];
         let flags = u.status_flags;
         let state = SightState {
             unfinished_building: flags & status::GROUNDED_BUILDING != 0
                 && flags & status::COMPLETED == 0
                 && !self.is_morphing_zerg_building(unit),
-            blind: u.blind != 0,
+            blind: !ignore_blindness && u.blind != 0,
             sight_upgraded: sight_upgrade(u.unit_id)
                 .is_some_and(|up| self.players.upgrade_level(u.player, up.0) != 0),
         };

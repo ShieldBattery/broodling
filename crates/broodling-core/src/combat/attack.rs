@@ -366,7 +366,7 @@ impl Game {
     }
 
     /// The target is visible to the unit's owner and detected (`unit_target_visibility_mask`).
-    pub(super) fn can_see(&self, unit: Slot, t: Slot) -> bool {
+    pub(crate) fn can_see(&self, unit: Slot, t: Slot) -> bool {
         let owner = self.units[unit].player;
         let sprite = self.units[t].flingy.sprite;
         sprite.is_some()
@@ -375,7 +375,7 @@ impl Game {
     }
 
     /// `unit_target_in_range(unit, d, target)`: box to box, with the moving lead.
-    fn target_in_range(&self, unit: Slot, d: u32, t: Slot) -> bool {
+    pub(crate) fn target_in_range(&self, unit: Slot, d: u32, t: Slot) -> bool {
         let (f, g) = (&self.units[unit].flingy, &self.units[t].flingy);
         let mut d = d as i32;
         if f.flags & fl::MOVING != 0

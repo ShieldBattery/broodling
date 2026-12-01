@@ -269,9 +269,14 @@ impl Game {
         }
         d = (u32::from(tu.effects.acid_spore_count) << 8).wrapping_add(d / divisor.max(1));
         d = d.max(0x80);
-        if tu.effects.matrix_absorb != 0 {
-            return self.mark_inexact(Inexact::Unsupported("a defensive matrix"));
+        let m = u32::from(tu.effects.matrix_absorb);
+        if m != 0 {
+            // A fully absorbed hit still costs 0x80, of shields or through the floor below.
+            let a = d.min(m);
+            d -= a;
+            self.damage_defensive_matrix(t, a);
         }
+        let tu = &self.units[t];
         let damage_type = weapons::DAMAGE_TYPE[usize::from(w)];
         let id = tu.unit_id.index();
         let mut s = 0u32;

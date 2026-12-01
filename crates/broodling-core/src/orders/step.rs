@@ -217,6 +217,7 @@ impl Game {
             0x84 => self.order_place_mine(unit),
             0x8b => self.order_scanner_sweep(unit),
             0x8c => self.order_scanner(unit),
+            0x8d => self.order_defensive_matrix(unit),
             0x65 => self.order_spread_creep_init(unit),
             0x85 => self.order_right_click(unit),
             0xa4 => self.order_init_pylon_power(unit),

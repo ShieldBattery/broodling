@@ -423,7 +423,11 @@ impl Game {
 
     /// `sprite_add_overlay_above_main_image` (`sprite_add_image_relative`): at
     /// offset (0, 0) directly before the main image, then direction index 0.
-    fn add_overlay_above_main_image(&mut self, sprite: Slot, image: ImageId) -> Option<Slot> {
+    pub(super) fn add_overlay_above_main_image(
+        &mut self,
+        sprite: Slot,
+        image: ImageId,
+    ) -> Option<Slot> {
         let main = self.sprites[sprite].main_image;
         let created = self.create_image(sprite, image, (0, 0), Placement::Before(main))?;
         if !self.images.is_live(created) {

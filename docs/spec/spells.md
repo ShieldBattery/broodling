@@ -212,13 +212,15 @@ Used by Defensive Matrix (2.4) and by Hallucination, Mind Control and Feedback (
 `range` from the caller:
 
 1. No `T`, or `check_tech_targeting(caster, tech, T, 0xE4, T's position)` fails: action error
-   (UI), `unit_begin_next_queued_or_idle_order`, false. **No `stop_moving`.**
+   (UI), `unit_begin_next_queued_or_idle_order`, false. **No `stop_moving`.** For tech 6 the
+   target fails only when invincible (unit flag 0x400_0000), in stasis or a units.dat building;
+   any owner, air or ground, hallucination or not.
 2. `energy < techdata energy << 8`: status message, begin next, false.
 3. `spell_cast_target_movement(caster, range)`: order target position and facing
    target = `T`'s position. If `T` is visible to the caster (as in 1.3 step 4) and
    `unit_target_in_range(caster, range, T)` (moving lead): `stop_moving`, then true unless the
-   facing target differs from the position and the circular distance between the facing and the
-   direction to it is **above 5**. Otherwise: at the move target and immovable → `stop_moving`,
+   facing target differs from the caster's position and the circular distance between the facing
+   and the direction to it is **above 5** (false then writes nothing more; the gate retries). Otherwise: at the move target and immovable → `stop_moving`,
    begin next, false; else `unit_update_move_target_unit_if_ready(T)` (or the position form
    without `T`), false.
 
@@ -373,16 +375,22 @@ spreads the damage to its passengers there, not here.
 get_sight_range(caster, 1) << 5, …)` (1.7; sight range in tiles ignoring blindness, 10 for a
 Science Vessel, so 320 pixels):
 
-1. `unit_spend_energy(100 << 8)`.
+1. `unit_spend_energy(techdata energy[6] << 8)` (100 << 8 in stock data), the cost prepare
+   checked.
 2. `apply_defensive_matrix(T)`: if the matrix timer is 0 and `T` is not burrowed,
-   front image `0x173 + size` as a top overlay (subunit or self) and back image `0x176 + size`
-   inserted into `T`'s **own** sprite (`sprite_insert_image_into_list`). Then timer (+0x1A0) =
-   **168** (0xA8) status ticks, absorb (+0x19E) = **0xFA00** (250 hp).
-3. Sound (local); image 0x21B added above the caster's main image (direction 0).
+   front image `0x173 + size` as a top overlay (subunit or self, at the head of the list) and back
+   image `0x176 + size` inserted directly after the main image of `T`'s **own** sprite
+   (`sprite_insert_image_into_list`), both at offset (0, 0), direction 0. Then timer
+   (+0x1A0) = **168** (0xA8) status ticks, absorb (+0x19E) = **0xFA00** (250 hp).
+3. Sound (`play_sound_at_unit`, fixed id, no draw); image 0x21B directly before the main image of
+   the caster's own sprite (`unit_add_overlay_above_main_image`), offset (0, 0),
+   direction 0.
 4. `unit_begin_next_queued_or_idle_order`.
 
 Recasting resets both values to full and adds no image. The matrix applies when the vessel is in
-range and facing, on the gate; there is no cooldown and no draw. Absorbing is `weapons.md` 1.7.
+range and facing, on the gate; there is no cooldown and no draw. Absorbing is `weapons.md` 1.7;
+the tick and expiry `unit-timers.md` 3.3 and 3.4. Witnessed: the cast at TvZ 16793, absorbs and
+hit flashes frame by frame to 16865, a matrix running out at 18136 and a second cast at 18215.
 
 ### 2.5 Lockdown
 
