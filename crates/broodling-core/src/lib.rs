@@ -6,6 +6,7 @@
 pub mod arena;
 pub mod bullet;
 pub mod cadence;
+mod cloak;
 pub mod collision;
 mod combat;
 pub mod command;

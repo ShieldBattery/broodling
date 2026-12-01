@@ -135,7 +135,9 @@ impl Game {
         };
         let cost = cloak_upkeep(u.unit_id.0) << 8;
         let u = &mut self.units[unit];
-        if u.status_flags & status::INVISIBILITY == 0 || u.status_flags & 0x800 != 0 {
+        if u.status_flags & status::INVISIBILITY == 0
+            || u.status_flags & status::PASSIVELY_CLOAKED != 0
+        {
             if u.energy != cap {
                 u.energy = u.energy.saturating_add(8).min(cap);
             }

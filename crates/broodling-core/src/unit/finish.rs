@@ -101,7 +101,8 @@ impl Game {
         }
         self.count_completed(unit, 1);
         if rf & INITIALLY_CLOAKED != 0 {
-            self.mark_inexact(Inexact::Unsupported("cloaking a unit"));
+            // While still hidden (vision.md 1.9).
+            self.cloak_unit(unit);
         }
         let sprite = self.units[unit].flingy.sprite;
         let hidden = sprite.is_some() && self.sprites[sprite].flags & sprite_flags::HIDDEN != 0;

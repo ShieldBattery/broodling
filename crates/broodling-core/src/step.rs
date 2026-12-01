@@ -84,8 +84,7 @@ impl Game {
             self.set_unit_context(u);
             self.step_hidden_unit_frame(u);
         }
-        // 11. The invisible list: no unit can gain an invisibility effect yet (cloaking reports
-        //     itself), so it is always empty.
+        self.refresh_invisible_units();
         self.update_protoss_building_power();
         // 13. The lurker hit ring advances one frame.
         self.lurker_ring.advance();
@@ -142,19 +141,6 @@ impl Game {
             .any(|u| self.units[u].unit_id.0 == DISRUPTION_WEB)
         {
             self.mark_inexact(Inexact::Unsupported("disruption web"));
-        }
-    }
-
-    /// Pass 8's invisibility work: the effect count zeroed, then the secondary order wait.
-    fn step_cloak_wait(&mut self, unit: Slot) {
-        let u = &mut self.units[unit];
-        u.invisibility_effects = 0;
-        if u.secondary_order_wait == 0 {
-            u.secondary_order_wait = 30;
-            // later: `update_cloak_state(unit, false)` (vision.md 1.8).
-            self.mark_inexact(Inexact::Unsupported("detection"));
-        } else {
-            u.secondary_order_wait -= 1;
         }
     }
 

@@ -156,7 +156,84 @@ impl Game {
         });
     }
 
-    // later: `update_image_draw_functions` and `refresh_image_draw_functions_for_cloak_state`
-    // move images between the 2..4 and 5..7 families by the local player's detection (sprites
-    // spec 8.3); they need vision.
+    /// Images not drawn while cloaked (images.dat) are hidden or shown.
+    fn hide_uncloakable(&mut self, image: Slot, hide: bool) {
+        let i = &mut self.images[image];
+        if images::ALWAYS_VISIBLE[i.id.index()] == 0 {
+            if hide {
+                i.flags |= image_flags::HIDDEN;
+            } else {
+                i.flags &= !image_flags::HIDDEN;
+            }
+        }
+    }
+
+    /// `set_draw_if_cloaked_flag_on_image_chain`, a cloak starting: images not
+    /// drawn while cloaked are hidden, and draw functions 0, 4 and 7 start the cloak at level 0,
+    /// timer 3 (a running decloak restarts).
+    pub(crate) fn start_cloak_images(&mut self, sprite: Slot) {
+        self.for_each_image(sprite, |g, image| {
+            g.hide_uncloakable(image, true);
+            let i = &mut g.images[image];
+            if matches!(i.draw_function, 0 | 4 | 7) {
+                i.draw_function = draw::CLOAKING;
+                i.draw_param = DrawParam { level: 0, timer: 3 };
+            }
+        });
+    }
+
+    /// `refresh_cloaked_sprite_draw_flags`, a decloak starting: draw functions 2
+    /// and 3 become 4, 5 and 6 become 7, at level 8, timer 3; hidden images are shown again.
+    pub(crate) fn start_decloak_images(&mut self, sprite: Slot) {
+        self.for_each_image(sprite, |g, image| {
+            let i = &mut g.images[image];
+            let to = match i.draw_function {
+                2 | 3 => Some(draw::DECLOAKING),
+                5 | 6 => Some(draw::DECLOAKING_LOCAL),
+                _ => None,
+            };
+            if let Some(to) = to {
+                i.draw_function = to;
+                i.draw_param = DrawParam { level: 8, timer: 3 };
+            }
+            g.hide_uncloakable(image, false);
+        });
+    }
+
+    /// `restore_image_draw_flags_after_cloak`: hidden images are shown again.
+    pub(crate) fn show_uncloakable_images(&mut self, sprite: Slot) {
+        self.for_each_image(sprite, |g, image| g.hide_uncloakable(image, false));
+    }
+
+    /// `update_image_draw_functions`, the local player detects the unit: on a
+    /// burrowed sprite draw functions 2..=7 become 0; otherwise 2..=4 move to 5..=7 and 0
+    /// becomes 6.
+    pub(crate) fn draw_detected(&mut self, sprite: Slot) {
+        let burrowed = self.sprites[sprite].flags & sprite_flags::BURROWED != 0;
+        self.for_each_image(sprite, |g, image| {
+            let f = g.images[image].draw_function;
+            let to = match f {
+                2..=7 if burrowed => draw::NORMAL,
+                2..=4 => f + 3,
+                0 if !burrowed => 6,
+                _ => return,
+            };
+            g.set_draw_function(image, to);
+        });
+    }
+
+    /// `refresh_image_draw_functions_for_cloak_state`, the local player does not
+    /// detect the unit: a burrowed sprite is drawn cloaked as by mode 3; otherwise 5..=7 move
+    /// back to 2..=4.
+    pub(crate) fn draw_undetected(&mut self, sprite: Slot) {
+        if self.sprites[sprite].flags & sprite_flags::BURROWED != 0 {
+            return self.set_unit_images_draw_function(sprite, 3, 0, 0);
+        }
+        self.for_each_image(sprite, |g, image| {
+            let f = g.images[image].draw_function;
+            if (5..=7).contains(&f) {
+                g.set_draw_function(image, f - 3);
+            }
+        });
+    }
 }

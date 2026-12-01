@@ -37,6 +37,8 @@ pub mod status {
     pub const CLOAKED: u32 = 0x200;
     pub const INVISIBILITY: u32 = REQUIRES_DETECTOR | CLOAKED;
     pub const DISABLED: u32 = 0x400;
+    /// Cloaked passively (the arbiter field, Zerg burrow): no cloak upkeep (vision.md 1.9).
+    pub const PASSIVELY_CLOAKED: u32 = 0x800;
     pub const ORDER_NOT_INTERRUPTIBLE: u32 = 0x1000;
     /// Set by `NoBreakCodeStart` with sprite flag 0x80 (sprites spec 6.6).
     pub const NO_BREAK: u32 = 0x2000;
@@ -124,6 +126,9 @@ pub struct StatusEffects {
     pub being_healed: u8,
 }
 
+/// The detection status of a unit whose detection is yet to be computed (vision.md 1.8).
+pub const NOT_COMPUTED: u32 = 0x8000_0000;
+
 /// One unit.
 ///
 /// The game overlays the worker, resource and building views in unions; they are kept apart
@@ -163,7 +168,8 @@ pub struct Unit {
     /// The connected unit (+0xC0): a larva's hatchery, a nuke's ghost.
     pub connected: Slot,
     pub last_attacking_player: u8,
-    /// Bit n: player n detects the unit (vision.md 1.8).
+    /// Bit n: player n detects the unit (vision.md 1.8); [`NOT_COMPUTED`] after a cloak until
+    /// the recompute that follows it. Read only while the unit has invisibility flags.
     pub detection_status: u32,
     /// Bit n: player n parasited the unit.
     pub parasites: u8,
@@ -215,7 +221,8 @@ pub struct Unit {
     pub path: Option<crate::path::PathId>,
     /// The cached terrain clearance rect (pathfinding.md 1.8.3; unit +0x194 in 64-bit).
     pub clearance: crate::finder::Rect,
-    /// `invisibility_effects` (vision.md 1.9), zeroed by passes 8 and 10.
+    /// `invisibility_effects` (vision.md 1.9): the effects keeping the unit cloaked this frame,
+    /// counted up by the order bodies and zeroed by passes 8 and 10 and at death.
     pub invisibility_effects: u8,
     pub worker: WorkerFields,
     pub resource: ResourceFields,
@@ -317,6 +324,13 @@ pub struct Units {
     pub player_links: Box<[Link]>,
     /// Each player's units, most recently created first.
     pub players: [List; 12],
+    /// The invisible list (`first_invisible_unit`, vision.md 1.9): units that gained an
+    /// invisibility effect while not yet cloaked (Cloak secondary order, burrow, the arbiter
+    /// field), newest at the head; pass 11 walks it from the head. A permanently cloaked unit
+    /// (Dark Templar, Observer) is never on it.
+    pub invisible: List,
+    /// One link per slot for [`Units::invisible`] (binary unit +0x160 prev, +0x168 next).
+    pub invisible_links: Box<[Link]>,
 }
 
 impl Units {
@@ -334,6 +348,8 @@ impl Units {
             revealers: List::EMPTY,
             player_links: vec![Link::UNLINKED; n].into_boxed_slice(),
             players: [List::EMPTY; 12],
+            invisible: List::EMPTY,
+            invisible_links: vec![Link::UNLINKED; n].into_boxed_slice(),
         }
     }
 

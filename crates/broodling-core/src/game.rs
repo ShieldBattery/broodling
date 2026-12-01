@@ -171,6 +171,10 @@ pub struct Game {
     pub(crate) splash_query: Vec<Slot>,
     /// Lurker spine hits of the last 32 frames (`weapons.md` 5.4).
     pub(crate) lurker_ring: crate::combat::LurkerRing,
+    /// `local_visions`: the players whose view the local client draws. It only chooses a cloaked
+    /// unit's draw-function family (`sprites.md` 8.3), which the dumps record. A replay with
+    /// every player's vision on, as the captures are taken, has every player bit.
+    pub local_visions: u8,
     limits: PoolLimits,
     /// Map size in pixels.
     pub(crate) map_size: (u16, u16),
@@ -235,6 +239,7 @@ impl Game {
             query: Vec::with_capacity(l.units as usize + 1),
             splash_query: Vec::with_capacity(l.units as usize + 1),
             lurker_ring: crate::combat::LurkerRing::default(),
+            local_visions: 0xff,
             limits: l,
             map_size: (
                 config.map_tiles.0.wrapping_mul(32),

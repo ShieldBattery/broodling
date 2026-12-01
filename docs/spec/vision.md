@@ -27,7 +27,17 @@ captures). All match exactly:
 Wrong variants of each of those rules fail against the same dumps. **Not witnessed:**
 line-of-sight blocking (every ground viewer in these captures stands on middle ground and none
 is near a cliff), parasite, shared vision, blindness, upgrades, revealers, dying and attacked
-units, and all of sprite visibility and detection (1.7 to 1.9).
+units, and sprite visibility (1.7).
+
+**Cloak, witnessed** on `anthem-long` (every 100 frames through 12300) and `anthem-f10895`
+(every frame 10895 to 11000), with the effect count and detection status of every unit compared:
+two Dark Templar trained from frame 9926 are cloaked in `finish_unit_post` while hidden, reach
+flags 0x300 when their images' cloak ends, are drawn in draw function 6 (the replay viewer's
+family), keep a detection status of their owner's bit alone, recompute it on the secondary order
+wait's cadence, and are never on the invisible list. Units created hold a detection status of
+0xFFFFFFFF until a cloak. **Not witnessed:** a detector in range (no dump shows a Dark Templar
+detected), reference clearing on lost detection, the invisible list, decloaking, burrow, the
+arbiter field and energy upkeep.
 
 ## 1. Contract
 
@@ -109,7 +119,9 @@ Hallucinations reveal like real units. Burrowed units reveal as ground units.
 
 `get_sight_range(unit, ignore_blindness)`, in tiles, checked in this order:
 
-1. A landed building that is not completed and is not a morphing Zerg building: **4**.
+1. A landed building that is not completed and is not a morphing Zerg building
+   (`unit_is_morphing_zerg_building`: not completed, and the current build queue
+   entry is 0x84, 0x85, 0x89, 0x90 or 0x92): **4**.
 2. Blind (unless ignored, and reveals never ignore it): **2**. Blind is unit +0x1B3, a mask of
    blinding players that Optical Flare ORs with `1 << caster's player` and Restoration clears
    (`spells.md` 2.8, 2.9); any nonzero value blinds *(inferred: the test was not read bit by
@@ -301,8 +313,18 @@ If the result equals the stored status and `force` is false, nothing else happen
 new status is stored, and with `lost = old & ~new` (an old 0x80000000 counts as
 `~new & 0xFF`), `clear_unit_references_for_player_mask` runs for every player bit
 in `lost & 0xFFF`, in increasing player order, over that player's unit list from its head,
-clearing each unit's references to this unit (the orders spec owns the reference list). The rest
-is local drawing (`sprites.md` 8.3).
+calling `clear_unit_references_to_unit` (the death path's, `death.md` 1.7) on each:
+targets, move targets, previous attacker, related unit, worker and add-on links, rally unit and
+queued orders that name this unit. No order is issued; an attack simply loses its target.
+
+Then, with `L = local_visions`: if `changed & L` is 0 and `force` is false,
+return. If the new status has a bit of `L`, `update_image_draw_functions` runs on
+the unit's sprite and its subunit's; otherwise the unit leaves the local selection, loses its
+selection circle, and `refresh_image_draw_functions_for_cloak_state` runs on both
+(`sprites.md` 6.4). Only the draw-function family depends on `L`. During replay playback `L` is
+`replay_visions & 0xFF` (`set_replay_player_vision`), every player's bit with all
+vision on; since the status always holds the owner's bit, a cloaked unit there is drawn in the
+5..=7 family. A subunit keeps the 0x80000000 its `cloak_unit` wrote: nothing recomputes it.
 
 **When it runs**:
 
@@ -310,8 +332,10 @@ is local drawing (`sprites.md` 8.3).
   the effect count is zeroed, then the secondary order wait (`kernel.md` 3.7) is decremented, or
   if it was 0, `update_cloak_state(unit, false)` runs and the wait becomes 30.
 - `cloak_unit`, at its end, then the wait becomes 30.
-- `update_unit_cloak_state_if_invisible` with `force` true, reached through a
-  callback object (vtable around (unnamed)) whose trigger was not found (8).
+- `update_unit_cloak_state_if_invisible` with `force` true, for every active unit
+  with flags 0x300, from `refresh_replay_vision` when a replay viewer toggles a
+  player's vision. That recomputes off cadence and can clear references, so a capture must not
+  toggle vision.
 
 `unit_burrow` and map traps on completion set the status to 0x80000000 and the
 wait to 0, so they are evaluated in the next pass 8.
@@ -335,34 +359,76 @@ still invisible until its transition ends.
 
 - Pass 8 zeroes the count of every active unit with flags 0x300; the hidden pass (pass 10) does
   the same for hidden units.
-- During the order bodies, `unit_add_invisibility_effect` increments it. If it was
-  0 and the unit is not yet invisible (0x100 clear), the unit is linked at the **head** of the
-  invisible list if its `next` link is null *(part of this function is obfuscated)*. Callers:
-  the Cloak secondary order 0x6D (`order_cloak`, every frame), `unit_burrow` (its only
-  caller is the Spider Mine's order), `unit_set_cloaked`, `cloak_unit` for burrowed
-  units, and the arbiter field. Zerg burrow (order 0x74) does not call `unit_burrow`: it sets
-  secondary 0x6D, whose effect leads pass 11 into `cloak_unit`'s burrowed path
-  (`unit-modes.md` 1.9).
+- During the order bodies, `unit_add_invisibility_effect`
+  increments it. If it was 0, the unit lacks 0x100 and its `next` link is null, the unit is
+  linked at the **head** of the invisible list. The obfuscated middle is an `rdtsc`-gated
+  integrity check that writes no game state (read whole in the 32-bit build). The test reads only
+  `next`, so a listed tail would be linked again; no stock path reaches that, since every listed
+  unit has 0x100 or is unlinked by the same frame's pass 11. Callers: the Cloak secondary order
+  0x6D (`order_cloak` is exactly this call), `unit_burrow` (its only caller is the
+  Spider Mine's order), `unit_set_cloaked`, `cloak_unit` for burrowed units, and the
+  arbiter field. Zerg burrow (order 0x74) does not call `unit_burrow`: it sets secondary 0x6D,
+  whose effect leads pass 11 into `cloak_unit`'s burrowed path (`unit-modes.md` 1.9). Secondary
+  orders do not run on a disabled unit, so a disabled cloaker loses its effect and decloaks in
+  that frame's pass 11.
 - **Arbiter field** (`order_cloaking_nearby_units`, secondary order 0x83, run only
   when the arbiter is not disabled): range = the arbiter's attack range for its air weapon;
   square of that half-size around it, with left/top clamped to 0 and, only when they were not
   clamped, right/bottom clamped to the map size in pixels; border query; each unit that is not
   of the arbiter family, not a building, not a hallucination, not a single-entity type, not
   0x0E, whose order is not 0xAE (warp-in), with the **same owner**, and within range by the
-  distance test of 1.8: effect +1, flag 0x800 set.
+  distance test of 1.8: effect +1, flag 0x800 set. A permanently cloaked unit already has 0x100,
+  so it is counted but never linked, and its 0x800 is never cleared.
 - Pass 11 (`refresh_invisible_unit_cloak_states`), the invisible list from the
-  head, next chosen before each step:
-  - count 0: unlink (`unit_leave_invisible_list_if_uncounted`), clear 0x800, then
-    `decloak_unit`: burrowed, draw functions reset and flags 0x300 cleared;
-    otherwise 0x100 cleared, 0x200 set, decloak transition on the unit and its subunit;
+  head, `next` read before each step:
+  - count 0: `unit_leave_invisible_list_if_uncounted` unlinks it, zeroes its links
+    and clears 0x800; then `decloak_unit`;
   - count nonzero: if not burrowed, secondary order 0x6D, count exactly 1 and 0x800 set, clear
-    0x800; then if 0x100 is clear, `cloak_unit`: burrowed, add an effect, draw mode 3, flags
-    `|= 0x300`, secondary order 0x6D; otherwise 0x200 cleared and 0x100 set on the unit and its
-    subunit, cloak transition. Either way the detection status becomes 0x80000000 and is
-    recomputed at once.
-- Units.dat flag 0x400000 (permanently cloaked) units are cloaked when finished.
+    0x800; then if 0x100 is clear, `cloak_unit`.
 
-Energy drain for cloaking belongs to the orders and status-timer specs.
+**`cloak_unit(U)`**. A sound and a local UI refresh, then:
+
+- not burrowed (unit flag 0x10): `set_draw_if_cloaked_flag_on_image_chain` (
+  `sprites.md` 6.4: images not drawn while cloaked hidden, draw functions 0, 4 and 7 set to 2 at
+  level 0, timer 3), flags `= flags & ~0x200 | 0x100`, detection status 0x80000000; the same
+  three on the subunit;
+- burrowed and 0x100 clear: an effect added, `set_unit_images_draw_function(mode 3)`, flags
+  `|= 0x300`, secondary order 0x6D (`unit_set_secondary_order_if_changed`), detection status
+  0x80000000;
+- then always `update_cloak_state(U, false)` and secondary order wait 30.
+
+A unit above ground therefore needs detection (0x100) at once and gains 0x200 when its images'
+cloak transition finishes, on the 32nd image step (`sprites.md` 6.3). Both draw families take the
+same steps, so the flags' timing does not depend on the local view.
+
+**`decloak_unit(U)`**. A sound and a local UI refresh, then, burrowed:
+`reset_image_draw_functions`, hidden images shown again (`restore_image_draw_flags_after_cloak`),
+flags 0x300 cleared. Otherwise `refresh_cloaked_sprite_draw_flags` (
+draw functions 2 and 3 to 4, 5 and 6 to 7, at level 8, timer 3; hidden images shown), flags
+`= flags & ~0x100 | 0x200`, the same on the subunit. It writes neither the detection status, the
+secondary order nor the wait. The decloak transition clears the flags after 36 image steps, and
+until then the unit is still invisible to players who do not detect it.
+
+**Permanent cloak** (units.dat flag 0x400000: Dark Templar, Observer). `finish_unit_post` calls
+`cloak_unit` after completing the unit and before showing it (`order_warp_in` does
+the same at its state 1 on signal 1). Such a unit never gains an effect and is never on the
+invisible list; only pass 8's cadence recomputes its detection.
+
+**Death** (`unit_death_cleanup`,, non-buildings only): count 0,
+`unit_leave_invisible_list_if_uncounted`, and `decloak_unit` if 0x100 is set, so a dying Dark
+Templar starts its decloak.
+
+**Energy** (`step_unit_timers`, `unit-timers.md`): a completed, non-hallucinated spellcaster with
+flags 0x300 and no 0x800 pays `unit_cloak_upkeep_cost` (10 for the Ghost family and
+0x33, 13 for the Wraith family, else 0) each frame; without the energy, a secondary order 0x6D
+becomes 0x17, so that frame's body adds no effect and pass 11 decloaks the unit.
+
+**Commands.** `recv_cloak`: for each selected unit passing
+`check_tech_use_requirements(unit_cloaking_tech_id(U))` (10 for the Ghost family and
+0x33, 9 for the Wraith family, else 0x2C), `start_cloaking`: nothing if 0x100 is
+set; the tech's energy cost (`<< 8`) is required and spent unless the energy cheat is on; then
+secondary order 0x6D. `recv_decloak`: the same check, then secondary order 0x6E,
+whose body (`order_decloak`) sets secondary order 0x17.
 
 ### 1.10 Game start
 
@@ -515,16 +581,17 @@ ShieldBattery: no `LogicFix` touching vision was looked for; not checked.
 
 - Resolved: the initial shared vision words are `1 << p` (`map-init.md`), so only slots 8..=11
   start with bits above 0xFF.
-- What triggers the `update_cloak_state(force = true)` callback. If a replay
-  viewer's vision change runs it, detection could be recomputed off cadence and clear references
-  early, making a replay's outcome depend on the viewer.
+- *(Answered in 1.8.)* The `update_cloak_state(force = true)` callback runs when a replay viewer
+  toggles a player's vision: a replay's outcome can depend on its viewer. Captures leave vision
+  alone.
+- `play_sound_at_unit`, called by `cloak_unit` and `decloak_unit`, is obfuscated in both builds;
+  no draw is inferred, and the captures' draw counts agree (Anthem, through frame 12300).
 - *(Answered in `creep.md` 2.5.)* `refresh_creep_borders_around_tile`, called from the local
   terrain refresh, writes only the creep border array and megatile bit 15, which the simulation
   never reads. Tile bit 0x40000000 is read by the creep border update through the callback
   (unnamed) and by UI-only building placement (`also_invisible = 1`); neither is simulation.
-- `unit_add_invisibility_effect` links a unit at the list head when its `next` is null, which a
-  list tail also satisfies; the obfuscated middle may guard this. Witness with two cloaking
-  units.
+- *(Answered in 1.9.)* `unit_add_invisibility_effect`'s obfuscated middle is an integrity check;
+  the `next`-only test stands, and no stock path reaches a listed tail without 0x100.
 - The conditions under which `unhide_unit_and_activate` and `move_unit_to_unit_position` reveal.
 - Which damage paths pass the reveal flag to `unit_was_hit` (weapons spec).
 - Whether doodad or door state changes can alter the height bits; only Use Map Settings

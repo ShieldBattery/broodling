@@ -153,8 +153,13 @@ impl Game {
             self.end_collision_tracking(unit);
         }
         let flags = self.units[unit].status_flags;
-        if rf & BUILDING == 0 && flags & status::INVISIBILITY != 0 {
-            self.mark_inexact(Inexact::Unsupported("a cloaked unit's death"));
+        if rf & BUILDING == 0 {
+            // `unit_clear_invisibility_effects`.
+            self.units[unit].invisibility_effects = 0;
+            self.leave_invisible_list_if_uncounted(unit);
+            if flags & status::REQUIRES_DETECTOR != 0 {
+                self.decloak_unit(unit);
+            }
         }
         if flags & status::GROUNDED_BUILDING != 0 {
             // Step 12 acts only on an add-on, research, an upgrade, a queued unit or a Zerg
@@ -246,7 +251,7 @@ impl Game {
     }
 
     /// `clear_unit_references_to_unit` on one unit and its subunit.
-    fn clear_references_to(&mut self, u: Slot, dead: Slot) {
+    pub(crate) fn clear_references_to(&mut self, u: Slot, dead: Slot) {
         let dead_pos = self.units[dead].flingy.position;
         let r = &mut self.units[u];
         for t in [

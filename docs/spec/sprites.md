@@ -425,9 +425,18 @@ when they inherit a cloak (3.3), so they finish together.
   3. Callers: cloak, burrow, construction switch, transforms.
 - `reset_image_draw_functions`: draw functions 2..=7 become 0 (decloak of a
   burrowed unit, which also clears the unit's invisibility flags directly).
+- `set_draw_if_cloaked_flag_on_image_chain` (from `cloak_unit`): images not drawn
+  while cloaked get 0x40; draw functions 0, 4 and 7 become 2 at level 0, timer 3, written
+  directly (a running decloak restarts its cloak from level 0).
+- `refresh_cloaked_sprite_draw_flags` (from `decloak_unit`): draw functions 2 and 3
+  become 4, 5 and 6 become 7, at level 8, timer 3; then images not drawn while cloaked lose 0x40.
+  `restore_image_draw_flags_after_cloak` is that second half alone.
 - `update_image_draw_functions` and `refresh_image_draw_functions_for_cloak_state`
    move images between the 2..4 and 5..7 families according to whether the
-  **local** player detects the unit (`update_cloak_state`). See 8.3.
+  **local** player detects the unit (`update_cloak_state`). The first, on a sprite
+  without the burrowed flag (sprite 0x40), adds 3 to 2..=4 and turns 0 into 6; on a burrowed one
+  it turns 2..=7 into 0. The second subtracts 3 from 5..=7, or on a burrowed sprite does mode 3
+  of `set_unit_images_draw_function`. See 8.3.
 - `sprite_set_hallucination_draw_mode`: draw functions 0 and 0x10 become 0x10.
 
 `image_set_draw_function` sets redraw, and 0x11 resets its parameter to 0x0230.
