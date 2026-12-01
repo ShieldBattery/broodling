@@ -6,6 +6,9 @@
 # -SbPlayback plays the replay as ShieldBattery does (`docs/spec/live-vs-replay.md` 3) rather than
 # as the stock client does. The capture's `mode` file records which: `stock` or `sb-playback`.
 #
+# Captures run side by side, up to -MaxParallel games at once across the whole machine; start as
+# many as you like and the rest wait their turn. -TimeoutSec counts only the game's own run.
+#
 # The game runs in the background (no focus, no cursor capture, muted) at 16x replay speed. Dumps land in
 # <OutDir>\dumps; see brooddump's full_dump config for the meaning of the options. Nothing from
 # brooddump is copied here: this only launches it.
@@ -18,7 +21,9 @@ param(
     [string]$Static = "init",
     [string]$Brooddump = "",
     [int]$TimeoutSec = 600,
-    [switch]$SbPlayback
+    [switch]$SbPlayback,
+    # 1 until brooddump gets past the game's own check for another running instance.
+    [int]$MaxParallel = 1
 )
 $ErrorActionPreference = "Stop"
 
@@ -32,15 +37,11 @@ New-Item -ItemType Directory -Force $OutDir | Out-Null
 $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 $dumpDir = Join-Path $OutDir "dumps"
 
-# One capture at a time on this machine: the wait below takes every new StarCraft process for
-# its own, so two captures running together would wait on, or time out and kill, each other's.
-$lock = New-Object System.Threading.Mutex($false, "Global\broodling-capture")
-try { [void]$lock.WaitOne() } catch {
-    # A capture that died holding the lock leaves it abandoned, which still grants it here.
-    if ($_.Exception.GetBaseException() -isnot [System.Threading.AbandonedMutexException]) { throw }
-}
-
-$before = @(Get-Process StarCraft -ErrorAction SilentlyContinue | ForEach-Object Id)
+# Several captures may run at once, each watching only the game its own launcher started. A
+# machine-wide semaphore keeps the number of games running together to $MaxParallel (the first
+# capture to create it fixes the count until every capture has exited).
+$slots = New-Object System.Threading.Semaphore($MaxParallel, $MaxParallel, "Global\broodling-capture-slots")
+[void]$slots.WaitOne()
 
 foreach ($k in @(Get-ChildItem Env: | Where-Object { $_.Name -like "BROODDUMP_*" })) {
     Remove-Item "Env:$($k.Name)"
@@ -57,26 +58,29 @@ if ($SbPlayback) { $env:BROODDUMP_SB_PLAYBACK = "1" }
 # The playback mode the dumps are of, read by the oracle tests.
 Set-Content -LiteralPath (Join-Path $OutDir "mode") -Value $(if ($SbPlayback) { "sb-playback" } else { "stock" }) -Encoding ascii
 
-$launcher = Start-Process -FilePath $launcherExe `
-    -ArgumentList @("--replay", "`"$Replay`"", "--exit-frame", "$ExitFrame") `
-    -WorkingDirectory $Brooddump -PassThru -NoNewWindow `
-    -RedirectStandardOutput (Join-Path $OutDir "launcher.out") `
-    -RedirectStandardError (Join-Path $OutDir "launcher.err")
-
 $t0 = Get-Date
-while ($true) {
-    Start-Sleep -Milliseconds 500
-    $elapsed = ((Get-Date) - $t0).TotalSeconds
-    $scr = @(Get-Process StarCraft -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id })
-    if ($launcher.HasExited -and $scr.Count -eq 0 -and $elapsed -gt 5) { break }
-    if ($elapsed -gt $TimeoutSec) {
-        $scr | Stop-Process -Force -ErrorAction SilentlyContinue
-        if (-not $launcher.HasExited) { $launcher | Stop-Process -Force -ErrorAction SilentlyContinue }
-        $lock.ReleaseMutex()
-        throw "timed out after $TimeoutSec s"
+try {
+    $launcher = Start-Process -FilePath $launcherExe `
+        -ArgumentList @("--replay", "`"$Replay`"", "--exit-frame", "$ExitFrame") `
+        -WorkingDirectory $Brooddump -PassThru -NoNewWindow `
+        -RedirectStandardOutput (Join-Path $OutDir "launcher.out") `
+        -RedirectStandardError (Join-Path $OutDir "launcher.err")
+    # The game is the launcher's child, and stays recorded as such after the launcher exits.
+    $mine = "Name='StarCraft.exe' AND ParentProcessId=$($launcher.Id)"
+    while ($true) {
+        Start-Sleep -Milliseconds 500
+        $elapsed = ((Get-Date) - $t0).TotalSeconds
+        $scr = @(Get-CimInstance Win32_Process -Filter $mine -ErrorAction SilentlyContinue)
+        if ($launcher.HasExited -and $scr.Count -eq 0 -and $elapsed -gt 5) { break }
+        if ($elapsed -gt $TimeoutSec) {
+            $scr | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            if (-not $launcher.HasExited) { $launcher | Stop-Process -Force -ErrorAction SilentlyContinue }
+            throw "timed out after $TimeoutSec s"
+        }
     }
+} finally {
+    [void]$slots.Release()
 }
-$lock.ReleaseMutex()
 
 # Keep the replay beside its dumps, unless it was played from there already.
 if ((Split-Path -Parent $Replay) -ne $OutDir) { Copy-Item -LiteralPath $Replay -Destination $OutDir -Force }
