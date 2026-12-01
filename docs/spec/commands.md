@@ -710,7 +710,10 @@ order is activated (`do_next_queued_order`: the queued fow for a positional orde
   behind 0x85 survive.
 
 Witnessed: Pole Star frame 4862 (`polestar-long`), an SCV right-clicking a fogged Vespene Geyser
-(fow 0xBC) gets 0x85, exact through frame 5100.
+(fow 0xBC) gets 0x85, exact through frame 5100; and a Probe right-clicking a fogged mineral
+field (fow 0xB2) on Anthem, frame 2407 (`anthem-long`), exact through frame 2500. The 8 case
+gives the subunit no order, unlike step 4.8. Two independent readings of (unnamed) and
+(unnamed) (the Pole Star and Zerg branches) agreed on every point.
 
 ### 4.3 Targeted order (0x15, 0x61)
 
