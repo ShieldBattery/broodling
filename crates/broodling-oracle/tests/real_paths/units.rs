@@ -149,6 +149,18 @@ impl Units for DumpUnits<'_> {
         }
     }
 
+    fn collision_rect(&self, unit: Slot) -> FinderBox {
+        let c = self.unit(unit);
+        let p = c.flingy.position;
+        let [l, t, r, b] = broodling_rules::generated::units::BOUNDS[usize::from(c.unit_id)];
+        FinderBox {
+            left: i32::from(p.x.wrapping_sub(l)),
+            top: i32::from(p.y.wrapping_sub(t)),
+            right: i32::from(p.x.wrapping_add(r)),
+            bottom: i32::from(p.y.wrapping_add(b)),
+        }
+    }
+
     fn blocks_pathing(&self, candidate: Slot) -> bool {
         let c = self.unit(candidate);
         if self.all_block {

@@ -141,7 +141,12 @@ pub(super) fn sprite(
         let at = format!("{at} image {k} (id {})", t.image_id);
         let st = m.iscript;
         c.check("image.flags", &at, t.flags, m.flags);
-        c.check("image.draw function", &at, t.drawfunc, m.draw_function);
+        c.check(
+            "image.draw function",
+            &at,
+            cloak_family(t.drawfunc),
+            cloak_family(m.draw_function),
+        );
         // A remap image's parameter is a pointer to a local colour table.
         if t.drawfunc != DRAWFUNC_REMAP {
             c.check(
@@ -176,4 +181,13 @@ pub(super) fn sprite(
         );
         c.check("image.iscript wait", &at, t.iscript.wait, st.wait);
     }
+}
+
+/// A cloaked image's draw function with the local view's choice taken out: 5, 6 and 7 (drawn as
+/// the local view detects it) become 2, 3 and 4. Which family a capture shows follows the
+/// viewer's `local_visions` (`sprites.md` 8.3), which no simulation result reads and which the
+/// captures do not hold to one value (an Observer only player 11 detects is drawn detected in
+/// `turret23-f23360` 23367 and undetected in `tvb6-f47220` 47224).
+fn cloak_family(f: u8) -> u8 {
+    if (5..=7).contains(&f) { f - 3 } else { f }
 }

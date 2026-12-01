@@ -309,8 +309,11 @@ group of the unit's region (`get_unit_pathing_region`) equals the group of the p
 4. **Target unit** (only when near): the unit's move-target unit; if none, the first candidate of
    `find_unit_collision_candidates_at_position(unit, endpoint)` (unit-finder.md 4.1) that
    `unit_blocks_pathing_for_unit` (1.6.3) accepts. A beacon is dropped.
-5. With a target unit: its collision box grown by the mover, `L - right - 1`, `R + left + 1`,
-   `T - bottom - 1`, `B + top + 1`. If the start point lies on that box's border (x on the left or
+5. With a target unit: its collision box (`unit_collision_rect`: position less and
+   plus the type's extents, not its finder box) grown by the mover, `L - right - 1`,
+   `R + left + 1`, `T - bottom - 1`, `B + top + 1`. A target unit loaded into a transport has no
+   finder box but keeps its position, so units following it stop on that box's border
+   (witnessed: a 2021 replay at 24876, `turret30-f24870`). If the start point lies on that box's border (x on the left or
    right edge with y in range, or y on the top or bottom edge with x in range, inclusive,
    (unnamed) to (unnamed)), the result is one waypoint at the start, and the endpoint becomes
    the start point too. "Reached final endpoint" is set and "stuck" is clear. Done,

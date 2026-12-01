@@ -134,6 +134,10 @@ pub trait Units {
     fn finder_indices(&self, unit: Slot) -> [u32; 4];
     /// The unit's stored finder box.
     fn finder_box(&self, unit: Slot) -> FinderBox;
+    /// `unit_collision_rect`: the unit's position less and plus its type's
+    /// extents, in 16 bits. Unlike [`Self::finder_box`] it is defined for a unit outside the
+    /// finder, such as one loaded into a transport.
+    fn collision_rect(&self, unit: Slot) -> FinderBox;
     /// `unit_blocks_pathing_for_unit(candidate, mover)` (spec 1.6.3): (at its move target, or the
     /// exempt unit, or the include flag set) and not a map door and
     /// `unit_blocks_movement_of_unit(candidate, mover)`.

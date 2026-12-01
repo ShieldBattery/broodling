@@ -246,7 +246,10 @@ impl Game {
         }
     }
 
-    /// `update_selection_hotkey`.
+    /// `update_selection_hotkey`. Add counts the tags it has stored so far, for
+    /// the duplicate scan and the group-selectable test, and writes its next tag at that count
+    /// before testing for 12: so adding to a full group writes one tag over the first tag of the
+    /// next group in the array (`commands.md` 3.5).
     fn update_hotkey(&mut self, player: u8, index: usize, replace: bool) {
         if replace {
             self.selections.groups[index] = [0; SELECTION_SIZE];
@@ -255,23 +258,34 @@ impl Game {
         {
             return;
         }
-        let mut group = self.selections.groups[index];
-        let n = group_len(&group);
-        let mut len = n;
+        let mut len = group_len(&self.selections.groups[index]);
         let sel = self.selections.units[usize::from(player)];
         for &u in sel.iter().take_while(|s| s.is_some()) {
-            if self.units[u].player != player || len >= SELECTION_SIZE {
+            if self.units[u].player != player {
                 break;
             }
             let tag = self.command_tag(u);
-            if !replace && (group[..n].contains(&tag) || (n != 0 && !self.can_be_group_selected(u)))
+            if !replace
+                && (self.selections.groups[index][..len].contains(&tag)
+                    || (len != 0 && !self.can_be_group_selected(u)))
             {
                 continue;
             }
-            group[len] = tag;
+            if len < SELECTION_SIZE {
+                self.selections.groups[index][len] = tag;
+            } else if let Some(next) = self.selections.groups.get_mut(index + 1) {
+                next[0] = tag;
+            } else {
+                // Player 7's group 17 has nothing after it in the array.
+                return self.mark_inexact(crate::game::Inexact::NonStock(
+                    "adding to a full last hotkey group",
+                ));
+            }
             len += 1;
+            if len >= SELECTION_SIZE {
+                break;
+            }
         }
-        self.selections.groups[index] = group;
     }
 
     /// `recall_selection_hotkey`: rewrites the group as it walks it.

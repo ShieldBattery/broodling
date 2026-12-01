@@ -368,11 +368,16 @@ player's group 0 *(no client sends it)*.
    the command does nothing. The group's count `n` is its number of leading non-zero tags; dead
    units' tags count.
 3. Walk the selection in slot order and stop at the first empty slot **or the first unit not
-   owned by `command_user`**. For each unit:
+   owned by `command_user`**. For each unit, with `n` the count so far (it grows as tags are
+   stored):
    - Assign appends its tag.
    - Add skips it if its tag is already among the first `n`. It appends it if `n == 0`, or if it is
      group-selectable.
-4. Stop at 12 tags.
+4. A tag is written at index `n` **before** the test for 12, and the loop stops once `n` reaches
+   12. So adding to a full group writes one tag past it, over tag 0 of the next group in the array
+   (the next player's group 0 after group 17; player 7's group 17 has no next group, which the
+   engine reports as non-stock). Witnessed: a legacy 1.16 replay at 17815 (`turret23-f17810`),
+   where an add to a full group 1 put a unit into group 2.
 
 **Recall** (`recall_selection_hotkey`):
 

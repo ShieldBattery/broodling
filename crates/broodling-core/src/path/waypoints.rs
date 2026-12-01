@@ -140,7 +140,9 @@ impl Searcher {
                 .or_else(|| units.collision_candidate(s.endpoint))
                 .filter(|&u| !units.is_beacon(u));
             if let Some(u) = unit {
-                let b = units.finder_box(u);
+                // `unit_collision_rect`, not the finder box: a move-target unit loaded into a
+                // transport has none, but keeps its last position (`turret30-f24870` 24876).
+                let b = units.collision_rect(u);
                 let e = mover.extents;
                 let grown = [
                     b.left - i32::from(e.right) - 1,

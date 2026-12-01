@@ -111,6 +111,18 @@ impl Units for View<'_> {
         })
     }
 
+    fn collision_rect(&self, unit: Slot) -> FinderBox {
+        let u = &self.units[unit];
+        let p = u.flingy.position;
+        let [l, t, r, b] = units::BOUNDS[u.unit_id.index()];
+        FinderBox {
+            left: i32::from(p.x.wrapping_sub(l)),
+            top: i32::from(p.y.wrapping_sub(t)),
+            right: i32::from(p.x.wrapping_add(r)),
+            bottom: i32::from(p.y.wrapping_add(b)),
+        }
+    }
+
     fn blocks_pathing(&self, candidate: Slot) -> bool {
         (self.at_move_target(candidate) || candidate == self.exempt || self.include_unreached)
             && !is_door(self.units[candidate].unit_id.0)

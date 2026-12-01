@@ -93,6 +93,14 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("nostalgia-f7660", 7860),
     ("nydus-f27150", 27284),
     ("noexit-f18490", 18640),
+    ("turret23-long", 23000),
+    ("turret23-f17810", 17819),
+    ("turret23-f23360", 23379),
+    ("turret-f23760", 23900),
+    ("turret30-long", 29500),
+    ("turret30-f24870", 24879),
+    ("turret-f30430", 30560),
+    ("tvb6-f47220", 47298),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

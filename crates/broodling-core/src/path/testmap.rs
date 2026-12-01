@@ -130,6 +130,9 @@ impl Units for TestUnits {
     fn finder_box(&self, unit: Slot) -> FinderBox {
         self.boxes[unit.index()]
     }
+    fn collision_rect(&self, unit: Slot) -> FinderBox {
+        self.boxes[unit.index()]
+    }
     fn blocks_pathing(&self, candidate: Slot) -> bool {
         self.active(candidate)
     }
