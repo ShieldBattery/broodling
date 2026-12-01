@@ -359,7 +359,22 @@ pub fn soak(dir: &Path, workers: usize) -> String {
     let replays = replays_under(dir);
     let t = Instant::now();
     let results = run(&replays, workers);
+    if let Ok(what) = std::env::var("BROODLING_SOAK_WHERE") {
+        where_first(&results, &what);
+    }
     report(&results, t.elapsed().as_secs_f64(), workers)
+}
+
+/// To stderr, each replay whose first departure contains `what`: its position and frame, so a
+/// row of the report can be followed to a replay to capture.
+fn where_first(results: &[Played], what: &str) {
+    for p in results {
+        if let Outcome::Inexact { first, frame, .. } = &p.outcome
+            && first.contains(what)
+        {
+            eprintln!("#{} frame {frame}: {first}", p.index);
+        }
+    }
 }
 
 #[cfg(test)]

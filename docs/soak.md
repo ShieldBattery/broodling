@@ -9,7 +9,8 @@ the remaining build work is ordered. Regenerate with
 cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir> > docs/soak.md
 ```
 
-(then put this header back). The `soak` profile is release with overflow checks, so an
+(then put this header back). `BROODLING_SOAK_WHERE=<text>` also prints to stderr, for each
+replay whose first departure contains the text, its position and frame. The `soak` profile is release with overflow checks, so an
 overflow is caught as a panic. The corpus below is a private folder of 5124 replays of every
 kind; the report is aggregates only, and names a replay, when it must, by its position in the
 sorted listing.
