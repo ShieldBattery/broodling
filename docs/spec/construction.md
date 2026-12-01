@@ -489,7 +489,9 @@ building of race 2** whose owner's record type is not 3 (rescuable):
 - `was_enabled` = the disabled flag (0x400) was clear.
 - Powered if its type lacks flag 0x80000, or a pylon passes 1.1.4 at the unit's position. Powered:
   clear the flag; if completed and it was disabled: anim 0x1B, then if it is building something or
-  upgrading (`unit_is_constructing_order_target`, `unit_is_upgrading`) anim 0x13.
+  upgrading (`unit_is_constructing_order_target`: order 0x1F with an incomplete
+  target; `unit_is_upgrading`: upgrade not 0x3D; research is not tested) anim 0x13.
+  All three animations are forced. Witnessed: a busy building repowered (`power-f5432`).
 - Unpowered: set the flag; run to idle (`orders.md` 1.4 step 9); if completed and it was enabled,
   anim 0x18.
 

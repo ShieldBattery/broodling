@@ -69,6 +69,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("polestar-f9895", 106),
     ("polestar-long", 228),
     ("polestar-windows", 205),
+    ("power-f5432", 69),
     ("ptz-long", 204),
     ("ptz-windows", 174),
     ("pvp-long", 188),

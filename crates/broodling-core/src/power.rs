@@ -1,7 +1,7 @@
 //! Pylon power (`construction.md` 1.1.4, 1.4.3; `orders.md` 0xA4): the pylon list, the psi field
 //! mask, the power test and the power refresh of kernel pass 12.
 
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::{ChooseAfter, Link, List, Slot};
 use crate::unit::status;
 use broodling_rules::generated::units;
@@ -148,20 +148,24 @@ impl Game {
             if powered {
                 self.units[u].status_flags &= !status::DISABLED;
                 if completed && was_disabled {
-                    self.unit_set_animation(u, Animation::Enable, false);
-                    let busy = self.units[u].building.upgrade != 0x3d
-                        || self.units[u].building.tech != 0x2c
-                        || self.units[u].secondary_order.0 == 0x26;
-                    if busy {
-                        // later: Working again for a building that is constructing or upgrading.
-                        self.mark_inexact(Inexact::Unsupported("powering a busy building"));
+                    self.unit_set_animation(u, Animation::Enable, true);
+                    // `unit_is_constructing_order_target` (order 0x1F on an
+                    // incomplete target) or `unit_is_upgrading`; research is not
+                    // tested.
+                    let r = &self.units[u];
+                    let t = r.order_target.unit;
+                    let constructing = r.order.0 == 0x1f
+                        && t.is_some()
+                        && self.units[t].status_flags & status::COMPLETED == 0;
+                    if constructing || r.building.upgrade != 0x3d {
+                        self.unit_set_animation(u, Animation::IsWorking, true);
                     }
                 }
             } else {
                 self.units[u].status_flags |= status::DISABLED;
                 self.reset_unbreakable_iscript(u);
                 if completed && !was_disabled {
-                    self.unit_set_animation(u, Animation::Disable, false);
+                    self.unit_set_animation(u, Animation::Disable, true);
                 }
             }
         }

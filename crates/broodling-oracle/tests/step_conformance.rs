@@ -89,6 +89,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("polestar-f9895", 105),
     ("polestar-long", 2),
     ("polestar-windows", 200),
+    ("power-f5432", 68),
     ("ptz-long", 0),
     ("ptz-windows", 170),
     ("pvp-long", 0),

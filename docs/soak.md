@@ -23,70 +23,54 @@ its first 16), not only the first.
 
 | outcome | replays |
 |---|---:|
-| exact to the end | 2773 |
-| left the contract | 324 |
+| exact to the end | 3025 |
+| left the contract | 72 |
 | refused | 2027 |
 
 First departure, by replays it stops first (3097 started):
 
 | reason | replays stopped | median frame | frames after it |
 |---|---:|---:|---:|
-| order 0x70 Move Unload (gated) | 163 | 14969 | 2073876 |
-| damage overlays on a building the map places damaged | 28 | 0 | 77975 |
-| non-stock data: a map sprite id beyond sprites.dat | 22 | 0 | 34306 |
-| an add-on at its building's death | 20 | 22187 | 108081 |
-| order 0x82 Initializing Arbiter (every frame) | 20 | 24683 | 219165 |
-| powering a busy building | 16 | 9872 | 112705 |
-| following a nydus or battery | 8 | 6356 | 116738 |
-| requirement op 0xFF0D (no unit-specific link), generic interpreter | 7 | 21252 | 36835 |
-| command 0x34 Cancel addon | 6 | 15160 | 128773 |
+| following a nydus or battery | 11 | 7485 | 209721 |
+| requirement op 0xFF0D (no unit-specific link), generic interpreter | 9 | 22810 | 61693 |
+| command 0x34 Cancel addon | 8 | 15690 | 183450 |
+| requirement op 0xFF1A (subunit type), generic interpreter | 7 | 23778 | 162401 |
+| landing with a move queued | 6 | 15653 | 66481 |
+| order 0x43 Recharge Shields (gated) | 5 | 7179 | 7039 |
+| order 0x90 gPlague (gated) | 5 | 28789 | 37205 |
 | a trained unit with no room to exit | 4 | 20104 | 64908 |
-| landing with a move queued | 4 | 15653 | 57053 |
-| order 0x43 Recharge Shields (gated) | 4 | 7179 | 5151 |
+| explosion 18 (Corrosive Acid) | 4 | 24519 | 34817 |
+| a Nuclear Silo's missile changing owner | 3 | 17755 | 39916 |
 | cancelling a cocoon or lurker egg | 3 | 18258 | 12865 |
-| explosion 18 (Corrosive Acid) | 3 | 19908 | 17596 |
-| order 0x90 gPlague (gated) | 3 | 28789 | 12160 |
-| requirement op 0xFF1A (subunit type), generic interpreter | 3 | 16495 | 83330 |
-| status effects across a type change | 2 | 24616 | 16005 |
+| burrowing under a status effect | 2 | 20648 | 20379 |
 | unburrowing under a status effect | 2 | 19361 | 15303 |
-| a Nuclear Silo's missile changing owner | 1 | 17755 | 7394 |
 | a burrowed Hydralisk morphing | 1 | 48700 | 1395 |
-| burrowing under a status effect | 1 | 20648 | 1448 |
-| order 0x7a EMP Shockwave (gated) | 1 | 21598 | 610 |
-| order 0xb6 Cast Mind Control (gated) | 1 | 28003 | 5257 |
+| a hallucination's or Lurker's melee hit | 1 | 20574 | 2837 |
 | order 0xba Cast Shockwave (gated) | 1 | 20397 | 8111 |
 
 Every reason, by replays that reach it at all (a game keeps its first 16):
 
 | reason | replays |
 |---|---:|
-| order 0x70 Move Unload (gated) | 178 |
-| requirement op 0xFF1A (subunit type), generic interpreter | 38 |
-| order 0x82 Initializing Arbiter (every frame) | 31 |
-| an add-on at its building's death | 28 |
-| damage overlays on a building the map places damaged | 28 |
-| non-stock data: a map sprite id beyond sprites.dat | 22 |
-| powering a busy building | 18 |
-| following a nydus or battery | 15 |
+| following a nydus or battery | 16 |
+| requirement op 0xFF1A (subunit type), generic interpreter | 12 |
 | requirement op 0xFF0D (no unit-specific link), generic interpreter | 11 |
 | command 0x34 Cancel addon | 8 |
-| order 0x7a EMP Shockwave (gated) | 7 |
-| a trained unit with no room to exit | 6 |
+| order 0x90 gPlague (gated) | 8 |
 | landing with a move queued | 6 |
-| order 0x90 gPlague (gated) | 6 |
+| a trained unit with no room to exit | 5 |
 | order 0x43 Recharge Shields (gated) | 5 |
-| status effects across a type change | 5 |
+| explosion 18 (Corrosive Acid) | 4 |
 | a Nuclear Silo's missile changing owner | 3 |
+| burrowing under a status effect | 3 |
 | cancelling a cocoon or lurker egg | 3 |
-| explosion 18 (Corrosive Acid) | 3 |
 | order 0x7c Nuke Train (every frame) | 3 |
+| requirement op 0xFF10 (no nuke), units interpreter | 3 |
 | unburrowing under a status effect | 3 |
-| burrowing under a status effect | 2 |
-| order 0xb6 Cast Mind Control (gated) | 2 |
-| requirement op 0xFF10 (no nuke), units interpreter | 2 |
+| order 0x7e Nuke Paint (gated) | 2 |
 | a burrowed Hydralisk morphing | 1 |
-| a ghost's nuke link at death | 1 |
-| order 0x7e Nuke Paint (gated) | 1 |
+| a hallucination's or Lurker's melee hit | 1 |
+| order 0x6d Cloak (hidden secondary) | 1 |
 | order 0xb4 Restoration (gated) | 1 |
 | order 0xba Cast Shockwave (gated) | 1 |
 
@@ -107,4 +91,4 @@ Panics:
 
 none
 
-19302109 frames in 44.8 s on 28 threads: 431147 frames/s in all, 15398 per thread
+19302109 frames in 44.5 s on 28 threads: 433362 frames/s in all, 15477 per thread
