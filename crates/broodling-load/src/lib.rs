@@ -18,6 +18,10 @@ use broodrep::{BroodrepError, GameType, Replay, ReplaySection};
 pub use commands::{CommandError, UserMap, command_length, decode_command, decode_commands};
 pub use map::{decode_doodad, decode_unit, read_map};
 
+/// Where the header's twelve player records start, and their size; the race is byte 9.
+const HEADER_SLOTS: usize = 0xa1;
+const HEADER_SLOT_SIZE: usize = 0x24;
+
 /// Why a file could not be turned into a game.
 #[derive(Debug, thiserror::Error)]
 pub enum LoadError {
@@ -116,6 +120,15 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
             race: slot.race as u8,
             force: slot.team,
         };
+    }
+    // `broodrep` reads every race above 2 as Random (6); the game copies the header's byte as it
+    // is (`copy_replay_players`), and empty slots can hold 7.
+    if let Some(header) = replay.read_raw_section(ReplaySection::Header)? {
+        for (i, player) in players.iter_mut().enumerate() {
+            if let Some(&race) = header.get(HEADER_SLOTS + i * HEADER_SLOT_SIZE + 9) {
+                player.race = race;
+            }
+        }
     }
     let seed = replay.header.start_time;
     let game_type = raw_game_type(replay.game_type());
