@@ -15,6 +15,7 @@ pub mod captures;
 pub mod compare;
 pub mod dump;
 pub mod error;
+pub mod import;
 pub mod pool;
 pub mod snapshot;
 pub mod terrain;

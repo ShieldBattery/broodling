@@ -7,7 +7,7 @@ use broodling_core::flingy::{Flingy, Target};
 use broodling_core::list::{List, Slot};
 use broodling_core::unit::Unit;
 
-fn slots(it: impl Iterator<Item = Slot>) -> Vec<usize> {
+pub(super) fn slots(it: impl Iterator<Item = Slot>) -> Vec<usize> {
     it.map(Slot::index).collect()
 }
 
@@ -15,7 +15,7 @@ pub(super) fn opt(s: Slot) -> Option<usize> {
     s.get().map(Slot::index)
 }
 
-fn point(p: broodling_core::geom::Point) -> snap::Point {
+pub(super) fn point(p: broodling_core::geom::Point) -> snap::Point {
     snap::Point { x: p.x, y: p.y }
 }
 
@@ -118,13 +118,16 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
         r.order_target,
         target(u.order_target),
     );
-    let real_queue: Vec<(u8, u16)> = r
+    let real_queue: Vec<(u8, u16, snap::Target)> = r
         .order_queue
         .iter()
         .filter_map(|&o| s.orders.iter().find(|x| x.slot == o))
-        .map(|o| (o.order_id, o.fow_unit))
+        .map(|o| (o.order_id, o.fow_unit, o.target))
         .collect();
-    let queue: Vec<(u8, u16)> = g.order_queue(slot).map(|o| (o.order.0, o.fow)).collect();
+    let queue: Vec<(u8, u16, snap::Target)> = g
+        .order_queue(slot)
+        .map(|o| (o.order.0, o.fow, target(o.target)))
+        .collect();
     c.check("unit.order queue", at, real_queue, queue);
     c.check(
         "unit.secondary order",
@@ -204,6 +207,7 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
     );
     c.check("unit.repulse", at, r.repulse, u.repulse);
     c.check("unit.repulse chunk", at, r.repulse_chunk, u.repulse_chunk);
+    super::state::unit_more(c, at, u, r);
     if let Some(w) = &r.worker {
         let o = &u.worker;
         c.check("worker.powerup", at, w.powerup, opt(o.powerup));
@@ -271,6 +275,7 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
         );
         c.check("building.larva timer", at, b.larva_timer, o.larva_timer);
         c.check("building.creep timer", at, b.creep_timer, o.creep_timer);
+        c.check("building.landing", at, b.is_landing, o.is_landing);
         c.check(
             "building.upgrade level",
             at,

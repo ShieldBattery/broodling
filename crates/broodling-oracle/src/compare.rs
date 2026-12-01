@@ -10,8 +10,10 @@
 
 mod bullets;
 mod globals;
+mod held;
 pub mod paths;
 mod sprites;
+mod state;
 mod tiles;
 mod units;
 
@@ -153,5 +155,31 @@ pub fn compare(game: &Game, snap: &Snapshot, tiles: &DumpTiles) -> Comparison {
     tiles::compare(&mut c, game, snap, tiles);
     bullets::compare(&mut c, game, snap);
     globals::compare(&mut c, game, snap);
+    state::compare(&mut c, game, snap);
+    c
+}
+
+/// Everything: [`compare`] with the dump's own tiles, plus the state the engine only holds
+/// (`broodling_core::held`). For imported games; a game started from frame 0 holds none of it.
+pub fn compare_all(game: &Game, snap: &Snapshot) -> Comparison {
+    let d = &snap.tiles.dcreep;
+    let tiles = DumpTiles {
+        flags: snap.tiles.flags.clone(),
+        tile_ids: snap.tiles.tile_ids.clone(),
+        creep_originals: snap.tiles.creep_originals.clone(),
+        receding: Some(tiles::DumpReceding {
+            lists: d
+                .lists
+                .iter()
+                .map(|l| l.iter().map(|e| (e.x, e.y)).collect())
+                .collect(),
+            sizes: d.sizes,
+            free_count: d.free_count,
+            recede_timer: d.next_update,
+            retry_timer: d.unit_next_update,
+        }),
+    };
+    let mut c = compare(game, snap, &tiles);
+    held::compare(&mut c, game, snap);
     c
 }

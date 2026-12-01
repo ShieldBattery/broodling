@@ -4,14 +4,12 @@
 //! through their unit or their lone sprite list position, and images by list position.
 
 use super::Comparison;
+use crate::snapshot::unsynced::{DRAWFUNC_REMAP, SPRITE_FLAGS_LOCAL, is_local_image};
 use crate::snapshot::{self as snap, Snapshot, SpriteSnap};
 use broodling_core::Game;
 use broodling_core::list::Slot;
 use broodling_core::sprite::NO_RETURN;
 use broodling_rules::generated::iscript::{INSTR_OFFSETS, SCRIPTS};
-
-/// Sprite flag bit the engine does not keep: the selection circle (drawing only).
-const SPRITE_SELECTION: u8 = 0x1;
 
 /// A script position as the game stores it: a byte offset into `iscript.bin`, 0 for none.
 fn offset(index: u16) -> u16 {
@@ -47,28 +45,27 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
             r,
         );
     }
-    // Fog sprites follow the local player's vision and are not simulated (kernel spec 5.1,
-    // `subsystems.md` 5): their sprites and images are given back to the game's free counts,
-    // and their own pool is not compared.
-    let fog: Vec<&SpriteSnap> = s
-        .fow_sprites
+    // Fog sprites, the sprites and images they own and the local images take pool slots by the
+    // local player's vision (unsynced): the game's free counts are corrected for them.
+    let fog_sprites = s.sprites.iter().filter(|x| x.fog).count();
+    let local_images = s
+        .images
         .iter()
-        .filter_map(|l| l.sprite.and_then(|i| s.sprite(i)))
-        .collect();
-    let fog_images: usize = fog.iter().map(|f| f.images.len()).sum();
+        .filter(|x| x.fog || is_local_image(x.image_id))
+        .count();
     let used = g.pool_use();
     let l = g.limits();
     let free = |cap: u32, used: u32| (cap - used) as usize;
     c.check(
         "pool.free",
         "sprites",
-        s.free.sprites + fog.len(),
+        s.free.sprites + fog_sprites,
         free(l.sprites, used.sprites),
     );
     c.check(
         "pool.free",
         "images",
-        s.free.images + fog_images,
+        s.free.images + local_images,
         free(l.images, used.images),
     );
     c.check(
@@ -104,8 +101,8 @@ pub(super) fn sprite(
     c.check("sprite.player", at, r.player, o.player);
     c.check("sprite.visibility", at, r.visibility_mask, o.visibility);
     c.check("sprite.elevation", at, r.elevation, o.elevation);
-    // The selection circle bit is drawing state.
-    c.check("sprite.flags", at, r.flags & !SPRITE_SELECTION, o.flags);
+    // The low four bits are drawing state (selection circle and flash).
+    c.check("sprite.flags", at, r.flags & !SPRITE_FLAGS_LOCAL, o.flags);
     c.check(
         "sprite.position",
         at,
@@ -116,7 +113,12 @@ pub(super) fn sprite(
         },
     );
     let mine: Vec<Slot> = g.sprite_images(ours).collect();
-    let theirs: Vec<&snap::ImageSnap> = r.images.iter().filter_map(|&i| s.image(i)).collect();
+    let theirs: Vec<&snap::ImageSnap> = r
+        .images
+        .iter()
+        .filter_map(|&i| s.image(i))
+        .filter(|i| !is_local_image(i.image_id))
+        .collect();
     c.check(
         "image.ids",
         at,
@@ -125,8 +127,10 @@ pub(super) fn sprite(
     );
     let real_main = r
         .main_image
-        .and_then(|m| r.images.iter().position(|&i| i == m));
-    let main = mine.iter().position(|&i| i == o.main_image);
+        .and_then(|m| theirs.iter().position(|i| i.slot == m));
+    let main = (!o.main_image_ended)
+        .then(|| mine.iter().position(|&i| i == o.main_image))
+        .flatten();
     c.check("sprite.main image", at, real_main, main);
     for (k, (&i, t)) in mine.iter().zip(&theirs).enumerate() {
         let m = g.image(i);
@@ -134,6 +138,15 @@ pub(super) fn sprite(
         let st = m.iscript;
         c.check("image.flags", &at, t.flags, m.flags);
         c.check("image.draw function", &at, t.drawfunc, m.draw_function);
+        // A remap image's parameter is a pointer to a local colour table.
+        if t.drawfunc != DRAWFUNC_REMAP {
+            c.check(
+                "image.draw parameter",
+                &at,
+                t.drawfunc_param as u16,
+                m.draw_param.raw(),
+            );
+        }
         c.check("image.direction", &at, t.direction, m.direction);
         c.check("image.offset", &at, t.offset, m.offset);
         c.check("image.frameset", &at, t.frameset, m.frameset);
