@@ -5,6 +5,7 @@
 
 mod attack;
 mod fire;
+mod pursuit;
 mod stationary;
 
 use crate::finder::{FinderBox, Rect};

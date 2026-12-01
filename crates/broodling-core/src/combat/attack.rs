@@ -400,8 +400,7 @@ impl Game {
         let gw = self.ground_weapon(unit);
         let melee = gw != NO_WEAPON && weapons::FLINGY[usize::from(gw)] == 0;
         if melee || self.units[unit].unit_id.0 == 0x2f {
-            // later: `unit_update_pursuit_target_with_prediction` (1.6).
-            self.mark_inexact(Inexact::Unsupported("a melee unit's pursuit"));
+            self.pursue_with_prediction(unit, t);
         } else {
             self.update_move_target_unit_if_ready(unit, t);
         }

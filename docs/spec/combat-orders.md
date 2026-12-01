@@ -353,6 +353,13 @@ the unit) >> 8` per axis (`flingy_direction_speed_components`), used if both coo
 below the map size in pixels (unsigned), else `T.pos`; then `unit_update_move_target_position`
  unless the update timer is not 0.
 
+Read again: "visible" is `unit_target_visibility_mask`, the target's sprite
+visibility bit for the pursuer's owner unless the target is invisible to it; the stopping
+distance is the pursuer's own; the components are `(v × 3d) >> 8` and the offset added is that
+`>> 8` again (so pixels); the timer test is `unit_update_move_target_position_if_ready`.
+Witnessed: Zerglings chasing Probes (`anthem-long`, from frame 3501, every dump
+through frame 3700).
+
 ### 1.7 Order bodies
 
 "Begin next" is `unit_begin_next_queued_or_idle_order` (`orders.md` 1.4). Facing writes go
