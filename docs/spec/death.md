@@ -132,7 +132,7 @@ its move target, or its spell cooldown is 0 and unit flag 0x4 is clear, state 0;
 6. Death timer shortened to the default: `unit_get_default_death_timer` is 1350
    (0x546) for a hallucination (1800 for a Broodling, else 0); `unit_shorten_death_timer`
     stores it if the timer is 0 or larger.
-7. Strength recomputed (computer AI only).
+7. Strength recomputed (`unit_update_strength`, synced unit state, `unit-timers.md` 3.6).
 8. Secondary order 0x95 if it is not already (target and state cleared).
 9. The subunit is marked; then, for a hangar user that is not a reaver, the hangar children are
    cleared (`unit_clear_hangar_children`, 1.6); for a reaver, each stored scarab is marked.
@@ -371,7 +371,10 @@ links (step 2 and 3 of 1.5 handle those); AI records; and hotkey tags.
    3. Unless a hallucination, secondary order 0x17 if not already.
 4. Local vision masks (replay and observer only).
 
-Subunits are on the player list, and a turret always comes before its base there (`create_unit`
+Subunits are on the player list and on no main list (`kernel.md`; witnessed: `polestar-windows`
+frame 14200, Goliath 2992's turret 2991 is on player 0's list and on neither the active nor the
+hidden list, likewise every tank and Goliath turret in `polestar-long` frame 14500). A turret
+always comes before its base on the player list (`create_unit`
 allocates the base first and both are inserted at the head; `unit_changing_player` moves the base
 then recurses into the turret, again at the head), so the turret moves first and the base's
 recursion returns early. The other order cannot happen; it would be harmful (the prefetched next
@@ -432,17 +435,21 @@ so "at most" counts all units, incomplete ones included. The group ids are:
 | 232 (0xE8) | Factories | game +0x2F94[p] | +0x2FC4[p] |
 | other below 0xE9 | that type | +0x3234[type × 12 + p] | +0x5CF4[type × 12 + p] |
 
-Unit 231 is **Buildings**, not Factories. The counters are snapshots taken once per trigger run
-(`prepare_trigger_unit_count_cache_all_map`; invalidated by `step_triggers` and by
-the unit-changing trigger actions) of the arrays `player_unit_counters_apply_b` (all units) and
-`apply_a` (completed) keep (`unit-timers.md` 3.10). By the units.dat group flags column
+Unit 231 is **Buildings**, not Factories. The counters are snapshots of the arrays
+`player_unit_counters_apply_b` (all units) and `apply_a` (completed) keep (`unit-timers.md`
+3.10): the cache (`prepare_trigger_unit_count_cache_all_map`) is invalidated at
+each trigger run (and by the unit-changing trigger actions) and re-copied by the first Command
+condition that runs (`trigger_condition_command`). It copies the all-units and completed-units
+count tables and a third copy of game +0x2CF4..+0x3234 (the scores and supply). Witnessed:
+`polestar-f1290` frame 1304 to 1305. By the units.dat group flags column
 (`star_edit_group_flags`):
 
 - **Buildings**: group flag 0x10 and not 0x08. In melee: every Terran, Zerg and Protoss building
   type, add-ons, gas buildings, the Nydus Canal, the Creep, Spore and Sunken Colony, Pylon,
   Shield Battery, Photon Cannon, Missile Turret, Bunker. A lifted Terran building counts (its type
   is unchanged). A Drone counts once it has turned into its building type.
-- **Men**: group flag 0x08, plus the eggs 0x24, 0x3B, 0x61, which have neither flag.
+- **Men**: group flag 0x08, plus, in the all-units counts only, the eggs 0x24, 0x3B, 0x61, which
+  have neither flag.
 - **Factories**: group flag 0x20: 0x6A, 0x6F, 0x71, 0x72, 0x82..0x85, 0x9A, 0x9B, 0xA0, 0xA7.
 - Excluded from every count: hallucinations and subunit types. Units are counted under their
   owner; a gas building that reverts to a geyser leaves its owner's count.

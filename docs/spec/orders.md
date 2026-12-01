@@ -513,7 +513,8 @@ the pylon list, link it at the head, add its power aura and set the pylon-refres
 - **The aura** (`add_pylon_aura`): `create_sprite_from_pool(0x141, x, y, player 0)`,
   an ordinary sprite in the tile-row list (not a lone sprite), elevation 1, its pointer stored at
   unit +0x128 even when null. Its main image 0x248's Init adds overlays 0x24A, 0x249 and 0x24B,
-  each directly before its creator: four images, one sprite, no draws. Nothing steps it.
+  each directly before its creator: four images, one sprite, no draws. Nothing steps it. In a
+  replay it is created hidden (sprite flag 0x20) with visibility mask 0 (`sprites.md` 7.3).
 - Already linked: no aura and no refresh, but the idle orders are issued the same.
 
 Not witnessed yet: Pole Star's first Pylon is placed at frame 3308 but completes after the

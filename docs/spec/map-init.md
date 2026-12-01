@@ -489,8 +489,10 @@ Applied after finishing, in this order. "Element n" is bit n of the valid-elemen
 Divisions are unsigned 32-bit, and products wrap at 32 bits.
 
 1. **Hit points** (element 1): `hp = units.dat hp (1/256 units) * hp% / 100`, or 1 if that is
-   0. It is clamped to the maximum, signed. A completed building with a damage overlay updates
-   its overlays, which can create images.
+   0. It is clamped to the maximum, signed. It is stored through `unit_set_hp` whenever the
+   element is valid, so for a completed unit the strengths are recomputed (`unit-timers.md` 3.6)
+   and a building with a damage overlay updates its overlays, which can create images, even when
+   hp is unchanged.
 2. **Shields** (element 2): `points = max_shields * shield% / 100`, clamped to `max_shields`.
    Shields become `points << 8`.
 3. **Energy** (element 3): `points = (max energy >> 8) * energy% / 100`, then truncated to u8,

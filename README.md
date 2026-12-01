@@ -36,6 +36,8 @@ without them those tests skip. With them:
 cargo test -p broodling-oracle --test frame0 -- --nocapture       # state before the first step
 cargo test -p broodling-oracle --test early_steps -- --nocapture  # after each early object step
 cargo test --release -p broodling-oracle --test replay_run -- --nocapture  # whole replays
+cargo test --release -p broodling-oracle --test round_trip -- --nocapture  # import every dump
+cargo test --release -p broodling-oracle --test step_conformance -- --nocapture  # one step each
 ```
 
 Each prints the classes of state compared and the number of random draws since the seed, for the
@@ -44,6 +46,20 @@ capture. `replay_run` plays each replay from the start and compares at every dum
 dumps after the first difference unless `BROODLING_ALL=1`. `BROODLING_CAPTURE=<folder>` runs one
 capture, `BROODLING_UNTIL=<frame>` stops early, and `BROODLING_WATCH=<slot>` prints one unit's
 orders in the game and the engine at each dump.
+
+`round_trip` imports every dump of every capture into the engine (`Game::import`) and compares the
+result with the same dump: there must be no difference at all, and a capture with fewer dumps than
+its floor fails. `BROODLING_ROUND_TRIP_STRIDE=<n>` checks every nth dump. `step_conformance`
+imports each dump, runs the work to the next one (the trigger step, that frame's commands, the
+object step) and compares: a step that reports no unbuilt subsystem must give the real state
+exactly, and each capture keeps a floor of equal steps that only rises. It prints the map of the
+unbuilt (see `docs/unbuilt.md`); `BROODLING_STEP_CAPTURE=<folder>` runs one capture,
+`BROODLING_STEP_REPORT=<file>` writes the map, `BROODLING_STEP_TRACE=1` names each step as it runs.
+
+`replay_run`, `round_trip` and `step_conformance` want `--release` (each one to four minutes).
+In a debug build (plain `cargo test --workspace`, about five minutes, most of it `replay_run`) the
+last two check every tenth dump or step and skip the floors; `BROODLING_STEP_ALL=1` makes the step
+test check every step anyway.
 
 To look at a capture directly:
 

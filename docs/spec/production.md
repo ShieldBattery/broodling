@@ -242,7 +242,9 @@ program (0x17). A program whose first word is 0xFFFF passes.
 
 **Generic preconditions** are in each caller (`check_order_requirements`,
 `check_tech_research_requirements`, `check_tech_use_requirements`,
-`check_upgrade_requirements`; `commands.md` 4 lists the first three). Research adds:
+`check_upgrade_requirements`; `commands.md` 4 lists the first three). The order
+check also refuses (error 8), before its program, a constructing SCV, a nuking ghost-family unit
+and a merging archon unit (`commands.md` 4). Research adds:
 tech `>= 0x2C` (0x11), unavailable and no cheat 0x1000 (2), already researching (bit set, 0xC),
 already researched or cheat 0x1000 (0xD). Upgrade adds: id `>= 0x3D` (0x12), level `>=` max
 (0xE), already upgrading (0xC). After the program, a hallucination fails (0x16, result 0) unless

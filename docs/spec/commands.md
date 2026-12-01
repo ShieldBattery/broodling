@@ -468,7 +468,8 @@ an SCV (7) in Constructing (0x21) for any order but Stop (1), a ghost-family
     frame 7193, `polestar-f7095`, an SCV finishing a Missile Turret kept building through a
     right click on minerals).
   - `check_tech_use_requirements` checks owner, completed, not disabled, not a
-    hallucination and the tech available, then the techdata use program.
+    hallucination and the tech available, then the techdata use program. It has no current-order
+    refusal like the one above.
   - `check_unit_requirements` checks owner, completed, not disabled, the unit
     available, build queue slot 4 free, then the units.dat program. It holds the build 6342 gate.
   - A refused unit is skipped silently; the error message is UI only.

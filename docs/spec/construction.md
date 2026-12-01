@@ -613,8 +613,8 @@ covers the Terran and Protoss cancel: 75 % refund, then `kill_unit`). Refunds ar
   anim 0xF. The unit stays its old type.
 - **A new building**: `h = previous_hp << 8` (the Drone's integer hp, 2.4);
   `refund_unit_cost_to_player(player, type)`; the score counters undo the Drone's production:
-  unit score (game + 0x2DE4[player]) −= the `u8` (the Drone's entry of a `u16`
-  units.dat score column, *inferred from the address*) and units produced (game + 0x2D54[player])
+  unit score (game + 0x2DE4[player]) −= the `u16` (`movzx edx, word`: the Drone's entry
+  of the build-score column, read) and units produced (game + 0x2D54[player])
   −= 1 (`production.md` 1.1).
   - **Extractor**: `create_unit(0x29, extractor position, player)`; on success
     `complete_unit_without_placement` (no placement search) and `hp = h`; then `kill_unit(extractor)`

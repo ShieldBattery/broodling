@@ -532,7 +532,11 @@ Every pylon, when its power is initialised, creates sprite 0x141 at its position
 elevation 1 (`add_pylon_aura`, from `order_init_pylon_power`). This is
 synced and costs a sprite and its images: an ordinary sprite in the tile-row list, not a lone
 sprite, with four images (0x248's Init adds 0x24A, 0x249 and 0x24B, each before its creator;
-`orders.md` 1.6.9), no draws. Only the aura's hidden flag and visibility are local.
+`orders.md` 1.6.9), no draws. Only the aura's hidden flag and visibility are local: in a replay,
+and in a live game for a pylon the local player does not own, the aura is created hidden (sprite
+flag 0x20) with visibility mask 0; only the local player's pylons in a live game show it, when
+`pylon_auras_visible` is set or the pylon is selected (UI). So in a replay it is always hidden.
+Witnessed: `polestar-f3800` frame 3879 onward, the aura of Pylon 3126 reads flags 0x20, mask 0.
 Local code (`refresh_pylon_aura_visibility`, `show_pylon_auras`) re-creates an aura
 only for a pylon whose aura pointer is null, which needs an earlier creation to have failed for
 lack of a sprite slot. The aura sprite has no owner that steps it *(inferred)*.

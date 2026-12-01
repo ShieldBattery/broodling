@@ -259,7 +259,9 @@ draws. The result is the u32 array at game +0x12C, which `capture_replay_header_
 - The header (0x279 bytes), captured after game initialisation: the `0x48` command (seed at
   0x08), the game template from 0x81 (`use_fixed_position` 0x8E, team count 0x91, tournament
   mode 0x93), twelve player records of 0x24 bytes from 0xA1 (id, storm id, type, race, force,
-  name), and the start order at 0x251.
+  name), and the start order at 0x251. The race byte is copied as is (`copy_replay_players`):
+an empty slot can hold 7 (Pole Star: slots 1 and 2), which broodrep's `Race`
+  enum reads as Random (6), so the loader reads the raw byte.
 - `CCLR`: `rgb_colors`, twelve 16-byte RGBA float entries, compressed.
 - ShieldBattery's section: the race table cached in step 3 (`starting_races`), and from format 3
   which players picked random (`random_picks`, by final slot; computers only when all of them

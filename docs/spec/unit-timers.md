@@ -293,8 +293,16 @@ the target's defensive matrix, shields and the combat rules.
 
 `unit_add_hitpoints`: `hp += n`; if `hp > units.dat hp` (signed) set it to that.
 Then, if completed and the main image has a damage overlay, the flame state is updated (3.8);
-then, if completed, the unit's air and ground strengths are recomputed (read only by the computer
-AI).
+then, if completed, the unit's air and ground strengths are recomputed.
+
+The strengths are synced unit state: the computer AI reads them, but every unit stores them and
+captures compare them. `unit_update_strength` recomputes both
+(`unit_calculate_strength`, from a per-type base in the table built by (unnamed)
+with `compute_unit_weapon_strength`). Its callers: the end of `finish_unit_post`, the
+end of `do_weapon_damage`, `damage_unit` when not lethal, `unit_add_hitpoints` and `unit_set_hp`
+for completed units, transformation, and hallucination marking. Creation does not reset them, so
+a new unit keeps its slot's stale values until it completes. Witnessed: `polestar-f2200` frame
+2206, SCV 3206 reads (0, 23).
 
 `damage_unit`, the path every decay in 3.5 ends in, does nothing if `hp == 0`.
 Otherwise, after the hit reaction for a non-null attacker:
@@ -303,7 +311,8 @@ Otherwise, after the hit reaction for a non-null attacker:
   if completed with a damage overlay.
 - **Lethal**: if the unit can carry units and is not a building, each passenger not already under
   the Die order is killed and its death recorded. Then `hp = 0`, `kill_unit`, and
-  `record_unit_death_statistics(unit, attacking player)` (3.10).
+  `record_unit_death_statistics(unit, attacking player)` (3.10). Then, with a non-null attacker
+  that is an enemy of the unit, `increment_unit_kills(attacker)` (3.10).
 
 `kill_unit`: drop any carried powerup; release every queued order; set order flag
 bit 0x01; issue order 0x00 (Die) at the current order target position with no target unit; start
@@ -449,20 +458,46 @@ subunit types. Offsets are into the game struct; arrays are u32, indexed by play
   (`initialize_unit`), -1 at death and cancellation: the per-type count (0x3234, clamped to 0
   unless EUD), the race's supply used (Zerg 0x3084, Terran 0x3114, Protoss 0x31A4) by the type's
   supply required, and the total men (0x2CF4), buildings (0x2E44) and factories (0x2F94) counts.
-  By units.dat group flags: men are flag 0x08, plus the eggs 0x24, 0x3B, 0x61 (which have
-  neither flag); buildings are flag 0x10 without 0x08; factories are flag 0x20. Zerg eggs use the
-  queued unit's supply; a two-per-egg type counts double while incomplete.
+  By units.dat group flags, in order: men if flag 0x08, else buildings if flag 0x10, else an egg
+  0x24, 0x3B or 0x61 counts as men; factories are flag 0x20. Zerg eggs use the queued unit's
+  supply; a two-per-egg type counts double while incomplete.
 - **Completed units** (`player_unit_counters_apply_a`), +1 at completion
   (`finish_unit_post`), -1 at death: the per-type completed count (0x5CF4, clamped to 0), the
-  race's supply provided (0x3054, 0x30E4, 0x3174), the completed men (0x2D24), buildings
-  (0x2E74) and factories (0x2FC4) counts by the same flags (without the egg rule) and, with the
-  score flag for players other than 11, the produced, owned and score totals. The trigger unit
-  groups 229 to 232 read these six totals (`death.md` 1.9).
+  race's supply provided (0x3054, 0x30E4, 0x3174), and the completed men (0x2D24), buildings
+  (0x2E74) and factories (0x2FC4) counts by the same flags, with no egg rule. Witnessed: Pole
+  Star at init, player 11's eight Zerg Egg doodads (THG2, owner 11) give completed men 0 and
+  all-units men 8. Nothing gates these six totals by player or score flag. The trigger unit
+  groups 229 to 232 read them (`death.md` 1.9).
+- **The scores table** is `[18][12]` u32 at game +0x2CF4, and the six totals are its rows: 0 and
+  1 men all and completed, 2 produced, 3 lost, 4 killed, 5 unit score, 6 kill score; 7 and 8
+  buildings all and completed, 9 constructed, 10 lost, 11 razed, 12 building score, 13 razing
+  score; 14 and 15 factories all and completed, 16 lost, 17 razed.
+- **Score writes in apply_a**, only with the score argument set and a player other than 11: men
+  add `n` to row 2 except for the morph types 0x2C, 0x3E, 0x3F, 0x44, 0x67, and build score
+  times `n` to row 5 (every men type); else buildings add `n` to row 9 except for 0x84, 0x85,
+  0x89, 0x90, 0x92, and build score times `n` to row 12; factories have no score row. The score
+  argument per caller: `finish_unit_post` +1 on; transformation -1 on
+  then +1 on; `mark_unit_and_children_hallucinated` -1 on then +1 off;
+  `cancel_unit_construction` -1 on; `build_refinery` -1 on; death cleanup off;
+  `unit_changing_player` -1 off, then +1 with the caller's flag; Drone Build, Zerg
+  Build Self and unit morph -1 off; a visible gas building's death
+  (`unit_death_cleanup`) -1 off, then +1 on as a geyser. `cancel_unit_construction`
+  on a Zerg building's new-building branch also takes the Drone's build score off row 5 and 1 off
+  row 2 directly (`construction.md` 1.5.6). Witness: anthem-f2900
+  frame 2900, player 1 rows 2 and 5.
 - **Completion of a two-per-egg type** re-applies the all-units counters around setting the
   completed flag, so its supply halves.
-- **Death** (`record_unit_death_statistics`): the victim's lost counters and the
-  per-type deaths (0xB274); if the credited player is below 8, is not the victim's owner and is
-  still in the game, its kill and razing counters, kill score and per-type kills (0x87B4).
+- **Death** (`record_unit_death_statistics`): the loss goes to row 3 for men, else
+  row 10 for buildings, and row 16 for factories, plus the per-type deaths (+0xB274). If the
+  credited player is below 8, is not the owner and is still in the game: men, or Larva or Egg
+  (0x23, 0x24), add to row 4 and the kill score to row 6, else buildings add to row 11 and the
+  razing score to row 13; factories add to row 17; then the per-type kills (+0x87B4). Witnessed:
+  `polestar-f1290` frame 1303 to 1304 single-steps equal; `polestar-long` from frame 0 matches
+  through frame 4700, with Marine 3127 credited a kill by frame 4200.
+- **Unit kills** (+0xD3 in the 64-bit unit) are added by `increment_unit_kills`,
+  saturating at 255, from `damage_unit` on a lethal hit by a non-null enemy attacker (3.6). Its
+  tail also credits an Interceptor's hangar parent, recursively. Rank (+0xD2) has no simulation
+  writer.
 
 Morphs, ownership changes, hallucination marking and infestation adjust the same counters.
 Simulation readers include unit requirements, supply checks and the disruption-web pass (completed
@@ -510,7 +545,8 @@ status tick, so their expiry tick is `phase + 8k`.
   the segment);
 - for Zerg hp of a completed building with flames, the flame state crossings are applied at their
   exact frames (increments free images, which changes the image pool count);
-- for hp, the AI strength fields are not needed (human-only games).
+- for hp of a completed unit, the strengths (3.6) are recomputed at every hp write, so they must
+  follow the closed form too.
 
 Every reader of shields, hp or energy (combat, spells, targeting, requirements) must evaluate the
 closed form at the current frame.

@@ -520,19 +520,21 @@ cursor order, strictly smaller `approximate_distance` from `p` to the candidate'
 **`mineral_field_point_filter(C, W)`**, in order:
 
 1. C is a mineral field 0xB0..0xB2.
-2. Not every tile around C is occupied
-   (`unit_collision_border_samples_all_have_flag_27`, flag 0x08000000). With C's
-   collision box `L, T, R, B` (`unit_collision_rect`: position minus or plus the
-   units.dat extents, all edges inclusive; tiles by `/ 32` truncating toward zero), the counts are
-   the inclusive sizes: `nw = (left + 1 + right) / 32` (`unit_collision_width`) and
-   `nh = (top + 1 + bottom) / 32` (`unit_collision_height`), not `(R - L) / 32`. The
-   row above, `max(T/32 - 1, 0)`, and the row below, `min(B/32 + 1, H_tiles - 1)`, are each
-   sampled at columns `L/32 .. L/32 + nw - 1`; the column to the left, `max(L/32 - 1, 0)`, and to
-   the right, `min(R/32 + 1, W_tiles - 1)`, each at rows `T/32 .. T/32 + nh - 1`; corners never.
-   C is rejected only if every sample is occupied (so a box with no samples is rejected). A
-   mineral field's box is 64 by 32 (extents 32, 16, 31, 15): two tiles above, two below, and one
-   on each side. Witnessed: `polestar-f250` frame 259, where a field with both tiles above and
-   below it occupied by other fields is still chosen because a side tile is free.
+2. Not every tile around C is occupied (`unit_collision_border_samples_all_have_flag_27`, flag
+   0x08000000). With C's collision box `L, T, R, B` (`unit_collision_rect`: position minus or plus
+   the units.dat extents, all edges inclusive; tiles by `/ 32` truncating toward zero), the counts
+   are the inclusive sizes: `nw = (left + 1 + right) / 32` (`unit_collision_width`) and `nh =
+   (top + 1 + bottom) / 32` (`unit_collision_height`), not `(R - L) / 32`. The row above,
+   `max(T/32 - 1, 0)`, and the row below, `min(B/32 + 1, H_tiles - 1)`, are each sampled at columns
+   `L/32 .. L/32 + nw - 1`; the column to the left, `max(L/32 - 1, 0)`, and to the right,
+   `min(R/32 + 1, W_tiles - 1)`, each at rows `T/32 .. T/32 + nh - 1`; corners never. Samples index
+   the flat tile array (`row * W_tiles + column`) and the sampled columns of the rows above and
+   below are not bounded, so they can run into the next row; the engine samples them the same way.
+   C is rejected only if every sample is occupied (so a box with no samples is rejected). A mineral
+   field's box is 64 by 32 (extents 32, 16, 31, 15): two tiles above, two below, and one on each
+   side. Witnessed: `polestar-f250` frame 258 to 259, Probe 3148 keeps field 3255 at (96, 304)
+   although the tiles above (field 3248) and below (field 3254) are occupied, because a side tile
+   is free.
 3. `unit_can_path_to_position(W, C's position)`: W is a ground pather, so W and C's position must
    be in the same region group (`is_unit_in_same_pathing_group_as_position`).
 4. Terrain elevation at the search origin equals elevation at C's position
@@ -602,8 +604,9 @@ calls, and:
 It reads the byte and never writes it. Seen in polestar-long's dumps, not compared: area amounts
 fall in steps as minerals are mined, the field that dies at 3157 (area 18) leaves its area's
 count at a later recount, gas totals hold through a geyser becoming a Refinery, and areas gain
-the occupied bit once a building stands near them. The engine does not keep the table, so none
-of this is compared after init.
+the occupied bit once a building stands near them. The engine neither keeps the table nor runs
+the recount, and a state import drops it: only the computer AI, EUD access and saved games read
+it. None of this is compared after init.
 No gathering function reads `resource area`; its readers are the AI, EUD access and saved games.
 In a human-only melee game it is written but never read by the simulation. How the areas and the
 byte are built is in `map-init.md` 3.11.

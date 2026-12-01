@@ -92,7 +92,8 @@ order, after initialisation.
 
 1. Some field ranges are zeroed. Not all: see section 7. The ranges (to
    (unnamed)) are 0x128–0x13F, 0x160–0x187, 0xA8–0xD3 (order queue, previous attacker, connected
-   unit, highlight count, order wait, previous unit type at +0xCC) and the whole status block
+   unit, highlight count, order wait, previous unit type at +0xCC, rank at +0xD2 and kills at
+   +0xD3) and the whole status block
    0x19C–0x1C3 (death timer through acid spore timers, `unit-timers.md` 2.1), so irradiate player
    starts at 0, not 8, and the status cycle at 0. Status flags, order flags and pathing flags
    become 0, previous hit points 1.
@@ -132,14 +133,16 @@ order, after initialisation.
       come from units.dat flags: 0x1 gives 0x2, 0x4 gives 0x4, 0x10000000 gives 0x10000,
       0x8000000 gives 0x20000, not 0x4 gives 0x100000, 0x20000000 gives 0x4000000; units 0xC2 to
       0xC7 and 0xCC also get 0x200000. Pathing flag bit 0 is `elevation < 12`. A building's tech
-      and upgrade in progress become none (0x2C, 0x3D). The building overlay state is the main
-      image's flame-state count (`unit-timers.md` 3.8); every construction-image switch resets it
-      for the new image. The build hp and shield gains are computed last; for a building with
+      and upgrade in progress become none (0x2C, 0x3D). The building overlay state (+0xEB) is the
+      main image's flame-state count (`get_unit_fire_overlay_max`, from the table
+      built by (unnamed); `unit-timers.md` 3.8); every construction-image switch resets it for
+      the new image. Witnessed: `polestar-f3300` frame 3356, a Pylon reads flame state 4. The build hp and shield gains are computed last; for a building with
       shields that step lowers the shields to a tenth of the maximum (`construction.md` 1.2). The
       shield gain is written only for a shield-enabled landed building; otherwise the field keeps
       its old value. Then the speed upgrade flags, and the walking speed of a movement type 2
       unit (`iscript.md` 3.1).
-3. The build queue is emptied and the slot's use counter is advanced.
+3. The build queue is emptied and the slot's use counter is advanced. Buttons become 0xE7, or
+   0xE8 if `unit_can_rally` (`unit_set_buttons_if_allowed`); finishing replaces them (4.1).
 4. Draw, source 0x0F, for the wireframe seed.
 5. Hit points are a tenth of the rules value (unsigned), or 1 for subunit types.
 6. The order is the rules' human idle order for a building, 0x17 for anything else, with no
@@ -167,6 +170,7 @@ free and creation fails. Draws already made stay made.
 `finish_unit_pre`: if the remaining build time is not 0, hit points and shields are
 set to the rules maximum and the build time to 0; a unit whose build time already counted down
 (a trained unit, `production.md` 1.3) keeps its hit points and shields. Energy is not changed.
+Buttons become the unit's type id. Witnessed: `anthem-long` frame 0, the larvae read buttons 35.
 
 - **Building:** parasite and blind are cleared, the construction image is switched to the
   finished one (Init inline), and the "Built" animation is started. Nothing more.
@@ -213,6 +217,7 @@ full search; in outline:
    single-entity type is issued its human idle order a second time. Player 11 is type 0 in a
    melee game (`map-init.md` 2.8), so the map's neutral units get the human idle order: 0x17 for
    minerals, 0x02 for an Egg, 0xA6 for a Kakaru (witnessed on all three captures).
+5. Last, `unit_update_strength` recomputes the air and ground strengths (`unit-timers.md` 3.6).
 
 ## 5. Units at game start
 
@@ -285,7 +290,8 @@ kernel's per-slot state. Other fields that are not rewritten, with no reader kno
 current speed, velocity, the new and target directions, the secondary order target and state
 when the old secondary order was 0x17, the build shield gain of anything but a shielded
 building, the loaded units, the path frame and clearance rect, the strengths and the repulse
-direction.
+direction. The strengths are compared in captures, so the stale pair
+is observable until the unit completes (`unit-timers.md` 3.6).
 
 ## 8. Open questions
 

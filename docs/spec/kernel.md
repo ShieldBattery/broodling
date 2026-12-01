@@ -67,7 +67,11 @@ Carried between frames:
 - For each other pool (sprites, images, bullets, orders, lone sprites, fog sprites): how many
   slots are free. Which slots they are does not matter (section 4).
 - The unit lists, each an ordered sequence: active, hidden, dying, revealers, invisible, pylons,
-  and one per player. Subunits (turrets) are on none of them until they die.
+  and one per player. Subunits (turrets) are on no main list (active, hidden, dying, revealers)
+  until they die: only on their player's list and in their parent's subunit link. Witnessed:
+  `polestar-windows` frame 14200, Goliath 2992's turret 2991 is on player 0's list and on neither
+  the active nor the hidden list (likewise every tank and Goliath turret in `polestar-long` frame
+  14500).
 - Per unit slot, surviving the slot being freed: a 5-bit use counter, the last occupant's move
   target, its repulse marker and its type id. `unit-creation.md` section 7 says how each is
   observed.
@@ -96,8 +100,10 @@ start, before the frame loop; see `game-start.md`.
 
 1. Disappearing-creep update (`update_dcreep_lists`). With empty lists it writes
    only its recede timer (`dcreep_next_update`): decremented, or reloaded from the
-   table indexed by `free_count >> 7` when it reaches 0. The scan of the nine
-   lists finds nothing and returns before any draw (`creep.md` 2.2).
+   table indexed by `free_count >> 7` when it reaches 0 (9 with an empty pool).
+   The scan of the nine lists finds nothing and returns before any draw (`creep.md` 2.2).
+   Witnessed: 0 at init, then 9, in every capture's early steps (`anthem-zvp`, `polestar-long`),
+   and in agreement on every single step of every capture.
 2. Computer AI step (`step_ai_frame`). With no slot of type 1 it writes no unit,
    sprite or RNG state except one: a countdown (reload 300) and a second one
    (reload 6, request flag (unnamed)) clear unit flag 0x80 on every active unit

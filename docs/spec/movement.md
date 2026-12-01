@@ -448,9 +448,9 @@ flyers.
 
    Kept if `x` is `XL` or `XR` and `YT <= y <= YB`, or `y` is `YT` or `YB` and `XL <= x <= XR`
    (signed 16-bit, inclusive). So a point on the true lower or right border of the target is not
-   kept and is replaced by the target's centre. Witnessed: `polestar-f1000` frame 1010, an SCV
-   at the lower-left corner of a mineral field's border has its move target rewritten to the
-   field's centre with the timer at 15.
+   kept and is replaced by the target's centre. Witnessed: `polestar-f1000` frame 1009 to 1010,
+   SCV 3136, heading for (3956, 203), is clicked again on field 3259 at (4000, 176): the game
+   re-targets (4000, 176), with the timer at 15 and flingy flag 1.
 2. Otherwise the computer-player hook (`ai_prepare_moving_to`, which can refuse), the path's
    "target changed" mark, `flingy_set_move_target_unit` (its only caller: point and
    waypoint to the target's position, the unit, flags `(f & ~4) | 1`; nothing if point and unit

@@ -242,7 +242,8 @@ All values 24.8 fixed, signed 32-bit compares unless noted.
 10. `damage_unit(target, d, attacker, player, reveal = weapon != 0x22)` (1.9).
 11. If `s != 0`: shields `-= s`; if the damage type is not 0 and shields are now not 0, the
     shield overlay (1.8).
-12. `unit_update_strength` (computer AI only).
+12. `unit_update_strength`: the air and ground strengths, synced unit state that
+    captures compare (`unit-timers.md` 3.6).
 
 ### 1.8 Hallucinated hits and the shield overlay
 
@@ -270,6 +271,7 @@ Nothing if hp is 0. Then `unit_was_hit(unit, attacker, reveal)` if the attacker 
   `hp = 0`; `kill_unit`; `record_unit_death_statistics(unit, player)` (`unit-timers.md` 3.10).
   Then if the attacker is not null and `units_are_enemies(attacker, unit)`, the attacker's kill
   count (unit +0xD3, u8) increments, saturating at 0xFF (`increment_unit_kills`).
+  Its tail also credits an Interceptor's hangar parent, recursively.
 
 Credit goes to the bullet's parent and player, so a Scarab's kill counts for the Reaver and a
 turret's for its base. A parent that died in flight is null (2.3): no kill count, but the score
@@ -344,8 +346,10 @@ reads are only set for computer players *(inferred; consistent with the witnesse
 | previous bounce target | 0x98 | unit |
 | spread index | 0xA0 | behaviour 8 |
 
-Order state (0x6A), the fog byte (0x6C, always 0xE4) and the timer bytes (0x70..0x73, zeroed) are
-written but never read by bullet code.
+The unit-shaped fields order state (0x6A), order signal (0x6B), fog unit type (0x6C), order timer
+and the three cooldowns (0x70..0x73) read 0, 0, 0xE4, 0 and 0 on every live bullet of every
+capture, whatever the slot held before, so creation writes them *(witnessed; the writer is not
+traced)*. Apart from the signal, bullet code never reads them.
 
 ### 2.2 States (`step_bullet_frame`; table)
 
@@ -584,9 +588,9 @@ F + 32. A full row records nothing more that frame, but the hits still land.
 
 - Resolved: the spell handlers in 5.2 and `spell_order_is_invalid` (`spells.md` 1.4, 2, 3;
   `spells-protoss.md`).
-- Not yet read in full: `ai_unit_can_reach_position` for a computer player; the tail of
-  `increment_unit_kills` (obfuscated after the increment); `unit_update_strength`.
-  (`can_attack_unit`, `units_are_enemies` and `unit_has_attack_capability` are in
+- Not yet read in full: `ai_unit_can_reach_position` for a computer player. The tail of
+  `increment_unit_kills` (the Interceptor parent credit, 1.9) and `unit_update_strength`
+  (`unit-timers.md` 3.6) are read. (`can_attack_unit`, `units_are_enemies` and `unit_has_attack_capability` are in
   `combat-orders.md`.)
 - That human players' units never have unit +0x1C8 (AI) set is *(inferred)*; every "computer AI
   only" branch above rests on it.
