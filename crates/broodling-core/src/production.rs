@@ -18,6 +18,10 @@ const MOVE: OrderId = OrderId(0x06);
 const FOLLOW: OrderId = OrderId(0x31);
 /// Supply max per race in a melee game *(inferred: no writer found)*, in half supply.
 const SUPPLY_MAX: i32 = 400;
+/// The three eggs a cancel refunds by their queue: larva Egg, Cocoon, Lurker Egg.
+const EGG: u16 = 0x24;
+const COCOON: u16 = 0x3b;
+const LURKER_EGG: u16 = 0x61;
 
 /// units.dat special ability flags read here.
 mod flag {
@@ -109,6 +113,17 @@ impl Game {
         }
     }
 
+    /// Cancel Morph (0x19, `recv_cancel_morph`): `cancel_unit` on every selected unit
+    /// of the commanding player.
+    pub(crate) fn command_cancel_morph(&mut self, player: u8) {
+        let (sel, n) = self.command_selection(player);
+        for &u in &sel[..n] {
+            if self.units[u].player == player {
+                self.cancel_unit(u);
+            }
+        }
+    }
+
     /// `cancel_unit(U)` (body `cancel_unit_impl`; `production.md` 1.6), for the
     /// cases built: an incomplete Terran or Protoss building, refunded 75 % and killed.
     pub(crate) fn cancel_unit(&mut self, unit: Slot) -> bool {
@@ -126,21 +141,32 @@ impl Game {
             self.cancel_zerg_building(unit);
             return true;
         }
-        if !landed && !zerg && u.unit_id.0 != 0x0e {
-            // A unit in production (step 3): refused at a low pool or 8 highlighted orders,
-            // else refunded in full and killed.
+        if !landed && u.unit_id.0 != 0x0e {
+            // A unit in production or an egg (step 3): refused at a low pool or 8 highlighted
+            // orders, else refunded in full (an egg its queue's current type) and killed.
             if self.orders.is_low() || u.order_queue_count >= 8 {
                 return false;
             }
-            let (id, p) = (u.unit_id.index(), usize::from(u.player));
+            let egg = matches!(u.unit_id.0, EGG | COCOON | LURKER_EGG);
+            let ty = if egg {
+                usize::from(u.build_queue[usize::from(u.current_build_slot) % 5])
+            } else {
+                u.unit_id.index()
+            };
+            if matches!(u.unit_id.0, COCOON | LURKER_EGG) {
+                // later: the revert to a Mutalisk or Hydralisk (step 4).
+                self.mark_inexact(Inexact::Unsupported("cancelling a cocoon or lurker egg"));
+                return false;
+            }
+            let p = usize::from(u.player);
             let pl = &mut self.players;
-            pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(units::MINERAL_COST[id]));
-            pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[id]));
+            pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(units::MINERAL_COST[ty]));
+            pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[ty]));
             self.kill_unit(unit);
             return true;
         }
         if !landed || zerg || u.unit_id.0 == 0x86 {
-            // later: eggs, cocoons, nuclear missiles, Zerg buildings and the Nydus Canal.
+            // later: nuclear missiles and the Nydus Canal.
             self.mark_inexact(Inexact::Unsupported(
                 "cancelling a unit other than a building",
             ));

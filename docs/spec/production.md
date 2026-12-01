@@ -563,7 +563,9 @@ is removed or dying, completed, or a Guardian (0x2C), Lurker (0x67) or Devourer 
 2. A landed building: a Zerg one goes to `cancel_unit_construction` (
    `construction.md` 1.5.6) and returns 1. Any other refunds 75 % of its own type and continues
    at step 4.
-3. Anything else: refused if `check_order_supply_available(U, 0)` fails (the order pool full or
+3. Anything else (Cancel Morph, `recv_cancel_morph`: `cancel_unit` on every selected
+   unit of the commanding player; witnessed for a larva Egg at frame 6231 of `tvz-long`): refused
+   if `check_order_supply_available(U, 0)` fails (the order pool full or
    8 highlighted orders; `subsystems.md` gate 1). An egg (0x24, 0x3B, 0x61) refunds 100 % of its
    queue's current type, anything else 100 % of its own type. Witnessed: a Zealot in production
    cancelled from its Gateway's queue (Cancel Train, slot 0), Dragon's Lair frame 10477
