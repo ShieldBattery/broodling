@@ -26,6 +26,7 @@ const CREEP_RETRY: u32 = 0x4000;
 const HALLUCINATION_DEATH: SpriteId = SpriteId(0x176);
 /// units.dat special ability flags read here.
 const BUILDING: u32 = 0x1;
+const BUNKER: u16 = 0x7d;
 
 /// Rally-capable types (`unit_can_rally`), whose rally unit is cleared to a point.
 fn can_rally(id: u16) -> bool {
@@ -150,12 +151,24 @@ impl Game {
             self.pylon_death(unit);
         }
         let hidden = self.sprite_hidden(unit);
-        let u = &self.units[unit];
-        // In a transport, or a transport able to carry units with a passenger (an empty slot is
-        // skipped, so an empty transport changes nothing).
-        let carrying = self.can_transport_units(unit) && u.passengers.iter().any(|&p| p != 0);
-        if u.status_flags & status::LOADED != 0 || carrying {
-            self.mark_inexact(Inexact::Unsupported("transports at death"));
+        // A passenger leaves its transport, placed on it and still hidden; a transport puts out
+        // (a Bunker) or kills each live passenger, then forgets them all.
+        if self.units[unit].status_flags & status::LOADED != 0 {
+            self.remove_unit_from_transport(unit, true);
+        } else if self.can_transport_units(unit) {
+            let bunker = self.units[unit].unit_id.0 == BUNKER;
+            for i in 0..8 {
+                let p = self.passenger(unit, i);
+                // `unit_is_removed_or_dying`: the slot lookup has excluded the removed.
+                if p.is_none() || self.units[p].order.0 == 0 {
+                    continue;
+                }
+                if !bunker || !self.try_unload_unit(p) {
+                    self.kill_unit(p);
+                }
+            }
+            // `clear_unit_removal_fields`: the slots and their high bits.
+            self.units[unit].passengers = Default::default();
         }
         self.remove_references(unit, true);
         self.clear_bullet_references(unit);

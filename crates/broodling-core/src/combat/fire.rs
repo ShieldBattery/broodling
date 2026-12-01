@@ -361,14 +361,18 @@ impl Game {
             return;
         }
         // A transport that can carry units (an Overlord only with Ventral Sacs) and is not a
-        // building deals with its passengers first; with none there is nothing.
+        // building kills its live passengers first, each recorded as killed by
+        // `player`.
         if self.can_transport_units(t)
             && units::SPECIAL_ABILITY_FLAGS[self.units[t].unit_id.index()] & BUILDING == 0
-            && self.units[t].passengers.iter().any(|&p| p != 0)
         {
-            self.mark_inexact(Inexact::Unsupported(
-                "a transport's passengers at its death",
-            ));
+            for i in 0..8 {
+                let p = self.passenger(t, i);
+                if p.is_some() && self.units[p].order.0 != 0 {
+                    self.kill_unit(p);
+                    self.record_unit_death(p, player);
+                }
+            }
         }
         self.units[t].flingy.hp = 0;
         self.kill_unit(t);

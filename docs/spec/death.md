@@ -239,8 +239,12 @@ In order. `U` is the dying unit.
    flag 0x20 cleared and movement reset on it and its subunit. Else if `U` can carry units: for
    each passenger slot 0..7 whose unit is not removed or dying: a Bunker (0x7D) tries to unload
    it (`try_unload_unit`); if that fails, or for any other transport, `kill_unit(passenger)`.
-   Then the passenger fields (+0xF4 16 bytes, +0x1C2) are zeroed. A transport that dies from
-   damage has already killed its passengers (`weapons.md` 1.9), so this loop finds them dying.
+   Then the passenger fields (+0xF4 16 bytes, +0x1C2) are zeroed (`clear_unit_removal_fields`).
+A transport that dies from damage has already killed its passengers
+   (`weapons.md` 1.9), so this loop finds them dying. "Removed or dying" is
+   `unit_is_removed_or_dying` (no sprite, or order 0); the slot lookup is
+   `transport_get_loaded_unit`. Witnessed: a Bunker with passengers destroyed in a
+   build-9411 TvZ, frame 30363, frame by frame.
 4. **References**: `remove_references(U, 1)` (1.7).
 5. **Bullets**: `clear_unit_references_from_bullets` (`weapons.md` 2.3).
 6. `ai_remove_unit(U, true)` (computer AI only *(inferred)*); an observer UI record (UI).

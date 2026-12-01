@@ -267,8 +267,9 @@ Nothing if hp is 0. Then `unit_was_hit(unit, attacker, reveal)` if the attacker 
   overlay (`unit-timers.md` 3.8); the UI notification if the attacker's player differs and
   `reveal`.
 - **Lethal**: a non-building transport (`unit_can_transport_units`, so an Overlord without
-  Ventral Sacs is skipped) kills each of its 8 passenger slots that is not dying and
-  whose order is not Die (`kill_unit`, then `record_unit_death_statistics(passenger, player)`);
+  Ventral Sacs is skipped) kills each of its 8 passenger slots
+  (`transport_get_loaded_unit`) that is not removed (`unit_is_removed`: no sprite)
+  and whose order is not Die (`kill_unit`, then `record_unit_death_statistics(passenger, player)`);
   `hp = 0`; `kill_unit`; `record_unit_death_statistics(unit, player)` (`unit-timers.md` 3.10).
   Then if the attacker is not null and `units_are_enemies(attacker, unit)`, the attacker's kill
   count (unit +0xD3, u8) increments, saturating at 0xFF (`increment_unit_kills`).

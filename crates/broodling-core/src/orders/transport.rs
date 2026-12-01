@@ -217,7 +217,7 @@ impl Game {
             self.move_unit(sub, out);
         }
         self.reset_unbreakable_iscript(p);
-        self.remove_unit_from_transport(p, t);
+        self.remove_unit_from_transport(p, false);
         let idle = OrderId(units::RETURN_TO_IDLE[self.units[p].unit_id.index()]);
         self.issue_immediate_order_without_target(p, idle);
         if landed {
@@ -239,24 +239,35 @@ impl Game {
         true
     }
 
-    /// `remove_unit_from_transport(p, false)`: shown while still flagged as
-    /// loaded, then the slot, the link and the flags cleared.
-    fn remove_unit_from_transport(&mut self, p: Slot, t: Slot) {
+    /// `remove_unit_from_transport(p, place)`: shown while still flagged as
+    /// loaded, or with `place` (a passenger dying inside) moved onto the transport and left
+    /// hidden; then the slot, the link and the flags cleared. With `place` and no transport only
+    /// the flags are cleared.
+    pub(crate) fn remove_unit_from_transport(&mut self, p: Slot, place: bool) {
         if self.units[p].status_flags & status::LOADED == 0 {
             return;
         }
-        let tag = self.unit_tag(p);
-        let space = usize::from(units::SPACE_PROVIDED[self.units[t].unit_id.index()]);
-        // With no slot holding the id the game has no defined result; a loaded unit is always in a
-        // slot of its transport, so that case is never reached.
-        let slot = self.units[t].passengers[..space.min(8)]
-            .iter()
-            .position(|&s| s == tag);
-        self.show_unit(p);
-        if let Some(i) = slot {
-            self.units[t].passengers[i] = 0;
+        let t = self.units[p].connected;
+        if t.is_some() {
+            let tag = self.unit_tag(p);
+            let space = usize::from(units::SPACE_PROVIDED[self.units[t].unit_id.index()]);
+            // With no slot holding the id the game has no defined result; a loaded unit is always
+            // in a slot of its transport, so that case is never reached.
+            let slot = self.units[t].passengers[..space.min(8)]
+                .iter()
+                .position(|&s| s == tag);
+            if place {
+                let tpos = self.unit_pos(t);
+                self.move_unit(p, tpos);
+            } else {
+                // The unload sound is local.
+                self.show_unit(p);
+            }
+            if let Some(i) = slot {
+                self.units[t].passengers[i] = 0;
+            }
+            self.units[p].connected = Slot::NONE;
         }
-        self.units[p].connected = Slot::NONE;
         self.units[p].status_flags &= !status::LOADED;
         self.leave_bunker(p);
         let sub = self.units[p].subunit;
