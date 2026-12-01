@@ -108,14 +108,7 @@ impl Game {
             self.units[sub].status_flags |= status::DISABLED;
         }
         self.stop_moving(unit);
-        if matches!(self.units[unit].unit_id.0, 0x01 | 0x10 | 0x64 | 0x68) {
-            // `cancel_unit_nuclear_strike`: unlinks a missile in the related field.
-            let r = self.units[unit].connected;
-            if r.is_some() && self.units[r].unit_id.0 == 0x0e {
-                self.units[unit].connected = Slot::NONE;
-                self.units[r].connected = Slot::NONE;
-            }
-        }
+        self.cancel_nuclear_strike(unit);
         if matches!(self.units[unit].unit_id.0, 0x48 | 0x52) {
             // `order_carrier_interceptors_return`.
             let mut cur = self.units[unit].hangar_outside.head();
@@ -134,6 +127,19 @@ impl Game {
         }
         self.reset_unbreakable_iscript(unit);
         self.set_buttons(unit, 0xe4);
+    }
+
+    /// `cancel_unit_nuclear_strike` for a Ghost-family unit: a Nuclear Missile in
+    /// its related field is unlinked both ways.
+    pub(crate) fn cancel_nuclear_strike(&mut self, unit: Slot) {
+        if !matches!(self.units[unit].unit_id.0, 0x01 | 0x10 | 0x64 | 0x68) {
+            return;
+        }
+        let r = self.units[unit].connected;
+        if r.is_some() && self.units[r].unit_id.0 == 0x0e {
+            self.units[unit].connected = Slot::NONE;
+            self.units[r].connected = Slot::NONE;
+        }
     }
 
     /// The stasis row of the status tick: decrement, and expire at 0 (`unit_expire_stasis`).

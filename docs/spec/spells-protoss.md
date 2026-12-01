@@ -370,6 +370,11 @@ teleport happens on the third gate after the cast, **27 frames** later for an un
 4. If any unit moved: **draw source 0x12** (sound, UI).
 5. Begin next.
 
+The callback and `move_unit_to_unit_position` were re-read: the
+hidden-unit branch of the latter (unhide, relink onto the active list) is unreachable from
+Recall, since hidden units are skipped. State 1 with the order timer nonzero does nothing.
+Witnessed: `mix-long` 37003 (cast) and its teleport, exact to 37600.
+
 ### 1.10 Archon and Dark Archon merges (0x69, 0xB7, 0x6A)
 
 Witnessed for the Dark Archon on `anthem-long` (Merge Dark Archon at frame 12363; exact through

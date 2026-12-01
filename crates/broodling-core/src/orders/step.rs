@@ -233,6 +233,7 @@ impl Game {
                 self.order_cast_spell(unit)
             }
             0x94 => self.order_hallucination(unit),
+            0x89 => self.order_recall(unit),
             0x65 => self.order_spread_creep_init(unit),
             0x85 => self.order_right_click(unit),
             0xa4 => self.order_init_pylon_power(unit),
