@@ -163,36 +163,28 @@ impl Game {
     /// damage tick is a hook: no effect can be applied yet.
     fn status_tick(&mut self, unit: Slot) {
         let u = &mut self.units[unit];
-        let mut expired = false;
-        let mut tick = |t: &mut u8| {
-            if *t != 0 {
-                *t -= 1;
-                expired |= *t == 0;
-                true
-            } else {
-                false
-            }
-        };
-        let e = &mut u.effects;
-        let mut active = tick(&mut e.stasis);
-        active |= tick(&mut u.stim_timer);
-        active |= tick(&mut u.ensnare_timer);
-        active |= tick(&mut e.matrix);
-        active |= tick(&mut e.irradiate);
-        active |= tick(&mut e.lockdown);
-        active |= tick(&mut e.maelstrom);
-        active |= tick(&mut e.plague);
-        tick(&mut e.storm);
-        for s in &mut e.acid_spores {
-            if *s != 0 {
-                *s -= 1;
-                active = true;
-                if *s == 0 {
-                    e.acid_spore_count = e.acid_spore_count.wrapping_sub(1);
-                }
+        let e = &u.effects;
+        // Stasis comes first in the game's order and is not built; any other unbuilt effect is
+        // reported once the built ones have ticked, which they do not depend on.
+        let unbuilt = e.stasis != 0
+            || u.ensnare_timer != 0
+            || e.matrix != 0
+            || e.irradiate != 0
+            || e.lockdown != 0
+            || e.maelstrom != 0
+            || e.plague != 0
+            || e.acid_spores.iter().any(|&s| s != 0);
+        if u.stim_timer != 0 {
+            u.stim_timer -= 1;
+            if u.stim_timer == 0 {
+                self.update_unit_speed(unit);
             }
         }
-        if active || expired {
+        let e = &mut self.units[unit].effects;
+        e.storm = e.storm.saturating_sub(1);
+        if unbuilt {
+            // later: stasis, ensnare, matrix, irradiate, lockdown, maelstrom, plague and acid
+            // spores (`unit-timers.md` 3.3 to 3.5).
             self.mark_inexact(Inexact::Unsupported("status effect ticks and expiry"));
         }
     }

@@ -533,16 +533,18 @@ impl Game {
     /// `unit_weapon_cooldown` (`unit-timers.md` 3.7): the weapon's cooldown, clamped 5 to 250.
     pub(crate) fn weapon_cooldown(&mut self, unit: Slot, w: u8) -> u8 {
         let u = &self.units[unit];
-        let mut c = i32::from(weapons::WEAPON_COOLDOWN[usize::from(w)]);
-        if u.effects.acid_spore_count != 0
-            || u.stim_timer != 0
-            || u.ensnare_timer != 0
-            || u.status_flags & status::COOLDOWN_UPGRADE != 0
-        {
-            // later: the acid spore, stim, ensnare and cooldown upgrade adjustments.
-            self.mark_inexact(Inexact::Unsupported("a modified weapon cooldown"));
+        let base = u32::from(weapons::WEAPON_COOLDOWN[usize::from(w)]);
+        let mut c = base + (base >> 3).max(3) * u32::from(u.effects.acid_spore_count);
+        // `unit_cooldown_speed_modifier`: stim and the cooldown upgrade against
+        // ensnare.
+        let m = i32::from(u.stim_timer != 0)
+            + i32::from(u.status_flags & status::COOLDOWN_UPGRADE != 0)
+            - i32::from(u.ensnare_timer != 0);
+        if m > 0 {
+            c >>= 1;
+        } else if m < 0 {
+            c += c >> 2;
         }
-        c = c.clamp(5, 250);
-        c as u8
+        c.clamp(5, 250) as u8
     }
 }

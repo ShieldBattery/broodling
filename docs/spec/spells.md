@@ -342,6 +342,9 @@ The medic's command interplay (right click and attack-move become 0xB1, Patrol's
 
 ### 2.2 Stim Packs
 
+Witnessed: Marines stimmed from TvZ frame 15201 (`tvz-long`), the timer's expiry through the
+status tick and the halved cooldown.
+
 Command 0x36 (`commands.md` 4.7) calls `try_activate_stim` on each selected unit
 passing tech 0's use requirement. If `hp > 0xA00` (signed; 10 hp): one draw for the sound,
 `rand_between_synced(first, last, 0x1F)` (`((rand × (max - min + 1)) >> 15) + min`,

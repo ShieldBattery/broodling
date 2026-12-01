@@ -102,6 +102,27 @@ impl Game {
         }
     }
 
+    /// Stim (0x36; `spells.md` 2.2): `try_activate_stim` on every selected unit
+    /// passing Stim Packs' use requirement.
+    pub(crate) fn command_stim(&mut self, player: u8) {
+        let (sel, n) = self.command_selection(player);
+        for &unit in &sel[..n] {
+            if !self.check_tech_use_requirements(0, player, unit) {
+                continue;
+            }
+            if self.units[unit].flingy.hp <= 0xa00 {
+                continue;
+            }
+            // The sound: `rand_between_synced`, a single draw (source 0x1F).
+            self.rng.draw();
+            self.damage_unit(unit, 0xa00, crate::list::Slot::NONE, 0xff, true);
+            if self.units[unit].stim_timer < 37 {
+                self.units[unit].stim_timer = 37;
+                self.update_unit_speed(unit);
+            }
+        }
+    }
+
     /// Alliance (0x0e; `commands.md` 4.12): the player's row of twelve 2-bit values. Whether a
     /// game allows the command is not modelled; a command that leaves the row as it is changes
     /// nothing either way, and only a change is reported.
