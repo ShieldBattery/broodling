@@ -56,7 +56,104 @@ impl Game {
         }
         let sub = self.units[unit].subunit;
         if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
-            self.mark_inexact(Inexact::Unsupported("a turret's attack"));
+            // The turret is issued its own attack order a second time (after the activation's
+            // mapping), and flagged likewise.
+            let order = self.attack_unit_order(sub);
+            self.issue_immediate_order(sub, order, t, crate::orders::NO_FOW);
+            if auto {
+                self.flag_auto_attack(sub);
+            }
+        }
+    }
+
+    /// Turret Guard (0x04), every frame: the turret faces where its parent faces
+    /// and acquires on its own.
+    pub(crate) fn order_turret_guard(&mut self, unit: Slot) {
+        let parent = self.units[unit].subunit;
+        if parent.is_some() {
+            self.units[unit].flingy.facing_target = self.units[parent].flingy.facing_target;
+        }
+        if self.retaliate(unit) {
+            return;
+        }
+        let u = &mut self.units[unit];
+        if u.order_timer != 0 {
+            return;
+        }
+        u.order_timer = 15;
+        if parent.is_some() {
+            self.units[unit].flingy.facing_target = self.units[parent].flingy.facing_target;
+        }
+        if self.acquisition_range_of(unit) == 0 {
+            return;
+        }
+        if let Some(t) = self.pick_auto_target(unit) {
+            self.attack_unit(unit, t, true);
+        }
+    }
+
+    /// Turret Attack (0x16), every frame.
+    pub(crate) fn order_turret_attack(&mut self, unit: Slot) {
+        self.update_attack_target(unit);
+        let t = self.units[unit].order_target.unit;
+        if t.is_some() {
+            self.units[unit].order_target.pos = self.unit_pos(t);
+        }
+        if !self.can_attack_unit(unit, t, true) || !self.can_see(unit, t) {
+            let guard = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
+            return self.issue_immediate_order_without_target(unit, guard);
+        }
+        let parent = self.units[unit].subunit;
+        if !self.target_in_current_weapon_range(unit, t) && parent.is_some() {
+            let p = &self.units[parent];
+            if p.order != self.attack_unit_order(parent) || self.right_click_action(parent) == 3 {
+                let guard = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
+                return self.issue_immediate_order_without_target(unit, guard);
+            }
+        }
+        let p = self.units[unit].order_target.pos;
+        self.set_facing_target(unit, p);
+        let parent_moving = parent.is_some() && self.units[parent].flingy.flags & fl::MOVING != 0;
+        if !parent_moving {
+            self.do_attack(unit);
+        }
+    }
+
+    /// Stay In Range (0x15), gated: the attack order of a Goliath or tank-mode
+    /// Siege Tank, whose turret does the firing.
+    pub(crate) fn order_stay_in_range(&mut self, unit: Slot) {
+        let t = self.units[unit].order_target.unit;
+        if t.is_none() {
+            self.stop_moving_and_reset_target_waypoint(unit);
+            return self.begin_next_queued_or_idle_order(unit);
+        }
+        self.units[unit].order_target.pos = self.unit_pos(t);
+        if !self.can_attack_unit(unit, t, true) {
+            return self.begin_next_queued_or_idle_order(unit);
+        }
+        let inside = self.target_in_current_weapon_range(unit, t);
+        if self.units[unit].order_state == 0 {
+            if !inside {
+                self.update_move_target_unit(unit, t);
+            }
+            self.units[unit].order_state = 1;
+        }
+        if inside {
+            self.stop_moving_and_reset_target_waypoint(unit);
+        } else if !self.update_move_target_unit_if_ready(unit, t) {
+            return;
+        }
+        let id = self.units[unit].unit_id.0;
+        if matches!(id, 0x03 | 0x11) && self.units[unit].flingy.flags & fl::MOVING == 0 {
+            let (p, q) = (self.unit_pos(unit), self.unit_pos(t));
+            let dir = xy_direction(
+                i32::from(q.x) - i32::from(p.x),
+                i32::from(q.y) - i32::from(p.y),
+            );
+            let d = dir.wrapping_sub(self.units[unit].flingy.facing) as i8;
+            if d.unsigned_abs() >= 0x20 {
+                self.set_facing_target(unit, q);
+            }
         }
     }
 

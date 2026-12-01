@@ -135,6 +135,8 @@ impl Game {
     /// An every-frame body.
     fn every_frame_body(&mut self, unit: Slot, o: u8) {
         match o {
+            0x04 => self.order_turret_guard(unit),
+            0x16 => self.order_turret_attack(unit),
             0x1e => self.order_scv_build(unit),
             0x1f => self.order_probe_build(unit),
             0x21 => self.order_constructing(unit),
@@ -163,6 +165,7 @@ impl Game {
             0x0a => self.order_attack_unit(unit),
             0x0e => self.order_attack_move(unit),
             0x12 => self.order_tower_guard(unit),
+            0x15 => self.order_stay_in_range(unit),
             0x13 => self.order_tower_attack(unit),
             0x0c | 0x0d => {}
             0x17 => self.order_nothing(unit),

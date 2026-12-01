@@ -425,7 +425,9 @@ begin next. Else `unit_update_move_target_position(own position)`, facing target
 position.
 
 Tower Guard's idle timer and acquisition are witnessed on a Photon Cannon from Pole Star frame
-7137 (`polestar-long`, `polestar-f7095`, exact through 7300).
+7137 (`polestar-long`, `polestar-f7095`, exact through 7300). Turret Guard, Turret Attack, Stay
+In Range and `attack_unit`'s second issue to the turret are witnessed on tank-mode Siege Tanks
+from frame 7688 (`polestar-long`, exact through 9100, every 100 frames).
 
 **Bunker Guard (0x05)**, (unnamed), gated, hidden units (`orders.md` 1.7). Only Marine, Ghost
 and Firebat families: flag 0x08000000; `unit_try_stationary_attack` → face; else the timer gate
