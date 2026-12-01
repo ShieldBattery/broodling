@@ -806,9 +806,13 @@ stored rect in the dumps equals this computation at some point (288 of 288).
 **Segment test** (`dynamic_pathing_segment_is_clear`), on the box spanned by `p` and
 `e`: if moving up, side-0 expanded edges from the upper bound of `p.y - top` downward while `pos >=
 e.y`; if down, side 2 from the lower bound of `p.y + bottom` while `pos <= e.y`; then if left, side 3
-while `pos >= e.x`; if right, side 1 while `pos <= e.x`. An edge whose range meets the span blocks
-unless it has both convex flags (0x10 and 0x20) and its range lies strictly inside the span on both
-ends (`from > min` and `to < max`). The result is a yes/no; no edge is reported.
+while `pos >= e.x`; if right, side 1 while `pos <= e.x`. On sides 0 and 2 an edge whose range meets the
+span blocks unless it has both convex flags (0x10 and 0x20) and its range lies strictly inside the
+span on both ends (`from > min` and `to < max`). On sides 1 and 3 the first test after the overlap
+is `from < max && to > min` (where the y sides test `from < min && to > max`), so any
+strict overlap blocks and the convex exemption is reached only by an edge that just touches the
+span (witnessed: an SCV's construction wander, TvZ frame 11523, `tvz-f11495`). The result is a
+yes/no; no edge is reported.
 
 ### 1.9 Slide directions
 

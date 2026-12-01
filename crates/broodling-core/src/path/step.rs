@@ -196,9 +196,16 @@ pub fn segment_is_clear(contours: &Contours, extents: Extents, p: Point, e: Poin
         i32::from(e.y),
     );
     let (xmin, xmax, ymin, ymax) = (px.min(ex), px.max(ex), py.min(ey), py.max(ey));
-    let blocks = |(_, from, to): (i32, i32, i32), flags: u8, lo: i32, hi: i32| {
+    // An edge meeting the span blocks unless it is convex at both ends and strictly inside it.
+    // On the x sides (1 and 3) the game's first test is `from < hi && to > lo`,
+    // where the y sides have `from < lo && to > hi`: any strict overlap blocks there, so the
+    // exemption is reachable only for an edge that just touches the span.
+    let blocks = |(_, from, to): (i32, i32, i32), flags: u8, lo: i32, hi: i32, x_side: bool| {
         if from > hi || to < lo {
             return false;
+        }
+        if x_side && from < hi && to > lo {
+            return true;
         }
         !(flags & 0x30 == 0x30 && from > lo && to < hi)
     };
@@ -210,7 +217,7 @@ pub fn segment_is_clear(contours: &Contours, extents: Extents, p: Point, e: Poin
             .rev()
             .map(|c| (expanded(&o, s, c), c.flags))
             .take_while(|&((pos, _, _), _)| pos >= stop)
-            .any(|(v, f)| blocks(v, f, lo, hi))
+            .any(|(v, f)| blocks(v, f, lo, hi, s % 2 == 1))
     };
     let up = |s: usize, key: i32, stop: i32, lo: i32, hi: i32| {
         let a = contours.side(s);
@@ -219,7 +226,7 @@ pub fn segment_is_clear(contours: &Contours, extents: Extents, p: Point, e: Poin
             .iter()
             .map(|c| (expanded(&o, s, c), c.flags))
             .take_while(|&((pos, _, _), _)| pos <= stop)
-            .any(|(v, f)| blocks(v, f, lo, hi))
+            .any(|(v, f)| blocks(v, f, lo, hi, s % 2 == 1))
     };
     if ey < py && down(0, py - o[0], ey, xmin, xmax) {
         return false;
