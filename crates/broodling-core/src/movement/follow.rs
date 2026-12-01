@@ -344,6 +344,12 @@ impl Game {
         f.set_target_direction(slide);
         f.movement_direction = f.new_direction;
         f.step_turning();
+        // The turn re-faces the sprite at once, and each applied chunk again.
+        let (sprite, facing) = (f.sprite, f.facing);
+        if sprite.is_some() {
+            self.sprite_set_facing_direction(sprite, facing);
+        }
+        let f = &mut self.units[unit].flingy;
         if f.movement_type == 2 {
             f.current_speed = f.top_speed as i32;
         } else {

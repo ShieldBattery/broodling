@@ -50,6 +50,11 @@ inside one pass are inferred from their neighbours):
 No slide state (SlidePrep, SlideFree, TerrainSlide), FixTerrain, MoveToLegal, Repath or
 RepathMovers was seen at a frame end. Nothing in the `LEAD(openbw)` states needed correcting.
 
+Later, `polestar-f4395` frame 4415: a returning SCV ran SlidePrep → SlideFree with one chunk. The
+re-face straight after SlideFree's turn (missing from OpenBW's handler) shows in the carried ore
+chunk's offset, which a re-face refreshes from the main image's frame before that frame changes;
+the second re-face in the chunk's commit makes it read the new frame. Corrected in 4.3.
+
 Not yet exercised: the slide states, MoveToLegal, StartPath's delay roll (movement type 2), the
 turret step, LumpWannabe, the repulse push itself (no chunk held two flyers), and `stop_moving`.
 The states FailedPath, RetryPath, TurnAndStart, FaceTarget, NewMoveTarget, Repath, RepathMovers,
@@ -214,8 +219,8 @@ it. Draws are in bold.
 | ScoutFree | FollowPath c. |
 | FixCollision | U(1). Counter + 1. Blocker gone, hidden or not colliding: FollowPath d. Otherwise one of: stop as immovable (AtMoveTarget), Repath, RepathMovers, TurnAndStart with speed 0, WaitFree, SlidePrep. The three repath responses are held back, with WalkingToIdle if stuck, while the path is under 7 frames old. All d. |
 | WaitFree | Counter + 1. U(1). Still blocked by a unit: speed 0, turn if not facing; once the counter reaches 25, **draw (source 51)**: below 0x3FFF ForceMoveFree, else RepathMovers with speed 0; d. Not blocked: Repath if terrain blocks, else apply and FollowPath; d. |
-| SlidePrep | U(1). Halve a slide speed of 0x200 or more, cap one above 0x100 at 0x100. SlideFree c. |
-| SlideFree | Counter + 1. U(1). A chunk blocked: ForceMoveFree. Finished with no blocker: FollowPath if the path is under 150 frames old, else TurnAndStart. Else stay. d. |
+| SlidePrep | U(1). Halve a slide speed of 0x200 or more, cap one above 0x100 at 0x100 (movement type 0 only). Current and next speed = that speed, new direction = movement direction. SlideFree c (inline in the switch; no turning, no re-face). |
+| SlideFree | Counter + 1. U(1). Turn pending, target direction = the slide direction, movement direction update, **turn, and re-face the sprite at once** (before the speed step). Speed step. Then chunks of at most 0x100 toward the slide direction, each applied (a second re-face per chunk) unless blocked; after each, a probe at the original direction and speed for the next blocker, stopping when it is not the dodge unit. A chunk blocked: ForceMoveFree. Finished with no blocker: FollowPath if the path is under 150 frames old, else TurnAndStart. Else stay. d. Unit tests use the colliding finder (6). |
 | ForceMoveFree | Counter + 1. AtMoveTarget d if at the target or coasting. Else speed 0, P-, TurnAndStart c. |
 | FixTerrain | Counter + 1. U(1). Free: apply, set turn pending, FollowPath d. Blocked and facing: pick a slide direction, TerrainSlide d. Else turn, d. |
 | TerrainSlide | Counter + 1. U(1). Slide step blocked by a unit, then terrain: ForceMoveFree d. Else apply and retest toward the waypoint; if terrain no longer blocks, set turn pending and FollowPath. d. |
@@ -348,6 +353,13 @@ is a ground pather, collides, is not the mover and has a blocking relationship w
 blocker. `unit-finder.md` 4.3 has the sweep exactly: where it starts within a run of equal
 coordinates, that the y sweep tests x overlap against the box shifted by the step, and that the
 list keeps duplicates.
+
+There are two copies of this search. `find_blocking_unit_for_movement` (FollowPath's
+full, half and quarter steps, `unit_try_apply_movement_step`) returns none at once for a mover
+without the ground flag (0x100000). `find_colliding_unit_for_movement` (WaitFree,
+GetFree, FixTerrain, TerrainSlide, SlideFree's chunk and probe) has no such early-out; the rest is
+byte for byte the same. Only ground units reach the states that use it, so one implementation
+serves both. A hidden mover finds nothing in either, because the sweep zeroes its delta.
 
 **Blocking relationship** (`unit_blocks_movement_of_unit`, candidate against
 mover): never if the candidate is not a ground pather, has flag 0x200000 (no unit collision), is
@@ -520,6 +532,8 @@ goal point the search reached: the dumps show this for every mining probe.
 - The **keep-destination rule** when the target unit is unchanged.
 - **Non-ground pathing succeeds** when the path pool is exhausted; OpenBW fails.
 - ScoutFree is handled; OpenBW treats it as an error. GetFree is unreachable.
+- **SlideFree re-faces the sprite after its turn**; OpenBW does not. Only drawing
+  state shows it, through overlay offsets such as a worker's cargo (witnessed, 4.3).
 
 Everything else that was compared matches, including the turn-in-place for iscript movers, the
 half-rate movement turn for the other kinds, and the slide loops.
