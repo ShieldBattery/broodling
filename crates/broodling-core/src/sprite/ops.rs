@@ -201,6 +201,11 @@ impl Game {
     }
 
     /// `restore_image_draw_flags_after_cloak`: hidden images are shown again.
+    /// an unnamed function: images not drawn while cloaked are hidden.
+    pub(crate) fn hide_uncloakable_images(&mut self, sprite: Slot) {
+        self.for_each_image(sprite, |g, image| g.hide_uncloakable(image, true));
+    }
+
     pub(crate) fn show_uncloakable_images(&mut self, sprite: Slot) {
         self.for_each_image(sprite, |g, image| g.hide_uncloakable(image, false));
     }

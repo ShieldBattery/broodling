@@ -404,11 +404,10 @@ impl Game {
             let burrowed = vu.status_flags & status::BURROWED != 0;
             if vid.0 == 0x23 {
             } else if burrowed && vu.effects.irradiate == 0 && vid.0 != 0x67 {
-                // `begin_unburrow` acts only on a unit in Burrow or Burrowed (or a Lurker), so a
-                // spider mine is left as it is.
-                if matches!(vu.order.0, 0x74 | 0x75) {
-                    // later: `begin_unburrow` (`unit-modes.md` 1.10).
-                    self.mark_inexact(Inexact::Unsupported("a burrowed unit hit"));
+                // `begin_unburrow`, for a type that can burrow; it acts only on a unit in
+                // Burrow or Burrowed, so a spider mine is left as it is.
+                if flags & 0x10_0000 != 0 {
+                    self.begin_unburrow(v);
                 }
             } else if flags & BUILDING != 0
                 || (flags & WORKER == 0 && self.can_attack_unit(v, src, true))

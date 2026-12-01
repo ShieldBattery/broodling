@@ -309,7 +309,8 @@ On the signal, in order:
    and does not activate; then begin next clearing activates the queue head (0x75 unless a
    non-interruptible order was already queued).
 
-**The unit stays in the finder** throughout; only the no-collision flag changes.
+**The unit stays in the finder** throughout; only the no-collision flag changes. Witnessed: Lurkers
+burrowing from TvZ frame 14032 (`tvz-f13995`).
 
 **Invisibility.** The body does not touch flags 0x300 or the effect count. In the same frame the
 secondary 0x6D adds an effect (count 1, linked into the invisible list since 0x100 is clear); pass 11

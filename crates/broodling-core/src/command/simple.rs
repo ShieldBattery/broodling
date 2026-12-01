@@ -16,7 +16,7 @@ const UNLOAD: OrderId = OrderId(0x6f);
 
 impl Game {
     /// Issue `order` with no target, queued when `queued` and the queue rule allows it.
-    fn issue_or_queue_without_target(
+    pub(crate) fn issue_or_queue_without_target(
         &mut self,
         unit: crate::list::Slot,
         order: OrderId,

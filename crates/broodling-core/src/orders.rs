@@ -7,6 +7,7 @@
 mod addon;
 mod archon;
 mod build;
+mod burrow;
 mod follow;
 mod gas;
 mod gather;

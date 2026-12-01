@@ -21,7 +21,7 @@ const MOVING: u8 = 0x2;
 impl Game {
     /// `flingy_set_facing_target_toward_direction32`: a point about 16 pixels out
     /// along the 32-step direction `d`, written only if it changed.
-    fn face_toward_direction32(&mut self, unit: Slot, d: u8) {
+    pub(super) fn face_toward_direction32(&mut self, unit: Slot, d: u8) {
         let (vx, vy) = DIRECTION_VECTORS[usize::from(d.wrapping_shl(3))];
         let f = &mut self.units[unit].flingy;
         let (ex, ey) = f.exact_position;
@@ -36,7 +36,7 @@ impl Game {
 
     /// `unit_is_aligned_with_move_waypoint`: the facing target is the position, or
     /// the facing points at it.
-    fn aligned(&self, unit: Slot) -> bool {
+    pub(super) fn aligned(&self, unit: Slot) -> bool {
         let f = &self.units[unit].flingy;
         let (p, t) = (f.position, f.facing_target);
         t == p

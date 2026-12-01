@@ -47,6 +47,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("tvz-long", 14000),
     ("tvz-f8295", 8400),
     ("tvz-f11495", 11599),
+    ("tvz-f13995", 14078),
     ("pvz-long", 9600),
     ("pvz-f9295", 9600),
     ("pvt-long", 18400),
