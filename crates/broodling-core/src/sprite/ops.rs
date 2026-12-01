@@ -86,13 +86,26 @@ impl Game {
     /// `set_burrow_image_flag`: flag 0x40 on the first image with id in 0x188..=0x194, else on
     /// the first in 0x3be..=0x3bf.
     pub fn set_burrow_image_flag(&mut self, sprite: Slot) {
-        let find = |game: &Self, range: core::ops::RangeInclusive<u16>| {
-            game.sprite_images(sprite)
-                .find(|&i| range.contains(&game.images[i].id.0))
-        };
-        if let Some(image) = find(self, 0x188..=0x194).or_else(|| find(self, 0x3be..=0x3bf)) {
+        if let Some(image) = self.carried_image(sprite) {
             self.images[image].flags |= image_flags::HIDDEN;
         }
+    }
+
+    /// `unit_has_image_type_in_range`: the first image, from the head, with id in `range`.
+    pub(crate) fn first_image_in(
+        &self,
+        sprite: Slot,
+        range: core::ops::RangeInclusive<u16>,
+    ) -> Option<Slot> {
+        self.sprite_images(sprite)
+            .find(|&i| range.contains(&self.images[i].id.0))
+    }
+
+    /// The carried-object image: the first in 0x188..=0x194 (cargo, powerups), else the first
+    /// in 0x3be..=0x3bf.
+    pub(crate) fn carried_image(&self, sprite: Slot) -> Option<Slot> {
+        self.first_image_in(sprite, 0x188..=0x194)
+            .or_else(|| self.first_image_in(sprite, 0x3be..=0x3bf))
     }
 
     /// Remove the first image with id `id` from a sprite (status overlays). True if one was
