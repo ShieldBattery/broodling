@@ -1,0 +1,220 @@
+//! Whole replays against the real game: each capture with dumps past the early steps is played
+//! from `Game::start` with the replay's commands, and compared at every dump in order (after the
+//! object step for `objects`, after the trigger step for `frame_end`). Prints per dump the draw
+//! counts from the seed for the game and the engine and the failing classes, then the first frame
+//! the run was flagged inexact (with the reason) and the first dump that differs. Run with
+//! `--release -- --nocapture`.
+//!
+//! [`FRONTIERS`] holds, per capture, the last dump frame that must match with no inexactness. It
+//! only ever moves forward. The run stops a few dumps after the first difference unless
+//! `BROODLING_ALL=1` is set; `BROODLING_UNTIL=<frame>` stops it at a frame, and
+//! `BROODLING_CAPTURE=<name>` runs one capture.
+
+use broodling_core::Game;
+use broodling_core::frame::ReplayCursor;
+use broodling_oracle::Dump;
+use broodling_oracle::captures::{Capture, discover, oracle_dir};
+use broodling_oracle::compare::{DumpTiles, compare, draws_between, paths};
+use broodling_oracle::snapshot::Snapshot;
+
+/// `(capture, frame)`: every dump up to and including `frame` equals the real game, and nothing
+/// before it left the exact contract.
+const FRONTIERS: &[(&str, u32)] = &[("polestar-long", 110)];
+
+/// `(class, reason)`: classes allowed to differ at every dump.
+const KNOWN_GAPS: &[(&str, &str)] = &[(
+    "resource.area",
+    "the AI's resource areas are not built (frame-0 gap, map-init.md 3.11)",
+)];
+
+/// Dumps compared after the first differing one, unless `BROODLING_ALL` is set.
+const AFTER_FIRST_DIFF: usize = 2;
+
+/// Counts draws along a seed sequence without restarting from the seed at every dump.
+struct DrawCounter {
+    seed: u32,
+    count: Option<u64>,
+}
+
+impl DrawCounter {
+    fn advance(&mut self, to: u32) -> Option<u64> {
+        let n = draws_between(self.seed, to, 2_000_000)?;
+        self.seed = to;
+        self.count = self.count.map(|c| c + u64::from(n));
+        self.count
+    }
+}
+
+/// What one capture's run found.
+struct Outcome {
+    /// The last dump frame up to which every dump matched with the run exact.
+    matched_through: Option<u32>,
+    first_diff: Option<String>,
+    inexact: Option<String>,
+}
+
+fn run(cap: &Capture) -> Option<Outcome> {
+    let dumps: Vec<_> = cap
+        .dump_names()
+        .into_iter()
+        .filter(|d| d.step > 2 && matches!(d.boundary.as_str(), "objects" | "frame_end"))
+        .collect();
+    if dumps.is_empty() {
+        return None;
+    }
+    let name = cap.name.as_str();
+    let all = std::env::var_os("BROODLING_ALL").is_some();
+    let until: Option<u32> = std::env::var("BROODLING_UNTIL")
+        .ok()
+        .and_then(|s| s.parse().ok());
+    let bytes = std::fs::read(&cap.replay).expect("replay reads");
+    let mut loaded = broodling_load::game_setup_from_replay(&bytes).expect("replay loads");
+    let batches = loaded.commands().expect("commands decode");
+    let setup = loaded.setup;
+    let mut game = match Game::start(&setup) {
+        Ok(g) => g,
+        Err(e) => {
+            println!("{name}: does not start: {e}");
+            return None;
+        }
+    };
+    game.run_early_steps();
+    let mut cursor = ReplayCursor::default();
+    let mut game_draws = DrawCounter {
+        seed: setup.seed,
+        count: Some(0),
+    };
+    let mut our_draws = DrawCounter {
+        seed: setup.seed,
+        count: Some(0),
+    };
+    let mut out = Outcome {
+        matched_through: None,
+        first_diff: None,
+        inexact: None,
+    };
+    // Whether the current frame's trigger step has run; the early steps have none.
+    let mut triggered = true;
+    let mut after_diff = 0;
+    println!("== {name}: {} dumps", dumps.len());
+    for d in &dumps {
+        if until.is_some_and(|u| d.frame > u) {
+            break;
+        }
+        while game.frame < d.frame {
+            if !triggered {
+                game.step_triggers();
+            }
+            let commands = cursor.take(&batches, game.frame).unwrap_or(&[]);
+            game.step_frame_objects(commands);
+            triggered = false;
+        }
+        if d.boundary == "frame_end" && !triggered {
+            game.step_triggers();
+            triggered = true;
+        }
+        let dump = Dump::load(&cap.stem(d)).expect("dump loads");
+        let snap = Snapshot::read(&dump).expect("dump decodes");
+        let tiles = DumpTiles::read(&dump, setup.map.width, setup.map.height).expect("tiles");
+        let mut c = compare(&game, &snap, &tiles);
+        paths::compare(&mut c, &game, &snap, &dump).expect("paths decode");
+        let gd = game_draws.advance(snap.rng_seed);
+        let od = our_draws.advance(game.rng.seed());
+        let mut failing = Vec::new();
+        if gd.is_none() || gd != od {
+            failing.push("draws".to_string());
+        }
+        for (class, diffs) in c.by_class() {
+            if !KNOWN_GAPS.iter().any(|&(cl, _)| cl == class) {
+                failing.push(format!("{class} ({})", diffs.len()));
+            }
+        }
+        let inexact = game.inexact();
+        println!(
+            "f{:5} {:9} draws game {gd:?} engine {od:?}{}{}",
+            d.frame,
+            d.boundary,
+            if inexact.is_some() { " [inexact]" } else { "" },
+            if failing.is_empty() {
+                String::new()
+            } else {
+                format!(" FAIL {}", failing.join(", "))
+            }
+        );
+        if let Some(e) = inexact
+            && out.inexact.is_none()
+        {
+            let s = format!(
+                "frame {}: {:?} ({} departures by frame {})",
+                e.frame,
+                e.reason,
+                game.inexact_count(),
+                d.frame
+            );
+            println!("    first inexact: {s}");
+            out.inexact = Some(s);
+        }
+        if failing.is_empty() {
+            if out.first_diff.is_none() && inexact.is_none() {
+                out.matched_through = Some(d.frame);
+            }
+            continue;
+        }
+        for (class, diffs) in c.by_class() {
+            if KNOWN_GAPS.iter().any(|&(cl, _)| cl == class) {
+                continue;
+            }
+            for x in diffs.iter().take(4) {
+                let cut = |s: &str| s.chars().take(200).collect::<String>();
+                println!(
+                    "    {class} {}: game {}, engine {}",
+                    x.object,
+                    cut(&x.expected),
+                    cut(&x.actual)
+                );
+            }
+        }
+        if out.first_diff.is_none() {
+            out.first_diff = Some(format!(
+                "f{} {}: {}",
+                d.frame,
+                d.boundary,
+                failing.join(", ")
+            ));
+        } else {
+            after_diff += 1;
+        }
+        if !all && after_diff >= AFTER_FIRST_DIFF {
+            break;
+        }
+    }
+    println!(
+        "{name}: matched through {:?}; first difference {:?}; first inexact {:?}",
+        out.matched_through, out.first_diff, out.inexact
+    );
+    Some(out)
+}
+
+#[test]
+fn replays_equal_the_real_game_up_to_the_frontier() {
+    let mut unexpected = Vec::new();
+    let only = std::env::var("BROODLING_CAPTURE").ok();
+    for cap in discover(&oracle_dir()) {
+        if only.as_ref().is_some_and(|n| *n != cap.name) {
+            continue;
+        }
+        let Some(out) = run(&cap) else {
+            continue;
+        };
+        if let Some(&(_, frontier)) = FRONTIERS.iter().find(|(n, _)| *n == cap.name) {
+            let reached = out.matched_through.unwrap_or(0);
+            if reached < frontier {
+                unexpected.push(format!(
+                    "{}: matched only through frame {reached}, frontier {frontier}",
+                    cap.name
+                ));
+            }
+        }
+    }
+    assert!(unexpected.is_empty(), "{}", unexpected.join("\n"));
+}
