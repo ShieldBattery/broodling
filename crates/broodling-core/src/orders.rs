@@ -10,6 +10,7 @@ mod gas;
 mod gather;
 mod gather_state;
 pub(crate) mod idle;
+mod lift;
 mod neutral;
 mod step;
 #[cfg(test)]

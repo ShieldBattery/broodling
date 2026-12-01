@@ -23,7 +23,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("polestar-long", 4500),
     ("polestar-f3700", 3800),
     ("polestar-f3800", 3900),
-    ("polestar-f4395", 4562),
+    ("polestar-f4395", 4597),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

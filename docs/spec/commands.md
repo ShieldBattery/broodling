@@ -830,11 +830,15 @@ call that follows (`unit-modes.md` 1.10).
 
 **Lift off (0x2f).** `x: i16` +1, `y: i16` +3.
 
-- The selection must be single: a landed building that can fly, with no construction, research
-  or upgrade running.
-- Order 0x48 requirements must pass.
-- `x` and `y` are compared signed with `W` and `H`, so negative values pass.
-- Effect: immediate 0x48 at `(x, y)`, then the return-to-idle order appended at `(x, y - 42)`.
+- The selection must be single (no second live unit after the first), and in this order: no
+  active or queued construction (`unit_has_active_or_queued_construction`: the
+  current build slot not 0xE4, or a landed unit in secondary 0x25 or order 0x1F on an incomplete
+  target), not researching (+0x114 = 0x2C), not upgrading (+0x115 = 0x3D), landed, and a
+  flying-building type (units.dat special flag 0x20).
+- Order 0x48 requirements must pass (`0xFF17` flying-building type, landed).
+- `x` and `y` are compared signed with `W` and `H` (pixels), so negative values pass.
+- Effect: immediate 0x48 at `(x, y)` (fow 0xE4), then the return-to-idle order appended
+  (`clear = 0`, not activated) at `(x, y - 42)`. Witnessed, Pole Star frame 4563.
 
 **Stim (0x36).** Every selected unit with tech 0 (`try_activate_stim`), if
 `hp > 0xa00`:

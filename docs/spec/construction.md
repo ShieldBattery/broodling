@@ -17,8 +17,8 @@ through placing two Pylons (frames 3308 and 3490, 1.4.1), the warp anchor, and 0
 (1.4.2). Further, on `polestar-long` and the dense captures `polestar-f3700`, `polestar-f3800` and
 `polestar-f4395`: a Refinery from its geyser (frame 3776, 2.3, 2.5), cancelling a building under
 construction (3970, `production.md`), and an Assimilator warping in over its geyser (4523,
-1.4.1, with the `[0xD3, 0x158, 0x15A]` list and its warp draws). Not reached: power changing
-anything, add-ons, repair, lift-off, Zerg. Addresses are for that executable; function names are
+1.4.1, with the `[0xD3, 0x158, 0x15A]` list and its warp draws), and a Barracks lifting off
+(4563, 1.7.1). Not reached: power changing anything, add-ons, repair, landing, Zerg. Addresses are for that executable; function names are
 the Binary Ninja database's, corrected in place where they mislead. Unit ids, order ids and flags
 are hex as the game uses them; order names follow `crates/broodling-rules/src/generated/orders.rs`.
 Divisions written `/` are signed and truncate toward zero, as the binary computes them; `>>` on a
@@ -637,34 +637,58 @@ order for an AI unit, secondary order 0x17.
 #### 1.7.1 Lift-off (0x48 every frame, then 0x4A gated)
 
 The command issues 0x48 at `(x, y)` and queues the idle order at `(x, y - 42)`
-(`commands.md` 4.7).
+(`commands.md` 4.7). Witnessed on Pole Star (`polestar-f4395`): a Barracks lifting off at frame
+4563 and flying through 4598.
 
-**0x48** (`order_liftoff`), for a landed building of a flying-building type:
+**0x48** (`order_liftoff`), **every frame**, for a landed building of a
+flying-building type (units.dat special flag 0x20):
 
-1. Detach the add-on (1.6.3). A building that can rally rallies to itself.
-2. **`end_collision_tracking`**: finder removal and footprint cleared.
-3. Flags: clear 0x2 (landed), set 0x10000 and (not a subunit type) 0x20000 (can move);
-   `reset_unit_movement`; sprite elevation 12; air flag set.
-4. **`begin_collision_tracking`** as an air unit: finder reinsertion; no repulse draw, since the
-   unit is a building type (`unit-finder.md` 2.3 step 4).
-5. Freeze the shadow; facing target `(x, y - 42)`; an Infested Command Center (0x82) starts creep
+1. Detach the add-on (1.6.3), if any. A building that can rally sets its **rally unit** to itself
+   (the rally position is untouched).
+2. **`end_collision_tracking`**, still landed: finder removal and footprint flag 0x08000000
+   cleared.
+3. Flags: clear 0x2 (landed), set 0x10000, clear 0x20000 and set it again unless the type is a
+   subunit; `reset_unit_movement` (ground pather bit still 1); sprite elevation 12 (the sprite
+   byte only); `unit_set_air_flag(1)`: flag 0x4, then `reset_unit_movement` again (pather bit 0).
+4. **`begin_collision_tracking`** as an air unit: finder reinsertion; the repulse registration
+   returns at once for a building type, so no draw (`unit-finder.md` 2.3 step 4).
+5. Freeze the shadow (flag 0x4 on the **last** image if its draw function is 10);
+   facing target `(x, y - 42)` (written alone); an Infested Command Center (0x82) starts creep
    recession (`update_creep_spread_for_unit`).
-6. **Order = 0x4A, written raw** (state 0, wait and flags unchanged).
+6. **Order = 0x4A, written raw** (state, wait and flags unchanged). `step_order` then reaches its
+   order-wait gate and re-reads the order, so 0x4A's state 0 can run in the same frame.
 
 Otherwise (not landed, or not a flying type): queue the idle order if the queue is empty, and
 activate the next order clearing 0x1000.
 
-**0x4A** (`order_lifting_off`):
+**0x4A** (`order_lifting_off`), gated:
 
 - **State 0**: wait until the facing target equals the position or the movement direction equals
-  `xy_direction(position → facing target)`. Then, and in **state 1**: move target
-  `(x, y + last_image.y_offset - k)`, `k` = 7 for a worker, else 0x2A (`sprites.md` 5.2;
-  `y_offset` signed); state 2.
-- **State 2**: anim 0x12; state 3; lift-off dust lone sprites; top speed and speed 0x100; fall into
-  state 3.
-- **State 3**: at the move target and order signal bit 0x10: clear it; a non-building type gets
-  its buffed top speed back; shadow y offset `k`; unfreeze; activate the next order clearing
-  0x1000.
+  `xy_direction(position → facing target)`. Then, and in **state 1**:
+  `set_unit_move_target_position(x, y + last_image.y_offset - k)`, `k` = 7 for a worker, else
+  0x2A (`sprites.md` 5.2; `y_offset` signed; the move target is clamped to the map, the facing
+  target is not); state 2.
+- **State 2**: anim 0x12 (forced, stepped inline); state 3; lift-off dust (below); top speed
+  0x100 and `flingy_set_speed(0x100)` (next and current speed with the velocity; acceleration
+  untouched); fall into state 3.
+- **State 3**: at the move target and order signal bit 0x10 (`sigorder 16` in the LiftOff
+  script): clear it; a non-building type gets its buffed top speed back (**a building keeps
+  0x100**); shadow y offset `k` (last image, draw function 10 only); unfreeze; activate the next
+  order clearing 0x1000 (the queued idle order at `(x, y - 42)`).
+
+**Lift-off dust** (`resolve_unit_liftoff_dust_overlay`), if images.dat's lift-off
+dust column is set for the main image: two passes of `sprite_apply_image_overlay_offsets`
+ over the main image's lift-off LO table (kind 4, `sprites.md` 5.1): entries 0..=8,
+then 0x10..=0x18 flipped. Each entry `i` that is not (0x7F, 0x7F) after the flip negation makes
+lone sprite `0x143 + (i - first)` (0x143..=0x14B in both passes) for player 0 at the **sprite's**
+position plus the entry, elevation = the building sprite's elevation + 1 (13 at lift-off), its
+visibility mask from the tile, and in the second pass every image flipped
+(`sprite_set_all_images_horizontal_flip`: per image not yet flipped, flag 0x2 set,
+draw function 0x11's parameter set to 0x230, special offset refreshed; no frame recompute). No
+draw.
+
+While flying the building runs the Flyer movement state with no repulsion: every repulse step
+returns at once for a building type, so a lifted building never draws for repulsion.
 
 #### 1.7.2 Land (0x47, every frame) — `order_building_land`
 

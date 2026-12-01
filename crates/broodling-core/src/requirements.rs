@@ -232,6 +232,10 @@ impl Game {
                 broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x8
                     != 0,
             ),
+            Op::FlyingBuildingType if generic => test(
+                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x20
+                    != 0,
+            ),
             _ => {
                 // Ops no stock program of this order path reaches: add-ons, hangars, nukes,
                 // spider mines, the unit-specific link and the right-click tests.

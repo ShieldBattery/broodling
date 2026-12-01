@@ -139,6 +139,7 @@ impl Game {
             0x1f => self.order_probe_build(unit),
             0x21 => self.order_constructing(unit),
             0x2c => self.order_terran_build_self(unit),
+            0x48 => self.order_liftoff(unit),
             0xa5 => self.kill_unit(unit),
             0xa6 => self.order_critter(unit),
             0x58 => self.order_mining_interrupted(unit),
@@ -161,6 +162,7 @@ impl Game {
             0x0c | 0x0d => {}
             0x17 => self.order_nothing(unit),
             0x31 => self.order_follow(unit),
+            0x4a => self.order_lifting_off(unit),
             0x4d => self.order_larva(unit),
             0x4f | 0x51 => self.order_harvest_move(unit),
             0x52 => self.order_wait_for_gas(unit),

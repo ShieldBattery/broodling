@@ -316,7 +316,7 @@ impl Game {
 
     /// `update_visibility_point`: a visible sprite's mask is the tile's visible
     /// bits.
-    fn update_visibility_point(&mut self, sprite: Slot) {
+    pub(crate) fn update_visibility_point(&mut self, sprite: Slot) {
         let s = &self.sprites[sprite];
         if s.flags & sprite_flags::HIDDEN != 0 {
             return;

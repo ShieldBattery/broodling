@@ -92,6 +92,7 @@ impl Game {
             Command::ReturnCargo { queued } => self.command_return_cargo(player, *queued),
             Command::Stop { queued } => self.command_stop(player, *queued),
             Command::CancelConstruction => self.command_cancel_construction(player),
+            Command::LiftOff { pos } => self.command_lift_off(player, Point::new(pos.x, pos.y)),
             // Commands with no effect on a replay's simulation: keep-alives, chat, pings, speed
             // and the other ids the game reads and ignores. The game speed's frame delay feeds
             // only the trigger step's timers, which tick per frame in a replay.
