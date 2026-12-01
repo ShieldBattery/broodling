@@ -169,7 +169,7 @@ impl Game {
 
     /// `unit_existing_cover_score`: 0 in the air; 0xFF for a non-building under a
     /// neutral Dark Swarm; 0x77 on a cover tile; else 0.
-    fn cover_score(&mut self, target: Slot) -> u8 {
+    pub(crate) fn cover_score(&mut self, target: Slot) -> u8 {
         let u = &self.units[target];
         if u.status_flags & status::FLYING != 0 {
             return 0;

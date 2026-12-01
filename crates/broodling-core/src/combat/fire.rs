@@ -12,8 +12,8 @@ use crate::geom::{DIRECTION_VECTORS, Point};
 use crate::iscript::WeaponSlot;
 use crate::list::Slot;
 use crate::unit::status;
-use broodling_rules::WeaponId;
-use broodling_rules::generated::{units, weapons};
+use broodling_rules::generated::{orders, units, weapons};
+use broodling_rules::{OrderId, WeaponId};
 
 /// units.dat special ability flags read here.
 const BUILDING: u32 = 0x1;
@@ -26,6 +26,17 @@ const SIZE_FACTOR: [[u32; 5]; 5] = [
     [0, 0x100, 0x100, 0x100, 0],
     [0, 0x100, 0x100, 0x100, 0],
 ];
+
+/// One hit's inputs to `do_weapon_damage` besides the target and the amount.
+#[derive(Clone, Copy)]
+struct Hit {
+    weapon: u8,
+    divisor: u32,
+    /// The bullet's or attacker's facing: the shield overlay's direction.
+    facing: u8,
+    attacker: Slot,
+    player: u8,
+}
 
 /// `scale_damage_for_unit_size`: `(factor * d) >> 8`, unsigned.
 pub(crate) fn scale_for_size(damage_type: u8, size: u8, d: u32) -> u32 {
@@ -145,19 +156,25 @@ impl Game {
         let amount = u32::from(weapons::DAMAGE_AMOUNT[w])
             .wrapping_add(u32::from(weapons::DAMAGE_BONUS[w]).wrapping_mul(u32::from(level)))
             << 8;
-        self.do_weapon_damage(t, amount, w as u8, divisor, b.parent, b.player);
+        let hit = Hit {
+            weapon: w as u8,
+            divisor,
+            facing: b.flingy.facing,
+            attacker: b.parent,
+            player: b.player,
+        };
+        self.do_weapon_damage(t, amount, hit);
     }
 
     /// `do_weapon_damage` (`weapons.md` 1.7).
-    fn do_weapon_damage(
-        &mut self,
-        t: Slot,
-        amount: u32,
-        w: u8,
-        divisor: u32,
-        attacker: Slot,
-        player: u8,
-    ) {
+    fn do_weapon_damage(&mut self, t: Slot, amount: u32, hit: Hit) {
+        let Hit {
+            weapon: w,
+            divisor,
+            facing,
+            attacker,
+            player,
+        } = hit;
         let tu = &self.units[t];
         if tu.flingy.hp == 0 || tu.status_flags & status::INVINCIBLE != 0 {
             return;
@@ -195,10 +212,33 @@ impl Game {
             let u = &mut self.units[t];
             u.shields -= s as i32;
             if damage_type != 0 && u.shields != 0 {
-                // later: the shield overlay image (1.8), which takes an image slot.
-                self.mark_inexact(Inexact::Unsupported("the shield hit overlay"));
+                self.show_shield_overlay(t, facing);
             }
         }
+    }
+
+    /// `show_shield_overlay_for_direction` (`weapons.md` 1.8): image 0x1A8 at the
+    /// head of the unit's sprite, offset from the main image's shield LO entry for the
+    /// direction index `((facing - 0x7C) >> 3) & 0x1F`.
+    fn show_shield_overlay(&mut self, t: Slot, facing: u8) {
+        let sprite = self.units[t].flingy.sprite;
+        let Some(main) = self.main_image_for_read(sprite) else {
+            return;
+        };
+        let index = (facing.wrapping_sub(0x7c) >> 3) & 0x1f;
+        let m = self.images[main];
+        let Some((x, y)) = broodling_rules::lo::shield_offset(m.id, m.frame, index) else {
+            return self.mark_inexact(Inexact::NonStock("a shield overlay with no offset"));
+        };
+        // Not negated for a flipped main image (witnessed, Pole Star frame 3845): the LO table
+        // is indexed by the hit direction, which already covers both sides.
+        let head = self.sprites[sprite].images.head();
+        self.create_image(
+            sprite,
+            broodling_rules::ImageId(0x1a8),
+            (x, y),
+            crate::sprite::Placement::Before(head),
+        );
     }
 
     /// `unit_armor_bonus`.
@@ -265,8 +305,10 @@ impl Game {
             let vu = &self.units[v];
             let vid = vu.unit_id;
             let flags = units::SPECIAL_ABILITY_FLAGS[vid.index()];
+            let burrowed = vu.status_flags & status::BURROWED != 0;
             if vid.0 == 0x23 {
-            } else if vu.status_flags & status::BURROWED != 0 {
+            } else if burrowed && vu.effects.irradiate == 0 && vid.0 != 0x67 {
+                // later: `begin_unburrow` for a burrowable unit.
                 self.mark_inexact(Inexact::Unsupported("a burrowed unit hit"));
             } else if flags & BUILDING != 0
                 || (flags & WORKER == 0 && self.can_attack_unit(v, src, true))
@@ -276,12 +318,67 @@ impl Game {
                 if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
                     self.mark_inexact(Inexact::Unsupported("a turret's previous attacker"));
                 }
-            } else {
-                // later: the flee move (`find_reachable_position_near_target`).
-                self.mark_inexact(Inexact::Unsupported("a unit fleeing its attacker"));
+            } else if !(burrowed && vid.0 == 0x67) {
+                self.flee(v, src);
             }
         }
         self.alert_neighbours(v, src);
+    }
+
+    /// The flee of `unit_was_hit` for a human victim: an order whose orders.dat
+    /// column 11 is set (the idle and guard orders; no gathering order), a unit that can move,
+    /// and no Dark Swarm cover: Move at once to the reachable point away from the attacker.
+    fn flee(&mut self, v: Slot, a: Slot) {
+        let s = if units::SPECIAL_ABILITY_FLAGS[self.units[v].unit_id.index()] & 0x10 != 0 {
+            self.units[v].subunit
+        } else {
+            v
+        };
+        let order = self.units[s].order.index();
+        if orders::UNKNOWN_11.get(order).copied().unwrap_or(0) == 0
+            || self.units[s].status_flags & status::CAN_MOVE == 0
+            || self.cover_score(s) == 0xff
+        {
+            return;
+        }
+        let p = self.flee_point(a, s);
+        let target = crate::flingy::Target {
+            pos: p,
+            unit: Slot::NONE,
+        };
+        self.issue_immediate_order(s, OrderId(0x06), target, crate::orders::NO_FOW);
+    }
+
+    /// `find_reachable_position_near_target(attacker, victim)`: 192, 128, 64, 32
+    /// then 16 pixels from the victim away from the attacker, clamped to the map; the first
+    /// that a non-ground unit, or a ground unit in the same region group, accepts; else the
+    /// victim's own position. For a human player `ai_unit_can_reach_position` reduces to the
+    /// group test (its region targets are only set for computer players).
+    fn flee_point(&self, a: Slot, v: Slot) -> Point {
+        let (ap, vp) = (self.unit_pos(a), self.unit_pos(v));
+        let dir = crate::geom::xy_direction(
+            i32::from(vp.x) - i32::from(ap.x),
+            i32::from(vp.y) - i32::from(ap.y),
+        );
+        let (vx, vy) = DIRECTION_VECTORS[usize::from(dir)];
+        let (mw, mh) = self.map_size_i32();
+        let ground = self.units[v].pathing_flags & 1 != 0;
+        for len in [192, 128, 64, 32, 16] {
+            let x = (i32::from(vp.x) + ((vx * len) >> 8)).clamp(0, mw - 1);
+            let y = (i32::from(vp.y) + ((vy * len) >> 8)).clamp(0, mh - 1);
+            let p = Point::new(x as i16, y as i16);
+            if !ground {
+                return p;
+            }
+            let same = self.world.terrain().is_none_or(|t| {
+                let r = t.regions();
+                r.group_at(vp.x as u16, vp.y as u16) == r.group_at(p.x as u16, p.y as u16)
+            });
+            if same {
+                return p;
+            }
+        }
+        vp
     }
 
     /// `should_switch_attack_target(v, current, src)`.

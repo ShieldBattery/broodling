@@ -19,7 +19,11 @@ use broodling_oracle::snapshot::Snapshot;
 
 /// `(capture, frame)`: every dump up to and including `frame` equals the real game, and nothing
 /// before it left the exact contract.
-const FRONTIERS: &[(&str, u32)] = &[("polestar-long", 3800), ("polestar-f3700", 3800)];
+const FRONTIERS: &[(&str, u32)] = &[
+    ("polestar-long", 3900),
+    ("polestar-f3700", 3800),
+    ("polestar-f3800", 3900),
+];
 
 /// `(class, reason)`: classes allowed to differ at every dump.
 const KNOWN_GAPS: &[(&str, &str)] = &[];
