@@ -287,15 +287,18 @@ impl Game {
         self.step_zerg_building(unit, q);
     }
 
-    /// The "step" of build self: the timer, and hit points unless it is a morph.
+    /// The shared tail of build self's states 0 to 5 and above 6: the timer, then
+    /// unless it is a morph the hit point gain through `unit_add_hitpoints`. That moves damage
+    /// flames only on a completed building, which a Zerg building in this order never is, so
+    /// here it only adds and clamps.
     fn step_zerg_building(&mut self, unit: Slot, q: UnitId) {
         let u = &mut self.units[unit];
         if u.remaining_build_time != 0 {
             u.remaining_build_time -= 1;
         }
         if !is_morph_result(q.0) {
-            let max = units::HIT_POINTS[u.unit_id.index()];
-            u.flingy.hp = u.flingy.hp.wrapping_add(i32::from(u.build_gain.0)).min(max);
+            let gain = i32::from(u.build_gain.0);
+            self.add_hitpoints(unit, gain);
         }
     }
 
