@@ -4,6 +4,7 @@
 
 use crate::creep::SpreadResult;
 use crate::finder::{FinderBox, Rect};
+use crate::flingy::flags as fl;
 use crate::game::{Game, Inexact};
 use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
@@ -198,8 +199,15 @@ impl Game {
         if let Some(path) = self.units[unit].path {
             self.paths.get_mut(path).flags |= 1;
         }
-        self.set_flingy_move_target(unit, tpos);
-        self.units[unit].flingy.move_target.unit = target;
+        // `flingy_set_move_target_unit`: unchanged only when both the point and
+        // the unit are, so a new unit at the same point still sets the turn flag.
+        let f = &mut self.units[unit].flingy;
+        if f.move_target.pos != tpos || f.move_target.unit != target {
+            f.move_target.pos = tpos;
+            f.move_target.unit = target;
+            f.flags = (f.flags & !fl::COASTING) | fl::TURN_PENDING;
+            f.next_waypoint = tpos;
+        }
         self.finish_move_target_update(unit);
     }
 

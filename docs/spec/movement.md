@@ -455,7 +455,10 @@ flyers.
    "target changed" mark, `flingy_set_move_target_unit` (its only caller: point and
    waypoint to the target's position, the unit, flags `(f & ~4) | 1`; nothing if point and unit
    are both unchanged), the timer to 15, the ignore-tile-collision flag cleared, and the
-   queued-order flag as above. No clamping and no facing change.
+   queued-order flag as above. No clamping and no facing change. So a new target unit standing
+   exactly at the stored point still sets flag 0x1. Witnessed: `mix-long` frame 14200, a Reaver
+   standing on its own move target when the Shuttle that picks it up reaches it keeps flags 0x1
+   with the point unchanged.
 
 **The timer-gated form** (`unit_update_move_target_unit_if_ready`): with the update
 timer not 0, nothing (returns 1). Otherwise, if the target's sprite is visible to the unit's player
