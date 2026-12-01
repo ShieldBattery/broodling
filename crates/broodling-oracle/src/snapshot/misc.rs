@@ -29,6 +29,24 @@ pub struct ResourceArea {
     pub rest: [u8; 32],
 }
 
+/// What the iscript context's flingy reference points at.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum FlingyContext {
+    #[default]
+    None,
+    Unit(usize),
+    Bullet(usize),
+}
+
+/// The iscript context (`iscript.md` 4): the unit, flingy and bullet a script acts on, as the
+/// last steps left them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct IscriptContext {
+    pub unit: Option<usize>,
+    pub flingy: FlingyContext,
+    pub bullet: Option<usize>,
+}
+
 /// The resource area array: entry 0 and 249 are never used.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct ResourceAreas {
@@ -49,6 +67,8 @@ pub struct MiscState {
     pub last_bullet_spawner: Option<usize>,
     /// The side the last spun bullet went to (0 or 1).
     pub last_bullet_spin_direction: u32,
+    /// The iscript context; `None` for a dump taken before brooddump recorded it.
+    pub iscript_context: Option<IscriptContext>,
     /// `repulse_state`, 171 by 171 bytes, row-major (core `RepulseField`).
     pub repulse: Vec<u8>,
     /// The pylon list from `first_pylon`, following each pylon's `next` ([`super::PylonSnap`]).
@@ -150,6 +170,26 @@ pub(super) fn read(p: &Pools<'_>, units: &[UnitSnap]) -> Result<MiscState, DumpE
         lurker_hits.push(pairs);
     }
     let unit_global = |name: &str| p.units.slot_of(word(p, name)?, name);
+    let iscript_context = if d.named("active_iscript_unit").next().is_some() {
+        let flingy_ptr = word(p, "active_iscript_flingy")?;
+        let flingy = match p.units.slot_of(flingy_ptr, "active_iscript_flingy") {
+            Ok(Some(u)) => FlingyContext::Unit(u),
+            Ok(None) => FlingyContext::None,
+            Err(_) => match p.bullets.slot_of(flingy_ptr, "active_iscript_flingy")? {
+                Some(b) => FlingyContext::Bullet(b),
+                None => FlingyContext::None,
+            },
+        };
+        Some(IscriptContext {
+            unit: unit_global("active_iscript_unit")?,
+            flingy,
+            bullet: p
+                .bullets
+                .slot_of(word(p, "active_iscript_bullet")?, "active_iscript_bullet")?,
+        })
+    } else {
+        None
+    };
     let side = l::REPULSE_SIDE as u32;
     Ok(MiscState {
         lurker_hits,
@@ -157,6 +197,7 @@ pub(super) fn read(p: &Pools<'_>, units: &[UnitSnap]) -> Result<MiscState, DumpE
         lurker_fill: word(p, "lurker_hits_pos")?,
         last_bullet_spawner: unit_global("last_bullet_spawner")?,
         last_bullet_spin_direction: word(p, "last_bullet_spin_direction")?,
+        iscript_context,
         repulse: d.read(d.only("repulse_state")?, 0, side * side)?.to_vec(),
         pylons: walk(p, units, "first_pylon", |u| u.pylon.and_then(|py| py.next))?,
         pylon_refresh: word(p, "pylon_refresh")?,

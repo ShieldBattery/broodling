@@ -91,6 +91,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("pvz-sb-end", 19208),
     ("ptz-sb-end", 12471),
     ("pvp-sb-end", 10702),
+    ("polestar-ctx-f4395", 4600),
+    ("cv-ctx-f27400", 27500),
     ("anthem-sb-f14195", 14273),
     ("cv-long", 30800),
     ("cv-f25330", 25530),

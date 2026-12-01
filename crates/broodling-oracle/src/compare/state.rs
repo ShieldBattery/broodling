@@ -271,6 +271,21 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
         ),
         (opt(b.last_spawner), u32::from(b.last_side)),
     );
+    if let Some(ctx) = s.misc.iscript_context {
+        use crate::snapshot::FlingyContext;
+        use broodling_core::game::FlingyRef;
+        let ours = match g.context.flingy {
+            FlingyRef::None => FlingyContext::None,
+            FlingyRef::Unit(u) => FlingyContext::Unit(u.index()),
+            FlingyRef::Bullet(b) => FlingyContext::Bullet(b.index()),
+        };
+        c.check(
+            "iscript.context",
+            "game",
+            (ctx.unit, ctx.flingy, ctx.bullet),
+            (opt(g.context.unit), ours, opt(g.context.bullet)),
+        );
+    }
     let pool = g.path_pool();
     for (i, theirs) in s.paths.records.iter().enumerate() {
         let theirs = PathRecord::from_bytes(theirs).to_bytes();

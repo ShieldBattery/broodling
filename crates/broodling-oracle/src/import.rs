@@ -41,6 +41,21 @@ pub(crate) fn target(t: Target) -> CoreTarget {
     }
 }
 
+/// The engine's iscript context from a dump's.
+fn iscript_context(c: crate::snapshot::IscriptContext) -> broodling_core::game::IscriptContext {
+    use crate::snapshot::FlingyContext;
+    use broodling_core::game::FlingyRef;
+    broodling_core::game::IscriptContext {
+        unit: slot(c.unit),
+        flingy: match c.flingy {
+            FlingyContext::None => FlingyRef::None,
+            FlingyContext::Unit(u) => FlingyRef::Unit(Slot::new(u)),
+            FlingyContext::Bullet(b) => FlingyRef::Bullet(Slot::new(b)),
+        },
+        bullet: slot(c.bullet),
+    }
+}
+
 fn slots(v: &[usize]) -> Vec<Slot> {
     v.iter().copied().map(Slot::new).collect()
 }
@@ -87,7 +102,13 @@ pub fn state_image(snap: &Snapshot) -> Result<StateImage, ConvertError> {
         start_locations: snap.game.start_positions.map(point),
         pylon_refresh: snap.misc.pylon_refresh != 0,
         pathing_exempt: slot(snap.misc.pathing_ignored_unit),
-        context: Default::default(),
+        // A dump without the context takes the state the unit and bullet walks leave when
+        // nothing ran after them: no context at all.
+        context: snap
+            .misc
+            .iscript_context
+            .map(iscript_context)
+            .unwrap_or_default(),
         shared_control: broodling_core::game::SharedControlState {
             main_players: snap.game.team_game_main_player,
             starting_races: snap.game.starting_races,

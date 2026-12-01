@@ -133,8 +133,9 @@ pub struct StateImage {
     pub pylon_refresh: bool,
     /// `pathing_ignored_unit`.
     pub pathing_exempt: Slot,
-    /// The iscript context. Dumps do not hold it; between object steps all three are none, since
-    /// the unit walk and the bullet walk each clear theirs when done (iscript spec 4).
+    /// The iscript context as the last steps left it (iscript spec 4): the unit and, outside the
+    /// bullet walk, the flingy stay set to the last ones stepped; the bullet walk clears the
+    /// bullet and the flingy.
     pub context: IscriptContext,
     /// A shared control game's main players and starting races.
     pub shared_control: crate::game::SharedControlState,

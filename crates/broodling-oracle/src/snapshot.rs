@@ -35,7 +35,7 @@ pub use finder::FinderArrays;
 pub use game::{GameTables, Location, PlayerSnap};
 pub use globals::Globals;
 use layout as l;
-pub use misc::{LurkerHit, MiscState, ResourceArea, ResourceAreas};
+pub use misc::{FlingyContext, IscriptContext, LurkerHit, MiscState, ResourceArea, ResourceAreas};
 pub use paths::PathPool;
 pub use position::PositionDecoder;
 pub use tiles::{DcreepEntry, DcreepState, TileState};
