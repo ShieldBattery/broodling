@@ -10,23 +10,21 @@ use crate::list::Slot;
 use crate::orders::idle::box_distance;
 use crate::timers::is_disabled;
 use crate::unit::status;
+use broodling_rules::generated::{units, weapons};
+use broodling_rules::iscript::Animation;
 use broodling_rules::{OrderId, SpriteId};
 
 const TOWER_ATTACK: OrderId = OrderId(0x13);
-use broodling_rules::generated::{units, weapons};
-use broodling_rules::iscript::Animation;
 
-/// The units that fire from a bunker: the Marine, Ghost and Firebat families.
-const fn fires_from_bunker(id: u16) -> bool {
-    matches!(
-        id,
-        0x00 | 0x14 | 0x01 | 0x10 | 0x63 | 0x64 | 0x68 | 0x20 | 0x0a
-    )
-}
-
-/// The firebat family's flame instead of the muzzle flash.
+/// `unit_is_firebat_family`: the flame instead of the muzzle flash.
 const fn firebat(id: u16) -> bool {
     matches!(id, 0x20 | 0x0a)
+}
+
+/// The units that fire from a bunker ((unnamed)'s gate): `unit_is_marine_family`,
+///`unit_is_ghost_family` or the firebat family.
+const fn fires_from_bunker(id: u16) -> bool {
+    matches!(id, 0x00 | 0x14 | 0x01 | 0x10 | 0x63 | 0x64 | 0x68) || firebat(id)
 }
 
 impl Game {
@@ -36,6 +34,10 @@ impl Game {
             return;
         }
         self.units[unit].status_flags |= AUTO_ATTACK;
+        let sub = self.units[unit].subunit;
+        if sub.is_some() {
+            self.units[sub].status_flags |= AUTO_ATTACK;
+        }
         if self.try_stationary_attack(unit) {
             let p = self.units[unit].order_target.pos;
             self.set_facing_target(unit, p);
@@ -67,7 +69,8 @@ impl Game {
             let sub = self.units[unit].subunit;
             let turret =
                 sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id);
-            // The Goliath family's turret does not take the facing from its parent here.
+            // A unit with a turret leaves the facing to it, except the Goliath family
+            // (`unit_is_goliath_family`, tested on the unit itself).
             let goliath = matches!(self.units[unit].unit_id.0, 0x03 | 0x11);
             if !turret || goliath {
                 let p = self.units[unit].order_target.pos;
@@ -226,6 +229,7 @@ impl Game {
         if let Some(s) = self.create_lone_sprite(SpriteId(sprite), x, y, 0) {
             self.sprites[s].elevation = elevation.wrapping_add(1);
             self.sprite_set_facing_direction(s, dir);
+            self.update_visibility_point(s);
         }
     }
 }

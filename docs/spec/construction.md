@@ -754,10 +754,10 @@ the sprite position after `move_unit`, and elevation 4 + 1 = 5. Because state 1 
 0x1000, the immediate idle order of step 2 is only queued; step 4 activates it.
 
 Witnessed (`polestar-f4595`): the Build command's land path (`commands.md` 4.5) at frame 4598
-and states 0 and 1 in flight through 4713. The touchdown falls between the `polestar-long` dumps
-of frames 5100 (still 0x47 state 1) and 5200 (landed, idle), and the run stays exact through
-7400, so state 3 as built matches at 100-frame resolution (no units under the footprint, no
-add-on); a dense capture of the touchdown frames has not been taken.
+and states 0 and 1 in flight through 4713; the touchdown frame by frame in `polestar-f5095`
+(every frame 5095 to 5200): states 1 to 3, the reservation, the Landing animation and its
+signal, the landed flags, elevation, footprint, shadow, landing dust, the queue fix-up and the
+idle order (no units under the footprint, no add-on).
 
 ## 2. State
 

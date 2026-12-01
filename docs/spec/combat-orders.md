@@ -309,10 +309,13 @@ returns "still attacking":
 7. Arc to the order target position (not the facing target): outside → if the unit can turn,
    **wait = 0**, true; else false.
 8. Unit flag 0x8000 → false.
-9. In a bunker: a muzzle-flash lone sprite at the bunker's attack overlay for
-   `(facing + 16) >> 5 & 7`: sprite 0x179, direction `(that * 2) << 4`; the firebat family uses
-   0x17A and direction `((facing + 8) >> 4 & 15) << 4`; elevation unit's + 1 (sprite pool,
-   `sprites.md`).
+9. In a bunker (unit flag 0x20, `unit_is_in_bunker`): a lone sprite for player 0 at
+   the unit's position plus entry `k = (facing + 16) >> 5 & 7` of the attack overlay (kind 0) of
+   the **Bunker's** main image (through the unit's related unit), x negated if that image is
+   flipped: sprite 0x179 with images facing `(k * 2) << 4`, or for the firebat family
+   (`unit_is_firebat_family`: 0x20, 0x0A) sprite 0x17A facing
+   `((facing + 8) >> 4 & 15) << 4` (still entry `k`); elevation the unit's sprite's + 1; then
+   `update_visibility_point` on it. Nothing if the lone sprite pool is full.
 10. `reset_last_bullet_spawner`; flingy flag |= 0x8; `c' = cooldown + (draw(0x0D) & 3) - 1` into
     both cooldowns; animation forced as in 1.5; true.
 
@@ -442,9 +445,16 @@ from frame 7688 (`polestar-long`, exact through 9100, every 100 frames). Hold Po
 from the command at 9186, with the orders.dat program's 0xFF1D "has a right-click action") on
 tank-mode Siege Tanks, exact through 9300.
 
-**Bunker Guard (0x05)**, (unnamed), gated, hidden units (`orders.md` 1.7). Only Marine, Ghost
-and Firebat families: flag 0x08000000; `unit_try_stationary_attack` → face; else the timer gate
-and `pick_random_target` as in Hold Position.
+**Bunker Guard (0x05)**, (unnamed), gated, hidden units (`orders.md` 1.7). Any other unit
+returns with no write; the body runs for `unit_is_marine_family` (0x00, 0x14),
+`unit_is_ghost_family` (0x01, 0x10, 0x63, 0x64, 0x68) and
+`unit_is_firebat_family` (0x20, 0x0A): flag 0x08000000 on the unit and on the unit
+in its raw subunit field; `unit_try_stationary_attack` → facing target = order target position;
+else the timer gate and `pick_random_target` as in Hold Position.
+
+Hold Position's facing write on a true stationary attack is skipped only when the unit has a
+subunit-type subunit (`unit_is_subunit`) and the unit itself is not of the Goliath
+family (`unit_is_goliath_family`: 0x03, 0x11).
 
 **Patrol (0x98)**, (unnamed), gated.
 
