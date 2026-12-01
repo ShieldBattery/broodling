@@ -2,7 +2,7 @@
 //! command, the two templars' approach and merge (0x69, 0xB7) and the summoning (0x6A).
 
 use crate::flingy::Target;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
 use crate::orders::id;
@@ -201,12 +201,12 @@ impl Game {
         let (pu, pe) = (&self.units[p], self.units[p].effects);
         let (stim, ensnare, parasites, blind) =
             (pu.stim_timer, pu.ensnare_timer, pu.parasites, pu.blind);
-        if pe.irradiate > self.units[unit].effects.irradiate {
-            // The irradiating unit and player come with it; neither is kept yet.
-            self.mark_inexact(Inexact::Unsupported("merging an irradiated templar"));
-        }
         let u = &mut self.units[unit];
         let e = &mut u.effects;
+        if pe.irradiate > e.irradiate {
+            e.irradiated_by = pe.irradiated_by;
+            e.irradiate_player = pe.irradiate_player;
+        }
         e.matrix_absorb = e.matrix_absorb.max(pe.matrix_absorb);
         e.matrix = e.matrix.max(pe.matrix);
         e.lockdown = e.lockdown.max(pe.lockdown);

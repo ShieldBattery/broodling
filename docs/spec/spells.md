@@ -370,7 +370,8 @@ the draw. No overlay; no order is changed.
 Recasting refreshes the timer to 75 and replaces the credit; no overlay is added. Valid on any
 non-building, non-invincible, non-stasis unit of any player (1.4), including air and mechanical
 units; only organic units take the damage (`unit-timers.md` 3.5). A transport carrying the target
-spreads the damage to its passengers there, not here.
+spreads the damage to its passengers there, not here. Witnessed: seven irradiates in a build-9411
+TvZ from frame 20262, the first frame by frame from 20200 to 20300 and around its expiry.
 
 ### 2.4 Defensive Matrix (0x8D)
 
@@ -490,7 +491,10 @@ Unit 0xCA is invincible by type and its idle order is 0x17. The cover rule (`wea
 what makes it matter: player 11's completed 0xCA count (game struct +0x5CF4) gates an area query
 over the target's collision box for any 0xCA, so overlapping swarms are independent units and a
 target is covered while any of them overlaps its box. The swarm dies by its death timer like any
-timed unit (`unit-timers.md` 3.2 step 10).
+timed unit (`unit-timers.md` 3.2 step 10). Step 3's flag is `unit_set_is_normal_flag(unit, 1)`
+(bit 0x200000 set) and the elevation is written by `set_unit_sprite_elevation`
+(the sprite's elevation only). Witnessed: eight swarms in a build-9411 TvZ from frame
+21173, the first frame by frame.
 
 ### 3.2 Plague
 
@@ -528,6 +532,8 @@ Allies are included. Air units are included.
    credit, `unit-timers.md` 3.10); `kill_unit(target)`.
 3. Unless the target is a hallucination: `energy = min(energy + 0x3200, unit_max_energy(caster))`
    (`u32` compare; the cap is 200 or 250, `unit-timers.md` 3.5, not the regeneration cap).
+
+Witnessed: eight consumes in a build-9411 TvZ from frame 21951, the first frame by frame.
 
 ### 3.5 Parasite
 

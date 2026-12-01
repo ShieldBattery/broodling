@@ -76,6 +76,12 @@ pub(super) fn unit_more(c: &mut Comparison, at: &str, u: &Unit, r: &UnitSnap) {
     );
     c.check("unit.related", at, r.related, opt(u.connected));
     c.check(
+        "unit.irradiate credit",
+        at,
+        (r.status.irradiated_by, r.status.irradiate_player),
+        (opt(u.effects.irradiated_by), u.effects.irradiate_player),
+    );
+    c.check(
         "unit.last attacking player",
         at,
         r.last_attacking_player,

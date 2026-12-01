@@ -24,13 +24,8 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
         c.check(
             "held.unit irradiation",
             at,
-            (
-                r.status.irradiated_by,
-                r.status.irradiate_player,
-                r.status.unk125,
-                r.unk106,
-            ),
-            (opt(u.irradiated_by), u.irradiate_player, u.unk125, u.unk106),
+            (r.status.unk125, r.unk106),
+            (u.unk125, u.unk106),
         );
         c.check(
             "held.unit seeds",

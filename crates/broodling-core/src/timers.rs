@@ -159,8 +159,8 @@ impl Game {
         self.update_flames(unit);
     }
 
-    /// `step_unit_status_effect_timers` (`unit-timers.md` 3.3). Stim, the matrix
-    /// and storm are built; every other expiry and damage tick is a hook.
+    /// `step_unit_status_effect_timers` (`unit-timers.md` 3.3). Stim, the matrix,
+    /// irradiate and storm are built; every other expiry and damage tick is a hook.
     fn status_tick(&mut self, unit: Slot) {
         let u = &mut self.units[unit];
         let e = &u.effects;
@@ -168,7 +168,6 @@ impl Game {
         // reported once the built ones have ticked, which they do not depend on.
         let unbuilt = e.stasis != 0
             || u.ensnare_timer != 0
-            || e.irradiate != 0
             || e.lockdown != 0
             || e.maelstrom != 0
             || e.plague != 0
@@ -188,10 +187,11 @@ impl Game {
                 self.damage_defensive_matrix(unit, left);
             }
         }
+        self.irradiate_tick(unit);
         let e = &mut self.units[unit].effects;
         e.storm = e.storm.saturating_sub(1);
         if unbuilt {
-            // later: stasis, ensnare, irradiate, lockdown, maelstrom, plague and acid
+            // later: stasis, ensnare, lockdown, maelstrom, plague and acid
             // spores (`unit-timers.md` 3.3 to 3.5).
             self.mark_inexact(Inexact::Unsupported("status effect ticks and expiry"));
         }

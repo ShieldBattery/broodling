@@ -231,7 +231,7 @@ impl Game {
     }
 
     /// `unit_shorten_death_timer`: set if unset or longer.
-    fn shorten_death_timer(&mut self, unit: Slot, timer: u16) {
+    pub(crate) fn shorten_death_timer(&mut self, unit: Slot, timer: u16) {
         let u = &mut self.units[unit];
         if u.death_timer == 0 || timer < u.death_timer {
             u.death_timer = timer;

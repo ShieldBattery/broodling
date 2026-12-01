@@ -1,0 +1,169 @@
+//! The spell explosions of `do_missile_damage` built so far (`weapons.md` 5.2) and the status
+//! effects they leave: Irradiate (`spells.md` 2.3, `unit-timers.md` 3.3 to 3.5), Dark Swarm
+//! (`spells.md` 3.1) and Consume (`spells.md` 3.4).
+
+use super::fire::Hit;
+use crate::finder::Rect;
+use crate::game::{Game, Inexact};
+use crate::list::Slot;
+use crate::unit::{max_energy, status};
+use broodling_rules::generated::{units, weapons};
+use broodling_rules::{ImageId, UnitId};
+
+/// The irradiate weapon: its damage and cooldown give the tick damage and the duration.
+const IRRADIATE: usize = 0x22;
+const IRRADIATE_OVERLAY: u16 = 0x17c;
+/// Half the side of the square searched around an irradiated unit.
+const IRRADIATE_SEARCH: i16 = 0xa0;
+/// How close (box to box) a unit must be to an irradiated unit to take its damage.
+const IRRADIATE_REACH: i32 = 0x20;
+const DARK_SWARM: UnitId = UnitId(0xca);
+/// The swarm's lifetime in frames.
+const DARK_SWARM_TIMER: u16 = 0x384;
+const CONSUME: u8 = 0x10;
+/// units.dat special ability flags.
+const BUILDING: u32 = 0x1;
+const ORGANIC: u32 = 0x1_0000;
+
+impl Game {
+    /// `unit_is_removed_or_dying`: no sprite, or running Die.
+    fn removed_or_dying(&self, u: Slot) -> bool {
+        self.units[u].flingy.sprite.is_none() || self.units[u].order.0 == 0
+    }
+
+    /// Effect 9: the target, if alive, is irradiated (the sound draws nothing).
+    pub(super) fn irradiate_effect(&mut self, bullet: Slot) {
+        let b = self.bullets[bullet];
+        let t = b.target.unit;
+        if t.is_none() || self.removed_or_dying(t) {
+            return;
+        }
+        self.apply_irradiate(t, b.parent, b.player);
+    }
+
+    /// `apply_irradiate`: the overlay only on a fresh, unburrowed target; the
+    /// credit and the timer always.
+    fn apply_irradiate(&mut self, t: Slot, source: Slot, player: u8) {
+        let u = &self.units[t];
+        if u.effects.irradiate == 0 && u.status_flags & status::BURROWED == 0 {
+            let s = self.overlay_size_index(t);
+            self.add_top_overlay_to_subunit_or_self(t, ImageId(IRRADIATE_OVERLAY + s));
+        }
+        let e = &mut self.units[t].effects;
+        e.irradiated_by = source;
+        e.irradiate = weapons::WEAPON_COOLDOWN[IRRADIATE];
+        e.irradiate_player = player;
+    }
+
+    /// The irradiate row of the status tick: decrement, damage, then expire at 0.
+    pub(crate) fn irradiate_tick(&mut self, unit: Slot) {
+        if self.units[unit].effects.irradiate == 0 {
+            return;
+        }
+        self.units[unit].effects.irradiate -= 1;
+        self.irradiate_damage_tick(unit);
+        if self.units[unit].effects.irradiate == 0 {
+            // `unit_expire_irradiate`.
+            self.remove_unit_or_subunit_overlay(unit, IRRADIATE_OVERLAY, IRRADIATE_OVERLAY + 2);
+            let e = &mut self.units[unit].effects;
+            e.irradiated_by = Slot::NONE;
+            e.irradiate_player = 8;
+        }
+    }
+
+    /// `apply_irradiate_damage_tick`: a burrowed unit hurts only itself; otherwise
+    /// the border query of half-size 160 around it, in its order.
+    fn irradiate_damage_tick(&mut self, unit: Slot) {
+        if self.units[unit].status_flags & status::BURROWED != 0 {
+            return self.irradiate_damage(unit, unit);
+        }
+        if self.units[unit].status_flags & status::LOADED != 0 {
+            // later: `unit_has_loaded_unit_matching` over the transport's passengers.
+            return self.mark_inexact(Inexact::Unsupported("irradiate inside a transport"));
+        }
+        let p = self.unit_pos(unit);
+        let rect = Rect::new(
+            p.x.wrapping_sub(IRRADIATE_SEARCH),
+            p.y.wrapping_sub(IRRADIATE_SEARCH),
+            p.x.wrapping_add(IRRADIATE_SEARCH),
+            p.y.wrapping_add(IRRADIATE_SEARCH),
+        );
+        let mut found = core::mem::take(&mut self.query);
+        self.finder.border_query(rect, &mut found);
+        for &u in &found {
+            self.irradiate_damage(u, unit);
+        }
+        found.clear();
+        self.query = found;
+    }
+
+    /// `irradiate_damage_callback(u, irradiated)`: an organic non-building that is
+    /// not a Larva, Egg or Lurker Egg, not burrowed unless it is the irradiated unit, and within
+    /// 32 of it, takes `(damage << 8) / cooldown` of weapon 0x22, credited as the irradiate was.
+    fn irradiate_damage(&mut self, u: Slot, irradiated: Slot) {
+        let t = &self.units[u];
+        let flags = units::SPECIAL_ABILITY_FLAGS[t.unit_id.index()];
+        if flags & ORGANIC == 0
+            || flags & BUILDING != 0
+            || matches!(t.unit_id.0, 0x23 | 0x24 | 0x61)
+            || (t.status_flags & status::BURROWED != 0 && u != irradiated)
+            || !self.units_within(irradiated, u, IRRADIATE_REACH)
+        {
+            return;
+        }
+        let e = self.units[irradiated].effects;
+        let amount = (u32::from(weapons::DAMAGE_AMOUNT[IRRADIATE]) << 8)
+            / u32::from(weapons::WEAPON_COOLDOWN[IRRADIATE]);
+        let hit = Hit {
+            weapon: IRRADIATE as u8,
+            divisor: 1,
+            facing: 0,
+            attacker: e.irradiated_by,
+            player: e.irradiate_player,
+        };
+        self.do_weapon_damage(u, amount, hit);
+    }
+
+    /// Effect 0xD, `create_dark_swarm_at_position`: a neutral swarm at the
+    /// bullet's target position, clamped to the map, for 900 frames.
+    pub(super) fn dark_swarm_effect(&mut self, bullet: Slot) {
+        let p = self.clamp_to_map(DARK_SWARM, self.bullets[bullet].target.pos);
+        // A failure shows an error to the caster's player and nothing else.
+        let Some(s) = self.create_unit(DARK_SWARM, p.x, p.y, 11) else {
+            return;
+        };
+        self.units[s].status_flags |= status::NO_COLLIDE;
+        let sprite = self.units[s].flingy.sprite;
+        self.set_sprite_elevation(sprite, 0xb);
+        self.complete_unit_without_placement(s);
+        self.shorten_death_timer(s, DARK_SWARM_TIMER);
+    }
+
+    /// Effect 0xE, `consume_unit(caster, target)` when both are alive: a valid
+    /// target dies, and unless a hallucination gives the caster 50 energy up to its maximum.
+    pub(super) fn consume_effect(&mut self, bullet: Slot) {
+        let b = self.bullets[bullet];
+        let (caster, t) = (b.parent, b.target.unit);
+        if caster.is_none()
+            || t.is_none()
+            || self.removed_or_dying(caster)
+            || self.removed_or_dying(t)
+        {
+            return;
+        }
+        let p = self.unit_pos(t);
+        if !self.check_tech_targeting(caster, CONSUME, t, p) {
+            return;
+        }
+        let player = self.units[caster].player;
+        self.record_unit_death(t, player);
+        self.kill_unit(t);
+        if self.units[t].status_flags & status::HALLUCINATION != 0 {
+            return;
+        }
+        let c = &self.units[caster];
+        let max = max_energy(c.unit_id, |up| self.players.upgrade_level(c.player, up));
+        let energy = (u32::from(c.energy) + 0x3200).min(u32::from(max));
+        self.units[caster].energy = energy as u16;
+    }
+}

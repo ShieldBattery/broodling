@@ -7,6 +7,7 @@ mod attack;
 mod fire;
 mod patrol;
 mod pursuit;
+mod spells;
 mod splash;
 mod stationary;
 

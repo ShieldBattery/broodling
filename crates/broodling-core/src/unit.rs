@@ -115,6 +115,10 @@ pub struct StatusEffects {
     pub matrix: u8,
     pub lockdown: u8,
     pub irradiate: u8,
+    /// Who the irradiate damage is credited to (+0x1A8), cleared when that unit dies or hides.
+    pub irradiated_by: Slot,
+    /// The player the irradiate damage is credited to (+0x1B0); 8 once an irradiate expires.
+    pub irradiate_player: u8,
     pub stasis: u8,
     pub plague: u8,
     pub storm: u8,

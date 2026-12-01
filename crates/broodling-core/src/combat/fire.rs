@@ -29,13 +29,13 @@ const SIZE_FACTOR: [[u32; 5]; 5] = [
 
 /// One hit's inputs to `do_weapon_damage` besides the target and the amount.
 #[derive(Clone, Copy)]
-struct Hit {
-    weapon: u8,
-    divisor: u32,
+pub(super) struct Hit {
+    pub(super) weapon: u8,
+    pub(super) divisor: u32,
     /// The bullet's or attacker's facing: the shield overlay's direction.
-    facing: u8,
-    attacker: Slot,
-    player: u8,
+    pub(super) facing: u8,
+    pub(super) attacker: Slot,
+    pub(super) player: u8,
 }
 
 /// `scale_damage_for_unit_size`: `(factor * d) >> 8`, unsigned.
@@ -99,7 +99,7 @@ impl Game {
         }
         let tech = orders::TECH[order];
         let target = self.units[unit].order_target;
-        tech < 0x2c && !self.check_tech_targeting(tech, target.unit, target.pos)
+        tech < 0x2c && !self.check_tech_targeting(unit, tech, target.unit, target.pos)
     }
 
     /// `fire_weapon`: the spawn point by behaviour, then the bullet.
@@ -171,6 +171,9 @@ impl Game {
             }
             2 | 3 | 5 => self.ground_splash(bullet),
             0x18 => self.air_splash(bullet),
+            9 => self.irradiate_effect(bullet),
+            0xd => self.dark_swarm_effect(bullet),
+            0xe => self.consume_effect(bullet),
             _ => self.mark_inexact(Inexact::Unsupported("a spell explosion")),
         }
     }
@@ -237,7 +240,7 @@ impl Game {
     }
 
     /// `do_weapon_damage` (`weapons.md` 1.7).
-    fn do_weapon_damage(&mut self, t: Slot, amount: u32, hit: Hit) {
+    pub(super) fn do_weapon_damage(&mut self, t: Slot, amount: u32, hit: Hit) {
         let Hit {
             weapon: w,
             divisor,

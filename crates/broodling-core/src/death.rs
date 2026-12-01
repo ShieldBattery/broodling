@@ -292,6 +292,7 @@ impl Game {
             &mut r.flingy.move_target.unit,
             &mut r.previous_attacker,
             &mut r.connected,
+            &mut r.effects.irradiated_by,
         ] {
             if *t == dead {
                 *t = Slot::NONE;

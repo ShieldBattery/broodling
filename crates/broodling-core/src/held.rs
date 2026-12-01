@@ -19,8 +19,6 @@ pub struct UnitHeld {
     pub attack_notify_timer: u8,
     pub ai_spell_flags: u8,
     pub unk106: u8,
-    pub irradiated_by: Slot,
-    pub irradiate_player: u8,
     pub unk125: u8,
     /// The high byte of the spread word whose low byte is `Unit::spread_index`.
     pub spread_high: u8,

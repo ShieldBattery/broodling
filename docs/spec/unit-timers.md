@@ -279,8 +279,12 @@ irradiated unit is:
 
 - burrowed: only itself;
 - not in a transport: every unit the finder returns in the square of half-size 160 around its
-  position, in finder order (`unit-finder.md`);
-- in a transport: every passenger of that transport, slot order, itself included.
+  position, in finder order (`find_unit_in_square_with_callback`, the border query of
+  `unit-finder.md`; the callback always returns 0);
+- in a transport: every passenger of that transport, slot order, itself included
+  (`unit_has_loaded_unit_matching` on the unit's related unit; nothing if that is null).
+
+Witnessed outside a transport (build-9411 TvZ, 20262 onward).
 
 A target is damaged (`irradiate_damage_callback`) if it is organic, not a building,
 not 0x23, 0x24 or 0x61, not burrowed unless it is the irradiated unit itself, and either the

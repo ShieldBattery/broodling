@@ -22,7 +22,7 @@ impl Game {
         range: u32,
     ) -> bool {
         let t = self.units[caster].order_target.unit;
-        if t.is_none() || !self.check_tech_targeting(tech, t, self.unit_pos(t)) {
+        if t.is_none() || !self.check_tech_targeting(caster, tech, t, self.unit_pos(t)) {
             self.begin_next_queued_or_idle_order(caster);
             return false;
         }
@@ -33,9 +33,15 @@ impl Game {
         self.spell_cast_target_movement(caster, t, range)
     }
 
-    /// `check_tech_targeting` (`spells.md` 1.4) for a target unit `t` (or none)
-    /// and position `p`.
-    pub(crate) fn check_tech_targeting(&mut self, tech: u8, t: Slot, p: Point) -> bool {
+    /// `check_tech_targeting` (`spells.md` 1.4) by `caster` for a target unit `t`
+    /// (or none) and position `p`.
+    pub(crate) fn check_tech_targeting(
+        &mut self,
+        caster: Slot,
+        tech: u8,
+        t: Slot,
+        p: Point,
+    ) -> bool {
         match tech {
             // The position spells: EMP, Scanner, Dark Swarm, Plague, Ensnare, Storm, Recall,
             // Stasis, Disruption Web and Maelstrom.
@@ -56,13 +62,19 @@ impl Game {
         if tu.status_flags & status::INVINCIBLE != 0 || tu.effects.stasis != 0 {
             return false;
         }
+        let building = units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()] & BUILDING != 0;
         match tech {
             // Matrix, Irradiate, Restoration, Optical Flare: anything but a building.
-            0x06 | 0x07 | 0x18 | 0x1e => {
-                units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()] & BUILDING == 0
+            0x06 | 0x07 | 0x18 | 0x1e => !building,
+            // Consume: the caster's own Zerg non-building, not a Larva.
+            0x10 => {
+                !building
+                    && tu.player == self.units[caster].player
+                    && units::STAR_EDIT_GROUP_FLAGS[tu.unit_id.index()] & 1 != 0
+                    && tu.unit_id.0 != 0x23
             }
-            0x0c | 0x10 | 0x14 | 0x1b | 0x1d => {
-                // later: Infestation, Consume, Hallucination, Mind Control and Feedback.
+            0x0c | 0x14 | 0x1b | 0x1d => {
+                // later: Infestation, Hallucination, Mind Control and Feedback.
                 self.mark_inexact(Inexact::Unsupported("a unit spell's target rules"));
                 true
             }
