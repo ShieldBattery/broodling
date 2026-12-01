@@ -108,7 +108,12 @@ impl Game {
         best.get()
     }
 
-    fn issue_immediate_order_targeting(&mut self, unit: Slot, order: OrderId, target: Slot) {
+    pub(super) fn issue_immediate_order_targeting(
+        &mut self,
+        unit: Slot,
+        order: OrderId,
+        target: Slot,
+    ) {
         let pos = self.unit_pos(target);
         self.issue_immediate_order(
             unit,

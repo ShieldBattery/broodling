@@ -524,6 +524,14 @@ target null → state 2; target's order not 0x42 → target = null, state 2. Sta
 animation 0x14 (WorkingToIdle) inline, state 0; else state 1. The battery's order target field
 thus names one unit being recharged, for the animation only.
 
+Built in `orders/battery.rs`. Witnessed, chained from game start and step by step:
+`taucross-f6795` (a 1.16 PvP: 0x43 on the ground at 6807, the area query sending two Dragoons,
+both recharged at once from one battery's energy and finishing at 6815 and 6823, the overlays,
+0x5B and the battery's Working animations) and `nostalgia-f7660` (a 1.18–1.20 PvP: 0x43 with a
+qualifying target unit at 7673 and 7829, Follow turning into 0x42, through to the end of each
+recharge). Not witnessed: a recharge cut off by the battery running dry, a disabled battery, an
+order given during a recharge (0x5B ahead of it), and a computer-owned target.
+
 ### 1.12 Arbiter initialisation (0x82)
 
 `order_init_arbiter`, every frame, as `unit-modes.md` 1.15: with an empty queue

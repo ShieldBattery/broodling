@@ -169,6 +169,8 @@ impl Game {
             0x58 => self.order_mining_interrupted(unit),
             0x59 => self.order_waiting_interrupted(unit),
             0x41 => self.order_scarab_attack(unit),
+            0x42 => self.order_recharge_shields_unit(unit),
+            0x5b => self.order_recharge_done(unit),
             0x82 => self.order_init_arbiter(unit),
             0x96 => self.order_reset_collision(unit),
             0x97 => self.order_reset_harvest_collision(unit),
@@ -211,6 +213,7 @@ impl Game {
             0x2b => self.order_building_morph(unit),
             0x24 => self.order_place_addon(unit),
             0x31 => self.order_follow(unit),
+            0x43 => self.order_recharge_shields_area(unit),
             0x4a => self.order_lifting_off(unit),
             0x4d => self.order_larva(unit),
             0x4f | 0x51 => self.order_harvest_move(unit),
@@ -282,12 +285,7 @@ impl Game {
             0x6e => self.set_secondary_order(unit, crate::orders::id::NOTHING),
             0x3f => self.order_train_fighter(unit),
             0x83 => self.order_cloaking_nearby_units(unit),
-            o @ 0x44 => {
-                self.mark_inexact(Inexact::Order {
-                    site: "secondary",
-                    order: o,
-                });
-            }
+            0x44 => self.order_shield_battery(unit),
             _ => {}
         }
     }

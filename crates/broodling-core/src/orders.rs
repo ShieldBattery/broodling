@@ -7,6 +7,7 @@
 mod addon;
 mod arbiter;
 mod archon;
+mod battery;
 mod build;
 mod burrow;
 mod carrier;

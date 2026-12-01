@@ -509,6 +509,15 @@ in the air and not in the target's pathing group → stop and reset waypoint. A 
 `unit_update_move_target_unit_if_ready`. Within 0x60: a landed building target (unit flag 0x2) or
 a non-empty queue → begin next; else stop and reset waypoint.
 
+`unit_can_enter_nydus_canal(unit, canal)`: the canal is completed and has a
+completed exit (+0x128), the owners match, and the unit is a Zerg (`unit_race` 0) ground unit
+(unit flag 0x4 clear). `can_shield_battery_recharge` is `spells-protoss.md` 1.11. Only a target
+that qualifies leaves Follow; a canal or battery that does not is followed like any unit. The
+Nydus branch issues 0x2F (`order_enter_nydus_canal`, then
+`teleport_unit_through_nydus_canal`), which is a hook: it cannot be reached while
+placing an exit is unbuilt. Witnessed: a Lurker following an exit-less canal (`nydus-f27150`,
+frame 27183, exact through 27284); the battery branch by the 1.11 witnesses.
+
 **`order_obscured_target`** (0x09, 0x1C, 0x23, 0x36, 0x3C, 0x50, 0x72), (unnamed), gated. State
 0: a unit that can move sets its move target to the order point (state 1 on success); one that
 cannot goes to state 1 directly. State 1: when the point's tile is visible to the owner,

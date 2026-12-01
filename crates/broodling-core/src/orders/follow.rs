@@ -1,4 +1,5 @@
-//! Follow (0x31, `order_follow`), gated, and the timer-gated move-to-unit update it
+//! Follow (0x31, `order_follow`), gated, which hands a qualifying follower to a
+//! Shield Battery's recharge or a Nydus Canal, and the timer-gated move-to-unit update it
 //! shares with the attack and spell orders (`unit_update_move_target_unit_if_ready`).
 //!No draws.
 
@@ -13,6 +14,8 @@ const FOLLOW_PERIOD: u8 = 7;
 const FOLLOW_RANGE: i32 = 0x60;
 /// The update acts within this gap even when the target is not visible.
 const UPDATE_RANGE: i32 = 0x1c0;
+const NYDUS_CANAL: u16 = 0x86;
+const SHIELD_BATTERY: u16 = 0xac;
 
 impl Game {
     /// 0x31 Follow.
@@ -24,10 +27,14 @@ impl Game {
         if self.units[unit].order_state == 0 {
             self.set_unit_move_target_unit(unit, t);
             match self.units[t].unit_id.0 {
-                0x86 | 0xac => {
-                    // later: entering a Nydus Canal (0x2F) or recharging at a Shield Battery
-                    // (0x42) when the follower qualifies.
-                    return self.mark_inexact(Inexact::Unsupported("following a nydus or battery"));
+                NYDUS_CANAL if self.can_enter_nydus_canal(unit, t) => {
+                    // later: Enter Nydus Canal (0x2F, `order_enter_nydus_canal`).
+                    // Unreachable while placing an exit is unbuilt.
+                    return self.mark_inexact(Inexact::Unsupported("entering a nydus canal"));
+                }
+                SHIELD_BATTERY if self.can_shield_battery_recharge(unit, t) => {
+                    let to = super::battery::RECHARGE_SHIELDS_UNIT;
+                    return self.issue_immediate_order_targeting(unit, to, t);
                 }
                 _ => self.units[unit].order_state = 1,
             }
@@ -60,6 +67,19 @@ impl Game {
         } else {
             self.stop_moving_and_reset_target_waypoint(unit);
         }
+    }
+
+    /// `unit_can_enter_nydus_canal(unit, canal)`: a completed canal with a
+    /// completed exit, the same owner, and a Zerg ground unit.
+    fn can_enter_nydus_canal(&self, unit: Slot, canal: Slot) -> bool {
+        let (u, c) = (&self.units[unit], &self.units[canal]);
+        let exit = c.held.nydus_exit.unwrap_or(Slot::NONE);
+        c.status_flags & status::COMPLETED != 0
+            && exit.is_some()
+            && self.units[exit].status_flags & status::COMPLETED != 0
+            && u.player == c.player
+            && u.status_flags & status::FLYING == 0
+            && crate::command::race_of(u.unit_id) == 0
     }
 
     /// `unit_update_move_target_unit_if_ready`: nothing while the update timer runs; else the
