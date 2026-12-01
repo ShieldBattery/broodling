@@ -123,8 +123,10 @@ impl Game {
                 "hangar, nuke and nydus links at death",
             ));
         }
-        if crate::command::is_mineral_field(id.0) {
-            self.mark_inexact(Inexact::Unsupported("a resource's gatherers at its death"));
+        let completed_gas = matches!(id.0, 0x6e | 0x95 | 0x9d)
+            && self.units[unit].status_flags & status::COMPLETED != 0;
+        if crate::command::is_mineral_field(id.0) || completed_gas {
+            self.release_all_gatherers(unit);
         }
         if id.0 == 0x9c {
             self.mark_inexact(Inexact::Unsupported("a pylon's death"));
@@ -155,7 +157,21 @@ impl Game {
             self.mark_inexact(Inexact::Unsupported("a cloaked unit's death"));
         }
         if flags & status::GROUNDED_BUILDING != 0 {
-            self.mark_inexact(Inexact::Unsupported("a landed building's death"));
+            // Step 12 acts only on an add-on, research, an upgrade, a queued unit or a Zerg
+            // building; a mineral field or an idle building has none of them.
+            let u = &self.units[unit];
+            let b = &u.building;
+            let current = u.build_queue[usize::from(u.current_build_slot) % 5];
+            let zerg = units::STAR_EDIT_GROUP_FLAGS[id.index()] & 1 != 0;
+            if b.addon.is_some()
+                || b.addon_type != 0
+                || b.tech != 0x2c
+                || b.upgrade != 0x3d
+                || current < 0xe4
+                || zerg
+            {
+                self.mark_inexact(Inexact::Unsupported("a busy or Zerg building's death"));
+            }
         }
         self.free_unit_path(unit);
         let u = &self.units[unit];
@@ -211,8 +227,21 @@ impl Game {
         if units::SPECIAL_ABILITY_FLAGS[self.units[dead].unit_id.index()] & 0x8 != 0
             && target.is_some()
         {
-            // later: `remove_worker_from_resource_gathering` (`gathering.md` 2.1).
-            self.mark_inexact(Inexact::Unsupported("a worker's death while gathering"));
+            // `remove_worker_from_resource_gathering` (`gathering.md` 2.1).
+            if w.is_harvesting != 0 {
+                self.release_resource(dead, target);
+            } else {
+                self.unlink_waiter(target, dead);
+            }
+        }
+    }
+
+    /// The death of a resource: no active gatherer, and every waiter
+    /// unlinked with its waiting fields zeroed; their orders are untouched.
+    fn release_all_gatherers(&mut self, r: Slot) {
+        self.units[r].resource.has_awaiting_workers = 0;
+        while let Some(w) = self.units[r].resource.first_awaiting_worker.get() {
+            self.unlink_waiter(r, w);
         }
     }
 
