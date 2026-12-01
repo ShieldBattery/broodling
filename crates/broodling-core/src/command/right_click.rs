@@ -95,11 +95,12 @@ impl Game {
     /// `unit_is_active_town_hall`.
     pub(crate) fn is_active_town_hall(&self, unit: Slot) -> bool {
         let u = &self.units[unit];
-        let landed_depot = u.status_flags & status::GROUNDED_BUILDING != 0
-            && rules_flags(u.unit_id) & flag::RESOURCE_DEPOT != 0;
-        (landed_depot && u.status_flags & status::COMPLETED != 0)
+        let counted = u.status_flags & status::COMPLETED != 0
             || matches!(u.unit_id.0, 0x84 | 0x85)
-            || (u.unit_id.0 == 0x83 && u.status_flags & status::COMPLETED == 0)
+            || (u.unit_id.0 == 0x83 && self.is_morphing_zerg_building(unit));
+        counted
+            && u.status_flags & status::GROUNDED_BUILDING != 0
+            && rules_flags(u.unit_id) & flag::RESOURCE_DEPOT != 0
     }
 
     /// `unit_is_completed_gas_building_for_worker`.

@@ -17,6 +17,14 @@ pub(crate) const fn is_morph_result(id: u16) -> bool {
 }
 
 impl Game {
+    /// `unit_is_morphing_zerg_building`: not completed, and the current queue
+    /// entry is a building morph's result.
+    pub(crate) fn is_morphing_zerg_building(&self, unit: crate::list::Slot) -> bool {
+        let u = &self.units[unit];
+        u.status_flags & crate::unit::status::COMPLETED == 0
+            && is_morph_result(u.build_queue[usize::from(u.current_build_slot) % 5])
+    }
+
     /// Run `f` on the map's creep state; `None` (and the run marked inexact) on a game with no
     /// map.
     pub(crate) fn with_creep<R>(

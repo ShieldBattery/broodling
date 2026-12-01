@@ -13,12 +13,6 @@ use broodling_rules::generated::units;
 /// units.dat flag: the type is a subunit.
 const SUBUNIT: u32 = 0x10;
 
-/// A Zerg building changing into another (Hatchery to Lair and the like): a Zerg type with a
-/// queued type. LEAD(openbw): unverified; never true at game start.
-fn is_morphing_zerg_building(unit: broodling_rules::UnitId, queued: u16) -> bool {
-    units::STAR_EDIT_GROUP_FLAGS[unit.index()] & crate::players::group::ZERG != 0 && queued != 228
-}
-
 impl Game {
     /// `get_sight_range` (vision.md 1.4) for a reveal, which never ignores blindness.
     pub(crate) fn unit_sight_range(&self, unit: Slot) -> u8 {
@@ -27,7 +21,7 @@ impl Game {
         let state = SightState {
             unfinished_building: flags & status::GROUNDED_BUILDING != 0
                 && flags & status::COMPLETED == 0
-                && !is_morphing_zerg_building(u.unit_id, u.build_queue[0]),
+                && !self.is_morphing_zerg_building(unit),
             blind: u.blind != 0,
             sight_upgraded: sight_upgrade(u.unit_id)
                 .is_some_and(|up| self.players.upgrade_level(u.player, up.0) != 0),
