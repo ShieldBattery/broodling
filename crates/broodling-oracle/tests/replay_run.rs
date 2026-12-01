@@ -39,6 +39,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("anthem-f2900", 3000),
     ("anthem-f2700", 7500),
     ("anthem-f10895", 11000),
+    ("tvz-long", 9100),
+    ("tvz-f8295", 8400),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.
