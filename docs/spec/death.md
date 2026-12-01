@@ -493,9 +493,22 @@ After every player's triggers have run:
 3. For players 0 to 7 in order: a non-zero per-run state is stored in the game result byte
    (+0xE610) **only if that byte is 0**; if the byte is now 2, `eliminate_defeated_player`.
 4. In multiplayer (`is_multiplayer`), a player whose per-run state is not 0 or 4 has its trigger
-   list cleared. A replay is not multiplayer, so a winner keeps its list, and its Defeat condition
-   copies the unit count caches at every later run (witnessed: anthem-f14195 frame 14263,
-   polestar-f14495 14573).
+   list cleared. A replay is not multiplayer, so a winner and a defeated player keep their lists
+   (witnessed: anthem-f14195 frame 14232, fs2v2-f10745 10791, polestar-f14495 14542), and a
+   winner's Defeat condition copies the unit count caches at every later run (anthem-f14195
+   frame 14263, polestar-f14495 14573).
+
+**What a run writes** (`execute_player_triggers`, walking each list from its tail,
+so Defeat runs before Victory). A trigger whose flags have 8 (done) is skipped. One without 1
+(running) tests its conditions; if they hold its current action is set to 0. It then gets flag 1
+(and, with flag 2, Ignore Defeat, its player's per-run state 4) and runs actions from the current
+one; an action that does not complete (Defeat while the state is 3 or 4) leaves it running at that
+action for the next run. When the actions end the current action reads 64, and the trigger gets
+flag 8, or with flag 4 (Preserve) is rearmed: action 0, flags 0x51 cleared. Victory and Defeat
+also set the result-check timer to 45 (`schedule_trigger_result_check_delayed`),
+which `step_triggers` counts down only outside a replay. The per-run states are cleared when a
+run starts and kept until the next; `trigger_current_player` is 0 until the first run and 8
+after every run.
 
 **Cadence and the step's other state.** Runs fall on frames 2, 33, 64, 95, ... (witnessed on Pole
 Star, runA and runB). Every frame, before or after any run, the trigger step also counts the

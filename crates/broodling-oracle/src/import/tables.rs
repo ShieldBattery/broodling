@@ -1,15 +1,15 @@
 //! Countdowns, tiles, the per-player tables, selections, triggers and the held game state.
 
 use super::{ConvertError, slot};
-use crate::snapshot::{Globals, Snapshot};
+use crate::snapshot::{Globals, Snapshot, TriggerAction, TriggerNode};
 use broodling_core::cadence::{VisionCountdown, WalkCountdown};
 use broodling_core::game::Countdowns;
-use broodling_core::held::{Held, Trigger};
+use broodling_core::held::Held;
 use broodling_core::import::TilesImage;
 use broodling_core::list::Slot;
 use broodling_core::players::Players;
 use broodling_core::select::Selections;
-use broodling_core::triggers::Triggers;
+use broodling_core::triggers::{Melee, MeleeList, TriggerRun, Triggers};
 
 /// Score rows that hold the men, building and factory counters (`unit-timers.md` 3.10):
 /// all units, then completed units.
@@ -118,19 +118,85 @@ pub(super) fn selections(s: &Snapshot) -> Result<Selections, ConvertError> {
     Ok(sel)
 }
 
-pub(super) fn triggers(s: &Snapshot) -> Triggers {
+/// Which melee trigger a node is: Melee.trg's record exactly, whatever its run state. Each has
+/// one condition on the current player (group 13) and one action, and runs for all players
+/// (group 17).
+pub(crate) fn melee_kind(n: &TriggerNode) -> Option<Melee> {
+    let (c, rest) = n.conditions.split_first()?;
+    let (a, more) = n.actions.split_first()?;
+    let kind = match (c.condition, c.unit_id, a.action) {
+        (14, 0, 1) => Melee::Victory,
+        (2, 231, 2) => Melee::Defeat,
+        _ => return None,
+    };
+    let only_all_players = n
+        .players
+        .iter()
+        .enumerate()
+        .all(|(i, &b)| b == u8::from(i == 17));
+    let condition = (
+        c.location,
+        c.player,
+        c.amount,
+        c.comparison,
+        c.kind,
+        c.flags,
+        c.mask,
+    ) == (0, 13, 0, 1, 0, 0, 0);
+    let action = *a
+        == TriggerAction {
+            action: a.action,
+            ..Default::default()
+        };
+    let empty = rest.iter().all(|c| *c == Default::default())
+        && more.iter().all(|a| *a == Default::default());
+    (only_all_players && condition && action && empty).then_some(kind)
+}
+
+/// A player's list as the engine holds it: empty, or Victory then Defeat.
+fn melee_list(p: usize, nodes: &[TriggerNode]) -> Result<Option<MeleeList>, ConvertError> {
+    let run = |n: &TriggerNode| TriggerRun {
+        flags: n.flags,
+        current_action: n.current_action,
+    };
+    match nodes {
+        [] => Ok(None),
+        [v, d] if melee_kind(v) == Some(Melee::Victory) && melee_kind(d) == Some(Melee::Defeat) => {
+            Ok(Some(MeleeList {
+                victory: run(v),
+                defeat: run(d),
+            }))
+        }
+        _ => Err(ConvertError(format!(
+            "player {p}'s trigger list is not Melee.trg's two triggers"
+        ))),
+    }
+}
+
+pub(super) fn triggers(s: &Snapshot) -> Result<Triggers, ConvertError> {
     let t = &s.triggers;
-    Triggers {
+    if t.wait_active != [0; 8] || t.wait_timers != [0; 8] {
+        return Err(ConvertError("a trigger Wait is running".into()));
+    }
+    let mut lists = [None; 8];
+    for (p, (dst, nodes)) in lists.iter_mut().zip(&t.lists).enumerate() {
+        *dst = melee_list(p, nodes)?;
+    }
+    Ok(Triggers {
         execution_timer: t.execution_timer,
         tick_timer: t.elapsed_time_tick_timer,
         leaderboard_timer: t.leaderboard_refresh_timer,
         elapsed_seconds: s.game.elapsed_seconds,
         results: s.game.victory_state,
-        has_triggers: core::array::from_fn(|p| t.lists.get(p).is_some_and(|l| !l.is_empty())),
+        current_player: u8::try_from(t.current_player)
+            .map_err(|_| ConvertError("the trigger player is out of range".into()))?,
+        result_check_timer: t.result_check_timer,
+        victory_states: t.victory_states,
+        lists,
         started_active: t.active.map(|a| a != 0),
         all_units_cache: t.all_units_cache.clone().into_boxed_slice(),
         completed_units_cache: t.completed_units_cache.clone().into_boxed_slice(),
-    }
+    })
 }
 
 /// The receding-creep lists, each from the head, and the recede and retry timers.
@@ -162,7 +228,6 @@ pub(super) fn lurker_ring(s: &Snapshot) -> ([[(Slot, Slot); 16]; 32], u8, u8) {
 pub(super) fn held(s: &Snapshot) -> Held {
     let g = &s.game;
     let m = &s.misc;
-    let t = &s.triggers;
     Held {
         custom_score: g.custom_score,
         player_forces: g.player_forces,
@@ -180,59 +245,5 @@ pub(super) fn held(s: &Snapshot) -> Held {
             .collect(),
         is_paused: m.is_paused,
         draw_cursor_marker: m.draw_cursor_marker,
-        trigger_current_player: t.current_player,
-        trigger_result_check_timer: t.result_check_timer,
-        trigger_victory_states: t.victory_states,
-        trigger_wait_active: t.wait_active,
-        trigger_wait_timers: t.wait_timers,
-        trigger_lists: t
-            .lists
-            .iter()
-            .map(|list| {
-                list.iter()
-                    .map(|n| Trigger {
-                        conditions: n
-                            .conditions
-                            .iter()
-                            .map(|c| {
-                                [
-                                    c.location,
-                                    c.player,
-                                    c.amount,
-                                    u32::from(c.unit_id),
-                                    u32::from(c.comparison),
-                                    u32::from(c.condition),
-                                    u32::from(c.kind),
-                                    u32::from(c.flags),
-                                    u32::from(c.mask),
-                                ]
-                            })
-                            .collect(),
-                        actions: n
-                            .actions
-                            .iter()
-                            .map(|a| {
-                                [
-                                    a.location,
-                                    a.string,
-                                    a.sound,
-                                    a.time,
-                                    a.player,
-                                    a.param,
-                                    u32::from(a.unit_id),
-                                    u32::from(a.action),
-                                    u32::from(a.modifier),
-                                    u32::from(a.flags),
-                                    u32::from(a.mask),
-                                ]
-                            })
-                            .collect(),
-                        flags: n.flags,
-                        players: n.players,
-                        current_action: n.current_action,
-                    })
-                    .collect()
-            })
-            .collect(),
     }
 }

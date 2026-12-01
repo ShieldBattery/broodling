@@ -7,7 +7,7 @@ classes that differ, by frequency, each with one example pair. Regenerate with
 --test step_conformance`.
 
 ```text
-5247 pairs: 5131 equal, 105 inexact, 11 differing while exact
+5247 pairs: 5142 equal, 105 inexact, 0 differing while exact
 first inexact reason of each pair:
      49  order 0x3f (secondary)  [mix-f9495 f9495->f9496 Frame { triggers: true }] 
      40  order 0x41 (every frame)  [mix-f9495 f9512->f9513 Frame { triggers: true }] 
@@ -23,9 +23,6 @@ inexact reasons, every one per pair:
       2  hangar, nuke and nydus links at death  [mix-f9495 f9534->f9535 Frame { triggers: true }] 
       2  order 0x3b (gated)  [mix-f9495 f9499->f9500 Frame { triggers: true }] 
 classes differing in exact pairs:
-      7  held.trigger state  [anthem-f14195 f14231->f14232 Frame { triggers: true }] 1 of 1; game: game (8, 45, [3, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]), engine (8, 0, [0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0])
-      4  held.trigger lists  [anthem-f14195 f14226->f14227 Frame { triggers: true }] 1 of 1; game: game [2, 0, 0, 0, 0, 0, 0, 0], engine [2, 2, 0, 0, 0, 0, 0, 0]
-      3  held.trigger  [anthem-f14195 f14231->f14232 Frame { triggers: true }] 1 of 2; player 0 trigger 0: game (9, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], 64, 64), engine (0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0, 64)
 classes differing in inexact pairs:
     104  unit.build time  [mix-f9495 f9495->f9496 Frame { triggers: true }] 1 of 246; unit 3155 (type 0x55): game 71, engine 72
     104  unit.hp  [mix-f9495 f9495->f9496 Frame { triggers: true }] 1 of 246; unit 3155 (type 0x55): game 2008, engine 1964

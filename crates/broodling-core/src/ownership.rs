@@ -94,8 +94,9 @@ impl Game {
     pub(crate) fn command_leave_game(&mut self, player: u8, reason: u32) {
         let p = usize::from(player);
         if p < 8 {
-            // `mark_trigger_player_departed` / `_dropped`.
-            self.triggers.has_triggers[p] = false;
+            // `mark_trigger_player_departed` / `_dropped`: the list is
+            // freed (`clear_player_trigger_list`).
+            self.triggers.lists[p] = None;
             if self.triggers.results[p] == 0 {
                 self.triggers.results[p] = if reason == DROPPED { 1 } else { 2 };
                 self.eliminate_defeated_player(player);

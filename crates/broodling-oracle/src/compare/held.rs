@@ -136,42 +136,4 @@ fn game(c: &mut Comparison, g: &Game, s: &Snapshot) {
     );
     // The resource-area table and its recount are computer-AI data (`gathering.md` 2.5): read
     // only by the AI, EUD and saved games, never by a human-only game's simulation. Not kept.
-    triggers(c, g, s);
-}
-
-fn triggers(c: &mut Comparison, g: &Game, s: &Snapshot) {
-    let h = &g.held;
-    let t = &s.triggers;
-    c.check(
-        "held.trigger state",
-        "game",
-        (
-            t.current_player,
-            t.result_check_timer,
-            t.victory_states,
-            t.wait_active,
-            t.wait_timers,
-        ),
-        (
-            h.trigger_current_player,
-            h.trigger_result_check_timer,
-            h.trigger_victory_states,
-            h.trigger_wait_active,
-            h.trigger_wait_timers,
-        ),
-    );
-    let counts: Vec<usize> = t.lists.iter().map(Vec::len).collect();
-    let ours: Vec<usize> = h.trigger_lists.iter().map(Vec::len).collect();
-    c.check("held.trigger lists", "game", counts, ours);
-    for (p, (list, mine)) in t.lists.iter().zip(&h.trigger_lists).enumerate() {
-        for (i, (n, m)) in list.iter().zip(mine).enumerate() {
-            let at = format!("player {p} trigger {i}");
-            c.check(
-                "held.trigger",
-                &at,
-                (n.flags, n.players, n.current_action, n.actions.len()),
-                (m.flags, m.players, m.current_action, m.actions.len()),
-            );
-        }
-    }
 }

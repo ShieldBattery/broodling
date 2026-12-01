@@ -1,10 +1,10 @@
 //! The rest of the modelled state: the unit fields beyond the frame-0 set, the invisible and
 //! pylon lists, freed unit and bullet slots, the path pool, the repulse field, the per-player
-//! tables and the small globals.
+//! tables, the trigger step and the small globals.
 
 use super::Comparison;
 use super::units::{flingy, opt, point, slots, target};
-use crate::import::tables::{BUILDINGS, FACTORIES, MEN};
+use crate::import::tables::{BUILDINGS, FACTORIES, MEN, melee_kind};
 use crate::snapshot::{BulletSnap, Snapshot, UnitSnap};
 use broodling_core::Game;
 use broodling_core::bullet::Bullet;
@@ -333,17 +333,7 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
         c.check("game.lurker ring", &format!("row {r}"), theirs, ours);
     }
     let t = &g.triggers;
-    c.check(
-        "trigger.players",
-        "game",
-        (
-            s.triggers.active.map(|a| a != 0),
-            core::array::from_fn::<bool, 8, _>(|p| {
-                s.triggers.lists.get(p).is_some_and(|l| !l.is_empty())
-            }),
-        ),
-        (t.started_active, t.has_triggers),
-    );
+    triggers(c, g, s);
     c.check(
         "trigger.unit count caches",
         "game",
@@ -356,6 +346,49 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
             &t.completed_units_cache.to_vec(),
         ),
     );
+}
+
+/// The trigger step's state: the per-run states and timers, and each list's triggers as which
+/// melee trigger each is (`None` for any other) with what running it wrote. Waits never run in
+/// a melee game, so the engine holds none.
+fn triggers(c: &mut Comparison, g: &Game, s: &Snapshot) {
+    let (t, d) = (&g.triggers, &s.triggers);
+    c.check(
+        "trigger.players",
+        "game",
+        d.active.map(|a| a != 0),
+        t.started_active,
+    );
+    c.check(
+        "trigger.state",
+        "game",
+        (
+            d.current_player,
+            d.result_check_timer,
+            d.victory_states,
+            d.wait_active,
+            d.wait_timers,
+        ),
+        (
+            u32::from(t.current_player),
+            t.result_check_timer,
+            t.victory_states,
+            [0u8; 8],
+            [0u32; 8],
+        ),
+    );
+    for (p, (theirs, ours)) in d.lists.iter().zip(&t.lists).enumerate() {
+        let theirs: Vec<_> = theirs
+            .iter()
+            .map(|n| (melee_kind(n), n.flags, n.current_action))
+            .collect();
+        let ours: Vec<_> = ours
+            .iter()
+            .flat_map(|l| l.in_order())
+            .map(|(k, r)| (Some(k), r.flags, r.current_action))
+            .collect();
+        c.check("trigger.list", &format!("player {p}"), theirs, ours);
+    }
 }
 
 fn players(c: &mut Comparison, g: &Game, s: &Snapshot) {

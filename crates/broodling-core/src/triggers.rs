@@ -5,6 +5,10 @@
 //! Two other countdowns run every frame (witnessed in the Pole Star captures, where nothing else
 //! in the trigger step changes state): the elapsed-time tick, which counts the game's seconds at
 //! game +0xE608 every 16 frames, and the leaderboard refresh timer with the same cycle.
+//!
+//! The run writes observable state beyond the results: each trigger's execution flags and
+//! current action, the per-run victory states, the current player and the result-check timer.
+//! Each player's list holds only Melee.trg's two triggers, so a list is their two run states.
 
 use crate::game::Game;
 use crate::players::PLAYERS;
@@ -15,6 +19,77 @@ use broodling_rules::generated::units;
 const TRIGGER_PERIOD: u16 = 30;
 /// The elapsed-time tick's reload: a game second is 16 frames.
 const TICK_PERIOD: u16 = 15;
+/// `schedule_trigger_result_check_delayed`: the result-check timer a Victory or
+/// Defeat action sets.
+const RESULT_CHECK_DELAY: u16 = 45;
+/// A trigger's action slots; the current action reads this once its actions are done.
+const ACTIONS: u8 = 64;
+/// The value `trigger_current_player` is left at by every run: `next_active_player_id`'s end.
+const NO_PLAYER: u8 = 8;
+
+/// A trigger's execution flag bits (the CHK `TRIG` flags) that the run reads or writes.
+pub mod trigger_flags {
+    /// Its conditions held and its actions are running; a trigger that stops on an action
+    /// resumes there at the next run without testing its conditions.
+    pub const RUNNING: u32 = 0x1;
+    /// Ignore Defeat and Draw: running it puts its player's state at 4.
+    pub const IGNORE_DEFEAT: u32 = 0x2;
+    /// Preserve Trigger: rearmed when its actions are done.
+    pub const PRESERVE: u32 = 0x4;
+    /// Done, skipped by every later run.
+    pub const DISABLED: u32 = 0x8;
+    /// What rearming clears: running, and the wait and ignore-once bits 0x10 and 0x40.
+    pub const REARM_CLEARS: u32 = 0x51;
+}
+
+/// One of Melee.trg's two triggers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Melee {
+    /// "Current Player has at most 0 Opponents: Victory."
+    Victory,
+    /// "Current Player commands at most 0 Buildings: Defeat."
+    Defeat,
+}
+
+/// What running a trigger writes into it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct TriggerRun {
+    /// The execution flags ([`trigger_flags`]).
+    pub flags: u32,
+    /// The action a running trigger resumes at; 64 once its actions are done.
+    pub current_action: u8,
+}
+
+/// A player's trigger list: the two melee triggers. Each record of the file is pushed at the
+/// list's head, so the list reads Victory then Defeat; `execute_player_triggers` walks it from
+/// the tail, so Defeat runs first.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct MeleeList {
+    pub victory: TriggerRun,
+    pub defeat: TriggerRun,
+}
+
+impl MeleeList {
+    /// The list in memory order, head first.
+    pub fn in_order(&self) -> [(Melee, TriggerRun); 2] {
+        [(Melee::Victory, self.victory), (Melee::Defeat, self.defeat)]
+    }
+
+    /// One trigger's run state.
+    pub fn run(&self, which: Melee) -> TriggerRun {
+        match which {
+            Melee::Victory => self.victory,
+            Melee::Defeat => self.defeat,
+        }
+    }
+
+    fn run_mut(&mut self, which: Melee) -> &mut TriggerRun {
+        match which {
+            Melee::Victory => &mut self.victory,
+            Melee::Defeat => &mut self.defeat,
+        }
+    }
+}
 
 /// The trigger step's state.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,8 +105,16 @@ pub struct Triggers {
     /// The game result byte of players 0 to 7 (game +0xE610): 0 playing, 1 dropped, 2 defeated,
     /// 3 victorious and up.
     pub results: [u8; 8],
-    /// Whether each player still has its trigger list.
-    pub has_triggers: [bool; 8],
+    /// `trigger_current_player` (u32 in the game): 0 until the first run, 8 after every run.
+    pub current_player: u8,
+    /// `trigger_result_check_timer`: set to 45 by a Victory or Defeat action. Only a live game
+    /// counts it down (`step_triggers` skips it in a replay), so in a replay it stays at 45.
+    pub result_check_timer: u16,
+    /// `player_trigger_victory_states`: the last run's per-player states, cleared when a run
+    /// starts and kept until the next.
+    pub victory_states: [u8; 8],
+    /// Each player's trigger list; `None` once freed by a leave.
+    pub lists: [Option<MeleeList>; 8],
     /// `player_trigger_active_flags`: the players active at the start, never
     /// cleared when one leaves or is eliminated.
     pub started_active: [bool; 8],
@@ -50,7 +133,10 @@ impl Default for Triggers {
             leaderboard_timer: TICK_PERIOD,
             elapsed_seconds: 0,
             results: [0; 8],
-            has_triggers: [false; 8],
+            current_player: 0,
+            result_check_timer: 0,
+            victory_states: [0; 8],
+            lists: [None; 8],
             started_active: [false; 8],
             all_units_cache: vec![[0; PLAYERS]; units::COUNT].into_boxed_slice(),
             completed_units_cache: vec![[0; PLAYERS]; units::COUNT].into_boxed_slice(),
@@ -75,7 +161,7 @@ impl Game {
     pub(crate) fn initialize_melee_triggers(&mut self) {
         for p in 0..8 {
             let active = self.player_is_active(p);
-            self.triggers.has_triggers[p] = active;
+            self.triggers.lists[p] = active.then(MeleeList::default);
             self.triggers.started_active[p] = active;
         }
     }
@@ -97,7 +183,8 @@ impl Game {
         matches!(kind, 0x0a | 0x0b) || (matches!(kind, 1 | 2) && matches!(result, 1 | 2))
     }
 
-    /// `step_triggers`.
+    /// `step_triggers`. The result-check countdown at its start runs only outside
+    /// a replay.
     pub fn step_triggers(&mut self) {
         if tick(&mut self.triggers.tick_timer) {
             self.triggers.elapsed_seconds = self.triggers.elapsed_seconds.wrapping_add(1);
@@ -111,32 +198,102 @@ impl Game {
         }
     }
 
-    /// One trigger run: each active player's two triggers, then the resolution.
+    /// One trigger run: the states cleared, each active player's list, then the resolution if
+    /// any list ran.
     fn run_melee_triggers(&mut self) {
-        let mut state = [0u8; 8];
+        self.triggers.victory_states = [0; 8];
+        // `invalidate_trigger_unit_count_cache`: the first Command condition tested copies.
         let mut cached = false;
-        for (p, s) in state.iter_mut().enumerate() {
-            if !self.triggers.has_triggers[p] || !self.player_is_active(p) {
+        let mut ran = false;
+        for p in 0..8 {
+            if self.triggers.lists[p].is_none() || !self.player_is_active(p) {
                 continue;
             }
-            if !cached {
-                // The first player's Defeat condition: nothing has changed a count since the
-                // run invalidated the cache.
-                self.copy_unit_count_cache();
-                cached = true;
+            ran = true;
+            self.run_trigger(p, Melee::Defeat, &mut cached);
+            self.run_trigger(p, Melee::Victory, &mut cached);
+        }
+        self.triggers.current_player = NO_PLAYER;
+        if ran {
+            self.resolve_victory_states();
+        }
+    }
+
+    /// One trigger of `execute_player_triggers`. Action 0 is the trigger's own;
+    /// the rest are empty, and the first empty one ends the actions.
+    fn run_trigger(&mut self, p: usize, which: Melee, cached: &mut bool) {
+        use trigger_flags as f;
+        let Some(list) = self.triggers.lists[p] else {
+            return;
+        };
+        let mut t = list.run(which);
+        if t.flags & f::DISABLED != 0 {
+            return;
+        }
+        if t.flags & f::RUNNING == 0 {
+            let met = match which {
+                Melee::Defeat => {
+                    if !*cached {
+                        self.copy_unit_count_cache();
+                        *cached = true;
+                    }
+                    self.players.all.buildings[p] <= 0
+                }
+                Melee::Victory => self.opponent_count(p) == 0,
+            };
+            if !met {
+                return;
             }
-            let kind = self.players.kinds[p];
-            if !matches!(kind, 1 | 2) {
-                continue;
-            }
-            if self.players.all.buildings[p] <= 0 && !matches!(*s, 3 | 4) {
-                *s = 2;
-            }
-            if self.opponent_count(p) == 0 {
-                *s = 3;
+            t.current_action = 0;
+        }
+        t.flags |= f::RUNNING;
+        if t.flags & f::IGNORE_DEFEAT != 0 {
+            self.triggers.victory_states[p] = 4;
+        }
+        let mut done = true;
+        while t.current_action < ACTIONS {
+            if t.current_action == 0 {
+                if !self.melee_action(p, which) {
+                    done = false;
+                    break;
+                }
+                t.current_action = 1;
+            } else {
+                t.current_action = ACTIONS;
             }
         }
-        self.resolve_victory_states(state);
+        if done {
+            if t.flags & f::PRESERVE == 0 {
+                t.flags |= f::DISABLED;
+            } else {
+                t.current_action = 0;
+                t.flags &= !f::REARM_CLEARS;
+            }
+        }
+        if let Some(list) = &mut self.triggers.lists[p] {
+            *list.run_mut(which) = t;
+        }
+    }
+
+    /// `trigger_action_victory` and `trigger_action_defeat`.
+    /// Returns whether the action completed: Defeat does not while the state is 3 or 4.
+    fn melee_action(&mut self, p: usize, which: Melee) -> bool {
+        let state = match which {
+            Melee::Victory => 3,
+            Melee::Defeat => {
+                if matches!(self.triggers.victory_states[p], 3 | 4) {
+                    return false;
+                }
+                2
+            }
+        };
+        // `set_player_trigger_victory_state`: humans and computers only.
+        if matches!(self.players.kinds[p], 1 | 2) {
+            self.triggers.victory_states[p] = state;
+        }
+        // The delayed schedule: the immediate one is for a game paused by a trigger.
+        self.triggers.result_check_timer = RESULT_CHECK_DELAY;
+        true
     }
 
     /// The count copies of `prepare_trigger_unit_count_cache_all_map`. Its third copy, of the
@@ -186,12 +343,17 @@ impl Game {
         marked.iter().filter(|&&m| m).count() as u32
     }
 
-    /// `update_trigger_victory_states` in a replay. The lists of the players whose
-    /// state is not 0 or 4 are freed only in multiplayer (`is_multiplayer`), which a replay is
-    /// not: a winner keeps its list, and its Defeat condition copies the unit count caches at
-    /// every later run (witnessed: anthem-f14195 frame 14263, polestar-f14495 14573).
-    fn resolve_victory_states(&mut self, mut state: [u8; 8]) {
+    /// `update_trigger_victory_states` in a replay.
+    ///
+    /// Its single-player cheat states do not apply. Giving the local player 2 also sets the
+    /// result-check timer to 45, which a melee run has already done: a state of 3 or more comes
+    /// only from a Victory action. The trigger lists of the players whose state is not 0 or 4
+    /// are freed only in multiplayer (`is_multiplayer`), which a replay is not: a winner keeps
+    /// its list (witnessed: anthem-f14195 frame 14232, fs2v2-f10745 10791, polestar-f14495
+    /// 14542).
+    fn resolve_victory_states(&mut self) {
         let active: [bool; 8] = core::array::from_fn(|p| self.player_is_active(p));
+        let mut state = self.triggers.victory_states;
         if (0..8).any(|p| active[p] && state[p] >= 3) {
             for p in 0..8 {
                 if active[p] && state[p] == 0 {
@@ -208,10 +370,11 @@ impl Game {
                 }
             }
         }
-        for p in 0..8 {
-            if state[p] != 0 && self.triggers.results[p] == 0 {
-                self.triggers.results[p] = state[p];
-                if state[p] == 2 {
+        self.triggers.victory_states = state;
+        for (p, &s) in state.iter().enumerate() {
+            if s != 0 && self.triggers.results[p] == 0 {
+                self.triggers.results[p] = s;
+                if s == 2 {
                     self.eliminate_defeated_player(p as u8);
                 }
             }
@@ -221,6 +384,7 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
+    use super::{MeleeList, TriggerRun, trigger_flags as f};
     use crate::setup::player_kind;
     use crate::testkit;
 
@@ -233,6 +397,16 @@ mod tests {
         g.initialize_melee_triggers();
         g
     }
+
+    fn run(g: &mut crate::Game) {
+        g.triggers.execution_timer = 0;
+        g.step_triggers();
+    }
+
+    const FIRED: TriggerRun = TriggerRun {
+        flags: f::RUNNING | f::DISABLED,
+        current_action: 64,
+    };
 
     #[test]
     fn the_timers_follow_the_captured_cycle() {
@@ -251,6 +425,10 @@ mod tests {
         assert_eq!(g.triggers.tick_timer, 15);
         assert_eq!(g.triggers.leaderboard_timer, 15);
         assert_eq!(g.triggers.elapsed_seconds, 6);
+        // polestar-long: 0 at init, 8 after the first run; nothing else written.
+        assert_eq!(g.triggers.current_player, 8);
+        assert_eq!(g.triggers.lists[0], Some(MeleeList::default()));
+        assert_eq!(g.triggers.result_check_timer, 0);
     }
 
     #[test]
@@ -267,8 +445,68 @@ mod tests {
         assert_eq!(g.opponent_count(0), 0);
         let mut g = melee();
         g.players.all.buildings[3] = 0;
-        g.triggers.execution_timer = 0;
-        g.step_triggers();
+        run(&mut g);
         assert_eq!(g.triggers.results, [0, 0, 0, 2, 0, 0, 0, 0]);
+        assert_eq!(g.triggers.victory_states, [0, 0, 0, 2, 0, 0, 0, 0]);
+        assert_eq!(g.triggers.result_check_timer, 45);
+        // The defeated player keeps its list in a replay, its Defeat done.
+        let l = g.triggers.lists[3].expect("kept");
+        assert_eq!((l.defeat, l.victory), (FIRED, TriggerRun::default()));
+    }
+
+    /// anthem-f14195: player 1 leaves at frame 14226 (its list freed), and at the run of frame
+    /// 14231 player 0's Victory fires: flags 9, action 64, states [3, 0, ..], timer 45, and
+    /// player 0 keeps its list. The next run (14262) clears the states and writes nothing else.
+    #[test]
+    fn a_leave_then_the_victory() {
+        let mut g = melee();
+        g.command_leave_game(3, 0);
+        assert_eq!(g.triggers.lists[3], None);
+        assert_eq!(g.triggers.results[3], 2);
+        run(&mut g);
+        assert_eq!(g.triggers.victory_states, [3, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(g.triggers.results, [3, 0, 0, 2, 0, 0, 0, 0]);
+        assert_eq!(g.triggers.result_check_timer, 45);
+        assert_eq!(g.triggers.current_player, 8);
+        let won = MeleeList {
+            victory: FIRED,
+            defeat: TriggerRun::default(),
+        };
+        assert_eq!(g.triggers.lists[0], Some(won));
+        run(&mut g);
+        assert_eq!(g.triggers.victory_states, [0; 8]);
+        assert_eq!(g.triggers.result_check_timer, 45);
+        assert_eq!(g.triggers.lists[0], Some(won));
+    }
+
+    /// A preserved trigger is rearmed after its actions; one that ignores Defeat holds its
+    /// player at 4, and its own Defeat then stops at action 0, running, to resume next run.
+    #[test]
+    fn preserve_and_ignore_defeat() {
+        let mut g = melee();
+        g.players.alliances[0][3] = 2;
+        g.players.alliances[3][0] = 2;
+        g.triggers.lists[0].as_mut().unwrap().victory.flags = f::PRESERVE;
+        g.triggers.lists[3].as_mut().unwrap().defeat.flags = f::IGNORE_DEFEAT;
+        g.players.all.buildings[3] = 0;
+        run(&mut g);
+        let l0 = g.triggers.lists[0].unwrap();
+        assert_eq!(
+            l0.victory,
+            TriggerRun {
+                flags: f::PRESERVE,
+                current_action: 0
+            }
+        );
+        let l3 = g.triggers.lists[3].unwrap();
+        assert_eq!(
+            l3.defeat,
+            TriggerRun {
+                flags: f::IGNORE_DEFEAT | f::RUNNING,
+                current_action: 0
+            }
+        );
+        // Player 3's own Victory then overwrites the 4 with 3.
+        assert_eq!(g.triggers.victory_states[..4], [5, 0, 0, 5]);
     }
 }

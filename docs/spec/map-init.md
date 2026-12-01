@@ -622,7 +622,8 @@ death.
     (`eliminate_defeated_player`): type 1 becomes 0x0B, type 2 becomes 0x0A, and
     in melee every unit of the player is made neutral.
   - In multiplayer, a player whose state is not 0 or 4 has its trigger list cleared; a replay
-    is not multiplayer, so it keeps them (`death.md` 1.10).
+    is not multiplayer, so it keeps them. What a run writes into each trigger, the result-check
+    timer and the current player are in `death.md` 1.10.
 - **Departing players** (`handle_game_player_departure`) get state 1 (reason
   0x40000006, "was dropped") or 2 (any other reason), lose their list, and are eliminated as
   above (`death.md` 1.11).

@@ -1,7 +1,7 @@
 //! State the engine carries without modelling it yet.
 //!
 //! A game imported mid-way (`crate::import`) holds everything the real game had, including state
-//! of subsystems that are not built: hangars, trigger lists.
+//! of subsystems that are not built: hangars.
 //! Nothing in the step reads these fields except to report that a
 //! subsystem that does not exist would have acted on them. When a subsystem is built, its
 //! fields move out of here into the records it owns.
@@ -88,18 +88,6 @@ impl Default for BulletHeld {
     }
 }
 
-/// One trigger: its conditions, actions and players, as plain words.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Trigger {
-    /// `(location, player, amount, unit_id, comparison, condition, kind, flags, mask)`.
-    pub conditions: Vec<[u32; 9]>,
-    /// `(location, string, sound, time, player, param, unit_id, action, modifier, flags, mask)`.
-    pub actions: Vec<[u32; 11]>,
-    pub flags: u32,
-    pub players: [u8; 27],
-    pub current_action: u8,
-}
-
 /// Game-wide state no built subsystem reads or writes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Held {
@@ -116,11 +104,4 @@ pub struct Held {
     pub player_records: Vec<(u32, u32, u8)>,
     pub is_paused: u32,
     pub draw_cursor_marker: u8,
-    /// The trigger step's state beyond the melee timers (`triggers::Triggers`).
-    pub trigger_current_player: u32,
-    pub trigger_result_check_timer: u16,
-    pub trigger_victory_states: [u8; 8],
-    pub trigger_wait_active: [u8; 8],
-    pub trigger_wait_timers: [u32; 8],
-    pub trigger_lists: Vec<Vec<Trigger>>,
 }

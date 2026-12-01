@@ -35,29 +35,12 @@ const EXACT_CLASSES_ALLOWED: &[(&str, &str)] = &[];
 
 /// Exact pairs known to differ, by capture and first frame, each with what is known. They are
 /// open bugs in built code, listed so the ratchet guards every other pair; fix and remove.
-const KNOWN_DIFFERENCES: &[(&str, u32, &str)] = &[
-    ("anthem-f14195", 14226, TRIGGER_RUN),
-    ("anthem-f14195", 14231, TRIGGER_RUN),
-    ("anthem-f14195", 14262, TRIGGER_RUN),
-    ("fs2v2-f10745", 10748, TRIGGER_RUN),
-    ("fs2v2-f10745", 10788, TRIGGER_RUN),
-    ("fs2v2-f10745", 10790, TRIGGER_RUN),
-    ("fs2v2-f10745", 10821, TRIGGER_RUN),
-    ("mix-f0001", 2, TRIGGER_RUN),
-    ("polestar-f14495", 14528, TRIGGER_RUN),
-    ("polestar-f14495", 14541, TRIGGER_RUN),
-    ("polestar-f14495", 14572, TRIGGER_RUN),
-];
-
-/// The trigger run writes each melee trigger's flags and current action, the victory states,
-/// the current player and the result-check timer, and a leave frees the leaver's list; the
-/// engine holds those (`held`) and does not run them yet.
-const TRIGGER_RUN: &str = "the trigger step's node state, victory states and timer are held";
+const KNOWN_DIFFERENCES: &[(&str, u32, &str)] = &[];
 
 /// The fewest equal pairs each capture must give when every pair is checked. Only ever raised.
 const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("anthem-f10895", 105),
-    ("anthem-f14195", 75),
+    ("anthem-f14195", 78),
     ("anthem-f2700", 230),
     ("anthem-f2900", 100),
     ("anthem-long", 2),
@@ -68,12 +51,12 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("dragons-lair-zvp", 2),
     ("ffa7-long", 0),
     ("fighting-spirit-2v2", 2),
-    ("fs2v2-f10745", 86),
+    ("fs2v2-f10745", 90),
     ("fs2v2-f5295", 105),
     ("fs2v2-f9795", 104),
     ("fs2v2-long", 2),
     ("fs2v2-windows", 90),
-    ("mix-f0001", 103),
+    ("mix-f0001", 104),
     ("mix-f9495", 0),
     ("mix-long", 0),
     ("polestar-f1000", 100),
@@ -82,7 +65,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("polestar-f1290", 70),
     ("polestar-f13545", 254),
     ("polestar-f14095", 104),
-    ("polestar-f14495", 77),
+    ("polestar-f14495", 80),
     ("polestar-f2200", 100),
     ("polestar-f250", 12),
     ("polestar-f3300", 100),
