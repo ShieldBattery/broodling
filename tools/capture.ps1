@@ -1,7 +1,10 @@
 # Captures full-state dumps from the real game by playing a replay under brooddump.
 #
 #   tools\capture.ps1 -Replay <file.rep> -OutDir assets\oracle\<name> [-Frames "1-50,100"]
-#       [-Boundaries "init,early,objects"] [-ExitFrame 120] [-Static init]
+#       [-Boundaries "init,early,objects"] [-ExitFrame 120] [-Static init] [-SbPlayback]
+#
+# -SbPlayback plays the replay as ShieldBattery does (`docs/spec/live-vs-replay.md` 3) rather than
+# as the stock client does. The capture's `mode` file records which: `stock` or `sb-playback`.
 #
 # The game runs in the background (no focus, no cursor capture, muted) at 16x replay speed. Dumps land in
 # <OutDir>\dumps; see brooddump's full_dump config for the meaning of the options. Nothing from
@@ -14,7 +17,8 @@ param(
     [int]$ExitFrame = 10,
     [string]$Static = "init",
     [string]$Brooddump = "",
-    [int]$TimeoutSec = 600
+    [int]$TimeoutSec = 600,
+    [switch]$SbPlayback
 )
 $ErrorActionPreference = "Stop"
 
@@ -49,6 +53,9 @@ $env:BROODDUMP_FULL_DUMP_DIR = $dumpDir
 $env:BROODDUMP_FULL_DUMP_BOUNDARIES = $Boundaries
 $env:BROODDUMP_FULL_DUMP_STATIC = $Static
 if ($Frames) { $env:BROODDUMP_FULL_DUMP_FRAMES = $Frames }
+if ($SbPlayback) { $env:BROODDUMP_SB_PLAYBACK = "1" }
+# The playback mode the dumps are of, read by the oracle tests.
+Set-Content -LiteralPath (Join-Path $OutDir "mode") -Value $(if ($SbPlayback) { "sb-playback" } else { "stock" }) -Encoding ascii
 
 $launcher = Start-Process -FilePath $launcherExe `
     -ArgumentList @("--replay", "`"$Replay`"", "--exit-frame", "$ExitFrame") `

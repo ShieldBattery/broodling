@@ -64,11 +64,14 @@ pub fn captures() -> Vec<Capture> {
             } else {
                 dir.clone()
             };
-            Some(Capture {
-                name: e.file_name().to_string_lossy().into_owned(),
-                dumps,
-                replay,
-            })
+            // The engine plays stock playback only so far (`captures::PlaybackMode`).
+            (broodling_oracle::captures::PlaybackMode::of(&dir)
+                == broodling_oracle::captures::PlaybackMode::Stock)
+                .then(|| Capture {
+                    name: e.file_name().to_string_lossy().into_owned(),
+                    dumps,
+                    replay,
+                })
         })
         .collect();
     out.sort_by(|a, b| a.name.cmp(&b.name));

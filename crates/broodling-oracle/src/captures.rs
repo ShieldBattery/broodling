@@ -7,6 +7,27 @@
 
 use std::path::{Path, PathBuf};
 
+/// How the real game played a capture's replay (`docs/spec/live-vs-replay.md` 1), from the
+/// `mode` file `tools/capture.ps1` writes: `stock` or `sb-playback`. A capture without one is
+/// stock, as every capture was before the file existed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlaybackMode {
+    /// The unmodified client: `is_replay` set, `is_multiplayer` clear.
+    Stock,
+    /// As ShieldBattery plays a replay: `is_multiplayer` set too, with its init and dispatch.
+    ShieldBattery,
+}
+
+impl PlaybackMode {
+    /// The mode recorded in a capture folder.
+    pub fn of(dir: &Path) -> Self {
+        match std::fs::read_to_string(dir.join("mode")) {
+            Ok(s) if s.trim() == "sb-playback" => Self::ShieldBattery,
+            _ => Self::Stock,
+        }
+    }
+}
+
 /// One capture: a replay and the dumps taken while the real game played it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Capture {
@@ -15,6 +36,7 @@ pub struct Capture {
     /// The folder the dump files are in.
     pub dumps: PathBuf,
     pub replay: PathBuf,
+    pub mode: PlaybackMode,
 }
 
 /// One dump's place in the run, read from its file name.
@@ -117,8 +139,11 @@ pub fn discover(root: &Path) -> Vec<Capture> {
             name: e.file_name().to_string_lossy().into_owned(),
             dumps,
             replay: replay.clone(),
+            mode: PlaybackMode::of(&dir),
         };
-        if !capture.dump_names().is_empty() {
+        // The engine plays stock playback only so far; a capture of another mode is left out
+        // until it can be played the same way (`docs/spec/live-vs-replay.md` 5).
+        if capture.mode == PlaybackMode::Stock && !capture.dump_names().is_empty() {
             out.push(capture);
         }
     }
