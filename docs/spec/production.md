@@ -364,7 +364,12 @@ spent its cost, and issues 0x2A immediately. Both orders run every frame (`order
 below), order, order state, order target, related unit, build queue and status timers, and the
 completed flag. In order: end collision tracking unless hidden; adjust counters around the change
 (`apply_b` -1 old, `apply_a` -1 if completed, re-initialise, `apply_b` +1, `apply_a` +1 if
-completed); a building with invisibility gets secondary 0x17 and visibility cleared; local
+completed) inside `transform_unit_preserving_sprite_state`, which also carries a
+cloak over: with `m = (flags >> 8) & 3` not 0, the old main image's draw level and timer are saved,
+and after the counters `set_unit_images_draw_function(new sprite, m, level, timer)` runs (1
+resumes a cloak, 2 a decloak, 3 draws it cloaked), then `update_image_draw_functions` if the
+detection status meets `local_visions` (`vision.md` 1.8); a turret does the same with its
+parent's detection status; a building with invisibility gets secondary 0x17 and visibility cleared; local
 selection fix-ups (UI); clamp the position to `left <= x < map_width - right`, `top <= y <
 map_height - bottom - 32` by the new type's collision extents (`x` below `left` becomes `left`,
 at or past the limit becomes `map_width - right - 1`; `y` likewise with `- 33`) and `move_unit`

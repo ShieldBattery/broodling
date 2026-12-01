@@ -11,6 +11,8 @@ use broodling_rules::generated::{orders, units};
 use broodling_rules::{ImageId, UnitId};
 
 const VESPENE_GEYSER: u16 = 0xbc;
+/// units.dat special ability flag: a building.
+const BUILDING: u32 = 0x1;
 /// The image a converted geyser gets on top of its new type's.
 const GAS_BUILDING_BASE: ImageId = ImageId(0x159);
 
@@ -31,6 +33,7 @@ impl Game {
         let sprite = self.units[unit].flingy.sprite;
         let visibility = sprite.is_some().then(|| self.sprites[sprite].visibility);
         let pos = self.units[unit].flingy.position;
+        let cloak = self.cloak_draw_state(unit);
         if !self.reinitialize_type(unit, to) {
             return self.mark_inexact(Inexact::Unsupported("a type change with no sprite"));
         }
@@ -46,8 +49,15 @@ impl Game {
         if completed {
             self.count_completed(unit, 1);
         }
-        if self.units[unit].status_flags & status::INVISIBILITY != 0 {
-            self.mark_inexact(Inexact::Unsupported("an invisible unit changing type"));
+        if let Some(c) = cloak {
+            self.restore_cloak_draw(unit, unit, c);
+        }
+        let u = &mut self.units[unit];
+        if units::SPECIAL_ABILITY_FLAGS[to.index()] & BUILDING != 0
+            && u.status_flags & status::INVISIBILITY != 0
+        {
+            self.set_secondary_order(unit, crate::orders::id::NOTHING);
+            self.units[unit].status_flags &= !status::INVISIBILITY;
         }
         let clamped = self.clamp_type_position(to, pos);
         if clamped != pos {
@@ -75,6 +85,37 @@ impl Game {
         }
     }
 
+    /// A cloaked unit's draw state before a type change (`transform_unit_preserving_sprite_state`):
+    ///its invisibility flags as a draw mode, and its main image's level and timer.
+    fn cloak_draw_state(&self, unit: Slot) -> Option<(u8, u8, u8)> {
+        let mode = ((self.units[unit].status_flags & status::INVISIBILITY) >> 8) as u8;
+        if mode == 0 {
+            return None;
+        }
+        let sprite = self.units[unit].flingy.sprite;
+        let p = self.sprites[sprite]
+            .main_image
+            .get()
+            .map_or_else(Default::default, |m| self.images[m].draw_param);
+        Some((mode, p.level, p.timer))
+    }
+
+    /// The new sprite drawn as the old one was: mode 1 resumes a cloak, 2 a decloak, 3 shows it
+    /// cloaked; then the detected family if the local view detects `detected` (the turret's
+    /// parent for a turret).
+    fn restore_cloak_draw(
+        &mut self,
+        unit: Slot,
+        detected: Slot,
+        (mode, level, timer): (u8, u8, u8),
+    ) {
+        let sprite = self.units[unit].flingy.sprite;
+        self.set_unit_images_draw_function(sprite, mode, level, timer);
+        if self.units[detected].detection_status & u32::from(self.local_visions) != 0 {
+            self.draw_detected(sprite);
+        }
+    }
+
     /// The turret part of `transform_unit`: the subunit becomes the new type's subunit through
     /// the bare reinitialisation (no counters, collision, clamp or visibility restore), its sprite
     /// is marked a turret, its image offset is the parent's special overlay entry 0, and it takes
@@ -85,9 +126,7 @@ impl Game {
             return;
         }
         let new_sub = UnitId(units::SUB_UNIT_1[self.units[parent].unit_id.index()]);
-        if self.units[s].status_flags & status::INVISIBILITY != 0 {
-            self.mark_inexact(Inexact::Unsupported("an invisible turret changing type"));
-        }
+        let cloak = self.cloak_draw_state(s);
         let saved = self.context.unit;
         self.context.unit = s;
         let ok = self.reinitialize_type(s, new_sub);
@@ -97,6 +136,9 @@ impl Game {
         }
         let ss = self.units[s].flingy.sprite;
         self.mark_turret_sprite(ss);
+        if let Some(c) = cloak {
+            self.restore_cloak_draw(s, parent, c);
+        }
         let ps = self.units[parent].flingy.sprite;
         if let (Some(pm), Some(sm)) = (
             self.sprites[ps].main_image.get(),
