@@ -32,7 +32,7 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
     c.check(
         "unit capacity",
         "game",
-        s.unit_capacity,
+        s.unit_limit,
         u.pool.capacity() as usize,
     );
     let list = |l: List| slots(u.walk(l));

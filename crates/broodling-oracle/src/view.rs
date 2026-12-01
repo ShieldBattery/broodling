@@ -100,6 +100,7 @@ pub struct StateView<'a> {
     dump: &'a Dump,
     base: u32,
     capacity: usize,
+    length: usize,
 }
 
 impl<'a> StateView<'a> {
@@ -116,6 +117,7 @@ impl<'a> StateView<'a> {
         }
         let header = header.ok_or_else(|| pool("no 12-byte `units` vector header".into()))?;
         let data_ptr = dump.u32_at(header, 0)?;
+        let length = dump.u32_at(header, 4)?;
         let capacity = dump.u32_at(header, 8)? & 0x7fff_ffff;
         let data = dump
             .resolve(data_ptr)
@@ -136,6 +138,7 @@ impl<'a> StateView<'a> {
             dump,
             base: data_ptr,
             capacity: capacity as usize,
+            length: length as usize,
         })
     }
 
@@ -147,6 +150,13 @@ impl<'a> StateView<'a> {
     /// Number of unit slots.
     pub const fn capacity(&self) -> usize {
         self.capacity
+    }
+
+    /// The pool vector's length: the unit limit the game runs with, which can be below the
+    /// storage it keeps allocated (a replay on the legacy limits after a game on the extended
+    /// ones).
+    pub const fn length(&self) -> usize {
+        self.length
     }
 
     /// The slot a unit pointer names: `None` for null, an error for anything that is not the

@@ -580,6 +580,25 @@ Command handling (`docs/spec/commands.md`) adds no reader of `BFIX`, `GCFG` or b
   unit capacity is above 1700, and 11-bit otherwise (`unit_from_unique_id`). This
   applies to legacy commands as well.
 
+**A legacy (pre-1.18) replay** in the 13515 game, as `load_replay_file_contents`
+reads it:
+
+- The first block is `reRS` (0x53526572) rather than `seRS`; neither stops the load. Only `seRS`
+  has the modern section table, so a legacy replay has no `LMTS`, `BFIX` or `GCFG`.
+- **Pool limits:** the loader starts from the legacy table (5000 images, 2500
+  sprites, 500 lone sprites, 1700 units, then 100 bullets, 2000 orders, 500 fog sprites), replaces
+  it only from an `LMTS` section, and applies it with `apply_saved_game_pool_limits`, which keeps
+  it because every value is in range. So a legacy replay runs on the legacy limits, and its unit
+  tags are 11-bit. The game keeps the unit pool's storage at its largest size; the limit is the
+  pool vector's length, which is what the oracle compares.
+- **Gates:** with no `GCFG` and no `BFIX`, gate 1 takes the newer rules (byte 0x10 reads 0, not 5)
+  and gate 2 the old handling (build 0, below 6342), which changes only an error code.
+- Witnessed: a legacy 8-player melee (`ffa8-zero` at frame 0 and both early steps, `ffa8-long`
+  from frame 105).
+- Not yet seen: a legacy replay of original StarCraft (not Brood War). `Game::start` assumes Brood
+  War (`brood_war`, which skips Brood War-only map units and drives the hero sprite rule); whether
+  the game derives that flag from the replay is not read.
+
 ## Later goals
 
 Not for the first version, but they shape one decision now.

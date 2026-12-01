@@ -149,6 +149,7 @@ impl Snapshot {
             rng_seed: view.rng_seed()?,
             unit_count: view.unit_count()?,
             unit_capacity: view.capacity(),
+            unit_limit: view.length(),
             order_timer_reset: view.order_timer_reset()?,
             secondary_order_timer_reset: view.secondary_order_timer_reset()?,
             vision_update_counter: view.vision_update_counter()?,

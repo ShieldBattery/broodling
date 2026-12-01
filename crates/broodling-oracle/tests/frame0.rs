@@ -28,6 +28,7 @@ const ENROLLED: &[&str] = &[
     "anthem-zvp",
     "dlair-long",
     "dragons-lair-zvp",
+    "ffa8-zero",
     "fighting-spirit-2v2",
     "fs2v2-long",
     "mix-f0001",

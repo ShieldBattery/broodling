@@ -448,8 +448,10 @@ pub struct Snapshot {
     pub frame: u32,
     pub rng_seed: u32,
     pub unit_count: u32,
-    /// Number of unit slots in the pool.
+    /// Number of unit slots the pool has storage for.
     pub unit_capacity: usize,
+    /// The unit pool vector's length: the unit limit in force.
+    pub unit_limit: usize,
     pub order_timer_reset: u32,
     pub secondary_order_timer_reset: u32,
     pub vision_update_counter: u32,
