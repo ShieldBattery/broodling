@@ -147,7 +147,10 @@ impl Game {
         self.estimate_path_distance(cpos, wpos) <= 2 * r
     }
 
-    /// `unit_collision_border_samples_all_have_flag_27`.
+    /// `unit_collision_border_samples_all_have_flag_27`. The sample counts are
+    /// the collision width and height (`left + right + 1`, `top + bottom + 1`) over 32: two
+    /// columns above and below a mineral field and one row at each side. The samples index the
+    /// flat tile array without a column bound, as the game does.
     fn border_fully_occupied(&self, unit: Slot) -> bool {
         let b = self.unit_box(unit);
         let (w, h) = (
@@ -159,9 +162,10 @@ impl Game {
         let nw = (b.right - b.left + 1) / 32;
         let nh = (b.bottom - b.top + 1) / 32;
         let occupied = |x: i32, y: i32| {
-            (0..w).contains(&x)
-                && (0..h).contains(&y)
-                && self.world.flags[(y * w + x) as usize] & bit::OCCUPIED != 0
+            usize::try_from(y * w + x)
+                .ok()
+                .and_then(|i| self.world.flags.get(i))
+                .is_some_and(|f| f & bit::OCCUPIED != 0)
         };
         let above = (t - 1).max(0);
         let below = (btm + 1).min(h - 1);
@@ -564,5 +568,26 @@ mod tests {
         );
         assert_eq!(g.units[w].worker.cargo_flags, 0);
         assert_eq!(g.units[w].worker.carried_resources, 0);
+    }
+
+    #[test]
+    fn a_field_is_surrounded_only_with_its_sides_occupied_too() {
+        // polestar-f250 f258: field 3255 at (96, 304) has fields on the tiles above and below,
+        // and is still found by the free-field search.
+        let mut g = crate::testkit::game();
+        let field = g
+            .create_unit(broodling_rules::UnitId(0xb0), 96, 304, 11)
+            .expect("created");
+        let w = usize::from(g.world.width());
+        g.world.flags.iter_mut().for_each(|f| *f &= !bit::OCCUPIED);
+        let mut occupy = |x: usize, y: usize| g.world.flags[y * w + x] |= bit::OCCUPIED;
+        for x in 2..=3 {
+            occupy(x, 8);
+            occupy(x, 10);
+        }
+        assert!(!g.border_fully_occupied(field));
+        g.world.flags[9 * w + 1] |= bit::OCCUPIED;
+        g.world.flags[9 * w + 4] |= bit::OCCUPIED;
+        assert!(g.border_fully_occupied(field));
     }
 }
