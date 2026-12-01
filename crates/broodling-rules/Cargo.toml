@@ -3,6 +3,7 @@ name = "broodling-rules"
 version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "The StarCraft rules tables baked into static arrays, plus typed ids"
 
 [lints]

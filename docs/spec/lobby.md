@@ -3,6 +3,12 @@
 A replay records players after the game has resolved every random choice. A relay starts from a
 lobby, so it has to make the same choices the game makes. This spec is that procedure.
 
+**Who needs it.** ShieldBattery creates a normal lobby in the background and lets the game make
+these choices, so today nothing outside the game has to. Live observing will: an observer needs
+the replay header while the game is still being played, before the game has saved one, and that
+header holds the resolved players. The seed is known beforehand, because ShieldBattery's server
+chooses it (from the current Unix time) and gives it to the relay.
+
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. Nothing here is witnessed yet. The cheapest witness is any game with both its lobby
 and its replay on record: resolving the lobby with the replay's seed must give the replay's

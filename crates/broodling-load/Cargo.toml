@@ -3,6 +3,7 @@ name = "broodling-load"
 version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "Turns files (replays, and their embedded maps) into the plain-data inputs of a broodling game"
 
 [lints]

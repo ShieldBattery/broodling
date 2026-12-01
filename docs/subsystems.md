@@ -513,6 +513,15 @@ Tests that need no real game run alongside the ladder:
   rare uses of game-breaking bugs fixed along the way.
 - **ShieldBattery logic versions:** all of them eventually. The modifications are small and
   swap in as versioned rules, so the first pass may ignore them and target stock SC:R.
+- **Lobby resolution:** to be built, and it must give the game's own results. ShieldBattery
+  today creates a normal game lobby in the background and lets the game randomise races,
+  colours and start positions, so a replay or a relay could take the resolved players from the
+  game. Live observing changes that: it needs the replay header while the game is still being
+  played, before the game has written one, so the header's players have to be computed outside
+  the game (`spec/lobby.md`).
+- **The seed:** ShieldBattery's server chooses it (from the current Unix time) and hands it to
+  the relay, so the relay has it before the game starts.
+- **Licence:** MIT or Apache-2.0 at the user's option, as broodrep and broodmap.
 
 ## Open questions
 
