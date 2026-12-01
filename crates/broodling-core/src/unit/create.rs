@@ -293,6 +293,12 @@ impl Game {
         u.resource = ResourceFields::default();
         u.building = BuildingFields::default();
         u.mine_count = 0;
+        u.hangar_inside = crate::list::List::EMPTY;
+        u.hangar_outside = crate::list::List::EMPTY;
+        u.hangar_parent = Slot::NONE;
+        u.hangar_in_flight = false;
+        self.units.hangar_links[slot.index()] = crate::list::Link::UNLINKED;
+        let u = &mut self.units[slot];
         u.secondary_order_wait = 0;
         u.unit_id = id;
         if self.step_sprite(sprite) != SpriteStep::Alive {

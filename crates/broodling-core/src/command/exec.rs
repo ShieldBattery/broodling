@@ -5,6 +5,7 @@ use super::{Command, HotkeyAction};
 use crate::game::{Game, Inexact};
 use crate::geom::Point;
 use crate::unit_pool::UnitTag;
+use broodling_rules::OrderId;
 
 /// A fixed buffer of raw tags: a command holds at most 12 that the game reads.
 fn raw_tags(tags: &[UnitTag], out: &mut [u32; 13]) -> usize {
@@ -123,6 +124,9 @@ impl Game {
             Command::UnloadAll { queued } => self.command_unload_all(player, *queued),
             Command::Alliance { values } => self.command_alliance(player, *values),
             Command::SharedVision { mask } => self.command_shared_vision(player, *mask),
+            Command::TrainFighter => self.command_train_fighter(player),
+            Command::CarrierStop => self.command_hangar_stop(player, OrderId(0x34)),
+            Command::ReaverStop => self.command_hangar_stop(player, OrderId(0x07)),
             c => self.mark_inexact(Inexact::Command {
                 id: c.wire_id(),
                 order: c.order(),

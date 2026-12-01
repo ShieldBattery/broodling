@@ -148,6 +148,14 @@ impl Game {
         }
     }
 
+    /// `unit_shorten_death_timer`: set if unset or longer.
+    pub(crate) fn shorten_death_timer(&mut self, unit: Slot, timer: u16) {
+        let u = &mut self.units[unit];
+        if u.death_timer == 0 || timer < u.death_timer {
+            u.death_timer = timer;
+        }
+    }
+
     /// `unit_add_hitpoints`: add and clamp to the rules maximum.
     pub(crate) fn add_hitpoints(&mut self, unit: Slot, n: i32) {
         let u = &mut self.units[unit];

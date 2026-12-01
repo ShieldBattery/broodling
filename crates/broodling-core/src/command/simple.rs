@@ -66,6 +66,17 @@ impl Game {
         }
     }
 
+    /// Carrier Stop (0x1b) and Reaver Stop (0x1c): 0x34 or 0x07, at
+    /// once, for every selected unit passing its order requirements.
+    pub(crate) fn command_hangar_stop(&mut self, player: u8, order: OrderId) {
+        let (sel, n) = self.command_selection(player);
+        for &unit in &sel[..n] {
+            if self.check_order_requirements(order, player, unit) {
+                self.issue_immediate_order_without_target(unit, order);
+            }
+        }
+    }
+
     /// Hold Position (0x2b): the hold order of the type's family.
     pub(crate) fn command_hold_position(&mut self, player: u8, queued: bool) {
         let (sel, n) = self.command_selection(player);

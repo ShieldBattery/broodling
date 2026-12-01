@@ -226,7 +226,7 @@ impl Game {
             self.end_training_step(unit);
             return;
         }
-        match self.step_train(child) {
+        match self.step_train(child, true) {
             Some(false) => {}
             Some(true) => {
                 if self.units[child].unit_id.0 == 0x0e {
@@ -366,12 +366,15 @@ impl Game {
         u.secondary_order_state = 0;
     }
 
-    /// The creation half of state 0 and 1: a landed building (or a hangar user, or an egg)
-    /// creates the unit at its sprite position if supply allows.
-    fn create_trained_unit(&mut self, unit: Slot, id: UnitId) -> Slot {
+    /// The creation half of state 0 and 1 (`try_start_queued_unit_training`): a
+    /// landed building, a hangar user or an egg creates the unit at its sprite position if
+    /// supply allows; any other producer creates nothing.
+    pub(crate) fn create_trained_unit(&mut self, unit: Slot, id: UnitId) -> Slot {
         let u = &self.units[unit];
-        if u.status_flags & status::GROUNDED_BUILDING == 0 && u.unit_id.0 != 0x24 {
-            self.mark_inexact(Inexact::Unsupported("training by a unit with a hangar"));
+        if u.status_flags & status::GROUNDED_BUILDING == 0
+            && u.unit_id.0 != 0x24
+            && !crate::orders::uses_hangar(u.unit_id.0)
+        {
             return Slot::NONE;
         }
         let player = u.player;
@@ -383,15 +386,20 @@ impl Game {
             .unwrap_or(Slot::NONE)
     }
 
-    /// `step_train(child, gain, true)`: `Some(false)` while building,
-    /// `Some(true)` once finished, `None` if finishing failed.
-    fn step_train(&mut self, child: Slot) -> Option<bool> {
+    /// `step_train(child, gain, placed)`: `Some(false)` while building,
+    /// `Some(true)` once finished, `None` if finishing failed. Unplaced (a hangar child), the
+    /// unit completes where it is, still hidden.
+    pub(crate) fn step_train(&mut self, child: Slot, placed: bool) -> Option<bool> {
+        let gain = i32::from(self.units[child].build_gain.0);
+        self.add_hitpoints(child, gain);
         let u = &mut self.units[child];
-        let max = units::HIT_POINTS[u.unit_id.index()];
-        u.flingy.hp = (u.flingy.hp + i32::from(u.build_gain.0)).min(max);
         if u.remaining_build_time != 0 {
             u.remaining_build_time -= 1;
             return Some(false);
+        }
+        if !placed {
+            self.complete_unit_without_placement(child);
+            return Some(true);
         }
         self.finish_unit(child).then_some(true)
     }

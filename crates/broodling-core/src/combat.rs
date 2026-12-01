@@ -11,10 +11,11 @@ mod spells;
 mod splash;
 mod stationary;
 
+pub(crate) use attack::AUTO_ATTACK;
 pub(crate) use splash::LurkerRing;
 
 use crate::finder::{FinderBox, Rect};
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::{approximate_distance, xy_direction};
 use crate::list::Slot;
 use crate::orders::idle::{acquisition_range, box_distance};
@@ -126,10 +127,9 @@ impl Game {
             return false;
         }
         match self.units[a].unit_id.0 {
-            0x48 | 0x52 | 0x53 | 0x51 => {
-                // later: the carrier and reaver families (`special-units.md`).
-                self.mark_inexact(Inexact::Unsupported("hangar targeting"));
-                false
+            0x48 | 0x52 => true,
+            0x53 | 0x51 => {
+                self.units[t].status_flags & status::FLYING == 0 && self.same_group_units(a, t)
             }
             // The queen family (`unit_is_queen_family`) attacks only what it can
             // infest.
@@ -197,13 +197,17 @@ impl Game {
     pub(crate) fn has_attack_capability(&mut self, unit: Slot) -> bool {
         let u = &self.units[unit];
         let id = u.unit_id;
-        if matches!(id.0, 0x48 | 0x52 | 0x53 | 0x51) {
-            self.mark_inexact(Inexact::Unsupported("a hangar unit's attack capability"));
-            return false;
-        }
         if self.ground_weapon(unit) != NO_WEAPON || units::AIR_WEAPON[id.index()] != NO_WEAPON {
             return true;
         }
+        // A Carrier with any Interceptor, a Reaver with a Scarab inside.
+        if matches!(id.0, 0x48 | 0x52) && self.hangar_child_count(unit) != 0 {
+            return true;
+        }
+        if matches!(id.0, 0x53 | 0x51) && self.hangar_inside_count(unit) != 0 {
+            return true;
+        }
+        let u = &self.units[unit];
         let sub = u.subunit;
         sub.is_some()
             && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & SUBUNIT != 0

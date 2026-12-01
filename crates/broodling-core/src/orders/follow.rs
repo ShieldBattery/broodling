@@ -85,7 +85,7 @@ impl Game {
     }
 
     /// `are_units_in_same_pathing_group`.
-    fn same_group_units(&self, a: Slot, b: Slot) -> bool {
+    pub(crate) fn same_group_units(&self, a: Slot, b: Slot) -> bool {
         let Some(t) = self.world.terrain() else {
             return true;
         };

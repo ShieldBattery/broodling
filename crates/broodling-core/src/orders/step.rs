@@ -166,6 +166,7 @@ impl Game {
             0xa6 => self.order_critter(unit),
             0x58 => self.order_mining_interrupted(unit),
             0x59 => self.order_waiting_interrupted(unit),
+            0x41 => self.order_scarab_attack(unit),
             0x96 => self.order_reset_collision(unit),
             0x97 => self.order_reset_harvest_collision(unit),
             _ => self.mark_inexact(Inexact::Order {
@@ -179,6 +180,14 @@ impl Game {
     fn gated_body(&mut self, unit: Slot, o: u8) {
         match o {
             0x01 => self.order_stop(unit),
+            0x07 => self.order_reaver_stop(unit),
+            0x32 | 0x38 | 0x39 => self.order_carrier(unit),
+            0x34 => self.order_carrier_stop(unit),
+            0x35 | 0x3b => self.order_hangar_attack(unit),
+            0x37 => self.order_hangar_move(unit),
+            0x3a | 0x3d | 0x3e => self.order_reaver(unit),
+            0x40 => self.order_interceptor_attack(unit),
+            0x45 => self.order_interceptor_return(unit),
             0x02 => self.order_guard(unit),
             0x03 => self.order_player_guard(unit),
             0x06 | 0x33 => self.order_move(unit),
@@ -259,7 +268,8 @@ impl Game {
             // `order_cloak` and `order_decloak` (vision.md 1.9).
             0x6d => self.add_invisibility_effect(unit),
             0x6e => self.set_secondary_order(unit, crate::orders::id::NOTHING),
-            o @ (0x3f | 0x44 | 0x83) => {
+            0x3f => self.order_train_fighter(unit),
+            o @ (0x44 | 0x83) => {
                 self.mark_inexact(Inexact::Order {
                     site: "secondary",
                     order: o,
@@ -324,12 +334,13 @@ impl Game {
                 }
             }
         }
-        let o = self.units[unit].secondary_order.0;
-        if matches!(o, 0x3f | 0x6d | 0x6e) {
-            self.mark_inexact(Inexact::Order {
+        match self.units[unit].secondary_order.0 {
+            0x3f => self.order_train_fighter(unit),
+            o @ (0x6d | 0x6e) => self.mark_inexact(Inexact::Order {
                 site: "hidden secondary",
                 order: o,
-            });
+            }),
+            _ => {}
         }
         self.step_unit_sprite(unit);
     }

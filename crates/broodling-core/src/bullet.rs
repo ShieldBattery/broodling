@@ -221,15 +221,14 @@ impl Game {
         let hallucination = fu.status_flags & crate::unit::status::HALLUCINATION != 0;
         let ot = fu.order_target;
         // A turret's bullet belongs to its base unit (the turret's subunit field).
+        // A Scarab's belongs to its Reaver (none once orphaned).
         let parent = if crate::collision::is_subunit_type(fu.unit_id) {
             fu.subunit
+        } else if fu.unit_id.0 == 0x55 {
+            fu.hangar_parent
         } else {
             firing
         };
-        if fu.unit_id.0 == 0x55 {
-            // later: a Scarab's bullet belongs to its Reaver.
-            self.mark_inexact(Inexact::Unsupported("bullets fired by scarabs"));
-        }
         let b = &mut self.bullets[slot];
         b.parent = parent;
         if hallucination {

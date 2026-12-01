@@ -185,6 +185,19 @@ impl Game {
         Elevation::at(t.tileset(), m, x, y)
     }
 
+    /// `estimate_unit_path_distance`: the straight distance for a unit without
+    /// the ground pathing flag, else the estimate from its position.
+    pub(crate) fn estimate_unit_path_distance(&mut self, unit: Slot, to: Point) -> i32 {
+        let from = self.unit_pos(unit);
+        if self.units[unit].pathing_flags & 1 == 0 {
+            return approximate_distance(
+                i32::from(to.x) - i32::from(from.x),
+                i32::from(to.y) - i32::from(from.y),
+            );
+        }
+        self.estimate_path_distance(from, to)
+    }
+
     /// `estimate_unit_path_distance(unit at from, to)` for a ground pather.
     fn estimate_path_distance(&mut self, from: Point, to: Point) -> i32 {
         let Some(t) = self.world.terrain_arc() else {

@@ -1,8 +1,8 @@
 //! Death (`death.md` 1.4, 1.5, 1.7, 1.12): the Die order, hiding and destroying a unit, the
 //! death cleanup with its reference walks, and the dying-list pass that frees the slot.
 //!
-//! The type-specific links of the cleanup that no supported game state can reach yet (hangars,
-//! nukes, nydus partners, transports, add-ons, research, gas buildings turning back into
+//! The type-specific links of the cleanup that no supported game state can reach yet (nukes,
+//! nydus partners, transports, add-ons, research, gas buildings turning back into
 //! geysers, turrets) mark the run inexact where they would act.
 
 use crate::flingy::Target;
@@ -133,22 +133,26 @@ impl Game {
     pub(crate) fn unit_death_cleanup(&mut self, unit: Slot) {
         let id = self.units[unit].unit_id;
         let rf = units::SPECIAL_ABILITY_FLAGS[id.index()];
-        if matches!(
-            id.0,
-            0x48 | 0x52 | 0x53 | 0x51 | 0x49 | 0x55 | 0x0e | 0x6c | 0x86
-        ) || matches!(id.0, 0x01 | 0x10 | 0x64 | 0x68)
-        {
-            self.mark_inexact(Inexact::Unsupported(
-                "hangar, nuke and nydus links at death",
-            ));
-        }
-        let completed_gas = matches!(id.0, 0x6e | 0x95 | 0x9d)
-            && self.units[unit].status_flags & status::COMPLETED != 0;
-        if crate::command::is_mineral_field(id.0) || completed_gas {
-            self.release_all_gatherers(unit);
-        }
-        if id.0 == 0x9c {
-            self.pylon_death(unit);
+        let completed = self.units[unit].status_flags & status::COMPLETED != 0;
+        if crate::orders::uses_hangar(id.0) {
+            self.clear_hangar_children(unit);
+        } else if matches!(id.0, 0x01 | 0x10 | 0x64 | 0x68) {
+            // later: a ghost's nuke dot.
+            self.mark_inexact(Inexact::Unsupported("a ghost's nuke link at death"));
+        } else {
+            let completed_gas = matches!(id.0, 0x6e | 0x95 | 0x9d) && completed;
+            if crate::command::is_mineral_field(id.0) || completed_gas {
+                self.release_all_gatherers(unit);
+            }
+            match id.0 {
+                0x49 | 0x55 if completed => self.unlink_hangar_child(unit),
+                0x0e | 0x6c | 0x86 => {
+                    // later: the silo's missile and the nydus partner.
+                    self.mark_inexact(Inexact::Unsupported("nuke and nydus links at death"));
+                }
+                0x9c => self.pylon_death(unit),
+                _ => {}
+            }
         }
         let hidden = self.sprite_hidden(unit);
         // A passenger leaves its transport, placed on it and still hidden; a transport puts out

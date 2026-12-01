@@ -3,7 +3,7 @@
 
 use super::{CANNOT_ATTACK, NO_WEAPON, circular_distance};
 use crate::flingy::{Target, flags as fl};
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::xy_direction;
 use crate::list::Slot;
 use crate::orders::idle::box_distance;
@@ -55,9 +55,13 @@ impl Game {
 
     /// `attack_unit(unit, target, auto)`.
     pub(crate) fn attack_unit(&mut self, unit: Slot, target: Slot, auto: bool) {
-        if self.units[target].unit_id.0 == 0x49 {
-            self.mark_inexact(Inexact::Unsupported("attacking an interceptor"));
-        }
+        // An Interceptor with a Carrier is attacked through its Carrier.
+        let parent = self.units[target].hangar_parent;
+        let target = if self.units[target].unit_id.0 == 0x49 && parent.is_some() {
+            parent
+        } else {
+            target
+        };
         let order = self.attack_unit_order(unit);
         let t = self.target_of(target);
         self.issue_immediate_order(unit, order, t, crate::orders::NO_FOW);

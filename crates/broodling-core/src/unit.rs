@@ -254,6 +254,16 @@ pub struct Unit {
     pub passengers: [u32; 8],
     /// A Vulture's spider mines (+0x108; special-units.md 1.2).
     pub mine_count: u8,
+    /// A Carrier's or Reaver's completed children in the hangar, newest first (+0x108 head,
+    /// +0x118 count; special-units.md 1.4), over [`Units::hangar_links`].
+    pub hangar_inside: List,
+    /// A Carrier's or Reaver's children in flight, newest first (+0x110 head, +0x119 count).
+    pub hangar_outside: List,
+    /// An Interceptor's or Scarab's Carrier or Reaver, from its creation; none once orphaned
+    /// (child +0x108).
+    pub hangar_parent: Slot,
+    /// An Interceptor or Scarab is in flight (child +0x120: 1 out, 0 in the hangar).
+    pub hangar_in_flight: bool,
 }
 
 impl Default for Unit {
@@ -320,6 +330,10 @@ impl Default for Unit {
             rally: Target::default(),
             passengers: [0; 8],
             mine_count: 0,
+            hangar_inside: List::EMPTY,
+            hangar_outside: List::EMPTY,
+            hangar_parent: Slot::NONE,
+            hangar_in_flight: false,
         }
     }
 }
@@ -356,6 +370,9 @@ pub struct Units {
     pub invisible: List,
     /// One link per slot for [`Units::invisible`] (binary unit +0x160 prev, +0x168 next).
     pub invisible_links: Box<[Link]>,
+    /// One link per slot for a hangar child's place on its parent's inside or outside list
+    /// (child +0x110 next, +0x118 previous).
+    pub hangar_links: Box<[Link]>,
 }
 
 impl Units {
@@ -375,6 +392,7 @@ impl Units {
             players: [List::EMPTY; 12],
             invisible: List::EMPTY,
             invisible_links: vec![Link::UNLINKED; n].into_boxed_slice(),
+            hangar_links: vec![Link::UNLINKED; n].into_boxed_slice(),
         }
     }
 

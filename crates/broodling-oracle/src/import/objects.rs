@@ -8,7 +8,7 @@ use broodling_core::finder::Rect;
 use broodling_core::flingy::Flingy as CoreFlingy;
 use broodling_core::held::{BulletHeld, Hangar, HangarChild, NukeSilo, Powerup, UnitHeld};
 use broodling_core::import::{BulletsImage, FinderImage, SpriteImage, UnitImage};
-use broodling_core::list::Slot;
+use broodling_core::list::{List, Slot};
 use broodling_core::orders::QueuedOrder;
 use broodling_core::path::{PathId, PathPool, PathRecord};
 use broodling_core::sprite::{DrawParam, Image, IscriptState, NO_RETURN, Sprite};
@@ -275,6 +275,10 @@ fn unit(r: &UnitSnap, sprites: &Sprites, stale: bool) -> Result<Unit, ConvertErr
         rally: r.rally.map(target).unwrap_or_default(),
         mine_count: r.vulture_mines.unwrap_or(0),
         passengers: passengers(r),
+        hangar_inside: List::EMPTY,
+        hangar_outside: List::EMPTY,
+        hangar_parent: Slot::NONE,
+        hangar_in_flight: false,
     })
 }
 

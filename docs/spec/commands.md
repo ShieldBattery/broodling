@@ -794,8 +794,11 @@ obstructed" is the generated tables' `UNKNOWN_10` *(the column's identity is Ope
 
 - The fighter is 0x49 for the carrier family, 0x55 for the reaver family.
 - `check_unit_requirements(fighter)`, then `prepare_build_unit`, which spends at once.
-- Then secondary order 0x3f, unless hangar training is already active (secondary state 2). The
-  queue entry and the spend still happen in that case.
+- Then secondary order 0x3f, unless hangar training is already active (secondary state 2,
+  `unit_hangar_training_is_active`). The queue entry and the spend still happen in
+  that case. The set is `unit_set_secondary_order`, not the `_if_changed` variant:
+  target and state are cleared even when the order is already 0x3f, so a Carrier repairing in
+  state 3 restarts at state 0 (read).
 
 ### 4.5 Build (0x0c)
 

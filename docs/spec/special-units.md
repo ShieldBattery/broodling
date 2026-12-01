@@ -8,7 +8,7 @@ every-frame versus gated orders) and reuses `combat-orders.md`'s distances, acqu
 decision; firing, bullets and damage are `weapons.md`'s.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
+*(inferred)*. Witnessed only where marked. Addresses are for that executable; function names are
 the Binary Ninja database's, corrected in place where they mislead. Order, unit, image, weapon and
 flag ids are hex as the game uses them; order names follow
 `crates/broodling-rules/src/generated/orders.rs`. Scope: melee, human players; branches taken only
@@ -249,7 +249,7 @@ obfuscated span (anti-tamper, read as without effect); the body is
 | Secondary state | Body |
 |---|---|
 | 0, 1 | `t = queue[current]`. `t == 0xE4`: state 3, secondary target none. Else `try_start_queued_unit_training(unit, t, show_error = state == 0)` (`check_unit_supply`, then `create_unit(t, producer's sprite position, player)`): the secondary target = the child or none. None: state 1 (retry next frame). Child: child parent link = producer, state 2. |
-| 2 | Child none (killed): state 0. Else `step_train(child, build hp gain, false)` (`production.md` 1.3: +gain hp, build time −1; at 0 **`complete_unit_without_placement`**: draw 0x24 for direction, the child stays hidden, `finish_unit_post` issues its human idle order 0x17). Not completed: return. Completed: `add_fighter_to_hangar` (`hide_unit`, push at the inside head, inside count +1, outside byte 0); `queue[current] = 0xE4`, `current = (current + 1) % 5`; secondary target none; state 0. |
+| 2 | Child none (killed): state 0. Else `step_train(child, build hp gain, false)` (`production.md` 1.3: `unit_add_hitpoints(child, gain)`, build time −1; at 0 **`complete_unit_without_placement`**: draw 0x24 for direction, the child stays hidden, `finish_unit_post` issues its human idle order 0x17). Not completed (unit flag 0x1, tested after the step): return. Completed: `add_fighter_to_hangar` (`hide_unit`, push at the inside head, inside count +1, outside byte 0); `queue[current] = 0xE4`, `current = (current + 1) % 5`; secondary target none; state 0. |
 | 3 | Reaver family: state 4. Carrier family: the **first** inside child (list order) whose hp is below units.dat hp of 0x49 gets `unit_add_hitpoints(child, 0x80)` (+½ hp, clamped). One per frame. |
 | 4 and others | nothing |
 
@@ -271,7 +271,8 @@ Draws per child: 0x0E, Init iscript, 0x0F at creation; 0x24 at completion.
 3. `sel` an Interceptor with hp `< (units.dat hp of 0x49) / 2` (signed, toward zero; 20 hp):
    **no launch at all**, even if other children qualify.
 4. Position = the parent's position; a Scarab adds `(dirvec[parent facing] × 25) >> 8` per axis
-   (`flingy_direction_speed_components`) and takes the parent's facing as its direction.
+   (`flingy_direction_speed_components`) and takes the parent's facing as its direction
+   (`flingy_set_direction`, before the list moves and `move_unit`).
 5. Unlink from the inside list (inside −1), push at the outside head (outside +1), `move_unit`,
    `show_unit` (vision, collision tracking with **no repulse draw for an Interceptor**, active list
    second position; `unit-creation.md` 4.3), outside byte 1.
@@ -315,6 +316,17 @@ Arguments: range `R` (pixels), path limit `L` (0 for carriers). Returns "launch 
 outside child from the head, sprite elevation = parent's − 1, issue immediate the child's
 attack-unit order (0x40 or 0x41) on the parent's order target unit. Returning interceptors are
 turned around too.
+
+**Path limit** (`estimate_unit_path_distance`, read for this step): a unit without
+the ground pathing flag (+0x191 bit 0, `unit_has_primary_pathing_flag`) measures the
+straight `approximate_distance` from its position; a ground pather uses the region estimate of
+`gathering.md` 2.3 (other group 0x7FFF, failed route 0x7FFE, two regions or fewer straight, else
+the sum of centre-to-centre steps). Both comparisons are signed, `L > estimate`.
+
+Witnessed: a Reaver with an empty hangar (`pvt-long`, its first gated body at frame 18471 and
+every frame to 26400). With no target the step reaches 3 at once: stop, begin next, which
+re-activates 0x3A (units.dat return-to-idle) with order wait 0, so the body runs every frame and
+the dumps show order 0x3A, state 0, wait 0.
 
 ### 1.8 Carrier orders (carrier family)
 
@@ -430,8 +442,11 @@ the kill happens in the next frame's body (the state 6 test is not reached in th
 
 **Duds.** The scarab dies by its death timer 90 frames after its first body (`kill_unit` from
 `step_unit_timers`, Death animation, no damage) if it never gets there. A target that becomes
-invisible to the owner beyond 0x1C0 makes `unit_update_move_target_unit_if_ready` begin next: the
-scarab drops to its idle order 0x17 and waits for the timer. A target that dies is cleared, and the
+invisible to the owner beyond 0x1C0, with the scarab standing at its move target, makes
+`unit_update_move_target_unit_if_ready` begin next: that is the Scarab's units.dat return-to-idle
+order, **0x41 itself** (not 0x17), activated with no target and state 0. The same call then goes
+on to measure the "there" test against the new order target unit (none); that path is not read
+and the engine flags it. A target that dies is cleared, and the
 scarab detonates when it reaches its last move target.
 
 ### 1.12 Nukes
@@ -580,7 +595,7 @@ weapons fired here (6, 0x36, 0x52, 0x1F) has a miss roll (behaviour 5).
 
 - Which command order the attack-move button gives carriers and reavers (0x37 is the candidate;
   `commands.md` 4.3 rewrites 0x08 to the units.dat attack-move column, 0x32 and 0x3A).
-- `estimate_unit_path_distance`, the reaver's path limit: not read.
+- Resolved: `estimate_unit_path_distance`, the reaver's path limit (1.7).
 - `spell_order_is_invalid` can skip the mine's `CastSpell`: owned by `spells.md`.
 - What unit flag 0x80000000 (OpenBW `lifetime_expired`) changes beyond `order_die`'s
   hallucination test (set by sap, scarab and self-destruct weapons).
