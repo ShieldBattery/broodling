@@ -201,7 +201,7 @@ impl Searcher {
 }
 
 /// `get_tile_primary_pathing_region`: a split tile's walkable (mask-clear) region.
-fn primary_region(regions: &Regions, tx: usize, ty: usize) -> u16 {
+pub(crate) fn primary_region(regions: &Regions, tx: usize, ty: usize) -> u16 {
     let e = regions.tile_entry(tx, ty);
     match e.checked_sub(SPLIT_BASE) {
         None => e,

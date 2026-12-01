@@ -5,6 +5,7 @@ use crate::game::{Game, Inexact};
 use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
 use crate::path::Extents;
+use crate::path::adjust::adjust_to_walkable;
 use crate::path::step::type_fits;
 use broodling_rules::generated::units;
 
@@ -93,18 +94,27 @@ impl Game {
         let centre = Point::new((sx as u32 / k) as u16 as i16, (sy as u32 / k) as u16 as i16);
         let (w, h) = self.map_size_i32();
         if ground && allow_adjust {
-            let fits = if k == 1 {
+            // `adjust_unit_position_to_walkable_pathing` from the unit's own
+            // position with its extents, or `adjust_sized_position_to_walkable_pathing`
+            // from the centre with a `size` box.
+            let (fits, origin, bounds) = if k == 1 {
                 let e = extents(self.units[first].unit_id);
-                self.terrain_fits(e, g.adjusted)
+                let at = self.sprites[self.units[first].flingy.sprite].pos;
+                (self.terrain_fits(e, g.adjusted), at, e)
             } else {
-                self.sized_box_fits(g.adjusted, size, w, h)
+                let half = (size / 2) as i16;
+                let rest = (size - size / 2) as i16;
+                let e = Extents::new(half, half, rest, rest);
+                (self.sized_box_fits(g.adjusted, size, w, h), centre, e)
             };
             if !fits {
-                // later: `adjust_position_to_walkable_pathing` (the last reachable region on the
-                // way and a position search in it; pathing spec).
-                self.mark_inexact(Inexact::Unsupported(
-                    "moving a group's point to walkable ground",
-                ));
+                match (self.world.terrain_arc(), self.searcher.as_deref_mut()) {
+                    (Some(t), Some(s)) => {
+                        g.adjusted =
+                            adjust_to_walkable(&t, &mut s.regions, origin, g.adjusted, bounds);
+                    }
+                    _ => self.mark_inexact(Inexact::Unsupported("pathing on a game with no map")),
+                }
             }
             g.adjusted = Point::new(
                 g.adjusted.x.clamp(0, (w - 1) as i16),

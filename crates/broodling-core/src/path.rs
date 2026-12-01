@@ -12,6 +12,7 @@
 //! Places where the spec is silent and OpenBW (1.16.1) was followed are marked
 //! `LEAD(openbw): unverified`.
 
+pub mod adjust;
 pub mod collision;
 mod coverage;
 mod heap;
