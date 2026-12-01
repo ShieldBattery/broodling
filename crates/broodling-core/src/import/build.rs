@@ -8,15 +8,15 @@ use crate::path::Searcher;
 use crate::rng::Rng;
 use crate::ruleset::Ruleset;
 use crate::setup::GameSetup;
-use crate::terrain::Terrain;
+use crate::terrain::{MapTiles, Terrain};
 use crate::unit_pool::UnitPool;
 use crate::world::World;
 use std::sync::Arc;
 
 impl Game {
-    /// A game in the state `state` describes, on the map and rules of `setup`. `terrain` is the
-    /// map's terrain (`Terrain::build` of `setup.map`, shareable between imports); a game with
-    /// no terrain reports every terrain query inexact.
+    /// A game in the state `state` describes, on the map and rules of `setup`. `terrain` shares
+    /// a terrain already built from `setup.map` (by another game on the map, or for many
+    /// imports); `None` builds it, as `Game::start` does. Either way the game has its terrain.
     pub fn import(
         setup: &GameSetup,
         terrain: Option<Arc<Terrain>>,
@@ -31,10 +31,14 @@ impl Game {
         });
         g.ruleset = Ruleset::resolve(setup.source);
         g.alliances_allowed = setup.alliances_allowed;
-        if let Some(t) = terrain {
-            g.searcher = Some(Box::new(Searcher::new(&t)));
-            g.world = World::new(t);
-        }
+        let terrain = match terrain {
+            Some(t) => t,
+            None => {
+                Arc::new(Terrain::build(&MapTiles::from(&setup.map)).map_err(ImportError::Terrain)?)
+            }
+        };
+        g.searcher = Some(Box::new(Searcher::new(&terrain)));
+        g.world = World::new(terrain);
         g.frame = state.frame;
         g.rng = Rng::new(state.rng_seed);
         g.countdowns = state.countdowns;

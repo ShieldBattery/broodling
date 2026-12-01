@@ -84,3 +84,40 @@ fn hangar_lists_survive_export_and_import() {
     assert_eq!(inside, vec![c]);
     assert!(image == b.export(), "the lists come back out");
 }
+
+/// An import given no terrain builds it from the setup's map, so it paths as the started game
+/// does: a worker sent across the map takes the same route in both.
+#[test]
+fn an_import_without_a_shared_terrain_paths_like_the_original() {
+    use crate::flingy::Target;
+    use crate::geom::Point;
+    use crate::list::Slot;
+    let s = setup();
+    let mut a = Game::start(&s).expect("starts");
+    a.run_early_steps();
+    let worker = a
+        .create_unit(broodling_rules::UnitId(7), 300, 300, 0)
+        .expect("an SCV");
+    a.complete_unit_without_placement(worker);
+    let mut b = Game::import(&s, None, &a.export()).expect("imports");
+    assert!(b.terrain().is_some());
+    let from = a.units[worker].flingy.position;
+    let to = Target {
+        pos: Point::new(1800, 1800),
+        unit: Slot::NONE,
+    };
+    for g in [&mut a, &mut b] {
+        g.prepare_issue_order(
+            worker,
+            broodling_rules::OrderId(6),
+            to,
+            crate::orders::NO_FOW,
+            false,
+        );
+        for _ in 0..120 {
+            g.step_frame(&[]);
+        }
+    }
+    assert_ne!(a.units[worker].flingy.position, from, "the worker moved");
+    assert!(a.export() == b.export(), "both moved alike");
+}

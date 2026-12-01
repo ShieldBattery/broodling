@@ -156,6 +156,8 @@ pub enum ImportError {
     RecedingCreep,
     /// The finder arrays are inconsistent.
     Finder(crate::finder::ImportError),
+    /// The setup's map has no terrain to build.
+    Terrain(crate::terrain::TerrainError),
 }
 
 impl std::fmt::Display for ImportError {
