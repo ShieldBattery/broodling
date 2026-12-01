@@ -6,19 +6,44 @@
 //!
 //! Classes listed in [`KNOWN_GAPS`] may differ (each with its reason); every other class must
 //! match exactly. Captures the engine does not start are listed in `frame0.rs`'s `OUT_OF_SCOPE`.
+//! Only the [`ENROLLED`] captures can fail the test; see that list.
+
+#[macro_use]
+mod common;
 
 use broodling_core::Game;
 use broodling_oracle::Dump;
 use broodling_oracle::captures::{Capture, discover, oracle_dir};
 use broodling_oracle::compare::{DumpTiles, compare, draws_between, paths};
 use broodling_oracle::snapshot::Snapshot;
+use std::collections::BTreeSet;
 
 /// `(run, step, class, reason)`: differences allowed on a run ("*" for all) at a step (0 for
 /// both).
 const KNOWN_GAPS: &[(&str, u32, &str, &str)] = &[];
 
+/// The captures this test holds to it. Any other capture with the dumps it needs is run and
+/// printed, a panic included, but cannot fail it; the enrolment run (`BROODLING_ENROL=1`) adds
+/// each one that passes.
+const ENROLLED: &[&str] = &[
+    "anthem-long",
+    "anthem-zvp",
+    "dlair-long",
+    "dragons-lair-zvp",
+    "fighting-spirit-2v2",
+    "fs2v2-long",
+    "polestar-long",
+    "runA",
+    "runB",
+];
+
 /// Kept equal to `frame0.rs`'s list.
 const OUT_OF_SCOPE: &[&str] = &[];
+
+/// Whether the capture has a dump of an early step.
+fn has_early(cap: &Capture) -> bool {
+    (1..=2).any(|step| cap.find(step, "objects").is_some())
+}
 
 fn run(cap: &Capture) -> Vec<String> {
     let name = cap.name.as_str();
@@ -94,12 +119,31 @@ fn the_early_steps_equal_the_real_game() {
         println!("no captures on disk; skipping");
     }
     let mut unexpected = Vec::new();
+    let mut passing = BTreeSet::new();
     for cap in &captures {
         if OUT_OF_SCOPE.contains(&cap.name.as_str()) {
             println!("{}: out of scope (see frame0.rs)", cap.name);
             continue;
         }
-        unexpected.extend(run(cap));
+        if !has_early(cap) {
+            continue;
+        }
+        let found =
+            common::guarded(|| run(cap)).unwrap_or_else(|e| vec![format!("{}: {e}", cap.name)]);
+        if found.is_empty() {
+            passing.insert(cap.name.clone());
+        } else if ENROLLED.contains(&cap.name.as_str()) {
+            unexpected.extend(found);
+        } else {
+            println!(
+                "{}: not enrolled, so not held to the test: {}",
+                cap.name,
+                found.join("; ")
+            );
+        }
+    }
+    if common::enrolling() && unexpected.is_empty() {
+        common::write_names("early_steps.rs", "ENROLLED", &passing);
     }
     assert!(unexpected.is_empty(), "{}", unexpected.join("\n"));
 }

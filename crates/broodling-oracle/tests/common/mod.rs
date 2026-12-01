@@ -4,7 +4,7 @@
 
 use broodling_core::setup::GameSetup;
 use broodling_core::terrain::{MapTiles, Terrain};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -135,7 +135,7 @@ pub fn write_floors(file: &str, name: &str, measured: &BTreeMap<String, usize>) 
     let start = src
         .find(&format!("const {name}: &[(&str, usize)] = &["))
         .expect("the table is in the file");
-    let end = start + src[start..].find("\n];").expect("the table ends") + 3;
+    let end = start + src[start..].find("];").expect("the table ends") + 2;
     let mut rows: BTreeMap<String, usize> = src[start..end]
         .lines()
         .filter_map(|l| {
@@ -158,6 +158,48 @@ pub fn write_floors(file: &str, name: &str, measured: &BTreeMap<String, usize>) 
         "enrolled: {name} in tests/{file} rewritten, {} rows",
         rows.len()
     );
+}
+
+/// Rewrites the list `const NAME: &[&str] = &[ .. ];` in the test source `file` with its names
+/// and `add`, by name.
+pub fn write_names(file: &str, name: &str, add: &BTreeSet<String>) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join(file);
+    let src = std::fs::read_to_string(&path).expect("test source reads");
+    let start = src
+        .find(&format!("const {name}: &[&str] = &["))
+        .expect("the list is in the file");
+    let end = start + src[start..].find("];").expect("the list ends") + 2;
+    let mut names: BTreeSet<String> = src[start..end]
+        .split('"')
+        .skip(1)
+        .step_by(2)
+        .map(str::to_string)
+        .collect();
+    names.extend(add.iter().cloned());
+    let mut list = format!("const {name}: &[&str] = &[\n");
+    for n in &names {
+        list.push_str(&format!("    \"{n}\",\n"));
+    }
+    list.push_str("];");
+    let out = format!("{}{list}{}", &src[..start], &src[end..]);
+    std::fs::write(&path, out).expect("test source writes");
+    println!(
+        "enrolled: {name} in tests/{file} rewritten, {} names",
+        names.len()
+    );
+}
+
+/// Runs `f`, turning a panic into its message, so that one capture's crash is that capture's
+/// result instead of the whole test's.
+pub fn guarded<T>(f: impl FnOnce() -> T) -> Result<T, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).map_err(|p| {
+        p.downcast_ref::<String>()
+            .cloned()
+            .or_else(|| p.downcast_ref::<&str>().map(|s| (*s).to_string()))
+            .map_or_else(|| "panicked".to_string(), |m| format!("panicked: {m}"))
+    })
 }
 
 /// Appends a line to a capture's log, which is printed once the capture is done so that output

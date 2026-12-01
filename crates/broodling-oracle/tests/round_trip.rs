@@ -3,8 +3,11 @@
 //!
 //! Prints the classes checked with their counts (`--nocapture`). Skipped when no capture is on
 //! disk, but fails if captures are on disk and none loads, or if a capture holds fewer dumps than
-//! its [`DUMP_FLOOR`] (a truncated folder). Captures run in parallel (`BROODLING_TEST_THREADS`
-//! sets the workers). A release build checks every dump; a debug build checks every tenth.
+//! its [`DUMP_FLOOR`] (a truncated folder). Only the captures with a floor are held to it: any
+//! other is run and its result printed, a panic included, but it cannot fail the test, and the
+//! enrolment run (`BROODLING_ENROL=1`) enrols it only if it passes. Captures run in parallel
+//! (`BROODLING_TEST_THREADS` sets the workers). A release build checks every dump; a debug build
+//! checks every tenth.
 //! `BROODLING_ROUND_TRIP_STRIDE=n` checks every nth dump.
 
 #[macro_use]
@@ -136,17 +139,13 @@ fn check_capture(capture: &common::Capture, stride: usize) -> CaptureResult {
         }
         if !c.diffs.is_empty() {
             r.failures.push(format!(
-                "{}:
-{}",
+                "{}:\n{}",
                 file.stem.display(),
                 c.summary(3)
                     .lines()
                     .filter(|l| !l.starts_with("pass:"))
                     .collect::<Vec<_>>()
-                    .join(
-                        "
-"
-                    )
+                    .join("\n")
             ));
         }
         r.dumps += 1;
@@ -171,20 +170,38 @@ fn every_dump_survives_import_and_comparison() {
     let results = common::par_map(
         &captures,
         |c| c.dump_files().len(),
-        |c| check_capture(c, stride),
+        |c| common::guarded(|| check_capture(c, stride)),
     );
     let mut failures = Vec::new();
     let mut totals: BTreeMap<String, usize> = BTreeMap::new();
     let mut dumps = 0;
-    let mut on_disk = BTreeMap::new();
+    let mut passing = BTreeMap::new();
     for (c, r) in captures.iter().zip(results) {
+        let enrolled = DUMP_FLOOR.iter().any(|(n, _)| *n == c.name);
+        let r = r.unwrap_or_else(|e| CaptureResult {
+            dumps: 0,
+            on_disk: 0,
+            totals: BTreeMap::new(),
+            failures: vec![format!("{}: {e}", c.name)],
+            log: String::new(),
+        });
         print!("{}", r.log);
-        on_disk.insert(c.name.clone(), r.on_disk);
         dumps += r.dumps;
         for (class, count) in r.totals {
             *totals.entry(class).or_default() += count;
         }
-        failures.extend(r.failures);
+        if r.failures.is_empty() {
+            passing.insert(c.name.clone(), r.on_disk);
+        } else if enrolled {
+            failures.extend(r.failures);
+        } else {
+            println!(
+                "{}: not enrolled, so not held to the test: {} failures, the first {}",
+                c.name,
+                r.failures.len(),
+                r.failures[0].lines().next().unwrap_or_default()
+            );
+        }
     }
     println!("{dumps} dumps, {} classes:", totals.len());
     for (class, count) in &totals {
@@ -194,7 +211,7 @@ fn every_dump_survives_import_and_comparison() {
         println!("{f}");
     }
     if enrol && failures.is_empty() {
-        common::write_floors("round_trip.rs", "DUMP_FLOOR", &on_disk);
+        common::write_floors("round_trip.rs", "DUMP_FLOOR", &passing);
     }
     if common::oracle_has_captures() {
         assert!(dumps > 0, "captures are on disk but no dump was checked");

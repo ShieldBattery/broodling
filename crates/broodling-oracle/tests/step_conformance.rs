@@ -12,16 +12,18 @@
 //!   move up: raise one when a subsystem is built.
 //!
 //! Both apply to the captures with a floor. A capture without one (newly recorded) is stepped and
-//! reported only, its differing exact pairs printed as `KNOWN_DIFFERENCES` rows to add.
+//! reported only (errors and panics included), its differing exact pairs printed as
+//! `KNOWN_DIFFERENCES` rows to add; the enrolment run enrols it only once it passes.
 //! `BROODLING_ENROL=1` (release) rewrites [`EQUAL_FLOOR`] from the run, enrolling every capture
-//! on disk; see `README.md`.
+//! on disk that passes; see `README.md`.
 //!
 //! Run with `--release -- --nocapture`. A debug build checks every tenth pair only and skips the
 //! floors, so `cargo test --workspace` stays usable; `BROODLING_STEP_ALL=1` checks every pair in
 //! any build. `BROODLING_STEP_CAPTURE=<name>` limits the run to one capture,
 //! `BROODLING_STEP_REPORT=<file>` writes the map there, `BROODLING_STEP_TRACE=1` prints each
-//! pair before it runs, `BROODLING_STEP_DETAIL=1` the differences of each differing exact pair. Captures run in parallel, each printed whole in name order
-//! (`BROODLING_TEST_THREADS` sets the workers).
+//! pair before it runs, `BROODLING_STEP_DETAIL=1` the differences of each differing exact pair.
+//! Captures run in parallel, each printed whole in name order (`BROODLING_TEST_THREADS` sets the
+//! workers).
 
 #[macro_use]
 mod common;
@@ -252,7 +254,7 @@ fn every_consecutive_pair_steps_like_the_real_game() {
     let results = common::par_map(
         &captures,
         |c| c.dump_files().len(),
-        |c| check_capture(c, sampled, trace),
+        |c| common::guarded(|| check_capture(c, sampled, trace)),
     );
     let enrol = common::enrolling();
     assert!(
@@ -264,11 +266,37 @@ fn every_consecutive_pair_steps_like_the_real_game() {
     let mut unlisted = Vec::new();
     let mut equal = std::collections::BTreeMap::new();
     for (c, r) in captures.iter().zip(results) {
+        let enrolled = EQUAL_FLOOR.iter().any(|(n, _)| *n == c.name);
+        let r = r.unwrap_or_else(|e| CaptureResult {
+            tally: Tally::default(),
+            equal: 0,
+            unlisted: Vec::new(),
+            failures: vec![format!("{}: {e}", c.name)],
+            log: String::new(),
+        });
         print!("{}", r.log);
+        let stepped = r.tally.pairs > 0;
         total.merge(r.tally);
-        failures.extend(r.failures);
+        if enrolled {
+            failures.extend(r.failures);
+            equal.insert(c.name.clone(), r.equal);
+        } else if r.failures.is_empty() && r.unlisted.is_empty() {
+            // A capture with no pair to step (no consecutive dumps) passes vacuously: not enrolled.
+            if stepped {
+                equal.insert(c.name.clone(), r.equal);
+            }
+        } else {
+            println!(
+                "{}: not enrolled, so not held to the test: {} errors, {} differing exact pairs{}",
+                c.name,
+                r.failures.len(),
+                r.unlisted.len(),
+                r.failures
+                    .first()
+                    .map_or(String::new(), |f| format!("; the first error {f}"))
+            );
+        }
         unlisted.extend(r.unlisted);
-        equal.insert(c.name.clone(), r.equal);
     }
     let report = total.report();
     println!("== the map of the unbuilt ==\n{report}");

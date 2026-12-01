@@ -8,7 +8,8 @@
 //! [`FRONTIERS`] holds, per capture, the last dump frame that must match with no inexactness. It
 //! only ever moves forward. The run stops a few dumps after the first difference unless
 //! `BROODLING_ALL=1` is set; `BROODLING_UNTIL=<frame>` stops it at a frame, and
-//! `BROODLING_CAPTURE=<name>` runs one capture. Captures run in parallel, each printed whole in
+//! `BROODLING_CAPTURE=<name>` runs one capture. A capture without a frontier is run and printed
+//! (a panic included) but cannot fail the test. Captures run in parallel, each printed whole in
 //! name order (`BROODLING_TEST_THREADS` sets the workers).
 
 #[macro_use]
@@ -296,17 +297,27 @@ fn replays_equal_the_real_game_up_to_the_frontier() {
         |c| c.dump_names().last().map_or(0, |d| d.frame as usize),
         |c| {
             let mut log = String::new();
-            let out = run(c, &mut log);
+            let out = common::guarded(|| run(c, &mut log));
             (out, log)
         },
     );
     let mut unexpected = Vec::new();
     for (cap, (out, log)) in caps.iter().zip(results) {
         print!("{log}");
-        let Some(out) = out else {
-            continue;
+        let frontier = FRONTIERS.iter().find(|(n, _)| *n == cap.name);
+        let out = match out {
+            Ok(Some(out)) => out,
+            Ok(None) => continue,
+            Err(e) if frontier.is_some() => {
+                unexpected.push(format!("{}: {e}", cap.name));
+                continue;
+            }
+            Err(e) => {
+                println!("{}: not enrolled, so not held to the test: {e}", cap.name);
+                continue;
+            }
         };
-        if let Some(&(_, frontier)) = FRONTIERS.iter().find(|(n, _)| *n == cap.name) {
+        if let Some(&(_, frontier)) = frontier {
             let reached = out.matched_through.unwrap_or(0);
             if reached < frontier {
                 unexpected.push(format!(

@@ -63,19 +63,22 @@ release suite takes about a minute and a half. In a debug build (plain `cargo te
 about three minutes) the last two check every tenth dump or step and skip the floors;
 `BROODLING_STEP_ALL=1` makes the step test check every step anyway.
 
-A new capture is checked by `round_trip` and `step_conformance` but not held to their ratchets
-until it is **enrolled**, which is one command:
+A capture is held to a test only once this tree has **enrolled** it there: a row in
+`ENROLLED` (`frame0`, `early_steps`), `DUMP_FLOOR` (`round_trip`), `EQUAL_FLOOR`
+(`step_conformance`) or `FRONTIERS` (`replay_run`). Any other capture on disk, such as one
+another branch recorded for a kind of game this tree does not load yet, is still run and its
+result printed, marked as not enrolled, but it cannot fail a test. Enrolling is one command:
 
 ```
-BROODLING_ENROL=1 cargo test --release -p broodling-oracle --test round_trip --test step_conformance -- --nocapture
+BROODLING_ENROL=1 cargo test --release -p broodling-oracle --test frame0 --test early_steps --test round_trip --test step_conformance -- --nocapture
 ```
 
-It rewrites `DUMP_FLOOR` (in `tests/round_trip.rs`) and `EQUAL_FLOOR` (in
-`tests/step_conformance.rs`) from the run, giving every capture on disk a row and raising no floor
-below what it had, and prints, ready to paste, each differing exact pair of a capture that was not
-enrolled. Each of those pairs is fixed or added to `KNOWN_DIFFERENCES` with what is known, in the
-same commit as the capture's `FRONTIERS` row in `tests/replay_run.rs`. Nothing is written if the
-run fails.
+It adds each capture that passes to the lists and floors (raising no floor below what it had)
+and leaves out, with its errors printed, each one that does not. For `step_conformance` it also
+prints, ready to paste, each differing exact pair of a capture not yet enrolled: each is fixed or
+added to `KNOWN_DIFFERENCES` with what is known, after which the capture enrols. Do it in the same
+commit as the capture's `FRONTIERS` row in `tests/replay_run.rs`. A test whose enrolled captures
+fail writes nothing.
 
 To look at a capture directly:
 
