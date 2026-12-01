@@ -1,0 +1,185 @@
+//! Terran add-ons (`construction.md` 1.6): Place Add-On, the builder's secondary Build Add-On,
+//! and linking a building to an add-on beside it.
+
+use crate::finder::Rect;
+use crate::flingy::Target;
+use crate::game::{Game, Inexact};
+use crate::geom::Point;
+use crate::list::Slot;
+use crate::orders::NO_FOW;
+use crate::timers::is_disabled;
+use crate::unit::status;
+use broodling_rules::generated::units;
+use broodling_rules::iscript::Animation;
+use broodling_rules::{OrderId, UnitId};
+
+const PLACE_ADDON: OrderId = OrderId(0x24);
+const BUILD_ADDON: OrderId = OrderId(0x25);
+const LAND: OrderId = OrderId(0x47);
+const LIFTOFF: OrderId = OrderId(0x48);
+const TERRAN_BUILD_SELF: OrderId = OrderId(0x2c);
+const NOTHING: OrderId = OrderId(0x17);
+const NO_UNIT: u16 = 0xe4;
+/// units.dat special ability flag: add-on.
+const ADDON: u32 = 0x2;
+
+/// `find_matching_unit_for_addon`: the building type an add-on attaches to.
+const fn addon_parent(addon: u16) -> u16 {
+    match addon {
+        0x6b | 0x6c => 0x6a,
+        0x73 => 0x72,
+        0x75 | 0x76 => 0x74,
+        0x78 => 0x71,
+        _ => NO_UNIT,
+    }
+}
+
+/// units.dat's add-on position of `a` (pixels from the parent's placement top-left).
+fn addon_position(a: UnitId) -> (i32, i32) {
+    let i = a.index().wrapping_sub(units::ADDON_SIZE_FIRST);
+    units::ADDON_SIZE
+        .get(i)
+        .map_or((0, 0), |p| (i32::from(p[0]), i32::from(p[1])))
+}
+
+impl Game {
+    /// 0x24 Place Add-On (`order_place_addon`), gated.
+    pub(super) fn order_place_addon(&mut self, b: Slot) {
+        let a = UnitId(self.units[b].building.addon_type);
+        let target = self.units[b].order_target;
+        if self.units[b].order_state == 0 {
+            if a.0 >= NO_UNIT || units::SPECIAL_ABILITY_FLAGS[a.index()] & ADDON == 0 {
+                return;
+            }
+            let at = Target {
+                pos: target.pos,
+                unit: Slot::NONE,
+            };
+            if self.units[b].status_flags & status::GROUNDED_BUILDING == 0 {
+                self.issue_immediate_order(b, LAND, at, NO_FOW);
+                return self.prepare_issue_order(b, PLACE_ADDON, at, NO_FOW, false);
+            }
+            if !super::build::position_in_range(self.units[b].flingy.exact_position, target.pos, 0)
+            {
+                self.issue_immediate_order(b, LIFTOFF, at, NO_FOW);
+                return self.prepare_issue_order(b, PLACE_ADDON, at, NO_FOW, false);
+            }
+            self.set_unit_move_target_position(b, target.pos);
+            // State 1 follows in the same call (witnessed: the add-on appears the frame after
+            // the command).
+            self.units[b].order_state = 1;
+        }
+        if self.units[b].order_state != 1 || !self.at_move_target(b) {
+            return;
+        }
+        let ty = self.units[b].unit_id;
+        let [pwb, phb] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);
+        let [pwa, pha] = units::PLACEBOX_SIZE[a.index()].map(i32::from);
+        let (ax, ay) = addon_position(a);
+        let x = i32::from(target.pos.x) - pwb / 2 + pwa / 2 + ax;
+        let y = i32::from(target.pos.y) + pha / 2 + ay - phb / 2;
+        let centre = Point::new(x as i16, y as i16);
+        self.units[b].order_target.pos = centre;
+        let player = self.units[b].player;
+        if !self.can_afford(player, a) {
+            return self.begin_next_queued_or_idle_order(b);
+        }
+        let (tx, ty_tile) = ((x / 32 - pwa / 64) as i16, (y / 32 - pha / 64) as i16);
+        if self.placement_state(b, player, tx, ty_tile, a, true) != 0 {
+            return self.begin_next_queued_or_idle_order(b);
+        }
+        let Some(addon) = self.create_unit(a, centre.x, centre.y, player) else {
+            return;
+        };
+        self.spend_unit_cost(player, a);
+        let idle = OrderId(units::RETURN_TO_IDLE[ty.index()]);
+        self.issue_immediate_order_without_target(b, idle);
+        self.set_secondary_order(b, BUILD_ADDON);
+        self.units[b].secondary_order_target.unit = addon;
+        self.issue_immediate_order_without_target(addon, TERRAN_BUILD_SELF);
+        self.units[addon].connected = b;
+    }
+
+    /// Secondary 0x25 Build Add-On (`order_build_addon`), every frame.
+    pub(crate) fn order_build_addon(&mut self, b: Slot) {
+        if is_disabled(&self.units[b]) {
+            return;
+        }
+        let a = self.units[b].secondary_order_target.unit;
+        if a.is_some() {
+            if self.units[b].status_flags & status::GROUNDED_BUILDING != 0 {
+                let u = &mut self.units[a];
+                let max = units::HIT_POINTS[u.unit_id.index()];
+                u.flingy.hp = u.flingy.hp.wrapping_add(i32::from(u.build_gain.0)).min(max);
+                if u.remaining_build_time != 0 {
+                    u.remaining_build_time -= 1;
+                    return;
+                }
+                self.complete_unit_without_placement(a);
+                if self.units[a].status_flags & status::COMPLETED == 0 {
+                    return;
+                }
+                self.link_building_to_addon(b, a);
+            } else if self.units[a].status_flags & status::COMPLETED == 0 {
+                self.cancel_unit(a);
+            } else {
+                return;
+            }
+        }
+        self.units[b].building.addon_type = NO_UNIT;
+        self.set_secondary_order(b, NOTHING);
+    }
+
+    /// `link_building_to_addon(b, a)`.
+    pub(crate) fn link_building_to_addon(&mut self, b: Slot, a: Slot) {
+        self.units[b].building.addon = a;
+        let player = self.units[b].player;
+        self.change_unit_player(a, player);
+        self.unit_set_animation(a, Animation::Landing, true);
+        if self.units[a].unit_id.0 == 0x6c {
+            self.mark_inexact(Inexact::Unsupported(
+                "a Nuclear Silo's missile changing owner",
+            ));
+        }
+    }
+
+    /// `find_matching_addon(b)`: a neutral add-on of the right type whose
+    /// placement, less its add-on position, starts in `b`'s top-left tile.
+    pub(crate) fn find_matching_addon(&mut self, b: Slot) -> Option<Slot> {
+        let ty = self.units[b].unit_id;
+        let [pw, ph] = units::PLACEBOX_SIZE[ty.index()];
+        let p = self.unit_pos(b);
+        let left = p.x.wrapping_sub(pw / 2).wrapping_sub(32);
+        let top = p.y.wrapping_sub(ph / 2).wrapping_sub(32);
+        let rect = Rect::new(
+            left,
+            top,
+            left.wrapping_add(pw + 64),
+            top.wrapping_add(ph + 64),
+        );
+        let tile = |x: i32| x.div_euclid(32);
+        let (bx, by) = (
+            i32::from(p.x) - i32::from(pw / 2),
+            i32::from(p.y) - i32::from(ph / 2),
+        );
+        let mut found = core::mem::take(&mut self.query);
+        self.finder.border_query(rect, &mut found);
+        let hit = found.iter().copied().find(|&a| {
+            let u = &self.units[a];
+            if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & ADDON == 0
+                || u.player != 11
+                || addon_parent(u.unit_id.0) != ty.0
+            {
+                return false;
+            }
+            let [pwa, pha] = units::PLACEBOX_SIZE[u.unit_id.index()].map(i32::from);
+            let (ax, ay) = addon_position(u.unit_id);
+            let q = self.unit_pos(a);
+            let (x, y) = (i32::from(q.x) - pwa / 2 - ax, i32::from(q.y) - pha / 2 - ay);
+            tile(x) == tile(bx) && tile(y) == tile(by)
+        });
+        found.clear();
+        self.query = found;
+        hit
+    }
+}

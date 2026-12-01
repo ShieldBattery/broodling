@@ -162,6 +162,7 @@ impl Game {
             0x0e => self.order_attack_move(unit),
             0x0c | 0x0d => {}
             0x17 => self.order_nothing(unit),
+            0x24 => self.order_place_addon(unit),
             0x31 => self.order_follow(unit),
             0x4a => self.order_lifting_off(unit),
             0x4d => self.order_larva(unit),
@@ -204,7 +205,8 @@ impl Game {
             0x4e => self.order_spawning_larva(unit),
             0x66 => self.order_spread_creep(unit),
             0x26 => self.order_train(unit),
-            0x25 | 0x3f | 0x44 | 0x6d | 0x6e | 0x83 => {
+            0x25 => self.order_build_addon(unit),
+            0x3f | 0x44 | 0x6d | 0x6e | 0x83 => {
                 self.mark_inexact(Inexact::Unsupported("a secondary order body"));
             }
             _ => {}

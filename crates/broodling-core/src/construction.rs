@@ -344,16 +344,31 @@ impl Game {
             };
             return self.issue_immediate_order(unit, order, target, NO_FOW);
         }
-        if rules_flags(ty) & flag::ADDON != 0 || !matches!(order.0, 0x1e | 0x1f) {
-            // later: add-ons, Probe and Drone builds, landing and the Nydus exit.
+        let addon = rules_flags(ty) & flag::ADDON != 0;
+        if !(matches!(order.0, 0x1e | 0x1f) || (addon && order.0 == 0x24)) {
+            // later: Drone builds and the Nydus exit.
             return self.mark_inexact(Inexact::Unsupported("a build other than an SCV's"));
         }
         let owner = self.units[unit].player;
         if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
             return;
         }
-        let [pw, ph] = units::PLACEBOX_SIZE[ty.index()];
-        let at = Point::new(tile.x * 32 + pw / 2, tile.y * 32 + ph / 2);
+        let at = if addon {
+            // The builder is validated at the tile less the add-on position, and the order
+            // goes to its centre there.
+            let i = ty.index().wrapping_sub(units::ADDON_SIZE_FIRST);
+            let [ax, ay] = units::ADDON_SIZE.get(i).copied().unwrap_or([0, 0]);
+            let (bx, by) = (tile.x - ax / 32, tile.y - ay / 32);
+            let b = self.units[unit].unit_id;
+            if self.placement_state(unit, owner, bx, by, b, false) != 0 {
+                return;
+            }
+            let [pw, ph] = units::PLACEBOX_SIZE[b.index()];
+            Point::new(bx * 32 + pw / 2, by * 32 + ph / 2)
+        } else {
+            let [pw, ph] = units::PLACEBOX_SIZE[ty.index()];
+            Point::new(tile.x * 32 + pw / 2, tile.y * 32 + ph / 2)
+        };
         if !self.can_afford(owner, ty) {
             return;
         }
@@ -365,6 +380,8 @@ impl Game {
         self.units[unit].build_queue = [0xe4; 5];
         if rules_flags(self.units[unit].unit_id) & flag::BUILDING == 0 {
             self.prepare_build_unit(unit, ty);
+        } else {
+            self.units[unit].building.addon_type = ty.0;
         }
     }
 }

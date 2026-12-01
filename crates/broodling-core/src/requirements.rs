@@ -217,6 +217,7 @@ impl Game {
             Op::NotUpgrading => test(u.building.upgrade == NO_UPGRADE),
             Op::NotScvConstructing if !generic => test(!(u.unit_id.0 == 7 && u.order.0 == 0x21)),
             Op::NotBurrowed => test(u.status_flags & status::BURROWED == 0),
+            Op::NoAddon if !generic => test(u.building.addon.is_none()),
             Op::Burrowed => test(u.status_flags & status::BURROWED != 0),
             Op::AlwaysFail | Op::Never => Step::End(false),
             Op::BroodWar => test(self.brood_war),

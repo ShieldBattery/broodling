@@ -18,7 +18,10 @@ through placing two Pylons (frames 3308 and 3490, 1.4.1), the warp anchor, and 0
 `polestar-f4395`: a Refinery from its geyser (frame 3776, 2.3, 2.5), cancelling a building under
 construction (3970, `production.md`), and an Assimilator warping in over its geyser (4523,
 1.4.1, with the `[0xD3, 0x158, 0x15A]` list and its warp draws), and a Barracks lifting off
-(4563, 1.7.1). Not reached: power changing anything, add-ons, repair, landing, Zerg. Addresses are for that executable; function names are
+(4563, 1.7.1), a Factory's Machine Shop (the Build command's add-on path, 0x24, the add-on's
+growth through secondary 0x25 and the link, from frame 6324; `find_matching_addon` finding
+nothing at a Factory's completion, 5141). Not reached: power changing anything, repair, landing's
+touchdown, Zerg. Addresses are for that executable; function names are
 the Binary Ninja database's, corrected in place where they mislead. Unit ids, order ids and flags
 are hex as the game uses them; order names follow `crates/broodling-rules/src/generated/orders.rs`.
 Divisions written `/` are signed and truncate toward zero, as the binary computes them; `>>` on a
@@ -602,7 +605,9 @@ the add-on type (+0x110).
 - **State 0**: if that type is not an add-on (flag 0x2), return (the order stays). Not landed:
   issue 0x47 at the target immediately, queue 0x24 (`clear = false`), return. Landed but not at the
   target (`unit_position_in_range(.., 0, ..)`): issue 0x48 immediately, queue 0x24, return.
-  Otherwise move target = target; on success state 1.
+  Otherwise move target = target; on success state 1, **and state 1 runs in the same call**
+  (witnessed: Pole Star frame 6325, `polestar-f6295`: a Machine Shop created, paid for, and the
+  Factory back in its idle order with order wait 0, one frame after the command).
 - **State 1**, at the move target: the order target becomes the add-on's centre,
   `x = target.x - pw_b / 2 + pw_a / 2 + ax`, `y = target.y + ph_a / 2 + ay - ph_b / 2`, with `b`
   the builder, `a` the add-on and `(ax, ay)` units.dat's add-on position for `a`. Then resources and

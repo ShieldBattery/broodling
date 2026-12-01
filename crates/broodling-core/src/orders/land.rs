@@ -104,9 +104,8 @@ impl Game {
         self.fix_landing_queue(unit);
         self.lift_for_blockers(unit, rect);
         self.begin_next_clearing(unit);
-        if matches!(self.units[unit].unit_id.0, 0x6a | 0x71 | 0x72 | 0x74) {
-            // later: `find_matching_addon` and `link_building_to_addon`.
-            self.mark_inexact(Inexact::Unsupported("landing next to an add-on"));
+        if let Some(a) = self.find_matching_addon(unit) {
+            self.link_building_to_addon(unit, a);
         }
     }
 

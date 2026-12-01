@@ -3,7 +3,7 @@
 
 use super::{QueuedOrder, id};
 use crate::flingy::Target;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::{Point, approximate_distance, xy_direction};
 use crate::list::Slot;
 use crate::orders::NO_FOW;
@@ -316,9 +316,10 @@ impl Game {
             return;
         }
         self.complete_unit_without_placement(b);
-        if matches!(self.units[b].unit_id.0, 0x6a | 0x71 | 0x72 | 0x74) {
-            // later: `find_matching_addon` (`construction.md` 1.6.3).
-            self.mark_inexact(Inexact::Unsupported("a building that takes add-ons"));
+        if matches!(self.units[b].unit_id.0, 0x6a | 0x71 | 0x72 | 0x74)
+            && let Some(a) = self.find_matching_addon(b)
+        {
+            self.link_building_to_addon(b, a);
         }
         if self.units[b].status_flags & status::COMPLETED != 0 {
             self.construction_done(scv, b);
