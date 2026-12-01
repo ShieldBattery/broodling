@@ -299,7 +299,8 @@ full reading.
    cloak flags 0x300 and not detected by the victim's player) and the victim's player is below
    8: `reveal_fog_area(attacker position, attacker air, 1 << victim player, range 1)`
    (`vision.md` 1.3).
-6. `src` = the attacker, or its bunker (`related`, +0xC0) if it is in one.
+6. `src` = the attacker, or its bunker (`related`, +0xC0) if it is in one. Witnessed: a
+   unit hit by a Marine in a Bunker, `tvz-f9110` (frame 9122), frame by frame.
 7. If `should_switch_attack_target(victim, victim's previous attacker, src)` (`src`
    differs and is an enemy; and the current one is null, unattackable, not an enemy, or out of
    weapon range while `src` is in range):

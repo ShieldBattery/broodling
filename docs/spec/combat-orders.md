@@ -477,6 +477,7 @@ family (`unit_is_goliath_family`: 0x03, 0x11).
 **Patrol (0x98)**, (unnamed), gated. Witnessed from frame 5714 of `tvz-long` (exact through
 9100): the re-issue with the return leg queued, and the legs swapping at each end. Not witnessed:
 retaliation, acquisition and the Medic's heal search (the engine reports a Medic's Patrol).
+Since witnessed: Patrol retaliation, `tvz-f9110` (frame 9211), frame by frame.
 
 1. State 0 with a queue head that is not 0x98: issue Patrol immediately with the current target,
    then append Patrol at the unit's own position; return. (The re-issued Patrol runs next gate.)

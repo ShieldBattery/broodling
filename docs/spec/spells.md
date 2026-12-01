@@ -261,7 +261,8 @@ body.
 
 Built from this section. Witnessed on `pvt-long` (exact through 18400): Medics in 0xAF searching
 every gate and finding nothing, and Heal Move (0xB1). Not witnessed: a heal (no Medic's energy
-drops in that stretch), Medic Heal's states, Hold Position and 0xB3.
+drops in that stretch), Medic Heal's states, Hold Position and 0xB3. Since witnessed: real heals
+frame by frame, a 13515 seven-player melee from frame 7352 (`ffa7-f7340`).
 
 **Heal target search** (`find_medic_heal_target`): null unless
 `check_tech_use_requirements(0x22, medic's player, medic)`. Then (human owner)

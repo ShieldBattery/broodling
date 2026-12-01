@@ -318,6 +318,7 @@ in `lost & 0xFFF`, in increasing player order, over that player's unit list from
 calling `clear_unit_references_to_unit` (the death path's, `death.md` 1.7) on each:
 targets, move targets, previous attacker, related unit, worker and add-on links, rally unit and
 queued orders that name this unit. No order is issued; an attack simply loses its target.
+Witnessed: a unit losing detection, `tvz-f15530` (frame 15538), frame by frame.
 
 Then, with `L = local_visions`: if `changed & L` is 0 and `force` is false,
 return. If the new status has a bit of `L`, `update_image_draw_functions` runs on
