@@ -1,11 +1,12 @@
 //! Captures on disk: each directory under `assets/oracle` with a replay and state dumps.
 
-#![allow(dead_code)] // Each test binary uses part of this module.
+#![allow(dead_code, unused_macros)] // Each test binary uses part of this module.
 
 use broodling_core::setup::GameSetup;
 use broodling_core::terrain::{MapTiles, Terrain};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 pub fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -114,4 +115,53 @@ impl Capture {
 /// The map's terrain, built once per capture.
 pub fn terrain(setup: &GameSetup) -> Arc<Terrain> {
     Arc::new(Terrain::build(&MapTiles::from(&setup.map)).expect("terrain builds"))
+}
+
+/// Appends a line to a capture's log, which is printed once the capture is done so that output
+/// stays in capture order when captures run in parallel.
+macro_rules! say {
+    ($log:expr, $($arg:tt)*) => {{
+        use std::fmt::Write as _;
+        let _ = writeln!($log, $($arg)*);
+    }};
+}
+
+/// Worker threads for [`par_map`]: `BROODLING_TEST_THREADS`, else the machine's parallelism.
+pub fn workers() -> usize {
+    std::env::var("BROODLING_TEST_THREADS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()))
+        .max(1)
+}
+
+/// `f` over every item on up to [`workers`] scoped threads, the heaviest by `weight` first, with
+/// the results in the items' order: the output does not depend on scheduling.
+pub fn par_map<I: Sync, T: Send>(
+    items: &[I],
+    weight: impl Fn(&I) -> usize,
+    f: impl Fn(&I) -> T + Sync,
+) -> Vec<T> {
+    let mut order: Vec<usize> = (0..items.len()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(weight(&items[i])));
+    let next = AtomicUsize::new(0);
+    let results: Vec<Mutex<Option<T>>> = items.iter().map(|_| Mutex::new(None)).collect();
+    std::thread::scope(|s| {
+        for _ in 0..workers().min(items.len()) {
+            s.spawn(|| {
+                while let Some(&i) = order.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let r = f(&items[i]);
+                    *results[i].lock().expect("no worker panicked holding it") = Some(r);
+                }
+            });
+        }
+    });
+    results
+        .into_iter()
+        .map(|m| {
+            m.into_inner()
+                .expect("not poisoned")
+                .expect("every item ran")
+        })
+        .collect()
 }

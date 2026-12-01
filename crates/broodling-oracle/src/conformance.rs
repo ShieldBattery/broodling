@@ -204,6 +204,30 @@ impl Tally {
         }
     }
 
+    /// Add another tally's counts; for a key both have, this one's example is kept, so merging
+    /// in capture order gives the same examples as counting in that order.
+    pub fn merge(&mut self, other: Tally) {
+        self.pairs += other.pairs;
+        self.equal += other.equal;
+        self.inexact += other.inexact;
+        self.differing_exact += other.differing_exact;
+        for (mine, theirs) in [
+            (&mut self.reasons, other.reasons),
+            (&mut self.first_reasons, other.first_reasons),
+            (&mut self.exact_classes, other.exact_classes),
+            (&mut self.inexact_classes, other.inexact_classes),
+        ] {
+            for (k, e) in theirs {
+                match mine.get_mut(&k) {
+                    Some(m) => m.count += e.count,
+                    None => {
+                        mine.insert(k, e);
+                    }
+                }
+            }
+        }
+    }
+
     /// The tally as text: totals, then each table by frequency.
     pub fn report(&self) -> String {
         let mut s = format!(

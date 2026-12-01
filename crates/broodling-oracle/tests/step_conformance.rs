@@ -18,8 +18,10 @@
 //! floors, so `cargo test --workspace` stays usable; `BROODLING_STEP_ALL=1` checks every pair in
 //! any build. `BROODLING_STEP_CAPTURE=<name>` limits the run to one capture,
 //! `BROODLING_STEP_REPORT=<file>` writes the map there, `BROODLING_STEP_TRACE=1` prints each
-//! pair before it runs.
+//! pair before it runs. Captures run in parallel, each printed whole in name order
+//! (`BROODLING_TEST_THREADS` sets the workers).
 
+#[macro_use]
 mod common;
 
 use broodling_oracle::conformance::{Point, Tally, Transition, step_and_compare};
@@ -133,17 +135,114 @@ fn point(f: &common::DumpFile) -> Point {
     }
 }
 
-fn print_window(capture: &str, first: u32, last: u32, t: &Tally) {
+fn print_window(log: &mut String, capture: &str, first: u32, last: u32, t: &Tally) {
     let reason = t
         .reasons
         .iter()
         .max_by_key(|(_, e)| e.count)
         .map_or("-".to_string(), |(k, _)| k.clone());
-    println!(
+    say!(
+        log,
         "{capture} f{first}-f{last}: {} pairs, {} equal, {} inexact, {} differing while exact; \
          most common reason: {reason}",
-        t.pairs, t.equal, t.inexact, t.differing_exact
+        t.pairs,
+        t.equal,
+        t.inexact,
+        t.differing_exact
     );
+}
+
+/// What one capture gave: its tally, failures and log.
+struct CaptureResult {
+    tally: Tally,
+    failures: Vec<String>,
+    log: String,
+}
+
+fn check_capture(capture: &common::Capture, sampled: bool, trace: bool) -> CaptureResult {
+    let stride = if sampled { DEBUG_STRIDE } else { 1 };
+    let mut out = CaptureResult {
+        tally: Tally::default(),
+        failures: Vec::new(),
+        log: String::new(),
+    };
+    let (setup, batches) = capture.load();
+    let terrain = common::terrain(&setup);
+    // A capture is held to the ratchet once it has a floor; until then (one just recorded by
+    // another branch) its differences are reported, not failed.
+    let enrolled = EQUAL_FLOOR.iter().any(|(n, _)| *n == capture.name);
+    let read = |f: &common::DumpFile| {
+        Snapshot::read(&Dump::load(&f.stem).expect("dump loads")).expect("dump decodes")
+    };
+    // The previous dump and, once needed, its snapshot.
+    let mut prev: Option<(common::DumpFile, Option<Snapshot>)> = None;
+    let mut window: Option<(u32, Tally)> = None;
+    let mut equal = 0;
+    let mut pair_index = 0;
+    let mut last_frame = 0;
+    for file in capture.dump_files() {
+        let transition = prev
+            .as_ref()
+            .and_then(|(pf, _)| Transition::between(point(pf), point(&file)));
+        if transition.is_none()
+            && let Some((first, t)) = window.take()
+        {
+            print_window(&mut out.log, &capture.name, first, last_frame, &t);
+        }
+        last_frame = file.frame;
+        let wanted = transition.is_some() && pair_index % stride == 0;
+        pair_index += usize::from(transition.is_some());
+        let (Some(t), true, Some((pf, ps))) = (transition, wanted, prev.as_mut()) else {
+            prev = Some((file, None));
+            continue;
+        };
+        let from = ps.get_or_insert_with(|| read(pf));
+        let snap = read(&file);
+        let at = format!("{} f{}->f{} {:?}", capture.name, pf.frame, file.frame, t);
+        if trace {
+            eprintln!("{at}");
+        }
+        match step_and_compare(&setup, &terrain, &batches, from, t, &snap) {
+            Ok(r) => {
+                let known = KNOWN_DIFFERENCES
+                    .iter()
+                    .any(|&(n, fr, _)| n == capture.name && fr == pf.frame);
+                if r.inexact.is_none() && !known {
+                    for class in r.comparison.by_class().keys() {
+                        if !enrolled {
+                            say!(out.log, "{at}: {class} differs (capture not enrolled)");
+                        } else if !EXACT_CLASSES_ALLOWED.iter().any(|(c, _)| c == class) {
+                            out.failures
+                                .push(format!("{at}: {class} differs in an exact pair"));
+                        }
+                    }
+                    if r.comparison.diffs.is_empty() {
+                        equal += 1;
+                    }
+                }
+                window
+                    .get_or_insert((pf.frame, Tally::default()))
+                    .1
+                    .add(&at, &r);
+                out.tally.add(&at, &r);
+            }
+            Err(e) => out.failures.push(format!("{at}: {e}")),
+        }
+        prev = Some((file, Some(snap)));
+    }
+    if let Some((first, t)) = window.take() {
+        print_window(&mut out.log, &capture.name, first, last_frame, &t);
+    }
+    if !sampled
+        && let Some(&(_, floor)) = EQUAL_FLOOR.iter().find(|(n, _)| *n == capture.name)
+        && equal < floor
+    {
+        out.failures.push(format!(
+            "{}: {equal} equal pairs, below the floor of {floor}",
+            capture.name
+        ));
+    }
+    out
 }
 
 #[test]
@@ -151,90 +250,19 @@ fn every_consecutive_pair_steps_like_the_real_game() {
     let only = std::env::var("BROODLING_STEP_CAPTURE").ok();
     let trace = std::env::var_os("BROODLING_STEP_TRACE").is_some();
     let sampled = cfg!(debug_assertions) && std::env::var_os("BROODLING_STEP_ALL").is_none();
-    let stride = if sampled { DEBUG_STRIDE } else { 1 };
+    let mut captures = common::captures();
+    captures.retain(|c| only.as_ref().is_none_or(|o| *o == c.name));
+    let results = common::par_map(
+        &captures,
+        |c| c.dump_files().len(),
+        |c| check_capture(c, sampled, trace),
+    );
     let mut total = Tally::default();
     let mut failures = Vec::new();
-    let mut checked_captures = 0;
-    for capture in common::captures() {
-        if only.as_ref().is_some_and(|o| *o != capture.name) {
-            continue;
-        }
-        checked_captures += 1;
-        let (setup, batches) = capture.load();
-        let terrain = common::terrain(&setup);
-        // A capture is held to the ratchet once it has a floor; until then (one just recorded by
-        // another branch) its differences are reported, not failed.
-        let enrolled = EQUAL_FLOOR.iter().any(|(n, _)| *n == capture.name);
-        let read = |f: &common::DumpFile| {
-            Snapshot::read(&Dump::load(&f.stem).expect("dump loads")).expect("dump decodes")
-        };
-        // The previous dump and, once needed, its snapshot.
-        let mut prev: Option<(common::DumpFile, Option<Snapshot>)> = None;
-        let mut window: Option<(u32, Tally)> = None;
-        let mut equal = 0;
-        let mut pair_index = 0;
-        let mut last_frame = 0;
-        for file in capture.dump_files() {
-            let transition = prev
-                .as_ref()
-                .and_then(|(pf, _)| Transition::between(point(pf), point(&file)));
-            if transition.is_none()
-                && let Some((first, t)) = window.take()
-            {
-                print_window(&capture.name, first, last_frame, &t);
-            }
-            last_frame = file.frame;
-            let wanted = transition.is_some() && pair_index % stride == 0;
-            pair_index += usize::from(transition.is_some());
-            let (Some(t), true, Some((pf, ps))) = (transition, wanted, prev.as_mut()) else {
-                prev = Some((file, None));
-                continue;
-            };
-            let from = ps.get_or_insert_with(|| read(pf));
-            let snap = read(&file);
-            let at = format!("{} f{}->f{} {:?}", capture.name, pf.frame, file.frame, t);
-            if trace {
-                eprintln!("{at}");
-            }
-            match step_and_compare(&setup, &terrain, &batches, from, t, &snap) {
-                Ok(r) => {
-                    let known = KNOWN_DIFFERENCES
-                        .iter()
-                        .any(|&(n, fr, _)| n == capture.name && fr == pf.frame);
-                    if r.inexact.is_none() && !known {
-                        for class in r.comparison.by_class().keys() {
-                            if !enrolled {
-                                println!("{at}: {class} differs (capture not enrolled)");
-                            } else if !EXACT_CLASSES_ALLOWED.iter().any(|(c, _)| c == class) {
-                                failures.push(format!("{at}: {class} differs in an exact pair"));
-                            }
-                        }
-                        if r.comparison.diffs.is_empty() {
-                            equal += 1;
-                        }
-                    }
-                    window
-                        .get_or_insert((pf.frame, Tally::default()))
-                        .1
-                        .add(&at, &r);
-                    total.add(&at, &r);
-                }
-                Err(e) => failures.push(format!("{at}: {e}")),
-            }
-            prev = Some((file, Some(snap)));
-        }
-        if let Some((first, t)) = window.take() {
-            print_window(&capture.name, first, last_frame, &t);
-        }
-        if !sampled
-            && let Some(&(_, floor)) = EQUAL_FLOOR.iter().find(|(n, _)| *n == capture.name)
-            && equal < floor
-        {
-            failures.push(format!(
-                "{}: {equal} equal pairs, below the floor of {floor}",
-                capture.name
-            ));
-        }
+    for r in results {
+        print!("{}", r.log);
+        total.merge(r.tally);
+        failures.extend(r.failures);
     }
     let report = total.report();
     println!("== the map of the unbuilt ==\n{report}");
@@ -250,7 +278,7 @@ fn every_consecutive_pair_steps_like_the_real_game() {
         std::fs::write(path, format!("{header}{report}```\n")).expect("report writes");
     }
     if common::oracle_has_captures() && only.is_none() {
-        assert!(checked_captures > 0, "captures are on disk but none loaded");
+        assert!(!captures.is_empty(), "captures are on disk but none loaded");
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

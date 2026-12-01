@@ -3,9 +3,11 @@
 //!
 //! Prints the classes checked with their counts (`--nocapture`). Skipped when no capture is on
 //! disk, but fails if captures are on disk and none loads, or if a capture holds fewer dumps than
-//! its [`DUMP_FLOOR`] (a truncated folder). A release build checks every dump (about 40 s); a
-//! debug build checks every tenth. `BROODLING_ROUND_TRIP_STRIDE=n` checks every nth dump.
+//! its [`DUMP_FLOOR`] (a truncated folder). Captures run in parallel (`BROODLING_TEST_THREADS`
+//! sets the workers). A release build checks every dump; a debug build checks every tenth.
+//! `BROODLING_ROUND_TRIP_STRIDE=n` checks every nth dump.
 
+#[macro_use]
 mod common;
 
 use broodling_core::Game;
@@ -72,6 +74,76 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("tvz2-windows", 290),
 ];
 
+/// What one capture gave: its dumps checked, classes with counts, failures, and its log.
+struct CaptureResult {
+    dumps: usize,
+    totals: BTreeMap<String, usize>,
+    failures: Vec<String>,
+    log: String,
+}
+
+fn check_capture(capture: &common::Capture, stride: usize) -> CaptureResult {
+    let mut r = CaptureResult {
+        dumps: 0,
+        totals: BTreeMap::new(),
+        failures: Vec::new(),
+        log: String::new(),
+    };
+    let (setup, _) = capture.load();
+    let terrain = common::terrain(&setup);
+    let files = capture.dump_files();
+    if let Some(&(_, floor)) = DUMP_FLOOR.iter().find(|(n, _)| *n == capture.name)
+        && files.len() < floor
+    {
+        r.failures.push(format!(
+            "{}: {} dumps, fewer than {floor}",
+            capture.name,
+            files.len()
+        ));
+    }
+    for file in files.iter().step_by(stride) {
+        let dump = Dump::load(&file.stem).expect("dump loads");
+        let snap = Snapshot::read(&dump).expect("dump decodes");
+        let image = match state_image(&snap) {
+            Ok(i) => i,
+            Err(e) => {
+                r.failures.push(format!("{}: {e}", file.stem.display()));
+                continue;
+            }
+        };
+        let game = match Game::import(&setup, Some(terrain.clone()), &image) {
+            Ok(g) => g,
+            Err(e) => {
+                r.failures
+                    .push(format!("{}: import: {e}", file.stem.display()));
+                continue;
+            }
+        };
+        let c: Comparison = compare_all(&game, &snap);
+        for (class, count) in &c.checked {
+            *r.totals.entry(class.clone()).or_default() += count;
+        }
+        if !c.diffs.is_empty() {
+            r.failures.push(format!(
+                "{}:
+{}",
+                file.stem.display(),
+                c.summary(3)
+                    .lines()
+                    .filter(|l| !l.starts_with("pass:"))
+                    .collect::<Vec<_>>()
+                    .join(
+                        "
+"
+                    )
+            ));
+        }
+        r.dumps += 1;
+    }
+    say!(r.log, "{}: {} dumps round-tripped", capture.name, r.dumps);
+    r
+}
+
 #[test]
 fn every_dump_survives_import_and_comparison() {
     let stride: usize = std::env::var("BROODLING_ROUND_TRIP_STRIDE")
@@ -79,59 +151,22 @@ fn every_dump_survives_import_and_comparison() {
         .and_then(|s| s.parse().ok())
         .unwrap_or(if cfg!(debug_assertions) { 10 } else { 1 })
         .max(1);
+    let captures = common::captures();
+    let results = common::par_map(
+        &captures,
+        |c| c.dump_files().len(),
+        |c| check_capture(c, stride),
+    );
     let mut failures = Vec::new();
     let mut totals: BTreeMap<String, usize> = BTreeMap::new();
     let mut dumps = 0;
-    for capture in common::captures() {
-        let (setup, _) = capture.load();
-        let terrain = common::terrain(&setup);
-        let files = capture.dump_files();
-        if let Some(&(_, floor)) = DUMP_FLOOR.iter().find(|(n, _)| *n == capture.name)
-            && files.len() < floor
-        {
-            failures.push(format!(
-                "{}: {} dumps, fewer than {floor}",
-                capture.name,
-                files.len()
-            ));
+    for r in results {
+        print!("{}", r.log);
+        dumps += r.dumps;
+        for (class, count) in r.totals {
+            *totals.entry(class).or_default() += count;
         }
-        let mut n = 0;
-        for file in files.iter().step_by(stride) {
-            let dump = Dump::load(&file.stem).expect("dump loads");
-            let snap = Snapshot::read(&dump).expect("dump decodes");
-            let image = match state_image(&snap) {
-                Ok(i) => i,
-                Err(e) => {
-                    failures.push(format!("{}: {e}", file.stem.display()));
-                    continue;
-                }
-            };
-            let game = match Game::import(&setup, Some(terrain.clone()), &image) {
-                Ok(g) => g,
-                Err(e) => {
-                    failures.push(format!("{}: import: {e}", file.stem.display()));
-                    continue;
-                }
-            };
-            let c: Comparison = compare_all(&game, &snap);
-            for (class, count) in &c.checked {
-                *totals.entry(class.clone()).or_default() += count;
-            }
-            if !c.diffs.is_empty() {
-                failures.push(format!(
-                    "{}:\n{}",
-                    file.stem.display(),
-                    c.summary(3)
-                        .lines()
-                        .filter(|l| !l.starts_with("pass:"))
-                        .collect::<Vec<_>>()
-                        .join("\n")
-                ));
-            }
-            n += 1;
-        }
-        println!("{}: {n} dumps round-tripped", capture.name);
-        dumps += n;
+        failures.extend(r.failures);
     }
     println!("{dumps} dumps, {} classes:", totals.len());
     for (class, count) in &totals {

@@ -56,10 +56,12 @@ exactly, and each capture keeps a floor of equal steps that only rises. It print
 unbuilt (see `docs/unbuilt.md`); `BROODLING_STEP_CAPTURE=<folder>` runs one capture,
 `BROODLING_STEP_REPORT=<file>` writes the map, `BROODLING_STEP_TRACE=1` names each step as it runs.
 
-`replay_run`, `round_trip` and `step_conformance` want `--release` (each one to four minutes).
-In a debug build (plain `cargo test --workspace`, about five minutes, most of it `replay_run`) the
-last two check every tenth dump or step and skip the floors; `BROODLING_STEP_ALL=1` makes the step
-test check every step anyway.
+`replay_run`, `round_trip` and `step_conformance` want `--release`. Each runs its captures in
+parallel, one worker per hardware thread (`BROODLING_TEST_THREADS=<n>` sets the count; about
+450 MB at most with 28), and prints each capture whole, in name order. On 28 threads the whole
+release suite takes about a minute and a half. In a debug build (plain `cargo test --workspace`,
+about three minutes) the last two check every tenth dump or step and skip the floors;
+`BROODLING_STEP_ALL=1` makes the step test check every step anyway.
 
 To look at a capture directly:
 

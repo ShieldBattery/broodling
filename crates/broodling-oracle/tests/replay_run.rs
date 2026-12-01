@@ -8,7 +8,11 @@
 //! [`FRONTIERS`] holds, per capture, the last dump frame that must match with no inexactness. It
 //! only ever moves forward. The run stops a few dumps after the first difference unless
 //! `BROODLING_ALL=1` is set; `BROODLING_UNTIL=<frame>` stops it at a frame, and
-//! `BROODLING_CAPTURE=<name>` runs one capture.
+//! `BROODLING_CAPTURE=<name>` runs one capture. Captures run in parallel, each printed whole in
+//! name order (`BROODLING_TEST_THREADS` sets the workers).
+
+#[macro_use]
+mod common;
 
 use broodling_core::Game;
 use broodling_core::frame::ReplayCursor;
@@ -75,7 +79,7 @@ impl DrawCounter {
 }
 
 /// One unit's order state in the game and the engine (`BROODLING_WATCH=<slot>`).
-fn watch_unit(game: &Game, snap: &Snapshot, slot: usize, frame: u32) {
+fn watch_unit(log: &mut String, game: &Game, snap: &Snapshot, slot: usize, frame: u32) {
     let Some(r) = snap.unit(slot) else {
         return;
     };
@@ -84,7 +88,8 @@ fn watch_unit(game: &Game, snap: &Snapshot, slot: usize, frame: u32) {
         .order_queue(broodling_core::list::Slot::new(slot))
         .map(|o| o.order.0)
         .collect();
-    println!(
+    say!(
+        log,
         "    watch f{frame} game o{:02x}/{} t{} w{} {:?} q{:?} | engine o{:02x}/{} t{} w{} {:?} q{:?} pos {:?}",
         r.order,
         r.order_state,
@@ -110,7 +115,7 @@ struct Outcome {
     inexact: Option<String>,
 }
 
-fn run(cap: &Capture) -> Option<Outcome> {
+fn run(cap: &Capture, log: &mut String) -> Option<Outcome> {
     let dumps: Vec<_> = cap
         .dump_names()
         .into_iter()
@@ -134,7 +139,7 @@ fn run(cap: &Capture) -> Option<Outcome> {
     let mut game = match Game::start(&setup) {
         Ok(g) => g,
         Err(e) => {
-            println!("{name}: does not start: {e}");
+            say!(log, "{name}: does not start: {e}");
             return None;
         }
     };
@@ -156,7 +161,7 @@ fn run(cap: &Capture) -> Option<Outcome> {
     // Whether the current frame's trigger step has run; the early steps have none.
     let mut triggered = true;
     let mut after_diff = 0;
-    println!("== {name}: {} dumps", dumps.len());
+    say!(log, "== {name}: {} dumps", dumps.len());
     for d in &dumps {
         if until.is_some_and(|u| d.frame > u) {
             break;
@@ -190,10 +195,11 @@ fn run(cap: &Capture) -> Option<Outcome> {
             }
         }
         if let Some(slot) = watch {
-            watch_unit(&game, &snap, slot, d.frame);
+            watch_unit(log, &game, &snap, slot, d.frame);
         }
         let inexact = game.inexact();
-        println!(
+        say!(
+            log,
             "f{:5} {:9} draws game {gd:?} engine {od:?}{}{}",
             d.frame,
             d.boundary,
@@ -214,7 +220,7 @@ fn run(cap: &Capture) -> Option<Outcome> {
                 game.inexact_count(),
                 d.frame
             );
-            println!("    first inexact: {s}");
+            say!(log, "    first inexact: {s}");
             out.inexact = Some(s);
         }
         if failing.is_empty() {
@@ -229,7 +235,8 @@ fn run(cap: &Capture) -> Option<Outcome> {
             }
             for x in diffs.iter().take(4) {
                 let cut = |s: &str| s.chars().take(200).collect::<String>();
-                println!(
+                say!(
+                    log,
                     "    {class} {}: game {}, engine {}",
                     x.object,
                     cut(&x.expected),
@@ -251,22 +258,35 @@ fn run(cap: &Capture) -> Option<Outcome> {
             break;
         }
     }
-    println!(
+    say!(
+        log,
         "{name}: matched through {:?}; first difference {:?}; first inexact {:?}",
-        out.matched_through, out.first_diff, out.inexact
+        out.matched_through,
+        out.first_diff,
+        out.inexact
     );
     Some(out)
 }
 
 #[test]
 fn replays_equal_the_real_game_up_to_the_frontier() {
-    let mut unexpected = Vec::new();
     let only = std::env::var("BROODLING_CAPTURE").ok();
-    for cap in discover(&oracle_dir()) {
-        if only.as_ref().is_some_and(|n| *n != cap.name) {
-            continue;
-        }
-        let Some(out) = run(&cap) else {
+    let mut caps = discover(&oracle_dir());
+    caps.retain(|c| only.as_ref().is_none_or(|n| *n == c.name));
+    // Weighted by the frame a run can reach: the longest replays start first.
+    let results = common::par_map(
+        &caps,
+        |c| c.dump_names().last().map_or(0, |d| d.frame as usize),
+        |c| {
+            let mut log = String::new();
+            let out = run(c, &mut log);
+            (out, log)
+        },
+    );
+    let mut unexpected = Vec::new();
+    for (cap, (out, log)) in caps.iter().zip(results) {
+        print!("{log}");
+        let Some(out) = out else {
             continue;
         };
         if let Some(&(_, frontier)) = FRONTIERS.iter().find(|(n, _)| *n == cap.name) {
