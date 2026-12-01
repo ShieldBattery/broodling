@@ -26,6 +26,7 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[];
 const ENROLLED: &[&str] = &[
     "anthem-long",
     "anthem-zvp",
+    "cv-long",
     "dlair-long",
     "dragons-lair-zvp",
     "ffa8-zero",
@@ -43,6 +44,7 @@ const ENROLLED: &[&str] = &[
     "runB",
     "team11-zero",
     "tvb6-zero",
+    "tvp-zero",
     "tvz-long",
 ];
 

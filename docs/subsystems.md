@@ -498,9 +498,10 @@ not count as a match. The tests print the current numbers; these are from 1 Dece
   to it once enrolled (`README.md`). Its by-product, **the map of the unbuilt**, is
   `docs/unbuilt.md`.
 - **Rung 5:** `tests/replay_run.rs` plays each capture's replay from the start and compares it at
-  every dump up to its `FRONTIERS` frame, which only moves forward. Twelve whole games match to
+  every dump up to its `FRONTIERS` frame, which only moves forward. Thirteen whole games match to
   their end: Pole Star TvP, Anthem ZvP, Dragon's Lair ZvP, a Fighting Spirit 2v2 Top vs Bottom,
-  a seven-player free for all, and the `tvz`, `tvz2`, `tvt`, `pvz`, `pvt`, `ptz` and `pvp` games.
+  a seven-player free for all, the `tvz`, `tvz2`, `tvt`, `pvz`, `pvt`, `ptz` and `pvp` games, and
+  `cv-long`, a build-9713 TvP whose Carriers fight, launch, dock and die.
   Four match part of the way: `mix-long` to frame 19400 of 43954, `tvp-long` to 24200 of 36351,
   and two legacy games, `ffa8-long` (eight players) to 21600 of 46002 and `tvb6-long` (a
   six-player Top vs Bottom) to 16600, its dumps running to 47300.

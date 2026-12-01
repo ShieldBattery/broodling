@@ -248,8 +248,9 @@ Both lists push at the head. A child in production is on neither list but has it
 ### 1.5 Train Fighter (secondary 0x3F)
 
 Witnessed on `pvp-long` (exact to its last dump, 10700): a Reaver trains five Scarabs from frame
-7775 into its hangar and stops at capacity. None is launched in that game, and no build-13515
-replay in the corpus launches an Interceptor.
+7775 into its hangar and stops at capacity. Interceptors are witnessed on a build-9713 TvP
+(`cv-long`, exact from frame 0 to 30800, with every-frame windows `cv-f25330`, `cv-f27400`,
+`cv-f30440`; 1.6 to 1.10).
 
 **Command** (`commands.md` 4.4): the fighter (0x49 or 0x55) is queued and **paid at once**; the
 secondary order becomes 0x3F unless already in state 2. Cost from units.dat (Interceptor 25
@@ -271,7 +272,10 @@ So build time 300 (Interceptor) or 105 (Scarab) frames per child (`production.md
 count: finishes on frame `bt + 1`, next child created the frame after). **Interceptors are repaired
 only inside, only while the carrier's secondary order is 0x3F in state 3**: a carrier that never
 trained a fighter (secondary 0x17) never repairs. Shields are not handled here: they regenerate
-in `step_unit_timers` (hidden units included) and are set full at each launch.
+in `step_unit_timers` (hidden units included) and are set full at each launch. Witnessed:
+`cv-f25330` 25466..25474, an Interceptor docks at 9564 hp (it returned with its shields under a
+quarter), is repaired +0x80 a frame inside and launches again at full hp; `cv-f27400` 27400..27450
+and later, several carriers each repairing their first damaged child.
 
 Draws per child: 0x0E, Init iscript, 0x0F at creation; 0x24 at completion.
 
@@ -293,6 +297,10 @@ Draws per child: 0x0E, Init iscript, 0x0F at creation; 0x24 at completion.
 
 The caller then gives the child its order; that activation runs its body at its next gate, which
 is the following frame unless the child is placed ahead of the walk (`kernel.md` 3.2).
+
+Witnessed: `cv-f25330` from 25338, three Carriers on Carrier Attack (0x35 commands from 25336)
+launching one Interceptor per gate each, every step exact; launches continue through
+`cv-f27400` and `cv-f30440`.
 
 ### 1.7 The shared hangar step (`unit_update_hangar_target_and_check_launch_ready`)
 
@@ -379,7 +387,10 @@ carrier never fires; its interceptors do.
   scarab in flight** (outside head none): launch (1.6); if one launched, issue immediate 0x41 on the
   reaver's order target unit, set the scarab's parent link to the reaver, **reaver order timer =
   60**. (Computer: 0x9C as for carriers.) So the facing must be exactly `dir` or `dir + 1`; with
-  `dir = 255` a facing of 0 does not pass.
+  `dir = 255` a facing of 0 does not pass. Witnessed: `tvp-f20160` (build 9411), Scarabs fired at
+  20218, 20288 and 20352, and two Reavers dying (20175 with a Scarab inside and one in
+  production, 20382 with one in production), every step exact. No Reaver in the corpus is seen
+  dying with a Scarab in flight.
 - **0x3B Reaver Attack** (`order_reaver_attack`): as Carrier Attack without the
   retarget, prepending 0x3D.
 - **0x07 Reaver Stop** (`order_reaver_stop`): stop and reset; every outside scarab
@@ -426,13 +437,23 @@ unlink from the outside list (outside −1), push at the inside head (inside +1)
 `hide_unit`, issue immediate 0x17. (An opaque-predicate span after the decrement, (unnamed), is
 anti-tamper.) Docking repairs nothing; hp is repaired by 1.5 state 3, shields at launch.
 
+Witnessed, every step exact (`cv-f25330`, `cv-f27400`, `cv-f30440`): the strafe states 0, 1, 3,
+4 and 5 with their 0x0B draws and the fires in state 3 (dozens of attack runs per window), the
+shield-quarter return (25466) and Return's docking (from 25405). Which of the other return
+causes (leash, lost target) and whether a retarget of deployed children occur in these windows
+was not singled out.
+
 **When the carrier's target or the carrier dies.** A dead target is cleared from the carrier and
 every interceptor by `remove_references`; each interceptor retaliates or returns (step 2), and the
 carrier picks a new target by 1.7 and retargets the deployed children when 0x08000000 is set. A
 dead carrier orphans its children (`death.md` 1.6: parent link none, death timer
 `rand_between(15, 45, 0x27)` per outside interceptor in list order). An orphan in 0x40 skips steps
 1 and 4 and keeps strafing (state 3 to 5) until its death timer, or until it is in state 0
-(`kill_unit`) or switches to 0x45 (`kill_unit` at once).
+(`kill_unit`) or switches to 0x45 (`kill_unit` at once). Witnessed: `cv-f27400` 27516, a Carrier
+dies with eight Interceptors in flight, which die 17 to 44 frames later (27533..27560);
+`cv-f30440` 30505 and 30512, two Carriers with sixteen in flight; 30702, a Carrier dies with an
+Interceptor in production, killed with it; 30461, an Interceptor shot down while its Carrier
+lives (unlinked from the outside list). All exact.
 
 ### 1.11 Scarab: Strafe Unit (0x41)
 
@@ -618,4 +639,5 @@ weapons fired here (6, 0x36, 0x52, 0x1F) has a miss roll (behaviour 5).
 - Whether weapon 6's bullet hits in the detonation frame (its flingy's Init script).
 - The local messages in nuke launch state 1 are assumed UI only.
 - Witnesses wanted: a sweep's frames of reveal and removal; a mine's arm time and trigger on a
-  burrowed unit; an interceptor launch cadence with its 0x0B draws; a reaver's facing retry.
+  burrowed unit; a reaver's facing retry; a Reaver dying with a Scarab in flight; Carrier Stop
+  (0x34) recalling Interceptors. (The interceptor launch cadence and its 0x0B draws: `cv-f25330`.)

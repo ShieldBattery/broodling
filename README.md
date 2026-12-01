@@ -5,7 +5,7 @@ exact game state comes out. No rendering and no input handling.
 
 It is being built to match StarCraft: Remastered build 13515 exactly, and every piece is checked
 against state captured from the real game. Melee games with human players are in scope so far,
-and twelve whole recorded games match the real game to their last frame. `AGENTS.md` has the
+and thirteen whole recorded games match the real game to their last frame. `AGENTS.md` has the
 ground rules, `docs/subsystems.md` the map of the work and where it stands, and `docs/unbuilt.md`
 and `docs/soak.md` what still stops a run.
 

@@ -77,6 +77,11 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("ffa8-windows", 17900),
     ("tvb6-long", 24900),
     ("team11-long", 31300),
+    ("cv-long", 30800),
+    ("cv-f25330", 25530),
+    ("cv-f27400", 27600),
+    ("cv-f30440", 30720),
+    ("tvp-f20160", 20390),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

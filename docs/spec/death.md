@@ -340,6 +340,12 @@ A completed Interceptor or Scarab that dies on its own is unlinked from its pare
 removed from the inside or outside list (by its outside byte, +0x120) and that count is
 decremented.
 
+Witnessed, every step exact: Carriers dying with Interceptors in flight (`cv-f27400` 27516,
+`cv-f30440` 30505 and 30512: the 0x27 draws and the orphans' deaths 15 to 45 frames on), a Carrier
+dying with an Interceptor in production (`cv-f30440` 30702), an Interceptor shot down beside its
+living Carrier (30461), and Reavers dying with Scarabs inside and in production (`tvp-f20160`
+20175, 20382). A dying parent with a Scarab in flight is not witnessed.
+
 ### 1.7 `remove_references(U, include_hidden)`
 
 **For each active-list unit `i`**, in list order:
