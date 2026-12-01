@@ -5,6 +5,7 @@
 
 mod attack;
 mod fire;
+mod lockdown;
 mod patrol;
 mod pursuit;
 mod spells;

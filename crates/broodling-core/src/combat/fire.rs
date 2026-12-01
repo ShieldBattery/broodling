@@ -180,6 +180,7 @@ impl Game {
             }
             2 | 3 | 5 => self.ground_splash(bullet),
             0x18 => self.air_splash(bullet),
+            4 => self.lockdown_effect(bullet),
             8 => self.emp_effect(bullet),
             9 => self.irradiate_effect(bullet),
             0xb => self.plague_effect(bullet),
@@ -188,6 +189,7 @@ impl Game {
             0xe => self.consume_effect(bullet),
             0x11 => self.disruption_web_effect(bullet),
             0x15 => self.optical_flare_effect(bullet),
+            0x16 => self.maelstrom_effect(bullet),
             6 => self.parasite_effect(bullet),
             7 => self.spawn_broodlings_effect(bullet),
             other => self.mark_inexact(Inexact::Unsupported(unbuilt_explosion(other))),
@@ -198,7 +200,7 @@ impl Game {
     pub(super) fn hit_unit(&mut self, t: Slot, bullet: Slot, divisor: u32) {
         let b = self.bullets[bullet];
         if b.flags & 0x2 != 0 {
-            return self.mark_inexact(Inexact::Unsupported("a hallucinated hit"));
+            return self.hallucination_hit(t, b.weapon.0, b.flingy.facing, b.parent);
         }
         let w = b.weapon.index();
         let amount = if weapons::HIT_TYPE[w] == 5 {
@@ -242,10 +244,12 @@ impl Game {
         } else {
             units::GROUND_WEAPON[u.unit_id.index()]
         };
-        if u.status_flags & status::HALLUCINATION != 0 || usize::from(w) >= weapons::COUNT {
-            return self.mark_inexact(Inexact::Unsupported(
-                "a hallucination's or Lurker's melee hit",
-            ));
+        if u.status_flags & status::HALLUCINATION != 0 {
+            let facing = u.flingy.facing;
+            return self.hallucination_hit(t, w, facing, unit);
+        }
+        if usize::from(w) >= weapons::COUNT {
+            return self.mark_inexact(Inexact::Unsupported("an unburrowed Lurker's melee hit"));
         }
         let wi = usize::from(w);
         let level = self
@@ -318,6 +322,30 @@ impl Game {
             }
         }
         self.update_strength(t);
+    }
+
+    /// `hallucination_hit(target, weapon, facing, attacker)` (`weapons.md` 1.8): no
+    /// damage. A live, vulnerable target is hit by the attacker (reveal unless Irradiate) and,
+    /// with at least one whole shield point against a typed weapon, flashes its shield. The
+    /// attack alert is local and silent in a replay.
+    fn hallucination_hit(&mut self, t: Slot, w: u8, facing: u8, attacker: Slot) {
+        let tu = &self.units[t];
+        if tu.flingy.hp == 0 || tu.status_flags & status::INVINCIBLE != 0 {
+            return;
+        }
+        if attacker.is_some() {
+            self.unit_was_hit(t, attacker, w != 0x22);
+        }
+        let tu = &self.units[t];
+        if units::SHIELD_ENABLED[tu.unit_id.index()] == 0 || tu.shields < 0x100 {
+            return;
+        }
+        match weapons::DAMAGE_TYPE.get(usize::from(w)) {
+            Some(0) => {}
+            Some(_) => self.show_shield_overlay(t, facing),
+            // An unburrowed Lurker's weapon 0x82 has no row in the table.
+            None => self.mark_inexact(Inexact::Unsupported("an unburrowed Lurker's melee hit")),
+        }
     }
 
     /// `show_shield_overlay_for_direction` (`weapons.md` 1.8): image 0x1A8 at the
@@ -579,7 +607,6 @@ impl Game {
 /// The inexact reason of a weapons.dat explosion type with no effect built yet, by name.
 const fn unbuilt_explosion(kind: u8) -> &'static str {
     match kind {
-        4 => "explosion 4 (Lockdown)",
         8 => "explosion 8 (EMP Shockwave)",
         0xa => "explosion 10 (Ensnare)",
         0xc => "explosion 12 (Stasis Field)",
@@ -588,7 +615,6 @@ const fn unbuilt_explosion(kind: u8) -> &'static str {
         0x12 => "explosion 18 (Corrosive Acid)",
         0x13 => "explosion 19 (Mind Control)",
         0x14 => "explosion 20 (Feedback)",
-        0x16 => "explosion 22 (Maelstrom)",
         _ => "an explosion type with no effect",
     }
 }

@@ -181,6 +181,9 @@ only for a position other than (0, 0):
 least 22. `unit_reapply_maelstrom` re-adds the overlay unconditionally, then keeps
 the larger of the old and current timer, then `disable_unit`.
 
+Witnessed: a maelstrom in a legacy game frame by frame from its cast at 20424 to its expiry
+at 20596 (`mael-windows`).
+
 ### 1.5 Disruption Web
 
 Weapon 0x65 (behaviour 5, effect 0x11). `create_disruption_web_at_position(target position,

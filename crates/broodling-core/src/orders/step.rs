@@ -235,9 +235,8 @@ impl Game {
             0x8b => self.order_scanner_sweep(unit),
             0x8c => self.order_scanner(unit),
             0x8d => self.order_defensive_matrix(unit),
-            0x77 | 0x78 | 0x79 | 0x7a | 0x8e | 0x8f | 0x90 | 0x91 | 0x93 | 0xb5 | 0xb9 => {
-                self.order_cast_spell(unit)
-            }
+            0x73 | 0x77 | 0x78 | 0x79 | 0x7a | 0x8e | 0x8f | 0x90 | 0x91 | 0x93 | 0xb5 | 0xb9
+            | 0xba => self.order_cast_spell(unit),
             0x94 => self.order_hallucination(unit),
             0x89 => self.order_recall(unit),
             0xb6 => self.order_mind_control(unit),
@@ -351,10 +350,9 @@ impl Game {
         }
         match self.units[unit].secondary_order.0 {
             0x3f => self.order_train_fighter(unit),
-            o @ (0x6d | 0x6e) => self.mark_inexact(Inexact::Order {
-                site: "hidden secondary",
-                order: o,
-            }),
+            // `order_cloak` and `order_decloak`, with no disabled test here.
+            0x6d => self.add_invisibility_effect(unit),
+            0x6e => self.set_secondary_order(unit, crate::orders::id::NOTHING),
             _ => {}
         }
         self.step_unit_sprite(unit);

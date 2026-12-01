@@ -259,6 +259,9 @@ the main image's shield LO table, indexed by the main image's direction field an
 for a flipped main image** (`sprites.md` 5.1). It takes an image slot. Witnessed frames 3828 to
 3845 (`polestar-f3800`): list head, offset (5, 8) with the main image flipped.
 
+Witnessed: hallucinated melee hits at 20574 and 20576 of a legacy 1.09 game
+(`hallu-windows`).
+
 ### 1.9 Hit points, death and credit (`damage_unit`)
 
 Nothing if hp is 0. Then `unit_was_hit(unit, attacker, reveal)` if the attacker is not null.

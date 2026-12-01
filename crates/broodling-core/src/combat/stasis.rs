@@ -72,16 +72,18 @@ impl Game {
     }
 
     /// `unit_reapply_status_effects`, after a type change, an unburrow and the
-    /// like: each active effect in the game's order. Lockdown, maelstrom, ensnare and acid
-    /// spores are not built.
+    /// like: each active effect in the game's order. Ensnare and acid spores are not built.
     pub(crate) fn reapply_status_effects(&mut self, unit: Slot) {
         let u = &self.units[unit];
         let e = u.effects;
         if e.matrix != 0 {
             self.reapply_defensive_matrix(unit);
         }
-        if e.lockdown != 0 || e.maelstrom != 0 {
-            self.mark_inexact(Inexact::Unsupported("reapplying lockdown or maelstrom"));
+        if e.lockdown != 0 {
+            self.reapply_lockdown(unit);
+        }
+        if self.units[unit].effects.maelstrom != 0 {
+            self.reapply_maelstrom(unit);
         }
         if self.units[unit].effects.irradiate != 0 {
             self.reapply_irradiate(unit);
@@ -169,7 +171,7 @@ impl Game {
     }
 
     /// `end_unit_disable_effect(unit, lo, hi)`.
-    fn end_disable_effect(&mut self, unit: Slot, lo: u16, hi: u16) {
+    pub(super) fn end_disable_effect(&mut self, unit: Slot, lo: u16, hi: u16) {
         let sprite = self.units[unit].flingy.sprite;
         let sub = self.units[unit].subunit;
         let mut image = self.first_image_in_range(sprite, lo, hi);

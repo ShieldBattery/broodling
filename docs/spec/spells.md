@@ -412,7 +412,8 @@ lockdown timer is 0, top overlay `0x169 + size` (no burrow test); timer (+0x1A3)
 131)`; `disable_unit` (1.8). So recasting never shortens it, never adds a second image, and runs
 `disable_unit` again. Valid targets (WT, flags 0x17): mechanical, not a building, air or ground,
 not invincible. The unit is disabled from then on (`orders.md` 1.8); expiry is
-`unit-timers.md` 3.4.
+`unit-timers.md` 3.4. Built, but not witnessed: no replay of the corpus casts it before leaving
+the contract for another reason.
 
 ### 2.6 EMP Shockwave
 
