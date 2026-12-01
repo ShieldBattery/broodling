@@ -22,8 +22,9 @@ param(
     [string]$Brooddump = "",
     [int]$TimeoutSec = 600,
     [switch]$SbPlayback,
-    # 1 until brooddump gets past the game's own check for another running instance.
-    [int]$MaxParallel = 1
+    # Each game takes under a core and about 1.5 GB. Raise it on an idle machine; brooddump has
+    # 20 log slots, so 20 games in all is the ceiling.
+    [int]$MaxParallel = 8
 )
 $ErrorActionPreference = "Stop"
 
@@ -38,9 +39,9 @@ $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 $dumpDir = Join-Path $OutDir "dumps"
 
 # Several captures may run at once, each watching only the game its own launcher started. A
-# machine-wide semaphore keeps the number of games running together to $MaxParallel (the first
-# capture to create it fixes the count until every capture has exited).
-$slots = New-Object System.Threading.Semaphore($MaxParallel, $MaxParallel, "Global\broodling-capture-slots")
+# machine-wide semaphore keeps the number of games running together to $MaxParallel. Its name
+# carries the count, so captures started with different counts do not hold each other up.
+$slots = New-Object System.Threading.Semaphore($MaxParallel, $MaxParallel, "Global\broodling-capture-slots-$MaxParallel")
 [void]$slots.WaitOne()
 
 foreach ($k in @(Get-ChildItem Env: | Where-Object { $_.Name -like "BROODDUMP_*" })) {
