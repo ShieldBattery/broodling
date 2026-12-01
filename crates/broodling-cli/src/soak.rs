@@ -232,9 +232,26 @@ pub fn run(replays: &[ReplayFile], workers: usize) -> Vec<Played> {
     v
 }
 
-/// The aggregate report: outcomes, reasons ranked two ways, refusals, panics and throughput.
+/// What the report is and how to regenerate it, so that `docs/soak.md` is written in one step.
+const HEADER: &str = "# The corpus soak
+
+Written by `broodling soak <dir>` (`crates/broodling-cli/src/soak.rs`): every replay in a folder
+loaded, started and played to its end with no oracle, in parallel, each guarded so that a panic
+stops only its own replay. It ranks what stops a whole replay from staying exact, which is how
+the remaining build work is ordered. Regenerate with
+
+```
+cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir> > docs/soak.md
+```
+
+`BROODLING_SOAK_WHERE=<text>` also prints to stderr, for each replay whose first departure
+contains the text, its position and frame. The `soak` profile is release with overflow checks,
+so an overflow is caught as a panic. The corpus below is a private folder of ";
+
+/// The aggregate report, under its header: outcomes, reasons ranked two ways, refusals, panics
+/// and throughput.
 pub fn report(results: &[Played], wall: f64, workers: usize) -> String {
-    let mut s = String::new();
+    let mut s = String::from(HEADER);
     let n = results.len();
     // Outcomes by how the loader plays the replay: ShieldBattery playback for a replay with
     // `Sbat`, stock playback for any other (refused replays are counted where they loaded).
@@ -444,6 +461,8 @@ mod tests {
             },
         ];
         let s = report(&results, 1.0, 1);
+        assert!(s.starts_with("# The corpus soak\n"), "{s}");
+        assert!(s.contains("a private folder of 2 replays\n"), "{s}");
         assert!(s.contains("| exact to the end | 1 | 0 |"), "{s}");
         assert!(s.contains("| left the contract | 0 | 1 |"), "{s}");
         assert!(s.contains("| x | 1 | 5 | 15 |"), "{s}");
