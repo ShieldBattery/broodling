@@ -749,7 +749,8 @@ gives the subunit no order, unlike step 4.8. Two independent readings of (unname
       flag.
    6. Anything else: issue on the target, or at the point (a fog type with the raw point,
       otherwise the 4.1 destination). Then the subunit's order, if any, the same way, honouring
-      the queue flag. Set the user action flag.
+      the queue flag. Set the user action flag. Witnessed: sieged tanks given an attack on the
+      ground at Pole Star frame 10414 (`polestar-long`, exact through 10500).
 
 Tech energy, range and target validity are **not** checked here, apart from the requirement
 programs. They are the order body's. Witnessed: the Nexus rally-to-point targeted orders (0x28)

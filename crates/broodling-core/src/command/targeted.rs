@@ -1,7 +1,7 @@
 //! Targeted order (0x15, 0x61; `commands.md` 4.3): `issue_targeted_order_to_command_selection`.
 
 use crate::flingy::Target;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::unit::status;
@@ -87,6 +87,7 @@ impl Game {
             }
             let mut o = order;
             let id = self.units[unit].unit_id;
+            let mut sub_order = None;
             if id.0 == MEDIC && matches!(o.0, 0x0e | ATTACK) {
                 o = OrderId(0xb1);
             } else if o.0 == ATTACK {
@@ -98,6 +99,11 @@ impl Game {
                 o = OrderId(column[id.index()]);
                 if o.0 == NOTHING {
                     continue;
+                }
+                // The turret makes the same choice from its own type.
+                let sub = self.units[unit].subunit;
+                if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
+                    sub_order = Some((sub, OrderId(column[self.units[sub].unit_id.index()])));
                 }
             }
             match o.0 {
@@ -115,13 +121,11 @@ impl Game {
                     }
                 }
                 _ => {
-                    if self.units[unit].subunit.is_some() && !crate::collision::is_subunit_type(id)
-                    {
-                        // later: the subunit is issued its own choice the same way.
-                        self.mark_inexact(Inexact::Unsupported("a targeted order to a turret"));
-                    }
                     let clicked = Target { pos, unit: target };
                     self.issue_command_order(unit, o, clicked, fow, &group, queued);
+                    if let Some((sub, so)) = sub_order {
+                        self.issue_command_order(sub, so, clicked, fow, &group, queued);
+                    }
                 }
             }
             self.units[unit].order_flags |= 2;

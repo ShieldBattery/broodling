@@ -140,7 +140,8 @@ On success the slot moves to the **second position** of the active bullet list (
 the side is the opposite of the last side; otherwise the side is
    `rand(0) & 1`. Both globals are written. Side 1 adds `s`, side 0 subtracts it, to the movement
    direction (8-bit wrap); the facing becomes the movement direction. Velocity is not recomputed.
-4. **Parent.** The parent is the firing unit; if that is a subunit type, its base unit instead;
+4. **Parent.** The parent is the firing unit; if that is a subunit type, its base unit instead
+   (witnessed: a sieged tank's turret, Pole Star frame 10419);
    if the *firing unit* is a Scarab (0x55), its Reaver. A hallucinated firing unit sets bullet
    flag 0x2. Previous bounce target = null.
 5. **Target**, from the firing unit's order target: with a target unit, sprite elevation =

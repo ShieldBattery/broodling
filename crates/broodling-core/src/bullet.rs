@@ -210,14 +210,20 @@ impl Game {
         b.target = Target::default();
         self.apply_launch_spin(slot, w, firing);
         let fu = &self.units[firing];
-        let indirect = crate::collision::is_subunit_type(fu.unit_id) || fu.unit_id.0 == 0x55;
         let hallucination = fu.status_flags & crate::unit::status::HALLUCINATION != 0;
         let ot = fu.order_target;
-        if indirect {
-            self.mark_inexact(Inexact::Unsupported("bullets fired by turrets and scarabs"));
+        // A turret's bullet belongs to its base unit (the turret's subunit field).
+        let parent = if crate::collision::is_subunit_type(fu.unit_id) {
+            fu.subunit
+        } else {
+            firing
+        };
+        if fu.unit_id.0 == 0x55 {
+            // later: a Scarab's bullet belongs to its Reaver.
+            self.mark_inexact(Inexact::Unsupported("bullets fired by scarabs"));
         }
         let b = &mut self.bullets[slot];
-        b.parent = firing;
+        b.parent = parent;
         if hallucination {
             b.flags |= 0x2;
         }
