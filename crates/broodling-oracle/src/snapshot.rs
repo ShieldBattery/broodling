@@ -7,24 +7,43 @@
 //! records are identified by slot, and lists are `Vec`s of slots. Field offsets and how far the
 //! real dumps confirm each one are in [`layout`].
 
+mod decode;
 mod finder;
+mod game;
 mod globals;
 pub mod layout;
+mod misc;
+mod paths;
 mod position;
 mod read;
 mod report;
+mod report_more;
 #[cfg(test)]
 mod tests;
+mod tiles;
+mod triggers;
+mod unit;
+pub mod unsynced;
+#[cfg(test)]
+mod validate;
 
 use crate::dump::Dump;
 use crate::error::DumpError;
 use crate::pool::Pool;
-use crate::view::{Links, PLAYER_LISTS, StateView, UNIT_SIZE};
+use crate::view::{PLAYER_LISTS, UNIT_SIZE};
 pub use finder::FinderArrays;
+pub use game::{GameTables, Location, PlayerSnap};
 pub use globals::Globals;
 use layout as l;
+pub use misc::{LurkerHit, MiscState, ResourceArea, ResourceAreas};
+pub use paths::PathPool;
 pub use position::PositionDecoder;
-use std::collections::BTreeSet;
+pub use tiles::{DcreepEntry, DcreepState, TileState};
+pub use triggers::{TriggerAction, TriggerCondition, TriggerNode, TriggerState};
+pub use unit::{
+    HangarChildSnap, HangarSnap, PowerupSnap, PylonSnap, SiloSnap, StatusSnap, UnitLocal, tag_slot,
+};
+pub use unsynced::Local;
 
 /// A map position in pixels.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -63,6 +82,8 @@ pub struct Flingy {
     pub next_waypoint: Point,
     /// OpenBW's `next_target_waypoint`.
     pub final_waypoint: Point,
+    /// `unk_26`, the byte before `movement_type`: zero everywhere.
+    pub unk26: u8,
 }
 
 /// The worker half of the unit unions (units with the `units.dat` worker flag).
@@ -94,6 +115,8 @@ pub struct ResourceSnap {
     /// Unverified.
     pub first_awaiting_worker: Option<usize>,
     pub resource_area: u8,
+    /// Unverified (no computer players).
+    pub ai_used_resource: u8,
 }
 
 /// The building half of the unit unions (units with the building flag).
@@ -113,6 +136,8 @@ pub struct BuildingSnap {
     pub creep_timer: u8,
     /// Unverified.
     pub upgrade_level: u8,
+    /// Unverified.
+    pub is_landing: u8,
 }
 
 /// One unit. Fields marked unverified have offsets from `bw_dat` that the dumps could not check.
@@ -148,10 +173,6 @@ pub struct UnitSnap {
     pub secondary_order_state: u8,
     /// Unverified.
     pub secondary_order_wait: u8,
-    /// The invisibility effects counted this frame (vision.md 1.9).
-    pub invisibility_effects: u8,
-    /// Bit n: player n detects the unit (vision.md 1.8).
-    pub detection_status: u32,
     /// Unverified.
     pub secondary_order_target: Target,
     /// Ground, air and spell cooldowns. Unverified.
@@ -178,8 +199,79 @@ pub struct UnitSnap {
     pub worker: Option<WorkerSnap>,
     pub resource: Option<ResourceSnap>,
     pub building: Option<BuildingSnap>,
-    /// The rally point and unit, for the types that can rally (`unit_can_rally`).
+    // --- The rest of the record. Offsets and evidence: `layout::unit`. ---
+    /// The last order of the queue.
+    pub order_queue_end: Option<usize>,
+    pub previous_attacker: Option<usize>,
+    /// Core `connected`: an addon's building, a larva's hatchery, a nuke's ghost.
+    pub related: Option<usize>,
+    /// Queued orders whose `orders.dat` highlight is not 0xffff.
+    pub highlight_order_count: u8,
+    pub unk86: u8,
+    /// Unverified.
+    pub attack_notify_timer: u8,
+    /// Unverified.
+    pub rank: u8,
+    pub kills: u8,
+    /// 8 when no one has attacked the unit.
+    pub last_attacking_player: u8,
+    /// Unverified.
+    pub ai_spell_flags: u8,
+    pub order_flags: u8,
+    /// The button set: the unit's type, or a cancel set.
+    pub buttons: u16,
+    pub invisibility_effects: u8,
+    pub building_overlay_state: u8,
+    /// Whole hit points of what the unit morphed or transformed from, truncated to u16; 1 if it
+    /// never changed type.
+    pub previous_hp: u16,
+    /// Unit tags `(slot + 1) | use_counter << 13`, 0 when empty (see [`tag_slot`]).
+    pub loaded_units: [u16; 8],
+    /// Core `cargo_flags`: 1 gas, 2 minerals.
+    pub carried_powerup_flags: u8,
+    /// Bit n: player n detects the unit.
+    pub detection_status: u32,
+    /// `(prev, next)` on the invisible list.
+    pub invisible_links: (Option<usize>, Option<usize>),
+    /// The rally point and unit, for the types that can rally (`unit_can_rally`); a pylon uses
+    /// those bytes for [`PylonSnap`].
     pub rally: Option<Target>,
+    /// Slot in the path pool ([`PathPool`]).
+    pub path: Option<usize>,
+    /// The movement collision counter.
+    pub path_frame: u8,
+    pub pathing_flags: u8,
+    pub unk106: u8,
+    /// Unverified.
+    pub is_being_healed: u8,
+    /// Terrain clearance rect: left, top, right, bottom.
+    pub clearance: [i16; 4],
+    pub status: StatusSnap,
+    /// Unverified.
+    pub bullet_spread_seed: u16,
+    /// `scr_carried_unit_high_bits`. Unverified.
+    pub carried_unit_high_bits: u16,
+    /// Whether the unit has an AI record (the pointer itself is an address).
+    pub has_ai: bool,
+    pub air_strength: u16,
+    pub ground_strength: u16,
+    /// `unused52`, `unused66`, `unused8c`: zero everywhere, kept so a non-zero one shows.
+    pub unused: [u16; 3],
+    /// Carriers and reavers (and their heroes).
+    pub hangar: Option<HangarSnap>,
+    /// Interceptors and scarabs.
+    pub hangar_child: Option<HangarChildSnap>,
+    /// Vultures: spider mines left.
+    pub vulture_mines: Option<u8>,
+    /// Nydus canals: the linked exit.
+    pub nydus_exit: Option<Option<usize>>,
+    /// Powerups.
+    pub powerup: Option<PowerupSnap>,
+    pub nuke_silo: Option<SiloSnap>,
+    pub pylon: Option<PylonSnap>,
+    /// Hatcheries, lairs and hives: larva side weights left, top, right, bottom.
+    pub larva_weights: Option<[i16; 4]>,
+    pub local: Local<UnitLocal>,
 }
 
 /// One sprite.
@@ -202,6 +294,20 @@ pub struct SpriteSnap {
     pub main_image: Option<usize>,
     /// Image slots in list order (`first_image` to `last_image`).
     pub images: Vec<usize>,
+    /// The `last_image` pointer, which iscript reads (`sprites.md` 5.2).
+    pub last_image: Option<usize>,
+    /// Owned by a fog sprite: created and removed by the viewer's vision ([`unsynced`]).
+    pub fog: bool,
+    pub local: Local<SpriteLocal>,
+}
+
+/// Selection and stored-position state of a sprite. `selection_index` stays in [`SpriteSnap`]
+/// for compatibility but is local too, as are the flag bits [`unsynced::SPRITE_FLAGS_LOCAL`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct SpriteLocal {
+    pub flash_timer: u8,
+    /// The obfuscated position words as stored (they depend on a per-process key).
+    pub position_words: (u32, u32),
 }
 
 /// The iscript state of an image.
@@ -231,6 +337,29 @@ pub struct ImageSnap {
     pub frameset: u16,
     pub frame: u16,
     pub iscript: IscriptState,
+    /// The draw function's parameter: a cloak or warp transition's `level | timer << 8`. Reads 0
+    /// for a remap image (draw function 9), whose parameter is a pointer ([`ImageLocal`]).
+    pub drawfunc_param: u32,
+    /// Whether the GRP pointer is set (null once freed).
+    pub has_grp: bool,
+    /// `draw` and `step_frame`. Unverified: zero everywhere.
+    pub draw: u32,
+    pub step_frame: u32,
+    /// Its sprite is a fog sprite's.
+    pub fog: bool,
+    pub local: Local<ImageLocal>,
+}
+
+/// Rendering state of an image.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct ImageLocal {
+    /// Flag 0x1.
+    pub redraw: bool,
+    pub map_position: Point,
+    pub screen_position: Point,
+    pub grp_bounds: [i16; 4],
+    /// A remap image's parameter: the address of its remap table.
+    pub remap_table: u32,
 }
 
 /// A lone sprite or a fog sprite.
@@ -264,6 +393,14 @@ pub struct BulletSnap {
     pub previous_bounce_target: Option<usize>,
     /// Unverified.
     pub spread_seed: u8,
+    /// The unit-shaped head: unverified, always 0, 0, 228, 0 and no cooldowns.
+    pub order_state: u8,
+    pub order_signal: u8,
+    pub order_fow_unit: u16,
+    pub order_timer: u8,
+    pub cooldowns: [u8; 3],
+    /// `unused52` and the three bytes of padding at the end: zero everywhere.
+    pub unused: (u16, [u8; 3]),
 }
 
 /// One queued order.
@@ -344,6 +481,17 @@ pub struct Snapshot {
     /// Selections, resources, counters and trigger timers; None for a dump that lacks one of
     /// their ranges.
     pub globals: Option<Globals>,
+    /// The stale records of the free unit slots that have held a unit (use counter not 0), by
+    /// slot: a new occupant observes some of their bytes (`unit-creation.md` 7). Decoded
+    /// leniently: pointers that do not resolve are `None`, and the order queue is not walked.
+    pub free_units: Vec<UnitSnap>,
+    /// The stale record of every bullet on the free list, in free-list order (`kernel.md` 4).
+    pub free_bullets: Vec<BulletSnap>,
+    pub paths: PathPool,
+    pub tiles: TileState,
+    pub game: GameTables,
+    pub triggers: TriggerState,
+    pub misc: MiscState,
 }
 
 /// The pools of a dump, located once.
@@ -357,6 +505,8 @@ pub(crate) struct Pools<'a> {
     pub lone: Pool<'a>,
     pub fow: Pool<'a>,
     pub positions: PositionDecoder,
+    /// `path_array`, which is a plain array rather than a pool vector.
+    pub paths: &'a crate::dump::Range,
 }
 
 impl<'a> Pools<'a> {
@@ -371,154 +521,37 @@ impl<'a> Pools<'a> {
             lone: Pool::locate(dump, "lone_sprites", l::LONE_SIZE)?,
             fow: Pool::locate(dump, "fow_sprites", l::LONE_SIZE)?,
             positions: PositionDecoder::from_dump(dump)?,
+            paths: dump.only("path_array")?,
         })
     }
-}
 
-fn unit_lists(view: &StateView<'_>) -> Result<UnitLists, DumpError> {
-    let h = view.heads()?;
-    let mut players: [Vec<usize>; PLAYER_LISTS] = Default::default();
-    for (i, list) in players.iter_mut().enumerate() {
-        *list = view.walk(h.player[i], Links::Player, &format!("player {i} units"))?;
-    }
-    Ok(UnitLists {
-        active: view.walk(h.active, Links::Main, "active units")?,
-        hidden: view.walk(h.hidden, Links::Main, "hidden units")?,
-        dying: view.walk(h.dying, Links::Main, "dying units")?,
-        revealers: view.walk(h.revealer, Links::Main, "revealers")?,
-        free: view.walk(h.free, Links::Main, "free units")?,
-        players,
-    })
-}
-
-/// The non-empty sprite lines. `sprite_hlines` holds one head pointer per 32-pixel row.
-fn sprite_lines(p: &Pools<'_>) -> Result<Vec<SpriteLine>, DumpError> {
-    let heads = p.dump.only("sprite_hlines")?;
-    let mut lines = Vec::new();
-    for row in 0..heads.len() / 4 {
-        let head = p.dump.u32_at(heads, row * 4)?;
-        let sprites = p
-            .sprites
-            .walk(head, l::SPRITE_NEXT, &format!("sprite line {row}"))?;
-        if !sprites.is_empty() {
-            lines.push(SpriteLine {
-                row: row as u16,
-                sprites,
-            });
+    /// The path slot a unit's path pointer names; leniently `None` for one that names no slot.
+    pub fn paths_slot(
+        &self,
+        ptr: u32,
+        what: &str,
+        lenient: bool,
+    ) -> Result<Option<usize>, DumpError> {
+        if ptr == 0 {
+            return Ok(None);
+        }
+        let delta = ptr.wrapping_sub(self.paths.start());
+        let slot = (delta / l::PATH_SIZE) as usize;
+        if delta.is_multiple_of(l::PATH_SIZE) && slot < l::PATH_COUNT {
+            Ok(Some(slot))
+        } else if lenient {
+            Ok(None)
+        } else {
+            Err(DumpError::NotInPool {
+                pool: "path_array",
+                what: format!("{what} path"),
+                ptr,
+            })
         }
     }
-    Ok(lines)
 }
 
 impl Snapshot {
-    /// Decode every object of a state dump.
-    pub fn read(dump: &Dump) -> Result<Self, DumpError> {
-        let view = StateView::new(dump)?;
-        let p = Pools::locate(dump)?;
-        let unit_lists = unit_lists(&view)?;
-
-        let in_use: BTreeSet<usize> = [
-            &unit_lists.active,
-            &unit_lists.hidden,
-            &unit_lists.dying,
-            &unit_lists.revealers,
-        ]
-        .into_iter()
-        .flatten()
-        .copied()
-        .collect();
-        let units = in_use
-            .iter()
-            .map(|&s| read::unit(&p, s))
-            .collect::<Result<Vec<_>, _>>()?;
-
-        let bullets = p
-            .bullets
-            .walk_from("first_active_bullet", l::FLINGY_NEXT)?
-            .into_iter()
-            .map(|s| read::bullet(&p, s))
-            .collect::<Result<Vec<_>, _>>()?;
-        let lone_list = |pool: &Pool<'_>, head| -> Result<Vec<LoneSpriteSnap>, DumpError> {
-            pool.walk_from(head, l::LONE_NEXT)?
-                .into_iter()
-                .map(|s| read::lone(&p, pool, s))
-                .collect()
-        };
-        let lone_sprites = lone_list(&p.lone, "first_lone_sprite")?;
-        let fow_sprites = lone_list(&p.fow, "first_fow_sprite")?;
-
-        let sprite_lines = sprite_lines(&p)?;
-        let mut sprite_slots: BTreeSet<usize> = sprite_lines
-            .iter()
-            .flat_map(|line| line.sprites.iter().copied())
-            .collect();
-        sprite_slots.extend(units.iter().filter_map(|u| u.sprite));
-        sprite_slots.extend(bullets.iter().filter_map(|b| b.sprite));
-        sprite_slots.extend(lone_sprites.iter().filter_map(|s| s.sprite));
-        sprite_slots.extend(fow_sprites.iter().filter_map(|s| s.sprite));
-        let sprites = sprite_slots
-            .iter()
-            .map(|&s| read::sprite(&p, s))
-            .collect::<Result<Vec<_>, _>>()?;
-        let image_slots: BTreeSet<usize> = sprites
-            .iter()
-            .flat_map(|s| s.images.iter().copied())
-            .collect();
-        let images = image_slots
-            .iter()
-            .map(|&s| read::image(&p, s))
-            .collect::<Result<Vec<_>, _>>()?;
-        let order_slots: BTreeSet<usize> = units
-            .iter()
-            .flat_map(|u| u.order_queue.iter().copied())
-            .collect();
-        let orders = order_slots
-            .iter()
-            .map(|&s| read::order(&p, s))
-            .collect::<Result<Vec<_>, _>>()?;
-
-        let count = |pool: &Pool<'_>, head: &str, next| pool.walk_from(head, next).map(|v| v.len());
-        let free = FreeCounts {
-            sprites: count(&p.sprites, "first_free_sprite", l::SPRITE_NEXT)?,
-            images: count(&p.images, "first_free_image", l::IMAGE_NEXT)?,
-            orders: count(&p.orders, "first_free_order", l::ORDER_NEXT)?,
-            bullets: count(&p.bullets, "first_free_bullet", l::FLINGY_NEXT)?,
-            lone_sprites: count(&p.lone, "first_free_lone_sprite", l::LONE_NEXT)?,
-            fow_sprites: count(&p.fow, "first_free_fow_sprite", l::LONE_NEXT)?,
-        };
-        let word = |name: &str| dump.only(name).and_then(|r| dump.u32_at(r, 0));
-        let tiles = dump.read_named("game", l::GAME_MAP_TILES, 4)?;
-
-        Ok(Self {
-            frame: view.frame_counter()?,
-            rng_seed: view.rng_seed()?,
-            unit_count: view.unit_count()?,
-            unit_capacity: view.capacity(),
-            order_timer_reset: view.order_timer_reset()?,
-            secondary_order_timer_reset: view.secondary_order_timer_reset()?,
-            vision_update_counter: view.vision_update_counter()?,
-            allocated_order_count: word("allocated_order_count")?,
-            active_bullet_count: word("active_bullet_count")?,
-            map_tiles: (
-                u16::from_le_bytes([tiles[0], tiles[1]]),
-                u16::from_le_bytes([tiles[2], tiles[3]]),
-            ),
-            unit_lists,
-            finder: finder::read(&p)?,
-            units,
-            sprite_lines,
-            sprites,
-            images,
-            lone_sprites,
-            fow_sprites,
-            bullets,
-            orders,
-            free,
-            bullet_free_list: p.bullets.walk_from("first_free_bullet", l::FLINGY_NEXT)?,
-            globals: globals::read(&p).ok(),
-        })
-    }
-
     /// The unit in `slot`, if it is in use.
     pub fn unit(&self, slot: usize) -> Option<&UnitSnap> {
         self.units

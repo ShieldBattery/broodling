@@ -9,8 +9,19 @@
 //! and frames 96-104) confirm it:
 //! - **verified**: the values were cross-checked (against the rules tables, against other fields,
 //!   against list structure or against the replay's known starting state).
+//! - **plausible**: the values look right (ranges, which types carry them) but nothing pins them.
 //! - **unverified**: the offset comes from `bw_dat` only; every value in the available dumps is
 //!   zero or constant, so a wrong offset would not show. Treat these as leads.
+//!
+//! The submodules, re-exported here, extend the same convention to the rest of the unit record
+//! ([`unit`]), the other records and arrays ([`objects`]) and the game struct ([`game`], whose
+//! names are not re-exported since they would collide).
+
+pub mod game;
+mod objects;
+mod unit;
+pub use objects::*;
+pub use unit::*;
 
 // --- Flingy part, shared by units and bullets (`bw_dat` `Flingy`, 0x4c bytes) -------------------
 
@@ -93,11 +104,6 @@ pub const ORDER_WAIT: u32 = 0x85;
 pub const PREVIOUS_UNIT_ID: u32 = 0x88;
 /// `secondary_order_wait`. Unverified (all zero).
 pub const SECONDARY_ORDER_WAIT: u32 = 0x91;
-/// `invisibility_effects`, u8 (32-bit counterpart of the 64-bit +0xDA, read from
-/// `unit_add_invisibility_effect`).
-pub const INVISIBILITY_EFFECTS: u32 = 0x96;
-/// `detection_status`, u32 (64-bit +0x148).
-pub const DETECTION_STATUS: u32 = 0xe4;
 /// `movement_state`. Plausible: 0 at `init`, 10 / 25 in mining workers.
 pub const MOVEMENT_STATE: u32 = 0x97;
 /// `build_queue`, five u16. Verified: 228 (none) in every slot.
@@ -148,10 +154,6 @@ pub const POSITION_SEARCH: u32 = 0x13c;
 pub const REPULSE_MISC: u32 = 0x14c;
 /// `repulse_chunk_x`, `repulse_chunk_y`. Verified: `position / 48` on air units.
 pub const REPULSE_CHUNK: u32 = 0x14e;
-
-/// The rally point (two i16) and rally unit pointer of a rally-capable building (`bw_dat`
-/// `rally_pylon`; 64-bit +0x170 / +0x178). The pylon list links overlay it on pylons.
-pub const RALLY: u32 = 0xf8;
 
 // --- unit_specific / unit_specific2 interpretations ---------------------------------------------
 
@@ -283,7 +285,9 @@ pub const ORDER_NEXT: u32 = 0x04;
 pub const ORDER_ID: u32 = 0x08;
 /// `unit_id` (fog target type), u16. Verified: 228 (none).
 pub const ORDER_UNIT_TYPE: u32 = 0x0a;
-/// `target`: point then unit pointer. Unverified (all zero).
+/// `target`: point then unit pointer. Verified: queued attack-moves of a group hold the group's
+/// shared destination, and a probe's queued harvest names a mineral field at exactly that
+/// field's position.
 pub const ORDER_TARGET_POS: u32 = 0x0c;
 
 // --- Bullet (`bw_dat` `Bullet`, 0x70 bytes; Flingy part as above) -------------------------------

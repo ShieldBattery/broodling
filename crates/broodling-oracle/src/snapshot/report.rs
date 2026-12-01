@@ -12,7 +12,7 @@ use super::{
 use std::fmt::{self, Display, Formatter};
 
 /// An optional slot: the number or `-`.
-struct Opt(Option<usize>);
+pub(super) struct Opt(pub Option<usize>);
 
 impl Display for Opt {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
@@ -214,7 +214,7 @@ impl Display for UnitSnap {
         if let Some(b) = &self.building {
             write!(f, " {b}")?;
         }
-        Ok(())
+        write!(f, "{}", super::report_more::UnitRest(self))
     }
 }
 
@@ -223,7 +223,7 @@ impl Display for SpriteSnap {
         write!(
             f,
             "s{} id={} player={} pos={} vis={:#04x} elev={} flags={:#04x} sel={} index={} \
-             size={}x{} main={} images={}",
+             size={}x{} main={} images={} last={}{}",
             self.slot,
             self.sprite_id,
             self.player,
@@ -237,6 +237,8 @@ impl Display for SpriteSnap {
             self.size.1,
             Opt(self.main_image),
             Slots(&self.images),
+            Opt(self.last_image),
+            if self.fog { " fog" } else { "" },
         )
     }
 }
@@ -247,7 +249,7 @@ impl Display for ImageSnap {
         write!(
             f,
             "i{} id={} sprite={} flags={:#06x} drawfunc={} dir={} offset={},{} frameset={} \
-             frame={} iscript=header:{},pos:{},ret:{},anim:{},wait:{}",
+             frame={} iscript=header:{},pos:{},ret:{},anim:{},wait:{} param={:#x}{}",
             self.slot,
             self.image_id,
             Opt(self.parent),
@@ -263,6 +265,8 @@ impl Display for ImageSnap {
             is.return_pos,
             is.animation,
             is.wait,
+            self.drawfunc_param,
+            if self.has_grp { "" } else { " no_grp" },
         )
     }
 }
@@ -378,6 +382,6 @@ impl Display for Snapshot {
         for order in &self.orders {
             writeln!(f, "{order}")?;
         }
-        Ok(())
+        self.write_more(f)
     }
 }
