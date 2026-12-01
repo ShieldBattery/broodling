@@ -189,14 +189,18 @@ impl Game {
             let mover = units::BOUNDS[self.units[unit].unit_id.index()].map(i32::from);
             p == tpos || on_adjusted_border(p, self.unit_box(target), mover)
         };
-        if !keep {
-            if let Some(path) = self.units[unit].path {
-                self.paths.get_mut(path).flags |= 1;
-            }
-            self.set_flingy_move_target(unit, tpos);
-            self.units[unit].flingy.move_target.unit = target;
-            self.finish_move_target_update(unit);
+        if keep {
+            // The kept point still clears the ignore-tile-collision flag
+            // (`unit_set_ignore_tile_collision_flag(unit, 0)`).
+            self.units[unit].status_flags &= !crate::unit::status::IMMOVABLE;
+            return;
         }
+        if let Some(path) = self.units[unit].path {
+            self.paths.get_mut(path).flags |= 1;
+        }
+        self.set_flingy_move_target(unit, tpos);
+        self.units[unit].flingy.move_target.unit = target;
+        self.finish_move_target_update(unit);
     }
 
     /// Initing Creep Growth (0x65): the idle order, then secondary Spread Creep.

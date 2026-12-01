@@ -439,7 +439,8 @@ flyers.
 
 1. **Keep.** If the target unit is unchanged and the stored point is the target's position or
    passes `unit_point_is_on_adjusted_target_border`, only the ignore-tile-collision
-   flag is cleared; the timer is not touched. That border test is lopsided as the binary computes
+   flag is cleared (witnessed: a Zergling's RepathMovers leaving it set and its Attack Unit order
+   clearing it, Fighting Spirit 2v2 frame 9830, `fs2v2-f9795`); the timer is not touched. That border test is lopsided as the binary computes
    it. With the target's collision box (`L, T, R, B`, inclusive) and the mover's extents `m`:
    - `XL = L - m.right - 1`, `YT = T - m.bottom - 1`;
    - `XR = R + m.left + 1 + m.top + 1`: the mover's **top** extent is added to the right bound;
