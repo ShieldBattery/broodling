@@ -297,7 +297,14 @@ impl Game {
     }
 
     /// `damage_unit` (`weapons.md` 1.9).
-    fn damage_unit(&mut self, t: Slot, d: u32, attacker: Slot, _player: u8, reveal: bool) {
+    pub(crate) fn damage_unit(
+        &mut self,
+        t: Slot,
+        d: u32,
+        attacker: Slot,
+        _player: u8,
+        reveal: bool,
+    ) {
         if self.units[t].flingy.hp == 0 {
             return;
         }

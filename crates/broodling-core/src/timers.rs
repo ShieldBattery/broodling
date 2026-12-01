@@ -114,8 +114,8 @@ impl Game {
         let building =
             u.status_flags & status::GROUNDED_BUILDING != 0 || rf & flag::FLYING_BUILDING != 0;
         if terran && building && burns(u.flingy.hp, units::HIT_POINTS[id]) {
-            // later: `damage_unit(unit, 20, none, last attacker, 1)` (weapons spec).
-            self.mark_inexact(Inexact::Unsupported("burning a Terran building"));
+            let player = u.last_attacking_player;
+            self.damage_unit(unit, 20, Slot::NONE, player, true);
         }
     }
 

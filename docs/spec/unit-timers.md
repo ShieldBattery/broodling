@@ -146,7 +146,7 @@ the full timer step; being disabled only skips the order gate and the secondary 
     `(displayed_hp * 100) / displayed_max <= 33`, then
     `damage_unit(unit, 20, no attacker, last attacking player, 1)`. `displayed_max` is
     `units.dat hp >> 8`, or the displayed hp if that is 0, or 1. The division is signed 32-bit,
-    the comparison unsigned.
+    the comparison unsigned. Witnessed from Pole Star frame 12025 (`polestar-long`).
 
 Every step runs every frame except the status tick.
 
