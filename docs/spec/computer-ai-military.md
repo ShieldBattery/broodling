@@ -84,7 +84,7 @@ Callers: `add_military_ai` (0x9D, a Medic 0xB1) and `unit_ai_military` (0x0E).
    order 0x62 or 0x06: nothing.
 3. A sieged tank (0x1E) has its own branch (not built, "a computer sieged tank's military
    order").
-4. Unless a noncombat caster (Science Vessel, Scanner Sweep, Medic, High Templar), a record in a
+4. Unless a noncombat caster (Science Vessel, Queen, Defiler, High Templar), a record in a
    region in state 1, 8 or 9 (not 2) has the order replaced by 0xB1 for a Medic, else 0x9E.
 5. Loaded outside a bunker (status 0x40): its own branch (not built, "a loaded AI unit's
    military order").

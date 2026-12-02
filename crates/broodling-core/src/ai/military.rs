@@ -17,9 +17,10 @@ const AI_ATTACK_MOVE: u8 = 0x9d;
 const AI_HARASS_MOVE: u8 = 0x9e;
 const HEAL_MOVE: u8 = 0xb1;
 
-/// `unit_is_ai_noncombat_spellcaster`: Science Vessel, Scanner Sweep, Medic, High Templar.
+/// `unit_is_ai_noncombat_spellcaster` (the bits 0x400003000000001 over `id - 9`):
+/// Science Vessel, Queen, Defiler, High Templar. Not the Medic, who moves with the force.
 pub(super) const fn noncombat_caster(id: u16) -> bool {
-    matches!(id, 0x09 | 0x21 | 0x22 | 0x43)
+    matches!(id, 0x09 | 0x2d | 0x2e | 0x43)
 }
 
 impl Game {

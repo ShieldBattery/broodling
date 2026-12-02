@@ -133,7 +133,7 @@ if (any ground unit in the military and the region unwalkable) or threat(R, R): 
     state 0; t = pick attack target (4.2)
     none: every unit moves to the region it stands in; return
     T = t's region: state 9; T takes R's detector if it has none; R's military but the
-        noncombat casters (Science Vessel, Scanner Sweep, Medic, High Templar) and (without
+        noncombat casters (Science Vessel, Queen, Defiler, High Templar) and (without
         flag 0x20) units in a bunker moves to T; return
 if attack time not elapsed (4.3):
     if some missing force entry < 0xE4 (3, skip_unfinished = 1): return
