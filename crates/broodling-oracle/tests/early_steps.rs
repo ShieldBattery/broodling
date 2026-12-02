@@ -46,6 +46,7 @@ const ENROLLED: &[&str] = &[
     "polestar-sb-opening",
     "runA",
     "runB",
+    "sbobs-f0",
     "sbteam-full",
     "sbteam-stock-zero",
     "sbteam2-flags",

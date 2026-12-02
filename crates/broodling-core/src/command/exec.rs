@@ -53,6 +53,14 @@ impl Game {
 
     /// Run one command of slot `slot`. `stamp` is the selection history stamp of this frame.
     pub fn execute_command(&mut self, slot: u8, command: &Command, stamp: u16) {
+        // ShieldBattery's `process_replay_commands` finds the sender among `players[0..8]` and
+        // `players[12..16]` by Storm id (`unique_player_for_storm`); a replay restores its header's
+        // twelve records into slots 0 to 11, so a sender whose record is past slot 7 (an observer)
+        // matches none and its commands, a Leave Game's trigger timer write included, are dropped
+        // (`live-vs-replay.md` 3.2; witnessed: `sbobs-f0`).
+        if self.play.dispatch == Dispatch::ShieldBattery && slot >= 8 {
+            return;
+        }
         let player = self.command_user_for(slot);
         self.execute_command_as(slot, player, command, stamp);
     }

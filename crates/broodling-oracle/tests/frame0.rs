@@ -49,6 +49,7 @@ const ENROLLED: &[&str] = &[
     "pvz-long",
     "runA",
     "runB",
+    "sbobs-f0",
     "sbteam-full",
     "sbteam-stock-zero",
     "sbteam2-flags",

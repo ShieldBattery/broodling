@@ -128,6 +128,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("rstop-f16790", 81),
     ("runA", 21),
     ("runB", 21),
+    ("sbobs-f0", 44),
     ("sbteam-full", 270),
     ("sbteam-stock-zero", 3),
     ("sbteam2-flags", 102),

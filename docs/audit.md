@@ -98,3 +98,13 @@ right-clicks on enemies. Four (#4982, #4961, #5071 and #280) differ only at thei
 a player left: the leave makes the leaver's units player 11's, and in #4982 and #280 the remaining
 player right-clicks them. Bisected on #4982: its runner capture differs at 8371 with 82a25eb's
 parent and matches with 82a25eb. #5024 differs from 28000, before its leave, and was not bisected.
+
+With the runner rebuilt from main, 1399 of 1403 replays match to their last frame; two are
+malformed (#3686, #3683), one capture failed (a replay of no frames), and one diverged: #882, a
+ShieldBattery melee game of build 9411, whose trigger execution timer alone read 29 in the game and
+4 in the engine from frame 500. Its observer (a header record past slot 7, slot id 0x81) leaves at
+frame 6. ShieldBattery's `process_replay_commands` finds a sender only among `players[0..8]` and
+`players[12..16]`, so it drops that command whole, the trigger timer write after a Leave Game
+included; the engine ran it and set the timer to 1, a 25-frame phase shift. Fixed
+(`live-vs-replay.md` 3.2); witness `sbobs-f0`, every frame to 40 and the last, now matching to the
+end.

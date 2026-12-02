@@ -126,6 +126,13 @@ On top of the flag:
    `process_replay_commands`, which sets `command_user` to the team's main player for game
    types 0x0B to 0x0D.
 3. **Leave Game** (A1): a replayed Leave Game sets the trigger timer to 1, as the live path does.
+4. **Senders.** `process_replay_commands` runs a command only if `unique_player_for_storm` finds
+   its sender's Storm id among `players[0..8]` and `players[12..16]`. A replay restores its
+   header's twelve records into slots 0 to 11, and an observer's record (slot id 0x80 and up) is
+   past slot 7 in every ShieldBattery replay of the corpus (5 have one), so an observer's commands
+   are dropped whole: its Leave Game neither runs nor sets the trigger timer. Witnessed: soak #882
+   (`sbobs-f0`), whose observer leaves at frame 6 and whose trigger timer then keeps the phase it
+   had. Under stock dispatch the engine runs such a command as the record's slot id, as before.
 
 ### 3.3 What a ShieldBattery shared control replay gives the engine
 

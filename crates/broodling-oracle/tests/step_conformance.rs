@@ -148,6 +148,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("rstop-f16790", 80),
     ("runA", 19),
     ("runB", 19),
+    ("sbobs-f0", 42),
     ("sbteam-full", 83),
     ("sbteam-stock-zero", 2),
     ("sbteam2-flags", 93),
