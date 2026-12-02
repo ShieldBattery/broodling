@@ -186,6 +186,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("ffa8-windows", 303),
     ("ffa8-zero", 3),
     ("fighting-spirit-2v2", 3),
+    ("fix3404-f1470", 61),
     ("fs2v2-f10745", 91),
     ("fs2v2-f5295", 106),
     ("fs2v2-f9795", 105),

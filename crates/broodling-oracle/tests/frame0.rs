@@ -160,6 +160,7 @@ const ENROLLED: &[&str] = &[
     "dragons-lair-zvp",
     "ffa8-zero",
     "fighting-spirit-2v2",
+    "fix3404-f1470",
     "fs2v2-long",
     "hallu-zero",
     "landq-zero",
