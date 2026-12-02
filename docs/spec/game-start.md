@@ -131,12 +131,14 @@ start, picks a file by the victory condition:
 | 6 Slaughter | by the u32 at +4: 15, 30, 45 or 60 gives `Slaughter15.trg` to `Slaughter60.trg` |
 | 5 Sudden Death | `triggers\SuddenDeath.trg` |
 | 4 Capture the Flag | the beacons, then `triggers\CTF.trg` |
-| 0, 2, and anything above 7 | none: nothing is loaded and nothing cleared |
+| 0, 2, and anything above 7 | none: nothing is loaded and nothing cleared (`victory-none`) |
 
 The u32 at +4 is the sub type's display word and its label word, so the label must be 0 to match.
 Greed or Slaughter with any other value returns without loading or clearing anything; what its
 caller does with that failure is in obfuscated code and unread, so the engine refuses such a
-game (`refusals.md`). No lobby writes one.
+game (`refusals.md`). No lobby writes one. `initialize_trigger_runtime` marks the
+trigger players active earlier, whatever the victory condition, so a game that loads no file has
+them marked too.
 
 `load_builtin_victory_trigger_file` clears every player's trigger list, reads the
 file, and hands each 0x960-byte record to `distribute_chk_trigger_to_players`, the
@@ -196,9 +198,14 @@ Witnessed by the scenarios `greed`, `slaughter`, `sudden-death` and `ctf-game` (
       (0, 0) for player 0, and hides it (flag 0x20, visibility 0; `map-init.md` 3.2). It heads the
       lone sprite list in real `init` dumps, with every doodad inserted after it (`sprites.md`
       7.1). Its Init makes no draw.
-   4. Units (`UNIT`) in file order. Unless the template's starting units are map default, only
-      player 11's mineral fields, geysers and critters are created; every other entry is skipped with no draw, and start location
-      entries only fill the start location table. Each created unit has its properties applied.
+   4. Units (`UNIT`) in file order (`read_chk_unit_section`). Unless the template's
+      starting units are map default, only player 11's mineral fields, geysers and critters are
+      created; every other entry is skipped with no draw, and start location entries only fill
+      the start location table. With map default starting units, in a game that
+      uses the map's settings or not, every entry of an active slot (types 1 to 4, 7) or of
+      player 8 and above is created (witnessed outside map settings by the scenario
+      `map-units`); the map's other sections are still not read, `THG2` still makes only player
+      11's unit doodads, and the alliances are melee's. Each created unit has its properties applied.
       Afterwards nydus canals and add-ons are paired, visibility is updated for every active
       unit, and the pylon refresh is flagged.
    5. Colours, in newer map versions. No simulation effect.

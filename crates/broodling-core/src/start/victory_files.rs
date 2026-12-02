@@ -28,9 +28,8 @@ pub(crate) fn victory_program(t: &GameTemplate) -> Program {
 
 /// The victory file the game loads: Melee.trg for Melee and One on One, one of four Greed and
 /// four Slaughter files by the template's u32 at +4, Sudden Death's and Capture the Flag's, none
-/// for map default and High Score. `Err` for what is not built: Greed or Slaughter with another
-/// value, where the game loads nothing and its caller's use of the failure is unread; and a
-/// value above 7, which loads nothing.
+/// for map default, High Score and a value above 7. `Err` for Greed or Slaughter with another
+/// value, where the game loads nothing and its caller's use of the failure is unread.
 pub(super) fn victory_file(v: u8, value: u32) -> Result<Option<&'static str>, ()> {
     Ok(Some(match (v, value) {
         (victory::MELEE | victory::ONE_ON_ONE, _) => MELEE_TRG,
@@ -45,8 +44,6 @@ pub(super) fn victory_file(v: u8, value: u32) -> Result<Option<&'static str>, ()
         (victory::SUDDEN_DEATH, _) => "suddendeath.trg",
         (victory::CAPTURE_THE_FLAG, _) => "ctf.trg",
         (victory::RESOURCES | victory::SLAUGHTER, _) => return Err(()),
-        // Loads nothing in the game too (`game-start.md` 2.2), not yet witnessed.
-        (8.., _) => return Err(()),
         _ => return Ok(None),
     }))
 }
@@ -55,7 +52,7 @@ impl Game {
     /// The victory step of the start: a Capture the Flag game's beacons, then the file.
     pub(super) fn initialize_game_victory_triggers(&mut self, t: &GameTemplate) {
         let Ok(Some(file)) = victory_file(t.victory_condition, t.sub_type_value) else {
-            return;
+            return self.initialize_trigger_runtime();
         };
         if t.victory_condition == victory::CAPTURE_THE_FLAG {
             self.create_capture_the_flag_beacons();

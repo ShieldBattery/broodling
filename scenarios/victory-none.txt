@@ -1,0 +1,11 @@
+# A victory condition above 7 (game-start.md 2.2): the start loads no trigger file, as for High
+# Score, so the players' lists stay empty. With workers only, melee's "commands no buildings"
+# would defeat both at the first run (2); here nothing happens.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 40
+template 2 subtype=1 victory=9 resources=1 units=1 minerals=50
+player 0 terran
+player 1 zerg
+unit start0 0xd6 0 288 240
+unit start1 0xd6 1 1000 240

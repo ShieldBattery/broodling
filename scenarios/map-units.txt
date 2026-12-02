@@ -1,0 +1,19 @@
+# Map-default starting units in a game that does not use the map's settings (game-start.md 3.1
+# step 3.4): a melee template whose starting units are 0. The start creates no starting units,
+# and the UNIT pass creates every entry of an active slot or of player 8 and above, with its
+# properties: player 0's Command Center at half hit points and SCV, player 1's Hatchery and
+# Drone, player 11's Marine; player 2's slot is empty, so its Marine is skipped. Melee.trg runs.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 40
+template 2 subtype=1 victory=1 resources=1 units=0 minerals=50
+player 0 terran
+player 1 zerg
+unit start0  0xd6 0 288 240
+unit start1  0xd6 1 1000 240
+unit cc0     0x6a 0 288 240 hp=50
+unit scv0    0x07 0 288 320
+unit hatch1  0x83 1 1000 240
+unit drone1  0x29 1 1000 320
+unit marine  0x00 11 640 240
+unit stray   0x00 2 640 320

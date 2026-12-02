@@ -37,7 +37,7 @@ pub(crate) fn setup() -> GameSetup {
 }
 
 #[test]
-fn only_melee_games_start() {
+fn what_the_start_refuses() {
     let mut s = setup();
     s.template = GameTemplate::default();
     assert_eq!(Game::start(&s).err(), Some(StartError::MapSettings));
@@ -49,7 +49,10 @@ fn only_melee_games_start() {
     );
     let mut s = setup();
     s.template.starting_units = starting_units::MAP_DEFAULT;
-    assert_eq!(Game::start(&s).err(), Some(StartError::MapUnits));
+    assert!(
+        Game::start(&s).is_ok(),
+        "the map's own units, without its settings"
+    );
     let mut s = setup();
     s.players[1].kind = player_kind::COMPUTER_CONTROLLED;
     assert_eq!(Game::start(&s).err(), Some(StartError::ComputerPlayer(1)));

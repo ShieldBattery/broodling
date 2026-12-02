@@ -82,7 +82,8 @@ the engine, and takes each named unit's tag from the unit of its type and owner 
 placement. The engine builds the input only: if it named a unit wrongly, the real game would run
 the command on no unit, and the capture would show it. A unit placed where it has no room is
 killed at start, as in any map, so place ground units on open ground: a start location of the
-base map is always open.
+base map is always open. A unit the start does not create gets no name, and a command naming it
+is refused.
 
 The map is a Brood War (`VER` 205) Use Map Settings `CHK` with the base map's `DIM`, `ERA`,
 `MTXM`, `THG2` and `VCOD`, and the rest written by the tool: the players, every unit available,
@@ -162,6 +163,8 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 | `powerups` | Powerups, four stations: a flag beacon moved by the Build command (0x9B, 10); a Drone carrying a Mineral Chunk morphs, and the chunk is put down and sent home (106); an SCV carrying minerals takes the Khalis Crystal and loses them (172); a trigger's Kill Unit naming a carried Uraj Crystal clears its carrier instead (188) | `scn-powerups` (74 MB): 1 to 3, 9 to 13, 104 to 108, 170 to 174, 186 to 190; matches |
 | `powerup-triggers` | Triggers reaching carried powerups (64), three stations: a flag carrier given to the flag's player drops it on 0x11; one given to player 11 drops it and takes it up again (65); Remove Unit at Location naming a carried Uraj Crystal clears its carrier | `scn-powerup-triggers` (40 MB): 1, 2, 62 to 70; matches |
 | `greed` | A Greed game (template victory 3, target 2500): greed2500.trg for both players; Show Me the Money (40) puts both past the target, and the next run (64) gives both the victory | `scn-greed` (49 MB): 1 to 3, 32 to 35, 40 to 42, 63 to 66; matches |
+| `victory-none` | A victory condition above 7 (9): no trigger file, so workers-only players are not defeated at the first run; the trigger players are still marked active | `scn-victory-none` (29 MB): 1 to 3, 32 to 35; matches, once the engine marked them in a game that loads no file |
+| `map-units` | Map-default starting units in a melee game: the map's units of the active slots and player 11 placed with their properties (a Command Center at half hit points), an empty slot's skipped, no starting units | `scn-map-units` (29 MB): 1 to 3, 32 to 35; matches |
 | `ctf-game` | A Capture the Flag game (victory 4): each player's beacon placed at the start by the computer's building search; flags at 600 seconds; player 0's SCV takes player 1's flag (9786) and delivers it (9905); the next run kills player 1's units and defeats it (9911), and its elimination kills rather than gives; player 0 wins (9942) | `scn-ctf-game` (111 MB): 1 to 3, 8 to 11, 9600 to 9608, 9784 to 9788, 9903 to 9913, 9940 to 9943; matches |
 | `sudden-death` | A Sudden Death game (victory 5): player 2 leaves (40) and its units are killed, not made neutral (41); a cancelled Command Center (103) is no death to the town hall trigger (126) | `scn-sudden-death` (69 MB): 1 to 3, 39 to 44, 101 to 105, 125 to 131; matches |
 | `slaughter` | A Slaughter game (victory 6, 15 minutes): slaughter15.trg sets the 900-second countdown (2); the Drones kill an attacking SCV (207); at the countdown's end (14401) player 1, with the most kills, wins | `scn-slaughter` (60 MB): 1 to 4, 204 to 209, 7000, 14398 to 14404; matches |

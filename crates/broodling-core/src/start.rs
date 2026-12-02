@@ -37,12 +37,8 @@ pub enum StartError {
     /// The template hands the game to the map's settings (`game_uses_map_settings`), which run
     /// the map's own sections and triggers.
     MapSettings,
-    /// A victory condition not built: Capture the Flag (4), Greed (3) or Slaughter (6) with a
-    /// target that names no file, or a value above 7.
+    /// Greed (3) or Slaughter (6) with a target that names no file.
     VictoryCondition(u8),
-    /// Map default starting units without the map's settings: the map's own units are placed
-    /// (`read_chk_unit_section`), which only the melee filter is built for.
-    MapUnits,
     /// A slot of type 5 ("computer controlled"), which nothing here models.
     ComputerPlayer(u8),
     /// A computer player in a live game: the live driver does not run the computer AI yet.
@@ -62,7 +58,6 @@ impl std::fmt::Display for StartError {
         match self {
             Self::MapSettings => write!(f, "the game template uses the map's settings"),
             Self::VictoryCondition(v) => write!(f, "victory condition {v} is not built"),
-            Self::MapUnits => write!(f, "the game template places the map's own units"),
             Self::ComputerPlayer(p) => write!(f, "player {p} is a computer-controlled slot"),
             Self::LiveComputer(p) => {
                 write!(
@@ -107,9 +102,6 @@ impl Game {
                 let v = template.victory_condition;
                 if victory_file(v, template.sub_type_value).is_err() {
                     return Err(StartError::VictoryCondition(v));
-                }
-                if template.starting_units == starting_units::MAP_DEFAULT {
-                    return Err(StartError::MapUnits);
                 }
             }
         }
@@ -223,7 +215,8 @@ impl Game {
         if let Some(u) = ums {
             self.apply_fog_mask(&u.mask);
         }
-        self.load_map_units(&setup.map, ums);
+        let all = setup.template.starting_units == starting_units::MAP_DEFAULT;
+        self.load_map_units(&setup.map, ums, all);
         // `initialize_starting_units_and_camera`.
         if self.play.shared_control() {
             // `get_team_game_team_count`: Top vs Bottom counts two teams.

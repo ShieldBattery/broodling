@@ -246,6 +246,14 @@ impl Game {
         }
     }
 
+    /// The trigger-active flags alone, for a game that loads no trigger file (map default, High
+    /// Score, a victory condition above 7): `initialize_trigger_runtime` sets them whatever the
+    /// victory condition (witnessed: `scn-victory-none`).
+    pub(crate) fn initialize_trigger_runtime(&mut self) {
+        let active = self.trigger_players_mask();
+        self.set_started_active(active);
+    }
+
     /// The trigger-active flags of `initialize_trigger_runtime`, set before
     /// `init_unit_data` from the players walked then: in a shared control game the walk reads
     /// the main-player table before ShieldBattery restores it, as the replay's start leaves it,

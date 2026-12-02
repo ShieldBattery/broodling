@@ -27,15 +27,20 @@ itself refuses the input, so no real replay holds it.
 | Greed or Slaughter with a target that names no file | a crafted header only | Stays: the game loads nothing and returns a failure whose use by its caller is unread (`game-start.md` 2.2). |
 | Victory condition 5, Sudden Death | a lobby of that type | Built (`game-start.md` 2.2, `death.md` 1.8), witnessed by the scenario `sudden-death`. |
 | Victory condition 4, Capture the Flag | a lobby of that type | Built (`game-start.md` 2.2), witnessed by the scenario `ctf-game`; in a shared control game the beacons go to each team's representative player, which is not built and marks the run. |
-| A victory condition above 7 | a crafted header only | The game loads no trigger file, as for High Score (`game-start.md` 2.2); to witness. |
-| Map-default starting units without the map's settings | a crafted header only | To build. |
+| A victory condition above 7 | a crafted header only | Built: the game loads no trigger file, as for High Score (`game-start.md` 2.2); witnessed by the scenario `victory-none`. |
+| Map-default starting units without the map's settings | a crafted header only | Built (`game-start.md` 3.1 step 3.4): every `UNIT` entry of an active slot or of player 8 and above is created with its properties, and no starting units; witnessed by the scenario `map-units`. |
 | Slot type 5 ("computer controlled") | a crafted header only: a lobby makes such a slot a computer (type 1); in a replay it stays 5 | Stays. Read in part: the slot is not active (no triggers, no starting units, no AI, no beacon) and its units take human idle orders, but its supply, alliances and start location are unread, and no real replay holds one. |
 | An EUD map (`map-settings.md` 5) | Use Map Settings maps | Stays: such a trigger reaches outside the death table, which only a model of the 32-bit layout could follow. |
 | A race above Protoss | none: the game resolves races before it writes the header | Stays. |
 | A map the game refuses: dimensions 0 or above 256, more than 5000 regions, missing or badly sized sections, a map version with no settings table | none | Stays. |
-| A tileset index of 8 or more | a crafted map only | Not a refusal: `read_chk_era_section` masks the index with 7, as the loader does. The game fails tilesets 5 to 7 without the Brood War flag, which the loader is to check. |
+| A tileset index of 8 or more | a crafted map only | Not a refusal: `read_chk_era_section` masks the index with 7, as the loader does. It fails tilesets 5 to 7 without the Brood War flag, which in SC:R is the client's own and always set (`live-vs-replay.md` A8), so the check never fires. |
 | A malformed file: the header's player count, a bad replay section, a truncated command stream, a command id the game never writes, stray bytes after the last command | none: the game does not play such a file | Stays. |
 | A computer player in a live game (`live-play.md`) | live games | The live driver does not run the computer AI yet. |
 
-Not a refusal but a mark: Pause Game from a trigger outside multiplayer (`live-vs-replay.md` C2)
-marks the run inexact.
+Not a refusal but a mark: Pause Game from a trigger for a human outside multiplayer
+(`live-vs-replay.md` C2, `trigger_action_pause_game`) marks the run inexact, and stays
+marked. In a replay it pauses playback itself (`set_replay_paused`), and the game loop then steps no
+frame until the viewer resumes; no trigger can run the Unpause meanwhile. What follows
+would be simulable (the game runs on, with the leaderboard, the elapsed seconds and the countdown
+held until an Unpause), but whether the game goes on at all is the viewer's, and a capture of the
+real game cannot get past the pause.

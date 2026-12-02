@@ -155,8 +155,10 @@ impl Game {
         }
     }
 
-    /// `read_chk_unit_section` (3.6) for each `UNIT` section in file order.
-    pub(super) fn load_map_units(&mut self, map: &MapSetup, ums: Option<&UmsSetup>) {
+    /// `read_chk_unit_section` (3.6) for each `UNIT` section in file order. `all` is the
+    /// template's map-default starting units: every entry of an active slot or of
+    /// player 8 and above is created, in a game that uses the map's settings or not.
+    pub(super) fn load_map_units(&mut self, map: &MapSetup, ums: Option<&UmsSetup>, all: bool) {
         let lengths = &map.unit_section_lengths;
         let whole = [map.units.len() as u32];
         let sections = if lengths.iter().map(|&n| n as usize).sum::<usize>() == map.units.len() {
@@ -168,11 +170,11 @@ impl Game {
         for &n in sections {
             let entries = &map.units[at..at + n as usize];
             at += n as usize;
-            self.load_unit_section(entries, ums);
+            self.load_unit_section(entries, ums, all);
         }
     }
 
-    fn load_unit_section(&mut self, entries: &[MapUnit], ums: Option<&UmsSetup>) {
+    fn load_unit_section(&mut self, entries: &[MapUnit], ums: Option<&UmsSetup>, all: bool) {
         let mut starts = [Point::default(); 8];
         // Pairing records (instance, related, unit), each list in creation order.
         let mut nydus = Vec::new();
@@ -188,8 +190,8 @@ impl Game {
                 continue;
             }
             match ums {
-                // Melee: the template's starting units are not "map default".
-                None if e.owner != 11 || !melee_neutral(e.unit_id) => continue,
+                // Not map default: only player 11's resources and critters.
+                None if !all && (e.owner != 11 || !melee_neutral(e.unit_id)) => continue,
                 // A slot whose race the user picks keeps only neutral-flagged units.
                 Some(u)
                     if e.owner < 8

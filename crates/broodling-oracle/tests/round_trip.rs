@@ -275,6 +275,8 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 64),
     ("ums-4918-zero", 3),
     ("ums-4931-run", 317),
+    ("scn-map-units", 10),
+    ("scn-victory-none", 10),
     ("scn-ctf-game", 39),
     ("scn-sudden-death", 24),
     ("scn-slaughter", 21),

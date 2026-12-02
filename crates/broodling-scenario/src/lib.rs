@@ -75,8 +75,12 @@ impl UnitNames {
                     let dx = i32::from(p.x) - i32::from(spec.x);
                     let dy = i32::from(p.y) - i32::from(spec.y);
                     dx * dx + dy * dy
-                })
-                .ok_or_else(|| format!("unit `{}` is not in the game at its start", spec.name))?;
+                });
+            // A unit the start does not create (its slot is empty, say) has no name; a command
+            // naming it is refused.
+            let Some(found) = found else {
+                continue;
+            };
             let tag = (found.slot.index() as u32 + 1) | u32::from(found.use_counter) << shift;
             let p = found.unit.flingy.position;
             names.push((spec.name.clone(), tag, p.x as u16, p.y as u16));
@@ -89,7 +93,7 @@ impl UnitNames {
             .iter()
             .find(|(n, ..)| n == name)
             .map(|&(_, tag, x, y)| (tag, x, y))
-            .ok_or_else(|| format!("no unit named `{name}`"))
+            .ok_or_else(|| format!("no unit named `{name}` in the game at its start"))
     }
 }
 
