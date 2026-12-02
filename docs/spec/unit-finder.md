@@ -426,7 +426,10 @@ needs to reproduce the marks.
 - A faster index must still carry the equal-coordinate order. One way: keep the arrays as the
   order authority and add a coarse grid only to reject empty queries early.
 - Results can go into a fixed scratch buffer of `capacity + 1` per nesting level, or be iterated
-  directly where the caller provably does not change the finder.
+  directly where the caller provably does not change the finder. `Finder::border_each` walks a
+  border query (4.1) that way without the marks: a unit's first x edge in the range is its left
+  one unless that lies before the range, so its second is skipped by index alone. The AI's spell
+  scores run it inside a nearest search's predicate (`computer-ai-spells.md` 3.1).
 
 ## 9. Open questions
 

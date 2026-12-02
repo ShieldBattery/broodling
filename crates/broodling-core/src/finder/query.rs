@@ -37,6 +37,32 @@ impl Finder {
         }
     }
 
+    /// [`Self::border_query`] without the marks or a buffer: the same units in the same order,
+    /// each handed to `f`. A unit's first x edge in the range is its left one unless that lies
+    /// before the range, so no mark is needed to skip its second; this lets a search run inside
+    /// another search's predicate (the AI's spell scoring inside its nearest-target search).
+    pub fn border_each(&self, rect: Rect, mut f: impl FnMut(Slot)) {
+        let [xs, ys] = &self.axes;
+        let y_begin = lower_bound(ys, rect.top.into());
+        let y_end = y_begin + ys[y_begin..].partition_point(|e| e.coord < i32::from(rect.bottom));
+        if y_end == y_begin {
+            return;
+        }
+        let x_begin = lower_bound(xs, rect.left.into());
+        if x_begin >= xs.len() {
+            return;
+        }
+        let x_end = x_begin + xs[x_begin..].partition_point(|e| e.coord < i32::from(rect.right));
+        for (i, e) in xs.iter().enumerate().take(x_end).skip(x_begin) {
+            let p = self.pos[e.unit.index()];
+            let left = p[0] as usize;
+            if (i == left || left < x_begin) && p[3] as usize >= y_begin && (p[2] as usize) < y_end
+            {
+                f(e.unit);
+            }
+        }
+    }
+
     /// Spec 4.2, `find_units_intersecting_rect`: units whose box intersects `rect`, both rectangle
     /// edges inclusive when the rectangle is narrower than the largest unit (see the spec for the
     /// wider case), in x-array order of each unit's first x edge in the scan range.

@@ -218,6 +218,9 @@ fn sweep_tests_the_other_axis_overlap() {
 fn queries_agree(f: &mut Finder, m: &Model, r: Rect, mover: usize, dx: i32, dy: i32) {
     let max = (f.max_width, f.max_height);
     assert_eq!(border(f, r), ids(&m.border(r)), "border {r:?}");
+    let mut each = Vec::new();
+    f.border_each(r, |u| each.push(u.index()));
+    assert_eq!(each, ids(&m.border(r)), "border_each {r:?}");
     assert_eq!(area(f, r), ids(&m.area(r, max)), "area {r:?}");
     assert_eq!(
         sweep(f, mover, dx, dy),
