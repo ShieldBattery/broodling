@@ -6,6 +6,7 @@
 
 mod commands;
 mod map;
+pub mod turns;
 mod ums;
 
 use std::io::Cursor;
@@ -123,6 +124,14 @@ impl LoadedReplay {
         };
         let users = UserMap::from_slots(self.replay.slots());
         Ok(decode_replay_commands(&raw, &users, self.frames)?)
+    }
+
+    /// The raw command section, as the recording client wrote it (empty when there is none).
+    pub fn raw_commands(&mut self) -> Result<Vec<u8>, LoadError> {
+        Ok(self
+            .replay
+            .read_raw_section(ReplaySection::Commands)?
+            .unwrap_or_default())
     }
 }
 

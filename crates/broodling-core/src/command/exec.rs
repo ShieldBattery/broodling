@@ -54,6 +54,18 @@ impl Game {
     /// Run one command of slot `slot`. `stamp` is the selection history stamp of this frame.
     pub fn execute_command(&mut self, slot: u8, command: &Command, stamp: u16) {
         let player = self.command_user_for(slot);
+        self.execute_command_as(slot, player, command, stamp);
+    }
+
+    /// Run one command of slot `slot` acting as game player `player`: `unique_command_user` and
+    /// `command_user`, which a live game takes from its net player tables.
+    pub(crate) fn execute_command_as(
+        &mut self,
+        slot: u8,
+        player: u8,
+        command: &Command,
+        stamp: u16,
+    ) {
         self.command_user = player;
         self.unique_command_user = slot;
         let mut buf = [0u32; 13];

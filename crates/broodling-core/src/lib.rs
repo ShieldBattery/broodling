@@ -25,6 +25,7 @@ pub mod import;
 pub mod iscript;
 pub mod limits;
 pub mod list;
+pub mod live;
 pub mod movement;
 pub mod orders;
 mod ownership;
@@ -48,6 +49,7 @@ pub mod select;
 pub mod setup;
 pub mod sprite;
 pub mod start;
+pub mod state_hash;
 mod step;
 pub mod terrain;
 #[cfg(test)]

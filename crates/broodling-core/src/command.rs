@@ -186,7 +186,7 @@ pub struct FrameCommands {
     pub commands: Vec<PlayerCommand>,
 }
 
-mod decode;
+pub(crate) mod decode;
 mod exec;
 mod group;
 mod right_click;
