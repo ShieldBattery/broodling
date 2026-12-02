@@ -349,6 +349,10 @@ impl Game {
                 if let Some(u) = self.create_unit(BROODLING, at.x, at.y, player) {
                     self.complete_unit_without_placement(u);
                     self.shorten_death_timer(u, BROODLING_TIMER);
+                    // A caster with AI hands each Broodling to its AI as one it trained.
+                    if self.unit_ai(caster) != crate::ai::UnitAi::None {
+                        self.add_ai_to_trained_unit(caster, u);
+                    }
                 }
                 p = Point::new(p.x.wrapping_add(4), p.y.wrapping_add(4));
             }
