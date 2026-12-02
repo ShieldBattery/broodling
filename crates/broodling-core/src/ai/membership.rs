@@ -1,0 +1,289 @@
+//! A unit's AI membership (`computer-ai-towns.md` 3.9, 3.10): how trained, hatched and built
+//! units join their producer's town, how a drone that became a building changes records, and
+//! what a death or a change of owner removes, down to recycling an emptied town.
+
+use super::UnitAi;
+use crate::game::Game;
+use crate::list::Slot;
+use crate::setup::player_kind;
+use broodling_rules::generated::units;
+
+const OVERLORD: u16 = 0x2a;
+/// units.dat special flags.
+const WORKER: u32 = 0x8;
+
+impl Game {
+    /// `add_ai_to_trained_unit(trainer, unit)`, for a computer trainer.
+    pub(crate) fn add_ai_to_trained_unit(&mut self, trainer: Slot, unit: Slot) {
+        let tp = usize::from(self.units[trainer].player);
+        if self.players.kinds[tp] != player_kind::COMPUTER || self.ai.is_none() {
+            return;
+        }
+        let id = self.units[unit].unit_id;
+        if id.0 == 0x22 {
+            self.ai_unbuilt("cache_ai_medic");
+        }
+        if units::SPECIAL_ABILITY_FLAGS[id.index()] & WORKER != 0 {
+            self.add_trained_worker_ai(trainer, unit);
+        } else if id.0 == OVERLORD {
+            self.add_building_ai(trainer, unit);
+        } else {
+            self.ai_unbuilt("add_trained_nonworker_ai");
+        }
+    }
+
+    /// The town of a unit's worker or building AI.
+    fn ai_town_of(&self, u: Slot) -> Option<u16> {
+        let ai = self.ai.as_deref()?;
+        match self.unit_ai(u) {
+            UnitAi::Worker(w) => Some(ai.workers.rec[usize::from(w)].town),
+            UnitAi::Building(b) => Some(ai.buildings.rec[usize::from(b)].town),
+            _ => None,
+        }
+    }
+
+    /// `add_trained_worker_ai(trainer, worker)`: the worker joins the trainer's
+    /// town; a drone hatched from its own egg first drops the egg's building AI.
+    fn add_trained_worker_ai(&mut self, trainer: Slot, worker: Slot) {
+        let Some(t) = self.ai_town_of(trainer) else {
+            return;
+        };
+        if trainer == worker {
+            self.drop_own_building_ai(worker);
+        }
+        self.add_town_unit_ai(t, worker);
+    }
+
+    /// `add_building_ai(trainer, unit)`: the unit joins the trainer's town, for a
+    /// computer trainer with AI.
+    pub(crate) fn add_building_ai(&mut self, trainer: Slot, unit: Slot) {
+        let tp = usize::from(self.units[trainer].player);
+        if self.players.kinds[tp] != player_kind::COMPUTER {
+            return;
+        }
+        let Some(t) = self.ai_town_of(trainer) else {
+            return;
+        };
+        if trainer == unit {
+            self.drop_own_building_ai(unit);
+        }
+        self.add_town_unit_ai(t, unit);
+        let id = self.units[unit].unit_id.0;
+        if id == 0x7d && self.triggers.elapsed_seconds >= 60 || id == 0x7c {
+            self.ai_unbuilt("an AI town's bunker or turret guard request");
+        }
+    }
+
+    /// The self case of the two above: the unit's own building AI is freed first.
+    fn drop_own_building_ai(&mut self, u: Slot) {
+        if let UnitAi::Building(b) = self.unit_ai(u) {
+            self.clear_ai_town_resource_references(u);
+            let ai = self.ai_mut();
+            let t = ai.buildings.rec[usize::from(b)].town;
+            let mut head = ai.towns.rec[usize::from(t)].buildings;
+            ai.buildings.release(&mut head, b);
+            let town = &mut ai.towns.rec[usize::from(t)];
+            town.buildings = head;
+            if town.building_scv == u {
+                town.building_scv = Slot::NONE;
+            }
+            if town.main_building == u {
+                town.main_building = Slot::NONE;
+            }
+            self.units[u].held.ai = UnitAi::None;
+        }
+    }
+
+    /// `clear_ai_town_resource_references(unit)`: for a resource, every town forgets it as its
+    /// mineral or gas, and every town with a resource area rereads its gas.
+    fn clear_ai_town_resource_references(&mut self, u: Slot) {
+        if units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x2000 == 0 {
+            return;
+        }
+        let ai = self.ai_mut();
+        for p in 0..super::PLAYERS {
+            let mut t = ai.town_lists[p];
+            while t != super::NONE {
+                let town = &mut ai.towns.rec[usize::from(t)];
+                if town.mineral == u {
+                    town.mineral = Slot::NONE;
+                }
+                for g in &mut town.gas_buildings {
+                    if *g == u {
+                        *g = Slot::NONE;
+                    }
+                }
+                if town.resource_area != 0 {
+                    town.resource_units_not_set = 1;
+                }
+                t = ai.towns.next[usize::from(t)];
+            }
+        }
+    }
+
+    /// `unit_reset_worker_ai_town_membership`: a computer's drone that became a
+    /// building leaves the town's workers and joins it as a building.
+    pub(crate) fn reset_worker_ai_town_membership(&mut self, u: Slot) {
+        let p = usize::from(self.units[u].player);
+        if self.players.kinds[p] != player_kind::COMPUTER {
+            return;
+        }
+        let UnitAi::Worker(w) = self.unit_ai(u) else {
+            return;
+        };
+        let ai = self.ai_mut();
+        let t = ai.workers.rec[usize::from(w)].town;
+        let mut head = ai.towns.rec[usize::from(t)].workers;
+        ai.workers.release(&mut head, w);
+        let town = &mut ai.towns.rec[usize::from(t)];
+        town.workers = head;
+        town.worker_count = town.worker_count.wrapping_sub(1);
+        self.units[u].held.ai = UnitAi::None;
+        self.add_town_unit_ai(t, u);
+    }
+
+    /// `clear_extended_build_queue_slot(producer, slot)`.
+    pub(crate) fn clear_extended_build_queue_slot(&mut self, u: Slot, slot: usize) {
+        if let UnitAi::Building(b) = self.unit_ai(u) {
+            let rec = &mut self.ai_mut().buildings.rec[usize::from(b)];
+            rec.queue_kind[slot % 5] = 0;
+            rec.queue_context[slot % 5] = super::Context::None;
+        }
+    }
+
+    /// `ai_remove_unit(unit, update_region)`, at a death or a change of owner:
+    /// every computer's regions forget the unit and, where it was an enemy, its strength; then
+    /// its town, guard or military record goes.
+    pub(crate) fn ai_remove_unit(&mut self, u: Slot) {
+        if self.ai.is_none() {
+            return;
+        }
+        let id = self.units[u].unit_id;
+        let region = self.unit_region(u);
+        for i in 0..super::PLAYERS as u8 {
+            if self.players.kinds[usize::from(i)] != player_kind::COMPUTER {
+                continue;
+            }
+            let enemy = self.player_is_enemy_of_unit(usize::from(i), u);
+            let ai = self.ai_mut();
+            for r in 1..ai.region_count {
+                let reg = ai.region_mut(i, r);
+                for s in [
+                    &mut reg.air_target,
+                    &mut reg.ground_target,
+                    &mut reg.slowest_military,
+                    &mut reg.detector,
+                ] {
+                    if *s == u {
+                        *s = Slot::NONE;
+                    }
+                }
+            }
+            if enemy && region < ai.region_count {
+                let air = crate::unit::strength::type_strength(id.0, 0) as u16;
+                let ground = crate::unit::strength::type_strength(id.0, 1) as u16;
+                let reg = ai.region_mut(i, region);
+                reg.needed_air_strength = reg.needed_air_strength.saturating_sub(air);
+                reg.needed_ground_strength = reg.needed_ground_strength.saturating_sub(ground);
+            }
+        }
+        self.clear_ai_town_resource_references(u);
+        match self.unit_ai(u) {
+            UnitAi::None => {}
+            UnitAi::Worker(w) => {
+                let ai = self.ai_mut();
+                let t = ai.workers.rec[usize::from(w)].town;
+                let mut head = ai.towns.rec[usize::from(t)].workers;
+                ai.workers.release(&mut head, w);
+                let town = &mut ai.towns.rec[usize::from(t)];
+                town.workers = head;
+                town.worker_count = town.worker_count.wrapping_sub(1);
+                self.forget_town_unit(t, u);
+            }
+            UnitAi::Building(b) => {
+                let t = self.ai().buildings.rec[usize::from(b)].town;
+                let ai = self.ai_mut();
+                let mut head = ai.towns.rec[usize::from(t)].buildings;
+                ai.buildings.release(&mut head, b);
+                ai.towns.rec[usize::from(t)].buildings = head;
+                self.forget_town_unit(t, u);
+            }
+            UnitAi::Guard(g) => {
+                let rec = &mut self.ai_mut().guards.rec[usize::from(g)];
+                rec.parent = Slot::NONE;
+                rec.times_died = rec.times_died.saturating_add(1).min(100);
+            }
+            UnitAi::Military(_) => self.ai_unbuilt("remove_military_ai_from_region"),
+        }
+        self.units[u].held.ai = UnitAi::None;
+    }
+
+    /// The tail of `ai_remove_unit_town`: the town's repair SCV and main building are cleared
+    /// if they were the unit; a town left with no building other than Overlords is merged or
+    /// recycled (not built).
+    fn forget_town_unit(&mut self, t: u16, u: Slot) {
+        let town = &mut self.ai_mut().towns.rec[usize::from(t)];
+        if town.building_scv == u {
+            town.building_scv = Slot::NONE;
+        }
+        if town.main_building == u {
+            town.main_building = Slot::NONE;
+        }
+        self.ai_town_try_migrate_and_recycle(t);
+    }
+
+    /// `ai_town_try_migrate_and_recycle`: a town keeps going while it has a
+    /// building other than an Overlord. Left with Overlords or workers, they move to the
+    /// player's nearest other town (not built), or stay when there is none. Left with nothing,
+    /// the town is recycled: its scripts are freed, every resource's AI mark is cleared, its
+    /// area's reservation is released and the town returns to the pool.
+    fn ai_town_try_migrate_and_recycle(&mut self, t: u16) {
+        let ai = self.ai();
+        let town = ai.towns.rec[usize::from(t)];
+        let keeps = ai.buildings.iter(town.buildings).any(|b| {
+            let p = ai.buildings.rec[usize::from(b)].parent;
+            self.units[p].unit_id.0 != OVERLORD
+        });
+        if keeps {
+            return;
+        }
+        if town.buildings != super::NONE || town.workers != super::NONE {
+            let others = ai
+                .towns
+                .iter(ai.town_lists[usize::from(town.player)])
+                .any(|x| x != t);
+            if others {
+                self.ai_unbuilt("an AI town's units migrating");
+            }
+            return;
+        }
+        let mut s = self.scripts.head;
+        while s != super::NONE {
+            let next = self.scripts.pool.next[usize::from(s)];
+            if self.scripts.pool.rec[usize::from(s)].town == t {
+                self.scripts.free(s);
+            }
+            s = next;
+        }
+        let mut walk = crate::list::ChooseAfter::new(&self.units.active);
+        while let Some(u) = walk.advance(&self.units.links) {
+            if !self.removed_or_dying(u)
+                && units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x2000 != 0
+            {
+                self.units[u].held.ai_used_resource = 0;
+            }
+        }
+        // `release_resource_area_reservation`.
+        if let Some(a) = usize::from(town.resource_area)
+            .checked_sub(1)
+            .and_then(|i| self.ai_mut().resource_areas.areas.get_mut(i))
+        {
+            a.reserved = false;
+        }
+        let ai = self.ai_mut();
+        let p = usize::from(town.player);
+        let mut head = ai.town_lists[p];
+        ai.towns.release(&mut head, t);
+        ai.town_lists[p] = head;
+    }
+}

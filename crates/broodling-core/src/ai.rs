@@ -9,6 +9,7 @@ mod chokes;
 mod expand;
 mod frame;
 mod heap;
+mod membership;
 mod ops;
 mod placement;
 mod planner;
