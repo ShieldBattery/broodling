@@ -486,8 +486,9 @@ Larva's human idle order is 0x4D; its computer idle order is 0x9C.
 
 **Pick Up idle** (`order_transport_idle`), the human idle order of Overlord, Dropship
 and Shuttle, gated: if the order target unit exists and can enter this transport, prepend 0x5E
-targeting it and activate. Otherwise a computer-owned unit gets 0x9C; a human-owned one does
-nothing. While a unit is being picked up the transport alternates 0x5E and 0x5D every gate
+targeting it and activate. Otherwise a unit with AI takes immediate 0x9C, and any other does
+nothing (`aud-5105-f0`, `aud-900-f0`: a computer's map Shuttle and Dropship, which have guard
+AI). While a unit is being picked up the transport alternates 0x5E and 0x5D every gate
 (`unit-modes.md` 1.5.2).
 
 #### 1.6.9 Other idle orders named by the rules

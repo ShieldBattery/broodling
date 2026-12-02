@@ -176,7 +176,8 @@ impl Game {
         self.do_next_queued_order(t);
     }
 
-    /// 0x5D Pick Up idle (`order_transport_idle`; `orders.md` 1.6.8), gated.
+    /// 0x5D Pick Up idle (`order_transport_idle`; `orders.md` 1.6.8), gated: a unit
+    /// with nothing to pick up that has AI takes immediate Computer AI.
     pub(super) fn order_transport_idle(&mut self, t: Slot) {
         let p = self.units[t].order_target.unit;
         if p.is_some() && self.can_enter_transport(p, t) {
@@ -186,6 +187,8 @@ impl Game {
             };
             self.prepend_order(t, PICKUP_TRANSPORT, target);
             self.do_next_queued_order(t);
+        } else if let Some(o) = self.ai_idle_order(t) {
+            self.issue_immediate_order_without_target(t, o);
         }
     }
 
