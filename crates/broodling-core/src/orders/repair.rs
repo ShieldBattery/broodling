@@ -82,7 +82,7 @@ impl Game {
     /// mechanical, completed. (A computer SCV also needs a movable target to be coming to it.)
     fn repairable(&self, t: Slot) -> bool {
         let u = &self.units[t];
-        u.flingy.hp < units::HIT_POINTS[u.unit_id.index()]
+        u.flingy.hp < self.unit_hit_points(u.unit_id.index())
             && u.effects.stasis == 0
             && u.status_flags & status::LOADED == 0
             && units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & MECHANICAL != 0
@@ -151,7 +151,7 @@ impl Game {
         let gain = i32::from(self.units[t].build_gain.0);
         self.add_hitpoints(t, gain);
         let u = &self.units[t];
-        if u.flingy.hp >= units::HIT_POINTS[u.unit_id.index()] {
+        if u.flingy.hp >= self.unit_hit_points(u.unit_id.index()) {
             self.stop_repair(scv, t);
         }
     }
@@ -162,8 +162,8 @@ impl Game {
     fn repair_cost_basis(&self, t: Slot) -> Option<(u32, u32, u16)> {
         let id = self.units[t].unit_id.index();
         let (m0, g0) = (
-            u32::from(units::MINERAL_COST[id]),
-            u32::from(units::VESPENE_COST[id]),
+            u32::from(self.unit_minerals(id)),
+            u32::from(self.unit_gas(id)),
         );
         let l = if m0 == 0 || g0 == 0 {
             m0.max(g0)
@@ -174,7 +174,7 @@ impl Game {
             return Some((0, 0, 0xffff));
         }
         let gain = u32::from(self.units[t].build_gain.0);
-        let h = units::HIT_POINTS[id].wrapping_mul(3);
+        let h = self.unit_hit_points(id).wrapping_mul(3);
         let gl = gain.wrapping_mul(l) as i32;
         if gl == 0 || h == 0 {
             return None;

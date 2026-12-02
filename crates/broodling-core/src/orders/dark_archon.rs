@@ -5,7 +5,6 @@
 use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
-use broodling_rules::generated::techdata;
 use broodling_rules::{ImageId, SpriteId};
 
 const MIND_CONTROL: u8 = 0x1b;
@@ -45,7 +44,7 @@ impl Game {
         if energy != 0 {
             self.feedback_damage(t, energy, unit);
             self.units[t].energy = 0;
-            self.units[unit].energy -= techdata::ENERGY_COST[usize::from(FEEDBACK)] << 8;
+            self.units[unit].energy -= self.tech_energy(usize::from(FEEDBACK)) << 8;
             // The sound is local.
             let s = self.overlay_size_index(t);
             if self.removed_or_dying(t) {
@@ -81,7 +80,7 @@ impl Game {
             self.begin_next_queued_or_idle_order(t);
         }
         self.units[unit].shields = 0;
-        self.units[unit].energy -= techdata::ENERGY_COST[usize::from(MIND_CONTROL)] << 8;
+        self.units[unit].energy -= self.tech_energy(usize::from(MIND_CONTROL)) << 8;
         // The sound is local.
         self.begin_next_queued_or_idle_order(unit);
     }

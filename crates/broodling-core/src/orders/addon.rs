@@ -108,8 +108,8 @@ impl Game {
         let a = self.units[b].secondary_order_target.unit;
         if a.is_some() {
             if self.units[b].status_flags & status::GROUNDED_BUILDING != 0 {
+                let max = self.unit_hit_points(self.units[a].unit_id.index());
                 let u = &mut self.units[a];
-                let max = units::HIT_POINTS[u.unit_id.index()];
                 u.flingy.hp = u.flingy.hp.wrapping_add(i32::from(u.build_gain.0)).min(max);
                 if u.remaining_build_time != 0 {
                     u.remaining_build_time -= 1;

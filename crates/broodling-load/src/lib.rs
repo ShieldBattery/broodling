@@ -214,6 +214,7 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
                 Dispatch::Stock
             },
             logic: shieldbattery.map(|s| s.logic).unwrap_or_default(),
+            rules_overrides: None,
         },
         frames,
         replay,

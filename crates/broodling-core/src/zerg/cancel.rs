@@ -18,17 +18,17 @@ impl Game {
     /// `refund_unit_cost_to_player`: 75 % of each cost, truncated.
     fn refund_three_quarters(&mut self, player: u8, ty: UnitId) {
         let p = usize::from(player);
+        let (minerals, gas) = (self.unit_minerals(ty.index()), self.unit_gas(ty.index()));
         let pl = &mut self.players;
-        pl.minerals[p] =
-            pl.minerals[p].wrapping_add(u32::from(units::MINERAL_COST[ty.index()]) * 3 / 4);
-        pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[ty.index()]) * 3 / 4);
+        pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(minerals) * 3 / 4);
+        pl.gas[p] = pl.gas[p].wrapping_add(u32::from(gas) * 3 / 4);
     }
 
     /// `unit_set_hp`: set and clamp to the maximum, then the damage flames and,
     /// for a completed unit, the strengths.
     pub(crate) fn set_hp(&mut self, unit: Slot, hp: i32) {
-        let u = &mut self.units[unit];
-        u.flingy.hp = hp.min(units::HIT_POINTS[u.unit_id.index()]);
+        let max = self.unit_hit_points(self.units[unit].unit_id.index());
+        self.units[unit].flingy.hp = hp.min(max);
         self.update_flames(unit);
         if self.units[unit].status_flags & status::COMPLETED != 0 {
             self.update_strength(unit);

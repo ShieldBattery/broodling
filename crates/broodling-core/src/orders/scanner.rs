@@ -4,7 +4,6 @@
 use crate::game::Game;
 use crate::list::Slot;
 use broodling_rules::UnitId;
-use broodling_rules::generated::techdata;
 
 const SCANNER_SWEEP: UnitId = UnitId(0x21);
 const SCANNER_TECH: usize = 4;
@@ -14,7 +13,7 @@ impl Game {
     /// target, anywhere on the map, for 50 energy.
     pub(super) fn order_scanner_sweep(&mut self, unit: Slot) {
         // `unit_has_insufficient_energy`: energy below the cost, unsigned.
-        let cost = techdata::ENERGY_COST[SCANNER_TECH] << 8;
+        let cost = self.tech_energy(SCANNER_TECH) << 8;
         if self.units[unit].energy < cost {
             return self.begin_next_queued_or_idle_order(unit);
         }

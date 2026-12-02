@@ -58,11 +58,15 @@ impl Game {
 
     /// `finish_unit_pre`.
     fn finish_unit_pre(&mut self, unit: Slot) {
+        let id = self.units[unit].unit_id;
+        let (hp, shields) = (
+            self.unit_hit_points(id.index()),
+            self.unit_shields(id.index()),
+        );
         let u = &mut self.units[unit];
-        let id = u.unit_id;
         if u.remaining_build_time != 0 {
-            u.flingy.hp = units::HIT_POINTS[id.index()];
-            u.shields = i32::from(units::SHIELD_AMOUNT[id.index()]) << 8;
+            u.flingy.hp = hp;
+            u.shields = i32::from(shields) << 8;
             u.remaining_build_time = 0;
         }
         self.set_buttons(unit, id.0);

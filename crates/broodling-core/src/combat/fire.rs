@@ -228,17 +228,17 @@ impl Game {
             // Nuclear (`bullet_damage_amount`): two thirds of the target's whole max
             // hp plus max shields, at least 500.
             let id = self.units[t].unit_id.index();
-            let mut m = crate::unit::strength::max_hp_displayed(&self.units[t]) as i32;
+            let mut m = crate::unit::strength::max_hp_displayed(self, &self.units[t]) as i32;
             if units::SHIELD_ENABLED[id] != 0 {
-                m += i32::from(units::SHIELD_AMOUNT[id]);
+                m += i32::from(self.unit_shields(id));
             }
             ((m * 2 / 3).max(500) as u32) << 8
         } else {
             let level = self
                 .players
                 .upgrade_level(b.player, weapons::DAMAGE_UPGRADE[w]);
-            u32::from(weapons::DAMAGE_AMOUNT[w])
-                .wrapping_add(u32::from(weapons::DAMAGE_BONUS[w]).wrapping_mul(u32::from(level)))
+            u32::from(self.weapon_damage(w))
+                .wrapping_add(u32::from(self.weapon_bonus(w)).wrapping_mul(u32::from(level)))
                 << 8
         };
         let hit = Hit {
@@ -276,8 +276,8 @@ impl Game {
         let level = self
             .players
             .upgrade_level(u.player, weapons::DAMAGE_UPGRADE[wi]);
-        let bonus = weapons::DAMAGE_BONUS[wi].wrapping_mul(u16::from(level));
-        let amount = (u32::from(weapons::DAMAGE_AMOUNT[wi]) + u32::from(bonus)) << 8;
+        let bonus = self.weapon_bonus(wi).wrapping_mul(u16::from(level));
+        let amount = (u32::from(self.weapon_damage(wi)) + u32::from(bonus)) << 8;
         let hit = Hit {
             weapon: w,
             divisor: 1,
@@ -327,7 +327,7 @@ impl Game {
             d -= s;
         }
         if damage_type != 4 {
-            let armor = (u32::from(units::ARMOR[id]) + u32::from(self.armor_bonus(t))) << 8;
+            let armor = (u32::from(self.unit_armor(id)) + u32::from(self.armor_bonus(t))) << 8;
             d -= d.min(armor);
         }
         d = scale_for_size(damage_type, units::UNIT_SIZE[id], d);

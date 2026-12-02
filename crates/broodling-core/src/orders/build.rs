@@ -113,7 +113,7 @@ impl Game {
     /// 0x2C Build Self, Terran (`order_terran_build_self`), every frame.
     pub(super) fn order_terran_build_self(&mut self, b: Slot) {
         let u = &self.units[b];
-        let max = units::HIT_POINTS[u.unit_id.index()];
+        let max = self.unit_hit_points(u.unit_id.index());
         let hp = i64::from(u.flingy.hp);
         match u.order_state {
             0 if hp > hp_milestone(1, max) => self.units[b].order_state = 1,
@@ -308,8 +308,8 @@ impl Game {
     /// Progress (`complete_building_construction`): `step_train(B, gain, false)`;
     /// a completed building ends the order.
     fn construction_progress(&mut self, scv: Slot, b: Slot) {
+        let max = self.unit_hit_points(self.units[b].unit_id.index());
         let u = &mut self.units[b];
-        let max = units::HIT_POINTS[u.unit_id.index()];
         u.flingy.hp = u.flingy.hp.wrapping_add(i32::from(u.build_gain.0)).min(max);
         if u.remaining_build_time != 0 {
             u.remaining_build_time -= 1;

@@ -7,7 +7,7 @@ use crate::game::{Game, Inexact};
 use crate::geom::xy_direction;
 use crate::list::Slot;
 use crate::orders::position_in_range;
-use broodling_rules::generated::{orders, techdata, weapons};
+use broodling_rules::generated::{orders, weapons};
 use broodling_rules::iscript::Animation;
 
 /// Pathing flag 0x2: the unit's path is not settled.
@@ -101,7 +101,7 @@ impl Game {
         if tech >= 0x2c {
             0
         } else {
-            techdata::ENERGY_COST[usize::from(tech)] << 8
+            self.tech_energy(usize::from(tech)) << 8
         }
     }
 

@@ -83,8 +83,8 @@ impl Game {
     ) -> bool {
         let p = usize::from(player);
         let i = id.index();
-        self.players.minerals[p] >= u32::from(units::MINERAL_COST[i])
-            && self.players.gas[p] >= u32::from(units::VESPENE_COST[i])
+        self.players.minerals[p] >= u32::from(self.unit_minerals(i))
+            && self.players.gas[p] >= u32::from(self.unit_gas(i))
             && (!check_supply || self.check_unit_supply(player, id))
     }
 
@@ -103,8 +103,8 @@ impl Game {
         self.units[unit].build_queue[(current + k) % 5] = id.0;
         if units::SPECIAL_ABILITY_FLAGS[id.index()] & flag::BUILDING == 0 {
             let p = usize::from(player);
-            self.players.minerals[p] -= u32::from(units::MINERAL_COST[id.index()]);
-            self.players.gas[p] -= u32::from(units::VESPENE_COST[id.index()]);
+            self.players.minerals[p] -= u32::from(self.unit_minerals(id.index()));
+            self.players.gas[p] -= u32::from(self.unit_gas(id.index()));
         }
         true
     }
@@ -208,9 +208,10 @@ impl Game {
             };
             let p = usize::from(u.player);
             let morph = matches!(u.unit_id.0, COCOON | LURKER_EGG);
+            let (minerals, gas) = (self.unit_minerals(ty), self.unit_gas(ty));
             let pl = &mut self.players;
-            pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(units::MINERAL_COST[ty]));
-            pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[ty]));
+            pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(minerals));
+            pl.gas[p] = pl.gas[p].wrapping_add(u32::from(gas));
             if morph {
                 self.revert_unit_morph(unit);
             } else {
@@ -227,9 +228,10 @@ impl Game {
         }
         // `refund_unit_cost_to_player`: `(cost * 3) / 4` per resource.
         let (id, p) = (u.unit_id.index(), usize::from(u.player));
+        let (minerals, gas) = (self.unit_minerals(id), self.unit_gas(id));
         let pl = &mut self.players;
-        pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(units::MINERAL_COST[id]) * 3 / 4);
-        pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[id]) * 3 / 4);
+        pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(minerals) * 3 / 4);
+        pl.gas[p] = pl.gas[p].wrapping_add(u32::from(gas) * 3 / 4);
         self.kill_unit(unit);
         true
     }
@@ -391,10 +393,11 @@ impl Game {
             self.cancel_unit(child);
         } else if units::SPECIAL_ABILITY_FLAGS[usize::from(t)] & flag::BUILDING == 0 {
             let p = usize::from(u.player);
+            let t = usize::from(t);
+            let (minerals, gas) = (self.unit_minerals(t), self.unit_gas(t));
             let pl = &mut self.players;
-            pl.minerals[p] =
-                pl.minerals[p].wrapping_add(u32::from(units::MINERAL_COST[usize::from(t)]));
-            pl.gas[p] = pl.gas[p].wrapping_add(u32::from(units::VESPENE_COST[usize::from(t)]));
+            pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(minerals));
+            pl.gas[p] = pl.gas[p].wrapping_add(u32::from(gas));
         }
         // The shift: close up from the cancelled slot, at most 4 - k times.
         let q = &mut self.units[unit].build_queue;

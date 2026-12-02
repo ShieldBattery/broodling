@@ -177,8 +177,8 @@ impl Game {
         u.remaining_build_time = u.remaining_build_time.saturating_sub(1);
         let gain = i32::from(u.build_gain.0);
         self.add_hitpoints(b, gain);
+        let shields = i32::from(self.unit_shields(self.units[b].unit_id.index())) << 8;
         let u = &mut self.units[b];
-        let shields = i32::from(units::SHIELD_AMOUNT[u.unit_id.index()]) << 8;
         u.shields = shields.min(u.shields + i32::from(u.build_gain.1));
     }
 

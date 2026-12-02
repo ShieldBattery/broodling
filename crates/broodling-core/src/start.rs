@@ -9,7 +9,7 @@
 mod map;
 mod shared_control;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use crate::creep::{requires_creep, spreads_creep};
 use crate::game::{Game, GameConfig};
@@ -110,6 +110,7 @@ impl Game {
         g.pylon_refresh = true;
         g.players = Players::from_setup(&setup.players, STARTING_MINERALS);
         g.play = crate::setup::Play::of(setup);
+        g.rules_overrides.clone_from(&setup.rules_overrides);
         // `cache_initial_player_types_and_races`: the header's races; a team
         // game's lobby races and main players, which the header does not hold, come with the
         // setup (ShieldBattery's `Sbat`) and are written where ShieldBattery writes them, before

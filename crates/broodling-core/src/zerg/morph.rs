@@ -103,8 +103,9 @@ impl Game {
         self.transform_unit(unit, UnitId(egg));
         // `unit_set_buttons_if_allowed(unit, unit_id(unit))`.
         self.set_buttons(unit, egg);
+        let build_time = self.unit_build_time(t.index());
         let u = &mut self.units[unit];
-        u.remaining_build_time = units::BUILD_TIME[t.index()];
+        u.remaining_build_time = build_time;
         u.order_state = 1;
     }
 

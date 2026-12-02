@@ -53,10 +53,12 @@ impl Game {
     fn upgrade_cost(&self, player: u8, u: u8) -> (u16, u16) {
         let level = u16::from(self.players.upgrade_level(player, u));
         let i = usize::from(u);
-        let m = upgrades::MINERAL_COST_BASE[i]
-            .wrapping_add(upgrades::MINERAL_COST_FACTOR[i].wrapping_mul(level));
-        let g = upgrades::GAS_COST_BASE[i]
-            .wrapping_add(upgrades::GAS_COST_FACTOR[i].wrapping_mul(level));
+        let m = self
+            .upgrade_mineral_base(i)
+            .wrapping_add(self.upgrade_mineral_factor(i).wrapping_mul(level));
+        let g = self
+            .upgrade_gas_base(i)
+            .wrapping_add(self.upgrade_gas_factor(i).wrapping_mul(level));
         (m, g)
     }
 
@@ -92,13 +94,14 @@ impl Game {
             return false;
         }
         let player = self.units[unit].player;
-        let (m, g) = (techdata::MINERAL_COST[t], techdata::GAS_COST[t]);
+        let (m, g) = (self.tech_minerals(t), self.tech_gas(t));
         if !self.can_pay(player, m, g) {
             return false;
         }
+        let time = self.tech_time(t);
         let b = &mut self.units[unit].building;
         b.tech = tech;
-        b.research_time = techdata::RESEARCH_TIME[t];
+        b.research_time = time;
         self.pay(player, m, g, false);
         self.players.researching[usize::from(player)] |= 1 << t;
         self.unit_set_animation(unit, Animation::IsWorking, true);
@@ -117,9 +120,10 @@ impl Game {
             return false;
         }
         let level = self.players.upgrade_level(player, upgrade);
-        let time = upgrades::RESEARCH_TIME_FACTOR[i]
+        let time = self
+            .upgrade_time_factor(i)
             .wrapping_mul(u16::from(level))
-            .wrapping_add(upgrades::RESEARCH_TIME_BASE[i]);
+            .wrapping_add(self.upgrade_time_base(i));
         let b = &mut self.units[unit].building;
         b.upgrade = upgrade;
         b.research_time = time;
@@ -221,12 +225,7 @@ impl Game {
         let player = self.units[unit].player;
         let tech = self.units[unit].building.tech;
         let t = usize::from(tech);
-        self.pay(
-            player,
-            techdata::MINERAL_COST[t],
-            techdata::GAS_COST[t],
-            true,
-        );
+        self.pay(player, self.tech_minerals(t), self.tech_gas(t), true);
         self.players.researching[usize::from(player)] &= !(1 << t);
         let b = &mut self.units[unit].building;
         b.tech = NO_TECH;
@@ -243,7 +242,7 @@ impl Game {
         }
         let player = self.units[unit].player;
         let t = usize::from(tech);
-        let (m, g) = (techdata::MINERAL_COST[t], techdata::GAS_COST[t]);
+        let (m, g) = (self.tech_minerals(t), self.tech_gas(t));
         self.pay(player, three_quarters(m), three_quarters(g), true);
         if tech < 64 {
             self.players.researching[usize::from(player)] &= !(1 << tech);

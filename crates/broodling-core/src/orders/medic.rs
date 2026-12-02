@@ -84,7 +84,7 @@ impl Game {
             && !self.units_are_enemies(m, t)
             && mu.player < 8
             && tu.player < 8
-            && tu.flingy.hp < units::HIT_POINTS[tu.unit_id.index()]
+            && tu.flingy.hp < self.unit_hit_points(tu.unit_id.index())
             && !is_disabled(tu)
     }
 
@@ -108,7 +108,9 @@ impl Game {
             return Heal::OutOfRange;
         }
         let tu = &self.units[t];
-        let missing = units::HIT_POINTS[tu.unit_id.index()].wrapping_sub(tu.flingy.hp) as u32;
+        let missing = self
+            .unit_hit_points(tu.unit_id.index())
+            .wrapping_sub(tu.flingy.hp) as u32;
         let a = missing.min(MAX_HEAL);
         let cost = (a >> 1) as u16;
         if self.units[m].energy < cost {

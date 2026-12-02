@@ -34,12 +34,12 @@ const COMMAND_CENTER: u16 = 0x6a;
 /// `unit_can_be_infested` (`spells.md` 3.7): a completed Command Center below half
 /// its displayed hit points (signed division; the maximum is the Command Center's, or the
 /// displayed hit points, or 1, when that is 0).
-pub(crate) fn can_be_infested(u: &crate::unit::Unit) -> bool {
+pub(crate) fn can_be_infested(g: &Game, u: &crate::unit::Unit) -> bool {
     if u.status_flags & status::COMPLETED == 0 || u.unit_id.0 != COMMAND_CENTER {
         return false;
     }
     let displayed = (u.flingy.hp + 0xff) >> 8;
-    let mut max = units::HIT_POINTS[usize::from(COMMAND_CENTER)] >> 8;
+    let mut max = g.unit_hit_points(usize::from(COMMAND_CENTER)) >> 8;
     if max == 0 {
         max = if displayed != 0 { displayed } else { 1 };
     }
@@ -136,7 +136,7 @@ impl Game {
             }
             // The queen family (`unit_is_queen_family`) attacks only what it can
             // infest.
-            0x2d | 0x31 => can_be_infested(&self.units[t]),
+            0x2d | 0x31 => can_be_infested(self, &self.units[t]),
             // The game then refuses an Arbiter (0x47 only) whose AI pointer is set.
             //Only a computer player's units have one, and
             // `Game::start` refuses computer players, so the arm cannot fire here.

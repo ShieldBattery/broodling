@@ -322,9 +322,10 @@ impl Game {
     /// `spend_cached_resources`: the type's minerals and gas.
     pub(crate) fn spend_unit_cost(&mut self, player: u8, ty: UnitId) {
         let p = usize::from(player);
+        let (minerals, gas) = (self.unit_minerals(ty.index()), self.unit_gas(ty.index()));
         let pl = &mut self.players;
-        pl.minerals[p] = pl.minerals[p].wrapping_sub(u32::from(units::MINERAL_COST[ty.index()]));
-        pl.gas[p] = pl.gas[p].wrapping_sub(u32::from(units::VESPENE_COST[ty.index()]));
+        pl.minerals[p] = pl.minerals[p].wrapping_sub(u32::from(minerals));
+        pl.gas[p] = pl.gas[p].wrapping_sub(u32::from(gas));
     }
 
     /// Build (0x0c, `recv_build`).

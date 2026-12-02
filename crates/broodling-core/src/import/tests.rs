@@ -30,6 +30,7 @@ fn setup() -> GameSetup {
         shared_control: None,
         dispatch: crate::setup::Dispatch::Stock,
         logic: crate::setup::LogicVersion::default(),
+        rules_overrides: None,
         map: MapSetup {
             width: 64,
             height: 64,

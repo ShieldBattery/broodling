@@ -65,15 +65,15 @@ impl Game {
     /// `step_unit_timers` for one unit.
     pub(crate) fn step_unit_timers(&mut self, unit: Slot) {
         let hidden = self.unit_hidden(unit);
+        let id = self.units[unit].unit_id.index();
+        let max_shields = i32::from(self.unit_shields(id)) << 8;
         let u = &mut self.units[unit];
-        let id = u.unit_id.index();
         u.order_timer = countdown(u.order_timer);
         for c in &mut u.cooldowns {
             *c = countdown(*c);
         }
         if units::SHIELD_ENABLED[id] != 0 {
-            let max = i32::from(units::SHIELD_AMOUNT[id]) << 8;
-            u.shields = regenerate_shields(u.shields, max);
+            u.shields = regenerate_shields(u.shields, max_shields);
         }
         if matches!(u.unit_id.0, 0x25 | 0x36) && u.cooldowns[0] == 0 {
             u.order_wait = 0;
@@ -92,7 +92,8 @@ impl Game {
         }
         let rf = units::SPECIAL_ABILITY_FLAGS[id];
         let u = &self.units[unit];
-        if rf & flag::REGENERATES != 0 && u.flingy.hp > 0 && u.flingy.hp != units::HIT_POINTS[id] {
+        if rf & flag::REGENERATES != 0 && u.flingy.hp > 0 && u.flingy.hp != self.unit_hit_points(id)
+        {
             self.add_hitpoints(unit, 4);
         }
         if rf & flag::SPELLCASTER != 0 && self.units[unit].status_flags & status::HALLUCINATION == 0
@@ -113,7 +114,7 @@ impl Game {
         let terran = units::STAR_EDIT_GROUP_FLAGS[id] & TERRAN != 0;
         let building =
             u.status_flags & status::GROUNDED_BUILDING != 0 || rf & flag::FLYING_BUILDING != 0;
-        if terran && building && burns(u.flingy.hp, units::HIT_POINTS[id]) {
+        if terran && building && burns(u.flingy.hp, self.unit_hit_points(id)) {
             let player = u.last_attacking_player;
             self.damage_unit(unit, 20, Slot::NONE, player, true);
         }
@@ -158,8 +159,8 @@ impl Game {
 
     /// `unit_add_hitpoints`: add and clamp to the rules maximum.
     pub(crate) fn add_hitpoints(&mut self, unit: Slot, n: i32) {
+        let max = self.unit_hit_points(self.units[unit].unit_id.index());
         let u = &mut self.units[unit];
-        let max = units::HIT_POINTS[u.unit_id.index()];
         u.flingy.hp = u.flingy.hp.wrapping_add(n).min(max);
         if self.units[unit].status_flags & status::COMPLETED != 0 {
             self.update_strength(unit);

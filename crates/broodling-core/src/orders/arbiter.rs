@@ -5,7 +5,7 @@ use crate::finder::Rect;
 use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
-use broodling_rules::generated::{techdata, units};
+use broodling_rules::generated::units;
 use broodling_rules::{OrderId, SpriteId};
 
 const ARBITER: usize = 0x47;
@@ -127,7 +127,7 @@ impl Game {
             }
             return self.begin_next_queued_or_idle_order(unit);
         }
-        let cost = techdata::ENERGY_COST[RECALL_TECH] << 8;
+        let cost = self.tech_energy(RECALL_TECH) << 8;
         if self.units[unit].energy < cost {
             return self.begin_next_queued_or_idle_order(unit);
         }

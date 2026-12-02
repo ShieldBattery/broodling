@@ -6,7 +6,7 @@ use crate::game::Game;
 use crate::geom::{Point, xy_direction};
 use crate::list::Slot;
 use crate::unit::status;
-use broodling_rules::generated::{techdata, units};
+use broodling_rules::generated::units;
 
 /// units.dat special ability flag: a building.
 const BUILDING: u32 = 0x1;
@@ -28,7 +28,7 @@ impl Game {
             self.begin_next_queued_or_idle_order(caster);
             return false;
         }
-        if self.units[caster].energy < techdata::ENERGY_COST[usize::from(tech)] << 8 {
+        if self.units[caster].energy < self.tech_energy(usize::from(tech)) << 8 {
             self.begin_next_queued_or_idle_order(caster);
             return false;
         }
@@ -77,7 +77,7 @@ impl Game {
             }
             // Hallucination: anything but an Interceptor or a building.
             0x14 => !building && tu.unit_id.0 != 0x49,
-            0x0c => crate::combat::can_be_infested(tu),
+            0x0c => crate::combat::can_be_infested(self, tu),
             // Mind Control: another player's non-building, not a Spider Mine, Larva, Egg, Cocoon,
             // Interceptor, Scarab or Lurker Egg.
             0x1b => {

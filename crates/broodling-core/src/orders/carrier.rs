@@ -49,7 +49,7 @@ impl Game {
         if c.is_none() {
             return;
         }
-        self.units[c].shields = i32::from(units::SHIELD_AMOUNT[self.units[c].unit_id.index()]) << 8;
+        self.units[c].shields = i32::from(self.unit_shields(self.units[c].unit_id.index())) << 8;
         let base = self.sprites[self.units[unit].flingy.sprite].elevation;
         let sprite = self.units[c].flingy.sprite;
         self.set_sprite_elevation_relative(sprite, base, -1);
@@ -169,7 +169,7 @@ impl Game {
     /// 0x40 Strafe Unit (`order_interceptor_attack`).
     pub(super) fn order_interceptor_attack(&mut self, unit: Slot) {
         let parent = self.units[unit].hangar_parent;
-        let low = (u32::from(units::SHIELD_AMOUNT[usize::from(INTERCEPTOR)]) << 8) >> 2;
+        let low = (u32::from(self.unit_shields(usize::from(INTERCEPTOR))) << 8) >> 2;
         if parent.is_some() && self.units[unit].shields < low as i32 {
             return self.issue_immediate_order_without_target(unit, INTERCEPTOR_RETURN);
         }

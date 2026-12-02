@@ -45,7 +45,7 @@ impl Game {
             self.show_unit(copy);
         }
         // `unit_spend_energy`: prepare checked the cost; the sound is local.
-        let cost = broodling_rules::generated::techdata::ENERGY_COST[usize::from(HALLUCINATION)];
+        let cost = self.tech_energy(usize::from(HALLUCINATION));
         self.units[unit].energy -= cost << 8;
         let t = self.units[unit].order_target.unit;
         self.add_top_overlay_to_subunit_or_self(t, FLASH);
@@ -78,9 +78,10 @@ impl Game {
             self.count_unit(cur, -1);
             self.set_buttons(cur, 0xf4);
             let id = self.units[cur].unit_id;
+            let hp = self.unit_hit_points(id.index());
             let u = &mut self.units[cur];
             u.status_flags |= status::HALLUCINATION | status::COMPLETED;
-            u.flingy.hp = units::HIT_POINTS[id.index()];
+            u.flingy.hp = hp;
             // The counters are skipped for a hallucination.
             let idle = OrderId(units::HUMAN_AI_IDLE[id.index()]);
             self.issue_immediate_order_without_target(cur, idle);

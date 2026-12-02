@@ -198,7 +198,7 @@ impl Game {
             return;
         }
         let e = self.units[irradiated].effects;
-        let amount = (u32::from(weapons::DAMAGE_AMOUNT[IRRADIATE]) << 8)
+        let amount = (u32::from(self.weapon_damage(IRRADIATE)) << 8)
             / u32::from(weapons::WEAPON_COOLDOWN[IRRADIATE]);
         let hit = Hit {
             weapon: IRRADIATE as u8,
@@ -398,7 +398,7 @@ impl Game {
         self.units[unit].effects.plague -= 1;
         // `apply_plague_damage_tick`: `(damage << 8) / 76` of weapon 0x3C, only
         // while the hp stay above it, so it never kills; no attacker and player -1.
-        let amount = (u32::from(weapons::DAMAGE_AMOUNT[PLAGUE]) << 8) / PLAGUE_DIVISOR;
+        let amount = (u32::from(self.weapon_damage(PLAGUE)) << 8) / PLAGUE_DIVISOR;
         let u = &self.units[unit];
         if u.status_flags & status::INVINCIBLE == 0 && u.flingy.hp > amount as i32 {
             self.damage_unit(unit, amount, Slot::NONE, 0xff, true);

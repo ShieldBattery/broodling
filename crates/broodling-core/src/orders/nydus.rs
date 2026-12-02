@@ -32,7 +32,7 @@ impl Game {
             return self.begin_next_queued_or_idle_order(canal);
         };
         self.switch_construction_image(exit, true);
-        let max = units::HIT_POINTS[NYDUS_CANAL.index()] as u32;
+        let max = self.unit_hit_points(NYDUS_CANAL.index()) as u32;
         self.units[exit].flingy.hp = (max / 10) as i32;
         self.issue_immediate_order_without_target(exit, ZERG_BUILD_SELF);
         self.set_buttons(exit, EXIT_CARD);

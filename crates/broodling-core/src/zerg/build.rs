@@ -237,7 +237,7 @@ impl Game {
         };
         self.set_buttons(unit, card);
         self.switch_construction_image(unit, true);
-        let max = units::HIT_POINTS[self.units[unit].unit_id.index()] as u32;
+        let max = self.unit_hit_points(self.units[unit].unit_id.index()) as u32;
         self.units[unit].flingy.hp = (max / 10) as i32;
         self.issue_immediate_order_without_target(unit, ZERG_BUILD_SELF);
         let u = &mut self.units[unit];
@@ -253,7 +253,7 @@ impl Game {
         } else {
             u.unit_id
         };
-        let bt = u32::from(units::BUILD_TIME[q.index()]);
+        let bt = u32::from(self.unit_build_time(q.index()));
         let remaining = u32::from(u.remaining_build_time);
         match u.order_state {
             0 => {
@@ -329,8 +329,9 @@ impl Game {
             self.units[unit].status_flags &= !status::COMPLETED;
             self.transform_unit(unit, q);
             let previous = UnitId(self.units[unit].previous_unit_id);
-            let hp = units::HIT_POINTS[q.index()]
-                .wrapping_sub(units::HIT_POINTS[previous.index()])
+            let hp = self
+                .unit_hit_points(q.index())
+                .wrapping_sub(self.unit_hit_points(previous.index()))
                 .wrapping_add(h);
             self.set_hp(unit, hp.max(0x100));
             self.units[unit].remaining_build_time = 0;
@@ -378,7 +379,7 @@ impl Game {
         self.units[unit].status_flags &= !status::COMPLETED;
         self.set_buttons(unit, MORPHING_CARD);
         self.switch_construction_image(unit, true);
-        self.units[unit].remaining_build_time = units::BUILD_TIME[q.index()];
+        self.units[unit].remaining_build_time = self.unit_build_time(q.index());
         self.issue_immediate_order_without_target(unit, ZERG_BUILD_SELF);
         self.unit_set_animation(unit, Animation::SpecialState1, true);
     }

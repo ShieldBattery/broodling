@@ -36,7 +36,7 @@ impl Game {
             && u.status_flags & status::CAN_MOVE != 0
             && u.status_flags & status::GROUNDED_BUILDING == 0
             && crate::command::race_of(u.unit_id) == 2
-            && u.shields < i32::from(units::SHIELD_AMOUNT[i]) << 8
+            && u.shields < i32::from(self.unit_shields(i)) << 8
             && b.status_flags & status::COMPLETED != 0
             && b.energy != 0
             && !is_disabled(b)
@@ -119,7 +119,7 @@ impl Game {
         if self.units[b].order_target.unit.is_none() {
             self.units[b].order_target.unit = unit;
         }
-        let max = i32::from(units::SHIELD_AMOUNT[self.units[unit].unit_id.index()]) << 8;
+        let max = i32::from(self.unit_shields(self.units[unit].unit_id.index())) << 8;
         let shields = self.units[unit].shields;
         let (gain, cost) = recharge_step(max.wrapping_sub(shields), self.units[b].energy);
         self.units[unit].shields = shields.wrapping_add(gain).min(max);

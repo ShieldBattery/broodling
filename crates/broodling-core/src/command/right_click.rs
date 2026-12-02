@@ -243,7 +243,7 @@ impl Game {
         race_of(t.unit_id) == 1
             && rules_flags(t.unit_id) & flag::MECHANICAL != 0
             && t.status_flags & status::COMPLETED != 0
-            && t.flingy.hp < units::HIT_POINTS[t.unit_id.index()]
+            && t.flingy.hp < self.unit_hit_points(t.unit_id.index())
     }
 
     /// Action 2, move without attacking.

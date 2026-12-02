@@ -202,6 +202,9 @@ pub struct Game {
     /// How the game is played: the game's `is_replay` and `is_multiplayer` and what goes with
     /// them (`docs/spec/live-vs-replay.md`).
     pub(crate) play: crate::setup::Play,
+    /// The rules fields the map overwrites, read through the accessors in
+    /// `crate::rules_overrides`; `None` reads the baked tables. Map data, not state.
+    pub(crate) rules_overrides: Option<Box<crate::rules_overrides::RulesOverrides>>,
     /// Set while the frame's commands run: ShieldBattery's order queue limit tells an order a
     /// command issued from one the game inserts (`LogicFix::OrderQueueLimits`).
     pub(crate) processing_commands: bool,
@@ -285,6 +288,7 @@ impl Game {
             brood_war: config.brood_war,
             alliances_allowed: false,
             play: crate::setup::Play::default(),
+            rules_overrides: None,
             processing_commands: false,
             command_user: 0,
             unique_command_user: 0,

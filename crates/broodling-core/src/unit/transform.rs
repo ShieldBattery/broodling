@@ -168,6 +168,8 @@ impl Game {
         {
             self.sprites[new_sprite].player = p;
         }
+        let m_new = self.unit_hit_points(to.index()) >> 8;
+        let m_old = self.unit_hit_points(old.index()) >> 8;
         let u = &mut self.units[unit];
         u.resource = resource;
         u.larva_weights = larva;
@@ -177,8 +179,6 @@ impl Game {
         u.status_flags &= !status::DISABLED;
         // `(M_new >> 8) * (hp >> 8) / (M_old >> 8) << 8`, 0 raised to 1; an old maximum below
         // one point (a turret's) gives 0x100.
-        let m_new = units::HIT_POINTS[to.index()] >> 8;
-        let m_old = units::HIT_POINTS[old.index()] >> 8;
         u.flingy.hp = if m_old == 0 {
             0x100
         } else {
@@ -287,7 +287,7 @@ impl Game {
         if sprite.is_some() {
             self.create_image(sprite, GAS_BUILDING_BASE, (0, 0), Placement::AfterMain);
         }
-        self.units[geyser].flingy.hp = (units::HIT_POINTS[ty.index()] as u32 / 10) as i32;
+        self.units[geyser].flingy.hp = (self.unit_hit_points(ty.index()) as u32 / 10) as i32;
         Some(geyser)
     }
 
@@ -306,12 +306,13 @@ impl Game {
         self.units[unit].status_flags &= !status::COMPLETED;
         let geyser = UnitId(VESPENE_GEYSER);
         self.transform_unit(unit, geyser);
+        let hp = self.unit_hit_points(geyser.index());
         let u = &mut self.units[unit];
         u.order = broodling_rules::OrderId(units::HUMAN_AI_IDLE[geyser.index()]);
         u.order_target = crate::flingy::Target::default();
         u.order_state = 0;
         u.order_fow_unit = crate::orders::NO_FOW;
-        u.flingy.hp = units::HIT_POINTS[geyser.index()];
+        u.flingy.hp = hp;
         self.change_unit_player(unit, 11, false);
         let sprite = self.units[unit].flingy.sprite;
         if sprite.is_some() {

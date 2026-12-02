@@ -39,6 +39,7 @@ mod requirements;
 mod research;
 pub mod resource_areas;
 pub mod rng;
+pub mod rules_overrides;
 pub mod ruleset;
 pub mod scores;
 mod scratch;

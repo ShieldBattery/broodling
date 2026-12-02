@@ -6,7 +6,7 @@ use crate::list::Slot;
 use crate::sprite::Placement;
 use crate::unit::status;
 use broodling_rules::ImageId;
-use broodling_rules::generated::{images, units};
+use broodling_rules::generated::images;
 use broodling_rules::lo::{LoKind, overlay_table};
 
 /// Flame slots per building, and the first small and large flame images.
@@ -88,7 +88,7 @@ impl Game {
         {
             return;
         }
-        let max = units::HIT_POINTS[u.unit_id.index()];
+        let max = self.unit_hit_points(u.unit_id.index());
         let sprite = u.flingy.sprite;
         let Some(t) = target_state(max, self.unit_flame_states(unit), u.flingy.hp) else {
             return self.mark_inexact(Inexact::NonStock("a flame step of zero"));
@@ -218,6 +218,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use broodling_rules::generated::units;
 
     #[test]
     fn full_hit_points_call_for_every_state() {

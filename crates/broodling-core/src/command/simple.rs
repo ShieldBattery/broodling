@@ -178,10 +178,11 @@ impl Game {
             if u.status_flags & status::REQUIRES_DETECTOR != 0 {
                 continue;
             }
-            let Some(&cost) = techdata::ENERGY_COST.get(usize::from(tech)) else {
+            let tech = usize::from(tech);
+            if tech >= techdata::COUNT {
                 continue;
-            };
-            let cost = cost << 8;
+            }
+            let cost = self.tech_energy(tech) << 8;
             if u.energy < cost {
                 continue;
             }

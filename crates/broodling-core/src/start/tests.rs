@@ -6,7 +6,7 @@ use crate::ruleset::GameSource;
 use crate::setup::{MapSetup, PlayerSetup};
 use crate::terrain::flags::bit;
 
-fn setup() -> GameSetup {
+pub(crate) fn setup() -> GameSetup {
     let mut players = [PlayerSetup::default(); 12];
     players[0] = PlayerSetup {
         kind: player_kind::HUMAN,
@@ -34,6 +34,7 @@ fn setup() -> GameSetup {
         shared_control: None,
         dispatch: crate::setup::Dispatch::Stock,
         logic: crate::setup::LogicVersion::default(),
+        rules_overrides: None,
     }
 }
 

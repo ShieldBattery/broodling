@@ -7,6 +7,7 @@
 //! are game rules. Producing a setup from a replay or a lobby is another crate's job.
 
 use crate::limits::PoolLimits;
+use crate::rules_overrides::RulesOverrides;
 use crate::ruleset::GameSource;
 use crate::terrain::MapTiles;
 
@@ -150,6 +151,8 @@ pub struct GameSetup {
     pub dispatch: Dispatch,
     /// The ShieldBattery game logic version and disabled fixes the game was played with.
     pub logic: LogicVersion,
+    /// The rules fields the map overwrites for this game; `None` plays the baked tables.
+    pub rules_overrides: Option<Box<RulesOverrides>>,
 }
 
 impl GameSetup {

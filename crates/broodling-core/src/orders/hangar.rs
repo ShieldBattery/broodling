@@ -202,7 +202,7 @@ impl Game {
             }
             3 => {
                 // One damaged Interceptor inside, the first in list order, per frame.
-                let max = units::HIT_POINTS[INTERCEPTOR as usize];
+                let max = self.unit_hit_points(INTERCEPTOR as usize);
                 let hurt = self.units[unit]
                     .hangar_inside
                     .iter(&self.units.hangar_links)
@@ -240,7 +240,9 @@ impl Game {
             .last()
             .unwrap_or(first);
         let id = self.units[sel].unit_id.0;
-        if id == INTERCEPTOR && self.units[sel].flingy.hp < units::HIT_POINTS[usize::from(id)] / 2 {
+        if id == INTERCEPTOR
+            && self.units[sel].flingy.hp < self.unit_hit_points(usize::from(id)) / 2
+        {
             return Slot::NONE;
         }
         let mut pos = self.unit_pos(parent);

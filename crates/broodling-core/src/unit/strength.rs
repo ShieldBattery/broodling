@@ -7,6 +7,7 @@
 //! demand instead.
 
 use super::{Unit, status};
+use crate::game::Game;
 use broodling_rules::generated::{units, weapons};
 
 /// units.dat special ability flag: spellcaster.
@@ -20,20 +21,20 @@ const BUNKER: u16 = 0x7d;
 /// `compute_unit_weapon_strength(type, weapon)`: `trunc(sqrt(x) * 758 / 100)` in
 /// doubles, with `x` from the weapon's range, cooldown, damage and projectile count and the
 /// type's hit points and shields, all in 32-bit integer arithmetic.
-fn weapon_strength(id: usize, w: u8) -> u32 {
+fn weapon_strength(g: &Game, id: usize, w: u8) -> u32 {
     let shields = if units::SHIELD_ENABLED[id] != 0 {
-        u32::from(units::SHIELD_AMOUNT[id])
+        u32::from(g.unit_shields(id))
     } else {
         0
     };
-    let health = ((units::HIT_POINTS[id] >> 8) as u32).wrapping_add(shields);
+    let health = ((g.unit_hit_points(id) >> 8) as u32).wrapping_add(shields);
     if health == 0 {
         return 0;
     }
     let wi = usize::from(w);
     // A zero cooldown has no defined result; no stock weapon has one.
     let cooldown = u32::from(weapons::WEAPON_COOLDOWN[wi]).max(1);
-    let damage = u32::from(weapons::DAMAGE_AMOUNT[wi]);
+    let damage = u32::from(g.weapon_damage(wi));
     let count = u32::from(weapons::PROJECTILE_COUNT[wi]);
     let reach = (weapons::MAXIMUM_RANGE[wi] / cooldown)
         .wrapping_mul(count)
@@ -56,7 +57,7 @@ const fn adjust(id: u16, s: u32) -> u32 {
 }
 
 /// The type table entry for `row` (0 air, 1 ground), as `resolve_built_unit_id` fills it.
-pub(crate) fn type_strength(id: u16, row: usize) -> u32 {
+pub(crate) fn type_strength(g: &Game, id: u16, row: usize) -> u32 {
     if NO_STRENGTH.contains(&id) {
         return 0;
     }
@@ -72,7 +73,7 @@ pub(crate) fn type_strength(id: u16, row: usize) -> u32 {
         if w == NO_WEAPON {
             1
         } else {
-            adjust(id, weapon_strength(usize::from(id), w))
+            adjust(id, weapon_strength(g, usize::from(id), w))
         }
     };
     let air = side(units::AIR_WEAPON[usize::from(attacker)]);
@@ -93,15 +94,15 @@ const fn hp_displayed(u: &Unit) -> u32 {
 
 /// `unit_max_hitpoints_displayed`: the type's whole hit points, or the current
 /// ones when that is 0, at least 1.
-pub(crate) fn max_hp_displayed(u: &Unit) -> u32 {
-    let m = (units::HIT_POINTS[u.unit_id.index()] >> 8) as u32;
+pub(crate) fn max_hp_displayed(g: &Game, u: &Unit) -> u32 {
+    let m = (g.unit_hit_points(u.unit_id.index()) >> 8) as u32;
     if m != 0 { m } else { hp_displayed(u).max(1) }
 }
 
-fn max_shields(u: &Unit) -> u32 {
+fn max_shields(g: &Game, u: &Unit) -> u32 {
     let i = u.unit_id.index();
     if units::SHIELD_ENABLED[i] != 0 {
-        u32::from(units::SHIELD_AMOUNT[i])
+        u32::from(g.unit_shields(i))
     } else {
         0
     }
@@ -119,20 +120,20 @@ fn current_health(u: &Unit) -> u32 {
 
 /// `unit_calculate_strength(unit, row)`. `used_space` is a Bunker's
 /// `transport_used_space`.
-pub(crate) fn unit_strength(u: &Unit, row: usize, used_space: u32) -> u16 {
+pub(crate) fn unit_strength(g: &Game, u: &Unit, row: usize, used_space: u32) -> u16 {
     let id = u.unit_id.0;
     if NO_STRENGTH.contains(&id) {
         return 0;
     }
     let hallucination = u.status_flags & status::HALLUCINATION != 0;
-    let max = max_hp_displayed(u).wrapping_add(max_shields(u));
+    let max = max_hp_displayed(g, u).wrapping_add(max_shields(g, u));
     if hallucination && (current_health(u) as i32) < (max as i32) {
         return 0;
     }
     let mut base = if id == BUNKER {
-        used_space.wrapping_mul(type_strength(0, row))
+        used_space.wrapping_mul(type_strength(g, 0, row))
     } else {
-        type_strength(id, row)
+        type_strength(g, id, row)
     };
     if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & SPELLCASTER != 0 && !hallucination {
         base = base.wrapping_add(u32::from(u.energy >> 8) >> 1);
@@ -141,7 +142,7 @@ pub(crate) fn unit_strength(u: &Unit, row: usize, used_space: u32) -> u16 {
     (current_health(u).wrapping_mul(base) / divisor) as u16
 }
 
-impl crate::game::Game {
+impl Game {
     /// `unit_update_strength`.
     pub(crate) fn update_strength(&mut self, unit: crate::list::Slot) {
         let used = if self.units[unit].unit_id.0 == BUNKER {
@@ -150,7 +151,10 @@ impl crate::game::Game {
             0
         };
         let u = &self.units[unit];
-        let strength = (unit_strength(u, 0, used), unit_strength(u, 1, used));
+        let strength = (
+            unit_strength(self, u, 0, used),
+            unit_strength(self, u, 1, used),
+        );
         self.units[unit].strength = strength;
     }
 
@@ -173,10 +177,14 @@ mod tests {
     #[test]
     fn type_table_follows_the_witnesses() {
         // Pole Star frame 2206: a completed SCV reads air 0, ground 23.
-        assert_eq!((type_strength(7, 0), type_strength(7, 1)), (0, 23));
+        let g = crate::testkit::game();
+        assert_eq!((type_strength(&g, 7, 0), type_strength(&g, 7, 1)), (0, 23));
         // No weapon on either side: 1 and 1.
-        assert_eq!((type_strength(0xb0, 0), type_strength(0xb0, 1)), (1, 1));
-        assert_eq!(type_strength(0x23, 1), 0);
+        assert_eq!(
+            (type_strength(&g, 0xb0, 0), type_strength(&g, 0xb0, 1)),
+            (1, 1)
+        );
+        assert_eq!(type_strength(&g, 0x23, 1), 0);
     }
 
     #[test]
@@ -186,8 +194,9 @@ mod tests {
             ..Unit::default()
         };
         u.flingy.hp = units::HIT_POINTS[7];
-        assert_eq!(unit_strength(&u, 1, 0), 23);
+        let g = crate::testkit::game();
+        assert_eq!(unit_strength(&g, &u, 1, 0), 23);
         u.flingy.hp = units::HIT_POINTS[7] / 2;
-        assert_eq!(unit_strength(&u, 1, 0), 11);
+        assert_eq!(unit_strength(&g, &u, 1, 0), 11);
     }
 }

@@ -193,12 +193,13 @@ impl Game {
         };
         self.set_buttons(slot, card);
         let wireframe = self.rng.draw();
+        let max_hp = self.unit_hit_points(id.index());
         let u = &mut self.units[slot];
         u.wireframe_seed = wireframe as u8;
         u.flingy.hp = if is_subunit_type(id) {
             1
         } else {
-            (units::HIT_POINTS[id.index()] as u32 / 10) as i32
+            (max_hp as u32 / 10) as i32
         };
         u.order = if u.status_flags & status::GROUNDED_BUILDING != 0 {
             OrderId(units::HUMAN_AI_IDLE[id.index()])
@@ -329,9 +330,11 @@ impl Game {
         if sprite.is_some() {
             self.set_sprite_elevation(sprite, elevation);
         }
+        let (max_hp, max_shields) = (self.unit_hit_points(i), self.unit_shields(i));
+        let build_time = self.unit_build_time(i);
         let u: &mut Unit = &mut self.units[slot];
         u.last_attacking_player = 8;
-        u.shields = i32::from(units::SHIELD_AMOUNT[i]) << 8;
+        u.shields = i32::from(max_shields) << 8;
         u.energy = energy;
         let mut flags = u.status_flags;
         set_bit(
@@ -358,11 +361,10 @@ impl Game {
         let states = self.unit_flame_states(slot);
         let u: &mut Unit = &mut self.units[slot];
         u.overlay_state = states;
-        let build_time = units::BUILD_TIME[i];
         u.remaining_build_time = build_time.max(1);
-        u.build_gain.0 = build_hp_gain(units::HIT_POINTS[i], build_time);
+        u.build_gain.0 = build_hp_gain(max_hp, build_time);
         if units::SHIELD_ENABLED[i] != 0 && flags & status::GROUNDED_BUILDING != 0 {
-            let (shields, gain) = build_shield_gain(units::SHIELD_AMOUNT[i], build_time);
+            let (shields, gain) = build_shield_gain(max_shields, build_time);
             u.shields = shields;
             u.build_gain.1 = gain;
         }

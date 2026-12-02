@@ -169,7 +169,7 @@ impl Game {
         let i = id.index();
         let elements = e.valid_elements;
         if elements & 0x2 != 0 {
-            let max = units::HIT_POINTS[i];
+            let max = self.unit_hit_points(i);
             let mut hp = (max as u32).wrapping_mul(u32::from(e.hp_percent)) / 100;
             if hp == 0 {
                 hp = 1;
@@ -179,7 +179,7 @@ impl Game {
             self.set_hp(unit, (hp as i32).min(max));
         }
         if elements & 0x4 != 0 {
-            let max = u32::from(units::SHIELD_AMOUNT[i]);
+            let max = u32::from(self.unit_shields(i));
             let points = (max.wrapping_mul(u32::from(e.shield_percent)) / 100).min(max);
             self.units[unit].shields = (points << 8) as i32;
         }
