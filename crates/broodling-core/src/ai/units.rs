@@ -83,7 +83,7 @@ impl Game {
                 return;
             }
         } else if id.0 == MEDIC {
-            self.ai_unbuilt("a computer Medic's AI");
+            self.ai_medic_turn(u);
             return;
         }
         let idle = OrderId(units::COMPUTER_AI_IDLE[id.index()]);
@@ -101,8 +101,8 @@ impl Game {
                 let r = self.ai_try_progress_spending_request(u);
                 self.units[u].order_timer = if r { 45 } else { 3 };
             }
-            UnitAi::Military(_) => {
-                self.ai_unbuilt("unit_ai_military");
+            UnitAi::Military(m) => {
+                self.unit_ai_military(u, m);
                 self.units[u].order_timer = 3;
             }
             _ => self.issue_immediate_order_without_target(u, idle),

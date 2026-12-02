@@ -176,7 +176,11 @@ impl Game {
                 Flow::Next
             }
             0x1b..=0x1e => {
-                self.ai_mut().players[p].defense_units[usize::from(op - 0x1b)] = [0; 20];
+                // Each clears its build list and the use list of the same kind.
+                let k = usize::from(op - 0x1b);
+                let lists = &mut self.ai_mut().players[p].defense_units;
+                lists[k] = [0; 20];
+                lists[k + 4] = [0; 20];
                 Flow::Next
             }
             0x22 => {

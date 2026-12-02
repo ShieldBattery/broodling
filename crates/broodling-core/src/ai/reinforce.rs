@@ -1,6 +1,6 @@
 //! Region states 3 and 7 (`computer-ai.md` 5.5): a region that lost its defence asks a quiet
-//! neighbour for help, and the helper, once strong enough or tired of waiting, hands it over.
-//! Moving military and guard units between regions is not built and reports itself.
+//! neighbour for help, and the helper, once strong enough or tired of waiting, hands it over
+//! with its military. Moving guard units is not built and reports itself.
 
 use super::NONE;
 use super::regions::rflag;
@@ -149,9 +149,12 @@ impl Game {
             self.ai_mut().region_mut(p, target).detector = d;
             self.ai_mut().region_mut(p, r).detector = crate::list::Slot::NONE;
         }
-        if self.ai().region(p, r).military != NONE {
-            self.ai_unbuilt("moving an AI region's military to the region it reinforces");
-        }
+        // Its military goes to the target, but for units in a bunker without flag 0x20.
+        let campaign = self.campaign(p);
+        self.move_region_military((p, r), |g, u| {
+            let bunkered = g.units[u].status_flags & status::IN_BUNKER != 0;
+            (campaign || !bunkered).then_some((p, target))
+        });
         if self.ai().guard_lists[usize::from(p)] != NONE && self.guards_in_region(p, target) {
             self.ai_unbuilt("reassign_guard_ai_unit_to_region");
         }

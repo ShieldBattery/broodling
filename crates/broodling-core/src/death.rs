@@ -198,7 +198,7 @@ impl Game {
             self.units[unit].passengers = Default::default();
         }
         self.remove_references(unit, true);
-        self.ai_remove_unit(unit);
+        self.ai_remove_unit(unit, true);
         // `request_ai_target_ignore_reset_for_building`.
         if units::SPECIAL_ABILITY_FLAGS[id.index()] & 0x1 != 0
             && let Some(ai) = self.ai.as_deref_mut()

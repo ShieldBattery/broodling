@@ -32,7 +32,7 @@ impl Game {
 
     /// The box an attacker's range is measured from (`unit_collision_rect_distance`
     /// and its point form (unnamed)): a turret's is its base unit's.
-    pub(super) fn attacker_box(&self, unit: Slot) -> crate::finder::FinderBox {
+    pub(crate) fn attacker_box(&self, unit: Slot) -> crate::finder::FinderBox {
         if crate::collision::is_subunit_type(self.units[unit].unit_id) {
             self.unit_box(self.units[unit].subunit)
         } else {
@@ -77,6 +77,16 @@ impl Game {
             if auto {
                 self.flag_auto_attack(sub);
             }
+        }
+        // The tail for a sieged tank with AI whose target is out of range.
+        if self.units[unit].unit_id.0 == 0x1e
+            && self.unit_ai(unit) != crate::ai::UnitAi::None
+            && self.units[unit].order.0 != 0x63
+            && !self.target_in_current_weapon_range(unit, target)
+        {
+            self.mark_inexact(crate::game::Inexact::Unsupported(
+                "a computer Siege Tank's mode",
+            ));
         }
     }
 
@@ -197,17 +207,12 @@ impl Game {
         }
     }
 
-    /// `retaliate_against_previous_attacker` for a non-computer unit: true when it
-    /// attacked.
+    /// `retaliate_against_previous_attacker`: true when it attacked. A unit with
+    /// AI does nothing here and keeps its previous attacker.
     pub(crate) fn retaliate(&mut self, unit: Slot) -> bool {
         let p = self.units[unit].previous_attacker;
-        if p.is_none() {
+        if p.is_none() || self.unit_ai(unit) != crate::ai::UnitAi::None {
             return false;
-        }
-        if self.is_computer(self.units[unit].player) {
-            self.mark_inexact(crate::game::Inexact::Unsupported(
-                "a computer unit retaliating",
-            ));
         }
         if self.units_are_enemies(unit, p) && self.can_attack_unit(unit, p, true) {
             self.attack_unit(unit, p, true);
@@ -231,6 +236,10 @@ impl Game {
     /// `acquire_auto_attack_target(unit, order)`.
     pub(crate) fn acquire_auto_attack_target(&mut self, unit: Slot, order: OrderId) {
         if self.acquisition_range_of(unit) == 0 {
+            return;
+        }
+        if self.unit_ai(unit) != crate::ai::UnitAi::None {
+            self.ai_update_attack_target(unit, false);
             return;
         }
         let Some(t) = self.pick_auto_target(unit) else {
@@ -262,6 +271,9 @@ impl Game {
             || self.invisible_to(p, owner)
         {
             return true;
+        }
+        if self.unit_ai(unit) != crate::ai::UnitAi::None {
+            return !self.ai_update_attack_target(unit, false);
         }
         self.stop_moving(unit);
         self.interrupt_to_attack(unit, order, p);
@@ -295,18 +307,20 @@ impl Game {
         }
     }
 
-    /// `update_attack_target(unit)`, for a non-computer unit.
+    /// `update_attack_target(unit)`: a unit with AI keeps a friendly target and
+    /// retargets through its AI; a computer's unit drops ignored targets.
     pub(crate) fn update_attack_target(&mut self, unit: Slot) {
         if self.units[unit].status_flags & AUTO_ATTACK == 0 {
             return;
         }
-        if self.is_computer(self.units[unit].player) {
-            self.mark_inexact(crate::game::Inexact::Unsupported("ai_update_attack_target"));
-        }
+        let ai = self.unit_ai(unit) != crate::ai::UnitAi::None;
         let mut best = i32::MAX;
         let mut sel = self.units[unit].order_target.unit;
         if sel.is_some() {
-            if !self.can_attack_unit(unit, sel, true) {
+            if ai && !self.units_are_enemies(unit, sel) {
+                return;
+            }
+            if !self.can_attack_unit(unit, sel, true) || self.ai_should_ignore_target(unit, sel) {
                 sel = Slot::NONE;
             } else {
                 best = i32::from(self.target_priority(unit, sel));
@@ -320,7 +334,10 @@ impl Game {
         }
         let p = self.units[unit].previous_attacker;
         if p.is_some() {
-            if !self.can_attack_unit(unit, p, true) || !self.units_are_enemies(unit, p) {
+            if !self.can_attack_unit(unit, p, true)
+                || !self.units_are_enemies(unit, p)
+                || self.ai_should_ignore_target(unit, p)
+            {
                 self.units[unit].previous_attacker = Slot::NONE;
             } else {
                 let mut pp = i32::from(self.target_priority(unit, p));
@@ -332,6 +349,9 @@ impl Game {
                     best = pp;
                 }
             }
+        }
+        if (sel.is_none() || best != 0) && ai && self.ai_update_attack_target(unit, true) {
+            return;
         }
         if (sel.is_none() || best != 0)
             && let Some(c) = self.pick_auto_target(unit)
@@ -403,10 +423,11 @@ impl Game {
     /// `unit_update_attack_target_movement`: whether to try the attack.
     fn update_attack_target_movement(&mut self, unit: Slot) -> bool {
         let t = self.units[unit].order_target.unit;
+        let ai = self.unit_ai(unit) != crate::ai::UnitAi::None;
         if !self.can_attack_unit(unit, t, true) {
             if t.is_none() || self.units[unit].status_flags & AUTO_ATTACK != 0 {
                 self.stop_moving(unit);
-            } else {
+            } else if !ai {
                 // A commanded attack on a unit it can no longer attack: walk to where it is.
                 let tt = Target {
                     pos: self.unit_pos(t),
@@ -438,11 +459,20 @@ impl Game {
         }
         let u = &self.units[unit];
         let air = |s: u32| s & status::FLYING != 0;
-        let give_up = (u.status_flags & AUTO_ATTACK != 0
-            && u.status_flags & RETALIATING == 0
-            && !air(u.status_flags)
-            && air(self.units[t].status_flags))
-            || self.reached(unit) == 2;
+        let give_up = if ai {
+            // A unit with AI gives up on a target out of reach, retargeting first.
+            let stuck = self.ai_target_unreachable(unit, t) || self.reached(unit) == 2;
+            if stuck && self.ai_update_attack_target(unit, true) {
+                return false;
+            }
+            stuck
+        } else {
+            (u.status_flags & AUTO_ATTACK != 0
+                && u.status_flags & RETALIATING == 0
+                && !air(u.status_flags)
+                && air(self.units[t].status_flags))
+                || self.reached(unit) == 2
+        };
         if give_up {
             self.stop_moving_and_reset_target_waypoint(unit);
             self.begin_next_queued_or_idle_order(unit);
@@ -460,7 +490,7 @@ impl Game {
 
     /// `is_outside_attack_range`: not visible, or beyond the weapon's range with
     /// the moving lead; no minimum range.
-    fn outside_attack_range(&mut self, unit: Slot, t: Slot) -> bool {
+    pub(crate) fn outside_attack_range(&mut self, unit: Slot, t: Slot) -> bool {
         if !self.can_see(unit, t) {
             return true;
         }

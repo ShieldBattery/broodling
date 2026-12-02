@@ -165,6 +165,13 @@ fn state(c: &mut Comparison, t: &AiState, o: &AiState) {
     ] {
         c.check("ai.free head", name, tf, of);
     }
+    // The military pool is shared and LIFO: a record's slot depends on the whole free order.
+    c.check(
+        "ai.free list",
+        "military",
+        t.military.free_list().collect::<Vec<_>>(),
+        o.military.free_list().collect::<Vec<_>>(),
+    );
     c.check("ai.region count", "game", t.region_count, o.region_count);
     if t.region_count == o.region_count {
         for (k, (tr, or)) in t.regions.iter().zip(o.regions.iter()).enumerate() {

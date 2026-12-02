@@ -149,13 +149,15 @@ from frame 160).
 
 ### 2.3 `ai_train_military`
 
-Over the player's regions 1 and up in states above 3, for each defence region it requests every
-unit of the matching build list until the need is covered, at `9 + region priority add` lowered
-by one for each region that has requested. A pass over an empty list credits 999, so with
-**every defence list empty it requests and writes nothing**, which is the melee opening (the
-scripts fill the lists only after it). Then, unless flag 0x8 (`transports_off`, run by every
-melee script at once), Terran and Protoss ask for transports and observers. The engine builds the
-empty-list case and reports the rest.
+Built: `computer-ai-military.md` 3. Over the player's regions 1 and up in states above 3, each
+defence region reassigns units of its use lists or requests its build lists until its need is
+covered, at the defence priority plus the region's priority add, then decays the defence
+priority (one less after each region whose requests set flag 0x40). A pass over an empty list
+credits 999, so with every defence list empty it requests nothing, which is the melee opening
+(the scripts fill the lists only after it) — **but it still writes**: with flag 0x40 set on
+entry (a request between turns, as the idle producer's) the first defence region's decay leaves
+the priority at 8 and clears the flag. Then, unless flag 0x8 (`transports_off`, run by every
+melee script at once), Terran and Protoss ask for transports and observers (not built).
 
 ### 2.4 `step_ai_towns`
 
@@ -291,9 +293,9 @@ With no pending unit: over 600 minerals and 300 gas and without flag 0x4 the pro
 army (not built); else nothing. With one, it is taken and cleared; with guard AI the player's
 unassigned guards are checked first (not built); 0xE4 does nothing. The request
 (`ai_request_unit`, preserving flag 0x1, bypassing flag 0x200): flag 0x40, the cost,
-**kind 1 at priority 0x32 for the producer's region**; then, the heap being non-empty,
-`ai_try_start_unit_spending_request` with retry suppressed. Guardian, Devourer, Archon, Dark
-Archon and Lurker would add prerequisites (not built).
+**kind 1 at priority 0x32 for the producer's region**, with the prerequisites of a Guardian,
+Devourer, Archon, Dark Archon or Lurker (`computer-ai-military.md` 3.1); then, the heap being
+non-empty, `ai_try_start_unit_spending_request` with retry suppressed.
 
 **`ai_try_start_unit_spending_request(p, producer, suppress)`**: the morphs from
 another unit (Guardian, Devourer, Archon, Dark Archon, Lurker) are not built. Wrong race: false.
@@ -470,12 +472,13 @@ Gated, then its own test of the **order timer** (+0x54 / +0x70, the timer `step_
 lowers): non-zero, nothing; else the timer = 15 and:
 
 1. A Larva first runs the ordinary larva body (`order_larva`, a draw); a larva that died stops.
-   So an AI larva wanders only when this timer lets it act. A Medic has a branch of its own (not
-   built).
+   So an AI larva wanders only when this timer lets it act. **A Medic**, with AI or without,
+   takes its own branch here and ends the turn (`computer-ai-military.md` 4.1).
 2. **No AI**: immediate computer idle order (so a unit without AI loops back to its idle order).
 3. A special ability (3.4) that acts ends the turn.
 4. Worker AI: `unit_ai_worker` (3.5), the timer left at 15. Building AI: the timer = **45 if
-   `ai_try_progress_spending_request`** (2.8) returns true, else **3**. Military AI: not built.
+   `ai_try_progress_spending_request`** (2.8) returns true, else **3**. Military AI:
+   `unit_ai_military`, then the timer = 3 (`computer-ai-military.md` 4.3).
 5. The race tails (3.4).
 
 With the 9-frame gate (wait 8), a reload of 15 acts every 18 frames, 45 every 45 and 3 every 9.
@@ -597,11 +600,13 @@ exception and an SCV repairing an air unit are not modelled *(unchecked against 
 
 ### 3.9 Training, morph and build hooks
 
-`add_ai_to_trained_unit(trainer, unit)`, for a computer trainer: a Medic is cached
-(not built); a worker joins the trainer's town (`add_trained_worker_ai`, dropping an
-egg's own building AI first); an Overlord gets building AI (`add_building_ai`); anything else
-(`add_trained_nonworker_ai`: guard or military AI by the slot's kind, the military
-path drawing) is not built. Its callers:
+`add_ai_to_trained_unit(trainer, unit)`, for a computer trainer: a Medic is cached;
+a worker joins the trainer's town (`add_trained_worker_ai`, dropping an egg's own
+building AI first); an Overlord gets building AI (`add_building_ai`); a Broodling is not built;
+anything else gets guard or military AI by its producer's slot kind
+(`add_trained_nonworker_ai`, `computer-ai-military.md` 4.5): **Observer, Archon, Dark Archon,
+Lurker, Guardian, Devourer and the Nuclear Missile get none**, a hallucination military AI in
+its own region. Its callers:
 
 - `order_train`, a finished child: the child's idle order first (`finish_unit_post`),
   then this hook, the rally, `clear_extended_build_queue_slot`, the slot emptied;
@@ -638,8 +643,10 @@ unit passes twice**: the second pass finds no AI but repeats the region pass.
 3. By the record: a worker leaves its town (worker count − 1); a building AI leaves its town;
    either way the town forgets the unit as repair SCV or main building, then
    `ai_town_try_migrate_and_recycle` (below). A guard AI keeps its record with no parent and
-   `times died` + 1, capped at 100. A military AI: not built.
-4. The unit's AI pointer is cleared.
+   `times died` + 1, capped at 100. A military record goes first, right after step 1
+   (`computer-ai-military.md` 1.3).
+4. `refresh_ai_medic_cache` (`computer-ai-military.md` 4.5), then the unit's AI pointer is
+   cleared.
 
 A unit given to a computer would then get AI from `give_ai` (not built).
 

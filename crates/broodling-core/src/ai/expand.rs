@@ -336,7 +336,7 @@ impl Game {
                     0x19 | 0x1a | 0x1e | 0x1f | 0x21 | 0x46 | 0x53 | 0x57 | 0x58
                 );
                 if r.status_flags & status::COMPLETED != 0 && !busy {
-                    self.ai_remove_unit(u);
+                    self.ai_remove_unit(u, false);
                     self.add_town_unit_ai(t, u);
                     n -= 1;
                 }

@@ -298,7 +298,7 @@ impl Game {
         if self.units[unit].player == q {
             return;
         }
-        self.ai_remove_unit(unit);
+        self.ai_remove_unit(unit, false);
         if self.players.kinds[usize::from(q)] == player_kind::COMPUTER && self.ai.is_some() {
             self.mark_inexact(crate::game::Inexact::Unsupported("give_ai"));
         }

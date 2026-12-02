@@ -5,11 +5,14 @@
 //! discriminant. Every record lives in a fixed pool ([`pool`]) whose slots are the game's own,
 //! and every reference between records, or from a unit, is a slot.
 
+mod army;
 mod chokes;
+mod defence;
 mod expand;
 mod frame;
 mod heap;
 mod membership;
+mod military;
 mod ops;
 mod placement;
 mod planner;
@@ -19,6 +22,7 @@ mod reinforce;
 pub mod scripts;
 mod spending;
 mod start;
+mod targets;
 #[cfg(test)]
 mod tests;
 mod towns;
@@ -162,7 +166,11 @@ pub mod flag {
     pub const FARMS_NOTIMING: u16 = 0x10;
     /// Not a melee AI: set for every player of a game whose computers start no melee script.
     pub const CAMPAIGN: u16 = 0x20;
+    /// A military request was made since the defence priority last decayed.
+    pub const REQUESTED: u16 = 0x40;
     pub const CREEP: u16 = 0x80;
+    /// The army strength comparison: military requests that do not bypass it are dropped.
+    pub const ARMY_COMPARED: u16 = 0x200;
 }
 
 /// One entry of a town's request list (`TownReq`).

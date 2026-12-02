@@ -110,8 +110,13 @@ fn max_shields(g: &Game, u: &Unit) -> u32 {
     }
 }
 
+/// `unit_max_health`: the displayed maximum hit points plus the type's shields.
+pub(crate) fn max_health(g: &Game, u: &Unit) -> u32 {
+    max_hp_displayed(g, u).wrapping_add(max_shields(g, u))
+}
+
 /// `unit_current_health`: displayed hit points plus whole shields.
-fn current_health(u: &Unit) -> u32 {
+pub(crate) fn current_health(u: &Unit) -> u32 {
     let shields = if units::SHIELD_ENABLED[u.unit_id.index()] != 0 {
         (u.shields >> 8) as u32
     } else {
@@ -128,7 +133,7 @@ pub(crate) fn unit_strength(g: &Game, u: &Unit, row: usize, used_space: u32) -> 
         return 0;
     }
     let hallucination = u.status_flags & status::HALLUCINATION != 0;
-    let max = max_hp_displayed(g, u).wrapping_add(max_shields(g, u));
+    let max = max_health(g, u);
     if hallucination && (current_health(u) as i32) < (max as i32) {
         return 0;
     }

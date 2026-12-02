@@ -9,6 +9,7 @@ use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
 use crate::terrain::regions::class;
 use crate::unit::status;
+use crate::unit::strength::{current_health, max_health};
 use broodling_rules::generated::units;
 
 /// AiRegion flags.
@@ -153,7 +154,7 @@ impl Game {
     }
 
     /// `ai_player_has_worker_or_building_in_region`.
-    fn has_worker_or_building(&mut self, p: u8, r: u16) -> bool {
+    pub(super) fn has_worker_or_building(&mut self, p: u8, r: u16) -> bool {
         let Some(t) = self.world.terrain() else {
             return false;
         };
@@ -179,7 +180,7 @@ impl Game {
         units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x8 != 0
     }
 
-    fn unit_is_building(&self, u: Slot) -> bool {
+    pub(super) fn unit_is_building(&self, u: Slot) -> bool {
         units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x1 != 0
     }
 
@@ -440,7 +441,6 @@ impl Game {
             if !campaign && matches!(self.units[first].unit_id.0, FIREBAT | ZERGLING) {
                 return false;
             }
-            self.ai_unbuilt("an abandoned AI region's military");
         }
         let mut new = 3;
         if campaign {
@@ -460,6 +460,8 @@ impl Game {
             new = 0;
         }
         self.change_ai_region_state(p, r, new);
+        // Each unit joins the region it stands in; those standing here come back reversed.
+        self.move_region_military((p, r), |g, u| Some((p, g.unit_region(u))));
         true
     }
 
@@ -542,7 +544,7 @@ impl Game {
     }
 
     /// `ai_region_update_target`: the best air and ground targets among the
-    /// units standing in the region. Ordering the region's military at them is not built.
+    /// units standing in the region, then the region's military ordered at them.
     pub(super) fn ai_region_update_target(&mut self, p: u8, r: u16) {
         let air = self.ai_pick_region_target(p, r, 0);
         let ground = self.ai_pick_region_target(p, r, 1);
@@ -550,7 +552,7 @@ impl Game {
         reg.air_target = air;
         reg.ground_target = ground;
         if (air.is_some() || ground.is_some()) && reg.military != NONE {
-            self.ai_unbuilt("ordering an AI region's military at its target");
+            self.ai_region_order_military(p, r);
         }
     }
 
@@ -579,9 +581,10 @@ impl Game {
         best.1
     }
 
-    /// A candidate's score, or none for one that cannot be a target. Hit points are read as
-    /// displayed *(inferred)*.
-    fn ai_target_score(&mut self, p: u8, u: Slot, row: usize) -> Option<u32> {
+    /// A candidate's score, or none for one that cannot be a target. The score divides by the
+    /// unit's current health, shields included, and a hallucination below its maximum health
+    /// is dropped.
+    pub(super) fn ai_target_score(&mut self, p: u8, u: Slot, row: usize) -> Option<u32> {
         let unit = &self.units[u];
         let id = unit.unit_id.0;
         let critter = CRITTERS.contains(&id);
@@ -592,8 +595,7 @@ impl Game {
             return None;
         }
         let hallucination = unit.status_flags & HALLUCINATION != 0;
-        let max = crate::unit::strength::max_hp_displayed(self, unit);
-        if hallucination && ((unit.flingy.hp + 255) >> 8) as u32 != max {
+        if hallucination && (current_health(unit) as i32) < (max_health(self, unit) as i32) {
             return None;
         }
         if critter && self.campaign(p) {
@@ -625,7 +627,7 @@ impl Game {
             0x54 => s += 50,
             _ => {}
         }
-        let hp = ((self.units[u].flingy.hp >> 8).max(1)) as u32;
+        let hp = current_health(&self.units[u]).max(1);
         let score = (s << 7) / hp;
         Some(if score == 0 {
             1 + u32::from(self.units[u].status_flags & status::CAN_MOVE != 0)

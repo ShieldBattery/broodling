@@ -352,7 +352,8 @@ impl Game {
     }
 
     /// `collect_attack_target_priority_candidate`: the candidate's bucket, or
-    /// `None` when it is dropped.
+    /// `None` when it is dropped (a computer's ground unit also drops an ignored target out of
+    /// its range, `ai_should_ignore_target`).
     fn acquisition_candidate(&mut self, unit: Slot, c: Slot, min: u32, max: u32) -> Option<u8> {
         if c == unit {
             return None;
@@ -384,6 +385,9 @@ impl Game {
             } else if !self.target_in_attack_angle(f, w, c) {
                 return None;
             }
+        }
+        if self.ai_should_ignore_target(unit, c) {
+            return None;
         }
         Some(self.target_priority(unit, c))
     }

@@ -89,21 +89,6 @@ impl Game {
         (provided as u32).wrapping_sub(pl.all.supply[r][p] as u32)
     }
 
-    /// `ai_train_military`: with every defence list empty it requests nothing
-    /// (each pass credits a region 999), and the transport tail is off in melee from the first
-    /// opcodes.
-    fn ai_train_military(&mut self, p: usize) {
-        let a = &self.ai().players[p];
-        let lists = a.defense_units.iter().any(|l| l[0] != 0);
-        let transports = a.flags & flag::TRANSPORTS_OFF == 0;
-        if lists {
-            self.ai_unbuilt("ai_train_military with defence lists");
-        }
-        if transports && matches!(self.ai_race(p), Some(1 | 2)) {
-            self.ai_unbuilt("an AI's transports and observers");
-        }
-    }
-
     /// `step_ai_towns`: each town, newest first, cancels what its producers
     /// queued behind their current item, then turns its request list into heap requests and
     /// asks for gas; the oldest town keeps up the supply.
@@ -492,13 +477,7 @@ impl Game {
             return;
         }
         let region = self.unit_region(u);
-        // `ai_request_unit(p, region, id, 0x32, preserve, bypass)`.
-        if matches!(id, 0x2c | 0x3e | 0x3f | 0x44 | 0x67) {
-            self.ai_unbuilt("an AI request with prerequisites");
-        }
-        self.ai_mut().players[p].flags |= 0x40;
-        self.add_request_cost(p, 1, id);
-        self.enqueue_request(p, 1, id, 0x32, Context::Region(p as u8, region));
+        self.ai_request_unit(p, Context::Region(p as u8, region), id, 0x32, true, true);
         if self.top_request(p).is_some() {
             self.ai_try_start_unit_request(p, u, true);
         }

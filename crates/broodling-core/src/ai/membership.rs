@@ -9,6 +9,7 @@ use crate::setup::player_kind;
 use broodling_rules::generated::units;
 
 const OVERLORD: u16 = 0x2a;
+const BROODLING: u16 = 0x28;
 /// units.dat special flags.
 const WORKER: u32 = 0x8;
 
@@ -20,15 +21,15 @@ impl Game {
             return;
         }
         let id = self.units[unit].unit_id;
-        if id.0 == 0x22 {
-            self.ai_unbuilt("cache_ai_medic");
-        }
+        self.cache_ai_medic(unit);
         if units::SPECIAL_ABILITY_FLAGS[id.index()] & WORKER != 0 {
             self.add_trained_worker_ai(trainer, unit);
         } else if id.0 == OVERLORD {
             self.add_building_ai(trainer, unit);
+        } else if id.0 == BROODLING {
+            self.ai_unbuilt("add_broodling_ai");
         } else {
-            self.ai_unbuilt("add_trained_nonworker_ai");
+            self.add_trained_nonworker_ai(trainer, unit);
         }
     }
 
@@ -75,7 +76,7 @@ impl Game {
     }
 
     /// The self case of the two above: the unit's own building AI is freed first.
-    fn drop_own_building_ai(&mut self, u: Slot) {
+    pub(super) fn drop_own_building_ai(&mut self, u: Slot) {
         if let UnitAi::Building(b) = self.unit_ai(u) {
             self.clear_ai_town_resource_references(u);
             let ai = self.ai_mut();
@@ -151,10 +152,10 @@ impl Game {
         }
     }
 
-    /// `ai_remove_unit(unit, update_region)`, at a death or a change of owner:
-    /// every computer's regions forget the unit and, where it was an enemy, its strength; then
-    /// its town, guard or military record goes.
-    pub(crate) fn ai_remove_unit(&mut self, u: Slot) {
+    /// `ai_remove_unit(unit, update_region)`, at a death (`killed`) or a change
+    /// of owner: every computer's regions forget the unit and, where it was an enemy, its
+    /// strength; then its military, town or guard record goes, and the Medic cache is renewed.
+    pub(crate) fn ai_remove_unit(&mut self, u: Slot, killed: bool) {
         if self.ai.is_none() {
             return;
         }
@@ -187,9 +188,12 @@ impl Game {
                 reg.needed_ground_strength = reg.needed_ground_strength.saturating_sub(ground);
             }
         }
+        if let UnitAi::Military(m) = self.unit_ai(u) {
+            self.ai_remove_unit_military(u, m, killed);
+        }
         self.clear_ai_town_resource_references(u);
         match self.unit_ai(u) {
-            UnitAi::None => {}
+            UnitAi::None | UnitAi::Military(_) => {}
             UnitAi::Worker(w) => {
                 let ai = self.ai_mut();
                 let t = ai.workers.rec[usize::from(w)].town;
@@ -213,8 +217,8 @@ impl Game {
                 rec.parent = Slot::NONE;
                 rec.times_died = rec.times_died.saturating_add(1).min(100);
             }
-            UnitAi::Military(_) => self.ai_unbuilt("remove_military_ai_from_region"),
         }
+        self.refresh_ai_medic_cache(u);
         self.units[u].held.ai = UnitAi::None;
     }
 
