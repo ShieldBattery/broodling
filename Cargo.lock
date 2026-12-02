@@ -134,6 +134,18 @@ name = "broodling-rules"
 version = "0.1.0"
 
 [[package]]
+name = "broodling-scenario"
+version = "0.1.0"
+dependencies = [
+ "broodling-core",
+ "broodling-load",
+ "broodling-rules",
+ "broodmap",
+ "crc32fast",
+ "flate2",
+]
+
+[[package]]
 name = "broodling-tiles"
 version = "0.1.0"
 

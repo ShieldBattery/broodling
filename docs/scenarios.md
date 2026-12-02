@@ -1,0 +1,99 @@
+# Scenario replays
+
+A scenario is a replay written for one behaviour: a Use Map Settings game on a map bundled with
+the game, with the units, tech and commands that reach the behaviour within a few frames. The real
+game plays it, `tools/capture.ps1` captures it, and the capture is enrolled like any other. It is
+the validation ladder's third rung (`subsystems.md`), and the way to empty `unwitnessed.md`
+without waiting for someone's replay to happen to show a thing.
+
+What is committed is the description (`scenarios/<name>.txt`) and the tool
+(`crates/broodling-scenario`). The replays it writes go to `assets/scenarios/` and their captures
+to `assets/oracle/scn-<name>/`, neither tracked.
+
+```
+cargo run --release -p broodling-scenario -- scenarios\lockdown.txt assets\scenarios\lockdown.rep
+tools\capture.ps1 -Replay assets\scenarios\lockdown.rep -OutDir assets\oracle\scn-lockdown `
+    -Boundaries "init,early,objects" -Frames "8-60,1000-1150" -ExitFrame 1151
+```
+
+A third argument to the tool names the folder the base maps are read from; the default is a
+standard install's `Maps`. Only the bundled maps are used, by file name, so a scenario names no
+file of anyone's.
+
+**A scenario is judged only against its capture.** If the engine does not match it, that is a
+finding about the engine or about a reading of the binary, never a reason to change the scenario
+until it passes.
+
+## 1. The description
+
+Line-based, `#` starting a comment; the full grammar is in `crates/broodling-scenario/src/scenario.rs`.
+
+```
+map (2)Space Madness.scm                  # the base terrain
+seed 0x5eed                               # the header's random seed
+end 1300                                  # the replay's last frame
+player 0 terran                           # a human; every other slot is empty
+tech 0 0x01                               # player 0 has Lockdown researched
+unit ghost    0x01 0 288 240 energy=100   # name, type, owner, x, y, UNIT properties
+unit dropship 0x0b 0 400 240
+at 8  0 select ghost                      # frame, player, command
+at 10 0 order 0x73 dropship               # a targeted order on a named unit, or at x y
+```
+
+Units are named for the commands. The tool writes the replay once without commands, starts it in
+the engine, and takes each named unit's tag from the unit of its type and owner nearest its
+placement. The engine builds the input only: if it named a unit wrongly, the real game would run
+the command on no unit, and the capture would show it. A unit placed where it has no room is
+killed at start, as in any map, so place ground units on open ground: a start location of the
+base map is always open.
+
+The map is a Brood War (`VER` 205) Use Map Settings `CHK` with the base map's `DIM`, `ERA`,
+`MTXM`, `THG2` and `VCOD`, and the rest written by the tool: the players, every unit available,
+the units.dat, upgrade and tech defaults, the scenario's tech and upgrades as the player's own
+columns, its units, Anywhere, all fog, and one trigger record no player gets. With map default
+victory and no triggers nothing ends the game early, and in a replay a victory or defeat would not
+end playback anyway (`step_triggers` checks results only outside a replay), so one human player is
+enough.
+
+The crate is its own because it is a tool, not part of the engine: it depends on
+`broodling-load` and `broodling-core` to name units, on `broodmap` to read the base map, and on
+`flate2` and `crc32fast` for the file, and nothing depends on it.
+
+## 2. What the game requires of a replay
+
+Read from the 13515 loader and writer, then proven by the game playing the replays the tool
+writes. The tool writes the 1.21 format, the one the client writes (`save_replay`).
+
+- **The file.** The block `seRS`, then a raw `u32` (not a block): the offset of the tagged
+  sections. Then blocks: the header (0x279 bytes), the commands' size and the commands (no block
+  when the size is 0), the map's size and the `CHK`, the player names (0x480). Then the tagged
+  sections `SKIN`, `LMTS`, `BFIX`, `CCLR`, `GCFG`, each a tag, a `u32` size and a block.
+- **A block** (`read_compressed_block`): a checksum, a chunk count, then each chunk's
+  stored size and bytes. Chunks are 0x2000 bytes before compression, the last one shorter; one is
+  stored raw exactly when its stored size equals that, and is otherwise a zlib stream. The
+  checksum is CRC-32 over the whole uncompressed data without the final inversion (`zlib.crc32 ^
+  0xFFFFFFFF`), and a mismatch refuses the load. A block of size 0 is refused.
+- **The header.** +0 Brood War (1); +1 the end frame; +7 0x48; +8 the random seed; +0x3C the game
+  type (0x0A); +0x40 the turn rate (clamped to 0 above 0x18); **+0x46 non-zero**, the only field
+  whose absence refuses the load; the game template at +0x81, with map default victory and
+  starting units; then twelve slots of 0x24 bytes at +0xA1: id, storm id, type, race, force, name.
+  Nothing compares the header's map name or size with the map.
+- **The tagged sections** are optional, but each changes the rules when missing: no `GCFG` reads
+  as build 0, which selects the old requirement, queue and supply rules in playback (the version
+  gates of `subsystems.md`); no `LMTS` gives the legacy pools. The tool writes what a 13515 game
+  does: `BFIX` 4, `GCFG` with build 13515 and variant 5, `LMTS` with the extended pools.
+- **The map** is read from the replay alone; no file on disk is needed. `VCOD` must be the game's
+  own, so it is copied from the base map. `MRGN` must hold 255 locations, `TRIG` a multiple of
+  2400 bytes.
+- **The commands** (`read_replay_command_data`): per frame, the frame, a byte count,
+  then the commands, each a user byte and its bytes, whose length the game takes from its own
+  table. The user byte is matched against the slots' storm ids; a command with no match is
+  skipped. Commands at or past the header's end frame never run, and playback ends at the end
+  frame, not when the commands run out. Select is written as 0x63 and an order as 0x61, the forms
+  a 13515 client sends, with a target unit's tag and no fog type (0xE4).
+
+## 3. The scenarios
+
+| Scenario | Shows | Capture |
+|---|---|---|
+| `lockdown` | Lockdown cast by a Ghost on a Dropship of its own: the cast, the bullet, the effect and the disable, the timer, its expiry at about frame 1070 | `scn-lockdown`: every frame 8 to 60 and 1000 to 1149, every 100 between; matches to its end |

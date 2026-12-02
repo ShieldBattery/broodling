@@ -472,8 +472,9 @@ Each rung is cheaper to debug than the one after it.
 
 1. **Pure functions.** Arithmetic helpers and tables, tested exhaustively against the real game.
 2. **Load.** Frame-0 state from map and replay header, and the two object steps before frame 1.
-3. **Purpose-built replays.** One short scene per contract, written with neobrood's
-   `replay-writer`, run in real SC:R for the expected result.
+3. **Purpose-built replays.** One short scene per contract, written by `broodling-scenario`
+   from a description in `scenarios/`, run in real SC:R for the expected result
+   (`docs/scenarios.md`).
 4. **Single-step conformance.** Import a full-state dump of one frame (`Game::import`, filled
    from the dump by `broodling-oracle` `import`), step once, compare with the next dump.
 5. **Windows, then full replays**, against captures; then a corpus with no oracle.
@@ -486,8 +487,9 @@ not count as a match. The tests print the current numbers; these are from 1 Dece
 - **Rung 1:** unit tests beside the code, against values read from the binary.
 - **Rung 2:** `tests/frame0.rs` and `tests/early_steps.rs` over the captures enrolled for them
   (17 and 11), legacy pre-1.18 games among them.
-- **Rung 3:** not used as its own rung yet. Captures of real games, dense windows around one
-  behaviour (the `-fNNNN` captures), have served instead.
+- **Rung 3:** one scenario, `lockdown` (`docs/scenarios.md`), matching its capture to the end.
+  Before it, captures of real games, dense windows around one behaviour (the `-fNNNN`
+  captures), served instead.
 - **Rung 4:** `tests/round_trip.rs` imports every dump of every capture and compares it with
   itself: zero differences (11207 dumps in 69 captures), so the import and the comparison cover
   the same state. `tests/step_conformance.rs` steps each pair of consecutive dumps from the

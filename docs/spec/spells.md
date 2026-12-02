@@ -413,8 +413,9 @@ lockdown timer is 0, top overlay `0x169 + size` (no burrow test); timer (+0x1A3)
 131)`; `disable_unit` (1.8). So recasting never shortens it, never adds a second image, and runs
 `disable_unit` again. Valid targets (WT, flags 0x17): mechanical, not a building, air or ground,
 not invincible. The unit is disabled from then on (`orders.md` 1.8); expiry is
-`unit-timers.md` 3.4. Built, but not witnessed: no corpus replay the engine plays casts it
-(`docs/unwitnessed.md`).
+`unit-timers.md` 3.4. No corpus replay the engine plays casts it; witnessed by the scenario
+`lockdown` (`docs/scenarios.md`, capture `scn-lockdown`): the cast on a Dropship, the effect and
+the disable, and the expiry, frame by frame.
 
 ### 2.6 EMP Shockwave
 

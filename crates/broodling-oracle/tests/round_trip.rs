@@ -181,6 +181,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 64),
     ("ums-4918-zero", 3),
     ("ums-4931-run", 317),
+    ("scn-lockdown", 215),
     ("ums-4932-run", 22),
     ("ums-4938-run", 349),
     ("unburrow-f17240", 201),

@@ -73,6 +73,7 @@ const ENROLLED: &[&str] = &[
     "ums-4918-full",
     "ums-4918-zero",
     "ums-4931-run",
+    "scn-lockdown",
     "ums-4932-run",
     "ums-4938-run",
 ];

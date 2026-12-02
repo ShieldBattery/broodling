@@ -1,0 +1,240 @@
+//! The scenario's map: a Brood War (`VER` 205) Use Map Settings `CHK` with the base map's
+//! terrain (`DIM`, `ERA`, `MTXM`, the doodads of `THG2`) and verification code (`VCOD`, which
+//! must be the game's own), and everything else written here. The sections are those the game's
+//! table for version 205 requires (`map-settings.md` 2): `VER`, `DIM`, `ERA`, `OWNR`, `SIDE`,
+//! `STR`, `SPRP`, `FORC`, `VCOD` and `TRIG` in pass 1; `MTXM`, `THG2`, `MASK`, `UNIx`, `UPGx`,
+//! `TECx`, `PUNI`, `PUPx`, `PTEx`, `UNIT`, `UPRP`, `MRGN` and `COLR` in pass 2.
+
+use crate::scenario::Scenario;
+use broodling_rules::generated::upgrades;
+
+const UNIT_TYPES: usize = 228;
+const UPGRADES: usize = 61;
+const TECHS: usize = 44;
+/// `OWNR` and `SIDE` values.
+const HUMAN: u8 = 6;
+const INACTIVE: u8 = 0;
+const NO_RACE: u8 = 7;
+/// The location every map has, index 63: the whole map.
+const ANYWHERE: usize = 63;
+
+/// The sections of a raw `CHK`, in order. A section whose length runs past the end is cut.
+pub fn sections(chk: &[u8]) -> Vec<([u8; 4], &[u8])> {
+    let mut out = Vec::new();
+    let mut at = 0usize;
+    while at + 8 <= chk.len() {
+        let tag: [u8; 4] = chk[at..at + 4].try_into().expect("four bytes");
+        let len = i32::from_le_bytes(chk[at + 4..at + 8].try_into().expect("four bytes"));
+        let start = at + 8;
+        let Ok(len) = usize::try_from(len) else {
+            break;
+        };
+        let end = (start + len).min(chk.len());
+        out.push((tag, &chk[start..end]));
+        at = end;
+    }
+    out
+}
+
+/// The last section with `tag`, as the game keeps it.
+fn last<'a>(base: &[([u8; 4], &'a [u8])], tag: &[u8; 4]) -> Result<&'a [u8], String> {
+    base.iter()
+        .rev()
+        .find(|(t, _)| t == tag)
+        .map(|&(_, d)| d)
+        .ok_or_else(|| format!("the base map has no `{}`", String::from_utf8_lossy(tag)))
+}
+
+/// The scenario's `CHK` on the base map's raw `CHK`.
+pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
+    let base = sections(base);
+    let dim = last(&base, b"DIM ")?;
+    if dim.len() != 4 {
+        return Err("the base map's `DIM ` is not 4 bytes".into());
+    }
+    let (w, h) = (
+        u16::from_le_bytes([dim[0], dim[1]]),
+        u16::from_le_bytes([dim[2], dim[3]]),
+    );
+    let mut out = Vec::new();
+    let mut put = |tag: &[u8; 4], data: &[u8]| {
+        out.extend_from_slice(tag);
+        out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        out.extend_from_slice(data);
+    };
+    put(b"VER ", &205u16.to_le_bytes());
+    put(b"VCOD", last(&base, b"VCOD")?);
+    put(b"OWNR", &per_player(s, HUMAN, INACTIVE));
+    put(b"ERA ", last(&base, b"ERA ")?);
+    put(b"DIM ", dim);
+    put(b"SIDE", &sides(s));
+    put(b"MTXM", last(&base, b"MTXM")?);
+    put(b"PUNI", &unit_availability());
+    put(b"UNIT", &units(s));
+    put(b"THG2", last(&base, b"THG2").unwrap_or(&[]));
+    // Every tile fogged for every player.
+    put(b"MASK", &vec![0xff; usize::from(w) * usize::from(h)]);
+    put(
+        b"STR ",
+        &strings(&["broodling scenario", "", "Players", "Anywhere"]),
+    );
+    put(b"MRGN", &locations(w, h));
+    put(b"SPRP", &[1, 0, 2, 0]);
+    put(b"FORC", &forces());
+    put(b"UNIx", &defaults(UNIT_TYPES, 0x1048));
+    put(b"UPGx", &defaults(UPGRADES, 0x31a));
+    put(b"TECx", &defaults(TECHS, 0x18c));
+    put(b"PUPx", &player_upgrades(s));
+    put(b"PTEx", &player_techs(s));
+    put(b"COLR", &[0, 1, 2, 3, 4, 5, 6, 7]);
+    put(b"UPRP", &[0; 0x500]);
+    // One record that no player gets: the section must hold one (a size of 0 has no known result),
+    // and no trigger runs.
+    put(b"TRIG", &[0; 2400]);
+    Ok(out)
+}
+
+/// 12 bytes: `on` for the scenario's players, `off` for every other.
+fn per_player(s: &Scenario, on: u8, off: u8) -> [u8; 12] {
+    let mut v = [off; 12];
+    for &(p, _) in &s.players {
+        v[usize::from(p)] = on;
+    }
+    v
+}
+
+fn sides(s: &Scenario) -> [u8; 12] {
+    let mut v = [NO_RACE; 12];
+    for &(p, race) in &s.players {
+        v[usize::from(p)] = race;
+    }
+    v
+}
+
+/// `PUNI`: every unit available to every player through the global column.
+fn unit_availability() -> Vec<u8> {
+    let mut d = vec![1; 12 * UNIT_TYPES + UNIT_TYPES + 12 * UNIT_TYPES];
+    d[..12 * UNIT_TYPES].fill(0);
+    d
+}
+
+/// A settings section with every entry using the game's defaults: `n` flag bytes of 1, the rest
+/// 0.
+fn defaults(n: usize, size: usize) -> Vec<u8> {
+    let mut d = vec![0; size];
+    d[..n].fill(1);
+    d
+}
+
+/// `PUPx`: per player max and start levels, the global max (upgrades.dat) and start (0), then
+/// the use-global flags. A scenario's upgrade gives its player its own column, at the global max
+/// with the stated start level.
+fn player_upgrades(s: &Scenario) -> Vec<u8> {
+    let n = UPGRADES;
+    let (start, gmax, def) = (12 * n, 24 * n, 24 * n + 2 * n);
+    let mut d = vec![0; 38 * n];
+    d[gmax..gmax + n].copy_from_slice(&upgrades::MAX_LEVEL);
+    d[def..].fill(1);
+    for &(p, u, level) in &s.upgrades {
+        let p = usize::from(p);
+        for i in 0..n {
+            d[def + p * n + i] = 0;
+            d[p * n + i] = upgrades::MAX_LEVEL[i];
+        }
+        d[start + p * n + usize::from(u)] = level;
+    }
+    d
+}
+
+/// `PTEx`: per player available and researched, the global columns (all available, none
+/// researched), then the use-global flags. A scenario's tech gives its player its own column:
+/// everything available, the stated techs researched.
+fn player_techs(s: &Scenario) -> Vec<u8> {
+    let n = TECHS;
+    let (res, gav, def) = (12 * n, 24 * n, 24 * n + 2 * n);
+    let mut d = vec![0; 38 * n];
+    d[gav..gav + n].fill(1);
+    d[def..].fill(1);
+    for &(p, t) in &s.techs {
+        let p = usize::from(p);
+        for i in 0..n {
+            d[def + p * n + i] = 0;
+            d[p * n + i] = 1;
+        }
+        d[res + p * n + usize::from(t)] = 1;
+    }
+    d
+}
+
+/// `UNIT`: the scenario's units in order, instance ids from 1.
+fn units(s: &Scenario) -> Vec<u8> {
+    let mut d = Vec::new();
+    for (i, u) in s.units.iter().enumerate() {
+        let mut e = [0u8; 0x24];
+        e[0..4].copy_from_slice(&(i as u32 + 1).to_le_bytes());
+        e[4..6].copy_from_slice(&u.x.to_le_bytes());
+        e[6..8].copy_from_slice(&u.y.to_le_bytes());
+        e[8..10].copy_from_slice(&u.unit_type.to_le_bytes());
+        e[0xc..0xe].copy_from_slice(&u.state.to_le_bytes());
+        e[0xe..0x10].copy_from_slice(&u.elements.to_le_bytes());
+        e[0x10] = u.owner;
+        e[0x11] = u.hp;
+        e[0x12] = u.shields;
+        e[0x13] = u.energy;
+        e[0x14..0x18].copy_from_slice(&u.resources.to_le_bytes());
+        e[0x18..0x1a].copy_from_slice(&u.hangar.to_le_bytes());
+        e[0x1a..0x1c].copy_from_slice(&u.state.to_le_bytes());
+        d.extend_from_slice(&e);
+    }
+    d
+}
+
+/// `STR `: a count, the offsets, then the strings; string `i + 1` is `list[i]`.
+fn strings(list: &[&str]) -> Vec<u8> {
+    let head = 2 + 2 * list.len();
+    let mut d = (list.len() as u16).to_le_bytes().to_vec();
+    let mut body = Vec::new();
+    for s in list {
+        d.extend_from_slice(&((head + body.len()) as u16).to_le_bytes());
+        body.extend_from_slice(s.as_bytes());
+        body.push(0);
+    }
+    d.extend_from_slice(&body);
+    d
+}
+
+/// `MRGN`: 255 locations, only Anywhere set (string 4).
+fn locations(w: u16, h: u16) -> Vec<u8> {
+    let mut d = vec![0; 255 * 20];
+    let l = &mut d[ANYWHERE * 20..ANYWHERE * 20 + 20];
+    l[8..12].copy_from_slice(&(u32::from(w) * 32).to_le_bytes());
+    l[12..16].copy_from_slice(&(u32::from(h) * 32).to_le_bytes());
+    l[16..18].copy_from_slice(&4u16.to_le_bytes());
+    d
+}
+
+/// `FORC`: every player in force 1, named by string 3, with no force flags.
+fn forces() -> [u8; 20] {
+    let mut d = [0u8; 20];
+    d[8..10].copy_from_slice(&3u16.to_le_bytes());
+    d
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_section_sizes_are_the_games() {
+        let s = Scenario {
+            players: vec![(0, 1)],
+            techs: vec![(0, 1)],
+            upgrades: vec![(0, 2, 1)],
+            ..Default::default()
+        };
+        assert_eq!(unit_availability().len(), 0x1644);
+        assert_eq!(player_upgrades(&s).len(), 0x90e);
+        assert_eq!(player_techs(&s).len(), 0x688);
+        assert_eq!(locations(64, 64).len(), 0x13ec);
+    }
+}

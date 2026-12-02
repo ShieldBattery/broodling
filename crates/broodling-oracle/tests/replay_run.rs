@@ -153,6 +153,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("ums-4830-run", 27990),
     ("ums-4851-run", 43433),
     ("ums-4931-run", 6703),
+    ("scn-lockdown", 1149),
     ("ums-4932-run", 9467),
     ("ums-4938-run", 22631),
 ];

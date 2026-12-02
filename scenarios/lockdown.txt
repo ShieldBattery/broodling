@@ -1,0 +1,12 @@
+# Lockdown (spells.md 2.5, unit-timers.md 3.4): a Ghost casts it on a Dropship of its own, which
+# is disabled until the timer runs out. The Dropship has no weapon and the Ghost cannot hit air,
+# so nothing else happens.
+map (2)Space Madness.scm                 # 64 x 64; a start location at (288, 240)
+seed 0x5eed
+end 1300
+player 0 terran
+tech 0 0x01                               # Lockdown researched
+unit ghost    0x01 0 288 240 energy=100
+unit dropship 0x0b 0 400 240
+at 8  0 select ghost
+at 10 0 order 0x73 dropship               # Magna Pulse: cast Lockdown on the Dropship

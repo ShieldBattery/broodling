@@ -196,6 +196,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 31),
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
+    ("scn-lockdown", 203),
     ("ums-4932-run", 2),
     ("ums-4938-run", 302),
     ("unburrow-f17240", 200),
