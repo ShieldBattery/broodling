@@ -98,8 +98,8 @@ impl Game {
             return false;
         }
         let first_town = self.ai().town_lists[usize::from(p)] == NONE;
-        if first_town && self.ai().guard_lists[usize::from(p)] != NONE {
-            self.ai_unbuilt("remove_unassigned_guard_ai");
+        if first_town {
+            self.remove_unassigned_guard_ai(usize::from(p));
         }
         let (x, y) = (rec.center.0 as i16, rec.center.1 as i16);
         let ai = self.ai_mut();

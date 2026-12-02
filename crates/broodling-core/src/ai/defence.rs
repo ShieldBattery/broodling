@@ -45,7 +45,18 @@ impl Game {
         a.flags |= flag::REQUESTED;
         self.add_request_cost(p, 1, id);
         self.enqueue_request(p, 1, id, pri, ctx);
-        // `ai_enqueue_unit_prerequisites`.
+        self.ai_enqueue_unit_prerequisites(p, id, pri, ctx);
+    }
+
+    /// `ai_enqueue_unit_prerequisites(p, id, priority, context)`: the units a
+    /// morph or meld consumes, as military requests one priority lower, each cost added.
+    pub(super) fn ai_enqueue_unit_prerequisites(
+        &mut self,
+        p: usize,
+        id: u16,
+        pri: u8,
+        ctx: Context,
+    ) {
         let (pre, n) = match id {
             0x2c | 0x3e => (0x2b, 1),
             0x44 => (0x43, 2),

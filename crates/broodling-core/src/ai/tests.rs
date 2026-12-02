@@ -151,3 +151,86 @@ fn attack_clear_releases_the_staging_regions() {
     g.ai_attack_clear(0, true);
     assert_eq!(g.ai().players[0].last_attack_second, 0);
 }
+
+/// An unassigned guard is requested at once from a fresh slot: the unit at 0x32 for the
+/// guard, its prerequisite at 0x31 for its home's region. It is not due again until its build
+/// time has passed, and an attempt a recent hit suppresses still restarts the wait.
+#[test]
+fn a_guard_is_requested_when_due() {
+    use super::{Context, Request};
+    use crate::geom::Point;
+    let mut g = ai_game();
+    g.triggers.elapsed_seconds = 100;
+    g.add_guard_ai_request(0, 0x67, Point { x: 10, y: 20 });
+    g.step_guard_ai(0);
+    let a = &g.ai().players[0];
+    let mut got: Vec<Request> = a.requests[..usize::from(a.request_count)].to_vec();
+    got.sort_by_key(|r| r.priority);
+    let want = [
+        Request {
+            priority: 0x31,
+            kind: 1,
+            id: 0x26,
+            context: Context::Region(0, 0),
+        },
+        Request {
+            priority: 0x32,
+            kind: 2,
+            id: 0x67,
+            context: Context::Guard(0),
+        },
+    ];
+    assert_eq!(got, want);
+    assert_eq!(g.ai().guards.rec[0].previous_update, 100);
+    let bt = u32::from(g.unit_build_time(0x67)) + u32::from(g.unit_build_time(0x26));
+    let due = 100 + 5 + bt / 15;
+    g.ai_mut().players[0].request_count = 0;
+    g.triggers.elapsed_seconds = due;
+    g.step_guard_ai(0);
+    assert_eq!(g.ai().players[0].request_count, 0);
+    g.triggers.elapsed_seconds = due + 1;
+    g.ai_mut().players[0].request_stamp_second = due - 5;
+    g.step_guard_ai(0);
+    assert_eq!(g.ai().players[0].request_count, 0);
+    assert_eq!(g.ai().guards.rec[0].previous_update, due + 1);
+}
+
+/// Before a first town every unassigned guard is freed in list order, the last freed heading
+/// the free list; a record freed while a queue slot still names it is written all the same.
+#[test]
+fn unassigned_guards_go_and_a_freed_one_is_still_filled() {
+    use crate::geom::Point;
+    use crate::list::Slot;
+    let mut g = ai_game();
+    let at = Point { x: 1, y: 1 };
+    for id in [0x00, 0x22, 0x20] {
+        g.add_guard_ai_request(0, id, at);
+    }
+    g.ai_mut().guards.rec[0].parent = Slot::new(5);
+    g.remove_unassigned_guard_ai(0);
+    let ai = g.ai();
+    assert_eq!(ai.guards.iter(ai.guard_lists[0]).collect::<Vec<_>>(), [0]);
+    assert_eq!(ai.guards.free_list().take(3).collect::<Vec<_>>(), [1, 2, 3]);
+    g.attach_guard_ai_to_unit(1, Slot::new(7));
+    assert_eq!(g.ai().guards.rec[1].parent, Slot::new(7));
+    assert_eq!(g.units[Slot::new(7)].held.ai, super::UnitAi::Guard(1));
+}
+
+/// A pending unit matching an unassigned guard exactly brings forward every unassigned guard
+/// of its type that was ever requested, a sieged tank's counting as the tank's: so a pending
+/// Siege Tank (siege mode) finds its guard yet expedites nothing.
+#[test]
+fn a_pending_unit_expedites_its_guards() {
+    use crate::geom::Point;
+    let mut g = ai_game();
+    let at = Point { x: 1, y: 1 };
+    g.add_guard_ai_request(0, 0x1e, at);
+    g.add_guard_ai_request(0, 0x05, at);
+    g.ai_mut().guards.rec[0].previous_update = 50;
+    assert!(g.expedite_unassigned_guards(0, 0x1e));
+    assert_eq!(g.ai().guards.rec[0].previous_update, 50);
+    assert!(g.expedite_unassigned_guards(0, 0x05));
+    let ai = g.ai();
+    assert_eq!(ai.guards.rec[0].previous_update, 1);
+    assert_eq!(ai.guards.rec[1].previous_update, 0);
+}

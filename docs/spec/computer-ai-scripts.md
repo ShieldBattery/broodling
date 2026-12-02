@@ -95,7 +95,9 @@ The built ones, and those built in part:
 | 38 | start_campaign | | flag 0x20 |
 | 39 | race_jump | j j j | town; 6.8 |
 | 3C | groundmap_jump | j | town; 6.8 |
+| 3D | place_guard | u b | town (tested first); a guard record at the town's position, mineral or gas (`computer-ai-guards.md` 3) |
 | 3E | wait_force | b u | as train, counting completed |
+| 3F | guard_resources | u | a guard record at each free resource area without one near (`computer-ai-guards.md` 3) |
 | 40, 41 | call, return | j; none | 5.3 |
 | 43 | creep | b | town; flag 0x80 set if b is 4, else cleared |
 | 44 | panic | w | panic script pos |
@@ -109,6 +111,7 @@ The built ones, and those built in part:
 | 54 | resources_jump | w w j | minerals ≥ w1 and gas ≥ w2 (signed): jump |
 | 57, 58 | sharedvision_on, _off | b | b < 12; the owner's bit in player b's vision word |
 | 5A | harass_location | | nothing (its table entry is the loop head) |
+| 5C | guard_all | | `mark_ai_region_for_town_unit` for each of the player's units (`computer-ai.md` 6.3) |
 | 5D | enemyowns_jump | u j | an active unit of the type whose owner p is not allied to: jump |
 | 5F | if_dif | b b j | mode 0: difficulty < v jumps, else difficulty > v |
 | 60 | easy_attack | b u | difficulty 0 only: attack_add |
@@ -128,14 +131,11 @@ clear, a suicide attack, region timeout 5); 20 `player_enemy`, 21 `player_ally` 
 the area's owners); 23 `defaultbuild_off`, 36 `default_build`; 25 `switch_rescue`; 26
 `move_dt`; 28 `fatal_error` (obfuscated); 2A `value_area`; 2D `nuke_rate` b; 2E `max_force` w
 (the max region strength need); 2F `clear_combatdata`; 37 `harass_factor` w; 3A `region_size`
-b j (town); 3B `get_oldpeons` b (town; `ai_town_transfer_workers`); 3D `place_guard` u b (town;
-`create_guard_ai_at_town_position`); 3F `guard_resources` u (guard AI at each
-resource area); 42 `eval_harass` j; 47 `wait_upgrades` (flag 0x400 clear: block (1)); 49 `rush`
+b j (town); 3B `get_oldpeons` b (town; `ai_town_transfer_workers`); 42 `eval_harass` j; 47 `wait_upgrades` (flag 0x400 clear: block (1)); 49 `rush`
 b j; 4D `target_expansion` (flag 0x800); 4F `set_attacks` b (the attack count); 50 `set_gencmd`
 (the gencmd area); 51 `make_patrol`; 52 `give_money`; 53 `prep_down` b b u (attack_add of
 `max(all + pair − a, m)`, signed); 59 `nuke_location` and 6D `nuke_pos` w w (a Ghost nukes the
-area or point); 5B `implode` (town); 5C `guard_all` (each own unit through
-`mark_ai_region_for_town_unit`); 5E `enemyresources_jump` w w j; 63 `wait_finishattack` (block
+area or point); 5B `implode` (town); 5E `enemyresources_jump` w w j; 63 `wait_finishattack` (block
 (1) while (unnamed) is non-zero); 64 `quick_attack` (attack prepare, region timeout 5); 65
 `junkyard_dog`; 66 `fake_nuke`; 68 `recall_location` (an Arbiter recalls to the area); 69
 `set_randomseed` d (writes `game_random_seed`, **not** the synced LCG state

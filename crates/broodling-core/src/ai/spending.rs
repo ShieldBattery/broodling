@@ -40,9 +40,7 @@ impl Game {
         let a = &mut self.ai_mut().players[p];
         a.supply_available = supply;
         a.defense_priority_base = 9;
-        if self.ai().guard_lists[p] != NONE {
-            self.ai_unbuilt("step_guard_ai");
-        }
+        self.step_guard_ai(p);
         if self.triggers.elapsed_seconds >= 10 {
             self.ai_train_military(p);
         }
@@ -475,27 +473,55 @@ impl Game {
                 && self.players.gas[p] as i32 >= 300
                 && a.flags & 0x4 == 0
             {
-                self.ai_unbuilt("an AI producer's default army");
+                return self.ai_request_default_army(p, u, priority);
             }
             return false;
         }
         self.ai_mut().players[p].train_unit_id = 0;
         let id = pending - 1;
-        if self.ai().guard_lists[p] != NONE {
-            self.ai_unbuilt("has_reachable_unassigned_guard_ai");
+        // A guard waiting for this type is brought forward and the producer makes its army.
+        if self.expedite_unassigned_guards(p, id) {
+            return self.ai_request_default_army(p, u, priority);
         }
         if id == 0xe4 {
             return false;
         }
-        let region = self.unit_region(u);
-        self.ai_request_unit(
-            p,
-            Context::Region(p as u8, region),
-            id,
-            priority,
-            true,
-            true,
-        );
+        let ctx = Context::Region(p as u8, self.unit_region(u));
+        self.ai_request_unit(p, ctx, id, priority, true, true);
+        self.top_request(p).is_some()
+    }
+
+    /// The default army of `ai_request_unit_for_idle_producer`: by producer, the first unit
+    /// it may make (requirements met and under the defined maximum, or only under the
+    /// maximum where noted), asked for without bypassing the army comparison.
+    fn ai_request_default_army(&mut self, p: usize, u: Slot, priority: u8) -> bool {
+        // Each choice: (unit, whether only its maximum is tested).
+        let (first, second) = match self.units[u].unit_id.0 {
+            LARVA => ((0x26, false), Some((0x2b, false))),
+            0x6f => ((0x00, true), Some((0x01, false))),
+            0x71 => ((0x03, false), Some((0x05, false))),
+            0x72 => ((0x08, true), Some((0x0c, false))),
+            0x9b => ((0x53, false), None),
+            0xa0 => ((0x42, false), Some((0x41, true))),
+            0xa7 => ((0x46, true), Some((0x48, false))),
+            _ => return false,
+        };
+        // `ai_unit_request_is_blocked`, or the maximum alone.
+        let blocked = |g: &mut Self, (id, limit_only): (u16, bool)| {
+            (!limit_only && !g.check_unit_requirements(UnitId(id), p as u8, u))
+                || g.ai_unit_limit_reached(p, id)
+        };
+        let id = if !blocked(self, first) {
+            first.0
+        } else if let Some(s) = second
+            && !blocked(self, s)
+        {
+            s.0
+        } else {
+            return false;
+        };
+        let ctx = Context::Region(self.units[u].player, self.unit_region(u));
+        self.ai_request_unit(p, ctx, id, priority, true, false);
         self.top_request(p).is_some()
     }
 
@@ -507,11 +533,21 @@ impl Game {
             return false;
         };
         let id = UnitId(top.id);
-        if matches!(top.id, 0x2c | 0x3e | 0x3f | 0x44 | 0x67) {
-            self.ai_unbuilt("an AI morph from another unit");
+        if matches!(top.id, 0x3f | 0x44) {
+            self.ai_unbuilt("an AI meld");
             return false;
         }
-        if !self.unit_matches_race(u, top.id) || !self.check_unit_requirements(id, p as u8, u) {
+        // A Guardian, Devourer or Lurker morphs from a Mutalisk or Hydralisk of the player's.
+        let m = match top.id {
+            0x2c | 0x3e => self.find_ai_unit_for_morph(p as u8, 0x2b),
+            0x67 => self.find_ai_unit_for_morph(p as u8, 0x26),
+            _ => Some(u),
+        };
+        let Some(m) = m else {
+            self.finish_request(p, false);
+            return false;
+        };
+        if !self.unit_matches_race(m, top.id) || !self.check_unit_requirements(id, p as u8, m) {
             if self.requirement_discards() {
                 self.discard_and_retry(p, u, suppress);
             }
@@ -527,16 +563,59 @@ impl Game {
             self.finish_request(p, false);
             return false;
         }
-        if !self.prepare_ai_build_unit(u, id, top.kind, top.context) {
-            return false;
+        if m == u {
+            if !self.prepare_ai_build_unit(u, id, top.kind, top.context) {
+                return false;
+            }
+        } else {
+            // The morpher leaves its AI and takes the request's own at once.
+            if !self.prepare_build_unit(m, id) {
+                return false;
+            }
+            self.ai_remove_unit(m, false);
+            match (top.kind, top.context) {
+                (2, Context::Guard(g)) => self.attach_guard_ai_to_unit(g, m),
+                (_, Context::Region(rp, r)) => self.add_military_ai((rp, r), m, true),
+                _ => self.ai_unbuilt("a morph request without a region"),
+            }
         }
         self.finish_request(p, true);
-        if matches!(self.units[u].unit_id.0, LARVA | 0x2b | 0x26) {
-            self.issue_immediate_order_without_target(u, OrderId(0x2a));
+        if matches!(self.units[m].unit_id.0, LARVA | 0x2b | 0x26) {
+            self.issue_immediate_order_without_target(m, OrderId(0x2a));
         } else {
-            self.set_secondary_order(u, OrderId(0x26));
+            self.set_secondary_order(m, OrderId(0x26));
         }
         true
+    }
+
+    /// `find_ai_mutalisk_for_morph` and `find_ai_hydralisk_for_morph`:
+    ///the first of the player's units of the type, alive, unprovoked and
+    /// without an order target, that is a guard or a military unit of a region in state 0, 4
+    /// or 5; else the last military one seen.
+    fn find_ai_unit_for_morph(&self, p: u8, ty: u16) -> Option<Slot> {
+        let mut fallback = None;
+        for x in self.units.player_units(p) {
+            let r = &self.units[x];
+            if self.removed_or_dying(x)
+                || r.unit_id.0 != ty
+                || r.previous_attacker.is_some()
+                || r.order_target.unit.is_some()
+            {
+                continue;
+            }
+            match self.unit_ai(x) {
+                UnitAi::Guard(_) => return Some(x),
+                UnitAi::Military(mi) => {
+                    fallback = Some(x);
+                    let (rp, rr) = self.ai().military.rec[usize::from(mi)].region;
+                    if matches!(self.ai().region(rp, rr).state, 0 | 4 | 5) {
+                        return Some(x);
+                    }
+                }
+                _ => {}
+            }
+        }
+        fallback
     }
 
     /// A discard, then the producer's next request unless suppressed; its result is dropped.

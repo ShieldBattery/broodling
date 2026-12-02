@@ -258,6 +258,32 @@ impl Game {
                 }
                 Flow::Next
             }
+            0x3d => {
+                let t = need_town()?;
+                let u = unit(cur)?;
+                let kind = cur.u8()?;
+                self.place_guard(p, t, u, kind);
+                Flow::Next
+            }
+            0x3f => {
+                let u = unit(cur)?;
+                if p >= super::PLAYERS {
+                    return Ok(self.ai_beyond_players());
+                }
+                self.guard_resources(p, u);
+                Flow::Next
+            }
+            0x5c => {
+                if p >= super::PLAYERS {
+                    return Ok(self.ai_beyond_players());
+                }
+                let mut u = self.units.players[p].head();
+                while let Some(x) = u.get() {
+                    self.mark_ai_region_for_town_unit(p as u8, x);
+                    u = crate::list::next_of(&self.units.player_links, x);
+                }
+                Flow::Next
+            }
             0x3e | 0x46 | 0x4c => {
                 let n = cur.u8()?;
                 let u = unit(cur)?;
@@ -436,6 +462,14 @@ impl Game {
                 Flow::Next
             }
         })
+    }
+
+    /// A guard opcode run by a script of a player past the eighth, which has no defined result.
+    fn ai_beyond_players(&mut self) -> Flow {
+        self.mark_inexact(Inexact::NonStock(
+            "a guard opcode for a player past the eighth",
+        ));
+        Flow::Stop
     }
 
     /// Sets or clears bits of a player's AI flags. A player without AI data (a human running

@@ -24,7 +24,7 @@ The opcode (handler (unnamed)) calls `aiscript_start_town` with the script's
 player, centre and the resource area in its flags (`flags >> 3`, 0 for a melee script):
 
 1. A player with no unit: none; the script stops.
-2. If the player has no town yet and has guard AI: `remove_unassigned_guard_ai` (not built).
+2. If the player has no town yet: `remove_unassigned_guard_ai` (`computer-ai-guards.md` 5).
 3. `allocate_ai_town`: the town pool's free head, **prepended** to the player's
    town list; player and position; `inited`, resource area, worker limit, main building, repair
    SCV, mineral, the three gas slots and the request list zeroed. The worker count, `in battle`
@@ -83,8 +83,8 @@ Overlord. Overlords are town members, and `build N overlord` counts them.
 building AI; the town is the trainer's record's (+0x14 / +0x20 in both kinds). When the trainer
 is the unit itself (an egg hatching), the towns forget it as a resource (3.10 step 2) and its own
 building AI is freed (and the town forgets it as repair SCV or main building). Then
-`add_town_unit_ai`. A Bunker after more than 60 s, or a Missile Turret, then asks for a guard
-(not built).
+`add_town_unit_ai`. A Bunker after more than 60 s, or the town's fourth Missile Turret, then asks
+for guards (`computer-ai-guards.md` 3).
 
 ### 1.4 Counting a town's units
 
@@ -132,7 +132,7 @@ For the player the cursor serves (`computer-ai.md` 4.5), a computer with flag 0x
 3. Available minerals and gas = the player's, less what is committed (2.2); available supply =
    the race's supply provided (capped at its maximum) less used, in half units, for the race's
    worker type (`get_player_unit_type_supply_available`).
-4. Defence priority 9; `step_guard_ai`, which with no guard record does nothing.
+4. Defence priority 9; `step_guard_ai` (`computer-ai-guards.md` 2).
 5. From 10 elapsed seconds, `ai_train_military` (2.3).
 6. `step_ai_towns` (2.4).
 
@@ -296,16 +296,17 @@ unless a building) and, on success, that slot's kind and context. When a trained
 **`ai_request_unit_for_idle_producer(p, producer, 0x32)`**, with an empty heap:
 only for a producer not in an assignment-blocking state (1.1) and in secondary order 0x17.
 With no pending unit: over 600 minerals and 300 gas and without flag 0x4 the producer's default
-army (not built); else nothing. With one, it is taken and cleared; with guard AI the player's
-unassigned guards are checked first (not built); 0xE4 does nothing. The request
+army (`computer-ai-guards.md` 5); else nothing. With one, it is taken and cleared; an
+unassigned guard of the type is brought forward and the producer asks for its default army
+instead (`computer-ai-guards.md` 5); 0xE4 does nothing. The request
 (`ai_request_unit`, preserving flag 0x1, bypassing flag 0x200): flag 0x40, the cost,
 **kind 1 at priority 0x32 for the producer's region**, with the prerequisites of a Guardian,
 Devourer, Archon, Dark Archon or Lurker (`computer-ai-military.md` 3.1). It returns whether the
 heap's top kind is non-zero; it does not try the request itself (2.8 does).
 
 **`ai_try_start_unit_spending_request(p, producer, suppress)`**: **true only when
-it starts the unit.** The morphs from another unit (Guardian, Devourer, Archon, Dark Archon,
-Lurker) are not built. Wrong race (`unit_matches_requested_race` sets code 0x19) or
+it starts the unit.** A Guardian, Devourer or Lurker morphs another unit of the player's
+(`computer-ai-guards.md` 4); the melds (Archon, Dark Archon) are not built. Wrong race (`unit_matches_requested_race` sets code 0x19) or
 requirements failing: on a discarding code, discard and, unless suppressed, retry; false.
 Unaffordable: false, after a discard and, unless suppressed, a retry, **unless flag 0x20** (a
 campaign AI keeps it). Limit reached: discard; false. `prepare_ai_build_unit` with the request's
@@ -508,8 +509,11 @@ With the 9-frame gate (wait 8), a reload of 15 acts every 18 frames, 45 every 45
 ### 3.4 Special abilities and race tails
 
 `ai_try_special_ability_by_unit_type`: a cloakable unit in secondary 0x6D, an
-Overlord carrying units, Vultures, tanks, Dropships, Shuttles, Arbiters, Carriers, Reavers and
-Shield Batteries have their own branches (not built); Missile Turret, Spore and Sunken Colony and
+Overlord carrying units, Vultures, tanks, Arbiters, Carriers, Reavers and Shield Batteries have
+their own branches (not built). A Dropship at full hit points (displayed) and a Shuttle go to the
+nearest town region (`ai_try_retreat_to_nearest_town_region`, true ends the turn), else unload
+if loaded (not built), else have none; a damaged Dropship follows a unit in its AI search bounds
+(not built; witnessed for the full one in `aud-900-f0`, frame 0). Missile Turret, Spore and Sunken Colony and
 Photon Cannon take immediate 0x12 (Tower Guard) and end the turn; every other type has none.
 
 Then the tails, as read: a damaged mechanical non-worker of a Terran type (`unit_race`, not its
@@ -681,8 +685,8 @@ building leaves every town's gas slots**, and every town with an area gets `reso
 set` = 1, before the new building joins its town (`a2-267-f3600`, f3607: an Extractor). After the
 counters, `give_ai(unit)`: nothing for players 8 and above; a Medic is cached; a
 type with units.dat AI flag 0x2 joins a computer's newest town (`add_town_unit_ai`; a geyser,
-which can have no building AI, joins nothing); any other unit of a computer gets guard AI (not
-built). Every step acts only in a game with a computer.
+which can have no building AI, joins nothing); any other unit of a computer gets guard AI as a
+map unit does (`computer-ai.md` 3.2). Every step acts only in a game with a computer.
 
 `add_building_ai` and `add_trained_worker_ai`, when trainer and unit are one, clear the unit's
 resource references (step 2) whatever AI it has, then free its own building AI.

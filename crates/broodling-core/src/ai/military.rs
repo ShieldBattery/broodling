@@ -203,8 +203,9 @@ impl Game {
     }
 
     /// `add_trained_nonworker_ai(trainer, unit)`: what the producer's queue slot
-    /// was queued for decides: a military request's region gets the unit, a guard request is
-    /// not built, anything else gives it guard AI.
+    /// was queued for decides: a military request's region gets the unit, an unfilled guard
+    /// request's record takes it (a filled one turns the slot military), anything else gives
+    /// it guard AI of its own.
     pub(super) fn add_trained_nonworker_ai(&mut self, trainer: Slot, u: Slot) {
         let id = self.units[u].unit_id.0;
         if matches!(id, 0x2c | 0x3e) {
@@ -237,8 +238,22 @@ impl Game {
             usize::from(self.units[trainer].current_build_slot) % 5
         };
         let rec = self.ai().buildings.rec[usize::from(b)];
-        match (rec.queue_kind[slot], rec.queue_context[slot]) {
-            (2, _) => self.ai_unbuilt("a guard request's trained unit"),
+        let (mut kind, mut ctx) = (rec.queue_kind[slot], rec.queue_context[slot]);
+        if kind == 2 {
+            let Context::Guard(g) = ctx else {
+                return self.ai_unbuilt("a guard request without a guard");
+            };
+            if self.ai().guards.rec[usize::from(g)].parent.is_none() {
+                return self.attach_guard_ai_to_unit(g, u);
+            }
+            // Filled meanwhile: the slot becomes a military request for where the unit is.
+            let (p, r) = self.unit_ai_region(u);
+            (kind, ctx) = (1, Context::Region(p, r));
+            let rec = &mut self.ai_mut().buildings.rec[usize::from(b)];
+            rec.queue_kind[slot] = kind;
+            rec.queue_context[slot] = ctx;
+        }
+        match (kind, ctx) {
             (1, Context::Region(p, r)) => self.add_military_ai((p, r), u, false),
             (1, _) => self.ai_unbuilt("a military request without a region"),
             _ => self.add_guard_ai_to_unit(u),

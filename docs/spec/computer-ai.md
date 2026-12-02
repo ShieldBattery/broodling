@@ -4,7 +4,7 @@ The computer players: the AI's state, how a game starts it, its part of the obje
 each player's view of the map's regions. The script interpreter is in `computer-ai-scripts.md`;
 towns, spending, the orders of computer-owned units and building placement in
 `computer-ai-towns.md`; military records, defence, the army's orders and the strength comparison
-in `computer-ai-military.md`. The trigger engine
+in `computer-ai-military.md`; guard AI in `computer-ai-guards.md`. The trigger engine
 that starts scripts in a Use Map Settings game is `map-settings.md` 6.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
@@ -39,7 +39,8 @@ player's AI budget (`ai-2906` from frame 160); a failed requirement check keeps 
 request by its error code, a Hatchery polling a Drone request failing with 0x19 and keeping it
 (`ai-262`); with alliances allowed every computer is allied for victory with every other (3.4;
 `ai-5105`). The region priority rule (6.4) is witnessed separately over 183 captures. Not
-witnessed: combat, military, guard AI in play, and anything section 8 lists.
+witnessed here: combat, military, guard AI in play (`computer-ai-guards.md` 9), and anything
+section 8 lists.
 
 A **sparse audit** of 30 short computer replays (`aiaudit-<n>`: dumps every 100 frames and at the
 last frame; chosen at random from the 1 446 the soak calls exact, all races, stock and
@@ -631,7 +632,7 @@ it: built), then its military moves to the regions they stand in (`computer-ai-m
 scout in a state-6 region with no worker or building of the player's puts it in state 3, priority
 add 10, flag 0x01 cleared.
 
-**States 3 and 7** (`ai/reinforce.rs`), built but for guards. State 3 (`step_ai_region_request_reinforcements`):
+**States 3 and 7** (`ai/reinforce.rs`). State 3 (`step_ai_region_request_reinforcements`):
 strength and target; without a target and flag 0x40, decay; unless a neighbour is
 already in state 7 for it, one neighbour (ground ones if walkable, else the available ones) goes
 to state 7 for this region: of those without a target, in state 0, 4 or 5 (not 0 under flag
@@ -644,8 +645,8 @@ neither it nor the target has a target; with a non-critter target, state 6; othe
 to 10 steps unless its local strengths already cover the target's needs; then the target goes to
 state 6 and takes the region's detector if it has none, its military (but units in a bunker
 without flag 0x20; `computer-ai-military.md` 1.3), and every guard-AI unit of the player standing
-in the target within 0x100 of its centre; the region returns to 5 and the target's timer is 5.
-Guards standing in the target (`reassign_guard_ai_unit_to_region`) are reported, not moved.
+in the target within 0x100 of its centre (`reassign_guard_ai_unit_to_region`,
+`computer-ai-guards.md` 6); the region returns to 5 and the target's timer is 5.
 
 ### 6.7 Removal of a unit from every region
 
@@ -709,41 +710,38 @@ name of `computer-ai-scripts.md` 5.4).
 
 - **Opcodes**: those `computer-ai-scripts.md` 5.4 lists as not built, by name. The area opcodes giving orders: "an AI
   script ordering units"; Disruption Web's cast: "an AI script casting Disruption Web".
-- **Scripts and start**: `remove_unassigned_guard_ai` (a first town with guard AI); "a
-  campaign AI's town building" (a flag-0x20 town adding a building).
+- **Scripts and start**: "a campaign AI's town building" (a flag-0x20 town adding a building).
 - **The frame step**: `ai_attack_prepare` (an attack the strength comparison would start,
   `computer-ai-military.md` 6.3); `ai_target_expansion` (once armed).
-- **Regions**: "an AI region defending or attacking" (states 1, 2, 8, 9),
-  `reassign_guard_ai_unit_to_region` (state 7 with guards in the target), "scoring a loaded
+- **Regions**: "an AI region defending or attacking" (states 1, 2, 8, 9), "scoring a loaded
   transport as an AI target", "an AI region's burrowed military at its target".
-- **Spending**: `step_guard_ai` (a player with guard AI); "an AI attack force's training" (a region
-  in state 8); "an AI defence pass crediting nothing"; "an AI defence list past its end"; "an AI's
-  transports and observers" (Terran or Protoss without `transports_off`); "an AI town's bunkers or
-  turrets"; "an AI town's upgrade or tech request"; "an upgrade or tech request's cost"; "an AI's
-  supply with a disabled unit"; "a rich AI producer's request"; "an AI upgrade, tech, add-on or
-  special request"; "an AI producer's default army"; `has_reachable_unassigned_guard_ai`; "an AI
-  morph from another unit"; "placing an AI bunker or turret"; "a town hall position without a
-  resource area"; `start_ai_expansion_script_for_town` (a trigger while `panic` is set);
-  "ai_place_building for an add-on".
-- **Military** (`computer-ai-military.md`): "a guard request's trained unit", `add_broodling_ai`,
+- **Spending**: "an AI attack force's training" (a region in state 8); "an AI defence pass
+  crediting nothing"; "an AI defence list past its end"; "an AI's transports and observers" (Terran
+  or Protoss without `transports_off`); "an AI town's bunkers or turrets"; "an AI town's upgrade or
+  tech request"; "an upgrade or tech request's cost"; "an AI's supply with a disabled unit"; "a
+  rich AI producer's request"; "an AI upgrade, tech, add-on or special request"; "an AI meld" (an
+  Archon or Dark Archon request); "a morph request without a region"; "placing an AI bunker or
+  turret"; "a town hall position without a resource area"; `start_ai_expansion_script_for_town` (a
+  trigger while `panic` is set); "ai_place_building for an add-on".
+- **Military** (`computer-ai-military.md`): "a guard request without a guard", `add_broodling_ai`,
   "a trained unit's producer without building AI", "a military request without a region", "an
   AI unit leaving a bunker", "a computer sieged tank's military order", "a loaded AI unit's
   military order", "a computer unit entering a bunker", "an AI's spell cast",
   `mark_ai_attack_force_unit_fulfilled`, "an AI unit waiting for a transport retargeting", "a
   computer Wraith scoring a detector", "an AI harass move's slowest unit" (flag 0x20), "a
-  computer transport hit while loaded", "a computer guard returning home" (0xA3 from a hit), "an
-  AI requesting detection".
+  computer transport hit while loaded", "an AI requesting detection".
 - **Unit AI**: "an AI town's units migrating"
   (`ai_town_try_migrate_and_recycle` with another town to take them), "a damaged computer machine
   seeking an SCV", "a computer Siege Tank's mode", "a computer unit burrowing", "a computer
-  unit's cloak", "a computer Overlord unloading", "a computer unit's special ability", "an AI
-  detector's region", "assigning an AI detector", "an AI unit fetching a transport", "a computer
-  Comsat or Nuclear Silo", "an AI town's bunker or turret guard request", "an AI unit's burrowed
-  preamble" (`do_next_queued_order` for a burrowed unit with AI and a queue), "give_ai's guard
-  AI" (a unit without AI flag 0x2 given to a computer).
+  unit's cloak", "a computer Overlord unloading", "a computer unit's special ability" (a
+  Dropship at full hit points and a Shuttle are built: `computer-ai-guards.md` 8), "a damaged
+  computer Dropship", "a computer transport unloading", "an AI detector's region", "assigning an
+  AI detector", "an AI unit fetching a transport", "a computer Comsat or Nuclear Silo", "an AI
+  unit's burrowed preamble" (`do_next_queued_order` for a burrowed unit with AI and a queue).
 - **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that
   never waits", "an AI script's error path", "an AI opcode in a game without AI data", "a
-  computer building with guard or military AI hit".
+  computer building with guard or military AI hit", "a guard opcode for a player past the
+  eighth", "AI Guard in a game without AI data".
 
 **Built in part, and reporting.** The branches of the unit code that other specs own, where a
 computer's unit or a unit with AI differs; each marks the game inexact by name when a computer

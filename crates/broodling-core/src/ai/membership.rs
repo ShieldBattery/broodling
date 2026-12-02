@@ -43,7 +43,7 @@ impl Game {
         }
         self.cache_ai_medic(u);
         if units::AI_INTERNAL[id.index()] & 0x2 == 0 {
-            self.ai_unbuilt("give_ai's guard AI");
+            self.add_guard_ai_to_unit(u);
             return;
         }
         let t = self.ai().town_lists[usize::from(p)];
@@ -88,9 +88,18 @@ impl Game {
             self.drop_own_building_ai(unit);
         }
         self.add_town_unit_ai(t, unit);
-        let id = self.units[unit].unit_id.0;
-        if id == 0x7d && self.triggers.elapsed_seconds > 60 || id == 0x7c {
-            self.ai_unbuilt("an AI town's bunker or turret guard request");
+        // The ids are the game's: a Siege Tank then a Ghost for a Bunker, a Ghost for the
+        // town's fourth Missile Turret.
+        let (id, p) = (
+            self.units[unit].unit_id.0,
+            usize::from(self.units[unit].player),
+        );
+        let at = self.units[unit].flingy.position;
+        if id == 0x7d && self.triggers.elapsed_seconds > 60 {
+            self.add_guard_ai_request(p, 5, at);
+            self.add_guard_ai_request(p, 1, at);
+        } else if id == 0x7c && self.ai_town_unit_count(t, 0x7c, false) >= 4 {
+            self.add_guard_ai_request(p, 1, at);
         }
     }
 

@@ -7,6 +7,7 @@ use crate::game::Game;
 use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
 use crate::unit::status;
+use crate::unit::strength::{hp_displayed, max_hp_displayed};
 use broodling_rules::OrderId;
 use broodling_rules::generated::units;
 
@@ -163,7 +164,26 @@ impl Game {
                 self.issue_immediate_order_without_target(u, TOWER_GUARD);
                 true
             }
-            0x02 | 0x05 | 0x0b | 0x45 | 0x47 | 0x48 | 0x53 | 0xac => {
+            // A Dropship at full hit points or a Shuttle goes to a town region, else unloads.
+            0x0b if {
+                let x = &self.units[u];
+                hp_displayed(x) != max_hp_displayed(self, x)
+            } =>
+            {
+                self.ai_unbuilt("a damaged computer Dropship");
+                true
+            }
+            0x0b | 0x45 => {
+                if self.ai_try_retreat_to_nearest_town_region(u) {
+                    return true;
+                }
+                if self.loaded_units(u) {
+                    self.ai_unbuilt("a computer transport unloading");
+                    return true;
+                }
+                false
+            }
+            0x02 | 0x05 | 0x47 | 0x48 | 0x53 | 0xac => {
                 self.ai_unbuilt("a computer unit's special ability");
                 true
             }
@@ -311,7 +331,7 @@ impl Game {
 
     /// `get_ai_town_gas_resource_by_state(town, state, n)`: the `n`th of the
     /// town's three gas slots in that state.
-    fn town_gas(&self, t: u16, state: u8, n: u8) -> Option<Slot> {
+    pub(super) fn town_gas(&self, t: u16, state: u8, n: u8) -> Option<Slot> {
         let town = &self.ai().towns.rec[usize::from(t)];
         town.gas_buildings
             .iter()

@@ -195,15 +195,14 @@ impl Game {
     }
 
     /// `ai_try_return_home(unit, 0)`: a guard away from home goes back there
-    /// (Computer Return, not built).
-    fn ai_return_home(&mut self, u: Slot) -> bool {
+    /// (Computer Return).
+    pub(crate) fn ai_return_home(&mut self, u: Slot) -> bool {
         if !self.ai_try_return_home(u) {
             return false;
         }
         let UnitAi::Guard(g) = self.unit_ai(u) else {
             return false;
         };
-        self.ai_unbuilt("a computer guard returning home");
         let home = self.ai().guards.rec[usize::from(g)].home;
         let target = Target {
             pos: home,

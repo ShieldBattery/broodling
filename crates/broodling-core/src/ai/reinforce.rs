@@ -1,6 +1,6 @@
 //! Region states 3 and 7 (`computer-ai.md` 5.5): a region that lost its defence asks a quiet
 //! neighbour for help, and the helper, once strong enough or tired of waiting, hands it over
-//! with its military. Moving guard units is not built and reports itself.
+//! with its military and the guards standing in the target.
 
 use super::NONE;
 use super::regions::rflag;
@@ -155,29 +155,9 @@ impl Game {
             let bunkered = g.units[u].status_flags & status::IN_BUNKER != 0;
             (campaign || !bunkered).then_some((p, target))
         });
-        if self.ai().guard_lists[usize::from(p)] != NONE && self.guards_in_region(p, target) {
-            self.ai_unbuilt("reassign_guard_ai_unit_to_region");
-        }
+        self.reassign_guards_to_region(p, target);
         self.change_ai_region_state(p, r, 5);
         self.ai_mut().region_mut(p, target).state_timer = 5;
-    }
-
-    /// Whether a guard of the player stands, outside a bunker, in the region, among the units
-    /// the square of 0x100 around its centre finds.
-    fn guards_in_region(&mut self, p: u8, r: u16) -> bool {
-        let c = self.region_centre(r);
-        let mut found = self.query.take();
-        self.finder.border_query(square(c, 0x100), &mut found);
-        let hit = found.iter().any(|&u| {
-            let x = &self.units[u];
-            matches!(x.held.ai, super::UnitAi::Guard(_))
-                && x.player == p
-                && x.status_flags & status::IN_BUNKER == 0
-                && self.unit_region(u) == r
-        });
-        found.clear();
-        self.query.give(found);
-        hit
     }
 
     /// A campaign AI's friendly strength (`accumulate_ai_region_friendly_strength`):
@@ -203,7 +183,7 @@ impl Game {
 }
 
 /// The square of half-side `h` around a point, wrapping as the game's i16 arithmetic does.
-fn square(c: Point, h: i16) -> Rect {
+pub(super) fn square(c: Point, h: i16) -> Rect {
     Rect::new(
         c.x.wrapping_sub(h),
         c.y.wrapping_sub(h),

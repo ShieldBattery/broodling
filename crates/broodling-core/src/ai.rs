@@ -11,6 +11,7 @@ mod chokes;
 mod defence;
 mod expand;
 mod frame;
+mod guard;
 mod heap;
 mod hit;
 mod membership;

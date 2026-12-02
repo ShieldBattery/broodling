@@ -57,7 +57,8 @@ record's successor before moving it and stops at the end or once the list is emp
 - `step_ai_region_send_reinforcements` (state 7), after the detector handoff: every
   record to the target region, except a unit in a bunker without flag 0x20.
 - the defence reassignment (3.5).
-- not built: states 1, 2 (to the attack target), 8, 9, `reassign_guard_ai_unit_to_region`.
+- `reassign_guard_ai_unit_to_region` (state 7's guards in the target, `computer-ai-guards.md` 6).
+- not built: states 1, 2 (to the attack target), 8, 9.
 
 `ai_remove_unit_military`, the first step of `ai_remove_unit` after its region
 pass (`computer-ai.md` 6.7; `computer-ai-towns.md` 3.10): for a unit with a military record, a
@@ -241,7 +242,8 @@ player's cached Medic, +0x4D4 / +0x6D0, if none); a worker, an Overlord as
 3. The slot: the trainer itself (a hatched Zerg unit) drops its own building AI first (as
    `computer-ai-towns.md` 3.9, no recycling) and reads slot 0 of the freed, uncleared record; a
    trainer of the unit's type (a Zerg twin) slot 0; else its current build slot.
-4. Kind 2 (a guard request): not built ("a guard request's trained unit"). Kind 1:
+4. Kind 2 (a guard request): the record without a parent takes the unit; with one, the slot
+   turns kind 1 for the unit's region (`computer-ai-guards.md` 4). Kind 1:
    `add_military_ai(the context region, unit, 0)`. Any other: `add_guard_ai_to_unit`.
 
 A hatched unit is not yet completed at its hook, so its military order draws nothing; its twin,
@@ -297,7 +299,7 @@ Each tests the AI pointer; a human unit is untouched.
 - **Medic** (0xAF (unnamed)): with AI, `ai_spell_cast(U, 0)` first (true: return; not built,
   4.3); after the heal search finds nothing, a military Medic (any AI type but guard) takes
   immediate 0x9C, a guard off its home (GuardAi +0x22, +0x24) immediate 0xA3 to it (Computer
-  Return: guard AI, reported by the order step). So a military Medic in a quiet region alternates
+  Return, `computer-ai-guards.md` 7). So a military Medic in a quiet region alternates
   0x9C and 0xAF.
 - **Heal Move** (0xB1 (unnamed)): `unit_update_move_target_position_if_ready`
   returning 0 ends the step.
@@ -461,8 +463,8 @@ No draw of its own. Nothing unless `V`'s player is a computer below 8.
    region state 2. **Active** = the record's region in 1, 2, 8 or 9. Reacting, a transport
    (`unit_can_transport_units`) that can move: loaded, immediate Unload unless in 0x6F, return
    (reported, "a computer transport hit while loaded"); else unless a guard goes home
-   (`ai_try_return_home(V, 0)`: immediate 0xA3 to its home, reported, "a computer guard returning
-   home"), `ai_try_retreat_to_nearest_town_region` (4.2) true returns; then **campaign
+   (`ai_try_return_home(V, 0)`: immediate 0xA3 to its home, `computer-ai-guards.md` 7),
+   `ai_try_retreat_to_nearest_town_region` (4.2) true returns; then **campaign
    transport** = flag 0x20.
 5. Unless a campaign transport: unless `skip` the group reaction (7.3); then unless active: the
    regions. `V`'s AI **reacts** unless none, a military record of an active region (read again),
