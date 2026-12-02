@@ -26,7 +26,7 @@ const COST: i32 = 0x280;
 impl Game {
     /// `can_shield_battery_recharge(target, battery)`. A target with AI is refused
     /// while in 0x42 or 0x60, or with 0x42 queued first.
-    pub(super) fn can_shield_battery_recharge(&self, t: Slot, battery: Slot) -> bool {
+    pub(crate) fn can_shield_battery_recharge(&self, t: Slot, battery: Slot) -> bool {
         let u = &self.units[t];
         if u.held.ai != crate::ai::UnitAi::None
             && (matches!(u.order.0, 0x42 | 0x60)

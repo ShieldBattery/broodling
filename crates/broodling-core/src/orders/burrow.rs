@@ -162,15 +162,17 @@ impl Game {
         }
     }
 
-    /// 0x75 Burrowed (`order_burrowed`), gated. A human unit other than a Lurker
-    /// waits, unless it is a Hydralisk told to morph.
+    /// 0x75 Burrowed (`order_burrowed`), gated. A unit other than a Lurker waits,
+    /// unless it is a Hydralisk told to morph; one with AI retargets now and then.
     pub(super) fn order_burrowed(&mut self, unit: Slot) {
         let id = self.units[unit].unit_id.0;
         if id == LURKER {
             return self.begin_next_clearing(unit);
         }
         let head = self.order_queue(unit).next().map(|o| o.order);
-        if id == HYDRALISK && head == Some(UNIT_MORPH) {
+        if id != HYDRALISK || head != Some(UNIT_MORPH) {
+            self.ai_burrowed_turn(unit);
+        } else {
             // Unburrow replaces the interruptible Morph (flag 0x1000 keeps it from starting),
             // the Morph goes back in behind it, and the clearing call starts the Unburrow.
             self.issue_immediate_order_without_target(unit, UNBURROW);

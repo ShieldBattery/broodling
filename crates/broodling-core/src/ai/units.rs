@@ -7,9 +7,8 @@ use crate::game::Game;
 use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
 use crate::unit::status;
-use crate::unit::strength::{hp_displayed, max_hp_displayed};
-use broodling_rules::OrderId;
 use broodling_rules::generated::units;
+use broodling_rules::{OrderId, UnitId};
 
 const COMPUTER_AI: OrderId = OrderId(0x9c);
 /// Unit status flag 0x800000: gathering (`gathering.md` 1.2).
@@ -18,17 +17,17 @@ const AI_GUARD: OrderId = OrderId(0xa0);
 const HARVEST: OrderId = OrderId(0x4f);
 const RETURN_GAS: OrderId = OrderId(0x54);
 const RETURN_MINERALS: OrderId = OrderId(0x5a);
-const TOWER_GUARD: OrderId = OrderId(0x12);
+const NUKE_TRAIN: OrderId = OrderId(0x7c);
+const TRAIN: OrderId = OrderId(0x26);
 const LARVA: u16 = 0x23;
 const MEDIC: u16 = 0x22;
 const OVERLORD: u16 = 0x2a;
-const DRONE: u16 = 0x29;
 const GEYSER: u16 = 0xbc;
-const SIEGE_TANK: u16 = 0x05;
+const COMSAT: u16 = 0x6b;
+const NUCLEAR_SILO: u16 = 0x6c;
+const NUCLEAR_MISSILE: u16 = 0x0e;
 /// units.dat special flags.
 const WORKER: u32 = 0x8;
-const BURROWABLE: u32 = 0x10_0000;
-const MECHANICAL: u32 = 0x4000_0000;
 const HERO: u32 = 0x40;
 
 impl Game {
@@ -111,87 +110,7 @@ impl Game {
         self.ai_race_tail(u);
     }
 
-    /// The race tails of 0x9C: a damaged Terran machine looks for an SCV, a Siege Tank for its
-    /// mode, a burrower other than a Drone for a place to burrow.
-    fn ai_race_tail(&mut self, u: Slot) {
-        if self.removed_or_dying(u) {
-            return;
-        }
-        let r = &self.units[u];
-        let id = r.unit_id;
-        let flags = units::SPECIAL_ABILITY_FLAGS[id.index()];
-        if crate::command::race_of(id) == 1
-            && flags & MECHANICAL != 0
-            && flags & WORKER == 0
-            && r.status_flags & status::CAN_MOVE != 0
-            && r.effects.plague == 0
-            && r.effects.irradiate == 0
-            && ((r.flingy.hp + 255) >> 8) as u32 != crate::unit::strength::max_hp_displayed(self, r)
-        {
-            self.ai_unbuilt("a damaged computer machine seeking an SCV");
-        }
-        if id.0 == SIEGE_TANK {
-            self.ai_unbuilt("a computer Siege Tank's mode");
-        }
-        if flags & BURROWABLE != 0
-            && id.0 != DRONE
-            && self.units[u].status_flags & status::BURROWED == 0
-            && matches!(self.units[u].order.0, 0x9c | 0x02)
-            && self.at_move_target(u)
-            && self.check_tech_use_requirements(0x0b, self.units[u].player, u)
-        {
-            self.ai_unbuilt("a computer unit burrowing");
-        }
-    }
-
-    /// `ai_try_special_ability_by_unit_type`: towers guard; the units with an
-    /// ability of their own are not built; anything else has none.
-    fn ai_try_special_ability(&mut self, u: Slot) -> bool {
-        let r = &self.units[u];
-        if r.secondary_order.0 == 0x6d {
-            self.ai_unbuilt("a computer unit's cloak");
-            return true;
-        }
-        match r.unit_id.0 {
-            OVERLORD => {
-                if self.loaded_units(u) {
-                    self.ai_unbuilt("a computer Overlord unloading");
-                    return true;
-                }
-                false
-            }
-            0x7c | 0x90 | 0x92 | 0xa2 => {
-                self.issue_immediate_order_without_target(u, TOWER_GUARD);
-                true
-            }
-            // A Dropship at full hit points or a Shuttle goes to a town region, else unloads.
-            0x0b if {
-                let x = &self.units[u];
-                hp_displayed(x) != max_hp_displayed(self, x)
-            } =>
-            {
-                self.ai_unbuilt("a damaged computer Dropship");
-                true
-            }
-            0x0b | 0x45 => {
-                if self.ai_try_retreat_to_nearest_town_region(u) {
-                    return true;
-                }
-                if self.loaded_units(u) {
-                    self.ai_unbuilt("a computer transport unloading");
-                    return true;
-                }
-                false
-            }
-            0x02 | 0x05 | 0x47 | 0x48 | 0x53 | 0xac => {
-                self.ai_unbuilt("a computer unit's special ability");
-                true
-            }
-            _ => false,
-        }
-    }
-
-    fn loaded_units(&self, u: Slot) -> bool {
+    pub(super) fn loaded_units(&self, u: Slot) -> bool {
         (0..8).any(|i| self.passenger(u, i).is_some())
     }
 
@@ -551,9 +470,33 @@ impl Game {
                 let to = self.choose_ai_patrol_target(u);
                 self.set_unit_move_target_position(u, to);
             }
-        } else if matches!(id, 0x6b | 0x6c) {
-            self.ai_unbuilt("a computer Comsat or Nuclear Silo");
+        } else if id == COMSAT {
+            // No case of the spell cast is a Comsat's: it never scans.
+            self.ai_spell_cast(u, false);
+        } else if id == NUCLEAR_SILO {
+            self.ai_silo_turn(u);
         }
         self.ai_progress_request(u)
+    }
+
+    /// The Nuclear Silo below its limit: a missile of its race, requirements met and
+    /// affordable, is queued (slot kind 8, no context) and the silo takes Nuke Train.
+    fn ai_silo_turn(&mut self, u: Slot) {
+        let p = self.units[u].player;
+        let missile = UnitId(NUCLEAR_MISSILE);
+        if self.ai_unit_limit_reached(usize::from(p), NUCLEAR_MISSILE)
+            || !self.unit_matches_race(u, NUCLEAR_MISSILE)
+        {
+            return;
+        }
+        if self.check_unit_requirements(missile, p, u)
+            && self.ai_can_afford(usize::from(p), missile)
+            && self.prepare_ai_build_unit(u, missile, 8, super::Context::None)
+        {
+            // Built without a witness.
+            self.ai_unbuilt("a computer Nuclear Silo");
+            self.issue_immediate_order_without_target(u, NUKE_TRAIN);
+            self.set_secondary_order(u, TRAIN);
+        }
     }
 }

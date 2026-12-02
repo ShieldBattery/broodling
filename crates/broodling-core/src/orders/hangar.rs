@@ -133,25 +133,32 @@ impl Game {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let id = self.units[unit].unit_id.0;
-            if !uses_hangar(id) {
-                continue;
+            if uses_hangar(id) {
+                self.train_fighter(unit, player);
             }
-            let fighter = UnitId(if is_carrier_family(id) {
-                INTERCEPTOR
-            } else {
-                SCARAB
-            });
-            if self.check_unit_requirements(fighter, player, unit)
-                && self.prepare_build_unit(unit, fighter)
-                && self.units[unit].secondary_order_state != 2
-            {
-                // `unit_set_secondary_order`: unconditional, so a hangar that was
-                // repairing (state 3) starts over at state 0.
-                let u = &mut self.units[unit];
-                u.secondary_order = TRAIN_FIGHTER;
-                u.secondary_order_target = Target::default();
-                u.secondary_order_state = 0;
-            }
+        }
+    }
+
+    /// One fighter for a hangar user (`get_hangar_fighter_unit_id`): queued, paid at once, if
+    /// it passes the fighter's unit requirements; then the secondary order 0x3F afresh unless a
+    /// fighter is already in production (state 2). The computer's Carrier and Reaver ask the
+    /// same on each Computer AI turn.
+    pub(crate) fn train_fighter(&mut self, unit: Slot, player: u8) {
+        let fighter = UnitId(if is_carrier_family(self.units[unit].unit_id.0) {
+            INTERCEPTOR
+        } else {
+            SCARAB
+        });
+        if self.check_unit_requirements(fighter, player, unit)
+            && self.prepare_build_unit(unit, fighter)
+            && self.units[unit].secondary_order_state != 2
+        {
+            // `unit_set_secondary_order`: unconditional, so a hangar that was
+            // repairing (state 3) starts over at state 0.
+            let u = &mut self.units[unit];
+            u.secondary_order = TRAIN_FIGHTER;
+            u.secondary_order_target = Target::default();
+            u.secondary_order_state = 0;
         }
     }
 

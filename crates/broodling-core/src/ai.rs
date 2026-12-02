@@ -5,6 +5,7 @@
 //! discriminant. Every record lives in a fixed pool ([`pool`]) whose slots are the game's own,
 //! and every reference between records, or from a unit, is a slot.
 
+mod abilities;
 mod army;
 mod attack;
 mod chokes;

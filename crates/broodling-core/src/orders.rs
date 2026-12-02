@@ -339,18 +339,27 @@ impl Game {
 
     fn do_next_queued_order_body(&mut self, unit: Slot) {
         let u = &self.units[unit];
-        if u.held.ai != crate::ai::UnitAi::None
-            && !u.order_queue.is_empty()
-            && u.status_flags & status::BURROWED != 0
-        {
-            self.mark_inexact(crate::game::Inexact::Unsupported(
-                "an AI unit's burrowed preamble",
-            ));
-        }
-        let u = &self.units[unit];
         let Some(head) = u.order_queue.head().get() else {
             return;
         };
+        // A burrowed unit with AI unburrows first for any order but the burrow orders and
+        // Computer AI (a Spider Mine never; a Lurker not for Guard or 0x0B): Unburrow goes in
+        // before the head, at the unit's position, and the clearing call starts it.
+        let next = self.orders.arena[head].order.0;
+        if u.held.ai != crate::ai::UnitAi::None
+            && u.status_flags & status::BURROWED != 0
+            && !matches!(next, 0 | 0x75 | 0x76 | 0x9c)
+            && u.unit_id.0 != 0x0d
+            && !(u.unit_id.0 == 0x67 && matches!(next, 0x02 | 0x0b))
+        {
+            let pos = self.unit_pos(unit);
+            let target = Target {
+                pos,
+                unit: Slot::NONE,
+            };
+            self.prepend_order(unit, OrderId(0x76), target);
+            return self.begin_next_clearing(unit);
+        }
         let not_interruptible =
             u.status_flags & (status::ORDER_NOT_INTERRUPTIBLE | status::NO_BREAK) != 0;
         if not_interruptible && self.orders.arena[head].order != id::DIE {
