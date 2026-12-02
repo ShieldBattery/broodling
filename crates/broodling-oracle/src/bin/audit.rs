@@ -9,9 +9,11 @@
 //! comparison does not hold; a terrain difference is a difference at frame 0. `--log` also
 //! prints every dump's line, `--stop-after` stops that many dumps after the first difference.
 //! The last line is `result <outcome>` and `key=value` fields, for scripts (`tools/audit.ps1`);
-//! the outcome is `matched` (every dump equal, the run exact), `diverged` (a dump differs
-//! while the run is still exact), `unbuilt` (the run left the contract, reaching a path the
-//! engine does not build yet, before any dump differed) or `empty`.
+//! the outcome is `matched` (every dump equal, the run exact and the terrain equal),
+//! `diverged` (a dump or the terrain differs while the run is still exact), `unbuilt` (the run
+//! left the contract, reaching a path the engine does not build yet, before any dump differed),
+//! `noterrain` (every dump equal, but the capture has no `init` and static dump to check the
+//! terrain against), `error` (the terrain check failed) or `empty`.
 //! The exit code is 0 for `matched`, 1 for `diverged` or `unbuilt`, 2 for an error.
 
 use broodling_oracle::captures::{Capture, PlaybackMode};
@@ -148,10 +150,13 @@ fn audit() -> Result<bool, String> {
     // Terrain is fixed from the start, so a difference there is a difference at frame 0
     // whatever the run did.
     let outcome = match &out.first_diff {
+        _ if terrain_field == "error" => "error",
         _ if !terrain_classes.is_empty() => "diverged",
         Some(_) if out.exact_at_first_diff => "diverged",
         Some(_) => "unbuilt",
         None if out.inexact.is_some() => "unbuilt",
+        // Every dump equal, but the terrain was not checked: no init or static dump.
+        None if terrain_field == "-" => "noterrain",
         None => "matched",
     };
     let mut classes: Vec<&str> = terrain_classes;

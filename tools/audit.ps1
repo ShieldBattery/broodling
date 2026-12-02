@@ -31,6 +31,7 @@
 # Outcomes: `matched`, `diverged` (a dump differs while the engine is still exact), `unbuilt`
 # (the engine reached a path it does not build yet before any difference), `malformed` (a
 # replay the loader finds malformed, compared as the game plays it and counted apart),
+# `noterrain` (every dump equal but no init and static dump to check the terrain against),
 # `capfail`, `error`, `panic` and `empty`. Only a match deletes its capture.
 #
 # Captures play at -ReplayMultiplier (capture.ps1's, 16 by default). The comparison loads each
