@@ -22,6 +22,7 @@ const MEDIC_MOVE: OrderId = OrderId(0xb1);
 const MEDIC_TO_IDLE: OrderId = OrderId(0xb3);
 const COMPUTER_AI: OrderId = OrderId(0x9c);
 const COMPUTER_RETURN: OrderId = OrderId(0xa3);
+const MEDIC: u16 = 0x22;
 /// Half the side of the square searched for a heal target.
 const SEARCH: i16 = 0xa0;
 /// How close a Medic heals from, box to box.
@@ -42,12 +43,16 @@ enum Heal {
 }
 
 impl Game {
-    /// `find_medic_heal_target` for a human Medic: with Healing, the nearest unit
-    /// within 160 of it that is not being healed, not a hallucination and can be healed.
+    /// `find_medic_heal_target`: with Healing, for a Medic without AI the nearest
+    /// unit within 160 of it that is not being healed, not a hallucination and can be healed;
+    /// for one with AI, [`Self::ai_medic_heal_target`].
     pub(crate) fn find_medic_heal_target(&mut self, m: Slot) -> Option<Slot> {
         let player = self.units[m].player;
         if !self.check_tech_use_requirements(HEALING, player, m) {
             return None;
+        }
+        if self.units[m].held.ai != UnitAi::None {
+            return self.ai_medic_heal_target(m);
         }
         let p = self.unit_pos(m);
         let area = Rect::new(
@@ -71,6 +76,67 @@ impl Game {
                 && u.status_flags & status::HALLUCINATION == 0
                 && self.medic_can_heal(m, c)
         })
+    }
+
+    /// The search of a Medic with AI, over its own player's whole unit list:
+    /// every unit shown, complete, not being healed and healable is a candidate. From the first
+    /// candidate that is itself a Medic to the list's end, each unit in Medic Heal (0xB0), or
+    /// with it first in its queue, strikes the first candidate equal to its (or that order's)
+    /// target; with no Medic among the candidates nothing is struck. The nearest left
+    /// (`approximate_distance`, the first of equals) wins.
+    fn ai_medic_heal_target(&mut self, m: Slot) -> Option<Slot> {
+        let player = self.units[m].player;
+        let mut found = self.query.take();
+        let mut first_medic = Slot::NONE;
+        let mut u = self.units.players[usize::from(player)].head();
+        while let Some(c) = u.get() {
+            let x = &self.units[c];
+            if !self.removed_or_dying(c)
+                && !self.sprite_hidden(c)
+                && x.status_flags & status::COMPLETED != 0
+                && x.effects.being_healed == 0
+                && self.medic_can_heal(m, c)
+                && x.status_flags & status::HALLUCINATION == 0
+            {
+                if first_medic.is_none() && x.unit_id.0 == MEDIC {
+                    first_medic = c;
+                }
+                found.push(c);
+            }
+            u = crate::list::next_of(&self.units.player_links, c);
+        }
+        let mut h = first_medic;
+        while let Some(o) = h.get() {
+            let healing = if self.units[o].order == MEDIC_HEAL {
+                Some(self.units[o].order_target.unit)
+            } else {
+                let head = self.units[o].order_queue.head().get();
+                head.filter(|&q| self.orders.arena[q].order == MEDIC_HEAL)
+                    .map(|q| self.orders.arena[q].target.unit)
+            };
+            if let Some(t) = healing
+                && let Some(e) = found.iter_mut().find(|e| **e == t)
+            {
+                *e = Slot::NONE;
+            }
+            h = crate::list::next_of(&self.units.player_links, o);
+        }
+        let at = self.unit_pos(m);
+        // The game's starting distance.
+        let mut best = (0x5f5_e0ff, None);
+        for &c in found.iter().filter(|c| c.is_some()) {
+            let q = self.unit_pos(c);
+            let d = crate::geom::approximate_distance(
+                i32::from(q.x) - i32::from(at.x),
+                i32::from(q.y) - i32::from(at.y),
+            ) as u32;
+            if d < best.0 {
+                best = (d, Some(c));
+            }
+        }
+        found.clear();
+        self.query.give(found);
+        best.1
     }
 
     /// `medic_can_heal_target(m, t)`.

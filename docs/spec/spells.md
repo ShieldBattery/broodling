@@ -278,11 +278,15 @@ drops in that stretch), Medic Heal's states, Hold Position and 0xB3. Since witne
 frame by frame, a 13515 seven-player melee from frame 7352 (`ffa7-f7340`).
 
 **Heal target search** (`find_medic_heal_target`): null unless
-`check_tech_use_requirements(0x22, medic's player, medic)`. Then (human owner)
+`check_tech_use_requirements(0x22, medic's player, medic)`. Then, without AI,
 `find_nearest_unit_around_unit(medic, 0xA0, is_valid_medic_autoheal_target, medic)`: the nearest
 unit to the medic's position in the square of half-size 160, ties to the first found in the
 cursor order of `unit-finder.md` 4.4, accepting `c` when `c` is not being healed (+0x193 zero), not
-a hallucination, and `medic_can_heal_target(medic, c)`. (Computer owners walk the player list.)
+a hallucination, and `medic_can_heal_target(medic, c)`. **With AI**, over its
+player's list, the whole map: the nearest (`approximate_distance`, first of equals) unit shown,
+complete, not being healed, healable and not a hallucination, less the targets of the units in
+0xB0 (or with it queued first) from the first such candidate that is a Medic on; with none a
+Medic, none is struck (`aud-2076-f10650`).
 
 **`medic_can_heal_target(m, t)`**: `t` exists and is not `m`; **`m` is not a
 hallucination** (the target's own hallucination flag is not tested here); `t` organic, not a
