@@ -75,11 +75,13 @@ completes at most one more map.
 ### 2.1 Parts
 
 - **Start-up.** `initialize_ai_state` (in `init_game_map`) builds the pools, the
-  region tables, the scripts and the towns; `rebuild_ai_pathing_state` adds the choke and
-  resource data. In melee, `start_custom_level_ai_for_computer_players` starts, for
-  each computer slot, the race's melee script (`ZMCx`, `TMCx`, `PMCx` in Brood War) in a box around
-  its start location. Scripts come from `aiscript.bin` (and `bwscript.bin` for the campaign);
-  maps name a script, they never carry one. **`aiscript.bin` is not yet in `assets/casc-extracted`.**
+  region tables, the scripts and the towns; `rebuild_ai_pathing_state` cuts the region arrays to
+  the map and rebuilds the resource areas. It computes no chokes: those are found per town at
+  `start_town` and for placement (`computer-ai.md` 6). In melee,
+  `start_custom_level_ai_for_computer_players` starts, for each computer slot, the
+  race's melee script (`ZMCx`, `TMCx`, `PMCx` in Brood War) in a box around its start location.
+  Scripts come from `aiscript.bin` (and `bwscript.bin` for the campaign); maps name a script, they
+  never carry one. Both files are now embedded in `broodling-rules` (generated).
 - **The script interpreter.** `step_ai_scripts` steps every script whose wait has
   run out; `step_ai_script` has **113 opcodes** in one function of about 10 KB.
   - Flow: goto, call, wait, jumps, multirun, stop.
@@ -105,7 +107,7 @@ completes at most one more map.
   | Guard | 48 B | 1000 |
   | Worker | 40 B | 1000 |
   | Building | 80 B, with a 5-slot train queue | 1000 |
-  | Military | 40 B | 1000 per player |
+  | Military | 40 B | 1000, one pool shared by every player |
 
 - **Regions** (`AiRegion`, 80 bytes, one per pathing region per player): state, strength
   estimates, targets. A state machine (`ai_step_region`) handles reinforcements and
@@ -114,8 +116,10 @@ completes at most one more map.
   - the scripts;
   - 333 region steps across players 0 to 7, over a fixed 2499 regions;
   - the resource areas (already built, every 451 frames);
-  - every 7 frames (37 after frame 4500), the spending of **one** player in turn (towns,
-    guards, military training), the expansion planner and the attack waves.
+  - every 8 frames (every 38 once 4500 elapsed seconds have passed: the countdown reloads 7 or
+    37 and is read before its decrement, and the threshold is game seconds, not frames), the
+    spending of **one** player in turn (towns, guards, military training), the expansion
+    planner and the attack waves.
 - **Hooks in what the engine has:**
   - the computer idle order (`order_computer_ai`) and six other AI orders;
   - damage (`ai_unit_was_hit`);
@@ -145,17 +149,19 @@ For scale: about as much code as the engine's orders and combat together.
 These draw directly:
 - the `random_jump` opcode;
 - `ai_issue_military_order`: 3 draws each time a military unit is sent to a region. That
-  happens for **every unit trained for the army, overlords included**, and again every 3 frames
-  for idle military units;
-- the patrol target (4 draws);
+  happens for every unit trained for the army, and again every 3 frames for idle military
+  units. Overlords are not among them: they get building AI from their town, not military AI;
+- the Overlord's patrol leg (`choose_ai_patrol_target_position`, one draw), from its first leg
+  after `start_town`;
 - the spider-mine position (3);
 - spell casting (1);
-- attack preparation (1);
-- `set_randomseed`, which reseeds.
+- attack preparation (1).
 
-Units under AI then run ordinary orders that draw. **The economy paths (scripts, towns, workers,
-spending, placement) draw nothing.** So a computer stays RNG-neutral until its first combat unit
-or overlord.
+`set_randomseed` writes the seed the game started from, not the synced generator's state, so it
+reseeds nothing. Units under AI then run ordinary orders that draw: the Guard each computer
+worker passes through on its way to 0x9C, a larva's wander. **The economy draws**: through the
+Overlord's patrol, `random_jump` and those orders; towns, spending, the heap and placement draw
+nothing themselves (`computer-ai.md` 7).
 
 ### 2.4 Witnesses
 

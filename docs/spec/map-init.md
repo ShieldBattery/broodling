@@ -567,7 +567,10 @@ No section handler, terrain step or pairing step draws.
 
 After `init_game_map`, `initialize_game_victory_triggers` runs.
 
-- **AI.** In a human-only game it only flags AI state and starts nothing.
+- **AI.** With a restriction byte of 1 or 3 in a game that does not use map settings (melee), it
+  starts each computer slot's race script, `ZMCx`, `TMCx` or `PMCx`, around its start location;
+  in a human-only melee game it does nothing. Any other game starts no script and sets AI flag
+  0x20 on all eight players (`computer-ai.md` 3.4).
 - **Trigger file.** For victory condition melee (1) or one-on-one (7) it loads
   `triggers\Melee.trg` (`load_builtin_victory_trigger_file`). That first clears
   every player's trigger list, then copies each record to:

@@ -119,7 +119,8 @@ is running, not the order being queued: a harvester running 0x97 can re-queue it
 
 `do_next_queued_order`:
 
-1. *(Computer-owned burrowed units only: a preamble about unburrowing, not specified here.)*
+1. *(A burrowed unit with an AI record (+0x1C8) and a non-empty queue only: a preamble about
+   unburrowing, not specified here.)*
 2. If the unit is **not interruptible** (unit flags & 0x3000: 0x1000 order not interruptible,
    0x2000 iscript no-break), continue only if the head order is 0x00 (Die). Otherwise, or with an
    empty queue, return. Order flag 1 stays set.
@@ -132,7 +133,8 @@ is running, not the order being queued: a harvester running 0x97 can re-queue it
    - target unit: the order target is that unit and its **current** position; fow 0xE4;
    - else fow not 0xE4: the stored position, no unit, that fow unit;
    - else: the stored position, no unit, fow 0xE4.
-8. A unit with no computer AI has its previous attacker (+0xB8) cleared.
+8. A unit with no AI record has its previous attacker (+0xB8) cleared. The test is the unit's
+   AI pointer (+0x1C8), not its owner: a unit with any AI record keeps its previous attacker.
 9. **Run to idle** (`unit_reset_unbreakable_iscript`): clear unit flag 0x2000 and
    sprite flag 0x80, then by the main image's current animation start, on every image of the
    sprite: GndAttkInit or GndAttkRpt → GndAttkToIdle; AirAttkInit or AirAttkRpt →
@@ -156,7 +158,8 @@ for the new body to set.
 - Immediately, from every `issue_immediate_*` call and from `kill_unit`.
 - From a body finishing: `unit_begin_next_queued_or_idle_order` activates the
   queue head with order flag 1 set, or with an empty queue issues the rules' return-to-idle order
-  immediately (a computer-owned unit gets 0x9C instead).
+  immediately (a unit with an AI record gets 0x9C instead, whoever owns it: the test is the AI
+  pointer, `computer-ai-towns.md` 3.8).
   `unit_begin_next_queued_or_idle_order_clearing_flag_1000` clears unit flag
   0x1000 first.
 - From main order 0x17 (Nothing) when the queue is not empty (1.6.4).

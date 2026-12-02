@@ -78,6 +78,7 @@ match OpenBW's closely; section 6 lists the differences, three of which change r
 | Contour arrays (`DynamicPathingState`: four edge arrays, counts, growth limits) | `build_dynamic_pathing_edge_arrays`, with `grow_` and `shrink_dynamic_pathing_edge_arrays`, called only from `allocate_and_build_dynamic_pathing_state` ← `build_pathing_state` ← `build_map_pathing_state` | Map load |
 | Tile region table, split table, region records (walkability, group, tile count, neighbours, centre, area) | `build_pathing_regions` and its helpers (`rebuild_pathing_region_neighbors_and_groups`, `flood_fill_pathing_region_group`, `merge_small_pathing_regions`, `compact_pathing_regions_and_remap_ids`, `build_split_pathing_regions`), all under `build_pathing_state` | Map load |
 | Same, from a saved game | `deserialize_pathing_state` | Save load only; replays never reach it |
+| Region `priority` (+0x28; +0x20 in the 32-bit dump layout) | The tail of `build_pathing_state` (the store, relative to a cursor on the ground neighbour count, which the field index misses), after `build_pathing_regions` and the contours: the distinct groups among the region's unwalkable neighbours of at least 4 tiles, 0 under 2, else at most 5 (`computer-ai.md` 6.4) | Map load |
 | Region neighbour lists and both neighbour counts | `temporarily_remove_choke_region`, restored before return by `get_choke_point_regions` | Inside one computer-AI query (callers: `initialize_ai_town_choke_regions`, `ai_calculate_chokes_for_placement`, `activate_ai_regions_around_town`) |
 | Region `search_scratch` (+8) | The region search (1.4) and the short search (1.6) | Inside one search; cleared before it returns |
 | `DynamicPathingState.collision_bounds` | `set_pathing_collision_bounds_for_unit_id_or_size` | Before every clearance test; a scratch, not state |
@@ -85,8 +86,8 @@ match OpenBW's closely; section 6 lists the differences, three of which change r
 These were found through the database's field indices on `DynamicPathingState.arrays`,
 `.array_counts`, `.edge_array_growth_limits`, `PathingState.tile_regions`, `.split_regions` and
 `PathingRegion.group_id`, `.priority`, `.search_scratch`. Those indices missed at least one reader
-(`is_unit_in_same_pathing_group_as_position` reads `group_id` and is not listed), so "no other
-writer" is strong evidence, not proof.
+(`is_unit_in_same_pathing_group_as_position` reads `group_id` and is not listed) and the priority's
+writer, so "no other writer" is strong evidence, not proof.
 
 **Consequences.**
 
@@ -1090,13 +1091,6 @@ the stops are never held.
 
 - Whether OpenBW's `unit_sprite_bounding_box` intersection in FixCollision's rule 1 also counts
   touching boxes, as SC:R's "within distance 0" does (1.11).
-- Who writes region byte +0x28 (64-bit; +0x20 in the 32-bit dump layout, `priority`, values 0, 2, 3,
-  5). The field index shows only the compaction copy (a whole-record move). Its one reader is
-  `get_pathing_region_priority`, called only by `select_choke_region_on_path`,
-the computer AI's choke query. No pathfinding code reads it: the region search,
-  short search and legal search read walkability, group, neighbour counts and ids, centre and area
-  only. So it is AI-only and outside v1. Next step for the writer: search for writes at
-  `PathingState + 0x44a30 + 72 * id`, or a whole-record write in the build.
 - Where the dodge unit is written outside SlidePrep (movement's FollowPath and Repath states).
 - `dynamic_pathing_target_needs_repath` is a mis-split fragment of the step test.
 - 1.5 step 3's "end region" is taken to be the region at the endpoint; not read.

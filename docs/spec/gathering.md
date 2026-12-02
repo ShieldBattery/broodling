@@ -604,11 +604,13 @@ calls, and:
 It reads the byte and never writes it. Seen in polestar-long's dumps, not compared: area amounts
 fall in steps as minerals are mined, the field that dies at 3157 (area 18) leaves its area's
 count at a later recount, gas totals hold through a geyser becoming a Refinery, and areas gain
-the occupied bit once a building stands near them. The engine neither keeps the table nor runs
-the recount, and a state import drops it: only the computer AI, EUD access and saved games read
-it. None of this is compared after init.
+the occupied bit once a building stands near them. In a game with a computer the engine keeps
+the table and runs the recount in `step_ai_frame`, and it is compared at every dump with the
+rest of the AI state (`computer-ai.md` 2.6; the six melee computer captures match it to their
+end). In a human-only game the engine neither keeps the table nor runs the recount, and a state
+import drops it: only the computer AI, EUD access and saved games read it.
 No gathering function reads `resource area`; its readers are the AI, EUD access and saved games.
-In a human-only melee game it is written but never read by the simulation. How the areas and the
+In a human-only game it is written but never read by the simulation. How the areas and the
 byte are built is in `map-init.md` 3.11.
 
 ## 3. Ordering and RNG

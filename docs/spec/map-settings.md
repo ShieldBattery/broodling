@@ -225,7 +225,9 @@ A game is refused at start, with its reason, when:
   and live, the game is multiplayer: Transmission waits its own time and Center View completes.
 - **A map version with no table**, or a `UNIS` unit whose weapon is past the section's.
 
-A game with a computer player is refused as melee's is, until the computer AI is built.
+A game with a computer player starts: its computers start no script (flag 0x20, `computer-ai.md`
+3.4), run what the map's triggers start, and keep guard AI for their map units. What the AI does
+not build yet marks the game inexact.
 
 ## 6. The trigger engine
 
@@ -399,13 +401,14 @@ stock playback, and are not built. No replay in the corpus has an enabled one.
 +Vi7, -Vi0 to -Vi7) are created for the current player; any other needs a computer player (or a
 neutral one for Rscu) and otherwise does nothing. A script comes from `aiscript.bin`'s directory
 (16-byte entries) when its pos there is non-zero, else from `bwscript.bin` (8-byte entries);
-PB3F is the only one from `bwscript.bin`. Created scripts are prepended to the active list (a
-pool of 100; a full pool drops the script), with the location's rectangle as their area, or
-zero.
+PB3F is the only one from `bwscript.bin`. Created scripts take a record of the AI script pool
+(100; a full pool drops the script) at the head of its active list, with the location's
+rectangle as their area, or zero (`computer-ai.md` 3.3).
 
 The next object step runs them (`step_ai_frame`, after the receding creep and
 before the vision refresh and the units; `step_ai_scripts`), newest first, whatever
-the owner. Each of these scripts is one opcode and `stop`: `sharedvision_on N` and `_off N` (0x57,
+the owner, through the interpreter of `computer-ai.md` 5 reading the game's own script bytes. In
+those bytes each of these scripts is one opcode and `stop`: `sharedvision_on N` and `_off N` (0x57,
 0x58) set or clear the owner's bit in player N's vision word, so the owner receives N's vision;
 `enter_transport`, `exit_transport` and `enter_bunker` (0x55, 0x56, 0x29) order the owner's
 units, or transports, that `find_unit_borders_rect` finds in the area, which is empty without a
@@ -418,10 +421,11 @@ web give are not built: a script that would give one marks the game inexact.
 Of the corpus's 183 Use Map Settings replays, 11 are EUD maps and 30 have a computer slot in the
 map; 17 carry ShieldBattery's `Sbat` section and are captured in its mode. With two of other
 game types whose template uses map settings, 141 start: 129 under stock playback and 12 under
-ShieldBattery's. Of the rest, 30 are refused for a computer player, 13 for player 0's
-Transmission or Center View under stock playback and one for its `UNIS`; every EUD map is among
-them. Every stock replay with a Transmission or Center View has a computer player or gives one to
-player 0, so the endless wait of another player is built but not witnessed. The six
+ShieldBattery's. Of the rest, 30 were refused for a computer player when these counts were
+taken (they now start, `computer-ai.md`), 13 for player 0's Transmission or Center View under
+stock playback and one for its `UNIS`; every EUD map is among them. Every stock replay with a
+Transmission or Center View has a computer player or gives one to player 0, so the endless wait
+of another player is built but not witnessed. The six
 zero-template replays are refused as malformed by default. The common pattern is a few
 triggers over user-select slots with force flags 1, 14, 15, 15. No replay has a rescuable
 player; neutral players appear only on two maps refused at start.
