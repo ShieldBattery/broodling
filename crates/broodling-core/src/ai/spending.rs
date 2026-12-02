@@ -18,6 +18,8 @@ const DISCARDING_ERRORS: u32 = 0xa0_2184;
 const SUPPLY: [u16; 3] = [0x2a, 0x6d, 0x9c];
 const LARVA: u16 = 0x23;
 const PYLON: u16 = 0x9c;
+/// The gas an AI worker's build order with nothing queued counts as committed.
+const EMPTY_SLOT_GAS: u32 = 360;
 
 impl Game {
     /// The rest of `ai_spend_money` for a started computer `p`.
@@ -59,11 +61,18 @@ impl Game {
                     continue;
                 }
                 let id = UnitId(u.build_queue[usize::from(u.current_build_slot) % 5]);
-                if id.0 < 228 && self.check_unit_resources_and_supply(p as u8, id, true) {
-                    owed.0 = owed
-                        .0
-                        .wrapping_add(u32::from(self.unit_minerals(id.index())));
-                    owed.1 = owed.1.wrapping_add(u32::from(self.unit_gas(id.index())));
+                if id.0 < 228 {
+                    if self.check_unit_resources_and_supply(p as u8, id, true) {
+                        owed.0 = owed
+                            .0
+                            .wrapping_add(u32::from(self.unit_minerals(id.index())));
+                        owed.1 = owed.1.wrapping_add(u32::from(self.unit_gas(id.index())));
+                    }
+                } else if self.players.gas[p] >= EMPTY_SLOT_GAS {
+                    // Nothing queued (a Probe still in 0x1F after its warp): 360 gas, once the
+                    // player holds that much (`aud-22-f18440`). Its supply test is assumed to
+                    // pass.
+                    owed.1 = owed.1.wrapping_add(EMPTY_SLOT_GAS);
                 }
             }
         }
