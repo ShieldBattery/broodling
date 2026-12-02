@@ -158,6 +158,17 @@ pub fn compare(game: &Game, snap: &Snapshot, tiles: &DumpTiles) -> Comparison {
         snap.allocated_order_count,
         game.orders_used(),
     );
+    // A shared control game's main players and starting races: commands, triggers and the
+    // shared control start and departure read them.
+    c.check(
+        "game.main players",
+        "game",
+        (snap.game.team_game_main_player, snap.game.starting_races),
+        (
+            game.shared_control.main_players,
+            game.shared_control.starting_races,
+        ),
+    );
     units::compare(&mut c, game, snap);
     sprites::compare(&mut c, game, snap);
     tiles::compare(&mut c, game, snap, tiles);

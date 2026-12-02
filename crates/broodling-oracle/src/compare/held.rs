@@ -47,15 +47,6 @@ fn game(c: &mut Comparison, g: &Game, s: &Snapshot) {
     let t = &s.game;
     let m = &s.misc;
     c.check(
-        "game.main players",
-        "game",
-        (t.team_game_main_player, t.starting_races),
-        (
-            g.shared_control.main_players,
-            g.shared_control.starting_races,
-        ),
-    );
-    c.check(
         "held.game setup",
         "game",
         (
