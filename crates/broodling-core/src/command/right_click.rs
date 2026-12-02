@@ -238,7 +238,7 @@ impl Game {
 
     /// `check_order_targeting(unit, 0x22, T)`: a completed, damaged, mechanical
     /// Terran unit. No owner test and no exclusion of the repairer itself.
-    fn repair_target_ok(&self, target: Slot) -> bool {
+    pub(crate) fn repair_target_ok(&self, target: Slot) -> bool {
         let t = &self.units[target];
         race_of(t.unit_id) == 1
             && rules_flags(t.unit_id) & flag::MECHANICAL != 0

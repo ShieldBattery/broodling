@@ -119,7 +119,7 @@ impl Game {
         let r = &self.units[u];
         let id = r.unit_id;
         let flags = units::SPECIAL_ABILITY_FLAGS[id.index()];
-        if self.players.races[usize::from(r.player)] == 1
+        if crate::command::race_of(id) == 1
             && flags & MECHANICAL != 0
             && flags & WORKER == 0
             && r.status_flags & status::CAN_MOVE != 0
@@ -185,7 +185,7 @@ impl Game {
         }
         rec.last_update = now;
         let (t, target) = (rec.town, rec.target_resource);
-        if self.players.races[usize::from(self.units[u].player)] == 1 && self.ai_scv_repairs(u, t) {
+        if crate::command::race_of(self.units[u].unit_id) == 1 && self.ai_scv_repairs(u, t) {
             return;
         }
         if self.ai_worker_try_start_town_building(t, u) {
@@ -228,7 +228,8 @@ impl Game {
     /// The Terran repair at the head of `unit_ai_worker`: among the town's buildings with no
     /// related unit in a safe region, the first incomplete one, else the completed one most
     /// damaged (first on ties), gets this SCV; then the town's repair SCV repairs the nearest
-    /// unit of its player following it *(the search's order inferred)*.
+    /// unit within 0x800 (`find_nearest_unit_in_radius_0x800`) of its player, not a worker or
+    /// building, following it in its group and repairable.
     fn ai_scv_repairs(&mut self, u: Slot, t: u16) -> bool {
         use crate::unit::strength::{hp_displayed, max_hp_displayed};
         let ai = self.ai();
@@ -261,48 +262,32 @@ impl Game {
             return false;
         }
         let p = self.units[u].player;
-        let at = self.units[u].flingy.position;
-        let rect = crate::finder::Rect::new(
+        let at = self.unit_pos(u);
+        let area = crate::finder::Rect::new(
             at.x.wrapping_sub(0x800),
             at.y.wrapping_sub(0x800),
             at.x.wrapping_add(0x800),
             at.y.wrapping_add(0x800),
         );
-        let group = |g: &Self, x: Slot| {
-            let q = g.units[x].flingy.position;
-            g.world
-                .terrain()
-                .map_or(0, |t| t.regions().group_at(q.x as u16, q.y as u16))
+        let origin = crate::finder::Origin {
+            x: at.x,
+            y: at.y,
+            unit: Some(u),
         };
-        let home = group(self, u);
-        let mut found = self.query.take();
-        self.finder.border_query(rect, &mut found);
-        let mut near = (i32::MAX, Slot::NONE);
-        for &f in found.iter() {
+        let pos = |x: Slot| {
+            let q = self.unit_pos(x);
+            (q.x, q.y)
+        };
+        let near = self.finder.nearest(origin, area, pos, |f| {
             let r = &self.units[f];
-            let flags = units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()];
-            if f == u
-                || r.player != p
-                || flags & (WORKER | 0x1) != 0
-                || r.order_target.unit != u
-                || group(self, f) != home
-                || !(self.players.races[usize::from(p)] == 1
-                    && flags & MECHANICAL != 0
-                    && r.status_flags & status::COMPLETED != 0
-                    && hp_displayed(r) < max_hp_displayed(self, r))
-            {
-                continue;
-            }
-            let q = r.flingy.position;
-            let d = approximate_distance(q.x as i32 - at.x as i32, q.y as i32 - at.y as i32);
-            if d < near.0 {
-                near = (d, f);
-            }
-        }
-        found.clear();
-        self.query.give(found);
-        if near.1.is_some() {
-            self.ai_repair(u, near.1);
+            r.player == p
+                && units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & (WORKER | 0x1) == 0
+                && r.order_target.unit == u
+                && self.same_group_units(f, u)
+                && self.repair_target_ok(f)
+        });
+        if let Some(t) = near {
+            self.ai_repair(u, t);
             return true;
         }
         false

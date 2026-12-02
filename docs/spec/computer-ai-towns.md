@@ -496,7 +496,8 @@ lowers): non-zero, nothing; else the timer = 15 and:
 3. A special ability (3.4) that acts ends the turn.
 4. Worker AI: `unit_ai_worker` (3.5), the timer left at 15. Building AI: the timer = **45 if
    `ai_try_progress_spending_request`** (2.8) returns true, else **3**. Military AI:
-   `unit_ai_military`, then the timer = 3 (`computer-ai-military.md` 4.3).
+   `unit_ai_military`, then the timer = 3 (`computer-ai-military.md` 4.3). Guard AI: immediate
+   computer idle order.
 5. The race tails (3.4).
 
 With the 9-frame gate (wait 8), a reload of 15 acts every 18 frames, 45 every 45 and 3 every 9.
@@ -508,8 +509,9 @@ Overlord carrying units, Vultures, tanks, Dropships, Shuttles, Arbiters, Carrier
 Shield Batteries have their own branches (not built); Missile Turret, Spore and Sunken Colony and
 Photon Cannon take immediate 0x12 (Tower Guard) and end the turn; every other type has none.
 
-Then the tails, as read: a damaged mechanical Terran non-worker that can move, unplagued and
-unirradiated, looks for an SCV (not built); a Siege Tank picks its mode (not built); a burrowable
+Then the tails, as read: a damaged mechanical non-worker of a Terran type (`unit_race`, not its
+owner's race), not in an AI attack region, that can move, unplagued and unirradiated, looks for
+an SCV (not built); a Siege Tank picks its mode (not built); a burrowable
 unit other than a Drone, not burrowed, in 0x9C or 0x02 at its move target with Burrowing
 researched, burrows (not built). Drones, larvae, Overlords and buildings reach none.
 
@@ -517,14 +519,17 @@ researched, burrows (not built). Drones, larvae, Overlords and buildings reach n
 
 1. A non-zero wait timer is lowered and ends the turn.
 2. Last update = elapsed seconds.
-3. Terran: repair (`ai_scv_repairs`, `ai/units.rs`). Over the town's buildings, those with no related unit and in a
-   safe region (`ai_unit_is_in_safe_region`: its region not in state 3, without a
-   target, not unsafe): the first incomplete one, else the most damaged (strictly, the first of
-   equals) is repaired (immediate 0x22, the building's related unit = the SCV). Else the town's
-   repair SCV (the first SCV to get here) repairs the nearest unit within 0x800 that follows it:
-   the player's, not a worker or building, its order target this SCV, in its group, repairable
-   (filter (unnamed); the search's order is *(inferred)*). The Repair order itself reports
-   when it fails on the computer's path ("a computer SCV's repair", `orders/repair.rs`).
+3. A Terran **worker** (`unit_race` of its type, not its owner's race: `aud-3955-f500` has a
+   Zerg computer's SCVs, `aud-4154-f500` a Terran computer's Drones and Probes): repair
+   (`ai_scv_repairs`, `ai/units.rs`). Over the town's buildings, those with no related unit and
+   in a safe region (`ai_unit_is_in_safe_region`: its region not in state 3,
+   without a target, not unsafe): the first incomplete one, else the most damaged (strictly, the
+   first of equals) is repaired (immediate 0x22, the building's related unit = the SCV). Else the
+   town's repair SCV (the first SCV to get here) repairs the nearest unit within 0x800 that
+   follows it (`find_nearest_unit_around_unit`, `unit-finder.md` 4.4): the player's, not a
+   worker or building, its order target this SCV, in its group, repairable (filter (unnamed):
+   `check_order_targeting` for 0x22). The Repair order itself reports when it fails on the
+   computer's path ("a computer SCV's repair", `orders/repair.rs`).
 4. `ai_worker_try_start_town_building` (2.11); done if it started one.
 5. Nothing more unless the main building is an active town hall.
 6. **The resource.** Target resource 1: a worker whose current harvest target is a mineral field
@@ -787,8 +792,7 @@ table of which steps apply is the scratch reading's (r8 5) and follows from the 
 ## 5. Open questions
 
 - `wait_build`'s completed count is inferred (1.4).
-- The Reaver exception and the repairing-SCV exception of `ai_prepare_moving_to` (3.8), and the
-  order of the repair SCV's search (3.5).
+- The Reaver exception and the repairing-SCV exception of `ai_prepare_moving_to` (3.8).
 - Which melee capture first places a building, and so witnesses 4: the depot, barracks, pylon,
   gateway and pool positions, the corridor cross, the two-tile resource margin, the first-cell
   tie order.
