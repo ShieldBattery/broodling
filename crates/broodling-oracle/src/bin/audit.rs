@@ -62,9 +62,22 @@ fn audit() -> Result<bool, String> {
         print!("{log}");
     }
     let Some(out) = run? else {
-        // Nothing compared, or the engine does not start the game (which the log says).
+        // Nothing compared, or the engine does not start the game (which the log says). The
+        // terrain is the map's alone, so it is still checked.
         print!("{log}");
-        println!("result empty");
+        let terrain = match terrain_differences(&cap) {
+            None => "-",
+            Some(Err(_)) => "error",
+            Some(Ok(d)) if d.is_empty() => "equal",
+            Some(Ok(d)) => {
+                for (_, line) in &d {
+                    println!("    {line}");
+                }
+                "differs"
+            }
+        };
+        println!("terrain at init: {terrain}");
+        println!("result empty terrain={terrain}");
         return Ok(false);
     };
     let mode = match cap.mode {
