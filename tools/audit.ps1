@@ -45,6 +45,8 @@
 # -Only audits the listed indices (skipping still applies), -Limit stops after that many, and
 # -RetryCapfail drops the `capfail` lines first so those replays are taken again.
 # -IncludeNamed audits the indices docs\audit.md or a driver capture names too.
+# -RecompareKept, with -Recompare, compares every kept capture again, matches and rows already
+# made with HEAD's engine included: for when the comparison itself has grown.
 #
 # Worker mode, used by the run itself: -Index <n> audits one replay into <Root>\res\<n>.tsv.
 param(
@@ -60,6 +62,7 @@ param(
     [switch]$RetryCapfail,
     [switch]$Recompare,
     [switch]$IncludeNamed,
+    [switch]$RecompareKept,
     [int]$Jobs = 4,
     [int]$Index = -1,
     [string]$Engine = "",
@@ -271,7 +274,8 @@ if ($Recompare) {
     $lines = [System.Collections.Generic.List[string]]([System.IO.File]::ReadAllLines($resultsFile))
     for ($n = 1; $n -lt $lines.Count; $n++) {
         $f = $lines[$n].Split("`t")
-        if ($f[5] -eq "matched" -or $f[5] -eq "capfail" -or $f[15] -eq $engine) { continue }
+        if ($f[5] -eq "capfail") { continue }
+        if (-not $RecompareKept -and ($f[5] -eq "matched" -or $f[15] -eq $engine)) { continue }
         $dir = Join-Path $Root "c$($f[0])"
         if (-not (Test-Path -LiteralPath $dir)) { "#$($f[0]): no capture kept, left as it was"; continue }
         $ErrorActionPreference = "Continue"
