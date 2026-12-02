@@ -156,11 +156,11 @@ impl Game {
         true
     }
 
-    /// `ai_unit_has_assignment_blocking_state`, not read: true would keep the
-    /// unit out of the town. No starting unit is in such a state *(inferred)*.
-    fn ai_assignment_blocked(&mut self, u: Slot) -> bool {
-        let _ = u;
-        false
+    /// `ai_unit_has_assignment_blocking_state`: incomplete (a unit still in
+    /// training, too), or in order 0x6A or 0x96. Such a unit joins no town.
+    pub(super) fn ai_assignment_blocked(&self, u: Slot) -> bool {
+        let r = &self.units[u];
+        r.status_flags & status::COMPLETED == 0 || matches!(r.order.0, 0x6a | 0x96)
     }
 
     /// `add_town_unit_ai`.

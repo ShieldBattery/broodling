@@ -298,7 +298,7 @@ impl Game {
             return;
         }
         let mut n = n;
-        if town.workers != NONE {
+        if town.worker_count != 0 {
             n = n.min(u32::from(
                 town.worker_limit.saturating_sub(town.worker_count),
             ));
@@ -318,11 +318,13 @@ impl Game {
                 break;
             }
             let donor = self.ai().towns.rec[usize::from(d)];
+            // The town's own count is read afresh for each donor.
+            let empty = self.ai().towns.rec[usize::from(t)].worker_count == 0;
             if d == t
                 || donor.worker_count <= 1
                 || donor.main_building.is_none()
                 || !self.is_active_town_hall(donor.main_building)
-                || !(town.workers == NONE || donor.worker_count > donor.worker_limit)
+                || !(empty || donor.worker_count > donor.worker_limit)
             {
                 continue;
             }

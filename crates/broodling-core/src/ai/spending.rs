@@ -108,7 +108,7 @@ impl Game {
         for &t in &towns[..n] {
             self.cancel_town_queues(t);
             let town = self.ai().towns.rec[usize::from(t)];
-            if town.worker_count != 0 {
+            if town.workers != NONE {
                 over |= town.worker_count > town.worker_limit;
             } else {
                 let m = town.main_building;
@@ -324,8 +324,9 @@ impl Game {
             && a.supply_available >= u32::from(s)
     }
 
-    /// `unit_matches_requested_race(unit, id)`.
-    fn unit_matches_race(&self, u: Slot, id: u16) -> bool {
+    /// `unit_matches_requested_race(unit, id)`: a mismatch leaves requirement
+    /// error 0x19.
+    fn unit_matches_race(&mut self, u: Slot, id: u16) -> bool {
         let g = units::STAR_EDIT_GROUP_FLAGS;
         let want = g[usize::from(id)];
         let have = g[self.units[u].unit_id.index()];
@@ -336,35 +337,33 @@ impl Game {
         } else {
             4
         };
-        have & race != 0
-    }
-
-    /// The requirement check and, on failure, whether its error code discards the request
-    /// (`handle_failed_ai_spending_request`'s bitset).
-    fn ai_requirements(&mut self, p: usize, u: Slot, id: UnitId) -> Result<(), bool> {
-        if self.check_unit_requirements(id, p as u8, u) {
-            return Ok(());
+        if have & race == 0 {
+            self.requirement_error = 0x19;
+            return false;
         }
-        let e = u32::from(self.requirement_error);
-        Err(e <= 23 && DISCARDING_ERRORS >> e & 1 != 0)
+        true
     }
 
     /// What a building's AI does with the top request (`ai_try_progress_spending_request`
-    /// after its unit-type branches): true to wait 45 frames, false 3.
+    /// after its unit-type branches): true to wait 45 frames, false 3. Only a
+    /// started building morph (kind 3), anything of kind 4 and an empty heap that asks for
+    /// nothing return true; a discard's retry is not this call's result.
     pub(super) fn ai_progress_request(&mut self, u: Slot) -> bool {
         let p = usize::from(self.units[u].player);
         if self.players.minerals[p] as i32 > 1500 && self.players.gas[p] as i32 > 1500 {
             self.ai_unbuilt("a rich AI producer's request");
         }
-        let Some(top) = self.top_request(p) else {
-            self.ai_request_for_idle_producer(p, u);
-            return true;
-        };
-        let id = UnitId(top.id);
         let town = match self.unit_ai(u) {
             UnitAi::Building(b) => self.ai().buildings.rec[usize::from(b)].town,
             _ => return true,
         };
+        let Some(top) = self.top_request(p) else {
+            if self.ai_request_for_idle_producer(p, u, 0x32) {
+                return self.ai_try_start_unit_request(p, u, true);
+            }
+            return true;
+        };
+        let id = UnitId(top.id);
         match top.kind {
             1 | 2 => self.ai_try_start_unit_request(p, u, false),
             3 => {
@@ -372,56 +371,52 @@ impl Game {
                     return false;
                 }
                 if top.id == 0x2a {
-                    if self.units[u].unit_id.0 == LARVA {
-                        self.prepare_ai_build_unit(u, id, 3, Context::Town(town));
+                    if self.units[u].unit_id.0 == LARVA
+                        && self.prepare_ai_build_unit(u, id, 3, Context::Town(town))
+                    {
                         self.issue_immediate_order_without_target(u, OrderId(0x2a));
                         self.finish_request(p, true);
                     }
                     return false;
                 }
-                if !matches!(top.id, 0x84 | 0x85 | 0x89 | 0x90 | 0x92) {
+                if !matches!(top.id, 0x84 | 0x85 | 0x89 | 0x90 | 0x92)
+                    || top.context != Context::Town(town)
+                {
                     return false;
                 }
-                if top.context != Context::Town(town) || !self.unit_matches_race(u, top.id) {
+                if !self.unit_matches_race(u, top.id)
+                    || !self.check_unit_requirements(id, p as u8, u)
+                {
+                    self.handle_failed_request(p, u);
                     return false;
                 }
-                if let Err(discard) = self.ai_requirements(p, u, id) {
-                    if discard {
-                        self.finish_request(p, false);
-                        return self.ai_progress_request(u);
-                    }
+                if !self.prepare_build_unit(u, id) {
                     return false;
                 }
-                self.prepare_build_unit(u, id);
                 self.issue_immediate_order_without_target(u, OrderId(0x2b));
                 self.finish_request(p, true);
                 true
             }
             4 => {
-                if top.context != Context::Town(town) || !self.unit_matches_race(u, top.id) {
-                    return true;
-                }
-                if let Err(discard) = self.ai_requirements(p, u, id) {
-                    if discard {
-                        self.finish_request(p, false);
-                        return self.ai_progress_request(u);
-                    }
-                    return true;
-                }
-                if !self.ai_can_afford(p, id) {
+                if top.context != Context::Town(town)
+                    || !self.unit_matches_race(u, top.id)
+                    || !self.check_unit_requirements(id, p as u8, u)
+                    || !self.ai_can_afford(p, id)
+                {
                     return true;
                 }
                 if self.ai_unit_limit_reached(p, top.id) {
                     self.finish_request(p, false);
                     return true;
                 }
-                self.prepare_build_unit(u, id);
-                if self.units[u].unit_id.0 == LARVA {
-                    self.issue_immediate_order_without_target(u, OrderId(0x2a));
-                } else {
-                    self.set_secondary_order(u, OrderId(0x26));
+                if self.prepare_build_unit(u, id) {
+                    if self.units[u].unit_id.0 == LARVA {
+                        self.issue_immediate_order_without_target(u, OrderId(0x2a));
+                    } else {
+                        self.set_secondary_order(u, OrderId(0x26));
+                    }
+                    self.finish_request(p, true);
                 }
-                self.finish_request(p, true);
                 true
             }
             _ => {
@@ -429,6 +424,23 @@ impl Game {
                 true
             }
         }
+    }
+
+    /// The discard test of a failed request (`handle_failed_ai_spending_request(p, unit, false,
+    /// false)` (unnamed) and its inlined copy): the requirement error code the
+    /// game last left, even when the failure was a race mismatch, discards the request on a
+    /// discarding code; the producer then tries the next one, whose result is dropped.
+    fn handle_failed_request(&mut self, p: usize, u: Slot) {
+        if self.requirement_discards() {
+            self.finish_request(p, false);
+            self.ai_progress_request(u);
+        }
+    }
+
+    /// Whether the last requirement error code is one that discards a request.
+    fn requirement_discards(&self) -> bool {
+        let e = u32::from(self.requirement_error);
+        e <= 23 && DISCARDING_ERRORS >> e & 1 != 0
     }
 
     /// `prepare_ai_build_unit(unit, id, kind, context)`: `prepare_build_unit` and
@@ -449,13 +461,12 @@ impl Game {
         true
     }
 
-    /// `ai_request_unit_for_idle_producer(p, producer, 0x32)`, with an empty heap:
-    /// a pending `train` unit is asked for and tried at once.
-    fn ai_request_for_idle_producer(&mut self, p: usize, u: Slot) {
-        let r = &self.units[u];
-        let blocked = r.status_flags & status::COMPLETED == 0 || matches!(r.order.0, 0x6a | 0x96);
-        if blocked || r.secondary_order.0 != 0x17 {
-            return;
+    /// `ai_request_unit_for_idle_producer(p, producer, priority)`: a pending
+    /// `train` unit is asked for. Whether the heap then holds a request; trying it is the
+    /// caller's.
+    fn ai_request_for_idle_producer(&mut self, p: usize, u: Slot, priority: u8) -> bool {
+        if self.ai_assignment_blocked(u) || self.units[u].secondary_order.0 != 0x17 {
+            return false;
         }
         let pending = self.ai().players[p].train_unit_id;
         if pending == 0 {
@@ -466,7 +477,7 @@ impl Game {
             {
                 self.ai_unbuilt("an AI producer's default army");
             }
-            return;
+            return false;
         }
         self.ai_mut().players[p].train_unit_id = 0;
         let id = pending - 1;
@@ -474,50 +485,51 @@ impl Game {
             self.ai_unbuilt("has_reachable_unassigned_guard_ai");
         }
         if id == 0xe4 {
-            return;
+            return false;
         }
         let region = self.unit_region(u);
-        self.ai_request_unit(p, Context::Region(p as u8, region), id, 0x32, true, true);
-        if self.top_request(p).is_some() {
-            self.ai_try_start_unit_request(p, u, true);
-        }
+        self.ai_request_unit(
+            p,
+            Context::Region(p as u8, region),
+            id,
+            priority,
+            true,
+            true,
+        );
+        self.top_request(p).is_some()
     }
 
     /// `ai_try_start_unit_spending_request(p, producer, suppress)` for a military
-    /// or guard request.
+    /// or guard request: true only when it starts the unit. A race mismatch takes the failed
+    /// requirement path; an unaffordable request is discarded unless the AI is a campaign one.
     fn ai_try_start_unit_request(&mut self, p: usize, u: Slot, suppress: bool) -> bool {
         let Some(top) = self.top_request(p) else {
-            return true;
+            return false;
         };
         let id = UnitId(top.id);
         if matches!(top.id, 0x2c | 0x3e | 0x3f | 0x44 | 0x67) {
             self.ai_unbuilt("an AI morph from another unit");
-            return true;
-        }
-        if !self.unit_matches_race(u, top.id) {
             return false;
         }
-        if let Err(discard) = self.ai_requirements(p, u, id) {
-            if discard {
-                self.finish_request(p, false);
-                if !suppress {
-                    return self.ai_progress_request(u);
-                }
+        if !self.unit_matches_race(u, top.id) || !self.check_unit_requirements(id, p as u8, u) {
+            if self.requirement_discards() {
+                self.discard_and_retry(p, u, suppress);
             }
             return false;
         }
         if !self.ai_can_afford(p, id) {
-            self.finish_request(p, false);
-            if !suppress {
-                return self.ai_progress_request(u);
+            if self.ai().players[p].flags & flag::CAMPAIGN == 0 {
+                self.discard_and_retry(p, u, suppress);
             }
             return false;
         }
         if self.ai_unit_limit_reached(p, top.id) {
             self.finish_request(p, false);
-            return true;
+            return false;
         }
-        self.prepare_ai_build_unit(u, id, top.kind, top.context);
+        if !self.prepare_ai_build_unit(u, id, top.kind, top.context) {
+            return false;
+        }
         self.finish_request(p, true);
         if matches!(self.units[u].unit_id.0, LARVA | 0x2b | 0x26) {
             self.issue_immediate_order_without_target(u, OrderId(0x2a));
@@ -525,6 +537,14 @@ impl Game {
             self.set_secondary_order(u, OrderId(0x26));
         }
         true
+    }
+
+    /// A discard, then the producer's next request unless suppressed; its result is dropped.
+    fn discard_and_retry(&mut self, p: usize, u: Slot, suppress: bool) {
+        self.finish_request(p, false);
+        if !suppress {
+            self.ai_progress_request(u);
+        }
     }
 
     /// `ai_worker_try_start_town_building(town, worker)`: a worker takes the top
@@ -546,7 +566,7 @@ impl Game {
         }
         let id = UnitId(top.id);
         if !self.unit_matches_race(w, top.id)
-            || self.ai_requirements(p, w, id).is_err()
+            || !self.check_unit_requirements(id, p as u8, w)
             || !self.ai_can_afford(p, id)
         {
             return false;

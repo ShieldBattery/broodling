@@ -1,10 +1,10 @@
 //! The requirement interpreters (`production.md` 1.2): `check_unit_requirements` for the unit
 //! stream and the generic `check_dat_requirements` for orders, with each caller's preconditions.
 //!
-//! Only the pass or fail result is kept. The error codes, and result -1 against 0, are read by the
-//! button UI alone; the one version gate (`CurrentUnitRequirement`) changes only the error code
-//! for every stock program, but it is still applied as read, so a non-stock program behaves as
-//! the game's would.
+//! Only the pass or fail result is kept, with the error code: the computer AI discards a request on
+//! some codes (`computer-ai.md` 4.3), so the one version gate (`CurrentUnitRequirement`), which
+//! changes only the error code for every stock program, is observable in a computer game. Result
+//! -1 against 0 is read by the button UI alone.
 
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
@@ -285,7 +285,14 @@ impl Game {
             match step {
                 Step::End(passed) => {
                     if !passed {
-                        self.requirement_error = op_error(op);
+                        self.requirement_error = match (mode, op) {
+                            // (unnamed): with a mismatch pending the add-on tests
+                            // leave the code the check began with, 0.
+                            (Interpreter::Units, Op::HasAddon(_) | Op::NoAddon) if pending => 0,
+                            // (unnamed).
+                            (Interpreter::Units, Op::AlwaysFail) => 0x15,
+                            _ => op_error(op),
+                        };
                     }
                     return (passed, allow_hallucination);
                 }
@@ -302,7 +309,13 @@ impl Game {
                 continue;
             }
             if (mode == Interpreter::Generic && pending) || (sum == 0 && fail_if_empty) {
-                self.requirement_error = if pending { 0x19 } else { group_error };
+                // The units interpreter fails an empty group with 8 even with a mismatch
+                // pending: under the legacy rule the computer AI discards on it.
+                self.requirement_error = match mode {
+                    Interpreter::Units => 8,
+                    Interpreter::Generic if pending => 0x19,
+                    Interpreter::Generic => group_error,
+                };
                 return (false, allow_hallucination);
             }
             sum = 0;

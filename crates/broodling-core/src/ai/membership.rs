@@ -33,6 +33,25 @@ impl Game {
         }
     }
 
+    /// `give_ai(unit)`, for a unit given to a new owner: a computer's unit of a
+    /// type with units.dat AI flag 0x2 joins its newest town (a geyser, which can have no town
+    /// AI, joins nothing); any other of its units would take guard AI (not built).
+    pub(crate) fn give_ai(&mut self, u: Slot) {
+        let (p, id) = (self.units[u].player, self.units[u].unit_id);
+        if self.ai.is_none() || usize::from(p) >= super::PLAYERS || !self.is_computer(p) {
+            return;
+        }
+        self.cache_ai_medic(u);
+        if units::AI_INTERNAL[id.index()] & 0x2 == 0 {
+            self.ai_unbuilt("give_ai's guard AI");
+            return;
+        }
+        let t = self.ai().town_lists[usize::from(p)];
+        if t != super::NONE {
+            self.add_town_unit_ai(t, u);
+        }
+    }
+
     /// The town of a unit's worker or building AI.
     fn ai_town_of(&self, u: Slot) -> Option<u16> {
         let ai = self.ai.as_deref()?;
@@ -70,15 +89,16 @@ impl Game {
         }
         self.add_town_unit_ai(t, unit);
         let id = self.units[unit].unit_id.0;
-        if id == 0x7d && self.triggers.elapsed_seconds >= 60 || id == 0x7c {
+        if id == 0x7d && self.triggers.elapsed_seconds > 60 || id == 0x7c {
             self.ai_unbuilt("an AI town's bunker or turret guard request");
         }
     }
 
-    /// The self case of the two above: the unit's own building AI is freed first.
+    /// The self case of the two above: the towns forget the unit as a resource whatever AI it
+    /// has, then its own building AI is freed.
     pub(super) fn drop_own_building_ai(&mut self, u: Slot) {
+        self.clear_ai_town_resource_references(u);
         if let UnitAi::Building(b) = self.unit_ai(u) {
-            self.clear_ai_town_resource_references(u);
             let ai = self.ai_mut();
             let t = ai.buildings.rec[usize::from(b)].town;
             let mut head = ai.towns.rec[usize::from(t)].buildings;

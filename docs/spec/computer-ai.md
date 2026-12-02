@@ -867,8 +867,8 @@ name of 5.4).
   unit's cloak", "a computer Overlord unloading", "a computer unit's special ability", "an AI
   detector's region", "assigning an AI detector", "an AI unit fetching a transport", "a computer
   Comsat or Nuclear Silo", "an AI town's bunker or turret guard request", "an AI unit's burrowed
-  preamble" (`do_next_queued_order` for a burrowed unit with AI and a queue), `give_ai` (a unit
-  given to a computer).
+  preamble" (`do_next_queued_order` for a burrowed unit with AI and a queue), "give_ai's guard
+  AI" (a unit without AI flag 0x2 given to a computer).
 - **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that
   never waits", "an AI script's error path", "an AI opcode in a game without AI data".
 
@@ -892,10 +892,7 @@ takes it, and the rest runs as for a human:
 target-ignore test (`computer-ai-military.md` 5.5). The Arbiter whose AI pointer is set attacks
 nothing (`combat.rs`), and a Shield Battery refuses a target with AI in 0x42 or 0x60 or with 0x42 queued
 first (`can_shield_battery_recharge`); both are the game's own tests of the AI
-pointer. **Taken as false:** `ai_unit_has_assignment_blocking_state` at `start_town`
-keeps out an incomplete unit or one in order 0x6A or 0x96 (`computer-ai-towns.md` 1.1); the
-unaffordable military request under flag 0x20, which the game keeps and the engine discards
-(`computer-ai-towns.md` 2.9).
+pointer.
 
 ## 9. Corrections to `docs/scoping-ai-ums.md`
 

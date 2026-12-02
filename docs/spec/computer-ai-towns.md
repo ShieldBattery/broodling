@@ -32,8 +32,8 @@ player, centre and the resource area in its flags (`flags >> 3`, 0 for a melee s
 4. Resource area = the argument; `resource units not set` = (area != 0).
 5. Every unit of the player, in the player's unit list order, that is not removed or dying, has
    no AI, and is not in an assignment-blocking state (`ai_unit_has_assignment_blocking_state`:
-incomplete, or in order 0x6A or 0x96): `add_town_unit_ai` (1.2). The engine
-   takes the blocking test as false, which no melee start reaches (`computer-ai.md` 8).
+incomplete, or in order 0x6A or 0x96): `add_town_unit_ai` (1.2). A worker still
+   in training when an expansion's script starts its town stays out of it (`a2-194-f800`, f868).
 6. Unless flag 0x20: region activation around the town and its chokes (`computer-ai.md` 6.2,
    6.5).
 
@@ -81,9 +81,10 @@ Overlord. Overlords are town members, and `build N overlord` counts them.
 
 `add_building_ai(trainer, unit)`: only for a computer trainer with worker or
 building AI; the town is the trainer's record's (+0x14 / +0x20 in both kinds). When the trainer
-is the unit itself (an egg hatching), its own building AI is freed first (and the town forgets it
-as repair SCV or main building). Then `add_town_unit_ai`. A Bunker after 60 s, or a Missile
-Turret, then asks for a guard (not built).
+is the unit itself (an egg hatching), the towns forget it as a resource (3.10 step 2) and its own
+building AI is freed (and the town forgets it as repair SCV or main building). Then
+`add_town_unit_ai`. A Bunker after more than 60 s, or a Missile Turret, then asks for a guard
+(not built).
 
 ### 1.4 Counting a town's units
 
@@ -170,7 +171,8 @@ contexts moving with their entries (`copy_extended_build_queue_slot`; the slot l
 empty keeps its stale kind). `[A, B, C]` becomes `[A, C]`, `[A, B, C, D, E]` becomes
 `[A, C, E]`. What a producer queued behind its current item is refunded at the next turn.
 
-**(b) Workers.** With workers, remember whether the count is over the limit. With none and other
+**(b) Workers.** With a worker in its list (the head, not the count), remember whether the count
+is over the limit. With none and other
 towns, `ai_town_transfer_workers(town, 1)` (2.13), unless its main building is an
 incomplete Hatchery.
 
@@ -258,22 +260,26 @@ So under `farms_notiming` supply is asked for only when it has run out.
 A unit with building AI runs this from its 0x9C turn (3.3); true reloads its timer to 45, false
 to 3. An Overlord first takes a patrol leg when it stands at its move target (3.7); a Comsat or
 Silo has its own branch (not built). A rich player (over 1500 minerals and gas) first asks an
-idle producer for a unit (not built). Then, by the top request's kind:
+idle producer for a unit (not built). Then, by the top request's kind. **A retry after a
+discard never gives the result**: the call that discards returns its own value.
 
-- **Empty**: the idle producer's request (2.9); true.
+- **Empty**: the idle producer's request (2.9); if the heap then holds one,
+  `ai_try_start_unit_spending_request` with retry suppressed gives the result, else true. So a
+  pending unit the producer cannot start leaves it waiting 3 frames (`a2-603`, `a2-296`: a
+  Supply Depot asked for a Marine; `a2-1666`, `a2-2791`: a larva).
 - **1, 2** (military, guard): `ai_try_start_unit_spending_request` (2.9).
 - **3** (a town's building or Overlord): unaffordable: false. An Overlord: a larva
-  `prepare_ai_build_unit`s it (kind 3, the town), takes immediate 0x2A and completes the
-  request; false either way. Lair, Hive, Greater Spire, Spore or Sunken: for this town and race,
-  its requirements met (a failure with a discarding code discards and tries again, else false),
-  `prepare_build_unit`, immediate 0x2B, complete; true. **Any other building: false: only
-  workers build those** (2.11).
-- **4** (a worker): for another town or race, true. Requirements failing: a discarding code
-  discards and tries again, another keeps the request; true. Unaffordable: true. Limit reached:
-  discard; true. Else `prepare_build_unit` (it spends at once), a larva immediate 0x2A, another
-  producer secondary 0x26 (Train, if changed), complete; true. **Nothing checks that the producer
-  is idle**: a town hall already training queues a second worker, paid for, which the next turn
-  refunds (2.4 a).
+  `prepare_ai_build_unit`s it (kind 3, the town) and, if that succeeds, takes immediate 0x2A and
+  completes the request; false either way. Lair, Hive, Greater Spire, Spore or Sunken, for this
+  town: wrong race or requirements failing go to `handle_failed_ai_spending_request(p, unit, 0,
+  0)` (discard on a discarding code (2.10), the race's 0x19 included, then retry);
+  false. `prepare_build_unit` failing: false. Else immediate 0x2B, complete; true. **Any other
+  building: false: only workers build those** (2.11).
+- **4** (a worker): for another town or race, requirements failing (**never discarded**) or
+  unaffordable: true. Limit reached: discard; true. Else `prepare_build_unit` (it spends at
+  once); if it succeeds, a larva immediate 0x2A, another producer secondary 0x26 (Train, if
+  changed), then complete; true. **Nothing checks that the producer is idle**: a town hall already
+  training queues a second worker, paid for, which the next turn refunds (2.4 a).
 - **5 to 8**: not built.
 
 **Affordable** (`ai_can_afford_unit_request`): the engine's
@@ -288,22 +294,23 @@ unless a building) and, on success, that slot's kind and context. When a trained
 ### 2.9 Military requests and the pending unit
 
 **`ai_request_unit_for_idle_producer(p, producer, 0x32)`**, with an empty heap:
-only for a producer that is complete, not in order 0x6A or 0x96, and in secondary order 0x17.
+only for a producer not in an assignment-blocking state (1.1) and in secondary order 0x17.
 With no pending unit: over 600 minerals and 300 gas and without flag 0x4 the producer's default
 army (not built); else nothing. With one, it is taken and cleared; with guard AI the player's
 unassigned guards are checked first (not built); 0xE4 does nothing. The request
 (`ai_request_unit`, preserving flag 0x1, bypassing flag 0x200): flag 0x40, the cost,
 **kind 1 at priority 0x32 for the producer's region**, with the prerequisites of a Guardian,
-Devourer, Archon, Dark Archon or Lurker (`computer-ai-military.md` 3.1); then, the heap being
-non-empty, `ai_try_start_unit_spending_request` with retry suppressed.
+Devourer, Archon, Dark Archon or Lurker (`computer-ai-military.md` 3.1). It returns whether the
+heap's top kind is non-zero; it does not try the request itself (2.8 does).
 
-**`ai_try_start_unit_spending_request(p, producer, suppress)`**: the morphs from
-another unit (Guardian, Devourer, Archon, Dark Archon, Lurker) are not built. Wrong race: false.
-Requirements failing: a discarding code discards and, unless suppressed, retries; false.
-Unaffordable: discard and, unless suppressed, retry; false *(the game does this only without
-flag 0x20; the engine does not test it)*. Limit reached: discard; true. Else
-`prepare_ai_build_unit` with the request's kind and context, complete, then a Larva, Mutalisk or
-Hydralisk takes immediate 0x2A, another producer secondary 0x26; true.
+**`ai_try_start_unit_spending_request(p, producer, suppress)`**: **true only when
+it starts the unit.** The morphs from another unit (Guardian, Devourer, Archon, Dark Archon,
+Lurker) are not built. Wrong race (`unit_matches_requested_race` sets code 0x19) or
+requirements failing: on a discarding code, discard and, unless suppressed, retry; false.
+Unaffordable: false, after a discard and, unless suppressed, a retry, **unless flag 0x20** (a
+campaign AI keeps it). Limit reached: discard; false. `prepare_ai_build_unit` with the request's
+kind and context failing: false. Else complete, then a Larva, Mutalisk or Hydralisk takes
+immediate 0x2A, another producer secondary 0x26; true.
 
 In a melee opening this runs for `ZMCx`'s early pool (`random_jump 0x20`): its `train 6
 zergling` arms the pending unit each time it runs; the next idle larva asks for a Zergling, whose
@@ -336,9 +343,18 @@ e & 1`); any other keeps it at the top until the turn empties the heap.
 | 0x19 | wrong producer or race (also `unit_matches_requested_race`) |
 | 0x1A | Brood War op outside Brood War |
 
-The codes are read; which op of a program leaves which code is inferred from the table
-(`requirements.rs::op_error`), and the order of the up-front tests too. Witnessed: a Hatchery
-polling a Drone request fails with 0x19 and keeps it (`ai-262`).
+The up-front tests, in order: id 0xE4 or more 0x10, another owner 1, incomplete
+0x14, disabled 0xA, unavailable 2, queue slot 4 holding a unit 3, hallucination 0x16; no program
+0x17. In the program a group that sums to 0 with its empty-fail flag set fails with **8, even
+with a "current unit is" mismatch pending**; only the end of the program turns a
+pending mismatch into 0x19. Under the legacy rule (`production.md` 1.2: a replay before build
+6342, or one with no `GCFG`) a mismatch leaves the empty-fail flag set unless the player has a
+completed unit of the named type, so **a Marine asked of a Supply Depot before the Barracks is
+done fails with 8 and is discarded** (`a2-296-f2400`, f2457; under the current rule 0x19, kept).
+Op failures: 0xFF05 7, 0xFF07 to 0xFF0B, 0xFF11, 0xFF26 5, 0xFF0E, 0xFF10 3, 0xFF22 **0x15**,
+0xFF23 0x17, 0xFF24 0x1A, 0xFF25 9; 0xFF04 and 0xFF0C 4, or with a mismatch pending the code the
+check began with, 0. Witnessed: a Hatchery polling a Drone request fails with 0x19 and keeps it
+(`ai-262`).
 
 ### 2.11 Workers build: `ai_worker_try_start_town_building(town, worker)`
 
@@ -442,10 +458,11 @@ set` = 1, depth 2), ask for the town hall, and wait for it: the new town has no 
 worker is transferred to it, which then builds the hall around the town's position.
 
 **`ai_town_transfer_workers(town, n)`**, from `step_ai_towns` (2.4), the planner's
-worker sharing (2.12) and a stale worker: nothing while the town is in battle; with workers, n is
-capped at its limit less its count. The player's towns are walked oldest first; a donor is
-skipped if it is the town itself, has one worker or none, or has no active town hall as main
-building, or, when the town has workers, has no more than its own limit. Each donor's workers in
+worker sharing (2.12) and a stale worker: nothing while the town is in battle; with a non-zero
+worker count, n is capped at its limit less its count. The player's towns are walked oldest
+first; a donor is skipped if it is the town itself, has one worker or none, or has no active town
+hall as main building, or, when the town's worker count (read afresh for each donor) is
+non-zero, has no more than its own limit. Each donor's workers in
 list order that are completed and not in order 0x19, 0x1A, 0x1E, 0x1F, 0x21, 0x46, 0x53, 0x57 or
 0x58 leave it (`ai_remove_unit`) and join the town (`add_town_unit_ai`) until n have moved.
 
@@ -648,7 +665,18 @@ unit passes twice**: the second pass finds no AI but repeats the region pass.
 4. `refresh_ai_medic_cache` (`computer-ai-military.md` 4.5), then the unit's AI pointer is
    cleared.
 
-A unit given to a computer would then get AI from `give_ai` (not built).
+**A change of owner** (`unit_changing_player`, for any owner change, a gas
+building's geyser included: `build_refinery` gives the geyser to the builder's
+player before it becomes the building) removes the unit's AI first, so **a geyser taken by a gas
+building leaves every town's gas slots**, and every town with an area gets `resource units not
+set` = 1, before the new building joins its town (`a2-267-f3600`, f3607: an Extractor). After the
+counters, `give_ai(unit)`: nothing for players 8 and above; a Medic is cached; a
+type with units.dat AI flag 0x2 joins a computer's newest town (`add_town_unit_ai`; a geyser,
+which can have no building AI, joins nothing); any other unit of a computer gets guard AI (not
+built). Every step acts only in a game with a computer.
+
+`add_building_ai` and `add_trained_worker_ai`, when trainer and unit are one, clear the unit's
+resource references (step 2) whatever AI it has, then free its own building AI.
 
 **`ai_town_try_migrate_and_recycle(town)`** (`ai/units.rs`), built except the
 migration, which reports itself ("an AI town's units migrating"); guarded against re-entry. A town with any building other than an Overlord is left alone. One with only Overlords
@@ -757,8 +785,6 @@ table of which steps apply is the scratch reading's (r8 5) and follows from the 
 
 ## 5. Open questions
 
-- `ai_unit_has_assignment_blocking_state` at `start_town` (1.1): the engine takes it as false.
-- The unaffordable branch of `ai_try_start_unit_spending_request` under flag 0x20 (2.9).
 - `wait_build`'s completed count is inferred (1.4).
 - The Reaver exception and the repairing-SCV exception of `ai_prepare_moving_to` (3.8), and the
   order of the repair SCV's search (3.5).

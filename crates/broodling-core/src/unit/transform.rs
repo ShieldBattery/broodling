@@ -218,13 +218,17 @@ impl Game {
         Point::new(x as i16, y as i16)
     }
 
-    /// `unit_changing_player(unit, q, score)`: counters off the old owner, to the
-    /// head of the new owner's list, counters on (scored when `score`), the turret likewise.
+    /// `unit_changing_player(unit, q, score)`: the AI forgets the unit, counters
+    /// off the old owner, to the head of the new owner's list, counters on (scored when
+    /// `score`), the new owner's AI takes it, the turret likewise. Both AI steps act only in a
+    /// game with a computer.
     pub(crate) fn change_unit_player(&mut self, unit: Slot, q: u8, score: bool) {
         let old = self.units[unit].player;
         if old == q {
             return;
         }
+        // A geyser taken by a gas building leaves the towns' gas lists here (`a2-267`).
+        self.ai_remove_unit(unit, false);
         let completed = self.units[unit].status_flags & status::COMPLETED != 0;
         self.count_unit(unit, -1);
         if completed {
@@ -244,6 +248,7 @@ impl Game {
                 "stale weapon targets on an owner change",
             ));
         }
+        self.give_ai(unit);
         let sub = self.units[unit].subunit;
         if sub.is_some() && is_subunit_type(self.units[sub].unit_id) {
             self.change_unit_player(sub, q, score);
