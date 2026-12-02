@@ -213,11 +213,19 @@ Two of the generic tests, read in `check_dat_requirements`:
   program of the gathering orders 0x4F, 0x50, 0x54, 0x55, 0x56 and 0x5A.
 - **0xFF0D** is `unit_specific2_unit_pointer` (the union at +0x128) null. Its only
   stock program is order 0x2E (Build Nydus Exit), `is Nydus Canal, FF0D`; the current-unit group
-  fails first for any other type, so only a canal's +0x128 (its exit) is ever read. The engine
-  reads the canal's exit and reports any other unit reaching the op as non-stock. Witnessed
+  leaves a mismatch pending for any other type, which fails the check with 0x19 at the group's
+  end whatever the op reads; a set +0x128 fails it first with 8. The engine reads +0x128
+  through the view the type uses (a canal's exit, a silo's missile, a pylon's aura, a
+  hatchery's larva weights, a resource's amount, a worker's harvest target, a powerup's origin,
+  a Ghost's nuke dot), and as null for a type with none. The units 0xFF10 is read the same way:
+  the Nuclear Missile's program first requires a Silo, so any other unit trains nothing, with
+  error 3, 5 or 0x19 (scenario `nuke-nonsilo`, a Command Center given Train 0x0E). Witnessed
   passing, by the exit being placed: `nydus-f27150` (legacy, frame 27284) and `nydus3-f18445`
   (frame 18452). A canal that already has an exit failing it, which no corpus replay asks for, is
   witnessed by the scenario `nydus-exit-refused` (`docs/scenarios.md`).
+- **0xFF19** is `unit_is_single_entity_type` (units.dat flag 0x800), the whole
+  program of 0x61 Powerup. A targeted 0x61 to a unit of one's own fails it, 0x13:
+  scenario `powerup-own`.
 - **0xFF1A** is `unit_is_subunit_type` (units.dat flag 0x10). Its stock programs are
   0x04 Turret Guard and 0x16 Turret Attack, both `FF1A FF1E`. A right click whose selection holds
   a turret checks 0x16 against the turret itself (`issue_right_click_to_command_selection`).

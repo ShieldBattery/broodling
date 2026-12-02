@@ -294,7 +294,7 @@ impl Game {
                     };
                     Step::Add(1)
                 }
-                op => self.requirement_op(op, mode, player, unit),
+                op => self.requirement_op(op, mode, pending, player, unit),
             };
             match step {
                 Step::End(passed) => {
@@ -354,7 +354,14 @@ impl Game {
     }
 
     /// One op other than the group structure, Current Unit Is and the level jump.
-    fn requirement_op(&mut self, op: Op, mode: Interpreter, player: u8, unit: Slot) -> Step {
+    fn requirement_op(
+        &mut self,
+        op: Op,
+        mode: Interpreter,
+        pending: bool,
+        player: u8,
+        unit: Slot,
+    ) -> Step {
         let p = usize::from(player);
         let u = &self.units[unit];
         let test = |ok: bool| if ok { Step::Add(1) } else { Step::End(false) };
@@ -385,9 +392,12 @@ impl Game {
                     || (generic && u.held.ai != crate::ai::UnitAi::None),
             ),
             Op::NoAddon if !generic => test(u.building.addon.is_none()),
-            // 0xFF10: the +0x128 link set fails 3/0. Stock programs test it only on a silo, where
-            // the link is the missile.
-            Op::NoNuke if !generic && u.unit_id.0 == 0x6c => test(u.building.silo_nuke.is_none()),
+            // 0xFF10: the +0x128 link set fails 3/0. The one stock program first
+            // requires a silo, where the link is the missile; on any other type +0x128 is another
+            // view, and the pending mismatch fails the check whatever this op does.
+            Op::NoNuke if !generic && (u.unit_id.0 == 0x6c || pending) => {
+                test(!self.specific2_set(unit))
+            }
             // 0xFF0E: hangar space (special-units.md 1.4), else fail 3/0.
             Op::HangarSpace if !generic => test(self.hangar_has_space(unit)),
             Op::HasAddon(x) if !generic => {
@@ -419,15 +429,23 @@ impl Game {
                 broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x40
                     != 0,
             )),
-            // 0xFF0D: `unit_specific2_unit_pointer` (+0x128) null: +1, else fail 8/0. The only
-            // stock program with it (0x2E) first requires a Nydus Canal, whose field is its exit.
-            Op::NoUnitLink if generic && u.unit_id.0 == 0x86 => {
-                test(u.building.nydus_partner.is_none())
+            // 0xFF0D: `unit_specific2_unit_pointer` (+0x128) null: +1, else fail
+            // 8/0. The only stock program with it (0x2E) first requires a Nydus Canal, whose field
+            // is its exit; on another type the pending mismatch fails the check with 0x19 at the
+            // group's end.
+            Op::NoUnitLink if generic && (u.unit_id.0 == 0x86 || pending) => {
+                test(!self.specific2_set(unit))
             }
             Op::NoUnitLink if generic => {
                 self.mark_inexact(Inexact::NonStock("requirement op 0xFF0D on a non-canal"));
                 Step::End(false)
             }
+            // 0xFF19: `unit_is_single_entity_type`, units.dat flag 0x800 (a
+            // powerup): +1, else fail 0x13/0.
+            Op::SingleEntity if generic => test(
+                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x800
+                    != 0,
+            ),
             // 0xFF1A: `unit_is_subunit_type` (units.dat flag 0x10): +1, else fail
             // 0x13/0.
             Op::SubunitType if generic => test(crate::collision::is_subunit_type(u.unit_id)),
@@ -441,6 +459,27 @@ impl Game {
                 self.mark_inexact(Inexact::Unsupported(unbuilt_op(op, mode)));
                 Step::End(false)
             }
+        }
+    }
+
+    /// Whether the qword at unit +0x128 (`unit_specific2_unit_pointer`) is not
+    /// null, read through the union view the unit's type uses. A type with none of these views
+    /// is taken as null.
+    fn specific2_set(&self, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        let flags = broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()];
+        match u.unit_id.0 {
+            0x6c => u.building.silo_nuke.is_some(),
+            0x86 => u.building.nydus_partner.is_some(),
+            0x9c => self.pylon_aura(unit).is_some(),
+            0x83..=0x85 => u.larva_weights != [0; 4],
+            _ if flags & 0x2000 != 0 => {
+                let r = &u.resource;
+                r.amount != 0 || r.iscript_anim != 0 || r.has_awaiting_workers != 0
+            }
+            _ if flags & 0x8 != 0 => u.worker.harvest_target.is_some(),
+            _ if flags & 0x800 != 0 => u.powerup.origin != crate::geom::Point::default(),
+            _ => u.nuke_dot.is_some(),
         }
     }
 
@@ -462,12 +501,22 @@ impl Game {
     }
 }
 
-/// The error code a failing op leaves *(inferred from the code table, `computer-ai.md` 4.3)*.
+/// The error code a failing op leaves, as both interpreters set it (`check_unit_requirements`,
+///`check_dat_requirements`) for the ops each runs.
 fn op_error(op: Op) -> u8 {
     match op {
         Op::Has(_) | Op::HasAny(_) => 8,
         Op::CurrentUnitIs(_) => 0x19,
-        Op::Landed | Op::LandedGeneric | Op::Lifted | Op::NotLanded => 7,
+        Op::Landed => 7,
+        Op::Lifted => 6,
+        Op::NotLanded
+        | Op::LandedGeneric
+        | Op::RightClickEligible
+        | Op::CanAttack
+        | Op::Worker
+        | Op::FlyingBuildingType
+        | Op::SingleEntity
+        | Op::SubunitType => 0x13,
         Op::Idle
         | Op::NotConstructing
         | Op::NotResearching
@@ -476,7 +525,8 @@ fn op_error(op: Op) -> u8 {
         | Op::NotBurrowed
         | Op::Burrowed => 5,
         Op::HasAddon(_) | Op::NoAddon => 4,
-        Op::HangarSpace | Op::NoNuke | Op::NoUnitLink => 3,
+        Op::HangarSpace | Op::NoNuke => 3,
+        Op::NoUnitLink | Op::HasSpiderMines | Op::HasRightClick => 8,
         Op::TechResearched(_) | Op::CheckedTechResearched => 9,
         Op::AlwaysFail | Op::Never => 0x17,
         Op::BroodWar => 0x1a,

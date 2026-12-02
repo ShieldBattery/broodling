@@ -1,0 +1,10 @@
+# Powerup (0x61) as a targeted order to a Marine of one's own: the order program's op 0xFF19
+# (single entity, units.dat flag 0x800) fails for the Marine, so nothing happens.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 24
+player 0 terran
+unit marine  0x00 0 288 240
+unit marine2 0x00 0 352 240
+at 8  0 select marine
+at 9  0 order 0x61 marine2                # Powerup
