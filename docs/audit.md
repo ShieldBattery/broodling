@@ -136,8 +136,8 @@ Every replay of the corpus the soak starts, and the six malformed ones, captured
 (`broodling_oracle::replay`, the comparison `replay_run` makes, here from `init` on). A run that
 leaves the exact contract before any dump differs is `unbuilt`, not a divergence. Each row names
 the engine commit it was compared with: every human-only row is from ec1f538 or later, every
-computer row from e66c838. A match against an older engine stands; every kept non-match was
-compared again (`-Recompare`) after each fix that touched it, with no re-capture.
+computer row from e66c838 or later. A match against an older engine stands; every kept non-match
+was compared again (`-Recompare`) after each fix that touched it, with no re-capture.
 
 **Human players only: 3277 of 3277.** 3271 match the real game at every dump to their last frame,
 and the six malformed replays (#3681 to #3686) match to their end as the game plays them: 23.7
@@ -148,11 +148,16 @@ with the fixes since (right-clicks on a leaver's units, a turret's targeted orde
 commands under ShieldBattery playback (#882), a placed unit's subunit hit points (#4224), and the
 Use Map Settings actions the corpus uses).
 
-**With computer players: 1520 of 1815 match** (ShieldBattery 1084 of 1269, stock 436 of 546),
-2.37 million frames. 168 stop unbuilt: `ai_train_military` with defence lists 144, `capt_expand`
-13, `ai_unit_was_hit` 7, `add_trained_nonworker_ai` 2, a computer Reaver's idle order 1,
-`send_suicide` 1. 127 diverge while the engine is still exact, nearly all in the computer AI's
-state, grouped by the first differing sparse dump:
+**With computer players, at engine e5ce3a5: 1709 of 1815 match, 106 stop at a mark of something
+not yet built before any dump differs, and none diverges** (2.37 million frames). The marks: an
+AI town's upgrade or tech request 40, a computer unit's special ability 36, `attack_prepare` 19,
+an AI upgrade, tech, add-on or special request 5, `send_suicide` 2, and one each of
+`start_areatown`, an AI's supply with a disabled unit, an AI's spell cast and an AI town's units
+migrating.
+
+The first pass, at e66c838, matched 1520, stopped 168 at marks and found 127 silent divergences,
+nearly all in the computer AI's state; the AI work since took them to the numbers above. By the
+first differing sparse dump they were:
 
 | Group | Replays | First differing dump | What differs |
 |---|---:|---|---|
@@ -169,3 +174,13 @@ state, grouped by the first differing sparse dump:
 Their captures are kept under `assets/oracle/corpus-audit` for the computer AI's work. The results
 file there (`results.tsv`, one row per soak index) is not committed: it is rewritten by
 `-Recompare` and has 5092 rows.
+
+**Terrain.** Before 8613f5e the audit did not compare the map's terrain beyond tile flags and ids:
+the state comparison holds no region table, split table or contours, so a wrong region table was
+seen only where something read region ids (a computer's AI regions, a path record), and a
+human-only game could match on one. The `audit` command now also runs `terrain::check` (tile
+flags, the region table, contours) against the `init` and static dumps, and a difference there is
+a difference at frame 0. The corpus holds 178 distinct region tables (by `broodling corpus`'s
+digest); all 178 now match the game, 82 through the kept audit captures and 96 through an `init`
+capture of the shortest replay of each. Only one table changed with 5cc45e5's region seed fix,
+#2603's, a computer game: the old table differs from the game and the new one matches.
