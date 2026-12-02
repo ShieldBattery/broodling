@@ -610,8 +610,8 @@ carrier is +0x130. A worker's +0x144 holds 4 while it carries one, its +0x108 th
 The scenario `ctf` witnesses the flags' making, two pickups, a delivery, a drop by a trigger's
 Kill Unit, the return timer and the return; `powerups` witnesses 0x9B, the Drone's drop, a
 pickup by a worker carrying minerals (the Khalis Crystal's image), and the whole-map Kill Unit
-reaching a carried crystal. Not witnessed: a change of owner dropping a flag, and a location's
-Kill or Remove reaching a carried powerup.
+reaching a carried crystal; `powerup-triggers` witnesses a change of owner dropping a flag (to
+the flag's player and to player 11) and Remove Unit at Location reaching a carried crystal.
 
 ## 2. State
 

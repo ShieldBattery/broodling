@@ -1,0 +1,29 @@
+# Triggers reaching carried powerups (special-units.md 1.13), in three stations that cannot meet.
+# Each SCV takes the powerup beside it at the start.
+# A (x 200): player 0's SCV carries player 1's Flag and is given to player 1, the flag's own
+# player: it drops the flag where it stands, on 0x11.
+# B (x 600): player 2's SCV carries player 3's Flag and is given to player 11: it drops it too,
+# and, now player 11's, picks it up again on the flag's next run.
+# C (x 1000): player 4's SCV carries the Uraj Crystal; Remove Unit at Location naming the
+# crystal reaches it through the SCV, clears the SCV's cargo and kills the crystal.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 80
+player 0 terran
+player 1 terran
+player 2 terran
+player 3 terran
+player 4 terran
+unit flag1   0xd7 1 200 100
+unit scv0    0x07 0 200 130
+unit flag3   0xd7 3 600 100
+unit scv2    0x07 2 600 130
+unit uraj    0x80 11 1000 170
+unit scv4    0x07 4 1000 200
+location crystal 936 120 1064 250
+trigger 0
+if 12 amount=3                            # Elapsed Time: at least 3 seconds
+do 48 location=anywhere player=0 param=1 unit=0x07   # Give Units: player 0's SCV to player 1
+do 48 location=anywhere player=2 param=11 unit=0x07  # Give Units: player 2's SCV to player 11
+do 25 location=crystal player=11 unit=0x80           # Remove Unit at Location: the Uraj Crystal
+end
