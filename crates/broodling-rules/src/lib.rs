@@ -5,6 +5,7 @@
 //! values; meaning is added by higher layers. This crate holds only data so the large tables
 //! compile once.
 
+pub mod aiscript;
 #[macro_use]
 mod columns;
 pub mod ids;

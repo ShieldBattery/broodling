@@ -241,8 +241,33 @@ Set Switch (one draw for randomize, bit 7 setting it), Set Countdown Timer (clam
 adds to it, subtracting stops at 0), Set Deaths (Any unit writes nothing), the leaderboard
 actions (their settings at +0xE618 and a refresh on the next frame) and Set Mission Objectives
 (+0xE5D4) write what they name. Play WAV, Display Text, Minimap Ping, Talking Portrait, the
-speech mutes, Comment and the debug-mode actions touch only the viewer's interface. Every other
-action marks the game inexact.
+speech mutes, Comment and the debug-mode actions touch only the viewer's interface. Set Alliance
+Status (`trigger_set_alliance_for_player_selector`) sets the current player's
+alliance with each group member other than itself to 1, 2 or 0 (any other status); a non-zero
+value different from its alliance with itself then replaces every non-zero entry of its row. A
+group's members are tested as the walk reaches them, after the earlier members' changes, and
+player 12 writes the next row's first entry. Then `fix_weapon_orders_for_related_targets`, as the
+alliance command does. Every other action marks the game inexact.
+
+**Run AI Script** and **at Location** (location 0 does nothing):
+`start_ai_script_by_id`. The scripts any player may run
+(`ai_script_ids_without_player_type_gate`: EnBk, EnTr, ExTr, DWHe, PB3F, +Vi0 to
++Vi7, -Vi0 to -Vi7) are created for the current player; any other needs a computer player (or a
+neutral one for Rscu) and otherwise does nothing. A script comes from `aiscript.bin`'s directory
+(16-byte entries) when its pos there is non-zero, else from `bwscript.bin` (8-byte entries);
+PB3F is the only one from `bwscript.bin`. Created scripts are prepended to the active list (a
+pool of 100; a full pool drops the script), with the location's rectangle as their area, or
+zero.
+
+The next object step runs them (`step_ai_frame`, after the receding creep and
+before the vision refresh and the units; `step_ai_scripts`), newest first, whatever
+the owner. Each of these scripts is one opcode and `stop`: `sharedvision_on N` and `_off N` (0x57,
+0x58) set or clear the owner's bit in player N's vision word, so the owner receives N's vision;
+`enter_transport`, `exit_transport` and `enter_bunker` (0x55, 0x56, 0x29) order the owner's
+units, or transports, that `find_unit_borders_rect` finds in the area, which is empty without a
+location; `disruption_web` (0x67, DWHe and PB3F) has the owner's first idle Corsair (order 2,
+0x9C or 0xA0) with the energy cast at the area's centre. The orders the area opcodes and the
+web give are not built: a script that would give one marks the game inexact.
 
 ## 7. Corpus
 

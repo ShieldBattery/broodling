@@ -3,6 +3,7 @@
 //! `crates/broodling-rules/src/generated/`; `cargo xtask gen-tiles [--assets <dir>]` bakes the
 //! terrain tilesets into `crates/broodling-tiles/src/generated/`.
 
+mod aiscript;
 mod assets;
 mod iscript;
 mod names;
@@ -139,6 +140,12 @@ fn gen_rules(assets: &Path, exe: &Path) -> Result<(), String> {
         "iscript: {} instructions, {} scripts, {} file bytes not decoded as instructions",
         summary.instructions, summary.scripts, summary.unreachable_bytes
     );
+    let (aiscript_source, ai_summary) = aiscript::generate(
+        &read(assets, "scripts/aiscript.bin")?,
+        &read(assets, "scripts/bwscript.bin")?,
+    )?;
+    outputs.push(("aiscript", aiscript_source));
+    println!("{ai_summary}");
 
     for (module, source) in &outputs {
         let path = out_dir.join(format!("{module}.rs"));

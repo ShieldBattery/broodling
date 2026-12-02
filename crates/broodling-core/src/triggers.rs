@@ -11,6 +11,7 @@
 //! state changes, so the records are shared.
 
 mod actions;
+pub mod ai_scripts;
 mod conditions;
 pub mod program;
 mod run;
@@ -165,6 +166,8 @@ pub struct Triggers {
     /// The locations (game +0xEB70), as the map placed them; empty in melee, where they are
     /// zero.
     pub locations: Box<[Location]>,
+    /// The AI scripts triggers started, which the next object step runs.
+    pub ai_scripts: ai_scripts::AiScripts,
 }
 
 impl Default for Triggers {
@@ -199,6 +202,7 @@ impl Default for Triggers {
             },
             mission_objectives: [0; PLAYERS],
             locations: Box::default(),
+            ai_scripts: ai_scripts::AiScripts::default(),
         }
     }
 }

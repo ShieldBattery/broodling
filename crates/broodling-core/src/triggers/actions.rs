@@ -27,6 +27,69 @@ const COUNTDOWN_MAX: i32 = 359_999;
 const MEN: u16 = 230;
 const BUILDINGS: u16 = 231;
 const FACTORIES: u16 = 232;
+/// The actions by id, as an unbuilt one reports itself.
+const ACTION_NAMES: [&str; 60] = [
+    "action 0",
+    "Victory",
+    "Defeat",
+    "Preserve Trigger",
+    "Wait",
+    "Pause Game",
+    "Unpause Game",
+    "Transmission",
+    "Play WAV",
+    "Display Text",
+    "Center View",
+    "Create Unit with Properties",
+    "Set Mission Objectives",
+    "Set Switch",
+    "Set Countdown Timer",
+    "Run AI Script",
+    "Run AI Script at Location",
+    "Leaderboard Control",
+    "Leaderboard Control at Location",
+    "Leaderboard Resources",
+    "Leaderboard Kills",
+    "Leaderboard Points",
+    "Kill Unit",
+    "Kill Unit at Location",
+    "Remove Unit",
+    "Remove Unit at Location",
+    "Set Resources",
+    "Set Score",
+    "Minimap Ping",
+    "Talking Portrait",
+    "Mute Unit Speech",
+    "Unmute Unit Speech",
+    "Leaderboard Computer Players",
+    "Leaderboard Goal Control",
+    "Leaderboard Goal Control at Location",
+    "Leaderboard Goal Resources",
+    "Leaderboard Goal Kills",
+    "Leaderboard Goal Points",
+    "Move Location",
+    "Move Unit",
+    "Leaderboard Greed",
+    "Set Next Scenario",
+    "Set Doodad State",
+    "Set Invincibility",
+    "Create Unit",
+    "Set Deaths",
+    "Order",
+    "Comment",
+    "Give Units to Player",
+    "Modify Unit Hit Points",
+    "Modify Unit Energy",
+    "Modify Unit Shield Points",
+    "Modify Unit Resource Amount",
+    "Modify Unit Hanger Count",
+    "Pause Timer",
+    "Unpause Timer",
+    "Draw",
+    "Set Alliance Status",
+    "Disable Debug Mode",
+    "Enable Debug Mode",
+];
 /// The leaderboard actions that take a location.
 const LEADERBOARD_AT_LOCATION: [u8; 2] = [18, 34];
 const LEADERBOARD_GREED: u8 = 40;
@@ -104,6 +167,18 @@ impl Game {
                 self.triggers.countdown_paused = a.action == 54;
                 true
             }
+            15 => {
+                self.start_ai_script(a.param, cur, [0; 4]);
+                true
+            }
+            16 => {
+                if let Some(loc) = (a.location as u8).checked_sub(1) {
+                    let l = self.triggers.locations.get(usize::from(loc)).copied();
+                    let l = l.unwrap_or_default();
+                    self.start_ai_script(a.param, cur, [l.left, l.top, l.right, l.bottom]);
+                }
+                true
+            }
             57 => {
                 self.trigger_set_alliance(a.player, a.unit_id, cur);
                 self.fix_weapon_orders_for_related_targets(cur as u8);
@@ -112,8 +187,9 @@ impl Game {
             // Play WAV, Display Text, Minimap Ping, Talking Portrait, Mute and Unmute Unit
             // Speech, Comment, Disable and Enable Debug Mode: the viewer's interface only.
             8 | 9 | 28..=31 | 47 | 58 | 59 => true,
-            _ => {
-                self.mark_inexact(Inexact::Unsupported("a trigger action"));
+            other => {
+                let name = ACTION_NAMES.get(usize::from(other)).copied();
+                self.mark_inexact(Inexact::Unsupported(name.unwrap_or("a trigger action")));
                 true
             }
         }

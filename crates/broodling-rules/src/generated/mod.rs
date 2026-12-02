@@ -2,6 +2,7 @@
 //
 // One module per game file.
 
+pub mod aiscript;
 pub mod flingy;
 pub mod images;
 pub mod iscript;

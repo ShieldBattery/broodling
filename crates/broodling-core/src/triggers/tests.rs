@@ -238,3 +238,19 @@ fn set_alliance_writes_the_current_players_row() {
     assert_eq!(a[0][8..], [1, 1, 1, 1]);
     assert_eq!(a[1][0], 0, "only the current player's row");
 }
+
+/// Run AI Script +Vi1 for player 0: the next object step gives player 0 player 1's vision.
+#[test]
+fn a_vision_script_runs_on_the_next_object_step() {
+    let script = Action {
+        param: u32::from_le_bytes(*b"+Vi1"),
+        ..action(15)
+    };
+    let mut g = map_game(&[script]);
+    run(&mut g);
+    assert_eq!(g.triggers.ai_scripts.as_slice().len(), 1);
+    assert_eq!(g.players.shared_vision[1] & 1, 0);
+    g.step_ai_scripts();
+    assert!(g.triggers.ai_scripts.as_slice().is_empty());
+    assert_eq!(g.players.shared_vision[1] & 1, 1);
+}

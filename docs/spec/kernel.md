@@ -104,8 +104,9 @@ start, before the frame loop; see `game-start.md`.
    The scan of the nine lists finds nothing and returns before any draw (`creep.md` 2.2).
    Witnessed: 0 at init, then 9, in every capture's early steps (`anthem-zvp`, `polestar-long`),
    and in agreement on every single step of every capture.
-2. Computer AI step (`step_ai_frame`). With no slot of type 1 it writes no unit,
-   sprite or RNG state except one: a countdown (reload 300) and a second one
+2. Computer AI step (`step_ai_frame`). It first runs the AI scripts, which with no
+   slot of type 1 exist only when a trigger's Run AI Script started one (`map-settings.md` 6).
+   Otherwise, with no slot of type 1 it writes no unit, sprite or RNG state except one: a countdown (reload 300) and a second one
    (reload 6, request flag (unnamed)) clear unit flag 0x80 on every active unit
    about once every 7 × 301 steps, or sooner on request. Flag 0x80 is read only by
    `ai_should_ignore_target` for computer attackers. Everything else it touches

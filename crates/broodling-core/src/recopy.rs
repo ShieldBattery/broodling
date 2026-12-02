@@ -156,6 +156,7 @@ impl Recopy for crate::triggers::Triggers {
             leaderboard,
             mission_objectives,
             locations,
+            ai_scripts,
         } = self;
         execution_timer.clone_from(&src.execution_timer);
         tick_timer.clone_from(&src.tick_timer);
@@ -186,6 +187,7 @@ impl Recopy for crate::triggers::Triggers {
         mission_objectives.clone_from(&src.mission_objectives);
         // Sized by the map at set-up: the same length in every copy of one game.
         locations.recopy(&src.locations);
+        ai_scripts.clone_from(&src.ai_scripts);
     }
 
     fn reserve_like(&mut self, src: &Self) {

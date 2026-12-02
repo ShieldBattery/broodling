@@ -28,9 +28,10 @@ impl Game {
         // `step_ai_frame` recounts the resource areas every 451 steps (`gathering.md` 2.5). The
         // table is read only by the computer AI, EUD and saved games, so it is not kept
         // (`resource_areas`), and the recount is not run.
-        // 2. `step_ai_frame`: with no computer players it writes no unit, sprite or RNG state;
-        //    its periodic clear of unit flag 0x80 has nothing to clear, since only the computer
-        //    AI sets that flag.
+        // 2. `step_ai_frame`: with no computer players it writes no unit, sprite or RNG state
+        //    beyond the scripts a trigger started; its periodic clear of unit flag 0x80 has
+        //    nothing to clear, since only the computer AI sets that flag.
+        self.step_ai_scripts();
         self.vision_refresh = self.countdowns.vision.step();
         if self.vision_refresh {
             // `refresh_visible_terrain_tiles` is local display only.
