@@ -47,6 +47,8 @@
 # -IncludeNamed audits the indices docs\audit.md or a driver capture names too.
 # -RecompareKept, with -Recompare, compares every kept capture again, matches and rows already
 # made with HEAD's engine included: for when the comparison itself has grown.
+# -Redo, with -Only, captures and compares the listed indices afresh, replacing their rows (for a
+# grown comparison whose earlier captures were deleted on a match).
 #
 # Worker mode, used by the run itself: -Index <n> audits one replay into <Root>\res\<n>.tsv.
 param(
@@ -63,6 +65,7 @@ param(
     [switch]$Recompare,
     [switch]$IncludeNamed,
     [switch]$RecompareKept,
+    [switch]$Redo,
     [int]$Jobs = 4,
     [int]$Index = -1,
     [string]$Engine = "",
@@ -250,6 +253,15 @@ if ($all[0] -ne $columns) {
         if ($all[$n].Split("`t").Count -eq 16) { $all[$n] += "`t16" }
     }
     Set-Content -LiteralPath $resultsFile -Value $all -Encoding ascii
+}
+if ($Redo -and $Only) {
+    $again = @{}; foreach ($i in $Only.Split(",")) { $again[$i.Trim()] = $true }
+    $kept = @([System.IO.File]::ReadAllLines($resultsFile) | Where-Object { -not $again[$_.Split("`t")[0]] })
+    Set-Content -LiteralPath $resultsFile -Value $kept -Encoding ascii
+    foreach ($i in $again.Keys) {
+        $d = Join-Path $Root "c$i"
+        if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
+    }
 }
 if ($RetryCapfail) {
     $kept = @([System.IO.File]::ReadAllLines($resultsFile) | Where-Object { $_.Split("`t")[5] -ne "capfail" })
