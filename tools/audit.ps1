@@ -2,7 +2,7 @@
 # under brooddump (tools\capture.ps1) and compared state for state by the oracle's `audit` command.
 #
 #   tools\audit.ps1 [-Corpus <dir>] [-Root <dir>] [-Workers 8] [-MaxParallel 8] [-Limit <n>]
-#       [-Only "12,345"] [-KeepLimitGB 30] [-Relist]
+#       [-Only "12,345"] [-KeepLimitGB 30] [-Relist] [-RetryCapfail]
 #
 # Build first: `cargo build --release -p broodling-oracle --bin audit` and
 # `cargo build --profile soak -p broodling-cli --bin broodling`. Both are copied into
@@ -23,7 +23,8 @@
 # skips every index already in it, every index docs\audit.md names (`#<n>`) and every index of
 # a driver capture under assets\oracle (`audit-<n>`, `audit<n>-...`), so it resumes where it
 # stopped. Replays are taken in a fixed shuffled order so that a partial run is a fair sample.
-# -Only audits the listed indices (skipping still applies), -Limit stops after that many.
+# -Only audits the listed indices (skipping still applies), -Limit stops after that many, and
+# -RetryCapfail drops the `capfail` lines first so those replays are taken again.
 #
 # Worker mode, used by the run itself: -Index <n> audits one replay into <Root>\res\<n>.tsv.
 param(
@@ -35,6 +36,7 @@ param(
     [string]$Only = "",
     [double]$KeepLimitGB = 30,
     [switch]$Relist,
+    [switch]$RetryCapfail,
     [int]$Index = -1,
     [string]$Engine = ""
 )
@@ -97,7 +99,7 @@ if ($Index -ge 0) {
     $frames = Get-DumpFrames $row.Frames
     $capArgs = @{
         Replay = (Join-Path $dir "audit.rep"); OutDir = $dir
-        Boundaries = "init,early,objects"; ExitFrame = $row.Frames + 1
+        Boundaries = "init,early,objects"; ExitFrame = [Math]::Max($row.Frames + 1, 2)
         TimeoutSec = 600 + [int]($row.Frames / 100); MaxParallel = $MaxParallel
     }
     if ($frames.Count -gt 0) { $capArgs.Frames = ($frames -join ",") }
@@ -172,6 +174,10 @@ function Merge-Results {
     }
 }
 Merge-Results
+if ($RetryCapfail) {
+    $kept = @([System.IO.File]::ReadAllLines($resultsFile) | Where-Object { $_.Split("`t")[5] -ne "capfail" })
+    Set-Content -LiteralPath $resultsFile -Value $kept -Encoding ascii
+}
 
 $done = @{}
 foreach ($line in [System.IO.File]::ReadAllLines($resultsFile) | Select-Object -Skip 1) {
