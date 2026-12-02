@@ -14,6 +14,7 @@ const MEDIC: u16 = 0x22;
 const MARINE: u16 = 0x00;
 const FIREBAT: u16 = 0x20;
 const BUNKER: u16 = 0x7d;
+const LURKER: u16 = 0x67;
 /// The types `ai_spell_cast` does anything for: Ghost, Science Vessel, Battlecruiser, Medic,
 /// Queen, Defiler, Corsair, Dark Archon, High Templar, Arbiter.
 const CASTERS: [u16; 10] = [0x01, 0x09, 0x0c, 0x22, 0x2d, 0x2e, 0x3c, 0x3f, 0x43, 0x47];
@@ -182,8 +183,9 @@ impl Game {
     }
 
     /// `ai_region_update_target`'s orders: with both an air and a ground target,
-    /// each unburrowed military unit with no order target that can attack either and is not
-    /// already attack-moving takes immediate 0x9C.
+    /// each military unit with no order target that can attack either and is not already
+    /// attack-moving takes immediate 0x9C; a burrowed one (but a Lurker with a target)
+    /// unburrows, with 0x9C queued behind if nothing is.
     pub(super) fn ai_region_order_military(&mut self, p: u8, r: u16) {
         let reg = *self.ai().region(p, r);
         let (air, ground) = (reg.air_target, reg.ground_target);
@@ -213,7 +215,13 @@ impl Game {
                 continue;
             }
             if self.units[u].status_flags & status::BURROWED != 0 {
-                self.ai_unbuilt("an AI region's burrowed military at its target");
+                // A Lurker with a target stays under.
+                if self.units[u].unit_id.0 != LURKER || t.is_none() {
+                    self.begin_unburrow(u);
+                    if self.units[u].order_queue.head().is_none() {
+                        self.issue_order_without_target(u, OrderId(0x9c), false);
+                    }
+                }
             } else if t.is_none() {
                 self.issue_immediate_order_without_target(u, OrderId(0x9c));
             }
