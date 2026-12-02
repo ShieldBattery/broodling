@@ -57,7 +57,7 @@ fn main() {
         Some("sizes") => sizes(replays().first()),
         Some("fixes") => match rest.first() {
             Some(dir) => {
-                let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
+                let workers = workers();
                 print!(
                     "{}",
                     broodling_cli::fixes::fixes(std::path::Path::new(dir), workers)
@@ -68,7 +68,7 @@ fn main() {
         },
         Some("soak") => match rest.first() {
             Some(dir) => {
-                let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
+                let workers = workers();
                 print!(
                     "{}",
                     broodling_cli::soak::soak(std::path::Path::new(dir), workers)
@@ -388,4 +388,13 @@ fn profile(r: &ReplayFile) -> Result<(), String> {
         sum(&mut frames.iter().filter(|f| f.commands == 0)) / without.max(1) as f64 / 1000.0
     );
     Ok(())
+}
+
+/// The worker threads for a corpus run: `BROODLING_TEST_THREADS` if set, else every core.
+fn workers() -> usize {
+    std::env::var("BROODLING_TEST_THREADS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .filter(|&n| n > 0)
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()))
 }
