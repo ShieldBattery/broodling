@@ -25,7 +25,7 @@ itself refuses the input, so no real replay holds it.
 |---|---|---|
 | Victory condition 3, Greed, and 6, Slaughter | a lobby of those types | Built (`game-start.md` 2.2), witnessed by the scenarios `greed` and `slaughter`. |
 | Greed or Slaughter with a target that names no file | a crafted header only | Stays: the game loads nothing and returns a failure whose use by its caller is unread (`game-start.md` 2.2). |
-| Victory condition 5, Sudden Death | a lobby of that type | To build. |
+| Victory condition 5, Sudden Death | a lobby of that type | Built (`game-start.md` 2.2, `death.md` 1.8), witnessed by the scenario `sudden-death`. |
 | Victory condition 4, Capture the Flag | a lobby of that type | To build. |
 | A victory condition above 7 | a crafted header only | The game loads no trigger file, as for High Score (`game-start.md` 2.2); to witness. |
 | Map-default starting units without the map's settings | a crafted header only | To build. |

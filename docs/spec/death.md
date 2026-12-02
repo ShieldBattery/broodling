@@ -381,9 +381,11 @@ links (step 2 and 3 of 1.5 handle those); AI records; and hotkey tags.
 1. Not a shared control game: a computer slot becomes type 0x0B, a human slot 0x0A. *(A shared
    control game turns the slot type of every player 7 down to 0 sharing `p`'s team byte: computers
    0x0B, humans 0x0A.)*
-2. Capture the flag or sudden death: each live non-subunit unit of `p` is killed (a carried flag
-   goes through its carrier instead, as for trigger Kill: `special-units.md` 1.13). Not melee;
-   the start refuses both conditions.
+2. Capture the flag or sudden death (the template's victory condition 4 or 5): `p`'s
+   player list from the head, each next unit read before acting. Subunits and removed or dying
+   units are skipped; hidden ones (passengers, a carried powerup) are not. A powerup with a
+   carrier goes through its carrier (`unit_remove_cargo_and_carrier_state`, as for trigger Kill:
+   `special-units.md` 1.13); any other unit gets `kill_unit`, with its death animation.
 3. Otherwise each unit of `p`'s player list, from the head, the next taken first:
    `cancel_addon_construction_and_make_unit_neutral`:
    1. An add-on under construction is cancelled (`cancel_addon_construction`).

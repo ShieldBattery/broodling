@@ -325,6 +325,8 @@ pub struct Play {
     pub game_type: u16,
     /// The template allows cheat codes (`are_game_template_cheats_enabled`).
     pub cheats: bool,
+    /// The template's victory condition ([`victory`]), which `eliminate_defeated_player` reads.
+    pub victory: u8,
     pub dispatch: Dispatch,
     pub logic: LogicVersion,
 }
@@ -337,6 +339,7 @@ impl Play {
             num_teams: setup.template.num_teams,
             game_type: setup.template.game_type,
             cheats: setup.template.cheats_enabled == 1,
+            victory: setup.template.victory_condition,
             dispatch: setup.dispatch,
             logic: setup.logic,
         }

@@ -151,8 +151,12 @@ baked one. Each uses only conditions and actions the trigger engine has (`map-se
 Greed's set each player's ore to 50, show the Greed leaderboard and give the victory to a player
 holding the target in both ore and gas; Slaughter's set the countdown to the minutes, show the kills
 leaderboard and, when it runs out, give the victory to the player with the most kills; each also
-has melee's defeat (no buildings) and victory (no opponents). Witnessed by the scenarios `greed`
-and `slaughter` (`scenarios.md`).
+has melee's defeat (no buildings) and victory (no opponents). Sudden Death's kill every unit of a
+player who has lost a Hatchery, Lair, Hive, Command Center or Nexus (Deaths at least 1; a
+cancelled building is no death) and give that player the defeat, and the victory to one with no
+opponents; its other part is in `eliminate_defeated_player`, whose units die instead of going to
+player 11 (`death.md` 1.8). Witnessed by the scenarios `greed`, `slaughter` and `sudden-death`
+(`scenarios.md`).
 
 ## 3. Map initialisation
 

@@ -1,0 +1,22 @@
+# Sudden Death (game-start.md 2.2, death.md 1.8): a melee-family game whose template's victory
+# condition is 5, so the start loads suddendeath.trg for every player, and a defeated player's
+# units die instead of going to player 11.
+# Player 2 leaves (40): eliminated, its Nexus and Probes are killed (41). Player 0's SCV starts a
+# second Command Center and player 0 cancels it (103): a cancel is no death to the Deaths
+# condition, so suddendeath.trg's town hall trigger does not fire at the next run (126).
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 140
+template 8 subtype=1 victory=5 resources=1 units=2 minerals=1000
+player 0 terran
+player 1 zerg
+player 2 protoss
+unit start0 0xd6 0 288 240
+unit start1 0xd6 1 1000 240
+unit start2 0xd6 2 640 1000
+unit scv0   0x07 0 288 300                # a starting SCV, named by where the start puts it
+at 8 0 select scv0
+at 10 0 raw 0c 1e 0c 00 06 00 6a 00       # build a Command Center at tile (12, 6)
+at 40 2 raw 57 01                         # player 2 leaves
+at 100 0 raw 63 01 36 2d 00 00            # select the Command Center under construction (tag 0x2d36)
+at 102 0 raw 18                           # cancel it

@@ -34,8 +34,8 @@ pub enum StartError {
     /// The template hands the game to the map's settings (`game_uses_map_settings`), which run
     /// the map's own sections and triggers.
     MapSettings,
-    /// A victory condition not built: Capture the Flag (4), Sudden Death (5), or Greed (3) or
-    /// Slaughter (6) with a target that names no file.
+    /// A victory condition not built: Capture the Flag (4), Greed (3) or Slaughter (6) with a
+    /// target that names no file, or a value above 7.
     VictoryCondition(u8),
     /// Map default starting units without the map's settings: the map's own units are placed
     /// (`read_chk_unit_section`), which only the melee filter is built for.
@@ -89,12 +89,6 @@ const CURSOR_MARKER: SpriteId = SpriteId(0x13e);
 const LARVA: UnitId = UnitId(0x23);
 const MELEE_TRG: &str = "melee.trg";
 
-/// The victory file `initialize_game_victory_triggers` loads for a game that does
-/// not use the map's settings (`game-start.md` 2.1): Melee.trg for Melee and One on One, one of
-/// four Greed and four Slaughter files by the template's u32 at +4, none for map default and High
-/// Score. `Err` for what is not built: Sudden Death and Capture the Flag; Greed or Slaughter with
-/// another value, where the game loads nothing and its caller's use of the failure is unread;
-/// and a value above 7, which loads nothing.
 /// The records a game that does not use the map's settings distributes: its victory file's, or
 /// Melee.trg's where it loads none (its lists are then empty, so none is referred to).
 pub(crate) fn victory_program(t: &crate::setup::GameTemplate) -> crate::triggers::program::Program {
@@ -107,6 +101,12 @@ pub(crate) fn victory_program(t: &crate::setup::GameTemplate) -> crate::triggers
     }
 }
 
+/// The victory file `initialize_game_victory_triggers` loads for a game that does
+/// not use the map's settings (`game-start.md` 2.2): Melee.trg for Melee and One on One, one of
+/// four Greed and four Slaughter files by the template's u32 at +4, Sudden Death's, none for map
+/// default and High Score. `Err` for what is not built: Capture the Flag; Greed or Slaughter with
+/// another value, where the game loads nothing and its caller's use of the failure is unread;
+/// and a value above 7, which loads nothing.
 fn victory_file(v: u8, value: u32) -> Result<Option<&'static str>, ()> {
     Ok(Some(match (v, value) {
         (victory::MELEE | victory::ONE_ON_ONE, _) => MELEE_TRG,
@@ -118,8 +118,10 @@ fn victory_file(v: u8, value: u32) -> Result<Option<&'static str>, ()> {
         (victory::SLAUGHTER, 30) => "slaughter30.trg",
         (victory::SLAUGHTER, 45) => "slaughter45.trg",
         (victory::SLAUGHTER, 60) => "slaughter60.trg",
-        (victory::RESOURCES | victory::SLAUGHTER, _)
-        | (victory::CAPTURE_THE_FLAG | victory::SUDDEN_DEATH, _) => return Err(()),
+        (victory::SUDDEN_DEATH, _) => "suddendeath.trg",
+        (victory::RESOURCES | victory::SLAUGHTER | victory::CAPTURE_THE_FLAG, _) => {
+            return Err(());
+        }
         // Loads nothing in the game too (`game-start.md` 2.2), not yet witnessed.
         (8.., _) => return Err(()),
         _ => return Ok(None),

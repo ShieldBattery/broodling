@@ -221,6 +221,7 @@ const CHAIN_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 31),
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
+    ("scn-sudden-death", 20),
     ("scn-slaughter", 17),
     ("scn-greed", 13),
     ("scn-powerup-triggers", 12),

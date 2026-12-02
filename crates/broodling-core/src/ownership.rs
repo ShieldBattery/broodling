@@ -4,7 +4,7 @@
 use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::id as order;
-use crate::setup::player_kind;
+use crate::setup::{player_kind, victory};
 use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::generated::{orders, units};
@@ -152,8 +152,10 @@ impl Game {
 
     /// `eliminate_defeated_player(p)`: the slot becomes a left player's (in a
     /// shared control game every slot of p's force, B8), then each of p's units, from the head of its
-    /// list, goes to player 11. (Under the Capture the Flag and Sudden Death victory conditions
-    /// the units die instead; the start refuses both.)
+    /// list, goes to player 11. Under the Capture the Flag and Sudden Death victory conditions
+    /// they die instead: subunits and removed or dying units skipped, hidden ones
+    /// included, each next unit read before acting; a powerup with a carrier goes through its
+    /// carrier (`unit_remove_cargo_and_carrier_state`), anything else gets `kill_unit`.
     pub(crate) fn eliminate_defeated_player(&mut self, player: u8) {
         let p = usize::from(player);
         let leave = |kind: &mut u8| match *kind {
@@ -171,10 +173,27 @@ impl Game {
         } else {
             leave(&mut self.players.kinds[p]);
         }
+        let kill = matches!(
+            self.play.victory,
+            victory::CAPTURE_THE_FLAG | victory::SUDDEN_DEATH
+        );
         let mut cur = self.units.players[p].head();
         while let Some(unit) = cur.get() {
             cur = self.units.player_links[unit.index()].next;
-            self.make_unit_neutral(unit);
+            if !kill {
+                self.make_unit_neutral(unit);
+                continue;
+            }
+            let u = &self.units[unit];
+            if crate::collision::is_subunit_type(u.unit_id) || self.removed_or_dying(unit) {
+                continue;
+            }
+            let carrier = u.powerup.carrier;
+            if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x800 != 0 && carrier.is_some() {
+                self.remove_cargo_and_carrier_state(carrier);
+            } else {
+                self.kill_unit(unit);
+            }
         }
     }
 
