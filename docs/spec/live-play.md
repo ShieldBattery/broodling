@@ -484,21 +484,20 @@ reason it stays.
 
 | Mark | Reached by | Status |
 |---|---|---|
-| Command 0x1D | Order Nothing (one byte, no selection needed) | open; the game gives each selected unit that passes its requirements order 0x17 (`recv_order_nothing`) |
+| Command 0x1D | Order Nothing (one byte, no selection needed) | built (`commands.md` 4.6, `recv_order_nothing`); scenario `order-nothing` |
 | "a turn rate change" | 0x5F, 0x66 | stays: ShieldBattery's relay strips both before the clients see them, so a referee fed what the clients run never sees one |
-| Order 0x67 (gated) | a targeted order 0x67 to a Spore or Sunken Colony | open |
-| "requirement op 0xFF10 (no nuke), units interpreter" | training a Nuclear Missile (0x0E) from a unit other than a Silo, or a Build naming it | open |
-| "requirement op 0xFF19 (single entity), generic interpreter" | a targeted order 0x61 (Powerup) to a unit of one's own | open |
-| "a build other than a worker's" | a Build with order 0x20 from a Probe, or 0x24 with a type that is no add-on | open |
-| "adding to a full last hotkey group" | Hotkey add to group 17 from slot 7 with the group full | open |
-| NonStock "a Drone or building order with nothing queued" | a targeted Drone Land or Drone Build to a Drone with nothing queued | stays marked; the real game's behaviour is recorded privately |
+| Order 0x67 (gated) | a targeted order 0x67 to a Spore or Sunken Colony | built (`orders.md` 1.9, `order_spread_creep_stop`); scenario `creep-stop` |
+| "requirement op 0xFF10 (no nuke), units interpreter" | training a Nuclear Missile (0x0E) from a unit other than a Silo, or a Build naming it | built (`production.md` 1.2, 0xFF0D and 0xFF10); scenario `nuke-nonsilo` |
+| "requirement op 0xFF19 (single entity), generic interpreter" | a targeted order 0x61 (Powerup) to a unit of one's own | built (`production.md` 1.2, 0xFF19); scenario `powerup-own` |
+| "a build other than a worker's" | a Build with order 0x20 from a Probe, or 0x24 with a type that is no add-on | built (`commands.md` 4.5, `construction.md` 1.6.1); scenarios `build-0x20`, `build-0x24`. Place Add-On still reports a type the engine cannot know (a hangar unit with a child in flight, a worker's harvest target x of 285 or more), or one that passes on a unit that is no building |
+| "adding to a full last hotkey group" | Hotkey add to group 17 from slot 7 with the group full | built (`commands.md` 3.5): the last group has no next group to take the tag, and the engine leaves the groups as they are; scenario `hotkey-full-last` |
+| NonStock "a Drone or building order with nothing queued" | a targeted Drone Land or Drone Build to a Drone with nothing queued | Drone Land built (`construction.md` 1.5.2); Drone Build stays marked; the real game's behaviour is recorded privately |
+| "issuing Cloak" | a targeted order 0x6D (Cloak) to a unit with its cloaking tech, with `LogicFix::OrderQueueLimits` off (every stock game) | built (`orders.md` 1.3 step 5); scenario `cloak-targeted` |
 
-**Unsettled** (reachability unknown): Cloak issued with `LogicFix::OrderQueueLimits` off
-(`orders.rs`); the legal-position search off a walled region (`movement/pathing.rs`); stale weapon
-targets on an owner change (`unit/transform.rs`). The fourth, an animation a script lacks
-(`iscript/anim.rs`), is reachable in normal play (an Infested Terran given a plain Attack) and
-built for every entry of 0 and for SpecialState1 past a count (`iscript.md` 6.1); any other slot
-past a count is still reported.
+**Unsettled** (reachability unknown): the legal-position search off a walled region
+(`movement/pathing.rs`). An animation a script lacks (`iscript/anim.rs`) is reachable in normal
+play (an Infested Terran given a plain Attack) and built for every entry of 0 and for
+SpecialState1 past a count (`iscript.md` 6.1); any other slot past a count is still reported.
 
 **What a live game drops from a player's turn**, for comparison: ShieldBattery's walk stops at the
 first unknown id, zero length or truncated command; its filter drops a command naming a tag outside
