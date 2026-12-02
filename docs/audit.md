@@ -72,9 +72,9 @@ replays were captured in ShieldBattery playback (`-SbPlayback`), as the engine p
 | Tilesets: 4 / 7 / 1 / 5 / 6 / 0 / 3 | 34 / 9 / 4 / 4 / 4 / 3 / 1 |
 
 **58 of 59** match the real game at every dump to their last frame (98 %), all 39 ShieldBattery
-games among them. #746 now matches to its last frame (19779).
+games among them, and 59 of 59 with the fix below. #746 now matches to its last frame (19779).
 
 | Replay | Frames | First differing dump (sparse) | First classes | Status |
 |---|---:|---|---|---|
-| #5063 (stock PvP, no build number) | 31931 | 28000 (27000 matches) | bullets, finder, flingy, counters | Open. |
+| #5063 (stock PvP, no build number) | 31931 | 28000 (27000 matches) | bullets, finder, flingy, counters | Fixed: a merging High Templar has dropped the ground flag, and WaitFree's collision search (`find_colliding_unit_for_movement`) has no ground-flag early-out, so the game kept it blocked where the engine let it walk (frame 27749). Now matches to the end. Witness `audit5063-f27740`. |
 

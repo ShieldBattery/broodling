@@ -358,8 +358,11 @@ There are two copies of this search. `find_blocking_unit_for_movement` (FollowPa
 full, half and quarter steps, `unit_try_apply_movement_step`) returns none at once for a mover
 without the ground flag (0x100000). `find_colliding_unit_for_movement` (WaitFree,
 GetFree, FixTerrain, TerrainSlide, SlideFree's chunk and probe) has no such early-out; the rest is
-byte for byte the same. Only ground units reach the states that use it, so one implementation
-serves both. A hidden mover finds nothing in either, because the sweep zeroes its delta.
+byte for byte the same. The difference is observable: a merging Templar or Dark Templar drops the
+ground flag once it is within reach of its partner (`spells-protoss.md` 1.10) and can still be in
+one of those states. In WaitFree it then stays blocked by a unit FollowPath would have walked
+through (soak #5063, frame 27749). A hidden mover finds nothing in either, because the sweep
+zeroes its delta.
 
 **Blocking relationship** (`unit_blocks_movement_of_unit`, candidate against
 mover): never if the candidate is not a ground pather, has flag 0x200000 (no unit collision), is

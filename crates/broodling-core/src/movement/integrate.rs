@@ -372,6 +372,13 @@ impl Game {
         if u.status_flags & status::GROUND_UNIT == 0 || self.unit_hidden(unit) {
             return None;
         }
+        self.colliding_unit(unit, step)
+    }
+
+    /// `find_colliding_unit_for_movement` (`movement.md` 6): the same sweep without
+    /// the mover's own ground-unit test, as WaitFree, GetFree, SlideFree, FixTerrain and
+    /// TerrainSlide test their steps.
+    pub(crate) fn colliding_unit(&mut self, unit: Slot, step: &Step) -> Option<Slot> {
         let p = self.unit_pos(unit);
         let (dx, dy) = (
             i32::from(step.position.x) - i32::from(p.x),

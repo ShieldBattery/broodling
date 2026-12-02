@@ -36,6 +36,7 @@ const CHAIN_FLOOR: &[(&str, usize)] = &[
     ("anthem-zvp", 2),
     ("audit4901-f34900", 19),
     ("audit4973-f9500", 89),
+    ("audit5063-f27740", 19),
     ("audit6-f11630", 11),
     ("audit746-f16000", 43),
     ("battery-f5500", 80),

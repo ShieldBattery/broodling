@@ -252,7 +252,7 @@ impl Game {
         let speed = self.saved_speed(unit);
         self.units[unit].flingy.set_speed(speed);
         let step = self.calculate_step(unit);
-        if self.blocking_unit(unit, &step).is_some() {
+        if self.colliding_unit(unit, &step).is_some() {
             self.stall_walk(unit);
             self.units[unit].flingy.set_speed(0);
             if !self.facing_waypoint(unit) {
@@ -295,7 +295,7 @@ impl Game {
         let speed = self.saved_speed(unit);
         self.units[unit].flingy.set_speed(speed);
         let step = self.calculate_step(unit);
-        if self.blocking_unit(unit, &step).is_some() {
+        if self.colliding_unit(unit, &step).is_some() {
             if self.facing_waypoint(unit) {
                 self.free_unit_path(unit);
             }
@@ -371,7 +371,7 @@ impl Game {
             f.set_new_direction(slide);
             f.set_speed(speed.min(0x100));
             let step = self.move_only(unit);
-            if self.blocking_unit(unit, &step).is_some() || self.step_hits_terrain(unit, &step) {
+            if self.colliding_unit(unit, &step).is_some() || self.step_hits_terrain(unit, &step) {
                 force = true;
                 break;
             }
@@ -381,7 +381,7 @@ impl Game {
             f.update_target_direction();
             f.set_speed(original_speed);
             let step = self.move_only(unit);
-            next_blocker = self.blocking_unit(unit, &step);
+            next_blocker = self.colliding_unit(unit, &step);
             if next_blocker != dodge.get() {
                 break;
             }
@@ -448,7 +448,7 @@ impl Game {
         self.units[unit].flingy.set_speed(speed);
         let step = self.calculate_step(unit);
         let blocked =
-            self.step_hits_terrain(unit, &step) || self.blocking_unit(unit, &step).is_some();
+            self.step_hits_terrain(unit, &step) || self.colliding_unit(unit, &step).is_some();
         if !blocked {
             self.apply_step(unit, &step);
             self.units[unit].flingy.flags |= fl::TURN_PENDING;
@@ -493,7 +493,7 @@ impl Game {
         f.flags |= fl::TURN_PENDING;
         f.movement_direction = original;
         f.set_target_direction(slide);
-        if self.blocking_unit(unit, &step).is_some() || self.step_hits_terrain(unit, &step) {
+        if self.colliding_unit(unit, &step).is_some() || self.step_hits_terrain(unit, &step) {
             self.units[unit].movement_state = state::FORCE_MOVE_FREE;
             return Next::Done;
         }
