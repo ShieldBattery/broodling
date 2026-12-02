@@ -49,6 +49,27 @@ pub struct Capture {
     pub dumps: PathBuf,
     pub replay: PathBuf,
     pub mode: PlaybackMode,
+    /// The replay speed the real game played at, from the `speed` file `tools/capture.ps1`
+    /// writes: the speed setting and the multiplier. Trigger waits count down by it
+    /// (`map-settings.md` 6). A capture without one was taken at Fastest and 16x, as every
+    /// capture was before the file existed.
+    pub speed: (u8, u32),
+}
+
+/// The replay speed recorded in a capture folder, or Fastest at 16x.
+pub fn speed_of(dir: &Path) -> (u8, u32) {
+    let parsed = std::fs::read_to_string(dir.join("speed"))
+        .ok()
+        .and_then(|s| {
+            let mut it = s.split_whitespace().map(str::parse::<u32>);
+            match (it.next(), it.next()) {
+                (Some(Ok(setting)), Some(Ok(multiplier))) => {
+                    Some((u8::try_from(setting).ok()?, multiplier))
+                }
+                _ => None,
+            }
+        });
+    parsed.unwrap_or((6, 16))
 }
 
 /// One dump's place in the run, read from its file name.
@@ -150,6 +171,7 @@ impl Capture {
             },
             replay: replay.clone(),
             mode: PlaybackMode::of(dir),
+            speed: speed_of(dir),
         };
         (!capture.dump_names().is_empty()).then_some(capture)
     }

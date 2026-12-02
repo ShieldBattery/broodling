@@ -114,11 +114,16 @@ pub fn run(
     }
     let name = cap.name.as_str();
     let bytes = std::fs::read(&cap.replay).map_err(|e| format!("replay reads: {e}"))?;
-    // As a capture plays it (`tools/capture.ps1`: Fastest at 16x, which trigger waits count down
-    // by), and a malformed replay too, since the game plays it.
-    let mut loaded =
-        broodling_load::game_setup_from_replay_with(&bytes, broodling_load::LoadOptions::CAPTURE)
-            .map_err(|e| format!("replay loads: {e}"))?;
+    // At the replay speed the capture was taken at (its `speed` file; trigger waits count down
+    // by it), and a malformed replay too, since the game plays it.
+    let mut loaded = broodling_load::game_setup_from_replay_with(
+        &bytes,
+        broodling_load::LoadOptions {
+            accept_malformed: true,
+            replay_speed: Some(cap.speed),
+        },
+    )
+    .map_err(|e| format!("replay loads: {e}"))?;
     let batches = loaded
         .commands()
         .map_err(|e| format!("commands decode: {e}"))?;

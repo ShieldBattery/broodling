@@ -9,7 +9,10 @@
 # Captures run side by side, up to -MaxParallel games at once across the whole machine; start as
 # many as you like and the rest wait their turn. -TimeoutSec counts only the game's own run.
 #
-# The game runs in the background (no focus, no cursor capture, muted) at 16x replay speed. Dumps land in
+# The game runs in the background (no focus, no cursor capture, muted) at -ReplayMultiplier times
+# replay speed, 16 by default, with the client's speed setting at Fastest. Trigger waits count down by
+# that speed (`docs/spec/map-settings.md` 6), so the capture's `speed` file records it: the speed
+# setting and the multiplier, which the oracle plays the replay at. Dumps land in
 # <OutDir>\dumps; see brooddump's full_dump config for the meaning of the options. Nothing from
 # brooddump is copied here: this only launches it.
 param(
@@ -22,6 +25,7 @@ param(
     [string]$Brooddump = "",
     [int]$TimeoutSec = 600,
     [switch]$SbPlayback,
+    [ValidateSet(1, 2, 4, 8, 16)][int]$ReplayMultiplier = 16,
     # Each game takes under a core and about 1.5 GB. Raise it on an idle machine; brooddump has
     # 20 log slots, so 20 games in all is the ceiling.
     [int]$MaxParallel = 8
@@ -58,7 +62,7 @@ foreach ($k in @(Get-ChildItem Env: | Where-Object { $_.Name -like "BROODDUMP_*"
     Remove-Item "Env:$($k.Name)"
 }
 $env:BROODDUMP_BACKGROUND = "1"
-$env:BROODDUMP_REPLAY_MULTIPLIER = "16"
+$env:BROODDUMP_REPLAY_MULTIPLIER = "$ReplayMultiplier"
 $env:BROODDUMP_LOG_LEVEL = "warn"
 $env:BROODDUMP_NO_CRASH_DIALOG = "1"
 $env:BROODDUMP_FULL_DUMP_DIR = $dumpDir
@@ -68,6 +72,8 @@ if ($Frames) { $env:BROODDUMP_FULL_DUMP_FRAMES = $Frames }
 if ($SbPlayback) { $env:BROODDUMP_SB_PLAYBACK = "1" }
 # The playback mode the dumps are of, read by the oracle tests.
 Set-Content -LiteralPath (Join-Path $OutDir "mode") -Value $(if ($SbPlayback) { "sb-playback" } else { "stock" }) -Encoding ascii
+# The replay speed the dumps are of: the client's speed setting (6, Fastest) and the multiplier.
+Set-Content -LiteralPath (Join-Path $OutDir "speed") -Value "6 $ReplayMultiplier" -Encoding ascii
 
 $t0 = Get-Date
 try {

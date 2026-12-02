@@ -32,6 +32,16 @@ pub struct Capture {
     pub replay: PathBuf,
     /// How the real game played the replay; the engine plays it the same way.
     pub mode: broodling_oracle::captures::PlaybackMode,
+    /// The replay speed the real game played at (`captures::speed_of`).
+    pub speed: (u8, u32),
+}
+
+/// How to load a capture's replay: malformed or not, at the speed it was captured at.
+pub fn load_options(speed: (u8, u32)) -> broodling_load::LoadOptions {
+    broodling_load::LoadOptions {
+        accept_malformed: true,
+        replay_speed: Some(speed),
+    }
 }
 
 /// One state dump of a capture.
@@ -69,6 +79,7 @@ pub fn captures() -> Vec<Capture> {
             Some(Capture {
                 name: e.file_name().to_string_lossy().into_owned(),
                 mode: broodling_oracle::captures::PlaybackMode::of(&dir),
+                speed: broodling_oracle::captures::speed_of(&dir),
                 dumps,
                 replay,
             })
@@ -110,11 +121,9 @@ impl Capture {
     /// The replay's setup and its commands.
     pub fn load(&self) -> (GameSetup, Vec<broodling_core::command::FrameCommands>) {
         let bytes = std::fs::read(&self.replay).expect("replay reads");
-        let mut loaded = broodling_load::game_setup_from_replay_with(
-            &bytes,
-            broodling_load::LoadOptions::CAPTURE,
-        )
-        .expect("replay loads");
+        let mut loaded =
+            broodling_load::game_setup_from_replay_with(&bytes, load_options(self.speed))
+                .expect("replay loads");
         let commands = loaded.commands().expect("commands decode");
         (self.mode.apply(loaded.setup), commands)
     }
