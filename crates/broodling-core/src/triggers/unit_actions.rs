@@ -726,7 +726,8 @@ impl Game {
         {
             self.link_building_to_addon(u, addon);
         }
-        // `give_ai` acts only for computer players, which a game with one does not start.
+        // A computer's new unit takes town or guard AI.
+        self.give_ai(u);
         self.pylon_refresh = true;
         let completed_gas = matches!(id.0, 0x6e | 0x95 | 0x9d)
             && self.units[u].status_flags & status::COMPLETED != 0;
