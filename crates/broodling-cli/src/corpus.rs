@@ -5,8 +5,10 @@
 //! as the game plays it, and listed as `malformed` when it starts.
 //!
 //! One tab-separated line per replay: `index`, `start`, `malformed` or `refused:<stage>`, `sb`
-//! or `stock`, the format, the build (0 for none), the frames, the path. The path is the only
-//! private field; the runner keeps the listing beside its captures, out of the repository.
+//! or `stock`, the format, the build (0 for none), the frames, the path, and a digest of the
+//! map's region table as the engine builds it (`-` if the map does not build), for telling which
+//! maps a change to the region build reaches. The path is the only private field; the runner
+//! keeps the listing beside its captures, out of the repository.
 
 use crate::soak::{open, replays_under};
 use std::fmt::Write as _;
@@ -27,7 +29,12 @@ pub fn list(dir: &Path, workers: usize) -> String {
                     let Some(r) = replays.get(i) else {
                         break;
                     };
-                    let line = format!("{i}\t{}\t{}", describe(&r.path), r.path.display());
+                    let line = format!(
+                        "{i}\t{}\t{}\t{}",
+                        describe(&r.path),
+                        r.path.display(),
+                        region_digest(&r.path)
+                    );
                     if let Ok(mut l) = lines[i].lock() {
                         *l = line;
                     }
@@ -61,5 +68,28 @@ fn describe(path: &Path) -> String {
             if e.shieldbattery { "sb" } else { "stock" }
         ),
         Err(_) => "refused:panic\tstock\t-\t0\t0".to_string(),
+    }
+}
+
+/// FNV-1a over the debug form of the map's region table (`Terrain::regions`: every tile's
+/// entry, every region, split and neighbour list), loaded as the game would play the replay.
+fn region_digest(path: &Path) -> String {
+    let digest = std::panic::catch_unwind(|| {
+        let bytes = std::fs::read(path).ok()?;
+        let loaded = broodling_load::game_setup_from_replay_with(
+            &bytes,
+            broodling_load::LoadOptions::ACCEPT_MALFORMED,
+        )
+        .ok()?;
+        let map = broodling_core::terrain::MapTiles::from(&loaded.setup.map);
+        let terrain = broodling_core::terrain::Terrain::build(&map).ok()?;
+        let text = format!("{:?}", terrain.regions());
+        Some(text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+        }))
+    });
+    match digest {
+        Ok(Some(d)) => format!("{d:016x}"),
+        _ => "-".to_string(),
     }
 }
