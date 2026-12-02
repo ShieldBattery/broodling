@@ -260,3 +260,33 @@ read only by the saved game lobby (`rebuild_saved_game_team_or_ums_lobby_slots`)
   `ai_spell_flags`, `unk106`, `unk125`, `spread_high`, `ai_used_resource`) and the other `held`
   state: compared after an import (`round_trip`, `step_conformance`, `step_chain`), where a
   write between two dumps of an enrolled pair would show.
+
+## Checking an engine change against the corpus
+
+The audit's matches stand for the engine that made them. A later commit that changes code they ran
+through can break one without failing the suite, since the suite holds only the enrolled
+captures. `broodling digests <dir> [--threads n]` plays every replay of a folder that the soak
+starts (and each malformed one) to its end and prints, by soak index, whether a computer player
+is in it and `Game::digest` every 500 frames and at the last frame; a run that leaves the exact
+contract ends with `frame!inexact <frame>: <reason>`, a panic with `frame!panic`. Two commits'
+listings that agree on a replay played it to the same state at every sample; the first differing
+entry bounds the frame window where they part. No real game and no capture is needed.
+
+Before landing an engine change, compare it with main:
+
+```
+tools\digests.ps1 -Base main -Head HEAD -Threads 4
+```
+
+It builds each commit (one not checked out in a detached worktree beside the repository,
+removed after), keeps each listing as `assets\oracle\corpus-audit\digests-<commit>.tsv`, and
+reports the replays that part, human-only and with a computer player apart, with each human-only
+one's window. A human-only replay that parts under a change meant to leave human games alone is
+a finding: the audit matched it before. A replay with a computer player is expected to part under
+AI work; its audit row is the check for it (`-Recompare` over the kept captures).
+
+First run, ef0a6cd (main before the computer AI's batch of 39 commits) against 5847949: of the
+3277 human-only replays none parts, over 49,301 samples, so the batch's changes outside `ai/`
+(orders, combat, requirements, the finder) left every human-only game as it was. 1807 of the
+1815 replays with a computer player part, as expected; 108 of them left the contract at ef0a6cd
+and 19 at 5847949.
