@@ -206,3 +206,24 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 | `hotkey-full-last` | Hotkey add to player 7's full group 17: the groups unchanged, as the game leaves them | `scn-hotkey-full-last` (29 MB): 8 to 14; matches, once built |
 | `cloak-targeted` | Cloak (0x6D) as a targeted order to a moving Wraith with Cloaking Field: the Move put back behind Cloak and taken again at once, no cloak, no energy spent | `scn-cloak-targeted` (73 MB): 8 to 30; matches, once built |
 | `stale-target-addon` | A Command Center lifts off (its Comsat Station to player 11), a Marine attacks the Comsat, the center lands back (116) and takes it again: the Marine's target cleared, the Marine idle | `scn-stale-target-addon` (113 MB): 8 to 12, 40 to 44, 60 to 64, 100 to 121; matches, once built |
+
+## 4. Generated scenarios
+
+The named scenarios above each stage what someone thought to stage. Generated ones stage what
+nobody thought of: `scenario-gen <first seed> <count> <out folder>` writes, from each seed, a
+scenario of three stations 420 pixels apart on (2)Space Madness, each a random draw of both
+players' units (every race, spellcasters with energy, buildings, burrowed, cloaked and
+hallucinated units, Carriers and Reavers with a hangar, damaged units) and four to eight commands
+a client could send: right clicks, targeted orders (the common ones, every spell, and now and
+then any order id), the one-byte commands, Train, Unit and Building Morph, Research, Upgrade,
+Cancel Train, Lift Off and hotkeys, including what the interface would not offer for that unit
+(`crates/broodling-scenario/src/generate.rs`, whose command lists the `play_orders` fuzz target
+can share). Every player has every tech and 2000 of each resource.
+
+`tools\scenario-pilot.ps1 -First 1 -Count 200` builds each seed's replay, captures it with a dump
+every 50 frames to frame 400, and compares it whole with the oracle's `audit`. A match and a
+run the engine marks inexact first (`unbuilt`) are recorded and their captures deleted; a
+divergence keeps its capture in `assets\scenarios\gen\c<seed>`. Results are one line a seed in
+`assets\scenarios\gen\results.tsv`. A divergence is narrowed to its station and first frame and
+reduced to the smallest scenario that still shows it; that reduced scenario, once it leads to a
+fix, joins the named ones above.

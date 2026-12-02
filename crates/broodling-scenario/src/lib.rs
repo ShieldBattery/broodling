@@ -7,6 +7,7 @@
 
 mod chk;
 mod container;
+pub mod generate;
 mod header;
 pub mod scenario;
 pub mod triggers;
