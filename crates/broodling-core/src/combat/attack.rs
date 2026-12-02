@@ -144,8 +144,15 @@ impl Game {
     }
 
     /// Attack Fixed Range (0x0B), gated: the Lurker's attack, which never moves.
+    /// A unit with AI takes the automatic target each time and, out of range, Attack Moves to
+    /// where it is rather than giving up.
     pub(crate) fn order_attack_fixed_range(&mut self, unit: Slot) {
-        self.update_attack_target(unit);
+        let ai = self.unit_ai(unit) != crate::ai::UnitAi::None;
+        if ai {
+            self.units[unit].order_target.unit = self.pick_auto_target(unit).unwrap_or(Slot::NONE);
+        } else {
+            self.update_attack_target(unit);
+        }
         let t = self.units[unit].order_target.unit;
         if t.is_some() {
             self.units[unit].order_target.pos = self.unit_pos(t);
@@ -154,6 +161,18 @@ impl Game {
             return self.begin_next_queued_or_idle_order(unit);
         }
         if !self.target_in_current_weapon_range(unit, t) {
+            if ai {
+                let target = Target {
+                    pos: self.units[unit].order_target.pos,
+                    unit: Slot::NONE,
+                };
+                return self.issue_immediate_order(
+                    unit,
+                    OrderId(0x0e),
+                    target,
+                    crate::orders::NO_FOW,
+                );
+            }
             return self.begin_next_queued_or_idle_order(unit);
         }
         let p = self.units[unit].order_target.pos;

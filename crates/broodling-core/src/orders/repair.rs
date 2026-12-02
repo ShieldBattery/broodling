@@ -23,7 +23,13 @@ impl Game {
     /// Repair (0x22), every frame.
     pub(crate) fn order_repair(&mut self, scv: Slot) {
         let t = self.units[scv].order_target.unit;
-        if t.is_none() || !self.repairable(t) {
+        // An SCV with AI repairs a unit that can move only while it follows the SCV.
+        let strayed = |g: &Self| {
+            g.unit_ai(scv) != crate::ai::UnitAi::None
+                && g.units[t].status_flags & status::CAN_MOVE != 0
+                && g.units[t].order_target.unit != scv
+        };
+        if t.is_none() || !self.repairable(t) || strayed(self) {
             return self.stop_repair(scv, t);
         }
         // `unit_race` is Terran only for the Terran group without the Zerg or Protoss bit.
@@ -108,11 +114,10 @@ impl Game {
             };
             return self.issue_immediate_order(scv, CONSTRUCTING, target, NO_FOW);
         }
-        // It fails only on the computer AI's path.
-        if self.is_computer(self.units[scv].player) {
-            self.mark_inexact(crate::game::Inexact::Unsupported("a computer SCV's repair"));
+        // Refused only for a unit with AI; the SCV then tries again next frame.
+        if !self.set_unit_move_target_unit(scv, t) {
+            return;
         }
-        self.set_unit_move_target_unit(scv, t);
         self.set_order_target_unit(scv, t);
         self.units[scv].order_state = 6;
     }

@@ -21,6 +21,8 @@ pub(crate) const INTERCEPTOR: u16 = 0x49;
 pub(crate) const SCARAB: u16 = 0x55;
 /// Secondary order Train Fighter.
 const TRAIN_FIGHTER: OrderId = OrderId(0x3f);
+/// Unit status flag 0x8.
+const RETALIATING: u32 = 0x8;
 /// units.dat special ability flag 0x40: a hero.
 const HERO: u32 = 0x40;
 /// Carrier Capacity and Reaver Capacity.
@@ -386,7 +388,8 @@ impl Game {
     }
 
     /// `unit_update_hangar_target_and_check_launch_ready(unit, r, l)` (
-    /// special-units.md 1.7), for a human owner: whether to launch now.
+    /// special-units.md 1.7): whether to launch now. A refused move (a unit with AI) is not
+    /// ready.
     pub(super) fn hangar_step(&mut self, unit: Slot, r: u32, l: i32) -> bool {
         let hold = matches!(self.units[unit].order.0, 0x39 | 0x3e);
         if hold && self.units[unit].flingy.flags & fl::MOVING != 0 {
@@ -405,12 +408,19 @@ impl Game {
                     && self.within_path_limit(unit, l)
                 {
                     self.stop_moving(unit);
-                } else if hold || self.units[unit].status_flags & AUTO_ATTACK != 0 {
+                } else if (hold || self.units[unit].status_flags & AUTO_ATTACK != 0)
+                    // A computer's unit sent after a target out of its range (the AI's
+                    // retargeting sets flag 0x8) follows it instead.
+                    && !(self.is_computer(self.units[unit].player)
+                        && self.units[unit].status_flags & RETALIATING != 0)
+                {
                     self.drop_hangar_target(unit);
                     return false;
                 } else {
                     let p = self.units[unit].order_target.pos;
-                    self.set_unit_move_target_position(unit, p);
+                    if !self.set_unit_move_target_position(unit, p) {
+                        return false;
+                    }
                 }
             }
         }

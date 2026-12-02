@@ -25,42 +25,40 @@ const INTERCEPT_RANGE: i32 = 0x100;
 
 impl Game {
     /// 0x3A Reaver, 0x3D Reaver Fight, 0x3E Reaver Hold
-    /// (`order_reaver_idle_attack_unit_or_hold_position`). The computer-owned branch
-    /// (0x9C when idle) is not reached.
+    /// (`order_reaver_idle_attack_unit_or_hold_position`). A unit with AI not ready
+    /// to launch, its order timer run out, takes Computer AI (0x9C).
     pub(super) fn order_reaver(&mut self, unit: Slot) {
-        if self.is_computer(self.units[unit].player) {
-            self.mark_inexact(crate::game::Inexact::Unsupported(
-                "a computer Reaver's idle order",
-            ));
+        if !self.reaver_engage(unit) {
+            self.hangar_ai_idle(unit);
         }
-        self.reaver_engage(unit);
     }
 
     /// The hangar step with the path limit `2R`; ready, a Reaver facing its target with no
-    /// Scarab in flight launches one on it.
-    pub(super) fn reaver_engage(&mut self, unit: Slot) {
+    /// Scarab in flight launches one on it. Whether the step was ready.
+    pub(super) fn reaver_engage(&mut self, unit: Slot) -> bool {
         let r = self.hangar_range(unit);
         if !self.hangar_step(unit, r, (r * 2) as i32) {
-            return;
+            return false;
         }
         if !self.reaver_faces_target(unit) {
             self.units[unit].order_wait = 0;
-            return;
+            return true;
         }
         if self.units[unit].status_flags & CANNOT_ATTACK != 0
             || !self.units[unit].hangar_outside.is_empty()
         {
-            return;
+            return true;
         }
         let s = self.launch_hangar_child(unit);
         if s.is_none() {
-            return;
+            return true;
         }
         let order = OrderId(units::ATTACK_UNIT[usize::from(SCARAB)]);
         let t = self.units[unit].order_target.unit;
         self.issue_targeting_unit(s, order, t);
         self.units[s].hangar_parent = unit;
         self.units[unit].order_timer = SCARAB_INTERVAL;
+        true
     }
 
     /// The facing test of the Reaver's launch: the facing must be the direction to the order

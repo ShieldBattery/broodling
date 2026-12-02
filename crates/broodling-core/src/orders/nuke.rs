@@ -34,11 +34,8 @@ impl Game {
     /// 0x7C Nuke Train (`order_nuke_train`), every frame. State 0 adopts the missile
     /// in training (the secondary target) and links it back; state 1 waits for it to complete,
     /// marks the silo ready, and goes back to state 0. A missile lost meanwhile also returns to
-    /// state 0. A computer-owned silo then takes the AI order; replays have none.
+    /// state 0. A silo with AI then takes Computer AI (0x9C) at once.
     pub(super) fn order_nuke_train(&mut self, silo: Slot) {
-        if self.is_computer(self.units[silo].player) {
-            self.mark_inexact(crate::game::Inexact::Unsupported("a computer Nuclear Silo"));
-        }
         match self.units[silo].order_state {
             0 => {
                 let nuke = self.units[silo].secondary_order_target.unit;
@@ -55,6 +52,12 @@ impl Game {
                 } else if self.units[nuke].status_flags & status::COMPLETED != 0 {
                     self.units[silo].building.silo_ready = 1;
                     self.units[silo].order_state = 0;
+                    if self.unit_ai(silo) != crate::ai::UnitAi::None {
+                        // Built without a witness.
+                        let why = "a computer Nuclear Silo";
+                        self.mark_inexact(crate::game::Inexact::Unsupported(why));
+                        self.issue_immediate_order_without_target(silo, OrderId(0x9c));
+                    }
                 }
             }
             _ => {}

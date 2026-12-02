@@ -33,17 +33,21 @@ impl Game {
     }
 
     /// 0x32 Carrier, 0x38 Carrier Fight, 0x39 Carrier Hold
-    /// (`order_carrier_idle_attack_unit_or_hold_position`). The computer-owned
-    /// branch (0x9C when idle) is not reached.
+    /// (`order_carrier_idle_attack_unit_or_hold_position`). A unit with AI not
+    /// ready to launch, its order timer run out, takes Computer AI (0x9C).
     pub(super) fn order_carrier(&mut self, unit: Slot) {
-        if self.is_computer(self.units[unit].player) {
-            self.mark_inexact(crate::game::Inexact::Unsupported(
-                "a computer Carrier's idle order",
-            ));
-        }
         let r = self.hangar_range(unit);
         if self.hangar_step(unit, r, 0) {
             self.launch_interceptor(unit);
+        } else {
+            self.hangar_ai_idle(unit);
+        }
+    }
+
+    /// The idle hangar orders' tail for a unit with AI whose order timer has run out.
+    pub(super) fn hangar_ai_idle(&mut self, unit: Slot) {
+        if self.unit_ai(unit) != crate::ai::UnitAi::None && self.units[unit].order_timer == 0 {
+            self.issue_immediate_order_without_target(unit, OrderId(0x9c));
         }
     }
 
@@ -112,13 +116,18 @@ impl Game {
     pub(super) fn order_hangar_move(&mut self, unit: Slot) {
         if self.units[unit].order_state == 0 {
             let p = self.units[unit].order_target.pos;
-            self.set_unit_move_target_position(unit, p);
+            // Refused only for a unit with AI: the order waits in state 0.
+            if !self.set_unit_move_target_position(unit, p) {
+                return;
+            }
             self.units[unit].order_state = 1;
         }
         if !is_reaver_family(self.units[unit].unit_id.0) {
             return self.order_carrier(unit);
         }
-        self.reaver_engage(unit);
+        if !self.reaver_engage(unit) {
+            self.hangar_ai_idle(unit);
+        }
         if self.units[unit].order_target.unit.is_some() {
             self.units[unit].order = OrderId(0x3d);
         }

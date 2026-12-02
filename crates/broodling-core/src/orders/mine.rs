@@ -26,15 +26,19 @@ impl Game {
     /// 0x84 Place Mine (`order_place_mine`), gated.
     pub(super) fn order_place_mine(&mut self, unit: Slot) {
         if self.units[unit].order_state == 0 {
+            // A move a unit with AI refuses leaves the order in state 0.
             let t = self.units[unit].order_target.unit;
             if t.is_some() {
-                self.set_unit_move_target_unit(unit, t);
-                self.units[unit].order_target.pos = self.unit_pos(t);
+                if self.set_unit_move_target_unit(unit, t) {
+                    self.units[unit].order_target.pos = self.unit_pos(t);
+                    self.units[unit].order_state = 1;
+                }
             } else {
                 let p = self.units[unit].order_target.pos;
-                self.set_unit_move_target_position(unit, p);
+                if self.set_unit_move_target_position(unit, p) {
+                    self.units[unit].order_state = 1;
+                }
             }
-            self.units[unit].order_state = 1;
             return;
         }
         let player = self.units[unit].player;
@@ -45,6 +49,10 @@ impl Game {
         }
         let target = self.units[unit].order_target.pos;
         if !position_in_range(self.units[unit].flingy.exact_position, target, 20) {
+            // A unit with AI that stopped short gives up.
+            if self.unit_ai(unit) != crate::ai::UnitAi::None && self.reached(unit) != 0 {
+                return self.begin_next_queued_or_idle_order(unit);
+            }
             return;
         }
         self.stop_moving_and_reset_target_waypoint(unit);
