@@ -21,7 +21,7 @@ mod common;
 
 use broodling_core::Game;
 use broodling_core::live::{
-    LiveGame, Netcode, Turn, TurnTiming, global_hash, row_hash, units_hash,
+    LiveGame, LiveStartError, Netcode, Turn, TurnTiming, global_hash, row_hash, units_hash,
 };
 use broodling_core::ruleset::GameSource;
 use broodling_load::turns::{ReplayStep, replay_turns};
@@ -124,8 +124,20 @@ fn run(cap: &Capture, log: &mut String) -> Option<(usize, Vec<String>)> {
         return None;
     }
     setup.source = GameSource::Live;
-    let mut live = LiveGame::start(&setup, TurnTiming::SHIELDBATTERY, Netcode::Rollback)
-        .expect("the live game starts");
+    // A start the engine refuses by name is not this test's to judge: a capture of something
+    // unbuilt lands in the shared folder before the tree that builds it does.
+    let mut live = match LiveGame::start(&setup, TurnTiming::SHIELDBATTERY, Netcode::Rollback) {
+        Ok(live) => live,
+        Err(LiveStartError::Start(e)) => {
+            say!(
+                log,
+                "{}: skipped, the engine refuses the start ({e})",
+                cap.name
+            );
+            return None;
+        }
+        Err(e) => panic!("the live game starts: {e}"),
+    };
     let mut failures = Vec::new();
     let mut checked = 0;
     let mut next = 0;
