@@ -67,6 +67,14 @@ pub fn replay_around(s: &Scenario, chk: &[u8], commands: &[u8]) -> Vec<u8> {
     })
 }
 
+/// From a unit's position to a placed one, in 64 bits: a placement's coordinates span all of
+/// `u16`, whose square overflows `i32` (found by the `scenario_text` fuzz target).
+fn distance_squared(at: (i16, i16), placed: (u16, u16)) -> i64 {
+    let dx = i64::from(at.0) - i64::from(placed.0);
+    let dy = i64::from(at.1) - i64::from(placed.1);
+    dx * dx + dy * dy
+}
+
 /// The tag and position of each named unit, read from the engine's game at its start.
 struct UnitNames(Vec<(String, u32, u16, u16)>);
 
@@ -94,9 +102,7 @@ impl UnitNames {
                 .filter(|u| u.unit.unit_id.0 == spec.unit_type && u.unit.player == spec.owner)
                 .min_by_key(|u| {
                     let p = u.unit.flingy.position;
-                    let dx = i32::from(p.x) - i32::from(spec.x);
-                    let dy = i32::from(p.y) - i32::from(spec.y);
-                    dx * dx + dy * dy
+                    distance_squared((p.x, p.y), (spec.x, spec.y))
                 });
             // A unit the start does not create (its slot is empty, say) has no name; a command
             // naming it is refused.
@@ -177,4 +183,15 @@ fn encode_commands(s: &Scenario, units: &UnitNames) -> Result<Vec<u8>, String> {
         out.extend_from_slice(&batch);
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_placement_at_the_far_corner_has_a_distance() {
+        let far = distance_squared((i16::MIN, i16::MIN), (u16::MAX, u16::MAX));
+        assert_eq!(far, 2 * (65535i64 + 32768).pow(2));
+    }
 }
