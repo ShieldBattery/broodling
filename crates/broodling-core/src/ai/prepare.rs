@@ -68,6 +68,9 @@ impl Game {
         let tries = [(false, air), (true, air), (false, true), (true, true)];
         let n = if retry_air && !air { 4 } else { 2 };
         for pass in tries.into_iter().take(n) {
+            if pass.1 {
+                self.ai_unbuilt("an AI attack prepared by air");
+            }
             if self.ai_attack_choose_region(p, &marks, at, pass, replace_time) {
                 return false;
             }
@@ -186,6 +189,7 @@ impl Game {
         let k = if count == 1 {
             0
         } else if self.campaign(p) {
+            self.ai_unbuilt("a campaign AI's attack region");
             usize::from(self.rng.draw()) % count
         } else {
             self.ai_attack_choose_candidate(p, &targets[..count])
@@ -208,7 +212,7 @@ impl Game {
     /// 5, 6, 2 (only 4 to 6 in the first pass), the safe region of 60 tiles or more nearest the
     /// point. A campaign AI falls back to the largest region seen.
     fn ai_attack_staging(
-        &self,
+        &mut self,
         p: u8,
         t: u16,
         marks: &[u8; SLOTS],
@@ -269,7 +273,11 @@ impl Game {
                 return near.1;
             }
         }
-        if self.campaign(p) { largest } else { None }
+        if self.campaign(p) && largest.is_some() {
+            self.ai_unbuilt("a campaign AI's attack region");
+            return largest;
+        }
+        None
     }
 
     /// `choose_ai_attack_region_candidate_index(p, n, targets)`: from the

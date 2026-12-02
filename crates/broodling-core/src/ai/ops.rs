@@ -155,6 +155,8 @@ impl Game {
                 let p8 = rec.player as u8;
                 let done = self.ai_attack_prepare(p8, rec.center, true, false);
                 if op == 0x64 {
+                    // Built, without a witness.
+                    self.ai_unbuilt("quick_attack");
                     let now = self.triggers.elapsed_seconds;
                     self.ai_mut().players[p].last_attack_second =
                         now.wrapping_add(5).wrapping_sub(180);
@@ -166,6 +168,8 @@ impl Game {
                 }
             }
             0x63 => {
+                // Built, without a witness.
+                self.ai_unbuilt("wait_finishattack");
                 if self.ai_player_has_attack_region(rec.player as u8) {
                     Flow::Block(1)
                 } else {

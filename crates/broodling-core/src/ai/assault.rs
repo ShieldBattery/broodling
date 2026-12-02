@@ -43,6 +43,8 @@ impl Game {
         }
         let (_, _, ground) = self.ai_region_weapons(p, r);
         if (ground && !self.walkable_region(r)) || self.ai_region_cannot_reach_itself(p, r) {
+            // Built, without a witness.
+            self.ai_unbuilt("an AI attack region retargeting");
             self.change_ai_region_state(p, r, 0);
             let t = self.ai_region_pick_attack_target(p, r);
             if t.is_none() {
