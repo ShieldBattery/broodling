@@ -50,9 +50,11 @@ gathering flag in its build order (`computer-ai-towns.md` 3.9; every frame of th
 `aiaudit-2317` and `2324` witness the computers' alliance (3.4), `aiaudit-4457`'s counters the
 target-ignore request of a dying building (4.4).
 
-**The soak** of the 1 825 computer replays (1 815 start): 1 542 run exact to their end with no
-unbuilt path. Of the 1 470 that start among those under one minute, 1 446 do; the other 24 stop
-at a cheat code (19, not the AI), `ai_unit_was_hit` (4) and order 0xA0 Guard Post (1).
+**The soak** of the 1 825 computer replays (1 815 start; the other 10 are refused for player 0's
+Transmission or Center View under stock playback): 1 536 run exact to their end with no unbuilt
+path. Of the 1 470 that start among those under one minute, 1 444 do; the other 26 stop at a
+cheat code (19, not the AI), `ai_unit_was_hit` (4), `capt_expand` (2) and order 0xA0 Guard Post
+(1).
 
 ## 1. Contract
 
