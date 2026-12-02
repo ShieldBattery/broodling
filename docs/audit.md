@@ -88,3 +88,13 @@ corpus listing count them as refused for that reason, not as started, and the au
 them. #3686 stays as a witness of how the game reads such a file: its capture,
 `corpus-audit/c3686`, is loaded with `LoadOptions::ACCEPT_MALFORMED` and plays as Use Map
 Settings (`map-settings.md`), as `notemplate-sb-zero` does.
+
+## Whole-corpus runner, first results
+
+Of the first 332 replays the runner (`tools/audit.ps1`) compared, six diverged. One is #3686, a
+malformed replay (above). The other five all match the real game to their last frame with the
+engine of this commit; the runner's engine was built from a branch without 82a25eb's fix to
+right-clicks on enemies. Four (#4982, #4961, #5071 and #280) differ only at their last dump, after
+a player left: the leave makes the leaver's units player 11's, and in #4982 and #280 the remaining
+player right-clicks them. Bisected on #4982: its runner capture differs at 8371 with 82a25eb's
+parent and matches with 82a25eb. #5024 differs from 28000, before its leave, and was not bisected.
