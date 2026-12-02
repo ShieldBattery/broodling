@@ -6,6 +6,7 @@
 //! `TECx`, `PUNI`, `PUPx`, `PTEx`, `UNIT`, `UPRP`, `MRGN` and `COLR` in pass 2.
 
 use crate::scenario::Scenario;
+use crate::triggers::{location_numbers, locations, record};
 use broodling_rules::generated::{units, upgrades, weapons};
 
 const UNIT_TYPES: usize = 228;
@@ -15,8 +16,6 @@ const TECHS: usize = 44;
 const HUMAN: u8 = 6;
 const INACTIVE: u8 = 0;
 const NO_RACE: u8 = 7;
-/// The location every map has, index 63: the whole map.
-const ANYWHERE: usize = 63;
 
 /// The sections of a raw `CHK`, in order. A section whose length runs past the end is cut.
 pub fn sections(chk: &[u8]) -> Vec<([u8; 4], &[u8])> {
@@ -78,7 +77,7 @@ pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
         b"STR ",
         &strings(&["broodling scenario", "", "Players", "Anywhere"]),
     );
-    put(b"MRGN", &locations(w, h));
+    put(b"MRGN", &locations(w, h, &s.locations));
     put(b"SPRP", &[1, 0, 2, 0]);
     put(b"FORC", &forces());
     put(b"UNIx", &unit_settings(s));
@@ -88,9 +87,17 @@ pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
     put(b"PTEx", &player_techs(s));
     put(b"COLR", &[0, 1, 2, 3, 4, 5, 6, 7]);
     put(b"UPRP", &[0; 0x500]);
-    // One record that no player gets: the section must hold one (a size of 0 has no known result),
-    // and no trigger runs.
-    put(b"TRIG", &[0; 2400]);
+    // With no trigger, one record that no player gets: the section must hold one (a size of 0 is
+    // not known to work), and no trigger runs.
+    let numbers = location_numbers(&s.locations);
+    let mut trig = Vec::new();
+    for t in &s.triggers {
+        trig.extend(record(t, &numbers)?);
+    }
+    if trig.is_empty() {
+        trig.resize(2400, 0);
+    }
+    put(b"TRIG", &trig);
     Ok(out)
 }
 
@@ -253,16 +260,6 @@ fn strings(list: &[&str]) -> Vec<u8> {
     d
 }
 
-/// `MRGN`: 255 locations, only Anywhere set (string 4).
-fn locations(w: u16, h: u16) -> Vec<u8> {
-    let mut d = vec![0; 255 * 20];
-    let l = &mut d[ANYWHERE * 20..ANYWHERE * 20 + 20];
-    l[8..12].copy_from_slice(&(u32::from(w) * 32).to_le_bytes());
-    l[12..16].copy_from_slice(&(u32::from(h) * 32).to_le_bytes());
-    l[16..18].copy_from_slice(&4u16.to_le_bytes());
-    d
-}
-
 /// `FORC`: every player in force 1, named by string 3, with no force flags.
 fn forces() -> [u8; 20] {
     let mut d = [0u8; 20];
@@ -285,6 +282,6 @@ mod tests {
         assert_eq!(unit_availability().len(), 0x1644);
         assert_eq!(player_upgrades(&s).len(), 0x90e);
         assert_eq!(player_techs(&s).len(), 0x688);
-        assert_eq!(locations(64, 64).len(), 0x13ec);
+        assert_eq!(locations(64, 64, &[]).len(), 0x13ec);
     }
 }

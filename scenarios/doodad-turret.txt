@@ -1,0 +1,13 @@
+# Set Doodad State on a unit that is no doodad (map-settings.md 4): a Missile Turret of player 0
+# toggled off, which issues Disable Doodad. Its script has no Disable animation, so the game
+# runs iscript.bin from offset 0 (`start_animation`); 16 corpus maps disable a turret this way.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 100
+player 0 terran
+unit turret 0x7c 0 1000 208
+location turret 936 144 1064 272
+trigger 0
+if 22                                     # Always
+do 42 location=turret player=0 unit=0x7c mod=6
+end

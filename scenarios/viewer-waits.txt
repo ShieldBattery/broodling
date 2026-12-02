@@ -1,0 +1,21 @@
+# Transmission and Center View of players other than 0 under stock playback (map-settings.md 5):
+# each starts a wait with no end for its player, since only the local player's (slot 0) is ever
+# ended, so the action after it in the trigger never runs. Player 1 gets a Transmission, player 2
+# a Center View, each followed by a Set Switch that stays clear; player 0 has neither, so the
+# game is not refused.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 320
+player 0 terran
+player 1 terran
+player 2 terran
+trigger 1
+if 22                                     # Always
+do 7 location=anywhere time=1000          # Transmission, 1 second as written
+do 13 param=0 mod=4                       # Set Switch 1: never reached
+end
+trigger 2
+if 22
+do 10 location=anywhere                   # Center View
+do 13 param=1 mod=4                       # Set Switch 2: never reached
+end

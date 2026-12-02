@@ -9,6 +9,7 @@ mod chk;
 mod container;
 mod header;
 pub mod scenario;
+pub mod triggers;
 
 use broodling_core::Game;
 use broodling_core::command::tag_shift;

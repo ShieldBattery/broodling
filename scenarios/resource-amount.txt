@@ -1,0 +1,15 @@
+# Modify Unit Resource Amount (action 52, map-settings.md 6, trigger_set_unit_resource_amount
+# (unnamed)): at the first trigger run, two of the three mineral fields in a location are set
+# to 30 minerals each, which also changes their animation; the third keeps its 1500.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 40
+player 0 terran
+unit field1 0xb0 11 320 240 resources=1500
+unit field2 0xb0 11 384 240 resources=1500
+unit field3 0xb0 11 448 240 resources=1500
+location fields 256 208 512 272
+trigger 0
+if 22                                     # Always
+do 52 location=fields player=11 unit=0xb0 param=30 mod=2   # two fields, 30 each
+end

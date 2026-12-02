@@ -12,8 +12,9 @@ and `notemplate-sb-zero`, five stock and two ShieldBattery): forces and the forc
 user-select slots, owned map units with their properties (a lifted building among them), `UNIx`,
 `PUNI`, `UPGx`, `TECx`, the fog mask, an out-of-range unit id, a powerup's idle order, and the
 distribution of the map's triggers to each player. Not exercised: the old sections (`UNIS`,
-`UPGS`, `TECS`, `UPGR`, `PTEC`), nydus and add-on pairs from the map, rescuable and neutral
-players. The trigger engine is witnessed by four whole stock replays played to their end
+`UPGS`, `TECS`, `UPGR`, `PTEC`), rescuable and neutral players. Nydus and add-on pairs from the
+map, a unit placed as a hallucination, and a unit type's own `UNIx` costs are exercised by
+scenario replays (`docs/scenarios.md`). The trigger engine is witnessed by four whole stock replays played to their end
 (`ums-4683-full`, `ums-4666-full`, `ums-4910-full`, `ums-4918-full`; dumps around the trigger
 runs early on, then sparse): Always, Command, Bring, Switch and Elapsed Time; Victory, Defeat,
 Preserve, Wait with its forced runs, Set Switch, Set Resources, Set Alliance Status, Run AI
@@ -23,7 +24,10 @@ seven more replays played to their end (`ums-4223-trap`, `ums-4224-trap`, `ums-4
 `init` and over the early steps): Create Unit and Create Unit with Properties (hangar counts
 among the properties), Give Units to Player, Move Unit, Kill and Remove Unit and their location
 forms, Modify Unit Hit Points and Energy, Set Invincibility, Move Location, Order and Set Score;
-the traps' orders; and map units placed cloaked and burrowed.
+the traps' orders; and map units placed cloaked and burrowed. Scenario replays witness the rest
+(`docs/scenarios.md`): Set Doodad State with the doodad and door orders (`doodad-state`), Move
+Unit of landed buildings (`move-building`), Modify Unit Resource Amount (`resource-amount`), and
+the endless waits of Transmission and Center View for players other than 0 (`viewer-waits`).
 
 ## 1. Contract
 
@@ -193,6 +197,11 @@ gated, which Set Doodad State issues to any unit. On a disabled unit (0x400 or a
   Close Door before its queue (the sound is local). Any other unit being disabled gets flags
   0x300 and 0x400 at once (no invisibility effect, detection to compute), then goes on as above;
   being enabled it only goes on, so a unit that is not a trap stays cloaked (from the read).
+  **Not built:** a unit whose script has no Disable (or Enable) animation, such as a Missile
+  Turret, which 16 corpus maps disable this way. The game then runs `iscript.bin` from offset 0:
+  captured in `scn-doodad-turret` (unenrolled), where the turret's image goes to iscript offset
+  1383 with a wait of 30 and frame 0x5300, and a lone sprite of id 0 with images 589 and 590
+  appears 124 pixels above it. The engine reports the run non-stock there.
 - **Open Door** (0xA8) and **Close Door** (0xA9), gated, wait for
   signal bit 1 of the animation. Open: the door passes through units (0x200000), drops to
   elevation 1, gets its idle order and 0x400. Close: it collides again at its type's elevation,

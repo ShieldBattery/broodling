@@ -17,10 +17,14 @@
 //! at 12 0 raw 13 01 00        # any other command, as bytes after the user byte
 //! ```
 //!
+//! Locations and triggers are `crate::triggers`'s.
+//!
 //! Unit properties are those of a map's `UNIT` entry: `hp=`, `shields=` and `energy=` in
 //! percent, `resources=`, `hangar=`, and the state flags `cloaked`, `burrowed`, `lifted`,
 //! `hallucinated` and `invincible`; and `link=<name>`, which pairs a Nydus Canal with its exit or
 //! a Terran building with its add-on, as a map does.
+
+use crate::triggers::{LocationSpec, TriggerSpec, fields};
 
 /// A parsed scenario.
 #[derive(Clone, Debug, Default)]
@@ -38,6 +42,10 @@ pub struct Scenario {
     pub settings: Vec<UnitSettings>,
     pub units: Vec<UnitSpec>,
     pub commands: Vec<CommandSpec>,
+    pub locations: Vec<LocationSpec>,
+    pub triggers: Vec<TriggerSpec>,
+    /// Whether the last `trigger` is still open for `if` and `do` lines.
+    pub(crate) open: bool,
 }
 
 /// A unit type's costs and build time in the map's `UNIx`, overriding units.dat.
@@ -111,7 +119,7 @@ impl std::fmt::Display for ParseError {
 impl std::error::Error for ParseError {}
 
 /// A number in decimal or with `0x`.
-fn number<T: TryFrom<u64>>(s: &str) -> Result<T, String> {
+pub(crate) fn number<T: TryFrom<u64>>(s: &str) -> Result<T, String> {
     let v = match s.strip_prefix("0x") {
         Some(h) => u64::from_str_radix(h, 16),
         None => s.parse(),
@@ -152,6 +160,12 @@ impl Scenario {
                 });
             }
         }
+        if s.open {
+            return Err(ParseError {
+                line: 0,
+                message: "a trigger has no `end`".into(),
+            });
+        }
         if s.map.is_empty() || s.end == 0 || s.players.is_empty() {
             return Err(ParseError {
                 line: 0,
@@ -169,7 +183,8 @@ impl Scenario {
         match words[0] {
             "map" => self.map = line["map".len()..].trim().to_string(),
             "seed" => self.seed = number(arg(1)?)?,
-            "end" => self.end = number(arg(1)?)?,
+            // `end` alone closes a trigger; with a frame it is the replay's last frame.
+            "end" if words.len() > 1 => self.end = number(arg(1)?)?,
             "player" => {
                 let p: u8 = number(arg(1)?)?;
                 if p >= 8 {
@@ -183,6 +198,52 @@ impl Scenario {
                 self.upgrades.push(u);
             }
             "unit" => self.units.push(unit(&words)?),
+            "location" => {
+                if words.len() != 6 {
+                    return Err("location: name, left, top, right, bottom".into());
+                }
+                let r = [
+                    number(words[2])?,
+                    number(words[3])?,
+                    number(words[4])?,
+                    number(words[5])?,
+                ];
+                self.locations.push(LocationSpec {
+                    name: words[1].to_string(),
+                    rect: r,
+                });
+            }
+            "trigger" => {
+                if self.open {
+                    return Err("a trigger inside a trigger".into());
+                }
+                let owner = match arg(1)? {
+                    "all" => 17,
+                    p => number::<u8>(p)
+                        .ok()
+                        .filter(|&p| p < 8)
+                        .ok_or("trigger: a player 0 to 7, or all")?,
+                };
+                self.triggers.push(TriggerSpec {
+                    owner,
+                    ..Default::default()
+                });
+                self.open = true;
+            }
+            "if" | "do" | "end" if !self.open => {
+                return Err(format!("`{}` outside a trigger", words[0]));
+            }
+            "if" | "do" => {
+                let id = number(arg(1)?)?;
+                let f = fields(&words[2..])?;
+                let t = self.triggers.last_mut().expect("an open trigger");
+                if words[0] == "if" {
+                    t.conditions.push((id, f));
+                } else {
+                    t.actions.push((id, f));
+                }
+            }
+            "end" => self.open = false,
             "settings" => {
                 let mut u = UnitSettings {
                     unit_type: number(arg(1)?)?,

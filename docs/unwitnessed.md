@@ -17,15 +17,13 @@ again, run the soak and the captures, and capture a window where it fires.
 
 ## No replay in the corpus
 
-| What | Spec | Built from |
-|---|---|---|
-| Modify Unit Resource Amount (no Use Map Settings replay of the corpus has one) | `map-settings.md` 6 | `trigger_set_unit_resource_amount` |
-| Set Doodad State with Disable and Enable Doodad, Open and Close Door (20 replays hold one; those that start never run it, the rest are refused for a computer player or player 0's Transmission or Center View) | `map-settings.md` 4, 6 |, `order_disable_doodad`, `order_enable_doodad`, `order_open_door`, `order_close_door` |
-| Move Unit of a landed building (no replay that starts moves one) | `map-settings.md` 6 | `clamp_trigger_moved_unit_position` |
-| Transmission and Center View of a player other than 0 under stock playback, a wait with no end (every stock replay with one has a computer player or gives one to player 0) | `map-settings.md` 5 | |
+Every row this table held is now witnessed by a scenario replay (`scenarios.md`).
 
-Not built, and no corpus replay reaches it either: an unburrowed Lurker's melee hit. (Cancel Nuke,
-command 0x2E, is built and witnessed by the scenario `cancel-nuke`.)
+Cancel Nuke (command 0x2E), once not built, is built and witnessed by the scenario `cancel-nuke`.
+An unburrowed Lurker's melee hit (`apply_melee_weapon_damage` reading weapon 0x82) is not built
+and cannot be reached with the stock data: only iscript's `AttackMelee` calls it, and the
+Lurker's script (69) has none (the scripts that do are 4, 20, 29, 31, 163 and 372). Neither a
+map nor a replay can change the scripts, so no scenario can stage it.
 
 ## Non-stock data
 

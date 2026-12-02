@@ -50,6 +50,12 @@ at 8  0 select ghost                      # frame, player, command
 at 10 0 order 0x73 dropship               # a targeted order on a named unit, or at x y
 ```
 
+Locations and triggers are written as `location name left top right bottom`, then
+`trigger <player or all>`, its conditions (`if <id> field=value ...`) and actions (`do <id>
+field=value ...`), and `end`; the fields are in `crates/broodling-scenario/src/triggers.rs`. A
+location's name stands for its number in `location`, and in `param` for the actions that take a
+destination.
+
 Units are named for the commands. The tool writes the replay once without commands, starts it in
 the engine, and takes each named unit's tag from the unit of its type and owner nearest its
 placement. The engine builds the input only: if it named a unit wrongly, the real game would run
@@ -119,4 +125,9 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 | `creep-pool` | Nine Hatcheries killed within frames: their creep fills the pool of 1024 receding tiles (50), and the next is held in the dying list and retried | `scn-creep-pool` (87 MB): 36 to 62, 100; matches |
 | `restoration` | Restoration on ensnare, irradiate, lockdown, maelstrom, acid spores, parasite, blindness and a hallucination, one station each (on 19 to 28, off 90 to 99) | `scn-restoration` (79 MB): 18 to 29, 88 to 100; matches |
 | `cancel-nuke` | A Nuclear Missile trained on the map's own settings (no cost, one frame), launched by a Ghost's Nuke Paint (42), and the strike cancelled while it climbs (80): the Ghost idles (81), the missile kills itself (88) | `scn-cancel-nuke` (79 MB): 8 to 14, 40 to 44, 78 to 90; matches, with Cancel Nuke built for it |
+| `resource-amount` | Modify Unit Resource Amount at the first trigger run: two of three mineral fields in a location to 30 | `scn-resource-amount` (20 MB): 1 to 4; matches |
+| `doodad-state` | Set Doodad State on a door of player 11 (opens at 26, closes at 84) and a Floor Missile Trap (disabled at 3, enabled at 64) | `scn-doodad-state` (65 MB): 1 to 4, 24 to 28, 62 to 67, 82 to 86; matches |
+| `doodad-turret` | Set Doodad State on a Missile Turret, whose script has no Disable animation | `scn-doodad-turret` (37 MB, not enrolled): differs from frame 3, where the game runs `iscript.bin` from offset 0 (`map-settings.md` 4); not built |
+| `move-building` | Move Unit of a Command Center (its Comsat left neutral), a Pylon (out of its Cannon's reach) and a Spawning Pool (its old creep receding to 59) | `scn-move-building` (40 MB): 1 to 4, 8 to 10, 57 to 60; matches |
+| `viewer-waits` | Transmission for player 1 and Center View for player 2: endless waits, the actions after them never run | `scn-viewer-waits` (26 MB): 1 to 4, 100, 300; matches |
 | `ensnare` | Ensnare cast by a Queen on an enemy Zergling: the explosion (23), the tick every 8 frames, the expiry (622) | `scn-ensnare` (107 MB): every frame 10 to 31 and 612 to 624, and 300; matches, after the engine's dispatch of order 0x92 was found missing |

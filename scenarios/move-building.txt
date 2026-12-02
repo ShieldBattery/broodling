@@ -1,0 +1,28 @@
+# Move Unit of a landed building (action 39, map-settings.md 6, clamp_trigger_moved_unit_position
+# (unnamed)): three buildings 300 or more pixels from each other, moved at the first trigger run.
+#   center (192, 240)  a Command Center with its Comsat Station, moved to (512, 240): the add-on
+#                      is left behind, neutral, and the center finds none at its new site
+#   pylon  (928, 96)   a Pylon powering a Photon Cannon, moved to (928, 288), out of its reach
+#   pool   (368, 1376) a Spawning Pool on its own creep, moved to (720, 1376): the old creep
+#                      recedes, a tile every 10 frames to 59, and the new site gets its footprint's
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 80
+player 0 terran
+unit center 0x6a 0 192 240 link=comsat
+unit comsat 0x6b 0 288 256
+unit pylon  0x9c 0 928 96
+unit cannon 0x7d 0 864 96
+unit pool   0x8e 0 368 1376
+location center    128 192 256 288
+location centerto  448 192 576 288
+location pylon     896 64 960 128
+location pylonto   896 272 960 336
+location pool      320 1344 416 1408
+location poolto    672 1344 768 1408
+trigger 0
+if 22                                     # Always
+do 39 location=center player=0 unit=0x6a param=centerto
+do 39 location=pylon player=0 unit=0x9c param=pylonto
+do 39 location=pool player=0 unit=0x8e param=poolto
+end
