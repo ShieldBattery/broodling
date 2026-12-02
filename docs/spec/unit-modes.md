@@ -129,7 +129,7 @@ the transport leaves 0x5E/0x5D (1.5.2).
    `reset_unit_movement`; the same on a subunit-type subunit, whose 0x40 is left alone. Note
    `show_unit` runs while 0x40 and 0x20 are still set. The slot is the first of
    `0 .. space_provided` holding `p`'s unique id.
-5. Issue immediate the return-to-idle order (human; 0x9C for a computer owner).
+5. Issue immediate the return-to-idle order (0x9C for a unit with AI).
 6. **Unless `t` is a landed building:** Reaver (0x53): order timer = 30. Anyone else: ground
    cooldown = `unit_weapon_cooldown(p, ground weapon)` if it has one (`unit_ground_weapon_id`: 0x82,
    none, for an unburrowed Lurker), air cooldown likewise for the units.dat air weapon, spell
@@ -553,7 +553,7 @@ one.
   of 0x5D for computer transports and requires the passenger to have no AI or be in 0x60.
 - **Pick Up idle (0x5D)** re-tests `unit_can_enter_transport`; OpenBW only tests for a target.
 - **Unload**: the passenger's idle order is issued immediately (tail trim, head activation; 0x9C
-  for a computer), not set directly. A failed search leaves the passenger moved onto the transport
+  for a unit with AI), not set directly. A failed search leaves the passenger moved onto the transport
   in both.
 - **Load**: matches (slot choice, bunker flags and move, turret case). SC:R computes free space only
   over the first `space_provided` slots; equal in practice.

@@ -222,7 +222,10 @@ impl Game {
         }
         self.reset_unbreakable_iscript(p);
         self.remove_unit_from_transport(p, false);
-        let idle = OrderId(units::RETURN_TO_IDLE[self.units[p].unit_id.index()]);
+        // A unit with AI goes back to Computer AI.
+        let idle = self.ai_idle_order(p).unwrap_or(OrderId(
+            units::RETURN_TO_IDLE[self.units[p].unit_id.index()],
+        ));
         self.issue_immediate_order_without_target(p, idle);
         if landed {
             return true;
