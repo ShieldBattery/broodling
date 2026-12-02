@@ -161,6 +161,7 @@ pub static OPS: [Op; 67] = [
 ];
 
 /// A decoded operand value.
+#[derive(Clone)]
 pub enum Val {
     Num(String),
     /// A byte offset to be resolved to an instruction index.
@@ -168,11 +169,32 @@ pub enum Val {
 }
 
 /// One decoded instruction.
+#[derive(Clone)]
 pub struct Decoded {
     pub op: &'static Op,
     /// Encoded length in bytes, opcode included.
     pub len: usize,
     pub vals: Vec<Val>,
+}
+
+/// Decodes the instruction at byte offset `at`, taking an opcode the game does not know as a
+/// one-byte no-op (the game's `Nop`), as `step_iscript` does.
+pub fn decode_lenient(bytes: &[u8], at: usize) -> Result<Decoded, String> {
+    let code = *bytes
+        .get(at)
+        .ok_or_else(|| format!("iscript.bin: read past the end at offset {at}"))?;
+    if OPS.iter().any(|o| o.code == code) {
+        return decode(bytes, at);
+    }
+    let nop = OPS
+        .iter()
+        .find(|o| o.name == "Nop")
+        .expect("the Nop opcode");
+    Ok(Decoded {
+        op: nop,
+        len: 1,
+        vals: Vec::new(),
+    })
 }
 
 /// Decodes the instruction at byte offset `at`.

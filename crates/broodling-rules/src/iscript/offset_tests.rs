@@ -27,9 +27,9 @@ fn offset_lookup_round_trips() {
     for (i, &offset) in INSTR_OFFSETS.iter().enumerate() {
         assert_eq!(instr_index_at_offset(offset), Some(i as u32));
     }
-    // Offset 0 is the id-table pointer and offset 1 is inside it.
-    assert_eq!(instr_index_at_offset(0), None);
-    assert_eq!(instr_index_at_offset(1), None);
+    // Offset 0 is the id-table pointer, run as two no-ops by the slots past a header's count
+    // whose offset is 0 (iscript spec 6.1); nothing lies past the synthetic instructions.
+    assert_eq!(instr_index_at_offset(0), Some(0));
     assert_eq!(instr_index_at_offset(u16::MAX), None);
 }
 

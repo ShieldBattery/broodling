@@ -48,8 +48,9 @@ impl Game {
     /// Start `anim` with no refusal rules: set the animation, its position, zero the wait and
     /// return position, and step once inline. The warp flash starts Death this way.
     ///
-    /// A script with no entry for `anim` makes the game run `iscript.bin` from offset 0; that is
-    /// reported and the image is left with the new animation id and no step.
+    /// A script with no entry for `anim` makes the game run the bytes its header's slot past the
+    /// count names (iscript spec 6.1); the generator decodes those it can for Disable and Enable,
+    /// and any other is reported and the image left with the new animation id and no step.
     pub(crate) fn start_animation(&mut self, image: Slot, anim: Animation) -> bool {
         let entry = self.animation_entry(image, anim);
         let state = &mut self.images[image].iscript;
@@ -57,7 +58,9 @@ impl Game {
         state.wait = 0;
         state.return_pos = NO_RETURN;
         let Some(pos) = entry else {
-            self.mark_inexact(Inexact::NonStock("animation with no entry in its script"));
+            self.mark_inexact(Inexact::Unsupported(
+                "an animation past its script's count that is not decoded",
+            ));
             return true;
         };
         self.images[image].iscript.pos = pos;

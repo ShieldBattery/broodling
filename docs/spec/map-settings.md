@@ -197,11 +197,9 @@ gated, which Set Doodad State issues to any unit. On a disabled unit (0x400 or a
   Close Door before its queue (the sound is local). Any other unit being disabled gets flags
   0x300 and 0x400 at once (no invisibility effect, detection to compute), then goes on as above;
   being enabled it only goes on, so a unit that is not a trap stays cloaked (from the read).
-  **Not built:** a unit whose script has no Disable (or Enable) animation, such as a Missile
-  Turret, which 16 corpus maps disable this way. The game then runs `iscript.bin` from offset 0:
-  captured in `scn-doodad-turret` (unenrolled), where the turret's image goes to iscript offset
-  1383 with a wait of 30 and frame 0x5300, and a lone sprite of id 0 with images 589 and 590
-  appears 124 pixels above it. The engine reports the run non-stock there.
+  A unit whose script has no Disable (or Enable) animation, such as a Missile Turret (which a
+  corpus map disables this way), runs whatever its header's slot past the count names:
+  `iscript.md` 6.1, witnessed by the scenario `doodad-turret`.
 - **Open Door** (0xA8) and **Close Door** (0xA9), gated, wait for
   signal bit 1 of the animation. Open: the door passes through units (0x200000), drops to
   elevation 1, gets its idle order and 0x400. Close: it collides again at its type's elevation,

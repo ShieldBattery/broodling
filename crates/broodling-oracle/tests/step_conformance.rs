@@ -207,6 +207,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 31),
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
+    ("scn-doodad-turret", 27),
     ("cheat-corpus-3566", 24),
     ("cheat-corpus-2000", 16),
     ("scn-cheat-power", 28),

@@ -5,6 +5,17 @@
 //! three padding bytes, then one `u16` byte offset per animation (0 for none). Instructions are
 //! decoded by reachability from those entry points, following jumps and calls, each byte offset
 //! at most once.
+//!
+//! The game reads an animation's offset from the header even past the type's count
+//! (`image_set_iscript_animation` has no bound check), so a script asked for an
+//! animation it lacks runs whatever bytes that offset names, with opcodes the game does not know
+//! taken as one-byte no-ops (`step_iscript`). Set Doodad State asks any unit for
+//! Disable and Enable, so those two slots past the count are decoded too, leniently, where the
+//! path they start fits the program without overlapping it. A path that would overlap it (a run
+//! through the same bytes at another alignment) is kept when, up to the first instruction the
+//! program holds, it only plays frames and skips bytes, which waits nowhere: it becomes a
+//! synthetic `PlayFrame` of the last frame set it played and a `Goto` to that instruction,
+//! appended after the file's instructions. The rest stay absent.
 
 mod ops;
 
@@ -68,7 +79,13 @@ struct Script {
     header: u16,
     /// Byte offset of each animation's first instruction.
     anims: Vec<Option<u16>>,
+    /// The slots past the count that the game still reads (`RAW_SLOTS`), with the raw offset
+    /// each names.
+    raw: Vec<(usize, u16)>,
 }
+
+/// Disable and Enable: the animations Set Doodad State asks of any unit.
+const RAW_SLOTS: [usize; 2] = [24, 27];
 
 fn u16_at(bytes: &[u8], at: usize) -> Result<u16, String> {
     bytes
@@ -112,10 +129,15 @@ fn read_scripts(bytes: &[u8]) -> Result<Vec<Script>, String> {
             let entry = u16_at(bytes, start + 8 + 2 * slot)?;
             anims.push((entry != 0).then_some(entry));
         }
+        let mut raw = Vec::new();
+        for slot in RAW_SLOTS.into_iter().filter(|&s| s >= count) {
+            raw.push((slot, u16_at(bytes, start + 8 + 2 * slot)?));
+        }
         scripts.push(Script {
             id,
             header: offset,
             anims,
+            raw,
         });
     }
     if scripts.is_empty() {
@@ -129,12 +151,27 @@ fn decode_reachable(
     bytes: &[u8],
     entries: impl IntoIterator<Item = u16>,
 ) -> Result<BTreeMap<usize, Decoded>, String> {
+    decode_beyond(bytes, entries, &BTreeMap::new(), false)
+}
+
+/// The instructions reachable from `entries` that `base` does not hold already; `lenient` takes
+/// an unknown opcode as a one-byte no-op, as the game does.
+fn decode_beyond(
+    bytes: &[u8],
+    entries: impl IntoIterator<Item = u16>,
+    base: &BTreeMap<usize, Decoded>,
+    lenient: bool,
+) -> Result<BTreeMap<usize, Decoded>, String> {
     let mut decoded: BTreeMap<usize, Decoded> = BTreeMap::new();
     let mut work: Vec<usize> = entries.into_iter().map(usize::from).collect();
     while let Some(start) = work.pop() {
         let mut at = start;
-        while !decoded.contains_key(&at) {
-            let ins = ops::decode(bytes, at)?;
+        while !decoded.contains_key(&at) && !base.contains_key(&at) {
+            let ins = if lenient {
+                ops::decode_lenient(bytes, at)?
+            } else {
+                ops::decode(bytes, at)?
+            };
             for val in &ins.vals {
                 if let Val::Target(target) = val {
                     work.push(usize::from(*target));
@@ -195,6 +232,8 @@ pub struct Summary {
     pub instructions: usize,
     pub scripts: usize,
     pub unreachable_bytes: usize,
+    /// Raw slots past the count kept, of those read.
+    pub raw_slots: (usize, usize),
 }
 
 /// Generates `iscript.rs` from the raw file.
@@ -203,14 +242,53 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
     let entries = scripts
         .iter()
         .flat_map(|s| s.anims.iter().flatten().copied());
-    let decoded = decode_reachable(bytes, entries)?;
+    let mut decoded = decode_reachable(bytes, entries)?;
     verify(&decoded)?;
+    // The raw slots, each kept only if its path decodes and fits the program as it stands.
+    let mut raw_kept: BTreeSet<(u16, usize)> = BTreeSet::new();
+    for script in &scripts {
+        for &(slot, entry) in &script.raw {
+            let Ok(new) = decode_beyond(bytes, [entry], &decoded, true) else {
+                continue;
+            };
+            let mut merged: BTreeMap<usize, Decoded> = new;
+            for (&at, ins) in &decoded {
+                merged.insert(at, ins.clone());
+            }
+            if verify(&merged).is_ok() {
+                decoded = merged;
+                raw_kept.insert((script.id, slot));
+            }
+        }
+    }
+    // The rest, as a prefix of frames played into the program where they can be.
+    let mut prefixes: Vec<(u16, usize, Option<u16>, usize)> = Vec::new();
+    for script in &scripts {
+        for &(slot, entry) in &script.raw {
+            if raw_kept.contains(&(script.id, slot)) {
+                continue;
+            }
+            if let Some((frame, landing)) = prefix_to_program(bytes, entry, &decoded) {
+                prefixes.push((script.id, slot, frame, landing));
+            }
+        }
+    }
 
     let index: BTreeMap<usize, usize> =
         decoded.keys().enumerate().map(|(i, &at)| (at, i)).collect();
+    // The synthetic instructions, after the file's: each prefix's first index and its code.
+    let mut synthetic: Vec<String> = Vec::new();
+    let mut prefix_start: BTreeMap<(u16, usize), usize> = BTreeMap::new();
+    for &(id, slot, frame, landing) in &prefixes {
+        prefix_start.insert((id, slot), decoded.len() + synthetic.len());
+        if let Some(f) = frame {
+            synthetic.push(format!("PlayFrame({f})"));
+        }
+        synthetic.push(format!("Goto({})", index[&landing]));
+    }
 
     // Labels for jump and call targets; entry-point comments per instruction.
-    let mut labels = BTreeSet::new();
+    let mut labels: BTreeSet<usize> = prefixes.iter().map(|p| index[&p.3]).collect();
     for ins in decoded.values() {
         for val in &ins.vals {
             if let Val::Target(target) = val {
@@ -228,6 +306,19 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
                     .push(format!("iscript {}, {}", script.id, ANIMATIONS[slot]));
             }
         }
+        for &(slot, entry) in &script.raw {
+            let at = if raw_kept.contains(&(script.id, slot)) {
+                index[&usize::from(entry)]
+            } else if let Some(&i) = prefix_start.get(&(script.id, slot)) {
+                i
+            } else {
+                continue;
+            };
+            starts.entry(at).or_default().push(format!(
+                "iscript {}, {} (past its header's count)",
+                script.id, ANIMATIONS[slot]
+            ));
+        }
     }
 
     let mut out = crate::schema::header(
@@ -241,7 +332,8 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
     );
     out.push_str("\nuse crate::ids::{ImageId, SpriteId, WeaponId};\n");
     out.push_str("use crate::iscript::{Animation as A, Instr, Instr::*, Script, script};\n\n");
-    let _ = writeln!(out, "pub static INSTRS: [Instr; {}] = [", decoded.len());
+    let total = decoded.len() + synthetic.len();
+    let _ = writeln!(out, "pub static INSTRS: [Instr; {total}] = [");
     for (i, ins) in decoded.values().enumerate() {
         if let Some(names) = starts.get(&i) {
             let _ = writeln!(out, "    // {}", names.join("; "));
@@ -251,16 +343,25 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
         }
         let _ = writeln!(out, "    {},", format_instr(ins, &index));
     }
+    if !synthetic.is_empty() {
+        out.push_str("    // Synthetic: the frames a slot past its header's count plays before the program.\n");
+    }
+    for (k, ins) in synthetic.iter().enumerate() {
+        if let Some(names) = starts.get(&(decoded.len() + k)) {
+            let _ = writeln!(out, "    // {}", names.join("; "));
+        }
+        let _ = writeln!(out, "    {ins},");
+    }
     out.push_str("];\n\n");
 
-    let _ = writeln!(
-        out,
-        "pub static INSTR_OFFSETS: [u16; {}] = [",
-        decoded.len()
-    );
+    let _ = writeln!(out, "pub static INSTR_OFFSETS: [u16; {total}] = [");
+    // A synthetic instruction takes an offset past the end of the file, which no image's
+    // position in a game holds: none of them waits.
     let offsets: Vec<String> = decoded
         .keys()
-        .map(|&at| u16::try_from(at).map(|v| v.to_string()))
+        .copied()
+        .chain((0..synthetic.len()).map(|k| bytes.len() + k))
+        .map(|at| u16::try_from(at).map(|v| v.to_string()))
         .collect::<Result<_, _>>()
         .map_err(|_| "iscript.bin: an instruction offset does not fit u16")?;
     for chunk in offsets.chunks(16) {
@@ -270,13 +371,20 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
 
     let _ = writeln!(out, "pub static SCRIPTS:[Script; {}] = [", scripts.len());
     for script in &scripts {
+        let raw = script.raw.iter().filter_map(|&(slot, e)| {
+            if raw_kept.contains(&(script.id, slot)) {
+                Some((slot, index[&usize::from(e)]))
+            } else {
+                prefix_start.get(&(script.id, slot)).map(|&i| (slot, i))
+            }
+        });
         let anims: Vec<String> = script
             .anims
             .iter()
             .enumerate()
-            .filter_map(|(slot, entry)| {
-                entry.map(|e| format!("(A::{}, {})", ANIMATIONS[slot], index[&usize::from(e)]))
-            })
+            .filter_map(|(slot, entry)| entry.map(|e| (slot, index[&usize::from(e)])))
+            .chain(raw)
+            .map(|(slot, i)| format!("(A::{}, {i})", ANIMATIONS[slot]))
             .collect();
         let _ = writeln!(
             out,
@@ -309,11 +417,40 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
 
     let covered: usize = decoded.values().map(|d| d.len).sum();
     let summary = Summary {
-        instructions: decoded.len(),
+        instructions: total,
         scripts: scripts.len(),
         unreachable_bytes: bytes.len() - covered,
+        raw_slots: (
+            raw_kept.len() + prefixes.len(),
+            scripts.iter().map(|s| s.raw.len()).sum::<usize>(),
+        ),
     };
     Ok((out, summary))
+}
+
+/// The bytes from `entry` as the game runs them up to the first instruction the program holds,
+/// when they only play frames and skip: the last frame set played, if any, and that instruction's
+/// offset. Nothing in such a run waits, so only its end state is seen.
+fn prefix_to_program(
+    bytes: &[u8],
+    entry: u16,
+    decoded: &BTreeMap<usize, Decoded>,
+) -> Option<(Option<u16>, usize)> {
+    let mut at = usize::from(entry);
+    let mut frame = None;
+    while at < bytes.len() {
+        if decoded.contains_key(&at) {
+            return Some((frame, at));
+        }
+        let ins = ops::decode_lenient(bytes, at).ok()?;
+        match (ins.op.name, ins.vals.as_slice()) {
+            ("PlayFrame", [Val::Num(v)]) => frame = Some(v.parse().ok()?),
+            ("Nop", []) => {}
+            _ => return None,
+        }
+        at += ins.len;
+    }
+    None
 }
 
 fn format_instr(ins: &Decoded, index: &BTreeMap<usize, usize>) -> String {

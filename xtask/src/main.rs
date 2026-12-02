@@ -137,8 +137,15 @@ fn gen_rules(assets: &Path, exe: &Path) -> Result<(), String> {
     let (iscript_source, summary) = iscript::generate(&read(assets, "scripts/iscript.bin")?)?;
     outputs.push(("iscript", iscript_source));
     println!(
-        "iscript: {} instructions, {} scripts, {} file bytes not decoded as instructions",
-        summary.instructions, summary.scripts, summary.unreachable_bytes
+        concat!(
+            "iscript: {} instructions, {} scripts, {} file bytes not decoded as instructions, ",
+            "{} of {} slots past a header's count kept"
+        ),
+        summary.instructions,
+        summary.scripts,
+        summary.unreachable_bytes,
+        summary.raw_slots.0,
+        summary.raw_slots.1
     );
     let (aiscript_source, ai_summary) = aiscript::generate(
         &read(assets, "scripts/aiscript.bin")?,

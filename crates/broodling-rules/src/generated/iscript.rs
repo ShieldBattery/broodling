@@ -10,14 +10,519 @@
 use crate::ids::{ImageId, SpriteId, WeaponId};
 use crate::iscript::{Animation as A, Instr, Instr::*, Script, script};
 
-pub static INSTRS: [Instr; 9763] = [
-    // iscript 291, Init; iscript 291, Walking
+pub static INSTRS: [Instr; 10578] = [
+    // iscript 228, Enable (past its header's count); iscript 219, Disable (past its header's count); iscript 219, Enable (past its header's count); iscript 220, Disable (past its header's count); iscript 220, Enable (past its header's count); iscript 104, Disable (past its header's count); iscript 407, Disable (past its header's count); iscript 408, Disable (past its header's count); iscript 410, Disable (past its header's count); iscript 352, Disable (past its header's count); iscript 151, Disable (past its header's count); iscript 153, Disable (past its header's count); iscript 158, Disable (past its header's count); iscript 159, Disable (past its header's count); iscript 212, Disable (past its header's count); iscript 212, Enable (past its header's count); iscript 177, Disable (past its header's count); iscript 181, Disable (past its header's count); iscript 192, Disable (past its header's count); iscript 192, Enable (past its header's count); iscript 406, Disable (past its header's count); iscript 234, Disable (past its header's count); iscript 232, Enable (past its header's count); iscript 236, Disable (past its header's count); iscript 229, Enable (past its header's count); iscript 4, Enable (past its header's count); iscript 5, Disable (past its header's count); iscript 5, Enable (past its header's count); iscript 12, Disable (past its header's count); iscript 12, Enable (past its header's count); iscript 13, Enable (past its header's count); iscript 359, Disable (past its header's count); iscript 19, Disable (past its header's count); iscript 19, Enable (past its header's count); iscript 28, Disable (past its header's count); iscript 28, Enable (past its header's count); iscript 32, Disable (past its header's count); iscript 32, Enable (past its header's count); iscript 39, Enable (past its header's count); iscript 38, Disable (past its header's count); iscript 41, Disable (past its header's count); iscript 42, Disable (past its header's count); iscript 43, Disable (past its header's count); iscript 59, Disable (past its header's count); iscript 44, Disable (past its header's count); iscript 45, Disable (past its header's count); iscript 211, Disable (past its header's count); iscript 48, Disable (past its header's count); iscript 49, Disable (past its header's count); iscript 50, Disable (past its header's count); iscript 405, Disable (past its header's count); iscript 53, Disable (past its header's count); iscript 55, Disable (past its header's count); iscript 56, Disable (past its header's count); iscript 57, Disable (past its header's count); iscript 58, Disable (past its header's count); iscript 8, Disable (past its header's count); iscript 8, Enable (past its header's count); iscript 63, Disable (past its header's count); iscript 63, Enable (past its header's count); iscript 60, Disable (past its header's count); iscript 60, Enable (past its header's count); iscript 266, Enable (past its header's count); iscript 380, Enable (past its header's count); iscript 260, Disable (past its header's count); iscript 260, Enable (past its header's count); iscript 262, Disable (past its header's count); iscript 395, Enable (past its header's count); iscript 97, Disable (past its header's count); iscript 102, Disable (past its header's count); iscript 113, Disable (past its header's count); iscript 121, Disable (past its header's count); iscript 124, Disable (past its header's count); iscript 124, Enable (past its header's count); iscript 125, Disable (past its header's count); iscript 126, Disable (past its header's count); iscript 134, Disable (past its header's count); iscript 71, Disable (past its header's count); iscript 71, Enable (past its header's count); iscript 72, Disable (past its header's count); iscript 79, Disable (past its header's count); iscript 79, Enable (past its header's count); iscript 80, Disable (past its header's count); iscript 361, Disable (past its header's count); iscript 361, Enable (past its header's count); iscript 84, Enable (past its header's count); iscript 89, Disable (past its header's count); iscript 89, Enable (past its header's count); iscript 140, Disable (past its header's count); iscript 140, Enable (past its header's count); iscript 142, Enable (past its header's count); iscript 240, Disable (past its header's count); iscript 378, Disable (past its header's count); iscript 378, Enable (past its header's count); iscript 243, Enable (past its header's count); iscript 297, Disable (past its header's count); iscript 329, Disable (past its header's count); iscript 370, Enable (past its header's count); iscript 271, Enable (past its header's count); iscript 309, Disable (past its header's count); iscript 275, Enable (past its header's count); iscript 276, Disable (past its header's count); iscript 276, Enable (past its header's count); iscript 325, Disable (past its header's count); iscript 253, Enable (past its header's count); iscript 388, Disable (past its header's count); iscript 333, Disable (past its header's count); iscript 319, Enable (past its header's count); iscript 320, Enable (past its header's count); iscript 336, Disable (past its header's count); iscript 387, Enable (past its header's count); iscript 338, Enable (past its header's count); iscript 342, Enable (past its header's count); iscript 397, Enable (past its header's count); iscript 400, Enable (past its header's count); iscript 402, Enable (past its header's count)
     // L0:
+    Nop,
+    // iscript 198, Disable (past its header's count); iscript 199, Disable (past its header's count); iscript 200, Disable (past its header's count); iscript 218, Enable (past its header's count); iscript 202, Disable (past its header's count); iscript 206, Enable (past its header's count); iscript 189, Enable (past its header's count); iscript 149, Disable (past its header's count); iscript 367, Disable (past its header's count); iscript 368, Disable (past its header's count); iscript 152, Disable (past its header's count); iscript 372, Disable (past its header's count); iscript 163, Disable (past its header's count); iscript 229, Disable (past its header's count); iscript 268, Enable (past its header's count); iscript 2, Enable (past its header's count); iscript 7, Disable (past its header's count); iscript 21, Disable (past its header's count); iscript 29, Disable (past its header's count); iscript 30, Disable (past its header's count); iscript 52, Enable (past its header's count); iscript 54, Disable (past its header's count); iscript 65, Disable (past its header's count); iscript 380, Disable (past its header's count); iscript 257, Enable (past its header's count); iscript 259, Disable (past its header's count); iscript 261, Disable (past its header's count); iscript 262, Enable (past its header's count); iscript 105, Enable (past its header's count); iscript 107, Enable (past its header's count); iscript 123, Enable (past its header's count); iscript 128, Enable (past its header's count); iscript 69, Enable (past its header's count); iscript 73, Disable (past its header's count); iscript 77, Enable (past its header's count); iscript 84, Disable (past its header's count); iscript 237, Enable (past its header's count); iscript 238, Enable (past its header's count); iscript 291, Disable (past its header's count); iscript 312, Disable (past its header's count); iscript 304, Enable (past its header's count); iscript 390, Disable (past its header's count); iscript 392, Disable (past its header's count); iscript 389, Disable (past its header's count); iscript 394, Disable (past its header's count); iscript 282, Disable (past its header's count); iscript 273, Enable (past its header's count); iscript 307, Enable (past its header's count); iscript 305, Disable (past its header's count); iscript 337, Disable (past its header's count); iscript 344, Enable (past its header's count)
+    Nop,
+    // iscript 377, Disable (past its header's count); iscript 375, Disable (past its header's count); iscript 335, Enable (past its header's count); iscript 158, Enable (past its header's count); iscript 371, Disable (past its header's count); iscript 169, Disable (past its header's count); iscript 15, Disable (past its header's count); iscript 357, Disable (past its header's count); iscript 23, Disable (past its header's count); iscript 27, Disable (past its header's count); iscript 14, Disable (past its header's count); iscript 36, Disable (past its header's count); iscript 265, Disable (past its header's count); iscript 143, Disable (past its header's count); iscript 144, Disable (past its header's count); iscript 239, Disable (past its header's count); iscript 241, Enable (past its header's count); iscript 245, Disable (past its header's count); iscript 288, Enable (past its header's count); iscript 300, Disable (past its header's count); iscript 301, Enable (past its header's count); iscript 383, Enable (past its header's count); iscript 385, Enable (past its header's count); iscript 283, Disable (past its header's count); iscript 254, Disable (past its header's count); iscript 313, Disable (past its header's count); iscript 393, Disable (past its header's count); iscript 308, Disable (past its header's count); iscript 252, Disable (past its header's count); iscript 34, Disable (past its header's count); iscript 315, Disable (past its header's count); iscript 317, Disable (past its header's count); iscript 403, Enable (past its header's count); iscript 404, Disable (past its header's count)
+    PlayFrame(0),
+    // iscript 250, Disable (past its header's count)
+    PlayFrame(0),
+    // iscript 382, Disable (past its header's count); iscript 299, Disable (past its header's count); iscript 302, Disable (past its header's count); iscript 277, Disable (past its header's count); iscript 285, Disable (past its header's count); iscript 279, Disable (past its header's count); iscript 294, Disable (past its header's count); iscript 287, Disable (past its header's count); iscript 280, Disable (past its header's count); iscript 399, Disable (past its header's count)
+    PlayFrame(0),
+    // iscript 147, Disable (past its header's count); iscript 365, Disable (past its header's count)
+    PlayFrame(0),
+    // iscript 353, Disable (past its header's count)
+    PlayFrame(0),
+    // iscript 72, Enable (past its header's count); iscript 80, Enable (past its header's count)
+    PlayFrame(0),
+    // iscript 201, Disable (past its header's count); iscript 204, Disable (past its header's count); iscript 205, Disable (past its header's count); iscript 176, Enable (past its header's count); iscript 187, Enable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 76, Disable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 40, Disable (past its header's count)
+    PlayFrame(0),
+    // iscript 376, Enable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 46, Disable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 386, Enable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 145, Disable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 387, Disable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 398, Disable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 75, Enable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 91, Disable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 362, Disable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 81, Enable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 269, Disable (past its header's count); iscript 300, Enable (past its header's count); iscript 252, Enable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 93, Disable (past its header's count); iscript 272, Disable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 216, Disable (past its header's count); iscript 225, Disable (past its header's count); iscript 223, Disable (past its header's count); iscript 227, Disable (past its header's count); iscript 222, Disable (past its header's count); iscript 217, Disable (past its header's count); iscript 207, Enable (past its header's count); iscript 147, Enable (past its header's count); iscript 365, Enable (past its header's count); iscript 409, Enable (past its header's count); iscript 235, Enable (past its header's count); iscript 236, Enable (past its header's count); iscript 0, Disable (past its header's count); iscript 353, Enable (past its header's count); iscript 358, Disable (past its header's count); iscript 25, Enable (past its header's count); iscript 30, Enable (past its header's count); iscript 36, Enable (past its header's count); iscript 61, Enable (past its header's count); iscript 62, Enable (past its header's count); iscript 64, Enable (past its header's count); iscript 264, Enable (past its header's count); iscript 270, Enable (past its header's count); iscript 382, Enable (past its header's count); iscript 95, Enable (past its header's count); iscript 98, Enable (past its header's count); iscript 100, Enable (past its header's count); iscript 106, Enable (past its header's count); iscript 108, Enable (past its header's count); iscript 112, Enable (past its header's count); iscript 114, Enable (past its header's count); iscript 118, Enable (past its header's count); iscript 120, Enable (past its header's count); iscript 122, Enable (past its header's count); iscript 129, Enable (past its header's count); iscript 135, Enable (past its header's count); iscript 90, Enable (past its header's count); iscript 244, Disable (past its header's count); iscript 247, Enable (past its header's count); iscript 248, Enable (past its header's count); iscript 250, Enable (past its header's count); iscript 251, Enable (past its header's count); iscript 249, Enable (past its header's count); iscript 292, Enable (past its header's count); iscript 296, Disable (past its header's count); iscript 298, Enable (past its header's count); iscript 299, Enable (past its header's count); iscript 302, Enable (past its header's count); iscript 277, Enable (past its header's count); iscript 278, Enable (past its header's count); iscript 285, Enable (past its header's count); iscript 279, Enable (past its header's count); iscript 294, Enable (past its header's count); iscript 290, Disable (past its header's count); iscript 162, Enable (past its header's count); iscript 310, Enable (past its header's count); iscript 309, Enable (past its header's count); iscript 282, Enable (past its header's count); iscript 311, Enable (past its header's count); iscript 306, Enable (past its header's count); iscript 83, Enable (past its header's count); iscript 314, Disable (past its header's count); iscript 287, Enable (past its header's count); iscript 316, Disable (past its header's count); iscript 318, Disable (past its header's count); iscript 333, Enable (past its header's count); iscript 280, Enable (past its header's count); iscript 327, Disable (past its header's count); iscript 323, Disable (past its header's count); iscript 336, Enable (past its header's count); iscript 337, Enable (past its header's count); iscript 346, Enable (past its header's count); iscript 343, Disable (past its header's count); iscript 399, Enable (past its header's count); iscript 401, Disable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    // iscript 125, Enable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(65535),
+    // L458:
+    PlayFrame(21248),
+    Nop,
+    Nop,
+    Nop,
+    SpriteOverlay { sprite: SpriteId(0), x: 0, y: -124 },
+    Wait(32),
+    Nop,
+    TurnClockwise(121),
+    TurnClockwise(121),
+    PlayFrame(8192),
+    Nop,
+    TurnClockwise(121),
+    TurnClockwise(121),
+    TurnClockwise(121),
+    TurnClockwise(121),
+    PlayFrame(33792),
+    Wait(32),
+    Nop,
+    PlayFrame(0),
+    PlayFrame(31008),
+    // iscript 291, Init; iscript 291, Walking
+    // L478:
     EngineSet(0),
     Wait(1),
     EngineSet(1),
     Wait(1),
-    Goto(0),
+    Goto(478),
     // iscript 316, Init
     PlayFrame(0),
     Wait(1),
@@ -55,6 +560,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(2),
     Wait(2),
     PlayFrame(3),
+    // iscript 191, Disable (past its header's count); iscript 230, Disable (past its header's count); iscript 231, Disable (past its header's count); iscript 373, Disable (past its header's count); iscript 246, Disable (past its header's count); iscript 322, Disable (past its header's count)
     Wait(2),
     PlayFrame(4),
     Wait(2),
@@ -64,7 +570,7 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 329, Init
     SetFlipState(1),
     // iscript 328, Init
-    // L48:
+    // L526:
     PlayFrame(6),
     Wait(2),
     PlayFrame(7),
@@ -77,14 +583,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(11),
     Wait(2),
-    Goto(48),
+    Goto(526),
     // iscript 328, Death; iscript 329, Death
     Wait(1),
     End,
     // iscript 325, Init
     SetFlipState(1),
     // iscript 324, Init
-    // L64:
+    // L542:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -97,14 +603,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(5),
     Wait(2),
-    Goto(64),
+    Goto(542),
     // iscript 324, Death; iscript 325, Death
     Wait(1),
     End,
     // iscript 327, Init
     SetFlipState(1),
     // iscript 326, Init
-    // L80:
+    // L558:
     PlayFrame(12),
     Wait(2),
     PlayFrame(13),
@@ -129,14 +635,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(23),
     Wait(2),
-    Goto(80),
+    Goto(558),
     // iscript 326, Death; iscript 327, Death
     Wait(1),
     End,
     // iscript 323, Init
     SetFlipState(1),
-    // iscript 322, Init
-    // L108:
+    // iscript 206, Disable (past its header's count); iscript 155, Enable (past its header's count); iscript 178, Enable (past its header's count); iscript 184, Enable (past its header's count); iscript 186, Enable (past its header's count); iscript 211, Enable (past its header's count); iscript 101, Enable (past its header's count); iscript 137, Enable (past its header's count); iscript 66, Enable (past its header's count); iscript 274, Enable (past its header's count); iscript 334, Disable (past its header's count); iscript 322, Init
+    // L586:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -155,13 +661,15 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(8),
     Wait(2),
+    // L604:
     PlayFrame(9),
     Wait(2),
+    // iscript 203, Disable (past its header's count)
     PlayFrame(10),
     Wait(2),
     PlayFrame(11),
     Wait(2),
-    Goto(108),
+    Goto(586),
     // iscript 322, Death; iscript 323, Death
     Wait(1),
     End,
@@ -177,7 +685,9 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(4),
     Wait(1),
     ClearCursorMarker,
-    Goto(7493),
+    Goto(8009),
+    // iscript 410, Enable (past its header's count)
+    Goto(7960),
     // iscript 274, Init
     PlayFrame(0),
     Wait(2),
@@ -194,9 +704,9 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(6),
     Wait(2),
     End,
-    // iscript 335, Init
+    // iscript 335, Init; iscript 274, Disable (past its header's count)
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 298, Init
     Wait(1),
     SignalOrder(1),
@@ -224,15 +734,18 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(9),
     Wait(2),
     PlayFrame(10),
+    // iscript 39, Disable (past its header's count)
     Wait(2),
     PlayFrame(11),
     Wait(2),
+    // iscript 169, Enable (past its header's count)
     PlayFrame(12),
     Wait(2),
     PlayFrame(13),
     Wait(2),
     PlayFrame(14),
     Wait(2),
+    // iscript 362, Enable (past its header's count)
     PlayFrame(15),
     Wait(2),
     PlayFrame(16),
@@ -269,7 +782,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 300, Init
-    // L232:
+    // L711:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -280,7 +793,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(4),
     Wait(1),
-    Goto(232),
+    Goto(711),
     // iscript 301, Init
     PlayFrame(0),
     Wait(2),
@@ -305,7 +818,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(4),
     Wait(1),
-    // L264:
+    // L743:
     PlayFrame(5),
     Wait(3),
     PlayFrame(6),
@@ -322,7 +835,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(3),
     PlayFrame(6),
     Wait(3),
-    Goto(264),
+    Goto(743),
     // iscript 299, Death
     PlayFrame(4),
     Wait(1),
@@ -353,7 +866,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(7),
     Wait(3),
     End,
-    // iscript 331, Init
+    // iscript 330, Enable (past its header's count); iscript 331, Init
     PlayFrame(0),
     Wait(3),
     PlayFrame(1),
@@ -408,6 +921,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(11),
     Wait(2),
     PlayFrame(12),
+    // iscript 368, Enable (past its header's count); iscript 14, Enable (past its header's count); iscript 259, Enable (past its header's count); iscript 261, Enable (past its header's count); iscript 144, Enable (past its header's count); iscript 245, Enable (past its header's count); iscript 254, Enable (past its header's count); iscript 390, Enable (past its header's count); iscript 392, Enable (past its header's count); iscript 393, Enable (past its header's count); iscript 389, Enable (past its header's count); iscript 308, Enable (past its header's count); iscript 34, Enable (past its header's count); iscript 315, Enable (past its header's count); iscript 305, Enable (past its header's count); iscript 321, Enable (past its header's count)
     Wait(2),
     PlayFrame(13),
     Wait(2),
@@ -416,7 +930,7 @@ pub static INSTRS: [Instr; 9763] = [
     TempRemoveGraphicStart,
     WaitRandom { min: 1, max: 3 },
     TempRemoveGraphicEnd,
-    // L368:
+    // L847:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -425,7 +939,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     WaitRandom { min: 2, max: 3 },
-    Goto(368),
+    Goto(847),
     // iscript 241, Init
     Wait(1),
     SignalOrder(1),
@@ -518,21 +1032,21 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 243, Init
     TempRemoveGraphicStart,
-    TriggerTargetRangeConditionalJump { distance: 40, target: 464 },
+    TriggerTargetRangeConditionalJump { distance: 40, target: 943 },
     TempRemoveGraphicEnd,
-    // L464:
+    // L943:
     PlayFrame(0),
     PlaySound(74),
     Wait(1),
     SignalOrder(1),
     Wait(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 243, Death
     ImageOverlay { image: ImageId(447), x: 0, y: 0 },
     DoMissileDamage,
     Wait(1),
     End,
-    // iscript 294, Init
+    // iscript 243, Disable (past its header's count); iscript 294, Init
     PlaySound(77),
     PlayFrame(0),
     Wait(1),
@@ -573,7 +1087,7 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 244, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 244, Death
     Wait(1),
     End,
@@ -592,7 +1106,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(6),
     Wait(2),
-    // L527:
+    // L1006:
     PlayFrame(7),
     Wait(2),
     PlayFrame(8),
@@ -606,6 +1120,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(12),
     Wait(2),
     PlayFrame(11),
+    // iscript 90, Disable (past its header's count)
     Wait(2),
     PlayFrame(10),
     Wait(2),
@@ -613,7 +1128,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(8),
     Wait(2),
-    Goto(527),
+    Goto(1006),
     // iscript 245, Death
     PlayFrame(13),
     Wait(2),
@@ -711,7 +1226,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(6),
     Wait(1),
     End,
-    // iscript 320, Init
+    // iscript 319, Disable (past its header's count); iscript 320, Init
     PlaySound(7),
     PlayFrame(0),
     Wait(1),
@@ -732,7 +1247,7 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 229, Init
     NoBreakCodeStart,
     TempRemoveGraphicStart,
-    TriggerTargetRangeConditionalJump { distance: 70, target: 684 },
+    TriggerTargetRangeConditionalJump { distance: 70, target: 1163 },
     PlayFrame(0),
     Wait(1),
     TempRemoveGraphicEnd,
@@ -755,8 +1270,8 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(17),
     Wait(1),
-    Goto(706),
-    // L684:
+    Goto(1185),
+    // L1163:
     PlayFrame(34),
     Wait(1),
     TempRemoveGraphicEnd,
@@ -780,7 +1295,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(51),
     Wait(1),
     // iscript 229, Death
-    // L706:
+    // L1185:
     NoBreakCodeEnd,
     Wait(1),
     End,
@@ -819,7 +1334,7 @@ pub static INSTRS: [Instr; 9763] = [
     TempRemoveGraphicStart,
     WaitRandom { min: 1, max: 3 },
     TempRemoveGraphicEnd,
-    // L741:
+    // L1220:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -828,7 +1343,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     WaitRandom { min: 2, max: 3 },
-    Goto(741),
+    Goto(1220),
     // iscript 302, Init
     PlaySound(924),
     PlayFrame(0),
@@ -866,7 +1381,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     Wait(1),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 257, Death
     DoMissileDamage,
     ImageOverlay { image: ImageId(508), x: 0, y: 0 },
@@ -904,12 +1419,12 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(1),
     Wait(1),
     // iscript 260, GndAttkInit
-    // L819:
+    // L1298:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
     Wait(2),
-    Goto(819),
+    Goto(1298),
     // iscript 260, Death
     DoMissileDamage,
     PlaySound(72),
@@ -931,7 +1446,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 304, Init
-    // L842:
+    // L1321:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -944,7 +1459,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(5),
     Wait(2),
-    Goto(842),
+    Goto(1321),
     // iscript 307, Init
     PlayFrame(0),
     Wait(1),
@@ -983,7 +1498,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(6),
     Wait(2),
-    // L891:
+    // L1370:
     WaitRandom { min: 1, max: 3 },
     PlayFrame(7),
     Wait(2),
@@ -997,7 +1512,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(12),
     Wait(2),
-    Goto(891),
+    Goto(1370),
     // iscript 306, Death
     PlayFrame(6),
     Wait(2),
@@ -1030,7 +1545,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(102),
     Wait(1),
     End,
-    // iscript 259, Init
+    // iscript 259, Init; iscript 251, Disable (past its header's count)
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -1058,6 +1573,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(12),
     Wait(1),
     End,
+    // iscript 4, Disable (past its header's count)
+    PlayFrameTile(0),
+    PlayFrame(4384),
+    TurnClockwise(121),
     // iscript 250, Init
     PlayFrame(0),
     Wait(2),
@@ -1140,6 +1659,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(5),
     Wait(2),
+    // iscript 326, Disable (past its header's count)
     PlayFrame(6),
     Wait(2),
     PlayFrame(7),
@@ -1197,8 +1717,8 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 312, Init
     PlaySoundBetween { min: 314, max: 315 },
-    Goto(1094),
-    // L1094:
+    Goto(1576),
+    // L1576:
     PlayFrame(17),
     Wait(1),
     PlayFrame(34),
@@ -1211,29 +1731,29 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(102),
     Wait(1),
-    Goto(1107),
-    // L1107:
+    Goto(1589),
+    // L1589:
     PlayFrame(153),
     Wait(1),
     PlayFrame(170),
     Wait(1),
     PlayFrame(187),
     Wait(1),
-    Goto(1114),
+    Goto(1596),
     // iscript 312, Death
-    // L1114:
+    // L1596:
     NoBreakCodeEnd,
     GotoRepeatAttack,
     Wait(1),
     End,
     // iscript 215, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 290, Init; iscript 290, Walking
-    // L1120:
+    // L1602:
     Wait(1),
     FollowMainGraphic,
-    Goto(1120),
+    Goto(1602),
     // iscript 281, Init
     PlayFrame(0),
     Wait(2),
@@ -1252,7 +1772,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(7),
     Wait(2),
     End,
-    // iscript 282, Init
+    // iscript 281, Enable (past its header's count); iscript 282, Init
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -1282,7 +1802,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(7),
     Wait(2),
     End,
-    // iscript 270, Init
+    // iscript 270, Init; iscript 284, Enable (past its header's count)
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -1298,7 +1818,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(6),
     Wait(1),
     End,
-    // iscript 254, Init
+    // iscript 270, Disable (past its header's count); iscript 254, Init
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -1385,7 +1905,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(7),
     Wait(1),
     End,
-    // iscript 313, Init
+    // iscript 313, Init; iscript 286, Enable (past its header's count)
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -1444,12 +1964,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 73, Init
-    // L1322:
+    // L1804:
     PlayFrame(0),
     Wait(1),
     PlayFrame(17),
     Wait(1),
-    Goto(1322),
+    Goto(1804),
     // iscript 73, Death; iscript 73, GndAttkInit; iscript 73, AirAttkInit; iscript 73, GndAttkRpt; iscript 73, AirAttkRpt; iscript 73, GndAttkToIdle; iscript 73, AirAttkToIdle; iscript 73, Walking; iscript 73, WalkingToIdle
     Wait(1),
     End,
@@ -1484,7 +2004,9 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(12),
     Wait(2),
     PlayFrame(13),
+    // iscript 155, Disable (past its header's count); iscript 66, Disable (past its header's count); iscript 68, Disable (past its header's count); iscript 82, Disable (past its header's count); iscript 86, Disable (past its header's count)
     Wait(2),
+    // L1842:
     PlaySound(13),
     PlayFrame(14),
     Wait(2),
@@ -1494,6 +2016,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(17),
     Wait(2),
+    // L1851:
     PlayFrame(18),
     Wait(2),
     PlaySound(13),
@@ -1513,12 +2036,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     End,
     // iscript 74, Init
-    // L1387:
+    // L1869:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
     Wait(1),
-    Goto(1387),
+    Goto(1869),
     // iscript 74, Death
     Wait(1),
     End,
@@ -1560,7 +2083,7 @@ pub static INSTRS: [Instr; 9763] = [
     ImageOverlay { image: ImageId(585), x: 126, y: 77 },
     ImageOverlay { image: ImageId(587), x: -126, y: 77 },
     SetPosition { x: 126, y: -77 },
-    Goto(7493),
+    Goto(8009),
     // iscript 333, Death
     Wait(1),
     End,
@@ -1588,13 +2111,13 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 162, Init; iscript 162, Walking
-    // L1452:
+    // L1934:
     Wait(1),
     EngineFrame(0),
     Wait(1),
     EngineFrame(17),
-    Goto(1452),
-    // iscript 276, Init
+    Goto(1934),
+    // iscript 162, Disable (past its header's count); iscript 276, Init
     PlayFrame(0),
     Wait(1),
     PlayFrame(17),
@@ -1616,7 +2139,7 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 236, SpecialState2
     TempRemoveGraphicEnd,
-    // L1474:
+    // L1956:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -1645,7 +2168,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(13),
     Wait(2),
-    Goto(1474),
+    Goto(1956),
+    // iscript 133, Enable (past its header's count)
+    PlayFrame(2048),
+    PlaySound(31008),
     // iscript 310, Init
     PlayFrame(0),
     Wait(2),
@@ -1781,7 +2307,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     End,
     // iscript 309, Init
-    // L1633:
+    // L2117:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -1792,7 +2318,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(4),
     Wait(2),
-    Goto(1633),
+    Goto(2117),
     // iscript 279, Init
     PlaySound(9),
     PlayFrame(0),
@@ -1855,7 +2381,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(102),
     Wait(2),
     End,
-    // iscript 265, Init
+    // iscript 265, Init; iscript 311, Disable (past its header's count)
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -1920,6 +2446,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(5),
     Wait(2),
+    // iscript 381, Enable (past its header's count); iscript 242, Enable (past its header's count); iscript 379, Enable (past its header's count); iscript 292, Disable (past its header's count)
     PlayFrame(6),
     Wait(2),
     PlayFrame(7),
@@ -1983,13 +2510,13 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 83, Init; iscript 83, Walking
-    // L1823:
+    // L2307:
     Wait(1),
     EngineFrame(0),
     Wait(1),
     EngineFrame(17),
-    Goto(1823),
-    // iscript 252, Init
+    Goto(2307),
+    // iscript 83, Disable (past its header's count); iscript 252, Init
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -2043,7 +2570,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(7),
     Wait(2),
     End,
-    // iscript 34, Init
+    // iscript 33, Enable (past its header's count); iscript 34, Init
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -2095,7 +2622,7 @@ pub static INSTRS: [Instr; 9763] = [
     ImageUnderlay { image: ImageId(339), x: 0, y: 0 },
     // iscript 198, WalkingToIdle
     PlayFrame(102),
-    Goto(7493),
+    Goto(8009),
     // iscript 198, Death
     PlaySound(53),
     SetFlingyDirection(0),
@@ -2117,7 +2644,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 198, Walking
-    // L1947:
+    // L2431:
     Move(4),
     Wait(1),
     PlayFrame(119),
@@ -2145,12 +2672,12 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(102),
-    Goto(1947),
+    Goto(2431),
     // iscript 199, Init
     ImageUnderlay { image: ImageId(341), x: 0, y: 0 },
     // iscript 199, WalkingToIdle
     PlayFrame(102),
-    Goto(7493),
+    Goto(8009),
     // iscript 199, Death
     PlaySound(57),
     SetFlingyDirection(0),
@@ -2172,7 +2699,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 199, Walking
-    // L1997:
+    // L2481:
     Move(4),
     Wait(1),
     PlayFrame(119),
@@ -2206,31 +2733,31 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(102),
-    Goto(1997),
+    Goto(2481),
     // iscript 104, Init
     ImageUnderlay { image: ImageId(300), x: 0, y: 0 },
     // iscript 104, Built
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 67, Init
     ImageUnderlay { image: ImageId(222), x: 0, y: 0 },
     // iscript 67, WalkingToIdle
-    // L2035:
+    // L2519:
     PlayFrame(119),
-    // L2036:
+    // L2520:
     WaitRandom { min: 63, max: 75 },
-    RandomConditionalJump { chance: 128, target: 2039 },
-    Goto(2036),
-    // L2039:
+    RandomConditionalJump { chance: 128, target: 2523 },
+    Goto(2520),
+    // L2523:
     TurnRandom(3),
-    Goto(2035),
+    Goto(2519),
     // iscript 67, Death
     PlaySoundBetween { min: 276, max: 277 },
     ImageOverlay { image: ImageId(242), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 67, Walking
-    // L2045:
+    // L2529:
     Move(4),
     Wait(1),
     PlayFrame(0),
@@ -2255,29 +2782,30 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(119),
-    Goto(2045),
+    Goto(2529),
     // iscript 218, Init
     PlayFrame(0),
-    PowerupConditionalJump(2074),
+    PowerupConditionalJump(2558),
     ImageUnderlay { image: ImageId(409), x: 0, y: 0 },
-    Goto(7493),
-    // L2074:
+    Goto(8009),
+    // L2558:
     Wait(1),
     SwitchUnderlay(ImageId(410)),
-    Goto(7493),
+    Goto(8009),
     // iscript 218, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 216, Init
     PlayFrame(0),
-    PowerupConditionalJump(2084),
+    PowerupConditionalJump(2568),
     ImageUnderlay { image: ImageId(411), x: 0, y: 0 },
-    Goto(2086),
-    // L2084:
+    Goto(2570),
+    // L2568:
     Wait(1),
     SwitchUnderlay(ImageId(412)),
-    // L2086:
+    // iscript 216, Enable (past its header's count)
+    // L2570:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -2290,60 +2818,65 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(5),
     Wait(2),
-    Goto(2086),
+    Goto(2570),
     // iscript 216, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 225, Init
     PlayFrame(0),
-    PowerupConditionalJump(7493),
+    PowerupConditionalJump(8009),
     ImageUnderlay { image: ImageId(406), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 226, Init
     PlayFrame(17),
-    PowerupConditionalJump(7493),
+    PowerupConditionalJump(8009),
     ImageUnderlay { image: ImageId(406), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 225, Death; iscript 226, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
-    // iscript 223, Init
+    // iscript 226, Disable (past its header's count); iscript 223, Init
     PlayFrame(0),
-    PowerupConditionalJump(7493),
+    PowerupConditionalJump(8009),
     ImageUnderlay { image: ImageId(407), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 224, Init
     PlayFrame(17),
-    PowerupConditionalJump(7493),
+    PowerupConditionalJump(8009),
     ImageUnderlay { image: ImageId(407), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 223, Death; iscript 224, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
-    // iscript 227, Init
+    // iscript 394, Enable (past its header's count)
+    Nop,
+    PlayFrameTile(0),
+    PlayFrame(8222),
+    EngineSet(32),
+    // iscript 224, Disable (past its header's count); iscript 227, Init
     PlayFrame(0),
-    PowerupConditionalJump(7493),
+    PowerupConditionalJump(8009),
     ImageUnderlay { image: ImageId(408), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 228, Init
     PlayFrame(1),
-    PowerupConditionalJump(7493),
+    PowerupConditionalJump(8009),
     ImageUnderlay { image: ImageId(408), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 227, Death; iscript 228, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
-    // iscript 201, Init
+    // iscript 228, Disable (past its header's count); iscript 201, Init
     PlayFrameTile(0),
     ImageUnderlay { image: ImageId(346), x: 0, y: 0 },
     // iscript 201, Built
     Wait(15),
     // iscript 201, SpecialState1; iscript 201, IsWorking; iscript 201, WorkingToIdle
-    // L2138:
+    // L2626:
     CreateGasOverlays(0),
     WaitRandom { min: 5, max: 50 },
     CreateGasOverlays(2),
@@ -2358,26 +2891,26 @@ pub static INSTRS: [Instr; 9763] = [
     WaitRandom { min: 5, max: 50 },
     CreateGasOverlays(2),
     WaitRandom { min: 5, max: 50 },
-    Goto(2138),
+    Goto(2626),
     // iscript 202, Init
     PlayFrameTile(0),
     ImageUnderlay { image: ImageId(346), x: 0, y: 0 },
-    Goto(7493),
-    // iscript 201, Death; iscript 202, Death
+    Goto(8009),
+    // iscript 201, Death; iscript 201, Enable (past its header's count); iscript 202, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 203, Init
     PlayFrameTile(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 116, Init; iscript 116, Built
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 200, Init
     ImageUnderlay { image: ImageId(343), x: 0, y: 0 },
     // iscript 200, WalkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 200, Death
     PlaySound(49),
     SetFlingyDirection(0),
@@ -2399,7 +2932,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 200, Walking
-    // L2185:
+    // L2673:
     Move(4),
     Wait(1),
     PlayFrame(17),
@@ -2436,30 +2969,31 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(0),
-    Goto(2185),
+    Goto(2673),
     // iscript 220, Init
     PlayFrame(0),
-    PowerupConditionalJump(2226),
+    PowerupConditionalJump(2714),
     ImageUnderlay { image: ImageId(415), x: 0, y: 0 },
-    Goto(7493),
-    // L2226:
+    Goto(8009),
+    // L2714:
     Wait(1),
     SwitchUnderlay(ImageId(416)),
-    Goto(7493),
+    Goto(8009),
     // iscript 220, Death
+    // L2717:
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 47, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(79), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 47, Built
-    // L2235:
+    // L2723:
     PlayFrame(0),
     WaitRandom { min: 1, max: 3 },
     // iscript 47, IsWorking; iscript 47, WorkingToIdle
-    // L2237:
+    // L2725:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -2468,73 +3002,73 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    Goto(2237),
+    Goto(2725),
     // iscript 47, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(2235),
+    Goto(2723),
     // iscript 219, Init
     PlayFrame(0),
-    PowerupConditionalJump(2253),
+    PowerupConditionalJump(2741),
     ImageUnderlay { image: ImageId(413), x: 0, y: 0 },
-    Goto(7493),
-    // L2253:
+    Goto(8009),
+    // L2741:
     Wait(1),
     SwitchUnderlay(ImageId(414)),
-    Goto(7493),
+    Goto(8009),
     // iscript 219, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 176, Init; iscript 176, Built
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 204, Init
     ImageUnderlay { image: ImageId(348), x: 0, y: 0 },
-    Goto(2266),
+    Goto(2754),
     // iscript 205, Init
     ImageUnderlay { image: ImageId(350), x: 0, y: 0 },
-    Goto(2266),
+    Goto(2754),
     // iscript 206, Init
     ImageUnderlay { image: ImageId(352), x: 0, y: 0 },
     // iscript 204, Built; iscript 204, WorkingToIdle; iscript 205, Built; iscript 205, WorkingToIdle; iscript 206, Built; iscript 206, WorkingToIdle
-    // L2266:
+    // L2754:
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 204, AlmostBuilt; iscript 205, AlmostBuilt; iscript 206, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 204, SpecialState2; iscript 205, SpecialState2; iscript 206, SpecialState2
     PlayFrame(2),
-    Goto(7493),
+    Goto(8009),
     // iscript 204, SpecialState1; iscript 205, SpecialState1; iscript 206, SpecialState1
     PlayFrame(3),
-    Goto(7493),
+    Goto(8009),
     // iscript 221, Init; iscript 222, Init
     PlayFrame(0),
-    PowerupConditionalJump(7493),
+    PowerupConditionalJump(8009),
     ImageUnderlay { image: ImageId(405), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 221, Death; iscript 222, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 214, Init
     PlayFrame(0),
-    Goto(7493),
-    // iscript 214, Death
+    Goto(8009),
+    // iscript 221, Disable (past its header's count); iscript 214, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 217, Init
-    PowerupConditionalJump(2289),
+    PowerupConditionalJump(2777),
     ImageUnderlay { image: ImageId(417), x: 0, y: 0 },
-    Goto(2292),
-    // L2289:
+    Goto(2780),
+    // L2777:
     Wait(1),
     SwitchUnderlay(ImageId(418)),
-    Goto(2292),
-    // L2292:
+    Goto(2780),
+    // L2780:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -2549,27 +3083,28 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(6),
     Wait(2),
-    Goto(2292),
+    // iscript 88, Enable (past its header's count)
+    Goto(2780),
     // iscript 217, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 207, Init; iscript 207, Built
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 207, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 187, Init; iscript 187, Built
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 189, Init; iscript 189, Built
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 352, Init
     PlayFrame(0),
-    // L2320:
+    // L2808:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -2582,16 +3117,16 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(1),
     Wait(2),
-    Goto(2320),
+    Goto(2808),
     // iscript 352, Death
     End,
     // iscript 146, Init
     ImageUnderlay { image: ImageId(131), x: 0, y: 42 },
     PlayFrame(0),
-    Goto(7484),
+    Goto(8000),
     // iscript 146, WarpIn
     ImageOverlay { image: ImageId(133), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 146, Death
     PlaySound(7),
     ImageOverlay { image: ImageId(213), x: 0, y: 0 },
@@ -2601,8 +3136,8 @@ pub static INSTRS: [Instr; 9763] = [
     ImageOverlay { image: ImageId(132), x: 0, y: 0 },
     PlayFrame(0),
     SetVerticalPosition(0),
-    Goto(7493),
-    // iscript 146, GndAttkInit; iscript 146, AirAttkInit
+    Goto(8009),
+    // iscript 352, Enable (past its header's count); iscript 146, GndAttkInit; iscript 146, AirAttkInit
     SetVerticalPosition(0),
     // iscript 146, GndAttkRpt; iscript 146, AirAttkRpt
     PlayFrame(17),
@@ -2620,7 +3155,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(7493),
+    Goto(8009),
     // iscript 146, CastSpell
     NoBreakCodeStart,
     Wait(1),
@@ -2629,7 +3164,7 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     SignalOrder(2),
-    Goto(7493),
+    Goto(8009),
     // iscript 147, Death
     PlaySound(7),
     ImageOverlay { image: ImageId(214), x: 0, y: 0 },
@@ -2641,7 +3176,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(11),
     Wait(2),
-    // L2381:
+    // L2869:
     PlayFrame(12),
     Wait(2),
     PlayFrame(13),
@@ -2662,7 +3197,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(13),
     Wait(2),
-    Goto(2381),
+    Goto(2869),
     // iscript 147, Init
     PlayFrame(18),
     Wait(1),
@@ -2690,7 +3225,7 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     Wait(2),
     // iscript 147, GndAttkInit; iscript 147, AirAttkInit; iscript 147, GndAttkRpt; iscript 147, AirAttkRpt; iscript 147, GndAttkToIdle; iscript 147, AirAttkToIdle; iscript 147, Walking; iscript 147, WalkingToIdle
-    // L2427:
+    // L2915:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -2727,11 +3262,11 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(1),
     Wait(1),
-    Goto(2427),
+    Goto(2915),
     // iscript 148, Init
     SetFlingyDirection(15),
     // iscript 148, GndAttkToIdle; iscript 148, AirAttkToIdle; iscript 148, Walking; iscript 148, WalkingToIdle
-    // L2465:
+    // L2953:
     PlayFrame(170),
     Wait(4),
     PlayFrame(187),
@@ -2744,7 +3279,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(4),
     PlayFrame(187),
     Wait(4),
-    Goto(2465),
+    Goto(2953),
     // iscript 148, GndAttkInit; iscript 148, AirAttkInit; iscript 148, GndAttkRpt; iscript 148, AirAttkRpt
     PlayFrame(0),
     Wait(1),
@@ -2758,9 +3293,9 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(68),
     Wait(1),
     PlayFrame(85),
-    TriggerTargetRangeConditionalJump { distance: 48, target: 2492 },
+    TriggerTargetRangeConditionalJump { distance: 48, target: 2980 },
     ImageOverlayUseLo { image: ImageId(549), lo_table: 0, index: 0 },
-    // L2492:
+    // L2980:
     PlaySound(58),
     Attack,
     Wait(1),
@@ -2780,12 +3315,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(2465),
+    Goto(2953),
     // iscript 149, Init
     TempRemoveGraphicStart,
     WaitRandom { min: 1, max: 5 },
     TempRemoveGraphicEnd,
-    // L2515:
+    // L3003:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -2816,29 +3351,30 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(14),
     Wait(1),
-    Goto(2515),
+    Goto(3003),
     // iscript 151, Init
     ImageUnderlayNextId { x: 0, y: 42 },
     PlayFrame(0),
-    Goto(7484),
+    Goto(8000),
     // iscript 151, WarpIn
     ImageOverlay { image: ImageId(115), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 151, Death
     PlaySoundBetween { min: 595, max: 596 },
     ImageOverlay { image: ImageId(214), x: 0, y: 0 },
+    // L3041:
     Wait(3),
     End,
     // iscript 151, Walking
     ImageOverlay { image: ImageId(114), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 153, Init
     ImageUnderlay { image: ImageId(123), x: 0, y: 0 },
     // iscript 153, WalkingToIdle
-    // L2558:
+    // L3046:
     PlayFrame(0),
     WaitRandom { min: 1, max: 3 },
-    // L2560:
+    // L3048:
     PlayFrame(17),
     Wait(2),
     PlayFrame(34),
@@ -2855,10 +3391,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(2),
-    Goto(2560),
+    Goto(3048),
     // iscript 153, WarpIn
     ImageOverlay { image: ImageId(125), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 153, Death
     PlaySound(493),
     SetFlingyDirection(0),
@@ -2880,7 +3416,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 153, Walking
-    // L2598:
+    // L3086:
     Move(4),
     Wait(1),
     PlayFrame(136),
@@ -2905,13 +3441,14 @@ pub static INSTRS: [Instr; 9763] = [
     Move(6),
     Wait(1),
     PlayFrame(255),
-    Goto(2598),
+    Goto(3086),
     // iscript 153, GndAttkInit; iscript 153, AirAttkInit
     PlayFrame(272),
     Wait(1),
     PlayFrame(289),
     Wait(1),
     PlayFrame(306),
+    // iscript 76, Enable (past its header's count)
     Wait(1),
     PlayFrame(323),
     Wait(1),
@@ -2941,7 +3478,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(289),
     Wait(1),
     PlayFrame(272),
-    Goto(2558),
+    Goto(3046),
     // iscript 154, Init
     PlayFrame(0),
     Wait(50),
@@ -2955,16 +3492,16 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(50),
     End,
     // iscript 152, Init; iscript 152, WalkingToIdle
-    // L2667:
+    // L3155:
     PlayFrame(221),
-    Goto(7493),
+    Goto(8009),
     // iscript 152, Death
     PlaySound(741),
     ImageOverlay { image: ImageId(153), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 152, Walking
-    // L2673:
+    // L3161:
     Move(4),
     Wait(1),
     PlayFrame(238),
@@ -2989,8 +3526,8 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(221),
-    Goto(2673),
-    // iscript 152, GndAttkInit; iscript 152, GndAttkRpt
+    Goto(3161),
+    // iscript 152, GndAttkInit; iscript 152, GndAttkRpt; iscript 154, Disable (past its header's count)
     PlaySound(111),
     PlayFrame(0),
     Wait(1),
@@ -3016,16 +3553,16 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(2667),
+    Goto(3155),
     // iscript 152, CastSpell
     CastSpell,
     SignalOrder(2),
     GotoRepeatAttack,
-    Goto(2667),
+    Goto(3155),
     // iscript 155, Init
     ImageUnderlay { image: ImageId(117), x: 0, y: 42 },
     PlayFrame(0),
-    Goto(7484),
+    Goto(8000),
     // iscript 155, Death
     PlaySound(8),
     ImageOverlay { image: ImageId(213), x: 0, y: 0 },
@@ -3034,7 +3571,7 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 155, Walking
     PlayFrame(0),
     SetVerticalPosition(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 155, GndAttkInit; iscript 155, AirAttkInit; iscript 155, GndAttkRpt; iscript 155, AirAttkRpt
     Wait(1),
     AttackWith(1),
@@ -3042,36 +3579,37 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(0),
     GotoRepeatAttack,
-    Goto(7493),
+    Goto(8009),
     // iscript 156, Init
     ImageUnderlay { image: ImageId(138), x: 0, y: 7 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 156, WarpIn
     ImageOverlay { image: ImageId(139), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 156, Death
     PlaySound(598),
     ImageOverlay { image: ImageId(213), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 156, AlmostBuilt
-    // L2754:
+    // L3242:
     UseWeapon(WeaponId(63)),
     Wait(1),
     WaitRandom { min: 8, max: 10 },
-    Goto(2754),
+    Goto(3242),
     // iscript 156, Walking
     SetVerticalPosition(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 157, Init
     ImageUnderlay { image: ImageId(119), x: 0, y: 42 },
     // iscript 157, WalkingToIdle
     PlayFrame(0),
-    Goto(7484),
+    Goto(8000),
     // iscript 157, WarpIn
+    // L3251:
     ImageOverlay { image: ImageId(121), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 157, Death
     PlaySound(514),
     ImageOverlay { image: ImageId(213), x: 0, y: 0 },
@@ -3081,15 +3619,15 @@ pub static INSTRS: [Instr; 9763] = [
     ImageOverlay { image: ImageId(120), x: 0, y: 0 },
     SetVerticalPosition(0),
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 161, Init
     ImageUnderlay { image: ImageId(141), x: 0, y: 42 },
     // iscript 161, GndAttkToIdle; iscript 161, AirAttkToIdle
     PlayFrame(0),
-    Goto(7484),
+    Goto(8000),
     // iscript 161, WarpIn
     ImageOverlay { image: ImageId(143), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 161, Death
     PlaySound(533),
     ImageOverlay { image: ImageId(213), x: 0, y: 0 },
@@ -3099,7 +3637,7 @@ pub static INSTRS: [Instr; 9763] = [
     ImageOverlay { image: ImageId(142), x: 0, y: 0 },
     PlayFrame(0),
     SetVerticalPosition(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 161, GndAttkInit; iscript 161, GndAttkRpt
     PlayFrame(17),
     Wait(1),
@@ -3114,20 +3652,20 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(0),
     GotoRepeatAttack,
-    Goto(7493),
+    Goto(8009),
     // iscript 161, AirAttkInit; iscript 161, AirAttkRpt
     PlayFrame(17),
     Wait(1),
     AttackWith(2),
     PlayFrame(0),
     GotoRepeatAttack,
-    Goto(7493),
+    Goto(8009),
     // iscript 158, Init
     ImageUnderlay { image: ImageId(127), x: 0, y: 0 },
     PlayFrame(102),
     WaitRandom { min: 1, max: 2 },
     // iscript 158, GndAttkToIdle
-    // L2809:
+    // L3297:
     PlayFrame(102),
     Wait(2),
     PlayFrame(119),
@@ -3142,10 +3680,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(204),
     Wait(2),
-    Goto(2809),
+    Goto(3297),
     // iscript 158, WarpIn
     ImageOverlay { image: ImageId(128), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 158, Death
     PlaySound(635),
     SetFlingyDirection(0),
@@ -3173,10 +3711,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(85),
     SetVerticalPosition(0),
-    // L2851:
+    // L3339:
     Wait(3),
     SpriteUnderlayUseLo { sprite: SpriteId(320), x: 0, y: 0 },
-    Goto(2851),
+    Goto(3339),
     // iscript 158, WalkingToIdle
     PlayFrame(272),
     Wait(1),
@@ -3184,7 +3722,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(238),
     Wait(1),
-    Goto(2809),
+    Goto(3297),
     // iscript 158, GndAttkInit; iscript 158, GndAttkRpt
     PlaySound(101),
     PlayFrame(0),
@@ -3202,7 +3740,7 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     PlayFrame(102),
-    Goto(7493),
+    Goto(8009),
     // iscript 158, CastSpell
     PlayFrame(0),
     NoBreakCodeStart,
@@ -3220,23 +3758,23 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     PlayFrame(102),
-    Goto(7493),
+    Goto(8009),
     // iscript 159, Init
     ImageUnderlay { image: ImageId(145), x: 0, y: 0 },
     // iscript 159, WalkingToIdle
-    // L2896:
+    // L3384:
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 159, WarpIn
     ImageOverlay { image: ImageId(146), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 159, Death
     PlaySound(638),
     ImageOverlay { image: ImageId(214), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 159, Walking
-    // L2904:
+    // L3392:
     Move(0),
     Wait(1),
     PlayFrame(17),
@@ -3264,7 +3802,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(6),
     Wait(1),
     PlayFrame(0),
-    Goto(2904),
+    Goto(3392),
     // iscript 159, GndAttkInit; iscript 159, AirAttkInit; iscript 159, GndAttkRpt; iscript 159, AirAttkRpt
     Wait(1),
     PlaySoundBetween { min: 102, max: 103 },
@@ -3273,32 +3811,33 @@ pub static INSTRS: [Instr; 9763] = [
     GotoRepeatAttack,
     IgnoreRest,
     // iscript 159, GndAttkToIdle; iscript 159, AirAttkToIdle
-    Goto(2896),
+    Goto(3384),
     // iscript 160, Init; iscript 160, WalkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 160, SpecialState1
     UseWeapon(WeaponId(82)),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 160, Death
     ImageOverlay { image: ImageId(444), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 160, Walking
-    // L2947:
+    // L3435:
     SetFlingySpeed(2048),
     Move(16),
     SpriteOverlay { sprite: SpriteId(373), x: 0, y: 0 },
     Wait(1),
-    Goto(2947),
+    Goto(3435),
     // iscript 165, Init
     ImageUnderlay { image: ImageId(149), x: 0, y: 42 },
     PlayFrame(0),
-    Goto(7484),
+    Goto(8000),
     // iscript 165, WarpIn
     ImageOverlay { image: ImageId(150), x: 0, y: 0 },
-    Goto(7493),
+    // L3444:
+    Goto(8009),
     // iscript 165, Death
     PlaySoundBetween { min: 651, max: 652 },
     ImageOverlay { image: ImageId(214), x: 0, y: 0 },
@@ -3307,16 +3846,16 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 165, Walking
     PlayFrame(0),
     SetVerticalPosition(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 163, Init
     ImageUnderlay { image: ImageId(152), x: 0, y: 0 },
     // iscript 163, WalkingToIdle
-    // L2965:
+    // L3453:
     PlayFrame(85),
-    Goto(7493),
+    Goto(8009),
     // iscript 163, WarpIn
     ImageOverlay { image: ImageId(154), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 163, Death
     PlaySound(678),
     // iscript 164, Init
@@ -3337,7 +3876,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     End,
     // iscript 163, Walking
-    // L2986:
+    // L3474:
     Move(4),
     Wait(1),
     PlayFrame(85),
@@ -3362,7 +3901,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(204),
-    Goto(2986),
+    Goto(3474),
     // iscript 163, GndAttkInit
     PlayFrame(0),
     Wait(1),
@@ -3390,22 +3929,22 @@ pub static INSTRS: [Instr; 9763] = [
     GotoRepeatAttack,
     IgnoreRest,
     // iscript 163, GndAttkToIdle
-    Goto(2965),
+    Goto(3453),
     // iscript 166, Init
     ImageUnderlay { image: ImageId(157), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 166, WarpIn
     ImageOverlay { image: ImageId(156), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 167, Init
     ImageUnderlay { image: ImageId(160), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 167, WarpIn
     ImageOverlay { image: ImageId(159), x: 0, y: 0 },
     // iscript 167, Built; iscript 167, IsWorking; iscript 167, WorkingToIdle
-    // L3045:
+    // L3533:
     WaitRandom { min: 5, max: 50 },
     CreateGasOverlays(0),
     WaitRandom { min: 5, max: 50 },
@@ -3419,7 +3958,7 @@ pub static INSTRS: [Instr; 9763] = [
     WaitRandom { min: 5, max: 50 },
     CreateGasOverlays(2),
     WaitRandom { min: 5, max: 50 },
-    Goto(3045),
+    Goto(3533),
     // iscript 167, Death
     PlaySound(7),
     SpriteOverlay { sprite: SpriteId(222), x: 0, y: 0 },
@@ -3428,86 +3967,86 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 168, Init
     ImageUnderlay { image: ImageId(163), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 168, WarpIn
     ImageOverlay { image: ImageId(162), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 192, Init
     PlayFrame(0),
     Wait(1),
     FollowMainGraphic,
-    Goto(7493),
+    Goto(8009),
     // iscript 192, Death
     Wait(1),
     End,
     // iscript 170, Init
     ImageUnderlay { image: ImageId(166), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 170, WarpIn
     ImageOverlay { image: ImageId(165), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 171, Init
     ImageUnderlay { image: ImageId(170), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 171, Built
     ImageOverlay { image: ImageId(168), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 171, WarpIn
     ImageOverlay { image: ImageId(169), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 172, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 172, IsWorking
-    // L3088:
+    // L3576:
     PlayFrame(0),
     Wait(3),
     PlayFrame(1),
     Wait(3),
     PlayFrame(2),
     Wait(3),
-    Goto(3088),
+    Goto(3576),
     // iscript 173, Init
     ImageUnderlay { image: ImageId(173), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 173, WarpIn
     ImageOverlay { image: ImageId(172), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 174, Init
     ImageUnderlay { image: ImageId(177), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 174, Built
     ImageOverlay { image: ImageId(176), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 174, WarpIn
     ImageOverlay { image: ImageId(175), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 175, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 175, IsWorking
-    // L3109:
+    // L3597:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
     Wait(1),
-    Goto(3109),
+    Goto(3597),
     // iscript 177, Init
     ImageUnderlay { image: ImageId(182), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 177, Built
     ImageOverlay { image: ImageId(181), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 177, WarpIn
     ImageOverlay { image: ImageId(180), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 210, Init
-    // L3121:
+    // L3609:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -3516,15 +4055,26 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    Goto(3121),
+    Goto(3609),
+    // iscript 376, Disable (past its header's count); iscript 15, Enable (past its header's count); iscript 357, Enable (past its header's count); iscript 23, Enable (past its header's count); iscript 27, Enable (past its header's count); iscript 103, Enable (past its header's count); iscript 109, Enable (past its header's count); iscript 115, Enable (past its header's count); iscript 127, Enable (past its header's count); iscript 130, Enable (past its header's count); iscript 384, Disable (past its header's count)
+    PlayFrame(47616),
+    // iscript 385, Disable (past its header's count)
+    Nop,
+    Nop,
+    Nop,
+    TurnCounterClockwise(51),
+    PlayFrame(0),
+    PlayFrame(31162),
+    PlayFrame(0),
+    PlayFrame(31162),
     // iscript 179, Init
     ImageUnderlay { image: ImageId(184), x: 0, y: 0 },
-    // L3131:
+    // L3628:
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 179, WarpIn
     ImageOverlay { image: ImageId(185), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 179, GndAttkInit; iscript 179, AirAttkInit
     PlayFrame(2),
     Wait(2),
@@ -3532,36 +4082,36 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    // iscript 179, GndAttkRpt; iscript 179, AirAttkRpt
+    // iscript 210, Disable (past its header's count); iscript 179, GndAttkRpt; iscript 179, AirAttkRpt
     Wait(1),
     Attack,
     GotoRepeatAttack,
     IgnoreRest,
-    // iscript 179, GndAttkToIdle; iscript 179, AirAttkToIdle
+    // iscript 210, Enable (past its header's count); iscript 179, GndAttkToIdle; iscript 179, AirAttkToIdle
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
     Wait(2),
-    Goto(3131),
+    Goto(3628),
     // iscript 212, Init
     PlayFrame(0),
     ImageOverlay { image: ImageId(359), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 180, Init
     ImageUnderlay { image: ImageId(188), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 180, WarpIn
     ImageOverlay { image: ImageId(187), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 181, Init
     ImageUnderlay { image: ImageId(191), x: 0, y: 0 },
     // iscript 181, Built
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 181, WarpIn
     ImageOverlay { image: ImageId(190), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 181, Death
     PlaySound(7),
     ImageOverlay { image: ImageId(215), x: 0, y: 0 },
@@ -3571,20 +4121,20 @@ pub static INSTRS: [Instr; 9763] = [
     ImageUnderlay { image: ImageId(194), x: 0, y: 0 },
     // iscript 182, Built
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 182, WarpIn
     ImageOverlay { image: ImageId(193), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 183, Init
     ImageUnderlay { image: ImageId(198), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 183, Built; iscript 183, Enable
     ImageOverlay { image: ImageId(196), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 183, WarpIn
     ImageOverlay { image: ImageId(197), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 183, Death
     PlaySound(7),
     ImageOverlay { image: ImageId(215), x: 0, y: 0 },
@@ -3593,27 +4143,27 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 185, Init
     ImageUnderlay { image: ImageId(202), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 185, Built; iscript 185, Enable
     ImageOverlay { image: ImageId(200), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 185, WarpIn
     ImageOverlay { image: ImageId(201), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 188, Init
     ImageUnderlay { image: ImageId(206), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 188, WarpIn
     ImageOverlay { image: ImageId(205), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 190, Init
     ImageUnderlay { image: ImageId(212), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 190, WarpIn
     ImageOverlay { image: ImageId(209), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 193, Init
     WarpOverlay(0),
     Wait(1),
@@ -3656,7 +4206,7 @@ pub static INSTRS: [Instr; 9763] = [
     WarpOverlay(19),
     SignalOrder(1),
     Wait(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 193, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
@@ -3674,7 +4224,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(7),
     Wait(2),
-    // L3257:
+    // L3754:
     PlayFrame(8),
     Wait(1),
     PlayFrame(9),
@@ -3687,14 +4237,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(13),
     Wait(1),
-    Goto(3257),
+    Goto(3754),
     // iscript 191, SpecialState1
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
     Wait(2),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 191, Death
     PlayFrame(7),
     Wait(2),
@@ -3710,17 +4260,17 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     End,
     // iscript 169, Init; iscript 169, SpecialState1; iscript 169, IsWorking; iscript 169, WorkingToIdle
-    // L3289:
+    // L3786:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
     Wait(2),
-    Goto(3289),
+    Goto(3786),
     // iscript 178, Init; iscript 178, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 178, IsWorking
-    // L3296:
+    // L3793:
     PlayFrame(1),
     Wait(1),
     PlayFrame(2),
@@ -3729,12 +4279,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(4),
     Wait(1),
-    Goto(3296),
+    Goto(3793),
     // iscript 184, Init; iscript 184, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 184, IsWorking
-    // L3307:
+    // L3804:
     PlaySound(481),
     PlayFrame(1),
     Wait(2),
@@ -3752,12 +4302,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(2),
     Wait(2),
-    Goto(3307),
+    Goto(3804),
     // iscript 186, Init; iscript 186, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 186, IsWorking
-    // L3327:
+    // L3824:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -3772,13 +4322,13 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(3327),
+    Goto(3824),
     // iscript 0, Init
     ImageUnderlay { image: ImageId(1), x: 0, y: 42 },
     PlayFrame(0),
     WaitRandom { min: 1, max: 5 },
     // iscript 0, AirAttkToIdle; iscript 0, WalkingToIdle
-    // L3345:
+    // L3842:
     PlayFrame(0),
     SetVerticalPosition(0),
     Wait(3),
@@ -3793,7 +4343,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(68),
     SetVerticalPosition(1),
     Wait(3),
-    Goto(3345),
+    Goto(3842),
     // iscript 0, Death
     PlaySound(776),
     ImageOverlay { image: ImageId(3), x: 0, y: 0 },
@@ -3801,7 +4351,7 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 0, Walking
     SetVerticalPosition(0),
-    // L3365:
+    // L3862:
     PlayFrame(0),
     Wait(2),
     PlayFrame(17),
@@ -3812,13 +4362,13 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(68),
     Wait(2),
-    Goto(3365),
+    Goto(3862),
     // iscript 0, AirAttkInit; iscript 0, AirAttkRpt
     PlaySound(778),
     SpriteOverlay { sprite: SpriteId(132), x: 0, y: 0 },
     Wait(1),
     AttackWith(2),
-    Goto(7493),
+    Goto(8009),
     // iscript 2, Init
     PlayFrame(0),
     Wait(2),
@@ -3848,30 +4398,30 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 4, Init
     ImageUnderlay { image: ImageId(6), x: 0, y: 0 },
     // iscript 4, GndAttkToIdle; iscript 4, WalkingToIdle
-    // L3406:
+    // L3903:
     PlayFrame(17),
     WaitRandom { min: 25, max: 30 },
     PlayFrame(34),
     WaitRandom { min: 25, max: 30 },
-    Goto(3406),
+    Goto(3903),
     // iscript 4, Death
     PlaySound(785),
     LowSpriteUnderlay { sprite: SpriteId(134), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 4, Walking
-    // L3415:
-    Call(3425),
-    Call(3425),
+    // L3912:
+    Call(3922),
+    Call(3922),
     WaitRandom { min: 3, max: 6 },
-    Call(3425),
+    Call(3922),
     WaitRandom { min: 3, max: 6 },
-    Call(3425),
-    Call(3425),
-    Call(3425),
+    Call(3922),
+    Call(3922),
+    Call(3922),
     WaitRandom { min: 3, max: 6 },
-    Goto(3415),
-    // L3425:
+    Goto(3912),
+    // L3922:
     Move(8),
     Wait(1),
     PlayFrame(17),
@@ -3909,7 +4459,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(3406),
+    Goto(3903),
     // iscript 5, Init
     PlayFrame(0),
     Wait(50),
@@ -3922,16 +4472,23 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(4),
     Wait(50),
     End,
+    // iscript 293, Disable (past its header's count)
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    PlayFrame(0),
+    Nop,
+    TriggerTargetRangeConditionalJump { distance: 15097, target: 0 },
     // iscript 6, Init
     ImageUnderlay { image: ImageId(9), x: 0, y: 0 },
     // iscript 6, WalkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 6, SpecialState1
     AttackWith(1),
     SpriteOverlay { sprite: SpriteId(136), x: 0, y: 0 },
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 6, Death
     PlaySound(67),
     SetFlingyDirection(0),
@@ -3955,7 +4512,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 6, Walking
-    // L3501:
+    // L4004:
     Move(6),
     Wait(1),
     PlayFrame(17),
@@ -3980,7 +4537,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(6),
     Wait(1),
     PlayFrame(0),
-    Goto(3501),
+    Goto(4004),
     // iscript 6, Burrow
     ImageOverlay { image: ImageId(423), x: 0, y: 0 },
     PlayFrame(136),
@@ -3996,10 +4553,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(221),
     Wait(1),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 6, SpecialState2
     PlayFrame(221),
-    Goto(7493),
+    Goto(8009),
     // iscript 6, UnBurrow
     WaitRandom { min: 1, max: 5 },
     ImageUnderlay { image: ImageId(423), x: 0, y: 0 },
@@ -4015,13 +4572,13 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(0),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 9, Init
     ImageUnderlay { image: ImageId(14), x: 0, y: 3 },
     PlayFrame(0),
     WaitRandom { min: 1, max: 4 },
     // iscript 9, GndAttkToIdle; iscript 9, WalkingToIdle
-    // L3561:
+    // L4064:
     PlayFrame(0),
     Wait(3),
     PlayFrame(17),
@@ -4030,7 +4587,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(3),
     PlayFrame(17),
     Wait(3),
-    Goto(3561),
+    Goto(4064),
     // iscript 9, Death
     PlaySound(815),
     SetFlingyDirection(0),
@@ -4046,7 +4603,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 9, Walking
-    // L3583:
+    // L4086:
     Move(4),
     Wait(1),
     PlayFrame(0),
@@ -4071,13 +4628,13 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(119),
-    Goto(3583),
+    Goto(4086),
     // iscript 9, GndAttkInit; iscript 9, GndAttkRpt
     PlaySound(110),
     ImageOverlayUseLo { image: ImageId(518), lo_table: 0, index: 0 },
     AttackWith(1),
     GotoRepeatAttack,
-    Goto(3561),
+    Goto(4064),
     // iscript 9, CastSpell
     PlayFrame(0),
     NoBreakCodeStart,
@@ -4092,7 +4649,7 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     SignalOrder(2),
-    Goto(3561),
+    Goto(4064),
     // iscript 9, Burrow
     ImageOverlay { image: ImageId(423), x: 0, y: 0 },
     PlayFrame(204),
@@ -4106,10 +4663,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(272),
     Wait(1),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 9, SpecialState2
     PlayFrame(272),
-    Goto(7493),
+    Goto(8009),
     // iscript 9, UnBurrow
     WaitRandom { min: 1, max: 5 },
     ImageUnderlay { image: ImageId(423), x: 0, y: 0 },
@@ -4122,7 +4679,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(204),
     Wait(1),
     SignalOrder(4),
-    Goto(3561),
+    Goto(4064),
     // iscript 10, Init
     PlayFrame(0),
     Wait(50),
@@ -4138,7 +4695,7 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 11, Init
     ImageUnderlay { image: ImageId(18), x: 0, y: 7 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 11, Death
     PlaySound(833),
     SetFlingyDirection(0),
@@ -4163,9 +4720,10 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 11, Walking; iscript 11, Landing
     SetVerticalPosition(0),
-    // L3690:
+    // L4193:
     PlayFrame(0),
     Wait(2),
+    // L4195:
     PlayFrame(17),
     Wait(2),
     PlayFrame(34),
@@ -4174,17 +4732,17 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(68),
     Wait(2),
-    Goto(3690),
-    // iscript 11, GndAttkInit; iscript 11, GndAttkRpt
+    Goto(4193),
+    // iscript 10, Disable (past its header's count); iscript 11, GndAttkInit; iscript 11, GndAttkRpt
     SetVerticalPosition(0),
     PlaySound(64),
     SpriteOverlayUseLo { sprite: SpriteId(332), lo_table: 0 },
     Wait(1),
     AttackWith(1),
     GotoRepeatAttack,
-    Goto(7493),
+    Goto(8009),
     // iscript 11, AlmostBuilt
-    // L3708:
+    // L4211:
     SetVerticalPosition(0),
     WaitRandom { min: 5, max: 8 },
     PlaySound(847),
@@ -4197,7 +4755,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(136),
     Wait(2),
     PlayFrame(85),
-    Goto(3708),
+    Goto(4211),
     // iscript 11, Burrow
     ImageOverlay { image: ImageId(423), x: 0, y: 0 },
     PlayFrame(306),
@@ -4211,10 +4769,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(374),
     Wait(1),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 11, SpecialState2
     PlayFrame(374),
-    Goto(7493),
+    Goto(8009),
     // iscript 11, UnBurrow
     WaitRandom { min: 1, max: 5 },
     ImageUnderlay { image: ImageId(423), x: 0, y: 0 },
@@ -4228,10 +4786,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(0),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 11, LiftOff
     SignalOrder(16),
-    Goto(7493),
+    Goto(8009),
     // iscript 12, Init
     PlayFrame(0),
     Wait(50),
@@ -4254,7 +4812,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(23),
     Wait(2),
-    // L3771:
+    // L4274:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -4279,7 +4837,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(11),
     Wait(2),
-    Goto(3771),
+    Goto(4274),
     // iscript 13, SpecialState1
     Wait(1),
     NoBreakCodeStart,
@@ -4301,7 +4859,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     SignalOrder(4),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 13, Death
     PlaySound(830),
     LowSpriteUnderlay { sprite: SpriteId(143), x: 0, y: 0 },
@@ -4338,13 +4896,14 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     WaitRandom { min: 1, max: 4 },
     // iscript 15, GndAttkToIdle; iscript 15, AirAttkToIdle; iscript 15, WalkingToIdle
-    // L3849:
+    // L4352:
     PlayFrame(0),
     Wait(2),
     PlayFrame(17),
     Wait(2),
     PlayFrame(34),
     Wait(2),
+    // iscript 70, Disable (past its header's count); iscript 78, Disable (past its header's count)
     PlayFrame(51),
     Wait(2),
     PlayFrame(68),
@@ -4353,14 +4912,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(102),
     Wait(2),
-    Goto(3849),
+    Goto(4352),
     // iscript 15, Death
     PlaySound(852),
     ImageOverlay { image: ImageId(28), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 15, Walking
-    // L3868:
+    // L4371:
     PlayFrame(0),
     Wait(1),
     PlayFrame(17),
@@ -4375,13 +4934,13 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(102),
     Wait(1),
-    Goto(3868),
+    Goto(4371),
     // iscript 15, GndAttkInit; iscript 15, AirAttkInit; iscript 15, GndAttkRpt; iscript 15, AirAttkRpt
     PlaySound(71),
     ImageOverlayUseLo { image: ImageId(518), lo_table: 0, index: 0 },
     AttackWith(1),
     GotoRepeatAttack,
-    Goto(3849),
+    Goto(4352),
     // iscript 17, Init
     PlayFrame(0),
     Wait(2),
@@ -4391,14 +4950,14 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 18, Init
     ImageUnderlay { image: ImageId(30), x: 0, y: 0 },
     // iscript 18, WalkingToIdle
-    // L3894:
+    // L4397:
     PlayFrame(85),
-    // L3895:
+    // L4398:
     WaitRandom { min: 63, max: 75 },
-    RandomConditionalJump { chance: 25, target: 3899 },
-    RandomConditionalJump { chance: 128, target: 3914 },
-    Goto(3895),
-    // L3899:
+    RandomConditionalJump { chance: 25, target: 4402 },
+    RandomConditionalJump { chance: 128, target: 4417 },
+    Goto(4398),
+    // L4402:
     PlayFrame(0),
     Wait(1),
     PlayFrame(17),
@@ -4413,9 +4972,9 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(3894),
-    // L3914:
-    RandomConditionalJump { chance: 128, target: 3934 },
+    Goto(4397),
+    // L4417:
+    RandomConditionalJump { chance: 128, target: 4437 },
     PlayFrame(102),
     Wait(1),
     TurnCounterClockwise(1),
@@ -4434,8 +4993,8 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(187),
     Wait(1),
     TurnCounterClockwise(1),
-    Goto(3894),
-    // L3934:
+    Goto(4397),
+    // L4437:
     PlayFrame(102),
     Wait(1),
     TurnClockwise(1),
@@ -4454,7 +5013,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(187),
     Wait(1),
     TurnClockwise(1),
-    Goto(3894),
+    Goto(4397),
     // iscript 18, Death
     PlaySound(867),
     SetFlingyDirection(0),
@@ -4477,8 +5036,8 @@ pub static INSTRS: [Instr; 9763] = [
     LowSpriteUnderlay { sprite: SpriteId(147), x: 0, y: 0 },
     Wait(1),
     End,
-    // iscript 18, Walking
-    // L3974:
+    // iscript 17, Disable (past its header's count); iscript 18, Walking
+    // L4477:
     Move(2),
     Wait(1),
     PlayFrame(102),
@@ -4500,7 +5059,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(2),
     Wait(1),
     PlayFrame(85),
-    Goto(3974),
+    Goto(4477),
     // iscript 18, GndAttkInit; iscript 18, AirAttkInit
     PlayFrame(0),
     Wait(1),
@@ -4530,7 +5089,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(3894),
+    Goto(4397),
     // iscript 18, Burrow
     ImageOverlay { image: ImageId(423), x: 0, y: 0 },
     PlayFrame(212),
@@ -4544,10 +5103,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(280),
     Wait(1),
     SignalOrder(4),
-    Goto(7493),
-    // iscript 18, SpecialState2
+    Goto(8009),
+    // iscript 17, Enable (past its header's count); iscript 18, SpecialState2
     PlayFrame(280),
-    Goto(7493),
+    Goto(8009),
     // iscript 18, UnBurrow
     WaitRandom { min: 1, max: 5 },
     ImageUnderlay { image: ImageId(423), x: 0, y: 0 },
@@ -4560,7 +5119,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(212),
     Wait(1),
     SignalOrder(4),
-    Goto(3894),
+    Goto(4397),
     // iscript 19, Init
     PlayFrame(0),
     Wait(50),
@@ -4573,14 +5132,14 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 21, Init; iscript 21, WalkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 21, Death
     PlaySound(849),
     LowSpriteUnderlay { sprite: SpriteId(150), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 21, Walking
-    // L4065:
+    // L4568:
     Move(2),
     Wait(1),
     PlayFrame(0),
@@ -4596,7 +5155,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(2),
     Wait(1),
     PlayFrame(68),
-    Goto(4065),
+    Goto(4568),
     // iscript 22, Init
     PlayFrame(0),
     Wait(2),
@@ -4622,7 +5181,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     WaitRandom { min: 1, max: 4 },
     // iscript 23, GndAttkToIdle; iscript 23, AirAttkToIdle; iscript 23, WalkingToIdle
-    // L4103:
+    // L4606:
     PlayFrame(0),
     Wait(2),
     PlayFrame(17),
@@ -4633,14 +5192,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(68),
     Wait(2),
-    Goto(4103),
+    Goto(4606),
     // iscript 23, Death
     PlaySound(942),
     ImageOverlay { image: ImageId(41), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 23, Walking
-    // L4118:
+    // L4621:
     PlayFrame(0),
     Wait(1),
     PlayFrame(17),
@@ -4651,13 +5210,13 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(68),
     Wait(1),
-    Goto(4118),
+    Goto(4621),
     // iscript 23, GndAttkInit; iscript 23, AirAttkInit; iscript 23, GndAttkRpt; iscript 23, AirAttkRpt
     PlaySound(113),
     Wait(1),
     AttackWith(1),
     GotoRepeatAttack,
-    Goto(4103),
+    Goto(4606),
     // iscript 24, Init
     PlayFrame(0),
     Wait(2),
@@ -4667,24 +5226,24 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 25, Init
     ImageUnderlay { image: ImageId(43), x: 0, y: 42 },
     PlayFrame(0),
-    Goto(7484),
+    Goto(8000),
     // iscript 25, Death
     PlaySound(910),
     ImageOverlay { image: ImageId(45), x: 0, y: 0 },
     Wait(1),
     End,
-    // iscript 25, Walking
+    // iscript 24, Disable (past its header's count); iscript 25, Walking
     SetVerticalPosition(0),
     PlayFrame(0),
     Wait(2),
     PlayFrame(17),
     Wait(2),
-    // L4151:
+    // L4654:
     PlayFrame(34),
     Wait(2),
     PlayFrame(51),
     Wait(2),
-    Goto(4151),
+    Goto(4654),
     // iscript 25, WalkingToIdle
     PlayFrame(51),
     Wait(2),
@@ -4694,7 +5253,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(2),
-    Goto(7484),
+    Goto(8000),
     // iscript 26, Init
     PlayFrame(0),
     Wait(2),
@@ -4706,7 +5265,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     WaitRandom { min: 1, max: 4 },
     // iscript 27, GndAttkToIdle; iscript 27, AirAttkToIdle; iscript 27, WalkingToIdle
-    // L4173:
+    // L4676:
     PlayFrame(0),
     Wait(2),
     PlayFrame(17),
@@ -4717,14 +5276,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(68),
     Wait(2),
-    Goto(4173),
+    Goto(4676),
     // iscript 27, Death
     PlaySoundBetween { min: 925, max: 927 },
     SpriteOverlay { sprite: SpriteId(156), x: 0, y: 0 },
     Wait(1),
     End,
-    // iscript 27, Walking
-    // L4188:
+    // iscript 26, Disable (past its header's count); iscript 27, Walking
+    // L4691:
     PlayFrame(0),
     Wait(1),
     PlayFrame(17),
@@ -4735,7 +5294,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(68),
     Wait(1),
-    Goto(4188),
+    Goto(4691),
     // iscript 27, GndAttkInit; iscript 27, AirAttkInit; iscript 27, GndAttkRpt; iscript 27, AirAttkRpt
     SetVerticalPosition(0),
     PlayFrame(85),
@@ -4752,7 +5311,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(170),
     GotoRepeatAttack,
-    Goto(4173),
+    Goto(4676),
     // iscript 27, CastSpell
     SetVerticalPosition(0),
     PlayFrame(85),
@@ -4771,7 +5330,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(170),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(4173),
+    Goto(4676),
     // iscript 28, Init
     PlayFrame(0),
     Wait(2),
@@ -4781,14 +5340,14 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 55, Init
     ImageUnderlay { image: ImageId(92), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 55, AlmostBuilt
     ImageOverlay { image: ImageId(107), x: 0, y: 0 },
     // iscript 55, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 2 },
     // iscript 55, IsWorking; iscript 55, WorkingToIdle
-    // L4244:
+    // L4747:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -4797,17 +5356,17 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(4),
-    Goto(4244),
+    Goto(4747),
     // iscript 20, Init
     ImageUnderlay { image: ImageId(34), x: 0, y: 0 },
     // iscript 20, WalkingToIdle
-    // L4254:
+    // L4757:
     PlayFrame(136),
-    // L4255:
+    // L4758:
     WaitRandom { min: 63, max: 75 },
-    RandomConditionalJump { chance: 128, target: 4258 },
-    Goto(4255),
-    // L4258:
+    RandomConditionalJump { chance: 128, target: 4761 },
+    Goto(4758),
+    // L4761:
     PlayFrame(136),
     Wait(1),
     PlayFrame(153),
@@ -4816,14 +5375,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(136),
     Wait(1),
-    Goto(4254),
+    Goto(4757),
     // iscript 20, Death
     PlaySound(967),
     ImageOverlay { image: ImageId(231), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 20, Walking
-    // L4271:
+    // L4774:
     Move(4),
     Wait(1),
     PlayFrame(153),
@@ -4848,7 +5407,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(136),
-    Goto(4271),
+    Goto(4774),
     // iscript 20, GndAttkInit; iscript 20, AirAttkInit
     PlayFrame(0),
     Wait(2),
@@ -4886,9 +5445,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(17),
     Wait(2),
+    // L4833:
     PlayFrame(0),
     Wait(2),
-    Goto(4254),
+    Goto(4757),
     // iscript 20, CastSpell
     PlayFrame(0),
     NoBreakCodeStart,
@@ -4924,23 +5484,23 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(7493),
+    Goto(8009),
     // iscript 20, Burrow
     ImageOverlay { image: ImageId(423), x: 0, y: 0 },
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 20, UnBurrow
     WaitRandom { min: 1, max: 5 },
     ImageUnderlay { image: ImageId(423), x: 0, y: 0 },
     PlayFrame(136),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 29, Init
     ImageUnderlay { image: ImageId(51), x: 0, y: 0 },
     // iscript 29, GndAttkToIdle; iscript 29, WalkingToIdle
-    // L4377:
+    // L4880:
     PlayFrame(153),
-    Goto(7493),
+    Goto(8009),
     // iscript 29, Death
     PlaySound(878),
     SetFlingyDirection(0),
@@ -4968,7 +5528,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 29, Walking
-    // L4404:
+    // L4907:
     Move(2),
     Wait(1),
     PlayFrame(0),
@@ -4999,7 +5559,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(7),
     Wait(1),
     PlayFrame(153),
-    Goto(4404),
+    Goto(4907),
     // iscript 29, GndAttkInit
     PlayFrame(238),
     // iscript 29, GndAttkRpt
@@ -5022,7 +5582,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(4377),
+    Goto(4880),
     // iscript 30, Init
     PlayFrame(0),
     Wait(50),
@@ -5049,10 +5609,10 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 31, Init
     ImageUnderlay { image: ImageId(55), x: 0, y: 0 },
-    // iscript 31, GndAttkToIdle; iscript 31, WalkingToIdle
-    // L4479:
+    // iscript 37, Enable (past its header's count); iscript 31, GndAttkToIdle; iscript 31, WalkingToIdle
+    // L4982:
     PlayFrame(85),
-    Goto(7493),
+    Goto(8009),
     // iscript 31, Death
     PlaySound(896),
     SetFlingyDirection(0),
@@ -5074,7 +5634,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 31, Walking
-    // L4500:
+    // L5003:
     Move(2),
     Wait(1),
     PlayFrame(102),
@@ -5096,8 +5656,8 @@ pub static INSTRS: [Instr; 9763] = [
     Move(2),
     Wait(1),
     PlayFrame(85),
-    Goto(4500),
-    // iscript 31, GndAttkInit; iscript 31, GndAttkRpt
+    Goto(5003),
+    // iscript 37, Disable (past its header's count); iscript 31, GndAttkInit; iscript 31, GndAttkRpt
     PlayFrame(0),
     Wait(1),
     NoBreakCodeStart,
@@ -5112,7 +5672,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(4479),
+    Goto(4982),
     // iscript 31, Burrow
     ImageOverlay { image: ImageId(423), x: 0, y: 0 },
     PlayFrame(204),
@@ -5126,10 +5686,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(272),
     Wait(1),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 31, SpecialState2
     PlayFrame(272),
-    Goto(7493),
+    Goto(8009),
     // iscript 31, UnBurrow
     WaitRandom { min: 1, max: 5 },
     ImageUnderlay { image: ImageId(423), x: 0, y: 0 },
@@ -5142,7 +5702,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(204),
     Wait(1),
     SignalOrder(4),
-    Goto(4479),
+    Goto(4982),
     // iscript 32, Init
     PlayFrame(0),
     Wait(50),
@@ -5158,31 +5718,31 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 41, Init
     ImageUnderlay { image: ImageId(67), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 41, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     // iscript 41, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 3 },
     // iscript 41, IsWorking; iscript 41, WorkingToIdle
-    // L4581:
+    // L5084:
     PlayFrame(1),
     Wait(3),
     PlayFrame(2),
     Wait(3),
     PlayFrame(0),
     Wait(3),
-    Goto(4581),
+    Goto(5084),
     // iscript 40, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(65), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 40, Built
-    // L4591:
+    // L5094:
     PlayFrame(0),
     WaitRandom { min: 1, max: 3 },
     // iscript 40, IsWorking; iscript 40, WorkingToIdle
-    // L4593:
+    // L5096:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -5191,22 +5751,22 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    Goto(4593),
+    Goto(5096),
     // iscript 40, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(4591),
+    Goto(5094),
     // iscript 56, Init
     ImageUnderlay { image: ImageId(94), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 56, AlmostBuilt
     ImageOverlay { image: ImageId(109), x: 0, y: 0 },
     // iscript 56, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 5 },
     // iscript 56, IsWorking; iscript 56, WorkingToIdle
-    // L4611:
+    // L5114:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5232,7 +5792,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(2),
-    Goto(4611),
+    Goto(5114),
     // iscript 56, Death
     PlaySound(774),
     SpriteOverlay { sprite: SpriteId(185), x: 0, y: 0 },
@@ -5241,13 +5801,13 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 42, Init
     ImageUnderlay { image: ImageId(69), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 42, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     // iscript 42, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 3 },
-    // L4647:
+    // L5150:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5256,18 +5816,18 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(2),
-    Goto(4647),
+    Goto(5150),
     // iscript 43, Init
     ImageUnderlay { image: ImageId(71), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 43, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     // iscript 43, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 5 },
     // iscript 43, IsWorking; iscript 43, WorkingToIdle
-    // L4662:
+    // L5165:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5280,18 +5840,18 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(4),
-    Goto(4662),
+    Goto(5165),
     // iscript 44, Init
     ImageUnderlay { image: ImageId(73), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 44, AlmostBuilt
     ImageOverlay { image: ImageId(109), x: 0, y: 0 },
     // iscript 44, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 5 },
     // iscript 44, IsWorking; iscript 44, WorkingToIdle
-    // L4681:
+    // L5184:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5304,16 +5864,16 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(4),
-    Goto(4681),
+    Goto(5184),
     // iscript 39, Init
     ImageUnderlay { image: ImageId(277), x: 0, y: 0 },
     ImageOverlay { image: ImageId(101), x: 0, y: 0 },
     // iscript 39, Built; iscript 39, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 39, IsWorking
     ImageOverlay { image: ImageId(276), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 39, LiftOff
     NoBreakCodeStart,
     PlaySound(471),
@@ -5326,10 +5886,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(4),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 39, SpecialState1
     PlayFrame(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 39, Landing
     NoBreakCodeStart,
     Wait(18),
@@ -5345,18 +5905,18 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 45, Init
     ImageUnderlay { image: ImageId(75), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 45, AlmostBuilt
     ImageOverlay { image: ImageId(109), x: 0, y: 0 },
     // iscript 45, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 5 },
     // iscript 45, IsWorking; iscript 45, WorkingToIdle
-    // L4735:
+    // L5238:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5369,28 +5929,28 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(4),
-    Goto(4735),
+    Goto(5238),
     // iscript 46, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(77), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 46, AlmostBuilt
     ImageOverlay { image: ImageId(107), x: 0, y: 0 },
     // iscript 46, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 2 },
     // iscript 46, IsWorking; iscript 46, WorkingToIdle
-    // L4754:
+    // L5257:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
     Wait(2),
-    Goto(4754),
+    Goto(5257),
     // iscript 46, GndAttkInit; iscript 46, GndAttkRpt
-    TriggerTargetArcConditionalJump { angle: 74, tolerance: 42, target: 4809 },
-    TriggerTargetArcConditionalJump { angle: 159, tolerance: 42, target: 4859 },
+    TriggerTargetArcConditionalJump { angle: 74, tolerance: 42, target: 5312 },
+    TriggerTargetArcConditionalJump { angle: 159, tolerance: 42, target: 5362 },
     NoBreakCodeStart,
     PlaySound(78),
     PlayFrame(24),
@@ -5437,8 +5997,8 @@ pub static INSTRS: [Instr; 9763] = [
     GotoRepeatAttack,
     IgnoreRest,
     // iscript 46, GndAttkToIdle
-    Goto(4754),
-    // L4809:
+    Goto(5257),
+    // L5312:
     NoBreakCodeStart,
     PlaySound(78),
     PlayFrame(3),
@@ -5488,8 +6048,8 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     IgnoreRest,
-    Goto(4754),
-    // L4859:
+    Goto(5257),
+    // L5362:
     NoBreakCodeStart,
     PlaySound(78),
     PlayFrame(14),
@@ -5537,36 +6097,36 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     IgnoreRest,
-    Goto(4754),
+    Goto(5257),
     // iscript 48, Init
     ImageUnderlay { image: ImageId(81), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 48, AlmostBuilt
     ImageOverlay { image: ImageId(107), x: 0, y: 0 },
     // iscript 48, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 5 },
     // iscript 48, IsWorking; iscript 48, WorkingToIdle
-    // L4913:
+    // L5416:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
     Wait(2),
-    Goto(4913),
+    Goto(5416),
     // iscript 49, Init
     ImageUnderlay { image: ImageId(83), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 49, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     // iscript 49, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 5 },
     // iscript 49, IsWorking; iscript 49, WorkingToIdle
-    // L4926:
+    // L5429:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5575,18 +6135,18 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(2),
-    Goto(4926),
+    Goto(5429),
     // iscript 50, Init
     ImageUnderlay { image: ImageId(85), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 50, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     // iscript 50, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 5 },
     // iscript 50, IsWorking; iscript 50, WorkingToIdle
-    // L4941:
+    // L5444:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5595,18 +6155,18 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(4),
-    Goto(4941),
+    Goto(5444),
     // iscript 51, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(87), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 51, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     // iscript 51, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 5 },
     // iscript 51, IsWorking; iscript 51, WorkingToIdle
-    // L4956:
+    // L5459:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5619,15 +6179,15 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(4),
-    Goto(4956),
+    Goto(5459),
     // iscript 52, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 52, Built
-    // L4971:
+    // L5474:
     WaitRandom { min: 1, max: 3 },
     // iscript 52, IsWorking; iscript 52, WorkingToIdle
-    // L4972:
+    // L5475:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5640,11 +6200,11 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(4),
-    Goto(4972),
+    Goto(5475),
     // iscript 52, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(4971),
+    Goto(5474),
     // iscript 52, Death
     PlaySound(774),
     ImageOverlay { image: ImageId(60), x: 0, y: 0 },
@@ -5654,12 +6214,12 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 54, Init
     PlayFrame(0),
-    Goto(7493),
-    // iscript 54, Built
-    // L4996:
+    Goto(8009),
+    // iscript 53, Enable (past its header's count); iscript 54, Built
+    // L5499:
     WaitRandom { min: 1, max: 3 },
     // iscript 54, IsWorking; iscript 54, WorkingToIdle
-    // L4997:
+    // L5500:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5672,26 +6232,26 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(4),
-    Goto(4997),
+    Goto(5500),
     // iscript 54, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(4996),
+    Goto(5499),
     // iscript 53, Init
     PlayFrame(0),
     Wait(63),
-    Goto(7466),
+    Goto(7982),
     // iscript 59, Init
     ImageUnderlay { image: ImageId(100), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 59, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     PlayFrame(0),
     // iscript 59, Built
     WaitRandom { min: 1, max: 3 },
     // iscript 59, AirAttkToIdle; iscript 59, IsWorking; iscript 59, WorkingToIdle
-    // L5022:
+    // L5525:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -5700,18 +6260,18 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    Goto(5022),
+    Goto(5525),
     // iscript 57, Init
     ImageUnderlay { image: ImageId(96), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 57, AlmostBuilt
     ImageOverlay { image: ImageId(107), x: 0, y: 0 },
     // iscript 57, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 2 },
     // iscript 57, IsWorking; iscript 57, WorkingToIdle
-    // L5037:
+    // L5540:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5720,18 +6280,18 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(4),
-    Goto(5037),
+    Goto(5540),
     // iscript 58, Init
     ImageUnderlay { image: ImageId(98), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 58, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     // iscript 58, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 3 },
     // iscript 58, IsWorking; iscript 58, WorkingToIdle
-    // L5052:
+    // L5555:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5740,18 +6300,18 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(4),
-    Goto(5052),
+    Goto(5555),
     // iscript 38, Init
     ImageUnderlay { image: ImageId(62), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 38, AlmostBuilt
     ImageOverlay { image: ImageId(108), x: 0, y: 0 },
     // iscript 38, Built
     PlayFrame(0),
     WaitRandom { min: 1, max: 3 },
     // iscript 38, IsWorking; iscript 38, WorkingToIdle
-    // L5067:
+    // L5570:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -5762,9 +6322,9 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(2),
-    Goto(5067),
+    Goto(5570),
     // iscript 208, Init
-    // L5078:
+    // L5581:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -5773,14 +6333,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    Goto(5078),
+    Goto(5581),
     // iscript 211, Init
     PlayFrame(0),
     ImageOverlay { image: ImageId(355), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 36, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 36, SpecialState1
     Wait(1),
     NoBreakCodeStart,
@@ -5801,7 +6361,7 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(4),
     LowSpriteUnderlay { sprite: SpriteId(319), x: 0, y: 0 },
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 36, Death
     Wait(1),
     End,
@@ -5819,7 +6379,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(14),
     WaitRandom { min: 10, max: 15 },
-    // L5127:
+    // L5630:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -5838,10 +6398,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(8),
     Wait(2),
-    Goto(5127),
+    Goto(5630),
     // iscript 8, SpecialState1
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 8, SpecialState2
     PlayFrame(14),
     Wait(2),
@@ -5856,10 +6416,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(9),
     Wait(2),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 16, Init
     ImageUnderlay { image: ImageId(12), x: 0, y: 42 },
-    Goto(5127),
+    Goto(5630),
     // iscript 16, SpecialState1
     Wait(1),
     NoBreakCodeStart,
@@ -5881,21 +6441,21 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     SignalOrder(4),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 16, Death; iscript 8, Death
     PlaySound(942),
     ImageOverlay { image: ImageId(41), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 60, Init
-    // L5189:
+    // L5692:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
     Wait(2),
-    Goto(5189),
+    Goto(5692),
     // iscript 60, Death
     Wait(1),
     End,
@@ -5908,7 +6468,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(3),
     Wait(2),
     // iscript 61, SpecialState1; iscript 61, SpecialState2
-    // L5205:
+    // L5708:
     PlayFrame(4),
     Wait(2),
     PlayFrame(5),
@@ -5929,7 +6489,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(5),
     Wait(2),
-    Goto(5205),
+    Goto(5708),
     // iscript 61, AlmostBuilt
     PlayFrame(10),
     Wait(2),
@@ -5938,7 +6498,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(12),
     Wait(2),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 62, Init
     ImageUnderlay { image: ImageId(106), x: 0, y: 0 },
     PlayFrame(1),
@@ -5947,7 +6507,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    // L5241:
+    // L5744:
     PlayFrame(4),
     Wait(2),
     PlayFrame(5),
@@ -5968,9 +6528,9 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(5),
     Wait(2),
-    Goto(5241),
+    Goto(5744),
     // iscript 62, SpecialState1; iscript 62, SpecialState2
-    // L5262:
+    // L5765:
     PlayFrame(13),
     Wait(2),
     PlayFrame(14),
@@ -5991,7 +6551,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(14),
     Wait(2),
-    Goto(5262),
+    Goto(5765),
     // iscript 62, AlmostBuilt
     PlayFrame(19),
     Wait(2),
@@ -6000,7 +6560,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(21),
     Wait(2),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 63, Init
     ImageUnderlay { image: ImageId(106), x: 0, y: 0 },
     PlayFrame(1),
@@ -6009,7 +6569,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    // L5298:
+    // L5801:
     PlayFrame(4),
     Wait(2),
     PlayFrame(5),
@@ -6026,9 +6586,9 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(5),
     Wait(2),
-    Goto(5298),
+    Goto(5801),
     // iscript 63, SpecialState1
-    // L5315:
+    // L5818:
     PlayFrame(13),
     Wait(2),
     PlayFrame(14),
@@ -6049,9 +6609,9 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(14),
     Wait(2),
-    Goto(5315),
+    Goto(5818),
     // iscript 63, SpecialState2; iscript 64, SpecialState1; iscript 64, SpecialState2
-    // L5336:
+    // L5839:
     PlayFrame(22),
     Wait(2),
     PlayFrame(23),
@@ -6072,7 +6632,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(23),
     Wait(2),
-    Goto(5336),
+    Goto(5839),
     // iscript 63, AlmostBuilt; iscript 64, AlmostBuilt
     PlayFrame(28),
     Wait(2),
@@ -6081,7 +6641,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(30),
     Wait(2),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 64, Init
     PlayFrame(1),
     Wait(2),
@@ -6089,7 +6649,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    Goto(5336),
+    Goto(5839),
     // iscript 64, Death
     PlaySound(774),
     SpriteOverlay { sprite: SpriteId(185), x: 0, y: 0 },
@@ -6112,10 +6672,10 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(1),
     Wait(1),
     // iscript 233, GndAttkInit
-    // L5389:
+    // L5892:
     PlayFrame(0),
     Wait(1),
-    Goto(5389),
+    Goto(5892),
     // iscript 233, Death
     PlaySound(9),
     DoMissileDamage,
@@ -6127,7 +6687,7 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(1),
     Wait(1),
     // iscript 234, GndAttkInit
-    // L5400:
+    // L5903:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -6138,7 +6698,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(4),
     Wait(1),
-    Goto(5400),
+    Goto(5903),
     // iscript 234, Death
     ImageOverlay { image: ImageId(427), x: 0, y: 0 },
     DoMissileDamage,
@@ -6150,10 +6710,10 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(1),
     Wait(1),
     // iscript 249, GndAttkInit
-    // L5419:
+    // L5922:
     SpriteOverlay { sprite: SpriteId(309), x: 0, y: 0 },
     Wait(3),
-    Goto(5419),
+    Goto(5922),
     // iscript 249, Death
     ImageOverlay { image: ImageId(556), x: 0, y: 0 },
     DoMissileDamage,
@@ -6164,8 +6724,8 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     SignalOrder(1),
     Wait(1),
-    // iscript 235, GndAttkInit
-    // L5430:
+    // iscript 235, GndAttkInit; iscript 249, Disable (past its header's count)
+    // L5933:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -6188,7 +6748,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(10),
     Wait(1),
-    Goto(5430),
+    Goto(5933),
     // iscript 235, Death
     ImageOverlay { image: ImageId(427), x: 0, y: 0 },
     DoMissileDamage,
@@ -6233,16 +6793,16 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(1),
     Wait(1),
     // iscript 247, GndAttkInit
-    // L5492:
+    // L5995:
     Wait(3),
     SpriteUnderlay { sprite: SpriteId(351), x: 0, y: 0 },
-    Goto(5492),
+    Goto(5995),
     // iscript 247, Death
     ImageOverlay { image: ImageId(544), x: 0, y: 0 },
     DoMissileDamage,
     Wait(1),
     End,
-    // iscript 248, Init
+    // iscript 247, Disable (past its header's count); iscript 248, Init
     PlayFrame(17),
     Wait(2),
     PlayFrame(34),
@@ -6257,10 +6817,10 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(1),
     Wait(1),
     // iscript 239, GndAttkInit
-    // L5511:
+    // L6014:
     SpriteOverlay { sprite: SpriteId(309), x: 0, y: 0 },
     Wait(2),
-    Goto(5511),
+    Goto(6014),
     // iscript 239, Death
     PlaySound(9),
     ImageOverlay { image: ImageId(530), x: 0, y: 0 },
@@ -6276,7 +6836,8 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 242, GndAttkInit
     SpriteOverlay { sprite: SpriteId(310), x: 0, y: 0 },
     Wait(1),
-    // L5526:
+    // iscript 242, Disable (past its header's count)
+    // L6029:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -6285,8 +6846,8 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    Goto(5526),
-    // iscript 242, Death
+    Goto(6029),
+    // iscript 239, Enable (past its header's count); iscript 242, Death
     ImageOverlay { image: ImageId(440), x: 0, y: 0 },
     DoMissileDamage,
     Wait(1),
@@ -6297,10 +6858,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     SignalOrder(1),
     // iscript 232, GndAttkInit
-    // L5543:
+    // L6046:
     Wait(2),
     SpriteOverlay { sprite: SpriteId(373), x: 0, y: 0 },
-    Goto(5543),
+    Goto(6046),
     // iscript 232, Death
     ImageOverlay { image: ImageId(442), x: 0, y: 0 },
     DoMissileDamage,
@@ -6313,11 +6874,11 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(1),
     Wait(1),
     // iscript 240, GndAttkInit
-    // L5555:
+    // L6058:
     SpriteOverlay { sprite: SpriteId(309), x: 0, y: 0 },
     Wait(3),
-    Goto(5555),
-    // iscript 240, Death
+    Goto(6058),
+    // iscript 232, Disable (past its header's count); iscript 240, Death
     PlaySound(9),
     ImageOverlay { image: ImageId(530), x: 0, y: 0 },
     DoMissileDamage,
@@ -6327,8 +6888,8 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     Wait(1),
     SignalOrder(1),
-    // iscript 267, GndAttkInit
-    Goto(7493),
+    // iscript 267, GndAttkInit; iscript 240, Enable (past its header's count)
+    Goto(8009),
     // iscript 267, Death
     SpriteOverlay { sprite: SpriteId(365), x: 0, y: 0 },
     DoMissileDamage,
@@ -6353,7 +6914,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(5),
     Wait(1),
     End,
-    // iscript 231, Init
+    // iscript 231, Init; iscript 255, Enable (past its header's count)
     Wait(1),
     SignalOrder(1),
     Wait(1),
@@ -6411,7 +6972,7 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(1),
     Wait(1),
     // iscript 264, GndAttkInit
-    // L5640:
+    // L6143:
     SpriteOverlay { sprite: SpriteId(367), x: 0, y: 0 },
     PlayFrame(0),
     Wait(1),
@@ -6442,12 +7003,12 @@ pub static INSTRS: [Instr; 9763] = [
     SpriteOverlay { sprite: SpriteId(367), x: 0, y: 0 },
     PlayFrame(9),
     Wait(1),
-    Goto(5640),
+    Goto(6143),
     // iscript 264, SpecialState1
     PlaySoundBetween { min: 91, max: 92 },
     SpriteOverlay { sprite: SpriteId(365), x: 0, y: 0 },
     DoMissileDamage,
-    Goto(5640),
+    Goto(6143),
     // iscript 264, Death
     PlaySound(93),
     SpriteOverlay { sprite: SpriteId(365), x: 0, y: 0 },
@@ -6461,7 +7022,7 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(1),
     Wait(1),
     // iscript 266, GndAttkInit
-    // L5685:
+    // L6188:
     SpriteOverlay { sprite: SpriteId(368), x: 0, y: 0 },
     PlayFrame(0),
     Wait(1),
@@ -6475,7 +7036,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(3),
     Wait(1),
     SpriteOverlay { sprite: SpriteId(368), x: 0, y: 0 },
-    Goto(5685),
+    Goto(6188),
     // iscript 266, Death
     PlaySound(79),
     SpriteOverlay { sprite: SpriteId(365), x: 0, y: 0 },
@@ -6585,40 +7146,40 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 94, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(265), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 94, Built; iscript 94, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 94, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 94, IsWorking
     ImageOverlay { image: ImageId(264), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 95, Init
     PlayFrame(0),
     // iscript 95, IsWorking
-    // L5806:
+    // L6309:
     Wait(2),
     TempRemoveGraphicStart,
     WaitRandom { min: 2, max: 5 },
     TempRemoveGraphicEnd,
-    Goto(5806),
+    Goto(6309),
     // iscript 95, Death; iscript 95, Landing; iscript 95, LiftOff; iscript 95, WorkingToIdle; iscript 95, Disable
     Wait(1),
     End,
     // iscript 96, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(267), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 96, Built; iscript 96, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 96, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 96, IsWorking
-    // L5820:
+    // L6323:
     PlayFrame(7),
     Wait(4),
     PlayFrame(8),
@@ -6633,7 +7194,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(7),
     Wait(2),
-    Goto(5820),
+    Goto(6323),
     // iscript 96, LiftOff
     NoBreakCodeStart,
     PlaySound(471),
@@ -6646,10 +7207,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(4),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 96, SpecialState1
     PlayFrame(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 96, Landing
     NoBreakCodeStart,
     Wait(15),
@@ -6665,47 +7226,47 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 96, Disable
-    Goto(7493),
+    Goto(8009),
     // iscript 97, Init
     ImageUnderlay { image: ImageId(270), x: 0, y: 0 },
     // iscript 97, Built; iscript 97, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 97, IsWorking
     ImageOverlay { image: ImageId(269), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 97, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 98, Init; iscript 98, IsWorking
-    // L5872:
+    // L6375:
     PlayFrame(0),
     Wait(3),
     PlayFrame(1),
     Wait(3),
     PlayFrame(2),
     Wait(3),
-    Goto(5872),
+    Goto(6375),
     // iscript 98, Death; iscript 98, Landing; iscript 98, LiftOff; iscript 98, WorkingToIdle; iscript 98, Disable
     Wait(1),
     End,
     // iscript 99, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(274), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 99, Built
     ImageOverlay { image: ImageId(273), x: 0, y: 0 },
     // iscript 99, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 99, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 99, Landing
     ImageOverlay { image: ImageId(272), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 100, Init
     PlayFrame(0),
     Wait(2),
@@ -6715,7 +7276,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     // iscript 100, IsWorking
     PlayFrame(3),
-    Goto(7493),
+    Goto(8009),
     // iscript 100, LiftOff
     PlayFrame(2),
     Wait(2),
@@ -6728,11 +7289,11 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 101, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 101, Landing
     Wait(13),
     // iscript 101, IsWorking; iscript 101, WorkingToIdle
-    // L5910:
+    // L6413:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -6753,7 +7314,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(9),
     Wait(2),
-    Goto(5910),
+    Goto(6413),
     // iscript 101, Death
     Wait(1),
     End,
@@ -6761,13 +7322,13 @@ pub static INSTRS: [Instr; 9763] = [
     ImageUnderlay { image: ImageId(277), x: 0, y: 0 },
     // iscript 102, Built; iscript 102, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 102, IsWorking
     ImageOverlay { image: ImageId(276), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 102, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 102, LiftOff
     NoBreakCodeStart,
     PlaySound(471),
@@ -6780,10 +7341,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(4),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 102, SpecialState1
     PlayFrame(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 102, Landing
     NoBreakCodeStart,
     Wait(18),
@@ -6799,9 +7360,9 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 103, Init; iscript 103, IsWorking
-    // L5969:
+    // L6472:
     PlayFrame(0),
     TempRemoveGraphicEnd,
     Wait(4),
@@ -6851,26 +7412,26 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     TempRemoveGraphicStart,
     Wait(1),
-    Goto(5969),
+    Goto(6472),
     // iscript 103, Death; iscript 103, Walking; iscript 103, WalkingToIdle; iscript 103, SpecialState1; iscript 103, Landing; iscript 103, LiftOff; iscript 103, WorkingToIdle; iscript 103, Disable
     Wait(1),
     End,
     // iscript 105, Init
     ImageUnderlay { image: ImageId(280), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 105, Built
     ImageOverlay { image: ImageId(279), x: 0, y: 0 },
     // iscript 105, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 105, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 105, Disable
-    Goto(7493),
+    Goto(8009),
     // iscript 106, Init; iscript 106, IsWorking; iscript 106, WorkingToIdle
-    // L6030:
+    // L6533:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -6883,7 +7444,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(5),
     Wait(2),
-    Goto(6030),
+    Goto(6533),
     // iscript 106, Death
     Wait(1),
     End,
@@ -6891,18 +7452,18 @@ pub static INSTRS: [Instr; 9763] = [
     ImageUnderlay { image: ImageId(284), x: 0, y: 0 },
     // iscript 107, Built; iscript 107, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 107, IsWorking
     ImageOverlay { image: ImageId(283), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 107, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 107, Landing
     ImageOverlay { image: ImageId(282), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 107, Disable
-    Goto(7493),
+    Goto(8009),
     // iscript 108, Init
     PlayFrame(0),
     Wait(2),
@@ -6914,7 +7475,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     // iscript 108, IsWorking; iscript 108, WorkingToIdle
     PlayFrame(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 108, LiftOff
     PlayFrame(3),
     Wait(2),
@@ -6930,12 +7491,12 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 109, Init
     PlayFrame(0),
     // iscript 109, IsWorking
-    // L6076:
+    // L6579:
     TempRemoveGraphicEnd,
     Wait(5),
     TempRemoveGraphicStart,
     Wait(5),
-    Goto(6076),
+    Goto(6579),
     // iscript 109, Death; iscript 109, Landing; iscript 109, LiftOff; iscript 109, WorkingToIdle; iscript 109, Disable
     Wait(1),
     End,
@@ -6943,16 +7504,16 @@ pub static INSTRS: [Instr; 9763] = [
     ImageUnderlay { image: ImageId(291), x: 0, y: 0 },
     // iscript 113, Built; iscript 113, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 113, IsWorking
     ImageOverlay { image: ImageId(290), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 113, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 113, Landing
     ImageOverlay { image: ImageId(289), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 114, Init
     PlayFrame(0),
     Wait(2),
@@ -6964,7 +7525,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     // iscript 114, IsWorking
     PlayFrame(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 114, LiftOff
     PlayFrame(3),
     Wait(2),
@@ -6980,30 +7541,31 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 115, Init
     PlayFrame(0),
     // iscript 115, IsWorking
-    // L6113:
+    // L6616:
     TempRemoveGraphicEnd,
+    // L6617:
     Wait(5),
     TempRemoveGraphicStart,
     Wait(5),
-    Goto(6113),
+    Goto(6616),
     // iscript 115, Death; iscript 115, Landing; iscript 115, LiftOff; iscript 115, WorkingToIdle; iscript 115, Disable
     Wait(1),
     End,
     // iscript 111, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(287), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 111, Built; iscript 111, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 111, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 111, IsWorking
     ImageOverlay { image: ImageId(286), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 111, Disable
-    Goto(7493),
+    Goto(8009),
     // iscript 111, LiftOff
     NoBreakCodeStart,
     PlaySound(471),
@@ -7018,10 +7580,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(5),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 111, SpecialState1
     PlayFrame(5),
-    Goto(7493),
+    Goto(8009),
     // iscript 111, Landing
     NoBreakCodeStart,
     Wait(15),
@@ -7039,36 +7601,36 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 112, Init; iscript 112, IsWorking
-    // L6163:
+    // L6666:
     PlayFrame(0),
     Wait(5),
     PlayFrame(1),
     Wait(5),
     PlayFrame(2),
     Wait(5),
-    Goto(6163),
+    Goto(6666),
     // iscript 112, Death; iscript 112, Walking; iscript 112, WalkingToIdle; iscript 112, SpecialState1; iscript 112, Landing; iscript 112, LiftOff; iscript 112, WorkingToIdle; iscript 112, Disable
     Wait(1),
     End,
     // iscript 117, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(295), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 117, Built; iscript 117, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 117, AlmostBuilt
     PlayFrame(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 117, Landing
     ImageOverlay { image: ImageId(294), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 117, Disable
-    Goto(7493),
+    Goto(8009),
     // iscript 117, IsWorking
-    // L6182:
+    // L6685:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -7077,7 +7639,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(3),
     Wait(1),
-    Goto(6182),
+    Goto(6685),
     // iscript 118, Init
     PlayFrame(0),
     Wait(2),
@@ -7087,7 +7649,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     // iscript 118, IsWorking
     PlayFrame(3),
-    Goto(7493),
+    Goto(8009),
     // iscript 118, LiftOff
     PlayFrame(2),
     Wait(2),
@@ -7101,22 +7663,22 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 119, Init
     PlayFrame(2),
     ImageUnderlay { image: ImageId(298), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 119, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 119, Built
     ImageOverlay { image: ImageId(297), x: 0, y: 0 },
     // iscript 119, WorkingToIdle
     PlayFrame(2),
-    Goto(7493),
+    Goto(8009),
     // iscript 120, Init
     PlayFrame(0),
     // iscript 120, Built; iscript 120, IsWorking; iscript 120, WorkingToIdle
-    // L6216:
+    // L6719:
     Wait(1),
     TurnOnceClockwise,
-    Goto(6216),
+    Goto(6719),
     // iscript 120, Death
     Wait(1),
     End,
@@ -7128,23 +7690,23 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(13),
     IgnoreRest,
     // iscript 120, GndAttkToIdle; iscript 120, AirAttkToIdle
-    Goto(6216),
+    Goto(6719),
     // iscript 128, Init
     ImageUnderlay { image: ImageId(315), x: 0, y: 0 },
     // iscript 128, Built; iscript 128, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 128, IsWorking
     ImageOverlay { image: ImageId(314), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 128, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 128, Landing
     ImageOverlay { image: ImageId(313), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 128, Disable
-    Goto(7493),
+    Goto(8009),
     // iscript 129, Init
     PlayFrame(0),
     Wait(2),
@@ -7156,7 +7718,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     // iscript 129, IsWorking
     PlayFrame(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 129, LiftOff
     PlayFrame(3),
     Wait(2),
@@ -7172,40 +7734,40 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 130, Init
     PlayFrame(0),
     // iscript 130, IsWorking
-    // L6259:
+    // L6762:
     TempRemoveGraphicEnd,
     Wait(5),
     TempRemoveGraphicStart,
     Wait(5),
-    Goto(6259),
+    Goto(6762),
     // iscript 130, Death; iscript 130, Landing; iscript 130, LiftOff; iscript 130, WorkingToIdle; iscript 130, Disable
     Wait(1),
     End,
     // iscript 131, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 131, Walking
-    CurrentDirectionConditionalJump { angle: 128, tolerance: 32, target: 6272 },
-    // L6269:
+    CurrentDirectionConditionalJump { angle: 128, tolerance: 32, target: 6775 },
+    // L6772:
     SpriteOverlay { sprite: SpriteId(309), x: 0, y: 10 },
     Wait(3),
-    Goto(6269),
-    // L6272:
+    Goto(6772),
+    // L6775:
     Wait(3),
     SpriteOverlay { sprite: SpriteId(309), x: 0, y: -10 },
-    Goto(6272),
+    Goto(6775),
     // iscript 131, WarpIn
     Wait(125),
     Wait(125),
     SignalOrder(2),
-    Goto(7493),
+    Goto(8009),
     // iscript 131, SpecialState1
     CastSpell,
     SignalOrder(1),
     TempRemoveGraphicStart,
     ImageOverlay { image: ImageId(428), x: 0, y: 0 },
     SpriteOverlay { sprite: SpriteId(267), x: 0, y: -42 },
-    Goto(7493),
+    Goto(8009),
     // iscript 131, Death
     ImageOverlay { image: ImageId(428), x: 0, y: 0 },
     Wait(1),
@@ -7214,9 +7776,9 @@ pub static INSTRS: [Instr; 9763] = [
     ImageUnderlay { image: ImageId(303), x: 0, y: 0 },
     // iscript 121, Built; iscript 121, LiftOff; iscript 121, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 121, IsWorking
-    // L6291:
+    // L6794:
     PlayFrame(1),
     Wait(3),
     PlayFrame(2),
@@ -7227,13 +7789,13 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(3),
     PlayFrame(0),
     Wait(3),
-    Goto(6291),
+    Goto(6794),
     // iscript 121, AlmostBuilt
     PlayFrame(6),
-    Goto(7493),
+    Goto(8009),
     // iscript 121, Landing
     ImageOverlay { image: ImageId(302), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 122, Init
     PlayFrame(0),
     Wait(2),
@@ -7245,7 +7807,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     // iscript 122, IsWorking
     PlayFrame(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 122, LiftOff
     PlayFrame(3),
     Wait(2),
@@ -7262,10 +7824,10 @@ pub static INSTRS: [Instr; 9763] = [
     ImageUnderlay { image: ImageId(305), x: 0, y: 0 },
     // iscript 123, Built
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 123, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 124, Init
     PlayFrame(0),
     Wait(1),
@@ -7283,7 +7845,7 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 125, Init
     ImageUnderlay { image: ImageId(308), x: 0, y: 0 },
     PlayFrame(1),
-    // L6346:
+    // L6849:
     Wait(5),
     WaitRandom { min: 5, max: 50 },
     CreateGasOverlays(0),
@@ -7299,24 +7861,24 @@ pub static INSTRS: [Instr; 9763] = [
     CreateGasOverlays(1),
     WaitRandom { min: 5, max: 50 },
     CreateGasOverlays(2),
-    Goto(6346),
+    Goto(6849),
     // iscript 125, Built; iscript 125, WorkingToIdle
     PlayFrame(0),
     Wait(5),
-    // L6364:
+    // L6867:
     CreateGasOverlays(0),
     Wait(20),
     WaitRandom { min: 5, max: 100 },
-    Goto(6364),
+    Goto(6867),
     // iscript 125, SpecialState1
     PlayFrame(2),
-    Goto(6346),
+    Goto(6849),
     // iscript 125, SpecialState2
     PlayFrame(3),
-    Goto(6346),
+    Goto(6849),
     // iscript 125, AlmostBuilt
     PlayFrame(4),
-    Goto(6346),
+    Goto(6849),
     // iscript 125, Death
     PlaySound(7),
     SpriteOverlay { sprite: SpriteId(272), x: 0, y: 0 },
@@ -7326,10 +7888,10 @@ pub static INSTRS: [Instr; 9763] = [
     ImageUnderlay { image: ImageId(311), x: 0, y: 0 },
     // iscript 126, Built; iscript 126, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 126, IsWorking
     ImageOverlay { image: ImageId(310), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 126, LiftOff
     NoBreakCodeStart,
     PlaySound(471),
@@ -7342,10 +7904,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(5),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 126, SpecialState1
     PlayFrame(5),
-    Goto(7493),
+    Goto(8009),
     // iscript 126, Landing
     NoBreakCodeStart,
     Wait(18),
@@ -7359,19 +7921,19 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 126, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 127, Init
     PlayFrame(0),
     // iscript 127, IsWorking
-    // L6413:
+    // L6916:
     TempRemoveGraphicEnd,
     Wait(5),
     TempRemoveGraphicStart,
     Wait(5),
-    Goto(6413),
+    Goto(6916),
     // iscript 127, Death; iscript 127, Walking; iscript 127, WalkingToIdle; iscript 127, SpecialState1; iscript 127, Landing; iscript 127, LiftOff; iscript 127, WorkingToIdle; iscript 127, Disable
     Wait(1),
     End,
@@ -7379,13 +7941,13 @@ pub static INSTRS: [Instr; 9763] = [
     ImageUnderlay { image: ImageId(321), x: 0, y: 0 },
     // iscript 134, Built; iscript 134, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 134, AlmostBuilt
     PlayFrame(5),
-    Goto(7493),
+    Goto(8009),
     // iscript 134, IsWorking
     ImageOverlay { image: ImageId(320), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 134, LiftOff
     NoBreakCodeStart,
     PlaySound(471),
@@ -7398,10 +7960,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(3),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 134, SpecialState1
     PlayFrame(3),
-    Goto(7493),
+    Goto(8009),
     // iscript 134, Landing
     NoBreakCodeStart,
     Wait(20),
@@ -7417,21 +7979,21 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 135, Init; iscript 135, Walking; iscript 135, WalkingToIdle; iscript 135, Landing; iscript 135, LiftOff; iscript 135, IsWorking
-    // L6456:
+    // L6959:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
     Wait(2),
-    Goto(6456),
+    Goto(6959),
     // iscript 135, Death; iscript 135, SpecialState1; iscript 135, WorkingToIdle; iscript 135, Disable
     Wait(1),
     End,
     // iscript 209, Init
-    // L6465:
+    // L6968:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -7440,23 +8002,23 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    Goto(6465),
+    Goto(6968),
     // iscript 213, Init
     PlayFrame(0),
     ImageOverlay { image: ImageId(357), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 136, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(324), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 136, Built
     ImageOverlay { image: ImageId(323), x: 0, y: 0 },
     // iscript 136, WorkingToIdle
     PlayFrame(0),
-    Goto(7493),
-    // iscript 136, AlmostBuilt
+    Goto(8009),
+    // iscript 213, Enable (past its header's count); iscript 136, AlmostBuilt
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 136, LiftOff
     NoBreakCodeStart,
     PlaySound(471),
@@ -7469,10 +8031,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(4),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 136, SpecialState1
     PlayFrame(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 136, Landing
     NoBreakCodeStart,
     Wait(25),
@@ -7488,14 +8050,14 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     SignalOrder(16),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 136, Disable
-    Goto(7493),
+    Goto(8009),
     // iscript 137, Init; iscript 137, WorkingToIdle; iscript 137, Disable
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 137, IsWorking
-    // L6517:
+    // L7020:
     PlayFrame(0),
     Wait(5),
     PlayFrame(1),
@@ -7508,14 +8070,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(5),
     PlayFrame(5),
     Wait(5),
-    Goto(6517),
+    Goto(7020),
     // iscript 137, Death; iscript 137, SpecialState1
     Wait(1),
     End,
     // iscript 66, Init
     ImageUnderlay { image: ImageId(219), x: 0, y: 42 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 66, Death
     PlaySound(177),
     ImageOverlay { image: ImageId(333), x: 0, y: 0 },
@@ -7523,20 +8085,20 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 66, GndAttkInit; iscript 66, GndAttkRpt
     ImageOverlay { image: ImageId(446), x: 0, y: 0 },
-    Goto(7495),
+    Goto(8011),
     // iscript 66, AirAttkInit; iscript 66, AirAttkRpt
     ImageOverlay { image: ImageId(446), x: 0, y: 0 },
-    Goto(7499),
+    Goto(8015),
     // iscript 66, Walking
     ImageOverlay { image: ImageId(220), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 66, CastSpell
     ImageOverlayOriginal(ImageId(543)),
-    Goto(7493),
+    Goto(8009),
     // iscript 68, Init
     ImageUnderlay { image: ImageId(224), x: 0, y: 42 },
     PlayFrame(0),
-    Goto(7484),
+    Goto(8000),
     // iscript 68, Death
     PlaySound(210),
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
@@ -7545,18 +8107,19 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 68, Walking
     ImageOverlay { image: ImageId(225), x: 0, y: 0 },
     SetVerticalPosition(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 69, Init
     ImageUnderlay { image: ImageId(227), x: 0, y: 0 },
     // iscript 69, WalkingToIdle
-    // L6558:
+    // L7061:
     PlayFrame(34),
-    // L6559:
+    // iscript 69, Disable (past its header's count)
+    // L7062:
     WaitRandom { min: 63, max: 75 },
-    RandomConditionalJump { chance: 25, target: 6572 },
-    RandomConditionalJump { chance: 128, target: 6563 },
-    Goto(6559),
-    // L6563:
+    RandomConditionalJump { chance: 25, target: 7075 },
+    RandomConditionalJump { chance: 128, target: 7066 },
+    Goto(7062),
+    // L7066:
     PlayFrame(51),
     Wait(1),
     PlayFrame(68),
@@ -7565,11 +8128,11 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(51),
     Wait(1),
-    Goto(6558),
-    // L6572:
+    Goto(7061),
+    // L7075:
     PlayFrame(0),
     Wait(1),
-    RandomConditionalJump { chance: 192, target: 6604 },
+    RandomConditionalJump { chance: 192, target: 7107 },
     TurnCounterClockwise(2),
     Wait(3),
     TurnCounterClockwise(2),
@@ -7598,17 +8161,17 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(3),
     TurnCounterClockwise(2),
     Wait(3),
-    Goto(6558),
-    // L6604:
+    Goto(7061),
+    // L7107:
     Wait(13),
-    Goto(6558),
+    Goto(7061),
     // iscript 69, Death
     PlaySoundBetween { min: 296, max: 298 },
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 69, Walking
-    // L6610:
+    // L7113:
     Move(4),
     Wait(1),
     PlayFrame(51),
@@ -7633,7 +8196,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(34),
-    Goto(6610),
+    Goto(7113),
     // iscript 69, GndAttkInit
     PlayFrame(0),
     // iscript 69, GndAttkRpt
@@ -7651,18 +8214,18 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     IgnoreRest,
     // iscript 69, GndAttkToIdle
-    Goto(6558),
+    Goto(7061),
     // iscript 70, Init
     ImageUnderlay { image: ImageId(229), x: 0, y: 0 },
     // iscript 70, WalkingToIdle
-    // L6651:
+    // L7154:
     PlayFrame(51),
-    // L6652:
+    // L7155:
     WaitRandom { min: 63, max: 75 },
-    RandomConditionalJump { chance: 25, target: 6665 },
-    RandomConditionalJump { chance: 128, target: 6656 },
-    Goto(6652),
-    // L6656:
+    RandomConditionalJump { chance: 25, target: 7168 },
+    RandomConditionalJump { chance: 128, target: 7159 },
+    Goto(7155),
+    // L7159:
     PlayFrame(68),
     Wait(1),
     PlayFrame(85),
@@ -7671,14 +8234,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(68),
     Wait(1),
-    Goto(6651),
-    // L6665:
+    Goto(7154),
+    // L7168:
     PlayFrame(0),
     Wait(1),
     PlayFrame(17),
     Wait(1),
     PlayFrame(34),
-    RandomConditionalJump { chance: 192, target: 6700 },
+    RandomConditionalJump { chance: 192, target: 7203 },
     TurnCounterClockwise(2),
     Wait(3),
     TurnCounterClockwise(2),
@@ -7707,15 +8270,15 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(3),
     TurnCounterClockwise(2),
     Wait(3),
-    Goto(6701),
-    // L6700:
+    Goto(7204),
+    // L7203:
     Wait(13),
-    // L6701:
+    // L7204:
     PlayFrame(17),
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(6651),
+    Goto(7154),
     // iscript 70, Death
     PlaySound(238),
     // iscript 72, Init
@@ -7740,7 +8303,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 70, Walking
-    // L6727:
+    // L7230:
     Move(4),
     Wait(1),
     PlayFrame(68),
@@ -7768,7 +8331,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(51),
-    Goto(6727),
+    Goto(7230),
     // iscript 70, SpecialState1
     PlayFrame(0),
     Wait(1),
@@ -7776,7 +8339,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(34),
     Wait(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 70, GndAttkInit; iscript 70, AirAttkInit
     PlayFrame(0),
     Wait(1),
@@ -7795,12 +8358,12 @@ pub static INSTRS: [Instr; 9763] = [
     GotoRepeatAttack,
     IgnoreRest,
     // iscript 70, GndAttkToIdle; iscript 70, AirAttkToIdle
-    // L6777:
+    // L7280:
     PlayFrame(17),
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(6651),
+    Goto(7154),
     // iscript 70, CastSpell
     NoBreakCodeStart,
     Wait(1),
@@ -7812,7 +8375,7 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     SignalOrder(2),
-    Goto(6777),
+    Goto(7280),
     // iscript 71, Init
     PlayFrame(0),
     Wait(50),
@@ -7827,14 +8390,14 @@ pub static INSTRS: [Instr; 9763] = [
     ImageUnderlay { image: ImageId(236), x: 0, y: 0 },
     // iscript 75, WalkingToIdle
     PlayFrame(119),
-    Goto(7493),
+    Goto(8009),
     // iscript 75, Death
     PlaySound(8),
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 75, Walking
-    // L6808:
+    // L7311:
     Move(6),
     Wait(1),
     PlayFrame(136),
@@ -7865,13 +8428,13 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(119),
-    Goto(6808),
+    Goto(7311),
     // iscript 76, Init; iscript 76, GndAttkToIdle; iscript 76, AirAttkToIdle; iscript 76, WalkingToIdle
-    // L6839:
+    // L7342:
     PlayFrame(119),
-    Goto(7493),
+    Goto(8009),
     // iscript 76, Walking
-    // L6841:
+    // L7344:
     Move(0),
     Wait(1),
     PlayFrame(136),
@@ -7902,7 +8465,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(0),
     Wait(1),
     PlayFrame(119),
-    Goto(6841),
+    Goto(7344),
     // iscript 76, GndAttkInit; iscript 76, GndAttkRpt
     PlayFrame(170),
     PlaySound(70),
@@ -7917,23 +8480,23 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(170),
     Wait(1),
     GotoRepeatAttack,
-    Goto(6839),
+    Goto(7342),
     // iscript 76, AirAttkInit; iscript 76, AirAttkRpt
     Wait(1),
     AttackWith(2),
     GotoRepeatAttack,
-    Goto(6839),
+    Goto(7342),
     // iscript 78, Init
     ImageUnderlay { image: ImageId(240), x: 0, y: 0 },
     // iscript 78, WalkingToIdle
-    // L6891:
+    // L7394:
     PlayFrame(68),
-    // L6892:
+    // L7395:
     WaitRandom { min: 63, max: 75 },
-    RandomConditionalJump { chance: 25, target: 6905 },
-    RandomConditionalJump { chance: 128, target: 6896 },
-    Goto(6892),
-    // L6896:
+    RandomConditionalJump { chance: 25, target: 7408 },
+    RandomConditionalJump { chance: 128, target: 7399 },
+    Goto(7395),
+    // L7399:
     PlayFrame(85),
     Wait(1),
     PlayFrame(102),
@@ -7942,14 +8505,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(85),
     Wait(1),
-    Goto(6891),
-    // L6905:
+    Goto(7394),
+    // L7408:
     PlayFrame(0),
     Wait(1),
     PlayFrame(17),
     Wait(1),
     PlayFrame(34),
-    RandomConditionalJump { chance: 192, target: 6940 },
+    RandomConditionalJump { chance: 192, target: 7443 },
     TurnCounterClockwise(2),
     Wait(3),
     TurnCounterClockwise(2),
@@ -7978,15 +8541,15 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(3),
     TurnCounterClockwise(2),
     Wait(3),
-    Goto(6941),
-    // L6940:
+    Goto(7444),
+    // L7443:
     Wait(13),
-    // L6941:
+    // L7444:
     PlayFrame(17),
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(6891),
+    Goto(7394),
     // iscript 78, Death
     PlaySoundBetween { min: 276, max: 277 },
     // iscript 80, Init
@@ -8011,7 +8574,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 78, Walking
-    // L6967:
+    // L7470:
     Move(4),
     Wait(1),
     PlayFrame(85),
@@ -8039,7 +8602,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(68),
-    Goto(6967),
+    Goto(7470),
     // iscript 78, GndAttkInit; iscript 78, AirAttkInit
     PlayFrame(0),
     Wait(1),
@@ -8071,7 +8634,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(6891),
+    Goto(7394),
     // iscript 81, Init
     SpriteOverlay { sprite: SpriteId(380), x: 0, y: 0 },
     Wait(6),
@@ -8093,7 +8656,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(63),
     Wait(63),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 81, Death
     Wait(1),
     End,
@@ -8108,7 +8671,7 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 82, Init
     ImageUnderlay { image: ImageId(244), x: 0, y: 42 },
     PlayFrame(0),
-    Goto(7484),
+    Goto(8000),
     // iscript 82, Death
     PlaySound(257),
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
@@ -8117,11 +8680,11 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 82, Walking
     ImageOverlay { image: ImageId(245), x: 0, y: 0 },
     SetVerticalPosition(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 84, Init
     ImageUnderlay { image: ImageId(248), x: 0, y: 7 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 84, Death
     PlaySound(369),
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
@@ -8131,17 +8694,17 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     ImageOverlay { image: ImageId(249), x: 0, y: 0 },
     SetVerticalPosition(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 84, AlmostBuilt
     SetVerticalPosition(0),
     Wait(1),
-    // L7077:
+    // L7580:
     PlayFrame(34),
     UseWeapon(WeaponId(14)),
     Wait(1),
     PlayFrame(17),
     WaitRandom { min: 8, max: 10 },
-    Goto(7077),
+    Goto(7580),
     // iscript 84, GndAttkInit; iscript 84, GndAttkRpt
     SetVerticalPosition(0),
     Wait(1),
@@ -8151,10 +8714,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(17),
     Wait(1),
     GotoRepeatAttack,
-    Goto(7493),
+    Goto(8009),
     // iscript 84, GndAttkToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 92, StarEditInit
     ImageOverlayUseLo { image: ImageId(254), lo_table: 2, index: 0 },
     // iscript 92, Init
@@ -8175,7 +8738,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(5),
     Wait(38),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 92, Death
     PlaySound(317),
     ImageOverlay { image: ImageId(333), x: 0, y: 0 },
@@ -8195,7 +8758,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     Wait(5),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 93, Init
     PlayFrame(17),
     Wait(1),
@@ -8214,7 +8777,7 @@ pub static INSTRS: [Instr; 9763] = [
     SetFlingyDirection(28),
     PlayFrame(0),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 93, GndAttkInit; iscript 93, GndAttkRpt
     Wait(1),
     NoBreakCodeStart,
@@ -8227,7 +8790,7 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     IgnoreRest,
-    Goto(7493),
+    Goto(8009),
     // iscript 93, SpecialState2
     SetFlingyDirection(12),
     PlaySound(318),
@@ -8240,7 +8803,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(34),
     Wait(3),
     PlayFrame(17),
-    Goto(7493),
+    Goto(8009),
     // iscript 90, StarEditInit
     SetFlingyDirection(12),
     ImageOverlayUseLo { image: ImageId(251), lo_table: 2, index: 0 },
@@ -8250,14 +8813,14 @@ pub static INSTRS: [Instr; 9763] = [
     SetFlingyDirection(12),
     // iscript 90, WalkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 90, Death
     PlaySound(317),
     ImageOverlay { image: ImageId(333), x: 0, y: 0 },
     Wait(3),
     End,
     // iscript 90, Walking
-    // L7184:
+    // L7687:
     Move(4),
     Wait(1),
     PlayFrame(0),
@@ -8267,11 +8830,25 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(34),
-    Goto(7184),
+    Goto(7687),
+    // iscript 160, Enable (past its header's count)
+    Nop,
+    TurnClockwise(121),
+    AttackShiftProjectiles(117),
+    PlayFrame(0),
+    PlayFrame(30001),
+    PlayFrame(0),
+    PlayFrame(31162),
+    PlayFrame(0),
+    PlayFrame(31162),
+    Nop,
+    Nop,
+    Nop,
+    Nop,
     // iscript 91, Init
     Wait(1),
     SetFlingyDirection(12),
-    Goto(7493),
+    Goto(8009),
     // iscript 91, GndAttkInit; iscript 91, GndAttkRpt
     Wait(1),
     NoBreakCodeStart,
@@ -8281,18 +8858,19 @@ pub static INSTRS: [Instr; 9763] = [
     AttackWith(1),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(7493),
+    Goto(8009),
     // iscript 77, Init
     ImageUnderlay { image: ImageId(238), x: 0, y: 0 },
     // iscript 77, WalkingToIdle
-    // L7207:
+    // L7723:
     PlayFrame(51),
-    // L7208:
+    // iscript 77, Disable (past its header's count)
+    // L7724:
     WaitRandom { min: 63, max: 75 },
-    RandomConditionalJump { chance: 25, target: 7221 },
-    RandomConditionalJump { chance: 128, target: 7212 },
-    Goto(7208),
-    // L7212:
+    RandomConditionalJump { chance: 25, target: 7737 },
+    RandomConditionalJump { chance: 128, target: 7728 },
+    Goto(7724),
+    // L7728:
     PlayFrame(68),
     Wait(1),
     PlayFrame(85),
@@ -8301,14 +8879,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(68),
     Wait(1),
-    Goto(7207),
-    // L7221:
+    Goto(7723),
+    // L7737:
     PlayFrame(0),
     Wait(1),
     PlayFrame(17),
     Wait(1),
     PlayFrame(34),
-    RandomConditionalJump { chance: 192, target: 7256 },
+    RandomConditionalJump { chance: 192, target: 7772 },
     TurnCounterClockwise(2),
     Wait(3),
     TurnCounterClockwise(2),
@@ -8337,22 +8915,22 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(3),
     TurnCounterClockwise(2),
     Wait(3),
-    Goto(7257),
-    // L7256:
+    Goto(7773),
+    // L7772:
     Wait(13),
-    // L7257:
+    // L7773:
     PlayFrame(17),
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(7207),
+    Goto(7723),
     // iscript 77, Death
     PlaySound(470),
     ImageOverlay { image: ImageId(231), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 77, Walking
-    // L7266:
+    // L7782:
     Move(4),
     Wait(1),
     PlayFrame(68),
@@ -8380,7 +8958,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(51),
-    Goto(7266),
+    Goto(7782),
     // iscript 77, SpecialState1
     PlayFrame(0),
     Wait(1),
@@ -8388,7 +8966,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(34),
     Wait(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 77, GndAttkInit; iscript 77, AirAttkInit
     PlayFrame(0),
     Wait(1),
@@ -8407,12 +8985,12 @@ pub static INSTRS: [Instr; 9763] = [
     GotoRepeatAttack,
     IgnoreRest,
     // iscript 77, GndAttkToIdle; iscript 77, AirAttkToIdle
-    // L7316:
+    // L7832:
     PlayFrame(17),
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(7207),
+    Goto(7723),
     // iscript 77, CastSpell
     NoBreakCodeStart,
     Wait(1),
@@ -8424,11 +9002,11 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     SignalOrder(2),
-    Goto(7316),
+    Goto(7832),
     // iscript 86, Init
     ImageUnderlay { image: ImageId(257), x: 0, y: 7 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 86, Death
     PlaySound(353),
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
@@ -8442,9 +9020,9 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 87, Init
     ImageUnderlay { image: ImageId(259), x: 0, y: 0 },
     // iscript 87, WalkingToIdle
-    // L7344:
+    // L7860:
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 87, Burrow
     NoBreakCodeStart,
     ImageOverlay { image: ImageId(423), x: 0, y: 0 },
@@ -8459,7 +9037,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     SignalOrder(4),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 87, UnBurrow
     NoBreakCodeStart,
     ImageUnderlay { image: ImageId(423), x: 0, y: 0 },
@@ -8473,9 +9051,9 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     SignalOrder(4),
     NoBreakCodeEnd,
-    Goto(7344),
+    Goto(7860),
     // iscript 87, Walking
-    // L7373:
+    // L7889:
     PlaySound(355),
     Move(16),
     Wait(1),
@@ -8501,11 +9079,11 @@ pub static INSTRS: [Instr; 9763] = [
     Move(16),
     Wait(1),
     PlayFrame(7),
-    Goto(7373),
+    Goto(7889),
     // iscript 87, SpecialState1
     CastSpell,
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 87, Death
     ImageOverlay { image: ImageId(429), x: 0, y: 0 },
     Wait(1),
@@ -8514,7 +9092,7 @@ pub static INSTRS: [Instr; 9763] = [
     ImageOverlay { image: ImageId(261), x: 0, y: 0 },
     ImageUnderlay { image: ImageId(262), x: 0, y: 42 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 88, CastSpell
     ImageOverlay { image: ImageId(539), x: 0, y: 0 },
     NoBreakCodeStart,
@@ -8523,7 +9101,7 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     SignalOrder(2),
-    Goto(7493),
+    Goto(8009),
     // iscript 88, Death
     PlaySound(348),
     ImageOverlay { image: ImageId(333), x: 0, y: 0 },
@@ -8531,46 +9109,46 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 89, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 138, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(326), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 138, SpecialState1
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 138, SpecialState2
     PlayFrame(2),
-    Goto(7493),
+    Goto(8009),
     // iscript 139, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(328), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 139, SpecialState1
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 139, SpecialState2
     PlayFrame(2),
-    Goto(7493),
+    Goto(8009),
     // iscript 140, Init; iscript 141, Init
     PlayFrame(0),
     ImageUnderlay { image: ImageId(331), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 140, SpecialState1
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 140, SpecialState2
     PlayFrame(2),
-    Goto(7493),
-    // iscript 203, Death; iscript 204, Death; iscript 205, Death; iscript 206, Death; iscript 148, Death; iscript 149, Death; iscript 366, Death; iscript 367, Death; iscript 164, Death; iscript 172, Death; iscript 175, Death; iscript 212, Death; iscript 210, Death; iscript 178, Death; iscript 178, Disable; iscript 184, Death; iscript 184, Disable; iscript 186, Death; iscript 186, Disable; iscript 169, Death; iscript 409, Death; iscript 409, Disable; iscript 3, Death; iscript 7, Death; iscript 211, Death; iscript 208, Death; iscript 380, Death; iscript 265, Death; iscript 269, Death; iscript 270, Death; iscript 259, Death; iscript 261, Death; iscript 262, Death; iscript 213, Death; iscript 209, Death; iscript 93, Death; iscript 91, Death; iscript 72, Death; iscript 76, Death; iscript 80, Death; iscript 89, Death; iscript 133, Death; iscript 250, Death; iscript 251, Death; iscript 291, Death; iscript 291, GndAttkInit; iscript 291, AirAttkInit; iscript 291, GndAttkRpt; iscript 291, AirAttkRpt; iscript 291, CastSpell; iscript 291, GndAttkToIdle; iscript 291, AirAttkToIdle; iscript 291, WalkingToIdle; iscript 291, AlmostBuilt; iscript 215, Death; iscript 297, Death; iscript 274, Death; iscript 300, Death; iscript 302, Death; iscript 303, Death; iscript 383, Death; iscript 384, Death; iscript 385, Death; iscript 386, Death; iscript 277, Death; iscript 278, Death; iscript 285, Death; iscript 281, Death; iscript 283, Death; iscript 284, Death; iscript 304, Death; iscript 313, Death; iscript 290, Death; iscript 290, GndAttkInit; iscript 290, AirAttkInit; iscript 290, GndAttkRpt; iscript 290, AirAttkRpt; iscript 290, CastSpell; iscript 290, GndAttkToIdle; iscript 290, AirAttkToIdle; iscript 290, WalkingToIdle; iscript 162, Death; iscript 162, GndAttkInit; iscript 162, AirAttkInit; iscript 162, GndAttkToIdle; iscript 162, AirAttkToIdle; iscript 162, WalkingToIdle; iscript 370, Death; iscript 370, GndAttkInit; iscript 370, AirAttkInit; iscript 370, CastSpell; iscript 370, GndAttkToIdle; iscript 370, AirAttkToIdle; iscript 370, WalkingToIdle; iscript 390, Death; iscript 391, Death; iscript 392, Death; iscript 393, Death; iscript 389, Death; iscript 394, Death; iscript 310, Death; iscript 309, Death; iscript 308, Death; iscript 275, Death; iscript 282, Death; iscript 273, Death; iscript 311, Death; iscript 307, Death; iscript 145, Death; iscript 83, Death; iscript 83, GndAttkInit; iscript 83, AirAttkInit; iscript 83, GndAttkToIdle; iscript 83, AirAttkToIdle; iscript 83, WalkingToIdle; iscript 33, Death; iscript 34, Death; iscript 315, Death; iscript 286, Death; iscript 305, Death; iscript 287, Death; iscript 316, Death; iscript 318, Death; iscript 317, Death; iscript 388, Death; iscript 411, Death; iscript 340, Death; iscript 341, Death; iscript 346, Death
-    // L7444:
+    Goto(8009),
+    // iscript 202, Enable (past its header's count); iscript 203, Death; iscript 204, Death; iscript 204, Enable (past its header's count); iscript 205, Death; iscript 205, Enable (past its header's count); iscript 206, Death; iscript 148, Death; iscript 149, Death; iscript 366, Death; iscript 367, Death; iscript 163, Enable (past its header's count); iscript 164, Death; iscript 172, Death; iscript 175, Death; iscript 212, Death; iscript 210, Death; iscript 178, Death; iscript 178, Disable; iscript 184, Death; iscript 184, Disable; iscript 186, Death; iscript 186, Disable; iscript 169, Death; iscript 409, Death; iscript 409, Disable; iscript 3, Death; iscript 7, Death; iscript 211, Death; iscript 208, Death; iscript 380, Death; iscript 265, Death; iscript 269, Death; iscript 270, Death; iscript 259, Death; iscript 261, Death; iscript 262, Death; iscript 213, Death; iscript 209, Death; iscript 93, Death; iscript 91, Death; iscript 72, Death; iscript 73, Enable (past its header's count); iscript 76, Death; iscript 80, Death; iscript 89, Death; iscript 133, Death; iscript 250, Death; iscript 251, Death; iscript 291, Death; iscript 291, GndAttkInit; iscript 291, AirAttkInit; iscript 291, GndAttkRpt; iscript 291, AirAttkRpt; iscript 291, CastSpell; iscript 291, GndAttkToIdle; iscript 291, AirAttkToIdle; iscript 291, WalkingToIdle; iscript 291, AlmostBuilt; iscript 291, Enable (past its header's count); iscript 215, Death; iscript 288, Disable (past its header's count); iscript 297, Death; iscript 274, Death; iscript 300, Death; iscript 302, Death; iscript 303, Death; iscript 383, Death; iscript 384, Death; iscript 385, Death; iscript 386, Death; iscript 277, Death; iscript 278, Death; iscript 285, Death; iscript 281, Death; iscript 283, Death; iscript 284, Death; iscript 304, Death; iscript 304, Disable (past its header's count); iscript 332, Disable (past its header's count); iscript 313, Death; iscript 290, Death; iscript 290, GndAttkInit; iscript 290, AirAttkInit; iscript 290, GndAttkRpt; iscript 290, AirAttkRpt; iscript 290, CastSpell; iscript 290, GndAttkToIdle; iscript 290, AirAttkToIdle; iscript 290, WalkingToIdle; iscript 162, Death; iscript 162, GndAttkInit; iscript 162, AirAttkInit; iscript 162, GndAttkToIdle; iscript 162, AirAttkToIdle; iscript 162, WalkingToIdle; iscript 370, Death; iscript 370, GndAttkInit; iscript 370, AirAttkInit; iscript 370, CastSpell; iscript 370, GndAttkToIdle; iscript 370, AirAttkToIdle; iscript 370, WalkingToIdle; iscript 390, Death; iscript 391, Death; iscript 392, Death; iscript 393, Death; iscript 389, Death; iscript 394, Death; iscript 310, Death; iscript 309, Death; iscript 308, Death; iscript 275, Death; iscript 282, Death; iscript 273, Death; iscript 311, Death; iscript 307, Death; iscript 145, Death; iscript 83, Death; iscript 83, GndAttkInit; iscript 83, AirAttkInit; iscript 83, GndAttkToIdle; iscript 83, AirAttkToIdle; iscript 83, WalkingToIdle; iscript 33, Death; iscript 34, Death; iscript 315, Death; iscript 286, Death; iscript 305, Death; iscript 287, Death; iscript 316, Death; iscript 318, Death; iscript 317, Death; iscript 388, Death; iscript 411, Death; iscript 340, Death; iscript 341, Death; iscript 346, Death
+    // L7960:
     Wait(1),
     End,
     // iscript 104, Death; iscript 116, Death; iscript 176, Death; iscript 407, Death; iscript 408, Death; iscript 94, Death; iscript 97, Death; iscript 99, Death; iscript 105, Death; iscript 107, Death; iscript 111, Death; iscript 113, Death; iscript 117, Death; iscript 119, Death; iscript 121, Death; iscript 123, Death; iscript 126, Death; iscript 128, Death; iscript 136, Death; iscript 138, Death; iscript 139, Death; iscript 140, Death; iscript 141, Death
     PlaySound(7),
     ImageOverlay { image: ImageId(334), x: 0, y: 0 },
     Wait(3),
-    LiftOffConditionalJump(7444),
+    LiftOffConditionalJump(7960),
     LowSpriteUnderlay { sprite: SpriteId(273), x: 0, y: 0 },
     Wait(1),
     End,
@@ -8578,7 +9156,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlaySound(7),
     ImageOverlay { image: ImageId(334), x: 0, y: 0 },
     Wait(3),
-    LiftOffConditionalJump(7444),
+    LiftOffConditionalJump(7960),
     LowSpriteUnderlay { sprite: SpriteId(274), x: 0, y: 0 },
     Wait(1),
     End,
@@ -8589,8 +9167,8 @@ pub static INSTRS: [Instr; 9763] = [
     LowSpriteUnderlay { sprite: SpriteId(186), x: 0, y: 0 },
     Wait(1),
     End,
-    // iscript 43, Death; iscript 44, Death; iscript 45, Death; iscript 405, Death; iscript 53, Death; iscript 54, Death; iscript 63, Death
-    // L7466:
+    // iscript 43, Death; iscript 44, Death; iscript 45, Death; iscript 405, Death; iscript 53, Death; iscript 54, Death; iscript 54, Enable (past its header's count); iscript 63, Death
+    // L7982:
     PlaySound(774),
     ImageOverlay { image: ImageId(60), x: 0, y: 0 },
     Wait(3),
@@ -8612,7 +9190,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 146, GndAttkToIdle; iscript 146, AirAttkToIdle; iscript 146, WalkingToIdle; iscript 151, WalkingToIdle; iscript 155, WalkingToIdle; iscript 161, WalkingToIdle; iscript 165, WalkingToIdle; iscript 66, WalkingToIdle; iscript 68, WalkingToIdle; iscript 82, GndAttkToIdle; iscript 82, AirAttkToIdle; iscript 82, WalkingToIdle; iscript 362, GndAttkToIdle; iscript 362, AirAttkToIdle
-    // L7484:
+    // L8000:
     SetVerticalPosition(1),
     WaitRandom { min: 8, max: 10 },
     SetVerticalPosition(2),
@@ -8621,51 +9199,51 @@ pub static INSTRS: [Instr; 9763] = [
     WaitRandom { min: 8, max: 10 },
     SetVerticalPosition(0),
     WaitRandom { min: 8, max: 10 },
-    Goto(7484),
-    // iscript 202, SpecialState1; iscript 202, SpecialState2; iscript 202, AlmostBuilt; iscript 202, Built; iscript 202, IsWorking; iscript 202, WorkingToIdle; iscript 207, IsWorking; iscript 207, WorkingToIdle; iscript 104, IsWorking; iscript 104, WorkingToIdle; iscript 116, IsWorking; iscript 116, WorkingToIdle; iscript 176, IsWorking; iscript 176, WorkingToIdle; iscript 187, IsWorking; iscript 187, WorkingToIdle; iscript 189, IsWorking; iscript 189, WorkingToIdle; iscript 407, IsWorking; iscript 407, WorkingToIdle; iscript 408, IsWorking; iscript 408, WorkingToIdle; iscript 152, GndAttkToIdle; iscript 372, GndAttkToIdle; iscript 155, GndAttkToIdle; iscript 155, AirAttkToIdle; iscript 156, GndAttkToIdle; iscript 156, WalkingToIdle; iscript 166, Built; iscript 166, IsWorking; iscript 166, WorkingToIdle; iscript 166, Disable; iscript 166, Enable; iscript 167, Disable; iscript 167, Enable; iscript 168, Built; iscript 168, IsWorking; iscript 168, WorkingToIdle; iscript 168, Disable; iscript 168, Enable; iscript 170, Built; iscript 170, IsWorking; iscript 170, WorkingToIdle; iscript 170, Disable; iscript 170, Enable; iscript 171, IsWorking; iscript 171, WorkingToIdle; iscript 171, Disable; iscript 171, Enable; iscript 172, WorkingToIdle; iscript 172, Disable; iscript 172, Enable; iscript 173, Built; iscript 173, IsWorking; iscript 173, WorkingToIdle; iscript 173, Disable; iscript 173, Enable; iscript 174, IsWorking; iscript 174, WorkingToIdle; iscript 174, Disable; iscript 174, Enable; iscript 175, WorkingToIdle; iscript 175, Disable; iscript 175, Enable; iscript 177, IsWorking; iscript 177, WorkingToIdle; iscript 179, Built; iscript 179, IsWorking; iscript 179, WorkingToIdle; iscript 179, Disable; iscript 179, Enable; iscript 180, Built; iscript 180, IsWorking; iscript 180, WorkingToIdle; iscript 180, Disable; iscript 180, Enable; iscript 181, IsWorking; iscript 181, WorkingToIdle; iscript 182, IsWorking; iscript 182, WorkingToIdle; iscript 182, Disable; iscript 182, Enable; iscript 183, IsWorking; iscript 183, WorkingToIdle; iscript 183, Disable; iscript 185, IsWorking; iscript 185, WorkingToIdle; iscript 185, Disable; iscript 188, Built; iscript 188, IsWorking; iscript 188, WorkingToIdle; iscript 188, Disable; iscript 188, Enable; iscript 190, Built; iscript 190, IsWorking; iscript 190, WorkingToIdle; iscript 190, Disable; iscript 190, Enable; iscript 11, GndAttkToIdle; iscript 11, WalkingToIdle; iscript 39, Walking; iscript 39, WalkingToIdle; iscript 42, IsWorking; iscript 42, WorkingToIdle; iscript 257, GndAttkInit; iscript 94, Landing; iscript 94, LiftOff; iscript 96, Walking; iscript 96, WalkingToIdle; iscript 97, Landing; iscript 97, LiftOff; iscript 99, LiftOff; iscript 99, IsWorking; iscript 100, WorkingToIdle; iscript 100, Disable; iscript 101, LiftOff; iscript 101, Disable; iscript 102, Walking; iscript 102, WalkingToIdle; iscript 105, IsWorking; iscript 106, Disable; iscript 107, LiftOff; iscript 108, Disable; iscript 111, Walking; iscript 111, WalkingToIdle; iscript 113, LiftOff; iscript 114, WorkingToIdle; iscript 114, Disable; iscript 117, LiftOff; iscript 118, WorkingToIdle; iscript 118, Disable; iscript 120, AlmostBuilt; iscript 120, Disable; iscript 119, GndAttkInit; iscript 119, AirAttkInit; iscript 119, GndAttkRpt; iscript 119, AirAttkRpt; iscript 119, GndAttkToIdle; iscript 119, AirAttkToIdle; iscript 119, IsWorking; iscript 122, WorkingToIdle; iscript 122, Disable; iscript 123, Disable; iscript 125, IsWorking; iscript 126, Walking; iscript 126, WalkingToIdle; iscript 128, LiftOff; iscript 129, WorkingToIdle; iscript 129, Disable; iscript 131, WalkingToIdle; iscript 134, Walking; iscript 134, WalkingToIdle; iscript 93, GndAttkToIdle; iscript 93, WalkingToIdle; iscript 93, SpecialState1; iscript 91, GndAttkToIdle; iscript 91, Walking; iscript 91, WalkingToIdle; iscript 91, SpecialState1; iscript 136, Walking; iscript 136, WalkingToIdle; iscript 136, IsWorking; iscript 137, Walking; iscript 137, WalkingToIdle; iscript 137, Built; iscript 137, Landing; iscript 137, LiftOff; iscript 66, GndAttkToIdle; iscript 66, AirAttkToIdle; iscript 84, WalkingToIdle; iscript 86, GndAttkToIdle; iscript 86, Walking; iscript 86, WalkingToIdle; iscript 88, Walking; iscript 88, WalkingToIdle; iscript 89, CastSpell; iscript 89, Walking; iscript 89, WalkingToIdle; iscript 141, SpecialState1; iscript 141, SpecialState2; iscript 243, GndAttkInit; iscript 288, Init; iscript 289, Init; iscript 289, Death; iscript 345, GndAttkToIdle; iscript 345, AlmostBuilt; iscript 345, Enable; iscript 346, GndAttkInit; iscript 346, GndAttkRpt; iscript 346, GndAttkToIdle; iscript 347, AlmostBuilt; iscript 347, Enable; iscript 348, GndAttkToIdle; iscript 348, AlmostBuilt; iscript 348, Enable; iscript 349, GndAttkToIdle; iscript 349, AlmostBuilt; iscript 349, Enable; iscript 350, GndAttkToIdle; iscript 350, AlmostBuilt; iscript 350, Enable; iscript 351, GndAttkToIdle; iscript 351, AlmostBuilt; iscript 351, Enable
-    // L7493:
+    Goto(8000),
+    // iscript 221, Enable (past its header's count); iscript 202, SpecialState1; iscript 202, SpecialState2; iscript 202, AlmostBuilt; iscript 202, Built; iscript 202, IsWorking; iscript 202, WorkingToIdle; iscript 207, IsWorking; iscript 207, WorkingToIdle; iscript 207, Disable (past its header's count); iscript 104, IsWorking; iscript 104, WorkingToIdle; iscript 116, IsWorking; iscript 116, WorkingToIdle; iscript 116, Disable (past its header's count); iscript 176, IsWorking; iscript 176, WorkingToIdle; iscript 176, Disable (past its header's count); iscript 187, IsWorking; iscript 187, WorkingToIdle; iscript 187, Disable (past its header's count); iscript 189, IsWorking; iscript 189, WorkingToIdle; iscript 189, Disable (past its header's count); iscript 407, IsWorking; iscript 407, WorkingToIdle; iscript 408, IsWorking; iscript 408, WorkingToIdle; iscript 152, GndAttkToIdle; iscript 372, GndAttkToIdle; iscript 154, Enable (past its header's count); iscript 155, GndAttkToIdle; iscript 155, AirAttkToIdle; iscript 156, GndAttkToIdle; iscript 156, WalkingToIdle; iscript 166, Built; iscript 166, IsWorking; iscript 166, WorkingToIdle; iscript 166, Disable; iscript 166, Enable; iscript 167, Disable; iscript 167, Enable; iscript 168, Built; iscript 168, IsWorking; iscript 168, WorkingToIdle; iscript 168, Disable; iscript 168, Enable; iscript 170, Built; iscript 170, IsWorking; iscript 170, WorkingToIdle; iscript 170, Disable; iscript 170, Enable; iscript 171, IsWorking; iscript 171, WorkingToIdle; iscript 171, Disable; iscript 171, Enable; iscript 172, WorkingToIdle; iscript 172, Disable; iscript 172, Enable; iscript 173, Built; iscript 173, IsWorking; iscript 173, WorkingToIdle; iscript 173, Disable; iscript 173, Enable; iscript 174, IsWorking; iscript 174, WorkingToIdle; iscript 174, Disable; iscript 174, Enable; iscript 175, WorkingToIdle; iscript 175, Disable; iscript 175, Enable; iscript 177, IsWorking; iscript 177, WorkingToIdle; iscript 179, Built; iscript 179, IsWorking; iscript 179, WorkingToIdle; iscript 179, Disable; iscript 179, Enable; iscript 180, Built; iscript 180, IsWorking; iscript 180, WorkingToIdle; iscript 180, Disable; iscript 180, Enable; iscript 181, IsWorking; iscript 181, WorkingToIdle; iscript 182, IsWorking; iscript 182, WorkingToIdle; iscript 182, Disable; iscript 182, Enable; iscript 183, IsWorking; iscript 183, WorkingToIdle; iscript 183, Disable; iscript 185, IsWorking; iscript 185, WorkingToIdle; iscript 185, Disable; iscript 188, Built; iscript 188, IsWorking; iscript 188, WorkingToIdle; iscript 188, Disable; iscript 188, Enable; iscript 190, Built; iscript 190, IsWorking; iscript 190, WorkingToIdle; iscript 190, Disable; iscript 190, Enable; iscript 10, Enable (past its header's count); iscript 11, GndAttkToIdle; iscript 11, WalkingToIdle; iscript 39, Walking; iscript 39, WalkingToIdle; iscript 42, IsWorking; iscript 42, WorkingToIdle; iscript 52, Disable (past its header's count); iscript 257, GndAttkInit; iscript 94, Landing; iscript 94, LiftOff; iscript 96, Walking; iscript 96, WalkingToIdle; iscript 97, Landing; iscript 97, LiftOff; iscript 99, LiftOff; iscript 99, IsWorking; iscript 100, WorkingToIdle; iscript 100, Disable; iscript 101, LiftOff; iscript 101, Disable; iscript 102, Walking; iscript 102, WalkingToIdle; iscript 105, IsWorking; iscript 106, Disable; iscript 107, LiftOff; iscript 108, Disable; iscript 111, Walking; iscript 111, WalkingToIdle; iscript 113, LiftOff; iscript 114, WorkingToIdle; iscript 114, Disable; iscript 117, LiftOff; iscript 118, WorkingToIdle; iscript 118, Disable; iscript 213, Disable (past its header's count); iscript 120, AlmostBuilt; iscript 120, Disable; iscript 119, GndAttkInit; iscript 119, AirAttkInit; iscript 119, GndAttkRpt; iscript 119, AirAttkRpt; iscript 119, GndAttkToIdle; iscript 119, AirAttkToIdle; iscript 119, IsWorking; iscript 122, WorkingToIdle; iscript 122, Disable; iscript 123, Disable; iscript 125, IsWorking; iscript 126, Walking; iscript 126, WalkingToIdle; iscript 128, LiftOff; iscript 129, WorkingToIdle; iscript 129, Disable; iscript 131, WalkingToIdle; iscript 131, Disable (past its header's count); iscript 134, Walking; iscript 134, WalkingToIdle; iscript 93, GndAttkToIdle; iscript 93, WalkingToIdle; iscript 93, SpecialState1; iscript 91, GndAttkToIdle; iscript 91, Walking; iscript 91, WalkingToIdle; iscript 91, SpecialState1; iscript 136, Walking; iscript 136, WalkingToIdle; iscript 136, IsWorking; iscript 137, Walking; iscript 137, WalkingToIdle; iscript 137, Built; iscript 137, Landing; iscript 137, LiftOff; iscript 66, GndAttkToIdle; iscript 66, AirAttkToIdle; iscript 84, WalkingToIdle; iscript 86, GndAttkToIdle; iscript 86, Walking; iscript 86, WalkingToIdle; iscript 88, Walking; iscript 88, WalkingToIdle; iscript 89, CastSpell; iscript 89, Walking; iscript 89, WalkingToIdle; iscript 141, SpecialState1; iscript 141, SpecialState2; iscript 243, GndAttkInit; iscript 288, Init; iscript 289, Init; iscript 289, Death; iscript 289, Disable (past its header's count); iscript 295, Disable (past its header's count); iscript 345, GndAttkToIdle; iscript 345, AlmostBuilt; iscript 345, Enable; iscript 346, GndAttkInit; iscript 346, GndAttkRpt; iscript 346, GndAttkToIdle; iscript 347, AlmostBuilt; iscript 347, Enable; iscript 348, GndAttkToIdle; iscript 348, AlmostBuilt; iscript 348, Enable; iscript 349, GndAttkToIdle; iscript 349, AlmostBuilt; iscript 349, Enable; iscript 350, GndAttkToIdle; iscript 350, AlmostBuilt; iscript 350, Enable; iscript 351, GndAttkToIdle; iscript 351, AlmostBuilt; iscript 351, Enable
+    // L8009:
     Wait(125),
-    Goto(7493),
+    Goto(8009),
     // iscript 156, GndAttkInit; iscript 156, GndAttkRpt; iscript 82, GndAttkInit; iscript 82, GndAttkRpt; iscript 86, GndAttkInit; iscript 86, GndAttkRpt; iscript 362, GndAttkInit; iscript 362, GndAttkRpt
-    // L7495:
+    // L8011:
     Wait(1),
     AttackWith(1),
     GotoRepeatAttack,
-    Goto(7493),
+    Goto(8009),
     // iscript 59, AirAttkInit; iscript 59, AirAttkRpt; iscript 82, AirAttkInit; iscript 82, AirAttkRpt
-    // L7499:
+    // L8015:
     Wait(1),
     AttackWith(2),
     GotoRepeatAttack,
-    Goto(7493),
+    Goto(8009),
     // iscript 332, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 332, Death
     Wait(1),
     End,
     // iscript 334, Init
     PlayFrame(0),
     SetFlipState(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 334, Death
     Wait(1),
     End,
-    // iscript 275, Init
-    // L7512:
+    // iscript 332, Enable (past its header's count); iscript 275, Init
+    // L8028:
     Wait(1),
     FollowMainGraphic,
-    Goto(7512),
+    Goto(8028),
     // iscript 336, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 337, Init
     PlayFrame(0),
     ImageUnderlayNextId { x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 338, Init
     PlayFrame(0),
-    // L7521:
+    // L8037:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -8678,10 +9256,11 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(5),
     Wait(1),
-    Goto(7521),
-    // iscript 339, Init
+    Goto(8037),
+    // iscript 338, Disable (past its header's count); iscript 339, Init
     PlayFrame(0),
-    // L7535:
+    // iscript 339, Disable (past its header's count)
+    // L8051:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -8698,13 +9277,13 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(7),
     Wait(1),
-    Goto(7535),
+    Goto(8051),
     // iscript 340, Init
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 340, AlmostBuilt
     PlayFrame(9),
-    Goto(7493),
+    Goto(8009),
     // iscript 340, StarEditInit; iscript 340, Enable
     PlayFrame(9),
     Wait(2),
@@ -8726,7 +9305,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 340, Disable
     PlayFrame(0),
     Wait(2),
@@ -8748,15 +9327,15 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(9),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 341, Init
     PlayFrame(0),
     SetFlipState(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 341, AlmostBuilt
     PlayFrame(9),
     SetFlipState(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 341, StarEditInit; iscript 341, Enable
     PlayFrame(9),
     SetFlipState(1),
@@ -8779,7 +9358,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 341, Disable
     PlayFrame(1),
     Wait(2),
@@ -8799,7 +9378,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(9),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 345, StarEditInit
     PlayFrame(1),
     Wait(2),
@@ -8820,7 +9399,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(9),
     Wait(2),
     PlayFrame(10),
-    Goto(7493),
+    Goto(8009),
     // iscript 345, SpecialState1
     PlayFrame(1),
     Wait(2),
@@ -8845,24 +9424,24 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(11),
     ImageOverlay { image: ImageId(737), x: 0, y: 0 },
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 345, Init
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 345, GndAttkInit; iscript 345, GndAttkRpt
     Wait(1),
     AttackWith(1),
     GotoRepeatAttack,
     IgnoreRest,
-    Goto(7493),
+    Goto(8009),
     // iscript 345, SpecialState2; iscript 345, Disable
     SetSpawnFrame(20),
     Wait(1),
-    // L7698:
-    CurrentDirectionConditionalJump { angle: 160, tolerance: 10, target: 7701 },
+    // L8214:
+    CurrentDirectionConditionalJump { angle: 160, tolerance: 10, target: 8217 },
     Wait(2),
-    Goto(7698),
-    // L7701:
+    Goto(8214),
+    // L8217:
     Wait(1),
     PlayFrame(10),
     Wait(2),
@@ -8884,7 +9463,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(1),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 345, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(1),
@@ -8893,14 +9472,14 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(0),
     Wait(1),
     SetFlingyDirection(20),
-    Goto(7493),
+    Goto(8009),
     // iscript 346, SpecialState2; iscript 346, Disable
     Wait(1),
-    // L7731:
-    CurrentDirectionConditionalJump { angle: 160, tolerance: 10, target: 7734 },
+    // L8247:
+    CurrentDirectionConditionalJump { angle: 160, tolerance: 10, target: 8250 },
     Wait(2),
-    Goto(7731),
-    // L7734:
+    Goto(8247),
+    // L8250:
     Wait(1),
     End,
     // iscript 347, SpecialState1; iscript 347, StarEditInit
@@ -8925,10 +9504,10 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(1),
     // iscript 347, GndAttkToIdle
     PlayFrame(10),
-    Goto(7493),
+    Goto(8009),
     // iscript 347, Init
     PlayFrame(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 347, GndAttkInit; iscript 347, GndAttkRpt
     Wait(1),
     NoBreakCodeStart,
@@ -8949,7 +9528,7 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     IgnoreRest,
-    Goto(7493),
+    Goto(8009),
     // iscript 347, SpecialState2; iscript 347, Disable
     PlayFrame(9),
     Wait(2),
@@ -8969,7 +9548,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(1),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 347, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(1),
@@ -8987,18 +9566,18 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(6),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 348, Init
     PlayFrame(1),
     Wait(1),
     SetFlingyDirection(12),
-    Goto(7493),
+    Goto(8009),
     // iscript 348, GndAttkInit; iscript 348, GndAttkRpt
     Wait(1),
     AttackWith(1),
     GotoRepeatAttack,
     IgnoreRest,
-    Goto(7493),
+    Goto(8009),
     // iscript 348, SpecialState2; iscript 348, Disable
     PlayFrame(5),
     Wait(2),
@@ -9010,7 +9589,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(1),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 348, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(1),
@@ -9029,19 +9608,19 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(6),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 349, Init
     PlayFrame(1),
     SetFlipState(1),
     Wait(1),
     SetFlingyDirection(20),
-    Goto(7493),
+    Goto(8009),
     // iscript 349, GndAttkInit; iscript 349, GndAttkRpt
     Wait(1),
     AttackWith(1),
     GotoRepeatAttack,
     IgnoreRest,
-    Goto(7493),
+    Goto(8009),
     // iscript 349, SpecialState2; iscript 349, Disable
     PlayFrame(5),
     Wait(2),
@@ -9053,7 +9632,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(1),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 349, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(1),
@@ -9079,12 +9658,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(10),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 350, Init
     PlayFrame(1),
     Wait(1),
     SetFlingyDirection(12),
-    Goto(7493),
+    Goto(8009),
     // iscript 350, GndAttkInit; iscript 350, GndAttkRpt
     Wait(1),
     NoBreakCodeStart,
@@ -9097,7 +9676,7 @@ pub static INSTRS: [Instr; 9763] = [
     AttackShiftProjectiles(80),
     Wait(10),
     IgnoreRest,
-    Goto(7493),
+    Goto(8009),
     // iscript 350, SpecialState2; iscript 350, Disable
     PlayFrame(9),
     Wait(2),
@@ -9118,7 +9697,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(1),
     Wait(2),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 350, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(1),
@@ -9145,13 +9724,13 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(10),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 351, Init
     PlayFrame(1),
     SetFlipState(1),
     Wait(1),
     SetFlingyDirection(20),
-    Goto(7493),
+    Goto(8009),
     // iscript 351, GndAttkInit; iscript 351, GndAttkRpt
     Wait(1),
     NoBreakCodeStart,
@@ -9164,7 +9743,7 @@ pub static INSTRS: [Instr; 9763] = [
     AttackShiftProjectiles(80),
     Wait(10),
     IgnoreRest,
-    Goto(7493),
+    Goto(8009),
     // iscript 351, SpecialState2; iscript 351, Disable
     PlayFrame(9),
     Wait(2),
@@ -9185,13 +9764,13 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(1),
     Wait(2),
     SignalOrder(1),
-    Goto(7493),
+    Goto(8009),
     // iscript 351, Death
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 342, Init
-    // L7997:
+    // L8513:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -9208,12 +9787,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(7),
     Wait(2),
-    Goto(7997),
+    Goto(8513),
     // iscript 343, Init
     PlayFrame(0),
     SetFlipState(1),
     Wait(2),
-    // L8017:
+    // L8533:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -9230,9 +9809,9 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(2),
-    Goto(8017),
+    Goto(8533),
     // iscript 344, Init
-    // L8034:
+    // L8550:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -9245,7 +9824,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(5),
     Wait(2),
-    Goto(8034),
+    Goto(8550),
     // iscript 374, Init
     PlayFrame(0),
     Wait(1),
@@ -9256,7 +9835,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(3),
     Wait(1),
     PlayFrame(4),
-    // L8056:
+    // L8572:
     PlayFrame(5),
     Wait(3),
     PlayFrame(6),
@@ -9267,8 +9846,8 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(3),
     PlayFrame(9),
     Wait(3),
-    Goto(8056),
-    // iscript 374, Death
+    Goto(8572),
+    // iscript 374, Death; iscript 344, Disable (past its header's count)
     PlayFrame(4),
     Wait(1),
     PlayFrame(3),
@@ -9320,7 +9899,7 @@ pub static INSTRS: [Instr; 9763] = [
     TempRemoveGraphicStart,
     WaitRandom { min: 1, max: 3 },
     TempRemoveGraphicEnd,
-    // L8115:
+    // L8631:
     PlayFrame(0),
     Wait(2),
     PlayFrame(17),
@@ -9329,12 +9908,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(51),
     WaitRandom { min: 2, max: 3 },
-    Goto(8115),
+    Goto(8631),
     // iscript 384, Init
     TempRemoveGraphicStart,
     WaitRandom { min: 1, max: 3 },
     TempRemoveGraphicEnd,
-    // L8127:
+    // L8643:
     PlayFrame(68),
     Wait(2),
     PlayFrame(85),
@@ -9343,12 +9922,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(119),
     WaitRandom { min: 2, max: 3 },
-    Goto(8127),
+    Goto(8643),
     // iscript 385, Init
     TempRemoveGraphicStart,
     WaitRandom { min: 1, max: 3 },
     TempRemoveGraphicEnd,
-    // L8139:
+    // L8655:
     PlayFrame(136),
     Wait(2),
     PlayFrame(153),
@@ -9357,12 +9936,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(187),
     WaitRandom { min: 2, max: 3 },
-    Goto(8139),
+    Goto(8655),
     // iscript 386, Init
     TempRemoveGraphicStart,
     WaitRandom { min: 1, max: 3 },
     TempRemoveGraphicEnd,
-    // L8151:
+    // L8667:
     PlayFrame(204),
     Wait(2),
     PlayFrame(221),
@@ -9371,15 +9950,15 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(255),
     WaitRandom { min: 2, max: 3 },
-    Goto(8151),
+    Goto(8667),
     // iscript 370, Init; iscript 370, Walking
-    // L8160:
+    // L8676:
     EngineFrame(0),
     Wait(1),
     EngineFrame(17),
     Wait(1),
-    Goto(8160),
-    // iscript 373, Init
+    Goto(8676),
+    // iscript 373, Init; iscript 370, Disable (past its header's count)
     Wait(1),
     SignalOrder(1),
     Wait(1),
@@ -9440,7 +10019,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(18),
     Wait(1),
-    Goto(7444),
+    Goto(7960),
     // iscript 392, Init
     PlayFrame(0),
     Wait(1),
@@ -9483,9 +10062,9 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(19),
     Wait(1),
     PlayFrame(20),
-    Goto(7444),
+    Goto(7960),
     // iscript 393, Init
-    // L8266:
+    // L8782:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -9534,7 +10113,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(23),
     Wait(2),
-    Goto(8266),
+    Goto(8782),
     // iscript 389, Init
     PlayFrame(0),
     Wait(1),
@@ -9600,7 +10179,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(15),
     Wait(1),
-    Goto(7444),
+    Goto(7960),
     // iscript 394, Init
     PlayFrame(0),
     Wait(1),
@@ -9622,7 +10201,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(9),
     Wait(1),
-    Goto(7444),
+    Goto(7960),
     // iscript 391, Init
     PlayFrame(0),
     Wait(1),
@@ -9642,12 +10221,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(8),
     Wait(1),
-    Goto(7444),
+    Goto(7960),
     // iscript 381, Init
     TempRemoveGraphicStart,
-    TriggerTargetRangeConditionalJump { distance: 40, target: 8423 },
+    TriggerTargetRangeConditionalJump { distance: 40, target: 8939 },
     TempRemoveGraphicEnd,
-    // L8423:
+    // L8939:
     PlayFrame(0),
     Wait(1),
     SignalOrder(1),
@@ -9661,7 +10240,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(51),
     Wait(2),
-    Goto(7493),
+    Goto(8009),
     // iscript 381, Death
     PlaySound(72),
     ImageOverlay { image: ImageId(963), x: 0, y: 0 },
@@ -9696,14 +10275,14 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(7),
     Wait(1),
     WaitRandom { min: 10, max: 15 },
-    // L8466:
+    // L8982:
     PlayFrame(8),
     Wait(1),
     PlayFrame(9),
     Wait(1),
     PlayFrame(10),
     Wait(1),
-    Goto(8466),
+    Goto(8982),
     // iscript 358, SpecialState1
     Wait(1),
     NoBreakCodeStart,
@@ -9723,7 +10302,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     SignalOrder(4),
     NoBreakCodeEnd,
-    Goto(7493),
+    Goto(8009),
     // iscript 358, Death
     Wait(1),
     End,
@@ -9751,7 +10330,7 @@ pub static INSTRS: [Instr; 9763] = [
     ImageUnderlay { image: ImageId(953), x: 0, y: 0 },
     // iscript 375, WalkingToIdle
     PlayFrame(102),
-    Goto(7493),
+    Goto(8009),
     // iscript 375, Death
     PlaySound(975),
     SetFlingyDirection(0),
@@ -9773,7 +10352,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     End,
     // iscript 375, Walking
-    // L8535:
+    // L9051:
     Move(4),
     Wait(1),
     PlayFrame(119),
@@ -9816,11 +10395,11 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(187),
-    Goto(8535),
+    Goto(9051),
     // iscript 376, Init
     ImageUnderlay { image: ImageId(955), x: 0, y: 42 },
     // iscript 376, WalkingToIdle
-    // L8579:
+    // L9095:
     PlayFrame(0),
     Wait(2),
     PlayFrame(17),
@@ -9845,7 +10424,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(187),
     Wait(2),
-    Goto(8579),
+    Goto(9095),
     // iscript 376, Death
     PlaySound(979),
     SetFlingyDirection(0),
@@ -9871,7 +10450,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     End,
     // iscript 376, Walking
-    // L8627:
+    // L9143:
     PlayFrame(0),
     Wait(1),
     PlayFrame(17),
@@ -9896,12 +10475,12 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(187),
     Wait(1),
-    Goto(8627),
+    Goto(9143),
     // iscript 377, Init
     ImageUnderlay { image: ImageId(957), x: 0, y: 0 },
     // iscript 377, WalkingToIdle
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 377, Death
     PlaySound(971),
     SetFlingyDirection(0),
@@ -9923,7 +10502,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(50),
     End,
     // iscript 377, Walking
-    // L8674:
+    // L9190:
     Move(4),
     Wait(1),
     PlayFrame(0),
@@ -9948,16 +10527,16 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(119),
-    Goto(8674),
+    Goto(9190),
     // iscript 407, Init
     ImageUnderlay { image: ImageId(948), x: 0, y: 0 },
     // iscript 407, Built
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 408, Init
     ImageUnderlay { image: ImageId(950), x: 0, y: 0 },
     // iscript 408, Built
-    // L8703:
+    // L9219:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -9972,16 +10551,16 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(6),
     Wait(2),
-    Goto(8703),
+    Goto(9219),
     // iscript 369, Init
     ImageUnderlay { image: ImageId(930), x: 0, y: 42 },
     // iscript 369, GndAttkToIdle; iscript 369, AirAttkToIdle; iscript 369, WalkingToIdle
-    // L8719:
+    // L9235:
     PlayFrame(0),
-    Goto(7484),
+    Goto(8000),
     // iscript 369, WarpIn
     ImageOverlay { image: ImageId(143), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 369, Death
     PlaySound(533),
     ImageOverlay { image: ImageId(213), x: 0, y: 0 },
@@ -9991,7 +10570,7 @@ pub static INSTRS: [Instr; 9763] = [
     ImageOverlay { image: ImageId(931), x: 0, y: 0 },
     PlayFrame(0),
     SetVerticalPosition(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 369, GndAttkInit; iscript 369, GndAttkRpt
     NoBreakCodeStart,
     PlayFrame(17),
@@ -10015,7 +10594,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(8719),
+    Goto(9235),
     // iscript 369, AirAttkInit; iscript 369, AirAttkRpt
     NoBreakCodeStart,
     PlayFrame(17),
@@ -10040,7 +10619,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(8719),
+    Goto(9235),
     // iscript 369, CastSpell
     PlayFrame(0),
     NoBreakCodeStart,
@@ -10052,7 +10631,7 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     SignalOrder(2),
-    Goto(8719),
+    Goto(9235),
     // iscript 365, Death
     PlaySound(7),
     ImageOverlay { image: ImageId(928), x: 0, y: 0 },
@@ -10064,7 +10643,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(11),
     Wait(2),
-    // L8798:
+    // L9314:
     PlayFrame(12),
     Wait(2),
     PlayFrame(13),
@@ -10085,7 +10664,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(13),
     Wait(2),
-    Goto(8798),
+    Goto(9314),
     // iscript 365, Init
     PlayFrame(18),
     Wait(1),
@@ -10113,7 +10692,7 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     Wait(2),
     // iscript 365, GndAttkInit; iscript 365, AirAttkInit; iscript 365, GndAttkRpt; iscript 365, AirAttkRpt; iscript 365, GndAttkToIdle; iscript 365, AirAttkToIdle; iscript 365, Walking; iscript 365, WalkingToIdle
-    // L8844:
+    // L9360:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -10142,18 +10721,18 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(1),
     Wait(1),
-    Goto(8844),
+    Goto(9360),
     // iscript 365, CastSpell
     NoBreakCodeStart,
     CastSpell,
     SignalOrder(2),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(8844),
+    Goto(9360),
     // iscript 366, Init
     SetFlingyDirection(15),
     // iscript 366, GndAttkToIdle; iscript 366, AirAttkToIdle; iscript 366, Walking; iscript 366, WalkingToIdle
-    // L8880:
+    // L9396:
     PlayFrame(0),
     Wait(4),
     PlayFrame(17),
@@ -10190,32 +10769,32 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(4),
     PlayFrame(17),
     Wait(4),
-    Goto(8880),
+    Goto(9396),
     // iscript 366, GndAttkInit; iscript 366, AirAttkInit; iscript 366, GndAttkRpt; iscript 366, AirAttkRpt
     PlayFrame(170),
     Wait(1),
     NoBreakCodeStart,
-    TriggerTargetRangeConditionalJump { distance: 48, target: 8922 },
+    TriggerTargetRangeConditionalJump { distance: 48, target: 9438 },
     ImageOverlayUseLo { image: ImageId(549), lo_table: 0, index: 0 },
-    // L8922:
+    // L9438:
     PlaySound(58),
     Attack,
     Wait(1),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(8880),
+    Goto(9396),
     // iscript 366, CastSpell
     NoBreakCodeStart,
     CastSpell,
     SignalOrder(2),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(8880),
+    Goto(9396),
     // iscript 367, Init
     TempRemoveGraphicStart,
     WaitRandom { min: 1, max: 5 },
     TempRemoveGraphicEnd,
-    // L8937:
+    // L9453:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -10246,7 +10825,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(14),
     Wait(1),
-    Goto(8937),
+    Goto(9453),
     // iscript 368, Init
     PlayFrame(0),
     Wait(1),
@@ -10282,20 +10861,20 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 406, Init
     ImageUnderlay { image: ImageId(935), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 406, Built
-    // L9002:
+    // L9518:
     ImageOverlay { image: ImageId(936), x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 406, IsWorking; iscript 406, WorkingToIdle
-    // L9004:
+    // L9520:
     PlayFrame(0),
-    Goto(9004),
+    Goto(9520),
     // iscript 406, AlmostBuilt
     PlayFrame(0),
-    Goto(9002),
+    Goto(9518),
     // iscript 409, Init; iscript 409, IsWorking; iscript 409, WorkingToIdle
-    // L9008:
+    // L9524:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -10316,32 +10895,32 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(1),
     Wait(2),
-    Goto(9008),
+    Goto(9524),
     // iscript 410, Init
     ImageUnderlay { image: ImageId(938), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 410, Built
-    // L9032:
-    Goto(7493),
+    // L9548:
+    Goto(8009),
     // iscript 410, IsWorking; iscript 410, WorkingToIdle
-    // L9033:
+    // L9549:
     PlayFrame(0),
-    Goto(9033),
+    Goto(9549),
     // iscript 410, AlmostBuilt
     PlayFrame(0),
-    Goto(9032),
+    Goto(9548),
     // iscript 372, Init; iscript 372, WalkingToIdle
-    // L9037:
+    // L9553:
     PlayFrame(221),
-    Goto(7493),
+    Goto(8009),
     // iscript 372, Death
     PlaySound(741),
     ImageOverlay { image: ImageId(153), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 372, Walking
-    // L9043:
+    // L9559:
     Move(5),
     Wait(1),
     PlayFrame(238),
@@ -10366,7 +10945,7 @@ pub static INSTRS: [Instr; 9763] = [
     Move(5),
     Wait(1),
     PlayFrame(221),
-    Goto(9043),
+    Goto(9559),
     // iscript 372, GndAttkInit; iscript 372, GndAttkRpt
     PlayFrame(0),
     Wait(1),
@@ -10393,18 +10972,18 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     IgnoreRest,
-    Goto(9037),
+    Goto(9553),
     // iscript 372, CastSpell
     CastSpell,
     SignalOrder(2),
     GotoRepeatAttack,
-    Goto(9037),
+    Goto(9553),
     // iscript 357, Init
     ImageUnderlay { image: ImageId(916), x: 0, y: 42 },
     PlayFrame(0),
     WaitRandom { min: 1, max: 4 },
     // iscript 357, GndAttkToIdle; iscript 357, AirAttkToIdle; iscript 357, WalkingToIdle
-    // L9101:
+    // L9617:
     PlayFrame(0),
     Wait(2),
     PlayFrame(17),
@@ -10417,14 +10996,14 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(85),
     Wait(2),
-    Goto(9101),
+    Goto(9617),
     // iscript 357, Death
     PlaySound(1097),
     SpriteOverlay { sprite: SpriteId(483), x: 0, y: 0 },
     Wait(1),
     End,
     // iscript 357, Walking
-    // L9118:
+    // L9634:
     PlayFrame(0),
     Wait(1),
     PlayFrame(17),
@@ -10437,7 +11016,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(85),
     Wait(2),
-    Goto(9118),
+    Goto(9634),
     // iscript 357, GndAttkInit; iscript 357, AirAttkInit; iscript 357, GndAttkRpt; iscript 357, AirAttkRpt
     PlayFrame(102),
     Wait(1),
@@ -10456,7 +11035,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     AttackWith(2),
     GotoRepeatAttack,
-    Goto(9101),
+    Goto(9617),
     // iscript 359, Init
     PlayFrame(0),
     Wait(2),
@@ -10479,7 +11058,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(18),
     WaitRandom { min: 1, max: 3 },
-    // L9169:
+    // L9685:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -10504,11 +11083,11 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(11),
     Wait(2),
-    Goto(9169),
+    Goto(9685),
     // iscript 353, SpecialState1
     SignalOrder(4),
-    Goto(7493),
-    // iscript 353, SpecialState2
+    Goto(8009),
+    // iscript 353, SpecialState2; iscript 359, Enable (past its header's count)
     PlayFrame(19),
     Wait(2),
     PlayFrame(18),
@@ -10526,7 +11105,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(12),
     Wait(2),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 353, Death
     PlaySound(830),
     LowSpriteUnderlay { sprite: SpriteId(143), x: 0, y: 0 },
@@ -10535,12 +11114,12 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 405, Init
     ImageUnderlay { image: ImageId(924), x: 0, y: 0 },
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 405, Built
-    // L9221:
+    // L9737:
     WaitRandom { min: 1, max: 3 },
     // iscript 405, IsWorking; iscript 405, WorkingToIdle
-    // L9222:
+    // L9738:
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
@@ -10553,10 +11132,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(0),
     Wait(4),
-    Goto(9222),
+    Goto(9738),
     // iscript 405, AlmostBuilt
     PlayFrame(0),
-    Goto(9221),
+    Goto(9737),
     // iscript 356, Init
     PlayFrame(510),
     Wait(50),
@@ -10572,14 +11151,14 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 354, Init
     ImageUnderlay { image: ImageId(922), x: 0, y: 0 },
     // iscript 354, WalkingToIdle
-    // L9249:
+    // L9765:
     PlayFrame(0),
-    // L9250:
+    // L9766:
     WaitRandom { min: 63, max: 75 },
-    RandomConditionalJump { chance: 128, target: 9253 },
-    Goto(9250),
-    // L9253:
-    RandomConditionalJump { chance: 128, target: 9273 },
+    RandomConditionalJump { chance: 128, target: 9769 },
+    Goto(9766),
+    // L9769:
+    RandomConditionalJump { chance: 128, target: 9789 },
     PlayFrame(17),
     Wait(1),
     TurnCounterClockwise(1),
@@ -10598,8 +11177,8 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(102),
     Wait(1),
     TurnCounterClockwise(1),
-    Goto(9249),
-    // L9273:
+    Goto(9765),
+    // L9789:
     PlayFrame(17),
     Wait(1),
     TurnClockwise(1),
@@ -10618,7 +11197,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(102),
     Wait(1),
     TurnClockwise(1),
-    Goto(9249),
+    Goto(9765),
     // iscript 354, Death
     PlaySound(1080),
     SetFlingyDirection(0),
@@ -10636,7 +11215,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 354, Walking
-    // L9307:
+    // L9823:
     Move(4),
     Wait(1),
     PlayFrame(17),
@@ -10658,10 +11237,10 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(0),
-    Goto(9307),
+    Goto(9823),
     // iscript 354, GndAttkInit; iscript 354, AirAttkInit
     NoBreakCodeStart,
-    // iscript 354, GndAttkRpt; iscript 354, AirAttkRpt
+    // iscript 356, Disable (past its header's count); iscript 354, GndAttkRpt; iscript 354, AirAttkRpt
     Wait(1),
     PlaySound(64),
     Attack,
@@ -10669,8 +11248,8 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     IgnoreRest,
-    // iscript 354, GndAttkToIdle; iscript 354, AirAttkToIdle
-    Goto(7493),
+    // iscript 356, Enable (past its header's count); iscript 354, GndAttkToIdle; iscript 354, AirAttkToIdle
+    Goto(8009),
     // iscript 354, Burrow
     ImageOverlay { image: ImageId(423), x: 0, y: 0 },
     PlaySound(1093),
@@ -10718,10 +11297,10 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(408),
     Wait(1),
     SignalOrder(4),
-    Goto(7493),
+    Goto(8009),
     // iscript 354, SpecialState2
     PlayFrame(408),
-    Goto(7493),
+    Goto(8009),
     // iscript 354, UnBurrow
     WaitRandom { min: 1, max: 5 },
     ImageUnderlay { image: ImageId(423), x: 0, y: 0 },
@@ -10734,7 +11313,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(170),
     Wait(1),
     SignalOrder(4),
-    Goto(9249),
+    Goto(9765),
     // iscript 379, Init
     PlayFrame(0),
     PlaySound(1016),
@@ -10744,7 +11323,8 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 379, GndAttkInit
     SpriteOverlay { sprite: SpriteId(310), x: 0, y: 0 },
     Wait(1),
-    // L9406:
+    // iscript 379, Disable (past its header's count)
+    // L9922:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -10753,7 +11333,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(3),
     Wait(2),
-    Goto(9406),
+    Goto(9922),
     // iscript 379, Death
     ImageOverlay { image: ImageId(977), x: 0, y: 0 },
     DoMissileDamage,
@@ -10765,28 +11345,28 @@ pub static INSTRS: [Instr; 9763] = [
     SignalOrder(1),
     Wait(1),
     // iscript 395, GndAttkInit
-    // L9423:
+    // L9939:
     GroundSpriteOverlay { sprite: SpriteId(511), x: 0, y: 0 },
     DoGroundDamage,
     Wait(2),
-    Goto(9423),
+    Goto(9939),
     // iscript 395, Death
     PlaySound(1110),
     ImageOverlay { image: ImageId(530), x: 0, y: 0 },
     DoGroundDamage,
     Wait(1),
     End,
-    // iscript 378, Init
+    // iscript 395, Disable (past its header's count); iscript 378, Init
     PlayFrame(0),
     PlaySound(1023),
     Wait(1),
     SignalOrder(1),
     Wait(1),
     // iscript 378, GndAttkInit
-    // L9437:
+    // L9953:
     SpriteOverlay { sprite: SpriteId(505), x: 0, y: 0 },
     Wait(2),
-    Goto(9437),
+    Goto(9953),
     // iscript 378, Death
     PlaySound(1022),
     ImageOverlay { image: ImageId(530), x: 0, y: 0 },
@@ -10819,16 +11399,16 @@ pub static INSTRS: [Instr; 9763] = [
     End,
     // iscript 360, Init
     ImageUnderlay { image: ImageId(945), x: 0, y: 0 },
-    // L9469:
+    // L9985:
     PlayFrame(0),
-    // L9470:
+    // L9986:
     WaitRandom { min: 63, max: 75 },
-    RandomConditionalJump { chance: 128, target: 9475 },
-    Goto(9470),
+    RandomConditionalJump { chance: 128, target: 9991 },
+    Goto(9986),
     // iscript 360, WalkingToIdle
     OrderDone(1),
-    Goto(9469),
-    // L9475:
+    Goto(9985),
+    // L9991:
     PlayFrame(102),
     Wait(1),
     PlayFrame(119),
@@ -10837,7 +11417,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(102),
     Wait(1),
-    Goto(9469),
+    Goto(9985),
     // iscript 360, Death
     PlaySound(1000),
     SetFlingyDirection(0),
@@ -10863,7 +11443,7 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     End,
     // iscript 360, Walking
-    // L9507:
+    // L10023:
     OrderDone(1),
     Move(4),
     Wait(1),
@@ -10889,11 +11469,11 @@ pub static INSTRS: [Instr; 9763] = [
     Move(4),
     Wait(1),
     PlayFrame(0),
-    Goto(9507),
+    Goto(10023),
     // iscript 360, SpecialState1
     PlayFrame(51),
     Wait(1),
-    // L9535:
+    // L10051:
     SignalOrder(1),
     PlayFrame(68),
     Wait(1),
@@ -10912,7 +11492,7 @@ pub static INSTRS: [Instr; 9763] = [
     PlayFrame(85),
     Wait(1),
     PlaySound(1018),
-    Goto(9535),
+    Goto(10051),
     // iscript 360, CastSpell
     OrderDone(1),
     NoBreakCodeStart,
@@ -10927,7 +11507,7 @@ pub static INSTRS: [Instr; 9763] = [
     NoBreakCodeEnd,
     GotoRepeatAttack,
     PlayFrame(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 361, Init
     PlayFrame(0),
     Wait(50),
@@ -10941,10 +11521,10 @@ pub static INSTRS: [Instr; 9763] = [
     // iscript 362, Init
     ImageUnderlay { image: ImageId(940), x: 0, y: 42 },
     PlayFrame(0),
-    Goto(7484),
+    Goto(8000),
     // iscript 362, WalkingToIdle
     OrderDone(64),
-    Goto(7484),
+    Goto(8000),
     // iscript 362, Death
     PlaySound(1040),
     ImageOverlay { image: ImageId(332), x: 0, y: 0 },
@@ -10954,7 +11534,7 @@ pub static INSTRS: [Instr; 9763] = [
     ImageOverlay { image: ImageId(941), x: 0, y: 0 },
     SignalOrder(64),
     SetVerticalPosition(0),
-    Goto(7493),
+    Goto(8009),
     // iscript 362, AirAttkInit; iscript 362, AirAttkRpt
     Wait(1),
     NoBreakCodeStart,
@@ -10968,30 +11548,30 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(10),
     NoBreakCodeEnd,
     GotoRepeatAttack,
-    Goto(7484),
+    Goto(8000),
     // iscript 388, Init
-    // L9603:
+    // L10119:
     Wait(1),
     FollowMainGraphic,
-    Goto(9603),
+    Goto(10119),
     // iscript 387, Init
     PlayFrame(0),
     SetFlipState(1),
     ImageUnderlayNextId { x: 0, y: 0 },
-    Goto(7493),
+    Goto(8009),
     // iscript 401, Init
     PlayFrame(0),
-    // L9611:
+    // L10127:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
     Wait(1),
     PlayFrame(2),
     Wait(1),
-    Goto(9611),
+    Goto(10127),
     // iscript 402, Init
     PlayFrame(0),
-    // L9619:
+    // L10135:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -11004,20 +11584,20 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(9619),
-    // iscript 403, Init
+    Goto(10135),
+    // iscript 402, Disable (past its header's count); iscript 403, Init
     PlayFrame(0),
-    // L9633:
+    // L10149:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
     Wait(2),
     PlayFrame(2),
     Wait(2),
-    Goto(9633),
+    Goto(10149),
     // iscript 404, Init
     PlayFrame(0),
-    // L9641:
+    // L10157:
     PlayFrame(0),
     SetFlipState(0),
     Wait(2),
@@ -11053,10 +11633,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(1),
     Wait(2),
-    Goto(9641),
+    Goto(10157),
     // iscript 396, Init
     PlayFrame(0),
-    // L9678:
+    // L10194:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -11071,10 +11651,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(5),
     Wait(1),
-    Goto(9678),
-    // iscript 397, Init
+    Goto(10194),
+    // iscript 396, Enable (past its header's count); iscript 397, Init
     PlayFrame(0),
-    // L9694:
+    // L10210:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -11087,10 +11667,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(9694),
-    // iscript 399, Init
+    Goto(10210),
+    // iscript 397, Disable (past its header's count); iscript 399, Init
     PlayFrame(0),
-    // L9708:
+    // L10224:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -11113,10 +11693,11 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(10),
     WaitRandom { min: 63, max: 75 },
-    Goto(9708),
+    Goto(10224),
     // iscript 400, Init
     PlayFrame(0),
-    // L9732:
+    // iscript 400, Disable (past its header's count)
+    // L10248:
     PlayFrame(0),
     Wait(2),
     PlayFrame(1),
@@ -11133,10 +11714,10 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(2),
     PlayFrame(7),
     Wait(2),
-    Goto(9732),
+    Goto(10248),
     // iscript 398, Init
     PlayFrame(0),
-    // L9750:
+    // L10266:
     PlayFrame(0),
     Wait(1),
     PlayFrame(1),
@@ -11149,1022 +11730,1523 @@ pub static INSTRS: [Instr; 9763] = [
     Wait(1),
     PlayFrame(0),
     Wait(1),
-    Goto(9750),
+    Goto(10266),
+    // Synthetic: the frames a slot past its header's count plays before the program.
+    // iscript 225, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 226, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 223, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 224, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 227, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 222, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 214, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 214, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 217, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 335, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 104, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 116, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 407, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 408, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 146, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 148, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 148, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 366, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 366, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 151, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 152, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 372, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 153, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 156, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 157, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 161, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 165, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 164, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 369, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 371, Enable (past its header's count)
+    Goto(2717),
+    // iscript 191, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 233, Disable (past its header's count)
+    PlayFrame(13056),
+    Goto(6617),
+    // iscript 233, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 235, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 230, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 231, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 268, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 0, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 2, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 3, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 7, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 16, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 358, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 21, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 22, Disable (past its header's count)
+    PlayFrame(517),
+    Goto(1851),
+    // iscript 22, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 24, Enable (past its header's count)
+    PlayFrame(1792),
+    Goto(3251),
+    // iscript 40, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 208, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 47, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 47, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 51, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 61, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 62, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 64, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 255, Disable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 264, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 266, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 256, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 267, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 267, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 258, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 258, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 265, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 269, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 257, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 381, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 94, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 94, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 99, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 209, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 119, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 119, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 121, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 131, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4195),
+    // iscript 134, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 92, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 93, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 91, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 67, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 68, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 74, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 74, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 360, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 82, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 86, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 88, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(3444),
+    // iscript 138, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 138, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 139, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 139, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 141, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 141, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 142, Disable (past its header's count)
+    PlayFrame(517),
+    Goto(1842),
+    // iscript 143, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 237, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 238, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 246, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 241, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 244, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 248, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 133, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 215, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 296, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 297, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 298, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 374, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 374, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 301, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 330, Disable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 331, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 331, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 303, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 303, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 383, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 278, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 281, Disable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 283, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 284, Disable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 289, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(604),
+    // iscript 293, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 328, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(3041),
+    // iscript 313, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 290, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 391, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 272, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 310, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 275, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 273, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 306, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 33, Disable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 314, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 286, Disable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 316, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 318, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 317, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 334, Enable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 388, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 321, Disable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 411, Disable (past its header's count)
+    PlayFrame(517),
+    Goto(1842),
+    // iscript 411, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 326, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 327, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 322, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 323, Enable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 339, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 396, Disable (past its header's count)
+    PlayFrame(517),
+    Goto(4833),
+    // iscript 401, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
+    // iscript 403, Disable (past its header's count)
+    PlayFrame(65280),
+    Goto(458),
+    // iscript 404, Enable (past its header's count)
+    PlayFrame(0),
+    Goto(458),
 ];
 
-pub static INSTR_OFFSETS: [u16; 9763] = [
-    1412, 1414, 1416, 1418, 1420, 1436, 1439, 1441, 1446, 1451, 1456, 1461, 1463, 1466, 1468, 1471,
-    1473, 1476, 1478, 1481, 1483, 1486, 1488, 1491, 1493, 1496, 1498, 1501, 1503, 1506, 1508, 1511,
-    1513, 1516, 1518, 1521, 1523, 1526, 1528, 1531, 1533, 1536, 1538, 1541, 1543, 1546, 1548, 1574,
-    1576, 1579, 1581, 1584, 1586, 1589, 1591, 1594, 1596, 1599, 1601, 1604, 1606, 1609, 1611, 1636,
-    1638, 1641, 1643, 1646, 1648, 1651, 1653, 1656, 1658, 1661, 1663, 1666, 1668, 1671, 1673, 1698,
-    1700, 1703, 1705, 1708, 1710, 1713, 1715, 1718, 1720, 1723, 1725, 1728, 1730, 1733, 1735, 1738,
-    1740, 1743, 1745, 1748, 1750, 1753, 1755, 1758, 1760, 1763, 1765, 1790, 1792, 1795, 1797, 1800,
-    1802, 1805, 1807, 1810, 1812, 1815, 1817, 1820, 1822, 1825, 1827, 1830, 1832, 1835, 1837, 1840,
-    1842, 1845, 1847, 1850, 1852, 1855, 1857, 1874, 1877, 1879, 1882, 1884, 1887, 1889, 1892, 1894,
-    1897, 1899, 1900, 1916, 1919, 1921, 1924, 1926, 1929, 1931, 1934, 1936, 1939, 1941, 1944, 1946,
-    1949, 1951, 1964, 1967, 1986, 1988, 1990, 1992, 1995, 1998, 2000, 2003, 2005, 2008, 2010, 2013,
-    2015, 2018, 2020, 2023, 2025, 2028, 2030, 2033, 2035, 2038, 2040, 2043, 2045, 2048, 2050, 2053,
-    2055, 2058, 2060, 2063, 2065, 2068, 2070, 2073, 2075, 2078, 2079, 2081, 2084, 2086, 2100, 2103,
-    2106, 2108, 2111, 2113, 2116, 2118, 2121, 2123, 2126, 2128, 2131, 2133, 2136, 2138, 2141, 2143,
-    2146, 2148, 2151, 2153, 2156, 2158, 2161, 2163, 2176, 2179, 2181, 2184, 2186, 2189, 2191, 2194,
-    2196, 2199, 2201, 2216, 2219, 2221, 2224, 2226, 2229, 2231, 2234, 2236, 2238, 2252, 2255, 2258,
-    2260, 2263, 2265, 2268, 2270, 2273, 2275, 2278, 2280, 2283, 2285, 2288, 2290, 2293, 2295, 2298,
-    2300, 2303, 2305, 2308, 2310, 2313, 2315, 2318, 2320, 2323, 2326, 2328, 2331, 2333, 2336, 2338,
-    2341, 2343, 2346, 2348, 2362, 2365, 2367, 2370, 2372, 2375, 2377, 2380, 2382, 2385, 2387, 2390,
-    2392, 2395, 2397, 2400, 2402, 2416, 2419, 2421, 2424, 2426, 2429, 2431, 2434, 2436, 2439, 2441,
-    2444, 2446, 2449, 2451, 2454, 2456, 2459, 2461, 2464, 2466, 2484, 2487, 2489, 2491, 2493, 2496,
-    2499, 2501, 2504, 2506, 2509, 2511, 2514, 2516, 2517, 2520, 2522, 2525, 2527, 2530, 2532, 2535,
-    2537, 2540, 2542, 2545, 2547, 2550, 2552, 2555, 2557, 2560, 2562, 2565, 2567, 2580, 2581, 2584,
-    2585, 2588, 2590, 2593, 2595, 2598, 2600, 2603, 2606, 2626, 2628, 2630, 2632, 2635, 2636, 2638,
-    2641, 2643, 2646, 2648, 2651, 2653, 2656, 2658, 2661, 2663, 2666, 2668, 2671, 2673, 2676, 2678,
-    2681, 2683, 2696, 2701, 2704, 2706, 2709, 2711, 2714, 2716, 2719, 2721, 2724, 2726, 2729, 2731,
-    2734, 2736, 2739, 2741, 2744, 2746, 2760, 2763, 2765, 2768, 2770, 2773, 2775, 2778, 2780, 2783,
-    2785, 2788, 2790, 2793, 2795, 2798, 2800, 2803, 2805, 2808, 2810, 2813, 2815, 2818, 2820, 2823,
-    2825, 2838, 2841, 2843, 2846, 2848, 2851, 2853, 2856, 2858, 2861, 2863, 2865, 2882, 2883, 2888,
-    2889, 2892, 2895, 2897, 2899, 2901, 2904, 2909, 2910, 2912, 2926, 2929, 2932, 2934, 2937, 2939,
-    2942, 2944, 2947, 2949, 2952, 2954, 2957, 2959, 2962, 2964, 2967, 2969, 2972, 2974, 2977, 2979,
-    2981, 2994, 2997, 2999, 3002, 3004, 3007, 3009, 3012, 3014, 3017, 3019, 3021, 3034, 3037, 3040,
-    3042, 3056, 3059, 3061, 3064, 3066, 3069, 3071, 3074, 3076, 3079, 3081, 3084, 3086, 3089, 3091,
-    3094, 3096, 3099, 3101, 3104, 3106, 3109, 3111, 3114, 3116, 3119, 3121, 3124, 3126, 3129, 3131,
-    3134, 3136, 3139, 3141, 3144, 3147, 3149, 3162, 3165, 3167, 3169, 3172, 3174, 3177, 3179, 3182,
-    3184, 3187, 3189, 3192, 3194, 3197, 3199, 3202, 3204, 3207, 3209, 3212, 3214, 3217, 3219, 3222,
-    3224, 3227, 3229, 3232, 3234, 3237, 3239, 3242, 3244, 3247, 3249, 3252, 3254, 3268, 3271, 3273,
-    3276, 3278, 3281, 3283, 3286, 3288, 3291, 3293, 3296, 3298, 3301, 3303, 3306, 3308, 3311, 3313,
-    3316, 3318, 3321, 3323, 3326, 3328, 3331, 3333, 3336, 3338, 3341, 3343, 3346, 3348, 3351, 3353,
-    3356, 3358, 3372, 3375, 3377, 3380, 3382, 3385, 3387, 3390, 3392, 3395, 3397, 3400, 3402, 3405,
-    3407, 3420, 3423, 3426, 3428, 3431, 3433, 3436, 3438, 3441, 3446, 3448, 3451, 3453, 3456, 3458,
-    3461, 3463, 3476, 3477, 3478, 3483, 3486, 3488, 3489, 3491, 3494, 3496, 3499, 3501, 3504, 3506,
-    3509, 3511, 3514, 3516, 3519, 3521, 3524, 3526, 3529, 3531, 3534, 3536, 3539, 3542, 3544, 3545,
-    3547, 3550, 3552, 3555, 3557, 3560, 3562, 3565, 3567, 3570, 3572, 3575, 3577, 3580, 3582, 3585,
-    3587, 3590, 3592, 3593, 3595, 3612, 3614, 3616, 3618, 3621, 3623, 3626, 3628, 3631, 3633, 3636,
-    3637, 3639, 3642, 3644, 3647, 3649, 3652, 3654, 3657, 3659, 3662, 3664, 3667, 3669, 3672, 3674,
-    3677, 3679, 3692, 3693, 3696, 3697, 3700, 3702, 3705, 3707, 3710, 3712, 3715, 3718, 3734, 3737,
-    3740, 3742, 3745, 3747, 3750, 3752, 3755, 3757, 3760, 3762, 3765, 3767, 3770, 3772, 3775, 3777,
-    3780, 3782, 3785, 3787, 3790, 3792, 3795, 3797, 3800, 3802, 3805, 3807, 3810, 3812, 3830, 3833,
-    3835, 3837, 3840, 3841, 3846, 3848, 3862, 3865, 3867, 3870, 3872, 3875, 3877, 3880, 3882, 3885,
-    3887, 3890, 3892, 3895, 3897, 3900, 3902, 3905, 3907, 3910, 3912, 3915, 3917, 3920, 3922, 3940,
-    3943, 3945, 3947, 3949, 3952, 3954, 3957, 3959, 3962, 3963, 3966, 3971, 3973, 3986, 3989, 3991,
-    3994, 3996, 3999, 4001, 4004, 4006, 4009, 4011, 4014, 4016, 4030, 4033, 4035, 4038, 4040, 4043,
-    4045, 4048, 4050, 4053, 4055, 4058, 4060, 4076, 4079, 4081, 4084, 4086, 4089, 4091, 4094, 4096,
-    4099, 4101, 4104, 4106, 4109, 4111, 4114, 4116, 4119, 4121, 4134, 4137, 4138, 4141, 4142, 4144,
-    4147, 4149, 4152, 4154, 4157, 4159, 4162, 4164, 4167, 4169, 4172, 4174, 4177, 4180, 4182, 4185,
-    4187, 4190, 4192, 4195, 4197, 4200, 4202, 4205, 4207, 4210, 4213, 4215, 4218, 4220, 4223, 4225,
-    4228, 4230, 4233, 4235, 4238, 4240, 4243, 4245, 4258, 4261, 4263, 4266, 4268, 4271, 4273, 4276,
-    4278, 4281, 4283, 4286, 4288, 4291, 4293, 4306, 4309, 4311, 4314, 4316, 4319, 4321, 4324, 4326,
-    4329, 4331, 4334, 4336, 4339, 4341, 4344, 4346, 4349, 4351, 4354, 4356, 4359, 4361, 4364, 4366,
-    4369, 4371, 4384, 4387, 4389, 4402, 4405, 4407, 4410, 4412, 4415, 4417, 4420, 4422, 4425, 4427,
-    4430, 4432, 4435, 4437, 4440, 4442, 4444, 4458, 4461, 4464, 4466, 4469, 4471, 4474, 4476, 4479,
-    4481, 4484, 4486, 4489, 4491, 4494, 4496, 4499, 4501, 4504, 4506, 4509, 4511, 4524, 4527, 4530,
-    4531, 4533, 4536, 4538, 4541, 4543, 4546, 4548, 4551, 4553, 4556, 4558, 4561, 4563, 4566, 4568,
-    4571, 4573, 4576, 4578, 4581, 4583, 4586, 4588, 4591, 4593, 4596, 4598, 4601, 4603, 4606, 4608,
-    4611, 4613, 4616, 4618, 4621, 4623, 4626, 4628, 4631, 4633, 4636, 4638, 4641, 4642, 4644, 4647,
-    4649, 4652, 4654, 4656, 4657, 4658, 4660, 4674, 4677, 4679, 4682, 4684, 4687, 4689, 4692, 4694,
-    4697, 4699, 4702, 4704, 4707, 4709, 4712, 4714, 4717, 4719, 4722, 4724, 4727, 4729, 4732, 4734,
-    4737, 4739, 4742, 4744, 4758, 4763, 4768, 4771, 4773, 4776, 4778, 4781, 4783, 4786, 4788, 4791,
-    4793, 4796, 4798, 4808, 4811, 4813, 4816, 4818, 4821, 4823, 4828, 4829, 4830, 4832, 4846, 4849,
-    4888, 4890, 4891, 4906, 4909, 4911, 4914, 4916, 4919, 4921, 4924, 4926, 4929, 4931, 4934, 4936,
-    4939, 4941, 4944, 4946, 4960, 4963, 4965, 4968, 4970, 4973, 4975, 4978, 4980, 4983, 4985, 4998,
-    5001, 5003, 5006, 5008, 5011, 5013, 5016, 5018, 5021, 5023, 5026, 5028, 5031, 5033, 5036, 5038,
-    5052, 5055, 5057, 5060, 5062, 5065, 5067, 5070, 5072, 5075, 5077, 5080, 5082, 5085, 5087, 5100,
-    5103, 5105, 5108, 5110, 5113, 5115, 5118, 5120, 5123, 5125, 5128, 5130, 5133, 5135, 5138, 5140,
-    5143, 5145, 5148, 5150, 5153, 5155, 5158, 5160, 5163, 5165, 5168, 5170, 5173, 5175, 5178, 5180,
-    5183, 5185, 5188, 5190, 5204, 5207, 5210, 5212, 5215, 5217, 5220, 5222, 5225, 5227, 5230, 5232,
-    5235, 5237, 5240, 5242, 5245, 5247, 5250, 5252, 5255, 5257, 5260, 5262, 5265, 5267, 5270, 5272,
-    5275, 5277, 5290, 5293, 5295, 5298, 5300, 5303, 5305, 5308, 5310, 5313, 5315, 5318, 5320, 5323,
-    5325, 5328, 5330, 5344, 5347, 5349, 5352, 5354, 5357, 5359, 5362, 5364, 5367, 5369, 5372, 5374,
-    5377, 5379, 5382, 5384, 5387, 5389, 5392, 5394, 5412, 5414, 5416, 5418, 5421, 5424, 5426, 5427,
-    5430, 5432, 5435, 5437, 5440, 5442, 5445, 5447, 5450, 5452, 5455, 5457, 5460, 5462, 5465, 5467,
-    5470, 5472, 5475, 5477, 5480, 5482, 5485, 5487, 5490, 5492, 5530, 5533, 5535, 5538, 5540, 5543,
-    5545, 5558, 5561, 5564, 5566, 5569, 5571, 5574, 5576, 5579, 5581, 5584, 5587, 5589, 5592, 5594,
-    5597, 5599, 5602, 5604, 5607, 5609, 5612, 5615, 5617, 5620, 5622, 5625, 5627, 5630, 5632, 5635,
-    5637, 5640, 5643, 5645, 5648, 5650, 5653, 5655, 5658, 5660, 5663, 5665, 5668, 5671, 5673, 5676,
-    5678, 5681, 5683, 5686, 5688, 5691, 5693, 5696, 5698, 5701, 5703, 5716, 5719, 5721, 5724, 5726,
-    5729, 5731, 5744, 5747, 5749, 5752, 5754, 5757, 5759, 5762, 5764, 5766, 5780, 5783, 5785, 5788,
-    5790, 5793, 5795, 5798, 5800, 5803, 5805, 5808, 5810, 5813, 5815, 5818, 5820, 5822, 5836, 5839,
-    5844, 5849, 5854, 5857, 5860, 5862, 5876, 5879, 5882, 5884, 5887, 5889, 5892, 5894, 5897, 5899,
-    5902, 5904, 5907, 5909, 5912, 5914, 5917, 5919, 5922, 5924, 5927, 5929, 5966, 5968, 5970, 5972,
-    5974, 5990, 5993, 5995, 5998, 6000, 6003, 6005, 6008, 6010, 6052, 6055, 6058, 6059, 6061, 6063,
-    6065, 6066, 6067, 6070, 6072, 6075, 6077, 6080, 6082, 6085, 6087, 6090, 6092, 6095, 6097, 6100,
-    6102, 6105, 6107, 6110, 6112, 6115, 6117, 6120, 6122, 6125, 6127, 6130, 6132, 6135, 6137, 6152,
-    6155, 6157, 6160, 6162, 6165, 6167, 6180, 6183, 6185, 6188, 6190, 6193, 6195, 6198, 6200, 6203,
-    6205, 6208, 6210, 6213, 6215, 6218, 6220, 6223, 6225, 6228, 6230, 6233, 6235, 6238, 6240, 6243,
-    6245, 6248, 6250, 6253, 6255, 6258, 6260, 6263, 6265, 6268, 6270, 6273, 6275, 6278, 6280, 6283,
-    6285, 6288, 6290, 6293, 6295, 6298, 6300, 6303, 6305, 6308, 6310, 6313, 6315, 6318, 6320, 6323,
-    6325, 6328, 6330, 6344, 6347, 6349, 6351, 6353, 6355, 6357, 6359, 6362, 6364, 6366, 6368, 6370,
-    6372, 6374, 6377, 6379, 6381, 6383, 6385, 6387, 6389, 6392, 6394, 6396, 6398, 6400, 6402, 6404,
-    6418, 6421, 6423, 6426, 6428, 6431, 6433, 6436, 6438, 6441, 6443, 6446, 6448, 6451, 6453, 6456,
-    6458, 6461, 6463, 6466, 6468, 6471, 6473, 6476, 6478, 6481, 6483, 6486, 6488, 6491, 6493, 6496,
-    6498, 6512, 6515, 6517, 6520, 6522, 6525, 6527, 6530, 6532, 6535, 6537, 6552, 6555, 6558, 6560,
-    6563, 6565, 6568, 6570, 6573, 6575, 6578, 6580, 6583, 6585, 6588, 6590, 6593, 6595, 6598, 6600,
-    6603, 6605, 6607, 6620, 6621, 6623, 6624, 6627, 6629, 6632, 6634, 6637, 6639, 6642, 6644, 6647,
-    6649, 6652, 6654, 6657, 6659, 6662, 6664, 6678, 6681, 6683, 6686, 6688, 6691, 6693, 6696, 6698,
-    6701, 6703, 6706, 6708, 6711, 6713, 6726, 6729, 6731, 6734, 6736, 6739, 6741, 6744, 6746, 6749,
-    6751, 6754, 6756, 6759, 6761, 6764, 6766, 6769, 6771, 6774, 6776, 6790, 6793, 6795, 6798, 6800,
-    6803, 6805, 6808, 6810, 6824, 6827, 6829, 6832, 6834, 6837, 6839, 6842, 6844, 6847, 6849, 6852,
-    6854, 6857, 6859, 6862, 6864, 6867, 6869, 6882, 6885, 6887, 6890, 6892, 6895, 6897, 6900, 6902,
-    6905, 6907, 6910, 6912, 6915, 6917, 6920, 6922, 6925, 6927, 6930, 6932, 6946, 6949, 6951, 6954,
-    6956, 6959, 6961, 6964, 6966, 6969, 6971, 6974, 6976, 6979, 6981, 6984, 6986, 6989, 6991, 6994,
-    6996, 6999, 7001, 7004, 7006, 7009, 7011, 7014, 7016, 7030, 7033, 7036, 7038, 7041, 7043, 7046,
-    7048, 7051, 7053, 7056, 7058, 7061, 7063, 7066, 7068, 7071, 7073, 7076, 7078, 7081, 7083, 7120,
-    7122, 7124, 7126, 7128, 7144, 7147, 7149, 7152, 7154, 7157, 7159, 7162, 7164, 7167, 7169, 7172,
-    7174, 7177, 7179, 7182, 7184, 7187, 7189, 7192, 7194, 7197, 7199, 7202, 7204, 7207, 7209, 7212,
-    7214, 7217, 7219, 7222, 7224, 7226, 7240, 7243, 7245, 7248, 7250, 7253, 7255, 7258, 7260, 7263,
-    7265, 7268, 7270, 7273, 7275, 7278, 7280, 7294, 7297, 7299, 7302, 7304, 7307, 7309, 7312, 7314,
-    7317, 7319, 7322, 7324, 7327, 7329, 7332, 7334, 7337, 7339, 7342, 7344, 7347, 7349, 7352, 7354,
-    7368, 7371, 7373, 7376, 7378, 7381, 7383, 7386, 7388, 7391, 7393, 7396, 7398, 7401, 7403, 7406,
-    7408, 7411, 7413, 7416, 7418, 7456, 7461, 7464, 7467, 7470, 7472, 7475, 7477, 7480, 7482, 7485,
-    7487, 7490, 7492, 7495, 7497, 7500, 7502, 7505, 7507, 7510, 7512, 7513, 7515, 7517, 7520, 7522,
-    7524, 7527, 7529, 7531, 7534, 7536, 7538, 7541, 7543, 7545, 7548, 7550, 7552, 7555, 7557, 7559,
-    7562, 7564, 7566, 7569, 7571, 7573, 7576, 7616, 7621, 7624, 7627, 7630, 7632, 7635, 7637, 7640,
-    7642, 7645, 7647, 7650, 7652, 7655, 7657, 7660, 7662, 7665, 7667, 7670, 7672, 7673, 7675, 7677,
-    7680, 7682, 7684, 7687, 7689, 7691, 7694, 7696, 7698, 7701, 7703, 7705, 7708, 7710, 7712, 7715,
-    7717, 7719, 7722, 7724, 7726, 7729, 7731, 7733, 7736, 7738, 7740, 7743, 7745, 7747, 7750, 7806,
-    7811, 7814, 7854, 7859, 7862, 7865, 7869, 7872, 7874, 7877, 7882, 7887, 7889, 7890, 7892, 7894,
-    7897, 7899, 7901, 7904, 7906, 7908, 7911, 7913, 7915, 7918, 7920, 7922, 7925, 7927, 7929, 7932,
-    7934, 7936, 7939, 7941, 7943, 7946, 7962, 7965, 7968, 7973, 7976, 7978, 7981, 7984, 7989, 7991,
-    8004, 8007, 8010, 8015, 8018, 8020, 8023, 8026, 8028, 8031, 8033, 8036, 8038, 8041, 8043, 8046,
-    8048, 8051, 8053, 8056, 8061, 8063, 8088, 8091, 8094, 8099, 8102, 8105, 8108, 8113, 8116, 8121,
-    8123, 8148, 8151, 8154, 8159, 8162, 8165, 8168, 8173, 8176, 8181, 8183, 8208, 8211, 8214, 8219,
-    8222, 8225, 8228, 8233, 8236, 8241, 8243, 8360, 8363, 8368, 8370, 8372, 8375, 8377, 8380, 8382,
-    8385, 8387, 8390, 8392, 8395, 8397, 8400, 8402, 8405, 8408, 8411, 8416, 8419, 8424, 8426, 8427,
-    8430, 8486, 8489, 8528, 8533, 8536, 8539, 8542, 8544, 8547, 8549, 8552, 8554, 8557, 8559, 8562,
-    8564, 8567, 8569, 8572, 8574, 8577, 8579, 8582, 8584, 8585, 8587, 8589, 8592, 8594, 8596, 8599,
-    8601, 8603, 8606, 8608, 8610, 8613, 8615, 8617, 8620, 8622, 8624, 8627, 8629, 8631, 8634, 8636,
-    8638, 8641, 8643, 8645, 8648, 8650, 8652, 8655, 8657, 8659, 8662, 8664, 8666, 8669, 8684, 8687,
-    8690, 8695, 8698, 8700, 8703, 8706, 8711, 8713, 8766, 8769, 8774, 8777, 8780, 8783, 8786, 8788,
-    8791, 8793, 8796, 8798, 8801, 8803, 8806, 8811, 8814, 8830, 8833, 8836, 8841, 8844, 8846, 8849,
-    8852, 8857, 8859, 8912, 8915, 9074, 9079, 9082, 9087, 9090, 9095, 9098, 9101, 9104, 9107, 9110,
-    9113, 9116, 9144, 9147, 9150, 9155, 9158, 9163, 9165, 9178, 9181, 9184, 9189, 9191, 9204, 9207,
-    9212, 9215, 9217, 9220, 9223, 9226, 9228, 9231, 9233, 9236, 9238, 9241, 9243, 9246, 9248, 9251,
-    9253, 9256, 9258, 9261, 9266, 9268, 9322, 9325, 9328, 9333, 9335, 9388, 9391, 9446, 9449, 9464,
-    9467, 9470, 9472, 9475, 9477, 9480, 9482, 9485, 9487, 9490, 9492, 9495, 9497, 9500, 9554, 9559,
-    9562, 9565, 9570, 9573, 9576, 9581, 9583, 9584, 9589, 9592, 9594, 9597, 9599, 9602, 9604, 9605,
-    9607, 9610, 9612, 9615, 9617, 9620, 9622, 9625, 9627, 9630, 9631, 9632, 9635, 9636, 9638, 9641,
-    9642, 9643, 9644, 9646, 9686, 9689, 9694, 9696, 9697, 9700, 9703, 9705, 9708, 9710, 9713, 9715,
-    9718, 9720, 9723, 9725, 9728, 9730, 9733, 9735, 9738, 9740, 9743, 9745, 9748, 9750, 9753, 9755,
-    9758, 9760, 9763, 9766, 9768, 9769, 9771, 9774, 9776, 9779, 9781, 9784, 9786, 9789, 9791, 9794,
-    9796, 9799, 9801, 9804, 9806, 9809, 9811, 9816, 9821, 9823, 9824, 9826, 9829, 9831, 9834, 9836,
-    9839, 9841, 9844, 9846, 9849, 9851, 9854, 9856, 9859, 9861, 9864, 9866, 9869, 9871, 9874, 9876,
-    9879, 9881, 9884, 9886, 9889, 9891, 9894, 9896, 9899, 9901, 9904, 9906, 9909, 9911, 9914, 9916,
-    9956, 9958, 9961, 9963, 9966, 9968, 9971, 9973, 9976, 9978, 9981, 9983, 9986, 9988, 9991, 9994,
-    9996, 9997, 10000, 10002, 10005, 10007, 10010, 10012, 10015, 10017, 10020, 10025, 10030, 10033, 10034, 10036,
-    10039, 10041, 10044, 10046, 10049, 10051, 10054, 10056, 10059, 10061, 10064, 10066, 10069, 10071, 10072, 10073,
-    10088, 10089, 10092, 10093, 10096, 10098, 10101, 10103, 10106, 10108, 10111, 10113, 10116, 10118, 10121, 10123,
-    10126, 10128, 10131, 10133, 10136, 10138, 10141, 10143, 10146, 10148, 10151, 10153, 10156, 10158, 10161, 10163,
-    10166, 10168, 10224, 10227, 10230, 10233, 10238, 10241, 10246, 10251, 10253, 10254, 10259, 10314, 10319, 10322,
-    10325, 10328, 10330, 10333, 10335, 10338, 10340, 10343, 10345, 10348, 10350, 10353, 10355, 10358, 10360, 10363,
-    10365, 10368, 10373, 10376, 10379, 10381, 10384, 10386, 10389, 10391, 10394, 10396, 10399, 10401, 10404, 10406,
-    10409, 10411, 10414, 10416, 10421, 10423, 10424, 10426, 10428, 10431, 10433, 10435, 10438, 10440, 10442, 10445,
-    10447, 10449, 10452, 10454, 10456, 10459, 10461, 10463, 10466, 10468, 10470, 10473, 10475, 10477, 10480, 10483,
-    10486, 10488, 10491, 10493, 10496, 10498, 10501, 10503, 10506, 10508, 10511, 10513, 10516, 10518, 10521, 10523,
-    10525, 10528, 10530, 10533, 10534, 10535, 10537, 10540, 10542, 10545, 10547, 10550, 10552, 10555, 10557, 10560,
-    10576, 10579, 10581, 10584, 10586, 10589, 10591, 10594, 10596, 10599, 10601, 10638, 10641, 10644, 10647, 10652,
-    10654, 10655, 10657, 10659, 10662, 10664, 10666, 10669, 10671, 10673, 10676, 10678, 10680, 10683, 10685, 10687,
-    10690, 10692, 10694, 10697, 10699, 10701, 10704, 10706, 10708, 10711, 10714, 10717, 10720, 10722, 10723, 10726,
-    10728, 10731, 10733, 10736, 10738, 10741, 10743, 10745, 10748, 10750, 10753, 10755, 10758, 10760, 10763, 10765,
-    10768, 10770, 10771, 10772, 10775, 10776, 10778, 10779, 10818, 10823, 10826, 10829, 10832, 10837, 10839, 10840,
-    10843, 10845, 10848, 10850, 10852, 10855, 10857, 10860, 10861, 10916, 10921, 10924, 10927, 10932, 10935, 10938,
-    10943, 10945, 10946, 10948, 10950, 10953, 10956, 10958, 11014, 11019, 11022, 11025, 11030, 11033, 11036, 11041,
-    11043, 11044, 11049, 11051, 11054, 11110, 11115, 11118, 11121, 11126, 11129, 11132, 11137, 11139, 11140, 11145,
-    11148, 11150, 11153, 11156, 11158, 11160, 11163, 11165, 11168, 11170, 11173, 11175, 11178, 11180, 11183, 11184,
-    11187, 11190, 11192, 11194, 11197, 11198, 11254, 11259, 11262, 11265, 11268, 11270, 11273, 11275, 11278, 11280,
-    11283, 11285, 11288, 11290, 11293, 11295, 11298, 11300, 11303, 11308, 11311, 11314, 11316, 11319, 11321, 11324,
-    11326, 11329, 11331, 11334, 11336, 11339, 11341, 11344, 11346, 11349, 11351, 11352, 11355, 11357, 11360, 11362,
-    11365, 11367, 11370, 11372, 11374, 11379, 11382, 11385, 11387, 11390, 11392, 11395, 11397, 11400, 11403, 11406,
-    11408, 11409, 11412, 11414, 11417, 11419, 11422, 11424, 11426, 11429, 11431, 11432, 11433, 11436, 11439, 11442,
-    11443, 11445, 11448, 11450, 11453, 11455, 11458, 11460, 11461, 11463, 11466, 11468, 11469, 11470, 11473, 11528,
-    11533, 11536, 11539, 11544, 11547, 11550, 11555, 11557, 11558, 11560, 11562, 11565, 11567, 11569, 11572, 11574,
-    11576, 11579, 11581, 11583, 11586, 11588, 11590, 11593, 11595, 11597, 11600, 11602, 11604, 11607, 11609, 11611,
-    11614, 11616, 11618, 11621, 11624, 11626, 11631, 11633, 11635, 11636, 11637, 11676, 11679, 11682, 11684, 11686,
-    11689, 11694, 11696, 11697, 11700, 11702, 11707, 11709, 11764, 11769, 11772, 11775, 11780, 11783, 11788, 11793,
-    11795, 11796, 11799, 11801, 11868, 11873, 11876, 11879, 11884, 11887, 11890, 11892, 11895, 11897, 11900, 11902,
-    11905, 11907, 11910, 11912, 11915, 11917, 11920, 11922, 11925, 11927, 11928, 11930, 11932, 11935, 11937, 11939,
-    11942, 11944, 11946, 11949, 11951, 11953, 11956, 11958, 11960, 11963, 11965, 11967, 11970, 11972, 11974, 11977,
-    11979, 11981, 11984, 11987, 11990, 11992, 11998, 12001, 12003, 12004, 12007, 12009, 12012, 12014, 12017, 12021,
-    12023, 12026, 12028, 12031, 12035, 12037, 12040, 12042, 12045, 12046, 12047, 12048, 12116, 12121, 12124, 12127,
-    12132, 12200, 12205, 12208, 12211, 12216, 12219, 12221, 12224, 12226, 12229, 12231, 12234, 12236, 12239, 12241,
-    12244, 12246, 12249, 12252, 12255, 12260, 12262, 12328, 12333, 12336, 12339, 12344, 12360, 12363, 12365, 12366,
-    12369, 12371, 12436, 12441, 12444, 12447, 12452, 12520, 12525, 12528, 12531, 12536, 12539, 12544, 12612, 12615,
-    12618, 12621, 12623, 12626, 12628, 12631, 12633, 12700, 12705, 12708, 12711, 12716, 12784, 12789, 12792, 12795,
-    12800, 12803, 12808, 12876, 12879, 12882, 12885, 12887, 12890, 12892, 12948, 12953, 12956, 12959, 12964, 12967,
-    12972, 12988, 12991, 12993, 12996, 12998, 13001, 13003, 13006, 13008, 13076, 13081, 13084, 13087, 13092, 13095,
-    13098, 13100, 13103, 13105, 13108, 13110, 13112, 13113, 13114, 13115, 13118, 13120, 13123, 13125, 13140, 13143,
-    13148, 13216, 13221, 13224, 13227, 13232, 13288, 13293, 13296, 13299, 13304, 13307, 13310, 13315, 13317, 13382,
-    13387, 13390, 13393, 13398, 13466, 13471, 13474, 13477, 13482, 13485, 13490, 13493, 13496, 13501, 13503, 13568,
-    13573, 13576, 13579, 13584, 13587, 13592, 13660, 13665, 13668, 13671, 13676, 13744, 13749, 13752, 13755, 13760,
-    13776, 13779, 13781, 13784, 13786, 13789, 13791, 13794, 13796, 13799, 13801, 13804, 13806, 13809, 13811, 13814,
-    13816, 13819, 13821, 13824, 13826, 13829, 13831, 13834, 13836, 13839, 13841, 13844, 13846, 13849, 13851, 13854,
-    13856, 13859, 13861, 13864, 13866, 13869, 13871, 13874, 13876, 13878, 13881, 13886, 13888, 13926, 13929, 13931,
-    13934, 13936, 13939, 13941, 13944, 13946, 13949, 13951, 13954, 13956, 13959, 13961, 13964, 13966, 13969, 13971,
-    13974, 13976, 13979, 13981, 13984, 13986, 13989, 13992, 13994, 13997, 13999, 14001, 14004, 14007, 14009, 14012,
-    14014, 14017, 14019, 14022, 14024, 14027, 14029, 14032, 14034, 14088, 14091, 14093, 14096, 14098, 14162, 14165,
-    14168, 14171, 14173, 14176, 14178, 14181, 14183, 14186, 14188, 14252, 14255, 14258, 14261, 14264, 14266, 14269,
-    14271, 14274, 14276, 14279, 14281, 14284, 14286, 14289, 14291, 14294, 14296, 14299, 14301, 14364, 14367, 14370,
-    14373, 14375, 14378, 14380, 14383, 14385, 14388, 14390, 14393, 14395, 14398, 14400, 14403, 14405, 14444, 14449,
-    14452, 14455, 14458, 14460, 14462, 14465, 14467, 14470, 14472, 14474, 14477, 14479, 14481, 14484, 14486, 14488,
-    14491, 14494, 14499, 14501, 14502, 14504, 14507, 14509, 14512, 14514, 14517, 14519, 14522, 14524, 14527, 14529,
-    14532, 14535, 14540, 14542, 14544, 14560, 14563, 14565, 14570, 14572, 14586, 14589, 14591, 14594, 14596, 14599,
-    14601, 14604, 14606, 14609, 14611, 14614, 14616, 14619, 14621, 14624, 14626, 14629, 14631, 14668, 14673, 14676,
-    14679, 14682, 14685, 14688, 14691, 14696, 14698, 14699, 14702, 14705, 14708, 14711, 14714, 14717, 14720, 14723,
-    14726, 14729, 14731, 14733, 14736, 14738, 14740, 14743, 14745, 14747, 14750, 14752, 14754, 14757, 14759, 14761,
-    14764, 14766, 14768, 14771, 14773, 14775, 14778, 14779, 14782, 14784, 14785, 14788, 14790, 14793, 14797, 14799,
-    14802, 14804, 14807, 14809, 14810, 14811, 14826, 14829, 14831, 14834, 14836, 14839, 14841, 14844, 14846, 14849,
-    14851, 14916, 14921, 14924, 14927, 14929, 14934, 14936, 14939, 14942, 14944, 14947, 14949, 14952, 14954, 14957,
-    14959, 14962, 14964, 14967, 14969, 14972, 14974, 14977, 14979, 14982, 14984, 14989, 14991, 14992, 14994, 14996,
-    14999, 15001, 15003, 15006, 15008, 15010, 15013, 15015, 15017, 15020, 15022, 15024, 15027, 15029, 15031, 15034,
-    15036, 15038, 15041, 15043, 15045, 15048, 15051, 15056, 15059, 15061, 15064, 15066, 15069, 15071, 15074, 15076,
-    15079, 15081, 15084, 15086, 15088, 15091, 15094, 15097, 15100, 15105, 15108, 15110, 15113, 15115, 15118, 15120,
-    15123, 15125, 15128, 15130, 15133, 15135, 15202, 15207, 15210, 15213, 15216, 15218, 15221, 15223, 15226, 15228,
-    15231, 15233, 15236, 15239, 15241, 15244, 15246, 15249, 15251, 15254, 15256, 15259, 15261, 15266, 15268, 15269,
-    15271, 15273, 15276, 15278, 15280, 15283, 15285, 15287, 15290, 15292, 15294, 15297, 15299, 15301, 15304, 15306,
-    15308, 15311, 15313, 15315, 15318, 15320, 15322, 15325, 15328, 15331, 15336, 15338, 15339, 15342, 15345, 15346,
-    15348, 15351, 15353, 15356, 15358, 15361, 15363, 15364, 15365, 15366, 15368, 15371, 15376, 15379, 15381, 15384,
-    15386, 15389, 15391, 15394, 15396, 15399, 15401, 15403, 15406, 15409, 15412, 15415, 15420, 15423, 15425, 15428,
-    15430, 15433, 15435, 15438, 15440, 15442, 15458, 15461, 15463, 15466, 15468, 15471, 15473, 15476, 15478, 15481,
-    15483, 15548, 15553, 15556, 15559, 15562, 15564, 15567, 15569, 15572, 15574, 15577, 15579, 15582, 15584, 15587,
-    15589, 15592, 15594, 15597, 15599, 15602, 15604, 15609, 15611, 15612, 15614, 15617, 15619, 15622, 15624, 15627,
-    15629, 15632, 15634, 15637, 15639, 15642, 15644, 15647, 15651, 15653, 15655, 15656, 15659, 15661, 15664, 15667,
-    15670, 15672, 15675, 15677, 15680, 15682, 15685, 15687, 15690, 15693, 15698, 15701, 15703, 15706, 15708, 15711,
-    15713, 15716, 15718, 15721, 15723, 15725, 15728, 15731, 15734, 15737, 15742, 15745, 15747, 15750, 15752, 15755,
-    15757, 15760, 15762, 15765, 15767, 15770, 15772, 15788, 15791, 15793, 15796, 15798, 15801, 15803, 15806, 15808,
-    15811, 15813, 15850, 15855, 15858, 15860, 15863, 15865, 15868, 15870, 15873, 15875, 15878, 15880, 15883, 15885,
-    15888, 15890, 15893, 15895, 15898, 15900, 15903, 15905, 15908, 15910, 15913, 15915, 15918, 15920, 15923, 15925,
-    15928, 15930, 15933, 15935, 15938, 15940, 15941, 15944, 15946, 15949, 15951, 15954, 15956, 15959, 15961, 15964,
-    15966, 15969, 15971, 15974, 15976, 15979, 15981, 15983, 15984, 15987, 15990, 15995, 15997, 16010, 16013, 16015,
-    16018, 16020, 16023, 16025, 16028, 16030, 16033, 16035, 16038, 16040, 16043, 16045, 16048, 16050, 16053, 16055,
-    16058, 16060, 16063, 16065, 16068, 16070, 16108, 16113, 16116, 16119, 16122, 16124, 16127, 16129, 16132, 16134,
-    16137, 16139, 16142, 16144, 16147, 16149, 16152, 16154, 16157, 16160, 16165, 16167, 16168, 16171, 16173, 16176,
-    16178, 16181, 16183, 16186, 16188, 16191, 16193, 16196, 16198, 16201, 16203, 16206, 16209, 16214, 16216, 16217,
-    16232, 16235, 16237, 16242, 16244, 16310, 16315, 16318, 16321, 16325, 16329, 16332, 16335, 16337, 16340, 16342,
-    16345, 16347, 16350, 16352, 16355, 16357, 16360, 16362, 16365, 16367, 16370, 16374, 16377, 16379, 16381, 16384,
-    16386, 16388, 16391, 16393, 16395, 16398, 16400, 16402, 16405, 16407, 16409, 16412, 16414, 16416, 16419, 16422,
-    16424, 16426, 16429, 16431, 16433, 16436, 16438, 16440, 16443, 16445, 16447, 16450, 16452, 16454, 16457, 16459,
-    16461, 16464, 16467, 16469, 16472, 16474, 16477, 16479, 16482, 16484, 16487, 16489, 16492, 16494, 16497, 16499,
-    16502, 16504, 16507, 16509, 16514, 16516, 16517, 16519, 16521, 16524, 16526, 16528, 16531, 16533, 16535, 16538,
-    16540, 16542, 16545, 16547, 16549, 16552, 16554, 16556, 16559, 16561, 16563, 16566, 16569, 16572, 16574, 16575,
-    16578, 16580, 16583, 16585, 16588, 16590, 16592, 16595, 16598, 16602, 16603, 16605, 16608, 16610, 16611, 16612,
-    16613, 16616, 16618, 16621, 16623, 16626, 16628, 16631, 16636, 16639, 16641, 16644, 16646, 16649, 16651, 16654,
-    16656, 16659, 16661, 16663, 16666, 16669, 16672, 16675, 16680, 16683, 16685, 16688, 16690, 16693, 16695, 16698,
-    16700, 16702, 16718, 16721, 16723, 16726, 16728, 16731, 16733, 16736, 16738, 16776, 16779, 16782, 16785, 16790,
-    16792, 16793, 16795, 16797, 16800, 16802, 16804, 16807, 16809, 16811, 16814, 16816, 16818, 16821, 16823, 16825,
-    16828, 16844, 16847, 16849, 16852, 16854, 16857, 16859, 16862, 16864, 16867, 16869, 16872, 16874, 16877, 16879,
-    16882, 16884, 16887, 16889, 16926, 16931, 16934, 16937, 16940, 16942, 16945, 16947, 16950, 16952, 16955, 16957,
-    16960, 16962, 16965, 16968, 16973, 16975, 16976, 16979, 16981, 16984, 16986, 16989, 16991, 16994, 16996, 16999,
-    17001, 17004, 17007, 17009, 17011, 17012, 17028, 17031, 17033, 17038, 17040, 17078, 17083, 17086, 17089, 17092,
-    17097, 17099, 17100, 17102, 17105, 17107, 17110, 17112, 17115, 17117, 17120, 17122, 17125, 17128, 17130, 17133,
-    17135, 17138, 17140, 17143, 17145, 17160, 17163, 17165, 17170, 17172, 17210, 17215, 17218, 17221, 17224, 17226,
-    17229, 17231, 17234, 17236, 17239, 17241, 17244, 17246, 17249, 17254, 17259, 17261, 17262, 17265, 17267, 17270,
-    17272, 17275, 17277, 17280, 17282, 17285, 17287, 17290, 17292, 17295, 17297, 17300, 17302, 17305, 17307, 17310,
-    17313, 17315, 17317, 17320, 17322, 17325, 17326, 17329, 17331, 17334, 17335, 17337, 17340, 17342, 17345, 17347,
-    17350, 17351, 17353, 17355, 17358, 17360, 17363, 17364, 17365, 17380, 17383, 17385, 17390, 17392, 17446, 17451,
-    17454, 17457, 17462, 17465, 17468, 17471, 17473, 17476, 17478, 17481, 17483, 17486, 17488, 17556, 17561, 17564,
-    17567, 17571, 17574, 17577, 17579, 17582, 17584, 17586, 17588, 17591, 17593, 17596, 17599, 17604, 17606, 17607,
-    17609, 17611, 17614, 17616, 17618, 17621, 17623, 17625, 17628, 17630, 17632, 17635, 17637, 17639, 17642, 17644,
-    17646, 17649, 17651, 17653, 17656, 17658, 17660, 17663, 17666, 17669, 17671, 17674, 17676, 17679, 17681, 17682,
-    17685, 17688, 17690, 17693, 17695, 17698, 17700, 17703, 17705, 17708, 17712, 17714, 17717, 17719, 17722, 17724,
-    17727, 17729, 17732, 17734, 17735, 17736, 17737, 17740, 17742, 17745, 17747, 17750, 17752, 17755, 17758, 17759,
-    17761, 17764, 17766, 17769, 17771, 17774, 17776, 17779, 17781, 17784, 17786, 17789, 17791, 17794, 17795, 17797,
-    17799, 17802, 17804, 17807, 17809, 17812, 17814, 17817, 17819, 17822, 17824, 17827, 17829, 17832, 17833, 17834,
-    17837, 17842, 17844, 17847, 17850, 17855, 17858, 17860, 17900, 17905, 17908, 18070, 18073, 18075, 18078, 18080,
-    18083, 18085, 18088, 18090, 18093, 18095, 18098, 18100, 18103, 18105, 18108, 18110, 18113, 18115, 18118, 18120,
-    18123, 18125, 18130, 18132, 18133, 18135, 18137, 18140, 18142, 18144, 18147, 18149, 18151, 18154, 18156, 18158,
-    18161, 18163, 18165, 18168, 18170, 18172, 18175, 18177, 18179, 18182, 18184, 18186, 18189, 18191, 18193, 18196,
-    18198, 18200, 18203, 18206, 18209, 18211, 18212, 18220, 18222, 18225, 18227, 18230, 18236, 18238, 18241, 18243,
-    18246, 18248, 18251, 18253, 18256, 18258, 18259, 18260, 18276, 18279, 18281, 18284, 18286, 18289, 18291, 18294,
-    18296, 18299, 18301, 18314, 18317, 18319, 18322, 18324, 18327, 18329, 18332, 18334, 18337, 18339, 18404, 18409,
-    18412, 18415, 18418, 18420, 18423, 18425, 18428, 18430, 18433, 18435, 18438, 18440, 18443, 18445, 18448, 18450,
-    18453, 18455, 18460, 18462, 18463, 18465, 18467, 18470, 18472, 18474, 18477, 18479, 18481, 18484, 18486, 18488,
-    18491, 18493, 18495, 18498, 18500, 18502, 18505, 18507, 18509, 18512, 18515, 18518, 18520, 18521, 18524, 18526,
-    18529, 18533, 18535, 18538, 18540, 18543, 18545, 18546, 18547, 18550, 18555, 18558, 18560, 18563, 18565, 18568,
-    18570, 18573, 18575, 18578, 18580, 18582, 18585, 18588, 18591, 18594, 18599, 18602, 18604, 18607, 18609, 18612,
-    18614, 18617, 18619, 18621, 18636, 18639, 18641, 18644, 18646, 18649, 18651, 18654, 18656, 18659, 18661, 18714,
-    18719, 18722, 18725, 18730, 18733, 18736, 18739, 18741, 18744, 18746, 18749, 18751, 18806, 18809, 18814, 18817,
-    18820, 18823, 18826, 18828, 18831, 18833, 18836, 18838, 18841, 18843, 18846, 18851, 18854, 18910, 18915, 18918,
-    18921, 18926, 18929, 18932, 18935, 18937, 18940, 18942, 18945, 18947, 18949, 18952, 18954, 18957, 18959, 18962,
-    18964, 18967, 18969, 18972, 18974, 18977, 18979, 18982, 18984, 18987, 18989, 18992, 18994, 18997, 19000, 19005,
-    19007, 19060, 19065, 19068, 19071, 19076, 19079, 19082, 19085, 19087, 19090, 19092, 19095, 19097, 19100, 19102,
-    19158, 19163, 19166, 19169, 19174, 19177, 19180, 19183, 19185, 19188, 19190, 19193, 19195, 19198, 19200, 19203,
-    19205, 19208, 19210, 19276, 19281, 19284, 19287, 19292, 19295, 19298, 19301, 19303, 19306, 19308, 19311, 19313,
-    19316, 19318, 19321, 19323, 19326, 19328, 19384, 19389, 19394, 19397, 19400, 19405, 19408, 19409, 19412, 19415,
-    19417, 19420, 19422, 19425, 19427, 19430, 19432, 19433, 19436, 19439, 19442, 19443, 19445, 19448, 19451, 19453,
-    19456, 19458, 19461, 19463, 19466, 19468, 19471, 19473, 19474, 19530, 19535, 19538, 19541, 19546, 19549, 19552,
-    19555, 19557, 19560, 19562, 19565, 19567, 19570, 19572, 19575, 19577, 19580, 19582, 19638, 19641, 19646, 19649,
-    19654, 19657, 19660, 19663, 19665, 19668, 19670, 19673, 19675, 19678, 19685, 19692, 19693, 19696, 19699, 19701,
-    19704, 19706, 19709, 19711, 19714, 19716, 19719, 19721, 19724, 19726, 19729, 19731, 19734, 19736, 19739, 19741,
-    19744, 19746, 19748, 19750, 19753, 19755, 19758, 19760, 19763, 19765, 19768, 19770, 19773, 19775, 19778, 19780,
-    19783, 19785, 19788, 19790, 19793, 19795, 19796, 19797, 19798, 19801, 19802, 19805, 19808, 19810, 19813, 19815,
-    19818, 19820, 19823, 19825, 19828, 19830, 19833, 19835, 19838, 19840, 19843, 19845, 19848, 19850, 19853, 19855,
-    19858, 19860, 19862, 19864, 19867, 19869, 19872, 19874, 19877, 19879, 19882, 19884, 19887, 19889, 19892, 19894,
-    19897, 19899, 19902, 19904, 19907, 19909, 19912, 19914, 19915, 19916, 19917, 19920, 19921, 19924, 19927, 19929,
-    19932, 19934, 19937, 19939, 19942, 19944, 19947, 19949, 19952, 19954, 19957, 19959, 19962, 19964, 19967, 19969,
-    19972, 19974, 19976, 19978, 19981, 19983, 19986, 19988, 19991, 19993, 19996, 19998, 20001, 20003, 20006, 20008,
-    20011, 20013, 20016, 20018, 20021, 20023, 20026, 20028, 20029, 20030, 20031, 20086, 20091, 20094, 20097, 20102,
-    20105, 20108, 20111, 20113, 20116, 20118, 20121, 20123, 20178, 20183, 20186, 20189, 20194, 20197, 20200, 20203,
-    20205, 20208, 20210, 20213, 20215, 20218, 20220, 20276, 20281, 20284, 20287, 20292, 20295, 20298, 20301, 20303,
-    20306, 20308, 20311, 20313, 20316, 20318, 20374, 20377, 20382, 20385, 20390, 20393, 20396, 20399, 20401, 20404,
-    20406, 20409, 20411, 20414, 20416, 20419, 20421, 20424, 20426, 20482, 20485, 20488, 20491, 20494, 20496, 20499,
-    20501, 20504, 20506, 20508, 20510, 20513, 20515, 20518, 20520, 20523, 20528, 20531, 20534, 20537, 20542, 20544,
-    20549, 20551, 20616, 20619, 20622, 20625, 20628, 20630, 20633, 20635, 20638, 20640, 20642, 20644, 20647, 20649,
-    20652, 20654, 20657, 20662, 20665, 20668, 20671, 20673, 20728, 20733, 20736, 20739, 20744, 20747, 20750, 20753,
-    20755, 20758, 20760, 20763, 20765, 20768, 20770, 20826, 20831, 20834, 20837, 20842, 20845, 20848, 20851, 20853,
-    20856, 20858, 20861, 20863, 20866, 20868, 20924, 20929, 20932, 20935, 20940, 20943, 20946, 20949, 20951, 20954,
-    20956, 20959, 20961, 20964, 20966, 21022, 21027, 21030, 21033, 21038, 21041, 21044, 21047, 21049, 21052, 21054,
-    21057, 21059, 21062, 21064, 21067, 21069, 21084, 21087, 21089, 21092, 21094, 21097, 21099, 21102, 21104, 21120,
-    21123, 21128, 21168, 21171, 21174, 21176, 21177, 21180, 21182, 21185, 21187, 21190, 21192, 21195, 21197, 21200,
-    21202, 21205, 21207, 21210, 21212, 21214, 21219, 21220, 21223, 21225, 21302, 21307, 21310, 21312, 21315, 21317,
-    21320, 21322, 21325, 21327, 21330, 21332, 21335, 21338, 21341, 21343, 21346, 21348, 21351, 21353, 21356, 21358,
-    21361, 21363, 21366, 21368, 21371, 21373, 21376, 21378, 21381, 21383, 21386, 21388, 21391, 21394, 21396, 21399,
-    21401, 21404, 21406, 21409, 21411, 21414, 21416, 21419, 21421, 21423, 21426, 21431, 21434, 21436, 21437, 21440,
-    21442, 21445, 21447, 21450, 21452, 21455, 21457, 21460, 21462, 21465, 21467, 21470, 21472, 21475, 21477, 21479,
-    21480, 21483, 21486, 21491, 21493, 21506, 21509, 21511, 21514, 21516, 21519, 21521, 21524, 21526, 21568, 21573,
-    21576, 21578, 21581, 21583, 21586, 21588, 21591, 21593, 21596, 21598, 21601, 21603, 21606, 21608, 21611, 21613,
-    21616, 21618, 21621, 21623, 21626, 21628, 21631, 21633, 21636, 21638, 21641, 21644, 21646, 21649, 21651, 21654,
-    21656, 21658, 21702, 21707, 21710, 21712, 21715, 21717, 21720, 21722, 21725, 21727, 21730, 21732, 21735, 21737,
-    21740, 21742, 21745, 21747, 21750, 21752, 21755, 21757, 21760, 21762, 21765, 21767, 21770, 21772, 21775, 21778,
-    21780, 21783, 21785, 21788, 21790, 21793, 21795, 21798, 21800, 21803, 21805, 21808, 21810, 21813, 21815, 21818,
-    21820, 21823, 21825, 21828, 21831, 21833, 21836, 21838, 21841, 21843, 21845, 21928, 21933, 21936, 21938, 21941,
-    21943, 21946, 21948, 21951, 21953, 21956, 21958, 21961, 21963, 21966, 21968, 21971, 21973, 21976, 21978, 21981,
-    21983, 21986, 21988, 21991, 21994, 21996, 21999, 22001, 22004, 22006, 22009, 22011, 22014, 22016, 22019, 22021,
-    22024, 22026, 22029, 22031, 22034, 22036, 22039, 22041, 22044, 22047, 22049, 22052, 22054, 22057, 22059, 22062,
-    22064, 22067, 22069, 22072, 22074, 22077, 22079, 22082, 22084, 22087, 22089, 22092, 22094, 22097, 22100, 22102,
-    22105, 22107, 22110, 22112, 22114, 22117, 22120, 22122, 22125, 22127, 22130, 22132, 22135, 22138, 22143, 22145,
-    22158, 22161, 22163, 22166, 22168, 22171, 22173, 22174, 22176, 22194, 22197, 22199, 22201, 22203, 22206, 22208,
-    22211, 22214, 22215, 22217, 22234, 22237, 22239, 22241, 22243, 22246, 22248, 22251, 22253, 22256, 22258, 22261,
-    22263, 22266, 22268, 22271, 22276, 22277, 22279, 22296, 22299, 22301, 22303, 22305, 22310, 22312, 22315, 22320,
-    22321, 22323, 22340, 22343, 22345, 22347, 22349, 22352, 22354, 22357, 22359, 22362, 22364, 22367, 22369, 22372,
-    22374, 22377, 22379, 22382, 22384, 22387, 22389, 22392, 22394, 22397, 22399, 22402, 22404, 22407, 22412, 22413,
-    22415, 22432, 22434, 22436, 22438, 22441, 22444, 22445, 22447, 22450, 22452, 22455, 22457, 22460, 22462, 22465,
-    22467, 22470, 22472, 22475, 22477, 22480, 22482, 22485, 22487, 22490, 22492, 22495, 22497, 22500, 22502, 22520,
-    22523, 22526, 22528, 22530, 22532, 22534, 22539, 22542, 22547, 22548, 22550, 22564, 22567, 22569, 22572, 22574,
-    22577, 22579, 22596, 22599, 22604, 22606, 22608, 22610, 22615, 22617, 22620, 22623, 22628, 22629, 22631, 22648,
-    22651, 22654, 22656, 22658, 22660, 22665, 22667, 22670, 22672, 22675, 22677, 22680, 22682, 22685, 22687, 22690,
-    22695, 22696, 22698, 22716, 22719, 22722, 22724, 22726, 22728, 22733, 22736, 22741, 22742, 22744, 22762, 22765,
-    22768, 22770, 22772, 22774, 22779, 22781, 22784, 22787, 22792, 22793, 22795, 22812, 22815, 22817, 22819, 22822,
-    22827, 22828, 22830, 22848, 22850, 22852, 22854, 22857, 22858, 22860, 22863, 22865, 22868, 22870, 22873, 22875,
-    22878, 22880, 22883, 22885, 22902, 22904, 22906, 22908, 22911, 22914, 22915, 22917, 22920, 22922, 22925, 22927,
-    22930, 22932, 22935, 22937, 22940, 22942, 22945, 22947, 22950, 22952, 22970, 22972, 22974, 22976, 22979, 22984,
-    22985, 22987, 22990, 22992, 22995, 22997, 23000, 23002, 23005, 23007, 23010, 23012, 23015, 23017, 23020, 23022,
-    23025, 23027, 23030, 23032, 23070, 23073, 23075, 23077, 23079, 23084, 23087, 23089, 23094, 23097, 23099, 23104,
-    23107, 23109, 23114, 23117, 23119, 23124, 23127, 23129, 23134, 23137, 23139, 23144, 23147, 23149, 23154, 23157,
-    23159, 23164, 23167, 23169, 23174, 23177, 23179, 23182, 23187, 23192, 23193, 23196, 23199, 23204, 23205, 23207,
-    23224, 23227, 23230, 23232, 23234, 23236, 23241, 23244, 23246, 23251, 23254, 23256, 23261, 23264, 23266, 23271,
-    23274, 23276, 23281, 23284, 23287, 23292, 23293, 23295, 23312, 23315, 23317, 23319, 23321, 23324, 23326, 23329,
-    23331, 23334, 23336, 23339, 23341, 23344, 23346, 23349, 23350, 23352, 23355, 23357, 23360, 23362, 23365, 23367,
-    23370, 23372, 23375, 23377, 23394, 23396, 23398, 23400, 23403, 23404, 23406, 23409, 23411, 23414, 23416, 23419,
-    23421, 23424, 23426, 23429, 23431, 23434, 23436, 23439, 23441, 23444, 23446, 23449, 23451, 23454, 23456, 23459,
-    23461, 23464, 23466, 23469, 23471, 23474, 23476, 23494, 23496, 23498, 23500, 23503, 23505, 23506, 23508, 23526,
-    23528, 23530, 23532, 23535, 23536, 23538, 23541, 23543, 23546, 23548, 23551, 23553, 23556, 23558, 23561, 23563,
-    23566, 23568, 23571, 23573, 23626, 23629, 23634, 23637, 23640, 23643, 23646, 23649, 23654, 23718, 23721, 23723,
-    23724, 23727, 23728, 23731, 23733, 23794, 23797, 23802, 23805, 23808, 23811, 23814, 23817, 23820, 23822, 23825,
-    23827, 23830, 23832, 23835, 23837, 23840, 23842, 23845, 23847, 23850, 23852, 23855, 23856, 23859, 23862, 23864,
-    23867, 23869, 23872, 23874, 23877, 23879, 23880, 23883, 23886, 23889, 23890, 23892, 23895, 23898, 23900, 23903,
-    23905, 23908, 23910, 23913, 23915, 23918, 23920, 23921, 23924, 23980, 23985, 23988, 23991, 23996, 23999, 24002,
-    24066, 24069, 24071, 24074, 24076, 24079, 24081, 24084, 24086, 24140, 24143, 24148, 24151, 24156, 24159, 24162,
-    24165, 24168, 24173, 24240, 24243, 24245, 24248, 24250, 24253, 24255, 24258, 24261, 24264, 24266, 24269, 24271,
-    24274, 24276, 24278, 24340, 24343, 24346, 24348, 24351, 24353, 24356, 24358, 24361, 24363, 24366, 24368, 24371,
-    24373, 24376, 24378, 24381, 24383, 24386, 24388, 24391, 24393, 24396, 24398, 24401, 24403, 24456, 24461, 24464,
-    24467, 24472, 24475, 24478, 24481, 24482, 24485, 24488, 24490, 24493, 24495, 24498, 24500, 24503, 24505, 24506,
-    24509, 24512, 24515, 24516, 24518, 24521, 24524, 24526, 24529, 24531, 24534, 24536, 24539, 24541, 24544, 24546,
-    24547, 24610, 24613, 24614, 24616, 24617, 24619, 24620, 24622, 24623, 24625, 24626, 24628, 24629, 24631, 24632,
-    24634, 24635, 24637, 24638, 24640, 24641, 24643, 24644, 24646, 24647, 24649, 24650, 24652, 24653, 24655, 24656,
-    24658, 24659, 24661, 24662, 24664, 24665, 24667, 24668, 24670, 24671, 24673, 24674, 24676, 24677, 24679, 24680,
-    24682, 24683, 24685, 24688, 24690, 24752, 24757, 24760, 24763, 24768, 24771, 24774, 24777, 24780, 24844, 24847,
-    24849, 24852, 24854, 24857, 24859, 24862, 24864, 24867, 24869, 24872, 24874, 24877, 24879, 24940, 24945, 24948,
-    24951, 24956, 24959, 24962, 24965, 24970, 24973, 25036, 25039, 25041, 25044, 25046, 25049, 25051, 25054, 25056,
-    25059, 25062, 25065, 25067, 25070, 25072, 25075, 25077, 25080, 25082, 25084, 25146, 25149, 25150, 25152, 25153,
-    25155, 25158, 25160, 25214, 25219, 25222, 25225, 25230, 25233, 25236, 25239, 25244, 25308, 25311, 25313, 25316,
-    25318, 25321, 25323, 25326, 25328, 25331, 25334, 25337, 25339, 25342, 25344, 25347, 25349, 25352, 25354, 25356,
-    25418, 25421, 25422, 25424, 25425, 25427, 25430, 25432, 25494, 25497, 25502, 25505, 25508, 25511, 25514, 25517,
-    25522, 25525, 25528, 25529, 25532, 25535, 25537, 25540, 25542, 25545, 25547, 25550, 25552, 25555, 25557, 25558,
-    25561, 25564, 25567, 25568, 25570, 25573, 25576, 25578, 25581, 25583, 25586, 25588, 25591, 25593, 25596, 25598,
-    25601, 25603, 25604, 25668, 25671, 25673, 25676, 25678, 25681, 25683, 25686, 25688, 25750, 25753, 25758, 25761,
-    25764, 25767, 25770, 25773, 25778, 25781, 25784, 25787, 25789, 25792, 25794, 25797, 25799, 25802, 25804, 25868,
-    25871, 25873, 25876, 25878, 25881, 25883, 25886, 25889, 25892, 25894, 25897, 25899, 25902, 25904, 25906, 25960,
-    25963, 25968, 25971, 25974, 25977, 25982, 25985, 26048, 26051, 26053, 26054, 26057, 26059, 26060, 26062, 26063,
-    26064, 26066, 26068, 26069, 26132, 26137, 26140, 26143, 26148, 26151, 26154, 26157, 26162, 26165, 26228, 26231,
-    26233, 26236, 26238, 26241, 26243, 26246, 26248, 26251, 26254, 26257, 26259, 26262, 26264, 26267, 26269, 26272,
-    26274, 26276, 26338, 26341, 26342, 26344, 26345, 26347, 26350, 26352, 26406, 26409, 26412, 26419, 26424, 26426,
-    26429, 26431, 26436, 26439, 26441, 26443, 26445, 26448, 26449, 26451, 26452, 26457, 26462, 26465, 26470, 26472,
-    26526, 26531, 26534, 26537, 26540, 26542, 26545, 26547, 26550, 26552, 26555, 26557, 26560, 26562, 26565, 26568,
-    26571, 26576, 26640, 26643, 26645, 26648, 26650, 26653, 26655, 26658, 26660, 26663, 26666, 26669, 26671, 26674,
-    26676, 26679, 26681, 26684, 26686, 26688, 26750, 26755, 26758, 26761, 26764, 26780, 26783, 26785, 26786, 26788,
-    26789, 26791, 26792, 26794, 26795, 26797, 26798, 26800, 26854, 26859, 26862, 26864, 26867, 26869, 26872, 26874,
-    26877, 26879, 26882, 26884, 26887, 26889, 26892, 26894, 26897, 26899, 26902, 26905, 26907, 26909, 26911, 26914,
-    26917, 26920, 26923, 26926, 26929, 26932, 26935, 26938, 26943, 26945, 26998, 27003, 27006, 27009, 27014, 27017,
-    27018, 27021, 27024, 27026, 27029, 27031, 27034, 27036, 27039, 27041, 27042, 27045, 27048, 27051, 27052, 27054,
-    27057, 27060, 27062, 27065, 27067, 27070, 27072, 27075, 27077, 27078, 27081, 27084, 27148, 27151, 27152, 27154,
-    27155, 27157, 27160, 27162, 27216, 27221, 27224, 27227, 27230, 27233, 27238, 27241, 27242, 27245, 27248, 27250,
-    27253, 27255, 27258, 27260, 27263, 27265, 27266, 27269, 27272, 27275, 27276, 27278, 27281, 27284, 27286, 27289,
-    27291, 27294, 27296, 27299, 27301, 27304, 27306, 27307, 27370, 27373, 27375, 27378, 27380, 27383, 27385, 27388,
-    27390, 27404, 27407, 27409, 27412, 27414, 27417, 27419, 27422, 27424, 27440, 27443, 27448, 27512, 27515, 27520,
-    27523, 27528, 27531, 27534, 27537, 27540, 27541, 27544, 27547, 27549, 27552, 27554, 27557, 27559, 27562, 27564,
-    27565, 27568, 27571, 27574, 27575, 27577, 27580, 27583, 27585, 27588, 27590, 27593, 27595, 27598, 27600, 27603,
-    27605, 27606, 27609, 27672, 27675, 27678, 27681, 27683, 27686, 27688, 27691, 27693, 27696, 27698, 27701, 27703,
-    27706, 27708, 27711, 27713, 27750, 27755, 27758, 27761, 27764, 27769, 27771, 27772, 27777, 27780, 27785, 27788,
-    27793, 27796, 27799, 27838, 27843, 27846, 27849, 27852, 27857, 27859, 27860, 27865, 27867, 27906, 27911, 27914,
-    27917, 27921, 27925, 27928, 27931, 27933, 27936, 27938, 27940, 27942, 27945, 27947, 27950, 27953, 27955, 27959,
-    27961, 27963, 27965, 27967, 27969, 27971, 27973, 27975, 27977, 27979, 27981, 27983, 27985, 27987, 27989, 27991,
-    27993, 27995, 27997, 27999, 28001, 28003, 28005, 28007, 28009, 28011, 28013, 28015, 28018, 28020, 28023, 28028,
-    28033, 28035, 28036, 28038, 28040, 28043, 28045, 28047, 28050, 28052, 28054, 28057, 28059, 28061, 28064, 28066,
-    28068, 28071, 28073, 28075, 28078, 28080, 28082, 28085, 28087, 28089, 28092, 28095, 28098, 28100, 28101, 28106,
-    28109, 28111, 28113, 28115, 28117, 28119, 28121, 28124, 28126, 28127, 28178, 28183, 28186, 28189, 28193, 28197,
-    28200, 28203, 28205, 28208, 28210, 28212, 28214, 28217, 28219, 28222, 28225, 28227, 28230, 28232, 28235, 28239,
-    28241, 28243, 28245, 28247, 28249, 28251, 28253, 28255, 28257, 28259, 28261, 28263, 28265, 28267, 28269, 28271,
-    28273, 28275, 28277, 28279, 28281, 28283, 28285, 28287, 28289, 28291, 28293, 28295, 28298, 28300, 28303, 28305,
-    28308, 28310, 28313, 28316, 28318, 28321, 28323, 28326, 28328, 28331, 28333, 28336, 28338, 28341, 28343, 28346,
-    28348, 28351, 28353, 28356, 28358, 28363, 28365, 28366, 28368, 28370, 28373, 28375, 28377, 28380, 28382, 28384,
-    28387, 28389, 28391, 28394, 28396, 28398, 28401, 28403, 28405, 28408, 28410, 28412, 28415, 28417, 28419, 28422,
-    28424, 28426, 28429, 28432, 28435, 28437, 28440, 28442, 28445, 28447, 28450, 28453, 28455, 28458, 28460, 28463,
-    28465, 28466, 28469, 28470, 28473, 28475, 28478, 28479, 28480, 28481, 28484, 28486, 28489, 28491, 28507, 28508,
-    28510, 28513, 28514, 28517, 28519, 28522, 28523, 28524, 28526, 28542, 28545, 28547, 28550, 28552, 28555, 28557,
-    28614, 28619, 28624, 28627, 28630, 28633, 28638, 28640, 28641, 28643, 28645, 28648, 28650, 28652, 28655, 28657,
-    28659, 28662, 28664, 28666, 28669, 28671, 28673, 28676, 28678, 28680, 28683, 28685, 28687, 28690, 28692, 28694,
-    28697, 28699, 28701, 28704, 28706, 28708, 28711, 28750, 28753, 28756, 28758, 28760, 28763, 28765, 28767, 28770,
-    28772, 28774, 28777, 28779, 28781, 28784, 28786, 28788, 28791, 28793, 28795, 28798, 28800, 28802, 28805, 28807,
-    28809, 28812, 28814, 28816, 28819, 28821, 28823, 28826, 28829, 28832, 28835, 28837, 28839, 28842, 28844, 28847,
-    28849, 28852, 28854, 28857, 28859, 28860, 28863, 28865, 28867, 28868, 28920, 28925, 28928, 28931, 28935, 28939,
-    28942, 28945, 28947, 28950, 28952, 28954, 28956, 28959, 28961, 28964, 28967, 28969, 28972, 28974, 28977, 28981,
-    28983, 28985, 28987, 28989, 28991, 28993, 28995, 28997, 28999, 29001, 29003, 29005, 29007, 29009, 29011, 29013,
-    29015, 29017, 29019, 29021, 29023, 29025, 29027, 29029, 29031, 29033, 29035, 29037, 29040, 29042, 29045, 29047,
-    29050, 29052, 29055, 29060, 29062, 29065, 29067, 29070, 29072, 29075, 29077, 29080, 29082, 29085, 29087, 29090,
-    29092, 29095, 29097, 29100, 29102, 29107, 29109, 29110, 29112, 29114, 29117, 29119, 29121, 29124, 29126, 29128,
-    29131, 29133, 29135, 29138, 29140, 29142, 29145, 29147, 29149, 29152, 29154, 29156, 29159, 29161, 29163, 29166,
-    29168, 29170, 29173, 29176, 29179, 29181, 29184, 29186, 29189, 29191, 29192, 29195, 29197, 29200, 29202, 29205,
-    29207, 29210, 29212, 29215, 29217, 29220, 29222, 29225, 29227, 29228, 29229, 29230, 29233, 29235, 29238, 29240,
-    29256, 29261, 29263, 29268, 29270, 29275, 29277, 29282, 29284, 29289, 29291, 29296, 29298, 29303, 29305, 29310,
-    29312, 29317, 29319, 29321, 29323, 29326, 29328, 29342, 29345, 29347, 29350, 29352, 29355, 29357, 29394, 29399,
-    29402, 29405, 29408, 29413, 29415, 29416, 29421, 29423, 29466, 29471, 29474, 29477, 29480, 29485, 29487, 29488,
-    29491, 29496, 29498, 29501, 29503, 29505, 29508, 29510, 29512, 29515, 29518, 29521, 29523, 29525, 29528, 29530,
-    29532, 29535, 29537, 29538, 29541, 29544, 29604, 29609, 29614, 29616, 29619, 29622, 29625, 29627, 29630, 29632,
-    29635, 29637, 29640, 29642, 29645, 29647, 29650, 29652, 29654, 29657, 29660, 29665, 29667, 29668, 29670, 29673,
-    29676, 29678, 29681, 29683, 29686, 29688, 29691, 29693, 29696, 29698, 29700, 29744, 29747, 29749, 29750, 29752,
-    29755, 29757, 29760, 29762, 29765, 29767, 29770, 29772, 29775, 29777, 29779, 29782, 29783, 29786, 29788, 29789,
-    29792, 29797, 29799, 29801, 29803, 29806, 29807, 29808, 29809, 29812, 29814, 29817, 29820, 29822, 29825, 29827,
-    29830, 29832, 29835, 29837, 29840, 29900, 29902, 29907, 29909, 29914, 29916, 29919, 29922, 29925, 29930, 29932,
-    29933, 29935, 29937, 29940, 29942, 29944, 29947, 29949, 29951, 29954, 29994, 29996, 29998, 30001, 30003, 30004,
-    30007, 30012, 30014, 30016, 30017, 30018, 30058, 30063, 30066, 30069, 30073, 30077, 30080, 30083, 30085, 30088,
-    30090, 30092, 30094, 30097, 30099, 30102, 30105, 30107, 30110, 30112, 30115, 30119, 30121, 30123, 30125, 30127,
-    30129, 30131, 30133, 30135, 30137, 30139, 30141, 30143, 30145, 30147, 30149, 30151, 30153, 30155, 30157, 30159,
-    30161, 30163, 30165, 30167, 30169, 30171, 30173, 30175, 30178, 30180, 30183, 30185, 30188, 30190, 30193, 30196,
-    30201, 30203, 30204, 30206, 30208, 30211, 30213, 30215, 30218, 30220, 30222, 30225, 30227, 30229, 30232, 30234,
-    30236, 30239, 30241, 30243, 30246, 30248, 30250, 30253, 30255, 30257, 30260, 30262, 30264, 30267, 30270, 30273,
-    30275, 30278, 30280, 30283, 30285, 30288, 30291, 30293, 30296, 30298, 30301, 30303, 30304, 30307, 30308, 30311,
-    30313, 30316, 30317, 30318, 30319, 30322, 30324, 30327, 30329, 30345, 30346, 30348, 30351, 30352, 30355, 30357,
-    30360, 30361, 30362, 30364, 30404, 30409, 30412, 30415, 30418, 30423, 30425, 30426, 30428, 30430, 30432, 30498,
-    30503, 30506, 30509, 30510, 30515, 30518, 30521, 30523, 30526, 30528, 30531, 30533, 30536, 30538, 30540, 30541,
-    30544, 30545, 30550, 30553, 30556, 30558, 30561, 30563, 30566, 30568, 30571, 30573, 30574, 30577, 30580, 30582,
-    30584, 30587, 30589, 30591, 30594, 30596, 30598, 30601, 30603, 30605, 30608, 30610, 30612, 30615, 30617, 30619,
-    30622, 30624, 30626, 30629, 30631, 30633, 30636, 30639, 30640, 30642, 30645, 30650, 30652, 30690, 30695, 30700,
-    30703, 30706, 30711, 30712, 30714, 30715, 30716, 30717, 30719, 30722, 30725, 30730, 30732, 30770, 30773, 30816,
-    30819, 30824, 30827, 30830, 30833, 30836, 30880, 30883, 30888, 30891, 30894, 30897, 30900, 30984, 30987, 30992,
-    30995, 30998, 31001, 31004, 31008, 31010, 31011, 31014, 31019, 31021, 31024, 31029, 31031, 31032, 31035, 31040,
-    31042, 31045, 31050, 31052, 31053, 31056, 31061, 31063, 31068, 31070, 31071, 31074, 31079, 31081, 31086, 31088,
-    31089, 31092, 31097, 31099, 31104, 31106, 31107, 31110, 31115, 31117, 31122, 31124, 31138, 31140, 31143, 31145,
-    31148, 31150, 31153, 31155, 31158, 31162, 31164, 31168, 31170, 31172, 31173, 31176, 31178, 31180, 31181, 31204,
-    31207, 31210, 31212, 31226, 31229, 31231, 31234, 31236, 31250, 31252, 31253, 31268, 31271, 31286, 31289, 31292,
-    31308, 31311, 31314, 31316, 31319, 31321, 31324, 31326, 31329, 31331, 31334, 31336, 31339, 31341, 31356, 31359,
-    31362, 31364, 31367, 31369, 31372, 31374, 31377, 31379, 31382, 31384, 31387, 31389, 31392, 31394, 31397, 31399,
-    31466, 31469, 31472, 31475, 31478, 31481, 31483, 31486, 31488, 31491, 31493, 31496, 31498, 31501, 31503, 31506,
-    31508, 31511, 31513, 31516, 31518, 31521, 31523, 31526, 31528, 31531, 31534, 31536, 31539, 31541, 31544, 31546,
-    31549, 31551, 31554, 31556, 31559, 31561, 31564, 31566, 31569, 31571, 31574, 31576, 31579, 31581, 31648, 31651,
-    31653, 31656, 31659, 31661, 31664, 31667, 31669, 31671, 31674, 31676, 31679, 31681, 31684, 31686, 31689, 31691,
-    31694, 31696, 31699, 31701, 31704, 31706, 31709, 31711, 31714, 31716, 31719, 31722, 31724, 31727, 31729, 31732,
-    31734, 31737, 31739, 31742, 31744, 31747, 31749, 31752, 31754, 31757, 31759, 31762, 31764, 31832, 31835, 31837,
-    31840, 31842, 31845, 31847, 31850, 31852, 31855, 31857, 31860, 31862, 31865, 31867, 31870, 31872, 31875, 31877,
-    31880, 31883, 31886, 31888, 31891, 31893, 31896, 31898, 31901, 31903, 31906, 31908, 31911, 31913, 31916, 31918,
-    31921, 31923, 31926, 31928, 31931, 31933, 31936, 31941, 31943, 31946, 31949, 31952, 31954, 31956, 31957, 31958,
-    31961, 31963, 31965, 31972, 31974, 31977, 31979, 31982, 31984, 31987, 31989, 31992, 31994, 31997, 31999, 32002,
-    32004, 32007, 32009, 32012, 32014, 32017, 32019, 32022, 32024, 32027, 32029, 32032, 32037, 32039, 32100, 32103,
-    32105, 32107, 32110, 32112, 32119, 32121, 32124, 32126, 32192, 32195, 32197, 32200, 32202, 32205, 32207, 32210,
-    32212, 32215, 32217, 32220, 32222, 32225, 32227, 32230, 32232, 32235, 32237, 32239, 32242, 32245, 32248, 32251,
-    32253, 32254, 32257, 32259, 32262, 32264, 32267, 32269, 32272, 32274, 32277, 32279, 32282, 32284, 32287, 32289,
-    32290, 32291, 32292, 32295, 32298, 32300, 32303, 32305, 32308, 32310, 32313, 32315, 32318, 32320, 32323, 32325,
-    32328, 32330, 32333, 32335, 32338, 32340, 32343, 32348, 32350, 32416, 32419, 32421, 32424, 32426, 32429, 32431,
-    32434, 32436, 32439, 32441, 32444, 32446, 32449, 32452, 32454, 32456, 32459, 32461, 32463, 32464, 32465, 32468,
-    32471, 32473, 32476, 32478, 32481, 32483, 32486, 32488, 32491, 32493, 32496, 32501, 32503, 32568, 32571, 32573,
-    32575, 32578, 32580, 32583, 32585, 32588, 32590, 32593, 32595, 32598, 32600, 32603, 32606, 32608, 32610, 32612,
-    32615, 32617, 32619, 32620, 32621, 32624, 32627, 32629, 32632, 32634, 32637, 32639, 32642, 32644, 32647, 32649,
-    32652, 32657, 32659, 32724, 32727, 32729, 32732, 32734, 32737, 32739, 32742, 32744, 32747, 32749, 32752, 32754,
-    32757, 32759, 32762, 32764, 32767, 32769, 32772, 32774, 32777, 32780, 32782, 32784, 32787, 32789, 32790, 32795,
-    32797, 32799, 32801, 32803, 32805, 32807, 32809, 32810, 32813, 32816, 32818, 32821, 32823, 32826, 32828, 32831,
-    32833, 32836, 32838, 32841, 32843, 32846, 32848, 32851, 32853, 32856, 32858, 32860, 32863, 32868, 32870, 32936,
-    32939, 32941, 32943, 32946, 32948, 32951, 32953, 32956, 32958, 32961, 32963, 32966, 32968, 32971, 32973, 32976,
-    32978, 32981, 32983, 32986, 32988, 32991, 32994, 32996, 32998, 33000, 33003, 33005, 33006, 33011, 33013, 33015,
-    33017, 33019, 33021, 33023, 33025, 33026, 33029, 33032, 33034, 33037, 33039, 33042, 33044, 33047, 33049, 33052,
-    33054, 33057, 33059, 33062, 33064, 33067, 33069, 33072, 33074, 33076, 33079, 33084, 33086, 33100, 33103, 33105,
-    33108, 33110, 33113, 33115, 33118, 33120, 33123, 33125, 33128, 33130, 33133, 33135, 33138, 33140, 33156, 33159,
-    33161, 33163, 33166, 33168, 33171, 33173, 33176, 33178, 33181, 33183, 33186, 33188, 33191, 33193, 33196, 33198,
-    33201, 33203, 33218, 33221, 33223, 33226, 33228, 33231, 33233, 33236, 33238, 33241, 33243, 33246, 33248, 33264,
-    33267, 33269, 33272, 33274, 33277, 33279, 33282, 33284, 33287, 33290, 33292, 33295, 33297, 33300, 33302, 33305,
-    33307, 33310, 33312, 33315, 33318, 33320, 33323, 33325, 33328, 33330, 33333, 33335, 33338, 33340, 33354, 33357,
-    33359, 33362, 33364, 33367, 33369, 33372, 33374, 33377, 33379, 33382, 33384, 33387, 33389, 33392, 33394, 33397,
-    33399, 33402, 33404, 33407, 33409, 33412, 33414, 33417, 33419, 33422, 33424, 33427, 33429, 33432, 33434, 33436,
-    33486, 33487, 33490, 33491, 33494, 33496, 33499, 33501, 33504, 33506, 33509, 33512, 33515, 33516, 33519, 33520,
-    33523, 33525, 33528, 33530, 33533, 33535, 33538, 33541, 33544, 33545, 33548, 33549, 33552, 33554, 33557, 33559,
-    33562, 33564, 33567, 33570, 33573, 33574, 33577, 33578, 33581, 33583, 33586, 33588, 33591, 33593, 33596, 33599,
-    33638, 33640, 33642, 33644, 33646, 33666, 33668, 33670, 33672, 33675, 33678, 33679, 33681, 33684, 33686, 33689,
-    33691, 33694, 33696, 33699, 33701, 33704, 33706, 33709, 33711, 33724, 33727, 33729, 33732, 33734, 33737, 33739,
-    33742, 33744, 33747, 33749, 33752, 33754, 33757, 33759, 33762, 33764, 33767, 33769, 33772, 33774, 33777, 33779,
-    33782, 33784, 33787, 33789, 33792, 33794, 33797, 33799, 33802, 33804, 33807, 33809, 33812, 33814, 33817, 33819,
-    33834, 33837, 33839, 33842, 33844, 33847, 33849, 33852, 33854, 33857, 33859, 33862, 33864, 33867, 33869, 33872,
-    33874, 33877, 33879, 33882, 33884, 33887, 33889, 33892, 33894, 33897, 33899, 33902, 33904, 33907, 33909, 33912,
-    33914, 33917, 33919, 33922, 33924, 33927, 33929, 33932, 33934, 33937, 33952, 33955, 33957, 33960, 33962, 33965,
-    33967, 33970, 33972, 33975, 33977, 33980, 33982, 33985, 33987, 33990, 33992, 33995, 33997, 34000, 34002, 34005,
-    34007, 34010, 34012, 34015, 34017, 34020, 34022, 34025, 34027, 34030, 34032, 34035, 34037, 34040, 34042, 34045,
-    34047, 34050, 34052, 34055, 34057, 34060, 34062, 34065, 34067, 34070, 34072, 34088, 34091, 34093, 34096, 34098,
-    34101, 34103, 34106, 34108, 34111, 34113, 34116, 34118, 34121, 34123, 34126, 34128, 34131, 34133, 34136, 34138,
-    34141, 34143, 34146, 34148, 34151, 34153, 34156, 34158, 34161, 34163, 34166, 34168, 34171, 34173, 34176, 34178,
-    34181, 34183, 34186, 34188, 34191, 34193, 34196, 34198, 34201, 34203, 34206, 34208, 34211, 34213, 34216, 34218,
-    34221, 34223, 34226, 34228, 34231, 34233, 34236, 34238, 34241, 34243, 34246, 34248, 34264, 34267, 34269, 34272,
-    34274, 34277, 34279, 34282, 34284, 34287, 34289, 34292, 34294, 34297, 34299, 34302, 34304, 34307, 34309, 34312,
-    34314, 34330, 34333, 34335, 34338, 34340, 34343, 34345, 34348, 34350, 34353, 34355, 34358, 34360, 34363, 34365,
-    34368, 34370, 34373, 34375, 34394, 34395, 34400, 34401, 34404, 34406, 34408, 34410, 34413, 34415, 34418, 34420,
-    34423, 34425, 34428, 34430, 34433, 34436, 34441, 34442, 34444, 34458, 34461, 34464, 34466, 34469, 34471, 34474,
-    34476, 34479, 34481, 34484, 34486, 34489, 34491, 34494, 34496, 34499, 34501, 34504, 34506, 34509, 34511, 34548,
-    34551, 34553, 34556, 34559, 34561, 34564, 34566, 34569, 34571, 34574, 34576, 34577, 34580, 34582, 34585, 34587,
-    34590, 34592, 34595, 34597, 34600, 34602, 34605, 34607, 34610, 34612, 34614, 34615, 34618, 34620, 34634, 34637,
-    34639, 34642, 34644, 34647, 34649, 34652, 34654, 34657, 34659, 34662, 34664, 34667, 34669, 34672, 34674, 34677,
-    34679, 34716, 34721, 34724, 34727, 34730, 34732, 34735, 34737, 34740, 34742, 34745, 34747, 34750, 34752, 34755,
-    34757, 34760, 34762, 34765, 34767, 34770, 34772, 34773, 34775, 34777, 34780, 34782, 34784, 34787, 34789, 34791,
-    34794, 34796, 34798, 34801, 34803, 34805, 34808, 34810, 34812, 34815, 34817, 34819, 34822, 34824, 34826, 34829,
-    34831, 34833, 34836, 34838, 34840, 34843, 34845, 34847, 34850, 34852, 34854, 34857, 34859, 34861, 34864, 34866,
-    34868, 34871, 34910, 34915, 34918, 34920, 34923, 34925, 34928, 34930, 34933, 34935, 34938, 34940, 34943, 34945,
-    34948, 34950, 34953, 34955, 34958, 34960, 34963, 34965, 34968, 34970, 34973, 34975, 34978, 34981, 34983, 34986,
-    34988, 34991, 34993, 34996, 34998, 35001, 35003, 35006, 35008, 35011, 35013, 35016, 35018, 35021, 35023, 35026,
-    35028, 35031, 35033, 35034, 35037, 35039, 35042, 35044, 35047, 35049, 35052, 35054, 35057, 35059, 35062, 35064,
-    35067, 35069, 35072, 35074, 35077, 35079, 35082, 35084, 35087, 35089, 35092, 35094, 35134, 35139, 35142, 35145,
-    35148, 35150, 35153, 35155, 35158, 35160, 35163, 35165, 35168, 35170, 35173, 35175, 35178, 35180, 35183, 35185,
-    35188, 35190, 35191, 35193, 35195, 35198, 35200, 35202, 35205, 35207, 35209, 35212, 35214, 35216, 35219, 35221,
-    35223, 35226, 35228, 35230, 35233, 35235, 35237, 35240, 35242, 35244, 35247, 35302, 35307, 35310, 35366, 35371,
-    35374, 35376, 35379, 35381, 35384, 35386, 35389, 35391, 35394, 35396, 35399, 35401, 35404, 35406, 35462, 35467,
-    35470, 35473, 35478, 35481, 35484, 35489, 35491, 35492, 35497, 35500, 35502, 35505, 35506, 35509, 35511, 35513,
-    35516, 35518, 35521, 35523, 35526, 35528, 35531, 35533, 35536, 35538, 35541, 35543, 35546, 35548, 35551, 35553,
-    35554, 35555, 35558, 35559, 35562, 35564, 35566, 35569, 35572, 35574, 35577, 35579, 35582, 35584, 35587, 35589,
-    35592, 35594, 35597, 35599, 35602, 35604, 35607, 35609, 35610, 35611, 35614, 35617, 35618, 35620, 35623, 35625,
-    35628, 35629, 35630, 35631, 35633, 35672, 35675, 35680, 35682, 35683, 35686, 35689, 35691, 35694, 35696, 35699,
-    35701, 35704, 35706, 35709, 35711, 35714, 35716, 35719, 35721, 35724, 35726, 35729, 35731, 35734, 35736, 35739,
-    35741, 35744, 35746, 35749, 35752, 35754, 35755, 35757, 35760, 35762, 35765, 35767, 35770, 35772, 35775, 35777,
-    35780, 35782, 35785, 35787, 35790, 35792, 35795, 35797, 35802, 35807, 35809, 35810, 35812, 35815, 35817, 35820,
-    35822, 35825, 35827, 35830, 35832, 35835, 35837, 35840, 35842, 35845, 35847, 35850, 35852, 35855, 35857, 35860,
-    35862, 35865, 35867, 35870, 35872, 35875, 35877, 35880, 35882, 35885, 35886, 35887, 35889, 35890, 35891, 35930,
-    35932, 35935, 35937, 35940, 35942, 35945, 35947, 35950, 35952, 35955, 35957, 35960, 35962, 35965, 35967, 35970,
-    35972, 35975, 35977, 35980, 35982, 35985, 35987, 35990, 35992, 35995, 35997, 36000, 36002, 36005, 36007, 36010,
-    36012, 36015, 36017, 36020, 36022, 36025, 36028, 36030, 36031, 36036, 36041, 36044, 36045, 36047, 36048, 36049,
-    36052, 36053, 36054, 36056, 36057, 36058, 36074, 36075, 36078, 36079, 36082, 36084, 36087, 36089, 36092, 36094,
-    36097, 36099, 36102, 36104, 36107, 36109, 36112, 36114, 36117, 36119, 36122, 36124, 36127, 36129, 36132, 36134,
-    36137, 36139, 36142, 36144, 36147, 36149, 36152, 36154, 36170, 36173, 36175, 36178, 36180, 36183, 36185, 36188,
-    36190, 36193, 36195, 36198, 36200, 36203, 36205, 36208, 36210, 36213, 36215, 36218, 36220, 36223, 36225, 36228,
-    36230, 36233, 36235, 36238, 36240, 36243, 36245, 36298, 36303, 36306, 36309, 36314, 36317, 36320, 36323, 36326,
-    36390, 36393, 36395, 36398, 36400, 36403, 36405, 36408, 36410, 36413, 36415, 36418, 36420, 36423, 36425, 36428,
-    36430, 36433, 36435, 36438, 36440, 36496, 36501, 36504, 36507, 36510, 36513, 36516, 36519, 36558, 36561, 36564,
-    36567, 36572, 36574, 36575, 36577, 36579, 36582, 36584, 36586, 36589, 36591, 36593, 36596, 36598, 36600, 36603,
-    36605, 36607, 36610, 36612, 36614, 36617, 36619, 36621, 36624, 36626, 36628, 36631, 36634, 36637, 36639, 36640,
-    36643, 36645, 36648, 36650, 36653, 36655, 36658, 36660, 36664, 36667, 36669, 36672, 36674, 36677, 36679, 36682,
-    36684, 36687, 36689, 36690, 36691, 36692, 36695, 36696, 36698, 36699, 36738, 36743, 36746, 36749, 36752, 36754,
-    36757, 36759, 36762, 36764, 36767, 36769, 36772, 36774, 36777, 36779, 36782, 36785, 36790, 36792, 36793, 36796,
-    36798, 36801, 36803, 36806, 36808, 36811, 36813, 36816, 36818, 36821, 36823, 36826, 36829, 36831, 36834, 36836,
-    36839, 36841, 36844, 36846, 36849, 36852, 36854, 36857, 36859, 36862, 36864, 36866, 36867, 36882, 36885, 36887,
-    36892, 36894, 36936, 36941, 36944, 36946, 36949, 36951, 36954, 36956, 36959, 36961, 36964, 36966, 36969, 36971,
-    36974, 36977, 36980, 36982, 36985, 36987, 36990, 36992, 36995, 36997, 37000, 37002, 37005, 37007, 37010, 37012,
-    37015, 37017, 37020, 37022, 37025, 37027, 37030, 37032, 37035, 37037, 37040, 37042, 37045, 37048, 37050, 37053,
-    37055, 37058, 37060, 37063, 37065, 37068, 37070, 37073, 37075, 37078, 37080, 37083, 37085, 37087, 37090, 37093,
-    37098, 37100, 37154, 37159, 37162, 37165, 37168, 37171, 37173, 37176, 37178, 37181, 37183, 37185, 37187, 37190,
-    37192, 37195, 37197, 37200, 37203, 37218, 37221, 37223, 37226, 37228, 37231, 37233, 37236, 37238, 37241, 37243,
-    37308, 37313, 37316, 37319, 37323, 37326, 37330, 37333, 37335, 37337, 37340, 37342, 37344, 37347, 37349, 37351,
-    37354, 37356, 37358, 37361, 37363, 37365, 37368, 37370, 37372, 37375, 37378, 37380, 37382, 37385, 37387, 37389,
-    37392, 37394, 37396, 37399, 37401, 37403, 37406, 37408, 37410, 37413, 37415, 37417, 37420, 37423, 37425, 37428,
-    37430, 37433, 37435, 37438, 37440, 37443, 37445, 37448, 37450, 37455, 37457, 37458, 37460, 37462, 37465, 37467,
-    37469, 37472, 37474, 37476, 37479, 37481, 37483, 37486, 37488, 37490, 37493, 37495, 37497, 37500, 37502, 37504,
-    37507, 37510, 37511, 37513, 37516, 37517, 37519, 37520, 37521, 37522, 37525, 37530, 37533, 37536, 37538, 37541,
-    37543, 37546, 37548, 37553, 37556, 37558, 37561, 37563, 37566, 37568, 37571, 37573, 37576, 37578, 37581, 37583,
-    37588, 37591, 37593, 37596, 37598, 37601, 37603, 37606, 37608, 37611, 37613, 37616, 37618, 37623, 37626, 37628,
-    37631, 37633, 37636, 37638, 37641, 37643, 37646, 37648, 37650, 37653, 37656, 37659, 37662, 37667, 37670, 37672,
-    37675, 37677, 37680, 37682, 37685, 37687, 37689, 37708, 37711, 37714, 37716, 37718, 37720, 37725, 37727, 37730,
-    37732, 37735, 37737, 37740, 37742, 37745, 37747, 37750, 37755, 37756, 37758, 37776, 37779, 37781, 37783, 37785,
-    37790, 37791, 37793, 37796, 37799, 37804, 37805, 37807, 37824, 37827, 37830, 37832, 37834, 37836, 37841, 37843,
-    37846, 37849, 37854, 37855, 37857, 37870, 37873, 37875, 37878, 37880, 37883, 37885, 37888, 37890, 37893, 37895,
-    37898, 37900, 37903, 37905, 37908, 37910, 37913, 37915, 37918, 37920, 37923, 37925, 37962, 37967, 37970, 37973,
-    37977, 37980, 37982, 37985, 37988, 37990, 37993, 37995, 37997, 37999, 38002, 38004, 38007, 38010, 38012, 38015,
-    38017, 38020, 38022, 38025, 38027, 38030, 38032, 38035, 38037, 38040, 38042, 38045, 38047, 38050, 38052, 38055,
-    38057, 38062, 38064, 38065, 38067, 38069, 38071, 38074, 38076, 38078, 38081, 38083, 38085, 38088, 38090, 38092,
-    38095, 38097, 38099, 38102, 38104, 38106, 38109, 38111, 38113, 38116, 38118, 38120, 38123, 38126, 38129, 38131,
-    38133, 38136, 38138, 38141, 38143, 38146, 38148, 38151, 38153, 38156, 38158, 38161, 38163, 38166, 38168, 38171,
-    38173, 38176, 38179, 38181, 38182, 38185, 38187, 38190, 38191, 38193, 38195, 38198, 38200, 38201, 38202, 38205,
-    38220, 38223, 38225, 38228, 38230, 38233, 38235, 38238, 38240, 38278, 38283, 38286, 38289, 38291, 38294, 38297,
-    38302, 38304, 38305, 38310, 38312, 38314, 38317, 38319, 38320, 38322, 38324, 38326, 38328, 38330, 38332, 38334,
-    38336, 38337, 38338, 38354, 38356, 38357, 38372, 38375, 38377, 38380, 38396, 38399, 38402, 38404, 38407, 38409,
-    38412, 38414, 38430, 38433, 38436, 38438, 38441, 38443, 38446, 38448, 38451, 38453, 38456, 38458, 38461, 38463,
-    38478, 38481, 38484, 38486, 38489, 38491, 38494, 38496, 38512, 38515, 38518, 38520, 38522, 38525, 38527, 38530,
-    38532, 38535, 38537, 38540, 38542, 38545, 38547, 38550, 38552, 38555, 38557, 38560, 38562, 38564, 38566, 38569,
-    38571, 38574, 38576, 38579, 38581, 38584, 38586, 38589, 38591, 38594, 38596, 38599, 38601, 38616, 38619, 38622,
-    38624, 38627, 38629, 38632, 38634, 38637, 38639, 38642, 38644, 38647, 38649, 38652, 38654, 38670, 38673, 38676,
-    38678, 38681, 38683, 38686, 38688, 38691, 38693, 38696, 38698, 38701, 38703, 38718, 38721, 38724, 38726, 38729,
-    38731, 38734, 38736, 38739, 38741, 38744, 38746, 38749, 38751, 38754, 38756, 38759, 38761, 38764, 38766, 38769,
-    38771, 38774, 38777, 38792, 38795, 38798, 38800, 38803, 38805, 38808, 38810, 38813, 38815, 38818, 38820, 38823,
-    38825, 38828, 38830, 38833, 38835, 38850, 38853, 38856, 38858, 38861, 38863, 38866, 38868, 38871, 38873, 38876,
-    38878, 38881, 38883,
+pub static INSTR_OFFSETS: [u16; 10578] = [
+    0, 1, 2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35, 38, 41,
+    44, 47, 50, 53, 56, 59, 62, 65, 68, 71, 74, 77, 80, 83, 86, 89,
+    92, 95, 98, 101, 104, 107, 110, 113, 116, 119, 122, 125, 128, 131, 134, 137,
+    140, 143, 146, 149, 152, 155, 158, 161, 164, 167, 170, 173, 176, 179, 182, 185,
+    188, 191, 194, 197, 200, 203, 206, 209, 212, 215, 218, 221, 224, 227, 230, 233,
+    236, 239, 242, 245, 248, 251, 254, 257, 260, 263, 266, 269, 272, 275, 278, 281,
+    284, 287, 290, 293, 296, 299, 302, 305, 308, 311, 314, 317, 320, 323, 326, 329,
+    332, 335, 338, 341, 344, 347, 350, 353, 356, 359, 362, 365, 368, 371, 374, 377,
+    380, 383, 386, 389, 392, 395, 398, 401, 404, 407, 410, 413, 416, 419, 422, 425,
+    428, 431, 434, 437, 440, 443, 446, 449, 452, 455, 458, 461, 464, 467, 470, 473,
+    476, 479, 482, 485, 488, 491, 494, 497, 500, 503, 506, 509, 512, 515, 518, 521,
+    524, 527, 530, 533, 536, 539, 542, 545, 548, 551, 554, 557, 560, 563, 566, 569,
+    572, 575, 578, 581, 584, 587, 590, 593, 596, 599, 602, 605, 608, 611, 614, 617,
+    620, 623, 626, 629, 632, 635, 638, 641, 644, 647, 650, 653, 656, 659, 662, 665,
+    668, 671, 674, 677, 680, 683, 686, 689, 692, 695, 698, 701, 704, 707, 710, 713,
+    716, 719, 722, 725, 728, 731, 734, 737, 740, 743, 746, 749, 752, 755, 758, 761,
+    764, 767, 770, 773, 776, 779, 782, 785, 788, 791, 794, 797, 800, 803, 806, 809,
+    812, 815, 818, 821, 824, 827, 830, 833, 836, 839, 842, 845, 848, 851, 854, 857,
+    860, 863, 866, 869, 872, 875, 878, 881, 884, 887, 890, 893, 896, 899, 902, 905,
+    908, 911, 914, 917, 920, 923, 926, 929, 932, 935, 938, 941, 944, 947, 950, 953,
+    956, 959, 962, 965, 968, 971, 974, 977, 980, 983, 986, 989, 992, 995, 998, 1001,
+    1004, 1007, 1010, 1013, 1016, 1019, 1022, 1025, 1028, 1031, 1034, 1037, 1040, 1043, 1046, 1049,
+    1052, 1055, 1058, 1061, 1064, 1067, 1070, 1073, 1076, 1079, 1082, 1085, 1088, 1091, 1094, 1097,
+    1100, 1103, 1106, 1109, 1112, 1115, 1118, 1121, 1124, 1127, 1130, 1133, 1136, 1139, 1142, 1145,
+    1148, 1151, 1154, 1157, 1160, 1163, 1166, 1169, 1172, 1175, 1178, 1181, 1184, 1187, 1190, 1193,
+    1196, 1199, 1202, 1205, 1208, 1211, 1214, 1217, 1220, 1223, 1226, 1229, 1232, 1235, 1238, 1241,
+    1244, 1247, 1250, 1253, 1256, 1259, 1262, 1265, 1268, 1271, 1274, 1277, 1280, 1283, 1286, 1289,
+    1292, 1295, 1298, 1301, 1304, 1307, 1310, 1313, 1316, 1319, 1322, 1325, 1328, 1331, 1334, 1337,
+    1340, 1343, 1346, 1349, 1352, 1355, 1358, 1361, 1364, 1367, 1370, 1373, 1374, 1375, 1376, 1381,
+    1383, 1384, 1386, 1388, 1391, 1392, 1394, 1396, 1398, 1400, 1403, 1405, 1406, 1409, 1412, 1414,
+    1416, 1418, 1420, 1436, 1439, 1441, 1446, 1451, 1456, 1461, 1463, 1466, 1468, 1471, 1473, 1476,
+    1478, 1481, 1483, 1486, 1488, 1491, 1493, 1496, 1498, 1501, 1503, 1506, 1508, 1511, 1513, 1516,
+    1518, 1521, 1523, 1526, 1528, 1531, 1533, 1536, 1538, 1541, 1543, 1546, 1548, 1574, 1576, 1579,
+    1581, 1584, 1586, 1589, 1591, 1594, 1596, 1599, 1601, 1604, 1606, 1609, 1611, 1636, 1638, 1641,
+    1643, 1646, 1648, 1651, 1653, 1656, 1658, 1661, 1663, 1666, 1668, 1671, 1673, 1698, 1700, 1703,
+    1705, 1708, 1710, 1713, 1715, 1718, 1720, 1723, 1725, 1728, 1730, 1733, 1735, 1738, 1740, 1743,
+    1745, 1748, 1750, 1753, 1755, 1758, 1760, 1763, 1765, 1790, 1792, 1795, 1797, 1800, 1802, 1805,
+    1807, 1810, 1812, 1815, 1817, 1820, 1822, 1825, 1827, 1830, 1832, 1835, 1837, 1840, 1842, 1845,
+    1847, 1850, 1852, 1855, 1857, 1874, 1877, 1879, 1882, 1884, 1887, 1889, 1892, 1894, 1897, 1899,
+    1900, 1913, 1916, 1919, 1921, 1924, 1926, 1929, 1931, 1934, 1936, 1939, 1941, 1944, 1946, 1949,
+    1951, 1964, 1967, 1986, 1988, 1990, 1992, 1995, 1998, 2000, 2003, 2005, 2008, 2010, 2013, 2015,
+    2018, 2020, 2023, 2025, 2028, 2030, 2033, 2035, 2038, 2040, 2043, 2045, 2048, 2050, 2053, 2055,
+    2058, 2060, 2063, 2065, 2068, 2070, 2073, 2075, 2078, 2079, 2081, 2084, 2086, 2100, 2103, 2106,
+    2108, 2111, 2113, 2116, 2118, 2121, 2123, 2126, 2128, 2131, 2133, 2136, 2138, 2141, 2143, 2146,
+    2148, 2151, 2153, 2156, 2158, 2161, 2163, 2176, 2179, 2181, 2184, 2186, 2189, 2191, 2194, 2196,
+    2199, 2201, 2216, 2219, 2221, 2224, 2226, 2229, 2231, 2234, 2236, 2238, 2252, 2255, 2258, 2260,
+    2263, 2265, 2268, 2270, 2273, 2275, 2278, 2280, 2283, 2285, 2288, 2290, 2293, 2295, 2298, 2300,
+    2303, 2305, 2308, 2310, 2313, 2315, 2318, 2320, 2323, 2326, 2328, 2331, 2333, 2336, 2338, 2341,
+    2343, 2346, 2348, 2362, 2365, 2367, 2370, 2372, 2375, 2377, 2380, 2382, 2385, 2387, 2390, 2392,
+    2395, 2397, 2400, 2402, 2416, 2419, 2421, 2424, 2426, 2429, 2431, 2434, 2436, 2439, 2441, 2444,
+    2446, 2449, 2451, 2454, 2456, 2459, 2461, 2464, 2466, 2484, 2487, 2489, 2491, 2493, 2496, 2499,
+    2501, 2504, 2506, 2509, 2511, 2514, 2516, 2517, 2520, 2522, 2525, 2527, 2530, 2532, 2535, 2537,
+    2540, 2542, 2545, 2547, 2550, 2552, 2555, 2557, 2560, 2562, 2565, 2567, 2580, 2581, 2584, 2585,
+    2588, 2590, 2593, 2595, 2598, 2600, 2603, 2606, 2626, 2628, 2630, 2632, 2635, 2636, 2638, 2641,
+    2643, 2646, 2648, 2651, 2653, 2656, 2658, 2661, 2663, 2666, 2668, 2671, 2673, 2676, 2678, 2681,
+    2683, 2696, 2701, 2704, 2706, 2709, 2711, 2714, 2716, 2719, 2721, 2724, 2726, 2729, 2731, 2734,
+    2736, 2739, 2741, 2744, 2746, 2760, 2763, 2765, 2768, 2770, 2773, 2775, 2778, 2780, 2783, 2785,
+    2788, 2790, 2793, 2795, 2798, 2800, 2803, 2805, 2808, 2810, 2813, 2815, 2818, 2820, 2823, 2825,
+    2838, 2841, 2843, 2846, 2848, 2851, 2853, 2856, 2858, 2861, 2863, 2865, 2882, 2883, 2888, 2889,
+    2892, 2895, 2897, 2899, 2901, 2904, 2909, 2910, 2912, 2926, 2929, 2932, 2934, 2937, 2939, 2942,
+    2944, 2947, 2949, 2952, 2954, 2957, 2959, 2962, 2964, 2967, 2969, 2972, 2974, 2977, 2979, 2981,
+    2994, 2997, 2999, 3002, 3004, 3007, 3009, 3012, 3014, 3017, 3019, 3021, 3034, 3037, 3040, 3042,
+    3056, 3059, 3061, 3064, 3066, 3069, 3071, 3074, 3076, 3079, 3081, 3084, 3086, 3089, 3091, 3094,
+    3096, 3099, 3101, 3104, 3106, 3109, 3111, 3114, 3116, 3119, 3121, 3124, 3126, 3129, 3131, 3134,
+    3136, 3139, 3141, 3144, 3147, 3149, 3162, 3165, 3167, 3169, 3172, 3174, 3177, 3179, 3182, 3184,
+    3187, 3189, 3192, 3194, 3197, 3199, 3202, 3204, 3207, 3209, 3212, 3214, 3217, 3219, 3222, 3224,
+    3227, 3229, 3232, 3234, 3237, 3239, 3242, 3244, 3247, 3249, 3252, 3254, 3268, 3271, 3273, 3276,
+    3278, 3281, 3283, 3286, 3288, 3291, 3293, 3296, 3298, 3301, 3303, 3306, 3308, 3311, 3313, 3316,
+    3318, 3321, 3323, 3326, 3328, 3331, 3333, 3336, 3338, 3341, 3343, 3346, 3348, 3351, 3353, 3356,
+    3358, 3372, 3375, 3377, 3380, 3382, 3385, 3387, 3390, 3392, 3395, 3397, 3400, 3402, 3405, 3407,
+    3420, 3423, 3426, 3428, 3431, 3433, 3436, 3438, 3441, 3446, 3448, 3451, 3453, 3456, 3458, 3461,
+    3463, 3476, 3477, 3478, 3483, 3486, 3488, 3489, 3491, 3494, 3496, 3499, 3501, 3504, 3506, 3509,
+    3511, 3514, 3516, 3519, 3521, 3524, 3526, 3529, 3531, 3534, 3536, 3539, 3542, 3544, 3545, 3547,
+    3550, 3552, 3555, 3557, 3560, 3562, 3565, 3567, 3570, 3572, 3575, 3577, 3580, 3582, 3585, 3587,
+    3590, 3592, 3593, 3595, 3612, 3614, 3616, 3618, 3621, 3623, 3626, 3628, 3631, 3633, 3636, 3637,
+    3639, 3642, 3644, 3647, 3649, 3652, 3654, 3657, 3659, 3662, 3664, 3667, 3669, 3672, 3674, 3677,
+    3679, 3692, 3693, 3696, 3697, 3700, 3702, 3705, 3707, 3710, 3712, 3715, 3718, 3734, 3737, 3740,
+    3742, 3745, 3747, 3750, 3752, 3755, 3757, 3760, 3762, 3765, 3767, 3770, 3772, 3775, 3777, 3780,
+    3782, 3785, 3787, 3790, 3792, 3795, 3797, 3800, 3802, 3805, 3807, 3810, 3812, 3830, 3833, 3835,
+    3837, 3840, 3841, 3846, 3848, 3862, 3865, 3867, 3870, 3872, 3875, 3877, 3880, 3882, 3885, 3887,
+    3890, 3892, 3895, 3897, 3900, 3902, 3905, 3907, 3910, 3912, 3915, 3917, 3920, 3922, 3940, 3943,
+    3945, 3947, 3949, 3952, 3954, 3957, 3959, 3962, 3963, 3966, 3971, 3973, 3986, 3989, 3991, 3994,
+    3996, 3999, 4001, 4004, 4006, 4009, 4011, 4014, 4016, 4030, 4033, 4035, 4038, 4040, 4043, 4045,
+    4048, 4050, 4053, 4055, 4058, 4060, 4076, 4079, 4081, 4084, 4086, 4089, 4091, 4094, 4096, 4099,
+    4101, 4104, 4106, 4109, 4111, 4114, 4116, 4119, 4121, 4134, 4137, 4138, 4141, 4142, 4144, 4147,
+    4149, 4152, 4154, 4157, 4159, 4162, 4164, 4167, 4169, 4172, 4174, 4177, 4180, 4182, 4185, 4187,
+    4190, 4192, 4195, 4197, 4200, 4202, 4205, 4207, 4210, 4213, 4215, 4218, 4220, 4223, 4225, 4228,
+    4230, 4233, 4235, 4238, 4240, 4243, 4245, 4258, 4261, 4263, 4266, 4268, 4271, 4273, 4276, 4278,
+    4281, 4283, 4286, 4288, 4291, 4293, 4306, 4309, 4311, 4314, 4316, 4319, 4321, 4324, 4326, 4329,
+    4331, 4334, 4336, 4339, 4341, 4344, 4346, 4349, 4351, 4354, 4356, 4359, 4361, 4364, 4366, 4369,
+    4371, 4376, 4379, 4382, 4384, 4387, 4389, 4402, 4405, 4407, 4410, 4412, 4415, 4417, 4420, 4422,
+    4425, 4427, 4430, 4432, 4435, 4437, 4440, 4442, 4444, 4458, 4461, 4464, 4466, 4469, 4471, 4474,
+    4476, 4479, 4481, 4484, 4486, 4489, 4491, 4494, 4496, 4499, 4501, 4504, 4506, 4509, 4511, 4524,
+    4527, 4530, 4531, 4533, 4536, 4538, 4541, 4543, 4546, 4548, 4551, 4553, 4556, 4558, 4561, 4563,
+    4566, 4568, 4571, 4573, 4576, 4578, 4581, 4583, 4586, 4588, 4591, 4593, 4596, 4598, 4601, 4603,
+    4606, 4608, 4611, 4613, 4616, 4618, 4621, 4623, 4626, 4628, 4631, 4633, 4636, 4638, 4641, 4642,
+    4644, 4647, 4649, 4652, 4654, 4656, 4657, 4658, 4660, 4674, 4677, 4679, 4682, 4684, 4687, 4689,
+    4692, 4694, 4697, 4699, 4702, 4704, 4707, 4709, 4712, 4714, 4717, 4719, 4722, 4724, 4727, 4729,
+    4732, 4734, 4737, 4739, 4742, 4744, 4758, 4763, 4768, 4771, 4773, 4776, 4778, 4781, 4783, 4786,
+    4788, 4791, 4793, 4796, 4798, 4808, 4811, 4813, 4816, 4818, 4821, 4823, 4828, 4829, 4830, 4832,
+    4846, 4849, 4888, 4890, 4891, 4906, 4909, 4911, 4914, 4916, 4919, 4921, 4924, 4926, 4929, 4931,
+    4934, 4936, 4939, 4941, 4944, 4946, 4960, 4963, 4965, 4968, 4970, 4973, 4975, 4978, 4980, 4983,
+    4985, 4998, 5001, 5003, 5006, 5008, 5011, 5013, 5016, 5018, 5021, 5023, 5026, 5028, 5031, 5033,
+    5036, 5038, 5052, 5055, 5057, 5060, 5062, 5065, 5067, 5070, 5072, 5075, 5077, 5080, 5082, 5085,
+    5087, 5100, 5103, 5105, 5108, 5110, 5113, 5115, 5118, 5120, 5123, 5125, 5128, 5130, 5133, 5135,
+    5138, 5140, 5143, 5145, 5148, 5150, 5153, 5155, 5158, 5160, 5163, 5165, 5168, 5170, 5173, 5175,
+    5178, 5180, 5183, 5185, 5188, 5190, 5204, 5207, 5210, 5212, 5215, 5217, 5220, 5222, 5225, 5227,
+    5230, 5232, 5235, 5237, 5240, 5242, 5245, 5247, 5250, 5252, 5255, 5257, 5260, 5262, 5265, 5267,
+    5270, 5272, 5275, 5277, 5290, 5293, 5295, 5298, 5300, 5303, 5305, 5308, 5310, 5313, 5315, 5318,
+    5320, 5323, 5325, 5328, 5330, 5344, 5347, 5349, 5352, 5354, 5357, 5359, 5362, 5364, 5367, 5369,
+    5372, 5374, 5377, 5379, 5382, 5384, 5387, 5389, 5392, 5394, 5412, 5414, 5416, 5418, 5421, 5424,
+    5426, 5427, 5430, 5432, 5435, 5437, 5440, 5442, 5445, 5447, 5450, 5452, 5455, 5457, 5460, 5462,
+    5465, 5467, 5470, 5472, 5475, 5477, 5480, 5482, 5485, 5487, 5490, 5492, 5530, 5533, 5535, 5538,
+    5540, 5543, 5545, 5558, 5561, 5564, 5566, 5569, 5571, 5574, 5576, 5579, 5581, 5584, 5587, 5589,
+    5592, 5594, 5597, 5599, 5602, 5604, 5607, 5609, 5612, 5615, 5617, 5620, 5622, 5625, 5627, 5630,
+    5632, 5635, 5637, 5640, 5643, 5645, 5648, 5650, 5653, 5655, 5658, 5660, 5663, 5665, 5668, 5671,
+    5673, 5676, 5678, 5681, 5683, 5686, 5688, 5691, 5693, 5696, 5698, 5701, 5703, 5716, 5719, 5721,
+    5724, 5726, 5729, 5731, 5744, 5747, 5749, 5752, 5754, 5757, 5759, 5762, 5764, 5766, 5780, 5783,
+    5785, 5788, 5790, 5793, 5795, 5798, 5800, 5803, 5805, 5808, 5810, 5813, 5815, 5818, 5820, 5822,
+    5836, 5839, 5844, 5849, 5854, 5857, 5860, 5862, 5876, 5879, 5882, 5884, 5887, 5889, 5892, 5894,
+    5897, 5899, 5902, 5904, 5907, 5909, 5912, 5914, 5917, 5919, 5922, 5924, 5927, 5929, 5966, 5968,
+    5970, 5972, 5974, 5990, 5993, 5995, 5998, 6000, 6003, 6005, 6008, 6010, 6052, 6055, 6058, 6059,
+    6061, 6063, 6065, 6066, 6067, 6070, 6072, 6075, 6077, 6080, 6082, 6085, 6087, 6090, 6092, 6095,
+    6097, 6100, 6102, 6105, 6107, 6110, 6112, 6115, 6117, 6120, 6122, 6125, 6127, 6130, 6132, 6135,
+    6137, 6146, 6149, 6152, 6155, 6157, 6160, 6162, 6165, 6167, 6180, 6183, 6185, 6188, 6190, 6193,
+    6195, 6198, 6200, 6203, 6205, 6208, 6210, 6213, 6215, 6218, 6220, 6223, 6225, 6228, 6230, 6233,
+    6235, 6238, 6240, 6243, 6245, 6248, 6250, 6253, 6255, 6258, 6260, 6263, 6265, 6268, 6270, 6273,
+    6275, 6278, 6280, 6283, 6285, 6288, 6290, 6293, 6295, 6298, 6300, 6303, 6305, 6308, 6310, 6313,
+    6315, 6318, 6320, 6323, 6325, 6328, 6330, 6344, 6347, 6349, 6351, 6353, 6355, 6357, 6359, 6362,
+    6364, 6366, 6368, 6370, 6372, 6374, 6377, 6379, 6381, 6383, 6385, 6387, 6389, 6392, 6394, 6396,
+    6398, 6400, 6402, 6404, 6418, 6421, 6423, 6426, 6428, 6431, 6433, 6436, 6438, 6441, 6443, 6446,
+    6448, 6451, 6453, 6456, 6458, 6461, 6463, 6466, 6468, 6471, 6473, 6476, 6478, 6481, 6483, 6486,
+    6488, 6491, 6493, 6496, 6498, 6512, 6515, 6517, 6520, 6522, 6525, 6527, 6530, 6532, 6535, 6537,
+    6552, 6555, 6558, 6560, 6563, 6565, 6568, 6570, 6573, 6575, 6578, 6580, 6583, 6585, 6588, 6590,
+    6593, 6595, 6598, 6600, 6603, 6605, 6607, 6620, 6621, 6623, 6624, 6627, 6629, 6632, 6634, 6637,
+    6639, 6642, 6644, 6647, 6649, 6652, 6654, 6657, 6659, 6662, 6664, 6678, 6681, 6683, 6686, 6688,
+    6691, 6693, 6696, 6698, 6701, 6703, 6706, 6708, 6711, 6713, 6726, 6729, 6731, 6734, 6736, 6739,
+    6741, 6744, 6746, 6749, 6751, 6754, 6756, 6759, 6761, 6764, 6766, 6769, 6771, 6774, 6776, 6790,
+    6793, 6795, 6798, 6800, 6803, 6805, 6808, 6810, 6824, 6827, 6829, 6832, 6834, 6837, 6839, 6842,
+    6844, 6847, 6849, 6852, 6854, 6857, 6859, 6862, 6864, 6867, 6869, 6882, 6885, 6887, 6890, 6892,
+    6895, 6897, 6900, 6902, 6905, 6907, 6910, 6912, 6915, 6917, 6920, 6922, 6925, 6927, 6930, 6932,
+    6946, 6949, 6951, 6954, 6956, 6959, 6961, 6964, 6966, 6969, 6971, 6974, 6976, 6979, 6981, 6984,
+    6986, 6989, 6991, 6994, 6996, 6999, 7001, 7004, 7006, 7009, 7011, 7014, 7016, 7030, 7033, 7036,
+    7038, 7041, 7043, 7046, 7048, 7051, 7053, 7056, 7058, 7061, 7063, 7066, 7068, 7071, 7073, 7076,
+    7078, 7081, 7083, 7120, 7122, 7124, 7126, 7128, 7144, 7147, 7149, 7152, 7154, 7157, 7159, 7162,
+    7164, 7167, 7169, 7172, 7174, 7177, 7179, 7182, 7184, 7187, 7189, 7192, 7194, 7197, 7199, 7202,
+    7204, 7207, 7209, 7212, 7214, 7217, 7219, 7222, 7224, 7226, 7240, 7243, 7245, 7248, 7250, 7253,
+    7255, 7258, 7260, 7263, 7265, 7268, 7270, 7273, 7275, 7278, 7280, 7294, 7297, 7299, 7302, 7304,
+    7307, 7309, 7312, 7314, 7317, 7319, 7322, 7324, 7327, 7329, 7332, 7334, 7337, 7339, 7342, 7344,
+    7347, 7349, 7352, 7354, 7368, 7371, 7373, 7376, 7378, 7381, 7383, 7386, 7388, 7391, 7393, 7396,
+    7398, 7401, 7403, 7406, 7408, 7411, 7413, 7416, 7418, 7456, 7461, 7464, 7467, 7470, 7472, 7475,
+    7477, 7480, 7482, 7485, 7487, 7490, 7492, 7495, 7497, 7500, 7502, 7505, 7507, 7510, 7512, 7513,
+    7515, 7517, 7520, 7522, 7524, 7527, 7529, 7531, 7534, 7536, 7538, 7541, 7543, 7545, 7548, 7550,
+    7552, 7555, 7557, 7559, 7562, 7564, 7566, 7569, 7571, 7573, 7576, 7616, 7621, 7624, 7627, 7630,
+    7632, 7635, 7637, 7640, 7642, 7645, 7647, 7650, 7652, 7655, 7657, 7660, 7662, 7665, 7667, 7670,
+    7672, 7673, 7675, 7677, 7680, 7682, 7684, 7687, 7689, 7691, 7694, 7696, 7698, 7701, 7703, 7705,
+    7708, 7710, 7712, 7715, 7717, 7719, 7722, 7724, 7726, 7729, 7731, 7733, 7736, 7738, 7740, 7743,
+    7745, 7747, 7750, 7806, 7811, 7814, 7854, 7859, 7862, 7865, 7869, 7872, 7874, 7877, 7882, 7887,
+    7889, 7890, 7892, 7894, 7897, 7899, 7901, 7904, 7906, 7908, 7911, 7913, 7915, 7918, 7920, 7922,
+    7925, 7927, 7929, 7932, 7934, 7936, 7939, 7941, 7943, 7946, 7962, 7965, 7968, 7973, 7976, 7978,
+    7981, 7984, 7989, 7991, 8004, 8007, 8010, 8015, 8018, 8020, 8023, 8026, 8028, 8031, 8033, 8036,
+    8038, 8041, 8043, 8046, 8048, 8051, 8053, 8056, 8061, 8063, 8088, 8091, 8094, 8099, 8102, 8105,
+    8108, 8113, 8116, 8121, 8123, 8148, 8151, 8154, 8159, 8162, 8165, 8168, 8173, 8176, 8181, 8183,
+    8199, 8200, 8203, 8206, 8208, 8211, 8214, 8219, 8222, 8225, 8228, 8233, 8236, 8241, 8243, 8360,
+    8363, 8368, 8370, 8372, 8375, 8377, 8380, 8382, 8385, 8387, 8390, 8392, 8395, 8397, 8400, 8402,
+    8405, 8408, 8411, 8416, 8419, 8424, 8426, 8427, 8430, 8486, 8489, 8528, 8533, 8536, 8539, 8542,
+    8544, 8547, 8549, 8552, 8554, 8557, 8559, 8562, 8564, 8567, 8569, 8572, 8574, 8577, 8579, 8582,
+    8584, 8585, 8587, 8589, 8592, 8594, 8596, 8599, 8601, 8603, 8606, 8608, 8610, 8613, 8615, 8617,
+    8620, 8622, 8624, 8627, 8629, 8631, 8634, 8636, 8638, 8641, 8643, 8645, 8648, 8650, 8652, 8655,
+    8657, 8659, 8662, 8664, 8666, 8669, 8684, 8687, 8690, 8695, 8698, 8700, 8703, 8706, 8711, 8713,
+    8766, 8769, 8774, 8777, 8780, 8783, 8786, 8788, 8791, 8793, 8796, 8798, 8801, 8803, 8806, 8811,
+    8814, 8830, 8833, 8836, 8841, 8844, 8846, 8849, 8852, 8857, 8859, 8912, 8915, 9074, 9079, 9082,
+    9087, 9090, 9095, 9098, 9101, 9104, 9107, 9110, 9113, 9116, 9144, 9147, 9150, 9155, 9158, 9163,
+    9165, 9178, 9181, 9184, 9189, 9191, 9204, 9207, 9212, 9215, 9217, 9220, 9223, 9226, 9228, 9231,
+    9233, 9236, 9238, 9241, 9243, 9246, 9248, 9251, 9253, 9256, 9258, 9261, 9266, 9268, 9322, 9325,
+    9328, 9333, 9335, 9388, 9391, 9446, 9449, 9464, 9467, 9470, 9472, 9475, 9477, 9480, 9482, 9485,
+    9487, 9490, 9492, 9495, 9497, 9500, 9554, 9559, 9562, 9565, 9570, 9573, 9576, 9581, 9583, 9584,
+    9589, 9592, 9594, 9597, 9599, 9602, 9604, 9605, 9607, 9610, 9612, 9615, 9617, 9620, 9622, 9625,
+    9627, 9630, 9631, 9632, 9635, 9636, 9638, 9641, 9642, 9643, 9644, 9646, 9686, 9689, 9694, 9696,
+    9697, 9700, 9703, 9705, 9708, 9710, 9713, 9715, 9718, 9720, 9723, 9725, 9728, 9730, 9733, 9735,
+    9738, 9740, 9743, 9745, 9748, 9750, 9753, 9755, 9758, 9760, 9763, 9766, 9768, 9769, 9771, 9774,
+    9776, 9779, 9781, 9784, 9786, 9789, 9791, 9794, 9796, 9799, 9801, 9804, 9806, 9809, 9811, 9816,
+    9821, 9823, 9824, 9826, 9829, 9831, 9834, 9836, 9839, 9841, 9844, 9846, 9849, 9851, 9854, 9856,
+    9859, 9861, 9864, 9866, 9869, 9871, 9874, 9876, 9879, 9881, 9884, 9886, 9889, 9891, 9894, 9896,
+    9899, 9901, 9904, 9906, 9909, 9911, 9914, 9916, 9956, 9958, 9961, 9963, 9966, 9968, 9971, 9973,
+    9976, 9978, 9981, 9983, 9986, 9988, 9991, 9994, 9996, 9997, 10000, 10002, 10005, 10007, 10010, 10012,
+    10015, 10017, 10020, 10025, 10030, 10033, 10034, 10036, 10039, 10041, 10044, 10046, 10049, 10051, 10054, 10056,
+    10059, 10061, 10064, 10066, 10069, 10071, 10072, 10073, 10088, 10089, 10092, 10093, 10096, 10098, 10101, 10103,
+    10106, 10108, 10111, 10113, 10116, 10118, 10121, 10123, 10126, 10128, 10131, 10133, 10136, 10138, 10141, 10143,
+    10146, 10148, 10151, 10153, 10156, 10158, 10161, 10163, 10166, 10168, 10224, 10227, 10230, 10233, 10238, 10241,
+    10246, 10251, 10253, 10254, 10259, 10314, 10319, 10322, 10325, 10328, 10330, 10333, 10335, 10338, 10340, 10343,
+    10345, 10348, 10350, 10353, 10355, 10358, 10360, 10363, 10365, 10368, 10373, 10376, 10379, 10381, 10384, 10386,
+    10389, 10391, 10394, 10396, 10399, 10401, 10404, 10406, 10409, 10411, 10414, 10416, 10421, 10423, 10424, 10426,
+    10428, 10431, 10433, 10435, 10438, 10440, 10442, 10445, 10447, 10449, 10452, 10454, 10456, 10459, 10461, 10463,
+    10466, 10468, 10470, 10473, 10475, 10477, 10480, 10483, 10486, 10488, 10491, 10493, 10496, 10498, 10501, 10503,
+    10506, 10508, 10511, 10513, 10516, 10518, 10521, 10523, 10525, 10528, 10530, 10533, 10534, 10535, 10537, 10540,
+    10542, 10545, 10547, 10550, 10552, 10555, 10557, 10560, 10576, 10579, 10581, 10584, 10586, 10589, 10591, 10594,
+    10596, 10599, 10601, 10638, 10641, 10644, 10647, 10652, 10654, 10655, 10657, 10659, 10662, 10664, 10666, 10669,
+    10671, 10673, 10676, 10678, 10680, 10683, 10685, 10687, 10690, 10692, 10694, 10697, 10699, 10701, 10704, 10706,
+    10708, 10711, 10714, 10717, 10720, 10722, 10723, 10726, 10728, 10731, 10733, 10736, 10738, 10741, 10743, 10745,
+    10748, 10750, 10753, 10755, 10758, 10760, 10763, 10765, 10768, 10770, 10771, 10772, 10775, 10776, 10778, 10779,
+    10818, 10823, 10826, 10829, 10832, 10837, 10839, 10840, 10843, 10845, 10848, 10850, 10852, 10855, 10857, 10860,
+    10861, 10916, 10921, 10924, 10927, 10932, 10935, 10938, 10943, 10945, 10946, 10948, 10950, 10953, 10956, 10958,
+    11014, 11019, 11022, 11025, 11030, 11033, 11036, 11041, 11043, 11044, 11049, 11051, 11054, 11110, 11115, 11118,
+    11121, 11126, 11129, 11132, 11137, 11139, 11140, 11145, 11148, 11150, 11153, 11156, 11158, 11160, 11163, 11165,
+    11168, 11170, 11173, 11175, 11178, 11180, 11183, 11184, 11187, 11190, 11192, 11194, 11197, 11198, 11254, 11259,
+    11262, 11265, 11268, 11270, 11273, 11275, 11278, 11280, 11283, 11285, 11288, 11290, 11293, 11295, 11298, 11300,
+    11303, 11308, 11311, 11314, 11316, 11319, 11321, 11324, 11326, 11329, 11331, 11334, 11336, 11339, 11341, 11344,
+    11346, 11349, 11351, 11352, 11355, 11357, 11360, 11362, 11365, 11367, 11370, 11372, 11374, 11379, 11382, 11385,
+    11387, 11390, 11392, 11395, 11397, 11400, 11403, 11406, 11408, 11409, 11412, 11414, 11417, 11419, 11422, 11424,
+    11426, 11429, 11431, 11432, 11433, 11436, 11439, 11442, 11443, 11445, 11448, 11450, 11453, 11455, 11458, 11460,
+    11461, 11463, 11466, 11468, 11469, 11470, 11473, 11528, 11533, 11536, 11539, 11544, 11547, 11550, 11555, 11557,
+    11558, 11560, 11562, 11565, 11567, 11569, 11572, 11574, 11576, 11579, 11581, 11583, 11586, 11588, 11590, 11593,
+    11595, 11597, 11600, 11602, 11604, 11607, 11609, 11611, 11614, 11616, 11618, 11621, 11624, 11626, 11631, 11633,
+    11635, 11636, 11637, 11676, 11679, 11682, 11684, 11686, 11689, 11694, 11696, 11697, 11700, 11702, 11707, 11709,
+    11764, 11769, 11772, 11775, 11780, 11783, 11788, 11793, 11795, 11796, 11799, 11801, 11868, 11873, 11876, 11879,
+    11884, 11887, 11890, 11892, 11895, 11897, 11900, 11902, 11905, 11907, 11910, 11912, 11915, 11917, 11920, 11922,
+    11925, 11927, 11928, 11930, 11932, 11935, 11937, 11939, 11942, 11944, 11946, 11949, 11951, 11953, 11956, 11958,
+    11960, 11963, 11965, 11967, 11970, 11972, 11974, 11977, 11979, 11981, 11984, 11987, 11990, 11992, 11998, 12001,
+    12003, 12004, 12007, 12009, 12012, 12014, 12017, 12021, 12023, 12026, 12028, 12031, 12035, 12037, 12040, 12042,
+    12045, 12046, 12047, 12048, 12116, 12121, 12124, 12127, 12132, 12200, 12205, 12208, 12211, 12216, 12219, 12221,
+    12224, 12226, 12229, 12231, 12234, 12236, 12239, 12241, 12244, 12246, 12249, 12252, 12255, 12260, 12262, 12328,
+    12333, 12336, 12339, 12344, 12360, 12363, 12365, 12366, 12369, 12371, 12436, 12441, 12444, 12447, 12452, 12520,
+    12525, 12528, 12531, 12536, 12539, 12544, 12612, 12615, 12618, 12621, 12623, 12626, 12628, 12631, 12633, 12700,
+    12705, 12708, 12711, 12716, 12784, 12789, 12792, 12795, 12800, 12803, 12808, 12876, 12879, 12882, 12885, 12887,
+    12890, 12892, 12948, 12953, 12956, 12959, 12964, 12967, 12972, 12988, 12991, 12993, 12996, 12998, 13001, 13003,
+    13006, 13008, 13056, 13059, 13060, 13061, 13062, 13064, 13067, 13070, 13073, 13076, 13081, 13084, 13087, 13092,
+    13095, 13098, 13100, 13103, 13105, 13108, 13110, 13112, 13113, 13114, 13115, 13118, 13120, 13123, 13125, 13140,
+    13143, 13148, 13216, 13221, 13224, 13227, 13232, 13288, 13293, 13296, 13299, 13304, 13307, 13310, 13315, 13317,
+    13382, 13387, 13390, 13393, 13398, 13466, 13471, 13474, 13477, 13482, 13485, 13490, 13493, 13496, 13501, 13503,
+    13568, 13573, 13576, 13579, 13584, 13587, 13592, 13660, 13665, 13668, 13671, 13676, 13744, 13749, 13752, 13755,
+    13760, 13776, 13779, 13781, 13784, 13786, 13789, 13791, 13794, 13796, 13799, 13801, 13804, 13806, 13809, 13811,
+    13814, 13816, 13819, 13821, 13824, 13826, 13829, 13831, 13834, 13836, 13839, 13841, 13844, 13846, 13849, 13851,
+    13854, 13856, 13859, 13861, 13864, 13866, 13869, 13871, 13874, 13876, 13878, 13881, 13886, 13888, 13926, 13929,
+    13931, 13934, 13936, 13939, 13941, 13944, 13946, 13949, 13951, 13954, 13956, 13959, 13961, 13964, 13966, 13969,
+    13971, 13974, 13976, 13979, 13981, 13984, 13986, 13989, 13992, 13994, 13997, 13999, 14001, 14004, 14007, 14009,
+    14012, 14014, 14017, 14019, 14022, 14024, 14027, 14029, 14032, 14034, 14088, 14091, 14093, 14096, 14098, 14162,
+    14165, 14168, 14171, 14173, 14176, 14178, 14181, 14183, 14186, 14188, 14252, 14255, 14258, 14261, 14264, 14266,
+    14269, 14271, 14274, 14276, 14279, 14281, 14284, 14286, 14289, 14291, 14294, 14296, 14299, 14301, 14364, 14367,
+    14370, 14373, 14375, 14378, 14380, 14383, 14385, 14388, 14390, 14393, 14395, 14398, 14400, 14403, 14405, 14444,
+    14449, 14452, 14455, 14458, 14460, 14462, 14465, 14467, 14470, 14472, 14474, 14477, 14479, 14481, 14484, 14486,
+    14488, 14491, 14494, 14499, 14501, 14502, 14504, 14507, 14509, 14512, 14514, 14517, 14519, 14522, 14524, 14527,
+    14529, 14532, 14535, 14540, 14542, 14544, 14560, 14563, 14565, 14570, 14572, 14586, 14589, 14591, 14594, 14596,
+    14599, 14601, 14604, 14606, 14609, 14611, 14614, 14616, 14619, 14621, 14624, 14626, 14629, 14631, 14668, 14673,
+    14676, 14679, 14682, 14685, 14688, 14691, 14696, 14698, 14699, 14702, 14705, 14708, 14711, 14714, 14717, 14720,
+    14723, 14726, 14729, 14731, 14733, 14736, 14738, 14740, 14743, 14745, 14747, 14750, 14752, 14754, 14757, 14759,
+    14761, 14764, 14766, 14768, 14771, 14773, 14775, 14778, 14779, 14782, 14784, 14785, 14788, 14790, 14793, 14797,
+    14799, 14802, 14804, 14807, 14809, 14810, 14811, 14826, 14829, 14831, 14834, 14836, 14839, 14841, 14844, 14846,
+    14849, 14851, 14898, 14901, 14904, 14907, 14910, 14911, 14916, 14921, 14924, 14927, 14929, 14934, 14936, 14939,
+    14942, 14944, 14947, 14949, 14952, 14954, 14957, 14959, 14962, 14964, 14967, 14969, 14972, 14974, 14977, 14979,
+    14982, 14984, 14989, 14991, 14992, 14994, 14996, 14999, 15001, 15003, 15006, 15008, 15010, 15013, 15015, 15017,
+    15020, 15022, 15024, 15027, 15029, 15031, 15034, 15036, 15038, 15041, 15043, 15045, 15048, 15051, 15056, 15059,
+    15061, 15064, 15066, 15069, 15071, 15074, 15076, 15079, 15081, 15084, 15086, 15088, 15091, 15094, 15097, 15100,
+    15105, 15108, 15110, 15113, 15115, 15118, 15120, 15123, 15125, 15128, 15130, 15133, 15135, 15202, 15207, 15210,
+    15213, 15216, 15218, 15221, 15223, 15226, 15228, 15231, 15233, 15236, 15239, 15241, 15244, 15246, 15249, 15251,
+    15254, 15256, 15259, 15261, 15266, 15268, 15269, 15271, 15273, 15276, 15278, 15280, 15283, 15285, 15287, 15290,
+    15292, 15294, 15297, 15299, 15301, 15304, 15306, 15308, 15311, 15313, 15315, 15318, 15320, 15322, 15325, 15328,
+    15331, 15336, 15338, 15339, 15342, 15345, 15346, 15348, 15351, 15353, 15356, 15358, 15361, 15363, 15364, 15365,
+    15366, 15368, 15371, 15376, 15379, 15381, 15384, 15386, 15389, 15391, 15394, 15396, 15399, 15401, 15403, 15406,
+    15409, 15412, 15415, 15420, 15423, 15425, 15428, 15430, 15433, 15435, 15438, 15440, 15442, 15458, 15461, 15463,
+    15466, 15468, 15471, 15473, 15476, 15478, 15481, 15483, 15548, 15553, 15556, 15559, 15562, 15564, 15567, 15569,
+    15572, 15574, 15577, 15579, 15582, 15584, 15587, 15589, 15592, 15594, 15597, 15599, 15602, 15604, 15609, 15611,
+    15612, 15614, 15617, 15619, 15622, 15624, 15627, 15629, 15632, 15634, 15637, 15639, 15642, 15644, 15647, 15651,
+    15653, 15655, 15656, 15659, 15661, 15664, 15667, 15670, 15672, 15675, 15677, 15680, 15682, 15685, 15687, 15690,
+    15693, 15698, 15701, 15703, 15706, 15708, 15711, 15713, 15716, 15718, 15721, 15723, 15725, 15728, 15731, 15734,
+    15737, 15742, 15745, 15747, 15750, 15752, 15755, 15757, 15760, 15762, 15765, 15767, 15770, 15772, 15788, 15791,
+    15793, 15796, 15798, 15801, 15803, 15806, 15808, 15811, 15813, 15850, 15855, 15858, 15860, 15863, 15865, 15868,
+    15870, 15873, 15875, 15878, 15880, 15883, 15885, 15888, 15890, 15893, 15895, 15898, 15900, 15903, 15905, 15908,
+    15910, 15913, 15915, 15918, 15920, 15923, 15925, 15928, 15930, 15933, 15935, 15938, 15940, 15941, 15944, 15946,
+    15949, 15951, 15954, 15956, 15959, 15961, 15964, 15966, 15969, 15971, 15974, 15976, 15979, 15981, 15983, 15984,
+    15987, 15990, 15995, 15997, 16010, 16013, 16015, 16018, 16020, 16023, 16025, 16028, 16030, 16033, 16035, 16038,
+    16040, 16043, 16045, 16048, 16050, 16053, 16055, 16058, 16060, 16063, 16065, 16068, 16070, 16108, 16113, 16116,
+    16119, 16122, 16124, 16127, 16129, 16132, 16134, 16137, 16139, 16142, 16144, 16147, 16149, 16152, 16154, 16157,
+    16160, 16165, 16167, 16168, 16171, 16173, 16176, 16178, 16181, 16183, 16186, 16188, 16191, 16193, 16196, 16198,
+    16201, 16203, 16206, 16209, 16214, 16216, 16217, 16232, 16235, 16237, 16242, 16244, 16310, 16315, 16318, 16321,
+    16325, 16329, 16332, 16335, 16337, 16340, 16342, 16345, 16347, 16350, 16352, 16355, 16357, 16360, 16362, 16365,
+    16367, 16370, 16374, 16377, 16379, 16381, 16384, 16386, 16388, 16391, 16393, 16395, 16398, 16400, 16402, 16405,
+    16407, 16409, 16412, 16414, 16416, 16419, 16422, 16424, 16426, 16429, 16431, 16433, 16436, 16438, 16440, 16443,
+    16445, 16447, 16450, 16452, 16454, 16457, 16459, 16461, 16464, 16467, 16469, 16472, 16474, 16477, 16479, 16482,
+    16484, 16487, 16489, 16492, 16494, 16497, 16499, 16502, 16504, 16507, 16509, 16514, 16516, 16517, 16519, 16521,
+    16524, 16526, 16528, 16531, 16533, 16535, 16538, 16540, 16542, 16545, 16547, 16549, 16552, 16554, 16556, 16559,
+    16561, 16563, 16566, 16569, 16572, 16574, 16575, 16578, 16580, 16583, 16585, 16588, 16590, 16592, 16595, 16598,
+    16602, 16603, 16605, 16608, 16610, 16611, 16612, 16613, 16616, 16618, 16621, 16623, 16626, 16628, 16631, 16636,
+    16639, 16641, 16644, 16646, 16649, 16651, 16654, 16656, 16659, 16661, 16663, 16666, 16669, 16672, 16675, 16680,
+    16683, 16685, 16688, 16690, 16693, 16695, 16698, 16700, 16702, 16718, 16721, 16723, 16726, 16728, 16731, 16733,
+    16736, 16738, 16776, 16779, 16782, 16785, 16790, 16792, 16793, 16795, 16797, 16800, 16802, 16804, 16807, 16809,
+    16811, 16814, 16816, 16818, 16821, 16823, 16825, 16828, 16844, 16847, 16849, 16852, 16854, 16857, 16859, 16862,
+    16864, 16867, 16869, 16872, 16874, 16877, 16879, 16882, 16884, 16887, 16889, 16926, 16931, 16934, 16937, 16940,
+    16942, 16945, 16947, 16950, 16952, 16955, 16957, 16960, 16962, 16965, 16968, 16973, 16975, 16976, 16979, 16981,
+    16984, 16986, 16989, 16991, 16994, 16996, 16999, 17001, 17004, 17007, 17009, 17011, 17012, 17028, 17031, 17033,
+    17038, 17040, 17078, 17083, 17086, 17089, 17092, 17097, 17099, 17100, 17102, 17105, 17107, 17110, 17112, 17115,
+    17117, 17120, 17122, 17125, 17128, 17130, 17133, 17135, 17138, 17140, 17143, 17145, 17160, 17163, 17165, 17170,
+    17172, 17210, 17215, 17218, 17221, 17224, 17226, 17229, 17231, 17234, 17236, 17239, 17241, 17244, 17246, 17249,
+    17254, 17259, 17261, 17262, 17265, 17267, 17270, 17272, 17275, 17277, 17280, 17282, 17285, 17287, 17290, 17292,
+    17295, 17297, 17300, 17302, 17305, 17307, 17310, 17313, 17315, 17317, 17320, 17322, 17325, 17326, 17329, 17331,
+    17334, 17335, 17337, 17340, 17342, 17345, 17347, 17350, 17351, 17353, 17355, 17358, 17360, 17363, 17364, 17365,
+    17380, 17383, 17385, 17390, 17392, 17446, 17451, 17454, 17457, 17462, 17465, 17468, 17471, 17473, 17476, 17478,
+    17481, 17483, 17486, 17488, 17556, 17561, 17564, 17567, 17571, 17574, 17577, 17579, 17582, 17584, 17586, 17588,
+    17591, 17593, 17596, 17599, 17604, 17606, 17607, 17609, 17611, 17614, 17616, 17618, 17621, 17623, 17625, 17628,
+    17630, 17632, 17635, 17637, 17639, 17642, 17644, 17646, 17649, 17651, 17653, 17656, 17658, 17660, 17663, 17666,
+    17669, 17671, 17674, 17676, 17679, 17681, 17682, 17685, 17688, 17690, 17693, 17695, 17698, 17700, 17703, 17705,
+    17708, 17712, 17714, 17717, 17719, 17722, 17724, 17727, 17729, 17732, 17734, 17735, 17736, 17737, 17740, 17742,
+    17745, 17747, 17750, 17752, 17755, 17758, 17759, 17761, 17764, 17766, 17769, 17771, 17774, 17776, 17779, 17781,
+    17784, 17786, 17789, 17791, 17794, 17795, 17797, 17799, 17802, 17804, 17807, 17809, 17812, 17814, 17817, 17819,
+    17822, 17824, 17827, 17829, 17832, 17833, 17834, 17837, 17842, 17844, 17847, 17850, 17855, 17858, 17860, 17900,
+    17905, 17908, 18070, 18073, 18075, 18078, 18080, 18083, 18085, 18088, 18090, 18093, 18095, 18098, 18100, 18103,
+    18105, 18108, 18110, 18113, 18115, 18118, 18120, 18123, 18125, 18130, 18132, 18133, 18135, 18137, 18140, 18142,
+    18144, 18147, 18149, 18151, 18154, 18156, 18158, 18161, 18163, 18165, 18168, 18170, 18172, 18175, 18177, 18179,
+    18182, 18184, 18186, 18189, 18191, 18193, 18196, 18198, 18200, 18203, 18206, 18209, 18211, 18212, 18220, 18222,
+    18225, 18227, 18230, 18236, 18238, 18241, 18243, 18246, 18248, 18251, 18253, 18256, 18258, 18259, 18260, 18276,
+    18279, 18281, 18284, 18286, 18289, 18291, 18294, 18296, 18299, 18301, 18314, 18317, 18319, 18322, 18324, 18327,
+    18329, 18332, 18334, 18337, 18339, 18404, 18409, 18412, 18415, 18418, 18420, 18423, 18425, 18428, 18430, 18433,
+    18435, 18438, 18440, 18443, 18445, 18448, 18450, 18453, 18455, 18460, 18462, 18463, 18465, 18467, 18470, 18472,
+    18474, 18477, 18479, 18481, 18484, 18486, 18488, 18491, 18493, 18495, 18498, 18500, 18502, 18505, 18507, 18509,
+    18512, 18515, 18518, 18520, 18521, 18524, 18526, 18529, 18533, 18535, 18538, 18540, 18543, 18545, 18546, 18547,
+    18550, 18555, 18558, 18560, 18563, 18565, 18568, 18570, 18573, 18575, 18578, 18580, 18582, 18585, 18588, 18591,
+    18594, 18599, 18602, 18604, 18607, 18609, 18612, 18614, 18617, 18619, 18621, 18636, 18639, 18641, 18644, 18646,
+    18649, 18651, 18654, 18656, 18659, 18661, 18714, 18719, 18722, 18725, 18730, 18733, 18736, 18739, 18741, 18744,
+    18746, 18749, 18751, 18806, 18809, 18814, 18817, 18820, 18823, 18826, 18828, 18831, 18833, 18836, 18838, 18841,
+    18843, 18846, 18851, 18854, 18910, 18915, 18918, 18921, 18926, 18929, 18932, 18935, 18937, 18940, 18942, 18945,
+    18947, 18949, 18952, 18954, 18957, 18959, 18962, 18964, 18967, 18969, 18972, 18974, 18977, 18979, 18982, 18984,
+    18987, 18989, 18992, 18994, 18997, 19000, 19005, 19007, 19060, 19065, 19068, 19071, 19076, 19079, 19082, 19085,
+    19087, 19090, 19092, 19095, 19097, 19100, 19102, 19158, 19163, 19166, 19169, 19174, 19177, 19180, 19183, 19185,
+    19188, 19190, 19193, 19195, 19198, 19200, 19203, 19205, 19208, 19210, 19276, 19281, 19284, 19287, 19292, 19295,
+    19298, 19301, 19303, 19306, 19308, 19311, 19313, 19316, 19318, 19321, 19323, 19326, 19328, 19384, 19389, 19394,
+    19397, 19400, 19405, 19408, 19409, 19412, 19415, 19417, 19420, 19422, 19425, 19427, 19430, 19432, 19433, 19436,
+    19439, 19442, 19443, 19445, 19448, 19451, 19453, 19456, 19458, 19461, 19463, 19466, 19468, 19471, 19473, 19474,
+    19530, 19535, 19538, 19541, 19546, 19549, 19552, 19555, 19557, 19560, 19562, 19565, 19567, 19570, 19572, 19575,
+    19577, 19580, 19582, 19638, 19641, 19646, 19649, 19654, 19657, 19660, 19663, 19665, 19668, 19670, 19673, 19675,
+    19678, 19685, 19692, 19693, 19696, 19699, 19701, 19704, 19706, 19709, 19711, 19714, 19716, 19719, 19721, 19724,
+    19726, 19729, 19731, 19734, 19736, 19739, 19741, 19744, 19746, 19748, 19750, 19753, 19755, 19758, 19760, 19763,
+    19765, 19768, 19770, 19773, 19775, 19778, 19780, 19783, 19785, 19788, 19790, 19793, 19795, 19796, 19797, 19798,
+    19801, 19802, 19805, 19808, 19810, 19813, 19815, 19818, 19820, 19823, 19825, 19828, 19830, 19833, 19835, 19838,
+    19840, 19843, 19845, 19848, 19850, 19853, 19855, 19858, 19860, 19862, 19864, 19867, 19869, 19872, 19874, 19877,
+    19879, 19882, 19884, 19887, 19889, 19892, 19894, 19897, 19899, 19902, 19904, 19907, 19909, 19912, 19914, 19915,
+    19916, 19917, 19920, 19921, 19924, 19927, 19929, 19932, 19934, 19937, 19939, 19942, 19944, 19947, 19949, 19952,
+    19954, 19957, 19959, 19962, 19964, 19967, 19969, 19972, 19974, 19976, 19978, 19981, 19983, 19986, 19988, 19991,
+    19993, 19996, 19998, 20001, 20003, 20006, 20008, 20011, 20013, 20016, 20018, 20021, 20023, 20026, 20028, 20029,
+    20030, 20031, 20086, 20091, 20094, 20097, 20102, 20105, 20108, 20111, 20113, 20116, 20118, 20121, 20123, 20178,
+    20183, 20186, 20189, 20194, 20197, 20200, 20203, 20205, 20208, 20210, 20213, 20215, 20218, 20220, 20276, 20281,
+    20284, 20287, 20292, 20295, 20298, 20301, 20303, 20306, 20308, 20311, 20313, 20316, 20318, 20374, 20377, 20382,
+    20385, 20390, 20393, 20396, 20399, 20401, 20404, 20406, 20409, 20411, 20414, 20416, 20419, 20421, 20424, 20426,
+    20482, 20485, 20488, 20491, 20494, 20496, 20499, 20501, 20504, 20506, 20508, 20510, 20513, 20515, 20518, 20520,
+    20523, 20528, 20531, 20534, 20537, 20542, 20544, 20549, 20551, 20616, 20619, 20622, 20625, 20628, 20630, 20633,
+    20635, 20638, 20640, 20642, 20644, 20647, 20649, 20652, 20654, 20657, 20662, 20665, 20668, 20671, 20673, 20728,
+    20733, 20736, 20739, 20744, 20747, 20750, 20753, 20755, 20758, 20760, 20763, 20765, 20768, 20770, 20826, 20831,
+    20834, 20837, 20842, 20845, 20848, 20851, 20853, 20856, 20858, 20861, 20863, 20866, 20868, 20924, 20929, 20932,
+    20935, 20940, 20943, 20946, 20949, 20951, 20954, 20956, 20959, 20961, 20964, 20966, 21022, 21027, 21030, 21033,
+    21038, 21041, 21044, 21047, 21049, 21052, 21054, 21057, 21059, 21062, 21064, 21067, 21069, 21084, 21087, 21089,
+    21092, 21094, 21097, 21099, 21102, 21104, 21120, 21123, 21128, 21168, 21171, 21174, 21176, 21177, 21180, 21182,
+    21185, 21187, 21190, 21192, 21195, 21197, 21200, 21202, 21205, 21207, 21210, 21212, 21214, 21219, 21220, 21223,
+    21225, 21302, 21307, 21310, 21312, 21315, 21317, 21320, 21322, 21325, 21327, 21330, 21332, 21335, 21338, 21341,
+    21343, 21346, 21348, 21351, 21353, 21356, 21358, 21361, 21363, 21366, 21368, 21371, 21373, 21376, 21378, 21381,
+    21383, 21386, 21388, 21391, 21394, 21396, 21399, 21401, 21404, 21406, 21409, 21411, 21414, 21416, 21419, 21421,
+    21423, 21426, 21431, 21434, 21436, 21437, 21440, 21442, 21445, 21447, 21450, 21452, 21455, 21457, 21460, 21462,
+    21465, 21467, 21470, 21472, 21475, 21477, 21479, 21480, 21483, 21486, 21491, 21493, 21506, 21509, 21511, 21514,
+    21516, 21519, 21521, 21524, 21526, 21568, 21573, 21576, 21578, 21581, 21583, 21586, 21588, 21591, 21593, 21596,
+    21598, 21601, 21603, 21606, 21608, 21611, 21613, 21616, 21618, 21621, 21623, 21626, 21628, 21631, 21633, 21636,
+    21638, 21641, 21644, 21646, 21649, 21651, 21654, 21656, 21658, 21702, 21707, 21710, 21712, 21715, 21717, 21720,
+    21722, 21725, 21727, 21730, 21732, 21735, 21737, 21740, 21742, 21745, 21747, 21750, 21752, 21755, 21757, 21760,
+    21762, 21765, 21767, 21770, 21772, 21775, 21778, 21780, 21783, 21785, 21788, 21790, 21793, 21795, 21798, 21800,
+    21803, 21805, 21808, 21810, 21813, 21815, 21818, 21820, 21823, 21825, 21828, 21831, 21833, 21836, 21838, 21841,
+    21843, 21845, 21928, 21933, 21936, 21938, 21941, 21943, 21946, 21948, 21951, 21953, 21956, 21958, 21961, 21963,
+    21966, 21968, 21971, 21973, 21976, 21978, 21981, 21983, 21986, 21988, 21991, 21994, 21996, 21999, 22001, 22004,
+    22006, 22009, 22011, 22014, 22016, 22019, 22021, 22024, 22026, 22029, 22031, 22034, 22036, 22039, 22041, 22044,
+    22047, 22049, 22052, 22054, 22057, 22059, 22062, 22064, 22067, 22069, 22072, 22074, 22077, 22079, 22082, 22084,
+    22087, 22089, 22092, 22094, 22097, 22100, 22102, 22105, 22107, 22110, 22112, 22114, 22117, 22120, 22122, 22125,
+    22127, 22130, 22132, 22135, 22138, 22143, 22145, 22158, 22161, 22163, 22166, 22168, 22171, 22173, 22174, 22176,
+    22194, 22197, 22199, 22201, 22203, 22206, 22208, 22211, 22214, 22215, 22217, 22234, 22237, 22239, 22241, 22243,
+    22246, 22248, 22251, 22253, 22256, 22258, 22261, 22263, 22266, 22268, 22271, 22276, 22277, 22279, 22296, 22299,
+    22301, 22303, 22305, 22310, 22312, 22315, 22320, 22321, 22323, 22340, 22343, 22345, 22347, 22349, 22352, 22354,
+    22357, 22359, 22362, 22364, 22367, 22369, 22372, 22374, 22377, 22379, 22382, 22384, 22387, 22389, 22392, 22394,
+    22397, 22399, 22402, 22404, 22407, 22412, 22413, 22415, 22432, 22434, 22436, 22438, 22441, 22444, 22445, 22447,
+    22450, 22452, 22455, 22457, 22460, 22462, 22465, 22467, 22470, 22472, 22475, 22477, 22480, 22482, 22485, 22487,
+    22490, 22492, 22495, 22497, 22500, 22502, 22520, 22523, 22526, 22528, 22530, 22532, 22534, 22539, 22542, 22547,
+    22548, 22550, 22564, 22567, 22569, 22572, 22574, 22577, 22579, 22596, 22599, 22604, 22606, 22608, 22610, 22615,
+    22617, 22620, 22623, 22628, 22629, 22631, 22648, 22651, 22654, 22656, 22658, 22660, 22665, 22667, 22670, 22672,
+    22675, 22677, 22680, 22682, 22685, 22687, 22690, 22695, 22696, 22698, 22716, 22719, 22722, 22724, 22726, 22728,
+    22733, 22736, 22741, 22742, 22744, 22762, 22765, 22768, 22770, 22772, 22774, 22779, 22781, 22784, 22787, 22792,
+    22793, 22795, 22812, 22815, 22817, 22819, 22822, 22827, 22828, 22830, 22848, 22850, 22852, 22854, 22857, 22858,
+    22860, 22863, 22865, 22868, 22870, 22873, 22875, 22878, 22880, 22883, 22885, 22902, 22904, 22906, 22908, 22911,
+    22914, 22915, 22917, 22920, 22922, 22925, 22927, 22930, 22932, 22935, 22937, 22940, 22942, 22945, 22947, 22950,
+    22952, 22970, 22972, 22974, 22976, 22979, 22984, 22985, 22987, 22990, 22992, 22995, 22997, 23000, 23002, 23005,
+    23007, 23010, 23012, 23015, 23017, 23020, 23022, 23025, 23027, 23030, 23032, 23070, 23073, 23075, 23077, 23079,
+    23084, 23087, 23089, 23094, 23097, 23099, 23104, 23107, 23109, 23114, 23117, 23119, 23124, 23127, 23129, 23134,
+    23137, 23139, 23144, 23147, 23149, 23154, 23157, 23159, 23164, 23167, 23169, 23174, 23177, 23179, 23182, 23187,
+    23192, 23193, 23196, 23199, 23204, 23205, 23207, 23224, 23227, 23230, 23232, 23234, 23236, 23241, 23244, 23246,
+    23251, 23254, 23256, 23261, 23264, 23266, 23271, 23274, 23276, 23281, 23284, 23287, 23292, 23293, 23295, 23312,
+    23315, 23317, 23319, 23321, 23324, 23326, 23329, 23331, 23334, 23336, 23339, 23341, 23344, 23346, 23349, 23350,
+    23352, 23355, 23357, 23360, 23362, 23365, 23367, 23370, 23372, 23375, 23377, 23394, 23396, 23398, 23400, 23403,
+    23404, 23406, 23409, 23411, 23414, 23416, 23419, 23421, 23424, 23426, 23429, 23431, 23434, 23436, 23439, 23441,
+    23444, 23446, 23449, 23451, 23454, 23456, 23459, 23461, 23464, 23466, 23469, 23471, 23474, 23476, 23494, 23496,
+    23498, 23500, 23503, 23505, 23506, 23508, 23526, 23528, 23530, 23532, 23535, 23536, 23538, 23541, 23543, 23546,
+    23548, 23551, 23553, 23556, 23558, 23561, 23563, 23566, 23568, 23571, 23573, 23626, 23629, 23634, 23637, 23640,
+    23643, 23646, 23649, 23654, 23718, 23721, 23723, 23724, 23727, 23728, 23731, 23733, 23794, 23797, 23802, 23805,
+    23808, 23811, 23814, 23817, 23820, 23822, 23825, 23827, 23830, 23832, 23835, 23837, 23840, 23842, 23845, 23847,
+    23850, 23852, 23855, 23856, 23859, 23862, 23864, 23867, 23869, 23872, 23874, 23877, 23879, 23880, 23883, 23886,
+    23889, 23890, 23892, 23895, 23898, 23900, 23903, 23905, 23908, 23910, 23913, 23915, 23918, 23920, 23921, 23924,
+    23980, 23985, 23988, 23991, 23996, 23999, 24002, 24066, 24069, 24071, 24074, 24076, 24079, 24081, 24084, 24086,
+    24140, 24143, 24148, 24151, 24156, 24159, 24162, 24165, 24168, 24173, 24240, 24243, 24245, 24248, 24250, 24253,
+    24255, 24258, 24261, 24264, 24266, 24269, 24271, 24274, 24276, 24278, 24340, 24343, 24346, 24348, 24351, 24353,
+    24356, 24358, 24361, 24363, 24366, 24368, 24371, 24373, 24376, 24378, 24381, 24383, 24386, 24388, 24391, 24393,
+    24396, 24398, 24401, 24403, 24456, 24461, 24464, 24467, 24472, 24475, 24478, 24481, 24482, 24485, 24488, 24490,
+    24493, 24495, 24498, 24500, 24503, 24505, 24506, 24509, 24512, 24515, 24516, 24518, 24521, 24524, 24526, 24529,
+    24531, 24534, 24536, 24539, 24541, 24544, 24546, 24547, 24610, 24613, 24614, 24616, 24617, 24619, 24620, 24622,
+    24623, 24625, 24626, 24628, 24629, 24631, 24632, 24634, 24635, 24637, 24638, 24640, 24641, 24643, 24644, 24646,
+    24647, 24649, 24650, 24652, 24653, 24655, 24656, 24658, 24659, 24661, 24662, 24664, 24665, 24667, 24668, 24670,
+    24671, 24673, 24674, 24676, 24677, 24679, 24680, 24682, 24683, 24685, 24688, 24690, 24752, 24757, 24760, 24763,
+    24768, 24771, 24774, 24777, 24780, 24844, 24847, 24849, 24852, 24854, 24857, 24859, 24862, 24864, 24867, 24869,
+    24872, 24874, 24877, 24879, 24940, 24945, 24948, 24951, 24956, 24959, 24962, 24965, 24970, 24973, 25036, 25039,
+    25041, 25044, 25046, 25049, 25051, 25054, 25056, 25059, 25062, 25065, 25067, 25070, 25072, 25075, 25077, 25080,
+    25082, 25084, 25146, 25149, 25150, 25152, 25153, 25155, 25158, 25160, 25214, 25219, 25222, 25225, 25230, 25233,
+    25236, 25239, 25244, 25308, 25311, 25313, 25316, 25318, 25321, 25323, 25326, 25328, 25331, 25334, 25337, 25339,
+    25342, 25344, 25347, 25349, 25352, 25354, 25356, 25418, 25421, 25422, 25424, 25425, 25427, 25430, 25432, 25494,
+    25497, 25502, 25505, 25508, 25511, 25514, 25517, 25522, 25525, 25528, 25529, 25532, 25535, 25537, 25540, 25542,
+    25545, 25547, 25550, 25552, 25555, 25557, 25558, 25561, 25564, 25567, 25568, 25570, 25573, 25576, 25578, 25581,
+    25583, 25586, 25588, 25591, 25593, 25596, 25598, 25601, 25603, 25604, 25668, 25671, 25673, 25676, 25678, 25681,
+    25683, 25686, 25688, 25750, 25753, 25758, 25761, 25764, 25767, 25770, 25773, 25778, 25781, 25784, 25787, 25789,
+    25792, 25794, 25797, 25799, 25802, 25804, 25868, 25871, 25873, 25876, 25878, 25881, 25883, 25886, 25889, 25892,
+    25894, 25897, 25899, 25902, 25904, 25906, 25960, 25963, 25968, 25971, 25974, 25977, 25982, 25985, 26048, 26051,
+    26053, 26054, 26057, 26059, 26060, 26062, 26063, 26064, 26066, 26068, 26069, 26132, 26137, 26140, 26143, 26148,
+    26151, 26154, 26157, 26162, 26165, 26228, 26231, 26233, 26236, 26238, 26241, 26243, 26246, 26248, 26251, 26254,
+    26257, 26259, 26262, 26264, 26267, 26269, 26272, 26274, 26276, 26338, 26341, 26342, 26344, 26345, 26347, 26350,
+    26352, 26406, 26409, 26412, 26419, 26424, 26426, 26429, 26431, 26436, 26439, 26441, 26443, 26445, 26448, 26449,
+    26451, 26452, 26457, 26462, 26465, 26470, 26472, 26526, 26531, 26534, 26537, 26540, 26542, 26545, 26547, 26550,
+    26552, 26555, 26557, 26560, 26562, 26565, 26568, 26571, 26576, 26640, 26643, 26645, 26648, 26650, 26653, 26655,
+    26658, 26660, 26663, 26666, 26669, 26671, 26674, 26676, 26679, 26681, 26684, 26686, 26688, 26750, 26755, 26758,
+    26761, 26764, 26780, 26783, 26785, 26786, 26788, 26789, 26791, 26792, 26794, 26795, 26797, 26798, 26800, 26854,
+    26859, 26862, 26864, 26867, 26869, 26872, 26874, 26877, 26879, 26882, 26884, 26887, 26889, 26892, 26894, 26897,
+    26899, 26902, 26905, 26907, 26909, 26911, 26914, 26917, 26920, 26923, 26926, 26929, 26932, 26935, 26938, 26943,
+    26945, 26998, 27003, 27006, 27009, 27014, 27017, 27018, 27021, 27024, 27026, 27029, 27031, 27034, 27036, 27039,
+    27041, 27042, 27045, 27048, 27051, 27052, 27054, 27057, 27060, 27062, 27065, 27067, 27070, 27072, 27075, 27077,
+    27078, 27081, 27084, 27148, 27151, 27152, 27154, 27155, 27157, 27160, 27162, 27216, 27221, 27224, 27227, 27230,
+    27233, 27238, 27241, 27242, 27245, 27248, 27250, 27253, 27255, 27258, 27260, 27263, 27265, 27266, 27269, 27272,
+    27275, 27276, 27278, 27281, 27284, 27286, 27289, 27291, 27294, 27296, 27299, 27301, 27304, 27306, 27307, 27370,
+    27373, 27375, 27378, 27380, 27383, 27385, 27388, 27390, 27404, 27407, 27409, 27412, 27414, 27417, 27419, 27422,
+    27424, 27440, 27443, 27448, 27512, 27515, 27520, 27523, 27528, 27531, 27534, 27537, 27540, 27541, 27544, 27547,
+    27549, 27552, 27554, 27557, 27559, 27562, 27564, 27565, 27568, 27571, 27574, 27575, 27577, 27580, 27583, 27585,
+    27588, 27590, 27593, 27595, 27598, 27600, 27603, 27605, 27606, 27609, 27672, 27675, 27678, 27681, 27683, 27686,
+    27688, 27691, 27693, 27696, 27698, 27701, 27703, 27706, 27708, 27711, 27713, 27750, 27755, 27758, 27761, 27764,
+    27769, 27771, 27772, 27777, 27780, 27785, 27788, 27793, 27796, 27799, 27838, 27843, 27846, 27849, 27852, 27857,
+    27859, 27860, 27865, 27867, 27906, 27911, 27914, 27917, 27921, 27925, 27928, 27931, 27933, 27936, 27938, 27940,
+    27942, 27945, 27947, 27950, 27953, 27955, 27959, 27961, 27963, 27965, 27967, 27969, 27971, 27973, 27975, 27977,
+    27979, 27981, 27983, 27985, 27987, 27989, 27991, 27993, 27995, 27997, 27999, 28001, 28003, 28005, 28007, 28009,
+    28011, 28013, 28015, 28018, 28020, 28023, 28028, 28033, 28035, 28036, 28038, 28040, 28043, 28045, 28047, 28050,
+    28052, 28054, 28057, 28059, 28061, 28064, 28066, 28068, 28071, 28073, 28075, 28078, 28080, 28082, 28085, 28087,
+    28089, 28092, 28095, 28098, 28100, 28101, 28106, 28109, 28111, 28113, 28115, 28117, 28119, 28121, 28124, 28126,
+    28127, 28178, 28183, 28186, 28189, 28193, 28197, 28200, 28203, 28205, 28208, 28210, 28212, 28214, 28217, 28219,
+    28222, 28225, 28227, 28230, 28232, 28235, 28239, 28241, 28243, 28245, 28247, 28249, 28251, 28253, 28255, 28257,
+    28259, 28261, 28263, 28265, 28267, 28269, 28271, 28273, 28275, 28277, 28279, 28281, 28283, 28285, 28287, 28289,
+    28291, 28293, 28295, 28298, 28300, 28303, 28305, 28308, 28310, 28313, 28316, 28318, 28321, 28323, 28326, 28328,
+    28331, 28333, 28336, 28338, 28341, 28343, 28346, 28348, 28351, 28353, 28356, 28358, 28363, 28365, 28366, 28368,
+    28370, 28373, 28375, 28377, 28380, 28382, 28384, 28387, 28389, 28391, 28394, 28396, 28398, 28401, 28403, 28405,
+    28408, 28410, 28412, 28415, 28417, 28419, 28422, 28424, 28426, 28429, 28432, 28435, 28437, 28440, 28442, 28445,
+    28447, 28450, 28453, 28455, 28458, 28460, 28463, 28465, 28466, 28469, 28470, 28473, 28475, 28478, 28479, 28480,
+    28481, 28484, 28486, 28489, 28491, 28507, 28508, 28510, 28513, 28514, 28517, 28519, 28522, 28523, 28524, 28526,
+    28542, 28545, 28547, 28550, 28552, 28555, 28557, 28614, 28619, 28624, 28627, 28630, 28633, 28638, 28640, 28641,
+    28643, 28645, 28648, 28650, 28652, 28655, 28657, 28659, 28662, 28664, 28666, 28669, 28671, 28673, 28676, 28678,
+    28680, 28683, 28685, 28687, 28690, 28692, 28694, 28697, 28699, 28701, 28704, 28706, 28708, 28711, 28750, 28753,
+    28756, 28758, 28760, 28763, 28765, 28767, 28770, 28772, 28774, 28777, 28779, 28781, 28784, 28786, 28788, 28791,
+    28793, 28795, 28798, 28800, 28802, 28805, 28807, 28809, 28812, 28814, 28816, 28819, 28821, 28823, 28826, 28829,
+    28832, 28835, 28837, 28839, 28842, 28844, 28847, 28849, 28852, 28854, 28857, 28859, 28860, 28863, 28865, 28867,
+    28868, 28920, 28925, 28928, 28931, 28935, 28939, 28942, 28945, 28947, 28950, 28952, 28954, 28956, 28959, 28961,
+    28964, 28967, 28969, 28972, 28974, 28977, 28981, 28983, 28985, 28987, 28989, 28991, 28993, 28995, 28997, 28999,
+    29001, 29003, 29005, 29007, 29009, 29011, 29013, 29015, 29017, 29019, 29021, 29023, 29025, 29027, 29029, 29031,
+    29033, 29035, 29037, 29040, 29042, 29045, 29047, 29050, 29052, 29055, 29060, 29062, 29065, 29067, 29070, 29072,
+    29075, 29077, 29080, 29082, 29085, 29087, 29090, 29092, 29095, 29097, 29100, 29102, 29107, 29109, 29110, 29112,
+    29114, 29117, 29119, 29121, 29124, 29126, 29128, 29131, 29133, 29135, 29138, 29140, 29142, 29145, 29147, 29149,
+    29152, 29154, 29156, 29159, 29161, 29163, 29166, 29168, 29170, 29173, 29176, 29179, 29181, 29184, 29186, 29189,
+    29191, 29192, 29195, 29197, 29200, 29202, 29205, 29207, 29210, 29212, 29215, 29217, 29220, 29222, 29225, 29227,
+    29228, 29229, 29230, 29233, 29235, 29238, 29240, 29256, 29261, 29263, 29268, 29270, 29275, 29277, 29282, 29284,
+    29289, 29291, 29296, 29298, 29303, 29305, 29310, 29312, 29317, 29319, 29321, 29323, 29326, 29328, 29342, 29345,
+    29347, 29350, 29352, 29355, 29357, 29394, 29399, 29402, 29405, 29408, 29413, 29415, 29416, 29421, 29423, 29466,
+    29471, 29474, 29477, 29480, 29485, 29487, 29488, 29491, 29496, 29498, 29501, 29503, 29505, 29508, 29510, 29512,
+    29515, 29518, 29521, 29523, 29525, 29528, 29530, 29532, 29535, 29537, 29538, 29541, 29544, 29604, 29609, 29614,
+    29616, 29619, 29622, 29625, 29627, 29630, 29632, 29635, 29637, 29640, 29642, 29645, 29647, 29650, 29652, 29654,
+    29657, 29660, 29665, 29667, 29668, 29670, 29673, 29676, 29678, 29681, 29683, 29686, 29688, 29691, 29693, 29696,
+    29698, 29700, 29744, 29747, 29749, 29750, 29752, 29755, 29757, 29760, 29762, 29765, 29767, 29770, 29772, 29775,
+    29777, 29779, 29782, 29783, 29786, 29788, 29789, 29792, 29797, 29799, 29801, 29803, 29806, 29807, 29808, 29809,
+    29812, 29814, 29817, 29820, 29822, 29825, 29827, 29830, 29832, 29835, 29837, 29840, 29900, 29902, 29907, 29909,
+    29914, 29916, 29919, 29922, 29925, 29930, 29932, 29933, 29935, 29937, 29940, 29942, 29944, 29947, 29949, 29951,
+    29954, 29967, 29968, 29970, 29972, 29975, 29978, 29981, 29984, 29987, 29990, 29991, 29992, 29993, 29994, 29996,
+    29998, 30001, 30003, 30004, 30007, 30012, 30014, 30016, 30017, 30018, 30058, 30063, 30066, 30069, 30073, 30077,
+    30080, 30083, 30085, 30088, 30090, 30092, 30094, 30097, 30099, 30102, 30105, 30107, 30110, 30112, 30115, 30119,
+    30121, 30123, 30125, 30127, 30129, 30131, 30133, 30135, 30137, 30139, 30141, 30143, 30145, 30147, 30149, 30151,
+    30153, 30155, 30157, 30159, 30161, 30163, 30165, 30167, 30169, 30171, 30173, 30175, 30178, 30180, 30183, 30185,
+    30188, 30190, 30193, 30196, 30201, 30203, 30204, 30206, 30208, 30211, 30213, 30215, 30218, 30220, 30222, 30225,
+    30227, 30229, 30232, 30234, 30236, 30239, 30241, 30243, 30246, 30248, 30250, 30253, 30255, 30257, 30260, 30262,
+    30264, 30267, 30270, 30273, 30275, 30278, 30280, 30283, 30285, 30288, 30291, 30293, 30296, 30298, 30301, 30303,
+    30304, 30307, 30308, 30311, 30313, 30316, 30317, 30318, 30319, 30322, 30324, 30327, 30329, 30345, 30346, 30348,
+    30351, 30352, 30355, 30357, 30360, 30361, 30362, 30364, 30404, 30409, 30412, 30415, 30418, 30423, 30425, 30426,
+    30428, 30430, 30432, 30498, 30503, 30506, 30509, 30510, 30515, 30518, 30521, 30523, 30526, 30528, 30531, 30533,
+    30536, 30538, 30540, 30541, 30544, 30545, 30550, 30553, 30556, 30558, 30561, 30563, 30566, 30568, 30571, 30573,
+    30574, 30577, 30580, 30582, 30584, 30587, 30589, 30591, 30594, 30596, 30598, 30601, 30603, 30605, 30608, 30610,
+    30612, 30615, 30617, 30619, 30622, 30624, 30626, 30629, 30631, 30633, 30636, 30639, 30640, 30642, 30645, 30650,
+    30652, 30690, 30695, 30700, 30703, 30706, 30711, 30712, 30714, 30715, 30716, 30717, 30719, 30722, 30725, 30730,
+    30732, 30770, 30773, 30816, 30819, 30824, 30827, 30830, 30833, 30836, 30880, 30883, 30888, 30891, 30894, 30897,
+    30900, 30984, 30987, 30992, 30995, 30998, 31001, 31004, 31008, 31010, 31011, 31014, 31019, 31021, 31024, 31029,
+    31031, 31032, 31035, 31040, 31042, 31045, 31050, 31052, 31053, 31056, 31061, 31063, 31068, 31070, 31071, 31074,
+    31079, 31081, 31086, 31088, 31089, 31092, 31097, 31099, 31104, 31106, 31107, 31110, 31115, 31117, 31122, 31124,
+    31138, 31140, 31143, 31145, 31148, 31150, 31153, 31155, 31158, 31162, 31164, 31168, 31170, 31172, 31173, 31176,
+    31178, 31180, 31181, 31204, 31207, 31210, 31212, 31226, 31229, 31231, 31234, 31236, 31250, 31252, 31253, 31268,
+    31271, 31286, 31289, 31292, 31308, 31311, 31314, 31316, 31319, 31321, 31324, 31326, 31329, 31331, 31334, 31336,
+    31339, 31341, 31356, 31359, 31362, 31364, 31367, 31369, 31372, 31374, 31377, 31379, 31382, 31384, 31387, 31389,
+    31392, 31394, 31397, 31399, 31466, 31469, 31472, 31475, 31478, 31481, 31483, 31486, 31488, 31491, 31493, 31496,
+    31498, 31501, 31503, 31506, 31508, 31511, 31513, 31516, 31518, 31521, 31523, 31526, 31528, 31531, 31534, 31536,
+    31539, 31541, 31544, 31546, 31549, 31551, 31554, 31556, 31559, 31561, 31564, 31566, 31569, 31571, 31574, 31576,
+    31579, 31581, 31648, 31651, 31653, 31656, 31659, 31661, 31664, 31667, 31669, 31671, 31674, 31676, 31679, 31681,
+    31684, 31686, 31689, 31691, 31694, 31696, 31699, 31701, 31704, 31706, 31709, 31711, 31714, 31716, 31719, 31722,
+    31724, 31727, 31729, 31732, 31734, 31737, 31739, 31742, 31744, 31747, 31749, 31752, 31754, 31757, 31759, 31762,
+    31764, 31832, 31835, 31837, 31840, 31842, 31845, 31847, 31850, 31852, 31855, 31857, 31860, 31862, 31865, 31867,
+    31870, 31872, 31875, 31877, 31880, 31883, 31886, 31888, 31891, 31893, 31896, 31898, 31901, 31903, 31906, 31908,
+    31911, 31913, 31916, 31918, 31921, 31923, 31926, 31928, 31931, 31933, 31936, 31941, 31943, 31946, 31949, 31952,
+    31954, 31956, 31957, 31958, 31961, 31963, 31965, 31972, 31974, 31977, 31979, 31982, 31984, 31987, 31989, 31992,
+    31994, 31997, 31999, 32002, 32004, 32007, 32009, 32012, 32014, 32017, 32019, 32022, 32024, 32027, 32029, 32032,
+    32037, 32039, 32100, 32103, 32105, 32107, 32110, 32112, 32119, 32121, 32124, 32126, 32192, 32195, 32197, 32200,
+    32202, 32205, 32207, 32210, 32212, 32215, 32217, 32220, 32222, 32225, 32227, 32230, 32232, 32235, 32237, 32239,
+    32242, 32245, 32248, 32251, 32253, 32254, 32257, 32259, 32262, 32264, 32267, 32269, 32272, 32274, 32277, 32279,
+    32282, 32284, 32287, 32289, 32290, 32291, 32292, 32295, 32298, 32300, 32303, 32305, 32308, 32310, 32313, 32315,
+    32318, 32320, 32323, 32325, 32328, 32330, 32333, 32335, 32338, 32340, 32343, 32348, 32350, 32416, 32419, 32421,
+    32424, 32426, 32429, 32431, 32434, 32436, 32439, 32441, 32444, 32446, 32449, 32452, 32454, 32456, 32459, 32461,
+    32463, 32464, 32465, 32468, 32471, 32473, 32476, 32478, 32481, 32483, 32486, 32488, 32491, 32493, 32496, 32501,
+    32503, 32568, 32571, 32573, 32575, 32578, 32580, 32583, 32585, 32588, 32590, 32593, 32595, 32598, 32600, 32603,
+    32606, 32608, 32610, 32612, 32615, 32617, 32619, 32620, 32621, 32624, 32627, 32629, 32632, 32634, 32637, 32639,
+    32642, 32644, 32647, 32649, 32652, 32657, 32659, 32724, 32727, 32729, 32732, 32734, 32737, 32739, 32742, 32744,
+    32747, 32749, 32752, 32754, 32757, 32759, 32762, 32764, 32767, 32769, 32772, 32774, 32777, 32780, 32782, 32784,
+    32787, 32789, 32790, 32795, 32797, 32799, 32801, 32803, 32805, 32807, 32809, 32810, 32813, 32816, 32818, 32821,
+    32823, 32826, 32828, 32831, 32833, 32836, 32838, 32841, 32843, 32846, 32848, 32851, 32853, 32856, 32858, 32860,
+    32863, 32868, 32870, 32936, 32939, 32941, 32943, 32946, 32948, 32951, 32953, 32956, 32958, 32961, 32963, 32966,
+    32968, 32971, 32973, 32976, 32978, 32981, 32983, 32986, 32988, 32991, 32994, 32996, 32998, 33000, 33003, 33005,
+    33006, 33011, 33013, 33015, 33017, 33019, 33021, 33023, 33025, 33026, 33029, 33032, 33034, 33037, 33039, 33042,
+    33044, 33047, 33049, 33052, 33054, 33057, 33059, 33062, 33064, 33067, 33069, 33072, 33074, 33076, 33079, 33084,
+    33086, 33100, 33103, 33105, 33108, 33110, 33113, 33115, 33118, 33120, 33123, 33125, 33128, 33130, 33133, 33135,
+    33138, 33140, 33156, 33159, 33161, 33163, 33166, 33168, 33171, 33173, 33176, 33178, 33181, 33183, 33186, 33188,
+    33191, 33193, 33196, 33198, 33201, 33203, 33218, 33221, 33223, 33226, 33228, 33231, 33233, 33236, 33238, 33241,
+    33243, 33246, 33248, 33264, 33267, 33269, 33272, 33274, 33277, 33279, 33282, 33284, 33287, 33290, 33292, 33295,
+    33297, 33300, 33302, 33305, 33307, 33310, 33312, 33315, 33318, 33320, 33323, 33325, 33328, 33330, 33333, 33335,
+    33338, 33340, 33354, 33357, 33359, 33362, 33364, 33367, 33369, 33372, 33374, 33377, 33379, 33382, 33384, 33387,
+    33389, 33392, 33394, 33397, 33399, 33402, 33404, 33407, 33409, 33412, 33414, 33417, 33419, 33422, 33424, 33427,
+    33429, 33432, 33434, 33436, 33486, 33487, 33490, 33491, 33494, 33496, 33499, 33501, 33504, 33506, 33509, 33512,
+    33515, 33516, 33519, 33520, 33523, 33525, 33528, 33530, 33533, 33535, 33538, 33541, 33544, 33545, 33548, 33549,
+    33552, 33554, 33557, 33559, 33562, 33564, 33567, 33570, 33573, 33574, 33577, 33578, 33581, 33583, 33586, 33588,
+    33591, 33593, 33596, 33599, 33638, 33640, 33642, 33644, 33646, 33666, 33668, 33670, 33672, 33675, 33678, 33679,
+    33681, 33684, 33686, 33689, 33691, 33694, 33696, 33699, 33701, 33704, 33706, 33709, 33711, 33724, 33727, 33729,
+    33732, 33734, 33737, 33739, 33742, 33744, 33747, 33749, 33752, 33754, 33757, 33759, 33762, 33764, 33767, 33769,
+    33772, 33774, 33777, 33779, 33782, 33784, 33787, 33789, 33792, 33794, 33797, 33799, 33802, 33804, 33807, 33809,
+    33812, 33814, 33817, 33819, 33834, 33837, 33839, 33842, 33844, 33847, 33849, 33852, 33854, 33857, 33859, 33862,
+    33864, 33867, 33869, 33872, 33874, 33877, 33879, 33882, 33884, 33887, 33889, 33892, 33894, 33897, 33899, 33902,
+    33904, 33907, 33909, 33912, 33914, 33917, 33919, 33922, 33924, 33927, 33929, 33932, 33934, 33937, 33952, 33955,
+    33957, 33960, 33962, 33965, 33967, 33970, 33972, 33975, 33977, 33980, 33982, 33985, 33987, 33990, 33992, 33995,
+    33997, 34000, 34002, 34005, 34007, 34010, 34012, 34015, 34017, 34020, 34022, 34025, 34027, 34030, 34032, 34035,
+    34037, 34040, 34042, 34045, 34047, 34050, 34052, 34055, 34057, 34060, 34062, 34065, 34067, 34070, 34072, 34088,
+    34091, 34093, 34096, 34098, 34101, 34103, 34106, 34108, 34111, 34113, 34116, 34118, 34121, 34123, 34126, 34128,
+    34131, 34133, 34136, 34138, 34141, 34143, 34146, 34148, 34151, 34153, 34156, 34158, 34161, 34163, 34166, 34168,
+    34171, 34173, 34176, 34178, 34181, 34183, 34186, 34188, 34191, 34193, 34196, 34198, 34201, 34203, 34206, 34208,
+    34211, 34213, 34216, 34218, 34221, 34223, 34226, 34228, 34231, 34233, 34236, 34238, 34241, 34243, 34246, 34248,
+    34264, 34267, 34269, 34272, 34274, 34277, 34279, 34282, 34284, 34287, 34289, 34292, 34294, 34297, 34299, 34302,
+    34304, 34307, 34309, 34312, 34314, 34330, 34333, 34335, 34338, 34340, 34343, 34345, 34348, 34350, 34353, 34355,
+    34358, 34360, 34363, 34365, 34368, 34370, 34373, 34375, 34394, 34395, 34400, 34401, 34404, 34406, 34408, 34410,
+    34413, 34415, 34418, 34420, 34423, 34425, 34428, 34430, 34433, 34436, 34441, 34442, 34444, 34458, 34461, 34464,
+    34466, 34469, 34471, 34474, 34476, 34479, 34481, 34484, 34486, 34489, 34491, 34494, 34496, 34499, 34501, 34504,
+    34506, 34509, 34511, 34548, 34551, 34553, 34556, 34559, 34561, 34564, 34566, 34569, 34571, 34574, 34576, 34577,
+    34580, 34582, 34585, 34587, 34590, 34592, 34595, 34597, 34600, 34602, 34605, 34607, 34610, 34612, 34614, 34615,
+    34618, 34620, 34634, 34637, 34639, 34642, 34644, 34647, 34649, 34652, 34654, 34657, 34659, 34662, 34664, 34667,
+    34669, 34672, 34674, 34677, 34679, 34716, 34721, 34724, 34727, 34730, 34732, 34735, 34737, 34740, 34742, 34745,
+    34747, 34750, 34752, 34755, 34757, 34760, 34762, 34765, 34767, 34770, 34772, 34773, 34775, 34777, 34780, 34782,
+    34784, 34787, 34789, 34791, 34794, 34796, 34798, 34801, 34803, 34805, 34808, 34810, 34812, 34815, 34817, 34819,
+    34822, 34824, 34826, 34829, 34831, 34833, 34836, 34838, 34840, 34843, 34845, 34847, 34850, 34852, 34854, 34857,
+    34859, 34861, 34864, 34866, 34868, 34871, 34910, 34915, 34918, 34920, 34923, 34925, 34928, 34930, 34933, 34935,
+    34938, 34940, 34943, 34945, 34948, 34950, 34953, 34955, 34958, 34960, 34963, 34965, 34968, 34970, 34973, 34975,
+    34978, 34981, 34983, 34986, 34988, 34991, 34993, 34996, 34998, 35001, 35003, 35006, 35008, 35011, 35013, 35016,
+    35018, 35021, 35023, 35026, 35028, 35031, 35033, 35034, 35037, 35039, 35042, 35044, 35047, 35049, 35052, 35054,
+    35057, 35059, 35062, 35064, 35067, 35069, 35072, 35074, 35077, 35079, 35082, 35084, 35087, 35089, 35092, 35094,
+    35134, 35139, 35142, 35145, 35148, 35150, 35153, 35155, 35158, 35160, 35163, 35165, 35168, 35170, 35173, 35175,
+    35178, 35180, 35183, 35185, 35188, 35190, 35191, 35193, 35195, 35198, 35200, 35202, 35205, 35207, 35209, 35212,
+    35214, 35216, 35219, 35221, 35223, 35226, 35228, 35230, 35233, 35235, 35237, 35240, 35242, 35244, 35247, 35302,
+    35307, 35310, 35366, 35371, 35374, 35376, 35379, 35381, 35384, 35386, 35389, 35391, 35394, 35396, 35399, 35401,
+    35404, 35406, 35462, 35467, 35470, 35473, 35478, 35481, 35484, 35489, 35491, 35492, 35497, 35500, 35502, 35505,
+    35506, 35509, 35511, 35513, 35516, 35518, 35521, 35523, 35526, 35528, 35531, 35533, 35536, 35538, 35541, 35543,
+    35546, 35548, 35551, 35553, 35554, 35555, 35558, 35559, 35562, 35564, 35566, 35569, 35572, 35574, 35577, 35579,
+    35582, 35584, 35587, 35589, 35592, 35594, 35597, 35599, 35602, 35604, 35607, 35609, 35610, 35611, 35614, 35617,
+    35618, 35620, 35623, 35625, 35628, 35629, 35630, 35631, 35633, 35672, 35675, 35680, 35682, 35683, 35686, 35689,
+    35691, 35694, 35696, 35699, 35701, 35704, 35706, 35709, 35711, 35714, 35716, 35719, 35721, 35724, 35726, 35729,
+    35731, 35734, 35736, 35739, 35741, 35744, 35746, 35749, 35752, 35754, 35755, 35757, 35760, 35762, 35765, 35767,
+    35770, 35772, 35775, 35777, 35780, 35782, 35785, 35787, 35790, 35792, 35795, 35797, 35802, 35807, 35809, 35810,
+    35812, 35815, 35817, 35820, 35822, 35825, 35827, 35830, 35832, 35835, 35837, 35840, 35842, 35845, 35847, 35850,
+    35852, 35855, 35857, 35860, 35862, 35865, 35867, 35870, 35872, 35875, 35877, 35880, 35882, 35885, 35886, 35887,
+    35889, 35890, 35891, 35930, 35932, 35935, 35937, 35940, 35942, 35945, 35947, 35950, 35952, 35955, 35957, 35960,
+    35962, 35965, 35967, 35970, 35972, 35975, 35977, 35980, 35982, 35985, 35987, 35990, 35992, 35995, 35997, 36000,
+    36002, 36005, 36007, 36010, 36012, 36015, 36017, 36020, 36022, 36025, 36028, 36030, 36031, 36036, 36041, 36044,
+    36045, 36047, 36048, 36049, 36052, 36053, 36054, 36056, 36057, 36058, 36074, 36075, 36078, 36079, 36082, 36084,
+    36087, 36089, 36092, 36094, 36097, 36099, 36102, 36104, 36107, 36109, 36112, 36114, 36117, 36119, 36122, 36124,
+    36127, 36129, 36132, 36134, 36137, 36139, 36142, 36144, 36147, 36149, 36152, 36154, 36170, 36173, 36175, 36178,
+    36180, 36183, 36185, 36188, 36190, 36193, 36195, 36198, 36200, 36203, 36205, 36208, 36210, 36213, 36215, 36218,
+    36220, 36223, 36225, 36228, 36230, 36233, 36235, 36238, 36240, 36243, 36245, 36298, 36303, 36306, 36309, 36314,
+    36317, 36320, 36323, 36326, 36390, 36393, 36395, 36398, 36400, 36403, 36405, 36408, 36410, 36413, 36415, 36418,
+    36420, 36423, 36425, 36428, 36430, 36433, 36435, 36438, 36440, 36496, 36501, 36504, 36507, 36510, 36513, 36516,
+    36519, 36558, 36561, 36564, 36567, 36572, 36574, 36575, 36577, 36579, 36582, 36584, 36586, 36589, 36591, 36593,
+    36596, 36598, 36600, 36603, 36605, 36607, 36610, 36612, 36614, 36617, 36619, 36621, 36624, 36626, 36628, 36631,
+    36634, 36637, 36639, 36640, 36643, 36645, 36648, 36650, 36653, 36655, 36658, 36660, 36664, 36667, 36669, 36672,
+    36674, 36677, 36679, 36682, 36684, 36687, 36689, 36690, 36691, 36692, 36695, 36696, 36698, 36699, 36738, 36743,
+    36746, 36749, 36752, 36754, 36757, 36759, 36762, 36764, 36767, 36769, 36772, 36774, 36777, 36779, 36782, 36785,
+    36790, 36792, 36793, 36796, 36798, 36801, 36803, 36806, 36808, 36811, 36813, 36816, 36818, 36821, 36823, 36826,
+    36829, 36831, 36834, 36836, 36839, 36841, 36844, 36846, 36849, 36852, 36854, 36857, 36859, 36862, 36864, 36866,
+    36867, 36882, 36885, 36887, 36892, 36894, 36936, 36941, 36944, 36946, 36949, 36951, 36954, 36956, 36959, 36961,
+    36964, 36966, 36969, 36971, 36974, 36977, 36980, 36982, 36985, 36987, 36990, 36992, 36995, 36997, 37000, 37002,
+    37005, 37007, 37010, 37012, 37015, 37017, 37020, 37022, 37025, 37027, 37030, 37032, 37035, 37037, 37040, 37042,
+    37045, 37048, 37050, 37053, 37055, 37058, 37060, 37063, 37065, 37068, 37070, 37073, 37075, 37078, 37080, 37083,
+    37085, 37087, 37090, 37093, 37098, 37100, 37154, 37159, 37162, 37165, 37168, 37171, 37173, 37176, 37178, 37181,
+    37183, 37185, 37187, 37190, 37192, 37195, 37197, 37200, 37203, 37218, 37221, 37223, 37226, 37228, 37231, 37233,
+    37236, 37238, 37241, 37243, 37308, 37313, 37316, 37319, 37323, 37326, 37330, 37333, 37335, 37337, 37340, 37342,
+    37344, 37347, 37349, 37351, 37354, 37356, 37358, 37361, 37363, 37365, 37368, 37370, 37372, 37375, 37378, 37380,
+    37382, 37385, 37387, 37389, 37392, 37394, 37396, 37399, 37401, 37403, 37406, 37408, 37410, 37413, 37415, 37417,
+    37420, 37423, 37425, 37428, 37430, 37433, 37435, 37438, 37440, 37443, 37445, 37448, 37450, 37455, 37457, 37458,
+    37460, 37462, 37465, 37467, 37469, 37472, 37474, 37476, 37479, 37481, 37483, 37486, 37488, 37490, 37493, 37495,
+    37497, 37500, 37502, 37504, 37507, 37510, 37511, 37513, 37516, 37517, 37519, 37520, 37521, 37522, 37525, 37530,
+    37533, 37536, 37538, 37541, 37543, 37546, 37548, 37553, 37556, 37558, 37561, 37563, 37566, 37568, 37571, 37573,
+    37576, 37578, 37581, 37583, 37588, 37591, 37593, 37596, 37598, 37601, 37603, 37606, 37608, 37611, 37613, 37616,
+    37618, 37623, 37626, 37628, 37631, 37633, 37636, 37638, 37641, 37643, 37646, 37648, 37650, 37653, 37656, 37659,
+    37662, 37667, 37670, 37672, 37675, 37677, 37680, 37682, 37685, 37687, 37689, 37708, 37711, 37714, 37716, 37718,
+    37720, 37725, 37727, 37730, 37732, 37735, 37737, 37740, 37742, 37745, 37747, 37750, 37755, 37756, 37758, 37776,
+    37779, 37781, 37783, 37785, 37790, 37791, 37793, 37796, 37799, 37804, 37805, 37807, 37824, 37827, 37830, 37832,
+    37834, 37836, 37841, 37843, 37846, 37849, 37854, 37855, 37857, 37870, 37873, 37875, 37878, 37880, 37883, 37885,
+    37888, 37890, 37893, 37895, 37898, 37900, 37903, 37905, 37908, 37910, 37913, 37915, 37918, 37920, 37923, 37925,
+    37962, 37967, 37970, 37973, 37977, 37980, 37982, 37985, 37988, 37990, 37993, 37995, 37997, 37999, 38002, 38004,
+    38007, 38010, 38012, 38015, 38017, 38020, 38022, 38025, 38027, 38030, 38032, 38035, 38037, 38040, 38042, 38045,
+    38047, 38050, 38052, 38055, 38057, 38062, 38064, 38065, 38067, 38069, 38071, 38074, 38076, 38078, 38081, 38083,
+    38085, 38088, 38090, 38092, 38095, 38097, 38099, 38102, 38104, 38106, 38109, 38111, 38113, 38116, 38118, 38120,
+    38123, 38126, 38129, 38131, 38133, 38136, 38138, 38141, 38143, 38146, 38148, 38151, 38153, 38156, 38158, 38161,
+    38163, 38166, 38168, 38171, 38173, 38176, 38179, 38181, 38182, 38185, 38187, 38190, 38191, 38193, 38195, 38198,
+    38200, 38201, 38202, 38205, 38220, 38223, 38225, 38228, 38230, 38233, 38235, 38238, 38240, 38278, 38283, 38286,
+    38289, 38291, 38294, 38297, 38302, 38304, 38305, 38310, 38312, 38314, 38317, 38319, 38320, 38322, 38324, 38326,
+    38328, 38330, 38332, 38334, 38336, 38337, 38338, 38354, 38356, 38357, 38372, 38375, 38377, 38380, 38396, 38399,
+    38402, 38404, 38407, 38409, 38412, 38414, 38430, 38433, 38436, 38438, 38441, 38443, 38446, 38448, 38451, 38453,
+    38456, 38458, 38461, 38463, 38478, 38481, 38484, 38486, 38489, 38491, 38494, 38496, 38512, 38515, 38518, 38520,
+    38522, 38525, 38527, 38530, 38532, 38535, 38537, 38540, 38542, 38545, 38547, 38550, 38552, 38555, 38557, 38560,
+    38562, 38564, 38566, 38569, 38571, 38574, 38576, 38579, 38581, 38584, 38586, 38589, 38591, 38594, 38596, 38599,
+    38601, 38616, 38619, 38622, 38624, 38627, 38629, 38632, 38634, 38637, 38639, 38642, 38644, 38647, 38649, 38652,
+    38654, 38670, 38673, 38676, 38678, 38681, 38683, 38686, 38688, 38691, 38693, 38696, 38698, 38701, 38703, 38718,
+    38721, 38724, 38726, 38729, 38731, 38734, 38736, 38739, 38741, 38744, 38746, 38749, 38751, 38754, 38756, 38759,
+    38761, 38764, 38766, 38769, 38771, 38774, 38777, 38792, 38795, 38798, 38800, 38803, 38805, 38808, 38810, 38813,
+    38815, 38818, 38820, 38823, 38825, 38828, 38830, 38833, 38835, 38850, 38853, 38856, 38858, 38861, 38863, 38866,
+    38868, 38871, 38873, 38876, 38878, 38881, 38883, 40482, 40483, 40484, 40485, 40486, 40487, 40488, 40489, 40490,
+    40491, 40492, 40493, 40494, 40495, 40496, 40497, 40498, 40499, 40500, 40501, 40502, 40503, 40504, 40505, 40506,
+    40507, 40508, 40509, 40510, 40511, 40512, 40513, 40514, 40515, 40516, 40517, 40518, 40519, 40520, 40521, 40522,
+    40523, 40524, 40525, 40526, 40527, 40528, 40529, 40530, 40531, 40532, 40533, 40534, 40535, 40536, 40537, 40538,
+    40539, 40540, 40541, 40542, 40543, 40544, 40545, 40546, 40547, 40548, 40549, 40550, 40551, 40552, 40553, 40554,
+    40555, 40556, 40557, 40558, 40559, 40560, 40561, 40562, 40563, 40564, 40565, 40566, 40567, 40568, 40569, 40570,
+    40571, 40572, 40573, 40574, 40575, 40576, 40577, 40578, 40579, 40580, 40581, 40582, 40583, 40584, 40585, 40586,
+    40587, 40588, 40589, 40590, 40591, 40592, 40593, 40594, 40595, 40596, 40597, 40598, 40599, 40600, 40601, 40602,
+    40603, 40604, 40605, 40606, 40607, 40608, 40609, 40610, 40611, 40612, 40613, 40614, 40615, 40616, 40617, 40618,
+    40619, 40620, 40621, 40622, 40623, 40624, 40625, 40626, 40627, 40628, 40629, 40630, 40631, 40632, 40633, 40634,
+    40635, 40636, 40637, 40638, 40639, 40640, 40641, 40642, 40643, 40644, 40645, 40646, 40647, 40648, 40649, 40650,
+    40651, 40652, 40653, 40654, 40655, 40656, 40657, 40658, 40659, 40660, 40661, 40662, 40663, 40664, 40665, 40666,
+    40667, 40668, 40669, 40670, 40671, 40672, 40673, 40674, 40675, 40676, 40677, 40678, 40679, 40680, 40681, 40682,
+    40683, 40684, 40685, 40686, 40687, 40688, 40689, 40690, 40691, 40692, 40693, 40694, 40695, 40696, 40697, 40698,
+    40699, 40700, 40701, 40702, 40703, 40704, 40705, 40706, 40707, 40708, 40709, 40710, 40711, 40712, 40713, 40714,
+    40715, 40716, 40717, 40718, 40719, 40720, 40721, 40722, 40723, 40724, 40725, 40726, 40727, 40728, 40729, 40730,
+    40731, 40732, 40733, 40734, 40735, 40736, 40737, 40738, 40739, 40740, 40741, 40742, 40743, 40744, 40745, 40746,
+    40747, 40748, 40749, 40750, 40751, 40752, 40753, 40754, 40755, 40756, 40757, 40758, 40759, 40760, 40761, 40762,
+    40763, 40764, 40765, 40766, 40767, 40768, 40769, 40770, 40771, 40772, 40773, 40774, 40775, 40776, 40777, 40778,
+    40779, 40780,
 ];
 
 pub static SCRIPTS:[Script; 398] = [
-    script(198, 7420, &[(A::Init, 1925), (A::Death, 1928), (A::Walking, 1947), (A::WalkingToIdle, 1926)]),
-    script(199, 7580, &[(A::Init, 1975), (A::Death, 1978), (A::Walking, 1997), (A::WalkingToIdle, 1976)]),
-    script(200, 8492, &[(A::Init, 2163), (A::Death, 2166), (A::Walking, 2185), (A::WalkingToIdle, 2164)]),
-    script(377, 35098, &[(A::Init, 8652), (A::Death, 8655), (A::Walking, 8674), (A::WalkingToIdle, 8653)]),
-    script(376, 34874, &[(A::Init, 8578), (A::Death, 8604), (A::Walking, 8627), (A::WalkingToIdle, 8579)]),
-    script(375, 34680, &[(A::Init, 8513), (A::Death, 8516), (A::Walking, 8535), (A::WalkingToIdle, 8514)]),
-    script(218, 7950, &[(A::Init, 2070), (A::Death, 2077)]),
-    script(216, 7992, &[(A::Init, 2080), (A::Death, 2099)]),
-    script(225, 8064, &[(A::Init, 2102), (A::Death, 2110)]),
-    script(226, 8076, &[(A::Init, 2106), (A::Death, 2110)]),
-    script(223, 8124, &[(A::Init, 2113), (A::Death, 2121)]),
-    script(224, 8136, &[(A::Init, 2117), (A::Death, 2121)]),
-    script(227, 8184, &[(A::Init, 2124), (A::Death, 2132)]),
-    script(228, 8196, &[(A::Init, 2128), (A::Death, 2132)]),
-    script(219, 8818, &[(A::Init, 2249), (A::Death, 2256)]),
-    script(221, 9120, &[(A::Init, 2274), (A::Death, 2278)]),
-    script(222, 9132, &[(A::Init, 2274), (A::Death, 2278)]),
-    script(214, 9166, &[(A::Init, 2281), (A::Death, 2283)]),
-    script(217, 9192, &[(A::Init, 2286), (A::Death, 2307)]),
-    script(220, 8672, &[(A::Init, 2222), (A::Death, 2229)]),
-    script(201, 8244, &[(A::Init, 2135), (A::Death, 2156), (A::SpecialState1, 2138), (A::Built, 2137), (A::IsWorking, 2138), (A::WorkingToIdle, 2138)]),
-    script(202, 8296, &[(A::Init, 2153), (A::Death, 2156), (A::SpecialState1, 7493), (A::SpecialState2, 7493), (A::AlmostBuilt, 7493), (A::Built, 7493), (A::IsWorking, 7493), (A::WorkingToIdle, 7493)]),
-    script(203, 8348, &[(A::Init, 2159), (A::Death, 7444)]),
-    script(204, 8918, &[(A::Init, 2261), (A::Death, 7444), (A::SpecialState1, 2272), (A::SpecialState2, 2270), (A::AlmostBuilt, 2268), (A::Built, 2266), (A::WorkingToIdle, 2266)]),
-    script(205, 8970, &[(A::Init, 2263), (A::Death, 7444), (A::SpecialState1, 2272), (A::SpecialState2, 2270), (A::AlmostBuilt, 2268), (A::Built, 2266), (A::WorkingToIdle, 2266)]),
-    script(206, 9022, &[(A::Init, 2265), (A::Death, 7444), (A::SpecialState1, 2272), (A::SpecialState2, 2270), (A::AlmostBuilt, 2268), (A::Built, 2266), (A::WorkingToIdle, 2266)]),
-    script(207, 9270, &[(A::Init, 2310), (A::Death, 2312), (A::Built, 2310), (A::IsWorking, 7493), (A::WorkingToIdle, 7493)]),
-    script(335, 1952, &[(A::Init, 162)]),
-    script(104, 7754, &[(A::Init, 2031), (A::Death, 7446), (A::Built, 2032), (A::IsWorking, 7493), (A::WorkingToIdle, 7493)]),
-    script(116, 8434, &[(A::Init, 2161), (A::Death, 7446), (A::Built, 2161), (A::IsWorking, 7493), (A::WorkingToIdle, 7493)]),
-    script(176, 8860, &[(A::Init, 2259), (A::Death, 7446), (A::Built, 2259), (A::IsWorking, 7493), (A::WorkingToIdle, 7493)]),
-    script(187, 9336, &[(A::Init, 2315), (A::Death, 7472), (A::Built, 2315), (A::IsWorking, 7493), (A::WorkingToIdle, 7493)]),
-    script(189, 9394, &[(A::Init, 2317), (A::Death, 7478), (A::Built, 2317), (A::IsWorking, 7493), (A::WorkingToIdle, 7493)]),
-    script(407, 35250, &[(A::Init, 8699), (A::Death, 7446), (A::Built, 8700), (A::IsWorking, 7493), (A::WorkingToIdle, 7493)]),
-    script(408, 35314, &[(A::Init, 8702), (A::Death, 7446), (A::Built, 8703), (A::IsWorking, 7493), (A::WorkingToIdle, 7493)]),
-    script(410, 36444, &[(A::Init, 9029), (A::Death, 7478), (A::AlmostBuilt, 9035), (A::Built, 9032), (A::IsWorking, 9033), (A::WorkingToIdle, 9033)]),
-    script(352, 9452, &[(A::Init, 2319), (A::Death, 2333)]),
-    script(146, 9502, &[(A::Init, 2334), (A::Death, 2339), (A::GndAttkInit, 2347), (A::AirAttkInit, 2347), (A::GndAttkRpt, 2348), (A::AirAttkRpt, 2348), (A::CastSpell, 2364), (A::GndAttkToIdle, 7484), (A::AirAttkToIdle, 7484), (A::Walking, 2343), (A::WalkingToIdle, 7484), (A::WarpIn, 2337)]),
-    script(147, 9650, &[(A::Init, 2402), (A::Death, 2372), (A::GndAttkInit, 2427), (A::AirAttkInit, 2427), (A::GndAttkRpt, 2427), (A::AirAttkRpt, 2427), (A::GndAttkToIdle, 2427), (A::AirAttkToIdle, 2427), (A::Walking, 2427), (A::WalkingToIdle, 2427), (A::SpecialState1, 2376)]),
-    script(148, 9920, &[(A::Init, 2464), (A::Death, 7444), (A::GndAttkInit, 2478), (A::AirAttkInit, 2478), (A::GndAttkRpt, 2478), (A::AirAttkRpt, 2478), (A::GndAttkToIdle, 2465), (A::AirAttkToIdle, 2465), (A::Walking, 2465), (A::WalkingToIdle, 2465)]),
-    script(149, 10076, &[(A::Init, 2512), (A::Death, 7444)]),
-    script(365, 35636, &[(A::Init, 8819), (A::Death, 8789), (A::GndAttkInit, 8844), (A::AirAttkInit, 8844), (A::GndAttkRpt, 8844), (A::AirAttkRpt, 8844), (A::CastSpell, 8873), (A::GndAttkToIdle, 8844), (A::AirAttkToIdle, 8844), (A::Walking, 8844), (A::WalkingToIdle, 8844), (A::SpecialState1, 8793)]),
-    script(366, 35894, &[(A::Init, 8879), (A::Death, 7444), (A::GndAttkInit, 8917), (A::AirAttkInit, 8917), (A::GndAttkRpt, 8917), (A::AirAttkRpt, 8917), (A::CastSpell, 8928), (A::GndAttkToIdle, 8880), (A::AirAttkToIdle, 8880), (A::Walking, 8880), (A::WalkingToIdle, 8880)]),
-    script(367, 36062, &[(A::Init, 8934), (A::Death, 7444)]),
-    script(368, 36158, &[(A::Init, 8968)]),
-    script(151, 10172, &[(A::Init, 2546), (A::Death, 2551), (A::Walking, 2555), (A::WalkingToIdle, 7484), (A::WarpIn, 2549)]),
-    script(152, 10602, &[(A::Init, 2667), (A::Death, 2669), (A::GndAttkInit, 2698), (A::GndAttkRpt, 2698), (A::CastSpell, 2724), (A::GndAttkToIdle, 7493), (A::Walking, 2673), (A::WalkingToIdle, 2667)]),
-    script(372, 36522, &[(A::Init, 9037), (A::Death, 9039), (A::GndAttkInit, 9068), (A::GndAttkRpt, 9068), (A::CastSpell, 9094), (A::GndAttkToIdle, 7493), (A::Walking, 9043), (A::WalkingToIdle, 9037)]),
-    script(153, 10262, &[(A::Init, 2557), (A::Death, 2579), (A::GndAttkInit, 2623), (A::AirAttkInit, 2623), (A::GndAttkRpt, 2635), (A::AirAttkRpt, 2635), (A::GndAttkToIdle, 2645), (A::AirAttkToIdle, 2645), (A::Walking, 2598), (A::WalkingToIdle, 2558), (A::WarpIn, 2577)]),
-    script(154, 10564, &[(A::Init, 2656)]),
-    script(155, 10782, &[(A::Init, 2728), (A::Death, 2731), (A::GndAttkInit, 2738), (A::AirAttkInit, 2738), (A::GndAttkRpt, 2738), (A::AirAttkRpt, 2738), (A::GndAttkToIdle, 7493), (A::AirAttkToIdle, 7493), (A::Walking, 2735), (A::WalkingToIdle, 7484)]),
-    script(156, 10864, &[(A::Init, 2745), (A::Death, 2750), (A::GndAttkInit, 7495), (A::GndAttkRpt, 7495), (A::GndAttkToIdle, 7493), (A::Walking, 2758), (A::WalkingToIdle, 7493), (A::AlmostBuilt, 2754), (A::WarpIn, 2748)]),
-    script(157, 10962, &[(A::Init, 2760), (A::Death, 2765), (A::Walking, 2769), (A::WalkingToIdle, 2761), (A::WarpIn, 2763)]),
-    script(161, 11058, &[(A::Init, 2773), (A::Death, 2778), (A::GndAttkInit, 2786), (A::AirAttkInit, 2800), (A::GndAttkRpt, 2786), (A::AirAttkRpt, 2800), (A::GndAttkToIdle, 2774), (A::AirAttkToIdle, 2774), (A::Walking, 2782), (A::WalkingToIdle, 7484), (A::WarpIn, 2776)]),
-    script(158, 11202, &[(A::Init, 2806), (A::Death, 2826), (A::GndAttkInit, 2861), (A::GndAttkRpt, 2861), (A::CastSpell, 2878), (A::GndAttkToIdle, 2809), (A::Walking, 2843), (A::WalkingToIdle, 2854), (A::WarpIn, 2824)]),
-    script(159, 11476, &[(A::Init, 2895), (A::Death, 2900), (A::GndAttkInit, 2932), (A::AirAttkInit, 2932), (A::GndAttkRpt, 2932), (A::AirAttkRpt, 2932), (A::GndAttkToIdle, 2938), (A::AirAttkToIdle, 2938), (A::Walking, 2904), (A::WalkingToIdle, 2896), (A::WarpIn, 2898)]),
-    script(160, 11640, &[(A::Init, 2939), (A::Death, 2944), (A::Walking, 2947), (A::WalkingToIdle, 2939), (A::SpecialState1, 2941)]),
-    script(165, 11712, &[(A::Init, 2952), (A::Death, 2957), (A::Walking, 2961), (A::WalkingToIdle, 7484), (A::WarpIn, 2955)]),
-    script(163, 11804, &[(A::Init, 2964), (A::Death, 2969), (A::GndAttkInit, 3011), (A::GndAttkRpt, 3013), (A::GndAttkToIdle, 3035), (A::Walking, 2986), (A::WalkingToIdle, 2965), (A::WarpIn, 2967)]),
-    script(164, 11856, &[(A::Init, 2970), (A::Death, 7444)]),
-    script(369, 35410, &[(A::Init, 8718), (A::Death, 8723), (A::GndAttkInit, 8731), (A::AirAttkInit, 8754), (A::GndAttkRpt, 8731), (A::AirAttkRpt, 8754), (A::CastSpell, 8778), (A::GndAttkToIdle, 8719), (A::AirAttkToIdle, 8719), (A::Walking, 8727), (A::WalkingToIdle, 8719), (A::WarpIn, 8721)]),
-    script(371, 33342, &[(A::Init, 8078), (A::Death, 8110)]),
-    script(166, 12052, &[(A::Init, 3036), (A::Death, 7472), (A::Built, 7493), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3039), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(167, 12136, &[(A::Init, 3041), (A::Death, 3059), (A::Built, 3045), (A::IsWorking, 3045), (A::WorkingToIdle, 3045), (A::WarpIn, 3044), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(168, 12264, &[(A::Init, 3063), (A::Death, 7472), (A::Built, 7493), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3066), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(170, 12372, &[(A::Init, 3074), (A::Death, 7472), (A::Built, 7493), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3077), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(171, 12456, &[(A::Init, 3079), (A::Death, 7472), (A::Built, 3082), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3084), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(172, 12548, &[(A::Init, 3086), (A::Death, 7444), (A::IsWorking, 3088), (A::WorkingToIdle, 7493), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(173, 12636, &[(A::Init, 3095), (A::Death, 7472), (A::Built, 7493), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3098), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(174, 12720, &[(A::Init, 3100), (A::Death, 7472), (A::Built, 3103), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3105), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(175, 12812, &[(A::Init, 3107), (A::Death, 7444), (A::IsWorking, 3109), (A::WorkingToIdle, 7493), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(212, 13128, &[(A::Init, 3150), (A::Death, 7444)]),
-    script(210, 12976, &[(A::Init, 3121), (A::Death, 7444)]),
-    script(177, 12896, &[(A::Init, 3114), (A::Death, 7478), (A::Built, 3117), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3119)]),
-    script(178, 14102, &[(A::Init, 3294), (A::Death, 7444), (A::IsWorking, 3296), (A::WorkingToIdle, 3294), (A::Disable, 7444)]),
-    script(179, 13012, &[(A::Init, 3130), (A::Death, 7472), (A::GndAttkInit, 3135), (A::AirAttkInit, 3135), (A::GndAttkRpt, 3141), (A::AirAttkRpt, 3141), (A::GndAttkToIdle, 3145), (A::AirAttkToIdle, 3145), (A::Built, 7493), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3133), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(180, 13152, &[(A::Init, 3153), (A::Death, 7472), (A::Built, 7493), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3156), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(181, 13236, &[(A::Init, 3158), (A::Death, 3163), (A::Built, 3159), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3161)]),
-    script(182, 13318, &[(A::Init, 3167), (A::Death, 7472), (A::Built, 3168), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3170), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(183, 13402, &[(A::Init, 3172), (A::Death, 3179), (A::Built, 3175), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3177), (A::Disable, 7493), (A::Enable, 3175)]),
-    script(184, 14192, &[(A::Init, 3305), (A::Death, 7444), (A::IsWorking, 3307), (A::WorkingToIdle, 3305), (A::Disable, 7444)]),
-    script(185, 13504, &[(A::Init, 3183), (A::Death, 7472), (A::Built, 3186), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3188), (A::Disable, 7493), (A::Enable, 3186)]),
-    script(186, 14304, &[(A::Init, 3325), (A::Death, 7444), (A::IsWorking, 3327), (A::WorkingToIdle, 3325), (A::Disable, 7444)]),
-    script(188, 13596, &[(A::Init, 3190), (A::Death, 7472), (A::Built, 7493), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3193), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(190, 13680, &[(A::Init, 3195), (A::Death, 7472), (A::Built, 7493), (A::IsWorking, 7493), (A::WorkingToIdle, 7493), (A::WarpIn, 3198), (A::Disable, 7493), (A::Enable, 7493)]),
-    script(192, 12348, &[(A::Init, 3068), (A::Death, 3072)]),
-    script(169, 14036, &[(A::Init, 3289), (A::Death, 7444), (A::SpecialState1, 3289), (A::IsWorking, 3289), (A::WorkingToIdle, 3289)]),
-    script(193, 13764, &[(A::Init, 3200), (A::Death, 3242)]),
-    script(191, 13890, &[(A::Init, 3245), (A::Death, 3276), (A::SpecialState1, 3270)]),
-    script(406, 36246, &[(A::Init, 8999), (A::Death, 7478), (A::AlmostBuilt, 9006), (A::Built, 9002), (A::IsWorking, 9004), (A::WorkingToIdle, 9004)]),
-    script(409, 36330, &[(A::Init, 9008), (A::Death, 7444), (A::IsWorking, 9008), (A::WorkingToIdle, 9008), (A::Disable, 7444)]),
-    script(233, 22178, &[(A::Init, 5385), (A::Death, 5392), (A::GndAttkInit, 5389)]),
-    script(234, 22218, &[(A::Init, 5396), (A::Death, 5411), (A::GndAttkInit, 5400)]),
-    script(232, 22700, &[(A::Init, 5539), (A::Death, 5546), (A::GndAttkInit, 5543)]),
-    script(235, 22324, &[(A::Init, 5426), (A::Death, 5453), (A::GndAttkInit, 5430)]),
-    script(230, 22416, &[(A::Init, 5457), (A::Death, 5460), (A::GndAttkInit, 5460)]),
-    script(231, 22886, &[(A::Init, 5588), (A::Death, 5591), (A::GndAttkInit, 5591)]),
-    script(236, 6012, &[(A::Init, 1466), (A::Death, 1471), (A::GndAttkInit, 1471), (A::SpecialState2, 1473)]),
-    script(373, 33650, &[(A::Init, 8165), (A::Death, 8168), (A::GndAttkInit, 8168)]),
-    script(229, 3464, &[(A::Init, 658), (A::Death, 706)]),
-    script(268, 3596, &[(A::Init, 709), (A::Death, 712), (A::GndAttkInit, 712)]),
-    script(0, 14408, &[(A::Init, 3342), (A::Death, 3360), (A::AirAttkInit, 3376), (A::AirAttkRpt, 3376), (A::AirAttkToIdle, 3345), (A::Walking, 3364), (A::WalkingToIdle, 3345)]),
-    script(2, 14548, &[(A::Init, 3381)]),
-    script(3, 14574, &[(A::Init, 3386), (A::Death, 7444)]),
-    script(4, 14632, &[(A::Init, 3405), (A::Death, 3411), (A::GndAttkInit, 3447), (A::GndAttkRpt, 3447), (A::GndAttkToIdle, 3406), (A::Walking, 3415), (A::WalkingToIdle, 3406)]),
-    script(5, 14814, &[(A::Init, 3462)]),
-    script(6, 14852, &[(A::Init, 3473), (A::Death, 3480), (A::Walking, 3501), (A::WalkingToIdle, 3474), (A::SpecialState1, 3476), (A::SpecialState2, 3541), (A::Burrow, 3526), (A::UnBurrow, 3543)]),
-    script(7, 7356, &[(A::Init, 1904), (A::Death, 7444)]),
-    script(9, 15138, &[(A::Init, 3558), (A::Death, 3570), (A::GndAttkInit, 3608), (A::GndAttkRpt, 3608), (A::CastSpell, 3613), (A::GndAttkToIdle, 3561), (A::Walking, 3583), (A::WalkingToIdle, 3561), (A::SpecialState2, 3640), (A::Burrow, 3627), (A::UnBurrow, 3642)]),
-    script(10, 15446, &[(A::Init, 3654)]),
-    script(11, 15484, &[(A::Init, 3665), (A::Death, 3668), (A::GndAttkInit, 3701), (A::GndAttkRpt, 3701), (A::GndAttkToIdle, 7493), (A::Walking, 3689), (A::WalkingToIdle, 7493), (A::SpecialState2, 3734), (A::AlmostBuilt, 3708), (A::Landing, 3689), (A::LiftOff, 3749), (A::Burrow, 3721), (A::UnBurrow, 3736)]),
-    script(12, 15776, &[(A::Init, 3751)]),
-    script(13, 15814, &[(A::Init, 3762), (A::Death, 3817), (A::SpecialState1, 3796)]),
-    script(353, 36896, &[(A::Init, 9154), (A::Death, 9214), (A::SpecialState1, 9194), (A::SpecialState2, 9196)]),
-    script(15, 16072, &[(A::Init, 3846), (A::Death, 3864), (A::GndAttkInit, 3883), (A::AirAttkInit, 3883), (A::GndAttkRpt, 3883), (A::AirAttkRpt, 3883), (A::GndAttkToIdle, 3849), (A::AirAttkToIdle, 3849), (A::Walking, 3868), (A::WalkingToIdle, 3849)]),
-    script(16, 21266, &[(A::Init, 5162), (A::Death, 5185), (A::SpecialState1, 5164)]),
-    script(17, 16220, &[(A::Init, 3888)]),
-    script(357, 36702, &[(A::Init, 9098), (A::Death, 9114), (A::GndAttkInit, 9131), (A::AirAttkInit, 9131), (A::GndAttkRpt, 9131), (A::AirAttkRpt, 9131), (A::GndAttkToIdle, 9101), (A::AirAttkToIdle, 9101), (A::Walking, 9118), (A::WalkingToIdle, 9101)]),
-    script(358, 34512, &[(A::Init, 8463), (A::Death, 8492), (A::SpecialState1, 8473)]),
-    script(359, 36870, &[(A::Init, 9149)]),
-    script(356, 37206, &[(A::Init, 9237)]),
-    script(18, 16246, &[(A::Init, 3893), (A::Death, 3953), (A::GndAttkInit, 3996), (A::AirAttkInit, 3996), (A::GndAttkRpt, 4005), (A::AirAttkRpt, 4005), (A::GndAttkToIdle, 4016), (A::AirAttkToIdle, 4016), (A::Walking, 3974), (A::WalkingToIdle, 3894), (A::SpecialState2, 4036), (A::Burrow, 4023), (A::UnBurrow, 4038)]),
-    script(19, 16706, &[(A::Init, 4050)]),
-    script(354, 37244, &[(A::Init, 9248), (A::Death, 9292), (A::GndAttkInit, 9329), (A::AirAttkInit, 9329), (A::GndAttkRpt, 9330), (A::AirAttkRpt, 9330), (A::GndAttkToIdle, 9337), (A::AirAttkToIdle, 9337), (A::Walking, 9307), (A::WalkingToIdle, 9249), (A::SpecialState2, 9385), (A::Burrow, 9338), (A::UnBurrow, 9387)]),
-    script(20, 17492, &[(A::Init, 4253), (A::Death, 4267), (A::GndAttkInit, 4296), (A::AirAttkInit, 4296), (A::GndAttkRpt, 4302), (A::AirAttkRpt, 4302), (A::CastSpell, 4333), (A::GndAttkToIdle, 4326), (A::AirAttkToIdle, 4326), (A::Walking, 4271), (A::WalkingToIdle, 4254), (A::Burrow, 4368), (A::UnBurrow, 4371)]),
-    script(21, 16740, &[(A::Init, 4059), (A::Death, 4061), (A::Walking, 4065), (A::WalkingToIdle, 4059)]),
-    script(22, 16832, &[(A::Init, 4081)]),
-    script(23, 16890, &[(A::Init, 4100), (A::Death, 4114), (A::GndAttkInit, 4129), (A::AirAttkInit, 4129), (A::GndAttkRpt, 4129), (A::AirAttkRpt, 4129), (A::GndAttkToIdle, 4103), (A::AirAttkToIdle, 4103), (A::Walking, 4118), (A::WalkingToIdle, 4103)]),
-    script(24, 17016, &[(A::Init, 4134)]),
-    script(25, 17042, &[(A::Init, 4139), (A::Death, 4142), (A::Walking, 4146), (A::WalkingToIdle, 4156)]),
-    script(26, 17148, &[(A::Init, 4165)]),
-    script(27, 17174, &[(A::Init, 4170), (A::Death, 4184), (A::GndAttkInit, 4199), (A::AirAttkInit, 4199), (A::GndAttkRpt, 4199), (A::AirAttkRpt, 4199), (A::CastSpell, 4215), (A::GndAttkToIdle, 4173), (A::AirAttkToIdle, 4173), (A::Walking, 4188), (A::WalkingToIdle, 4173)]),
-    script(28, 17368, &[(A::Init, 4233)]),
-    script(29, 17864, &[(A::Init, 4376), (A::Death, 4379), (A::GndAttkInit, 4435), (A::GndAttkRpt, 4436), (A::GndAttkToIdle, 4377), (A::Walking, 4404), (A::WalkingToIdle, 4377)]),
-    script(30, 18264, &[(A::Init, 4456)]),
-    script(37, 18302, &[(A::Init, 4467)]),
-    script(14, 15998, &[(A::Init, 3821)]),
-    script(31, 18340, &[(A::Init, 4478), (A::Death, 4481), (A::GndAttkInit, 4522), (A::GndAttkRpt, 4522), (A::GndAttkToIdle, 4479), (A::Walking, 4500), (A::WalkingToIdle, 4479), (A::SpecialState2, 4550), (A::Burrow, 4537), (A::UnBurrow, 4552)]),
-    script(32, 18624, &[(A::Init, 4564)]),
-    script(39, 19332, &[(A::Init, 4694), (A::Death, 7453), (A::Walking, 7493), (A::WalkingToIdle, 7493), (A::SpecialState1, 4712), (A::Built, 4696), (A::Landing, 4714), (A::LiftOff, 4700), (A::IsWorking, 4698), (A::WorkingToIdle, 4696)]),
-    script(38, 20970, &[(A::Init, 5061), (A::Death, 7460), (A::AlmostBuilt, 5064), (A::Built, 5065), (A::IsWorking, 5067), (A::WorkingToIdle, 5067)]),
-    script(40, 18754, &[(A::Init, 4588), (A::Death, 7460), (A::AlmostBuilt, 4602), (A::Built, 4591), (A::IsWorking, 4593), (A::WorkingToIdle, 4593)]),
-    script(41, 18662, &[(A::Init, 4575), (A::Death, 7460), (A::AlmostBuilt, 4578), (A::Built, 4579), (A::IsWorking, 4581), (A::WorkingToIdle, 4581)]),
-    script(42, 19008, &[(A::Init, 4641), (A::Death, 7460), (A::AlmostBuilt, 4644), (A::Built, 4645), (A::IsWorking, 7493), (A::WorkingToIdle, 7493)]),
-    script(43, 19106, &[(A::Init, 4656), (A::Death, 7466), (A::AlmostBuilt, 4659), (A::Built, 4660), (A::IsWorking, 4662), (A::WorkingToIdle, 4662)]),
-    script(59, 20676, &[(A::Init, 5016), (A::Death, 7460), (A::AirAttkInit, 7499), (A::AirAttkRpt, 7499), (A::AirAttkToIdle, 5022), (A::AlmostBuilt, 5019), (A::Built, 5021), (A::IsWorking, 5022), (A::WorkingToIdle, 5022)]),
-    script(44, 19224, &[(A::Init, 4675), (A::Death, 7466), (A::AlmostBuilt, 4678), (A::Built, 4679), (A::IsWorking, 4681), (A::WorkingToIdle, 4681)]),
-    script(45, 19478, &[(A::Init, 4729), (A::Death, 7466), (A::AlmostBuilt, 4732), (A::Built, 4733), (A::IsWorking, 4735), (A::WorkingToIdle, 4735)]),
-    script(46, 19586, &[(A::Init, 4748), (A::Death, 7460), (A::GndAttkInit, 4761), (A::GndAttkRpt, 4761), (A::GndAttkToIdle, 4808), (A::AlmostBuilt, 4751), (A::Built, 4752), (A::IsWorking, 4754), (A::WorkingToIdle, 4754)]),
-    script(211, 21108, &[(A::Init, 5087), (A::Death, 7444)]),
-    script(208, 21072, &[(A::Init, 5078), (A::Death, 7444)]),
-    script(47, 8714, &[(A::Init, 2232), (A::Death, 7460), (A::AlmostBuilt, 2246), (A::Built, 2235), (A::IsWorking, 2237), (A::WorkingToIdle, 2237)]),
-    script(48, 20034, &[(A::Init, 4907), (A::Death, 7460), (A::AlmostBuilt, 4910), (A::Built, 4911), (A::IsWorking, 4913), (A::WorkingToIdle, 4913)]),
-    script(49, 20126, &[(A::Init, 4920), (A::Death, 7460), (A::AlmostBuilt, 4923), (A::Built, 4924), (A::IsWorking, 4926), (A::WorkingToIdle, 4926)]),
-    script(50, 20224, &[(A::Init, 4935), (A::Death, 7460), (A::AlmostBuilt, 4938), (A::Built, 4939), (A::IsWorking, 4941), (A::WorkingToIdle, 4941)]),
-    script(51, 20322, &[(A::Init, 4950), (A::Death, 7460), (A::AlmostBuilt, 4953), (A::Built, 4954), (A::IsWorking, 4956), (A::WorkingToIdle, 4956)]),
-    script(52, 20430, &[(A::Init, 4969), (A::Death, 4988), (A::AlmostBuilt, 4985), (A::Built, 4971), (A::IsWorking, 4972), (A::WorkingToIdle, 4972)]),
-    script(405, 37102, &[(A::Init, 9218), (A::Death, 7466), (A::AlmostBuilt, 9235), (A::Built, 9221), (A::IsWorking, 9222), (A::WorkingToIdle, 9222)]),
-    script(53, 20604, &[(A::Init, 5013), (A::Death, 7466)]),
-    script(54, 20552, &[(A::Init, 4994), (A::Death, 7466), (A::AlmostBuilt, 5010), (A::Built, 4996), (A::IsWorking, 4997), (A::WorkingToIdle, 4997)]),
-    script(55, 17394, &[(A::Init, 4238), (A::Death, 7460), (A::AlmostBuilt, 4241), (A::Built, 4242), (A::IsWorking, 4244), (A::WorkingToIdle, 4244)]),
-    script(56, 18858, &[(A::Init, 4605), (A::Death, 4637), (A::AlmostBuilt, 4608), (A::Built, 4609), (A::IsWorking, 4611), (A::WorkingToIdle, 4611)]),
-    script(57, 20774, &[(A::Init, 5031), (A::Death, 7460), (A::AlmostBuilt, 5034), (A::Built, 5035), (A::IsWorking, 5037), (A::WorkingToIdle, 5037)]),
-    script(58, 20872, &[(A::Init, 5046), (A::Death, 7460), (A::AlmostBuilt, 5049), (A::Built, 5050), (A::IsWorking, 5052), (A::WorkingToIdle, 5052)]),
-    script(36, 21132, &[(A::Init, 5090), (A::Death, 5112), (A::SpecialState1, 5092)]),
-    script(8, 21226, &[(A::Init, 5114), (A::Death, 5185), (A::SpecialState1, 5146), (A::SpecialState2, 5148)]),
-    script(61, 21528, &[(A::Init, 5198), (A::Death, 7460), (A::SpecialState1, 5205), (A::SpecialState2, 5205), (A::AlmostBuilt, 5226)]),
-    script(62, 21662, &[(A::Init, 5234), (A::Death, 7460), (A::SpecialState1, 5262), (A::SpecialState2, 5262), (A::AlmostBuilt, 5283)]),
-    script(63, 21848, &[(A::Init, 5291), (A::Death, 7466), (A::SpecialState1, 5315), (A::SpecialState2, 5336), (A::AlmostBuilt, 5357)]),
-    script(64, 21888, &[(A::Init, 5365), (A::Death, 5372), (A::SpecialState1, 5336), (A::SpecialState2, 5336), (A::AlmostBuilt, 5357)]),
-    script(65, 22146, &[(A::Init, 5376), (A::Death, 5383)]),
-    script(60, 21494, &[(A::Init, 5189), (A::Death, 5196)]),
-    script(255, 22832, &[(A::Init, 5571), (A::Death, 5574), (A::GndAttkInit, 5574)]),
-    script(264, 23034, &[(A::Init, 5636), (A::Death, 5675), (A::GndAttkInit, 5640), (A::SpecialState1, 5671)]),
-    script(266, 23208, &[(A::Init, 5680), (A::Death, 5699), (A::GndAttkInit, 5685)]),
-    script(256, 23510, &[(A::Init, 5775), (A::Death, 5778), (A::GndAttkInit, 5778)]),
-    script(267, 22796, &[(A::Init, 5563), (A::Death, 5567), (A::GndAttkInit, 5566)]),
-    script(258, 23296, &[(A::Init, 5704), (A::Death, 5708), (A::GndAttkInit, 5708)]),
-    script(380, 37858, &[(A::Init, 9445), (A::Death, 7444)]),
-    script(265, 6714, &[(A::Init, 1702), (A::Death, 7444)]),
-    script(269, 6778, &[(A::Init, 1723), (A::Death, 7444)]),
-    script(270, 5040, &[(A::Init, 1168), (A::Death, 7444)]),
-    script(257, 3814, &[(A::Init, 782), (A::Death, 786), (A::GndAttkInit, 7493)]),
-    script(260, 3924, &[(A::Init, 815), (A::Death, 824), (A::GndAttkInit, 819)]),
-    script(259, 4294, &[(A::Init, 935), (A::Death, 7444)]),
-    script(261, 3850, &[(A::Init, 790), (A::Death, 7444)]),
-    script(262, 3974, &[(A::Init, 829), (A::Death, 7444)]),
-    script(381, 34378, &[(A::Init, 8420), (A::Death, 8436), (A::GndAttkInit, 8427)]),
-    script(382, 34446, &[(A::Init, 8441), (A::Death, 8462)]),
-    script(395, 37760, &[(A::Init, 9419), (A::Death, 9427), (A::GndAttkInit, 9423)]),
-    script(94, 23574, &[(A::Init, 5796), (A::Death, 7446), (A::AlmostBuilt, 5801), (A::Built, 5799), (A::Landing, 7493), (A::LiftOff, 7493), (A::IsWorking, 5803), (A::WorkingToIdle, 5799)]),
-    script(95, 23658, &[(A::Init, 5805), (A::Death, 5811), (A::Landing, 5811), (A::LiftOff, 5811), (A::IsWorking, 5806), (A::WorkingToIdle, 5811), (A::Disable, 5811)]),
-    script(96, 23734, &[(A::Init, 5813), (A::Death, 7453), (A::Walking, 7493), (A::WalkingToIdle, 7493), (A::SpecialState1, 5847), (A::AlmostBuilt, 5818), (A::Built, 5816), (A::Landing, 5849), (A::LiftOff, 5835), (A::IsWorking, 5820), (A::WorkingToIdle, 5816), (A::Disable, 5864)]),
-    script(97, 23928, &[(A::Init, 5865), (A::Death, 7446), (A::AlmostBuilt, 5870), (A::Built, 5866), (A::Landing, 7493), (A::LiftOff, 7493), (A::IsWorking, 5868), (A::WorkingToIdle, 5866)]),
-    script(98, 24006, &[(A::Init, 5872), (A::Death, 5879), (A::Landing, 5879), (A::LiftOff, 5879), (A::IsWorking, 5872), (A::WorkingToIdle, 5879), (A::Disable, 5879)]),
-    script(99, 24088, &[(A::Init, 5881), (A::Death, 7446), (A::AlmostBuilt, 5887), (A::Built, 5884), (A::Landing, 5889), (A::LiftOff, 7493), (A::IsWorking, 7493), (A::WorkingToIdle, 5885)]),
-    script(100, 24180, &[(A::Init, 5891), (A::Death, 5905), (A::Landing, 5905), (A::LiftOff, 5899), (A::IsWorking, 5897), (A::WorkingToIdle, 7493), (A::Disable, 7493)]),
-    script(101, 24280, &[(A::Init, 5907), (A::Death, 5931), (A::Landing, 5909), (A::LiftOff, 7493), (A::IsWorking, 5910), (A::WorkingToIdle, 5910), (A::Disable, 7493)]),
-    script(102, 24404, &[(A::Init, 5933), (A::Death, 7453), (A::Walking, 7493), (A::WalkingToIdle, 7493), (A::SpecialState1, 5952), (A::AlmostBuilt, 5938), (A::Built, 5934), (A::Landing, 5954), (A::LiftOff, 5940), (A::IsWorking, 5936), (A::WorkingToIdle, 5934)]),
-    script(103, 24550, &[(A::Init, 5969), (A::Death, 6019), (A::Walking, 6019), (A::WalkingToIdle, 6019), (A::SpecialState1, 6019), (A::Landing, 6019), (A::LiftOff, 6019), (A::IsWorking, 5969), (A::WorkingToIdle, 6019), (A::Disable, 6019)]),
-    script(105, 24692, &[(A::Init, 6021), (A::Death, 7446), (A::AlmostBuilt, 6027), (A::Built, 6024), (A::IsWorking, 7493), (A::WorkingToIdle, 6025), (A::Disable, 6029)]),
-    script(106, 24784, &[(A::Init, 6030), (A::Death, 6043), (A::IsWorking, 6030), (A::WorkingToIdle, 6030), (A::Disable, 7493)]),
-    script(107, 24880, &[(A::Init, 6045), (A::Death, 7446), (A::AlmostBuilt, 6050), (A::Built, 6046), (A::Landing, 6052), (A::LiftOff, 7493), (A::IsWorking, 6048), (A::WorkingToIdle, 6046), (A::Disable, 6054)]),
-    script(108, 24976, &[(A::Init, 6055), (A::Death, 6073), (A::Landing, 6073), (A::LiftOff, 6065), (A::IsWorking, 6063), (A::WorkingToIdle, 6063), (A::Disable, 7493)]),
-    script(109, 25086, &[(A::Init, 6075), (A::Death, 6081), (A::Landing, 6081), (A::LiftOff, 6081), (A::IsWorking, 6076), (A::WorkingToIdle, 6081), (A::Disable, 6081)]),
-    script(111, 25434, &[(A::Init, 6120), (A::Death, 7446), (A::Walking, 7493), (A::WalkingToIdle, 7493), (A::SpecialState1, 6144), (A::AlmostBuilt, 6125), (A::Built, 6123), (A::Landing, 6146), (A::LiftOff, 6130), (A::IsWorking, 6127), (A::WorkingToIdle, 6123), (A::Disable, 6129)]),
-    script(112, 25608, &[(A::Init, 6163), (A::Death, 6170), (A::Walking, 6170), (A::WalkingToIdle, 6170), (A::SpecialState1, 6170), (A::Landing, 6170), (A::LiftOff, 6170), (A::IsWorking, 6163), (A::WorkingToIdle, 6170), (A::Disable, 6170)]),
-    script(113, 25162, &[(A::Init, 6083), (A::Death, 7446), (A::AlmostBuilt, 6088), (A::Built, 6084), (A::Landing, 6090), (A::LiftOff, 7493), (A::IsWorking, 6086), (A::WorkingToIdle, 6084)]),
-    script(114, 25248, &[(A::Init, 6092), (A::Death, 6110), (A::Landing, 6110), (A::LiftOff, 6102), (A::IsWorking, 6100), (A::WorkingToIdle, 7493), (A::Disable, 7493)]),
-    script(115, 25358, &[(A::Init, 6112), (A::Death, 6118), (A::Landing, 6118), (A::LiftOff, 6118), (A::IsWorking, 6113), (A::WorkingToIdle, 6118), (A::Disable, 6118)]),
-    script(117, 25690, &[(A::Init, 6172), (A::Death, 7446), (A::AlmostBuilt, 6177), (A::Built, 6175), (A::Landing, 6179), (A::LiftOff, 7493), (A::IsWorking, 6182), (A::WorkingToIdle, 6175), (A::Disable, 6181)]),
-    script(118, 25808, &[(A::Init, 6191), (A::Death, 6205), (A::Landing, 6205), (A::LiftOff, 6199), (A::IsWorking, 6197), (A::WorkingToIdle, 7493), (A::Disable, 7493)]),
-    script(213, 27428, &[(A::Init, 6474), (A::Death, 7444)]),
-    script(209, 27392, &[(A::Init, 6465), (A::Death, 7444)]),
-    script(120, 25988, &[(A::Init, 6215), (A::Death, 6219), (A::GndAttkInit, 6221), (A::AirAttkInit, 6221), (A::GndAttkRpt, 6221), (A::AirAttkRpt, 6221), (A::GndAttkToIdle, 6227), (A::AirAttkToIdle, 6227), (A::AlmostBuilt, 7493), (A::Built, 6216), (A::IsWorking, 6216), (A::WorkingToIdle, 6216), (A::Disable, 7493)]),
-    script(119, 25908, &[(A::Init, 6207), (A::Death, 7446), (A::GndAttkInit, 7493), (A::AirAttkInit, 7493), (A::GndAttkRpt, 7493), (A::AirAttkRpt, 7493), (A::GndAttkToIdle, 7493), (A::AirAttkToIdle, 7493), (A::AlmostBuilt, 6210), (A::Built, 6212), (A::IsWorking, 7493), (A::WorkingToIdle, 6213)]),
-    script(121, 26474, &[(A::Init, 6288), (A::Death, 7446), (A::AlmostBuilt, 6302), (A::Built, 6289), (A::Landing, 6304), (A::LiftOff, 6289), (A::IsWorking, 6291), (A::WorkingToIdle, 6289)]),
-    script(122, 26580, &[(A::Init, 6306), (A::Death, 6324), (A::Landing, 6324), (A::LiftOff, 6316), (A::IsWorking, 6314), (A::WorkingToIdle, 7493), (A::Disable, 7493)]),
-    script(123, 26690, &[(A::Init, 6326), (A::Death, 7446), (A::AlmostBuilt, 6329), (A::Built, 6327), (A::Disable, 7493)]),
-    script(124, 26768, &[(A::Init, 6331)]),
-    script(125, 26802, &[(A::Init, 6344), (A::Death, 6374), (A::SpecialState1, 6368), (A::SpecialState2, 6370), (A::AlmostBuilt, 6372), (A::Built, 6362), (A::IsWorking, 7493), (A::WorkingToIdle, 6362)]),
-    script(126, 26946, &[(A::Init, 6378), (A::Death, 7446), (A::Walking, 7493), (A::WalkingToIdle, 7493), (A::SpecialState1, 6395), (A::AlmostBuilt, 6410), (A::Built, 6379), (A::Landing, 6397), (A::LiftOff, 6383), (A::IsWorking, 6381), (A::WorkingToIdle, 6379)]),
-    script(127, 27088, &[(A::Init, 6412), (A::Death, 6418), (A::Walking, 6418), (A::WalkingToIdle, 6418), (A::SpecialState1, 6418), (A::Landing, 6418), (A::LiftOff, 6418), (A::IsWorking, 6413), (A::WorkingToIdle, 6418), (A::Disable, 6418)]),
-    script(128, 26072, &[(A::Init, 6228), (A::Death, 7446), (A::AlmostBuilt, 6233), (A::Built, 6229), (A::Landing, 6235), (A::LiftOff, 7493), (A::IsWorking, 6231), (A::WorkingToIdle, 6229), (A::Disable, 6237)]),
-    script(129, 26168, &[(A::Init, 6238), (A::Death, 6256), (A::Landing, 6256), (A::LiftOff, 6248), (A::IsWorking, 6246), (A::WorkingToIdle, 7493), (A::Disable, 7493)]),
-    script(130, 26278, &[(A::Init, 6258), (A::Death, 6264), (A::Landing, 6264), (A::LiftOff, 6264), (A::IsWorking, 6259), (A::WorkingToIdle, 6264), (A::Disable, 6264)]),
-    script(131, 26354, &[(A::Init, 6266), (A::Death, 6285), (A::Walking, 6268), (A::WalkingToIdle, 7493), (A::SpecialState1, 6279), (A::WarpIn, 6275)]),
-    script(134, 27164, &[(A::Init, 6420), (A::Death, 7453), (A::Walking, 7493), (A::WalkingToIdle, 7493), (A::SpecialState1, 6439), (A::AlmostBuilt, 6423), (A::Built, 6421), (A::Landing, 6441), (A::LiftOff, 6427), (A::IsWorking, 6425), (A::WorkingToIdle, 6421)]),
-    script(135, 27310, &[(A::Init, 6456), (A::Death, 6463), (A::Walking, 6456), (A::WalkingToIdle, 6456), (A::SpecialState1, 6463), (A::Landing, 6456), (A::LiftOff, 6456), (A::IsWorking, 6456), (A::WorkingToIdle, 6463), (A::Disable, 6463)]),
-    script(92, 29548, &[(A::Init, 7095), (A::Death, 7113), (A::SpecialState2, 7117), (A::StarEditInit, 7094)]),
-    script(93, 29704, &[(A::Init, 7131), (A::Death, 7444), (A::GndAttkInit, 7149), (A::GndAttkRpt, 7149), (A::GndAttkToIdle, 7493), (A::WalkingToIdle, 7493), (A::SpecialState1, 7493), (A::SpecialState2, 7161)]),
-    script(90, 29844, &[(A::Init, 7175), (A::Death, 7180), (A::Walking, 7184), (A::WalkingToIdle, 7178), (A::StarEditInit, 7173)]),
-    script(91, 29958, &[(A::Init, 7194), (A::Death, 7444), (A::GndAttkInit, 7197), (A::GndAttkRpt, 7197), (A::GndAttkToIdle, 7493), (A::Walking, 7493), (A::WalkingToIdle, 7493), (A::SpecialState1, 7493)]),
-    script(136, 27452, &[(A::Init, 6477), (A::Death, 7446), (A::Walking, 7493), (A::WalkingToIdle, 7493), (A::SpecialState1, 6497), (A::AlmostBuilt, 6483), (A::Built, 6480), (A::Landing, 6499), (A::LiftOff, 6485), (A::IsWorking, 7493), (A::WorkingToIdle, 6481), (A::Disable, 6514)]),
-    script(137, 27612, &[(A::Init, 6515), (A::Death, 6530), (A::Walking, 7493), (A::WalkingToIdle, 7493), (A::SpecialState1, 6530), (A::Built, 7493), (A::Landing, 7493), (A::LiftOff, 7493), (A::IsWorking, 6517), (A::WorkingToIdle, 6515), (A::Disable, 6515)]),
-    script(66, 27714, &[(A::Init, 6532), (A::Death, 6535), (A::GndAttkInit, 6539), (A::AirAttkInit, 6541), (A::GndAttkRpt, 6539), (A::AirAttkRpt, 6541), (A::CastSpell, 6545), (A::GndAttkToIdle, 7493), (A::AirAttkToIdle, 7493), (A::Walking, 6543), (A::WalkingToIdle, 7484)]),
-    script(67, 7818, &[(A::Init, 2034), (A::Death, 2041), (A::Walking, 2045), (A::WalkingToIdle, 2035)]),
-    script(68, 27802, &[(A::Init, 6547), (A::Death, 6550), (A::Walking, 6554), (A::WalkingToIdle, 7484)]),
-    script(69, 27870, &[(A::Init, 6557), (A::Death, 6606), (A::GndAttkInit, 6635), (A::GndAttkRpt, 6636), (A::GndAttkToIdle, 6649), (A::Walking, 6610), (A::WalkingToIdle, 6558)]),
-    script(70, 28130, &[(A::Init, 6650), (A::Death, 6706), (A::GndAttkInit, 6762), (A::AirAttkInit, 6762), (A::GndAttkRpt, 6767), (A::AirAttkRpt, 6767), (A::CastSpell, 6782), (A::GndAttkToIdle, 6777), (A::AirAttkToIdle, 6777), (A::Walking, 6727), (A::WalkingToIdle, 6651), (A::SpecialState1, 6755)]),
-    script(71, 28530, &[(A::Init, 6793)]),
-    script(72, 28166, &[(A::Init, 6707), (A::Death, 7444)]),
-    script(73, 5494, &[(A::Init, 1322), (A::Death, 1327), (A::GndAttkInit, 1327), (A::AirAttkInit, 1327), (A::GndAttkRpt, 1327), (A::AirAttkRpt, 1327), (A::GndAttkToIdle, 1327), (A::AirAttkToIdle, 1327), (A::Walking, 1327), (A::WalkingToIdle, 1327)]),
-    script(74, 5704, &[(A::Init, 1387), (A::Death, 1392)]),
-    script(75, 28558, &[(A::Init, 6801), (A::Death, 6804), (A::Walking, 6808), (A::WalkingToIdle, 6802), (A::StarEditInit, 6800)]),
-    script(76, 28714, &[(A::Init, 6839), (A::Death, 7444), (A::GndAttkInit, 6872), (A::AirAttkInit, 6886), (A::GndAttkRpt, 6872), (A::AirAttkRpt, 6886), (A::GndAttkToIdle, 6839), (A::AirAttkToIdle, 6839), (A::Walking, 6841), (A::WalkingToIdle, 6839)]),
-    script(77, 30022, &[(A::Init, 7206), (A::Death, 7262), (A::GndAttkInit, 7301), (A::AirAttkInit, 7301), (A::GndAttkRpt, 7306), (A::AirAttkRpt, 7306), (A::CastSpell, 7321), (A::GndAttkToIdle, 7316), (A::AirAttkToIdle, 7316), (A::Walking, 7266), (A::WalkingToIdle, 7207), (A::SpecialState1, 7294)]),
-    script(78, 28872, &[(A::Init, 6890), (A::Death, 6946), (A::GndAttkInit, 6995), (A::AirAttkInit, 6995), (A::GndAttkRpt, 7000), (A::AirAttkRpt, 7000), (A::GndAttkToIdle, 7019), (A::AirAttkToIdle, 7019), (A::Walking, 6967), (A::WalkingToIdle, 6891)]),
-    script(79, 29330, &[(A::Init, 7047)]),
-    script(80, 28908, &[(A::Init, 6947), (A::Death, 7444)]),
-    script(360, 37926, &[(A::Init, 9468), (A::Death, 9484), (A::CastSpell, 9554), (A::Walking, 9507), (A::WalkingToIdle, 9473), (A::SpecialState1, 9533)]),
-    script(361, 38208, &[(A::Init, 9568)]),
-    script(81, 29244, &[(A::Init, 7024), (A::Death, 7045)]),
-    script(82, 29358, &[(A::Init, 7054), (A::Death, 7057), (A::GndAttkInit, 7495), (A::AirAttkInit, 7499), (A::GndAttkRpt, 7495), (A::AirAttkRpt, 7499), (A::GndAttkToIdle, 7484), (A::AirAttkToIdle, 7484), (A::Walking, 7061), (A::WalkingToIdle, 7484)]),
-    script(84, 29426, &[(A::Init, 7064), (A::Death, 7067), (A::GndAttkInit, 7083), (A::GndAttkRpt, 7083), (A::GndAttkToIdle, 7092), (A::Walking, 7071), (A::WalkingToIdle, 7493), (A::AlmostBuilt, 7075)]),
-    script(86, 30368, &[(A::Init, 7332), (A::Death, 7335), (A::GndAttkInit, 7495), (A::GndAttkRpt, 7495), (A::GndAttkToIdle, 7493), (A::Walking, 7493), (A::WalkingToIdle, 7493), (A::SpecialState1, 7339)]),
-    script(87, 30434, &[(A::Init, 7343), (A::Death, 7402), (A::Walking, 7373), (A::WalkingToIdle, 7344), (A::SpecialState1, 7399), (A::Burrow, 7346), (A::UnBurrow, 7360)]),
-    script(88, 30654, &[(A::Init, 7405), (A::Death, 7417), (A::CastSpell, 7409), (A::Walking, 7493), (A::WalkingToIdle, 7493)]),
-    script(89, 30734, &[(A::Init, 7421), (A::Death, 7444), (A::CastSpell, 7493), (A::Walking, 7493), (A::WalkingToIdle, 7493)]),
-    script(362, 38242, &[(A::Init, 9577), (A::Death, 9582), (A::GndAttkInit, 7495), (A::AirAttkInit, 9590), (A::GndAttkRpt, 7495), (A::AirAttkRpt, 9590), (A::GndAttkToIdle, 7484), (A::AirAttkToIdle, 7484), (A::Walking, 9586), (A::WalkingToIdle, 9580)]),
-    script(138, 30776, &[(A::Init, 7423), (A::Death, 7446), (A::SpecialState1, 7426), (A::SpecialState2, 7428)]),
-    script(139, 30840, &[(A::Init, 7430), (A::Death, 7446), (A::SpecialState1, 7433), (A::SpecialState2, 7435)]),
-    script(140, 30904, &[(A::Init, 7437), (A::Death, 7446), (A::SpecialState1, 7440), (A::SpecialState2, 7442)]),
-    script(141, 30944, &[(A::Init, 7437), (A::Death, 7446), (A::SpecialState1, 7493), (A::SpecialState2, 7493)]),
-    script(142, 6812, &[(A::Init, 1732)]),
-    script(143, 6870, &[(A::Init, 1751)]),
-    script(144, 6934, &[(A::Init, 1772)]),
-    script(237, 22954, &[(A::Init, 5610), (A::Death, 5613), (A::GndAttkInit, 5613)]),
-    script(238, 23378, &[(A::Init, 5732), (A::Death, 5735), (A::GndAttkInit, 5735)]),
-    script(239, 22580, &[(A::Init, 5506), (A::Death, 5514), (A::GndAttkInit, 5511)]),
-    script(242, 22632, &[(A::Init, 5519), (A::Death, 5535), (A::GndAttkInit, 5524)]),
-    script(379, 37692, &[(A::Init, 9399), (A::Death, 9415), (A::GndAttkInit, 9404)]),
-    script(240, 22746, &[(A::Init, 5550), (A::Death, 5558), (A::GndAttkInit, 5555)]),
-    script(378, 37808, &[(A::Init, 9432), (A::Death, 9440), (A::GndAttkInit, 9437)]),
-    script(243, 2866, &[(A::Init, 461), (A::Death, 470), (A::GndAttkInit, 7493)]),
-    script(246, 5396, &[(A::Init, 1288), (A::Death, 1291), (A::GndAttkInit, 1291)]),
-    script(241, 2610, &[(A::Init, 377), (A::Death, 380), (A::GndAttkInit, 380)]),
-    script(244, 3022, &[(A::Init, 509), (A::Death, 511)]),
-    script(245, 3044, &[(A::Init, 513), (A::Death, 548)]),
-    script(247, 22504, &[(A::Init, 5487), (A::Death, 5495), (A::GndAttkInit, 5492)]),
-    script(248, 22552, &[(A::Init, 5499)]),
-    script(133, 5546, &[(A::Init, 1329), (A::Death, 7444)]),
-    script(250, 4372, &[(A::Init, 962), (A::Death, 7444)]),
-    script(251, 4246, &[(A::Init, 920), (A::Death, 7444)]),
-    script(249, 22280, &[(A::Init, 5415), (A::Death, 5422), (A::GndAttkInit, 5419)]),
-    script(292, 23478, &[(A::Init, 5767), (A::Death, 5770), (A::GndAttkInit, 5770)]),
-    script(291, 1372, &[(A::Init, 0), (A::Death, 7444), (A::GndAttkInit, 7444), (A::AirAttkInit, 7444), (A::GndAttkRpt, 7444), (A::AirAttkRpt, 7444), (A::CastSpell, 7444), (A::GndAttkToIdle, 7444), (A::AirAttkToIdle, 7444), (A::Walking, 0), (A::WalkingToIdle, 7444), (A::AlmostBuilt, 7444)]),
-    script(215, 4834, &[(A::Init, 1118), (A::Death, 7444)]),
-    script(288, 1858, &[(A::Init, 7493), (A::GndAttkInit, 135)]),
-    script(296, 2468, &[(A::Init, 330), (A::Death, 334), (A::GndAttkInit, 334)]),
-    script(297, 2568, &[(A::Init, 365), (A::Death, 7444)]),
-    script(274, 1904, &[(A::Init, 147), (A::Death, 7444)]),
-    script(298, 1970, &[(A::Init, 164), (A::Death, 167), (A::GndAttkInit, 167)]),
-    script(299, 2240, &[(A::Init, 253), (A::Death, 281)]),
-    script(374, 33252, &[(A::Init, 8047), (A::Death, 8067)]),
-    script(300, 2164, &[(A::Init, 232), (A::Death, 7444)]),
-    script(301, 2204, &[(A::Init, 243), (A::Death, 251)]),
-    script(330, 2350, &[(A::Init, 292)]),
-    script(331, 2404, &[(A::Init, 309)]),
-    script(302, 3722, &[(A::Init, 750), (A::Death, 7444)]),
-    script(303, 3680, &[(A::Init, 738), (A::Death, 7444)]),
-    script(383, 33438, &[(A::Init, 8112), (A::Death, 7444)]),
-    script(384, 33450, &[(A::Init, 8124), (A::Death, 7444)]),
-    script(385, 33462, &[(A::Init, 8136), (A::Death, 7444)]),
-    script(386, 33474, &[(A::Init, 8148), (A::Death, 7444)]),
-    script(277, 4446, &[(A::Init, 983), (A::Death, 7444)]),
-    script(312, 4746, &[(A::Init, 1092), (A::Death, 1114)]),
-    script(278, 2088, &[(A::Init, 206), (A::Death, 7444)]),
-    script(285, 5192, &[(A::Init, 1220), (A::Death, 7444)]),
-    script(279, 6540, &[(A::Init, 1644), (A::Death, 1665)]),
-    script(281, 4894, &[(A::Init, 1123), (A::Death, 7444)]),
-    script(283, 2684, &[(A::Init, 402), (A::Death, 7444)]),
-    script(284, 4986, &[(A::Init, 1151), (A::Death, 7444)]),
-    script(254, 5088, &[(A::Init, 1183)]),
-    script(289, 31126, &[(A::Init, 7493), (A::Death, 7493)]),
-    script(304, 4018, &[(A::Init, 842), (A::Death, 7444)]),
-    script(293, 2826, &[(A::Init, 449), (A::Death, 459)]),
-    script(294, 2914, &[(A::Init, 474), (A::Death, 495)]),
-    script(295, 2982, &[(A::Init, 497), (A::Death, 507)]),
-    script(332, 31192, &[(A::Init, 7503), (A::Death, 7505)]),
-    script(328, 1550, &[(A::Init, 48), (A::Death, 61)]),
-    script(329, 1562, &[(A::Init, 47), (A::Death, 61)]),
-    script(313, 5332, &[(A::Init, 1267), (A::Death, 7444)]),
-    script(290, 4852, &[(A::Init, 1120), (A::Death, 7444), (A::GndAttkInit, 7444), (A::AirAttkInit, 7444), (A::GndAttkRpt, 7444), (A::AirAttkRpt, 7444), (A::CastSpell, 7444), (A::GndAttkToIdle, 7444), (A::AirAttkToIdle, 7444), (A::Walking, 1120), (A::WalkingToIdle, 7444)]),
-    script(162, 5930, &[(A::Init, 1452), (A::Death, 7444), (A::GndAttkInit, 7444), (A::AirAttkInit, 7444), (A::GndAttkToIdle, 7444), (A::AirAttkToIdle, 7444), (A::Walking, 1452), (A::WalkingToIdle, 7444)]),
-    script(370, 33602, &[(A::Init, 8160), (A::Death, 7444), (A::GndAttkInit, 7444), (A::AirAttkInit, 7444), (A::CastSpell, 7444), (A::GndAttkToIdle, 7444), (A::AirAttkToIdle, 7444), (A::Walking, 8160), (A::WalkingToIdle, 7444)]),
-    script(390, 33712, &[(A::Init, 8185), (A::Death, 7444)]),
-    script(391, 34318, &[(A::Init, 8401), (A::Death, 7444)]),
-    script(392, 33822, &[(A::Init, 8224), (A::Death, 7444)]),
-    script(393, 33940, &[(A::Init, 8266), (A::Death, 7444)]),
-    script(389, 34076, &[(A::Init, 8315), (A::Death, 7444)]),
-    script(394, 34252, &[(A::Init, 8380), (A::Death, 7444)]),
-    script(271, 5768, &[(A::Init, 1404), (A::Death, 1420)]),
-    script(272, 5732, &[(A::Init, 1394), (A::Death, 1402)]),
-    script(310, 6140, &[(A::Init, 1503), (A::Death, 7444)]),
-    script(309, 6500, &[(A::Init, 1633), (A::Death, 7444)]),
-    script(308, 6406, &[(A::Init, 1600), (A::Death, 7444)]),
-    script(275, 31238, &[(A::Init, 7512), (A::Death, 7444)]),
-    script(276, 5978, &[(A::Init, 1457), (A::Death, 1464)]),
-    script(282, 4948, &[(A::Init, 1140), (A::Death, 7444)]),
-    script(324, 1612, &[(A::Init, 64), (A::Death, 77)]),
-    script(325, 1624, &[(A::Init, 63), (A::Death, 77)]),
-    script(273, 6608, &[(A::Init, 1667), (A::Death, 7444)]),
-    script(253, 4390, &[(A::Init, 965), (A::Death, 981)]),
-    script(311, 6666, &[(A::Init, 1687), (A::Death, 7444)]),
-    script(307, 4064, &[(A::Init, 855), (A::Death, 7444)]),
-    script(306, 4122, &[(A::Init, 874), (A::Death, 905)]),
-    script(145, 6332, &[(A::Init, 1571), (A::Death, 7444)]),
-    script(83, 7084, &[(A::Init, 1823), (A::Death, 7444), (A::GndAttkInit, 7444), (A::AirAttkInit, 7444), (A::GndAttkToIdle, 7444), (A::AirAttkToIdle, 7444), (A::Walking, 1823), (A::WalkingToIdle, 7444)]),
-    script(252, 7132, &[(A::Init, 1828), (A::Death, 1860)]),
-    script(33, 7228, &[(A::Init, 1862), (A::Death, 7444)]),
-    script(34, 7282, &[(A::Init, 1879), (A::Death, 7444)]),
-    script(314, 4512, &[(A::Init, 1005), (A::Death, 1061)]),
-    script(315, 4662, &[(A::Init, 1063), (A::Death, 7444)]),
-    script(286, 5278, &[(A::Init, 1250), (A::Death, 7444)]),
-    script(305, 6168, &[(A::Init, 1510), (A::Death, 7444)]),
-    script(287, 5864, &[(A::Init, 1430), (A::Death, 7444)]),
-    script(316, 1424, &[(A::Init, 5), (A::Death, 7444)]),
-    script(318, 3150, &[(A::Init, 551), (A::Death, 7444)]),
-    script(317, 3256, &[(A::Init, 589), (A::Death, 7444)]),
-    script(334, 31214, &[(A::Init, 7507), (A::Death, 7510)]),
-    script(388, 38342, &[(A::Init, 9603), (A::Death, 7444)]),
-    script(333, 5824, &[(A::Init, 1422), (A::Death, 1428)]),
-    script(319, 3360, &[(A::Init, 626)]),
-    script(320, 3408, &[(A::Init, 641)]),
-    script(280, 7018, &[(A::Init, 1801)]),
-    script(321, 2748, &[(A::Init, 422)]),
-    script(411, 34622, &[(A::Init, 8494), (A::Death, 7444)]),
-    script(326, 1674, &[(A::Init, 80), (A::Death, 105)]),
-    script(327, 1686, &[(A::Init, 79), (A::Death, 105)]),
-    script(322, 1766, &[(A::Init, 108), (A::Death, 133)]),
-    script(323, 1778, &[(A::Init, 107), (A::Death, 133)]),
-    script(336, 31256, &[(A::Init, 7515)]),
-    script(337, 31274, &[(A::Init, 7517)]),
-    script(387, 38360, &[(A::Init, 9606)]),
-    script(338, 31296, &[(A::Init, 7520)]),
-    script(339, 31344, &[(A::Init, 7534)]),
-    script(340, 31402, &[(A::Init, 7552), (A::Death, 7444), (A::AlmostBuilt, 7554), (A::StarEditInit, 7556), (A::Disable, 7577), (A::Enable, 7556)]),
-    script(341, 31584, &[(A::Init, 7598), (A::Death, 7444), (A::AlmostBuilt, 7601), (A::StarEditInit, 7604), (A::Disable, 7626), (A::Enable, 7604)]),
-    script(345, 31768, &[(A::Init, 7689), (A::Death, 7723), (A::GndAttkInit, 7691), (A::GndAttkRpt, 7691), (A::GndAttkToIdle, 7493), (A::SpecialState1, 7665), (A::SpecialState2, 7696), (A::AlmostBuilt, 7493), (A::StarEditInit, 7645), (A::Disable, 7696), (A::Enable, 7493)]),
-    script(346, 32040, &[(A::Init, 7726), (A::Death, 7444), (A::GndAttkInit, 7493), (A::GndAttkRpt, 7493), (A::GndAttkToIdle, 7493), (A::SpecialState2, 7730), (A::Disable, 7730)]),
-    script(347, 32128, &[(A::Init, 7757), (A::Death, 7798), (A::GndAttkInit, 7759), (A::GndAttkRpt, 7759), (A::GndAttkToIdle, 7755), (A::SpecialState1, 7736), (A::SpecialState2, 7779), (A::AlmostBuilt, 7493), (A::StarEditInit, 7736), (A::Disable, 7779), (A::Enable, 7493)]),
-    script(348, 32352, &[(A::Init, 7814), (A::Death, 7834), (A::GndAttkInit, 7818), (A::GndAttkRpt, 7818), (A::GndAttkToIdle, 7493), (A::SpecialState1, 7801), (A::SpecialState2, 7823), (A::AlmostBuilt, 7493), (A::StarEditInit, 7801), (A::Disable, 7823), (A::Enable, 7493)]),
-    script(349, 32504, &[(A::Init, 7851), (A::Death, 7872), (A::GndAttkInit, 7856), (A::GndAttkRpt, 7856), (A::GndAttkToIdle, 7493), (A::SpecialState1, 7837), (A::SpecialState2, 7861), (A::AlmostBuilt, 7493), (A::StarEditInit, 7837), (A::Disable, 7861), (A::Enable, 7493)]),
-    script(350, 32660, &[(A::Init, 7896), (A::Death, 7932), (A::GndAttkInit, 7900), (A::GndAttkRpt, 7900), (A::GndAttkToIdle, 7493), (A::SpecialState1, 7875), (A::SpecialState2, 7912), (A::AlmostBuilt, 7493), (A::StarEditInit, 7875), (A::Disable, 7912), (A::Enable, 7493)]),
-    script(351, 32872, &[(A::Init, 7957), (A::Death, 7994), (A::GndAttkInit, 7962), (A::GndAttkRpt, 7962), (A::GndAttkToIdle, 7493), (A::SpecialState1, 7935), (A::SpecialState2, 7974), (A::AlmostBuilt, 7493), (A::StarEditInit, 7935), (A::Disable, 7974), (A::Enable, 7493)]),
-    script(342, 33088, &[(A::Init, 7997)]),
-    script(343, 33144, &[(A::Init, 8014)]),
-    script(344, 33206, &[(A::Init, 8034)]),
-    script(398, 38838, &[(A::Init, 9749)]),
-    script(396, 38604, &[(A::Init, 9677)]),
-    script(397, 38658, &[(A::Init, 9693)]),
-    script(399, 38706, &[(A::Init, 9707)]),
-    script(400, 38780, &[(A::Init, 9731)]),
-    script(401, 38384, &[(A::Init, 9610)]),
-    script(402, 38418, &[(A::Init, 9618)]),
-    script(403, 38466, &[(A::Init, 9632)]),
-    script(404, 38500, &[(A::Init, 9640)]),
+    script(198, 7420, &[(A::Init, 2409), (A::Death, 2412), (A::Walking, 2431), (A::WalkingToIdle, 2410), (A::Disable, 1)]),
+    script(199, 7580, &[(A::Init, 2459), (A::Death, 2462), (A::Walking, 2481), (A::WalkingToIdle, 2460), (A::Disable, 1)]),
+    script(200, 8492, &[(A::Init, 2651), (A::Death, 2654), (A::Walking, 2673), (A::WalkingToIdle, 2652), (A::Disable, 1)]),
+    script(377, 35098, &[(A::Init, 9168), (A::Death, 9171), (A::Walking, 9190), (A::WalkingToIdle, 9169), (A::Disable, 2)]),
+    script(376, 34874, &[(A::Init, 9094), (A::Death, 9120), (A::Walking, 9143), (A::WalkingToIdle, 9095), (A::Disable, 3618), (A::Enable, 24)]),
+    script(375, 34680, &[(A::Init, 9029), (A::Death, 9032), (A::Walking, 9051), (A::WalkingToIdle, 9030), (A::Disable, 2)]),
+    script(218, 7950, &[(A::Init, 2554), (A::Death, 2561), (A::Enable, 1)]),
+    script(216, 7992, &[(A::Init, 2564), (A::Death, 2583), (A::Disable, 428), (A::Enable, 2570)]),
+    script(225, 8064, &[(A::Init, 2586), (A::Death, 2594), (A::Disable, 428), (A::Enable, 10279)]),
+    script(226, 8076, &[(A::Init, 2590), (A::Death, 2594), (A::Disable, 2597), (A::Enable, 10281)]),
+    script(223, 8124, &[(A::Init, 2597), (A::Death, 2605), (A::Disable, 428), (A::Enable, 10283)]),
+    script(224, 8136, &[(A::Init, 2601), (A::Death, 2605), (A::Disable, 2612), (A::Enable, 10285)]),
+    script(227, 8184, &[(A::Init, 2612), (A::Death, 2620), (A::Disable, 428), (A::Enable, 10287)]),
+    script(228, 8196, &[(A::Init, 2616), (A::Death, 2620), (A::Disable, 2623), (A::Enable, 0)]),
+    script(219, 8818, &[(A::Init, 2737), (A::Death, 2744), (A::Disable, 0), (A::Enable, 0)]),
+    script(221, 9120, &[(A::Init, 2762), (A::Death, 2766), (A::Disable, 2771), (A::Enable, 8009)]),
+    script(222, 9132, &[(A::Init, 2762), (A::Death, 2766), (A::Disable, 428), (A::Enable, 10289)]),
+    script(214, 9166, &[(A::Init, 2769), (A::Death, 2771), (A::Disable, 10291), (A::Enable, 10293)]),
+    script(217, 9192, &[(A::Init, 2774), (A::Death, 2795), (A::Disable, 428), (A::Enable, 10295)]),
+    script(220, 8672, &[(A::Init, 2710), (A::Death, 2717), (A::Disable, 0), (A::Enable, 0)]),
+    script(201, 8244, &[(A::Init, 2623), (A::Death, 2644), (A::SpecialState1, 2626), (A::Built, 2625), (A::IsWorking, 2626), (A::WorkingToIdle, 2626), (A::Disable, 8), (A::Enable, 2644)]),
+    script(202, 8296, &[(A::Init, 2641), (A::Death, 2644), (A::SpecialState1, 8009), (A::SpecialState2, 8009), (A::AlmostBuilt, 8009), (A::Built, 8009), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::Disable, 1), (A::Enable, 7960)]),
+    script(203, 8348, &[(A::Init, 2647), (A::Death, 7960), (A::Disable, 606)]),
+    script(204, 8918, &[(A::Init, 2749), (A::Death, 7960), (A::SpecialState1, 2760), (A::SpecialState2, 2758), (A::AlmostBuilt, 2756), (A::Built, 2754), (A::WorkingToIdle, 2754), (A::Disable, 8), (A::Enable, 7960)]),
+    script(205, 8970, &[(A::Init, 2751), (A::Death, 7960), (A::SpecialState1, 2760), (A::SpecialState2, 2758), (A::AlmostBuilt, 2756), (A::Built, 2754), (A::WorkingToIdle, 2754), (A::Disable, 8), (A::Enable, 7960)]),
+    script(206, 9022, &[(A::Init, 2753), (A::Death, 7960), (A::SpecialState1, 2760), (A::SpecialState2, 2758), (A::AlmostBuilt, 2756), (A::Built, 2754), (A::WorkingToIdle, 2754), (A::Disable, 586), (A::Enable, 1)]),
+    script(207, 9270, &[(A::Init, 2798), (A::Death, 2800), (A::Built, 2798), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 428)]),
+    script(335, 1952, &[(A::Init, 641), (A::Disable, 10297), (A::Enable, 2)]),
+    script(104, 7754, &[(A::Init, 2515), (A::Death, 7962), (A::Built, 2516), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::Disable, 0), (A::Enable, 10299)]),
+    script(116, 8434, &[(A::Init, 2649), (A::Death, 7962), (A::Built, 2649), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 10301)]),
+    script(176, 8860, &[(A::Init, 2747), (A::Death, 7962), (A::Built, 2747), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 8)]),
+    script(187, 9336, &[(A::Init, 2803), (A::Death, 7988), (A::Built, 2803), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 8)]),
+    script(189, 9394, &[(A::Init, 2805), (A::Death, 7994), (A::Built, 2805), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 1)]),
+    script(407, 35250, &[(A::Init, 9215), (A::Death, 7962), (A::Built, 9216), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::Disable, 0), (A::Enable, 10303)]),
+    script(408, 35314, &[(A::Init, 9218), (A::Death, 7962), (A::Built, 9219), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::Disable, 0), (A::Enable, 10305)]),
+    script(410, 36444, &[(A::Init, 9545), (A::Death, 7994), (A::AlmostBuilt, 9551), (A::Built, 9548), (A::IsWorking, 9549), (A::WorkingToIdle, 9549), (A::Disable, 0), (A::Enable, 625)]),
+    script(352, 9452, &[(A::Init, 2807), (A::Death, 2821), (A::Disable, 0), (A::Enable, 2835)]),
+    script(146, 9502, &[(A::Init, 2822), (A::Death, 2827), (A::GndAttkInit, 2835), (A::AirAttkInit, 2835), (A::GndAttkRpt, 2836), (A::AirAttkRpt, 2836), (A::CastSpell, 2852), (A::GndAttkToIdle, 8000), (A::AirAttkToIdle, 8000), (A::Walking, 2831), (A::WalkingToIdle, 8000), (A::WarpIn, 2825), (A::Disable, 10307)]),
+    script(147, 9650, &[(A::Init, 2890), (A::Death, 2860), (A::GndAttkInit, 2915), (A::AirAttkInit, 2915), (A::GndAttkRpt, 2915), (A::AirAttkRpt, 2915), (A::GndAttkToIdle, 2915), (A::AirAttkToIdle, 2915), (A::Walking, 2915), (A::WalkingToIdle, 2915), (A::SpecialState1, 2864), (A::Disable, 5), (A::Enable, 428)]),
+    script(148, 9920, &[(A::Init, 2952), (A::Death, 7960), (A::GndAttkInit, 2966), (A::AirAttkInit, 2966), (A::GndAttkRpt, 2966), (A::AirAttkRpt, 2966), (A::GndAttkToIdle, 2953), (A::AirAttkToIdle, 2953), (A::Walking, 2953), (A::WalkingToIdle, 2953), (A::Disable, 10309), (A::Enable, 10311)]),
+    script(149, 10076, &[(A::Init, 3000), (A::Death, 7960), (A::Disable, 1)]),
+    script(365, 35636, &[(A::Init, 9335), (A::Death, 9305), (A::GndAttkInit, 9360), (A::AirAttkInit, 9360), (A::GndAttkRpt, 9360), (A::AirAttkRpt, 9360), (A::CastSpell, 9389), (A::GndAttkToIdle, 9360), (A::AirAttkToIdle, 9360), (A::Walking, 9360), (A::WalkingToIdle, 9360), (A::SpecialState1, 9309), (A::Disable, 5), (A::Enable, 428)]),
+    script(366, 35894, &[(A::Init, 9395), (A::Death, 7960), (A::GndAttkInit, 9433), (A::AirAttkInit, 9433), (A::GndAttkRpt, 9433), (A::AirAttkRpt, 9433), (A::CastSpell, 9444), (A::GndAttkToIdle, 9396), (A::AirAttkToIdle, 9396), (A::Walking, 9396), (A::WalkingToIdle, 9396), (A::Disable, 10313), (A::Enable, 10315)]),
+    script(367, 36062, &[(A::Init, 9450), (A::Death, 7960), (A::Disable, 1)]),
+    script(368, 36158, &[(A::Init, 9484), (A::Disable, 1), (A::Enable, 840)]),
+    script(151, 10172, &[(A::Init, 3034), (A::Death, 3039), (A::Walking, 3043), (A::WalkingToIdle, 8000), (A::WarpIn, 3037), (A::Disable, 0), (A::Enable, 10317)]),
+    script(152, 10602, &[(A::Init, 3155), (A::Death, 3157), (A::GndAttkInit, 3186), (A::GndAttkRpt, 3186), (A::CastSpell, 3212), (A::GndAttkToIdle, 8009), (A::Walking, 3161), (A::WalkingToIdle, 3155), (A::Disable, 1), (A::Enable, 10319)]),
+    script(372, 36522, &[(A::Init, 9553), (A::Death, 9555), (A::GndAttkInit, 9584), (A::GndAttkRpt, 9584), (A::CastSpell, 9610), (A::GndAttkToIdle, 8009), (A::Walking, 9559), (A::WalkingToIdle, 9553), (A::Disable, 1), (A::Enable, 10321)]),
+    script(153, 10262, &[(A::Init, 3045), (A::Death, 3067), (A::GndAttkInit, 3111), (A::AirAttkInit, 3111), (A::GndAttkRpt, 3123), (A::AirAttkRpt, 3123), (A::GndAttkToIdle, 3133), (A::AirAttkToIdle, 3133), (A::Walking, 3086), (A::WalkingToIdle, 3046), (A::WarpIn, 3065), (A::Disable, 0), (A::Enable, 10323)]),
+    script(154, 10564, &[(A::Init, 3144), (A::Disable, 3186), (A::Enable, 8009)]),
+    script(155, 10782, &[(A::Init, 3216), (A::Death, 3219), (A::GndAttkInit, 3226), (A::AirAttkInit, 3226), (A::GndAttkRpt, 3226), (A::AirAttkRpt, 3226), (A::GndAttkToIdle, 8009), (A::AirAttkToIdle, 8009), (A::Walking, 3223), (A::WalkingToIdle, 8000), (A::Disable, 1841), (A::Enable, 586)]),
+    script(156, 10864, &[(A::Init, 3233), (A::Death, 3238), (A::GndAttkInit, 8011), (A::GndAttkRpt, 8011), (A::GndAttkToIdle, 8009), (A::Walking, 3246), (A::WalkingToIdle, 8009), (A::AlmostBuilt, 3242), (A::WarpIn, 3236), (A::Disable, 10325)]),
+    script(157, 10962, &[(A::Init, 3248), (A::Death, 3253), (A::Walking, 3257), (A::WalkingToIdle, 3249), (A::WarpIn, 3251), (A::Disable, 10327)]),
+    script(161, 11058, &[(A::Init, 3261), (A::Death, 3266), (A::GndAttkInit, 3274), (A::AirAttkInit, 3288), (A::GndAttkRpt, 3274), (A::AirAttkRpt, 3288), (A::GndAttkToIdle, 3262), (A::AirAttkToIdle, 3262), (A::Walking, 3270), (A::WalkingToIdle, 8000), (A::WarpIn, 3264), (A::Disable, 10329)]),
+    script(158, 11202, &[(A::Init, 3294), (A::Death, 3314), (A::GndAttkInit, 3349), (A::GndAttkRpt, 3349), (A::CastSpell, 3366), (A::GndAttkToIdle, 3297), (A::Walking, 3331), (A::WalkingToIdle, 3342), (A::WarpIn, 3312), (A::Disable, 0), (A::Enable, 2)]),
+    script(159, 11476, &[(A::Init, 3383), (A::Death, 3388), (A::GndAttkInit, 3420), (A::AirAttkInit, 3420), (A::GndAttkRpt, 3420), (A::AirAttkRpt, 3420), (A::GndAttkToIdle, 3426), (A::AirAttkToIdle, 3426), (A::Walking, 3392), (A::WalkingToIdle, 3384), (A::WarpIn, 3386), (A::Disable, 0)]),
+    script(160, 11640, &[(A::Init, 3427), (A::Death, 3432), (A::Walking, 3435), (A::WalkingToIdle, 3427), (A::SpecialState1, 3429), (A::Enable, 7697)]),
+    script(165, 11712, &[(A::Init, 3440), (A::Death, 3445), (A::Walking, 3449), (A::WalkingToIdle, 8000), (A::WarpIn, 3443), (A::Disable, 10331)]),
+    script(163, 11804, &[(A::Init, 3452), (A::Death, 3457), (A::GndAttkInit, 3499), (A::GndAttkRpt, 3501), (A::GndAttkToIdle, 3523), (A::Walking, 3474), (A::WalkingToIdle, 3453), (A::WarpIn, 3455), (A::Disable, 1), (A::Enable, 7960)]),
+    script(164, 11856, &[(A::Init, 3458), (A::Death, 7960), (A::Enable, 10333)]),
+    script(369, 35410, &[(A::Init, 9234), (A::Death, 9239), (A::GndAttkInit, 9247), (A::AirAttkInit, 9270), (A::GndAttkRpt, 9247), (A::AirAttkRpt, 9270), (A::CastSpell, 9294), (A::GndAttkToIdle, 9235), (A::AirAttkToIdle, 9235), (A::Walking, 9243), (A::WalkingToIdle, 9235), (A::WarpIn, 9237), (A::Disable, 10335)]),
+    script(371, 33342, &[(A::Init, 8594), (A::Death, 8626), (A::Disable, 2), (A::Enable, 10337)]),
+    script(166, 12052, &[(A::Init, 3524), (A::Death, 7988), (A::Built, 8009), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3527), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(167, 12136, &[(A::Init, 3529), (A::Death, 3547), (A::Built, 3533), (A::IsWorking, 3533), (A::WorkingToIdle, 3533), (A::WarpIn, 3532), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(168, 12264, &[(A::Init, 3551), (A::Death, 7988), (A::Built, 8009), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3554), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(170, 12372, &[(A::Init, 3562), (A::Death, 7988), (A::Built, 8009), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3565), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(171, 12456, &[(A::Init, 3567), (A::Death, 7988), (A::Built, 3570), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3572), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(172, 12548, &[(A::Init, 3574), (A::Death, 7960), (A::IsWorking, 3576), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(173, 12636, &[(A::Init, 3583), (A::Death, 7988), (A::Built, 8009), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3586), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(174, 12720, &[(A::Init, 3588), (A::Death, 7988), (A::Built, 3591), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3593), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(175, 12812, &[(A::Init, 3595), (A::Death, 7960), (A::IsWorking, 3597), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(212, 13128, &[(A::Init, 3647), (A::Death, 7960), (A::Disable, 0), (A::Enable, 0)]),
+    script(210, 12976, &[(A::Init, 3609), (A::Death, 7960), (A::Disable, 3638), (A::Enable, 3642)]),
+    script(177, 12896, &[(A::Init, 3602), (A::Death, 7994), (A::Built, 3605), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3607), (A::Disable, 0)]),
+    script(178, 14102, &[(A::Init, 3791), (A::Death, 7960), (A::IsWorking, 3793), (A::WorkingToIdle, 3791), (A::Disable, 7960), (A::Enable, 586)]),
+    script(179, 13012, &[(A::Init, 3627), (A::Death, 7988), (A::GndAttkInit, 3632), (A::AirAttkInit, 3632), (A::GndAttkRpt, 3638), (A::AirAttkRpt, 3638), (A::GndAttkToIdle, 3642), (A::AirAttkToIdle, 3642), (A::Built, 8009), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3630), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(180, 13152, &[(A::Init, 3650), (A::Death, 7988), (A::Built, 8009), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3653), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(181, 13236, &[(A::Init, 3655), (A::Death, 3660), (A::Built, 3656), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3658), (A::Disable, 0)]),
+    script(182, 13318, &[(A::Init, 3664), (A::Death, 7988), (A::Built, 3665), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3667), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(183, 13402, &[(A::Init, 3669), (A::Death, 3676), (A::Built, 3672), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3674), (A::Disable, 8009), (A::Enable, 3672)]),
+    script(184, 14192, &[(A::Init, 3802), (A::Death, 7960), (A::IsWorking, 3804), (A::WorkingToIdle, 3802), (A::Disable, 7960), (A::Enable, 586)]),
+    script(185, 13504, &[(A::Init, 3680), (A::Death, 7988), (A::Built, 3683), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3685), (A::Disable, 8009), (A::Enable, 3683)]),
+    script(186, 14304, &[(A::Init, 3822), (A::Death, 7960), (A::IsWorking, 3824), (A::WorkingToIdle, 3822), (A::Disable, 7960), (A::Enable, 586)]),
+    script(188, 13596, &[(A::Init, 3687), (A::Death, 7988), (A::Built, 8009), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3690), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(190, 13680, &[(A::Init, 3692), (A::Death, 7988), (A::Built, 8009), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::WarpIn, 3695), (A::Disable, 8009), (A::Enable, 8009)]),
+    script(192, 12348, &[(A::Init, 3556), (A::Death, 3560), (A::Disable, 0), (A::Enable, 0)]),
+    script(169, 14036, &[(A::Init, 3786), (A::Death, 7960), (A::SpecialState1, 3786), (A::IsWorking, 3786), (A::WorkingToIdle, 3786), (A::Disable, 2), (A::Enable, 671)]),
+    script(193, 13764, &[(A::Init, 3697), (A::Death, 3739)]),
+    script(191, 13890, &[(A::Init, 3742), (A::Death, 3773), (A::SpecialState1, 3767), (A::Disable, 519), (A::Enable, 10338)]),
+    script(406, 36246, &[(A::Init, 9515), (A::Death, 7994), (A::AlmostBuilt, 9522), (A::Built, 9518), (A::IsWorking, 9520), (A::WorkingToIdle, 9520), (A::Disable, 0)]),
+    script(409, 36330, &[(A::Init, 9524), (A::Death, 7960), (A::IsWorking, 9524), (A::WorkingToIdle, 9524), (A::Disable, 7960), (A::Enable, 428)]),
+    script(233, 22178, &[(A::Init, 5888), (A::Death, 5895), (A::GndAttkInit, 5892), (A::Disable, 10340), (A::Enable, 10342)]),
+    script(234, 22218, &[(A::Init, 5899), (A::Death, 5914), (A::GndAttkInit, 5903), (A::Disable, 0)]),
+    script(232, 22700, &[(A::Init, 6042), (A::Death, 6049), (A::GndAttkInit, 6046), (A::Disable, 6061), (A::Enable, 0)]),
+    script(235, 22324, &[(A::Init, 5929), (A::Death, 5956), (A::GndAttkInit, 5933), (A::Disable, 10344), (A::Enable, 428)]),
+    script(230, 22416, &[(A::Init, 5960), (A::Death, 5963), (A::GndAttkInit, 5963), (A::Disable, 519), (A::Enable, 10346)]),
+    script(231, 22886, &[(A::Init, 6091), (A::Death, 6094), (A::GndAttkInit, 6094), (A::Disable, 519), (A::Enable, 10348)]),
+    script(236, 6012, &[(A::Init, 1948), (A::Death, 1953), (A::GndAttkInit, 1953), (A::SpecialState2, 1955), (A::Disable, 0), (A::Enable, 428)]),
+    script(373, 33650, &[(A::Init, 8681), (A::Death, 8684), (A::GndAttkInit, 8684), (A::Disable, 519)]),
+    script(229, 3464, &[(A::Init, 1137), (A::Death, 1185), (A::Disable, 1), (A::Enable, 0)]),
+    script(268, 3596, &[(A::Init, 1188), (A::Death, 1191), (A::GndAttkInit, 1191), (A::Disable, 10350), (A::Enable, 1)]),
+    script(0, 14408, &[(A::Init, 3839), (A::Death, 3857), (A::AirAttkInit, 3873), (A::AirAttkRpt, 3873), (A::AirAttkToIdle, 3842), (A::Walking, 3861), (A::WalkingToIdle, 3842), (A::Disable, 428), (A::Enable, 10352)]),
+    script(2, 14548, &[(A::Init, 3878), (A::Disable, 10354), (A::Enable, 1)]),
+    script(3, 14574, &[(A::Init, 3883), (A::Death, 7960), (A::Enable, 10356)]),
+    script(4, 14632, &[(A::Init, 3902), (A::Death, 3908), (A::GndAttkInit, 3944), (A::GndAttkRpt, 3944), (A::GndAttkToIdle, 3903), (A::Walking, 3912), (A::WalkingToIdle, 3903), (A::Disable, 1441), (A::Enable, 0)]),
+    script(5, 14814, &[(A::Init, 3959), (A::Disable, 0), (A::Enable, 0)]),
+    script(6, 14852, &[(A::Init, 3976), (A::Death, 3983), (A::Walking, 4004), (A::WalkingToIdle, 3977), (A::SpecialState1, 3979), (A::SpecialState2, 4044), (A::Burrow, 4029), (A::UnBurrow, 4046)]),
+    script(7, 7356, &[(A::Init, 2388), (A::Death, 7960), (A::Disable, 1), (A::Enable, 10358)]),
+    script(9, 15138, &[(A::Init, 4061), (A::Death, 4073), (A::GndAttkInit, 4111), (A::GndAttkRpt, 4111), (A::CastSpell, 4116), (A::GndAttkToIdle, 4064), (A::Walking, 4086), (A::WalkingToIdle, 4064), (A::SpecialState2, 4143), (A::Burrow, 4130), (A::UnBurrow, 4145)]),
+    script(10, 15446, &[(A::Init, 4157), (A::Disable, 4204), (A::Enable, 8009)]),
+    script(11, 15484, &[(A::Init, 4168), (A::Death, 4171), (A::GndAttkInit, 4204), (A::GndAttkRpt, 4204), (A::GndAttkToIdle, 8009), (A::Walking, 4192), (A::WalkingToIdle, 8009), (A::SpecialState2, 4237), (A::AlmostBuilt, 4211), (A::Landing, 4192), (A::LiftOff, 4252), (A::Burrow, 4224), (A::UnBurrow, 4239)]),
+    script(12, 15776, &[(A::Init, 4254), (A::Disable, 0), (A::Enable, 0)]),
+    script(13, 15814, &[(A::Init, 4265), (A::Death, 4320), (A::SpecialState1, 4299), (A::Enable, 0)]),
+    script(353, 36896, &[(A::Init, 9670), (A::Death, 9730), (A::SpecialState1, 9710), (A::SpecialState2, 9712), (A::Disable, 6), (A::Enable, 428)]),
+    script(15, 16072, &[(A::Init, 4349), (A::Death, 4367), (A::GndAttkInit, 4386), (A::AirAttkInit, 4386), (A::GndAttkRpt, 4386), (A::AirAttkRpt, 4386), (A::GndAttkToIdle, 4352), (A::AirAttkToIdle, 4352), (A::Walking, 4371), (A::WalkingToIdle, 4352), (A::Disable, 2), (A::Enable, 3618)]),
+    script(16, 21266, &[(A::Init, 5665), (A::Death, 5688), (A::SpecialState1, 5667), (A::Enable, 10360)]),
+    script(17, 16220, &[(A::Init, 4391), (A::Disable, 4477), (A::Enable, 4539)]),
+    script(357, 36702, &[(A::Init, 9614), (A::Death, 9630), (A::GndAttkInit, 9647), (A::AirAttkInit, 9647), (A::GndAttkRpt, 9647), (A::AirAttkRpt, 9647), (A::GndAttkToIdle, 9617), (A::AirAttkToIdle, 9617), (A::Walking, 9634), (A::WalkingToIdle, 9617), (A::Disable, 2), (A::Enable, 3618)]),
+    script(358, 34512, &[(A::Init, 8979), (A::Death, 9008), (A::SpecialState1, 8989), (A::Disable, 428), (A::Enable, 10362)]),
+    script(359, 36870, &[(A::Init, 9665), (A::Disable, 0), (A::Enable, 9712)]),
+    script(356, 37206, &[(A::Init, 9753), (A::Disable, 9846), (A::Enable, 9853)]),
+    script(18, 16246, &[(A::Init, 4396), (A::Death, 4456), (A::GndAttkInit, 4499), (A::AirAttkInit, 4499), (A::GndAttkRpt, 4508), (A::AirAttkRpt, 4508), (A::GndAttkToIdle, 4519), (A::AirAttkToIdle, 4519), (A::Walking, 4477), (A::WalkingToIdle, 4397), (A::SpecialState2, 4539), (A::Burrow, 4526), (A::UnBurrow, 4541)]),
+    script(19, 16706, &[(A::Init, 4553), (A::Disable, 0), (A::Enable, 0)]),
+    script(354, 37244, &[(A::Init, 9764), (A::Death, 9808), (A::GndAttkInit, 9845), (A::AirAttkInit, 9845), (A::GndAttkRpt, 9846), (A::AirAttkRpt, 9846), (A::GndAttkToIdle, 9853), (A::AirAttkToIdle, 9853), (A::Walking, 9823), (A::WalkingToIdle, 9765), (A::SpecialState2, 9901), (A::Burrow, 9854), (A::UnBurrow, 9903)]),
+    script(20, 17492, &[(A::Init, 4756), (A::Death, 4770), (A::GndAttkInit, 4799), (A::AirAttkInit, 4799), (A::GndAttkRpt, 4805), (A::AirAttkRpt, 4805), (A::CastSpell, 4836), (A::GndAttkToIdle, 4829), (A::AirAttkToIdle, 4829), (A::Walking, 4774), (A::WalkingToIdle, 4757), (A::Burrow, 4871), (A::UnBurrow, 4874)]),
+    script(21, 16740, &[(A::Init, 4562), (A::Death, 4564), (A::Walking, 4568), (A::WalkingToIdle, 4562), (A::Disable, 1), (A::Enable, 10364)]),
+    script(22, 16832, &[(A::Init, 4584), (A::Disable, 10366), (A::Enable, 10368)]),
+    script(23, 16890, &[(A::Init, 4603), (A::Death, 4617), (A::GndAttkInit, 4632), (A::AirAttkInit, 4632), (A::GndAttkRpt, 4632), (A::AirAttkRpt, 4632), (A::GndAttkToIdle, 4606), (A::AirAttkToIdle, 4606), (A::Walking, 4621), (A::WalkingToIdle, 4606), (A::Disable, 2), (A::Enable, 3618)]),
+    script(24, 17016, &[(A::Init, 4637), (A::Disable, 4649), (A::Enable, 10370)]),
+    script(25, 17042, &[(A::Init, 4642), (A::Death, 4645), (A::Walking, 4649), (A::WalkingToIdle, 4659), (A::Enable, 428)]),
+    script(26, 17148, &[(A::Init, 4668), (A::Disable, 4691)]),
+    script(27, 17174, &[(A::Init, 4673), (A::Death, 4687), (A::GndAttkInit, 4702), (A::AirAttkInit, 4702), (A::GndAttkRpt, 4702), (A::AirAttkRpt, 4702), (A::CastSpell, 4718), (A::GndAttkToIdle, 4676), (A::AirAttkToIdle, 4676), (A::Walking, 4691), (A::WalkingToIdle, 4676), (A::Disable, 2), (A::Enable, 3618)]),
+    script(28, 17368, &[(A::Init, 4736), (A::Disable, 0), (A::Enable, 0)]),
+    script(29, 17864, &[(A::Init, 4879), (A::Death, 4882), (A::GndAttkInit, 4938), (A::GndAttkRpt, 4939), (A::GndAttkToIdle, 4880), (A::Walking, 4907), (A::WalkingToIdle, 4880), (A::Disable, 1)]),
+    script(30, 18264, &[(A::Init, 4959), (A::Disable, 1), (A::Enable, 428)]),
+    script(37, 18302, &[(A::Init, 4970), (A::Disable, 5025), (A::Enable, 4982)]),
+    script(14, 15998, &[(A::Init, 4324), (A::Disable, 2), (A::Enable, 840)]),
+    script(31, 18340, &[(A::Init, 4981), (A::Death, 4984), (A::GndAttkInit, 5025), (A::GndAttkRpt, 5025), (A::GndAttkToIdle, 4982), (A::Walking, 5003), (A::WalkingToIdle, 4982), (A::SpecialState2, 5053), (A::Burrow, 5040), (A::UnBurrow, 5055)]),
+    script(32, 18624, &[(A::Init, 5067), (A::Disable, 0), (A::Enable, 0)]),
+    script(39, 19332, &[(A::Init, 5197), (A::Death, 7969), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::SpecialState1, 5215), (A::Built, 5199), (A::Landing, 5217), (A::LiftOff, 5203), (A::IsWorking, 5201), (A::WorkingToIdle, 5199), (A::Disable, 668), (A::Enable, 0)]),
+    script(38, 20970, &[(A::Init, 5564), (A::Death, 7976), (A::AlmostBuilt, 5567), (A::Built, 5568), (A::IsWorking, 5570), (A::WorkingToIdle, 5570), (A::Disable, 0)]),
+    script(40, 18754, &[(A::Init, 5091), (A::Death, 7976), (A::AlmostBuilt, 5105), (A::Built, 5094), (A::IsWorking, 5096), (A::WorkingToIdle, 5096), (A::Disable, 23), (A::Enable, 10372)]),
+    script(41, 18662, &[(A::Init, 5078), (A::Death, 7976), (A::AlmostBuilt, 5081), (A::Built, 5082), (A::IsWorking, 5084), (A::WorkingToIdle, 5084), (A::Disable, 0)]),
+    script(42, 19008, &[(A::Init, 5144), (A::Death, 7976), (A::AlmostBuilt, 5147), (A::Built, 5148), (A::IsWorking, 8009), (A::WorkingToIdle, 8009), (A::Disable, 0)]),
+    script(43, 19106, &[(A::Init, 5159), (A::Death, 7982), (A::AlmostBuilt, 5162), (A::Built, 5163), (A::IsWorking, 5165), (A::WorkingToIdle, 5165), (A::Disable, 0)]),
+    script(59, 20676, &[(A::Init, 5519), (A::Death, 7976), (A::AirAttkInit, 8015), (A::AirAttkRpt, 8015), (A::AirAttkToIdle, 5525), (A::AlmostBuilt, 5522), (A::Built, 5524), (A::IsWorking, 5525), (A::WorkingToIdle, 5525), (A::Disable, 0)]),
+    script(44, 19224, &[(A::Init, 5178), (A::Death, 7982), (A::AlmostBuilt, 5181), (A::Built, 5182), (A::IsWorking, 5184), (A::WorkingToIdle, 5184), (A::Disable, 0)]),
+    script(45, 19478, &[(A::Init, 5232), (A::Death, 7982), (A::AlmostBuilt, 5235), (A::Built, 5236), (A::IsWorking, 5238), (A::WorkingToIdle, 5238), (A::Disable, 0)]),
+    script(46, 19586, &[(A::Init, 5251), (A::Death, 7976), (A::GndAttkInit, 5264), (A::GndAttkRpt, 5264), (A::GndAttkToIdle, 5311), (A::AlmostBuilt, 5254), (A::Built, 5255), (A::IsWorking, 5257), (A::WorkingToIdle, 5257), (A::Disable, 27)]),
+    script(211, 21108, &[(A::Init, 5590), (A::Death, 7960), (A::Disable, 0), (A::Enable, 586)]),
+    script(208, 21072, &[(A::Init, 5581), (A::Death, 7960), (A::Enable, 10374)]),
+    script(47, 8714, &[(A::Init, 2720), (A::Death, 7976), (A::AlmostBuilt, 2734), (A::Built, 2723), (A::IsWorking, 2725), (A::WorkingToIdle, 2725), (A::Disable, 10376), (A::Enable, 10378)]),
+    script(48, 20034, &[(A::Init, 5410), (A::Death, 7976), (A::AlmostBuilt, 5413), (A::Built, 5414), (A::IsWorking, 5416), (A::WorkingToIdle, 5416), (A::Disable, 0)]),
+    script(49, 20126, &[(A::Init, 5423), (A::Death, 7976), (A::AlmostBuilt, 5426), (A::Built, 5427), (A::IsWorking, 5429), (A::WorkingToIdle, 5429), (A::Disable, 0)]),
+    script(50, 20224, &[(A::Init, 5438), (A::Death, 7976), (A::AlmostBuilt, 5441), (A::Built, 5442), (A::IsWorking, 5444), (A::WorkingToIdle, 5444), (A::Disable, 0)]),
+    script(51, 20322, &[(A::Init, 5453), (A::Death, 7976), (A::AlmostBuilt, 5456), (A::Built, 5457), (A::IsWorking, 5459), (A::WorkingToIdle, 5459), (A::Disable, 10380)]),
+    script(52, 20430, &[(A::Init, 5472), (A::Death, 5491), (A::AlmostBuilt, 5488), (A::Built, 5474), (A::IsWorking, 5475), (A::WorkingToIdle, 5475), (A::Disable, 8009), (A::Enable, 1)]),
+    script(405, 37102, &[(A::Init, 9734), (A::Death, 7982), (A::AlmostBuilt, 9751), (A::Built, 9737), (A::IsWorking, 9738), (A::WorkingToIdle, 9738), (A::Disable, 0)]),
+    script(53, 20604, &[(A::Init, 5516), (A::Death, 7982), (A::Disable, 0), (A::Enable, 5499)]),
+    script(54, 20552, &[(A::Init, 5497), (A::Death, 7982), (A::AlmostBuilt, 5513), (A::Built, 5499), (A::IsWorking, 5500), (A::WorkingToIdle, 5500), (A::Disable, 1), (A::Enable, 7982)]),
+    script(55, 17394, &[(A::Init, 4741), (A::Death, 7976), (A::AlmostBuilt, 4744), (A::Built, 4745), (A::IsWorking, 4747), (A::WorkingToIdle, 4747), (A::Disable, 0)]),
+    script(56, 18858, &[(A::Init, 5108), (A::Death, 5140), (A::AlmostBuilt, 5111), (A::Built, 5112), (A::IsWorking, 5114), (A::WorkingToIdle, 5114), (A::Disable, 0)]),
+    script(57, 20774, &[(A::Init, 5534), (A::Death, 7976), (A::AlmostBuilt, 5537), (A::Built, 5538), (A::IsWorking, 5540), (A::WorkingToIdle, 5540), (A::Disable, 0)]),
+    script(58, 20872, &[(A::Init, 5549), (A::Death, 7976), (A::AlmostBuilt, 5552), (A::Built, 5553), (A::IsWorking, 5555), (A::WorkingToIdle, 5555), (A::Disable, 0)]),
+    script(36, 21132, &[(A::Init, 5593), (A::Death, 5615), (A::SpecialState1, 5595), (A::Disable, 2), (A::Enable, 428)]),
+    script(8, 21226, &[(A::Init, 5617), (A::Death, 5688), (A::SpecialState1, 5649), (A::SpecialState2, 5651), (A::Disable, 0), (A::Enable, 0)]),
+    script(61, 21528, &[(A::Init, 5701), (A::Death, 7976), (A::SpecialState1, 5708), (A::SpecialState2, 5708), (A::AlmostBuilt, 5729), (A::Disable, 10382), (A::Enable, 428)]),
+    script(62, 21662, &[(A::Init, 5737), (A::Death, 7976), (A::SpecialState1, 5765), (A::SpecialState2, 5765), (A::AlmostBuilt, 5786), (A::Disable, 10384), (A::Enable, 428)]),
+    script(63, 21848, &[(A::Init, 5794), (A::Death, 7982), (A::SpecialState1, 5818), (A::SpecialState2, 5839), (A::AlmostBuilt, 5860), (A::Disable, 0), (A::Enable, 0)]),
+    script(64, 21888, &[(A::Init, 5868), (A::Death, 5875), (A::SpecialState1, 5839), (A::SpecialState2, 5839), (A::AlmostBuilt, 5860), (A::Disable, 10386), (A::Enable, 428)]),
+    script(65, 22146, &[(A::Init, 5879), (A::Death, 5886), (A::Disable, 1)]),
+    script(60, 21494, &[(A::Init, 5692), (A::Death, 5699), (A::Disable, 0), (A::Enable, 0)]),
+    script(255, 22832, &[(A::Init, 6074), (A::Death, 6077), (A::GndAttkInit, 6077), (A::Disable, 10388), (A::Enable, 6091)]),
+    script(264, 23034, &[(A::Init, 6139), (A::Death, 6178), (A::GndAttkInit, 6143), (A::SpecialState1, 6174), (A::Disable, 10390), (A::Enable, 428)]),
+    script(266, 23208, &[(A::Init, 6183), (A::Death, 6202), (A::GndAttkInit, 6188), (A::Disable, 10392), (A::Enable, 0)]),
+    script(256, 23510, &[(A::Init, 6278), (A::Death, 6281), (A::GndAttkInit, 6281), (A::Disable, 10394)]),
+    script(267, 22796, &[(A::Init, 6066), (A::Death, 6070), (A::GndAttkInit, 6069), (A::Disable, 10396), (A::Enable, 10398)]),
+    script(258, 23296, &[(A::Init, 6207), (A::Death, 6211), (A::GndAttkInit, 6211), (A::Disable, 10400), (A::Enable, 10402)]),
+    script(380, 37858, &[(A::Init, 9961), (A::Death, 7960), (A::Disable, 1), (A::Enable, 0)]),
+    script(265, 6714, &[(A::Init, 2186), (A::Death, 7960), (A::Disable, 2), (A::Enable, 10404)]),
+    script(269, 6778, &[(A::Init, 2207), (A::Death, 7960), (A::Disable, 172), (A::Enable, 10406)]),
+    script(270, 5040, &[(A::Init, 1650), (A::Death, 7960), (A::Disable, 1665), (A::Enable, 428)]),
+    script(257, 3814, &[(A::Init, 1261), (A::Death, 1265), (A::GndAttkInit, 8009), (A::Disable, 10408), (A::Enable, 1)]),
+    script(260, 3924, &[(A::Init, 1294), (A::Death, 1303), (A::GndAttkInit, 1298), (A::Disable, 0), (A::Enable, 0)]),
+    script(259, 4294, &[(A::Init, 1414), (A::Death, 7960), (A::Disable, 1), (A::Enable, 840)]),
+    script(261, 3850, &[(A::Init, 1269), (A::Death, 7960), (A::Disable, 1), (A::Enable, 840)]),
+    script(262, 3974, &[(A::Init, 1308), (A::Death, 7960), (A::Disable, 0), (A::Enable, 1)]),
+    script(381, 34378, &[(A::Init, 8936), (A::Death, 8952), (A::GndAttkInit, 8943), (A::Disable, 10410), (A::Enable, 2247)]),
+    script(382, 34446, &[(A::Init, 8957), (A::Death, 8978), (A::Disable, 4), (A::Enable, 428)]),
+    script(395, 37760, &[(A::Init, 9935), (A::Death, 9943), (A::GndAttkInit, 9939), (A::Disable, 9948), (A::Enable, 0)]),
+    script(94, 23574, &[(A::Init, 6299), (A::Death, 7962), (A::AlmostBuilt, 6304), (A::Built, 6302), (A::Landing, 8009), (A::LiftOff, 8009), (A::IsWorking, 6306), (A::WorkingToIdle, 6302), (A::Disable, 10412), (A::Enable, 10414)]),
+    script(95, 23658, &[(A::Init, 6308), (A::Death, 6314), (A::Landing, 6314), (A::LiftOff, 6314), (A::IsWorking, 6309), (A::WorkingToIdle, 6314), (A::Disable, 6314), (A::Enable, 428)]),
+    script(96, 23734, &[(A::Init, 6316), (A::Death, 7969), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::SpecialState1, 6350), (A::AlmostBuilt, 6321), (A::Built, 6319), (A::Landing, 6352), (A::LiftOff, 6338), (A::IsWorking, 6323), (A::WorkingToIdle, 6319), (A::Disable, 6367)]),
+    script(97, 23928, &[(A::Init, 6368), (A::Death, 7962), (A::AlmostBuilt, 6373), (A::Built, 6369), (A::Landing, 8009), (A::LiftOff, 8009), (A::IsWorking, 6371), (A::WorkingToIdle, 6369), (A::Disable, 0)]),
+    script(98, 24006, &[(A::Init, 6375), (A::Death, 6382), (A::Landing, 6382), (A::LiftOff, 6382), (A::IsWorking, 6375), (A::WorkingToIdle, 6382), (A::Disable, 6382), (A::Enable, 428)]),
+    script(99, 24088, &[(A::Init, 6384), (A::Death, 7962), (A::AlmostBuilt, 6390), (A::Built, 6387), (A::Landing, 6392), (A::LiftOff, 8009), (A::IsWorking, 8009), (A::WorkingToIdle, 6388), (A::Disable, 10416)]),
+    script(100, 24180, &[(A::Init, 6394), (A::Death, 6408), (A::Landing, 6408), (A::LiftOff, 6402), (A::IsWorking, 6400), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 428)]),
+    script(101, 24280, &[(A::Init, 6410), (A::Death, 6434), (A::Landing, 6412), (A::LiftOff, 8009), (A::IsWorking, 6413), (A::WorkingToIdle, 6413), (A::Disable, 8009), (A::Enable, 586)]),
+    script(102, 24404, &[(A::Init, 6436), (A::Death, 7969), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::SpecialState1, 6455), (A::AlmostBuilt, 6441), (A::Built, 6437), (A::Landing, 6457), (A::LiftOff, 6443), (A::IsWorking, 6439), (A::WorkingToIdle, 6437), (A::Disable, 0)]),
+    script(103, 24550, &[(A::Init, 6472), (A::Death, 6522), (A::Walking, 6522), (A::WalkingToIdle, 6522), (A::SpecialState1, 6522), (A::Landing, 6522), (A::LiftOff, 6522), (A::IsWorking, 6472), (A::WorkingToIdle, 6522), (A::Disable, 6522), (A::Enable, 3618)]),
+    script(105, 24692, &[(A::Init, 6524), (A::Death, 7962), (A::AlmostBuilt, 6530), (A::Built, 6527), (A::IsWorking, 8009), (A::WorkingToIdle, 6528), (A::Disable, 6532), (A::Enable, 1)]),
+    script(106, 24784, &[(A::Init, 6533), (A::Death, 6546), (A::IsWorking, 6533), (A::WorkingToIdle, 6533), (A::Disable, 8009), (A::Enable, 428)]),
+    script(107, 24880, &[(A::Init, 6548), (A::Death, 7962), (A::AlmostBuilt, 6553), (A::Built, 6549), (A::Landing, 6555), (A::LiftOff, 8009), (A::IsWorking, 6551), (A::WorkingToIdle, 6549), (A::Disable, 6557), (A::Enable, 1)]),
+    script(108, 24976, &[(A::Init, 6558), (A::Death, 6576), (A::Landing, 6576), (A::LiftOff, 6568), (A::IsWorking, 6566), (A::WorkingToIdle, 6566), (A::Disable, 8009), (A::Enable, 428)]),
+    script(109, 25086, &[(A::Init, 6578), (A::Death, 6584), (A::Landing, 6584), (A::LiftOff, 6584), (A::IsWorking, 6579), (A::WorkingToIdle, 6584), (A::Disable, 6584), (A::Enable, 3618)]),
+    script(111, 25434, &[(A::Init, 6623), (A::Death, 7962), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::SpecialState1, 6647), (A::AlmostBuilt, 6628), (A::Built, 6626), (A::Landing, 6649), (A::LiftOff, 6633), (A::IsWorking, 6630), (A::WorkingToIdle, 6626), (A::Disable, 6632)]),
+    script(112, 25608, &[(A::Init, 6666), (A::Death, 6673), (A::Walking, 6673), (A::WalkingToIdle, 6673), (A::SpecialState1, 6673), (A::Landing, 6673), (A::LiftOff, 6673), (A::IsWorking, 6666), (A::WorkingToIdle, 6673), (A::Disable, 6673), (A::Enable, 428)]),
+    script(113, 25162, &[(A::Init, 6586), (A::Death, 7962), (A::AlmostBuilt, 6591), (A::Built, 6587), (A::Landing, 6593), (A::LiftOff, 8009), (A::IsWorking, 6589), (A::WorkingToIdle, 6587), (A::Disable, 0)]),
+    script(114, 25248, &[(A::Init, 6595), (A::Death, 6613), (A::Landing, 6613), (A::LiftOff, 6605), (A::IsWorking, 6603), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 428)]),
+    script(115, 25358, &[(A::Init, 6615), (A::Death, 6621), (A::Landing, 6621), (A::LiftOff, 6621), (A::IsWorking, 6616), (A::WorkingToIdle, 6621), (A::Disable, 6621), (A::Enable, 3618)]),
+    script(117, 25690, &[(A::Init, 6675), (A::Death, 7962), (A::AlmostBuilt, 6680), (A::Built, 6678), (A::Landing, 6682), (A::LiftOff, 8009), (A::IsWorking, 6685), (A::WorkingToIdle, 6678), (A::Disable, 6684)]),
+    script(118, 25808, &[(A::Init, 6694), (A::Death, 6708), (A::Landing, 6708), (A::LiftOff, 6702), (A::IsWorking, 6700), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 428)]),
+    script(213, 27428, &[(A::Init, 6977), (A::Death, 7960), (A::Disable, 8009), (A::Enable, 6986)]),
+    script(209, 27392, &[(A::Init, 6968), (A::Death, 7960), (A::Enable, 10418)]),
+    script(120, 25988, &[(A::Init, 6718), (A::Death, 6722), (A::GndAttkInit, 6724), (A::AirAttkInit, 6724), (A::GndAttkRpt, 6724), (A::AirAttkRpt, 6724), (A::GndAttkToIdle, 6730), (A::AirAttkToIdle, 6730), (A::AlmostBuilt, 8009), (A::Built, 6719), (A::IsWorking, 6719), (A::WorkingToIdle, 6719), (A::Disable, 8009), (A::Enable, 428)]),
+    script(119, 25908, &[(A::Init, 6710), (A::Death, 7962), (A::GndAttkInit, 8009), (A::AirAttkInit, 8009), (A::GndAttkRpt, 8009), (A::AirAttkRpt, 8009), (A::GndAttkToIdle, 8009), (A::AirAttkToIdle, 8009), (A::AlmostBuilt, 6713), (A::Built, 6715), (A::IsWorking, 8009), (A::WorkingToIdle, 6716), (A::Disable, 10420), (A::Enable, 10422)]),
+    script(121, 26474, &[(A::Init, 6791), (A::Death, 7962), (A::AlmostBuilt, 6805), (A::Built, 6792), (A::Landing, 6807), (A::LiftOff, 6792), (A::IsWorking, 6794), (A::WorkingToIdle, 6792), (A::Disable, 0), (A::Enable, 10424)]),
+    script(122, 26580, &[(A::Init, 6809), (A::Death, 6827), (A::Landing, 6827), (A::LiftOff, 6819), (A::IsWorking, 6817), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 428)]),
+    script(123, 26690, &[(A::Init, 6829), (A::Death, 7962), (A::AlmostBuilt, 6832), (A::Built, 6830), (A::Disable, 8009), (A::Enable, 1)]),
+    script(124, 26768, &[(A::Init, 6834), (A::Disable, 0), (A::Enable, 0)]),
+    script(125, 26802, &[(A::Init, 6847), (A::Death, 6877), (A::SpecialState1, 6871), (A::SpecialState2, 6873), (A::AlmostBuilt, 6875), (A::Built, 6865), (A::IsWorking, 8009), (A::WorkingToIdle, 6865), (A::Disable, 0), (A::Enable, 430)]),
+    script(126, 26946, &[(A::Init, 6881), (A::Death, 7962), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::SpecialState1, 6898), (A::AlmostBuilt, 6913), (A::Built, 6882), (A::Landing, 6900), (A::LiftOff, 6886), (A::IsWorking, 6884), (A::WorkingToIdle, 6882), (A::Disable, 0)]),
+    script(127, 27088, &[(A::Init, 6915), (A::Death, 6921), (A::Walking, 6921), (A::WalkingToIdle, 6921), (A::SpecialState1, 6921), (A::Landing, 6921), (A::LiftOff, 6921), (A::IsWorking, 6916), (A::WorkingToIdle, 6921), (A::Disable, 6921), (A::Enable, 3618)]),
+    script(128, 26072, &[(A::Init, 6731), (A::Death, 7962), (A::AlmostBuilt, 6736), (A::Built, 6732), (A::Landing, 6738), (A::LiftOff, 8009), (A::IsWorking, 6734), (A::WorkingToIdle, 6732), (A::Disable, 6740), (A::Enable, 1)]),
+    script(129, 26168, &[(A::Init, 6741), (A::Death, 6759), (A::Landing, 6759), (A::LiftOff, 6751), (A::IsWorking, 6749), (A::WorkingToIdle, 8009), (A::Disable, 8009), (A::Enable, 428)]),
+    script(130, 26278, &[(A::Init, 6761), (A::Death, 6767), (A::Landing, 6767), (A::LiftOff, 6767), (A::IsWorking, 6762), (A::WorkingToIdle, 6767), (A::Disable, 6767), (A::Enable, 3618)]),
+    script(131, 26354, &[(A::Init, 6769), (A::Death, 6788), (A::Walking, 6771), (A::WalkingToIdle, 8009), (A::SpecialState1, 6782), (A::WarpIn, 6778), (A::Disable, 8009), (A::Enable, 10426)]),
+    script(134, 27164, &[(A::Init, 6923), (A::Death, 7969), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::SpecialState1, 6942), (A::AlmostBuilt, 6926), (A::Built, 6924), (A::Landing, 6944), (A::LiftOff, 6930), (A::IsWorking, 6928), (A::WorkingToIdle, 6924), (A::Disable, 0), (A::Enable, 10428)]),
+    script(135, 27310, &[(A::Init, 6959), (A::Death, 6966), (A::Walking, 6959), (A::WalkingToIdle, 6959), (A::SpecialState1, 6966), (A::Landing, 6959), (A::LiftOff, 6959), (A::IsWorking, 6959), (A::WorkingToIdle, 6966), (A::Disable, 6966), (A::Enable, 428)]),
+    script(92, 29548, &[(A::Init, 7598), (A::Death, 7616), (A::SpecialState2, 7620), (A::StarEditInit, 7597), (A::Enable, 10430)]),
+    script(93, 29704, &[(A::Init, 7634), (A::Death, 7960), (A::GndAttkInit, 7652), (A::GndAttkRpt, 7652), (A::GndAttkToIdle, 8009), (A::WalkingToIdle, 8009), (A::SpecialState1, 8009), (A::SpecialState2, 7664), (A::Disable, 259), (A::Enable, 10432)]),
+    script(90, 29844, &[(A::Init, 7678), (A::Death, 7683), (A::Walking, 7687), (A::WalkingToIdle, 7681), (A::StarEditInit, 7676), (A::Disable, 1019), (A::Enable, 428)]),
+    script(91, 29958, &[(A::Init, 7710), (A::Death, 7960), (A::GndAttkInit, 7713), (A::GndAttkRpt, 7713), (A::GndAttkToIdle, 8009), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::SpecialState1, 8009), (A::Disable, 99), (A::Enable, 10434)]),
+    script(136, 27452, &[(A::Init, 6980), (A::Death, 7962), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::SpecialState1, 7000), (A::AlmostBuilt, 6986), (A::Built, 6983), (A::Landing, 7002), (A::LiftOff, 6988), (A::IsWorking, 8009), (A::WorkingToIdle, 6984), (A::Disable, 7017)]),
+    script(137, 27612, &[(A::Init, 7018), (A::Death, 7033), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::SpecialState1, 7033), (A::Built, 8009), (A::Landing, 8009), (A::LiftOff, 8009), (A::IsWorking, 7020), (A::WorkingToIdle, 7018), (A::Disable, 7018), (A::Enable, 586)]),
+    script(66, 27714, &[(A::Init, 7035), (A::Death, 7038), (A::GndAttkInit, 7042), (A::AirAttkInit, 7044), (A::GndAttkRpt, 7042), (A::AirAttkRpt, 7044), (A::CastSpell, 7048), (A::GndAttkToIdle, 8009), (A::AirAttkToIdle, 8009), (A::Walking, 7046), (A::WalkingToIdle, 8000), (A::Disable, 1841), (A::Enable, 586)]),
+    script(67, 7818, &[(A::Init, 2518), (A::Death, 2525), (A::Walking, 2529), (A::WalkingToIdle, 2519), (A::Enable, 10436)]),
+    script(68, 27802, &[(A::Init, 7050), (A::Death, 7053), (A::Walking, 7057), (A::WalkingToIdle, 8000), (A::Disable, 1841), (A::Enable, 10438)]),
+    script(69, 27870, &[(A::Init, 7060), (A::Death, 7109), (A::GndAttkInit, 7138), (A::GndAttkRpt, 7139), (A::GndAttkToIdle, 7152), (A::Walking, 7113), (A::WalkingToIdle, 7061), (A::Disable, 7062), (A::Enable, 1)]),
+    script(70, 28130, &[(A::Init, 7153), (A::Death, 7209), (A::GndAttkInit, 7265), (A::AirAttkInit, 7265), (A::GndAttkRpt, 7270), (A::AirAttkRpt, 7270), (A::CastSpell, 7285), (A::GndAttkToIdle, 7280), (A::AirAttkToIdle, 7280), (A::Walking, 7230), (A::WalkingToIdle, 7154), (A::SpecialState1, 7258), (A::Disable, 4358)]),
+    script(71, 28530, &[(A::Init, 7296), (A::Disable, 0), (A::Enable, 0)]),
+    script(72, 28166, &[(A::Init, 7210), (A::Death, 7960), (A::Disable, 0), (A::Enable, 7)]),
+    script(73, 5494, &[(A::Init, 1804), (A::Death, 1809), (A::GndAttkInit, 1809), (A::AirAttkInit, 1809), (A::GndAttkRpt, 1809), (A::AirAttkRpt, 1809), (A::GndAttkToIdle, 1809), (A::AirAttkToIdle, 1809), (A::Walking, 1809), (A::WalkingToIdle, 1809), (A::Disable, 1), (A::Enable, 7960)]),
+    script(74, 5704, &[(A::Init, 1869), (A::Death, 1874), (A::Disable, 10440), (A::Enable, 10442)]),
+    script(75, 28558, &[(A::Init, 7304), (A::Death, 7307), (A::Walking, 7311), (A::WalkingToIdle, 7305), (A::StarEditInit, 7303), (A::Enable, 80)]),
+    script(76, 28714, &[(A::Init, 7342), (A::Death, 7960), (A::GndAttkInit, 7375), (A::AirAttkInit, 7389), (A::GndAttkRpt, 7375), (A::AirAttkRpt, 7389), (A::GndAttkToIdle, 7342), (A::AirAttkToIdle, 7342), (A::Walking, 7344), (A::WalkingToIdle, 7342), (A::Disable, 15), (A::Enable, 3116)]),
+    script(77, 30022, &[(A::Init, 7722), (A::Death, 7778), (A::GndAttkInit, 7817), (A::AirAttkInit, 7817), (A::GndAttkRpt, 7822), (A::AirAttkRpt, 7822), (A::CastSpell, 7837), (A::GndAttkToIdle, 7832), (A::AirAttkToIdle, 7832), (A::Walking, 7782), (A::WalkingToIdle, 7723), (A::SpecialState1, 7810), (A::Disable, 7724), (A::Enable, 1)]),
+    script(78, 28872, &[(A::Init, 7393), (A::Death, 7449), (A::GndAttkInit, 7498), (A::AirAttkInit, 7498), (A::GndAttkRpt, 7503), (A::AirAttkRpt, 7503), (A::GndAttkToIdle, 7522), (A::AirAttkToIdle, 7522), (A::Walking, 7470), (A::WalkingToIdle, 7394), (A::Disable, 4358)]),
+    script(79, 29330, &[(A::Init, 7550), (A::Disable, 0), (A::Enable, 0)]),
+    script(80, 28908, &[(A::Init, 7450), (A::Death, 7960), (A::Disable, 0), (A::Enable, 7)]),
+    script(360, 37926, &[(A::Init, 9984), (A::Death, 10000), (A::CastSpell, 10070), (A::Walking, 10023), (A::WalkingToIdle, 9989), (A::SpecialState1, 10049), (A::Enable, 10444)]),
+    script(361, 38208, &[(A::Init, 10084), (A::Disable, 0), (A::Enable, 0)]),
+    script(81, 29244, &[(A::Init, 7527), (A::Death, 7548), (A::Enable, 128)]),
+    script(82, 29358, &[(A::Init, 7557), (A::Death, 7560), (A::GndAttkInit, 8011), (A::AirAttkInit, 8015), (A::GndAttkRpt, 8011), (A::AirAttkRpt, 8015), (A::GndAttkToIdle, 8000), (A::AirAttkToIdle, 8000), (A::Walking, 7564), (A::WalkingToIdle, 8000), (A::Disable, 1841), (A::Enable, 10446)]),
+    script(84, 29426, &[(A::Init, 7567), (A::Death, 7570), (A::GndAttkInit, 7586), (A::GndAttkRpt, 7586), (A::GndAttkToIdle, 7595), (A::Walking, 7574), (A::WalkingToIdle, 8009), (A::AlmostBuilt, 7578), (A::Disable, 1), (A::Enable, 0)]),
+    script(86, 30368, &[(A::Init, 7848), (A::Death, 7851), (A::GndAttkInit, 8011), (A::GndAttkRpt, 8011), (A::GndAttkToIdle, 8009), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::SpecialState1, 7855), (A::Disable, 1841), (A::Enable, 10448)]),
+    script(87, 30434, &[(A::Init, 7859), (A::Death, 7918), (A::Walking, 7889), (A::WalkingToIdle, 7860), (A::SpecialState1, 7915), (A::Burrow, 7862), (A::UnBurrow, 7876)]),
+    script(88, 30654, &[(A::Init, 7921), (A::Death, 7933), (A::CastSpell, 7925), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::Disable, 10450), (A::Enable, 2794)]),
+    script(89, 30734, &[(A::Init, 7937), (A::Death, 7960), (A::CastSpell, 8009), (A::Walking, 8009), (A::WalkingToIdle, 8009), (A::Disable, 0), (A::Enable, 0)]),
+    script(362, 38242, &[(A::Init, 10093), (A::Death, 10098), (A::GndAttkInit, 8011), (A::AirAttkInit, 10106), (A::GndAttkRpt, 8011), (A::AirAttkRpt, 10106), (A::GndAttkToIdle, 8000), (A::AirAttkToIdle, 8000), (A::Walking, 10102), (A::WalkingToIdle, 10096), (A::Disable, 112), (A::Enable, 677)]),
+    script(138, 30776, &[(A::Init, 7939), (A::Death, 7962), (A::SpecialState1, 7942), (A::SpecialState2, 7944), (A::Disable, 10452), (A::Enable, 10454)]),
+    script(139, 30840, &[(A::Init, 7946), (A::Death, 7962), (A::SpecialState1, 7949), (A::SpecialState2, 7951), (A::Disable, 10456), (A::Enable, 10458)]),
+    script(140, 30904, &[(A::Init, 7953), (A::Death, 7962), (A::SpecialState1, 7956), (A::SpecialState2, 7958), (A::Disable, 0), (A::Enable, 0)]),
+    script(141, 30944, &[(A::Init, 7953), (A::Death, 7962), (A::SpecialState1, 8009), (A::SpecialState2, 8009), (A::Disable, 10460), (A::Enable, 10462)]),
+    script(142, 6812, &[(A::Init, 2216), (A::Disable, 10464), (A::Enable, 0)]),
+    script(143, 6870, &[(A::Init, 2235), (A::Disable, 2), (A::Enable, 10466)]),
+    script(144, 6934, &[(A::Init, 2256), (A::Disable, 2), (A::Enable, 840)]),
+    script(237, 22954, &[(A::Init, 6113), (A::Death, 6116), (A::GndAttkInit, 6116), (A::Disable, 10468), (A::Enable, 1)]),
+    script(238, 23378, &[(A::Init, 6235), (A::Death, 6238), (A::GndAttkInit, 6238), (A::Disable, 10470), (A::Enable, 1)]),
+    script(239, 22580, &[(A::Init, 6009), (A::Death, 6017), (A::GndAttkInit, 6014), (A::Disable, 2), (A::Enable, 6038)]),
+    script(242, 22632, &[(A::Init, 6022), (A::Death, 6038), (A::GndAttkInit, 6027), (A::Disable, 6029), (A::Enable, 2247)]),
+    script(379, 37692, &[(A::Init, 9915), (A::Death, 9931), (A::GndAttkInit, 9920), (A::Disable, 9922), (A::Enable, 2247)]),
+    script(240, 22746, &[(A::Init, 6053), (A::Death, 6061), (A::GndAttkInit, 6058), (A::Disable, 0), (A::Enable, 6069)]),
+    script(378, 37808, &[(A::Init, 9948), (A::Death, 9956), (A::GndAttkInit, 9953), (A::Disable, 0), (A::Enable, 0)]),
+    script(243, 2866, &[(A::Init, 940), (A::Death, 949), (A::GndAttkInit, 8009), (A::Disable, 953), (A::Enable, 0)]),
+    script(246, 5396, &[(A::Init, 1770), (A::Death, 1773), (A::GndAttkInit, 1773), (A::Disable, 519), (A::Enable, 10472)]),
+    script(241, 2610, &[(A::Init, 856), (A::Death, 859), (A::GndAttkInit, 859), (A::Disable, 10474), (A::Enable, 2)]),
+    script(244, 3022, &[(A::Init, 988), (A::Death, 990), (A::Disable, 428), (A::Enable, 10476)]),
+    script(245, 3044, &[(A::Init, 992), (A::Death, 1027), (A::Disable, 2), (A::Enable, 840)]),
+    script(247, 22504, &[(A::Init, 5990), (A::Death, 5998), (A::GndAttkInit, 5995), (A::Disable, 6002), (A::Enable, 428)]),
+    script(248, 22552, &[(A::Init, 6002), (A::Disable, 10478), (A::Enable, 428)]),
+    script(133, 5546, &[(A::Init, 1811), (A::Death, 7960), (A::Disable, 10480), (A::Enable, 1985)]),
+    script(250, 4372, &[(A::Init, 1444), (A::Death, 7960), (A::Disable, 3), (A::Enable, 428)]),
+    script(251, 4246, &[(A::Init, 1399), (A::Death, 7960), (A::Disable, 1414), (A::Enable, 428)]),
+    script(249, 22280, &[(A::Init, 5918), (A::Death, 5925), (A::GndAttkInit, 5922), (A::Disable, 5933), (A::Enable, 428)]),
+    script(292, 23478, &[(A::Init, 6270), (A::Death, 6273), (A::GndAttkInit, 6273), (A::Disable, 2247), (A::Enable, 428)]),
+    script(291, 1372, &[(A::Init, 478), (A::Death, 7960), (A::GndAttkInit, 7960), (A::AirAttkInit, 7960), (A::GndAttkRpt, 7960), (A::AirAttkRpt, 7960), (A::CastSpell, 7960), (A::GndAttkToIdle, 7960), (A::AirAttkToIdle, 7960), (A::Walking, 478), (A::WalkingToIdle, 7960), (A::AlmostBuilt, 7960), (A::Disable, 1), (A::Enable, 7960)]),
+    script(215, 4834, &[(A::Init, 1600), (A::Death, 7960), (A::Enable, 10482)]),
+    script(288, 1858, &[(A::Init, 8009), (A::GndAttkInit, 613), (A::Disable, 7960), (A::Enable, 2)]),
+    script(296, 2468, &[(A::Init, 809), (A::Death, 813), (A::GndAttkInit, 813), (A::Disable, 428), (A::Enable, 10484)]),
+    script(297, 2568, &[(A::Init, 844), (A::Death, 7960), (A::Disable, 0), (A::Enable, 10486)]),
+    script(274, 1904, &[(A::Init, 626), (A::Death, 7960), (A::Disable, 641), (A::Enable, 586)]),
+    script(298, 1970, &[(A::Init, 643), (A::Death, 646), (A::GndAttkInit, 646), (A::Disable, 10488), (A::Enable, 428)]),
+    script(299, 2240, &[(A::Init, 732), (A::Death, 760), (A::Disable, 4), (A::Enable, 428)]),
+    script(374, 33252, &[(A::Init, 8563), (A::Death, 8583), (A::Disable, 10490), (A::Enable, 10492)]),
+    script(300, 2164, &[(A::Init, 711), (A::Death, 7960), (A::Disable, 2), (A::Enable, 172)]),
+    script(301, 2204, &[(A::Init, 722), (A::Death, 730), (A::Disable, 10494), (A::Enable, 2)]),
+    script(330, 2350, &[(A::Init, 771), (A::Disable, 10496), (A::Enable, 788)]),
+    script(331, 2404, &[(A::Init, 788), (A::Disable, 10498), (A::Enable, 10500)]),
+    script(302, 3722, &[(A::Init, 1229), (A::Death, 7960), (A::Disable, 4), (A::Enable, 428)]),
+    script(303, 3680, &[(A::Init, 1217), (A::Death, 7960), (A::Disable, 10502), (A::Enable, 10504)]),
+    script(383, 33438, &[(A::Init, 8628), (A::Death, 7960), (A::Disable, 10506), (A::Enable, 2)]),
+    script(384, 33450, &[(A::Init, 8640), (A::Death, 7960), (A::Disable, 3618)]),
+    script(385, 33462, &[(A::Init, 8652), (A::Death, 7960), (A::Disable, 3619), (A::Enable, 2)]),
+    script(386, 33474, &[(A::Init, 8664), (A::Death, 7960), (A::Enable, 41)]),
+    script(277, 4446, &[(A::Init, 1465), (A::Death, 7960), (A::Disable, 4), (A::Enable, 428)]),
+    script(312, 4746, &[(A::Init, 1574), (A::Death, 1596), (A::Disable, 1)]),
+    script(278, 2088, &[(A::Init, 685), (A::Death, 7960), (A::Disable, 10508), (A::Enable, 428)]),
+    script(285, 5192, &[(A::Init, 1702), (A::Death, 7960), (A::Disable, 4), (A::Enable, 428)]),
+    script(279, 6540, &[(A::Init, 2128), (A::Death, 2149), (A::Disable, 4), (A::Enable, 428)]),
+    script(281, 4894, &[(A::Init, 1605), (A::Death, 7960), (A::Disable, 10510), (A::Enable, 1622)]),
+    script(283, 2684, &[(A::Init, 881), (A::Death, 7960), (A::Disable, 2), (A::Enable, 10512)]),
+    script(284, 4986, &[(A::Init, 1633), (A::Death, 7960), (A::Disable, 10514), (A::Enable, 1650)]),
+    script(254, 5088, &[(A::Init, 1665), (A::Disable, 2), (A::Enable, 840)]),
+    script(289, 31126, &[(A::Init, 8009), (A::Death, 8009), (A::Disable, 8009), (A::Enable, 10516)]),
+    script(304, 4018, &[(A::Init, 1321), (A::Death, 7960), (A::Disable, 7960), (A::Enable, 1)]),
+    script(293, 2826, &[(A::Init, 928), (A::Death, 938), (A::Disable, 3970), (A::Enable, 10518)]),
+    script(294, 2914, &[(A::Init, 953), (A::Death, 974), (A::Disable, 4), (A::Enable, 428)]),
+    script(295, 2982, &[(A::Init, 976), (A::Death, 986), (A::Disable, 8009)]),
+    script(332, 31192, &[(A::Init, 8019), (A::Death, 8021), (A::Disable, 7960), (A::Enable, 8028)]),
+    script(328, 1550, &[(A::Init, 526), (A::Death, 539), (A::Disable, 10520)]),
+    script(329, 1562, &[(A::Init, 525), (A::Death, 539), (A::Disable, 0)]),
+    script(313, 5332, &[(A::Init, 1749), (A::Death, 7960), (A::Disable, 2), (A::Enable, 10522)]),
+    script(290, 4852, &[(A::Init, 1602), (A::Death, 7960), (A::GndAttkInit, 7960), (A::AirAttkInit, 7960), (A::GndAttkRpt, 7960), (A::AirAttkRpt, 7960), (A::CastSpell, 7960), (A::GndAttkToIdle, 7960), (A::AirAttkToIdle, 7960), (A::Walking, 1602), (A::WalkingToIdle, 7960), (A::Disable, 428), (A::Enable, 10524)]),
+    script(162, 5930, &[(A::Init, 1934), (A::Death, 7960), (A::GndAttkInit, 7960), (A::AirAttkInit, 7960), (A::GndAttkToIdle, 7960), (A::AirAttkToIdle, 7960), (A::Walking, 1934), (A::WalkingToIdle, 7960), (A::Disable, 1939), (A::Enable, 428)]),
+    script(370, 33602, &[(A::Init, 8676), (A::Death, 7960), (A::GndAttkInit, 7960), (A::AirAttkInit, 7960), (A::CastSpell, 7960), (A::GndAttkToIdle, 7960), (A::AirAttkToIdle, 7960), (A::Walking, 8676), (A::WalkingToIdle, 7960), (A::Disable, 8681), (A::Enable, 0)]),
+    script(390, 33712, &[(A::Init, 8701), (A::Death, 7960), (A::Disable, 1), (A::Enable, 840)]),
+    script(391, 34318, &[(A::Init, 8917), (A::Death, 7960), (A::Enable, 10526)]),
+    script(392, 33822, &[(A::Init, 8740), (A::Death, 7960), (A::Disable, 1), (A::Enable, 840)]),
+    script(393, 33940, &[(A::Init, 8782), (A::Death, 7960), (A::Disable, 2), (A::Enable, 840)]),
+    script(389, 34076, &[(A::Init, 8831), (A::Death, 7960), (A::Disable, 1), (A::Enable, 840)]),
+    script(394, 34252, &[(A::Init, 8896), (A::Death, 7960), (A::Disable, 1), (A::Enable, 2608)]),
+    script(271, 5768, &[(A::Init, 1886), (A::Death, 1902), (A::Enable, 0)]),
+    script(272, 5732, &[(A::Init, 1876), (A::Death, 1884), (A::Disable, 259), (A::Enable, 10528)]),
+    script(310, 6140, &[(A::Init, 1987), (A::Death, 7960), (A::Disable, 10530), (A::Enable, 428)]),
+    script(309, 6500, &[(A::Init, 2117), (A::Death, 7960), (A::Disable, 0), (A::Enable, 428)]),
+    script(308, 6406, &[(A::Init, 2084), (A::Death, 7960), (A::Disable, 2), (A::Enable, 840)]),
+    script(275, 31238, &[(A::Init, 8028), (A::Death, 7960), (A::Disable, 10532), (A::Enable, 0)]),
+    script(276, 5978, &[(A::Init, 1939), (A::Death, 1946), (A::Disable, 0), (A::Enable, 0)]),
+    script(282, 4948, &[(A::Init, 1622), (A::Death, 7960), (A::Disable, 1), (A::Enable, 428)]),
+    script(324, 1612, &[(A::Init, 542), (A::Death, 555)]),
+    script(325, 1624, &[(A::Init, 541), (A::Death, 555), (A::Disable, 0)]),
+    script(273, 6608, &[(A::Init, 2151), (A::Death, 7960), (A::Disable, 10534), (A::Enable, 1)]),
+    script(253, 4390, &[(A::Init, 1447), (A::Death, 1463), (A::Enable, 0)]),
+    script(311, 6666, &[(A::Init, 2171), (A::Death, 7960), (A::Disable, 2186), (A::Enable, 428)]),
+    script(307, 4064, &[(A::Init, 1334), (A::Death, 7960), (A::Enable, 1)]),
+    script(306, 4122, &[(A::Init, 1353), (A::Death, 1384), (A::Disable, 10536), (A::Enable, 428)]),
+    script(145, 6332, &[(A::Init, 2055), (A::Death, 7960), (A::Disable, 43)]),
+    script(83, 7084, &[(A::Init, 2307), (A::Death, 7960), (A::GndAttkInit, 7960), (A::AirAttkInit, 7960), (A::GndAttkToIdle, 7960), (A::AirAttkToIdle, 7960), (A::Walking, 2307), (A::WalkingToIdle, 7960), (A::Disable, 2312), (A::Enable, 428)]),
+    script(252, 7132, &[(A::Init, 2312), (A::Death, 2344), (A::Disable, 2), (A::Enable, 172)]),
+    script(33, 7228, &[(A::Init, 2346), (A::Death, 7960), (A::Disable, 10538), (A::Enable, 2363)]),
+    script(34, 7282, &[(A::Init, 2363), (A::Death, 7960), (A::Disable, 2), (A::Enable, 840)]),
+    script(314, 4512, &[(A::Init, 1487), (A::Death, 1543), (A::Disable, 428), (A::Enable, 10540)]),
+    script(315, 4662, &[(A::Init, 1545), (A::Death, 7960), (A::Disable, 2), (A::Enable, 840)]),
+    script(286, 5278, &[(A::Init, 1732), (A::Death, 7960), (A::Disable, 10542), (A::Enable, 1749)]),
+    script(305, 6168, &[(A::Init, 1994), (A::Death, 7960), (A::Disable, 1), (A::Enable, 840)]),
+    script(287, 5864, &[(A::Init, 1912), (A::Death, 7960), (A::Disable, 4), (A::Enable, 428)]),
+    script(316, 1424, &[(A::Init, 483), (A::Death, 7960), (A::Disable, 428), (A::Enable, 10544)]),
+    script(318, 3150, &[(A::Init, 1030), (A::Death, 7960), (A::Disable, 428), (A::Enable, 10546)]),
+    script(317, 3256, &[(A::Init, 1068), (A::Death, 7960), (A::Disable, 2), (A::Enable, 10548)]),
+    script(334, 31214, &[(A::Init, 8023), (A::Death, 8026), (A::Disable, 586), (A::Enable, 10550)]),
+    script(388, 38342, &[(A::Init, 10119), (A::Death, 7960), (A::Disable, 0), (A::Enable, 10552)]),
+    script(333, 5824, &[(A::Init, 1904), (A::Death, 1910), (A::Disable, 0), (A::Enable, 428)]),
+    script(319, 3360, &[(A::Init, 1105), (A::Disable, 1120), (A::Enable, 0)]),
+    script(320, 3408, &[(A::Init, 1120), (A::Enable, 0)]),
+    script(280, 7018, &[(A::Init, 2285), (A::Disable, 4), (A::Enable, 428)]),
+    script(321, 2748, &[(A::Init, 901), (A::Disable, 10554), (A::Enable, 840)]),
+    script(411, 34622, &[(A::Init, 9010), (A::Death, 7960), (A::Disable, 10556), (A::Enable, 10558)]),
+    script(326, 1674, &[(A::Init, 558), (A::Death, 583), (A::Disable, 1521), (A::Enable, 10560)]),
+    script(327, 1686, &[(A::Init, 557), (A::Death, 583), (A::Disable, 428), (A::Enable, 10562)]),
+    script(322, 1766, &[(A::Init, 586), (A::Death, 611), (A::Disable, 519), (A::Enable, 10564)]),
+    script(323, 1778, &[(A::Init, 585), (A::Death, 611), (A::Disable, 428), (A::Enable, 10566)]),
+    script(336, 31256, &[(A::Init, 8031), (A::Disable, 0), (A::Enable, 428)]),
+    script(337, 31274, &[(A::Init, 8033), (A::Disable, 1), (A::Enable, 428)]),
+    script(387, 38360, &[(A::Init, 10122), (A::Disable, 51), (A::Enable, 0)]),
+    script(338, 31296, &[(A::Init, 8036), (A::Disable, 8050), (A::Enable, 0)]),
+    script(339, 31344, &[(A::Init, 8050), (A::Disable, 8051), (A::Enable, 10568)]),
+    script(340, 31402, &[(A::Init, 8068), (A::Death, 7960), (A::AlmostBuilt, 8070), (A::StarEditInit, 8072), (A::Disable, 8093), (A::Enable, 8072)]),
+    script(341, 31584, &[(A::Init, 8114), (A::Death, 7960), (A::AlmostBuilt, 8117), (A::StarEditInit, 8120), (A::Disable, 8142), (A::Enable, 8120)]),
+    script(345, 31768, &[(A::Init, 8205), (A::Death, 8239), (A::GndAttkInit, 8207), (A::GndAttkRpt, 8207), (A::GndAttkToIdle, 8009), (A::SpecialState1, 8181), (A::SpecialState2, 8212), (A::AlmostBuilt, 8009), (A::StarEditInit, 8161), (A::Disable, 8212), (A::Enable, 8009)]),
+    script(346, 32040, &[(A::Init, 8242), (A::Death, 7960), (A::GndAttkInit, 8009), (A::GndAttkRpt, 8009), (A::GndAttkToIdle, 8009), (A::SpecialState2, 8246), (A::Disable, 8246), (A::Enable, 428)]),
+    script(347, 32128, &[(A::Init, 8273), (A::Death, 8314), (A::GndAttkInit, 8275), (A::GndAttkRpt, 8275), (A::GndAttkToIdle, 8271), (A::SpecialState1, 8252), (A::SpecialState2, 8295), (A::AlmostBuilt, 8009), (A::StarEditInit, 8252), (A::Disable, 8295), (A::Enable, 8009)]),
+    script(348, 32352, &[(A::Init, 8330), (A::Death, 8350), (A::GndAttkInit, 8334), (A::GndAttkRpt, 8334), (A::GndAttkToIdle, 8009), (A::SpecialState1, 8317), (A::SpecialState2, 8339), (A::AlmostBuilt, 8009), (A::StarEditInit, 8317), (A::Disable, 8339), (A::Enable, 8009)]),
+    script(349, 32504, &[(A::Init, 8367), (A::Death, 8388), (A::GndAttkInit, 8372), (A::GndAttkRpt, 8372), (A::GndAttkToIdle, 8009), (A::SpecialState1, 8353), (A::SpecialState2, 8377), (A::AlmostBuilt, 8009), (A::StarEditInit, 8353), (A::Disable, 8377), (A::Enable, 8009)]),
+    script(350, 32660, &[(A::Init, 8412), (A::Death, 8448), (A::GndAttkInit, 8416), (A::GndAttkRpt, 8416), (A::GndAttkToIdle, 8009), (A::SpecialState1, 8391), (A::SpecialState2, 8428), (A::AlmostBuilt, 8009), (A::StarEditInit, 8391), (A::Disable, 8428), (A::Enable, 8009)]),
+    script(351, 32872, &[(A::Init, 8473), (A::Death, 8510), (A::GndAttkInit, 8478), (A::GndAttkRpt, 8478), (A::GndAttkToIdle, 8009), (A::SpecialState1, 8451), (A::SpecialState2, 8490), (A::AlmostBuilt, 8009), (A::StarEditInit, 8451), (A::Disable, 8490), (A::Enable, 8009)]),
+    script(342, 33088, &[(A::Init, 8513), (A::Enable, 0)]),
+    script(343, 33144, &[(A::Init, 8530), (A::Disable, 428)]),
+    script(344, 33206, &[(A::Init, 8550), (A::Disable, 8583), (A::Enable, 1)]),
+    script(398, 38838, &[(A::Init, 10265), (A::Disable, 68)]),
+    script(396, 38604, &[(A::Init, 10193), (A::Disable, 10570), (A::Enable, 10209)]),
+    script(397, 38658, &[(A::Init, 10209), (A::Disable, 10223), (A::Enable, 0)]),
+    script(399, 38706, &[(A::Init, 10223), (A::Disable, 4), (A::Enable, 428)]),
+    script(400, 38780, &[(A::Init, 10247), (A::Disable, 10248), (A::Enable, 0)]),
+    script(401, 38384, &[(A::Init, 10126), (A::Disable, 428), (A::Enable, 10572)]),
+    script(402, 38418, &[(A::Init, 10134), (A::Disable, 10148), (A::Enable, 0)]),
+    script(403, 38466, &[(A::Init, 10148), (A::Disable, 10574), (A::Enable, 2)]),
+    script(404, 38500, &[(A::Init, 10156), (A::Disable, 2), (A::Enable, 10576)]),
 ];
 
 pub static SCRIPTS_BY_HEADER: [u16; 398] = [

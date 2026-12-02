@@ -15,8 +15,8 @@ so an overflow is caught as a panic. The corpus below is a private folder of 512
 
 | outcome | stock playback | ShieldBattery playback |
 |---|---:|---:|
-| exact to the end | 1341 | 3466 |
-| left the contract | 124 | 155 |
+| exact to the end | 1374 | 3466 |
+| left the contract | 91 | 155 |
 | refused | 32 | 0 |
 | refused as malformed | 6 | 0 |
 
@@ -24,11 +24,10 @@ First departure, by replays it stops first (5086 started):
 
 | reason | replays stopped | median frame | frames after it |
 |---|---:|---:|---:|
-| ai_train_military with defence lists | 177 | 2563 | 894988 |
-| a cheat in a game whose template allows them | 61 | 94 | 165414 |
-| add_trained_nonworker_ai | 12 | 2675 | 29947 |
-| capt_expand | 11 | 1270 | 33302 |
-| ai_unit_was_hit | 6 | 32 | 10646 |
+| ai_train_military with defence lists | 199 | 2555 | 939885 |
+| add_trained_nonworker_ai | 15 | 2659 | 40145 |
+| capt_expand | 13 | 1270 | 42016 |
+| ai_unit_was_hit | 7 | 32 | 13639 |
 | update_ai_player_strength_flags_and_attacks | 6 | 5763 | 21043 |
 | clear_combatdata | 2 | 186 | 11167 |
 | order 0xa0 Guard Post (gated) | 2 | 0 | 3562 |
@@ -39,27 +38,26 @@ Every reason, by replays that reach it at all (a game keeps its first 16):
 
 | reason | replays |
 |---|---:|
-| ai_train_military with defence lists | 219 |
-| add_trained_nonworker_ai | 151 |
+| ai_train_military with defence lists | 217 |
+| add_trained_nonworker_ai | 156 |
 | update_ai_player_strength_flags_and_attacks | 103 |
-| capt_expand | 77 |
-| a cheat in a game whose template allows them | 63 |
-| an AI town's upgrade or tech request | 62 |
-| place_guard | 58 |
-| attack_prepare | 39 |
-| a computer unit's special ability | 37 |
+| capt_expand | 78 |
+| an AI town's upgrade or tech request | 63 |
+| place_guard | 59 |
+| attack_prepare | 40 |
+| a computer unit's special ability | 39 |
 | ai_unit_was_hit | 34 |
 | an AI morph from another unit | 27 |
 | an AI request with prerequisites | 27 |
-| clear_ai_attack_region_states | 24 |
-| attack_do | 23 |
-| placing an AI bunker or turret | 17 |
-| cache_ai_medic | 16 |
-| ai_update_attack_target | 15 |
+| clear_ai_attack_region_states | 23 |
+| attack_do | 22 |
+| cache_ai_medic | 18 |
+| placing an AI bunker or turret | 18 |
+| ai_update_attack_target | 14 |
 | ai_unit_was_hit on a miss | 10 |
 | an AI producer's default army | 7 |
 | an AI's transports and observers | 7 |
-| an AI upgrade, tech, add-on or special request | 4 |
+| an AI upgrade, tech, add-on or special request | 5 |
 | a computer SCV's repair | 3 |
 | junkyard_dog | 3 |
 | order 0xa0 Guard Post (gated) | 3 |
@@ -76,7 +74,6 @@ Every reason, by replays that reach it at all (a game keeps its first 16):
 | give_ai | 1 |
 | max_force | 1 |
 | non-stock data: an AI script's error path | 1 |
-| non-stock data: animation with no entry in its script | 1 |
 | start_areatown | 1 |
 
 Refusals:
@@ -94,4 +91,4 @@ Panics:
 
 none
 
-26093341 frames in 334.9 s on 4 threads: 77907 frames/s in all, 19477 per thread
+26093341 frames in 144.0 s on 28 threads: 181191 frames/s in all, 6471 per thread

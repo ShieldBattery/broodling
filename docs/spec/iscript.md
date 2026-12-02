@@ -317,10 +317,31 @@ the zero-extended 16-bit `b`.
 5. Otherwise the state is reset as in section 3 and the script is stepped once, inline.
 
 The position is the `u16` at `header + 8 + 2 * anim`, with no check against the header's type or
-animation count. An entry of 0 runs `iscript.bin` from offset 0, where opcodes above 0x44 are
-1-byte no-ops; an animation beyond the header's count reads whatever follows it. No stock request
-does either *(inferred)*. A missing script is caught only when the image is created, as a fatal
-error.
+animation count. An entry of 0 runs `iscript.bin` from offset 0; an animation beyond the header's
+count reads whatever follows it as its offset and runs the bytes there. Either way opcodes above
+0x44, and 0x0C, 0x3E and 0x43, are one-byte no-ops (`step_iscript`). A missing script
+is caught only when the image is created, as a fatal error.
+
+**A leak of the file's layout.** Stock data reaches this through a map trigger: Set Doodad State
+asks any unit for Disable (0x18) or Enable (0x1B), and most scripts have neither. A Missile
+Turret's base (iscript 119, type 0x14 with 22 slots) reads Disable's offset from its Init code,
+0x012A, and runs from there: 350 `PlayFrame 0` through the zeros that pad the file, `PlayFrame
+0xFF00`, a skipped byte, `PlayFrame 0x5300`, the no-ops of the next header's magic, a
+`SpriteOverlay` of sprite 0 at y -124, and `Wait 32`. 31 frames later six `TurnClockwise 0x79`
+turn the turret's unit by 0xC8 each and `PlayFrame 0x8400` and a `Wait 32` follow; 32 frames after
+that it falls into another script's code at 0x584, an `EngineSet 0`, `EngineSet 1` loop with
+`Wait 1`, which adds the GRP's frame count (3) to the frameset every second frame, wrapping in 16
+bits, for ever. Witnessed by the scenario `doodad-turret` (`docs/scenarios.md`) to frame 23090,
+past the first wrap.
+
+The engine keeps this as data, not as a second interpreter (`xtask/src/iscript/mod.rs`): the
+generator reads the Disable and Enable slots past each header's count and decodes the path each
+names with the no-op rule, keeping it where it fits the program without overlapping it. Where it
+would overlap (the same zeros at another alignment), a path that only plays frames and skips
+bytes until it reaches an instruction the program holds is kept as a synthetic `PlayFrame` of
+the last frame it set and a `Goto` there; none of those bytes waits, so only that end state is
+seen. Of the 700 such slots 613 are kept; the rest, and any other animation a script lacks, are
+reported (`an animation past its script's count that is not decoded`).
 
 ### 6.2 Starting one on a sprite
 

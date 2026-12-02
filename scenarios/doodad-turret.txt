@@ -1,9 +1,10 @@
 # Set Doodad State on a unit that is no doodad (map-settings.md 4): a Missile Turret of player 0
-# toggled off, which issues Disable Doodad. Its script has no Disable animation, so the game
-# runs iscript.bin from offset 0 (`start_animation`); 16 corpus maps disable a turret this way.
+# toggled off, which issues Disable Doodad. Its script has no Disable animation, so the game runs
+# the bytes its header's slot past the count names (iscript.md 6.1): a sprite at frame 3, six turns
+# at 34, and from 66 a frameset growing by 3 every second frame, which wraps at about 23085.
 map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
 seed 0x5eed
-end 100
+end 23200
 player 0 terran
 unit turret 0x7c 0 1000 208
 location turret 936 144 1064 272

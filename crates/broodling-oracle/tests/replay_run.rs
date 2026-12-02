@@ -153,6 +153,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("ums-4830-run", 27990),
     ("ums-4851-run", 43433),
     ("ums-4931-run", 6703),
+    ("scn-doodad-turret", 23090),
     ("cheat-corpus-3566", 3560),
     ("cheat-corpus-2000", 1995),
     ("scn-cheat-power", 50),

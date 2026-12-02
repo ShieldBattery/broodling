@@ -25,19 +25,24 @@ and cannot be reached with the stock data: only iscript's `AttackMelee` calls it
 Lurker's script (69) has none (the scripts that do are 4, 20, 29, 31, 163 and 372). Neither a
 map nor a replay can change the scripts, so no scenario can stage it.
 
+An animation a script lacks is not non-stock: a map trigger (Set Doodad State) asks any unit for
+Disable or Enable. The paths those reach are decoded (`iscript.md` 6.1) and witnessed by the
+scenario `doodad-turret`; the 87 of 700 that cannot be kept, and any other missing animation,
+report `an animation past its script's count that is not decoded`.
+
 ## Non-stock data
 
 Each of these marks data the stock rules never produce, so only a modified game reaches it. No
 corpus replay reaches any (the soak reports each one by name). A bullet behaviour above 9; a weapon
 past the table; a shield overlay with no offset; a flame step of zero; a flame slot drawn from no
-states; an animation with no entry in its script; a sprite or image id out of range; a script
-running past its last instruction or without stopping (and the same in test mode); Return without
-Call; PlaySoundBetween or WaitRandom with an empty range; PlaySoundRandom with no sounds;
-SetSpawnFrame beyond direction 31; the legal-position search off a walled region; a spell order
-with another animation; ChkLarvaStray with a larva side above 3; a repair target with no build
-gain; no warp texture script; a requirement program past its stream; op 0xFF0D on a unit other than
-a canal; hotkey group 18 of player 7, or a group added to when full; an image ended in its own Init
-or with no script; an overlay offset with no entry; a doodad unit id out of range.
+states; a sprite or image id out of range; a script running past its last instruction or without
+stopping (and the same in test mode); Return without Call; PlaySoundBetween or WaitRandom with an
+empty range; PlaySoundRandom with no sounds; SetSpawnFrame beyond direction 31; the legal-position
+search off a walled region; a spell order with another animation; ChkLarvaStray with a larva side
+above 3; a repair target with no build gain; no warp texture script; a requirement program past its
+stream; op 0xFF0D on a unit other than a canal; hotkey group 18 of player 7, or a group added to
+when full; an image ended in its own Init or with no script; an overlay offset with no entry; a
+doodad unit id out of range.
 
 ## ShieldBattery's logic fixes
 
