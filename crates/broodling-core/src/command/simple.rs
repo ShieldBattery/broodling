@@ -217,6 +217,14 @@ impl Game {
             return;
         };
         *row = core::array::from_fn(|j| ((values >> (2 * j)) & 3) as u8);
+        self.fix_weapon_orders_for_related_targets(player);
+    }
+
+    /// `fix_weapon_orders_for_related_targets`: each of the player's units whose
+    /// order uses weapon targeting drops a target the player is now allied with that is no
+    /// longer an enemy.
+    pub(crate) fn fix_weapon_orders_for_related_targets(&mut self, player: u8) {
+        let p = usize::from(player);
         let mut units = self.query.take();
         units.extend(self.units.player_units(player));
         for &u in &units {

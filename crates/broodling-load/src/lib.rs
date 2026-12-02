@@ -260,6 +260,7 @@ pub fn game_setup_from_replay_with(
             .get(HEADER_USER_SELECT..HEADER_USER_SELECT + 8)
             .ok_or(LoadError::BadReplaySection("header"))?;
         ums.user_select = core::array::from_fn(|p| slots[p] != 0);
+        ums.game_speed = replay.game_speed() as u8;
         (Some(ums), overrides)
     } else {
         (None, None)

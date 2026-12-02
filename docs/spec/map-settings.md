@@ -2,9 +2,8 @@
 
 What a game that uses the map's settings does differently at start: which map sections it
 reads, how they change the per-player tables and the rules fields, which units it creates, and
-how the map's triggers reach the players. `map-init.md` gives the melee path this builds on;
-this spec gives only the differences. The trigger engine itself, waits and the actions come
-with the stages after this one.
+how the map's triggers reach the players and run. `map-init.md` gives the melee path this
+builds on; this spec gives only the differences, and the trigger engine both share.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable; the trigger distribution and
 the EUD classification are only in the 32-bit build's annotations, so their addresses are
@@ -21,15 +20,18 @@ players.
 Inputs: the replay header's players and game template, and the map's `CHK`. Output: the same
 state as `map-init.md`'s, with the map's tables, units and triggers in it.
 
-A game uses map settings when the template's victory condition (header byte 0x89), starting
-units (0x8D) and tournament mode (0x93) are all 0 (`game_uses_map_settings`).
-The game type is never tested: a type 10 game with those bytes set would be a melee game, and
-a game whose header template is all zero uses map settings whatever its type. Six
-ShieldBattery replays of the corpus have such a template; the capture of one
-(`notemplate-sb-zero`) shows the game playing it with map settings: no starting units, no
-starting minerals, and the map's triggers in place of melee's. Such a replay does not hold the
-game that was played, so the loader refuses it as malformed unless its caller opts in
-(`game-start.md` 2.1).
+A game uses map settings when three bytes of the game template, which a replay's header holds
+from 0x81, are all 0 (`game_uses_map_settings`): the victory condition (template
++8, header byte 0x89), the starting units (+0xC, header 0x8D) and the tournament mode (+0x12,
+header 0x93). Nothing else is tested, the game type included: a type 10 game with any of those
+bytes set would be a melee game, and a game whose header template is all zero uses map settings
+whatever its type.
+
+Six ShieldBattery replays of the corpus have an all-zero template, written by a ShieldBattery
+bug that also left out the real seed; such a replay is malformed. The capture of one
+(`notemplate-sb-zero`, which plays it as SC:R does) shows the game playing it with map settings:
+no starting units, no starting minerals, and the map's triggers in place of melee's. The
+loader refuses such a replay as malformed unless its caller opts in (`game-start.md` 2.1).
 
 Starting minerals are the template's resource value (u32 at header 0x98) when its resource type
 (0x8A) is 1, and 0 otherwise; melee replays give 50 through the same rule.
@@ -103,7 +105,7 @@ original upgrades, and research past the 24 original techs, only in a Brood War 
   pass reads it.
 - `UPRP` (0x500): 64 property records of 20 bytes, for Create Unit with Properties.
 - `MRGN`: 255 (or 64) locations of 20 bytes: left, top, right, bottom, string, flags.
-- `TRIG`: a multiple of 2400 bytes; see section 4.
+- `TRIG`: a multiple of 2400 bytes; distributed as section 3 step 5 says.
 - `COLR` (8 bytes): player colours, presentation only.
 
 ## 3. Start
@@ -132,8 +134,8 @@ In the order `init_game_map` and its caller run them:
    order, through its 27 player bytes: byte k of 0 to 7 gives player k if active; 17 gives every
    active player; 18 to 21 give the active players of force k − 17. Copies go to each list's
    head and the list runs from its tail, so each list runs in file order. Melee's victory
-   triggers are not added. Until the trigger engine is built, a game marks itself inexact the
-   first time a map trigger runs.
+   triggers are not added. Each copy keeps the record's flags and current action as the file
+   has them.
 
 ## 4. Orders only map units reach
 
@@ -166,7 +168,83 @@ A game is refused at start, with its reason, when:
 
 A game with a computer player is refused as melee's is, until the computer AI is built.
 
-## 6. Corpus
+## 6. The trigger engine
+
+`step_triggers` runs after the object step, every frame:
+
+1. **Waits** (`update_trigger_timers_and_leaderboard`): for each player 0 to 7
+   whose wait is active and not endless (0xFFFFFFFF), the timer loses the frame's milliseconds
+   (`game_speed_frame_delays`: 167, 111, 83, 67, 56, 48, 42 for speeds 0 to 6, the
+   replay's starting speed). A timer that would reach or pass 0 ends: inactive, 0, and the
+   execution timer is set to 1.
+2. **Leaderboard timer**: reload-or-decrement with period 16.
+3. **Elapsed tick**: reload-or-decrement with period 16. On reload the elapsed seconds (game
+   +0xE608) count one, and a non-zero countdown (+0xE604) not paused (+0xFF5C) counts down one;
+   reaching 0 sets the execution timer to 1.
+4. **Execution timer**: decremented; when it read 0 it reloads to 30 and the lists run. So the
+   lists run every 31 frames from frame 2, and the frame after a wait or countdown ends.
+
+A run clears the victory states, marks the unit-count cache stale, and for each active player
+in `next_active_player_id` order sets the current player and runs its list; then the current
+player is 8 and, if any list was non-empty, the states are resolved (`map-init.md` 3.10).
+
+**One trigger** (`execute_player_triggers`):
+
+1. Flag 8 (done): skipped.
+2. Not running (flag 1 clear): the conditions in order. A disabled one (+0x11 flag 2) is
+   skipped, type 0 ends them, and a type of 24 or more or a false condition fails the trigger,
+   which is left untouched. All held: the current action becomes 0.
+3. Flag 1 is set; flag 2 (ignore Defeat) puts the player's state at 4.
+4. Actions from the current one: a disabled one (+0x1C flag 2) is passed over; type 0 ends
+   them; a type of 60 or more completes without running; an action that does not complete
+   leaves the trigger running at that action, to resume there at the next run without testing
+   its conditions.
+5. Done: a preserved trigger (flag 4) gets action 0 and loses flags 0x51; any other gets flag 8.
+
+**Player groups** (`trigger_for_each_*`; conditions sum over the members, actions apply to each):
+0 to 11 a player; 13 the current player; 14 foes, 15 allies, 16 neutrals: the active players
+other than the current one whose alliance from it is 0, 2 or 1; 17 all players, the active ones
+then 8 to 11; 18 to 21 the active players of force 1 to 4; 22 to 25 none; 26 the active players
+other than the current one not mutually allied for victory with it. A per-player value of
+player 12 or more is 0, and actions write only players below 8.
+
+**Conditions** (comparisons 0 at least, 1 at most, 10 exactly, any other false):
+countdown, elapsed seconds, accumulate (ore, gas or both), kills and deaths (a type, or the men,
+building and factory score rows for 229 to 232, 229 being men and buildings), score (total,
+units, buildings, both, kills, razings, both, custom), opponents, switch (2 set, 3 cleared),
+always, never and the briefing (false). Command and the most and least conditions copy the
+whole map's unit counts into the cache unless it holds them; Command counts every unit for at
+most and completed units otherwise; the most and least conditions compare the current player's
+completed count, kills, score or resources with every active player's.
+
+The location conditions (Bring, Command the Most at, Command the Least at; location 0 is false)
+fill the cache with one location's counts instead, unless it holds them
+(`prepare_trigger_unit_count_cache_for_location`): every count zeroed, then each
+unit whose box meets the location (`find_units_intersecting_rect`, the corners cut to 16 bits)
+counts unless the location's elevation flags exclude it (ground units at low, middle and high
+ground by flags 1, 2, 4; air units by 8, 0x10, 0x20), it is a hallucination or it is a subunit.
+It counts its type, a factory, and men (the men flag, an egg, a cocoon or a lurker egg) or else
+a building. A completed unit also counts its type and its factory and men or building flags as
+completed, and through them its transport's passengers (unchecked), the fighters inside its
+hangar, a carried powerup (a flag as a unit of its own) and a silo's ready missile. A query of
+the other kind refills the cache. Within a run only Kill Unit, Remove Unit, their location forms,
+Move Location and Move Unit mark it stale, so a count can be stale after another action that
+changes units, such as Create Unit (from the 64-bit read; not yet witnessed).
+
+**Actions**: Victory (3), Defeat (2) and Draw (5) set the player's state for a
+human or computer and the result-check timer to 45; Defeat and Draw do not complete while the
+state is 3 or 4. Preserve sets flag 4. Wait: while any wait of the player is active it does not
+complete; its own flag 1 set, it clears it and completes; otherwise it starts the player's wait
+and sets the flag. Transmission is a wait of its time adjusted by its modifier in multiplayer.
+Set Switch (one draw for randomize, bit 7 setting it), Set Countdown Timer (clamped to 0 to
+359999), Pause and Unpause Timer, Set Resources (setting also sets the cumulative count, adding
+adds to it, subtracting stops at 0), Set Deaths (Any unit writes nothing), the leaderboard
+actions (their settings at +0xE618 and a refresh on the next frame) and Set Mission Objectives
+(+0xE5D4) write what they name. Play WAV, Display Text, Minimap Ping, Talking Portrait, the
+speech mutes, Comment and the debug-mode actions touch only the viewer's interface. Every other
+action marks the game inexact.
+
+## 7. Corpus
 
 Of the corpus's 183 Use Map Settings replays, 11 are EUD maps and 30 have a computer slot in the
 map; 17 carry ShieldBattery's `Sbat` section and are captured in its mode. With the six zero-
@@ -177,7 +255,9 @@ EUD map is among them. The common pattern is a few triggers over user-select slo
 flags 1, 14, 15, 15. No replay has a rescuable player; neutral players appear only on two maps
 refused for Transmission.
 
-## 7. Open questions
+## 8. Open questions
 
-- The wait cadence of a Wait action, and how the forced early runs it triggers line up with the
-  frame (the trigger engine's stage).
+- The wait cadence and the forced runs, read from the binary, wait for a capture of a map that
+  waits.
+- Whether a CHK record's flags reach its copies unchanged: `initialize_trigger_runtime` clears
+  flags 0x9 of the copies it finds, but it runs before the map's records are distributed.

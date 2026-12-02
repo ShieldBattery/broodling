@@ -140,9 +140,10 @@ pub struct TriggerCopy {
     pub flags: u32,
     /// The action a running trigger resumes at; 64 once its actions are done.
     pub current_action: u8,
-    /// The current action's flag 1, "wait started": set by a Wait or another waiting action
-    /// while it waits, cleared when it completes.
-    pub wait_started: bool,
+    /// Each action's flag 1, "wait started", bit `i` for action `i`: a Wait or another waiting
+    /// action sets its own when it starts and clears it when it completes. A copy starts with
+    /// the record's.
+    pub started: u64,
 }
 
 impl TriggerCopy {
@@ -153,7 +154,11 @@ impl TriggerCopy {
             body,
             flags: b.flags,
             current_action: b.current_action,
-            wait_started: false,
+            started: b
+                .actions
+                .iter()
+                .enumerate()
+                .fold(0, |m, (i, a)| m | (u64::from(a.flags & 1) << i)),
         }
     }
 }

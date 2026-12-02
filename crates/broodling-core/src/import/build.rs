@@ -69,6 +69,9 @@ impl Game {
             }
         }
         g.triggers.program = program;
+        if let Some(u) = &setup.ums {
+            g.triggers.frame_ms = crate::triggers::frame_ms(u.game_speed);
+        }
         g.start_locations = state.start_locations;
         g.pylon_refresh = state.pylon_refresh;
         g.pathing_exempt = state.pathing_exempt;

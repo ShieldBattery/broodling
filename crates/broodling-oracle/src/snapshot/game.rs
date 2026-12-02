@@ -90,7 +90,10 @@ pub struct GameTables {
     /// `[player][other]`: 0 enemy, 1 allied, 2 allied victory.
     pub alliances: [[u8; PLAYERS]; PLAYERS],
     pub countdown_timer: u32,
+    pub countdown_paused: u32,
     pub elapsed_seconds: u32,
+    pub switches: [u32; 8],
+    pub mission_objectives: [u32; PLAYERS],
     /// Players 0..8.
     pub victory_state: [u8; 8],
     /// The leaderboard block (computers flag, type, location, parameter, goal, string).
@@ -248,6 +251,9 @@ pub(super) fn read(p: &Pools<'_>) -> Result<GameTables, DumpError> {
         force_flags: std::array::from_fn(|i| force_flags[i]),
         alliances: std::array::from_fn(|a| std::array::from_fn(|b| alliances[a * PLAYERS + b])),
         countdown_timer: one(g::COUNTDOWN_TIMER)?,
+        countdown_paused: one(g::COUNTDOWN_PAUSED)?,
+        switches: words::<8>(&game(g::SWITCHES, 32)?),
+        mission_objectives: row12(g::MISSION_OBJECTIVES)?,
         elapsed_seconds: one(g::ELAPSED_SECONDS)?,
         victory_state: eight(g::VICTORY_STATE)?,
         leaderboard: std::array::from_fn(|i| leaderboard[i]),

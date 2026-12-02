@@ -62,11 +62,8 @@ impl Default for BulletHeld {
 /// Game-wide state no built subsystem reads or writes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Held {
-    pub custom_score: [u32; 12],
     pub player_forces: [u8; 8],
     pub force_flags: [u8; 4],
-    pub countdown_timer: u32,
-    pub leaderboard: [u8; 16],
     pub pauses_remaining: [u8; 8],
     pub active_net_players: u8,
     pub player_randomization: [u32; 8],

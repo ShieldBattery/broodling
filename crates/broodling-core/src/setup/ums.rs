@@ -44,8 +44,8 @@ pub struct TechSettings {
 /// A Use Map Settings map's data for its game.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UmsSetup {
-    /// `ums_user_select_slots`: the slots whose `SIDE` race is "user select" (5). They get melee
-    /// starting units and only the map's neutral-flagged units.
+    /// `ums_user_select_slots`: the slots whose race the user picks (a replay's header records
+    /// them). They get melee starting units and only the map's neutral-flagged units.
     pub user_select: [bool; 8],
     /// Game +0xE4C8: each force's flags: 1 random start, 2 allied, 4 allied victory, 8 shared
     /// vision.
@@ -68,4 +68,7 @@ pub struct UmsSetup {
     /// A `TRIG` record reads or writes death counters out of range, the mark of a map made for
     /// SC:R's EUD emulator (`read_chk_trig_section`'s classification).
     pub eud: bool,
+    /// The game speed (0 slowest to 6 fastest), whose frame time the trigger waits count down
+    /// by.
+    pub game_speed: u8,
 }

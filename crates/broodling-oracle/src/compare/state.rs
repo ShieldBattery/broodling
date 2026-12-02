@@ -388,9 +388,54 @@ fn triggers(c: &mut Comparison, g: &Game, s: &Snapshot) {
             u32::from(t.current_player),
             t.result_check_timer,
             t.victory_states,
-            [0u8; 8],
-            [0u32; 8],
+            t.wait_active.map(u8::from),
+            t.wait_timers,
         ),
+    );
+    let m = &s.game;
+    c.check(
+        "trigger.map state",
+        "game",
+        (
+            m.switches,
+            m.countdown_timer,
+            m.countdown_paused != 0,
+            m.custom_score,
+            m.leaderboard,
+            m.mission_objectives,
+        ),
+        (
+            t.switches,
+            t.countdown,
+            t.countdown_paused,
+            t.custom_score,
+            t.leaderboard.bytes(),
+            t.mission_objectives,
+        ),
+    );
+    // The engine keeps no locations in melee, where the game's are zero.
+    let ours = |i: usize| {
+        t.locations.get(i).map_or((0, 0, 0, 0, 0, 0), |l| {
+            (
+                l.left as i32,
+                l.top as i32,
+                l.right as i32,
+                l.bottom as i32,
+                l.string,
+                l.flags,
+            )
+        })
+    };
+    let differ = m
+        .locations
+        .iter()
+        .enumerate()
+        .find(|&(i, l)| (l.left, l.top, l.right, l.bottom, l.unk, l.flags) != ours(i));
+    c.check(
+        "trigger.locations",
+        "game",
+        differ.map(|(i, l)| (i, (l.left, l.top, l.right, l.bottom, l.unk, l.flags))),
+        differ.map(|(i, _)| (i, ours(i))),
     );
     for (p, (theirs, ours)) in d.lists.iter().zip(&t.lists).enumerate() {
         // The dump walks a list from its head; the engine keeps it in run order (from the tail).
@@ -399,14 +444,14 @@ fn triggers(c: &mut Comparison, g: &Game, s: &Snapshot) {
             .rev()
             .map(|n| {
                 let (body, copy) = trigger_record(n);
-                (body, copy.flags, copy.current_action, copy.wait_started)
+                (body, copy.flags, copy.current_action, copy.started)
             })
             .collect();
         let ours: Vec<_> = ours
             .iter()
             .map(|copy| {
                 let body = t.program[usize::from(copy.body)].record_key();
-                (body, copy.flags, copy.current_action, copy.wait_started)
+                (body, copy.flags, copy.current_action, copy.started)
             })
             .collect();
         if theirs.len() != ours.len() || theirs != ours {

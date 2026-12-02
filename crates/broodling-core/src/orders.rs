@@ -18,7 +18,7 @@ mod gas;
 mod gather;
 mod gather_state;
 mod hallucination;
-mod hangar;
+pub(crate) mod hangar;
 pub(crate) mod idle;
 mod instant;
 mod land;

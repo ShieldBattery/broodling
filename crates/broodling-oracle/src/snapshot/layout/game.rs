@@ -63,6 +63,12 @@ pub const ALLIANCES: u32 = 0xe544;
 /// `countdown_timer`, `elapsed_seconds` (u32). Verified: elapsed is `frame / 16` rounded down
 /// once the tick timer has run (906 at 14500).
 pub const COUNTDOWN_TIMER: u32 = 0xe604;
+/// `mission_objectives`: 12 u32 string ids, set by the Set Mission Objectives action.
+pub const MISSION_OBJECTIVES: u32 = 0xe5d4;
+/// `switches`: 256 bits, set by the Set Switch action.
+pub const SWITCHES: u32 = 0xeb50;
+/// `countdown_paused` (u32), set by Pause Timer.
+pub const COUNTDOWN_PAUSED: u32 = 0xff5c;
 pub const ELAPSED_SECONDS: u32 = 0xe608;
 /// `victory_state`: 8 bytes. Unverified: zero (no one won during a capture).
 pub const VICTORY_STATE: u32 = 0xe610;

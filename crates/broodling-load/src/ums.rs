@@ -411,6 +411,7 @@ pub fn read_ums(
         locations,
         triggers: records.into(),
         eud,
+        game_speed: 6,
     };
     Ok((Box::new(ums), overrides))
 }

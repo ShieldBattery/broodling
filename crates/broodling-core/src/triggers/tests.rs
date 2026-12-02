@@ -1,0 +1,240 @@
+use super::program::{Action, Condition, TriggerBody, TriggerCopy};
+use super::trigger_flags as f;
+use crate::setup::player_kind;
+use crate::testkit;
+use std::sync::Arc;
+
+fn melee() -> crate::Game {
+    let mut g = testkit::game();
+    g.players.kinds[0] = player_kind::HUMAN;
+    g.players.kinds[3] = player_kind::HUMAN;
+    g.players.all.buildings[0] = 1;
+    g.players.all.buildings[3] = 1;
+    g.initialize_melee_triggers();
+    g
+}
+
+fn run(g: &mut crate::Game) {
+    g.triggers.execution_timer = 0;
+    g.step_triggers();
+}
+
+/// A list's (Defeat, Victory) copies' run state.
+fn run_states(g: &crate::Game, p: usize) -> [(u32, u8); 2] {
+    let l = &g.triggers.lists[p];
+    assert_eq!(l.len(), 2, "player {p}'s list");
+    [0, 1].map(|i| (l[i].flags, l[i].current_action))
+}
+
+const FRESH: (u32, u8) = (0, 0);
+const FIRED: (u32, u8) = (f::RUNNING | f::DISABLED, 64);
+
+#[test]
+fn melee_lists_copy_melee_trg_in_file_order() {
+    let g = melee();
+    let fresh = |body| TriggerCopy {
+        body,
+        ..Default::default()
+    };
+    assert_eq!(g.triggers.lists[0], vec![fresh(0), fresh(1)]);
+    assert!(g.triggers.lists[1].is_empty());
+}
+
+#[test]
+fn the_timers_follow_the_captured_cycle() {
+    let mut g = melee();
+    let mut runs = Vec::new();
+    for frame in 1..=96u32 {
+        let before = g.triggers.execution_timer;
+        g.step_triggers();
+        if before == 0 {
+            runs.push(frame);
+        }
+    }
+    assert_eq!(runs, vec![2, 33, 64, 95]);
+    // Frame 96's end in the capture: execution 29, tick 15, six seconds.
+    assert_eq!(g.triggers.execution_timer, 29);
+    assert_eq!(g.triggers.tick_timer, 15);
+    assert_eq!(g.triggers.leaderboard_timer, 15);
+    assert_eq!(g.triggers.elapsed_seconds, 6);
+    // polestar-long: 0 at init, 8 after the first run; nothing else written.
+    assert_eq!(g.triggers.current_player, 8);
+    assert_eq!(run_states(&g, 0), [FRESH, FRESH]);
+    assert_eq!(g.triggers.result_check_timer, 0);
+}
+
+#[test]
+fn opponents_and_defeat() {
+    let mut g = melee();
+    assert_eq!(g.opponent_count(0), 1);
+    g.players.alliances[0][3] = 2;
+    assert_eq!(
+        g.opponent_count(0),
+        1,
+        "one-sided allied victory still counts"
+    );
+    g.players.alliances[3][0] = 2;
+    assert_eq!(g.opponent_count(0), 0);
+    let mut g = melee();
+    g.players.all.buildings[3] = 0;
+    run(&mut g);
+    assert_eq!(g.triggers.results, [0, 0, 0, 2, 0, 0, 0, 0]);
+    assert_eq!(g.triggers.victory_states, [0, 0, 0, 2, 0, 0, 0, 0]);
+    assert_eq!(g.triggers.result_check_timer, 45);
+    // The defeated player keeps its list in a replay, its Defeat done.
+    assert_eq!(run_states(&g, 3), [FIRED, FRESH]);
+}
+
+/// anthem-f14195: player 1 leaves at frame 14226 (its list freed), and at the run of frame
+/// 14231 player 0's Victory fires: flags 9, action 64, states [3, 0, ..], timer 45, and
+/// player 0 keeps its list. The next run (14262) clears the states and writes nothing else.
+#[test]
+fn a_leave_then_the_victory() {
+    let mut g = melee();
+    g.command_leave_game(3, 0);
+    assert!(g.triggers.lists[3].is_empty());
+    assert_eq!(g.triggers.results[3], 2);
+    run(&mut g);
+    assert_eq!(g.triggers.victory_states, [3, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(g.triggers.results, [3, 0, 0, 2, 0, 0, 0, 0]);
+    assert_eq!(g.triggers.result_check_timer, 45);
+    assert_eq!(g.triggers.current_player, 8);
+    assert_eq!(run_states(&g, 0), [FRESH, FIRED]);
+    run(&mut g);
+    assert_eq!(g.triggers.victory_states, [0; 8]);
+    assert_eq!(g.triggers.result_check_timer, 45);
+    assert_eq!(run_states(&g, 0), [FRESH, FIRED]);
+}
+
+/// A preserved trigger is rearmed after its actions; one that ignores Defeat holds its
+/// player at 4, and its own Defeat then stops at action 0, running, to resume next run.
+#[test]
+fn preserve_and_ignore_defeat() {
+    let mut g = melee();
+    g.players.alliances[0][3] = 2;
+    g.players.alliances[3][0] = 2;
+    g.triggers.lists[0][1].flags = f::PRESERVE;
+    g.triggers.lists[3][0].flags = f::IGNORE_DEFEAT;
+    g.players.all.buildings[3] = 0;
+    run(&mut g);
+    assert_eq!(run_states(&g, 0)[1], (f::PRESERVE, 0));
+    assert_eq!(run_states(&g, 3)[0], (f::IGNORE_DEFEAT | f::RUNNING, 0));
+    // Player 3's own Victory then overwrites the 4 with 3.
+    assert_eq!(g.triggers.victory_states[..4], [5, 0, 0, 5]);
+}
+
+/// One record for player 0 with an Always condition and these actions.
+fn map_game(actions: &[Action]) -> crate::Game {
+    let mut g = testkit::game();
+    g.players.kinds[0] = player_kind::HUMAN;
+    let mut body = TriggerBody {
+        conditions: [Condition::default(); 16],
+        actions: [Action::default(); 64],
+        flags: 0,
+        players: [0; 27],
+        current_action: 0,
+    };
+    body.conditions[0].condition = 22;
+    body.actions[..actions.len()].copy_from_slice(actions);
+    body.players[0] = 1;
+    g.triggers.program = Arc::from(vec![body]);
+    g.triggers.lists[0] = vec![TriggerCopy::of(&g.triggers.program, 0)];
+    g
+}
+
+fn action(action: u8) -> Action {
+    Action {
+        action,
+        ..Default::default()
+    }
+}
+
+/// A Wait stops its trigger and starts the player's wait; the wait's end sets the execution
+/// timer to 1, so the trigger resumes on the next frame and passes the Wait.
+#[test]
+fn a_wait_ends_and_forces_the_next_run() {
+    let wait = Action {
+        time: 100,
+        ..action(4)
+    };
+    let mut g = map_game(&[wait, action(47)]);
+    run(&mut g);
+    let t = g.triggers.lists[0][0];
+    assert_eq!((t.flags, t.current_action, t.started), (f::RUNNING, 0, 1));
+    assert!(g.triggers.wait_active[0]);
+    assert_eq!(g.triggers.wait_timers[0], 100);
+    // 100 ms is three frames of 42: 58, 16, then done with the timer forced to 1.
+    g.step_triggers();
+    g.step_triggers();
+    assert_eq!(g.triggers.wait_timers[0], 16);
+    g.step_triggers();
+    assert!(!g.triggers.wait_active[0]);
+    assert_eq!(g.triggers.execution_timer, 0);
+    g.step_triggers();
+    let t = g.triggers.lists[0][0];
+    assert_eq!(
+        (t.flags, t.current_action, t.started),
+        (f::RUNNING | f::DISABLED, 64, 0)
+    );
+}
+
+#[test]
+fn switches_and_the_countdown() {
+    let set = Action {
+        param: 37,
+        modifier: 4,
+        ..action(13)
+    };
+    let countdown = Action {
+        time: 2,
+        modifier: 7,
+        ..action(14)
+    };
+    let mut g = map_game(&[set, countdown]);
+    run(&mut g);
+    assert_eq!(g.triggers.switches[1], 1 << 5);
+    assert_eq!(g.triggers.countdown, 2);
+    // The countdown counts game seconds and forces a run when it reaches 0.
+    g.triggers.tick_timer = 0;
+    g.triggers.execution_timer = 20;
+    g.step_triggers();
+    assert_eq!(g.triggers.countdown, 1);
+    g.triggers.tick_timer = 0;
+    g.step_triggers();
+    assert_eq!(g.triggers.countdown, 0);
+    assert_eq!(g.triggers.execution_timer, 0);
+}
+
+#[test]
+fn set_resources_sets_the_cumulative_count_too() {
+    let set = Action {
+        player: 13,
+        param: 500,
+        unit_id: 2,
+        modifier: 7,
+        ..action(26)
+    };
+    let mut g = map_game(&[set]);
+    run(&mut g);
+    let p = &g.players;
+    assert_eq!((p.minerals[0], p.gas[0]), (500, 500));
+    assert_eq!((p.cumulative_minerals[0], p.cumulative_gas[0]), (500, 500));
+}
+
+/// Set Alliance to allied for all players: each entry of the current player's row but its own
+/// becomes 1; the own entry is already 1, so the rest of the row is left as it was.
+#[test]
+fn set_alliance_writes_the_current_players_row() {
+    let ally = Action {
+        player: 17,
+        unit_id: 1,
+        ..action(57)
+    };
+    let mut g = map_game(&[ally]);
+    g.players.kinds[1] = player_kind::HUMAN;
+    run(&mut g);
+    let a = &g.players.alliances;
+    assert_eq!(a[0][..4], [1, 1, 0, 0]);
+    assert_eq!(a[0][8..], [1, 1, 1, 1]);
+    assert_eq!(a[1][0], 0, "only the current player's row");
+}

@@ -9,8 +9,9 @@ use broodling_core::import::TilesImage;
 use broodling_core::list::Slot;
 use broodling_core::players::Players;
 use broodling_core::select::Selections;
-use broodling_core::triggers::Triggers;
+use broodling_core::setup::ums::Location;
 use broodling_core::triggers::program::{ACTIONS, TriggerBody, TriggerCopy};
+use broodling_core::triggers::{CountCache, Leaderboard, Triggers};
 
 /// Score rows that hold the men, building and factory counters (`unit-timers.md` 3.10):
 /// all units, then completed units.
@@ -143,9 +144,10 @@ pub(crate) fn trigger_record(n: &TriggerNode) -> (TriggerBody, TriggerCopy) {
             mask: a.mask,
         };
     }
-    let wait_started = actions
-        .get(usize::from(n.current_action))
-        .is_some_and(|a| a.flags & 1 != 0);
+    let started = actions
+        .iter()
+        .enumerate()
+        .fold(0u64, |m, (i, a)| m | (u64::from(a.flags & 1) << i));
     let body = TriggerBody {
         conditions: n.conditions.map(|c| Condition {
             location: c.location,
@@ -168,16 +170,14 @@ pub(crate) fn trigger_record(n: &TriggerNode) -> (TriggerBody, TriggerCopy) {
         body: 0,
         flags: n.flags,
         current_action: n.current_action,
-        wait_started,
+        started,
     };
     (body, copy)
 }
 
 pub(super) fn triggers(s: &Snapshot) -> Result<Triggers, ConvertError> {
     let t = &s.triggers;
-    if t.wait_active != [0; 8] || t.wait_timers != [0; 8] {
-        return Err(ConvertError("a trigger Wait is running".into()));
-    }
+    let g = &s.game;
     // The image's own program: each distinct record once, in order of first appearance; the
     // import maps it onto the game's. A list is dumped from its head, so it runs reversed.
     let mut program: Vec<TriggerBody> = Vec::new();
@@ -210,6 +210,32 @@ pub(super) fn triggers(s: &Snapshot) -> Result<Triggers, ConvertError> {
         started_active: t.active.map(|a| a != 0),
         all_units_cache: t.all_units_cache.clone().into_boxed_slice(),
         completed_units_cache: t.completed_units_cache.clone().into_boxed_slice(),
+        // Not dumped: the category copies and which counts the caches hold. A run starts by
+        // marking them stale, so only a game imported mid-run would differ.
+        category_cache: [[0; 12]; 6],
+        cache: CountCache::Stale,
+        wait_active: t.wait_active.map(|a| a != 0),
+        wait_timers: t.wait_timers,
+        // The game speed is the setup's: the import sets it.
+        frame_ms: 42,
+        switches: g.switches,
+        countdown: g.countdown_timer,
+        countdown_paused: g.countdown_paused != 0,
+        custom_score: g.custom_score,
+        leaderboard: Leaderboard::from_bytes(g.leaderboard),
+        mission_objectives: g.mission_objectives,
+        locations: g
+            .locations
+            .iter()
+            .map(|l| Location {
+                left: l.left as u32,
+                top: l.top as u32,
+                right: l.right as u32,
+                bottom: l.bottom as u32,
+                string: l.unk,
+                flags: l.flags,
+            })
+            .collect(),
     })
 }
 
@@ -243,11 +269,8 @@ pub(super) fn held(s: &Snapshot) -> Held {
     let g = &s.game;
     let m = &s.misc;
     Held {
-        custom_score: g.custom_score,
         player_forces: g.player_forces,
         force_flags: g.force_flags,
-        countdown_timer: g.countdown_timer,
-        leaderboard: g.leaderboard,
         pauses_remaining: g.pauses_remaining,
         active_net_players: g.active_net_players,
         player_randomization: g.player_randomization,

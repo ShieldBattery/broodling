@@ -54,7 +54,6 @@ fn game(c: &mut Comparison, g: &Game, s: &Snapshot) {
     let h = &g.held;
     let t = &s.game;
     let m = &s.misc;
-    c.check("held.custom score", "game", t.custom_score, h.custom_score);
     c.check(
         "game.main players",
         "game",
@@ -83,20 +82,8 @@ fn game(c: &mut Comparison, g: &Game, s: &Snapshot) {
     c.check(
         "held.game flow",
         "game",
-        (
-            t.countdown_timer,
-            t.leaderboard,
-            t.pauses_remaining,
-            m.is_paused,
-            m.draw_cursor_marker,
-        ),
-        (
-            h.countdown_timer,
-            h.leaderboard,
-            h.pauses_remaining,
-            h.is_paused,
-            h.draw_cursor_marker,
-        ),
+        (t.pauses_remaining, m.is_paused, m.draw_cursor_marker),
+        (h.pauses_remaining, h.is_paused, h.draw_cursor_marker),
     );
     let records: Vec<_> = t
         .players

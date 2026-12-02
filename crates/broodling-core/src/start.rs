@@ -181,7 +181,7 @@ impl Game {
         }
         g.init_game_map(setup);
         match &setup.ums {
-            Some(u) => g.distribute_map_triggers(u.triggers.clone()),
+            Some(u) => g.distribute_map_triggers(u),
             None if matches!(
                 template.victory_condition,
                 victory::MELEE | victory::ONE_ON_ONE

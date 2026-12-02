@@ -144,6 +144,18 @@ impl Recopy for crate::triggers::Triggers {
             started_active,
             all_units_cache,
             completed_units_cache,
+            category_cache,
+            cache,
+            wait_active,
+            wait_timers,
+            frame_ms,
+            switches,
+            countdown,
+            countdown_paused,
+            custom_score,
+            leaderboard,
+            mission_objectives,
+            locations,
         } = self;
         execution_timer.clone_from(&src.execution_timer);
         tick_timer.clone_from(&src.tick_timer);
@@ -161,6 +173,19 @@ impl Recopy for crate::triggers::Triggers {
         started_active.clone_from(&src.started_active);
         all_units_cache.recopy(&src.all_units_cache);
         completed_units_cache.recopy(&src.completed_units_cache);
+        category_cache.clone_from(&src.category_cache);
+        cache.clone_from(&src.cache);
+        wait_active.clone_from(&src.wait_active);
+        wait_timers.clone_from(&src.wait_timers);
+        frame_ms.clone_from(&src.frame_ms);
+        switches.clone_from(&src.switches);
+        countdown.clone_from(&src.countdown);
+        countdown_paused.clone_from(&src.countdown_paused);
+        custom_score.clone_from(&src.custom_score);
+        leaderboard.clone_from(&src.leaderboard);
+        mission_objectives.clone_from(&src.mission_objectives);
+        // Sized by the map at set-up: the same length in every copy of one game.
+        locations.recopy(&src.locations);
     }
 
     fn reserve_like(&mut self, src: &Self) {
@@ -173,11 +198,8 @@ impl Recopy for crate::triggers::Triggers {
 impl Recopy for crate::held::Held {
     fn recopy(&mut self, src: &Self) {
         let Self {
-            custom_score,
             player_forces,
             force_flags,
-            countdown_timer,
-            leaderboard,
             pauses_remaining,
             active_net_players,
             player_randomization,
@@ -185,11 +207,8 @@ impl Recopy for crate::held::Held {
             is_paused,
             draw_cursor_marker,
         } = self;
-        custom_score.clone_from(&src.custom_score);
         player_forces.clone_from(&src.player_forces);
         force_flags.clone_from(&src.force_flags);
-        countdown_timer.clone_from(&src.countdown_timer);
-        leaderboard.clone_from(&src.leaderboard);
         pauses_remaining.clone_from(&src.pauses_remaining);
         active_net_players.clone_from(&src.active_net_players);
         player_randomization.clone_from(&src.player_randomization);
