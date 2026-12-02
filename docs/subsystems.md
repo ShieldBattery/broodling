@@ -455,14 +455,21 @@ corpus).
   are built at map init and recounted every 451 frames, and every cargo deposit adds to the
   player's AI available-resource counters (`gathering.md` 2.5, 1.5); a trigger may run an AI
   script for any player (`map-settings.md` 6). Nothing else of the AI exists in such a game.
-- **Built**: the data model and the start; the first minute of a computer's game: the melee
-  scripts' openings, towns, worker AI and mining, spending and requests, region activation and
-  the region step, and building placement; and the first army: defence training, the military
-  AI and its orders, the reactions to damage, and the attack and harass moves. Computer games
-  start. What is not built is reported by name, and the soak ranks it (`docs/soak.md`).
-- **Open**: the corpus audit (`docs/audit.md`) found the first-minute work diverging silently
-  in 127 of 1815 computer replays, nearly all in the AI's own state. Its numbers are from the
-  engine before the fixes now on main; a re-compare is running.
+- **Built**: the data model and the start, with the computers' alliance where the game allows
+  alliances; the first minute of a computer's game: the melee scripts' openings, towns, worker
+  AI and mining, spending and requests, region activation and the region step, and building
+  placement; and the first army: defence training, the military AI and its orders, the AI attack
+  and harass moves, `capt_expand`, the reactions to damage, and the 360-second strength update
+  up to the attack it would prepare. Not built, and reported by name where a game reaches it:
+  attack waves (`attack_prepare`), spells and special abilities, guard AI (`place_guard`, Guard
+  Post), upgrade and tech requests, bunkers and turrets, transports. The soak ranks them
+  (`docs/soak.md`).
+- **Open**: the corpus audit (`docs/audit.md`) holds the computer games against the real game.
+  Against the engine of the first-army landing, 1686 of 1815 matched to their end and the rest
+  stopped on a named mark, except 28 that diverged silently; each of those 28 is now fixed or
+  marked at its first wrong write, witnessed by a dense capture (`aud-*`). Two of the causes
+  were outside the AI: the region build's seed (`spec/pathfinding.md` 6) and ShieldBattery's
+  harvest collision restore (`spec/live-vs-replay.md` 3.4).
 
 ### Not simulation
 
@@ -571,8 +578,11 @@ countdowns.
   (`is_multiplayer` set, its main-player table, its command dispatch and its logic fixes), since
   that is how the game was played; any other replay plays as stock playback. The mode is the two
   flags the binary tests plus the two ShieldBattery-only fields (`spec/live-vs-replay.md` 5). Every
-  logic fix is built as a named rule (`ruleset.rs` `LogicFix`); none acts in the corpus (`broodling
-  fixes`), so none is witnessed.
+  logic fix is built as a named rule (`ruleset.rs` `LogicFix`). One is witnessed acting: the
+  harvest collision restore, by `aud-4172-f1905` (a computer game). `broodling fixes` measures
+  only replays that start, and computer games started only from the computer AI's first stage,
+  so its earlier report that no fix acts covered human games alone; it now counts the replays it
+  could not measure.
 - **Live play** (the relay's mode, `replay` clear and `multiplayer` set): built as
   `broodling_core::live::LiveGame` (`spec/live-play.md` 6): one network step per call (leaves,
   turns through ShieldBattery's filter, the turn counter, the native sync record), the turn timer,
