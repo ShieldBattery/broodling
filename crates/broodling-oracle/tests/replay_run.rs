@@ -163,6 +163,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-infested-terran", 108),
     ("scn-infest", 206),
     ("scn-map-units", 35),
+    ("scn-ai-guard-replace", 1098),
+    ("scn-ai-guard-return", 300),
     ("scn-victory-none", 35),
     ("scn-ctf-game", 9943),
     ("scn-sudden-death", 131),

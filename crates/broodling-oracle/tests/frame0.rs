@@ -211,6 +211,8 @@ const ENROLLED: &[&str] = &[
     "scn-infested-terran",
     "scn-infest",
     "scn-map-units",
+    "scn-ai-guard-replace",
+    "scn-ai-guard-return",
     "scn-victory-none",
     "scn-ctf-game",
     "scn-sudden-death",

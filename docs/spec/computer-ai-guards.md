@@ -170,7 +170,8 @@ an AI bunker or turret"); a Siege Tank's or other unit's special ability, a dama
 | `aud-4152-f5455`, `aud-4151-f5451`, `aud-4151-f5000` | `place_guard` of two Medics at a town | 5455, 5460, 5460 |
 | `aud-4152-f5460` | every spending turn requesting both Medic guards (kind 2 at 0x32), the Barracks' pending Medic expediting them to `previous_update` 1, and the cycle again | 5810 (then an upgrade request) |
 | `aud-661-f4600` | two Lurker guards from `place_guard` (Zerg, ShieldBattery): their requests with the Hydralisk prerequisite every 76 seconds, and (frames 7139, 7140) the morph path finding no Hydralisk and discarding the request | 7508, the whole game |
+| `scn-ai-guard-replace` | a melee Terran's map Marine guard killed by Wraiths (397: parent cleared, `times_died` 1); the next turn (443) asks for a Marine, kind 2 at 0x32 with the record, `previous_update` 27, beneath the unaffordable Firebat defence requests; a Barracks discards those and starts it (490); a pending Marine then expedites the record to 1 (491); trained (851), the Marine fills the record (parent, home = `other_home`) and keeps its Guard, 0xA0 (852), Computer Return to home (861), arrives (974: Guard, home written, the same point) | 1098, the whole game |
+| `scn-ai-guard-return` | a Use Map Settings computer's map Marine attacking a Vulture in its home region (37); hit (81: previous attacker), the attacker forgotten as it runs (113); chased 210 pixels out of its home's region, Attack Unit sends it home (176: immediate 0xA3 to home); arrives (240: Guard, home written, the same point), 0xA0 (241) | 300, the whole game |
 
-Not yet witnessed by a capture that matches past it: a trained unit filling a request, a
-guard's return (0xA3), a guard dying and being replaced. In the corpus each comes after an
-earlier departure, chiefly "an AI town's upgrade or tech request".
+Both returns arrive exactly at home, so no capture yet shows home moved to a different stopping
+point.

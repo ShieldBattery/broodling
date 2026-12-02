@@ -1,0 +1,15 @@
+# A guard drawn off and sent home (computer-ai-guards.md 7): a Use Map Settings computer's map
+# Marine is a guard at (368, 368). Player 0's Vulture stops in its home region; the guard attacks
+# it and the Vulture answers. Then the Vulture runs east; the guard chases it out of its home's
+# region and 0xC0 pixels, the attacker forgotten and out of range, and Attack Unit sends it home
+# with Computer Return (0xA3); at home it guards again.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 310
+player 0 terran
+player 1 terran computer
+unit guard   0x00 1 368 368
+unit bait    0x02 0 368 640
+at 8 0 select bait
+at 10 0 order 0x06 368 440
+at 80 0 order 0x06 1100 400

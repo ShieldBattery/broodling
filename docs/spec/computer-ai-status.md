@@ -23,15 +23,16 @@ The table is updated with each landing.
 - Reactions to damage (`ai_unit_was_hit`): `a2-3641`, `a2-4325`.
 - Guard AI: requests and expedite `aud-4152-f5460`; Lurker guards with a Hydralisk prerequisite
   and a failed morph `aud-661-f4600`; map guards (Guard, AI Guard 0xA0, Computer AI)
-  `aud-900-f0`, `aud-5105-f0`.
+  `aud-900-f0`, `aud-5105-f0`; a guard killed, requested again and filled by a trained Marine
+  that walks home by Computer Return (0xA3) `scn-ai-guard-replace`; a guard drawn off by an
+  attacker and sent home by Attack Unit's return `scn-ai-guard-return`.
 - Upgrade, tech and add-on requests: `aud-4152-f5811` (an upgrade), `aud-4228-f9295` (a tech),
   `aud-391-f4780`, `aud-391-f4821` (a Machine Shop and its parent's idle order).
 
 **Built without a dedicated witness**: `attack_clear` and `clear_ai_attack_region_states` (with
 no attack launched they change nothing: state 8 is entered only by `attack_prepare` and
 `ai_target_expansion`, both marked); the Observer request (no corpus game reaches it while
-exact); a guard filled by a trained unit, a guard's Computer Return (0xA3), a guard dying and
-being replaced (built from the reading; to be staged as scenarios).
+exact).
 
 **Marks that remain**, by replays of the computer corpus they stop first (`docs/soak.md`): a
 computer unit's special ability 36, a computer unit burrowing 20, `attack_prepare` 19, an AI's

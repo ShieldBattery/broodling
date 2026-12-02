@@ -1,0 +1,36 @@
+# A guard killed and replaced by a trained unit (computer-ai-guards.md 2, 4, 6, 7): a melee
+# Terran computer runs TMCx with its town already built, so the script soon stands at
+# `train 8 marine`; its map Marines are guards. Three Wraiths kill the guard at (128, 500), far
+# enough from the buildings that none is stamped as hit; its record loses the unit and counts a
+# death. The next turn asks for a Marine (kind 2, the record as context); the Firebats the
+# defence asks for above it cost gas the town lacks, so a Barracks discards them and trains it.
+# The trained Marine fills the record and walks home by Computer Return (0xA3).
+# Three SCVs meet the gas-only area's worker limit, so the town asks for no worker; the Refinery
+# is empty, so the gas they bring stays below a Firebat's. Player 0's depot shares the computer's
+# ground, so TMCx takes its ground branch.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 1100
+template 2 subtype=1 victory=1 resources=1 units=0 minerals=50000
+player 0 terran
+player 1 terran computer
+unit start0  0xd6 0 1936 432
+unit depot0  0x6d 0 1936 432
+unit start1  0xd6 1 128 80
+unit cc1     0x6a 1 128 80
+unit depot1  0x6d 1 240 48
+unit depot2  0x6d 1 240 112
+unit ref1    0x6e 1 352 48 resources=0
+unit rax1    0x6f 1 480 112
+unit rax2    0x6f 1 352 144
+unit depot3  0x6d 1 656 48
+unit acad1   0x70 1 592 144
+grid scv     0x07 1 32 160 32 0 3 1
+grid marine  0x00 1 560 320 32 0 3 1
+unit guard   0x00 1 128 500
+unit wraith1 0x08 0 64 1000
+unit wraith2 0x08 0 128 1000
+unit wraith3 0x08 0 192 1000
+at 300 0 select wraith1 wraith2 wraith3
+at 302 0 order 0x0a guard
+at 400 0 order 0x06 112 1500
