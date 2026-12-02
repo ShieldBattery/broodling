@@ -238,5 +238,8 @@ pub fn assert_same(f: &Finder, m: &Model) {
         let in_count = p.iter().filter(|&&v| v != super::NOT_IN).count();
         assert!(in_count == 0 || in_count == 4, "all four or none");
     }
-    assert!(f.marks.iter().all(|&m| m == 0), "marks are clean");
+    assert!(
+        f.marks.iter().all(|m| m.get() < super::LATE),
+        "only the early generations stay"
+    );
 }

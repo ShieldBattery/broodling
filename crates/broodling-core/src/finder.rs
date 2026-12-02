@@ -28,6 +28,10 @@ pub use import::ImportError;
 pub use nearest::Origin;
 
 use crate::list::Slot;
+use std::cell::Cell;
+
+/// The border-query generation from the fourth query on: no stale mark can equal it any more.
+const LATE: u8 = 4;
 
 /// A rectangle `{left, top, right, bottom}` of signed 16-bit values, as every query takes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,8 +86,12 @@ pub struct Finder {
     axes: [Vec<Entry>; 2],
     /// Per unit, the array positions of its `L`, `R`, `T`, `B` entries, or [`NOT_IN`].
     pos: Vec<[u32; 4]>,
-    /// Per unit, the area query's visit mark (spec 4.5). All zero between queries.
-    marks: Vec<u8>,
+    /// Per unit, the queries' shared scratch mark (spec 4.5): zero between queries but for the
+    /// stale generations the first border queries leave (spec 4.6). Cells, so that a border
+    /// query can run inside another search's predicate.
+    marks: Vec<Cell<u8>>,
+    /// The border-query generation while it is 1 to 3, then [`LATE`] (spec 4.6).
+    generation: Cell<u8>,
     max_width: i16,
     max_height: i16,
 }
@@ -98,7 +106,8 @@ impl Finder {
                 Vec::with_capacity(2 * unit_capacity),
             ],
             pos: vec![[NOT_IN; 4]; unit_capacity],
-            marks: vec![0; unit_capacity],
+            marks: vec![Cell::new(0); unit_capacity],
+            generation: Cell::new(0),
             max_width,
             max_height,
         }
@@ -262,6 +271,7 @@ impl crate::recopy::Recopy for Finder {
             axes,
             pos,
             marks,
+            generation,
             max_width,
             max_height,
         } = self;
@@ -270,6 +280,7 @@ impl crate::recopy::Recopy for Finder {
         }
         pos.recopy(&src.pos);
         marks.recopy(&src.marks);
+        generation.clone_from(&src.generation);
         max_width.clone_from(&src.max_width);
         max_height.clone_from(&src.max_height);
     }

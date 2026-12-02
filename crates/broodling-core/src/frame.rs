@@ -67,6 +67,9 @@ impl Game {
 
     /// The first half of [`Self::step_frame`]: the commands, the counter and the object step.
     pub fn step_frame_objects(&mut self, commands: &[PlayerCommand]) {
+        // The border-query generation is followed only until the frame loop starts
+        // (`unit-finder.md` 4.6).
+        self.finder.close_generation_window();
         // The selection history stamp is the network turn counter, which a replay's playback
         // advances once per iteration after the commands: it reads frame + 1 while they run
         // (witnessed: commands of frames 15 and 51 stamped 16 and 52).

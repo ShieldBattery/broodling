@@ -1,64 +1,100 @@
 //! The border query, the area query and the movement sweep (spec 4.1 to 4.3).
 
-use super::{Finder, Rect, X, Y, lower_bound, upper_bound};
+use super::{Finder, LATE, Rect, X, Y, lower_bound, upper_bound};
 use crate::list::Slot;
 
 impl Finder {
     /// Spec 4.1, `find_unit_borders_rect`: units with an x edge in `left..right` whose y range
     /// reaches `top..bottom`, each at the first of its x edges in the range, in x-array order.
     ///
-    /// Clears `out` first. Does not find a unit that spans the x range without an edge in it.
+    /// Clears `out` first. Does not find a unit that spans the x range without an edge in it,
+    /// nor, in a game's third border query, one an area query left a stale mark 3 on (spec 4.6).
     pub fn border_query(&mut self, rect: Rect, out: &mut Vec<Slot>) {
         out.clear();
-        let [xs, ys] = &self.axes;
-        let y_begin = lower_bound(ys, rect.top.into());
-        let y_end = y_begin + ys[y_begin..].partition_point(|e| e.coord < i32::from(rect.bottom));
-        if y_end == y_begin {
+        let g = self.next_generation();
+        let Some((x_begin, x_end, y_begin, y_end)) = self.border_ranges(rect) else {
             return;
-        }
-        let x_begin = lower_bound(xs, rect.left.into());
-        if x_begin >= xs.len() {
-            return;
-        }
-        let x_end = x_begin + xs[x_begin..].partition_point(|e| e.coord < i32::from(rect.right));
-        for e in &xs[x_begin..x_end] {
+        };
+        for e in &self.axes[X][x_begin..x_end] {
             let u = e.unit.index();
-            if self.marks[u] != 0 {
+            if self.marks[u].get() == g {
                 continue;
             }
-            self.marks[u] = 1;
+            self.marks[u].set(g);
             let p = self.pos[u];
             if p[3] as usize >= y_begin && (p[2] as usize) < y_end {
                 out.push(e.unit);
             }
         }
-        for e in &xs[x_begin..x_end] {
-            self.marks[e.unit.index()] = 0;
+        self.settle_marks(g, x_begin, x_end);
+    }
+
+    /// [`Self::border_query`] without a buffer: the same units in the same order, each handed to
+    /// `f`. A unit's first x edge in the range is its left one unless that lies before the range,
+    /// so no mark is needed to skip its second, and the marks are written only once `f` has seen
+    /// every unit; this lets a search run inside another search's predicate (the AI's spell
+    /// scoring inside its nearest-target search).
+    pub fn border_each(&self, rect: Rect, mut f: impl FnMut(Slot)) {
+        let g = self.next_generation();
+        let Some((x_begin, x_end, y_begin, y_end)) = self.border_ranges(rect) else {
+            return;
+        };
+        for (i, e) in self.axes[X].iter().enumerate().take(x_end).skip(x_begin) {
+            let u = e.unit.index();
+            let p = self.pos[u];
+            let left = p[0] as usize;
+            if (i == left || left < x_begin)
+                && self.marks[u].get() != g
+                && p[3] as usize >= y_begin
+                && (p[2] as usize) < y_end
+            {
+                f(e.unit);
+            }
+        }
+        if g < LATE {
+            for e in &self.axes[X][x_begin..x_end] {
+                self.marks[e.unit.index()].set(g);
+            }
         }
     }
 
-    /// [`Self::border_query`] without the marks or a buffer: the same units in the same order,
-    /// each handed to `f`. A unit's first x edge in the range is its left one unless that lies
-    /// before the range, so no mark is needed to skip its second; this lets a search run inside
-    /// another search's predicate (the AI's spell scoring inside its nearest-target search).
-    pub fn border_each(&self, rect: Rect, mut f: impl FnMut(Slot)) {
+    /// The x range `x_begin..x_end` a border query walks and the y range `y_begin..y_end` a
+    /// unit's entries must reach, or `None` when it walks nothing.
+    fn border_ranges(&self, rect: Rect) -> Option<(usize, usize, usize, usize)> {
         let [xs, ys] = &self.axes;
         let y_begin = lower_bound(ys, rect.top.into());
         let y_end = y_begin + ys[y_begin..].partition_point(|e| e.coord < i32::from(rect.bottom));
-        if y_end == y_begin {
-            return;
-        }
         let x_begin = lower_bound(xs, rect.left.into());
-        if x_begin >= xs.len() {
-            return;
+        if y_end == y_begin || x_begin >= xs.len() {
+            return None;
         }
         let x_end = x_begin + xs[x_begin..].partition_point(|e| e.coord < i32::from(rect.right));
-        for (i, e) in xs.iter().enumerate().take(x_end).skip(x_begin) {
-            let p = self.pos[e.unit.index()];
-            let left = p[0] as usize;
-            if (i == left || left < x_begin) && p[3] as usize >= y_begin && (p[2] as usize) < y_end
-            {
-                f(e.unit);
+        Some((x_begin, x_end, y_begin, y_end))
+    }
+
+    /// The generation of the next border query (`find_unit_borders_rect`), counted
+    /// on before it looks at the arrays. The game's counter starts at 0 with the process and
+    /// is never reset; a game is taken to be the process's first (spec 4.6).
+    fn next_generation(&self) -> u8 {
+        let g = self.generation.get().saturating_add(1).min(LATE);
+        self.generation.set(g);
+        g
+    }
+
+    /// Take the generation past 3, so that no stale mark is ever matched again (spec 4.6): once
+    /// the frame loop runs, the cursor's hit test (`decide_cursor_type`) counts the
+    /// game's generation on as well, which the simulation cannot follow.
+    pub fn close_generation_window(&mut self) {
+        self.generation.set(LATE);
+    }
+
+    /// After a border query: from the fourth on, the marks it wrote go back to 0, which no later
+    /// query tells from the game's ever-new generation; the first three stay as the game leaves
+    /// them.
+    fn settle_marks(&self, g: u8, x_begin: usize, x_end: usize) {
+        if g == LATE {
+            for e in &self.axes[X][x_begin..x_end] {
+                self.marks[e.unit.index()].set(0);
             }
         }
     }
@@ -67,7 +103,8 @@ impl Finder {
     /// edges inclusive when the rectangle is narrower than the largest unit (see the spec for the
     /// wider case), in x-array order of each unit's first x edge in the scan range.
     ///
-    /// Clears `out` first. The three passes use the per-unit marks and leave them all zero.
+    /// Clears `out` first. The three passes use the per-unit marks and leave those of the x
+    /// range zero; pass 2 also turns a stale 1 outside it into 3 (spec 4.6).
     pub fn area_query(&mut self, rect: Rect, out: &mut Vec<Slot>) {
         out.clear();
         let (x_end, x_limit) = scan_end(rect.left, rect.right, self.max_width);
@@ -84,23 +121,23 @@ impl Finder {
         for e in &xs[x_begin..x_stop] {
             let u = e.unit.index();
             let low = xs[self.pos[u][0] as usize].coord;
-            self.marks[u] = u8::from(x_limit.is_none_or(|lim| low <= lim));
+            self.marks[u].set(u8::from(x_limit.is_none_or(|lim| low <= lim)));
         }
         // Pass 2: y range, mark 3 where the widened y test passes and the mark is 1.
         for e in &ys[y_begin..y_stop] {
             let u = e.unit.index();
             let low = ys[self.pos[u][2] as usize].coord;
-            if self.marks[u] == 1 && y_limit.is_none_or(|lim| low <= lim) {
-                self.marks[u] = 3;
+            if self.marks[u].get() == 1 && y_limit.is_none_or(|lim| low <= lim) {
+                self.marks[u].set(3);
             }
         }
         // Pass 3: x range again, output marks of 3 and reset every visited mark.
         for e in &xs[x_begin..x_stop] {
             let u = e.unit.index();
-            if self.marks[u] == 3 {
+            if self.marks[u].get() == 3 {
                 out.push(e.unit);
             }
-            self.marks[u] = 0;
+            self.marks[u].set(0);
         }
     }
 

@@ -364,15 +364,43 @@ Further callers wrap these: `find_nearest_unit_with_search_state` (whole map) an
 
 ### 4.5 Visit marks
 
-`unit_query_scratch_marks`: one `u32` per unit index + 1. The border query (4.1) increments a
-global generation counter per query, skipping 0 on wraparound, and marks units with it. The area
-query (4.2) writes 0, 1 and 3 into the same marks and leaves every unit in its x range at 0.
+`unit_query_scratch_marks`: one `u32` per unit index + 1, zeroed by
+`initialize_unit_query_state` when a game sets up its pool. Only the border and area
+queries touch them.
 
-The marks cannot change a result in practice: they are zeroed when a game's unit pool is set up, a
-border query only skips a unit whose mark equals the current generation, and a stale mark equal to
-a future generation needs about 2^32 queries in one process. The one theoretical overlap is that
-the area query can leave a mark of 3 on a unit outside its x range whose stale mark was 1. Nothing
-needs to reproduce the marks.
+- The border query (4.1) increments `unit_border_query_generation` before it looks
+  at the arrays, skipping 0 on wraparound, writes it into the mark of every unit in its x range
+  and skips a unit whose mark already equals it. The marks stay behind.
+- The area query (4.2) writes 0 and 1 in pass 1, turns 1 into 3 in pass 2 and leaves every unit
+  in its x range at 0. Pass 2 also reaches units in its y range outside its x range: a stale 1
+  there becomes 3 and stays.
+
+### 4.6 The generation window
+
+The generation is a process global: 0 at process start, never reset, not saved. A stale 1 exists
+only from the process's first border query, so the marks change a result in one case: **the third
+border query skips a unit whose stale 1 an area query turned into 3** and that no border query,
+nor an area query's x range, has visited since. From the fourth query on no stale mark can equal
+the generation (until it wraps, about 2^32 queries in one process).
+
+Witnessed on `scratch-r19`: placing the Observer, `cloak_unit` → `update_cloak_state`
+→ `find_unit_in_square_with_callback` is generation 1 and marks the Devourer; the Observer's own
+`begin_collision_tracking` area query (`mark_overlapping_units_for_collision_recheck`),
+level with the Devourer but clear of it in x, turns the mark into 3; placing the Dark Templar is
+generation 2, away from the Devourer. At the first early step the Carrier's
+`unit_pick_hangar_fallback_target` is generation 3 and finds no Devourer: no
+Interceptor at frame 0. Without the Observer or the Dark Templar it is generation 1 or 2 and finds
+it. The Carrier is incidental: any unit making the third query can miss a unit so marked, and the
+detection query of a third permanently cloaked unit placed can miss a detector.
+
+broodling follows the generation from game start, taking the game to be the process's first, up
+to 3, through the map's placements and the two early steps. Once the frame loop runs, the cursor's
+hit test (`decide_cursor_type` → `find_unit_for_click` →
+`find_click_candidate_units`) makes border queries the simulation cannot follow, so the
+window is closed at the first frame's commands. Witnessed on `scratch-query-generation`
+(`scenarios/query-generation.txt`): the same layout with the Carrier made by a trigger, its search
+the simulation's third border query at frame 3, launches at once. An imported state starts with
+the window closed.
 
 ## 5. Observability
 
@@ -427,9 +455,12 @@ needs to reproduce the marks.
   order authority and add a coarse grid only to reject empty queries early.
 - Results can go into a fixed scratch buffer of `capacity + 1` per nesting level, or be iterated
   directly where the caller provably does not change the finder. `Finder::border_each` walks a
-  border query (4.1) that way without the marks: a unit's first x edge in the range is its left
-  one unless that lies before the range, so its second is skipped by index alone. The AI's spell
-  scores run it inside a nearest search's predicate (`computer-ai-spells.md` 3.1).
+  border query (4.1) that way, reading the marks but writing them only after the walk: a unit's
+  first x edge in the range is its left one unless that lies before the range, so its second is
+  skipped by index alone. The AI's spell scores run it inside a nearest search's predicate
+  (`computer-ai-spells.md` 3.1), so the marks and the generation are cells.
+- The marks are `u8`: the generation is kept as 1, 2, 3, then 4 for every later query, whose
+  marks go back to 0 after the walk. No later query tells 0 from the game's ever-new generation.
 
 ## 9. Open questions
 

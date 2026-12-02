@@ -1,0 +1,15 @@
+# The unit search's generation (unit-finder.md 4.6): a fresh game process's third border query
+# skips a unit an area query left marked 3. The Observer's detection query at its placement is
+# the first and marks the Devourer 1, the Observer's collision query level with it turns that into
+# 3, the Dark Templar's detection query is the second, and the map's Carrier's fallback target
+# search at the first early step is the third: it misses the Devourer, so the Carrier does not
+# launch at frame 0. Found by a generated scenario (seed 19), reduced.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 19
+end 50
+player 0 zerg
+player 1 protoss
+unit devourer 0x3e 0 70 150
+unit observer 0x54 1 230 150
+unit carrier  0x48 1 290 150 hp=48 hangar=5
+unit dt       0x3d 1 650 150

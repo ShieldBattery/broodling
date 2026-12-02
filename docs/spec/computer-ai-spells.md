@@ -196,9 +196,10 @@ in, of the caster's player, woken from state 0 to 1, then `add_military_ai` forc
 ## 6. Design
 
 The searches run the finder's nearest search with a filter over `&Game`. The area score's
-border query runs inside it as `Finder::border_each`, a read-only walk that yields the same units
-in the same order as `border_query` without the visit marks (a unit's first x edge in the range
-is its left one unless that lies before the range). Dark Swarm's miss chance tests the target
+border query runs inside it as `Finder::border_each`, a walk over `&Finder` that yields the same
+units in the same order as `border_query` and writes the visit marks only after it (a unit's first
+x edge in the range is its left one unless that lies before the range; `unit-finder.md` 4.6).
+Dark Swarm's miss chance tests the target
 against player 11's Dark Swarms directly rather than through an area query, which for a box
 narrower than any unit is the same inclusive intersection (`unit-finder.md` 4.2). Nothing
 allocates.

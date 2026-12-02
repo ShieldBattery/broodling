@@ -30,7 +30,8 @@ impl Finder {
     /// in the finder, the positions of its `L`, `R`, `T` and `B` entries (the per-unit indices of
     /// spec 2.1). Nothing is re-sorted: the arrangement of equal coordinates is kept as given.
     /// The arrays must be sorted, every index must name an entry of its own unit, and every entry
-    /// must be named by exactly one index.
+    /// must be named by exactly one index. The finder starts past the generation window (spec
+    /// 4.6).
     pub fn from_arrays(
         unit_capacity: usize,
         max_width: i16,
@@ -60,6 +61,8 @@ impl Finder {
             }
         }
         let mut f = Self::new(unit_capacity, max_width, max_height);
+        // Arrays carry no marks: the state is taken to be past the generation window.
+        f.close_generation_window();
         // `None` until an edge claims the entry; then whether it is the high edge.
         let mut claimed: [Vec<Option<bool>>; 2] = [vec![None; x.len()], vec![None; y.len()]];
         for &(unit, ps) in indices {

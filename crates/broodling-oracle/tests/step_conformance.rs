@@ -36,8 +36,14 @@ use broodling_oracle::{Dump, Snapshot};
 const EXACT_CLASSES_ALLOWED: &[(&str, &str)] = &[];
 
 /// Exact pairs known to differ, by capture and first frame, each with what is known. They are
-/// open bugs in built code, listed so the ratchet guards every other pair; fix and remove.
-const KNOWN_DIFFERENCES: &[(&str, u32, &str)] = &[];
+/// open bugs in built code, or state a dump does not hold, listed so the ratchet guards every
+/// other pair; fix and remove where it can be fixed.
+const KNOWN_DIFFERENCES: &[(&str, u32, &str)] = &[(
+    "scn-query-third-search",
+    0,
+    "not a bug: the early step's border query misses a unit by the generation's stale marks, \
+         which a dump does not hold, so an import starts with the window closed (unit-finder.md 4.6)",
+)];
 
 /// The fewest equal pairs each capture must give when every pair is checked. Only ever raised.
 const EQUAL_FLOOR: &[(&str, usize)] = &[
@@ -287,6 +293,8 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 31),
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
+    ("scn-query-generation", 32),
+    ("scn-query-third-search", 29),
     ("scn-sap-first-run", 50),
     ("scn-stale-target-addon", 35),
     ("scn-cloak-targeted", 24),

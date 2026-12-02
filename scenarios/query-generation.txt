@@ -1,0 +1,21 @@
+# The border query's generation (unit-finder.md 4.6) with a searcher no map placed. The layout
+# of scratch-r19 without its Carrier: the Observer's detection query at its placement is the
+# process's first border query and marks the Devourer 1, the Observer's own collision query,
+# level with the Devourer but clear of it in x, turns that into 3, and the Dark Templar's
+# detection query is the second. A Carrier the first trigger run creates and gives four
+# Interceptors makes the simulation's third border query at its first order step (frame 3). The
+# game launches on the Devourer there: the frame loop has counted the generation past 3 by then.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 19
+end 50
+player 0 zerg
+player 1 protoss
+unit devourer 0x3e 0 70 150
+unit observer 0x54 1 230 150
+unit dt       0x3d 1 650 150
+location carrier 258 118 322 182          # centred on (290, 150)
+trigger 1
+if 22                                     # Always
+do 44 location=carrier player=13 unit=0x48 mod=1
+do 53 location=carrier player=13 unit=0x48 param=4
+end

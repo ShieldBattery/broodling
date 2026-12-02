@@ -249,6 +249,8 @@ const CHAIN_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 31),
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
+    ("scn-query-generation", 32),
+    ("scn-query-third-search", 0),
     ("scn-sap-first-run", 50),
     ("scn-stale-target-addon", 35),
     ("scn-cloak-targeted", 24),

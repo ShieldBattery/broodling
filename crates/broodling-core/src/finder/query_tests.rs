@@ -149,11 +149,45 @@ fn area_applies_the_same_rules_in_y() {
 }
 
 #[test]
-fn area_leaves_the_marks_clean() {
+fn late_queries_leave_the_marks_clean() {
     let mut f = build(&[(0, bx(10, 20, 0, 5)), (1, bx(30, 40, 0, 5))]);
+    for _ in 0..3 {
+        border(&mut f, Rect::new(100, 0, 150, 5));
+    }
     area(&mut f, Rect::new(0, 0, 50, 5));
     border(&mut f, Rect::new(0, 0, 50, 5));
-    assert!(f.marks.iter().all(|&m| m == 0));
+    assert!(f.marks.iter().all(|m| m.get() == 0));
+}
+
+/// Witnessed on `scratch-r19`: the first border query leaves mark 1, an area query whose y
+/// range but not x range holds the unit turns it into 3, and the third border query, whose
+/// generation is 3, passes over the unit.
+#[test]
+fn the_third_border_query_misses_a_unit_an_area_query_marked() {
+    let mut f = build(&[(0, bx(10, 20, 0, 5)), (1, bx(30, 40, 0, 5))]);
+    let all = Rect::new(0, -1, 50, 6);
+    assert_eq!(border(&mut f, all), [0, 1], "generation 1");
+    assert_eq!(area(&mut f, Rect::new(28, 0, 42, 5)), [1]);
+    assert_eq!(
+        border(&mut f, Rect::new(100, 0, 150, 5)),
+        Vec::<usize>::new()
+    );
+    assert_eq!(border(&mut f, all), [1], "generation 3 skips unit 0");
+    assert_eq!(border(&mut f, all), [0, 1], "generation 4 finds both");
+    // The same through `border_each`, with its marks written after the walk.
+    let mut g = build(&[(0, bx(10, 20, 0, 5)), (1, bx(30, 40, 0, 5))]);
+    g.border_each(all, |_| {});
+    area(&mut g, Rect::new(28, 0, 42, 5));
+    g.border_each(Rect::new(100, 0, 150, 5), |_| {});
+    let mut each = Vec::new();
+    g.border_each(all, |u| each.push(u.index()));
+    assert_eq!(each, [1]);
+    // Once the frame loop runs, the window is closed and the stale 3 is never matched.
+    let mut h = build(&[(0, bx(10, 20, 0, 5)), (1, bx(30, 40, 0, 5))]);
+    border(&mut h, all);
+    area(&mut h, Rect::new(28, 0, 42, 5));
+    h.close_generation_window();
+    assert_eq!(border(&mut h, all), [0, 1]);
 }
 
 #[test]
