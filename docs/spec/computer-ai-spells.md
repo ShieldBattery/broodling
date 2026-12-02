@@ -175,6 +175,16 @@ target is disabled (Lockdown 0x20, Maelstrom 0x6C), parasited by anyone (0x38), 
 plagued (0x3C) or blind (0x6B). Other weapons in the range cast regardless. After the cast step,
 the spell mark (4).
 
+Before that, at the top of each run of the order and again at the iscript's `CastSpell`,
+`spell_order_is_invalid` (`spells.md` 1.4) has a branch of its own for a unit with AI, by order:
+Lockdown and Stasis Field refuse a disabled target, Parasite a parasited one, Irradiate an
+irradiated one, Plague a plagued one, Ensnare an ensnared one, and **EMP Shockwave a target with
+neither 100 energy shown (a non-hallucinated spellcaster) nor 100 shields shown**. A refused
+order stops the unit and idles it with nothing paid and no spell mark. So the EMP search (3),
+which asks only for 200 shields around the candidate, can pick a Zealot (60) that the order then
+refuses; the target mark is gone by the next turn, the search picks it again, and the Vessel's
+chain never reaches Defensive Matrix while that Zealot stands (`scn-ai-spells-v`).
+
 A hallucination's copies of a computer's caster take AI as units it trained
 (`create_hallucination_copy` ends with `add_ai_to_trained_unit(copy, copy)`): military AI for a
 melee computer's Scout copies (`scn-ai-spells-p`). Spawn Broodlings does the same for a caster

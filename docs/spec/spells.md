@@ -127,7 +127,12 @@ the first frame by frame from 12170 to 12260 (approach, cooldown draw, animation
 
 ### 1.4 Validity: `spell_order_is_invalid`
 
-For a human-owned caster, with `T` the order target unit and `(x, y)` the order target position:
+With `T` the order target unit and `(x, y)` the order target position. A caster with AI (Unit
++0x1C8 set) is first tested by its order (`computer-ai-spells.md` 5): Lockdown (0x73) and Stasis
+Field (0x93) are invalid on a disabled `T`, Parasite (0x78) on a parasited one, Irradiate (0x8F)
+on an irradiated one, Plague (0x90) on a plagued one, Ensnare (0x92) on an ensnared one, and EMP
+Shockwave (0x7A) on one with neither 100 energy shown (a non-hallucinated spellcaster) nor 100
+shields shown; with no `T`, all but EMP and Ensnare are invalid. Then, as for any caster:
 
 - **WT = 1:** valid iff `check_weapon_targeting_flags(caster, w, T)`: false for
   `w >= 0x82`; with no `T`, weapons.dat flag 0x40; else not invincible (unit flag 0x04000000),

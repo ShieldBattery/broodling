@@ -735,6 +735,6 @@ fn is_hero(id: u16) -> bool {
 }
 
 /// `unit_is_non_hallucinated_spellcaster`.
-fn nonhallucinated_caster(x: &crate::unit::Unit) -> bool {
+pub(super) fn nonhallucinated_caster(x: &crate::unit::Unit) -> bool {
     flags(x.unit_id.0) & SPELLCASTER != 0 && x.status_flags & status::HALLUCINATION == 0
 }

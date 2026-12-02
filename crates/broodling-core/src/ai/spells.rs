@@ -399,6 +399,38 @@ impl Game {
         }
     }
 
+    /// `spell_order_is_invalid`'s branch for a caster with AI, by order: a target
+    /// already disabled (Lockdown, Stasis Field), parasited by anyone, irradiated, plagued or
+    /// ensnared refuses the spell, and EMP Shockwave refuses one with neither 100 energy shown
+    /// (a non-hallucinated spellcaster) nor 100 shields shown. With no target unit, EMP and
+    /// Ensnare go on to the human tests and the others are refused.
+    pub(crate) fn ai_spell_order_refused(&self, u: Slot) -> bool {
+        let order = self.units[u].order.0;
+        if !matches!(order, 0x73 | 0x78 | 0x7a | 0x8f | 0x90 | 0x92 | 0x93) {
+            return false;
+        }
+        let t = self.units[u].order_target.unit;
+        if t.is_none() {
+            return !matches!(order, 0x7a | 0x92);
+        }
+        let x = &self.units[t];
+        match order {
+            0x73 | 0x93 => crate::timers::is_disabled(x),
+            0x78 => x.parasites != 0,
+            0x8f => x.effects.irradiate != 0,
+            0x90 => x.effects.plague != 0,
+            0x92 => x.ensnare_timer != 0,
+            _ => {
+                let energy =
+                    super::spell_targets::nonhallucinated_caster(x) && x.energy >> 8 >= 100;
+                let shields = broodling_rules::generated::units::SHIELD_ENABLED[x.unit_id.index()]
+                    != 0
+                    && x.shields >> 8 >= 100;
+                !(energy || shields)
+            }
+        }
+    }
+
     /// `order_cast_spell`'s test for a unit with AI: a target already irradiated,
     /// or already under the effect the weapon gives (Lockdown and Maelstrom: disabled;
     /// Parasite: parasited by anyone; Ensnare, Plague, Optical Flare), is given up. The other

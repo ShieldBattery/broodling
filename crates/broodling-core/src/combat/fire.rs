@@ -88,9 +88,13 @@ impl Game {
         }
     }
 
-    /// `spell_order_is_invalid` for a human unit: weapon targeting when the
-    /// order uses it, else the tech's targeting; an order with no tech is valid.
+    /// `spell_order_is_invalid`: for a caster with AI, its own test of the target
+    /// first (`ai_spell_order_refused`); then weapon targeting when the order uses it, else the
+    /// tech's targeting; an order with no tech is valid.
     pub(crate) fn spell_order_is_invalid(&mut self, unit: Slot) -> bool {
+        if self.unit_ai(unit) != crate::ai::UnitAi::None && self.ai_spell_order_refused(unit) {
+            return true;
+        }
         let order = self.units[unit].order.index();
         if orders::USE_WEAPON_TARGETING[order] != 0 {
             // `check_weapon_targeting_flags(unit, weapon, target)`.
