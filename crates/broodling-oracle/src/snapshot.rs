@@ -278,6 +278,20 @@ pub struct UnitSnap {
     pub local: Local<UnitLocal>,
 }
 
+impl UnitSnap {
+    /// Whether the slot has held a unit. The use counter alone does not say: `initialize_unit`
+    /// stores `(counter + 1) & 0x1f`, so a slot's 32nd unit leaves it 0, as in a slot
+    /// never used. `init_units` zeroes the pool, and `initialize_unit` writes the build queue's
+    /// five words to 0xE4 and the position search indices to `u32::MAX`; freeing a unit resets the
+    /// indices to `u32::MAX` again (`end_collision_tracking`). So a slot has held a
+    /// unit when its counter is not 0, its build queue is not all zero (a queue of Marines, id 0,
+    /// is all zero, but only in a live Barracks), or its indices are `u32::MAX`
+    /// (`position_search` is `None`).
+    pub fn held_a_unit(&self) -> bool {
+        self.use_counter != 0 || self.build_queue != [0; 5] || self.position_search.is_none()
+    }
+}
+
 /// One sprite.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct SpriteSnap {
@@ -489,8 +503,8 @@ pub struct Snapshot {
     /// Selections, resources, counters and trigger timers; None for a dump that lacks one of
     /// their ranges.
     pub globals: Option<Globals>,
-    /// The stale records of the free unit slots that have held a unit (use counter not 0), by
-    /// slot: a new occupant observes some of their bytes (`unit-creation.md` 7). Decoded
+    /// The stale records of the free unit slots that have held a unit ([`UnitSnap::held_a_unit`]),
+    /// by slot: a new occupant observes some of their bytes (`unit-creation.md` 7). Decoded
     /// leniently: pointers that do not resolve are `None`, and the order queue is not walked.
     pub free_units: Vec<UnitSnap>,
     /// The stale record of every bullet on the free list, in free-list order (`kernel.md` 4).

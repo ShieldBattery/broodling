@@ -2,8 +2,8 @@
 
 use super::layout as l;
 use super::{
-    FreeCounts, LoneSpriteSnap, Pools, Snapshot, SpriteLine, UnitLists, finder, game, globals,
-    misc, paths, read, tiles, triggers, unit,
+    FreeCounts, LoneSpriteSnap, Pools, Snapshot, SpriteLine, UnitLists, UnitSnap, finder, game,
+    globals, misc, paths, read, tiles, triggers, unit,
 };
 use crate::dump::Dump;
 use crate::error::DumpError;
@@ -87,7 +87,7 @@ impl Snapshot {
         free_slots.sort_unstable();
         let free_units = all(free_slots, |s| unit::unit(&p, s, true))?
             .into_iter()
-            .filter(|u| u.use_counter != 0)
+            .filter(UnitSnap::held_a_unit)
             .collect();
 
         let bullets = all(

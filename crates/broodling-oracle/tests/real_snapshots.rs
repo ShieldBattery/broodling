@@ -6,7 +6,7 @@
 use broodling_oracle::pool::Pool;
 use broodling_oracle::snapshot::layout as l;
 use broodling_oracle::snapshot::{Snapshot, UnitSnap};
-use broodling_oracle::view::UNIT_SIZE;
+use broodling_oracle::view::{UNIT_SIZE, UNIT_USE_COUNTER};
 use broodling_oracle::witness::load_state_dumps;
 use broodling_oracle::{Dump, DumpError};
 use broodling_rules::generated::{flingy, sprites, units};
@@ -35,8 +35,13 @@ fn check_units(s: &Snapshot, out: &mut Problems) {
                 f.exact_position
             ));
         }
-        if u.use_counter == 0 {
-            out.push(format!("{at}: in use with counter 0"));
+        // A live unit can have counter 0: the counter is 5 bits and a slot's 32nd unit wraps it
+        // (`UnitSnap::held_a_unit`). Its record still shows it was initialised.
+        // A Barracks with only Marines (id 0) queued has an all-zero queue.
+        if !u.held_a_unit() && u.unit_id != 111 {
+            out.push(format!(
+                "{at}: in use, but its record was never initialised"
+            ));
         }
         let Some(sprite) = u.sprite.and_then(|sl| s.sprite(sl)) else {
             out.push(format!("{at}: no sprite"));
@@ -407,4 +412,85 @@ fn two_runs_of_one_replay_decode_identically() {
             da.label
         );
     }
+}
+
+/// The bin offset of the unit pool in a dump's csv: ranges are stored back to back in csv order.
+fn unit_pool_offset(csv: &str) -> Option<usize> {
+    let mut offset = 0usize;
+    let mut rows = false;
+    for line in csv.lines() {
+        if line == "name,start,len" {
+            rows = true;
+            continue;
+        }
+        if !rows {
+            continue;
+        }
+        let mut f = line.rsplitn(3, ',');
+        let len = usize::from_str_radix(f.next()?, 16).ok()?;
+        let _start = f.next()?;
+        if f.next()? == "units" && len > 0x10000 {
+            return Some(offset);
+        }
+        offset += len;
+    }
+    None
+}
+
+/// A slot whose use counter wrapped: the counter is 5 bits, so a slot's 32nd unit stores 0
+/// (`UnitSnap::held_a_unit`). No capture holds a slot past its 27th unit, so this takes a real
+/// dump and writes 0 over the counter of one freed slot and one live unit, as a 32nd unit would
+/// leave them: both still decode as used, the freed one with its stale fields.
+#[test]
+fn a_wrapped_use_counter_still_decodes_as_a_used_slot() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/oracle/polestar-long/dumps");
+    let Some(stem) = std::fs::read_dir(&dir).ok().and_then(|d| {
+        d.flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n.starts_with("state-") && n.ends_with("-objects.csv"))
+            .max()
+    }) else {
+        eprintln!("assets/oracle/polestar-long is not present; skipping");
+        return;
+    };
+    let stem = dir.join(stem.trim_end_matches(".csv"));
+    let csv = std::fs::read_to_string(stem.with_extension("csv")).expect("csv");
+    let bin = std::fs::read(stem.with_extension("bin")).expect("bin");
+    let before = Snapshot::read(&Dump::parse(&csv, bin.clone()).expect("dump")).expect("decodes");
+    let freed = before
+        .free_units
+        .iter()
+        .find(|u| u.use_counter != 0)
+        .expect("a freed slot that has held a unit")
+        .clone();
+    let live = before
+        .units
+        .iter()
+        .find(|u| u.use_counter != 0 && u.build_queue != [0; 5])
+        .expect("a live unit")
+        .clone();
+    let pool = unit_pool_offset(&csv).expect("the unit pool");
+    let mut wrapped = bin;
+    for slot in [freed.slot, live.slot] {
+        wrapped[pool + slot * UNIT_SIZE as usize + UNIT_USE_COUNTER as usize] = 0;
+    }
+    let after = Snapshot::read(&Dump::parse(&csv, wrapped).expect("dump")).expect("decodes");
+    let f = after
+        .free_units
+        .iter()
+        .find(|u| u.slot == freed.slot)
+        .expect("the wrapped freed slot is decoded");
+    assert_eq!(
+        UnitSnap {
+            use_counter: freed.use_counter,
+            ..f.clone()
+        },
+        freed
+    );
+    let l = after
+        .units
+        .iter()
+        .find(|u| u.slot == live.slot)
+        .expect("the wrapped live unit is decoded");
+    assert!(l.use_counter == 0 && l.held_a_unit());
 }
