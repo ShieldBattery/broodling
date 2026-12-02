@@ -217,6 +217,11 @@ impl Game {
             0x7f => self.order_nuke_unit(unit),
             0x80 => self.order_nuke_ground(unit),
             0x19 => self.order_drone_start_build(unit),
+            0x1b => self.order_infest(unit),
+            0x1d => self.order_infest_inside(unit),
+            0x0f => self.order_being_infested(unit),
+            0x86 => self.order_sap_unit(unit),
+            0x87 => self.order_sap_location(unit),
             0x46 => self.order_drone_land(unit),
             0x2b => self.order_building_morph(unit),
             0x2e => self.order_build_nydus_exit(unit),
@@ -360,7 +365,8 @@ impl Game {
             0x7d => self.order_nuke_launch(unit),
             0x61 => self.order_powerup(unit),
             0x11 => self.order_flag_dropped(unit),
-            o @ (0x1d | 0x96 | 0x97) => {
+            0x1d => self.order_infest_inside(unit),
+            o @ (0x96 | 0x97) => {
                 self.mark_inexact(Inexact::Order {
                     site: "hidden",
                     order: o,

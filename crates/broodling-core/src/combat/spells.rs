@@ -6,7 +6,7 @@
 use super::fire::Hit;
 use crate::cadence::VisionCountdown;
 use crate::finder::Rect;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::unit::{max_energy, status};
@@ -161,15 +161,28 @@ impl Game {
         }
     }
 
-    /// `apply_irradiate_damage_tick`: a burrowed unit hurts only itself; otherwise
-    /// the border query of half-size 160 around it, in its order.
+    /// `apply_irradiate_damage_tick`: a burrowed unit hurts only itself; a loaded
+    /// one every passenger of its transport, slot by slot (`unit_has_loaded_unit_matching`),
+    ///with no distance; otherwise the border query of half-size 160 around it, in
+    /// its order.
     fn irradiate_damage_tick(&mut self, unit: Slot) {
         if self.units[unit].status_flags & status::BURROWED != 0 {
             return self.irradiate_damage(unit, unit);
         }
         if self.units[unit].status_flags & status::LOADED != 0 {
-            // later: `unit_has_loaded_unit_matching` over the transport's passengers.
-            return self.mark_inexact(Inexact::Unsupported("irradiate inside a transport"));
+            let t = self.units[unit].connected;
+            if t.is_none() {
+                return;
+            }
+            let n = usize::from(units::SPACE_PROVIDED[self.units[t].unit_id.index()]);
+            for i in 0..n {
+                // Each slot read as it is reached: a passenger killed by an earlier one is gone.
+                let p = self.passenger(t, i);
+                if p.is_some() {
+                    self.irradiate_damage(p, unit);
+                }
+            }
+            return;
         }
         let p = self.unit_pos(unit);
         let rect = Rect::new(
@@ -189,7 +202,7 @@ impl Game {
 
     /// `irradiate_damage_callback(u, irradiated)`: an organic non-building that is
     /// not a Larva, Egg or Lurker Egg, not burrowed unless it is the irradiated unit, and within
-    /// 32 of it, takes `(damage << 8) / cooldown` of weapon 0x22, credited as the irradiate was.
+    /// 32 of it unless that is loaded, takes `(damage << 8) / cooldown` of weapon 0x22, credited as the irradiate was.
     fn irradiate_damage(&mut self, u: Slot, irradiated: Slot) {
         let t = &self.units[u];
         let flags = units::SPECIAL_ABILITY_FLAGS[t.unit_id.index()];
@@ -197,7 +210,8 @@ impl Game {
             || flags & BUILDING != 0
             || matches!(t.unit_id.0, 0x23 | 0x24 | 0x61)
             || (t.status_flags & status::BURROWED != 0 && u != irradiated)
-            || !self.units_within(irradiated, u, IRRADIATE_REACH)
+            || (self.units[irradiated].status_flags & status::LOADED == 0
+                && !self.units_within(irradiated, u, IRRADIATE_REACH))
         {
             return;
         }

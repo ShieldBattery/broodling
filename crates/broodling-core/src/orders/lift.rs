@@ -120,9 +120,9 @@ impl Game {
         let p = self.unit_pos(unit);
         self.set_facing_target(unit, Point::new(p.x, p.y.wrapping_sub(LIFT_HEIGHT)));
         if self.units[unit].unit_id.0 == 0x82 {
-            self.mark_inexact(Inexact::Unsupported(
-                "an Infested Command Center lifting off",
-            ));
+            // `update_creep_spread_for_unit`: an Infested Command Center's creep starts to
+            // recede, its result unused.
+            self.unit_recession(unit);
         }
         self.units[unit].order = LIFTING_OFF;
     }

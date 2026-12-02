@@ -1,0 +1,31 @@
+# A worker waiting at a mineral field when its disable ends (end_unit_disable_effect,
+# resume_waiting_worker_gathering_if_resource_idle): two SCVs share a field; the one
+# waiting is locked down, the one mining is moved away, which releases the field past the
+# disabled waiter; when the lockdown ends the waiter takes the field at once. A second pair, left
+# alone, shows the control: a waiter whose field is still held stays waiting.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 1150
+player 0 terran
+tech 0 0x01                               # Lockdown
+unit cc       0x6a 0 160 240
+unit field    0xb0 11 352 240 resources=1500
+unit a        0x07 0 300 200
+unit b        0x07 0 300 280
+unit field2   0xb0 11 352 112 resources=1500
+unit c        0x07 0 300 80
+unit d        0x07 0 300 150
+unit ghost    0x01 0 500 240 energy=200
+at 8  0 select a
+at 9  0 rightclick field
+at 10 0 select b
+at 11 0 rightclick field
+at 12 0 select c
+at 13 0 rightclick field2
+at 14 0 select d
+at 15 0 rightclick field2
+at 40 0 select ghost
+at 41 0 order 0x73 b                      # Lockdown on the waiter
+at 44 0 order 0x73 d queued               # and on the control's waiter
+at 80 0 select a
+at 81 0 order 0x06 300 360                # the holder moves away

@@ -1,0 +1,24 @@
+# A Queen infesting a Command Center (spells.md 3.7, order_infest, order_infest3
+# (unnamed), complete_unit_infestation): the Command Center, at 40% of its hit
+# points, trains an SCV with another queued; the Queen right-clicks it (Infest, 0x1B), goes inside
+# (0x1D) and the Command Center becomes an Infested Command Center of the Queen's player, its queue
+# refunded to that player; the Queen comes out. Then the new owner trains an Infested Terran.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 210
+player 0 zerg
+player 1 terran
+unit cc    0x6a 1 640 208 hp=40
+unit queen 0x2d 0 480 208
+unit lord  0x2a 0 200 80                  # an Overlord, for the Infested Terran's supply
+trigger all
+if 22                                     # Always
+do 26 player=13 param=500 unit=2 mod=7    # Set Resources: 500 minerals and gas each
+end
+at 8  1 select cc
+at 9  1 raw 1f 07 00                      # Train SCV
+at 10 1 raw 1f 07 00                      # and another, queued
+at 12 0 select queen
+at 14 0 rightclick cc                     # Infest
+at 200 0 select cc
+at 202 0 raw 1f 32 00                     # Train Infested Terran

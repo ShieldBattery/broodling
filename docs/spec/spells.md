@@ -623,7 +623,8 @@ or mechanical, not invincible.
 
 `unit_can_be_infested(cc)`: completed, type 0x6A (Command Center), and `(displayed
 hp × 100) / displayed max < 50` (signed; max is units.dat hp >> 8, or the displayed hp if that is
-0, or 1). No owner test here.
+0, or 1). No owner test here, nor in `check_tech_targeting(0x0C)` or right-click action 2: an
+allied Command Center, or a lifted one, can be infested. No energy and no tech.
 
 - **0x1B** (`order_infest`, gated), on the Queen: state 0: no target → begin next; not infestable
   → error, begin next; `set_unit_move_target_unit` succeeds → state 1. State 1: at its move target
@@ -640,13 +641,29 @@ hp × 100) / displayed max < 50` (signed; max is units.dat hp >> 8, or the displ
   0x1000).
 - **0x0F** (`complete_unit_infestation`, gated), on the command center: no target
   (the Queen) or no longer infestable → begin next (clearing 0x1000). State 0: state 2, remaining
-  build time 3, return. Then each gate decrements it, finishing on the gate that reads 0: detach
-  the add-on; rally target = itself; `record_unit_death_statistics(cc, queen's player)`; counters
-  out, type becomes the units.dat infestation type (0x82), counters in; `unit_changing_player(cc,
-  queen's player)`; secondary order 0x17; build queue and order queue cleared; a landed building
-  starts WorkingToIdle forced; an overlay above the main image from a per-type table when below
-  0x3E7; hp set to the new type's maximum; begin next (clearing 0x1000). *(The ownership change
-  and counter calls are named, not read in detail.)*
+  build time 3, return. Then each gate decrements it, finishing on the gate that reads 0
+  (the field is left at 0xFFFF), in this order: detach the add-on (to player 11); rally target =
+  itself, its position kept; `record_unit_death_statistics(cc, queen's player)`; counters out, the
+  type alone set to the units.dat infestation type (0x82; no transform: sprite, images, flingy and
+  collision stay the Command Center's), counters in; `unit_changing_player(cc, queen's player,
+  1)`; `set_sprite_player_chain`; secondary order 0x17, written unconditionally; build queue and
+  order queue cleared; a landed building starts WorkingToIdle forced; the construction image of
+  0x82 (101) as an overlay above the main image; hp set to the new type's maximum; its buttons;
+  begin next (clearing 0x1000), which issues 0x17. Two consequences the game keeps: the queue is
+  cleared after the owner changes, so every queued unit is refunded in full to the infester; and
+  the unit in production, like an add-on under construction, is left as it was, incomplete and its
+  old owner's. Witnessed by the scenario `infest`.
+- **An Infested Command Center** idles on 0x17, trains Infested Terrans through the ordinary
+  secondary 0x26, and lifting off starts its creep receding (`update_creep_spread_for_unit` in
+  `order_liftoff`).
+- **The Infested Terran** attacks with 0x86 (`order_sap_unit`) or 0x87
+  (`order_sap_location`): move in, then within the Suicide weapon's outer splash (60)
+  of the target or point set the target to itself, SpecialState1 forced (its script fires weapon
+  0x36 and signals the order at once), mark it not interruptible, and on the signal kill it as
+  self-destructed. A unit target it cannot attack sends it moving there (0x06). Attack-move
+  reaches 0x86 through acquisition; a plain Attack (0x0A) keeps 0x0A, and its attack animation,
+  whose entry in the script is 0, runs the file from offset 0 (`iscript.md` 6.1). Witnessed by the
+  scenario `infested-terran`.
 
 ### 3.8 Corrosive acid (acid spores)
 
@@ -812,10 +829,6 @@ lone sprite 0x16C have no drawing instruction. Bullet Init scripts draw as `weap
   charge only; a caster with no charge overlay is inferred.
 - `find_unit_placement_near_point` for broodlings uses the caster's type and air flag: confirm in
   a capture that a broodling can spawn on an air-free but ground-blocked point.
-- Infestation completion: the full effect of `unit_changing_player`, the overlay table
-   and the rally write.
-- Whether `unit_can_be_infested`'s lack of an owner test is covered elsewhere (requirements of
-  0x1B, or the right-click resolver's tech check).
 - Which column is orders.dat "keep target while disabled" in the generated table (`unknown_9` by
   position; 0xB0 has it set).
 - Witnesses wanted: a stim timing, an irradiate recast, an ensnare with several units (draw

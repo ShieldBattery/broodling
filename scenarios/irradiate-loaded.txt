@@ -1,0 +1,44 @@
+# Irradiate on a unit inside a transport (spells.md, apply_irradiate_damage_tick,
+# unit_has_loaded_unit_matching): the tick hits every organic passenger of the
+# transport, whatever its distance, and nothing outside it. Three stations, each an irradiated
+# unit loaded beside others: a Marine into a Dropship holding a Marine and a Medic, with an enemy
+# Zergling beside it; a Vulture into a Dropship holding a Marine (the mechanical carrier takes
+# nothing, its fellow takes the tick); a Marine into a Bunker holding a Marine.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 120
+player 0 terran
+player 1 zerg
+tech 0 0x07                               # Irradiate
+unit a        0x00 0 200 240
+unit b        0x00 0 260 300
+unit medic    0x22 0 290 300
+unit ship     0x0b 0 300 240
+unit ling     0x25 1 330 200
+unit vulture  0x02 0 560 240
+unit d        0x00 0 620 300
+unit ship2    0x0b 0 660 240
+unit f        0x00 0 900 240
+unit e        0x00 0 960 300
+unit bunker   0x7d 0 1000 240
+unit v1       0x09 0 200 120 energy=100
+unit v2       0x09 0 560 120 energy=100
+unit v3       0x09 0 900 120 energy=100
+at 8  0 select b medic
+at 9  0 rightclick ship                   # both load
+at 10 0 select d
+at 11 0 rightclick ship2
+at 12 0 select e
+at 13 0 rightclick bunker
+at 14 0 select v1
+at 15 0 order 0x8f a                      # Irradiate
+at 16 0 select v2
+at 17 0 order 0x8f vulture
+at 18 0 select v3
+at 19 0 order 0x8f f
+at 40 0 select a
+at 41 0 rightclick ship
+at 42 0 select vulture
+at 43 0 rightclick ship2
+at 44 0 select f
+at 45 0 rightclick bunker

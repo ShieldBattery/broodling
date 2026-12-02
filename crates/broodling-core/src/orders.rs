@@ -21,6 +21,7 @@ mod gather_state;
 mod hallucination;
 pub(crate) mod hangar;
 pub(crate) mod idle;
+mod infest;
 mod instant;
 mod land;
 mod lift;

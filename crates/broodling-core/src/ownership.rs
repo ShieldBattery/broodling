@@ -313,7 +313,7 @@ impl Game {
 
     /// `unit_changing_player(unit, q, 1)`: counters, the player lists, stale
     /// weapon targets, power, the turret and speed upgrades, and a carried flag.
-    fn unit_changing_player(&mut self, unit: Slot, q: u8) {
+    pub(crate) fn unit_changing_player(&mut self, unit: Slot, q: u8) {
         if self.units[unit].player == q {
             return;
         }

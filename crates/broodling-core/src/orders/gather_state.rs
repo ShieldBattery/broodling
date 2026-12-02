@@ -311,6 +311,30 @@ impl Game {
         })
     }
 
+    /// `resume_waiting_worker_gathering_if_resource_idle(W)`, as a disable ends: a
+    /// worker waiting at a resource no one holds (its holder left while the waiter was disabled,
+    /// which `release_resource` skips) leaves the queue, drops its queued 0x59 and takes it.
+    pub(crate) fn resume_waiting_worker(&mut self, w: Slot) {
+        let u = &self.units[w];
+        let r = u.worker.harvest_target;
+        if crate::timers::is_disabled(u)
+            || r.is_none()
+            || broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS
+                [self.units[r].unit_id.index()]
+                & 0x2000
+                == 0
+            || u.worker.is_harvesting != 0
+            || self.units[r].resource.has_awaiting_workers != 0
+            || !matches!(u.order.0, 0x52 | 0x56)
+            || u.order_state != 2
+        {
+            return;
+        }
+        self.unlink_waiter(r, w);
+        self.remove_first_queued(w, broodling_rules::OrderId(0x59));
+        self.try_begin_gathering(w, r);
+    }
+
     /// `try_begin_resource_gathering(W, R)`.
     fn try_begin_gathering(&mut self, w: Slot, r: Slot) -> bool {
         if self.units[r].resource.has_awaiting_workers != 0 {

@@ -584,7 +584,10 @@ closed form at the current frame.
 ## 6. Differences from OpenBW (1.16.1)
 
 - **Irradiate inside a transport**: SC:R damages every passenger of the transport, itself
-  included, with no range check. OpenBW damages only the transport.
+  included, with no range check (`unit_has_loaded_unit_matching`, slot by slot, each
+  read as it is reached), and nothing outside it; a mechanical carrier takes nothing but still
+  hurts its organic fellows. OpenBW damages only the transport. Witnessed by the scenario
+  `irradiate-loaded` (Dropships and a Bunker).
 - **0x36** gets the speed flag as well as the cooldown flag; OpenBW gives only the cooldown.
   **0x30**'s speed flag depends on a game-struct byte; OpenBW has no case for it.
 - **`kill_unit`** also sets order flag bit 0x01 and removes the unit from the computer AI.

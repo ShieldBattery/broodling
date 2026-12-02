@@ -469,9 +469,9 @@ reason it stays.
 
 | Mark | Reached by | Status |
 |---|---|---|
-| Order 0x1B (gated): Infestation | a Queen right-clicking a Command Center it can infest | open |
-| "irradiate inside a transport" | Irradiate on a unit that is then loaded | open |
-| "a waiting worker leaving a disable" | Stasis, Lockdown or Maelstrom on a worker waiting at a resource | open |
+| Order 0x1B (gated): Infestation | a Queen right-clicking a Command Center it can infest | built: Infest, the Queen inside, the Command Center's change and the Infested Terran's sap orders (`spells.md` 3.7); scenarios `infest`, `infested-terran` |
+| "irradiate inside a transport" | Irradiate on a unit that is then loaded | built (`unit-timers.md` 6); scenario `irradiate-loaded` |
+| "a waiting worker leaving a disable" | Stasis, Lockdown or Maelstrom on a worker waiting at a resource | built (`gathering.md` 1.4); scenario `waiting-worker-disabled` |
 | "status effects on a two-unit egg" | a spell on a Zergling or Scourge egg | open |
 | "cancelling a unit other than a building" | Cancel Train on a Nuclear Silo building a missile | open |
 | "a hallucinated Reaver" | Hallucination on a Reaver | open |
@@ -493,9 +493,11 @@ reason it stays.
 | NonStock "a Drone or building order with nothing queued" | a targeted Drone Land or Drone Build to a Drone with nothing queued | stays marked; the real game's behaviour is recorded privately |
 
 **Unsettled** (reachability unknown): Cloak issued with `LogicFix::OrderQueueLimits` off
-(`orders.rs`); an animation past a script's count that is not decoded (`iscript/anim.rs`); the
-legal-position search off a walled region (`movement/pathing.rs`); stale weapon targets on an
-owner change (`unit/transform.rs`).
+(`orders.rs`); the legal-position search off a walled region (`movement/pathing.rs`); stale weapon
+targets on an owner change (`unit/transform.rs`). The fourth, an animation a script lacks
+(`iscript/anim.rs`), is reachable in normal play (an Infested Terran given a plain Attack) and
+built for every entry of 0 and for SpecialState1 past a count (`iscript.md` 6.1); any other slot
+past a count is still reported.
 
 **What a live game drops from a player's turn**, for comparison: ShieldBattery's walk stops at the
 first unknown id, zero length or truncated command; its filter drops a command naming a tag outside

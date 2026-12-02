@@ -3,7 +3,7 @@
 //! the disable end.
 
 use crate::finder::Rect;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::{orders, units};
@@ -264,16 +264,11 @@ impl Game {
         if let Some(i) = image {
             self.image_set_animation(i, Animation::Death);
         }
-        let u = &self.units[unit];
-        // `resume_waiting_worker_gathering_if_resource_idle` acts only on a
-        // worker waiting in 0x52 or 0x56 state 2.
-        if !crate::timers::is_disabled(u)
-            && matches!(u.order.0, 0x52 | 0x56)
-            && u.order_state == 2
-            && u.worker.harvest_target.is_some()
-        {
-            self.mark_inexact(Inexact::Unsupported("a waiting worker leaving a disable"));
+        // `unit_is_worker`.
+        if units::SPECIAL_ABILITY_FLAGS[self.units[unit].unit_id.index()] & 0x8 != 0 {
+            self.resume_waiting_worker(unit);
         }
+        // After the resume, so it overrides whatever that set.
         self.units[unit].order_wait = 15;
     }
 }

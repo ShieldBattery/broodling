@@ -321,7 +321,9 @@ Follow if the rally unit belongs to the same player, else Move to the rally
   is a resource container, `is harvesting` is clear, the resource's `has active gatherer` is 0,
   W's order is 0x52 or 0x56, and W's order state is 2. It then unlinks W from the waiting list,
   removes the first queued 0x59 and calls `try_begin_resource_gathering` (2.1). The new 0x57 or
-  0x53 body therefore first runs 16 frames later, not the next frame.
+  0x53 body therefore first runs 16 frames later, not the next frame. Normal play reaches it
+  when the holder leaves the patch while the waiter is disabled; witnessed by the scenario
+  `waiting-worker-disabled`.
 
 ### 1.5 Extraction and deposit
 

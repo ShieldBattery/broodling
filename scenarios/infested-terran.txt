@@ -1,0 +1,24 @@
+# What follows infestation: an Infested Terran attacking a Marine (Sap Unit, 0x86,
+# order_sap_unit), another attack-moving to a point (Sap Location, 0x87,
+# order_sap_location), each moving in range and detonating its Suicide weapon; and an
+# Infested Command Center lifting off, which starts its creep receding (order_liftoff);
+# a third given Sap Location directly. An Infested Terran attacking with Attack (0x0A) runs its
+# script's GndAttkInit, whose entry is 0, from the file's offset 0 (iscript.md 6.1).
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 110
+player 0 zerg
+player 1 terran
+unit sap      0x32 0 200 200
+unit point    0x32 0 200 300
+unit marine   0x00 1 360 200
+unit icc      0x82 0 800 200
+unit ground   0x32 0 500 360
+at 8  0 select sap
+at 10 0 order 0x0a marine                 # Attack: Sap Unit
+at 12 0 select point
+at 14 0 order 0x0e 400 300                # Attack Move: Sap Location
+at 16 0 select icc
+at 18 0 raw 2f 20 03 c8 00                # Lift Off at (800, 200)
+at 20 0 select ground
+at 22 0 order 0x87 600 360                # Sap Location, as a targeted order
