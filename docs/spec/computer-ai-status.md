@@ -2,8 +2,8 @@
 
 What of the computer player the engine builds and what it witnesses, and what it leaves marked.
 The data, the start, the frame step and the regions are in `computer-ai.md`; the other parts are
-in `computer-ai-scripts.md`, `computer-ai-towns.md`, `computer-ai-placement.md`,
-`computer-ai-military.md` and `computer-ai-guards.md`.
+in `computer-ai-scripts.md`, `computer-ai-towns.md`, `computer-ai-abilities.md`,
+`computer-ai-placement.md`, `computer-ai-military.md` and `computer-ai-guards.md`.
 
 ## 1. Built, witnessed, and marked
 
@@ -28,19 +28,33 @@ The table is updated with each landing.
   attacker and sent home by Attack Unit's return `scn-ai-guard-return`.
 - Upgrade, tech and add-on requests: `aud-4152-f5811` (an upgrade), `aud-4228-f9295` (a tech),
   `aud-391-f4780`, `aud-391-f4821` (a Machine Shop and its parent's idle order).
+- A unit's own abilities (`computer-ai-abilities.md` 3): the Shield Battery's recharge
+  `aud-3860-f5550`; Lurkers burrowing by the race tail `aud-3943-f10910`; Attack Fixed Range's
+  Attack Move `aud-5097-f11780`; the burrowed preamble `aud-4692-f13000`, `aud-4692-f13040`;
+  Spider Mines, a guard tank's siege, a damaged Goliath and Dropship following the repair SCV
+  (and its repair), a Zergling burrowing, retargeting while burrowed and unburrowing
+  `scn-ai-abilities`; Carrier and Reaver fighters and the hangar idle orders' 0x9C
+  `scn-ai-abilities-p2`.
 
 **Built without a dedicated witness**: `attack_clear` and `clear_ai_attack_region_states` (with
 no attack launched they change nothing: state 8 is entered only by `attack_prepare` and
 `ai_target_expansion`, both marked); the Observer request (no corpus game reaches it while
-exact).
+exact); the Comsat's turn (a spell cast with no case for it: nothing).
 
-**Marks that remain**, by replays of the computer corpus they stop first (`docs/soak.md`): a
-computer unit's special ability 36, a computer unit burrowing 20, `attack_prepare` 19, an AI's
-spell cast 9, placing an AI bunker or turret 6, `clear_combatdata` 2, `send_suicide` 2, then
-single replays: a computer Comsat or Nuclear Silo, a computer SCV's repair, an AI town's units
-migrating, an AI's supply with a disabled unit, `attack_do`, scoring a loaded transport as an AI
-target, `start_areatown`; and the region states 1, 2, 8, 9 and "an AI's transport requests"
-(reached by no replay first).
+**Built, still reporting for want of a witness** (`computer-ai-abilities.md`): "a computer
+Arbiter's assist", "a computer transport unloading" (Overlord, Dropship, Shuttle), "a computer
+Siege Tank's mode" (the race tail; also a sieged tank's attack), "a computer Nuclear Silo" (the
+silo's turn and Nuke Train's 0x9C), "a trigger ordering a computer guard", "a worker with guard or
+building AI as a repair SCV".
+
+**Marks that remain**, by replays of the computer corpus they stop first (1815 started; 519 stock
+and 1220 ShieldBattery games exact to the end): `attack_do` 27, `attack_prepare` 20, an AI's
+spell cast 11, placing an AI bunker or turret 6, then `ai_attack_prepare`, `clear_combatdata`,
+`send_suicide` and `start_ai_expansion_script_for_town` 2 each, then single replays: an AI town's
+units migrating, an AI's supply with a disabled unit, scoring a loaded transport as an AI target,
+`start_areatown`; and the region states 1, 2, 8, 9 and "an AI's transport requests" (reached by
+no replay first). Of the abilities' marks only "a computer Arbiter's assist" is reached at all
+(one replay, after another mark).
 
 ## 2. Not built
 
@@ -69,13 +83,9 @@ name of `computer-ai-scripts.md` 5.4).
   computer Wraith scoring a detector", "an AI harass move's slowest unit" (flag 0x20), "a
   computer transport hit while loaded", "an AI requesting detection".
 - **Unit AI**: "an AI town's units migrating"
-  (`ai_town_try_migrate_and_recycle` with another town to take them), "a damaged computer machine
-  seeking an SCV", "a computer Siege Tank's mode", "a computer unit burrowing", "a computer
-  unit's cloak", "a computer Overlord unloading", "a computer unit's special ability" (a
-  Dropship at full hit points and a Shuttle are built: `computer-ai-guards.md` 8), "a damaged
-  computer Dropship", "a computer transport unloading", "an AI detector's region", "assigning an
-  AI detector", "an AI unit fetching a transport", "a computer Comsat or Nuclear Silo", "an AI
-  unit's burrowed preamble" (`do_next_queued_order` for a burrowed unit with AI and a queue).
+  (`ai_town_try_migrate_and_recycle` with another town to take them), "a computer unit's cloak"
+  (a cloaked unit's decloak: only a cast cloaks one), "an AI detector's region", "assigning an
+  AI detector", "an AI unit fetching a transport".
 - **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that
   never waits", "an AI script's error path", "an AI opcode in a game without AI data", "a
   computer building with guard or military AI hit", "a guard opcode for a player past the
@@ -87,10 +97,8 @@ takes it, and the rest runs as for a human:
 
 - "update_ai_air_focus_for_unit", only for a computer's unit under four acid spores or more or an
   Interceptor, as read;
-- a computer's Carrier ("a computer Carrier's idle order") and Reaver ("a computer Reaver's idle
-  order"), its Nuclear Silo ("a computer Nuclear Silo"), its SCV's repair order ("a computer SCV's
-  repair") and a transport's unload ("a computer transport's failed unload", "a computer
-  transport's early unload").
+- a transport's unload ("a computer transport's failed unload", "a computer transport's early
+  unload").
 
 **Built, with no mark.** The combat orders' branches for a unit with AI and the computer's
 target-ignore test (`computer-ai-military.md` 5.5); `unit_was_hit` for a victim with AI, on a hit

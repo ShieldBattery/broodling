@@ -1,0 +1,39 @@
+# A computer's units using their own abilities on Computer AI turns (computer-ai-abilities.md):
+# a melee Terran computer runs TMCx with its town already built, as in ai-guard-replace; its map
+# units are guards, which go to Computer AI (0x9C) once at home. Stations, apart:
+# - a Vulture lays a Spider Mine near an owned or important town region (Medieval Man makes every
+#   tech usable: a melee game takes no tech settings from the map);
+# - a Siege Tank with guard AI and Tank Siege Mode sieges;
+# - a damaged Goliath, and a damaged Dropship, follow the town's repair SCV;
+# - a Zergling with Burrowing burrows at home, retargets while burrowed, and unburrows to attack
+#   player 0's Marine when it comes near.
+# Player 0's depot shares the computer's ground, so TMCx takes its ground branch.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 900
+template 2 subtype=1 victory=1 resources=1 units=0 minerals=50000
+player 0 terran
+player 1 terran computer
+cheats
+unit start0  0xd6 0 1936 432
+unit depot0  0x6d 0 1936 432
+unit start1  0xd6 1 128 80
+unit cc1     0x6a 1 128 80
+unit depot1  0x6d 1 240 48
+unit depot2  0x6d 1 240 112
+unit ref1    0x6e 1 352 48 resources=0
+unit rax1    0x6f 1 480 112
+unit rax2    0x6f 1 352 144
+unit depot3  0x6d 1 656 48
+unit acad1   0x70 1 592 144
+grid scv     0x07 1 32 160 32 0 3 1
+unit vulture 0x02 1 300 320
+unit tank    0x05 1 560 320
+unit goliath 0x03 1 160 420 hp=40
+unit dropship 0x0b 1 240 520 hp=40
+unit ling    0x25 1 760 360
+unit bait    0x00 0 1500 400
+at 4 0 raw 12 00 10 00 00                # Medieval Man: every tech usable (a melee game
+                                          # takes no tech settings from the map)
+at 8 0 select bait
+at 400 0 order 0x06 820 380

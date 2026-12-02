@@ -283,8 +283,13 @@ So under `farms_notiming` supply is asked for only when it has run out.
 ### 2.8 Producers: `ai_try_progress_spending_request(unit)`
 
 A unit with building AI runs this from its 0x9C turn (3.3); true reloads its timer to 45, false
-to 3. An Overlord first takes a patrol leg when it stands at its move target (3.7); a Comsat or
-Silo has its own branch (not built). A rich player (over 1500 minerals and gas) first asks an
+to 3. An Overlord first takes a patrol leg when it stands at its move target (3.7). A Comsat calls
+`ai_spell_cast(unit, 0)`, which has no case for it: nothing. A Nuclear Silo, below the limit for
+the Nuclear Missile (`ai_unit_limit_reached`), of its race (else error 0x19), with the missile's
+requirements met and affordable, queues one (`prepare_ai_build_unit`, slot kind 8, no context),
+takes immediate Nuke Train (0x7C) and secondary 0x26 (if changed); Nuke Train gives a silo with
+AI immediate 0x9C when its missile completes (built, reporting "a computer Nuclear Silo": no
+witness). Then the request as for any building. A rich player (over 1500 minerals and gas) first asks an
 idle producer for a unit (not built). Then, by the top request's kind. **A retry after a
 discard never gives the result**: the call that discards returns its own value.
 
@@ -565,19 +570,9 @@ With the 9-frame gate (wait 8), a reload of 15 acts every 18 frames, 45 every 45
 
 ### 3.4 Special abilities and race tails
 
-`ai_try_special_ability_by_unit_type`: a cloakable unit in secondary 0x6D, an
-Overlord carrying units, Vultures, tanks, Arbiters, Carriers, Reavers and Shield Batteries have
-their own branches (not built). A Dropship at full hit points (displayed) and a Shuttle go to the
-nearest town region (`ai_try_retreat_to_nearest_town_region`, true ends the turn), else unload
-if loaded (not built), else have none; a damaged Dropship follows a unit in its AI search bounds
-(not built; witnessed for the full one in `aud-900-f0`, frame 0). Missile Turret, Spore and Sunken Colony and
-Photon Cannon take immediate 0x12 (Tower Guard) and end the turn; every other type has none.
-
-Then the tails, as read: a damaged mechanical non-worker of a Terran type (`unit_race`, not its
-owner's race), not in an AI attack region, that can move, unplagued and unirradiated, looks for
-an SCV (not built); a Siege Tank picks its mode (not built); a burrowable
-unit other than a Drone, not burrowed, in 0x9C or 0x02 at its move target with Burrowing
-researched, burrows (not built). Drones, larvae, Overlords and buildings reach none.
+`ai_try_special_ability_by_unit_type` before the AI kind's branch and the race tails after
+it, the repair SCV search, Burrowed for a unit with AI and the burrowed preamble of
+`do_next_queued_order`: `computer-ai-abilities.md`.
 
 ### 3.5 Worker AI: `unit_ai_worker`
 
@@ -654,7 +649,7 @@ Two tests decide a computer branch, and they differ: the owner's **slot type**, 
 |---|---|---|
 | `unit_begin_next_queued_or_idle_order`, empty queue; `..._at_position_if_queue_empty`; `order_spread_creep_init` (0x65) | AI pointer | 0x9C in place of the return-to-idle order, whoever owns the unit |
 | `do_next_queued_order` step 8 | AI pointer | a unit with AI keeps its previous attacker |
-| `do_next_queued_order` preamble | AI pointer | a burrowed unit with a queue: not built |
+| `do_next_queued_order` preamble | AI pointer | a burrowed unit with a queue unburrows first (`computer-ai-abilities.md` 1) |
 | `finish_unit_post`, a change of owner | slot type | the computer idle order (3.1) |
 | `order_guard` | slot type | 3.2 |
 | move-target updates, after the unchanged-target return | AI pointer | `ai_prepare_moving_to` may refuse the move (below) |

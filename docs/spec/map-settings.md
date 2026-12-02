@@ -391,7 +391,8 @@ a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
 - **Order** (46): every unit of the source that can move and is not a nuclear missile, a hangar
   child, a building landing or lifting off, or a rescuable or unused player's, gets Move (0),
   Patrol (1), Attack Move (2) or else Nothing to the destination's centre: unburrowing and queued
-  for a burrowed unit, at once if its requirements allow for any other.
+  for a burrowed unit, at once if its requirements allow for any other. A unit with guard AI so
+  given Move or Attack Move takes the destination as its home (`computer-ai-abilities.md` 2).
 - **Set Score** (27): units, buildings, kills, razings or custom; total spreads a quarter
   (rounded up) over the first four, units and buildings or kills and razings a half each;
   subtracting stops at 0.

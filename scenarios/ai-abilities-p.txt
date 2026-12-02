@@ -1,0 +1,25 @@
+# A Protoss computer's Carrier and Reaver on Computer AI turns (computer-ai-abilities.md): a
+# melee Protoss computer runs PMCx with a Nexus, Pylons and a Gateway; its map units are guards,
+# which go to Computer AI (0x9C) once at home. The Carrier and the Reaver, their hangars empty,
+# each queue one Interceptor or Scarab a turn. Then player 0's Marine walks between them: both
+# take it as their target and fight with what they built, and go back to Computer AI when it is
+# dead.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 700
+template 2 subtype=1 victory=1 resources=1 units=0 minerals=50000
+player 0 terran
+player 1 protoss computer
+unit start0  0xd6 0 1936 432
+unit depot0  0x6d 0 1936 432
+unit start1  0xd6 1 128 80
+unit nexus1  0x9a 1 128 80
+unit pylon1  0x9c 1 240 48
+unit pylon2  0x9c 1 240 112
+unit gate1   0xa0 1 480 112
+grid probe   0x40 1 32 160 32 0 3 1
+unit carrier 0x48 1 300 340 hangar=0
+unit reaver  0x53 1 520 340 hangar=0
+unit bait    0x00 0 1500 360
+at 8 0 select bait
+at 300 0 order 0x06 410 360
