@@ -28,7 +28,7 @@ const SIEGE_TANK: u16 = 0x05;
 const WORKER: u32 = 0x8;
 const BURROWABLE: u32 = 0x10_0000;
 const MECHANICAL: u32 = 0x4000_0000;
-const HERO: u32 = 0x2000_0000;
+const HERO: u32 = 0x40;
 
 impl Game {
     /// Whether a player's slot is a computer.

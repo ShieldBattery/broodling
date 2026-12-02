@@ -480,8 +480,9 @@ computer takes it too.
 
 `order_guard`, gated: the order timer = `rand_between(0, 15)` (source 0x1D) for
 every owner; then for a computer only the **order id** changes, with no activation: AI Guard
-(0xA0) for a unit with guard AI, Player Guard for a hero without AI, otherwise **0x9C**. The gate
-has just set the wait to 8, so the 0x9C body first runs a gate later and meets the drawn timer.
+(0xA0) for a unit with guard AI, Player Guard for a hero (units.dat flag 0x40) without AI,
+otherwise **0x9C** (`aud-4225-f0`: a computer's map heroes). The gate has just set the wait to
+8, so the 0x9C body first runs a gate later and meets the drawn timer.
 
 ### 3.3 Computer AI (0x9C): `order_computer_ai`
 
