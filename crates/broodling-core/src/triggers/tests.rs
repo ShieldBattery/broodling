@@ -254,3 +254,29 @@ fn a_vision_script_runs_on_the_next_object_step() {
     assert!(g.triggers.ai_scripts.as_slice().is_empty());
     assert_eq!(g.players.shared_vision[1] & 1, 1);
 }
+
+/// Outside multiplayer a human's Center View waits with no end; only player 0's, the local
+/// player of stock playback, would be ended by the viewer, so the start refuses that.
+#[test]
+fn center_view_waits_for_good_outside_multiplayer() {
+    let view = Action {
+        location: 1,
+        ..action(10)
+    };
+    let mut g = map_game(&[view, action(47)]);
+    assert!(g.viewer_wait_refusal(false).is_some());
+    assert!(g.viewer_wait_refusal(true).is_none());
+    g.players.kinds[1] = player_kind::HUMAN;
+    g.triggers.lists.swap(0, 1);
+    assert!(g.viewer_wait_refusal(false).is_none());
+    run(&mut g);
+    let t = g.triggers.lists[1][0];
+    assert_eq!((t.flags, t.current_action, t.started), (f::RUNNING, 0, 1));
+    assert!(g.triggers.wait_active[1]);
+    assert_eq!(g.triggers.wait_timers[1], super::ENDLESS_WAIT);
+    for _ in 0..100 {
+        g.step_triggers();
+    }
+    assert!(g.triggers.wait_active[1]);
+    assert_eq!(g.triggers.lists[1][0].current_action, 0);
+}

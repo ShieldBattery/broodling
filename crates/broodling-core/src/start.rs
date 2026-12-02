@@ -89,7 +89,7 @@ impl Game {
         // A game that uses map settings runs whatever its type, from the map's own settings.
         match &setup.ums {
             Some(u) => {
-                if let Some(e) = ums::refusal(u, setup.multiplayer) {
+                if let Some(e) = ums::refusal(u) {
                     return Err(e);
                 }
             }
@@ -182,7 +182,12 @@ impl Game {
         }
         g.init_game_map(setup);
         match &setup.ums {
-            Some(u) => g.distribute_map_triggers(u),
+            Some(u) => {
+                g.distribute_map_triggers(u);
+                if let Some(e) = g.viewer_wait_refusal(setup.multiplayer) {
+                    return Err(e);
+                }
+            }
             None if matches!(
                 template.victory_condition,
                 victory::MELEE | victory::ONE_ON_ONE

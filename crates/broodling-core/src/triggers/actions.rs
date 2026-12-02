@@ -107,7 +107,7 @@ impl Game {
             }
             4 => self.trigger_wait(cur, t, a.time),
             7 => self.trigger_transmission(a, cur, t),
-            10 => self.trigger_center_view(a, cur),
+            10 => self.trigger_center_view(a, cur, t),
             5 | 6 => {
                 // Pause and Unpause Game act only outside multiplayer, for a human.
                 if !self.play.multiplayer && !self.computer_controlled(cur) {
@@ -331,8 +331,10 @@ impl Game {
     }
 
     /// Transmission: a wait of the action's time adjusted by its modifier, in
-    /// multiplayer; outside it, one only the viewer's portrait ends, which the start refuses.
-    /// The portrait, text and unit flash are the viewer's.
+    /// multiplayer. Outside it the wait has no end but the local player's portrait timer, a
+    /// wall clock, so another player's never ends and the start refuses a game where player 0,
+    /// the local player of stock playback, has one. The portrait, text and unit flash are the
+    /// viewer's.
     fn trigger_transmission(&mut self, a: &Action, cur: usize, t: &mut TriggerCopy) -> bool {
         if a.location as u8 == 0 || self.computer_controlled(cur) {
             return true;
@@ -357,20 +359,39 @@ impl Game {
         let ms = if self.play.multiplayer {
             ms
         } else {
+            if cur == 0 {
+                self.mark_inexact(Inexact::Unsupported("Transmission of the local player"));
+            }
             super::ENDLESS_WAIT
         };
         self.start_trigger_wait(cur, ms);
         false
     }
 
-    /// Center View: in multiplayer it moves the viewer's screen and completes;
-    /// outside it, it waits for the screen to arrive, which the start refuses.
-    fn trigger_center_view(&mut self, a: &Action, cur: usize) -> bool {
+    /// Center View: in multiplayer it moves the viewer's screen and completes.
+    /// Outside it, it waits as Transmission does, with no end: only the local player's screen
+    /// arriving ends it, and the start refuses a game where that is player 0, the local player
+    /// of stock playback. A game paused by a trigger also completes it.
+    fn trigger_center_view(&mut self, a: &Action, cur: usize, t: &mut TriggerCopy) -> bool {
         if a.location as u8 == 0 || self.computer_controlled(cur) || self.play.multiplayer {
             return true;
         }
-        self.mark_inexact(Inexact::Unsupported("Center View outside multiplayer"));
-        true
+        if self.triggers.wait_active[cur] {
+            return false;
+        }
+        if started(t) {
+            set_started(t, false);
+            return true;
+        }
+        if t.flags & f::WAIT_CANCELLED != 0 {
+            return true;
+        }
+        if cur == 0 {
+            self.mark_inexact(Inexact::Unsupported("Center View of the local player"));
+        }
+        set_started(t, true);
+        self.start_trigger_wait(cur, super::ENDLESS_WAIT);
+        false
     }
 
     /// `player_type_is_computer_controlled` of the player's slot type: computer,

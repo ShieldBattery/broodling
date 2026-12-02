@@ -17,26 +17,37 @@ const ORIGINAL_UPGRADES: usize = 46;
 const ORIGINAL_TECHS: usize = 24;
 
 /// Why a Use Map Settings game is refused at start, if it is (`map-settings.md` 5).
-pub(super) fn refusal(ums: &UmsSetup, multiplayer: bool) -> Option<StartError> {
+pub(super) fn refusal(ums: &UmsSetup) -> Option<StartError> {
     if ums.eud {
         return Some(StartError::Refused("an EUD map"));
-    }
-    // Outside multiplayer, Transmission and Center View start waits that only the viewer's
-    // portrait timer or screen scroll ends (`live-vs-replay.md` 2.3).
-    let viewer_waits = ums.triggers.iter().any(|t| {
-        t.actions
-            .iter()
-            .any(|a| matches!(a.action, TRANSMISSION | CENTER_VIEW) && a.flags & DISABLED == 0)
-    });
-    if viewer_waits && !multiplayer {
-        return Some(StartError::Refused(
-            "Transmission or Center View under stock playback",
-        ));
     }
     None
 }
 
 impl Game {
+    /// Outside multiplayer, a human's Transmission or Center View waits with no end, and only
+    /// the local player's is ended, by the viewer's portrait timer or screen scroll
+    /// (`live-vs-replay.md` 2.3); in stock playback the local player is slot 0. So a game is
+    /// refused when player 0's distributed triggers hold an enabled one with a location.
+    pub(crate) fn viewer_wait_refusal(&self, multiplayer: bool) -> Option<StartError> {
+        if multiplayer {
+            return None;
+        }
+        let waits = self.triggers.lists[0].iter().any(|c| {
+            self.triggers.program[usize::from(c.body)]
+                .actions
+                .iter()
+                .any(|a| {
+                    matches!(a.action, TRANSMISSION | CENTER_VIEW)
+                        && a.flags & DISABLED == 0
+                        && a.location as u8 != 0
+                })
+        });
+        waits.then_some(StartError::Refused(
+            "Transmission or Center View of player 0 under stock playback",
+        ))
+    }
+
     /// `PUNI`, then the upgrade and tech sections in table order, written through
     /// `player_set_upgrade_max_level` and the like: a starting level past the original game's
     /// upgrades, and research past its techs, only in a Brood War game.

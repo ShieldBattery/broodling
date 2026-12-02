@@ -33,8 +33,8 @@ Refusals:
 
 | stage: reason | replays |
 |---|---:|
-| start: player N is a computer player | 1815 |
-| start: refused: Transmission or Center View under stock playback | 23 |
+| start: player N is a computer player | 1825 |
+| start: refused: Transmission or Center View of player 0 under stock playback | 13 |
 | malformed: the header's game template is empty (game type 0), so the replay does not hold the game that was played; a ShieldBattery bug wrote such files | 6 |
 | load: replay: failed to fill whole buffer | 5 |
 | load: the replay has no embedded map | 2 |
@@ -45,4 +45,4 @@ Panics:
 
 none
 
-23719560 frames in 312.2 s on 4 threads: 75985 frames/s in all, 18996 per thread
+23719560 frames in 319.0 s on 4 threads: 74360 frames/s in all, 18590 per thread

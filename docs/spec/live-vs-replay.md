@@ -77,8 +77,8 @@ witnessed to the end of a four-player Team Melee replay, `team11-long`).
 
 | # | Where | Flag | Stock playback | Live | Synced effect |
 |---|---|---|---|---|---|
-| C1 | `trigger_action_transmission` | `is_multiplayer` *(inferred)* | Waits with no timeout until the **local** portrait finishes | Waits its duration | Trigger waits and phase |
-| C2 | Trigger pause and unpause actions | `is_multiplayer` | Pause the game: `step_triggers` and its countdowns skip | Ignored | Countdown, elapsed seconds, trigger phase |
+| C1 | `trigger_action_transmission` and Center View | `is_multiplayer` | A wait with no end for the trigger's player; only the **local** player's (slot 0, `local_player_id`) is ended, by the portrait's wall-clock timer or the screen scroll's arrival | Transmission waits its duration; Center View completes | Trigger waits and phase (`map-settings.md` 5) |
+| C2 | Trigger pause and unpause actions | `is_multiplayer` | Pause the game, and the replay with it (`set_replay_paused`); `step_triggers` still runs and its waits tick, but the leaderboard, elapsed seconds and countdown skip | Ignored | Countdown, elapsed seconds, trigger phase |
 | C3 | `cancel_current_trigger_wait` | `is_multiplayer` | **Viewer input** may cancel the local player's wait and set the trigger timer to 1 | Never | Trigger phase |
 | C4 | The trigger wait's elapsed ticks (`get_current_game_speed_frame_delay`) | `is_replay` | The **viewer's** speed setting's frame time divided by the replay speed multiplier (`apply_replay_speed`); witnessed at 16x, 2 ms | The lobby speed's frame time | Wait timers, trigger phase (`map-settings.md` 6) |
 

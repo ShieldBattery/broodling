@@ -212,11 +212,17 @@ A game is refused at start, with its reason, when:
   memory outside the death table, so its effect is the game's memory layout, not its rules.
   Lifting it needs a model of the 32-bit layout the EUD emulation in SC:R maps those addresses
   onto, one mapped address at a time.
-- **Transmission or Center View under stock playback**: an enabled action 7 or 10. Outside
-  multiplayer these wait until the viewer's portrait finishes or the screen arrives, which the
-  local interface ends (`live-vs-replay.md` 2.3); a replay has no such interface to model.
-  Under ShieldBattery playback, and live, the game is multiplayer and they wait the action's
-  own time. Lifting it needs the stock replay viewer's interface timing, captured.
+- **Transmission or Center View of player 0 under stock playback**: an enabled action 7 or 10
+  with a location among player 0's distributed triggers, checked once they are distributed.
+  Outside multiplayer either starts a wait with no end for its human player (0xFFFFFFFF, which
+  the timers skip), and only the local player's is ever ended: by the portrait's timer
+  (`ctrl_set_timer`, wall-clock milliseconds) or the smooth scroll's arrival (stepped at most
+  every 11 ms of wall clock, and only while the window has focus), each through
+  `complete_local_player_trigger_wait`, or by the viewer's keys
+  (`cancel_current_trigger_wait`). In stock playback the local player is slot 0 (it is 0 in the
+  init dump of every capture). So another player's wait never ends, which the engine models, and
+  player 0's ends on the viewer's clock, which no replay holds. Under ShieldBattery playback,
+  and live, the game is multiplayer: Transmission waits its own time and Center View completes.
 - **A map version with no table**, or a `UNIS` unit whose weapon is past the section's.
 
 A game with a computer player is refused as melee's is, until the computer AI is built.
@@ -298,7 +304,8 @@ changes units, such as Create Unit (from the 64-bit read; not yet witnessed).
 human or computer and the result-check timer to 45; Defeat and Draw do not complete while the
 state is 3 or 4. Preserve sets flag 4. Wait: while any wait of the player is active it does not
 complete; its own flag 1 set, it clears it and completes; otherwise it starts the player's wait
-and sets the flag. Transmission is a wait of its time adjusted by its modifier in multiplayer.
+and sets the flag. Transmission is a wait of its time adjusted by its modifier in multiplayer;
+outside it, it and Center View wait with no end (section 5).
 Set Switch (one draw for randomize, bit 7 setting it), Set Countdown Timer (clamped to 0 to
 359999), Pause and Unpause Timer, Set Resources (setting also sets the cumulative count, adding
 adds to it, subtracting stops at 0), Set Deaths (Any unit writes nothing), the leaderboard
@@ -411,11 +418,13 @@ web give are not built: a script that would give one marks the game inexact.
 Of the corpus's 183 Use Map Settings replays, 11 are EUD maps and 30 have a computer slot in the
 map; 17 carry ShieldBattery's `Sbat` section and are captured in its mode. With two of other
 game types whose template uses map settings, 141 start: 129 under stock playback and 12 under
-ShieldBattery's. Of the rest, 20 are refused for a computer player, 23 for Transmission or
-Center View under stock playback and one for its `UNIS`; every EUD map is among them. The six
+ShieldBattery's. Of the rest, 30 are refused for a computer player, 13 for player 0's
+Transmission or Center View under stock playback and one for its `UNIS`; every EUD map is among
+them. Every stock replay with a Transmission or Center View has a computer player or gives one to
+player 0, so the endless wait of another player is built but not witnessed. The six
 zero-template replays are refused as malformed by default. The common pattern is a few
 triggers over user-select slots with force flags 1, 14, 15, 15. No replay has a rescuable
-player; neutral players appear only on two maps refused for Transmission.
+player; neutral players appear only on two maps refused at start.
 
 With the trigger engine, the AI scripts any player may run and the unit actions, all 141 play
 to their end with nothing unbuilt reached, played as live (the header's speed at 1x); the eight
