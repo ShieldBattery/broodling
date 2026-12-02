@@ -93,6 +93,10 @@ $a = Read-Digests (Get-Listing $Base)
 $b = Read-Digests (Get-Listing $Head)
 $parted = @{ human = 0; computer = 0 }
 $human = @()
+# A replay only one commit lists (one of them refuses it, or starts it where the other does not)
+# has nothing to compare, and is reported and not passed over.
+$onlyBase = @($a.Keys | Where-Object { -not $b.ContainsKey($_) } | Sort-Object)
+$onlyHead = @($b.Keys | Where-Object { -not $a.ContainsKey($_) } | Sort-Object)
 foreach ($i in ($a.Keys | Sort-Object)) {
     $x = $a[$i]; $y = $b[$i]
     if ($null -eq $y -or ($x -join "`t") -eq ($y -join "`t")) { continue }
@@ -109,3 +113,5 @@ foreach ($i in ($a.Keys | Sort-Object)) {
 }
 "replays that part: $($parted.human) human-only, $($parted.computer) with a computer player"
 $human
+if ($onlyBase.Count -gt 0) { "listed only at ${Base}: " + (($onlyBase | ForEach-Object { "#$_" }) -join " ") }
+if ($onlyHead.Count -gt 0) { "listed only at ${Head}: " + (($onlyHead | ForEach-Object { "#$_" }) -join " ") }
