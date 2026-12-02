@@ -90,8 +90,9 @@ impl Game {
     }
 
     /// Effect 6 when the target is alive: `unit_add_parasiting_player`, the
-    /// bullet's player joins the target's parasite mask. The sound is local and the computer AI
-    /// hook does nothing for a human's unit.
+    /// bullet's player joins the target's parasite mask; then, with a parent, the computer AI
+    /// hook `ai_unit_was_hit(target, parent, 0, 0)`, which does nothing for a human's unit. The
+    /// sound is local.
     pub(super) fn parasite_effect(&mut self, bullet: Slot) {
         let b = self.bullets[bullet];
         let t = b.target.unit;
@@ -99,10 +100,8 @@ impl Game {
             return;
         }
         self.units[t].parasites |= (1u32 << (u32::from(b.player) % 32)) as u8;
-        if self.is_computer(self.units[t].player) {
-            self.mark_inexact(crate::game::Inexact::Unsupported(
-                "a computer's parasited unit",
-            ));
+        if b.parent.is_some() {
+            self.ai_unit_was_hit(t, b.parent, false, false);
         }
     }
 
@@ -303,11 +302,12 @@ impl Game {
     pub(super) fn spawn_broodlings_effect(&mut self, bullet: Slot) {
         let b = self.bullets[bullet];
         let (caster, t) = (b.parent, b.target.unit);
-        if caster.is_none()
-            || t.is_none()
-            || self.removed_or_dying(caster)
-            || self.removed_or_dying(t)
-        {
+        if caster.is_none() || t.is_none() || self.removed_or_dying(t) {
+            return;
+        }
+        // The computer AI hook comes first, whatever the caster's state.
+        self.ai_unit_was_hit(t, caster, true, false);
+        if self.removed_or_dying(caster) || self.removed_or_dying(t) {
             return;
         }
         if self.units[t].status_flags & status::HALLUCINATION == 0 {

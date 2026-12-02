@@ -125,9 +125,15 @@ pub(crate) fn current_health(u: &Unit) -> u32 {
     hp_displayed(u).wrapping_add(shields)
 }
 
-/// `unit_calculate_strength(unit, row)`. `used_space` is a Bunker's
-/// `transport_used_space`.
+/// `unit_calculate_strength(unit, row)`, as the unit stores it (`u16`).
+/// `used_space` is a Bunker's `transport_used_space`.
 pub(crate) fn unit_strength(g: &Game, u: &Unit, row: usize, used_space: u32) -> u16 {
+    strength_wide(g, u, row, used_space) as u16
+}
+
+/// `unit_calculate_strength(unit, row)` at its full `u32` width, as the AI's
+/// region recount sums it.
+pub(crate) fn strength_wide(g: &Game, u: &Unit, row: usize, used_space: u32) -> u32 {
     let id = u.unit_id.0;
     if NO_STRENGTH.contains(&id) {
         return 0;
@@ -146,7 +152,7 @@ pub(crate) fn unit_strength(g: &Game, u: &Unit, row: usize, used_space: u32) -> 
         base = base.wrapping_add(u32::from(u.energy >> 8) >> 1);
     }
     let divisor = if max == 0 { 1 } else { max };
-    (current_health(u).wrapping_mul(base) / divisor) as u16
+    current_health(u).wrapping_mul(base) / divisor
 }
 
 impl Game {
@@ -167,7 +173,7 @@ impl Game {
 
     /// `transport_used_space`: the space required by each of the eight passenger
     /// slots that resolves.
-    fn transport_used_space(&self, t: crate::list::Slot) -> u32 {
+    pub(crate) fn transport_used_space(&self, t: crate::list::Slot) -> u32 {
         (0..8)
             .map(|i| self.passenger(t, i))
             .filter(|p| p.is_some())

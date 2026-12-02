@@ -176,7 +176,7 @@ impl Game {
         hit
     }
 
-    fn unit_is_worker(&self, u: Slot) -> bool {
+    pub(super) fn unit_is_worker(&self, u: Slot) -> bool {
         units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x8 != 0
     }
 

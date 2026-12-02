@@ -316,39 +316,21 @@ impl Game {
         }
     }
 
-    /// `ai_focus_disabled`: at an order timer of 0 it reloads to 15 and alerts
-    /// nearby units with AI.
+    /// `ai_focus_disabled`: at an order timer of 0 it reloads to 15, and a locked
+    /// down, maelstrommed or webbed unit threatens the units with AI near it (stasis is not one
+    /// of the three). Only units with AI react, so a game without AI data skips the search.
     fn ai_focus_disabled(&mut self, unit: Slot) {
         let u = &mut self.units[unit];
         if u.order_timer != 0 {
             return;
         }
         u.order_timer = 15;
-        // A locked down, maelstrommed or webbed unit alerts the units with AI within 0x280 that
-        // are its enemies (`ai_focus_nearby_military_unit`), whose reaction is
-        // `ai_unit_was_hit`, not built. Without a unit with AI near, nothing happens.
         let held =
             u.effects.lockdown != 0 || u.effects.maelstrom != 0 || u.status_flags & UNDER_WEB != 0;
         if self.ai.is_none() || !held {
             return;
         }
-        let p = self.unit_pos(unit);
-        let rect = crate::finder::Rect::new(
-            p.x.wrapping_sub(0x280),
-            p.y.wrapping_sub(0x280),
-            p.x.wrapping_add(0x280),
-            p.y.wrapping_add(0x280),
-        );
-        let mut found = self.query.take();
-        self.finder.border_query(rect, &mut found);
-        let alerted = found.iter().any(|&c| {
-            self.units[c].held.ai != crate::ai::UnitAi::None && self.units_are_enemies(c, unit)
-        });
-        found.clear();
-        self.query.give(found);
-        if alerted {
-            self.mark_inexact(Inexact::Unsupported("ai_unit_was_hit from a disabled unit"));
-        }
+        self.ai_focus_nearby(unit);
     }
 
     /// `step_hidden_unit_frame` (orders spec 1.7).

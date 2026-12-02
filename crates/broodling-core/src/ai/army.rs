@@ -106,7 +106,7 @@ impl Game {
             self.ai_unbuilt("a computer unit entering a bunker");
             return;
         }
-        if self.ai_spell_cast(u) {
+        if self.ai_spell_cast(u, false) {
             return;
         }
         if self.ai_update_attack_target(u, true) {
@@ -137,14 +137,14 @@ impl Game {
         }
     }
 
-    /// `ai_spell_cast(unit, 0)`: nothing for a type without a spell, nor while the
-    /// player's second countdown (`ai_player_can_cast_spell`) runs; the casts are
-    /// not built.
-    pub(crate) fn ai_spell_cast(&mut self, u: Slot) -> bool {
+    /// `ai_spell_cast(unit, react)`: nothing for a type without a spell, nor,
+    /// unless reacting to a hit, while the player's second countdown
+    /// (`ai_player_can_cast_spell`) runs; the casts are not built.
+    pub(crate) fn ai_spell_cast(&mut self, u: Slot, react: bool) -> bool {
         let pl = usize::from(self.units[u].player);
         if CASTERS.contains(&self.units[u].unit_id.0)
             && pl < super::PLAYERS
-            && self.ai().players[pl].cooldowns[1] == 0
+            && (react || self.ai().players[pl].cooldowns[1] == 0)
         {
             self.ai_unbuilt("an AI's spell cast");
         }

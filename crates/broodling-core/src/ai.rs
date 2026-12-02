@@ -12,6 +12,7 @@ mod defence;
 mod expand;
 mod frame;
 mod heap;
+mod hit;
 mod membership;
 mod military;
 mod moves;

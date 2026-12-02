@@ -194,24 +194,34 @@ impl Game {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let tech = cloaking_tech(self.units[unit].unit_id.0);
-            if !self.check_tech_use_requirements(tech, player, unit) {
-                continue;
+            if self.check_tech_use_requirements(tech, player, unit) {
+                self.start_cloaking(unit);
             }
-            let u = &self.units[unit];
-            if u.status_flags & status::REQUIRES_DETECTOR != 0 {
-                continue;
-            }
-            let tech = usize::from(tech);
-            if tech >= techdata::COUNT {
-                continue;
-            }
-            let cost = self.tech_energy(tech) << 8;
-            if self.lacks_energy(unit, cost) {
-                continue;
-            }
-            self.spend_energy(unit, cost);
-            self.set_secondary_order(unit, crate::orders::id::CLOAK);
         }
+    }
+
+    /// `start_cloaking`: a unit not already needing detection pays its cloaking
+    /// tech's energy and takes the Cloak secondary order.
+    pub(crate) fn start_cloaking(&mut self, unit: crate::list::Slot) {
+        let u = &self.units[unit];
+        if u.status_flags & status::REQUIRES_DETECTOR != 0 {
+            return;
+        }
+        let tech = usize::from(cloaking_tech(u.unit_id.0));
+        if tech >= techdata::COUNT {
+            return;
+        }
+        let cost = self.tech_energy(tech) << 8;
+        if self.lacks_energy(unit, cost) {
+            return;
+        }
+        self.spend_energy(unit, cost);
+        self.set_secondary_order(unit, crate::orders::id::CLOAK);
+    }
+
+    /// `unit_cloaking_tech_id`.
+    pub(crate) fn cloaking_tech_of(&self, unit: crate::list::Slot) -> u8 {
+        cloaking_tech(self.units[unit].unit_id.0)
     }
 
     /// Decloak (0x22, `recv_decloak`): the same requirement, then the Decloak

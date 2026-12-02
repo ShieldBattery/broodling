@@ -11,7 +11,8 @@ status, conventions and section 8 (what is not built) of `computer-ai.md` apply 
 layout from the 32-bit database's save-game loader. Not yet witnessed by a capture: the A1
 captures never train a military unit, so they witness only that none of this runs in an opening.
 The engine is `ai/military.rs` (records, the order), `ai/defence.rs` (training), `ai/army.rs`
-(turns), `ai/moves.rs` (0x9D, 0x9E), `ai/targets.rs` (targets) and `ai/attack.rs` (6).
+(turns), `ai/moves.rs` (0x9D, 0x9E), `ai/targets.rs` (targets), `ai/attack.rs` (6) and
+`ai/hit.rs` (7). Witnessed in part: the hit reaction by `a2-3641` and `a2-4325`.
 
 ## 1. Records
 
@@ -431,7 +432,95 @@ cleared, priority add 10, or 40 when flag 0x40 is set and the player has no flag
 kept. Only attack machinery (not built) enters state 8, so in an exact run the tail does
 nothing.
 
-## 7. Open questions
+## 7. Under attack
+
+Engine `ai/hit.rs`. "With AI" tests the unit's AI pointer, "a computer's" its player's slot type;
+the game uses both.
+
+### 7.1 Callers of `ai_unit_was_hit(V, A, react, skip)`
+
+`unit_was_hit` (`weapons.md` 1.10 step 4; `react` 1), and on a miss for a target with AI and a
+bullet parent the whole of `unit_was_hit` with reveal; the Parasite hit with a parent (0, 0); the
+Spawn Broodlings hit before `spawn_broodlings`, the caster set and the target alive (1, 0); the
+group reaction (7.3; 0, 1); and the search of a disabled unit (7.5; 0, 1).
+
+### 7.2 `ai_unit_was_hit`
+
+No draw of its own. Nothing unless `V`'s player is a computer below 8.
+
+1. A building with AI: the request stamp (+0x41C) = elapsed seconds, its town in battle (+0x36 =
+   1). Reacting to a non-worker `A`, incomplete, not dying, with current health (displayed hit
+   points plus shields) below a quarter of its maximum (signed, truncated): `cancel_unit` and
+   return.
+2. The threat `T` = `A` normalised (5.2); in a bunker, the bunker (none: return); passively cloaked
+   (status 0x800, not burrowed): the whole map's nearest enemy Arbiter to `V` (the finder's point
+   search, `unit-finder.md` 4.4; none: return).
+3. Reacting: not needing detection (0x100), a cloaking tech `V` may use: `start_cloaking`. An
+   unburrowed Lurker not in 0x74: immediate Burrow.
+4. With AI: a military record whose region is in state 1, `V` its parent and not a building:
+   region state 2. **Active** = the record's region in 1, 2, 8 or 9. Reacting, a transport
+   (`unit_can_transport_units`) that can move: loaded, immediate Unload unless in 0x6F, return
+   (reported, "a computer transport hit while loaded"); else unless a guard goes home
+   (`ai_try_return_home(V, 0)`: immediate 0xA3 to its home, reported, "a computer guard returning
+   home"), `ai_try_retreat_to_nearest_town_region` (4.2) true returns; then **campaign
+   transport** = flag 0x20.
+5. Unless a campaign transport: unless `skip` the group reaction (7.3); then unless active: the
+   regions. `V`'s AI **reacts** unless none, a military record of an active region (read again),
+   or a guard under flag 0x20. Reacting, `V`'s region in 4 or 5 goes to 6; then if `V`'s region
+   (read again) is not in state 0, `T`'s region is in 0 and more than 60 seconds have passed,
+   `T`'s region goes to 5. Unless `skip`: `T`'s region's enemy air then ground strength
+   recounted (7.4), and `V`'s region's needed air and ground strengths raised to `T`'s region's.
+6. **Always**: `V`'s region flag 0x20 (unsafe; no other setter found).
+7. Incomplete, in 0x6A, 0x96 or 0x21, not reacting and casting (0x71, 0x73, 0x77, 0x79, 0x7A,
+   0x8E to 0x90, 0x92, 0x93), or a Marine in 0x5C: return. `unint` = status 0x3000. Unless
+   `unint`, `ai_spell_cast(V, react)` (reacting skips the countdown) true returns. In 0x42 or
+   0x06: return.
+8. Reacting: a Carrier with 2 Interceptors or fewer retreats (true returns). `T` immobile and no
+   flag 0x20: at most three quarters of its maximum health a Wraith, Mutalisk or Arbiter retreats,
+   at most two thirds a Battlecruiser, Scout or Carrier (true returns). An unburrowed Lurker not
+   in 0x74 or 0x76 flees (7.6, true returns). Not `unint`, able to move, and unable to path to
+   `T` (`unit_can_path_to_position`: a ground pather outside `T`'s region group): flee.
+9. `T` already its order target: return. A worker threatened by anything but a worker or
+   Zergling flees if reacting and returns (`ai_defenseuse_lists_are_empty` tests the lists'
+   addresses, so is false). Reacting, with AI and `T` invisible to its player: detection is
+   requested (not built, "an AI requesting detection"). `unint`: return.
+10. `V` can attack `T`: previous attacker (and its turret's) = `T`, `ai_update_attack_target(V,
+    0, 1, 0)`, return. No AI: return. In 0x9F: the flee point (7.6) if not its position: Move
+    there, return. Reacting, not a Medic, with no order target or one that cannot attack itself
+    (`can_attack_unit(t, t)`, as read): flee.
+
+### 7.3 The group reaction
+
+A border query of half-size 0x240 around a building, 0x120 around anything else (0x120 and 0x60
+under flag 0x20); in query order, each other unit of `V`'s player, a worker only against a worker,
+never an Arbiter, that can attack `T` or that `T` can attack and is not burrowed. **Active**: only
+a military record of an active region, which is called **twice**, as read. A guard only with `T`
+within its own layer's weapon range + 0xC0 of its home (weapon 0x82: never). Each call is
+`ai_unit_was_hit(i, T, 0, 1)`.
+
+### 7.4 `ai_scan_region_enemy_strength(p, region, air)`
+
+Over the region's units (its rectangle's border query, standing in it), on the asked layer, the
+player's enemies: `max(strength row 0, row 1)` (`unit_calculate_strength`, untruncated), summed
+in a u32 and stored truncated.
+
+### 7.5 `ai_focus_disabled`
+
+At an order timer of 0: 15. A locked down, maelstrommed or webbed unit `F`: a border query of
+half-size 0x280; each unit with AI, a flyer only if `F` is webbed, an enemy of `F`, without a
+previous attacker, able to attack `F`, and able to move or with `F` in range:
+`ai_unit_was_hit(C, F, 0, 1)`.
+
+### 7.6 Fleeing
+
+`ai_try_flee_from_unit(U, T)`: not if it cannot move, is unburrowing, a Larva or an
+irradiated Lurker. A caster (not a hallucination) or Overlord, or a Carrier with 4 Interceptors or
+fewer, retreats (4.2) if it can. Else the flee point; at its own position false; else immediate
+Move there. The flee point (`weapons.md` 1.10) asks the reachability flood of `U`'s player
+(`computer-ai.md` 2.4) for a ground pather, whatever the player, and an accepted point becomes a
+guard's home (`set_guard_ai_home`).
+
+## 8. Open questions
 
 - Whether a unit finished by `order_train` is completed at its hook (so every trained Zealot or
   Marine draws three at birth); the engine reads the status bit.

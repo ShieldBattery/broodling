@@ -724,7 +724,9 @@ name of `computer-ai-scripts.md` 5.4).
   AI unit leaving a bunker", "a computer sieged tank's military order", "a loaded AI unit's
   military order", "a computer unit entering a bunker", "an AI's spell cast",
   `mark_ai_attack_force_unit_fulfilled`, "an AI unit waiting for a transport retargeting", "a
-  computer Wraith scoring a detector", "an AI harass move's slowest unit" (flag 0x20).
+  computer Wraith scoring a detector", "an AI harass move's slowest unit" (flag 0x20), "a
+  computer transport hit while loaded", "a computer guard returning home" (0xA3 from a hit), "an
+  AI requesting detection".
 - **Unit AI**: "an AI town's units migrating"
   (`ai_town_try_migrate_and_recycle` with another town to take them), "a damaged computer machine
   seeking an SCV", "a computer Siege Tank's mode", "a computer unit burrowing", "a computer
@@ -734,26 +736,24 @@ name of `computer-ai-scripts.md` 5.4).
   preamble" (`do_next_queued_order` for a burrowed unit with AI and a queue), "give_ai's guard
   AI" (a unit without AI flag 0x2 given to a computer).
 - **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that
-  never waits", "an AI script's error path", "an AI opcode in a game without AI data".
+  never waits", "an AI script's error path", "an AI opcode in a game without AI data", "a
+  computer building with guard or military AI hit".
 
 **Built in part, and reporting.** The branches of the unit code that other specs own, where a
 computer's unit or a unit with AI differs; each marks the game inexact by name when a computer
 takes it, and the rest runs as for a human:
 
-- `unit_was_hit` for a computer victim ("ai_unit_was_hit"; `weapons.md` 1.10 steps 3 and 8), the
-  same on a miss ("ai_unit_was_hit on a miss"), and from a disabled unit
-  ("ai_unit_was_hit from a disabled unit": `ai_focus_disabled`'s search alerts a unit with AI that
-  is an enemy within 0x280 of a locked down, maelstrommed or webbed unit; `orders.md` 1.5 step 2);
-  `ai_unit_was_hit` also writes the request stamp;
 - "update_ai_air_focus_for_unit", only for a computer's unit under four acid spores or more or an
   Interceptor, as read;
 - a computer's Carrier ("a computer Carrier's idle order") and Reaver ("a computer Reaver's idle
   order"), its Nuclear Silo ("a computer Nuclear Silo"), its SCV's repair order ("a computer SCV's
-  repair"), a transport's unload ("a computer transport's failed unload", "a computer transport's
-  early unload") and a unit it parasited ("a computer's parasited unit").
+  repair") and a transport's unload ("a computer transport's failed unload", "a computer
+  transport's early unload").
 
 **Built, with no mark.** The combat orders' branches for a unit with AI and the computer's
-target-ignore test (`computer-ai-military.md` 5.5). The Arbiter whose AI pointer is set attacks
+target-ignore test (`computer-ai-military.md` 5.5); `unit_was_hit` for a victim with AI, on a hit
+or a miss, Parasite's and Spawn Broodlings' hooks, and `ai_focus_disabled`
+(`computer-ai-military.md` 7). The Arbiter whose AI pointer is set attacks
 nothing (`combat.rs`), and a Shield Battery refuses a target with AI in 0x42 or 0x60 or with 0x42 queued
 first (`can_shield_battery_recharge`); both are the game's own tests of the AI
 pointer.
@@ -788,7 +788,7 @@ Section 2 of the scoping was written before these readings; its text is correcte
   layout is settled, `computer-ai-military.md` 1.1.)
 - Which game templates carry a restriction byte other than 1 or 3 and so skip the melee scripts
   in a game that does not use map settings.
-- The setter of region flag 0x20 and of player flag 0x4.
+- The setter of player flag 0x4 (region flag 0x20's: `computer-ai-military.md` 7.2).
 - The writer of the computers' alliance of 2 with each other, in melee and Use Map Settings
   (witnessed, not read).
 - Whether the choke list's 24-entry reader arrays (`select_ai_choke_region_needing_defense`)

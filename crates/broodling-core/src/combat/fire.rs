@@ -163,9 +163,10 @@ impl Game {
                     return;
                 }
                 if b.flags & 0x1 != 0 {
-                    // Missed: only a computer-owned target reacts.
-                    if self.is_computer(self.units[t].player) {
-                        self.mark_inexact(Inexact::Unsupported("ai_unit_was_hit on a miss"));
+                    // Missed: only a target with AI reacts, as to a hit with reveal.
+                    let parent = b.parent;
+                    if self.units[t].held.ai != crate::ai::UnitAi::None && parent.is_some() {
+                        self.unit_was_hit(t, parent, true);
                     }
                     return;
                 }
@@ -481,18 +482,19 @@ impl Game {
         }
     }
 
-    /// `unit_was_hit(victim, attacker, reveal)` (`weapons.md` 1.10), for a human
-    /// victim.
+    /// `unit_was_hit(victim, attacker, reveal)` (`weapons.md` 1.10).
     pub(super) fn unit_was_hit(&mut self, v: Slot, a: Slot, reveal: bool) {
         let ap = self.units[a].player;
         let vp = self.units[v].player;
         if ap == vp {
             return;
         }
-        if self.is_computer(vp) {
-            self.mark_inexact(Inexact::Unsupported("ai_unit_was_hit"));
-        }
         self.units[v].last_attacking_player = ap;
+        // A victim with AI takes a first attacker as it is, bunker or not.
+        if self.unit_ai(v) != crate::ai::UnitAi::None && self.units[v].previous_attacker.is_none() {
+            self.set_previous_attacker(v, a);
+        }
+        self.ai_unit_was_hit(v, a, true, false);
         if reveal && vp < 8 && !self.invisible_to(a, vp) {
             self.reveal_around(a, 1 << vp, 1);
         }
@@ -521,14 +523,23 @@ impl Game {
                 self.set_previous_attacker(v, src);
             } else if !(burrowed && vid.0 == 0x67) {
                 self.flee(v, src);
+            } else if self.unit_ai(v) != crate::ai::UnitAi::None {
+                // A burrowed Lurker with AI flees unless irradiated; without AI it does nothing.
+                if self.units[v].effects.irradiate == 0 {
+                    self.flee(v, src);
+                }
             }
+        }
+        if self.unit_ai(v) != crate::ai::UnitAi::None {
+            return;
         }
         self.alert_neighbours(v, src);
     }
 
-    /// The flee of `unit_was_hit` for a human victim: an order whose orders.dat
-    /// column 11 is set (the idle and guard orders; no gathering order), a unit that can move,
-    /// and no Dark Swarm cover: Move at once to the reachable point away from the attacker.
+    /// The flee of `unit_was_hit`: an order whose orders.dat column 11 is set
+    /// (the idle and guard orders; no gathering order), a unit that can move, a guard only on
+    /// its home, and no Dark Swarm cover: Move at once to the reachable point away from the
+    /// attacker.
     fn flee(&mut self, v: Slot, a: Slot) {
         let s = if units::SPECIAL_ABILITY_FLAGS[self.units[v].unit_id.index()] & 0x10 != 0 {
             self.units[v].subunit
@@ -538,6 +549,7 @@ impl Game {
         let order = self.units[s].order.index();
         if orders::UNKNOWN_11.get(order).copied().unwrap_or(0) == 0
             || self.units[s].status_flags & status::CAN_MOVE == 0
+            || !self.guard_ai_unit_at_home(s)
             || self.cover_score(s) == 0xff
         {
             return;
@@ -552,10 +564,11 @@ impl Game {
 
     /// `find_reachable_position_near_target(attacker, victim)`: 192, 128, 64, 32
     /// then 16 pixels from the victim away from the attacker, clamped to the map; the first
-    /// that a non-ground unit, or a ground unit in the same region group, accepts; else the
-    /// victim's own position. For a human player `ai_unit_can_reach_position` reduces to the
-    /// group test (its region targets are only set for computer players).
-    fn flee_point(&self, a: Slot, v: Slot) -> Point {
+    /// that a non-ground unit accepts, or a ground unit in the same region group that its
+    /// player's reachability flood reaches (any player: for a human the flood's answer is the
+    /// group test's, but it writes the cache); else the victim's own position. An accepted
+    /// point becomes a guard's home.
+    pub(crate) fn flee_point(&mut self, a: Slot, v: Slot) -> Point {
         let (ap, vp) = (self.unit_pos(a), self.unit_pos(v));
         let dir = crate::geom::xy_direction(
             i32::from(vp.x) - i32::from(ap.x),
@@ -568,14 +581,14 @@ impl Game {
             let x = (i32::from(vp.x) + ((vx * len) >> 8)).clamp(0, mw - 1);
             let y = (i32::from(vp.y) + ((vy * len) >> 8)).clamp(0, mh - 1);
             let p = Point::new(x as i16, y as i16);
-            if !ground {
-                return p;
-            }
-            let same = self.world.terrain().is_none_or(|t| {
-                let r = t.regions();
-                r.group_at(vp.x as u16, vp.y as u16) == r.group_at(p.x as u16, p.y as u16)
-            });
-            if same {
+            let same = || {
+                self.world.terrain().is_none_or(|t| {
+                    let r = t.regions();
+                    r.group_at(vp.x as u16, vp.y as u16) == r.group_at(p.x as u16, p.y as u16)
+                })
+            };
+            if !ground || (same() && self.ai_unit_can_reach_position(v, p)) {
+                self.set_guard_ai_home(v, p);
                 return p;
             }
         }

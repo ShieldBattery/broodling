@@ -138,7 +138,7 @@ impl Game {
     /// guard away from home, returns there (0xA3).
     pub(crate) fn order_medic_idle(&mut self, m: Slot) {
         let ai = self.units[m].held.ai;
-        if ai != UnitAi::None && self.ai_spell_cast(m) {
+        if ai != UnitAi::None && self.ai_spell_cast(m, false) {
             return;
         }
         if let Some(t) = self.find_medic_heal_target(m) {

@@ -304,7 +304,9 @@ full reading.
 2. Victim's last attacking player (+0xD4) = attacker's player.
 3. Computer-AI victims only (unit +0x1C8 not null): if its previous attacker (+0xB8) is null,
    set it to the attacker, and copy both fields to its turret.
-4. `ai_unit_was_hit`: returns unless the victim's player is a computer.
+4. `ai_unit_was_hit` (`computer-ai-military.md` 7): returns unless the victim's
+   player is a computer. It may already order the victim; step 7 reads the previous attacker
+   after it.
 5. **Reveal**: if `reveal`, the attacker is not invisible to the victim (`unit_is_invisible_to`:
    cloak flags 0x300 and not detected by the victim's player) and the victim's player is below
    8: `reveal_fog_area(attacker position, attacker air, 1 << victim player, range 1)`
@@ -318,13 +320,13 @@ full reading.
    - Burrowed, not irradiated, not a Lurker: if it can burrow, `begin_unburrow`.
    - A building, or a non-worker that `can_attack_unit(victim, src)`: previous attacker = `src`,
      copied with last attacking player to its turret.
-   - Otherwise, except a burrowed Lurker (without AI always; with AI when (unnamed), an AI-only
-     test, is true; `guard_ai_unit_at_home` is true for a human's unit): **flee**. `s` = the
-     victim, or its base if it is a subunit. If orders.dat column (unnamed) (OpenBW's `unk11`,
-     `UNKNOWN_11` in the generated rules: set for the idle and guard orders, clear for every
-     gathering order) is set for `s`'s order, it can move, and its cover is not 0xFF: issue Move
-     (6) immediately (clearing the queue) to the flee point. Witnessed at frame 3828
-     (`polestar-f3800`).
+   - Otherwise, except a burrowed Lurker (without AI always; with AI while irradiated,
+     (unnamed) being the irradiate timer): **flee**. `s` = the victim, or its base if it is a
+     subunit. If orders.dat column (unnamed) (OpenBW's `unk11`, `UNKNOWN_11` in the generated
+     rules: set for the idle and guard orders, clear for every gathering order) is set for `s`'s
+     order, it can move, it is not a guard off its home (`guard_ai_unit_at_home`,
+     exact position) and its cover is not 0xFF: issue Move (6) immediately (clearing the queue)
+     to the flee point. Witnessed at frame 3828 (`polestar-f3800`).
 8. Computer-AI victims stop here. Otherwise, **alert**: border query (`unit-finder.md` 4.1)
    `[x - 96, y - 96, x + 96, y + 96]` around the victim's sprite position. Each other unit of the
    victim's player that is not an Arbiter-family unit, not a worker, not burrowed, has an attack
@@ -336,9 +338,11 @@ full reading.
 attacker's sprite position to the victim's. For `L` in 192, 128, 64, 32, 16: `p` = victim's
 position + `(dirvec[dir] * L) >> 8`, clamped to `[0, map - 1]` per axis. Taken at once if the
 victim lacks the primary pathing flag; otherwise only if it is in the victim's pathing group and
-`ai_unit_can_reach_position`. If none qualifies, the victim's own position. For a human's unit
-`ai_unit_can_reach_position` reduces to the pathing-group test, since the region targets it
-reads are only set for computer players *(inferred; consistent with the witnessed flee)*.
+`ai_unit_can_reach_position` (`ai_regions_are_reachable` of the victim's player,
+`computer-ai.md` 2.4). If none qualifies, the victim's own position. For a human's unit the
+flood's answer is the pathing-group test's, since the region targets it reads are only set for
+computer players, but in a game with AI data it still writes that player's reachability cache. An
+accepted point becomes the home of a victim with guard AI (`set_guard_ai_home`).
 
 ## 2. State
 

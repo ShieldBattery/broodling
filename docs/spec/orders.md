@@ -219,8 +219,9 @@ So a parent's orders run before its turret's, and both before either's animation
    in practice) takes this branch; an idle building otherwise does **not**. Witnessed: in all
    three captures the Command Center, Nexus, Hatchery, mineral fields and geysers keep order timer
    0 through both early steps, while the disabled doors (0xCD) on Pole Star reload it to 15.
-   `ai_focus_disabled` sets the order timer to 15 if it is 0, then searches 0x280 pixels around
-   the unit for computer-owned units to alert; for human-owned units the search changes nothing.
+   `ai_focus_disabled` sets the order timer to 15 if it is 0, then, for a locked down,
+   maelstrommed or webbed unit, searches 0x280 pixels around it for units with AI to threaten
+   (`computer-ai-military.md` 7.5); units without AI are untouched.
 4. **Every-frame orders** (1.9, first table). Their body runs, then **control falls through to
    the gate**.
 5. **The gate.** Read the order wait and store it minus 1. If the value read was not 0, return.

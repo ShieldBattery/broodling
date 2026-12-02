@@ -226,7 +226,7 @@ impl Game {
     }
 
     /// `unit_position_in_range(unit, d, point)`: the exact position within `d` pixels.
-    fn position_in_range(&self, u: Slot, d: i32, at: Point) -> bool {
+    pub(super) fn position_in_range(&self, u: Slot, d: i32, at: Point) -> bool {
         let (x, y) = self.units[u].flingy.exact_position;
         let dx = x.wrapping_sub(i32::from(at.x) << 8);
         let dy = y.wrapping_sub(i32::from(at.y) << 8);
@@ -244,7 +244,7 @@ impl Game {
     }
 
     /// `ai_try_return_home(unit, check_only = 1)`: whether a guard would go home.
-    fn ai_try_return_home(&mut self, u: Slot) -> bool {
+    pub(super) fn ai_try_return_home(&mut self, u: Slot) -> bool {
         let UnitAi::Guard(g) = self.unit_ai(u) else {
             return false;
         };
@@ -274,7 +274,7 @@ impl Game {
 
     /// `ai_normalize_attack_target(unit, t)`: an Interceptor stands for its
     /// Carrier when the unit can move or has the Carrier in range.
-    fn ai_normalize_attack_target(&mut self, u: Slot, t: Slot) -> Slot {
+    pub(super) fn ai_normalize_attack_target(&mut self, u: Slot, t: Slot) -> Slot {
         if t.is_none() || self.units[t].unit_id.0 != INTERCEPTOR {
             return t;
         }

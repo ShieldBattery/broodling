@@ -82,6 +82,37 @@ fn moving_military_keeps_the_record() {
     assert_eq!(ai.region(0, 1).military, NONE);
 }
 
+/// A computer's building with AI that is hit stamps the request time, puts its town in battle
+/// and flags its region unsafe; the same hit on a human's building changes no AI state.
+#[test]
+fn a_hit_building_stamps_its_town() {
+    use crate::list::Slot;
+    use crate::setup::player_kind;
+    let mut g = ai_game();
+    g.triggers.elapsed_seconds = 77;
+    let (v, a) = (Slot::new(1), Slot::new(2));
+    g.units[v].unit_id = broodling_rules::UnitId(0x6a);
+    g.units[v].status_flags |= crate::unit::status::COMPLETED;
+    g.units[a].player = 1;
+    let before = g.ai().clone();
+    g.ai_unit_was_hit(v, a, true, false);
+    assert!(*g.ai() == before, "a human's building");
+    g.players.kinds[0] = player_kind::COMPUTER;
+    let ai = g.ai_mut();
+    let mut towns = ai.town_lists[0];
+    let t = ai.towns.alloc_front(&mut towns).unwrap();
+    ai.town_lists[0] = towns;
+    let mut head = NONE;
+    let b = ai.buildings.alloc_front(&mut head).unwrap();
+    ai.buildings.rec[usize::from(b)].town = t;
+    g.units[v].held.ai = super::UnitAi::Building(b);
+    g.ai_unit_was_hit(v, a, true, false);
+    let ai = g.ai();
+    assert_eq!(ai.players[0].request_stamp_second, 77);
+    assert_eq!(ai.towns.rec[usize::from(t)].in_battle, 1);
+    assert_eq!(ai.region(0, 0).flags, super::regions::rflag::UNSAFE);
+}
+
 /// `attack_clear` empties the force and the attack region and time, and returns each region in
 /// state 8 (only) to 0, important ones at priority add 40.
 #[test]
