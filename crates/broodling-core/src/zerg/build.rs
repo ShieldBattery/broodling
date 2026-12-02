@@ -73,11 +73,12 @@ impl Game {
         None
     }
 
-    /// `update_building_placement_state` at the footprint around `(x, y)`, forced (1.1.6).
+    /// `update_building_placement_state` at the footprint around `(x, y)`, forced (1.1.6). The
+    /// tile is the signed division, rounding toward 0.
     fn drone_placement(&mut self, unit: Slot, ty: UnitId, x: i16, y: i16) -> u8 {
         let [pw, ph] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);
-        let tx = (i32::from(x) - pw / 2).div_euclid(32) as i16;
-        let ty_tile = (i32::from(y) - ph / 2).div_euclid(32) as i16;
+        let tx = ((i32::from(x) - pw / 2) / 32) as i16;
+        let ty_tile = ((i32::from(y) - ph / 2) / 32) as i16;
         let player = self.units[unit].player;
         self.placement_state_forced(unit, player, (tx, ty_tile, ty), true, true)
     }
