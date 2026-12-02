@@ -66,3 +66,14 @@ fn anthem_matches_the_game() {
 fn polypoid_matches_the_game() {
     run("mix-f0001", &repo().join("assets/oracle/mix-f0001/mix.rep"));
 }
+
+/// A ring of middle ground round a low plateau, whose first scan comes back round to its start
+/// without a candidate as large as the last region: the seed stays, and the ring's right half is
+/// numbered first.
+#[test]
+fn ring_seed_matches_the_game() {
+    run(
+        "aud-2603-f500",
+        &repo().join("assets/oracle/aud-2603-f500/audit.rep"),
+    );
+}

@@ -1,6 +1,6 @@
 //! First pass: carve the map into small rectangles of one class and grow each over its
-//! same-class neighbourhood. Port of the decomposition in OpenBW's `regions_create`, checked
-//! against the game's dumps.
+//! same-class neighbourhood (`build_initial_pathing_regions`; OpenBW's
+//! `regions_create` moves the seed differently, `pathfinding.md` 6).
 
 use super::super::flags::bit;
 use super::{MAX_REGIONS, Rect, Region, Regions, Split, class};
@@ -103,30 +103,6 @@ impl Builder {
         index
     }
 
-    /// Scan from `(x, y)` in row order, wrapping, for a tile not yet in a region.
-    fn find_unassigned(&self, mut x: usize, mut y: usize) -> Option<(usize, usize, u16)> {
-        let (w, h) = (self.width, self.height);
-        let wrap = |x: &mut usize, y: &mut usize| {
-            if *x >= w {
-                *x = 0;
-                *y = if *y + 1 >= h { 0 } else { *y + 1 };
-            }
-        };
-        wrap(&mut x, &mut y);
-        let start = (x, y);
-        loop {
-            let entry = self.at(x, y);
-            if entry >= UNASSIGNED {
-                return Some((x, y, entry));
-            }
-            x += 1;
-            wrap(&mut x, &mut y);
-            if (x, y) == start {
-                return None;
-            }
-        }
-    }
-
     /// The rectangle of tiles with entry `class` grown from `(x0, y0)`: at most 8 wide and 7
     /// tall, and no more than three times as long as it is wide or the other way round.
     fn find_area(&self, x0: usize, y0: usize, class: u16) -> [usize; 4] {
@@ -196,48 +172,50 @@ impl Builder {
         }
     }
 
+    /// One scan of `build_initial_pathing_regions`: from the seed in row order,
+    /// wrapping, at most once round the map, each unassigned tile a candidate rectangle, the scan
+    /// going on from the candidate's right edge. The first largest wins. The scan stops at the
+    /// 26th candidate or once the best reaches `target`, and only then moves the seed to the best
+    /// rectangle's top right; a scan that comes back round to its start leaves the seed where it
+    /// was.
+    fn select_area(&self, seed: &mut (usize, usize), target: usize) -> Option<[usize; 4]> {
+        let (w, n) = (self.width, self.width * self.height);
+        let start = (seed.1 * w + seed.0) % n;
+        let mut at = start;
+        let (mut best, mut best_size, mut candidates) = ([0; 4], 0, 0);
+        loop {
+            let entry = self.tiles[at];
+            if entry >= UNASSIGNED {
+                let area = self.find_area(at % w, at / w, entry);
+                candidates += 1;
+                let size = (area[2] - area[0]) * (area[3] - area[1]);
+                if best_size < size {
+                    (best, best_size) = (area, size);
+                }
+                if best_size >= target || candidates > 25 {
+                    *seed = (best[2], best[1]);
+                    return Some(best);
+                }
+                at = at - at % w + area[2] - 1;
+            }
+            at = (at + 1) % n;
+            if at == start {
+                return (best_size > 0).then_some(best);
+            }
+        }
+    }
+
     fn create_regions(&mut self) -> Result<(), TerrainError> {
-        let (mut next_x, mut next_y) = (0, 0);
+        let mut seed = (0, 0);
         let mut expanded_all = false;
         let first_region = self.regions.len();
         let mut prev_size = 7 * 8;
         loop {
-            let (mut sx, mut sy) = (next_x, next_y);
-            if sx >= self.width {
-                sx = 0;
-                sy += 1;
-                if sy >= self.height {
-                    sy = 0;
-                }
-            }
-            let Some((rx, ry, class)) = self.find_unassigned(sx, sy) else {
+            let Some(area) = self.select_area(&mut seed, prev_size) else {
                 return Ok(());
             };
-            let mut area = self.find_area(rx, ry, class);
-            let mut size = (area[2] - area[0]) * (area[3] - area[1]);
-            if size < prev_size {
-                // Look up to 25 more seeds along the row for a bigger rectangle.
-                let (mut best_area, mut best_size) = (area, size);
-                let mut row = ry;
-                for _ in 0..25 {
-                    let Some((rx, ry, class)) = self.find_unassigned(area[2], row) else {
-                        break;
-                    };
-                    row = ry;
-                    area = self.find_area(rx, ry, class);
-                    let s = (area[2] - area[0]) * (area[3] - area[1]);
-                    if s > best_size {
-                        (best_area, best_size) = (area, s);
-                        if s >= prev_size {
-                            break;
-                        }
-                    }
-                }
-                (area, size) = (best_area, best_size);
-            }
+            let size = (area[2] - area[0]) * (area[3] - area[1]);
             prev_size = size;
-            next_x = area[2];
-            next_y = area[1];
             if self.regions.len() >= MAX_REGIONS {
                 return Err(TerrainError::TooManyRegions);
             }

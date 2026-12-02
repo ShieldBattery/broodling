@@ -1060,6 +1060,15 @@ the stops are never held.
 - **The 33rd candidate** (5): OpenBW's fixed-capacity vector would fail; in SC:R it has no defined
   result.
 - **The AI choke query** (1.1) temporarily edits region neighbour lists; OpenBW has no counterpart.
+- **The region build's seed** (1.1): `build_initial_pathing_regions` scans from its
+  seed in row order once round the map, taking each unassigned tile as a candidate rectangle and
+  going on from that rectangle's right edge; it stops at the 26th candidate or once the best (the
+  first largest) reaches the last region's area, and only then moves the seed to the best
+  rectangle's top right. A scan that comes back round to its start creates the best region but
+  leaves the seed where it was. OpenBW moves the seed after every region: a wrong lead, which the
+  engine followed until this was read; do not port it back. It numbers regions
+  differently on some maps (`aud-2603-f500`: the two halves of a ring of middle ground swap ids,
+  so routes, path records and the computer's region records hold the other id).
 - Everything else compared matches: the keep test, advance and extend conditions, trim arithmetic,
   single-step paths and their stale fields, the region heap and tie rules, neighbour sets and cost
   doubling, the unreachable fallback, reversed output, waypoint targets and endpoint adjustments,

@@ -232,6 +232,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("aiaudit-76", 541),
     ("aiaudit-856", 286),
     ("aiaudit-918", 903),
+    ("aud-2603-f500", 517),
     // A2: the first army; sparse games, dense windows and a random sample (a2s).
     ("a2-1666", 2700),
     ("a2-1666-f900", 1000),
