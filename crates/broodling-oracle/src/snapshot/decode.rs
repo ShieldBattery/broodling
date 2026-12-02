@@ -147,6 +147,7 @@ impl Snapshot {
         Ok(Self {
             frame: view.frame_counter()?,
             rng_seed: view.rng_seed()?,
+            rng_words: view.rng_words()?,
             unit_count: view.unit_count()?,
             unit_capacity: view.capacity(),
             unit_limit: view.length(),

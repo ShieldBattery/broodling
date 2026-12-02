@@ -43,7 +43,7 @@ impl Game {
         g.searcher = Some(Box::new(Searcher::new(&terrain)));
         g.world = World::new(terrain);
         g.frame = state.frame;
-        g.rng = Rng::new(state.rng_seed);
+        g.rng = Rng::with_counts(state.rng_seed, state.rng_draws.0, state.rng_draws.1);
         g.countdowns = state.countdowns;
         g.players = state.players.clone();
         g.selections = state.selections.clone();

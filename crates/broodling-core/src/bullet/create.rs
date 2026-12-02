@@ -53,7 +53,7 @@ impl Game {
         let side = if self.bullets.last_spawner == firing {
             self.bullets.last_side ^ 1
         } else {
-            (self.rng.draw() & 1) as u8
+            (self.rng.draw_from(crate::rng::source::LAUNCH_SPIN) & 1) as u8
         };
         self.bullets.last_spawner = firing;
         self.bullets.last_side = side;
@@ -150,7 +150,7 @@ impl Game {
         let (Some(target), Some(parent)) = (b.target.unit.get(), b.parent.get()) else {
             return false;
         };
-        let r = self.rng.draw() & 0xff;
+        let r = self.rng.draw_from(crate::rng::source::MISS) & 0xff;
         r <= u16::from(self.miss_chance(parent, target))
     }
 

@@ -124,6 +124,13 @@ pub fn draws_between(from: u32, to: u32, limit: u32) -> Option<u32> {
 pub fn compare(game: &Game, snap: &Snapshot, tiles: &DumpTiles) -> Comparison {
     let mut c = Comparison::default();
     c.check("rng seed", "game", snap.rng_seed, game.rng.seed());
+    let w = snap.rng_words;
+    c.check(
+        "rng draws",
+        "game",
+        (w[2], [w[4], w[5]]),
+        (game.rng.draws(), game.rng.source_draws()),
+    );
     c.check("frame", "game", snap.frame, game.frame);
     let cd = &game.countdowns;
     c.check(

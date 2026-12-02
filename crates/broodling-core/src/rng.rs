@@ -3,21 +3,50 @@
 //! The game's generator is one `u32` of state. Whether it is enabled is a property of which
 //! phase of the frame is running (replay commands, the object step, the trigger step), not of
 //! the generator, so there is no enable flag here: a caller that must not draw does not call.
-//! The per-source draw counters in the game are debug-only and are not reproduced.
+//!
+//! The game also counts its draws since `reset_synced_rng` in `init_game`: the total (seed
+//! +0x8) and one counter per source id (`u32[256]` from seed +0x10), stepped with the seed and
+//! only while the generator is enabled (`rand_synced`). Nothing in the
+//! simulation reads them, but ShieldBattery's `StateHash` hashes the six words from the seed,
+//! which hold the total and the counters of sources 0 and 1. Those are kept: source 0 is the
+//! launch-spin side roll and source 1 the miss roll, both in `initialize_bullet`.
+//!No other site passes either.
 
 /// Multiplier of the linear congruential step.
 const MULTIPLIER: u32 = 0x015A_4E35;
 
-/// The synced generator: a single 32-bit seed.
+/// The source ids whose draw counters are kept.
+pub mod source {
+    /// `initialize_bullet`'s launch-spin side roll.
+    pub const LAUNCH_SPIN: usize = 0;
+    /// `initialize_bullet`'s miss roll.
+    pub const MISS: usize = 1;
+}
+
+/// The synced generator: a 32-bit seed, and the draw counters ShieldBattery's state hash reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rng {
     seed: u32,
+    /// Draws since the game's start (seed +0x8).
+    draws: u32,
+    /// Draws of sources 0 and 1 (seed +0x10, +0x14).
+    source_draws: [u32; 2],
 }
 
 impl Rng {
-    /// A generator starting from `seed`, as supplied by a replay header.
+    /// A generator starting from `seed`, as supplied by a replay header, with no draws counted.
     pub const fn new(seed: u32) -> Self {
-        Self { seed }
+        Self::with_counts(seed, 0, [0, 0])
+    }
+
+    /// A generator at `seed` with `draws` counted in all and `source_draws` from sources 0
+    /// and 1.
+    pub const fn with_counts(seed: u32, draws: u32, source_draws: [u32; 2]) -> Self {
+        Self {
+            seed,
+            draws,
+            source_draws,
+        }
     }
 
     /// The current seed, which is the whole generator state.
@@ -25,11 +54,28 @@ impl Rng {
         self.seed
     }
 
+    /// Draws since the game started.
+    pub const fn draws(&self) -> u32 {
+        self.draws
+    }
+
+    /// Draws from sources 0 and 1 ([`source`]).
+    pub const fn source_draws(&self) -> [u32; 2] {
+        self.source_draws
+    }
+
     /// One draw: `seed = seed * 0x015A4E35 + 1` (wrapping at 32 bits), returning bits 16..31 of
     /// the new seed, a value in `0..=0x7FFF`.
     pub const fn draw(&mut self) -> u16 {
+        self.draws = self.draws.wrapping_add(1);
         self.seed = self.seed.wrapping_mul(MULTIPLIER).wrapping_add(1);
         ((self.seed >> 16) & 0x7FFF) as u16
+    }
+
+    /// [`Self::draw`] counted against `source` ([`source`]).
+    pub const fn draw_from(&mut self, source: usize) -> u16 {
+        self.source_draws[source] = self.source_draws[source].wrapping_add(1);
+        self.draw()
     }
 
     /// A draw scaled onto `min..=max`: `((r * (max - min + 1)) >> 15) + min`.

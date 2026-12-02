@@ -107,6 +107,8 @@ pub struct StateImage {
     /// The frame counter.
     pub frame: u32,
     pub rng_seed: u32,
+    /// The draws counted since the start: in all, and from sources 0 and 1 (`crate::rng`).
+    pub rng_draws: (u32, [u32; 2]),
     pub countdowns: Countdowns,
     /// Unit slots with a non-zero use counter; every other slot is fresh.
     pub units: Vec<UnitImage>,

@@ -286,6 +286,17 @@ impl<'a> StateView<'a> {
         self.word("rng_seed")
     }
 
+    /// The six words of the `rng_seed` range: the seed, the game's random seed, the draw total,
+    /// the enable flag and the draw counters of sources 0 and 1 (`rng.rs`).
+    pub fn rng_words(&self) -> Result<[u32; 6], DumpError> {
+        let range: &Range = self.dump.only("rng_seed")?;
+        let mut out = [0; 6];
+        for (i, w) in out.iter_mut().enumerate() {
+            *w = self.dump.u32_at(range, 4 * i as u32)?;
+        }
+        Ok(out)
+    }
+
     /// The main order timer walk countdown.
     pub fn order_timer_reset(&self) -> Result<u32, DumpError> {
         self.word("order_timer_reset")

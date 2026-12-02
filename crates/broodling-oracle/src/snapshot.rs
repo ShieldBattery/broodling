@@ -449,6 +449,8 @@ pub struct FreeCounts {
 pub struct Snapshot {
     pub frame: u32,
     pub rng_seed: u32,
+    /// The whole `rng_seed` range ([`crate::view::StateView::rng_words`]).
+    pub rng_words: [u32; 6],
     pub unit_count: u32,
     /// Number of unit slots the pool has storage for.
     pub unit_capacity: usize,

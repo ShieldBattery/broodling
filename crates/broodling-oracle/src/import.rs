@@ -85,6 +85,7 @@ pub fn state_image(snap: &Snapshot) -> Result<StateImage, ConvertError> {
     Ok(StateImage {
         frame: snap.frame,
         rng_seed: snap.rng_seed,
+        rng_draws: (snap.rng_words[2], [snap.rng_words[4], snap.rng_words[5]]),
         countdowns: tables::countdowns(snap),
         units: objects::units(snap, &sprites)?,
         lists,
