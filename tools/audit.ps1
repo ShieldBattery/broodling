@@ -43,6 +43,7 @@
 #
 # Worker mode, used by the run itself: -Index <n> audits one replay into <Root>\res\<n>.tsv.
 param(
+    # The current user's StarCraft replay folder when not given.
     [string]$Corpus = (Join-Path ([Environment]::GetFolderPath("MyDocuments")) "StarCraft\Maps\Replays"),
     [string]$Root = "",
     [int]$Workers = 8,
