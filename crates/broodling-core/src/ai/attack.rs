@@ -1,6 +1,6 @@
 //! The 360-second strength comparison and the attack it may start
-//! (`computer-ai-military.md` 6): flag 0x200, the attack test, the dispatch up to the attack's
-//! preparation, and the attack clear.
+//! (`computer-ai-military.md` 6, `computer-ai-attacks.md` 5): flag 0x200, the attack test,
+//! the dispatch, and the attack clear.
 
 use super::{PLAYERS, UnitAi, flag};
 use crate::game::Game;
@@ -101,24 +101,38 @@ impl Game {
 
     /// `dispatch_ai_attack_force(p, 0)`, while the dispatch cooldown is out: over
     /// the player's units, each with AI that is not a transport (nor, without flag 0x20, in a
-    /// Bunker), a guard is first made military in the region it stands in; then a guard or a
-    /// military unit outside a defending or attacking region clears the attack and tries to
-    /// prepare one. The preparation is not built: it stops at its throttle, or is reported.
+    /// Bunker), a guard is first made military in the region it stands in; then the first
+    /// guard or military unit outside a defending or attacking region clears the attack and
+    /// prepares one from where it stands (again for the next such unit while that fails). Once
+    /// a staging region is chosen, it and every such unit after it join that region.
     fn dispatch_ai_attack_force(&mut self, p: usize) {
         if self.ai().players[p].cooldowns[0] != 0 {
             return;
         }
         let campaign = self.campaign(p as u8);
+        let mut staging = None;
         let mut u = self.units.players[p].head();
         while let Some(unit) = u.get() {
             if self.dispatch_ai_attack_unit(p, unit, campaign) {
-                return;
+                if staging.is_none() {
+                    self.ai_attack_clear(p, false);
+                    let at = self.units[unit].flingy.position;
+                    let at = (i32::from(at.x), i32::from(at.y));
+                    if !self.ai_attack_prepare(p as u8, at, false, true) {
+                        self.ai_mut().players[p].cooldowns[0] = 24;
+                        staging = Some(self.ai().players[p].attack_grouping_region - 1);
+                    }
+                }
+                if let Some(r) = staging {
+                    self.ai_remove_unit(unit, false);
+                    self.add_military_ai((p as u8, r), unit, true);
+                }
             }
             u = crate::list::next_of(&self.units.player_links, unit);
         }
     }
 
-    /// One unit of the dispatch; true once the walk stops (an attack would be prepared).
+    /// One unit of the dispatch, its guard made military: whether it goes to the attack.
     fn dispatch_ai_attack_unit(&mut self, p: usize, u: Slot, campaign: bool) -> bool {
         let ai = self.unit_ai(u);
         if self.removed_or_dying(u) || ai == UnitAi::None || self.can_transport_units(u) {
@@ -128,7 +142,7 @@ impl Game {
             return false;
         }
         let here = self.unit_region(u);
-        let take = match ai {
+        match ai {
             UnitAi::Guard(g) => {
                 // The guard record stays in its list, empty.
                 let parent = self.ai().guards.rec[usize::from(g)].parent;
@@ -144,17 +158,7 @@ impl Game {
             }
             UnitAi::Military(m) => self.military_region_is_free(m),
             _ => false,
-        };
-        if !take {
-            return false;
         }
-        self.ai_attack_clear(p, false);
-        // `ai_attack_prepare(p, x, y, 0, 1)`: its throttle returns 1 at once.
-        if self.ai().players[p].cooldowns[2] != 0 {
-            return false;
-        }
-        self.ai_unbuilt("ai_attack_prepare");
-        true
     }
 
     /// Whether a military record's region is in none of states 1, 2, 8 and 9.

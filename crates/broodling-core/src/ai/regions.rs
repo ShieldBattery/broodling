@@ -390,7 +390,8 @@ impl Game {
             6 => self.ai_region_step_alert(p, r),
             3 => self.ai_region_request_reinforcements(p, r),
             7 => self.ai_region_send_reinforcements(p, r),
-            1 | 2 | 8 | 9 => self.ai_unbuilt("an AI region defending or attacking"),
+            1 | 2 => self.ai_region_step_defending(p, r),
+            8 | 9 => self.step_ai_attack_region(p, r),
             _ => {}
         }
     }

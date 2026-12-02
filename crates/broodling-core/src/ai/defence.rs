@@ -94,7 +94,7 @@ impl Game {
                 continue;
             }
             if s == 8 {
-                self.ai_unbuilt("an AI attack force's training");
+                self.ai_attack_force_training(p, r);
                 continue;
             }
             if matches!(s, 4 | 5) {

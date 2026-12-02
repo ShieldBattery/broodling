@@ -470,7 +470,7 @@ impl Game {
 
     /// `unit_can_path_to_position`: a non-ground pather always; else the point in
     /// the unit's region group.
-    fn unit_can_path_to(&self, u: Slot, to: Point) -> bool {
+    pub(super) fn unit_can_path_to(&self, u: Slot, to: Point) -> bool {
         if self.units[u].pathing_flags & 1 == 0 {
             return true;
         }

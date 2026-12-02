@@ -149,6 +149,29 @@ impl Game {
                 self.ai_attack_add(p, n, u);
                 Flow::Next
             }
+            0x0d | 0x0e | 0x64 => {
+                // attack_prepare, attack_do (waits while a staging region gathers or was
+                // just chosen), quick_attack (gives the force five seconds more).
+                let p8 = rec.player as u8;
+                let done = self.ai_attack_prepare(p8, rec.center, true, false);
+                if op == 0x64 {
+                    let now = self.triggers.elapsed_seconds;
+                    self.ai_mut().players[p].last_attack_second =
+                        now.wrapping_add(5).wrapping_sub(180);
+                }
+                if op == 0x0e && !done {
+                    Flow::Block(1)
+                } else {
+                    Flow::Next
+                }
+            }
+            0x63 => {
+                if self.ai_player_has_attack_region(rec.player as u8) {
+                    Flow::Block(1)
+                } else {
+                    Flow::Next
+                }
+            }
             0x10 => {
                 need_town()?;
                 self.propagate_ai_town_region_coverage(u8::try_from(p).unwrap_or(u8::MAX));

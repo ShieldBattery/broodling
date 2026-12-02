@@ -127,7 +127,8 @@ impl Game {
         let (p, r) = self.ai().military.rec[usize::from(m)].region;
         let state = self.ai().region(p, r).state;
         if state == 8 {
-            self.ai_unbuilt("mark_ai_attack_force_unit_fulfilled");
+            let id = self.units[u].unit_id.0;
+            self.mark_ai_attack_force_unit_fulfilled(self.units[u].player, id);
         } else if killed
             && state > 2
             && state != 9

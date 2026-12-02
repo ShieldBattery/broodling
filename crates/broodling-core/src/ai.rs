@@ -7,6 +7,7 @@
 
 mod abilities;
 mod army;
+mod assault;
 mod attack;
 mod chokes;
 mod defence;
@@ -22,6 +23,7 @@ mod ops;
 mod placement;
 mod planner;
 pub mod pool;
+mod prepare;
 mod regions;
 mod reinforce;
 pub mod scripts;
@@ -175,6 +177,8 @@ pub mod flag {
     /// A military request was made since the defence priority last decayed.
     pub const REQUESTED: u16 = 0x40;
     pub const CREEP: u16 = 0x80;
+    /// An attack preparation got past its gates (`set_ai_player_flag_0x100`).
+    pub const ATTACK_PREPARED: u16 = 0x100;
     /// The army strength comparison: military requests that do not bypass it are dropped.
     pub const ARMY_COMPARED: u16 = 0x200;
     /// Set at each spending turn's town step and cleared by a campaign AI's upgrade or tech
