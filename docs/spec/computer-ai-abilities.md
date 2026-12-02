@@ -30,7 +30,7 @@ AI's casts, not built, cloak one). Then by type:
   computer transport unloading" (only the AI's transport use, not built, loads one).
 - **Arbiter**: the first unit of its player in the 0x280 border box around it with a previous
   attacker and not a building: Attack Move (0x0E) to it; true. Reports "a computer Arbiter's
-  assist" (an Arbiter with AI reaches the spell cast first).
+  assist" (no capture shows it).
 - **Carrier, Reaver**: one Interceptor or Scarab as the Train Fighter command asks it
   (`train_fighter`: requirements, `prepare_build_unit`, paid at once; secondary 0x3F unless one
   is in production); false, so the turn goes on.

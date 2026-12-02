@@ -157,7 +157,7 @@ it (`ai_remove_unit(u, 0)`) and joins the target's military, forced
 
 ## 8. Not built
 
-"an AI meld"; a guard's spell ("an AI's spell cast"); bunkers and turrets being placed ("placing
+"an AI meld"; bunkers and turrets being placed ("placing
 an AI bunker or turret"); a Siege Tank's or other unit's special ability, a damaged Dropship
 ("a damaged computer Dropship") and a transport unloading ("a computer transport unloading").
 

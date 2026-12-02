@@ -201,7 +201,7 @@ impl Game {
     }
 
     /// `unit_has_attack_capability`.
-    pub(crate) fn has_attack_capability(&mut self, unit: Slot) -> bool {
+    pub(crate) fn has_attack_capability(&self, unit: Slot) -> bool {
         let u = &self.units[unit];
         let id = u.unit_id;
         if self.ground_weapon(unit) != NO_WEAPON || units::AIR_WEAPON[id.index()] != NO_WEAPON {

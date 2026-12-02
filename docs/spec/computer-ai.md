@@ -704,12 +704,14 @@ Every draw the AI makes or causes:
 | Guard, source 0x1D | `order_guard` | each computer unit passing through Guard: a finished or hatched worker, or one whose queue a reset order emptied |
 | `order_larva`, source 0x14 | 0x9C for a larva | each time a larva's 0x9C timer lets it act |
 | the military order, source 0x38, three draws, `& 8`, `& 0x7F`, `& 0x7F` | `ai_issue_military_order` (`computer-ai-military.md` 2) | a complete unit with military AI, free to take an order and not loaded, sent to a point its region reaches: joining a region, or its 0x9C turn outside its region |
+| the Queen's Parasite choice, source 0x2A, low byte `== 1` | `ai_spell_cast` (`computer-ai-spells.md` 2.3) | a campaign AI's Queen at each spell cast, reacting or not, once its player's spell mark allows |
 | the engine's own | every order the AI gives | movement, iscript and orders draw as for a human |
 
 Nothing else built draws: start-up, the region step and its recount, chokes, towns, spending, the
-heap, the planner, worker AI, placement and the defence training make no draw. Not built, with
-draws read: the spider mine position (3), a spell cast (1), attack preparation (1). `set_randomseed` writes the seed the
-game started from, not the synced LCG state, so it reseeds nothing.
+heap, the planner, worker AI, placement, the defence training and the other spell casts make no
+draw. Not built, with draws read: the spider mine position (3), attack preparation (1).
+`set_randomseed` writes the seed the game started from, not the synced LCG state, so it reseeds
+nothing.
 
 ## 8. Not built
 

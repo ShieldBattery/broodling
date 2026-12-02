@@ -67,5 +67,5 @@ No AI function reads the word itself; the AI reaches it only through the helpers
 (`get_player_unit_type_supply_available`, `check_unit_requirements`, the tech and upgrade
 requirement checks, `unit_has_insufficient_energy`), and the engine's AI calls the same
 helpers: its supply, unit requirements and the 0x9C burrow test's `check_tech_use_requirements`
-(not a read of the researched flag). The AI's spell casts and upgrade or tech requests, which
-reach the word too, are not built and report themselves.
+(not a read of the researched flag). The AI's spell casts (`computer-ai-spells.md`) reach it the
+same way, through `ai_spell_use_requirements_met`; its upgrade and tech requests too.

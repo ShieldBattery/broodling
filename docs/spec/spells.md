@@ -115,8 +115,9 @@ change). Nothing else: no validity, energy, range or visibility test in this sta
       inline (`iscript.md` 6.2).
    5. Order state = 2. (Computer owners: `mark_ai_spell_cast_for_player`.)
 
-   Computer owners first run a skip test on the target (already irradiated, parasited, ensnared,
-   plagued, blind, or disabled for 0x20/0x6C) that ends the order; human owners never do.
+   A unit with AI first runs a skip test on the target (already irradiated, parasited, ensnared,
+   plagued, blind, or disabled for 0x20/0x6C) that ends the order (`computer-ai-spells.md` 5);
+   a unit without AI never does.
 
 The body is gated, so all of this happens once every 9 frames, except that a facing failure in
 step 8 sets the order wait to 0 and the body runs again next frame (`orders.md` 1.5).
@@ -306,7 +307,7 @@ depends on list order (`unit-timers.md` 4).
 **0xAF Medic** (`order_medic_idle`, gated; hidden units skip it): `t =
 find_medic_heal_target`; if found, `issue_immediate_order_without_target(0xB0)` (activated now,
 target (0, 0)), then order target = `t` with its position and `unit_update_move_target_unit(t)`.
-(Computer owners: AI spell cast, return orders.) Its 0xB0 body runs from the next frame.
+(A Medic with AI: `ai_spell_cast` first, `computer-ai-spells.md`; return orders.) Its 0xB0 body runs from the next frame.
 
 **0xB0 Medic Heal** (`order_medic_heal`, every frame): `r = try_heal(order target)`.
 

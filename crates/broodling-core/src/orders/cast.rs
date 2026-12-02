@@ -79,6 +79,10 @@ impl Game {
         {
             return;
         }
+        let ai = self.unit_ai(unit) != crate::ai::UnitAi::None;
+        if ai && self.ai_cast_target_taken(unit, w) {
+            return self.begin_next_queued_or_idle_order(unit);
+        }
         // `unit_spend_energy`: paid before the animation.
         self.spend_energy(unit, cost);
         let base = self.weapon_cooldown(unit, w);
@@ -93,11 +97,19 @@ impl Game {
         }
         self.unit_set_animation(unit, Animation::CastSpell, true);
         self.units[unit].order_state = 2;
+        if ai {
+            self.mark_ai_spell_cast(self.units[unit].player);
+        }
+    }
+
+    /// `order_energy_cost` of the unit's order.
+    fn order_energy_cost(&self, unit: Slot) -> u16 {
+        self.energy_cost_of(self.units[unit].order.0)
     }
 
     /// `order_energy_cost`: the order's tech's energy, 0 for no tech.
-    fn order_energy_cost(&self, unit: Slot) -> u16 {
-        let tech = orders::TECH[self.units[unit].order.index()];
+    pub(crate) fn energy_cost_of(&self, order: u8) -> u16 {
+        let tech = orders::TECH[usize::from(order)];
         if tech >= 0x2c {
             0
         } else {

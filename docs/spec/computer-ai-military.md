@@ -212,9 +212,9 @@ centre; true.
 2. A Marine or Firebat: among the units the finder returns for its record's region's rectangle,
    standing in that region, the first Bunker of its player it can enter (a Firebat skips one
    holding a Firebat): immediate 0x5C into it (not built, "a computer unit entering a bunker").
-3. `ai_spell_cast(unit, 0)`: does anything only for Ghost, Science Vessel, Battlecruiser, Medic,
-   Queen, Defiler, Corsair, Dark Archon, High Templar and Arbiter while the player's second
-   countdown (+0x22D / +0x425) is 0 (not built, "an AI's spell cast"); other types return 0.
+3. `ai_spell_cast(unit, 0)` (`computer-ai-spells.md`): does anything only for Ghost, Science
+   Vessel, Battlecruiser, Medic, Queen, Defiler, Corsair, Dark Archon, High Templar and Arbiter
+   while the player's spell mark (+0x22D / +0x425) is 0; true ends the turn.
 4. `ai_update_attack_target(unit, 0, 1, 0)` (5): true ends the turn.
 5. The destination is its region; in state 1 (with the slowest unit found, 1.4) the slowest
    unit's region while any unit of the list is incomplete or in 0x6A / 0x96.
@@ -298,8 +298,8 @@ Each tests the AI pointer; a human unit is untouched.
 - **Follow** (0x31 (unnamed)): after the target test, a unit with AI at full hit points
   (`unit_hitpoints_displayed` = `unit_max_hitpoints_displayed`) begins the next order; state 0
   returns on a refused move target. `unit_update_move_target_unit_if_ready` returns the update.
-- **Medic** (0xAF (unnamed)): with AI, `ai_spell_cast(U, 0)` first (true: return; not built,
-  4.3); after the heal search finds nothing, a military Medic (any AI type but guard) takes
+- **Medic** (0xAF (unnamed)): with AI, `ai_spell_cast(U, 0)` first (true: return;
+  `computer-ai-spells.md`); after the heal search finds nothing, a military Medic (any AI type but guard) takes
   immediate 0x9C, a guard off its home (GuardAi +0x22, +0x24) immediate 0xA3 to it (Computer
   Return, `computer-ai-guards.md` 7). So a military Medic in a quiet region alternates
   0x9C and 0xAF.

@@ -136,6 +136,8 @@ impl Game {
         if self.is_computer(u.player) && (u.effects.acid_spore_count >= 4 || u.unit_id.0 == 0x49) {
             self.mark_inexact(Inexact::Unsupported("update_ai_air_focus_for_unit"));
         }
+        // The AI's spell target marks last until the unit's next gated step.
+        self.units[unit].held.ai_spell_flags = 0;
         let o = self.units[unit].order.0;
         self.gated_body(unit, o);
     }

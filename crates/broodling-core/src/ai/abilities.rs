@@ -222,7 +222,7 @@ impl Game {
         let Some(c) = hit else {
             return false;
         };
-        // Built without a witness: an Arbiter with AI also reaches the spell cast, not built.
+        // Built without a witness: no capture shows a computer Arbiter reaching it.
         self.ai_unbuilt("a computer Arbiter's assist");
         let to = self.unit_pos(c);
         self.issue_at(u, ATTACK_MOVE, to);

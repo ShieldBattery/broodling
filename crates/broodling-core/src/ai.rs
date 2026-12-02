@@ -27,6 +27,8 @@ mod prepare;
 mod regions;
 mod reinforce;
 pub mod scripts;
+mod spell_targets;
+mod spells;
 mod spending;
 mod start;
 mod targets;
@@ -459,6 +461,10 @@ pub struct AiState {
     pub chokes: Vec<u16>,
     /// The activation flood's visited marks, by region: scratch.
     pub visited: Box<[bool]>,
+    /// `ai_spell_target_force`: the last force argument of the Storm, Spawn
+    /// Broodlings, Irradiate and Maelstrom searches, which the Plague, Ensnare and Stasis
+    /// filters read without setting (`computer-ai-spells.md` 3.1). Not in the dumps.
+    pub spell_force: bool,
 }
 
 /// The resource area table (`resource_areas`): the areas `rebuild_resource_areas` numbered,
@@ -531,6 +537,7 @@ impl AiState {
             resource_areas: AreaTable::new(Vec::new()),
             chokes: Vec::with_capacity(64),
             visited: vec![false; usize::from(region_count)].into_boxed_slice(),
+            spell_force: false,
         }
     }
 
@@ -564,6 +571,7 @@ impl Recopy for AiState {
             resource_areas,
             chokes,
             visited,
+            spell_force,
         } = self;
         players.clone_from(&src.players);
         *counters = src.counters;
@@ -582,6 +590,7 @@ impl Recopy for AiState {
         resource_areas.recopy(&src.resource_areas);
         chokes.recopy(&src.chokes);
         visited.recopy(&src.visited);
+        *spell_force = src.spell_force;
     }
 
     fn reserve_like(&mut self, src: &Self) {
