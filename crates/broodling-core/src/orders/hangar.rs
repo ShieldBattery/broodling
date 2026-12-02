@@ -251,7 +251,7 @@ impl Game {
     }
 
     /// `add_fighter_to_hangar`: hidden, at the head of the inside list.
-    fn add_fighter_to_hangar(&mut self, parent: Slot, child: Slot) {
+    pub(crate) fn add_fighter_to_hangar(&mut self, parent: Slot, child: Slot) {
         self.hide_unit(child);
         let links = &mut self.units.hangar_links;
         self.units.records[parent.index()]

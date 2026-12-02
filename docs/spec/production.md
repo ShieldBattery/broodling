@@ -432,7 +432,8 @@ takes the death timer, every status timer, irradiate's credit, parasites,
       blind, acid spores, **the status cycle** (0x1B2, so the twin ticks in phase with its egg,
       `unit-timers.md` 3.2) and **the bullet spread index** (0x1C0); each active effect is then
       reapplied and the speed updated. If the egg was selected by the local player, the new unit
-      is added to the local selection (UI).
+      is added to the local selection (UI). Witnessed by the scenario `egg-twin-effects`
+      (irradiate, ensnare and plague on a Zergling egg).
 3. Switch to the finished image (Init inline), then `complete_unit_without_placement(unit)`:
    hit points and shields to the maximum (its build time was set by the transform), direction
    from the rules, completed, counters, shown, idle order issued.
@@ -601,7 +602,8 @@ completed, or a Guardian (0x2C), Lurker (0x67) or Devourer (0x3E). The body
    rally. Returns 1. Witnessed: a Lurker Egg cancelled at frame 14645 of `cocoon-f14630`, the
    Hydralisk reverting, hatching through Zerg Birth, walking off and morphing again by 14800.
 5. A Nuclear Missile: its related silo's +0x128 and order state are cleared. Then, and for
-   everything else, `kill_unit(U)`. Returns 1.
+   everything else, `kill_unit(U)`. Returns 1. Witnessed for the missile by the scenario
+   `cancel-nuke-train` (Cancel Train on a Silo, refunded in full).
 
 The 75 % refund is `cost * 3 / 4` per resource, minerals and gas. Witnessed through step 2 for a
 Protoss building (the Cancel Construction command on a warping Pylon, `polestar-long` frame

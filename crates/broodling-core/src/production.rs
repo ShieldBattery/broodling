@@ -1,7 +1,7 @@
 //! Training (`production.md` 1.1, 1.3; `commands.md` 4.4): the Train command's reservation and
 //! spend, the build queue, and the producer's secondary order 0x26 with the unit in production.
 
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::id as order;
 use crate::unit::status;
@@ -178,7 +178,7 @@ impl Game {
     }
 
     /// `cancel_unit(U)` (body `cancel_unit_impl`, readable;
-    /// `production.md` 1.6), for every case but a Nuclear Missile.
+    /// `production.md` 1.6).
     pub(crate) fn cancel_unit(&mut self, unit: Slot) -> bool {
         // `unit_is_removed_or_dying`: no sprite, or order Die in any state, so a
         // unit killed earlier in the frame is not refunded (`audit6-f11630` 11640).
@@ -200,7 +200,7 @@ impl Game {
             self.cancel_zerg_building(unit);
             return true;
         }
-        if !landed && u.unit_id.0 != 0x0e {
+        if !landed {
             // A unit in production or an egg (step 3): refused at a low pool or 8 highlighted
             // orders, else refunded in full (an egg its queue's current type) and killed.
             if self.orders.is_low() || u.order_queue_count >= 8 {
@@ -220,17 +220,17 @@ impl Game {
             pl.gas[p] = pl.gas[p].wrapping_add(u32::from(gas));
             if morph {
                 self.revert_unit_morph(unit);
-            } else {
-                self.kill_unit(unit);
+                return true;
             }
+            // A Nuclear Missile in its Silo: the Silo forgets it and its Nuke Train starts over;
+            // its readiness is left to the missile's death.
+            let silo = self.units[unit].connected;
+            if self.units[unit].unit_id.0 == 0x0e && silo.is_some() {
+                self.units[silo].building.silo_nuke = Slot::NONE;
+                self.units[silo].order_state = 0;
+            }
+            self.kill_unit(unit);
             return true;
-        }
-        if !landed || zerg {
-            // later: nuclear missiles.
-            self.mark_inexact(Inexact::Unsupported(
-                "cancelling a unit other than a building",
-            ));
-            return false;
         }
         // `refund_unit_cost_to_player`: `(cost * 3) / 4` per resource.
         let (id, p) = (u.unit_id.index(), usize::from(u.player));

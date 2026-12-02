@@ -1,0 +1,21 @@
+# A Siege Tank trained with one unit slot free (create_unit): the body takes the
+# slot, its turret finds none, and the body is destroyed at once (destroy_unit),
+# its two random draws and use counter spent; the Factory keeps its queue and tries again every
+# frame. The pool is filled by 3396 Observers of another player, stacked in the air.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 40
+player 0 terran
+player 1 protoss
+settings 0x05 time=10                     # Siege Tank, quick to build
+unit cc       0x6a 0 160 240
+unit factory  0x71 0 448 240 link=shop
+unit shop     0x78 0 544 256
+grid obs      0x54 1 16 16 32 32 60 56   # 3360 Observers, one a tile
+grid obs2     0x54 1 16 1808 32 32 36 1  # and 36 more
+trigger 0
+if 22                                     # Always
+do 26 player=0 param=500 unit=2 mod=7     # Set Resources: 500 minerals and gas
+end
+at 8  0 select factory
+at 9  0 raw 1f 05 00                      # Train a Siege Tank

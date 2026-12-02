@@ -358,8 +358,13 @@ No pool has a reserve and none evicts. Allocation from an empty pool yields noth
    initialising the slot's flingy or sprite fails. In the last case the slot stays at the head
    of the free list.
 3. On success, a second draw (source 15) sets the wireframe seed.
-4. If the unit needs a subunit and that allocation fails, the parent is destroyed and creation
-   fails.
+4. If the unit needs a subunit and that allocation fails, the parent is destroyed at once
+   (`destroy_unit`, its subunit link null) and creation fails; both draws and the use counter
+   are spent, and the slot is freed by the next dying pass. A producer's `order_train` keeps its
+   queue and refunds nothing: it clears its secondary target and tries again every frame, so with
+   the pool one short each frame takes the slot, destroys the body and frees it again. Witnessed
+   by the scenario `turret-no-slot`. (A turret cannot fail to fit where its body fits: every
+   turret's bounds are 1 by 1.)
 
 **Bullets** (`create_bullet`; `weapons.md` 1.4): refused, in this order, on an
 empty free list; for weapon 0x67 (Halo Rockets) when the active count is not below

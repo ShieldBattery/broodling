@@ -73,7 +73,7 @@ impl Game {
 
     /// A cloaked unit's draw state before a type change (`transform_unit_preserving_sprite_state`):
     ///its invisibility flags as a draw mode, and its main image's level and timer.
-    fn cloak_draw_state(&self, unit: Slot) -> Option<(u8, u8, u8)> {
+    pub(crate) fn cloak_draw_state(&self, unit: Slot) -> Option<(u8, u8, u8)> {
         let mode = ((self.units[unit].status_flags & status::INVISIBILITY) >> 8) as u8;
         if mode == 0 {
             return None;
@@ -89,7 +89,7 @@ impl Game {
     /// The new sprite drawn as the old one was: mode 1 resumes a cloak, 2 a decloak, 3 shows it
     /// cloaked; then the detected family if the local view detects `detected` (the turret's
     /// parent for a turret).
-    fn restore_cloak_draw(
+    pub(crate) fn restore_cloak_draw(
         &mut self,
         unit: Slot,
         detected: Slot,

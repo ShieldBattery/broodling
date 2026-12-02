@@ -1,7 +1,7 @@
 //! Hallucination (`spells-protoss.md` 1.8): the High Templar's order 0x94 and the copies it
 //! makes.
 
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::units;
@@ -53,7 +53,9 @@ impl Game {
     }
 
     /// `create_hallucination_copy(source, player)`: a new unit of the source's
-    /// type at its position, made a hallucination, with 1350 frames to live.
+    /// type at its position, made a hallucination, with 1350 frames to live. A Reaver's copy
+    /// takes a copy of each of its Scarabs, inside then in flight, each into its own hangar (so
+    /// in reverse); then the copy is given computer AI as a trained unit would be.
     fn create_hallucination_copy(&mut self, source: Slot, player: u8) -> Option<Slot> {
         let id = self.units[source].unit_id;
         let p = self.unit_pos(source);
@@ -62,9 +64,24 @@ impl Game {
         self.initialize_new_hallucination(copy);
         self.shorten_death_timer(copy, HALLUCINATION_TIMER);
         if matches!(id.0, 0x51 | 0x53) {
-            // later: a Reaver's Scarabs copied into the copy's hangar.
-            self.mark_inexact(Inexact::Unsupported("a hallucinated Reaver"));
+            for outside in [false, true] {
+                let list = if outside {
+                    self.units[source].hangar_outside
+                } else {
+                    self.units[source].hangar_inside
+                };
+                let mut cur = list.head();
+                while let Some(child) = cur.get() {
+                    cur = self.units.hangar_links[child.index()].next;
+                    let player = self.units[copy].player;
+                    if let Some(f) = self.create_hallucination_copy(child, player) {
+                        self.units[f].hangar_parent = copy;
+                        self.add_fighter_to_hangar(copy, f);
+                    }
+                }
+            }
         }
+        self.add_ai_to_trained_unit(copy, copy);
         Some(copy)
     }
 

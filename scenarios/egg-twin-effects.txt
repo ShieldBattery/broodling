@@ -1,0 +1,28 @@
+# Status effects on a two-unit egg (copy_and_reapply_unit_status_effects): a larva
+# morphing into Zerglings is irradiated, ensnared and plagued as an egg; when it hatches, the
+# second Zergling takes the first's effects, credit included, and they are reapplied to it in the
+# game's order, overlays and all.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 140
+player 0 zerg
+player 1 terran
+tech 0 0x11                               # Ensnare
+tech 0 0x0f                               # Plague
+tech 1 0x07                               # Irradiate
+settings 0x25 minerals=0 gas=0 time=80
+unit hatch   0x83 0 288 240
+unit pool    0x8e 0 160 96
+unit lord    0x2a 0 600 100
+unit larva   0x23 0 288 300
+unit queen   0x2d 0 288 380 energy=200
+unit defiler 0x2e 0 450 300 energy=200
+unit vessel  0x09 1 120 300 energy=200
+at 8  0 select larva
+at 9  0 raw 23 25 00                      # Unit Morph: Zerglings
+at 12 1 select vessel
+at 13 1 order 0x8f larva                  # Irradiate the egg
+at 14 0 select queen
+at 15 0 order 0x92 288 300                # Ensnare at the egg
+at 16 0 select defiler
+at 17 0 order 0x90 288 300                # Plague at the egg

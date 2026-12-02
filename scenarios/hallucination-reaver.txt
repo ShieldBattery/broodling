@@ -1,0 +1,16 @@
+# Hallucination on a Reaver (create_hallucination_copy): each copy takes a
+# hallucinated copy of every Scarab the Reaver holds, inside and in flight, into its own hangar;
+# the copies attack with them, and their Scarabs hit for nothing.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 110
+player 0 protoss
+player 1 zerg
+tech 0 0x14                               # Hallucination
+unit reaver  0x53 0 288 240 hangar=5
+unit templar 0x43 0 288 120 energy=200
+unit ultra   0x27 1 480 240               # an Ultralisk to shoot at
+at 8  0 select reaver
+at 9  0 rightclick ultra                  # so a Scarab is in flight
+at 12 0 select templar
+at 13 0 order 0x94 reaver                 # Hallucination

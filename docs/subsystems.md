@@ -400,8 +400,7 @@ corpus).
   order `[nb medic-heal-order-and-acquisition]`.
 - **Spec**: `docs/spec/unit-timers.md` and `docs/spec/spells.md`.
 - **Built**: the timers, energy, regeneration, every status tick and expiry, and the effects of
-  the built spells, irradiate inside a transport included. Not built: status effects copied to a
-  two-unit egg's twin.
+  the built spells, irradiate inside a transport and a two-unit egg's twin included.
 
 ### 12. Vision, detection and cloak
 

@@ -2,7 +2,7 @@
 //! turning a Larva, Hydralisk or Mutalisk into its egg and the egg into the new type, and Zerg
 //! Birth (0x29) completing it.
 
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::production::NO_UNIT;
@@ -225,8 +225,9 @@ impl Game {
 
     /// `copy_and_reapply_unit_status_effects(dst, src)`: the status block
     /// (`copy_unit_status_effects`: death timer, every status timer, the status
-    /// cycle, parasites, blind, acid spores and the bullet spread index) is copied, then each
-    /// active effect is reapplied and the speed updated. Irradiate's credit fields are not kept.
+    /// cycle, parasites, blind, acid spores, the bullet spread index and irradiate's credit) is
+    /// copied, then each active effect is reapplied (`unit_reapply_status_effects`) and the
+    /// speed updated, which is all stim needs.
     fn copy_status_effects(&mut self, dst: Slot, src: Slot) {
         let s = &self.units[src];
         let (death, effects, stim, ensnare) =
@@ -242,11 +243,7 @@ impl Game {
         d.parasites = parasites;
         d.blind = blind;
         d.spread_index = spread;
-        let e = &effects;
-        let active = e.matrix | e.lockdown | e.maelstrom | e.irradiate | e.stasis | e.plague;
-        if active != 0 || ensnare != 0 || stim != 0 || e.acid_spore_count != 0 {
-            // later: each effect's overlay and flags reapplied, then `unit_update_speed`.
-            self.mark_inexact(Inexact::Unsupported("status effects on a two-unit egg"));
-        }
+        self.reapply_status_effects(dst);
+        self.update_unit_speed(dst);
     }
 }

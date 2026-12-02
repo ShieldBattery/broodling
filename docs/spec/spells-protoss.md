@@ -319,7 +319,9 @@ immediately a second time.
       copy then gets, for each Scarab in the target's inside hangar list and then its outside
       list (by their stored counts), a hallucinated Scarab copy (same function, recursively)
       whose parent is the copy, added with `add_fighter_to_hangar`. **A hallucinated Carrier gets
-      no Interceptors** (`unit_is_reaver_family` is 0x51 or 0x53 only).
+      no Interceptors** (`unit_is_reaver_family` is 0x51 or 0x53 only). Last,
+      `add_ai_to_trained_unit(copy, copy)` for every type. Witnessed by the scenario
+      `hallucination-reaver` (a Scarab in flight copied too; the copies' Scarabs hit for 0).
    2. Near-point search (`placement.md` 1.4) from the copy's position (the target's), default
       bounds, **no fallback**. Failure: `destroy_unit(copy)` and stop.
    3. `move_unit` to the point.

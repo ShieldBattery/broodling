@@ -984,7 +984,11 @@ beyond the scripts they start.
 - Drone → Hatchery larva weights (2.3): is the drone's gather link always null by then?
 - Resolved: replacing a sprite's images runs the new image's Init, through
   `initialize_image_draw_state` (1.4.1).
-- `switch_construction_image`: not yet read in full.
+- `switch_construction_image`, read: the cloak draw state is saved, the images
+  replaced, the draw state restored (and the detected family if the local view detects the
+  unit), then **every active status effect is reapplied** before the flame state is reset. An
+  egg hatching while irradiated or ensnared therefore keeps its overlays (scenario
+  `egg-twin-effects`).
 - The refresh caller (a mis-split region that also gives a unit to player 11).
 - Which units carry flag 0x20000 (can move) while burrowed, which decides whether burrowed units
   block add-on placement.

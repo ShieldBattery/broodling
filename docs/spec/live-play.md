@@ -472,11 +472,11 @@ reason it stays.
 | Order 0x1B (gated): Infestation | a Queen right-clicking a Command Center it can infest | built: Infest, the Queen inside, the Command Center's change and the Infested Terran's sap orders (`spells.md` 3.7); scenarios `infest`, `infested-terran` |
 | "irradiate inside a transport" | Irradiate on a unit that is then loaded | built (`unit-timers.md` 6); scenario `irradiate-loaded` |
 | "a waiting worker leaving a disable" | Stasis, Lockdown or Maelstrom on a worker waiting at a resource | built (`gathering.md` 1.4); scenario `waiting-worker-disabled` |
-| "status effects on a two-unit egg" | a spell on a Zergling or Scourge egg | open |
-| "cancelling a unit other than a building" | Cancel Train on a Nuclear Silo building a missile | open |
-| "a hallucinated Reaver" | Hallucination on a Reaver | open |
-| "destroying a unit whose subunit failed" | a Goliath or Siege Tank trained with one unit slot left | open |
-| PoolExhausted (sprites, images) | units, buildings and Pylons enough to fill a pool | open |
+| "status effects on a two-unit egg" | a spell on a Zergling or Scourge egg | built (`production.md` 1.4); scenario `egg-twin-effects` |
+| "cancelling a unit other than a building" | Cancel Train on a Nuclear Silo building a missile | built (`production.md` 1.6); scenario `cancel-nuke-train` |
+| "a hallucinated Reaver" | Hallucination on a Reaver | built (`spells-protoss.md`); scenario `hallucination-reaver` |
+| "destroying a unit whose subunit failed" | a Goliath or Siege Tank trained with one unit slot left | built (`kernel.md`); scenario `turret-no-slot` |
+| PoolExhausted (sprites, images) | units, buildings and Pylons enough to fill a pool | stays: viewer-dependent; the pools the game draws on near the limit depend on each client's view (`sprites.md` 8.4) |
 | "a scarab with no target" | a Scarab whose target goes invisible out of range | open; the engine cannot know the game's outcome here (`special-units.md` 1.11) |
 
 **Reached only by a command a client's UI never sends:**

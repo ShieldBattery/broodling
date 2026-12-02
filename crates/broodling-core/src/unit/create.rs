@@ -8,7 +8,7 @@
 use super::{BuildingFields, ResourceFields, Unit, WorkerFields, status};
 use crate::collision::{extents, is_subunit_type, rules_flag};
 use crate::flingy::Target;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::orders::{NO_FOW, id as order};
@@ -105,9 +105,10 @@ impl Game {
             return Some(unit);
         }
         let Some(sub) = self.allocate_unit(UnitId(sub_id), x, y, player) else {
-            self.mark_inexact(Inexact::Unsupported(
-                "destroying a unit whose subunit failed",
-            ));
+            // No slot for the turret (the pool one short): the body is destroyed at once, its
+            // RNG draws and use counter spent, and the caller gets nothing (a producer retries).
+            self.units[unit].subunit = Slot::NONE;
+            self.destroy_unit(unit);
             return None;
         };
         self.units[unit].subunit = sub;
@@ -421,14 +422,17 @@ impl Game {
         self.players.apply_completed(player, id, count, score);
     }
 
-    /// `switch_construction_image`: free every image and create the construction image (when
-    /// `animated` and the rules have one) or the sprite's own image, Init inline, facing the
-    /// unit's direction. LEAD(openbw): unverified for the context unit and the facing.
+    /// `switch_construction_image`: free every image and create the construction
+    /// image (when `animated` and the rules have one) or the sprite's own image, Init inline,
+    /// facing the unit's direction; a cloaked unit is drawn as it was, and every active status
+    /// effect is reapplied, overlays and all. LEAD(openbw): unverified for the context unit and
+    /// the facing.
     pub(crate) fn switch_construction_image(&mut self, slot: Slot, animated: bool) {
         let sprite = self.units[slot].flingy.sprite;
         if sprite.is_none() {
             return;
         }
+        let cloak = self.cloak_draw_state(slot);
         let id = self.units[slot].unit_id;
         let construction = units::CONSTRUCTION_IMAGE[id.index()];
         let image = if animated && construction != 0 {
@@ -445,6 +449,10 @@ impl Game {
         self.context.unit = saved;
         let facing = self.units[slot].flingy.facing;
         self.sprite_set_facing_direction(sprite, facing);
+        if let Some(c) = cloak {
+            self.restore_cloak_draw(slot, slot, c);
+        }
+        self.reapply_status_effects(slot);
         self.units[slot].overlay_state = self.unit_flame_states(slot);
     }
 
