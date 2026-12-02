@@ -2,7 +2,7 @@
 //! orders, the Drone becoming the building, and the building's Zerg Build Self.
 
 use crate::flingy::Target;
-use crate::game::Game;
+use crate::game::{Game, Inexact};
 use crate::list::Slot;
 use crate::orders::NO_FOW;
 use crate::orders::id;
@@ -57,10 +57,20 @@ impl Game {
         self.prepare_issue_order(unit, DRONE_BUILD, at, NO_FOW, false);
     }
 
-    /// The queued building type.
-    fn drone_building(&self, unit: Slot) -> UnitId {
+    /// The queued building type, or `None` with the run marked inexact when there is none: a
+    /// targeted order command can give Drone Land, Drone Build or Building Morph to a unit with no
+    /// building queued, which has no defined result (`order_drone_land`).
+    ///Found by the `play_orders` fuzz target.
+    fn drone_building(&mut self, unit: Slot) -> Option<UnitId> {
         let u = &self.units[unit];
-        UnitId(u.build_queue[usize::from(u.current_build_slot) % 5])
+        let ty = UnitId(u.build_queue[usize::from(u.current_build_slot) % 5]);
+        if ty.index() < units::PLACEBOX_SIZE.len() {
+            return Some(ty);
+        }
+        self.mark_inexact(Inexact::NonStock(
+            "a Drone or building order with nothing queued",
+        ));
+        None
     }
 
     /// `update_building_placement_state` at the footprint around `(x, y)`, forced (1.1.6).
@@ -104,7 +114,9 @@ impl Game {
         if r == 0 {
             return;
         }
-        let ty = self.drone_building(unit);
+        let Some(ty) = self.drone_building(unit) else {
+            return self.drone_land_fail(unit);
+        };
         let target = self.units[unit].order_target.pos;
         let placement = self.drone_placement(unit, ty, target.x, target.y);
         if ty.0 == EXTRACTOR && r == 1 {
@@ -185,7 +197,9 @@ impl Game {
         if pos != self.units[unit].order_target.pos {
             return self.drone_back_up(unit);
         }
-        let ty = self.drone_building(unit);
+        let Some(ty) = self.drone_building(unit) else {
+            return self.drone_back_up(unit);
+        };
         let player = self.units[unit].player;
         if self.drone_placement(unit, ty, pos.x, pos.y) != 0
             || self.unit_pos(unit) != self.units[unit].order_target.pos
@@ -384,10 +398,10 @@ impl Game {
     pub(crate) fn order_building_morph(&mut self, unit: Slot) {
         let q = self.drone_building(unit);
         let player = self.units[unit].player;
-        if !self.can_afford(player, q) {
+        let Some(q) = q.filter(|&q| self.can_afford(player, q)) else {
             let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
             return self.issue_order_without_target(unit, idle, false);
-        }
+        };
         self.spend_unit_cost(player, q);
         self.units[unit].status_flags &= !status::COMPLETED;
         self.set_buttons(unit, MORPHING_CARD);
@@ -411,5 +425,77 @@ mod tests {
     fn morph_results_are_the_five_building_morphs() {
         let all: Vec<u16> = (0..0xe4).filter(|&i| is_morph_result(i)).collect();
         assert_eq!(all, [0x84, 0x85, 0x89, 0x90, 0x92]);
+    }
+
+    /// A Zerg game on a blank 64 by 64 map.
+    fn game() -> Game {
+        use crate::setup::{GameSetup, MapSetup, PlayerSetup, player_kind, race};
+        let mut players = [PlayerSetup::default(); 12];
+        players[0] = PlayerSetup {
+            kind: player_kind::HUMAN,
+            race: race::ZERG,
+            force: 0,
+            storm_id: 0,
+        };
+        let s = GameSetup {
+            seed: 7,
+            limits: crate::limits::PoolLimits::EXTENDED,
+            source: crate::ruleset::GameSource::Live,
+            template: crate::setup::GameTemplate::melee(1, 0),
+            players,
+            multiplayer: false,
+            shared_control: None,
+            dispatch: crate::setup::Dispatch::Stock,
+            logic: crate::setup::LogicVersion::default(),
+            rules_overrides: None,
+            ums: None,
+            map: MapSetup {
+                width: 64,
+                height: 64,
+                tileset: 0,
+                tiles: vec![0; 64 * 64],
+                ..MapSetup::default()
+            },
+        };
+        let mut g = Game::start(&s).expect("starts");
+        g.run_early_steps();
+        g
+    }
+
+    /// Found by the `play_orders` fuzz target: a targeted order command gave a Drone Land to a
+    /// Drone with no building queued.
+    #[test]
+    fn a_building_order_with_nothing_queued_marks_the_run() {
+        for order in [DRONE_LAND, DRONE_BUILD, BUILDING_MORPH] {
+            let mut g = game();
+            let id = if order == BUILDING_MORPH { 0x83 } else { DRONE };
+            let unit = g.create_unit(UnitId(id), 600, 600, 0).expect("created");
+            g.complete_unit_without_placement(unit);
+            // Each acts where the unit stands; a Drone Land moves to 7 pixels above its target.
+            let mut pos = g.unit_pos(unit);
+            if order == DRONE_LAND {
+                pos.y += 7;
+            }
+            let at = Target {
+                pos,
+                unit: Slot::NONE,
+            };
+            g.issue_immediate_order(unit, order, at, NO_FOW);
+            for _ in 0..300 {
+                g.step_frame(&[]);
+            }
+            let event = g.inexact().unwrap_or_else(|| {
+                let u = &g.units[unit];
+                panic!(
+                    "{order:?} unmarked, the unit at {:?} {} {:?} {:?}",
+                    u.order, u.order_state, u.flingy.position, u.flingy.move_target
+                )
+            });
+            assert_eq!(
+                event.reason,
+                Inexact::NonStock("a Drone or building order with nothing queued"),
+                "{order:?}"
+            );
+        }
     }
 }
