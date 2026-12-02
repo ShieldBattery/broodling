@@ -29,6 +29,7 @@ const WARP_TEXTURE: u8 = 0xc;
 impl Game {
     /// 0x1F Probe Build (`order_probe_build`), every frame.
     pub(super) fn order_probe_build(&mut self, probe: Slot) {
+        self.ai_builder_gathering(probe);
         let u = &self.units[probe];
         let ty = u.build_queue[usize::from(u.current_build_slot)];
         let range = if ty == ASSIMILATOR { 88 } else { 70 };

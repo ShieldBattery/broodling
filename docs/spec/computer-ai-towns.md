@@ -614,6 +614,15 @@ path drawing) is not built. Its callers:
 `create_hallucination_copy` and `spawn_broodlings` also call it in the game; the engine does not,
 as no computer casts.
 
+**A worker with AI building.** Each time the body of SCV Build (0x1E, `order_scv_build`),
+Probe Build (0x1F, `order_probe_build`) or Drone Land (0x46,
+`order_drone_land`) runs for a unit with AI, it first sets the unit's gathering flag
+0x800000 (`unit_set_gathering_flag(unit, 1)`; a human's worker never gets it there). A mining
+worker the AI sends to build passes through the 0x97 reset, which clears the flag, and its build
+order sets it again on its next body, so the flag stays set while the worker walks to the site
+and builds. Witnessed by `ai2840-f1168` (every frame from 1168 to 1176: the Probe sent to build a
+Pylon) and by `aiaudit-2840` and `aiaudit-4457` to their last frames.
+
 ### 3.10 Removal: `ai_remove_unit(unit)`
 
 Called by `kill_unit` (after the Die order activates), by `unit_death_cleanup`

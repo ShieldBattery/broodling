@@ -74,6 +74,7 @@ impl Game {
 
     /// Drone Land (0x46, `order_drone_land`), gated.
     pub(crate) fn order_drone_land(&mut self, unit: Slot) {
+        self.ai_builder_gathering(unit);
         match self.units[unit].order_state {
             0 => {
                 let p = self.units[unit].order_target.pos;

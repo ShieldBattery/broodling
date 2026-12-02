@@ -11,6 +11,8 @@ use broodling_rules::OrderId;
 use broodling_rules::generated::units;
 
 const COMPUTER_AI: OrderId = OrderId(0x9c);
+/// Unit status flag 0x800000: gathering (`gathering.md` 1.2).
+const GATHERING: u32 = 0x80_0000;
 const AI_GUARD: OrderId = OrderId(0xa0);
 const HARVEST: OrderId = OrderId(0x4f);
 const RETURN_GAS: OrderId = OrderId(0x54);
@@ -32,6 +34,16 @@ impl Game {
     /// Whether a player's slot is a computer.
     pub(crate) fn is_computer(&self, p: u8) -> bool {
         self.players.kinds.get(usize::from(p)) == Some(&crate::setup::player_kind::COMPUTER)
+    }
+
+    /// The head of a worker's build orders (0x1E, 0x1F, 0x46): a worker with AI sets its
+    /// gathering flag (0x800000) each time the body runs (`unit_set_gathering_flag`, read in
+    /// `order_scv_build`, `order_probe_build` and `order_drone_land`;
+    ///`aiaudit-2840`, `aiaudit-4457`).
+    pub(crate) fn ai_builder_gathering(&mut self, u: Slot) {
+        if self.unit_ai(u) != UnitAi::None {
+            self.units[u].status_flags |= GATHERING;
+        }
     }
 
     /// The unit's AI record, if it has one.

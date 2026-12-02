@@ -38,6 +38,7 @@ fn hp_milestone(k: u32, max: i32) -> i64 {
 impl Game {
     /// 0x1E SCV Build (`order_scv_build`), every frame.
     pub(super) fn order_scv_build(&mut self, scv: Slot) {
+        self.ai_builder_gathering(scv);
         if self.units[scv].order_state == 0 {
             let t = self.units[scv].order_target.unit;
             if t.is_some() {

@@ -41,11 +41,12 @@ witnessed: combat, military, guard AI in play, and anything section 8 lists.
 A **sparse audit** of 30 short computer replays (`aiaudit-<n>`: dumps every 100 frames and at the
 last frame; chosen at random from the 1 446 the soak calls exact, all races, stock and
 ShieldBattery playback) witnesses what the soak reaches beyond the openings: expansion, the
-reachability flood, region states 3 and 7, town recycling. 3 failed to capture; **25 of the 27
+reachability flood, region states 3 and 7, town recycling. 3 failed to capture; **all 27
 compared match the real game at every dump to their last frame**. `aiaudit-2715`, `2716`, `4018`
 and `918` matched only once the move hook (`computer-ai-towns.md` 3.8) flooded the reachability
-cache. Two diverge, both ShieldBattery playback (`aiaudit-2840`, Protoss; `aiaudit-4457`,
-Terran), at frame 1200 and 1259, on one worker's gathering flag 0x800000 (section 10).
+cache; `aiaudit-2840` (Protoss) and `aiaudit-4457` (Terran) only once a worker with AI set its
+gathering flag in its build order (`computer-ai-towns.md` 3.9; every frame of the window in
+`ai2840-f1168`).
 `aiaudit-2317` and `2324` witness the computers' alliance (3.4), `aiaudit-4457`'s counters the
 target-ignore request of a dying building (4.4).
 
@@ -924,9 +925,3 @@ Section 2 of the scoping was written before these readings; its text is correcte
   `set_ai_attack_region`, and states 1, 2, 8, 9 of the region step.
 - The reachability cache's sources are never reset by a game's start; taken as 0, as in a fresh
   process.
-- **A worker's gathering flag 0x800000 at an AI build order.** `aiaudit-2840` (Protoss) and
-  `aiaudit-4457` (Terran), both ShieldBattery playback, diverge at frames 1200 and 1259: the game
-  keeps the flag set through the 0x97 reset that precedes an AI build order (0x1F or 0x1E), the
-  engine clears it. A dense capture (`ai2840-f1100`, every second frame) places the change
-  between frames 1172 and 1174. Not explained yet; the other 25 compared audit captures do not
-  reach it.
