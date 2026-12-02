@@ -36,6 +36,11 @@ impl Game {
     /// (`order_carrier_idle_attack_unit_or_hold_position`). The computer-owned
     /// branch (0x9C when idle) is not reached.
     pub(super) fn order_carrier(&mut self, unit: Slot) {
+        if self.is_computer(self.units[unit].player) {
+            self.mark_inexact(crate::game::Inexact::Unsupported(
+                "a computer Carrier's idle order",
+            ));
+        }
         let r = self.hangar_range(unit);
         if self.hangar_step(unit, r, 0) {
             self.launch_interceptor(unit);

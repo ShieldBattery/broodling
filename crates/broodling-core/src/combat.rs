@@ -137,9 +137,8 @@ impl Game {
             // The queen family (`unit_is_queen_family`) attacks only what it can
             // infest.
             0x2d | 0x31 => can_be_infested(self, &self.units[t]),
-            // The game then refuses an Arbiter (0x47 only) whose AI pointer is set.
-            //Only a computer player's units have one, and
-            // `Game::start` refuses computer players, so the arm cannot fire here.
+            // An Arbiter (0x47 only) whose AI pointer is set attacks nothing.
+            0x47 if self.units[a].held.ai != crate::ai::UnitAi::None => false,
             _ => {
                 let w = self.weapon_holder(a);
                 if self.units[t].status_flags & status::FLYING != 0 {

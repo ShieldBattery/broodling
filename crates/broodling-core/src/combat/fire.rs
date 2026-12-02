@@ -164,6 +164,9 @@ impl Game {
                 }
                 if b.flags & 0x1 != 0 {
                     // Missed: only a computer-owned target reacts.
+                    if self.is_computer(self.units[t].player) {
+                        self.mark_inexact(Inexact::Unsupported("ai_unit_was_hit on a miss"));
+                    }
                     return;
                 }
                 // A bounce hits for 1, 3, then 9 as its bounces run down from 2.
@@ -473,6 +476,9 @@ impl Game {
         let vp = self.units[v].player;
         if ap == vp {
             return;
+        }
+        if self.is_computer(vp) {
+            self.mark_inexact(Inexact::Unsupported("ai_unit_was_hit"));
         }
         self.units[v].last_attacking_player = ap;
         if reveal && vp < 8 && !self.invisible_to(a, vp) {

@@ -36,6 +36,9 @@ impl Game {
     /// marks the silo ready, and goes back to state 0. A missile lost meanwhile also returns to
     /// state 0. A computer-owned silo then takes the AI order; replays have none.
     pub(super) fn order_nuke_train(&mut self, silo: Slot) {
+        if self.is_computer(self.units[silo].player) {
+            self.mark_inexact(crate::game::Inexact::Unsupported("a computer Nuclear Silo"));
+        }
         match self.units[silo].order_state {
             0 => {
                 let nuke = self.units[silo].secondary_order_target.unit;

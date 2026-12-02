@@ -312,9 +312,13 @@ impl Game {
                 break;
             }
         }
-        // A computer transport whose unload failed is redirected instead; computer players
-        // are not run.
+        // A computer transport whose unload failed is redirected instead.
         if seen && ok && !landed && self.has_passengers(t) {
+            if self.is_computer(self.units[t].player) {
+                self.mark_inexact(crate::game::Inexact::Unsupported(
+                    "a computer transport's failed unload",
+                ));
+            }
             return;
         }
         self.begin_next_queued_or_idle_order(t);
@@ -324,6 +328,11 @@ impl Game {
     /// position once; within 16 of the point Unload is prepended and activated, else the
     /// transport moves there. The computer's early-unload checks do not apply to humans.
     pub(super) fn order_move_unload(&mut self, t: Slot) {
+        if self.is_computer(self.units[t].player) {
+            self.mark_inexact(crate::game::Inexact::Unsupported(
+                "a computer transport's early unload",
+            ));
+        }
         let u = &self.units[t];
         if u.order_state == 0 && u.order_target.unit.is_some() {
             let p = self.unit_pos(u.order_target.unit);

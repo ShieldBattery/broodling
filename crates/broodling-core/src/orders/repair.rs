@@ -109,6 +109,9 @@ impl Game {
             return self.issue_immediate_order(scv, CONSTRUCTING, target, NO_FOW);
         }
         // It fails only on the computer AI's path.
+        if self.is_computer(self.units[scv].player) {
+            self.mark_inexact(crate::game::Inexact::Unsupported("a computer SCV's repair"));
+        }
         self.set_unit_move_target_unit(scv, t);
         self.set_order_target_unit(scv, t);
         self.units[scv].order_state = 6;

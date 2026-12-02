@@ -181,6 +181,12 @@ impl LiveGame {
         if setup.source != GameSource::Live || !setup.multiplayer {
             return Err(LiveStartError::NotLive);
         }
+        if let Some(i) = setup.players[..8]
+            .iter()
+            .position(|p| p.kind == player_kind::COMPUTER)
+        {
+            return Err(LiveStartError::Start(StartError::LiveComputer(i as u8)));
+        }
         let mut game = Game::start(setup).map_err(LiveStartError::Start)?;
         game.run_early_steps();
         let mut net = NetPlayers::default();

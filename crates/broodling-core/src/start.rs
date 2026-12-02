@@ -43,6 +43,8 @@ pub enum StartError {
     MapUnits,
     /// A slot of type 5 ("computer controlled"), which nothing here models.
     ComputerPlayer(u8),
+    /// A computer player in a live game: the live driver does not run the computer AI yet.
+    LiveComputer(u8),
     /// A human slot whose race is not Zerg, Terran or Protoss (random must be resolved first).
     Race {
         player: u8,
@@ -60,6 +62,12 @@ impl std::fmt::Display for StartError {
             Self::VictoryCondition(v) => write!(f, "victory condition {v} is not built"),
             Self::MapUnits => write!(f, "the game template places the map's own units"),
             Self::ComputerPlayer(p) => write!(f, "player {p} is a computer-controlled slot"),
+            Self::LiveComputer(p) => {
+                write!(
+                    f,
+                    "player {p} is a computer, which a live game does not run yet"
+                )
+            }
             Self::Race { player, race } => write!(f, "player {player} has unresolved race {race}"),
             Self::Terrain(e) => write!(f, "map terrain: {e}"),
             Self::Refused(why) => write!(f, "refused: {why}"),

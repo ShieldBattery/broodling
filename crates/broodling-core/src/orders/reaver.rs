@@ -28,6 +28,11 @@ impl Game {
     /// (`order_reaver_idle_attack_unit_or_hold_position`). The computer-owned branch
     /// (0x9C when idle) is not reached.
     pub(super) fn order_reaver(&mut self, unit: Slot) {
+        if self.is_computer(self.units[unit].player) {
+            self.mark_inexact(crate::game::Inexact::Unsupported(
+                "a computer Reaver's idle order",
+            ));
+        }
         self.reaver_engage(unit);
     }
 

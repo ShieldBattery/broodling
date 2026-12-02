@@ -30,6 +30,11 @@ const MECHANICAL: u32 = 0x4000_0000;
 const HERO: u32 = 0x2000_0000;
 
 impl Game {
+    /// Whether a player's slot is a computer.
+    pub(crate) fn is_computer(&self, p: u8) -> bool {
+        self.players.kinds.get(usize::from(p)) == Some(&crate::setup::player_kind::COMPUTER)
+    }
+
     /// The unit's AI record, if it has one.
     pub(crate) fn unit_ai(&self, u: Slot) -> UnitAi {
         self.units[u].held.ai
@@ -209,47 +214,103 @@ impl Game {
         self.ai_worker_gather(u, pref, fallback);
     }
 
-    /// The Terran repair at the head of `unit_ai_worker`: the town's most damaged completed
-    /// building, or the first incomplete one with no builder; then the town's repair SCV looks
-    /// for a unit that follows it. Repairing is not built.
+    /// The Terran repair at the head of `unit_ai_worker`: among the town's buildings with no
+    /// related unit in a safe region, the first incomplete one, else the completed one most
+    /// damaged (first on ties), gets this SCV; then the town's repair SCV repairs the nearest
+    /// unit of its player following it *(the search's order inferred)*.
     fn ai_scv_repairs(&mut self, u: Slot, t: u16) -> bool {
+        use crate::unit::strength::{hp_displayed, max_hp_displayed};
         let ai = self.ai();
         let town = &ai.towns.rec[usize::from(t)];
-        let mut wants = false;
+        let (mut best, mut deficit) = (Slot::NONE, 0u32);
         for b in ai.buildings.iter(town.buildings) {
             let p = ai.buildings.rec[usize::from(b)].parent;
             let r = &self.units[p];
-            if r.connected.is_some() {
+            if r.connected.is_some() || !self.ai_unit_is_in_safe_region(p) {
                 continue;
             }
-            if r.status_flags & status::COMPLETED == 0
-                || ((r.flingy.hp + 255) >> 8) as u32
-                    != crate::unit::strength::max_hp_displayed(self, r)
-            {
-                wants = true;
+            if r.status_flags & status::COMPLETED == 0 {
+                best = p;
                 break;
             }
+            let d = max_hp_displayed(self, r).wrapping_sub(hp_displayed(r));
+            if d > deficit {
+                (best, deficit) = (p, d);
+            }
         }
-        if wants {
-            self.ai_unbuilt("an AI SCV repairing");
+        if best.is_some() {
+            self.ai_repair(u, best);
             return true;
         }
         let town = &mut self.ai_mut().towns.rec[usize::from(t)];
         if town.building_scv.is_none() {
             town.building_scv = u;
         }
-        if town.building_scv == u {
-            let p = self.units[u].player;
-            let follower = self.units.player_units(p).any(|f| {
-                let flags = units::SPECIAL_ABILITY_FLAGS[self.units[f].unit_id.index()];
-                f != u && flags & (WORKER | 0x1) == 0 && self.units[f].order_target.unit == u
-            });
-            if follower {
-                self.ai_unbuilt("an AI SCV repairing a unit that follows it");
-                return true;
+        if town.building_scv != u {
+            return false;
+        }
+        let p = self.units[u].player;
+        let at = self.units[u].flingy.position;
+        let rect = crate::finder::Rect::new(
+            at.x.wrapping_sub(0x800),
+            at.y.wrapping_sub(0x800),
+            at.x.wrapping_add(0x800),
+            at.y.wrapping_add(0x800),
+        );
+        let group = |g: &Self, x: Slot| {
+            let q = g.units[x].flingy.position;
+            g.world
+                .terrain()
+                .map_or(0, |t| t.regions().group_at(q.x as u16, q.y as u16))
+        };
+        let home = group(self, u);
+        let mut found = self.query.take();
+        self.finder.border_query(rect, &mut found);
+        let mut near = (i32::MAX, Slot::NONE);
+        for &f in found.iter() {
+            let r = &self.units[f];
+            let flags = units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()];
+            if f == u
+                || r.player != p
+                || flags & (WORKER | 0x1) != 0
+                || r.order_target.unit != u
+                || group(self, f) != home
+                || !(self.players.races[usize::from(p)] == 1
+                    && flags & MECHANICAL != 0
+                    && r.status_flags & status::COMPLETED != 0
+                    && hp_displayed(r) < max_hp_displayed(self, r))
+            {
+                continue;
+            }
+            let q = r.flingy.position;
+            let d = approximate_distance(q.x as i32 - at.x as i32, q.y as i32 - at.y as i32);
+            if d < near.0 {
+                near = (d, f);
             }
         }
+        found.clear();
+        self.query.give(found);
+        if near.1.is_some() {
+            self.ai_repair(u, near.1);
+            return true;
+        }
         false
+    }
+
+    /// The repair the AI orders: immediate Repair (0x22) at the target, whose related unit
+    /// becomes the SCV.
+    fn ai_repair(&mut self, scv: Slot, target: Slot) {
+        self.issue_immediate_order_targeting(scv, OrderId(0x22), target);
+        self.units[target].connected = scv;
+    }
+
+    /// `ai_unit_is_in_safe_region`.
+    fn ai_unit_is_in_safe_region(&self, u: Slot) -> bool {
+        if u.is_none() || self.removed_or_dying(u) {
+            return false;
+        }
+        let p = self.units[u].player;
+        p < 8 && self.ai_region_is_safe(p, self.unit_region(u))
     }
 
     /// `get_ai_town_gas_resource_by_state(town, state, n)`: the `n`th of the
@@ -684,16 +745,56 @@ impl Game {
         if town.main_building == u {
             town.main_building = Slot::NONE;
         }
+        self.ai_town_try_migrate_and_recycle(t);
+    }
+
+    /// `ai_town_try_migrate_and_recycle`: a town keeps going while it has a
+    /// building other than an Overlord. Left with Overlords or workers, they move to the
+    /// player's nearest other town (not built), or stay when there is none. Left with nothing,
+    /// the town is recycled: its scripts are freed, every resource's AI mark is cleared, its
+    /// area's reservation is released and the town returns to the pool.
+    fn ai_town_try_migrate_and_recycle(&mut self, t: u16) {
         let ai = self.ai();
-        let keeps = ai
-            .buildings
-            .iter(ai.towns.rec[usize::from(t)].buildings)
-            .any(|b| {
-                let p = ai.buildings.rec[usize::from(b)].parent;
-                self.units[p].unit_id.0 != OVERLORD
-            });
-        if !keeps {
-            self.ai_unbuilt("ai_town_try_migrate_and_recycle");
+        let town = ai.towns.rec[usize::from(t)];
+        let keeps = ai.buildings.iter(town.buildings).any(|b| {
+            let p = ai.buildings.rec[usize::from(b)].parent;
+            self.units[p].unit_id.0 != OVERLORD
+        });
+        if keeps {
+            return;
         }
+        if town.buildings != super::NONE || town.workers != super::NONE {
+            let others = ai
+                .towns
+                .iter(ai.town_lists[usize::from(town.player)])
+                .any(|x| x != t);
+            if others {
+                self.ai_unbuilt("an AI town's units migrating");
+            }
+            return;
+        }
+        let mut s = self.scripts.head;
+        while s != super::NONE {
+            let next = self.scripts.pool.next[usize::from(s)];
+            if self.scripts.pool.rec[usize::from(s)].town == t {
+                self.scripts.free(s);
+            }
+            s = next;
+        }
+        let mut walk = crate::list::ChooseAfter::new(&self.units.active);
+        while let Some(u) = walk.advance(&self.units.links) {
+            if !self.removed_or_dying(u)
+                && units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x2000 != 0
+            {
+                self.units[u].held.ai_used_resource = 0;
+            }
+        }
+        // Releasing the area's reservation (flag 0x2) clears a bit only an expansion sets, and
+        // expanding is not built, so it is clear here.
+        let ai = self.ai_mut();
+        let p = usize::from(town.player);
+        let mut head = ai.town_lists[p];
+        ai.towns.release(&mut head, t);
+        ai.town_lists[p] = head;
     }
 }

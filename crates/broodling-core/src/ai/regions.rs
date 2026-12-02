@@ -40,11 +40,11 @@ pub(super) fn add_chokes(g: &mut Game, found: &[u16]) {
 }
 
 impl Game {
-    fn campaign(&self, p: u8) -> bool {
+    pub(super) fn campaign(&self, p: u8) -> bool {
         self.ai().players[usize::from(p)].flags & flag::CAMPAIGN != 0
     }
 
-    fn walkable_region(&self, r: u16) -> bool {
+    pub(super) fn walkable_region(&self, r: u16) -> bool {
         self.world.terrain().is_some_and(|t| {
             t.regions()
                 .regions()
@@ -387,8 +387,8 @@ impl Game {
                 self.ai_region_decay(p, r);
             }
             6 => self.ai_region_step_alert(p, r),
-            3 => self.ai_unbuilt("an AI region asking for reinforcements"),
-            7 => self.ai_unbuilt("an AI region sending reinforcements"),
+            3 => self.ai_region_request_reinforcements(p, r),
+            7 => self.ai_region_send_reinforcements(p, r),
             1 | 2 | 8 | 9 => self.ai_unbuilt("an AI region defending or attacking"),
             _ => {}
         }
@@ -427,7 +427,7 @@ impl Game {
     }
 
     /// `ai_region_abandon_if_overwhelmed`.
-    fn ai_region_abandon_if_overwhelmed(&mut self, p: u8, r: u16) -> bool {
+    pub(super) fn ai_region_abandon_if_overwhelmed(&mut self, p: u8, r: u16) -> bool {
         let reg = *self.ai().region(p, r);
         if reg.local_air_strength >= reg.needed_air_strength
             && reg.local_ground_strength >= reg.needed_ground_strength
@@ -444,7 +444,17 @@ impl Game {
         }
         let mut new = 3;
         if campaign {
-            self.ai_unbuilt("a campaign AI abandoning a region");
+            let mut n = [0u16; 256];
+            let len = self.world.terrain().map_or(0, |t| {
+                let g = t.regions().ground_neighbours(r);
+                n[..g.len()].copy_from_slice(g);
+                g.len()
+            });
+            if self.has_worker_or_building(p, r)
+                || n[..len].iter().any(|&q| self.has_worker_or_building(p, q))
+            {
+                new = 0;
+            }
         }
         if matches!(reg.state, 1 | 2 | 8 | 9) {
             new = 0;
@@ -455,7 +465,7 @@ impl Game {
 
     /// `ai_region_update_strength`: the region's military strength, all and
     /// standing in it, then the needed strengths raised to half again the enemy's.
-    fn ai_region_update_strength(&mut self, p: u8, r: u16) {
+    pub(super) fn ai_region_update_strength(&mut self, p: u8, r: u16) {
         let campaign = self.campaign(p);
         let (mut la, mut lg, mut aa, mut ag) = (0u16, 0u16, 0u16, 0u16);
         let head = self.ai().region(p, r).military;
@@ -476,7 +486,9 @@ impl Game {
             }
         }
         if campaign {
-            self.ai_unbuilt("a campaign AI region's friendly strength");
+            let (air, ground) = self.ai_region_friendly_strength(p, r);
+            (aa, ag) = (aa.wrapping_add(air), ag.wrapping_add(ground));
+            (la, lg) = (la.wrapping_add(air), lg.wrapping_add(ground));
         }
         let limit = self.ai().players[usize::from(p)].max_region_strength_need;
         let reg = self.ai_mut().region_mut(p, r);
@@ -501,7 +513,7 @@ impl Game {
 
     /// Decay of the needed strengths of a region not marked important: 300 a step for a melee
     /// AI, slower for a campaign one.
-    fn ai_region_decay(&mut self, p: u8, r: u16) {
+    pub(super) fn ai_region_decay(&mut self, p: u8, r: u16) {
         let fast = !self.campaign(p);
         let reg = self.ai_mut().region_mut(p, r);
         if reg.flags & rflag::IMPORTANT != 0 {
@@ -522,7 +534,7 @@ impl Game {
         decay(&mut reg.needed_ground_strength);
     }
 
-    fn ai_region_has_real_target(&self, p: u8, r: u16) -> bool {
+    pub(super) fn ai_region_has_real_target(&self, p: u8, r: u16) -> bool {
         let reg = self.ai().region(p, r);
         [reg.air_target, reg.ground_target]
             .iter()
@@ -531,7 +543,7 @@ impl Game {
 
     /// `ai_region_update_target`: the best air and ground targets among the
     /// units standing in the region. Ordering the region's military at them is not built.
-    fn ai_region_update_target(&mut self, p: u8, r: u16) {
+    pub(super) fn ai_region_update_target(&mut self, p: u8, r: u16) {
         let air = self.ai_pick_region_target(p, r, 0);
         let ground = self.ai_pick_region_target(p, r, 1);
         let reg = self.ai_mut().region_mut(p, r);

@@ -99,6 +99,11 @@ impl Game {
             return;
         }
         self.units[t].parasites |= (1u32 << (u32::from(b.player) % 32)) as u8;
+        if self.is_computer(self.units[t].player) {
+            self.mark_inexact(crate::game::Inexact::Unsupported(
+                "a computer's parasited unit",
+            ));
+        }
     }
 
     /// Effect 9: the target, if alive, is irradiated (the sound draws nothing).

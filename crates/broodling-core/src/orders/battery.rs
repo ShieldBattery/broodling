@@ -24,10 +24,19 @@ const GAIN: i32 = 0x500;
 const COST: i32 = 0x280;
 
 impl Game {
-    /// `can_shield_battery_recharge(target, battery)`. The computer-AI refusals
-    /// (a target in 0x42 or 0x60, or with 0x42 queued first) need an AI and are not reached.
+    /// `can_shield_battery_recharge(target, battery)`. A target with AI is refused
+    /// while in 0x42 or 0x60, or with 0x42 queued first.
     pub(super) fn can_shield_battery_recharge(&self, t: Slot, battery: Slot) -> bool {
         let u = &self.units[t];
+        if u.held.ai != crate::ai::UnitAi::None
+            && (matches!(u.order.0, 0x42 | 0x60)
+                || self
+                    .order_queue(t)
+                    .next()
+                    .is_some_and(|o| o.order.0 == 0x42))
+        {
+            return false;
+        }
         let b = &self.units[battery];
         let i = u.unit_id.index();
         u.player == b.player

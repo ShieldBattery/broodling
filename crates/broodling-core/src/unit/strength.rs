@@ -90,7 +90,7 @@ pub(crate) fn type_strength(id: u16, row: usize) -> u32 {
 }
 
 /// `unit_hitpoints_displayed`: whole hit points, rounded up.
-const fn hp_displayed(u: &Unit) -> u32 {
+pub(crate) const fn hp_displayed(u: &Unit) -> u32 {
     (u.flingy.hp.wrapping_add(0xff) >> 8) as u32
 }
 

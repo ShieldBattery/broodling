@@ -204,6 +204,11 @@ impl Game {
         if p.is_none() {
             return false;
         }
+        if self.is_computer(self.units[unit].player) {
+            self.mark_inexact(crate::game::Inexact::Unsupported(
+                "a computer unit retaliating",
+            ));
+        }
         if self.units_are_enemies(unit, p) && self.can_attack_unit(unit, p, true) {
             self.attack_unit(unit, p, true);
             self.units[unit].status_flags |= RETALIATING;
@@ -294,6 +299,9 @@ impl Game {
     pub(crate) fn update_attack_target(&mut self, unit: Slot) {
         if self.units[unit].status_flags & AUTO_ATTACK == 0 {
             return;
+        }
+        if self.is_computer(self.units[unit].player) {
+            self.mark_inexact(crate::game::Inexact::Unsupported("ai_update_attack_target"));
         }
         let mut best = i32::MAX;
         let mut sel = self.units[unit].order_target.unit;

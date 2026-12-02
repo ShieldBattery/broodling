@@ -130,8 +130,12 @@ impl Game {
             return;
         }
         u.order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
-        // `update_ai_air_focus_for_unit` acts for computer-owned units only; the AI spell flags
-        // (+0xD6) are not kept.
+        // `update_ai_air_focus_for_unit`, for a computer's unit: it acts on a
+        // unit under four acid spores or more, or an Interceptor.
+        let u = &self.units[unit];
+        if self.is_computer(u.player) && (u.effects.acid_spore_count >= 4 || u.unit_id.0 == 0x49) {
+            self.mark_inexact(Inexact::Unsupported("update_ai_air_focus_for_unit"));
+        }
         let o = self.units[unit].order.0;
         self.gated_body(unit, o);
     }
@@ -307,12 +311,38 @@ impl Game {
         }
     }
 
-    /// `ai_focus_disabled`: the order timer is reloaded to 15 at 0. Its search
-    /// for computer-owned units to alert changes nothing without computer players.
+    /// `ai_focus_disabled`: at an order timer of 0 it reloads to 15 and alerts
+    /// nearby units with AI.
     fn ai_focus_disabled(&mut self, unit: Slot) {
         let u = &mut self.units[unit];
-        if u.order_timer == 0 {
-            u.order_timer = 15;
+        if u.order_timer != 0 {
+            return;
+        }
+        u.order_timer = 15;
+        // A locked down, maelstrommed or webbed unit alerts the units with AI within 0x280 that
+        // are its enemies (`ai_focus_nearby_military_unit`), whose reaction is
+        // `ai_unit_was_hit`, not built. Without a unit with AI near, nothing happens.
+        let held =
+            u.effects.lockdown != 0 || u.effects.maelstrom != 0 || u.status_flags & UNDER_WEB != 0;
+        if self.ai.is_none() || !held {
+            return;
+        }
+        let p = self.unit_pos(unit);
+        let rect = crate::finder::Rect::new(
+            p.x.wrapping_sub(0x280),
+            p.y.wrapping_sub(0x280),
+            p.x.wrapping_add(0x280),
+            p.y.wrapping_add(0x280),
+        );
+        let mut found = self.query.take();
+        self.finder.border_query(rect, &mut found);
+        let alerted = found.iter().any(|&c| {
+            self.units[c].held.ai != crate::ai::UnitAi::None && self.units_are_enemies(c, unit)
+        });
+        found.clear();
+        self.query.give(found);
+        if alerted {
+            self.mark_inexact(Inexact::Unsupported("ai_unit_was_hit from a disabled unit"));
         }
     }
 

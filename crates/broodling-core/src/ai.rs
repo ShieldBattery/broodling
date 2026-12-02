@@ -13,6 +13,7 @@ mod placement;
 mod planner;
 pub mod pool;
 mod regions;
+mod reinforce;
 pub mod scripts;
 mod spending;
 mod start;
