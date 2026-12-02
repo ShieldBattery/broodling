@@ -40,7 +40,7 @@ request by its error code, a Hatchery polling a Drone request failing with 0x19 
 (`ai-262`); with alliances allowed every computer is allied for victory with every other (3.4;
 `ai-5105`). The region priority rule (6.4) is witnessed separately over 183 captures. Not
 witnessed here: combat, military, guard AI in play (`computer-ai-guards.md` 9), and anything
-section 8 lists.
+`computer-ai-status.md` 2 lists.
 
 A **sparse audit** of 30 short computer replays (`aiaudit-<n>`: dumps every 100 frames and at the
 last frame; chosen at random from the 1 446 the soak calls exact, all races, stock and
@@ -73,7 +73,7 @@ discriminant for it and runs none of it. Slot type 5 ("computer controlled") is 
 it and nothing says what else the game does with one. A live game (`LiveGame::start`) refuses a
 computer player by name (`StartError::LiveComputer`).
 
-What the engine does not build yet marks the game inexact with the part's name (section 8);
+What the engine does not build yet marks the game inexact with the part's name (`computer-ai-status.md` 2);
 the parts that a stock melee opening reaches are built.
 
 ## 2. Data
@@ -134,7 +134,7 @@ byte tells which pool. The engine holds it as `UnitAi::{Guard, Worker, Building,
 | minerals, gas, supply available (u32) | 0x0C, 0x10, 0x14 | same | this turn's budget |
 | requests[63] | 0x18, 8 B each | 0x18, 16 B each | max-heap: u8 priority, u8 kind, u16 id, context pointer |
 | request count (u8) | 0x210 | 0x408 | |
-| placement failed (u8) | 0x211 | 0x409 | `computer-ai-towns.md` 4 |
+| placement failed (u8) | 0x211 | 0x409 | `computer-ai-placement.md` 4.1 |
 | nuke rate minutes, attack count (u8) | 0x212, 0x213 | 0x40A, 0x40B | 0x213: `set_attacks` |
 | previous nuke timer (u32) | 0x214 | 0x40C | |
 | flags (u16) | 0x218 | 0x410 | below |
@@ -705,61 +705,7 @@ game started from, not the synced LCG state, so it reseeds nothing.
 
 ## 8. Not built
 
-A game reaching any of these is marked inexact with the name given (`ai_unbuilt`, or the opcode
-name of `computer-ai-scripts.md` 5.4).
-
-- **Opcodes**: those `computer-ai-scripts.md` 5.4 lists as not built, by name. The area opcodes giving orders: "an AI
-  script ordering units"; Disruption Web's cast: "an AI script casting Disruption Web".
-- **Scripts and start**: "a campaign AI's town building" (a flag-0x20 town adding a building).
-- **The frame step**: `ai_attack_prepare` (an attack the strength comparison would start,
-  `computer-ai-military.md` 6.3); `ai_target_expansion` (once armed).
-- **Regions**: "an AI region defending or attacking" (states 1, 2, 8, 9), "scoring a loaded
-  transport as an AI target", "an AI region's burrowed military at its target".
-- **Spending**: "an AI attack force's training" (a region in state 8); "an AI defence pass
-  crediting nothing"; "an AI defence list past its end"; "an AI's transport requests" (a Terran
-  with a Control Tower or a Protoss, without `transports_off`, that would ask for Dropships or
-  Shuttles; its Observers are built); "an AI town's bunkers or turrets"; "an AI's supply with a
-  disabled unit"; "a rich AI producer's request"; "an AI meld" (an Archon or Dark Archon request);
-  "a morph request without a region"; "placing an AI bunker or turret"; "a town hall position
-  without a resource area"; `start_ai_expansion_script_for_town` (a trigger while `panic` is set).
-- **Military** (`computer-ai-military.md`): "a guard request without a guard", `add_broodling_ai`,
-  "a trained unit's producer without building AI", "a military request without a region", "an
-  AI unit leaving a bunker", "a computer sieged tank's military order", "a loaded AI unit's
-  military order", "a computer unit entering a bunker", "an AI's spell cast",
-  `mark_ai_attack_force_unit_fulfilled`, "an AI unit waiting for a transport retargeting", "a
-  computer Wraith scoring a detector", "an AI harass move's slowest unit" (flag 0x20), "a
-  computer transport hit while loaded", "an AI requesting detection".
-- **Unit AI**: "an AI town's units migrating"
-  (`ai_town_try_migrate_and_recycle` with another town to take them), "a damaged computer machine
-  seeking an SCV", "a computer Siege Tank's mode", "a computer unit burrowing", "a computer
-  unit's cloak", "a computer Overlord unloading", "a computer unit's special ability" (a
-  Dropship at full hit points and a Shuttle are built: `computer-ai-guards.md` 8), "a damaged
-  computer Dropship", "a computer transport unloading", "an AI detector's region", "assigning an
-  AI detector", "an AI unit fetching a transport", "a computer Comsat or Nuclear Silo", "an AI
-  unit's burrowed preamble" (`do_next_queued_order` for a burrowed unit with AI and a queue).
-- **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that
-  never waits", "an AI script's error path", "an AI opcode in a game without AI data", "a
-  computer building with guard or military AI hit", "a guard opcode for a player past the
-  eighth", "AI Guard in a game without AI data".
-
-**Built in part, and reporting.** The branches of the unit code that other specs own, where a
-computer's unit or a unit with AI differs; each marks the game inexact by name when a computer
-takes it, and the rest runs as for a human:
-
-- "update_ai_air_focus_for_unit", only for a computer's unit under four acid spores or more or an
-  Interceptor, as read;
-- a computer's Carrier ("a computer Carrier's idle order") and Reaver ("a computer Reaver's idle
-  order"), its Nuclear Silo ("a computer Nuclear Silo"), its SCV's repair order ("a computer SCV's
-  repair") and a transport's unload ("a computer transport's failed unload", "a computer
-  transport's early unload").
-
-**Built, with no mark.** The combat orders' branches for a unit with AI and the computer's
-target-ignore test (`computer-ai-military.md` 5.5); `unit_was_hit` for a victim with AI, on a hit
-or a miss, Parasite's and Spawn Broodlings' hooks, and `ai_focus_disabled`
-(`computer-ai-military.md` 7). The Arbiter whose AI pointer is set attacks
-nothing (`combat.rs`), and a Shield Battery refuses a target with AI in 0x42 or 0x60 or with 0x42 queued
-first (`can_shield_battery_recharge`); both are the game's own tests of the AI
-pointer.
+What is not built, and what is built and witnessed, is in `computer-ai-status.md`.
 
 ## 9. Corrections to `docs/scoping-ai-ums.md`
 

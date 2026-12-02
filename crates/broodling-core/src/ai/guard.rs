@@ -1,4 +1,4 @@
-//! Guard AI (`computer-ai.md` 8): the records that keep a unit at a place, how a spending turn
+//! Guard AI (`computer-ai-guards.md`): the records that keep a unit at a place, how a spending turn
 //! asks for the missing ones, the scripts and buildings that add them, and how a trained unit
 //! fills one.
 //!

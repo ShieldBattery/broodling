@@ -449,7 +449,9 @@ corpus).
   military pools, the reachability memo and several cursors.
 - **Spec**: `docs/spec/computer-ai.md` (the data, the start, the frame step, regions),
   `computer-ai-scripts.md` (the script interpreter), `computer-ai-towns.md` (towns, spending,
-  computer units' orders, building placement) and `computer-ai-military.md` (the army).
+  computer units' orders), `computer-ai-placement.md` (building placement),
+  `computer-ai-military.md` (the army), `computer-ai-guards.md` (guard AI) and
+  `computer-ai-status.md` (what is built and witnessed, and what is not built).
 - **In a game with only human players**: the resource-area table and each resource's area byte
   are built at map init and recounted every 451 frames, and every cargo deposit adds to the
   player's AI available-resource counters (`gathering.md` 2.5, 1.5); a trigger may run an AI

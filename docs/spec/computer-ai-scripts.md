@@ -1,8 +1,9 @@
 # Computer AI: scripts
 
 The script interpreter: the step over every script, one script's step, the state its opcodes
-leak, and each opcode. Moved out of `computer-ai.md`, keeping its section numbers; the status,
-conventions and section 8 (what is not built) of `computer-ai.md` apply here.
+leak, and each opcode. Moved out of `computer-ai.md`, keeping its section numbers; the status
+and conventions of `computer-ai.md` and what is not built (`computer-ai-status.md` 2) apply
+here.
 
 ## 5. Scripts
 
@@ -58,7 +59,7 @@ Without AI state only the opcodes the ungated scripts use run (0x00, 0x02, 0x24,
 
 All 113 operand layouts match the community table (`b` u8, `w` u16, `u` a unit id u16 below
 228, `j` a jump u16, `d` u32, `s` a NUL-ended string). "Town" means a missing town takes the
-error path. An opcode not built reads its operands, reports its name (section 8) and continues
+error path. An opcode not built reads its operands, reports its name (`computer-ai-status.md` 2) and continues
 as if it did nothing; one built in part runs, and what it does not build reports itself.
 Counts: *all* counts incomplete units (game +0x3234), *completed* (+0x5CF4), both
 `[unit][player]`.

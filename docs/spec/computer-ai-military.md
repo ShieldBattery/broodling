@@ -5,7 +5,8 @@ gets, the defence training of `ai_train_military`, the orders a military unit ge
 turn, how a unit with AI picks what to attack, and the strength comparison that may start an
 attack. The data, the regions and their states are in
 `computer-ai.md`, the spending turn, the heap and the producers in `computer-ai-towns.md`; the
-status, conventions and section 8 (what is not built) of `computer-ai.md` apply here.
+status and conventions of `computer-ai.md` and what is not built (`computer-ai-status.md` 2)
+apply here.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable; the 32-bit `MilitaryAi`
 layout from the 32-bit database's save-game loader. Not yet witnessed by a capture: the A1
