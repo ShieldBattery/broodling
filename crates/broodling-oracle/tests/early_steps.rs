@@ -26,6 +26,14 @@ const KNOWN_GAPS: &[(&str, u32, &str, &str)] = &[];
 /// printed, a panic included, but cannot fail it; the enrolment run (`BROODLING_ENROL=1`) adds
 /// each one that passes.
 const ENROLLED: &[&str] = &[
+    "ai-1536",
+    "ai-2495",
+    "ai-2604",
+    "ai-262",
+    "ai-2906",
+    "ai-3027",
+    "ai-4138",
+    "ai-832",
     "anthem-long",
     "anthem-zvp",
     "cv-long",
