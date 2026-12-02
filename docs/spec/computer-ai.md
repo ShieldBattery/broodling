@@ -716,13 +716,12 @@ name of `computer-ai-scripts.md` 5.4).
 - **Regions**: "an AI region defending or attacking" (states 1, 2, 8, 9), "scoring a loaded
   transport as an AI target", "an AI region's burrowed military at its target".
 - **Spending**: "an AI attack force's training" (a region in state 8); "an AI defence pass
-  crediting nothing"; "an AI defence list past its end"; "an AI's transports and observers" (Terran
-  or Protoss without `transports_off`); "an AI town's bunkers or turrets"; "an AI town's upgrade or
-  tech request"; "an upgrade or tech request's cost"; "an AI's supply with a disabled unit"; "a
-  rich AI producer's request"; "an AI upgrade, tech, add-on or special request"; "an AI meld" (an
-  Archon or Dark Archon request); "a morph request without a region"; "placing an AI bunker or
-  turret"; "a town hall position without a resource area"; `start_ai_expansion_script_for_town` (a
-  trigger while `panic` is set); "ai_place_building for an add-on".
+  crediting nothing"; "an AI defence list past its end"; "an AI's transport requests" (a Terran
+  with a Control Tower or a Protoss, without `transports_off`, that would ask for Dropships or
+  Shuttles; its Observers are built); "an AI town's bunkers or turrets"; "an AI's supply with a
+  disabled unit"; "a rich AI producer's request"; "an AI meld" (an Archon or Dark Archon request);
+  "a morph request without a region"; "placing an AI bunker or turret"; "a town hall position
+  without a resource area"; `start_ai_expansion_script_for_town` (a trigger while `panic` is set).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard", `add_broodling_ai`,
   "a trained unit's producer without building AI", "a military request without a region", "an
   AI unit leaving a bunker", "a computer sieged tank's military order", "a loaded AI unit's

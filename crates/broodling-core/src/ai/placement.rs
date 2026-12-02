@@ -100,14 +100,19 @@ impl Game {
         radius: u32,
     ) -> Option<Point> {
         let p = self.units[worker].player;
-        if units::SPECIAL_ABILITY_FLAGS[id.index()] & ADDON != 0 {
-            // The add-on shortcut (`ai_place_building_near_worker`'s path) and the
-            // remap of an add-on to its parent before the search are not specified.
-            self.ai_unbuilt("ai_place_building for an add-on");
-            return None;
+        let addon = units::SPECIAL_ABILITY_FLAGS[id.index()] & ADDON != 0;
+        if addon && let Some(at) = self.ai_addon_in_place(worker, id, centre) {
+            return Some(at);
         }
+        // An add-on whose spot is taken searches for a spot for its parent (the worker, which
+        // will lift off and land there), corridors on.
+        let id = if addon {
+            UnitId(crate::orders::addon::addon_parent(id.0))
+        } else {
+            id
+        };
         let mut c = centre;
-        let mut corridors = !is_town_hall(id.0);
+        let mut corridors = addon || !is_town_hall(id.0);
         // The creep flag is read for a Creep Colony only.
         let choke = match id.0 {
             BUNKER => self.select_ai_choke_region_needing_defense(p),
@@ -159,6 +164,27 @@ impl Game {
             target = (tile(centre.x), tile(centre.y));
         }
         None
+    }
+
+    /// `ai_place_building`'s add-on branch: the add-on's spot beside a parent
+    /// standing at `centre` (`order_place_addon`'s own arithmetic run backwards). Free, the
+    /// result is the parent's tile-aligned centre: the add-on is built where the parent is.
+    fn ai_addon_in_place(&mut self, parent: Slot, id: UnitId, centre: Point) -> Option<Point> {
+        let p = self.units[parent].player;
+        let [pw, ph] = units::PLACEBOX_SIZE[self.units[parent].unit_id.index()].map(i32::from);
+        let i = id.index().wrapping_sub(units::ADDON_SIZE_FIRST);
+        let [ax, ay] = units::ADDON_SIZE
+            .get(i)
+            .map_or([0, 0], |a| a.map(i32::from));
+        let (bx, by) = (tile(centre.x) - pw / 64, tile(centre.y) - ph / 64);
+        let (tx, ty) = ((ax / 32 + bx) as i16, (ay / 32 + by) as i16);
+        if self.placement_state(parent, p, tx, ty, id, true) != 0 {
+            return None;
+        }
+        Some(Point::new(
+            (bx * 32 + pw / 2) as i16,
+            (by * 32 + ph / 2) as i16,
+        ))
     }
 
     /// `ai_update_building_placement_state(id, grid, player, centre, radius)`:

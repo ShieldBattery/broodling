@@ -77,6 +77,7 @@ Overlord. Overlords are town members, and `build N overlord` counts them.
 | a Drone starts an Extractor | `build_refinery`, `add_building_ai(drone, extractor)`, then the Drone is killed | the Extractor joins; the Drone's death removes its worker AI |
 | an SCV places a building | `create_placed_building_and_start_construction` → `add_building_ai(scv, building)` | after the building's 0x2C |
 | a Probe warps a building | `order_probe_build` → `add_building_ai(probe, building)` | before its 0x30 |
+| a building places its add-on | `order_place_addon` → `add_building_ai(parent, addon)` | after the add-on's 0x2C, before its link to the parent; when the add-on completes, a parent with AI takes immediate computer idle (`order_build_addon`) |
 | death, change of owner | `ai_remove_unit` (3.10) | the record leaves its town |
 
 `add_building_ai(trainer, unit)`: only for a computer trainer with worker or
@@ -117,8 +118,12 @@ geyser.
 
 `insert_ai_unit_request(town, kind, count, id, priority, flag)`, from `build`,
 `upgrade`, `tech` and `player_need`: nothing unless the town's player is a computer; otherwise
-the first empty entry (below 8) gets `count << 3 | kind << 1 | flag`, the priority and the id; a
-full list drops it. **Each execution appends**; nothing merges an entry with an earlier one.
+the first empty entry (below 8) of entries 0 to 98 gets `count << 3 | kind << 1 | flag`, the
+priority and the id; **entry 99 is never written** (the scan returns at it), and a full list drops
+the request. **Each execution appends**; nothing merges an entry with an earlier one. `upgrade`
+takes levels up to 3 and ids below 0x3D (kind 1), `tech` ids below 0x2C (kind 2, count 1).
+`upgrade 0 x` writes byte 0x02, still empty: the town step stops there and the next insert
+overwrites it.
 
 ## 2. Spending
 
@@ -158,7 +163,16 @@ credits 999, so with every defence list empty it requests nothing, which is the 
 (the scripts fill the lists only after it) — **but it still writes**: with flag 0x40 set on
 entry (a request between turns, as the idle producer's) the first defence region's decay leaves
 the priority at 8 and clears the flag. Then, unless flag 0x8 (`transports_off`, run by every
-melee script at once), Terran and Protoss ask for transports and observers (not built).
+melee script at once), the tail, by the race byte:
+
+- **Protoss**: with fewer than two Observers (all count), `2 − count` requests of **kind 8** for
+  the Observer at 0x50 with no context, each cost added
+  (`ai_request_unit_without_prerequisites`); then Shuttles (0x45).
+- **Terran** with a completed Control Tower: Dropships (0x0B).
+- The transports: with a region in state 4 or 5 served (the last in index order), up to 5 (2
+  under flag 0x20) by the all count, at 0x50 if there is none else 0x32, as military requests of
+  that region (`ai_request_unit(p, region, id, priority, 1, 1)`). Not built ("an AI's transport
+  requests", marked only when one would be asked for).
 
 ### 2.4 `step_ai_towns`
 
@@ -178,14 +192,23 @@ incomplete Hatchery.
 
 **(c) The request list**, entries in order up to the first empty one:
 
-1. **What the town has**: an upgrade or tech (not built); a unit with flag 1, the player's all
-   count; a unit with flag 0 (`build` always gives 0), the town count of 1.4.
-2. Unit entries are skipped while `in battle` is non-zero.
-3. `need` = the entry's count, for the race's worker capped at the worker limit. **The limit is 0
-   until the planner first sets it**, later in the same turn, so a new town asks for no worker on
-   its first turn.
+1. **What the town has**: an **upgrade** (bits 1–2 = 1), the player's level plus each of its
+   live units in order Upgrade (0x4C) on it (the maximum level is not read); a **tech** (2 or 3),
+   1 when researched (Medieval Man not counted) or some live unit of the player's is in order
+   Research (0x4B) on it, else 0; a unit with flag 1, the player's all count; a unit with flag 0
+   (`build` always gives 0), the town count of 1.4.
+2. Unit entries are skipped while `in battle` is non-zero; upgrades and techs never are.
+3. `need` = the entry's count, **capped at the worker limit whenever the id is the race's worker
+   id** (Terran 7, Zerg 0x29, else 0x40), whatever the kind: a Terran's Infantry Weapons and
+   Irradiate (both 7) are capped too. **The limit is 0 until the planner first sets it**, later in
+   the same turn, so a new town asks for no worker on its first turn.
 4. `need − have` requests, each at the entry's priority, except **0x96 for the race's town hall
-   when the player has under 600 minerals** (not under flag 0x20); each through 2.5.
+   when the player has under 600 minerals** (not under flag 0x20); each through 2.5. Under flag
+   0x20 an upgrade or tech request is stepped down instead: a counter local to the town step (0
+   at its start, carried across entries and towns) gives `priority − counter` and grows by one
+   while it is at most the priority, else 0; each such request clears flag 0x400 (set at the
+   step's start; `wait_upgrades` waits on it). So an `upgrade 3 x` at level 0 asks three times
+   in one turn, each at the level-0 price.
 
 **(d) Gas.** For a town with more than one worker, or one with a main building when the race's
 gas building is the Extractor, and when the spending percentages (2.6) give gas a share or the
@@ -209,8 +232,10 @@ Other kinds: 1 military, 2 guard, 8 special (the Observer).
 
 **Costs.** `add_ai_spending_request_cost` adds the request's cost to the needs:
 units.dat minerals and gas and the supply required, doubled for a two-per-egg type
-(`get_unit_ai_cost`; an upgrade or tech has its own, not built). **The cost is added
-even when the enqueue then drops the request.**
+(`get_unit_ai_cost`); an upgrade the price of its next level at the player's level
+now (`get_upgrade_ai_cost`, 16-bit), a tech its techdata cost, neither with supply.
+**The cost is added even when the enqueue then drops the request.** The release recomputes the
+top's cost the same way, so an upgrade finished in between releases the next level's price.
 
 **`ai_enqueue_spending_request(p, kind, id, priority, context)`**:
 
@@ -280,7 +305,25 @@ discard never gives the result**: the call that discards returns its own value.
   once); if it succeeds, a larva immediate 0x2A, another producer secondary 0x26 (Train, if
   changed), then complete; true. **Nothing checks that the producer is idle**: a town hall already
   training queues a second worker, paid for, which the next turn refunds (2.4 a).
-- **5 to 8**: not built.
+- **5, 6** (upgrade, tech): no town, race or producer test: every building AI of the player
+  that polls it runs `check_upgrade_requirements` or `check_tech_research_requirements`, which
+  picks the producer. Failing: on a discarding code (2.10) a discard and the retry; any other
+  code keeps it at the top, **blocking every lower request until the next turn** (0x19 another
+  building's, the usual case; 5 the right one busy; 0xC already in progress, so the second of a
+  multi-level `upgrade` blocks the rest of the turn; 0xE at its maximum, re-asked every turn).
+  Then affordable (`check_upgrade_resources` / `check_tech_resources`: the player's minerals and
+  gas, signed, then the budget, no supply) and `start_upgrade` / `start_research`
+  (`production.md` 1.5): immediate 0x4C or 0x4B, complete. **True in every case.** Medieval Man
+  makes every tech fail with 0xD, discarded by the first building that polls it.
+- **7** (add-on): for this town only. Race or requirements (the add-on's units program makes the
+  parent) failing: the discard test; unaffordable: nothing. Placement: the add-on beside the
+  parent where it stands (4.2), else under flag 0x20 a remembered search near it at radius 0x40.
+  Found: complete (for the town's player), immediate 0x24 Place Add-On at the spot, the build
+  queue cleared (`clear_build_queue`), the add-on type written. Not found: discard and retry.
+  **True in every case.**
+- **8** (the Observer): no town test. Race or requirements failing: the discard test; false.
+  Unaffordable: false. Limit reached: discard; false. `prepare_ai_build_unit` **with slot kind 5**
+  and no context failing: false. Else secondary 0x26 (if changed), complete; true.
 
 **Affordable** (`ai_can_afford_unit_request`): the engine's
 `check_unit_resources_and_supply(p, id, supply, 1)` on the player's real resources and supply,
@@ -335,8 +378,11 @@ e & 1`); any other keeps it at the top until the turn empties the heap.
 | 8 | a required unit missing (discards) |
 | 9 | a required tech |
 | 0xA | producer disabled |
+| 0xC | upgrade or tech already in progress |
 | 0xD | tech already researched (discards) |
-| 0x10 | id out of range |
+| 0xE | upgrade at its maximum level |
+| 0x10 | unit id out of range |
+| 0x11, 0x12 | tech, upgrade id out of range |
 | 0x14 | producer incomplete |
 | 0x15 | op 0xFF22 (discards) |
 | 0x16 | hallucinated producer |
@@ -356,6 +402,14 @@ Op failures: 0xFF05 7, 0xFF07 to 0xFF0B, 0xFF11, 0xFF26 5, 0xFF0E, 0xFF10 3, 0xF
 0xFF23 0x17, 0xFF24 0x1A, 0xFF25 9; 0xFF04 and 0xFF0C 4, or with a mismatch pending the code the
 check began with, 0. Witnessed: a Hatchery polling a Drone request fails with 0x19 and keeps it
 (`ai-262`).
+
+`check_upgrade_requirements`: id 0x3D or more 0x12, another owner 1, incomplete
+0x14, disabled 0xA, at the maximum level 0xE, in progress 0xC, no program 0x17.
+`check_tech_research_requirements`: id 0x2C or more 0x11, then 1, 0x14, 0xA,
+unavailable (unless Medieval Man) 2, in progress 0xC, researched or Medieval Man 0xD, no program
+0x17. Both reset the code to 0 first. The generic interpreter (`check_dat_requirements`)
+fails an empty group with 8 whatever op left it empty, a pending mismatch at a
+group's end with 0x19, and after the record a hallucination without 0xFF1E with 0x16.
 
 ### 2.11 Workers build: `ai_worker_try_start_town_building(town, worker)`
 
@@ -726,8 +780,16 @@ centre's tile (signed division by 32, truncating toward zero). Per type first: t
 the corridor filter; a Bunker, or a Creep Colony without flag 0x80, aims at the choke region
 `select_ai_choke_region_needing_defense` picks, without corridors; a Pylon is
 re-centred on the player's disabled unit nearest the centre (whole-map finder search *(bounds
-inferred)*), without corridors. Add-ons are not built. Then the grid (4.4), the corridors, and
-the scoring:
+inferred)*), without corridors. Then the grid (4.4), the corridors, and the scoring.
+
+**An add-on** (units.dat flag 0x2), the worker being its parent: first the spot beside the
+parent at the centre, `tx = ax/32 + cx/32 − pw/64` (and `ty` likewise; `(ax, ay)` the units.dat
+add-on position, `pw` the parent's placement width), tested as `order_place_addon` tests it
+(`update_building_placement_state(parent, p, tx, ty, id, 0, 0, 1, 0)`); free, the result is the
+parent's tile-aligned centre, `(tx − ax/32) · 32 + pw/2`: the add-on is built in place. Taken,
+the search runs for the parent's type (Command Center, Starport, Science Facility or Factory)
+with the corridors on, so the parent lifts off and lands where an add-on fits; the result is the
+parent's footprint centre. Witnessed: `aud-391-f4780` (a Machine Shop in place). The scoring:
 
 - For each non-zero cell in row-major order, `d = get_path_distance_tiles(target tile's top-left
   pixel, cell tile's top-left pixel)`; the first cell with the least `d` within `radius` wins,

@@ -7,6 +7,7 @@ use broodling_rules::UnitId;
 
 const SCV: UnitId = UnitId(0x07);
 const COMSAT: UnitId = UnitId(0x6b);
+const COMMAND_CENTER: UnitId = UnitId(0x6a);
 const MINERAL_FIELD: UnitId = UnitId(0xb0);
 
 fn ai_game() -> Game {
@@ -27,20 +28,30 @@ fn placement_failed_gates_and_records_remembered_searches() {
         g.ai_place_building_near(worker, COMSAT, at, true, 0x40),
         None
     );
-    assert_eq!(g.inexact_reasons().count(), 0, "no search ran");
     g.ai_mut().players[1].placement_failed = 0;
-    // An add-on's search is not built: it fails and is reported.
+    // Off the map nothing can be placed, by the add-on's own spot or its parent's search.
+    let off = Point::new(-2000, -2000);
     assert_eq!(
-        g.ai_place_building_near(worker, COMSAT, at, false, 0x40),
+        g.ai_place_building_near(worker, COMSAT, off, false, 3),
         None
     );
     assert_eq!(g.ai().players[1].placement_failed, 0);
-    assert_eq!(
-        g.ai_place_building_near(worker, COMSAT, at, true, 0x40),
-        None
-    );
+    assert_eq!(g.ai_place_building_near(worker, COMSAT, off, true, 3), None);
     assert_eq!(g.ai().players[1].placement_failed, 1);
-    assert_ne!(g.inexact_reasons().count(), 0);
+    assert_eq!(g.inexact_reasons().count(), 0);
+}
+
+/// An add-on whose spot beside its parent is free is placed where the parent stands: the
+/// result is the parent's tile-aligned centre.
+#[test]
+fn an_addon_in_place_keeps_its_parent_where_it_is() {
+    let mut g = ai_game();
+    let cc = g.create_unit(COMMAND_CENTER, 992, 1008, 1).unwrap();
+    let at = g.units[cc].flingy.position;
+    assert_eq!(
+        g.ai_place_building_near(cc, COMSAT, at, false, 3),
+        Some(Point::new(992, 1008))
+    );
 }
 
 fn area_at(x: i16, y: i16) -> ResourceArea {

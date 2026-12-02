@@ -83,9 +83,11 @@ impl Game {
 
     /// `ai_train_military`: every region above state 3 but 8 in index order
     /// serves its own needs (states 4 to 6) or its target's (7, 9), air then ground, then
-    /// decays the defence priority; the transport tail follows.
+    /// decays the defence priority; the tail asks for Observers and transports.
     pub(super) fn ai_train_military(&mut self, p: usize) {
         let pl = p as u8;
+        // The last region served that defends itself (state 4 or 5), where transports go.
+        let mut defending = None;
         for r in 1..self.ai().region_count {
             let s = self.ai().region(pl, r).state;
             if s <= 3 {
@@ -95,6 +97,9 @@ impl Game {
                 self.ai_unbuilt("an AI attack force's training");
                 continue;
             }
+            if matches!(s, 4 | 5) {
+                defending = Some(r);
+            }
             let t = if s < 7 {
                 r
             } else {
@@ -103,9 +108,25 @@ impl Game {
             self.ai_defence_passes(p, r, t);
             self.decay_ai_defense_priority(p);
         }
-        let a = &self.ai().players[p];
-        if a.flags & flag::TRANSPORTS_OFF == 0 && matches!(self.ai_race(p), Some(1 | 2)) {
-            self.ai_unbuilt("an AI's transports and observers");
+        let flags = self.ai().players[p].flags;
+        if flags & flag::TRANSPORTS_OFF != 0 {
+            return;
+        }
+        // A Terran with a completed Control Tower wants Dropships; a Protoss two Observers,
+        // then Shuttles.
+        let pl = &self.players;
+        let transport = match pl.races[p] {
+            1 if pl.completed.by_type[0x73][p] != 0 => 0x0b,
+            2 => {
+                self.ai_request_observers(p);
+                0x45
+            }
+            _ => return,
+        };
+        let have = self.players.all.by_type[transport][p];
+        let want = if flags & flag::CAMPAIGN != 0 { 2 } else { 5 };
+        if defending.is_some() && have < want {
+            self.ai_unbuilt("an AI's transport requests");
         }
     }
 

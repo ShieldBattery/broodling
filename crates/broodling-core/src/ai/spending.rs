@@ -91,7 +91,7 @@ impl Game {
     /// queued behind their current item, then turns its request list into heap requests and
     /// asks for gas; the oldest town keeps up the supply.
     fn step_ai_towns(&mut self, p: usize) {
-        self.ai_mut().players[p].flags |= 0x400;
+        self.ai_mut().players[p].flags |= flag::UPGRADES_DONE;
         let mut towns = [NONE; super::TOWNS];
         let n = {
             let ai = self.ai();
@@ -103,6 +103,8 @@ impl Game {
             n
         };
         let mut over = false;
+        // How far a campaign AI's upgrade and tech requests have stepped down, over all towns.
+        let mut step = 0;
         for &t in &towns[..n] {
             self.cancel_town_queues(t);
             let town = self.ai().towns.rec[usize::from(t)];
@@ -117,7 +119,7 @@ impl Game {
                     self.ai_town_transfer_workers(t, 1);
                 }
             }
-            self.ai_town_requests(p, t);
+            self.ai_town_requests(p, t, &mut step);
             self.ai_town_gas(p, t);
         }
         if over {
@@ -158,7 +160,8 @@ impl Game {
     }
 
     /// Step (c): each entry up to the first empty one asks for what the town lacks of it.
-    fn ai_town_requests(&mut self, p: usize, t: u16) {
+    /// `step` is how far a campaign AI's upgrade and tech priorities have come down this turn.
+    fn ai_town_requests(&mut self, p: usize, t: u16, step: &mut u32) {
         for i in 0..super::TOWN_REQUESTS {
             let town = self.ai().towns.rec[usize::from(t)];
             let e = town.requests[i];
@@ -166,12 +169,11 @@ impl Game {
                 break;
             }
             let count = u32::from(e.flags_and_count >> 3);
+            // The byte's bits 1 and 2: 0 a unit, 1 an upgrade, 2 (or 3) a tech.
             let kind = (e.flags_and_count >> 1) & 3;
             let have = match kind {
-                1 | 2 => {
-                    self.ai_unbuilt("an AI town's upgrade or tech request");
-                    count
-                }
+                1 => self.ai_upgrade_have(town.player, e.id as u8),
+                2 | 3 => self.ai_tech_have(town.player, e.id as u8),
                 _ if e.flags_and_count & 1 != 0 => {
                     self.players.all.by_type[usize::from(e.id)][p].max(0) as u32
                 }
@@ -180,18 +182,29 @@ impl Game {
             if kind == 0 && town.in_battle != 0 {
                 continue;
             }
+            // The worker cap compares the id whatever the kind: a Terran's upgrade or tech 7 and
+            // a Zerg's 0x29 are capped too.
+            let worker = self.ai_race(p).map_or(WORKER_TYPE[2], |r| WORKER_TYPE[r]);
             let mut need = count;
-            if kind == 0 && self.ai_race(p).is_some_and(|r| WORKER_TYPE[r] == e.id) {
+            if e.id == worker {
                 need = need.min(u32::from(town.worker_limit));
             }
             let campaign = self.ai().players[p].flags & flag::CAMPAIGN != 0;
             let hall = self.ai_race(p).is_some_and(|r| TOWN_HALL[r] == e.id);
             for _ in have..need {
-                let prio = if !campaign && kind == 0 && hall && self.players.minerals[p] < 600 {
-                    0x96
-                } else {
-                    e.priority
-                };
+                let mut prio = e.priority;
+                if matches!(kind, 1 | 2) && campaign {
+                    // Each such request a step lower, floored at 0; `wait_upgrades` then waits.
+                    let lower = u32::from(prio).checked_sub(*step);
+                    self.ai_mut().players[p].flags &= !flag::UPGRADES_DONE;
+                    if lower.is_some() {
+                        *step += 1;
+                    }
+                    prio = lower.unwrap_or(0) as u8;
+                }
+                if !campaign && kind == 0 && hall && self.players.minerals[p] < 600 {
+                    prio = 0x96;
+                }
                 self.enqueue_town_request(p, t, kind, e.id, prio);
             }
         }
@@ -307,7 +320,7 @@ impl Game {
 
     /// `ai_can_afford_unit_request(p, id)`: the player's resources and supply,
     /// then this turn's budget.
-    fn ai_can_afford(&self, p: usize, id: UnitId) -> bool {
+    pub(super) fn ai_can_afford(&self, p: usize, id: UnitId) -> bool {
         if !self.check_unit_resources_and_supply(p as u8, id, true) {
             return false;
         }
@@ -324,7 +337,7 @@ impl Game {
 
     /// `unit_matches_requested_race(unit, id)`: a mismatch leaves requirement
     /// error 0x19.
-    fn unit_matches_race(&mut self, u: Slot, id: u16) -> bool {
+    pub(super) fn unit_matches_race(&mut self, u: Slot, id: u16) -> bool {
         let g = units::STAR_EDIT_GROUP_FLAGS;
         let want = g[usize::from(id)];
         let have = g[self.units[u].unit_id.index()];
@@ -343,9 +356,9 @@ impl Game {
     }
 
     /// What a building's AI does with the top request (`ai_try_progress_spending_request`
-    /// after its unit-type branches): true to wait 45 frames, false 3. Only a
-    /// started building morph (kind 3), anything of kind 4 and an empty heap that asks for
-    /// nothing return true; a discard's retry is not this call's result.
+    /// after its unit-type branches): true to wait 45 frames, false 3. A started
+    /// building morph (kind 3) or Observer (8), anything of kinds 4 to 7 and an empty heap that
+    /// asks for nothing return true; a discard's retry is not this call's result.
     pub(super) fn ai_progress_request(&mut self, u: Slot) -> bool {
         let p = usize::from(self.units[u].player);
         if self.players.minerals[p] as i32 > 1500 && self.players.gas[p] as i32 > 1500 {
@@ -417,10 +430,16 @@ impl Game {
                 }
                 true
             }
-            _ => {
-                self.ai_unbuilt("an AI upgrade, tech, add-on or special request");
+            5 | 6 => {
+                self.ai_progress_research(p, u, top);
                 true
             }
+            7 => {
+                self.ai_progress_addon(p, u, town, top);
+                true
+            }
+            8 => self.ai_progress_observer(p, u, top),
+            _ => true,
         }
     }
 
@@ -428,7 +447,7 @@ impl Game {
     /// false)` (unnamed) and its inlined copy): the requirement error code the
     /// game last left, even when the failure was a race mismatch, discards the request on a
     /// discarding code; the producer then tries the next one, whose result is dropped.
-    fn handle_failed_request(&mut self, p: usize, u: Slot) {
+    pub(super) fn handle_failed_request(&mut self, p: usize, u: Slot) {
         if self.requirement_discards() {
             self.finish_request(p, false);
             self.ai_progress_request(u);
@@ -443,7 +462,13 @@ impl Game {
 
     /// `prepare_ai_build_unit(unit, id, kind, context)`: `prepare_build_unit` and
     /// what the slot was queued for.
-    fn prepare_ai_build_unit(&mut self, u: Slot, id: UnitId, kind: u8, context: Context) -> bool {
+    pub(super) fn prepare_ai_build_unit(
+        &mut self,
+        u: Slot,
+        id: UnitId,
+        kind: u8,
+        context: Context,
+    ) -> bool {
         let cur = usize::from(self.units[u].current_build_slot);
         let slot = (0..5)
             .map(|k| (cur + k) % 5)

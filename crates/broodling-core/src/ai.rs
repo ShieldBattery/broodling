@@ -31,6 +31,7 @@ mod targets;
 mod tests;
 mod towns;
 mod units;
+mod upgrades;
 
 use crate::geom::Point;
 use crate::list::Slot;
@@ -175,6 +176,9 @@ pub mod flag {
     pub const CREEP: u16 = 0x80;
     /// The army strength comparison: military requests that do not bypass it are dropped.
     pub const ARMY_COMPARED: u16 = 0x200;
+    /// Set at each spending turn's town step and cleared by a campaign AI's upgrade or tech
+    /// request in it: `wait_upgrades` waits while it is clear.
+    pub const UPGRADES_DONE: u16 = 0x400;
 }
 
 /// One entry of a town's request list (`TownReq`).

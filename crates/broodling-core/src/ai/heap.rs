@@ -30,7 +30,7 @@ impl Game {
     pub(super) fn enqueue_town_request(&mut self, p: usize, t: u16, kind: u8, id: u16, prio: u8) {
         let kind = match kind {
             1 => 5,
-            2 => 6,
+            2 | 3 => 6,
             _ => Self::unit_request_kind(id),
         };
         self.add_request_cost(p, kind, id);
@@ -53,18 +53,32 @@ impl Game {
 
     /// `add_ai_spending_request_cost`: the cost joins the turn's needs.
     pub(super) fn add_request_cost(&mut self, p: usize, kind: u8, id: u16) {
-        let (m, g, s) = self.request_cost(kind, id);
+        let (m, g, s) = self.request_cost(p, kind, id);
         let a = &mut self.ai_mut().players[p];
         a.mineral_need = a.mineral_need.wrapping_add(m);
         a.gas_need = a.gas_need.wrapping_add(g);
         a.supply_need = a.supply_need.wrapping_add(s);
     }
 
-    /// `get_unit_ai_cost`: a unit's cost, its supply doubled for two per egg.
-    pub(super) fn request_cost(&mut self, kind: u8, id: u16) -> (u32, u32, u32) {
-        if matches!(kind, 5 | 6) {
-            self.ai_unbuilt("an upgrade or tech request's cost");
-            return (0, 0, 0);
+    /// A request's cost to player `p`: an upgrade's next level (`get_upgrade_ai_cost`,
+    ///at the level the player has now), a tech's (`get_tech_ai_cost`),
+    /// both without supply; else `get_unit_ai_cost`: a unit's cost, its supply
+    /// doubled for two per egg.
+    fn request_cost(&self, p: usize, kind: u8, id: u16) -> (u32, u32, u32) {
+        match kind {
+            5 => {
+                let (m, g) = self.upgrade_cost(p as u8, id as u8);
+                return (u32::from(m), u32::from(g), 0);
+            }
+            6 => {
+                let t = usize::from(id as u8);
+                return (
+                    u32::from(self.tech_minerals(t)),
+                    u32::from(self.tech_gas(t)),
+                    0,
+                );
+            }
+            _ => {}
         }
         let i = usize::from(id).min(227);
         let mut s = units::SUPPLY_REQUIRED[i];
@@ -174,7 +188,7 @@ impl Game {
     pub(super) fn finish_request(&mut self, p: usize, consume: bool) {
         let top = self.ai().players[p].requests[0];
         if !UNRELEASED.contains(&top.id) {
-            let (m, g, s) = self.request_cost(top.kind, top.id);
+            let (m, g, s) = self.request_cost(p, top.kind, top.id);
             let a = &mut self.ai_mut().players[p];
             a.mineral_need = a.mineral_need.saturating_sub(m);
             a.gas_need = a.gas_need.saturating_sub(g);

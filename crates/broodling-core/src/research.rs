@@ -31,7 +31,7 @@ impl Game {
     }
 
     /// Minerals and gas both at least the cost, compared signed (`check_cached_resources`).
-    fn can_pay(&self, player: u8, minerals: u16, gas: u16) -> bool {
+    pub(crate) fn can_pay(&self, player: u8, minerals: u16, gas: u16) -> bool {
         let p = usize::from(player);
         self.players.minerals[p] as i32 >= i32::from(minerals)
             && self.players.gas[p] as i32 >= i32::from(gas)
@@ -50,7 +50,7 @@ impl Game {
     }
 
     /// An upgrade's cost at the player's current level, in wrapping 16 bits.
-    fn upgrade_cost(&self, player: u8, u: u8) -> (u16, u16) {
+    pub(crate) fn upgrade_cost(&self, player: u8, u: u8) -> (u16, u16) {
         let level = u16::from(self.players.upgrade_level(player, u));
         let i = usize::from(u);
         let m = self
@@ -88,7 +88,7 @@ impl Game {
 
     /// `start_research`: resources, then tech, timer, spend, the researching bit
     /// and IsWorking.
-    fn start_research(&mut self, unit: Slot, tech: u8) -> bool {
+    pub(crate) fn start_research(&mut self, unit: Slot, tech: u8) -> bool {
         let t = usize::from(tech);
         if t >= techdata::COUNT {
             return false;
@@ -109,7 +109,7 @@ impl Game {
     }
 
     /// `start_upgrade`.
-    fn start_upgrade(&mut self, unit: Slot, upgrade: u8) -> bool {
+    pub(crate) fn start_upgrade(&mut self, unit: Slot, upgrade: u8) -> bool {
         let i = usize::from(upgrade);
         if i >= upgrades::COUNT {
             return false;

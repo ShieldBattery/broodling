@@ -56,8 +56,8 @@ impl Game {
     }
 
     /// `insert_ai_unit_request`: for a computer's town, the first empty entry of
-    /// its request list gets `count << 3 | kind << 1 | flag`, the priority and the id. Nothing
-    /// is merged with an earlier entry.
+    /// its request list but the last gets `count << 3 | kind << 1 | flag`, the priority and the
+    /// id. Nothing is merged with an earlier entry.
     pub(super) fn insert_town_request(
         &mut self,
         town: u16,
@@ -73,7 +73,12 @@ impl Game {
             return;
         }
         let t = &mut self.ai_mut().towns.rec[usize::from(town)];
-        if let Some(e) = t.requests.iter_mut().find(|e| e.flags_and_count < 8) {
+        // The last entry is never written: the scan stops before it.
+        let last = super::TOWN_REQUESTS - 1;
+        if let Some(e) = t.requests[..last]
+            .iter_mut()
+            .find(|e| e.flags_and_count < 8)
+        {
             *e = TownRequest {
                 flags_and_count: (count << 3) | (kind << 1) | flag,
                 priority,
