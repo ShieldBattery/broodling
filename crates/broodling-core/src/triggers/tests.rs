@@ -248,10 +248,10 @@ fn a_vision_script_runs_on_the_next_object_step() {
     };
     let mut g = map_game(&[script]);
     run(&mut g);
-    assert_eq!(g.triggers.ai_scripts.as_slice().len(), 1);
+    assert_eq!(g.scripts.active().count(), 1);
     assert_eq!(g.players.shared_vision[1] & 1, 0);
     g.step_ai_scripts();
-    assert!(g.triggers.ai_scripts.as_slice().is_empty());
+    assert_eq!(g.scripts.active().count(), 0);
     assert_eq!(g.players.shared_vision[1] & 1, 1);
 }
 

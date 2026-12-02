@@ -37,7 +37,7 @@ pub(crate) fn setup() -> GameSetup {
 }
 
 #[test]
-fn only_human_melee_games_start() {
+fn only_melee_games_start() {
     let mut s = setup();
     s.template = GameTemplate::default();
     assert_eq!(Game::start(&s).err(), Some(StartError::MapSettings));
@@ -51,8 +51,13 @@ fn only_human_melee_games_start() {
     s.template.starting_units = starting_units::MAP_DEFAULT;
     assert_eq!(Game::start(&s).err(), Some(StartError::MapUnits));
     let mut s = setup();
-    s.players[1].kind = player_kind::COMPUTER;
+    s.players[1].kind = player_kind::COMPUTER_CONTROLLED;
     assert_eq!(Game::start(&s).err(), Some(StartError::ComputerPlayer(1)));
+    let mut s = setup();
+    s.players[1].kind = player_kind::COMPUTER;
+    let g = Game::start(&s).expect("a computer game starts");
+    assert!(g.ai.is_some());
+    assert_eq!(g.scripts.active().count(), 1, "the computer's melee script");
     let mut s = setup();
     s.players[0].race = 6;
     assert_eq!(

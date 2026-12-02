@@ -308,7 +308,7 @@ fn held(r: &UnitSnap) -> UnitHeld {
         unk106: r.unk106,
         unk125: r.status.unk125,
         spread_high: (r.bullet_spread_seed >> 8) as u8,
-        has_ai: r.has_ai,
+        ai: r.ai,
         powerup: r.powerup.map(|p| Powerup {
             origin: point(p.origin),
             carrier: slot(p.carrier),

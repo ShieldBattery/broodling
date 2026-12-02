@@ -266,7 +266,7 @@ impl Game {
             self.kill_without_death_animation(u);
             return None;
         }
-        // `add_guard_ai_to_unit` acts only for computer players.
+        self.add_guard_ai_to_unit(u);
         Some(u)
     }
 

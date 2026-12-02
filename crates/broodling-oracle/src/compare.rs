@@ -8,6 +8,7 @@
 //! the engine's. Exclusions are only where a spec says the state is not synced; each is stated
 //! where it is applied.
 
+mod ai;
 mod bullets;
 mod globals;
 mod held;
@@ -163,6 +164,7 @@ pub fn compare(game: &Game, snap: &Snapshot, tiles: &DumpTiles) -> Comparison {
     bullets::compare(&mut c, game, snap);
     globals::compare(&mut c, game, snap);
     state::compare(&mut c, game, snap);
+    ai::compare(&mut c, game, snap);
     c
 }
 

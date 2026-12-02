@@ -1,23 +1,13 @@
-//! The AI scripts any player may run from a trigger, decoded from `scripts/aiscript.bin` and
-//! `scripts/bwscript.bin` the way `start_ai_script_by_id` finds them: the first
-//! `aiscript.bin` directory entry (16 bytes: id, pos, ...) with the id and a non-zero pos, else
-//! the `bwscript.bin` one (8 bytes: id, pos).
+//! The AI script files, `scripts/aiscript.bin` and `scripts/bwscript.bin`, embedded whole: a
+//! script's position is a byte offset into its file, and the game keeps it in synced state
+//! (`computer-ai.md` 3), so the interpreter runs the bytes themselves. Each file's directory
+//! (16-byte entries in `aiscript.bin`, 8-byte ones in `bwscript.bin`: id, pos, ...) is decoded
+//! into a table, in file order, ending where `start_ai_script_by_id` stops: at an
+//! id of 0 or the file's end.
 
 use std::fmt::Write as _;
 
 use crate::schema;
-
-/// `ai_script_ids_without_player_type_gate`, in the table's order.
-fn whitelist() -> Vec<[u8; 4]> {
-    let mut ids = vec![*b"EnBk", *b"EnTr", *b"ExTr", *b"DWHe", *b"PB3F"];
-    for n in b'0'..=b'7' {
-        ids.push([b'+', b'V', b'i', n]);
-    }
-    for n in b'0'..=b'7' {
-        ids.push([b'-', b'V', b'i', n]);
-    }
-    ids
-}
 
 fn u32_at(b: &[u8], at: usize, file: &str) -> Result<u32, String> {
     b.get(at..at + 4)
@@ -25,96 +15,84 @@ fn u32_at(b: &[u8], at: usize, file: &str) -> Result<u32, String> {
         .ok_or_else(|| format!("{file}: read past the end at {at}"))
 }
 
-/// The pos of `id` in a directory of `stride`-byte entries starting at the offset in the file's
-/// first word, ending at an id of 0 or the file's end.
-fn find(b: &[u8], stride: usize, id: [u8; 4], file: &str) -> Result<Option<u32>, String> {
+/// Every `(id, pos)` of a directory of `stride`-byte entries starting at the offset in the
+/// file's first word.
+fn directory(b: &[u8], stride: usize, file: &str) -> Result<Vec<(u32, u32)>, String> {
     let mut at = u32_at(b, 0, file)? as usize;
+    let mut out = Vec::new();
     while at + stride <= b.len() {
-        let entry = &b[at..at + 4];
-        if entry == [0; 4] {
+        let id = u32_at(b, at, file)?;
+        if id == 0 {
             break;
         }
-        let pos = u32_at(b, at + 4, file)?;
-        if entry == id && pos != 0 {
-            return Ok(Some(pos));
-        }
+        out.push((id, u32_at(b, at + 4, file)?));
         at += stride;
     }
-    Ok(None)
+    Ok(out)
 }
 
-/// The script's opcodes from `pos` through its `stop`.
-fn decode(b: &[u8], pos: u32, file: &str) -> Result<Vec<String>, String> {
-    let mut ops = Vec::new();
-    let mut at = pos as usize;
-    loop {
-        let op = *b
-            .get(at)
-            .ok_or_else(|| format!("{file}: script runs past the end"))?;
-        at += 1;
-        let mut arg = || {
-            let v = b.get(at).copied();
-            at += 1;
-            v.ok_or_else(|| format!("{file}: argument past the end"))
-        };
-        let text = match op {
-            0x24 => "Stop".to_string(),
-            0x29 => "EnterBunker".to_string(),
-            0x55 => "EnterTransport".to_string(),
-            0x56 => "ExitTransport".to_string(),
-            0x57 => format!("SharedVisionOn({})", arg()?),
-            0x58 => format!("SharedVisionOff({})", arg()?),
-            0x67 => "DisruptionWeb".to_string(),
-            other => {
-                return Err(format!(
-                    "{file}: opcode {other:#x} at {} not decoded",
-                    at - 1
-                ));
-            }
-        };
-        let stop = op == 0x24;
-        ops.push(text);
-        if stop {
-            return Ok(ops);
+/// The file as a byte string literal: printable ASCII as itself, everything else escaped.
+fn literal(b: &[u8]) -> String {
+    let mut s = String::with_capacity(b.len() * 3);
+    s.push_str("b\"");
+    for (i, &c) in b.iter().enumerate() {
+        if i > 0 && i % 96 == 0 {
+            s.push_str("\\\n");
+        }
+        match c {
+            b'"' => s.push_str("\\\""),
+            b'\\' => s.push_str("\\\\"),
+            // A line continuation would swallow leading spaces, so they are escaped.
+            b' ' if i % 96 == 0 => s.push_str("\\x20"),
+            0x20..=0x7e => s.push(c as char),
+            _ => write!(s, "\\x{c:02x}").unwrap(),
         }
     }
+    s.push('"');
+    s
+}
+
+fn emit_file(s: &mut String, name: &str, b: &[u8], dir: &[(u32, u32)]) {
+    writeln!(
+        s,
+        "\npub static {name}: &[u8; {}] = {};",
+        b.len(),
+        literal(b)
+    )
+    .unwrap();
+    writeln!(
+        s,
+        "\npub static {name}_DIRECTORY: [(u32, u32); {}] = [",
+        dir.len()
+    )
+    .unwrap();
+    for (id, pos) in dir {
+        let name: String = id
+            .to_le_bytes()
+            .iter()
+            .map(|&c| if c.is_ascii_graphic() { c as char } else { '?' })
+            .collect();
+        writeln!(s, "    ({id:#010x}, {pos:#x}), // {name}").unwrap();
+    }
+    s.push_str("];\n");
 }
 
 /// The generated module, and a one-line summary.
 pub fn generate(aiscript: &[u8], bwscript: &[u8]) -> Result<(String, String), String> {
     let mut s = schema::header(
         "scripts/aiscript.bin and scripts/bwscript.bin",
-        "// The scripts any player may run from a trigger, each with its opcodes up to its stop.\n",
+        "// Both AI script files whole, and each file's directory of (id, pos) in file order.\n",
     );
-    s.push_str("\nuse crate::aiscript::{AiOp::*, AiScript};\n\n");
-    let ids = whitelist();
-    writeln!(s, "pub static HUMAN_SCRIPTS: [AiScript; {}] = [", ids.len()).unwrap();
-    let mut from_bw = 0;
-    for id in &ids {
-        let name = String::from_utf8_lossy(id);
-        let (pos, bw) = match find(aiscript, 16, *id, "aiscript.bin")? {
-            Some(pos) => (pos, false),
-            None => {
-                let pos = find(bwscript, 8, *id, "bwscript.bin")?
-                    .ok_or_else(|| format!("script {name} is in neither file"))?;
-                from_bw += 1;
-                (pos, true)
-            }
-        };
-        let file = if bw { bwscript } else { aiscript };
-        let ops = decode(file, pos, if bw { "bwscript.bin" } else { "aiscript.bin" })?;
-        writeln!(
-            s,
-            "    // {name}\n    AiScript {{ id: {:#010x}, bwscript: {bw}, pos: {pos:#x}, ops: &[{}] }},",
-            u32::from_le_bytes(*id),
-            ops.join(", ")
-        )
-        .unwrap();
-    }
-    s.push_str("];\n");
+    let ai_dir = directory(aiscript, 16, "aiscript.bin")?;
+    let bw_dir = directory(bwscript, 8, "bwscript.bin")?;
+    emit_file(&mut s, "AISCRIPT", aiscript, &ai_dir);
+    emit_file(&mut s, "BWSCRIPT", bwscript, &bw_dir);
     let summary = format!(
-        "aiscript: {} scripts any player may run, {from_bw} from bwscript.bin",
-        ids.len()
+        "aiscript: {} bytes, {} scripts; bwscript: {} bytes, {} scripts",
+        aiscript.len(),
+        ai_dir.len(),
+        bwscript.len(),
+        bw_dir.len()
     );
     Ok((s, summary))
 }

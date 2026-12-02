@@ -48,6 +48,8 @@ impl Game {
         g.players = state.players.clone();
         g.selections = state.selections.clone();
         g.triggers = state.triggers.clone();
+        g.scripts = state.scripts.clone();
+        g.ai = state.ai.clone().map(Box::new);
         // The image's lists copy records of its own program (one per distinct record the dump
         // holds); each is the game's record that is the same.
         let program = match &setup.ums {

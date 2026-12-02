@@ -236,7 +236,11 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
         status: status(rd, r, &what)?,
         bullet_spread_seed: r.u16(l::UNIT_BULLET_SPREAD_SEED),
         carried_unit_high_bits: r.u16(l::CARRIED_UNIT_HIGH_BITS),
-        has_ai: r.u32(l::UNIT_AI) != 0,
+        ai: match super::ai::unit_ai(p.dump, r.u32(l::UNIT_AI)) {
+            Ok(a) => a,
+            Err(_) if lenient => broodling_core::ai::UnitAi::None,
+            Err(e) => return Err(e),
+        },
         air_strength: r.u16(l::STRENGTH),
         ground_strength: r.u16(l::STRENGTH + 2),
         unused: [l::UNIT_UNUSED52, l::UNIT_UNUSED66, l::UNIT_UNUSED8C].map(|o| r.u16(o)),

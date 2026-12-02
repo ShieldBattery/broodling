@@ -175,6 +175,8 @@ impl Game {
             players: self.players.clone(),
             selections: self.selections.clone(),
             triggers: self.triggers.clone(),
+            scripts: self.scripts.clone(),
+            ai: self.ai.as_deref().cloned(),
             repulse: self.repulse.cells().to_vec(),
             receding: {
                 let r = &w.receding;

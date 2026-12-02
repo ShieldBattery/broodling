@@ -22,8 +22,8 @@ pub struct UnitHeld {
     pub unk125: u8,
     /// The high byte of the spread word whose low byte is `Unit::spread_index`.
     pub spread_high: u8,
-    /// The AI pointer, as presence.
-    pub has_ai: bool,
+    /// What the unit's AI pointer names (`computer-ai.md` 2.1).
+    pub ai: crate::ai::UnitAi,
     pub powerup: Option<Powerup>,
     /// Resource view: the AI's use mark.
     pub ai_used_resource: u8,

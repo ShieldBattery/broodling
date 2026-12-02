@@ -3,6 +3,7 @@
 //! This crate holds the game state and the function that steps it. It does no I/O and knows
 //! nothing about file formats: a replay or a live game is turned into its inputs elsewhere.
 
+pub mod ai;
 pub mod arena;
 pub mod bullet;
 pub mod cadence;

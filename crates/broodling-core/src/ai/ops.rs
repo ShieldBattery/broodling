@@ -1,0 +1,472 @@
+//! The opcodes of `step_ai_script` (`computer-ai.md` 3.3), each reading its
+//! operands as the game does. Jumps store their target in the position.
+
+use super::scripts::{Cursor, Flow, OPCODE_NAMES, PastEnd, flag as sflag};
+use super::{NONE, flag};
+use crate::finder::Rect;
+use crate::game::{Game, Inexact};
+
+/// Each opcode's operands (b u8, w u16, u unit u16, j jump u16, d u32, s string), for the
+/// opcodes not built, whose operands are skipped.
+const OPERANDS: [&str; 113] = [
+    "j", "uj", "w", "", "", "bj", "bub", "bwb", "wb", "bu", "bu", "", "bu", "", "", "", "", "", "",
+    "bu", "bu", "bu", "bu", "bu", "bu", "bu", "bu", "", "", "", "", "b", "", "", "b", "", "", "",
+    "", "js", "", "", "", "", "", "b", "w", "", "bj", "bj", "", "", "", "", "", "w", "", "jjj",
+    "bj", "b", "j", "ub", "bu", "u", "j", "", "j", "b", "w", "bu", "bu", "", "j", "bj", "u", "bu",
+    "bu", "", "bu", "b", "", "", "", "bbu", "wwj", "", "", "b", "b", "", "", "", "", "uj", "wwj",
+    "bbj", "bu", "", "", "", "", "", "", "", "", "d", "uj", "", "uww", "ww", "", "bj", "bj",
+];
+
+/// Units of a type the game counts, with siege and tank mode as one (unit 30 and 5).
+const SIEGE: u16 = 30;
+const TANK: u16 = 5;
+/// The Corsair and Disruption Web's tech.
+const CORSAIR: u16 = 0x3c;
+const DISRUPTION_WEB: usize = 25;
+/// The orders an idle unit sits in for `find_idle_unit_with_energy`: Guard, Computer AI, AI
+/// Guard.
+const IDLE_ORDERS: [u8; 3] = [0x02, 0x9c, 0xa0];
+
+impl Game {
+    /// Units of `unit` the player has: all (incomplete included) or completed.
+    fn ai_count(&self, unit: u16, player: usize, completed: bool) -> i32 {
+        let c = if completed {
+            &self.players.completed
+        } else {
+            &self.players.all
+        };
+        c.by_type
+            .get(usize::from(unit))
+            .map_or(0, |row| row[player])
+    }
+
+    /// `get_player_unit_count_total`: with the siege pair counted together.
+    fn ai_count_paired(&self, unit: u16, player: usize, completed: bool) -> i32 {
+        let pair = match unit {
+            SIEGE => Some(TANK),
+            TANK => Some(SIEGE),
+            _ => None,
+        };
+        let n = self.ai_count(unit, player, completed);
+        pair.map_or(n, |q| n.wrapping_add(self.ai_count(q, player, completed)))
+    }
+
+    /// One opcode of script `s`; `cur` stands after the opcode byte.
+    pub(super) fn ai_opcode(&mut self, s: u16, op: u8, cur: &mut Cursor) -> Result<Flow, PastEnd> {
+        let rec = self.scripts.pool.rec[usize::from(s)];
+        let p = rec.player as usize;
+        // Only the ungated scripts run without AI data, and they use none.
+        let plain = matches!(
+            op,
+            0x00 | 0x02 | 0x24 | 0x27 | 0x29 | 0x4a | 0x55..=0x58 | 0x5a | 0x67
+        );
+        if self.ai.is_none() && !plain {
+            self.mark_inexact(Inexact::NonStock("an AI opcode in a game without AI data"));
+            return Ok(Flow::Stop);
+        }
+        // A unit operand of 228 or more takes the error path.
+        let unit = |cur: &mut Cursor| -> Result<u16, PastEnd> {
+            let u = cur.u16()?;
+            if u >= 228 { Err(PastEnd) } else { Ok(u) }
+        };
+        let town = rec.town;
+        let need_town = || if town == NONE { Err(PastEnd) } else { Ok(town) };
+        Ok(match op {
+            0x00 => {
+                cur.pos = u32::from(cur.u16()?);
+                Flow::Next
+            }
+            0x01 => {
+                let u = unit(cur)?;
+                let t = cur.u16()?;
+                if self.ai_count(u, p, false) == 0 {
+                    cur.pos = u32::from(t);
+                }
+                Flow::Next
+            }
+            0x02 => Flow::Wait(u32::from(cur.u16()?)),
+            0x03 => {
+                if self.ai_start_town(s) {
+                    Flow::Next
+                } else {
+                    Flow::Stop
+                }
+            }
+            0x06 => {
+                let count = cur.u8()?;
+                let u = unit(cur)?;
+                let prio = cur.u8()?;
+                let t = need_town()?;
+                if count <= 30 {
+                    self.insert_town_request(t, 0, count, u, prio, 0);
+                }
+                Flow::Next
+            }
+            0x07 => {
+                let level = cur.u8()?;
+                let id = cur.u16()?;
+                let prio = cur.u8()?;
+                let t = need_town()?;
+                if level <= 3 && id < 61 {
+                    self.insert_town_request(t, 1, level, id, prio, 0);
+                }
+                Flow::Next
+            }
+            0x08 => {
+                let id = cur.u16()?;
+                let prio = cur.u8()?;
+                let t = need_town()?;
+                if id < 44 {
+                    self.insert_town_request(t, 2, 1, id, prio, 0);
+                }
+                Flow::Next
+            }
+            0x09 | 0x0a => {
+                let n = cur.u8()?;
+                let u = unit(cur)?;
+                let t = need_town()?;
+                if self.ai_town_has_built(t, n, u, op == 0x09) {
+                    Flow::Next
+                } else {
+                    Flow::Block(4)
+                }
+            }
+            0x0b => {
+                let a = &mut self.ai_mut().players[p];
+                a.attack_force = [0; 64];
+                a.attack_grouping_region = 0;
+                a.last_attack_second = 0;
+                self.ai_clear_attack_regions(p);
+                Flow::Next
+            }
+            0x0c => {
+                let n = cur.u8()?;
+                let u = unit(cur)?;
+                self.ai_attack_add(p, n, u);
+                Flow::Next
+            }
+            0x0f => {
+                need_town()?;
+                if self.ai().players[p].flags & flag::SPENT == 0 {
+                    Flow::Block(1)
+                } else {
+                    Flow::Next
+                }
+            }
+            0x13..=0x1a => {
+                let n = cur.u8()?;
+                let u = unit(cur)?;
+                let list = usize::from(op - 0x13);
+                if n <= 10 {
+                    let l = &mut self.ai_mut().players[p].defense_units[list];
+                    if let Some(first) = l.iter().position(|&v| v == 0) {
+                        for slot in l[first..].iter_mut().take(usize::from(n)) {
+                            *slot = u + 1;
+                        }
+                    }
+                }
+                Flow::Next
+            }
+            0x1b..=0x1e => {
+                self.ai_mut().players[p].defense_units[usize::from(op - 0x1b)] = [0; 20];
+                Flow::Next
+            }
+            0x22 => {
+                let v = cur.u8()?;
+                self.ai_mut().players[p].default_min_strength = v;
+                Flow::Next
+            }
+            0x24 => Flow::Stop,
+            0x27 => {
+                let t = cur.u16()?;
+                while cur.u8()? != 0 {}
+                cur.pos = u32::from(t);
+                Flow::Next
+            }
+            0x29 | 0x55 | 0x56 => {
+                self.ai_script_area_orders(s, op);
+                Flow::Next
+            }
+            0x2b => {
+                self.ai_flags(p, flag::TRANSPORTS_OFF, true);
+                Flow::Next
+            }
+            0x2c => {
+                self.ai_flags(p, flag::TRANSPORTS_OFF, false);
+                Flow::Next
+            }
+            0x30 => {
+                let chance = cur.u8()?;
+                let t = cur.u16()?;
+                if (self.rng.draw() & 0xff) as u8 <= chance {
+                    cur.pos = u32::from(t);
+                }
+                Flow::Next
+            }
+            0x31 => {
+                let minutes = cur.u8()?;
+                let t = cur.u16()?;
+                if self.triggers.elapsed_seconds >= u32::from(minutes) * 60 {
+                    cur.pos = u32::from(t);
+                }
+                Flow::Next
+            }
+            0x32 | 0x33 => {
+                self.ai_flags(p, flag::FARMS_NOTIMING, op == 0x32);
+                Flow::Next
+            }
+            0x38 => {
+                self.ai_flags(p, flag::CAMPAIGN, true);
+                Flow::Next
+            }
+            0x3e | 0x46 | 0x4c => {
+                let n = cur.u8()?;
+                let u = unit(cur)?;
+                if self.ai_count_paired(u, p, op != 0x4c) >= i32::from(n) {
+                    Flow::Next
+                } else {
+                    self.ai_mut().players[p].train_unit_id = u + 1;
+                    if op == 0x46 {
+                        Flow::Next
+                    } else {
+                        Flow::Block(4)
+                    }
+                }
+            }
+            0x40 => {
+                let t = cur.u16()?;
+                self.scripts.ret = cur.pos;
+                cur.pos = u32::from(t);
+                Flow::Next
+            }
+            0x41 => {
+                cur.pos = self.scripts.ret;
+                self.scripts.ret = 0;
+                Flow::Next
+            }
+            0x43 => {
+                let v = cur.u8()?;
+                need_town()?;
+                self.ai_flags(p, flag::CREEP, v == 4);
+                Flow::Next
+            }
+            0x44 => {
+                let v = cur.u16()?;
+                self.ai_mut().players[p].panic_script_pos = v;
+                Flow::Next
+            }
+            0x45 => {
+                let count = cur.u8()?;
+                let u = unit(cur)?;
+                let t = need_town()?;
+                if count <= 30 {
+                    self.insert_town_request(t, 0, count, u, 80, 1);
+                }
+                Flow::Next
+            }
+            0x48 => {
+                let t = cur.u16()?;
+                let area = Some(rec.area);
+                let bw = rec.flags & sflag::BWSCRIPT != 0;
+                if let Some(n) = self.scripts.create(rec.player, u32::from(t), area, bw) {
+                    self.scripts.pool.rec[usize::from(n)].town = rec.town;
+                }
+                Flow::Next
+            }
+            0x4a => {
+                cur.u16()?;
+                Flow::Next
+            }
+            0x4b => {
+                let n = cur.u8()?;
+                let u = unit(cur)?;
+                self.ai_mut().players[p].build_limits[usize::from(u)] = n;
+                Flow::Next
+            }
+            0x4e => {
+                let n = cur.u8()?;
+                let u = unit(cur)?;
+                if self.ai_count_paired(u, p, true) < i32::from(n) {
+                    Flow::Block(4)
+                } else {
+                    Flow::Next
+                }
+            }
+            0x54 => {
+                let ore = cur.u16()?;
+                let gas = cur.u16()?;
+                let t = cur.u16()?;
+                if self.players.minerals[p] as i32 >= i32::from(ore)
+                    && self.players.gas[p] as i32 >= i32::from(gas)
+                {
+                    cur.pos = u32::from(t);
+                }
+                Flow::Next
+            }
+            0x57 | 0x58 => {
+                let n = cur.u8()?;
+                let Some(word) = self.players.shared_vision.get_mut(usize::from(n)) else {
+                    return Err(PastEnd);
+                };
+                let bit = 1u32 << (rec.player & 31);
+                if op == 0x57 {
+                    *word |= bit;
+                } else {
+                    *word &= !bit;
+                }
+                Flow::Next
+            }
+            0x5a => Flow::Next,
+            0x5d => {
+                let u = unit(cur)?;
+                let t = cur.u16()?;
+                if self.ai_enemy_owns(p, u) {
+                    cur.pos = u32::from(t);
+                }
+                Flow::Next
+            }
+            0x5f => {
+                let mode = cur.u8()?;
+                let v = cur.u8()?;
+                let t = cur.u16()?;
+                let d = self.ai().players[p].difficulty;
+                if (mode == 0 && d < v) || (mode != 0 && d > v) {
+                    cur.pos = u32::from(t);
+                }
+                Flow::Next
+            }
+            0x60 => {
+                let n = cur.u8()?;
+                let u = unit(cur)?;
+                if self.ai().players[p].difficulty == 0 {
+                    self.ai_attack_add(p, n, u);
+                }
+                Flow::Next
+            }
+            0x61 => {
+                let mut i = self.scripts.head;
+                while i != NONE {
+                    let r = &mut self.scripts.pool.rec[usize::from(i)];
+                    if r.flags & sflag::KILLABLE != 0 {
+                        r.flags |= sflag::DEAD;
+                    }
+                    i = self.scripts.pool.next[usize::from(i)];
+                }
+                Flow::Next
+            }
+            0x62 => {
+                self.scripts.pool.rec[usize::from(s)].flags |= sflag::KILLABLE;
+                Flow::Next
+            }
+            0x67 => {
+                self.ai_script_disruption_web(p as u8);
+                Flow::Next
+            }
+            0x6a => {
+                let u = unit(cur)?;
+                let t = cur.u16()?;
+                if self.ai_count(u, p, false) != 0 {
+                    cur.pos = u32::from(t);
+                }
+                Flow::Next
+            }
+            0x70 => {
+                let n = cur.u8()?;
+                let t = cur.u16()?;
+                if self.ai_town_count(p) == u32::from(n) {
+                    cur.pos = u32::from(t);
+                }
+                Flow::Next
+            }
+            _ => {
+                for c in OPERANDS[usize::from(op)].bytes() {
+                    match c {
+                        b'b' => {
+                            cur.u8()?;
+                        }
+                        b'w' | b'u' | b'j' => {
+                            cur.u16()?;
+                        }
+                        b'd' => {
+                            cur.u32()?;
+                        }
+                        _ => while cur.u8()? != 0 {},
+                    }
+                }
+                self.mark_inexact(Inexact::Unsupported(OPCODE_NAMES[usize::from(op)]));
+                Flow::Next
+            }
+        })
+    }
+
+    /// Sets or clears bits of a player's AI flags. A player without AI data (a human running
+    /// an ungated script) has none to change.
+    fn ai_flags(&mut self, p: usize, bits: u16, on: bool) {
+        if let Some(ai) = self.ai.as_deref_mut() {
+            let f = &mut ai.players[p].flags;
+            if on {
+                *f |= bits;
+            } else {
+                *f &= !bits;
+            }
+        }
+    }
+
+    /// `append_ai_attack_force_units`: `n` copies of `unit + 1` from the first
+    /// empty slot, up to 63 entries.
+    fn ai_attack_add(&mut self, p: usize, n: u8, unit: u16) {
+        if n >= 63 {
+            return;
+        }
+        let f = &mut self.ai_mut().players[p].attack_force;
+        if let Some(first) = f[..63].iter().position(|&v| v == 0) {
+            for slot in f[first..63].iter_mut().take(usize::from(n)) {
+                *slot = unit + 1;
+            }
+        }
+    }
+
+    /// `enemyowns_jump`: some active unit of the type is an enemy of the player.
+    fn ai_enemy_owns(&self, p: usize, unit: u16) -> bool {
+        let row = &self.players.alliances[p];
+        self.units.walk(self.units.active).any(|u| {
+            let r = &self.units[u];
+            r.unit_id.0 == unit && row.get(usize::from(r.player)) == Some(&0)
+        })
+    }
+
+    /// The area opcodes walk `find_unit_borders_rect` over the script's area (its corners cut
+    /// to 16 bits) for the owner's units, or its transports to unload. The orders they then give
+    /// are not built; an area with no such unit, as plain Run AI Script's empty one, does
+    /// nothing.
+    fn ai_script_area_orders(&mut self, s: u16, op: u8) {
+        let rec = self.scripts.pool.rec[usize::from(s)];
+        let [l, t, r, b] = rec.area.map(|v| v as i16);
+        let mut found = self.query.take();
+        self.finder.border_query(Rect::new(l, t, r, b), &mut found);
+        let acts = found.iter().any(|&u| {
+            u32::from(self.units[u].player) == rec.player
+                && (op != 0x56 || self.can_transport_units(u))
+        });
+        found.clear();
+        self.query.give(found);
+        if acts {
+            self.mark_inexact(Inexact::Unsupported("an AI script ordering units"));
+        }
+    }
+
+    /// `disruption_web`: `find_idle_unit_with_energy` walks the owner's units for an idle
+    /// Corsair with Disruption Web's energy. The web it then casts is not built.
+    fn ai_script_disruption_web(&mut self, player: u8) {
+        let cost = self.tech_energy(DISRUPTION_WEB);
+        let found = self.units.player_units(player).any(|u| {
+            let unit = &self.units[u];
+            unit.unit_id.0 == CORSAIR
+                && (unit.energy >> 8) >= cost
+                && IDLE_ORDERS.contains(&unit.order.0)
+        });
+        if found {
+            self.mark_inexact(Inexact::Unsupported("an AI script casting Disruption Web"));
+        }
+    }
+}

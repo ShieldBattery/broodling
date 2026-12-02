@@ -7,6 +7,7 @@
 //! records are identified by slot, and lists are `Vec`s of slots. Field offsets and how far the
 //! real dumps confirm each one are in [`layout`].
 
+mod ai;
 mod decode;
 mod finder;
 mod game;
@@ -31,6 +32,7 @@ use crate::dump::Dump;
 use crate::error::DumpError;
 use crate::pool::Pool;
 use crate::view::{PLAYER_LISTS, UNIT_SIZE};
+pub use ai::{AiSnap, area_table, unit_ai};
 pub use finder::FinderArrays;
 pub use game::{GameTables, Location, PlayerSnap};
 pub use globals::Globals;
@@ -251,8 +253,8 @@ pub struct UnitSnap {
     pub bullet_spread_seed: u16,
     /// `scr_carried_unit_high_bits`. Unverified.
     pub carried_unit_high_bits: u16,
-    /// Whether the unit has an AI record (the pointer itself is an address).
-    pub has_ai: bool,
+    /// What the unit's AI pointer names.
+    pub ai: broodling_core::ai::UnitAi,
     pub air_strength: u16,
     pub ground_strength: u16,
     /// `unused52`, `unused66`, `unused8c`: zero everywhere, kept so a non-zero one shows.
@@ -498,6 +500,8 @@ pub struct Snapshot {
     pub game: GameTables,
     pub triggers: TriggerState,
     pub misc: MiscState,
+    /// The computer AI's state (`computer-ai.md` 2).
+    pub ai: AiSnap,
 }
 
 /// The pools of a dump, located once.

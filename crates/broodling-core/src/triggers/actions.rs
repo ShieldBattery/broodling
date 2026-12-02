@@ -175,14 +175,15 @@ impl Game {
                 true
             }
             15 => {
-                self.start_ai_script(a.param, cur, [0; 4]);
+                self.start_ai_script(a.param, cur, None);
                 true
             }
             16 => {
                 if let Some(loc) = (a.location as u8).checked_sub(1) {
                     let l = self.triggers.locations.get(usize::from(loc)).copied();
                     let l = l.unwrap_or_default();
-                    self.start_ai_script(a.param, cur, [l.left, l.top, l.right, l.bottom]);
+                    let r = [l.left, l.top, l.right, l.bottom].map(|v| v as i32);
+                    self.start_ai_script(a.param, cur, Some(r));
                 }
                 true
             }

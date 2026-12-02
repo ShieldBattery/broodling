@@ -178,6 +178,10 @@ pub struct Game {
     pub selections: crate::select::Selections,
     /// The trigger step's state.
     pub triggers: crate::triggers::Triggers,
+    /// The AI script pool, which a trigger may use for any player (`computer-ai.md` 3).
+    pub scripts: crate::ai::Scripts,
+    /// The rest of the computer AI's state, in a game with a computer player.
+    pub ai: Option<Box<crate::ai::AiState>>,
     pub(crate) orders: Orders,
     /// Start locations of player slots 0 to 7 in pixels; (0, 0) where the map has none.
     pub start_locations: [Point; 8],
@@ -271,6 +275,8 @@ impl Game {
             players: Players::new(),
             selections: crate::select::Selections::default(),
             triggers: crate::triggers::Triggers::default(),
+            scripts: crate::ai::Scripts::default(),
+            ai: None,
             orders: Orders::new(l.orders),
             start_locations: [Point::default(); 8],
             countdowns: Countdowns::default(),
@@ -492,6 +498,8 @@ impl crate::recopy::Recopy for Game {
             players,
             selections,
             triggers,
+            scripts,
+            ai,
             orders,
             start_locations,
             countdowns,
@@ -545,6 +553,11 @@ impl crate::recopy::Recopy for Game {
         players.recopy(&src.players);
         selections.clone_from(&src.selections);
         triggers.recopy(&src.triggers);
+        scripts.recopy(&src.scripts);
+        match (ai.as_deref_mut(), src.ai.as_deref()) {
+            (Some(a), Some(b)) => a.recopy(b),
+            _ => ai.clone_from(&src.ai),
+        }
         orders.recopy(&src.orders);
         start_locations.clone_from(&src.start_locations);
         countdowns.clone_from(&src.countdowns);

@@ -30,7 +30,7 @@ const NO_PATH: u32 = 9999;
 const REPRESENTATIVE_TILES: u32 = 20;
 
 /// One area of the game's table (`resource_areas`), without the AI's fields.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct ResourceArea {
     pub center: Point,
     pub mineral_fields: u8,

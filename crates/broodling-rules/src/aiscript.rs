@@ -1,42 +1,38 @@
-//! The AI scripts a trigger may run for any player (`ai_script_ids_without_player_type_gate`),
-//!decoded from `aiscript.bin` or, for the ids it lacks, `bwscript.bin`. Every
-//! other script runs only for a computer player.
+//! The AI script files (`computer-ai.md` 3): `aiscript.bin` and `bwscript.bin` as the game loads
+//! them, and the lookup `start_ai_script_by_id` makes.
 
-/// One AI script opcode of the subset these scripts use.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum AiOp {
-    /// 0x24 `stop`: the script ends.
-    Stop,
-    /// 0x29 `enter_bunker`: the owner's units in the script's area enter their nearest bunker.
-    EnterBunker,
-    /// 0x55 `enter_transport`: the owner's units in the area enter their nearest transport.
-    EnterTransport,
-    /// 0x56 `exit_transport`: the owner's transports in the area unload.
-    ExitTransport,
-    /// 0x57 `sharedvision_on`: the owner receives this player's vision.
-    SharedVisionOn(u8),
-    /// 0x58 `sharedvision_off`: the owner stops receiving it.
-    SharedVisionOff(u8),
-    /// 0x67 `disruption_web`: an idle Corsair of the owner with the energy webs the area's
-    /// centre.
-    DisruptionWeb,
+use crate::generated::aiscript::{AISCRIPT, AISCRIPT_DIRECTORY, BWSCRIPT, BWSCRIPT_DIRECTORY};
+
+/// `ai_script_ids_without_player_type_gate`: the scripts a trigger may run for a
+/// player of any type. Every other script needs a computer player (or a neutral one for
+/// `Rscu`).
+pub const UNGATED: [[u8; 4]; 21] = [
+    *b"EnBk", *b"EnTr", *b"ExTr", *b"DWHe", *b"PB3F", *b"+Vi0", *b"+Vi1", *b"+Vi2", *b"+Vi3",
+    *b"+Vi4", *b"+Vi5", *b"+Vi6", *b"+Vi7", *b"-Vi0", *b"-Vi1", *b"-Vi2", *b"-Vi3", *b"-Vi4",
+    *b"-Vi5", *b"-Vi6", *b"-Vi7",
+];
+
+/// A script id as the game's little-endian `u32`.
+pub const fn script_id(name: [u8; 4]) -> u32 {
+    u32::from_le_bytes(name)
 }
 
-/// A script: its four-character id as the game's little-endian `u32`, the file it comes
-/// from, and its opcodes up to its `stop`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct AiScript {
-    pub id: u32,
-    /// From `bwscript.bin` (the script's flag bit 0).
-    pub bwscript: bool,
-    /// The byte offset of its first opcode in its file.
-    pub pos: u32,
-    pub ops: &'static [AiOp],
+/// Where a script starts: the first `aiscript.bin` entry with the id and a non-zero pos, else
+/// the first such `bwscript.bin` entry. Returns `(bwscript, pos)`.
+pub fn find(id: u32) -> Option<(bool, u32)> {
+    let hit = |dir: &[(u32, u32)]| dir.iter().find(|&&(i, p)| i == id && p != 0).map(|e| e.1);
+    hit(&AISCRIPT_DIRECTORY)
+        .map(|p| (false, p))
+        .or_else(|| hit(&BWSCRIPT_DIRECTORY).map(|p| (true, p)))
 }
 
-/// The script a trigger running `id` starts for a human player, if any.
-pub fn human_script(id: u32) -> Option<&'static AiScript> {
-    crate::generated::aiscript::HUMAN_SCRIPTS
-        .iter()
-        .find(|s| s.id == id)
+/// The bytes of one file: `bwscript.bin` when `bw`.
+pub fn bytes(bw: bool) -> &'static [u8] {
+    if bw { BWSCRIPT } else { AISCRIPT }
+}
+
+/// The size the game bounds-checks positions against: the file is loaded into a buffer of `(len +
+/// 0x6000) & !3` bytes (`initialize_ai_scripts`). No stock script reads bytes past the file.
+pub fn checked_size(bw: bool) -> u32 {
+    (bytes(bw).len() as u32 + 0x6000) & !3
 }

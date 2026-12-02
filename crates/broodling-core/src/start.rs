@@ -41,7 +41,7 @@ pub enum StartError {
     /// Map default starting units without the map's settings: the map's own units are placed
     /// (`read_chk_unit_section`), which only the melee filter is built for.
     MapUnits,
-    /// A computer player needs the AI, which does not exist yet.
+    /// A slot of type 5 ("computer controlled"), which nothing here models.
     ComputerPlayer(u8),
     /// A human slot whose race is not Zerg, Terran or Protoss (random must be resolved first).
     Race {
@@ -59,7 +59,7 @@ impl std::fmt::Display for StartError {
             Self::MapSettings => write!(f, "the game template uses the map's settings"),
             Self::VictoryCondition(v) => write!(f, "victory condition {v} is not built"),
             Self::MapUnits => write!(f, "the game template places the map's own units"),
-            Self::ComputerPlayer(p) => write!(f, "player {p} is a computer player"),
+            Self::ComputerPlayer(p) => write!(f, "player {p} is a computer-controlled slot"),
             Self::Race { player, race } => write!(f, "player {player} has unresolved race {race}"),
             Self::Terrain(e) => write!(f, "map terrain: {e}"),
             Self::Refused(why) => write!(f, "refused: {why}"),
@@ -113,10 +113,14 @@ impl Game {
             }
         }
         for (i, p) in setup.players.iter().enumerate().take(8) {
-            if p.kind == player_kind::COMPUTER || p.kind == player_kind::COMPUTER_CONTROLLED {
+            // A slot type 5 is not a computer to the AI (it starts nothing for it), and nothing
+            // says what else the game does with one.
+            if p.kind == player_kind::COMPUTER_CONTROLLED {
                 return Err(StartError::ComputerPlayer(i as u8));
             }
-            if p.kind == player_kind::HUMAN && p.race > race::PROTOSS {
+            if matches!(p.kind, player_kind::HUMAN | player_kind::COMPUTER)
+                && p.race > race::PROTOSS
+            {
                 return Err(StartError::Race {
                     player: i as u8,
                     race: p.race,
@@ -181,6 +185,7 @@ impl Game {
             g.players.ally_forces(&setup.players);
         }
         g.init_game_map(setup);
+        g.start_computer_ai(setup);
         match &setup.ums {
             Some(u) => {
                 g.distribute_map_triggers(u);
@@ -202,6 +207,7 @@ impl Game {
 
     /// `init_game_map` (`map-init.md` 3.2) from the pools on.
     fn init_game_map(&mut self, setup: &GameSetup) {
+        self.initialize_ai_state(setup);
         // `init_lone_and_fow_sprite_free_lists` creates the cursor marker right after the
         // sprite and image pools, and hides it.
         if let Some(marker) = self.create_lone_sprite(CURSOR_MARKER, 0, 0, 0) {
@@ -227,19 +233,26 @@ impl Game {
             let user_select = ums.map(|u| u.user_select);
             self.create_starting_units(setup.template.starting_units, user_select);
         }
-        // `rebuild_ai_pathing_state`: only the resource bytes outlive it in a game without
-        // computer players.
-        self.rebuild_resource_areas();
+        // `rebuild_ai_pathing_state`: the region arrays are already the map's length; the
+        // resource area table is kept only for the computer AI, the resource bytes always.
+        let areas = self.rebuild_resource_areas();
+        if let Some(ai) = self.ai.as_deref_mut() {
+            ai.resource_areas = crate::ai::AreaTable::new(areas);
+        }
     }
 
-    /// `create_starting_units`: players 7 down to 0 whose slot is human, as the
+    /// `create_starting_units`: players 7 down to 0 whose slot is human or
+    /// computer, as the
     /// template's starting units say: workers, or workers and a centre (with an Overlord for
     /// Zerg), or for map default nothing. A game that uses map settings gives workers and a
     /// centre to the slots whose race the user picks.
     fn create_starting_units(&mut self, template_mode: u8, user_select: Option<[bool; 8]>) {
         for player in (0..8u8).rev() {
             let p = usize::from(player);
-            if self.players.kinds[p] != player_kind::HUMAN {
+            if !matches!(
+                self.players.kinds[p],
+                player_kind::HUMAN | player_kind::COMPUTER
+            ) {
                 continue;
             }
             let mode = if user_select.is_some_and(|u| u[p]) {

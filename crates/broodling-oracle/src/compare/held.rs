@@ -30,8 +30,8 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
         c.check(
             "held.unit seeds",
             at,
-            ((r.bullet_spread_seed >> 8) as u8, r.has_ai),
-            (u.spread_high, u.has_ai),
+            ((r.bullet_spread_seed >> 8) as u8, r.ai),
+            (u.spread_high, u.ai),
         );
         c.check(
             "held.unit views",

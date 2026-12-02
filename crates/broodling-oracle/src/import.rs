@@ -97,6 +97,8 @@ pub fn state_image(snap: &Snapshot) -> Result<StateImage, ConvertError> {
         players: tables::players(snap)?,
         selections: tables::selections(snap)?,
         triggers: tables::triggers(snap)?,
+        scripts: snap.ai.scripts.clone(),
+        ai: snap.ai.state.clone(),
         repulse: snap.misc.repulse.clone(),
         lurker_ring: tables::lurker_ring(snap),
         receding: tables::receding(snap),

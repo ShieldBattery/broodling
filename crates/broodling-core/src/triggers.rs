@@ -11,7 +11,6 @@
 //! state changes, so the records are shared.
 
 mod actions;
-pub mod ai_scripts;
 mod conditions;
 mod move_building;
 pub mod program;
@@ -171,8 +170,6 @@ pub struct Triggers {
     /// The map's unit properties (`UPRP`, 64 records of 20 bytes) Create Unit with Properties
     /// applies; empty in melee.
     pub unit_properties: Box<[[u8; 20]]>,
-    /// The AI scripts triggers started, which the next object step runs.
-    pub ai_scripts: ai_scripts::AiScripts,
 }
 
 impl Default for Triggers {
@@ -208,7 +205,6 @@ impl Default for Triggers {
             mission_objectives: [0; PLAYERS],
             locations: Box::default(),
             unit_properties: Box::default(),
-            ai_scripts: ai_scripts::AiScripts::default(),
         }
     }
 }

@@ -124,6 +124,9 @@ pub struct StateImage {
     pub players: Players,
     pub selections: Selections,
     pub triggers: Triggers,
+    /// The AI script pool, and the rest of the AI in a game with a computer.
+    pub scripts: crate::ai::Scripts,
+    pub ai: Option<crate::ai::AiState>,
     /// The repulse field, 171 by 171, row-major.
     pub repulse: Vec<u8>,
     /// The receding-creep lists by neighbour count, each from the head, and the recede and retry

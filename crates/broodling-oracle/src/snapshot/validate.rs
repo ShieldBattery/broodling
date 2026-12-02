@@ -229,7 +229,7 @@ fn check_units(c: &mut Checks, s: &Snapshot, label: &str) {
                 u.unk106 != 0,
                 u.status.unk125 != 0,
                 u.flingy.unk26 != 0,
-                u.has_ai,
+                u.ai != broodling_core::ai::UnitAi::None,
             ];
             format!("{z:?}")
         });

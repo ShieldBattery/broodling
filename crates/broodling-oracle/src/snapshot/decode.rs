@@ -143,6 +143,8 @@ impl Snapshot {
         let word = |name: &str| dump.only(name).and_then(|r| dump.u32_at(r, 0));
         let map = dump.read_named("game", l::GAME_MAP_TILES, 4)?;
         let misc = misc::read(&p, &units)?;
+        let game = game::read(&p)?;
+        let ai = super::ai::read(&p, &game.players, &misc.resource_areas)?;
 
         Ok(Self {
             frame: view.frame_counter()?,
@@ -177,9 +179,10 @@ impl Snapshot {
             free_bullets,
             paths: paths::read(&p)?,
             tiles: tiles::read(&p)?,
-            game: game::read(&p)?,
+            game,
             triggers: triggers::read(&p)?,
             misc,
+            ai,
         })
     }
 }
