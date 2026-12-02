@@ -357,6 +357,17 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-spells-p", 297),
     ("scn-ai-spells-p2", 297),
     ("scn-ai-spells-z", 397),
+    // Bunkers and turrets: a Bunker placed (6550), Marines entering it and its upkeep's
+    // request (7085 to 7091); bunkered Marines taken for an attack, leaving by their military
+    // order (8371); a bunkered unit's hidden Computer AI (9724); a Missile Turret placed (9679);
+    // an attack launched with its Medics (9484); a computer Medic's heal search (10650).
+    ("aud-2076-f6540", 7095),
+    ("aud-2865-f8365", 8380),
+    ("aud-4408-f9720", 9735),
+    ("aud-1663-f9670", 9690),
+    ("aud-2865-f9480", 9500),
+    ("aud-3404-f9300", 9320),
+    ("aud-2076-f10650", 10665),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.
