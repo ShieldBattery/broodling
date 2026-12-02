@@ -694,7 +694,7 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0x61 Powerup | `order_powerup` | | powerups |
 | 0x64 Watch Target | `order_watch_target` | | combat |
 | 0x65 Initing Creep Growth | `order_spread_creep_init` | | this spec |
-| 0x67 Stopping Creep Growth | `order_spread_creep_stop` | | creep |
+| 0x67 Stopping Creep Growth | `order_spread_creep_stop`: the idle order as 0x65 gives it (0x9C with AI, else return-to-idle) at once, then secondary 0x17 if changed (scenario `creep-stop`) | | creep |
 | 0x6B Hold Position | `order_hold_position` | | combat |
 | 0x6C, 0x88 Hold Position | inline: state 0 stops like Stop and sets state 1; then like 0x17 | | combat |
 | 0x6F Unload | `order_unload` | | transports |

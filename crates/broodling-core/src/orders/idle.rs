@@ -245,6 +245,16 @@ impl Game {
         self.set_secondary_order(unit, SPREAD_CREEP);
     }
 
+    /// Stop Creep Growth (0x67, `order_spread_creep_stop`): the idle order as in
+    /// 0x65, and the secondary order Nothing (0x17) where it was another.
+    pub(super) fn order_spread_creep_stop(&mut self, unit: Slot) {
+        let idle = self.ai_idle_order(unit).unwrap_or(OrderId(
+            units::RETURN_TO_IDLE[self.units[unit].unit_id.index()],
+        ));
+        self.issue_immediate_order_without_target(unit, idle);
+        self.set_secondary_order(unit, id::NOTHING);
+    }
+
     /// Secondary Spread Creep (0x66).
     pub(super) fn order_spread_creep(&mut self, unit: Slot) {
         let id = self.units[unit].unit_id;

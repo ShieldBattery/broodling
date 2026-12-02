@@ -1,0 +1,11 @@
+# Order 0x67 (Stop Creep Growth, order_spread_creep_stop) as a targeted order to a
+# Sunken Colony on its Hatchery's creep: the colony takes its idle order, and the secondary order
+# Nothing (0x17) where it had another.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 34
+player 0 zerg
+unit hatchery 0x83 0 384 240
+unit sunken   0x92 0 512 240
+at 8  0 select sunken
+at 9  0 order 0x67 600 240                # Stop Creep Growth

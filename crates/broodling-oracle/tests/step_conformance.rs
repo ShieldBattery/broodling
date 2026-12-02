@@ -288,6 +288,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
     ("scn-stale-target-addon", 35),
+    ("scn-creep-stop", 18),
     ("scn-order-nothing", 24),
     ("scn-hangar-attack", 52),
     ("scn-turret-no-slot", 20),
