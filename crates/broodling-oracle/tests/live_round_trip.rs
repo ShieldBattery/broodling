@@ -40,6 +40,7 @@ const LIVE_DIFFERS: &[(&str, u32, &str, &str)] = &[
         "players dropped (0x57 reason byte 6): the live side writes result 1 for reason \
          0x40000006, the replay side 2 for any recorded byte",
     ),
+    ("hash-ffa7", 0, "trigger.results", "as ffa7-sb-end"),
     (
         "sbteam-full",
         1350,
@@ -73,6 +74,9 @@ const ENROLLED: &[&str] = &[
     "pvz-sb-end",
     "ptz-sb-end",
     "pvp-sb-end",
+    "hash-pvz",
+    "hash-ffa7",
+    "hash-sbteam",
 ];
 
 /// One replay, fed through the live driver, against the dumps of its captures.

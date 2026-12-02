@@ -139,6 +139,9 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("rstop-f16790", 16870),
     ("scarab-f10100", 10250),
     ("spore-f30300", 30420),
+    ("hash-pvz", 19150),
+    ("hash-ffa7", 15250),
+    ("hash-sbteam", 1345),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

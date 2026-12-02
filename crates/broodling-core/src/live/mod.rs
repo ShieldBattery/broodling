@@ -307,7 +307,7 @@ impl LiveGame {
 
     /// ShieldBattery's `StateHash` of the current state.
     pub fn state_hash(&self) -> StateHash {
-        self.game.state_hash(self.driver.seed)
+        self.game.state_hash(self.driver.seed, false)
     }
 
     /// The replay records the last [`Self::step_turn`] or [`Self::inject`] closed, in the

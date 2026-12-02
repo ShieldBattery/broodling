@@ -90,12 +90,22 @@ impl Game {
     /// `game_seed` is the second of the six words it reads from the RNG seed on: the game's
     /// random seed, which in a live game is the lobby's seed (the one the engine started from)
     /// on every client, but on the single-player path a replay is played on is the time of day.
-    /// The enable flag, the fourth word, reads 0 between steps.
-    pub fn state_hash(&self, game_seed: u32) -> StateHash {
+    /// `rng_enabled` is the fourth word, the generator's enable flag: 0 after a whole step, where
+    /// ShieldBattery takes the hash (the game enables it only around the command, object and
+    /// trigger phases), 1 inside the trigger step.
+    pub fn state_hash(&self, game_seed: u32, rng_enabled: bool) -> StateHash {
         let mut h = Fx::default();
         h.word(u64::from(self.frame));
         let [s0, s1] = self.rng.source_draws();
-        for w in [self.rng.seed(), game_seed, self.rng.draws(), 0, s0, s1] {
+        let enabled = u32::from(rng_enabled);
+        for w in [
+            self.rng.seed(),
+            game_seed,
+            self.rng.draws(),
+            enabled,
+            s0,
+            s1,
+        ] {
             h.word(u64::from(w));
         }
         let frame_rng = h.take();
