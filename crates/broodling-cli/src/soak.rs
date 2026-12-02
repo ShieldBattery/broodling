@@ -109,6 +109,72 @@ pub fn replays_under(dir: &Path) -> Vec<ReplayFile> {
         .collect()
 }
 
+/// A replay loaded and started as the soak plays it.
+pub struct Opened {
+    pub session: Session,
+    /// Whether the loader plays it as ShieldBattery does (a replay with `Sbat`).
+    pub shieldbattery: bool,
+    /// Whether the loader finds it malformed (`broodling_load::Malformed`); only when accepted.
+    pub malformed: bool,
+    /// The file format, as `broodrep` names it (`Legacy`, `Modern`, `Modern121`).
+    pub format: String,
+    /// The build number in the replay's `GCFG` section, 0 without one.
+    pub build: u32,
+}
+
+/// Why a replay was not started: the stage that refused it and why, and whether it loaded as
+/// ShieldBattery playback (false if it did not load).
+#[derive(Clone, Debug)]
+pub struct Refusal {
+    pub stage: &'static str,
+    pub why: String,
+    pub shieldbattery: bool,
+}
+
+/// Read, load and start a replay, as the soak decides which replays it plays. A malformed
+/// replay is refused unless `accept_malformed`, when it is loaded as the game would play it.
+pub fn open(path: &Path, accept_malformed: bool) -> Result<Opened, Refusal> {
+    let refuse = |stage, why: String, shieldbattery| Refusal {
+        stage,
+        why,
+        shieldbattery,
+    };
+    let bytes = std::fs::read(path).map_err(|e| refuse("read", e.kind().to_string(), false))?;
+    let mut malformed = false;
+    let loaded = match broodling_load::game_setup_from_replay(&bytes) {
+        Err(broodling_load::LoadError::Malformed(_)) if accept_malformed => {
+            malformed = true;
+            broodling_load::game_setup_from_replay_with(
+                &bytes,
+                broodling_load::LoadOptions::ACCEPT_MALFORMED,
+            )
+        }
+        r => r,
+    };
+    let mut loaded = loaded.map_err(|e| match e {
+        broodling_load::LoadError::Malformed(m) => refuse(MALFORMED, m.to_string(), false),
+        e => refuse("load", e.to_string(), false),
+    })?;
+    let batches = loaded
+        .commands()
+        .map_err(|e| refuse("commands", e.to_string(), false))?;
+    let shieldbattery = loaded.setup.multiplayer;
+    let format = format!("{:?}", loaded.replay.format());
+    let build = match loaded.setup.source {
+        broodling_core::ruleset::GameSource::Replay(v) => v.build,
+        _ => 0,
+    };
+    let session = Session::start(loaded.setup, batches, loaded.frames)
+        .map_err(|e| refuse("start", e, shieldbattery))?;
+    Ok(Opened {
+        session,
+        shieldbattery,
+        malformed,
+        format,
+        build,
+    })
+}
+
 thread_local! {
     /// The last panic on this thread, as "message at file:line", from the hook.
     static LAST_PANIC: RefCell<Option<String>> = const { RefCell::new(None) };
@@ -147,46 +213,16 @@ fn play(r: &ReplayFile, index: usize) -> Played {
     let mut frame: Option<u32> = None;
     let mut inexact = false;
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Outcome {
-        let bytes = match std::fs::read(&r.path) {
-            Ok(b) => b,
-            Err(e) => {
-                return Outcome::Refused {
-                    stage: "read",
-                    why: e.kind().to_string(),
-                };
-            }
-        };
-        let mut loaded = match broodling_load::game_setup_from_replay(&bytes) {
-            Ok(l) => l,
-            Err(broodling_load::LoadError::Malformed(m)) => {
-                return Outcome::Refused {
-                    stage: MALFORMED,
-                    why: m.to_string(),
-                };
+        let mut s = match open(&r.path, false) {
+            Ok(o) => {
+                played.shieldbattery = o.shieldbattery;
+                o.session
             }
             Err(e) => {
+                played.shieldbattery = e.shieldbattery;
                 return Outcome::Refused {
-                    stage: "load",
-                    why: e.to_string(),
-                };
-            }
-        };
-        let batches = match loaded.commands() {
-            Ok(b) => b,
-            Err(e) => {
-                return Outcome::Refused {
-                    stage: "commands",
-                    why: e.to_string(),
-                };
-            }
-        };
-        played.shieldbattery = loaded.setup.multiplayer;
-        let mut s = match Session::start(loaded.setup, batches, loaded.frames) {
-            Ok(s) => s,
-            Err(e) => {
-                return Outcome::Refused {
-                    stage: "start",
-                    why: e,
+                    stage: e.stage,
+                    why: e.why,
                 };
             }
         };

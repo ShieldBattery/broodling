@@ -1,6 +1,7 @@
 //! Playing replays headless, for measurement and for the engine-wide checks: no allocation while
 //! stepping (`tests/no_alloc.rs`) and determinism (`tests/determinism.rs`).
 
+pub mod corpus;
 pub mod count_alloc;
 pub mod fixes;
 pub mod names;
