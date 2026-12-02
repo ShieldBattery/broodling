@@ -544,9 +544,14 @@ countdowns.
   flags the binary tests plus the two ShieldBattery-only fields (`spec/live-vs-replay.md` 5). Every
   logic fix is built as a named rule (`ruleset.rs` `LogicFix`); none acts in the corpus (`broodling
   fixes`), so none is witnessed.
-- **Live play** (the relay's mode, `replay` clear and `multiplayer` set): not built. How a live
-  game is driven turn by turn, how clients detect a desync, and a proposed API for a relay are in
-  `spec/live-play.md`, awaiting the owner's decision.
+- **Live play** (the relay's mode, `replay` clear and `multiplayer` set): built as
+  `broodling_core::live::LiveGame` (`spec/live-play.md` 6): one network step per call (leaves,
+  turns through ShieldBattery's filter, the turn counter, the native sync record), the turn timer,
+  pause, the live departure, the replay recorder, ShieldBattery's `StateHash`, and snapshots that
+  are copies. Witnessed through twelve ShieldBattery replays fed as turn streams (their command
+  sections and every dump of their ShieldBattery-mode captures) and through captures holding the
+  real game's own state hash and sync hash; which step a turn runs on needs a live capture
+  (`spec/live-play.md` 7).
 - **Lobby resolution:** built in `broodling-lobby` for the melee family, and it must give the
   game's own results; ShieldBattery replays witness it (`spec/lobby.md`). ShieldBattery
   today creates a normal game lobby in the background and lets the game randomise races,
