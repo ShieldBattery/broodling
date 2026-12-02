@@ -10,6 +10,7 @@ use broodling_core::Game;
 use broodling_core::list::Slot;
 use broodling_core::sprite::NO_RETURN;
 use broodling_rules::generated::iscript::{INSTR_OFFSETS, SCRIPTS};
+use broodling_rules::generated::{images, sprites};
 
 /// A script position as the game stores it: a byte offset into `iscript.bin`, 0 for none.
 fn offset(index: u16) -> u16 {
@@ -101,6 +102,18 @@ pub(super) fn sprite(
     c.check("sprite.player", at, r.player, o.player);
     c.check("sprite.visibility", at, r.visibility_mask, o.visibility);
     c.check("sprite.elevation", at, r.elevation, o.elevation);
+    // The width and height bytes, set when the sprite is initialised from its sprites.dat
+    // image's GRP size clamped to 0xFF (`sprites.md` 2); the engine derives them from the id.
+    let image = usize::from(sprites::IMAGE[o.id.index()]);
+    c.check(
+        "sprite.size",
+        at,
+        r.size,
+        (
+            images::GRP_WIDTH[image].min(0xff) as u8,
+            images::GRP_HEIGHT[image].min(0xff) as u8,
+        ),
+    );
     // The low four bits are drawing state (selection circle and flash).
     c.check("sprite.flags", at, r.flags & !SPRITE_FLAGS_LOCAL, o.flags);
     c.check(
