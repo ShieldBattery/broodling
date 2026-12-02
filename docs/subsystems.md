@@ -232,9 +232,9 @@ These constrain the architecture, so they are settled before any subsystem is bu
 ## Subsystems
 
 Each entry lists the synced state it owns, the known leaks, the best existing leads, and what is
-built. The scope so far is melee games with human players only. What stops a run is kept current
-in two places this map does not repeat: `docs/unbuilt.md` (by step, over the captures) and
-`docs/soak.md` (by whole replay, over a corpus).
+built. What stops a run is kept current in two places this map does not repeat:
+`docs/unbuilt.md` (by step, over the captures) and `docs/soak.md` (by whole replay, over a
+corpus).
 
 ### 1. Kernel: frame loop, RNG, pools, lists
 
@@ -263,14 +263,16 @@ in two places this map does not repeat: `docs/unbuilt.md` (by step, over the cap
   map entries a melee game creates, unit properties, per-player tables and melee victory.
 - **Leads**: `broodmap`, `broodcasc`. The rules tables are baked into `broodling-rules` by
   `cargo xtask gen-rules`.
-- **Built**: melee, free for all, one on one and Top vs Bottom games from current and legacy
-  (pre-1.18) replays. Not built, by how many replays of the soak's corpus (`docs/soak.md`) each
-  turns away at start:
-  - a computer player in the game: 1781 replays;
-  - other game types: 239 replays, of type 10 (Use Map Settings) 183, 11 (Team Melee) 51, 12
-    (Team Free for All) 3, and one each of types 16 and 20, which `broodrep` does not name;
-  - and, among games that start, damage overlays on a building the map places damaged and map
-    sprites with ids past `sprites.dat`.
+- **Built**: every game type the soak's corpus holds, from current and legacy (pre-1.18) replays:
+  melee, free for all, one on one, Top vs Bottom, the shared control types, and Use Map Settings
+  (`docs/spec/map-settings.md`), with computer players. Of the corpus's 5124 replays
+  (`docs/soak.md`, 2 December 2026), 38 do not start: 23 Use Map Settings games under stock
+  playback whose triggers give player 0 a Transmission or Center View (it ends on the viewer's
+  clock, `map-settings.md` 5), six malformed files, and nine refused at load (five truncated, two
+  with no map, one with a `UNIS` weapon past the section's, and one whose held command batch
+  outgrows the buffers). The start still refuses, though no corpus replay asks for them, the Greed,
+  Capture the Flag, Sudden Death and Slaughter victory conditions, the map's own units without its
+  settings, and slot type 5.
 
 ### 3. Terrain and pathing data
 
@@ -300,8 +302,8 @@ in two places this map does not repeat: `docs/unbuilt.md` (by step, over the cap
   movement `[nb command-publication-after-movement]`.
 - **Spec**: `docs/spec/commands.md`, read from the binary.
 - **Leads**: `broodrep` exposes per-frame commands for all replay formats.
-- **Built**: every command a melee replay uses except the few the soak ranks (Cancel addon
-  among them). Encoding commands, the reverse direction, belongs to the bot layer.
+- **Built**: every command the soak's corpus uses; no corpus replay stops on one
+  (`docs/soak.md`). Encoding commands, the reverse direction, belongs to the bot layer.
 
 ### 5. Iscript, images and sprites
 
@@ -366,8 +368,9 @@ in two places this map does not repeat: `docs/unbuilt.md` (by step, over the cap
 - **Spec**: `docs/spec/orders.md`, `gathering.md`, `construction.md`, `combat-orders.md`,
   `death.md`, `special-units.md`, `spells.md` and `spells-protoss.md`.
 - **Built**: family by family in the order replays need them; most of every family is built.
-  The orders still missing are the ones `docs/soak.md` ranks (unloading on the move leads by
-  far), each reported by its id and name when a run reaches it.
+  An order still missing is reported by its id and name when a run reaches it; the only ones
+  the soak's corpus reaches are computer units' (`docs/soak.md`: Guard Post, a computer
+  Reaver's and Carrier's idle orders).
 
 ### 10. Weapons, bullets and damage
 
@@ -431,20 +434,35 @@ in two places this map does not repeat: `docs/unbuilt.md` (by step, over the cap
 
 - **Owns** `[sb]`: per-player trigger lists, wait flags and timers, victory states, unit-count
   caches, the execution, elapsed-time and leaderboard timers.
-- **Spec**: `docs/spec/death.md` (1.9 to 1.11) and `docs/spec/map-init.md` 3.10.
-- **Built**: melee victory and defeat, with each trigger's run state and a player leaving. Use
-  Map Settings triggers are later.
+- **Spec**: `docs/spec/death.md` (1.9 to 1.11), `docs/spec/map-init.md` 3.10, and for Use Map
+  Settings `docs/spec/map-settings.md` 6 (the trigger engine) and `docs/spec/cheats.md`.
+- **Built**: melee victory and defeat, with each trigger's run state and a player leaving; Use
+  Map Settings triggers: their distribution to the players, the conditions, every action of the
+  table (actions 1 to 59), waits, Preserve, switches, countdowns, locations and Run AI Script;
+  and the cheat codes of the Cheat command. Refused at start (`map-settings.md` 5): EUD maps,
+  and under stock playback a Transmission or Center View of player 0, whose wait ends on the
+  viewer's clock. Another player's waits forever, as in the game. Marked inexact by name: Pause
+  Game outside multiplayer, and an AI script reaching what the AI does not build yet.
 
 ### 16. Computer AI
 
 - **Owns** `[sb]`: per-player AI data, regions, towns, scripts, guard / worker / building /
   military pools, the reachability memo and several cursors.
-- **Open**: whether any of it is touched in a game with only human players.
-- **Partly read** (`docs/spec/gathering.md` 2.5, 1.5): yes, some is. The resource-area table and
-  each resource's area byte are built at map init and recounted every 451 frames by
-  `step_ai_frame`, and every cargo deposit adds to the player's AI available-resource counters.
-  None of it is read by human-game simulation. The rest of `step_ai_frame` is unread.
-- **Built**: only the resource areas; games with computer players are refused at start.
+- **Spec**: `docs/spec/computer-ai.md` (the data, the start, the frame step, regions),
+  `computer-ai-scripts.md` (the script interpreter), `computer-ai-towns.md` (towns, spending,
+  computer units' orders, building placement) and `computer-ai-military.md` (the army).
+- **In a game with only human players**: the resource-area table and each resource's area byte
+  are built at map init and recounted every 451 frames, and every cargo deposit adds to the
+  player's AI available-resource counters (`gathering.md` 2.5, 1.5); a trigger may run an AI
+  script for any player (`map-settings.md` 6). Nothing else of the AI exists in such a game.
+- **Built**: the data model and the start; the first minute of a computer's game: the melee
+  scripts' openings, towns, worker AI and mining, spending and requests, region activation and
+  the region step, and building placement; and the first army: defence training, the military
+  AI and its orders, the reactions to damage, and the attack and harass moves. Computer games
+  start. What is not built is reported by name, and the soak ranks it (`docs/soak.md`).
+- **Open**: the corpus audit (`docs/audit.md`) found the first-minute work diverging silently
+  in 127 of 1815 computer replays, nearly all in the AI's own state. Its numbers are from the
+  engine before the fixes now on main; a re-compare is running.
 
 ### Not simulation
 
@@ -482,34 +500,41 @@ Each rung is cheaper to debug than the one after it.
 
 **Where the project stands.** Every comparison covers every decoded class of state
 (`broodling-oracle` `compare`) and the draw count since the seed, and a run flagged inexact does
-not count as a match. The tests print the current numbers; these are from 1 December 2026.
+not count as a match. The tests print the current numbers; these are from 2 December 2026, over
+the captures enrolled in each test's table.
 
 - **Rung 1:** unit tests beside the code, against values read from the binary.
 - **Rung 2:** `tests/frame0.rs` and `tests/early_steps.rs` over the captures enrolled for them
-  (17 and 11), legacy pre-1.18 games among them.
-- **Rung 3:** 29 scenarios (`docs/scenarios.md`), each matching its capture to the end.
+  (174 and 136), legacy pre-1.18 games, Use Map Settings and computer games among them.
+- **Rung 3:** 28 scenarios (`docs/scenarios.md`), each matching its capture to the end.
   Before them, captures of real games, dense windows around one behaviour (the `-fNNNN`
-  captures), served instead.
+  captures), served instead, and still do where a corpus replay shows the behaviour.
 - **Rung 4:** `tests/round_trip.rs` imports every dump of every capture and compares it with
-  itself: zero differences (11207 dumps in 69 captures), so the import and the comparison cover
-  the same state. `tests/step_conformance.rs` steps each pair of consecutive dumps from the
-  imported first: all 5976 pairs are equal, and `KNOWN_DIFFERENCES` is empty. A capture is held
-  to it once enrolled (`README.md`). Its by-product, **the map of the unbuilt**, is
-  `docs/unbuilt.md`.
+  itself: zero differences (25056 dumps in 290 enrolled captures), so the import and the
+  comparison cover the same state. `tests/step_conformance.rs` steps each pair of consecutive
+  dumps from the imported first: all 15975 enrolled pairs (255 captures) are equal, and
+  `KNOWN_DIFFERENCES` is empty. A capture is held to it once enrolled (`README.md`). Its
+  by-product, **the map of the unbuilt**, is `docs/unbuilt.md`.
 - **Rung 5:** `tests/replay_run.rs` plays each capture's replay from the start and compares it at
-  every dump up to its `FRONTIERS` frame, which only moves forward. Thirteen whole games match to
-  their end: Pole Star TvP, Anthem ZvP, Dragon's Lair ZvP, a Fighting Spirit 2v2 Top vs Bottom,
-  a seven-player free for all, the `tvz`, `tvz2`, `tvt`, `pvz`, `pvt`, `ptz` and `pvp` games, and
-  `cv-long`, a build-9713 TvP whose Carriers fight, launch, dock and die.
-  Four match part of the way: `mix-long` to frame 19400 of 43954, `tvp-long` to 24200 of 36351,
-  and two legacy games, `ffa8-long` (eight players) to 21600 of 46002 and `tvb6-long` (a
-  six-player Top vs Bottom) to 16600, its dumps running to 47300.
+  every dump up to its `FRONTIERS` frame, which only moves forward. Of the 250 enrolled
+  captures, 248 match at every dump to their last, and two first-army computer games
+  (`a2-1666`, `a2-2791`) match to within a few hundred frames of theirs. The 248 hold the long
+  captures of real games (Pole Star TvP, Anthem ZvP, Dragon's Lair ZvP, a Fighting Spirit 2v2
+  Top vs Bottom, free for alls of seven and eight players, a six-player Top vs Bottom, the
+  `tvz`, `tvz2`, `tvt`, `pvz`, `pvt`, `ptz`, `pvp`, `mix` and `tvp` games, and `cv-long`,
+  whose Carriers fight, launch, dock and die), Use Map Settings and computer games, and every
+  scenario.
 - **Rung 5, the corpus:** `broodling soak` (`docs/soak.md`) plays a private folder of 5124
-  replays with no oracle. Of the 3137 the engine starts, 3135 reach their end without reaching
-  anything unbuilt (789 in stock playback, 2346 as ShieldBattery playback) and 2 stop on
-  something unbuilt, ranked there; none panics, with overflow checks on. Without an oracle,
-  reaching the end is not proof a replay matched the real game; the captures above are that
-  proof. The other 1987 are refused at start, the largest gap by far (subsystem 2).
+  replays with no oracle, with overflow checks on; none panics. Without an oracle, reaching the
+  end is not proof a replay matched the real game. The audit (`docs/audit.md`) is that proof
+  for the human-only corpus: every replay was played in the real game and captured at `init`,
+  every 500 frames (every 1000 after frame 30000) and its last frame, and **every human-only
+  replay, 3277 of 3277, matches the real game at every such dump to its last frame**. Being
+  sparse, it shows that no difference survives to a dump, not that none ever existed between
+  two; a difference that heals before the next dump would pass unseen. With computer players,
+  1520 of 1815 match to their end; 168 stop on something the AI does not build yet, and 127
+  diverge while the engine is still exact, nearly all in the AI's state (subsystem 16). These
+  computer numbers are from the engine before the AI fixes now on main; a re-compare is running.
 - **Rung 6:** not started.
 
 Tests that need no real game run alongside the ladder:
@@ -533,8 +558,10 @@ countdowns.
 
 ## Decisions
 
-- **First scope:** melee games with human players only. Use Map Settings games now start
-  (`spec/map-settings.md`), with their triggers still to come; computer AI later.
+- **First scope:** melee games with human players only, now done: the audit matches every one
+  of the corpus (`docs/audit.md`). Use Map Settings games and their triggers followed
+  (`spec/map-settings.md`), and computer games start, with the computer AI built through its
+  first army and in progress beyond it (subsystem 16).
 - **Rules data:** baked into Rust at build time. Mod support is not a goal; a mod author can
   generate their own tables the same way. If it is ever wanted, the generated crate could become
   a swappable library.
@@ -567,13 +594,17 @@ countdowns.
 
 ## Open questions
 
-- What game-speed value the trigger step is given during playback.
 - ShieldBattery's reproduction of the order-queue check gates a second floating-worker fix on
   build 9713 or later (`shieldbattery/game/src/bw_scr/game.rs`). No comparison against 9713 was
   found in the 13515 binary. Either it is somewhere the scan missed or the fix takes another
   form.
-- How much of the computer AI's state a game with only human players touches beyond the
-  resource areas (subsystem 16).
+
+Answered since: the game-speed value the trigger step is given during playback is the viewer's
+speed setting's frame time divided by the replay speed multiplier (`spec/live-vs-replay.md` C4;
+witnessed at 16x, 2 ms), so a trigger wait in playback depends on the viewer, and player 0's
+Transmission and Center View are refused under stock playback for it (`spec/map-settings.md` 5).
+A game with only human players touches nothing of the computer AI beyond the resource areas, the
+deposit counters and the scripts a trigger runs (subsystem 16).
 
 ## Version gates
 
