@@ -3,7 +3,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use broodling_core::command::{split_tag, tag_shift};
+use broodling_core::command::{Command, HotkeyAction, Point, split_tag, tag_shift};
+use broodling_core::unit_pool::UnitTag;
+use broodling_rules::{OrderId, TechId, UnitId, UpgradeId};
 
 use super::*;
 use crate::{LoadedReplay, game_setup_from_replay};

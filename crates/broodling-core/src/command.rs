@@ -1,8 +1,9 @@
 //! Player commands as the simulation takes them: typed, with the player already resolved.
 //!
-//! The byte formats and the frame framing are somebody else's business (`docs/spec/commands.md`
-//! sections 1 and 2 say what the game reads; `broodling-load` decodes it). Execution is not here
-//! yet. What is here is the data a frame's batch carries, and the pure rules for unit tags.
+//! One command's bytes are decoded here (`decode`), since a live game hands the engine raw turns;
+//! a replay's record framing is `broodling-load`'s business (`docs/spec/commands.md` sections 1
+//! and 2 say what the game reads). Here too: the data a frame's batch carries, the pure rules for
+//! unit tags, and each command's execution.
 
 use broodling_rules::{OrderId, TechId, UnitId, UpgradeId};
 
@@ -185,6 +186,7 @@ pub struct FrameCommands {
     pub commands: Vec<PlayerCommand>,
 }
 
+mod decode;
 mod exec;
 mod group;
 mod right_click;
@@ -192,6 +194,7 @@ mod simple;
 mod targeted;
 mod wire;
 
+pub use decode::{command_length, decode_command, select_tags};
 pub(crate) use right_click::{can_rally, is_mineral_field, race_of};
 
 #[cfg(test)]
