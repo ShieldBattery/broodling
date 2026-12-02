@@ -60,8 +60,12 @@ const ENROLLED: &[&str] = &[
     "ums-3854-zero",
     "ums-4617-zero",
     "ums-4653-zero",
+    "ums-4666-full",
+    "ums-4683-full",
     "ums-4830-zero",
     "ums-4831-zero",
+    "ums-4910-full",
+    "ums-4918-full",
     "ums-4918-zero",
 ];
 
@@ -135,11 +139,9 @@ fn run(cap: &Capture) -> Vec<String> {
         return Vec::new();
     };
     let bytes = std::fs::read(&cap.replay).expect("replay reads");
-    let loaded = broodling_load::game_setup_from_replay_with(
-        &bytes,
-        broodling_load::LoadOptions::ACCEPT_MALFORMED,
-    )
-    .expect("replay loads");
+    let loaded =
+        broodling_load::game_setup_from_replay_with(&bytes, broodling_load::LoadOptions::CAPTURE)
+            .expect("replay loads");
     let setup = cap.mode.apply(loaded.setup);
     let game = match Game::start(&setup) {
         Ok(g) => g,

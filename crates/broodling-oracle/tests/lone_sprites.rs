@@ -240,11 +240,9 @@ fn compare_independently(snap: &Snapshot, tileset: u8) -> Report {
 /// at game start also hides it.
 fn compare_in_map_order(snap: &Snapshot, replay: &Path) -> Report {
     let bytes = std::fs::read(replay).expect("replay reads");
-    let loaded = broodling_load::game_setup_from_replay_with(
-        &bytes,
-        broodling_load::LoadOptions::ACCEPT_MALFORMED,
-    )
-    .expect("replay loads");
+    let loaded =
+        broodling_load::game_setup_from_replay_with(&bytes, broodling_load::LoadOptions::CAPTURE)
+            .expect("replay loads");
     // Every capture these read is of stock playback.
     let setup = loaded.setup.into_stock_playback();
     let mut g = fresh_game(snap, setup.map.tileset, setup.seed);
@@ -308,7 +306,7 @@ fn lone_sprites_match_the_real_game_at_init() {
             let bytes = std::fs::read(p).expect("replay reads");
             broodling_load::game_setup_from_replay_with(
                 &bytes,
-                broodling_load::LoadOptions::ACCEPT_MALFORMED,
+                broodling_load::LoadOptions::CAPTURE,
             )
             .expect("replay loads")
             .setup

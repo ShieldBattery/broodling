@@ -112,7 +112,7 @@ impl Capture {
         let bytes = std::fs::read(&self.replay).expect("replay reads");
         let mut loaded = broodling_load::game_setup_from_replay_with(
             &bytes,
-            broodling_load::LoadOptions::ACCEPT_MALFORMED,
+            broodling_load::LoadOptions::CAPTURE,
         )
         .expect("replay loads");
         let commands = loaded.commands().expect("commands decode");

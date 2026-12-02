@@ -90,11 +90,9 @@ fn report(
 
 fn run(name: &str, dir: &Path, replay: &Path) -> Vec<String> {
     let bytes = std::fs::read(replay).expect("replay reads");
-    let mut loaded = broodling_load::game_setup_from_replay_with(
-        &bytes,
-        broodling_load::LoadOptions::ACCEPT_MALFORMED,
-    )
-    .expect("replay loads");
+    let mut loaded =
+        broodling_load::game_setup_from_replay_with(&bytes, broodling_load::LoadOptions::CAPTURE)
+            .expect("replay loads");
     let batches = loaded.commands().expect("commands decode");
     // Every capture these read is of stock playback.
     let setup = loaded.setup.into_stock_playback();

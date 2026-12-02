@@ -143,6 +143,11 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("hash-pvz", 19150),
     ("hash-ffa7", 15250),
     ("hash-sbteam", 1345),
+    // Use Map Settings, whole replays (`map-settings.md` 6).
+    ("ums-4683-full", 251),
+    ("ums-4666-full", 561),
+    ("ums-4910-full", 5640),
+    ("ums-4918-full", 19130),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.
@@ -221,11 +226,9 @@ fn run(cap: &Capture, log: &mut String) -> Option<Outcome> {
         .ok()
         .and_then(|s| s.parse().ok());
     let bytes = std::fs::read(&cap.replay).expect("replay reads");
-    let mut loaded = broodling_load::game_setup_from_replay_with(
-        &bytes,
-        broodling_load::LoadOptions::ACCEPT_MALFORMED,
-    )
-    .expect("replay loads");
+    let mut loaded =
+        broodling_load::game_setup_from_replay_with(&bytes, broodling_load::LoadOptions::CAPTURE)
+            .expect("replay loads");
     let batches = loaded.commands().expect("commands decode");
     let setup = cap.mode.apply(loaded.setup);
     let mut game = match Game::start(&setup) {
