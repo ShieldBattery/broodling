@@ -155,9 +155,13 @@ section.
   harvest collision restore (5) and the stalled-walk restart (6). Playback uses the replay's
   version and mask; a live ShieldBattery game uses the current one. The engine builds each from
   ShieldBattery's source (`ruleset.rs` `LogicFix`), except the None unit's cost, which only the
-  AI asks. **None is witnessed**: `broodling fixes <dir>` plays every replay with a logic version
-  twice, with and without its fixes, and over the owner's 2253 such replays (versions 1 to 4
-  and 6) no state digest parts. Probed in the same run: the queue limits are reached only by
+  AI asks. **Two are witnessed, both in computer games**: `broodling fixes <dir>` plays every
+  replay with a logic version twice, with and without its fixes; over the owner's 2253 human
+  replays (versions 1 to 4 and 6) no state digest parts, and computer games, which did not start
+  then, went unmeasured. The order queue limits act in a computer game at version 3: corpus
+  #3404 parts at frame 1499 with them and with the gas worker's exit taken away, and does not
+  part without them (`fix3404-f1470`, every frame 1470 to 1530, all equal). Probed in the human
+  run: the queue limits are reached only by
   game-inserted 0x97 orders, which the stock limit also exempts; the harvest restore runs about
   1600 times and never finds a non-harvest order queued behind; the stalled-walk test sees 12
   candidates, none held by an attack animation; no gas worker leaves from unwalkable ground.
