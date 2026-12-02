@@ -72,7 +72,7 @@ impl Game {
 
     /// `unit_has_active_or_queued_construction`: something in the current build
     /// slot, or an add-on or a Protoss building of its own still incomplete.
-    fn has_active_or_queued_construction(&self, unit: Slot) -> bool {
+    pub(crate) fn has_active_or_queued_construction(&self, unit: Slot) -> bool {
         let u = &self.units[unit];
         let incomplete =
             |t: Slot| t.is_some() && self.units[t].status_flags & status::COMPLETED == 0;
