@@ -161,6 +161,10 @@ section.
   game-inserted 0x97 orders, which the stock limit also exempts; the harvest restore runs about
   1600 times and never finds a non-harvest order queued behind; the stalled-walk test sees 12
   candidates, none held by an attack animation; no gas worker leaves from unwalkable ground.
+  The harvest restore has since been witnessed (`aud-4172-f1905`, frames 1910 to 1911: SCVs
+  sent to a bare geyser with attack moves queued behind). ShieldBattery hooks the whole 0x97
+  body, so the move to the front follows the activation of the head harvest order; moved before
+  it, the reset is the order activated, and the worker stays in 0x97 for good.
 - **Command filter**, live and playback: commands with a unit tag outside the pool are dropped.
 - **Live only**: team-force games' alliances and vision written directly, alliance changes
   disabled by the template, base colours randomised (synced draws), the team-remap backup of

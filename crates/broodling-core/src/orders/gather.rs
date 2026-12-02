@@ -380,10 +380,13 @@ impl Game {
     pub(crate) fn order_reset_harvest_collision(&mut self, unit: Slot) {
         if self.first_queued(unit).is_some_and(|o| in_gather_mask(o.0)) {
             self.issue_order_without_target(unit, order::RESET_HARVEST_COLLISION, false);
+            self.begin_next_clearing(unit);
+            // ShieldBattery hooks the whole body, so this follows the activation: done before
+            // it, the head it moves is activated at once and the harvester never leaves 0x97.
             if self.logic_fix(crate::ruleset::LogicFix::HarvestCollisionRestore) {
                 self.requeue_collision_reset_first(unit);
             }
-            return self.begin_next_clearing(unit);
+            return;
         }
         self.units[unit].status_flags &= !(NO_UNIT_COLLISION | GATHERING);
         self.mark_overlapping_units(unit);
@@ -396,8 +399,9 @@ impl Game {
     }
 
     /// ShieldBattery's `HarvestCollisionRestore` (`game_thread.rs`
-    /// `order_reset_collision_harvester`): the collision reset just queued again at the end goes
-    /// to the front of the queue once a non-harvest order is queued behind the harvest orders.
+    /// `order_reset_collision_harvester`), after the head harvest order is activated: the
+    /// collision reset just queued again at the end goes to the front of the queue once a
+    /// non-harvest order is queued behind the harvest orders.
     fn requeue_collision_reset_first(&mut self, unit: Slot) {
         let links = &self.orders.links;
         let queue = self.units[unit].order_queue;
