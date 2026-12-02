@@ -48,9 +48,12 @@ impl Game {
             order: Vec::new(),
             index: vec![None; self.limits().sprites as usize],
         };
+        // The use counter wraps to 0 on a slot's 32nd unit, so a slot that has held one is told
+        // by its record too. A busy slot gets there: a freed slot goes second on the free list.
+        let blank = crate::unit::Unit::default();
         let used: Vec<Slot> = (0..cap)
             .map(Slot::new)
-            .filter(|&s| u.pool.counter(s) != 0)
+            .filter(|&s| u.pool.counter(s) != 0 || u[s] != blank)
             .collect();
         for &s in &used {
             sprites.add(u[s].flingy.sprite);

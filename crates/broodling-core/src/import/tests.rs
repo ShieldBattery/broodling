@@ -89,6 +89,27 @@ fn hangar_lists_survive_export_and_import() {
     assert!(image == b.export(), "the lists come back out");
 }
 
+/// A slot's use counter wraps to 0 on its 32nd unit; the slot's record still comes back out.
+#[test]
+fn a_slot_whose_counter_wrapped_survives_export_and_import() {
+    let s = setup();
+    let mut a = Game::start(&s).expect("starts");
+    a.run_early_steps();
+    let slot = a
+        .create_unit(broodling_rules::UnitId(7), 600, 600, 0)
+        .expect("scv");
+    let mut image = a.export();
+    let i = image
+        .units
+        .iter()
+        .position(|u| u.slot == slot)
+        .expect("used");
+    image.units[i].use_counter = 0;
+    let terrain = Arc::new(Terrain::build(&MapTiles::from(&s.map)).expect("terrain"));
+    let b = Game::import(&s, Some(terrain), &image).expect("imports");
+    assert!(image == b.export(), "the slot comes back out");
+}
+
 /// An import given no terrain builds it from the setup's map, so it paths as the started game
 /// does: a worker sent across the map takes the same route in both.
 #[test]
