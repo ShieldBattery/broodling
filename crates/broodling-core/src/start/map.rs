@@ -1,9 +1,11 @@
-//! The map's doodads and units in a melee game (`map-init.md` 3.5 to 3.8).
+//! The map's doodads and units (`map-init.md` 3.5 to 3.8): in melee only the neutral resources
+//! and critters, with map settings every unit the owner filter lets through.
 
 use crate::creep::{requires_creep, spreads_creep};
 use crate::game::{Game, Inexact};
 use crate::geom::Point;
 use crate::list::Slot;
+use crate::setup::ums::UmsSetup;
 use crate::setup::{MapDoodad, MapSetup, MapUnit};
 use crate::unit::status;
 use broodling_rules::generated::units;
@@ -23,6 +25,10 @@ const BROOD_WAR_ONLY: u16 = 0x200;
 const HALLUCINATION_TIMER: u16 = 0x546;
 /// A Broodling's default death timer.
 const BROODLING_TIMER: u16 = 0x708;
+/// units.dat group flag: neutral, the units a user-select slot keeps.
+const NEUTRAL_GROUP: u8 = 0x80;
+/// The Nydus Canal.
+const NYDUS_CANAL: u16 = 0x86;
 /// The secondary order of a hallucination.
 const HALLUCINATION_ORDER: OrderId = OrderId(0x95);
 
@@ -31,6 +37,22 @@ const HALLUCINATION_ORDER: OrderId = OrderId(0x95);
 fn melee_neutral(id: u16) -> bool {
     matches!(id, 0xb0..=0xb2 | 0xbc)
         || ((0x59..=0x60).contains(&id) && (0xf3 >> (id - 0x59)) & 1 != 0)
+}
+
+/// The matched pairs of a pairing list (`map-init.md` 3.6, after all entries): walking it from
+/// its head, the last created first, each record takes the first later record whose related id
+/// is its instance id; both leave the list, or only it when none matches.
+fn pairs(created: Vec<(u32, u32, Slot)>) -> Vec<(Slot, Slot)> {
+    let mut list: Vec<_> = created.into_iter().rev().collect();
+    let mut out = Vec::new();
+    while !list.is_empty() {
+        let (instance, _, a) = list.remove(0);
+        if let Some(j) = list.iter().position(|&(_, related, _)| related == instance) {
+            let (_, _, b) = list.remove(j);
+            out.push((a, b));
+        }
+    }
+    out
 }
 
 /// The animation a mineral field's amount selects (`map-init.md` 3.8 step 4).
@@ -45,7 +67,9 @@ pub(crate) fn mineral_animation(amount: u16) -> Animation {
 
 impl Game {
     /// `read_chk_thg2_section` (3.5), entries in file order.
-    pub(super) fn load_doodads(&mut self, doodads: &[MapDoodad]) {
+    /// In melee only player 11's units are created; with map settings, every owner's (doors are
+    /// player 11's either way).
+    pub(super) fn load_doodads(&mut self, doodads: &[MapDoodad], map_settings: bool) {
         for d in doodads {
             if d.flags & DOODAD_IS_SPRITE != 0 {
                 self.create_lone_sprite(SpriteId(d.id), d.x.into(), d.y.into(), d.owner);
@@ -56,7 +80,7 @@ impl Game {
             } else {
                 d.owner
             };
-            if owner != 11 {
+            if owner != 11 && !map_settings {
                 continue;
             }
             if usize::from(d.id) >= units::COUNT {
@@ -73,7 +97,7 @@ impl Game {
     }
 
     /// `read_chk_unit_section` (3.6) for each `UNIT` section in file order.
-    pub(super) fn load_map_units(&mut self, map: &MapSetup) {
+    pub(super) fn load_map_units(&mut self, map: &MapSetup, ums: Option<&UmsSetup>) {
         let lengths = &map.unit_section_lengths;
         let whole = [map.units.len() as u32];
         let sections = if lengths.iter().map(|&n| n as usize).sum::<usize>() == map.units.len() {
@@ -85,12 +109,15 @@ impl Game {
         for &n in sections {
             let entries = &map.units[at..at + n as usize];
             at += n as usize;
-            self.load_unit_section(entries);
+            self.load_unit_section(entries, ums);
         }
     }
 
-    fn load_unit_section(&mut self, entries: &[MapUnit]) {
+    fn load_unit_section(&mut self, entries: &[MapUnit], ums: Option<&UmsSetup>) {
         let mut starts = [Point::default(); 8];
+        // Pairing records (instance, related, unit), each list in creation order.
+        let mut nydus = Vec::new();
+        let mut addons = Vec::new();
         for e in entries {
             if e.unit_id == START_LOCATION {
                 if e.owner < 8 {
@@ -101,8 +128,32 @@ impl Game {
             if e.owner < 8 && !matches!(self.players.kinds[usize::from(e.owner)], 1..=4 | 7) {
                 continue;
             }
-            // Melee: the template's starting units are not "map default".
-            if e.owner != 11 || !melee_neutral(e.unit_id) {
+            match ums {
+                // Melee: the template's starting units are not "map default".
+                None if e.owner != 11 || !melee_neutral(e.unit_id) => continue,
+                // A slot whose race the user picks keeps only neutral-flagged units.
+                Some(u)
+                    if e.owner < 8
+                        && u.user_select[usize::from(e.owner)]
+                        && units::STAR_EDIT_GROUP_FLAGS
+                            .get(usize::from(e.unit_id))
+                            .is_none_or(|g| g & NEUTRAL_GROUP == 0) =>
+                {
+                    continue;
+                }
+                _ => {}
+            }
+            if usize::from(e.unit_id) >= units::COUNT {
+                // For a type with no row in units.dat, `create_unit` draws, then allocating fails
+                // for a position off the map (witnessed: an entry of 0xFF bytes in
+                // `ums-4653-zero`, one draw and no unit). Elsewhere the engine cannot know the
+                // outcome.
+                let (mw, mh) = self.map_size_i32();
+                if i32::from(e.x) >= mw || i32::from(e.y) >= mh {
+                    self.rng.draw();
+                } else {
+                    self.mark_inexact(Inexact::NonStock("a map unit id out of range"));
+                }
                 continue;
             }
             let Some(u) = self.create_chk_unit(UnitId(e.unit_id), e.x as i16, e.y as i16, e.owner)
@@ -110,10 +161,31 @@ impl Game {
                 continue;
             };
             self.apply_unit_properties(u, e);
-            // Nydus and add-on pairing records are kept only for nydus canals and Terran
-            // buildings, which the melee filter never creates.
+            if e.related_instance_id != 0 {
+                let record = (e.instance_id, e.related_instance_id, u);
+                let terran_building = self.units[u].status_flags & status::GROUNDED_BUILDING != 0
+                    && units::STAR_EDIT_GROUP_FLAGS[usize::from(e.unit_id)] & 0x2 != 0;
+                if e.unit_id == NYDUS_CANAL {
+                    nydus.push(record);
+                } else if terran_building {
+                    addons.push(record);
+                }
+            }
         }
         self.start_locations = starts;
+        for (a, b) in pairs(nydus) {
+            self.units[a].building.nydus_partner = b;
+            self.units[b].building.nydus_partner = a;
+        }
+        for (a, b) in pairs(addons) {
+            let (ta, tb) = (self.units[a].unit_id.0, self.units[b].unit_id.0);
+            let parent = crate::orders::addon::addon_parent;
+            if parent(ta) == tb {
+                self.link_building_to_addon(b, a);
+            } else if parent(tb) == ta {
+                self.link_building_to_addon(a, b);
+            }
+        }
         let active: Vec<Slot> = self.units.walk(self.units.active).collect();
         for u in active {
             self.update_unit_visibility(u);
@@ -206,10 +278,12 @@ impl Game {
             self.mark_inexact(Inexact::Unsupported("hangar units from map properties"));
         }
         let state = e.valid_state_flags & e.state_flags;
-        if state & 0x7 != 0 {
-            self.mark_inexact(Inexact::Unsupported(
-                "cloaked, burrowed or lifted map units",
-            ));
+        if state & 0x3 != 0 {
+            self.mark_inexact(Inexact::Unsupported("cloaked or burrowed map units"));
+        }
+        let player = self.units[unit].player;
+        if state & 0x4 != 0 && self.check_order_requirements(OrderId(0x48), player, unit) {
+            self.lift_map_unit(unit);
         }
         if state & 0x8 != 0 {
             self.mark_hallucinated(unit);
@@ -220,6 +294,33 @@ impl Game {
         if id.0 == 0x28 {
             self.shorten_death_timer(unit, BROODLING_TIMER);
         }
+    }
+
+    /// A map unit placed lifted (3.8 step 6): the shadow 0x2A lower, animation 0x0D, then
+    /// `reset_unit_movement_and_subunit_flags` and the air flag between the collision tracking.
+    fn lift_map_unit(&mut self, unit: Slot) {
+        let sprite = self.units[unit].flingy.sprite;
+        // `sprite_set_shadow_image_y_offset`: the last image, if a shadow.
+        if let Some(last) = self.sprites[sprite].images.tail().get()
+            && self.images[last].draw_function == crate::sprite::draw::SHADOW
+        {
+            self.images[last].offset.1 = 0x2a;
+        }
+        self.unit_set_animation(unit, Animation::SpecialState1, true);
+        self.end_collision_tracking(unit);
+        let subunit = crate::collision::is_subunit_type(self.units[unit].unit_id);
+        let u = &mut self.units[unit];
+        u.status_flags &= !(status::GROUNDED_BUILDING | status::CAN_MOVE);
+        u.status_flags |= status::CAN_TURN;
+        if !subunit {
+            u.status_flags |= status::CAN_MOVE;
+        }
+        self.reset_unit_movement(unit);
+        self.set_sprite_elevation(sprite, 12);
+        // `unit_set_air_flag(unit, 1)`: the flag, then the movement reset again.
+        self.units[unit].status_flags |= status::FLYING;
+        self.reset_unit_movement(unit);
+        self.begin_collision_tracking(unit);
     }
 
     /// `mark_unit_and_children_hallucinated`.

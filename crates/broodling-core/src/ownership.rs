@@ -109,7 +109,7 @@ impl Game {
             // `mark_trigger_player_departed` / `_dropped`: the list is
             // freed (`clear_player_trigger_list`).
             let i = usize::from(m);
-            self.triggers.lists[i] = None;
+            self.triggers.lists[i].clear();
             if self.triggers.results[i] == 0 {
                 self.triggers.results[i] = if reason == DROPPED { 1 } else { 2 };
                 self.eliminate_defeated_player(m);

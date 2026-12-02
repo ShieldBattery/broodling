@@ -4,7 +4,9 @@
 //! `unit_update_strength` stores `unit_calculate_strength(unit, row)`
 //! for row 0 (air) and row 1 (ground). The per-type base is the table `resolve_built_unit_id`
 //! builds once at load from units.dat and weapons.dat; it is computed here on
-//! demand instead.
+//! demand instead. The table is built before the map's sections load (`init_game_map` calls it
+//! right after `init_units`), so it reads the dat files as shipped, never a map's `UNIx`
+//! overrides; a unit's own maximum hit points and shields do read them.
 
 use super::{Unit, status};
 use crate::game::Game;
@@ -20,21 +22,21 @@ const BUNKER: u16 = 0x7d;
 
 /// `compute_unit_weapon_strength(type, weapon)`: `trunc(sqrt(x) * 758 / 100)` in
 /// doubles, with `x` from the weapon's range, cooldown, damage and projectile count and the
-/// type's hit points and shields, all in 32-bit integer arithmetic.
-fn weapon_strength(g: &Game, id: usize, w: u8) -> u32 {
+/// type's hit points and shields, all in 32-bit integer arithmetic, from the dat files as shipped.
+fn weapon_strength(id: usize, w: u8) -> u32 {
     let shields = if units::SHIELD_ENABLED[id] != 0 {
-        u32::from(g.unit_shields(id))
+        u32::from(units::SHIELD_AMOUNT[id])
     } else {
         0
     };
-    let health = ((g.unit_hit_points(id) >> 8) as u32).wrapping_add(shields);
+    let health = ((units::HIT_POINTS[id] >> 8) as u32).wrapping_add(shields);
     if health == 0 {
         return 0;
     }
     let wi = usize::from(w);
     // A zero cooldown has no defined result; no stock weapon has one.
     let cooldown = u32::from(weapons::WEAPON_COOLDOWN[wi]).max(1);
-    let damage = u32::from(g.weapon_damage(wi));
+    let damage = u32::from(weapons::DAMAGE_AMOUNT[wi]);
     let count = u32::from(weapons::PROJECTILE_COUNT[wi]);
     let reach = (weapons::MAXIMUM_RANGE[wi] / cooldown)
         .wrapping_mul(count)
@@ -57,7 +59,7 @@ const fn adjust(id: u16, s: u32) -> u32 {
 }
 
 /// The type table entry for `row` (0 air, 1 ground), as `resolve_built_unit_id` fills it.
-pub(crate) fn type_strength(g: &Game, id: u16, row: usize) -> u32 {
+pub(crate) fn type_strength(id: u16, row: usize) -> u32 {
     if NO_STRENGTH.contains(&id) {
         return 0;
     }
@@ -73,7 +75,7 @@ pub(crate) fn type_strength(g: &Game, id: u16, row: usize) -> u32 {
         if w == NO_WEAPON {
             1
         } else {
-            adjust(id, weapon_strength(g, usize::from(id), w))
+            adjust(id, weapon_strength(usize::from(id), w))
         }
     };
     let air = side(units::AIR_WEAPON[usize::from(attacker)]);
@@ -131,9 +133,9 @@ pub(crate) fn unit_strength(g: &Game, u: &Unit, row: usize, used_space: u32) -> 
         return 0;
     }
     let mut base = if id == BUNKER {
-        used_space.wrapping_mul(type_strength(g, 0, row))
+        used_space.wrapping_mul(type_strength(0, row))
     } else {
-        type_strength(g, id, row)
+        type_strength(id, row)
     };
     if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & SPELLCASTER != 0 && !hallucination {
         base = base.wrapping_add(u32::from(u.energy >> 8) >> 1);
@@ -177,14 +179,10 @@ mod tests {
     #[test]
     fn type_table_follows_the_witnesses() {
         // Pole Star frame 2206: a completed SCV reads air 0, ground 23.
-        let g = crate::testkit::game();
-        assert_eq!((type_strength(&g, 7, 0), type_strength(&g, 7, 1)), (0, 23));
+        assert_eq!((type_strength(7, 0), type_strength(7, 1)), (0, 23));
         // No weapon on either side: 1 and 1.
-        assert_eq!(
-            (type_strength(&g, 0xb0, 0), type_strength(&g, 0xb0, 1)),
-            (1, 1)
-        );
-        assert_eq!(type_strength(&g, 0x23, 1), 0);
+        assert_eq!((type_strength(0xb0, 0), type_strength(0xb0, 1)), (1, 1));
+        assert_eq!(type_strength(0x23, 1), 0);
     }
 
     #[test]

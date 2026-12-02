@@ -31,6 +31,8 @@ fn setup() -> GameSetup {
         dispatch: crate::setup::Dispatch::Stock,
         logic: crate::setup::LogicVersion::default(),
         rules_overrides: None,
+        starting_minerals: 50,
+        ums: None,
         map: MapSetup {
             width: 64,
             height: 64,

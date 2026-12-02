@@ -1,7 +1,7 @@
 //! Countdowns, tiles, the per-player tables, selections, triggers and the held game state.
 
 use super::{ConvertError, slot};
-use crate::snapshot::{Globals, Snapshot, TriggerAction, TriggerNode};
+use crate::snapshot::{Globals, Snapshot, TriggerNode};
 use broodling_core::cadence::{VisionCountdown, WalkCountdown};
 use broodling_core::game::Countdowns;
 use broodling_core::held::Held;
@@ -9,7 +9,8 @@ use broodling_core::import::TilesImage;
 use broodling_core::list::Slot;
 use broodling_core::players::Players;
 use broodling_core::select::Selections;
-use broodling_core::triggers::{Melee, MeleeList, TriggerRun, Triggers};
+use broodling_core::triggers::Triggers;
+use broodling_core::triggers::program::{ACTIONS, TriggerBody, TriggerCopy};
 
 /// Score rows that hold the men, building and factory counters (`unit-timers.md` 3.10):
 /// all units, then completed units.
@@ -121,59 +122,55 @@ pub(super) fn selections(s: &Snapshot) -> Result<Selections, ConvertError> {
     Ok(sel)
 }
 
-/// Which melee trigger a node is: Melee.trg's record exactly, whatever its run state. Each has
-/// one condition on the current player (group 13) and one action, and runs for all players
-/// (group 17).
-pub(crate) fn melee_kind(n: &TriggerNode) -> Option<Melee> {
-    let (c, rest) = n.conditions.split_first()?;
-    let (a, more) = n.actions.split_first()?;
-    let kind = match (c.condition, c.unit_id, a.action) {
-        (14, 0, 1) => Melee::Victory,
-        (2, 231, 2) => Melee::Defeat,
-        _ => return None,
-    };
-    let only_all_players = n
-        .players
-        .iter()
-        .enumerate()
-        .all(|(i, &b)| b == u8::from(i == 17));
-    let condition = (
-        c.location,
-        c.player,
-        c.amount,
-        c.comparison,
-        c.kind,
-        c.flags,
-        c.mask,
-    ) == (0, 13, 0, 1, 0, 0, 0);
-    let action = *a
-        == TriggerAction {
+/// A dumped trigger as the engine's record and the copy's run state: the action flag 1 of the
+/// current action is the copy's "wait started", the rest is the record.
+pub(crate) fn trigger_record(n: &TriggerNode) -> (TriggerBody, TriggerCopy) {
+    use broodling_core::triggers::program::{Action, Condition};
+    let mut actions = [Action::default(); ACTIONS];
+    for (dst, a) in actions.iter_mut().zip(&n.actions) {
+        *dst = Action {
+            location: a.location,
+            string: a.string,
+            sound: a.sound,
+            time: a.time,
+            player: a.player,
+            param: a.param,
+            unit_id: a.unit_id,
             action: a.action,
-            ..Default::default()
+            modifier: a.modifier,
+            flags: a.flags,
+            padding: a.padding,
+            mask: a.mask,
         };
-    let empty = rest.iter().all(|c| *c == Default::default())
-        && more.iter().all(|a| *a == Default::default());
-    (only_all_players && condition && action && empty).then_some(kind)
-}
-
-/// A player's list as the engine holds it: empty, or Victory then Defeat.
-fn melee_list(p: usize, nodes: &[TriggerNode]) -> Result<Option<MeleeList>, ConvertError> {
-    let run = |n: &TriggerNode| TriggerRun {
+    }
+    let wait_started = actions
+        .get(usize::from(n.current_action))
+        .is_some_and(|a| a.flags & 1 != 0);
+    let body = TriggerBody {
+        conditions: n.conditions.map(|c| Condition {
+            location: c.location,
+            player: c.player,
+            amount: c.amount,
+            unit_id: c.unit_id,
+            comparison: c.comparison,
+            condition: c.condition,
+            kind: c.kind,
+            flags: c.flags,
+            mask: c.mask,
+        }),
+        actions,
+        flags: n.flags,
+        players: n.players,
+        current_action: n.current_action,
+    }
+    .record_key();
+    let copy = TriggerCopy {
+        body: 0,
         flags: n.flags,
         current_action: n.current_action,
+        wait_started,
     };
-    match nodes {
-        [] => Ok(None),
-        [v, d] if melee_kind(v) == Some(Melee::Victory) && melee_kind(d) == Some(Melee::Defeat) => {
-            Ok(Some(MeleeList {
-                victory: run(v),
-                defeat: run(d),
-            }))
-        }
-        _ => Err(ConvertError(format!(
-            "player {p}'s trigger list is not Melee.trg's two triggers"
-        ))),
-    }
+    (body, copy)
 }
 
 pub(super) fn triggers(s: &Snapshot) -> Result<Triggers, ConvertError> {
@@ -181,9 +178,22 @@ pub(super) fn triggers(s: &Snapshot) -> Result<Triggers, ConvertError> {
     if t.wait_active != [0; 8] || t.wait_timers != [0; 8] {
         return Err(ConvertError("a trigger Wait is running".into()));
     }
-    let mut lists = [None; 8];
-    for (p, (dst, nodes)) in lists.iter_mut().zip(&t.lists).enumerate() {
-        *dst = melee_list(p, nodes)?;
+    // The image's own program: each distinct record once, in order of first appearance; the
+    // import maps it onto the game's. A list is dumped from its head, so it runs reversed.
+    let mut program: Vec<TriggerBody> = Vec::new();
+    let mut index = std::collections::BTreeMap::new();
+    let mut lists: [Vec<TriggerCopy>; 8] = Default::default();
+    for (dst, nodes) in lists.iter_mut().zip(&t.lists) {
+        for n in nodes.iter().rev() {
+            let (body, mut copy) = trigger_record(n);
+            let i = *index.entry(body.clone()).or_insert_with(|| {
+                program.push(body);
+                program.len() - 1
+            });
+            copy.body = u16::try_from(i)
+                .map_err(|_| ConvertError("more than 65535 distinct triggers".into()))?;
+            dst.push(copy);
+        }
     }
     Ok(Triggers {
         execution_timer: t.execution_timer,
@@ -195,6 +205,7 @@ pub(super) fn triggers(s: &Snapshot) -> Result<Triggers, ConvertError> {
             .map_err(|_| ConvertError("the trigger player is out of range".into()))?,
         result_check_timer: t.result_check_timer,
         victory_states: t.victory_states,
+        program: program.into(),
         lists,
         started_active: t.active.map(|a| a != 0),
         all_units_cache: t.all_units_cache.clone().into_boxed_slice(),

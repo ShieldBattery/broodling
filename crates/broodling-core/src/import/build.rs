@@ -48,6 +48,27 @@ impl Game {
         g.players = state.players.clone();
         g.selections = state.selections.clone();
         g.triggers = state.triggers.clone();
+        // The image's lists copy records of its own program (one per distinct record the dump
+        // holds); each is the game's record that is the same.
+        let program = match &setup.ums {
+            Some(u) => u.triggers.clone(),
+            None => crate::triggers::program::melee_program(),
+        };
+        let mut index = std::collections::BTreeMap::new();
+        for (i, b) in program.iter().enumerate().rev() {
+            index.insert(b.record_key(), i);
+        }
+        for list in &mut g.triggers.lists {
+            for copy in list.iter_mut() {
+                let theirs = &state.triggers.program[usize::from(copy.body)];
+                let i = index
+                    .get(&theirs.record_key())
+                    .copied()
+                    .ok_or(ImportError::UnknownTrigger)?;
+                copy.body = u16::try_from(i).map_err(|_| ImportError::UnknownTrigger)?;
+            }
+        }
+        g.triggers.program = program;
         g.start_locations = state.start_locations;
         g.pylon_refresh = state.pylon_refresh;
         g.pathing_exempt = state.pathing_exempt;

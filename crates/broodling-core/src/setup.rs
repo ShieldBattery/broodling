@@ -6,6 +6,8 @@
 //! the engine applies the melee rules (`docs/spec/map-init.md` 3.5 and 3.6) itself, because they
 //! are game rules. Producing a setup from a replay or a lobby is another crate's job.
 
+pub mod ums;
+
 use crate::limits::PoolLimits;
 use crate::rules_overrides::RulesOverrides;
 use crate::ruleset::GameSource;
@@ -153,6 +155,12 @@ pub struct GameSetup {
     pub logic: LogicVersion,
     /// The rules fields the map overwrites for this game; `None` plays the baked tables.
     pub rules_overrides: Option<Box<RulesOverrides>>,
+    /// Every player's starting minerals: the template's value when its resource type is 1
+    /// (`initialize_player_starting_resources`), else 0; gas always starts at 0.
+    pub starting_minerals: u32,
+    /// The map's own settings, for a game that uses them (`game_uses_map_settings`:
+    /// victory condition, starting units and tournament mode all 0); `None` for melee.
+    pub ums: Option<Box<ums::UmsSetup>>,
 }
 
 impl GameSetup {

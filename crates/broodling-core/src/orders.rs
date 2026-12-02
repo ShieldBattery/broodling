@@ -4,7 +4,7 @@
 //! Which pool slot an order takes is not observable (kernel spec 4), so the pool is an
 //! [`Arena`]: only the count against the `LMTS` limit is reproduced.
 
-mod addon;
+pub(crate) mod addon;
 mod arbiter;
 mod archon;
 mod battery;

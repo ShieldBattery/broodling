@@ -57,7 +57,7 @@ pub fn decode_unit(entry: &[u8; UNIT_SIZE]) -> MapUnit {
 /// `broodmap` indexes each section's offset and length. Its length is clipped to the type's
 /// maximum size (`MTXM` to 0x20000), which would hide a section the game refuses, so the size is
 /// re-read from the section header and only bounded by the data that is there.
-fn sections<'a>(chk: &Chk, raw: &'a [u8], tag: &[u8; 4]) -> Vec<&'a [u8]> {
+pub(crate) fn sections<'a>(chk: &Chk, raw: &'a [u8], tag: &[u8; 4]) -> Vec<&'a [u8]> {
     let Some(chunks) = chk.chunks().get(tag) else {
         return Vec::new();
     };

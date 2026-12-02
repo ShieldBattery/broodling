@@ -4,7 +4,7 @@
 
 use super::Comparison;
 use super::units::{flingy, opt, point, slots, target};
-use crate::import::tables::{BUILDINGS, FACTORIES, MEN, melee_kind};
+use crate::import::tables::{BUILDINGS, FACTORIES, MEN, trigger_record};
 use crate::snapshot::{BulletSnap, Snapshot, UnitSnap};
 use broodling_core::Game;
 use broodling_core::bullet::Bullet;
@@ -393,16 +393,40 @@ fn triggers(c: &mut Comparison, g: &Game, s: &Snapshot) {
         ),
     );
     for (p, (theirs, ours)) in d.lists.iter().zip(&t.lists).enumerate() {
+        // The dump walks a list from its head; the engine keeps it in run order (from the tail).
         let theirs: Vec<_> = theirs
             .iter()
-            .map(|n| (melee_kind(n), n.flags, n.current_action))
+            .rev()
+            .map(|n| {
+                let (body, copy) = trigger_record(n);
+                (body, copy.flags, copy.current_action, copy.wait_started)
+            })
             .collect();
         let ours: Vec<_> = ours
             .iter()
-            .flat_map(|l| l.in_order())
-            .map(|(k, r)| (Some(k), r.flags, r.current_action))
+            .map(|copy| {
+                let body = t.program[usize::from(copy.body)].record_key();
+                (body, copy.flags, copy.current_action, copy.wait_started)
+            })
             .collect();
-        c.check("trigger.list", &format!("player {p}"), theirs, ours);
+        if theirs.len() != ours.len() || theirs != ours {
+            let first = theirs.iter().zip(&ours).position(|(a, b)| a != b);
+            c.check(
+                "trigger.list",
+                &format!("player {p}"),
+                // The first copy that differs: its run state, and whether its record matches.
+                (
+                    theirs.len(),
+                    first.map(|i| (theirs[i].1, theirs[i].2, theirs[i].3, true)),
+                ),
+                (
+                    ours.len(),
+                    first.map(|i| (ours[i].1, ours[i].2, ours[i].3, theirs[i].0 == ours[i].0)),
+                ),
+            );
+        } else {
+            c.check("trigger.list", &format!("player {p}"), true, true);
+        }
     }
 }
 

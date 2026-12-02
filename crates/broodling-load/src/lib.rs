@@ -6,6 +6,7 @@
 
 mod commands;
 mod map;
+mod ums;
 
 use std::io::Cursor;
 
@@ -47,6 +48,8 @@ pub enum LoadError {
     PlayerCount(usize),
     #[error("the {0} replay section is malformed")]
     BadReplaySection(&'static str),
+    #[error("refused: {0}")]
+    Refused(&'static str),
     #[error("commands: {0}")]
     Commands(#[from] CommandError),
 }
@@ -193,6 +196,24 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
         .read_raw_section(ReplaySection::MapData)?
         .ok_or(LoadError::NoMap)?;
     let map = read_map(&chk)?;
+    // `game_uses_map_settings`: victory condition, starting units and tournament
+    // mode all 0 in the template.
+    let uses_map_settings = byte(HEADER_VICTORY_CONDITION)? == 0
+        && byte(HEADER_STARTING_UNITS)? == 0
+        && byte(HEADER_TOURNAMENT_MODE)? == 0;
+    let (ums, rules_overrides) = if uses_map_settings {
+        let parsed = broodmap::Chk::from_bytes(chk.to_vec(), None)?;
+        let (mut ums, overrides) = ums::read_ums(&parsed, &chk)?;
+        // A replay's user-select slots are the ones its lobby recorded, not the map's `SIDE`:
+        // a replay whose header has none creates no starting units (`notemplate-sb-zero`).
+        let slots = header
+            .get(HEADER_USER_SELECT..HEADER_USER_SELECT + 8)
+            .ok_or(LoadError::BadReplaySection("header"))?;
+        ums.user_select = core::array::from_fn(|p| slots[p] != 0);
+        (Some(ums), overrides)
+    } else {
+        (None, None)
+    };
     let shieldbattery = shieldbattery_playback(&mut replay)?;
 
     Ok(LoadedReplay {
@@ -214,7 +235,13 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
                 Dispatch::Stock
             },
             logic: shieldbattery.map(|s| s.logic).unwrap_or_default(),
-            rules_overrides: None,
+            rules_overrides,
+            starting_minerals: if byte(HEADER_RESOURCE_TYPE)? == 1 {
+                word(&header, HEADER_RESOURCE_VALUE).ok_or(LoadError::BadReplaySection("header"))?
+            } else {
+                0
+            },
+            ums,
         },
         frames,
         replay,
@@ -274,9 +301,19 @@ fn shieldbattery_playback(
 /// copies it back): game type u16 at +0, sub type u16 at +2,..., team count u8 at
 /// +0x10. The game type at 0x81 equals the one at 0x3C in every capture.
 const HEADER_NUM_TEAMS: usize = 0x91;
+/// The template's victory condition (+8) and starting units (+0xC).
+const HEADER_VICTORY_CONDITION: usize = 0x89;
+const HEADER_STARTING_UNITS: usize = 0x8d;
+/// The template's resource type (+9: 1 sets every player's minerals to the resource value) and
+/// resource value (+0x17, u32).
+const HEADER_RESOURCE_TYPE: usize = 0x8a;
+const HEADER_RESOURCE_VALUE: usize = 0x98;
 /// The template's `allies_enabled` (+0xF, 1 = allowed) and `tournament_mode` (+0x12).
 const HEADER_ALLIES_ENABLED: usize = 0x90;
 const HEADER_TOURNAMENT_MODE: usize = 0x93;
+/// `replay_ums_user_select_slots` (header +0x271, 8 bytes), which the lobby's
+/// `load_ums_user_select_slots` records for the replay.
+const HEADER_USER_SELECT: usize = 0x271;
 
 /// The little-endian u32 at `at`, if the payload reaches that far.
 fn word(payload: &[u8], at: usize) -> Option<u32> {

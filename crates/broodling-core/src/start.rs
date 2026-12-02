@@ -10,6 +10,7 @@ mod map;
 mod shared_control;
 #[cfg(test)]
 pub(crate) mod tests;
+mod ums;
 
 use crate::creep::{requires_creep, spreads_creep};
 use crate::game::{Game, GameConfig};
@@ -41,6 +42,8 @@ pub enum StartError {
         race: u8,
     },
     Terrain(TerrainError),
+    /// A game the engine does not start, with why (`map-settings.md` 5).
+    Refused(&'static str),
 }
 
 impl std::fmt::Display for StartError {
@@ -50,6 +53,7 @@ impl std::fmt::Display for StartError {
             Self::ComputerPlayer(p) => write!(f, "player {p} is a computer player"),
             Self::Race { player, race } => write!(f, "player {player} has unresolved race {race}"),
             Self::Terrain(e) => write!(f, "map terrain: {e}"),
+            Self::Refused(why) => write!(f, "refused: {why}"),
         }
     }
 }
@@ -69,8 +73,6 @@ const TEAM_FREE_FOR_ALL: u16 = 0x0c;
 const TOP_VS_BOTTOM: u16 = 0x0f;
 /// The move-order cursor marker, the first sprite a game creates.
 const CURSOR_MARKER: SpriteId = SpriteId(0x13e);
-/// Melee starting minerals: the game template's value. 50 is inferred from OpenBW.
-const STARTING_MINERALS: u32 = 50;
 
 const LARVA: UnitId = UnitId(0x23);
 
@@ -78,8 +80,16 @@ impl Game {
     /// Run `game-start.md` 2 from the reseed through map initialisation and the starting units,
     /// ending where the real game's "init" state is taken.
     pub fn start(setup: &GameSetup) -> Result<Self, StartError> {
-        if !MELEE_TYPES.contains(&setup.game_type) {
+        // A game that uses map settings runs whatever its type; any other type must be melee.
+        if setup.ums.is_none() && !MELEE_TYPES.contains(&setup.game_type) {
             return Err(StartError::GameType(setup.game_type));
+        }
+        if let Some(e) = setup
+            .ums
+            .as_ref()
+            .and_then(|u| ums::refusal(u, setup.multiplayer))
+        {
+            return Err(e);
         }
         for (i, p) in setup.players.iter().enumerate().take(8) {
             if p.kind == player_kind::COMPUTER || p.kind == player_kind::COMPUTER_CONTROLLED {
@@ -108,7 +118,7 @@ impl Game {
         g.world = World::new(Arc::new(terrain));
         // Map load flags the pylon refresh (`game-start.md` 3.1).
         g.pylon_refresh = true;
-        g.players = Players::from_setup(&setup.players, STARTING_MINERALS);
+        g.players = Players::from_setup(&setup.players, setup.starting_minerals);
         g.play = crate::setup::Play::of(setup);
         g.rules_overrides.clone_from(&setup.rules_overrides);
         // `cache_initial_player_types_and_races`: the header's races; a team
@@ -142,11 +152,18 @@ impl Game {
                 )),
             }
         }
+        if let Some(u) = &setup.ums {
+            g.apply_ums_player_tables(u);
+            g.apply_ums_alliances(u);
+        }
         if setup.game_type == TOP_VS_BOTTOM {
             g.players.ally_forces(&setup.players);
         }
         g.init_game_map(setup);
-        g.initialize_melee_triggers();
+        match &setup.ums {
+            Some(u) => g.distribute_map_triggers(u.triggers.clone()),
+            None => g.initialize_melee_triggers(),
+        }
         Ok(g)
     }
 
@@ -158,8 +175,12 @@ impl Game {
             self.sprites[marker].flags |= sprite_flags::HIDDEN;
             self.set_sprite_visibility(marker, 0);
         }
-        self.load_doodads(&setup.map.doodads);
-        self.load_map_units(&setup.map);
+        let ums = setup.ums.as_deref();
+        self.load_doodads(&setup.map.doodads, ums.is_some());
+        if let Some(u) = ums {
+            self.apply_fog_mask(&u.mask);
+        }
+        self.load_map_units(&setup.map, ums);
         // `initialize_starting_units_and_camera`.
         if self.play.shared_control() {
             // `get_team_game_team_count`: Top vs Bottom counts two teams.
@@ -170,18 +191,22 @@ impl Game {
             };
             self.create_shared_control_starting_units(teams);
         } else {
-            self.create_starting_units();
+            self.create_starting_units(ums.map(|u| u.user_select));
         }
         // `rebuild_ai_pathing_state`: only the resource bytes outlive it in a game without
         // computer players.
         self.rebuild_resource_areas();
     }
 
-    /// `create_starting_units`: players 7 down to 0 whose slot is human.
-    fn create_starting_units(&mut self) {
+    /// `create_starting_units`: players 7 down to 0 whose slot is human. A game
+    /// that uses map settings creates none, except for the slots whose race the user picks.
+    fn create_starting_units(&mut self, user_select: Option<[bool; 8]>) {
         for player in (0..8u8).rev() {
             let p = usize::from(player);
             if self.players.kinds[p] != player_kind::HUMAN {
+                continue;
+            }
+            if user_select.is_some_and(|u| !u[p]) {
                 continue;
             }
             let r = self.players.races[p];

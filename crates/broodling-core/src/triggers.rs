@@ -8,12 +8,16 @@
 //!
 //! The run writes observable state beyond the results: each trigger's execution flags and
 //! current action, the per-run victory states, the current player and the result-check timer.
-//! Each player's list holds only Melee.trg's two triggers, so a list is their two run states.
+//! A player's list holds copies of the game's trigger records ([`program`]): Melee.trg's two in
+//! melee, the map's in a Use Map Settings game, whose own conditions and actions are not run yet.
 
-use crate::game::Game;
+pub mod program;
+
+use crate::game::{Game, Inexact};
 use crate::players::PLAYERS;
 use crate::setup::player_kind;
 use broodling_rules::generated::units;
+use program::{Program, TriggerBody, TriggerCopy};
 
 /// The execution timer's reload after a run.
 const TRIGGER_PERIOD: u16 = 30;
@@ -51,43 +55,41 @@ pub enum Melee {
     Defeat,
 }
 
-/// What running a trigger writes into it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct TriggerRun {
-    /// The execution flags ([`trigger_flags`]).
-    pub flags: u32,
-    /// The action a running trigger resumes at; 64 once its actions are done.
-    pub current_action: u8,
-}
-
-/// A player's trigger list: the two melee triggers. Each record of the file is pushed at the
-/// list's head, so the list reads Victory then Defeat; `execute_player_triggers` walks it from
-/// the tail, so Defeat runs first.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct MeleeList {
-    pub victory: TriggerRun,
-    pub defeat: TriggerRun,
-}
-
-impl MeleeList {
-    /// The list in memory order, head first.
-    pub fn in_order(&self) -> [(Melee, TriggerRun); 2] {
-        [(Melee::Victory, self.victory), (Melee::Defeat, self.defeat)]
-    }
-
-    /// One trigger's run state.
-    pub fn run(&self, which: Melee) -> TriggerRun {
-        match which {
-            Melee::Victory => self.victory,
-            Melee::Defeat => self.defeat,
-        }
-    }
-
-    fn run_mut(&mut self, which: Melee) -> &mut TriggerRun {
-        match which {
-            Melee::Victory => &mut self.victory,
-            Melee::Defeat => &mut self.defeat,
-        }
+impl Melee {
+    /// Which of Melee.trg's triggers `body` is: one Command or Opponents condition on the
+    /// current player and one Defeat or Victory action.
+    pub fn of(body: &TriggerBody) -> Option<Self> {
+        let c = &body.conditions[0];
+        let a = &body.actions[0];
+        let kind = match (c.condition, c.unit_id, a.action) {
+            (14, 0, 1) => Self::Victory,
+            (2, 231, 2) => Self::Defeat,
+            _ => return None,
+        };
+        let condition = (
+            c.location,
+            c.player,
+            c.amount,
+            c.comparison,
+            c.kind,
+            c.flags,
+            c.mask,
+        ) == (0, 13, 0, 1, 0, 0, 0);
+        let action = *a
+            == program::Action {
+                action: a.action,
+                ..Default::default()
+            };
+        let rest = body.conditions[1..]
+            .iter()
+            .all(|c| *c == Default::default())
+            && body.actions[1..].iter().all(|a| *a == Default::default());
+        let players = body
+            .players
+            .iter()
+            .enumerate()
+            .all(|(i, &b)| b == u8::from(i == 17));
+        (condition && action && rest && players && body.flags == 0).then_some(kind)
     }
 }
 
@@ -113,8 +115,10 @@ pub struct Triggers {
     /// `player_trigger_victory_states`: the last run's per-player states, cleared when a run
     /// starts and kept until the next.
     pub victory_states: [u8; 8],
-    /// Each player's trigger list; `None` once freed by a leave.
-    pub lists: [Option<MeleeList>; 8],
+    /// The trigger records every list copies.
+    pub program: Program,
+    /// Each player's trigger list in the order it runs (from the list's tail); empty once freed.
+    pub lists: [Vec<TriggerCopy>; 8],
     /// `player_trigger_active_flags`: the players active at the start, never
     /// cleared when one leaves or is eliminated.
     pub started_active: [bool; 8],
@@ -136,7 +140,8 @@ impl Default for Triggers {
             current_player: 0,
             result_check_timer: 0,
             victory_states: [0; 8],
-            lists: [None; 8],
+            program: program::melee_program(),
+            lists: Default::default(),
             started_active: [false; 8],
             all_units_cache: vec![[0; PLAYERS]; units::COUNT].into_boxed_slice(),
             completed_units_cache: vec![[0; PLAYERS]; units::COUNT].into_boxed_slice(),
@@ -164,15 +169,64 @@ impl Game {
     /// `sbteam-full`).
     pub(crate) fn initialize_melee_triggers(&mut self) {
         let active = self.trigger_players_mask();
+        self.set_started_active(active);
+        self.triggers.program = program::melee_program();
+        for p in 0..8 {
+            self.triggers.lists[p].clear();
+            if active[p] {
+                self.triggers.lists[p]
+                    .extend([0, 1].map(|b| TriggerCopy::of(&self.triggers.program, b)));
+            }
+        }
+    }
+
+    /// The trigger-active flags of `initialize_trigger_runtime`, set before
+    /// `init_unit_data` from the players walked then: in a shared control game the walk reads
+    /// the main-player table before ShieldBattery restores it, as the replay's start leaves it,
+    /// all zero, so only player 0 can be flagged (`live-vs-replay.md` 3.2 item 1).
+    fn set_started_active(&mut self, active: [bool; 8]) {
         let started = if self.play.shared_control() {
             core::array::from_fn(|p| p == 0 && self.player_is_active(0))
         } else {
             active
         };
-        for p in 0..8 {
-            self.triggers.lists[p] = active[p].then(MeleeList::default);
-            self.triggers.started_active[p] = started[p];
+        self.triggers.started_active = started;
+    }
+
+    /// A Use Map Settings game's triggers: the map's `TRIG` records distributed in file order
+    /// (`distribute_chk_trigger_to_players`): a copy for each active player
+    /// whose byte is set among the record's players 0 to 7, for every active player when byte
+    /// 17 is set, and for the active players of force `k - 17` when byte 18 to 21 is. Copies go
+    /// to the list's head and run from its tail, so each list runs in file order.
+    pub(crate) fn distribute_map_triggers(&mut self, program: Program) {
+        let active = self.trigger_players_mask();
+        self.set_started_active(active);
+        for list in &mut self.triggers.lists {
+            list.clear();
         }
+        for (i, body) in program.iter().enumerate() {
+            let Ok(index) = u16::try_from(i) else {
+                self.mark_inexact(Inexact::NonStock("more than 65535 trigger records"));
+                break;
+            };
+            for (k, &set) in body.players.iter().enumerate() {
+                if set == 0 {
+                    continue;
+                }
+                for (p, &on) in active.iter().enumerate() {
+                    let gets = match k {
+                        0..=7 => p == k,
+                        17 => true,
+                        18..=21 => usize::from(self.players.forces[p]) == k - 17,
+                        _ => false,
+                    };
+                    if on && gets {
+                        self.triggers.lists[p].push(TriggerCopy::of(&program, index));
+                    }
+                }
+            }
+        }
+        self.triggers.program = program;
     }
 
     /// The players `next_active_player_id` walks, in its order: slots 0 to 7, or
@@ -243,12 +297,19 @@ impl Game {
             n += 1;
         }
         for &p in &order[..n] {
-            if self.triggers.lists[p].is_none() {
+            if self.triggers.lists[p].is_empty() {
                 continue;
             }
             ran = true;
-            self.run_trigger(p, Melee::Defeat, &mut cached);
-            self.run_trigger(p, Melee::Victory, &mut cached);
+            let mut i = 0;
+            while i < self.triggers.lists[p].len() {
+                let body = usize::from(self.triggers.lists[p][i].body);
+                match Melee::of(&self.triggers.program[body]) {
+                    Some(which) => self.run_trigger(p, i, which, &mut cached),
+                    None => self.mark_inexact(Inexact::Unsupported("a map trigger")),
+                }
+                i += 1;
+            }
         }
         self.triggers.current_player = NO_PLAYER;
         if ran {
@@ -258,12 +319,12 @@ impl Game {
 
     /// One trigger of `execute_player_triggers`. Action 0 is the trigger's own;
     /// the rest are empty, and the first empty one ends the actions.
-    fn run_trigger(&mut self, p: usize, which: Melee, cached: &mut bool) {
+    fn run_trigger(&mut self, p: usize, i: usize, which: Melee, cached: &mut bool) {
         use trigger_flags as f;
-        let Some(list) = self.triggers.lists[p] else {
+        let Some(&copy) = self.triggers.lists[p].get(i) else {
             return;
         };
-        let mut t = list.run(which);
+        let mut t = copy;
         if t.flags & f::DISABLED != 0 {
             return;
         }
@@ -307,8 +368,8 @@ impl Game {
                 t.flags &= !f::REARM_CLEARS;
             }
         }
-        if let Some(list) = &mut self.triggers.lists[p] {
-            *list.run_mut(which) = t;
+        if let Some(slot) = self.triggers.lists[p].get_mut(i) {
+            *slot = t;
         }
     }
 
@@ -422,7 +483,7 @@ impl Game {
         if self.play.multiplayer {
             for (p, &s) in state.iter().enumerate() {
                 if !matches!(s, 0 | 4) {
-                    self.triggers.lists[p] = None;
+                    self.triggers.lists[p].clear();
                 }
             }
         }
@@ -431,7 +492,8 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
-    use super::{MeleeList, TriggerRun, trigger_flags as f};
+    use super::program::TriggerCopy;
+    use super::trigger_flags as f;
     use crate::setup::player_kind;
     use crate::testkit;
 
@@ -450,10 +512,34 @@ mod tests {
         g.step_triggers();
     }
 
-    const FIRED: TriggerRun = TriggerRun {
-        flags: f::RUNNING | f::DISABLED,
-        current_action: 64,
-    };
+    /// A list's (Defeat, Victory) copies' run state.
+    fn run_states(g: &crate::Game, p: usize) -> [(u32, u8); 2] {
+        let l = &g.triggers.lists[p];
+        assert_eq!(l.len(), 2, "player {p}'s list");
+        [0, 1].map(|i| (l[i].flags, l[i].current_action))
+    }
+
+    const FRESH: (u32, u8) = (0, 0);
+    const FIRED: (u32, u8) = (f::RUNNING | f::DISABLED, 64);
+
+    #[test]
+    fn melee_lists_copy_melee_trg_in_file_order() {
+        let g = melee();
+        let fresh = |body| TriggerCopy {
+            body,
+            ..Default::default()
+        };
+        assert_eq!(g.triggers.lists[0], vec![fresh(0), fresh(1)]);
+        assert!(g.triggers.lists[1].is_empty());
+        assert_eq!(
+            g.triggers
+                .program
+                .iter()
+                .map(super::Melee::of)
+                .collect::<Vec<_>>(),
+            vec![Some(super::Melee::Defeat), Some(super::Melee::Victory)]
+        );
+    }
 
     #[test]
     fn the_timers_follow_the_captured_cycle() {
@@ -474,7 +560,7 @@ mod tests {
         assert_eq!(g.triggers.elapsed_seconds, 6);
         // polestar-long: 0 at init, 8 after the first run; nothing else written.
         assert_eq!(g.triggers.current_player, 8);
-        assert_eq!(g.triggers.lists[0], Some(MeleeList::default()));
+        assert_eq!(run_states(&g, 0), [FRESH, FRESH]);
         assert_eq!(g.triggers.result_check_timer, 0);
     }
 
@@ -497,8 +583,7 @@ mod tests {
         assert_eq!(g.triggers.victory_states, [0, 0, 0, 2, 0, 0, 0, 0]);
         assert_eq!(g.triggers.result_check_timer, 45);
         // The defeated player keeps its list in a replay, its Defeat done.
-        let l = g.triggers.lists[3].expect("kept");
-        assert_eq!((l.defeat, l.victory), (FIRED, TriggerRun::default()));
+        assert_eq!(run_states(&g, 3), [FIRED, FRESH]);
     }
 
     /// anthem-f14195: player 1 leaves at frame 14226 (its list freed), and at the run of frame
@@ -508,22 +593,18 @@ mod tests {
     fn a_leave_then_the_victory() {
         let mut g = melee();
         g.command_leave_game(3, 0);
-        assert_eq!(g.triggers.lists[3], None);
+        assert!(g.triggers.lists[3].is_empty());
         assert_eq!(g.triggers.results[3], 2);
         run(&mut g);
         assert_eq!(g.triggers.victory_states, [3, 0, 0, 0, 0, 0, 0, 0]);
         assert_eq!(g.triggers.results, [3, 0, 0, 2, 0, 0, 0, 0]);
         assert_eq!(g.triggers.result_check_timer, 45);
         assert_eq!(g.triggers.current_player, 8);
-        let won = MeleeList {
-            victory: FIRED,
-            defeat: TriggerRun::default(),
-        };
-        assert_eq!(g.triggers.lists[0], Some(won));
+        assert_eq!(run_states(&g, 0), [FRESH, FIRED]);
         run(&mut g);
         assert_eq!(g.triggers.victory_states, [0; 8]);
         assert_eq!(g.triggers.result_check_timer, 45);
-        assert_eq!(g.triggers.lists[0], Some(won));
+        assert_eq!(run_states(&g, 0), [FRESH, FIRED]);
     }
 
     /// A preserved trigger is rearmed after its actions; one that ignores Defeat holds its
@@ -533,26 +614,12 @@ mod tests {
         let mut g = melee();
         g.players.alliances[0][3] = 2;
         g.players.alliances[3][0] = 2;
-        g.triggers.lists[0].as_mut().unwrap().victory.flags = f::PRESERVE;
-        g.triggers.lists[3].as_mut().unwrap().defeat.flags = f::IGNORE_DEFEAT;
+        g.triggers.lists[0][1].flags = f::PRESERVE;
+        g.triggers.lists[3][0].flags = f::IGNORE_DEFEAT;
         g.players.all.buildings[3] = 0;
         run(&mut g);
-        let l0 = g.triggers.lists[0].unwrap();
-        assert_eq!(
-            l0.victory,
-            TriggerRun {
-                flags: f::PRESERVE,
-                current_action: 0
-            }
-        );
-        let l3 = g.triggers.lists[3].unwrap();
-        assert_eq!(
-            l3.defeat,
-            TriggerRun {
-                flags: f::IGNORE_DEFEAT | f::RUNNING,
-                current_action: 0
-            }
-        );
+        assert_eq!(run_states(&g, 0)[1], (f::PRESERVE, 0));
+        assert_eq!(run_states(&g, 3)[0], (f::IGNORE_DEFEAT | f::RUNNING, 0));
         // Player 3's own Victory then overwrites the 4 with 3.
         assert_eq!(g.triggers.victory_states[..4], [5, 0, 0, 5]);
     }

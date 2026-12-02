@@ -24,7 +24,7 @@ const NO_UNIT: u16 = 0xe4;
 const ADDON: u32 = 0x2;
 
 /// `find_matching_unit_for_addon`: the building type an add-on attaches to.
-const fn addon_parent(addon: u16) -> u16 {
+pub(crate) const fn addon_parent(addon: u16) -> u16 {
     match addon {
         0x6b | 0x6c => 0x6a,
         0x73 => 0x72,

@@ -157,6 +157,8 @@ pub enum ImportError {
     Repulse,
     /// More receding creep tiles than the pool holds.
     RecedingCreep,
+    /// A trigger on a player's list is none of the game's trigger records.
+    UnknownTrigger,
     /// The finder arrays are inconsistent.
     Finder(crate::finder::ImportError),
     /// The setup's map has no terrain to build.
