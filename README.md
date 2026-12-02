@@ -42,7 +42,15 @@ cargo test -p broodling-oracle --test early_steps -- --nocapture  # after each e
 cargo test --release -p broodling-oracle --test replay_run -- --nocapture  # whole replays
 cargo test --release -p broodling-oracle --test round_trip -- --nocapture  # import every dump
 cargo test --release -p broodling-oracle --test step_conformance -- --nocapture  # one step each
+cargo test --release -p broodling-oracle --test live_round_trip -- --nocapture  # live driver
+cargo test --release -p broodling-oracle --test live_hashes -- --nocapture  # its hashes
 ```
+
+The last two drive `broodling_core::live::LiveGame` (`docs/spec/live-play.md`) from each
+ShieldBattery replay's turn stream: it must record the replay's command section byte for byte and
+reach every dump of the replay's ShieldBattery-mode captures, and its `StateHash` and native sync
+hash must equal the ones brooddump computed in the real game where a capture has them.
+`crates/broodling-cli/tests/live.rs` holds the driver to no allocation and exact restores.
 
 Each prints the classes of state compared and the number of random draws since the seed, for the
 game and for the engine. Every folder under `assets/oracle/` holding a replay and dumps is a
