@@ -621,7 +621,9 @@ Probe Build (0x1F, `order_probe_build`) or Drone Land (0x46,
 worker the AI sends to build passes through the 0x97 reset, which clears the flag, and its build
 order sets it again on its next body, so the flag stays set while the worker walks to the site
 and builds. Witnessed by `ai2840-f1168` (every frame from 1168 to 1176: the Probe sent to build a
-Pylon) and by `aiaudit-2840` and `aiaudit-4457` to their last frames.
+Pylon), by `aiaudit-2840` and `aiaudit-4457` to their last frames, and under stock playback by
+`ai-265` (an SCV sent to build; every fourth frame from 820 to its last, 1301), which diverges
+without the rule: it is the game's, not one of ShieldBattery's logic fixes.
 
 ### 3.10 Removal: `ai_remove_unit(unit)`
 
