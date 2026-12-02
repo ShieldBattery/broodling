@@ -23,8 +23,8 @@
 # last dump (a finished replay otherwise waits two minutes for the watchdog). A capture short of
 # any expected dump (the watchdog can end a game early with exit code 0) is taken again once,
 # then recorded as `capfail`; so is one whose dumps do not decode. A replay that matches to its
-# end has its capture deleted; any other outcome keeps it in <Root>\c<index>. The run stops starting captures once the kept ones pass
-# -KeepLimitGB.
+# end has its capture deleted; any other outcome keeps it in <Root>\c<index>. The run stops
+# starting captures once the kept captures of divergences pass -KeepLimitGB.
 #
 # Outcomes: `matched`, `diverged` (a dump differs while the engine is still exact), `unbuilt`
 # (the engine reached a path it does not build yet before any difference), `malformed` (a
@@ -183,9 +183,9 @@ foreach ($exe in @(@("target\release\audit.exe", "audit.exe"), @("target\soak\br
 }
 $limitFile = Join-Path $repo "assets\capture-limit"
 if (Test-Path -LiteralPath $limitFile) {
-    $limit = 0
-    if ([int]::TryParse((Get-Content -LiteralPath $limitFile -TotalCount 1), [ref]$limit) -and $limit -ge 1) {
-        $Workers = [Math]::Min($Workers, $limit)
+    $capLimit = 0
+    if ([int]::TryParse((Get-Content -LiteralPath $limitFile -TotalCount 1), [ref]$capLimit) -and $capLimit -ge 1) {
+        $Workers = [Math]::Min($Workers, $capLimit)
     }
 }
 if ($Relist -or -not (Test-Path -LiteralPath $listFile)) {
@@ -270,8 +270,11 @@ if ($stale.Count -gt 0) {
 }
 
 $done = @{}
+$diverged = @{}
 foreach ($line in [System.IO.File]::ReadAllLines($resultsFile) | Select-Object -Skip 1) {
-    $done[[int]$line.Split("`t")[0]] = $true
+    $f = $line.Split("`t")
+    $done[[int]$f[0]] = $true
+    if (@("diverged", "error", "panic", "empty") -contains $f[5]) { $diverged[[int]$f[0]] = $true }
 }
 $skip = @{}
 foreach ($m in [regex]::Matches((Get-Content -Raw (Join-Path $repo "docs\audit.md")), '#(\d+)')) { $skip[[int]$m.Groups[1].Value] = $true }
@@ -293,9 +296,11 @@ $todo = @($todo | Sort-Object { ([uint64]$_.Index * 2654435761) % 4294967296 })
 if ($Limit -gt 0) { $todo = @($todo | Select-Object -First $Limit) }
 "$($todo.Count) to audit ($($done.Count) recorded, $($skip.Count) indices named by the driver), engine $engine"
 
+# The kept captures of replays that diverged (or failed to compare): an unbuilt or malformed
+# replay's capture is kept for when its path is built, and does not count.
 function Get-KeptGB {
     $sum = 0
-    foreach ($d in @(Get-ChildItem -LiteralPath $Root -Directory | Where-Object { $_.Name -match '^c\d+$' })) {
+    foreach ($d in @(Get-ChildItem -LiteralPath $Root -Directory | Where-Object { $_.Name -match '^c(\d+)$' -and $diverged[[int]$Matches[1]] })) {
         # A worker may delete its capture meanwhile.
         $files = @(Get-ChildItem -LiteralPath $d.FullName -Recurse -File -ErrorAction SilentlyContinue)
         $sum += ($files | Measure-Object Length -Sum).Sum
@@ -328,6 +333,8 @@ while ($queue.Count -gt 0 -or $running.Count -gt 0) {
         if (Test-Path -LiteralPath $res) {
             $line = Get-Content -LiteralPath $res
             Add-Result $line
+            $f = "$line".Split("`t")
+            if (@("diverged", "error", "panic", "empty") -contains $f[5]) { $diverged[[int]$f[0]] = $true }
             Remove-Item -LiteralPath $res
         } else {
             $line = "$i`tworker failed"
