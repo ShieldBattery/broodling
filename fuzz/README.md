@@ -9,22 +9,49 @@ not a member of the root workspace. Targets:
 - `start_game`: replay bytes to `GameSetup` to `Game::start`. A replay whose `LMTS` limits are
   above `PoolLimits::EXTENDED` is skipped, because neither the loader nor `Game::start` bounds
   them and the pools are sized from them.
+- `chk_in_replay`: arbitrary bytes as the map of a well-formed replay
+  (`broodling_scenario::replay_around`), so the fuzzer gets past the container to the `CHK`
+  sections; the first byte picks a Use Map Settings header, one with a computer, or a melee one.
+  Loaded, started and stepped 36 frames.
+- `play_commands`: a replay command section played on a started game (`common`): the first byte
+  picks a base, a replay played to a point on its own commands.
+- `live_turns`: turns, leaves and injected commands fed to `LiveGame::step_turn` from a
+  ShieldBattery base started live.
+- `play_orders`: well-formed commands built from the bytes against a base's own units (selections
+  of a player's units, targeted orders and right clicks on units or points, builds, trains,
+  morphs, research, upgrades, hotkeys and the simple commands), which raw bytes rarely reach.
+- `scenario_text`: the scenario parser, and for what parses, the replay it builds.
 
-Run under WSL with nightly and `cargo-fuzz` installed, from the repo root:
+The game-playing targets (`play_commands`, `play_orders`, `live_turns`) check, with the counting
+allocator (`broodling_cli::count_alloc`), that a step that starts and ends exact allocates
+nothing, and log a step slower than 25 ms to `assets/fuzz/slow/<target>.log` with its input in
+hex. The slow log is noise unless the input is slow again outside the fuzzer: the fuzz build keeps
+debug assertions and the machine is loaded.
+
+With `BROODLING_FUZZ_MARKS=<dir>` they append each inexactness reason an input reaches that its
+base had not to `<dir>/<target>.log`, so running a corpus once (`-runs=0 <corpus>`) counts the
+marks a command stream alone can reach. `FUZZ_SHOW=1` makes `play_orders` print the commands it
+builds.
+
+Their bases are replays read at start-up from `BROODLING_FUZZ_BASES` (default
+`assets/fuzz/bases`). They are not tracked and may come from the owner's replays, so none is
+committed; without them the two targets do nothing. The local corpora under
+`assets/fuzz/corpus/<target>/` come from the replays under `assets/` (enrolled captures and
+scenarios): `cargo run --manifest-path fuzz/Cargo.toml --bin corpus_gen` from the repository root.
+
+Run under WSL with nightly and `cargo-fuzz` installed. From the repository root:
 
 ```bash
 cargo +nightly fuzz run load_replay fuzz/seeds/load_replay -- -max_len=65536
-cargo +nightly fuzz run decode_commands fuzz/seeds/decode_commands -- -max_len=65536
-cargo +nightly fuzz run read_map fuzz/seeds/read_map -- -max_len=65536
-cargo +nightly fuzz run start_game fuzz/seeds/start_game -- -max_len=65536 -rss_limit_mb=2048
+cargo +nightly fuzz run play_commands assets/fuzz/corpus/play_commands -- -max_len=16384 -fork=4 -ignore_crashes=1
 ```
 
-Add `-max_total_time=60` for a smoke run. From Windows:
-`wsl -d Ubuntu -- bash -lc 'cd /mnt/c/Users/<you>/Documents/Projects/broodling && cargo +nightly fuzz run ...'`.
+A Windows-side `~/.cargo/config.toml` that names a `rustc-wrapper` WSL lacks applies under
+`/mnt/c/Users/...`; clear it with `RUSTC_WRAPPER= CC_KNOWN_WRAPPER_CUSTOM=`. A target directory
+on the Linux side (`--target-dir ~/...`) builds much faster than one under `/mnt/c`.
 
-Seeds are committed in `fuzz/seeds/<target>/` with a `.seed` extension, derived from small
-replays in `../broodrep/broodrep/testdata`. The fuzzer adds what it finds to the same folders;
-only `.seed` files are tracked. Regenerate with
-`cargo run --bin seed_gen` from `fuzz/`. `fuzz/corpus/`, `artifacts/` and `target/` are ignored;
-reproduce a crash with `cargo +nightly fuzz run <target> fuzz/artifacts/<target>/crash-...` and
-shrink it with `cargo +nightly fuzz tmin`.
+Add `-max_total_time=60` for a smoke run. Seeds are committed in `fuzz/seeds/<target>/` with a
+`.seed` extension, derived from small replays in `../broodrep/broodrep/testdata`. Only `.seed`
+files are tracked. Regenerate with `cargo run --bin seed_gen` from `fuzz/`. `fuzz/corpus/`,
+`artifacts/` and `target/` are ignored; reproduce a crash with
+`cargo +nightly fuzz run <target> <artifact>` and shrink it with `cargo +nightly fuzz tmin`.

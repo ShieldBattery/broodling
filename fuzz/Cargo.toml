@@ -17,6 +17,16 @@ path = "../crates/broodling-core"
 [dependencies.broodling-load]
 path = "../crates/broodling-load"
 
+[dependencies.broodling-rules]
+path = "../crates/broodling-rules"
+
+[dependencies.broodling-scenario]
+path = "../crates/broodling-scenario"
+
+# The counting allocator (`count_alloc`), for the check that an exact step allocates nothing.
+[dependencies.broodling-cli]
+path = "../crates/broodling-cli"
+
 [dependencies.broodrep]
 path = "../../broodrep/broodrep"
 
@@ -49,8 +59,50 @@ doc = false
 bench = false
 
 [[bin]]
+name = "play_commands"
+path = "fuzz_targets/play_commands.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "live_turns"
+path = "fuzz_targets/live_turns.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "chk_in_replay"
+path = "fuzz_targets/chk_in_replay.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "scenario_text"
+path = "fuzz_targets/scenario_text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "play_orders"
+path = "fuzz_targets/play_orders.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "seed_gen"
 path = "seed_gen/main.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "corpus_gen"
+path = "seed_gen/corpus.rs"
 test = false
 doc = false
 bench = false

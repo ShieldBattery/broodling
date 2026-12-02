@@ -45,6 +45,28 @@ pub fn build(s: &Scenario, base_chk: &[u8]) -> Result<Vec<u8>, String> {
     Ok(replay(&commands))
 }
 
+/// `s`'s header, names and tagged sections around a `CHK` and a command section taken as they
+/// are, with no check of either: the fuzzer's way past the replay container to the map's
+/// sections (`fuzz/`). The header's map size is the first well-formed `DIM`'s, else 64 by 64.
+pub fn replay_around(s: &Scenario, chk: &[u8], commands: &[u8]) -> Vec<u8> {
+    let (w, h) = chk::sections(chk)
+        .into_iter()
+        .find(|(t, d)| t == b"DIM " && d.len() >= 4)
+        .map_or((64, 64), |(_, d)| {
+            (
+                u16::from_le_bytes([d[0], d[1]]),
+                u16::from_le_bytes([d[2], d[3]]),
+            )
+        });
+    write_replay(&ReplayParts {
+        header: &header::header(s, w, h),
+        commands,
+        chk,
+        names: &header::names(s),
+        tagged: &header::tagged(),
+    })
+}
+
 /// The tag and position of each named unit, read from the engine's game at its start.
 struct UnitNames(Vec<(String, u32, u16, u16)>);
 
