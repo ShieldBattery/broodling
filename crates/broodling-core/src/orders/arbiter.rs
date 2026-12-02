@@ -128,10 +128,10 @@ impl Game {
             return self.begin_next_queued_or_idle_order(unit);
         }
         let cost = self.tech_energy(RECALL_TECH) << 8;
-        if self.units[unit].energy < cost {
+        if self.lacks_energy(unit, cost) {
             return self.begin_next_queued_or_idle_order(unit);
         }
-        self.units[unit].energy -= cost;
+        self.spend_energy(unit, cost);
         let t = self.units[unit].order_target.unit;
         if t.is_some() {
             self.units[unit].order_target.pos = self.unit_pos(t);

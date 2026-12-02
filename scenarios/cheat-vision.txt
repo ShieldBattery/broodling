@@ -1,0 +1,19 @@
+# Black Sheep Wall and War Aint What It Used To Be (cheats.md, vision.md 1.2): their tile writes
+# when Black Sheep Wall changes, and the skipped visibility reset on refresh frames (199, 299 and
+# so on). The word as player 0 sends it:
+#   8    Black Sheep Wall: every tile visible and explored for every player
+#   110  nothing: no tile write; the refresh at 199 fogs the map again
+#   210  War Aint alone: no tile write; the refresh at 299 is skipped
+#   310  both: Black Sheep Wall turns on, so every tile is visible and explored again
+#   320  War Aint alone: Black Sheep Wall turns off with War Aint on, so every tile is visible
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 330
+cheats
+player 0 terran
+unit marine 0x00 0 288 240
+at 8   0 raw 12 01 00 00 00
+at 110 0 raw 12 00 00 00 00
+at 210 0 raw 12 00 40 00 00
+at 310 0 raw 12 01 40 00 00
+at 320 0 raw 12 00 40 00 00

@@ -36,7 +36,7 @@ impl Game {
             return self.begin_next_queued_or_idle_order(unit);
         }
         let cost = self.order_energy_cost(unit);
-        if self.units[unit].energy < cost {
+        if self.lacks_energy(unit, cost) {
             return self.begin_next_queued_or_idle_order(unit);
         }
         let s0 = self.units[unit].order_state;
@@ -80,7 +80,7 @@ impl Game {
             return;
         }
         // `unit_spend_energy`: paid before the animation.
-        self.units[unit].energy -= cost;
+        self.spend_energy(unit, cost);
         let base = self.weapon_cooldown(unit, w);
         let jitter = (self.rng.draw() & 3) as u8;
         let u = &mut self.units[unit];

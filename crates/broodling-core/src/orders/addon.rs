@@ -109,10 +109,12 @@ impl Game {
         if a.is_some() {
             if self.units[b].status_flags & status::GROUNDED_BUILDING != 0 {
                 let max = self.unit_hit_points(self.units[a].unit_id.index());
+                let gain = i32::from(self.effective_build_gain(self.units[a].build_gain.0));
+                let step = self.build_time_step();
                 let u = &mut self.units[a];
-                u.flingy.hp = u.flingy.hp.wrapping_add(i32::from(u.build_gain.0)).min(max);
+                u.flingy.hp = u.flingy.hp.wrapping_add(gain).min(max);
                 if u.remaining_build_time != 0 {
-                    u.remaining_build_time -= 1;
+                    u.remaining_build_time = u.remaining_build_time.saturating_sub(step);
                     return;
                 }
                 self.complete_unit_without_placement(a);

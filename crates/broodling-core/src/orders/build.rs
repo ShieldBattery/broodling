@@ -311,10 +311,12 @@ impl Game {
     /// a completed building ends the order.
     fn construction_progress(&mut self, scv: Slot, b: Slot) {
         let max = self.unit_hit_points(self.units[b].unit_id.index());
+        let gain = i32::from(self.effective_build_gain(self.units[b].build_gain.0));
+        let step = self.build_time_step();
         let u = &mut self.units[b];
-        u.flingy.hp = u.flingy.hp.wrapping_add(i32::from(u.build_gain.0)).min(max);
+        u.flingy.hp = u.flingy.hp.wrapping_add(gain).min(max);
         if u.remaining_build_time != 0 {
-            u.remaining_build_time -= 1;
+            u.remaining_build_time = u.remaining_build_time.saturating_sub(step);
             return;
         }
         self.complete_unit_without_placement(b);

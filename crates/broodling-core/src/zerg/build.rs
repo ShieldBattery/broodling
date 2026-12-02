@@ -306,12 +306,13 @@ impl Game {
     /// flames only on a completed building, which a Zerg building in this order never is, so
     /// here it only adds and clamps.
     fn step_zerg_building(&mut self, unit: Slot, q: UnitId) {
+        let step = self.build_time_step();
         let u = &mut self.units[unit];
         if u.remaining_build_time != 0 {
-            u.remaining_build_time -= 1;
+            u.remaining_build_time = u.remaining_build_time.saturating_sub(step);
         }
         if !is_morph_result(q.0) {
-            let gain = i32::from(u.build_gain.0);
+            let gain = i32::from(self.effective_build_gain(self.units[unit].build_gain.0));
             self.add_hitpoints(unit, gain);
         }
     }

@@ -46,7 +46,7 @@ impl Game {
         }
         // `unit_spend_energy`: prepare checked the cost; the sound is local.
         let cost = self.tech_energy(usize::from(HALLUCINATION));
-        self.units[unit].energy -= cost << 8;
+        self.spend_energy(unit, cost << 8);
         let t = self.units[unit].order_target.unit;
         self.add_top_overlay_to_subunit_or_self(t, FLASH);
         self.begin_next_queued_or_idle_order(unit);

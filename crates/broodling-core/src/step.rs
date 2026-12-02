@@ -30,7 +30,10 @@ impl Game {
         //    clear, since only the computer AI sets that flag).
         self.step_ai_frame();
         self.vision_refresh = self.countdowns.vision.step();
-        if self.vision_refresh {
+        // Under Black Sheep Wall or War Aint the reset is skipped (vision.md 1.2), so a tile
+        // seen stays visible.
+        let vision_cheat = crate::cheats::bit::BLACK_SHEEP_WALL | crate::cheats::bit::WAR_AINT;
+        if self.vision_refresh && !self.cheat(vision_cheat) {
             // `refresh_visible_terrain_tiles` is local display only.
             let (w, h) = (self.world.width(), self.world.height());
             TileVision::new(&mut self.world.flags, w, h).reset_visibility();

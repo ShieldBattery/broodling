@@ -70,8 +70,14 @@ impl Game {
         };
         let p = usize::from(player);
         let used = self.players.all.supply[r][p];
-        let provided = self.players.completed.supply[r][p];
-        supply_allows(id, used, provided, self.players.supply_max[r][p])
+        let max = self.players.supply_max[r][p];
+        // Food for Thought: the maximum is available whatever is provided.
+        let provided = if self.cheat(crate::cheats::bit::FOOD_FOR_THOUGHT) {
+            max
+        } else {
+            self.players.completed.supply[r][p]
+        };
+        supply_allows(id, used, provided, max)
     }
 
     /// `check_unit_resources_and_supply(player, type, check_supply)`.
@@ -445,11 +451,12 @@ impl Game {
     /// `Some(true)` once finished, `None` if finishing failed. Unplaced (a hangar child), the
     /// unit completes where it is, still hidden.
     pub(crate) fn step_train(&mut self, child: Slot, placed: bool) -> Option<bool> {
-        let gain = i32::from(self.units[child].build_gain.0);
+        let gain = i32::from(self.effective_build_gain(self.units[child].build_gain.0));
         self.add_hitpoints(child, gain);
+        let step = self.build_time_step();
         let u = &mut self.units[child];
         if u.remaining_build_time != 0 {
-            u.remaining_build_time -= 1;
+            u.remaining_build_time = u.remaining_build_time.saturating_sub(step);
             return Some(false);
         }
         if !placed {

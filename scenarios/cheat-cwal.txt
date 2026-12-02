@@ -1,0 +1,22 @@
+# Operation CWAL (cheats.md): build times step by 16 and build hit point gains are 16 times as
+# much, and research and upgrades finish on their first step. Show Me the Money pays for it all.
+# A Command Center trains an SCV, an Academy researches Stim Packs, an Engineering Bay upgrades
+# Infantry Weapons and an SCV builds a Supply Depot.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 140
+cheats
+player 0 terran
+unit center  0x6a 0 192 240
+unit academy 0x70 0 688 224
+unit ebay    0x7a 0 896 112
+unit scv     0x07 0 288 320
+at 8  0 raw 12 12 00 00 00                # Operation CWAL and Show Me the Money
+at 10 0 select center
+at 11 0 raw 1f 07 00                      # Train an SCV
+at 12 0 select academy
+at 13 0 raw 30 00                         # Research Stim Packs
+at 14 0 select ebay
+at 15 0 raw 32 07                         # Upgrade Infantry Weapons
+at 16 0 select scv
+at 17 0 raw 0c 1e 0c 00 03 00 6d 00       # Build a Supply Depot at tile (12, 3)

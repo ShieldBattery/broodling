@@ -91,6 +91,9 @@ pub struct Players {
     pub supply_max: [[i32; PLAYERS]; 3],
     /// The score rows and the per-type kills and deaths.
     pub scores: Scores,
+    /// The cheat word (`cheat_flags`, `cheats.md`): one for the whole game, not per
+    /// player, kept with the players' tables. Outside the game struct, so no dump holds it.
+    pub cheat_flags: u32,
 }
 
 impl Players {
@@ -134,6 +137,7 @@ impl Players {
             completed: Counters::new(),
             supply_max: [[MELEE_SUPPLY_MAX; PLAYERS]; 3],
             scores: Scores::default(),
+            cheat_flags: 0,
         }
     }
 

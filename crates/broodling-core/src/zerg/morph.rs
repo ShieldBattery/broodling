@@ -73,9 +73,10 @@ impl Game {
         match self.units[unit].order_state {
             0 => self.start_unit_morph(unit),
             1 => {
+                let step = self.build_time_step();
                 let u = &mut self.units[unit];
                 if u.remaining_build_time != 0 {
-                    u.remaining_build_time -= 1;
+                    u.remaining_build_time = u.remaining_build_time.saturating_sub(step);
                     return;
                 }
                 self.unit_set_animation(unit, Animation::SpecialState1, true);

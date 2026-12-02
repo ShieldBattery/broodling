@@ -1,0 +1,18 @@
+# The cheats that grant once (cheats.md): Show Me the Money, Whats Mine Is Mine, Breathe Deep and
+# Something for Nothing, sent by player 0 in a game whose template allows cheats. Each grants to
+# every human slot (players 0 and 1), not to the computer (player 2, with no units, so that its
+# AI has nothing to do), and is cleared from the word; Something for Nothing tells a Zergling of
+# player 0 its new speed upgrade.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 60
+cheats
+player 0 zerg
+player 1 terran
+player 2 protoss computer
+unit zergling 0x25 0 288 240
+unit marine   0x00 1 600 240
+at 8  0 raw 12 10 00 00 00                # Show Me the Money
+at 12 0 raw 12 00 00 04 00                # Whats Mine Is Mine
+at 16 0 raw 12 00 00 08 00                # Breathe Deep
+at 20 0 raw 12 08 00 00 00                # Something for Nothing

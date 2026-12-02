@@ -499,7 +499,9 @@ sets 2 unless it is 3 or 4.
 
 After every player's triggers have run:
 
-1. *(Single player only: cheat states.)*
+1. Outside multiplayer, the result cheats on the local player (slot 0 in stock playback):
+   There Is No Cow Level gives it 3, else Game Over Man 2, then Staying Alive takes 2 or more
+   back to 0 (`cheats.md` 2).
 2. If any active player's per-run state is 3 or more, every active player still at 0 gets 2; then,
    if every player of `player_trigger_active_flags` (set at game start for each active
    player, never cleared) is at 3 or more, they all get 5. A player who has left still has its flag

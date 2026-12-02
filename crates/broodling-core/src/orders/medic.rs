@@ -113,10 +113,10 @@ impl Game {
             .wrapping_sub(tu.flingy.hp) as u32;
         let a = missing.min(MAX_HEAL);
         let cost = (a >> 1) as u16;
-        if self.units[m].energy < cost {
+        if self.lacks_energy(m, cost) {
             return Heal::NoEnergy;
         }
-        self.units[m].energy -= cost;
+        self.spend_energy(m, cost);
         self.add_hitpoints(t, a as i32);
         self.units[t].effects.being_healed = 1;
         Heal::Healed

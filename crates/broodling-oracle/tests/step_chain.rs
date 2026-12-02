@@ -168,6 +168,13 @@ const CHAIN_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 31),
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
+    ("scn-cheat-power", 28),
+    ("scn-cheat-results", 16),
+    ("scn-cheat-vision", 25),
+    ("scn-cheat-requirements", 23),
+    ("scn-cheat-gathering", 19),
+    ("scn-cheat-cwal", 34),
+    ("scn-cheat-grants", 17),
     ("scn-viewer-waits", 6),
     ("scn-move-building", 11),
     ("scn-doodad-state", 19),
@@ -245,7 +252,11 @@ fn chain_capture(capture: &common::Capture, max_steps: usize) -> ChainResult {
         let (first, _) = &window[0];
         let start = read(first);
         let image = match state_image(&start) {
-            Ok(i) => i,
+            Ok(mut i) => {
+                i.players.cheat_flags =
+                    broodling_core::cheats::word_before(&setup, &batches, first.frame);
+                i
+            }
             Err(e) => {
                 out.failures
                     .push(format!("{} f{}: {e}", capture.name, first.frame));

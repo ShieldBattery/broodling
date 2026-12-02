@@ -305,6 +305,12 @@ impl Game {
             return;
         }
         let mut d = amount;
+        // Power Overwhelming: an attack of a player that is not human does nothing
+        // but the floors below.
+        if self.cheat_cancels_damage(player) {
+            d = 0;
+        }
+        let tu = &self.units[t];
         if tu.status_flags & status::HALLUCINATION != 0 {
             d = d.wrapping_mul(2);
         }
@@ -429,6 +435,12 @@ impl Game {
         if attacker.is_some() {
             self.unit_was_hit(t, attacker, reveal);
         }
+        // Power Overwhelming: none of it from a player that is not human.
+        let d = if self.cheat_cancels_damage(player) {
+            0
+        } else {
+            d
+        };
         let hp = self.units[t].flingy.hp;
         if (d as i32) < hp {
             self.units[t].flingy.hp = hp - d as i32;

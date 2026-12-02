@@ -1,0 +1,26 @@
+# Power Overwhelming (cheats.md, weapons.md 1.7 and 1.9): damage from a player that is not human,
+# or from none, is cancelled; a human's attack still lands. Four stations of player 0:
+#   (200, 120)  a Defiler plagues a Marine: the plague's ticks, from no player, do nothing
+#   (500, 120)  a Marine stims: the cost in hit points, from no player, is not taken
+#   (800, 120)  a Barracks at 20% burns: its burn comes from its last attacker, none here
+#   (500, 320)  a Marine attacks an SCV of its own: a human's attack, which still lands
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 120
+cheats
+player 0 terran
+tech 0 0x0f                               # Plague
+tech 0 0x00                               # Stim Packs
+unit defiler 0x2e 0 120 120 energy=100
+unit marine1 0x00 0 200 120
+unit marine2 0x00 0 500 120
+unit rax     0x6f 0 816 112 hp=20
+unit marine3 0x00 0 450 320
+unit scv     0x07 0 520 320
+at 8  0 raw 12 04 00 00 00                # Power Overwhelming
+at 10 0 select defiler
+at 11 0 order 0x90 marine1                # Plague
+at 12 0 select marine2
+at 13 0 raw 36                            # Stim Packs
+at 14 0 select marine3
+at 15 0 order 0x08 scv                    # Attack

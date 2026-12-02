@@ -175,13 +175,16 @@ impl Game {
     /// "Grow": the build time, then hit points through `unit_add_hitpoints` (which
     /// moves a completed building's flames), then shields by their gain, clamped.
     fn warp_grow(&mut self, b: Slot) {
+        let step = self.build_time_step();
         let u = &mut self.units[b];
-        u.remaining_build_time = u.remaining_build_time.saturating_sub(1);
-        let gain = i32::from(u.build_gain.0);
+        u.remaining_build_time = u.remaining_build_time.saturating_sub(step);
+        let (hp_gain, shield_gain) = u.build_gain;
+        let gain = i32::from(self.effective_build_gain(hp_gain));
         self.add_hitpoints(b, gain);
         let shields = i32::from(self.unit_shields(self.units[b].unit_id.index())) << 8;
+        let shield_gain = i32::from(self.effective_build_gain(shield_gain));
         let u = &mut self.units[b];
-        u.shields = shields.min(u.shields + i32::from(u.build_gain.1));
+        u.shields = shields.min(u.shields + shield_gain);
     }
 
     /// `image_run_iscript_c1_then_restore_header` on the main image: script 0xC1's

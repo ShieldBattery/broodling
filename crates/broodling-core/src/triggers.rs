@@ -429,15 +429,29 @@ impl Game {
 
     /// `update_trigger_victory_states`.
     ///
-    /// Its single-player cheat states do not apply. Giving the local player 2 also sets the
-    /// result-check timer to 45, which the run has already done: a state of 2 or more comes
-    /// only from a Victory, Defeat or Draw action. The trigger lists of the players whose state
+    /// Outside multiplayer it first applies the result cheats to the local player (slot 0 in
+    /// stock playback): There Is No Cow Level gives it 3, else Game Over Man 2, and Staying Alive
+    /// then takes a 2 or more back to 0. Giving the local player 2 also sets the result-check
+    /// timer to 45, which the run has already done: a state of 2 or more comes only from a
+    /// Victory, Defeat or Draw action, or from these cheats, which give the local player 3 or 2
+    /// directly and never through this. The trigger lists of the players whose state
     /// is not 0 or 4 are freed only in multiplayer (`is_multiplayer`), which stock playback is
     /// not: a winner keeps its list there (witnessed: anthem-f14195 frame 14232, fs2v2-f10745
     /// 10791, polestar-f14495 14542).
     fn resolve_victory_states(&mut self) {
         let active = self.trigger_players_mask();
         let mut state = self.triggers.victory_states;
+        if !self.play.multiplayer {
+            use crate::cheats::{LOCAL_PLAYER, bit};
+            if self.cheat(bit::NO_COW_LEVEL) {
+                state[LOCAL_PLAYER] = 3;
+            } else if self.cheat(bit::GAME_OVER_MAN) {
+                state[LOCAL_PLAYER] = 2;
+            }
+            if self.cheat(bit::STAYING_ALIVE) && state[LOCAL_PLAYER] >= 2 {
+                state[LOCAL_PLAYER] = 0;
+            }
+        }
         if (0..8).any(|p| active[p] && state[p] >= 3) {
             for p in 0..8 {
                 if active[p] && state[p] == 0 {

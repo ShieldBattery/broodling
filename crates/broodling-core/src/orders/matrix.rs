@@ -31,7 +31,7 @@ impl Game {
             return;
         }
         // `unit_spend_energy`; prepare checked the energy.
-        self.units[unit].energy -= self.tech_energy(usize::from(DEFENSIVE_MATRIX)) << 8;
+        self.spend_energy(unit, self.tech_energy(usize::from(DEFENSIVE_MATRIX)) << 8);
         let t = self.units[unit].order_target.unit;
         self.apply_defensive_matrix(t);
         // The sound has a fixed id and draws nothing.

@@ -1038,8 +1038,8 @@ Top vs Bottom replay restating the team setup at frames 308, 457 and 1629 (`fs2v
 **Cheat (0x12).** Ignored unless the game template allows cheats (`are_game_template_cheats_enabled`,
 template +0x11 = 1; `game-start.md` 2.1), and then in multiplayer
 (`apply_cheat_flags_and_grant_resources` returns at once when `is_multiplayer`). Stock playback is
-not multiplayer, ShieldBattery playback is (`live-vs-replay.md` 1, 3.2). The flags and the
-resources a cheat grants are not built: the engine marks such a game inexact.
+not multiplayer, ShieldBattery playback is (`live-vs-replay.md` 1, 3.2). The word it sets, what it
+grants and every reader of it are `cheats.md`.
 
 ### 4.13 Leave game (0x57) (summary)
 

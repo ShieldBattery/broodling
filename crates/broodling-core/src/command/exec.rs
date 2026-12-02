@@ -171,15 +171,7 @@ impl Game {
             // and the other ids the game reads and ignores. The game speed's frame delay feeds
             // only the trigger step's timers, which tick per frame in a replay.
             Command::NoEffect { .. } | Command::GameSpeed { .. } => {}
-            // `recv_cheat`: ignored unless the template allows cheats, and then
-            // still in multiplayer (`commands.md` 4.12).
-            Command::Cheat { .. } => {
-                if self.play.cheats && !self.play.multiplayer {
-                    self.mark_inexact(crate::game::Inexact::Unsupported(
-                        "a cheat in a game whose template allows them",
-                    ));
-                }
-            }
+            Command::Cheat { flags } => self.command_cheat(*flags),
             Command::CancelTrain { slot } => self.command_cancel_train(player, *slot),
             Command::LeaveGame { reason } => self.command_leave_game(player, u32::from(*reason)),
             Command::Burrow { queued } => self.command_burrow(player, *queued),

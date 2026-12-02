@@ -1,0 +1,29 @@
+# Medieval Man, Modify the Phase Variance and Food for Thought (cheats.md), with Show Me the Money
+# to pay. Four stations:
+#   (300, 120)  a Ghost casts Lockdown, which player 0 has not researched (Medieval Man)
+#   (688, 224)  an Academy is told to research Stim Packs, which Medieval Man refuses
+#   (960, 304)  a Barracks of player 0, which has a Supply Depot, trains a Medic with no Academy
+#               (Modify the Phase Variance)
+#   (300, 304)  a Barracks of player 1, which has no supply at all, trains a Marine (Food for
+#               Thought)
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 60
+cheats
+player 0 terran
+player 1 terran
+unit ghost    0x01 0 300 120 energy=100
+unit dropship 0x0b 0 400 120
+unit academy  0x70 0 688 224
+unit depot    0x6d 0 688 112
+unit rax0     0x6f 0 960 304
+unit rax1     0x6f 1 320 304
+at 8  1 raw 12 10 30 02 00                # Show Me the Money, Medieval Man, Phase Variance, Food
+at 10 0 select ghost
+at 11 0 order 0x73 dropship               # Lockdown
+at 12 0 select academy
+at 13 0 raw 30 00                         # Research Stim Packs
+at 14 0 select rax0
+at 15 0 raw 1f 22 00                      # Train a Medic
+at 16 1 select rax1
+at 17 1 raw 1f 00 00                      # Train a Marine

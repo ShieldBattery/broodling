@@ -103,6 +103,7 @@ impl Recopy for crate::players::Players {
             completed,
             supply_max,
             scores,
+            cheat_flags,
         } = self;
         kinds.clone_from(&src.kinds);
         races.clone_from(&src.races);
@@ -125,6 +126,7 @@ impl Recopy for crate::players::Players {
         completed.recopy(&src.completed);
         supply_max.clone_from(&src.supply_max);
         scores.recopy(&src.scores);
+        *cheat_flags = src.cheat_flags;
     }
 }
 

@@ -143,7 +143,9 @@ impl Game {
             let b = &mut self.units[unit].building;
             let t = b.research_time;
             b.research_time = t.wrapping_sub(1);
-            let done = self.players.tech_researched[p][usize::from(tech)] != 0;
+            // Operation CWAL finishes it at once.
+            let done = self.players.tech_researched[p][usize::from(tech)] != 0
+                || self.cheat(crate::cheats::bit::OPERATION_CWAL);
             if t != 0 && !done {
                 return;
             }
@@ -178,7 +180,8 @@ impl Game {
             b.research_time = t.wrapping_sub(1);
             let target = b.upgrade_level;
             let level = self.players.upgrade_level[p][usize::from(u)];
-            if t != 0 && level < target {
+            // Operation CWAL finishes it at once.
+            if t != 0 && level < target && !self.cheat(crate::cheats::bit::OPERATION_CWAL) {
                 return;
             }
             if level < target && level < self.players.upgrade_max[p][usize::from(u)] {

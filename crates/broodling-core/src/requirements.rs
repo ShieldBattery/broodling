@@ -39,6 +39,8 @@ enum Step {
     End(bool),
 }
 
+use crate::cheats::bit::{MEDIEVAL_MAN, PHASE_VARIANCE};
+
 impl Game {
     /// `check_unit_requirements(t, player, unit)`: whether `unit` may train or
     /// build `t` for `player`.
@@ -108,8 +110,8 @@ impl Game {
     }
 
     /// `check_tech_use_requirements(tech, player, unit)`: owner, completed, not
-    /// disabled, not a hallucination, the tech available to the player, then the techdata use
-    /// program.
+    /// disabled, not a hallucination, the tech available to the player (any tech under Medieval
+    /// Man), then the techdata use program.
     pub(crate) fn check_tech_use_requirements(&mut self, tech: u8, player: u8, unit: Slot) -> bool {
         let u = &self.units[unit];
         let available = self
@@ -117,7 +119,8 @@ impl Game {
             .tech_available
             .get(usize::from(player))
             .and_then(|row| row.get(usize::from(tech)))
-            .is_some_and(|&a| a != 0);
+            .is_some_and(|&a| a != 0)
+            || self.cheat(MEDIEVAL_MAN);
         if u.player != player
             || u.status_flags & status::COMPLETED == 0
             || is_disabled(u)
@@ -138,7 +141,8 @@ impl Game {
 
     /// `check_tech_research_requirements(tech, player, unit)`: bound, owner,
     /// completed, not disabled, available, not being researched, not researched, then the program
-    /// and the hallucination rule.
+    /// and the hallucination rule. Under Medieval Man every tech counts as available and as
+    /// researched, so none can be researched.
     pub(crate) fn check_tech_research_requirements(
         &mut self,
         tech: u8,
@@ -150,10 +154,12 @@ impl Game {
         if t >= techdata::COUNT || !self.unit_may_take(player, unit) {
             return false;
         }
+        let medieval = self.cheat(MEDIEVAL_MAN);
         let pl = &self.players;
-        if pl.tech_available[p][t] == 0
+        if (pl.tech_available[p][t] == 0 && !medieval)
             || pl.researching[p] & (1 << t) != 0
             || pl.tech_researched[p][t] != 0
+            || medieval
         {
             return false;
         }
@@ -262,7 +268,7 @@ impl Game {
                         .and_then(|row| row.get(id))
                         .is_some_and(|&r| r != 0);
                     let lurker = id == 0x0b && self.units[unit].unit_id.0 == 0x67;
-                    Step::Add(i32::from(researched || lurker))
+                    Step::Add(i32::from(researched || lurker || self.cheat(MEDIEVAL_MAN)))
                 }
                 Op::UpgradeLevelJump { .. } if mode == Interpreter::Units => Step::End(false),
                 Op::UpgradeLevelJump { level1, level2 } => {
@@ -313,7 +319,11 @@ impl Game {
         let generic = mode == Interpreter::Generic;
         let landed = u.status_flags & status::GROUNDED_BUILDING != 0;
         match op {
-            Op::Has(x) => Step::Add(self.players.completed.by_type[x.index()][p]),
+            // Modify the Phase Variance counts one more of the type, for unit requirements only.
+            Op::Has(x) => Step::Add(
+                self.players.completed.by_type[x.index()][p]
+                    + i32::from(!generic && self.cheat(PHASE_VARIANCE)),
+            ),
             Op::HasAny(x) => Step::Add(
                 self.players.all.by_type[x.index()][p]
                     + self.players.completed.by_type[x.index()][p],
@@ -335,13 +345,13 @@ impl Game {
             Op::HangarSpace if !generic => test(self.hangar_has_space(unit)),
             Op::HasAddon(x) if !generic => {
                 let a = u.building.addon;
-                test(a.is_some() && self.units[a].unit_id == x)
+                test((a.is_some() && self.units[a].unit_id == x) || self.cheat(PHASE_VARIANCE))
             }
             Op::Burrowed => test(u.status_flags & status::BURROWED != 0),
             Op::AlwaysFail | Op::Never => Step::End(false),
             Op::BroodWar => test(self.brood_war),
             Op::TechResearched(t) if !generic => {
-                test(self.players.tech_researched[p][t.index()] != 0)
+                test(self.players.tech_researched[p][t.index()] != 0 || self.cheat(MEDIEVAL_MAN))
             }
             // `unit_has_eligible_right_click_action`: not a landed building, and
             // an action other than 0 and 3.

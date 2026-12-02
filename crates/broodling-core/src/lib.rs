@@ -7,6 +7,7 @@ pub mod ai;
 pub mod arena;
 pub mod bullet;
 pub mod cadence;
+pub mod cheats;
 mod cloak;
 pub mod collision;
 mod combat;

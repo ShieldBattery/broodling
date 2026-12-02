@@ -4,7 +4,9 @@
 //! map (2)Boxer.scm            # base terrain: a map bundled with the game
 //! seed 0x5eed                 # the game's random seed
 //! end 1400                    # the replay's last frame
+//! cheats                      # the game template allows cheat codes (command 0x12)
 //! player 0 terran             # a human player; every other slot is empty
+//! player 1 zerg computer      # a computer player
 //! tech 0 0x01                 # player 0 has Lockdown researched
 //! upgrade 0 0x05 1            # player 0 starts with level 1 of upgrade 5
 //! settings 0x0e minerals=0 gas=0 time=1   # a unit type's own costs (UNIx), the rest as units.dat
@@ -31,9 +33,13 @@ use crate::triggers::{LocationSpec, TriggerSpec, fields};
 pub struct Scenario {
     pub map: String,
     pub seed: u32,
+    /// The game template allows cheat codes (`cheats`).
+    pub cheats: bool,
     pub end: u32,
     /// Each human player and its race (0 Zerg, 1 Terran, 2 Protoss).
     pub players: Vec<(u8, u8)>,
+    /// The players among them that are computers.
+    pub computers: Vec<u8>,
     /// (player, tech) researched.
     pub techs: Vec<(u8, u8)>,
     /// (player, upgrade, starting level).
@@ -183,6 +189,7 @@ impl Scenario {
         match words[0] {
             "map" => self.map = line["map".len()..].trim().to_string(),
             "seed" => self.seed = number(arg(1)?)?,
+            "cheats" => self.cheats = true,
             // `end` alone closes a trigger; with a frame it is the replay's last frame.
             "end" if words.len() > 1 => self.end = number(arg(1)?)?,
             "player" => {
@@ -191,6 +198,11 @@ impl Scenario {
                     return Err("a player is 0 to 7".into());
                 }
                 self.players.push((p, race(arg(2)?)?));
+                match words.get(3) {
+                    Some(&"computer") => self.computers.push(p),
+                    Some(w) => return Err(format!("`{w}` is not `computer`")),
+                    None => {}
+                }
             }
             "tech" => self.techs.push((number(arg(1)?)?, number(arg(2)?)?)),
             "upgrade" => {

@@ -20,6 +20,11 @@ A third argument to the tool names the folder the base maps are read from; the d
 standard install's `Maps`. Only the bundled maps are used, by file name, so a scenario names no
 file of anyone's.
 
+**Old replays.** The thirteen scenarios captured before `settings` existed wrote `UNIx`'s weapon
+columns as 0; the tool now writes weapons.dat's values there, which no type with its default
+settings reads. Their captured replays (kept in each capture's folder) differ from what the tool
+writes today in those bytes only.
+
 **Captures.** A dump of frame F is taken at step F + 2, so `-ExitFrame` must be at least the last
 frame wanted plus 2.
 
@@ -55,6 +60,15 @@ Locations and triggers are written as `location name left top right bottom`, the
 field=value ...`), and `end`; the fields are in `crates/broodling-scenario/src/triggers.rs`. A
 location's name stands for its number in `location`, and in `param` for the actions that take a
 destination.
+
+**Cheats.** A line `cheats` sets the game template's +0x11 to 1, which is all the game needs
+to run a Cheat command (0x12): `recv_cheat` tests only the template, and under stock playback
+the game is not multiplayer, so the word is applied (`cheats.md`). The command is written raw,
+`raw 12` and the word in four bytes, little-endian. A ShieldBattery-mode capture would ignore it.
+
+**Computer players.** `player <n> <race> computer` makes a computer slot (header type 1, `OWNR`
+5, no storm id). Its units run the computer AI from the start, so a scenario that needs only a
+slot that is not human leaves it without units.
 
 Units are named for the commands. The tool writes the replay once without commands, starts it in
 the engine, and takes each named unit's tag from the unit of its type and owner nearest its
@@ -130,4 +144,11 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 | `doodad-turret` | Set Doodad State on a Missile Turret, whose script has no Disable animation | `scn-doodad-turret` (37 MB, not enrolled): differs from frame 3, where the game runs `iscript.bin` from offset 0 (`map-settings.md` 4); not built |
 | `move-building` | Move Unit of a Command Center (its Comsat left neutral), a Pylon (out of its Cannon's reach) and a Spawning Pool (its old creep receding to 59) | `scn-move-building` (40 MB): 1 to 4, 8 to 10, 57 to 60; matches |
 | `viewer-waits` | Transmission for player 1 and Center View for player 2: endless waits, the actions after them never run | `scn-viewer-waits` (26 MB): 1 to 4, 100, 300; matches |
+| `cheat-grants` | Show Me the Money, Whats Mine Is Mine, Breathe Deep and Something for Nothing: each to both human slots and not to the computer's | `scn-cheat-grants` (54 MB): 7 to 22; matches |
+| `cheat-cwal` | Operation CWAL: an SCV trained, Stim Packs researched, Infantry Weapons upgraded and a Supply Depot built at 16 times the speed | `scn-cheat-cwal` (110 MB): 9 to 20, 30 to 33, 84 to 90, 115 to 127; matches |
+| `cheat-gathering` | The Gathering: a Defensive Matrix from a Vessel with no energy, a Ghost cloaked with none and no upkeep, a Medic healing with none | `scn-cheat-gathering` (68 MB): 8 to 16, 19 to 24, 44 to 48, 60; matches |
+| `cheat-requirements` | Medieval Man (Lockdown cast unresearched; Stim Packs refused to research), Modify the Phase Variance (a Medic with no Academy), Food for Thought (a Marine with no supply) | `scn-cheat-requirements` (76 MB): 8 to 26, 31 to 34, 40; matches |
+| `cheat-vision` | Black Sheep Wall and War Aint: the tile writes when Black Sheep Wall changes, and the skipped reset on refresh frames | `scn-cheat-vision` (93 MB): around 8, 110, 199, 210, 299, 310 and 320; matches |
+| `cheat-results` | Game Over Man undone by Staying Alive at each trigger run; then There Is No Cow Level: player 0 (the local player) wins and player 1 is eliminated (64) | `scn-cheat-results` (57 MB): 1 to 3, 31 to 35, 62 to 66, 94 to 97; matches |
+| `cheat-power` | Power Overwhelming: plague ticks, a stim's cost and a building's burn, all from no player, do nothing; a human's attack still lands | `scn-cheat-power` (90 MB): 6 to 24, 30 to 34, 46 to 50; matches |
 | `ensnare` | Ensnare cast by a Queen on an enemy Zergling: the explosion (23), the tick every 8 frames, the expiry (622) | `scn-ensnare` (107 MB): every frame 10 to 31 and 612 to 624, and 300; matches, after the engine's dispatch of order 0x92 was found missing |

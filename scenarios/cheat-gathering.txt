@@ -1,0 +1,21 @@
+# The Gathering (cheats.md): energy is neither needed nor spent. Three stations, each with no
+# energy: a Science Vessel casts Defensive Matrix on a Marine (300, 120), a Ghost cloaks and keeps
+# its cloak without upkeep (650, 120), and a Medic heals an injured Marine (1000, 300).
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 70
+cheats
+player 0 terran
+tech 0 0x06                               # Defensive Matrix
+tech 0 0x0a                               # Personnel Cloaking
+tech 0 0x22                               # Healing
+unit vessel  0x09 0 300 60 energy=0
+unit marine1 0x00 0 300 150
+unit ghost   0x01 0 650 120 energy=0
+unit medic   0x22 0 1000 240 energy=0
+unit marine2 0x00 0 1000 300 hp=50
+at 8  0 raw 12 00 08 00 00                # The Gathering
+at 10 0 select vessel
+at 11 0 order 0x8d marine1                # Defensive Matrix
+at 12 0 select ghost
+at 13 0 raw 21 00                         # Cloak

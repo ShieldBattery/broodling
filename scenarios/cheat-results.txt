@@ -1,0 +1,19 @@
+# The result cheats (cheats.md): at each trigger run (a preserved Always trigger of player 0
+# makes one every 31 frames) they set the local player's state, which in stock playback is
+# player 0's. With Game Over Man and Staying Alive both on, the defeat is taken back each run;
+# then There Is No Cow Level alone gives player 0 the victory, and player 1, still at 0, the
+# defeat, which eliminates it.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 120
+cheats
+player 0 terran
+player 1 terran
+unit marine0 0x00 0 288 240
+unit marine1 0x00 1 600 240
+trigger 0
+if 22                                     # Always
+do 3                                      # Preserve Trigger
+end
+at 8  0 raw 12 40 01 00 00                # Game Over Man and Staying Alive
+at 40 0 raw 12 80 00 00 00                # There Is No Cow Level

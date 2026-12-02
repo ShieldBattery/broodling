@@ -233,9 +233,10 @@ impl Game {
         match self.units[unit].order_state {
             0 => {
                 // `step_remaining_build_time`.
+                let step = self.build_time_step();
                 let u = &mut self.units[unit];
                 if u.remaining_build_time != 0 {
-                    u.remaining_build_time -= 1;
+                    u.remaining_build_time = u.remaining_build_time.saturating_sub(step);
                     return;
                 }
                 let sprite = u.flingy.sprite;

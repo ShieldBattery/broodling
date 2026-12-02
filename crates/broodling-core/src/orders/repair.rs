@@ -151,7 +151,7 @@ impl Game {
             pl.gas[p] = pl.gas[p].wrapping_sub(g);
             self.units[scv].worker.repair_timer = c;
         }
-        let gain = i32::from(self.units[t].build_gain.0);
+        let gain = i32::from(self.effective_build_gain(self.units[t].build_gain.0));
         self.add_hitpoints(t, gain);
         let u = &self.units[t];
         if u.flingy.hp >= self.unit_hit_points(u.unit_id.index()) {
@@ -176,7 +176,7 @@ impl Game {
         if l == 0 {
             return Some((0, 0, 0xffff));
         }
-        let gain = u32::from(self.units[t].build_gain.0);
+        let gain = u32::from(self.effective_build_gain(self.units[t].build_gain.0));
         let h = self.unit_hit_points(id).wrapping_mul(3);
         let gl = gain.wrapping_mul(l) as i32;
         if gl == 0 || h == 0 {

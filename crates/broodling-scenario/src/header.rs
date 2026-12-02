@@ -11,6 +11,7 @@ const BUILD: u32 = 13515;
 const USE_MAP_SETTINGS: u16 = 0x0a;
 /// Slot types.
 const HUMAN: u8 = 2;
+const COMPUTER: u8 = 1;
 const NONE: u8 = 0;
 /// The storm id of an empty slot: no command's user byte maps to it.
 const NO_STORM_ID: u32 = 0xffff_ffff;
@@ -40,18 +41,28 @@ pub fn header(s: &Scenario, w: u16, h: u16) -> Box<[u8; HEADER_SIZE]> {
     put_str(&mut d[0x48..0x60], "broodling");
     put_str(&mut d[0x61..0x81], "scenario");
     // The game template (`GameTemplate`): Use Map Settings, map default victory, resources and
-    // starting units; fog on, fixed positions, no computers, allies allowed.
+    // starting units; fog on, fixed positions, computers allowed only with a computer player,
+    // allies allowed.
     let t = &mut d[0x81..0xa1];
     t[0..2].copy_from_slice(&USE_MAP_SETTINGS.to_le_bytes());
     t[2..4].copy_from_slice(&1u16.to_le_bytes());
     t[0xb] = 2;
     t[0xd] = 1;
+    t[0xe] = u8::from(!s.computers.is_empty());
     t[0xf] = 1;
+    t[0x11] = u8::from(s.cheats);
     for i in 0..12 {
         let slot = &mut d[0xa1 + i * 0x24..0xa1 + (i + 1) * 0x24];
         slot[0..4].copy_from_slice(&(i as u32).to_le_bytes());
         let player = s.players.iter().find(|&&(p, _)| usize::from(p) == i);
         match player {
+            Some(&(p, race)) if s.computers.contains(&p) => {
+                slot[4..8].copy_from_slice(&NO_STORM_ID.to_le_bytes());
+                slot[8] = COMPUTER;
+                slot[9] = race;
+                slot[10] = 1;
+                put_str(&mut slot[11..0x24], "Computer");
+            }
             Some(&(p, race)) => {
                 slot[4..8].copy_from_slice(&u32::from(p).to_le_bytes());
                 slot[8] = HUMAN;

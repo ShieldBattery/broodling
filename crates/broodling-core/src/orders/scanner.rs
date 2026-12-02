@@ -14,7 +14,7 @@ impl Game {
     pub(super) fn order_scanner_sweep(&mut self, unit: Slot) {
         // `unit_has_insufficient_energy`: energy below the cost, unsigned.
         let cost = self.tech_energy(SCANNER_TECH) << 8;
-        if self.units[unit].energy < cost {
+        if self.lacks_energy(unit, cost) {
             return self.begin_next_queued_or_idle_order(unit);
         }
         // The point is clamped to the sweep's move bounds; the order target is not written.
@@ -26,7 +26,7 @@ impl Game {
         // Completion issues the sweep's idle order 0x8C and moves it to the revealer list.
         self.complete_unit_without_placement(s);
         // `unit_spend_energy`: a plain subtraction, covered by the test above.
-        self.units[unit].energy -= cost;
+        self.spend_energy(unit, cost);
         self.begin_next_queued_or_idle_order(unit);
     }
 

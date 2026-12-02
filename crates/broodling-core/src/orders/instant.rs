@@ -28,7 +28,7 @@ impl Game {
             self.begin_next_queued_or_idle_order(caster);
             return false;
         }
-        if self.units[caster].energy < self.tech_energy(usize::from(tech)) << 8 {
+        if self.lacks_energy(caster, self.tech_energy(usize::from(tech)) << 8) {
             self.begin_next_queued_or_idle_order(caster);
             return false;
         }

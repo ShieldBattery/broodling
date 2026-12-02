@@ -133,7 +133,7 @@ impl Game {
         let (gain, cost) = recharge_step(max.wrapping_sub(shields), self.units[b].energy);
         self.units[unit].shields = shields.wrapping_add(gain).min(max);
         // `unit_spend_energy`; the cost is at most the energy.
-        self.units[b].energy = self.units[b].energy.wrapping_sub(cost as u16);
+        self.spend_energy(b, cost as u16);
         if self.units[unit].shields >= max || self.units[b].energy == 0 {
             if self.units[b].order_target.unit == unit {
                 self.units[b].order_target.unit = Slot::NONE;

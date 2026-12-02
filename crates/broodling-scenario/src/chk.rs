@@ -14,6 +14,7 @@ const UPGRADES: usize = 61;
 const TECHS: usize = 44;
 /// `OWNR` and `SIDE` values.
 const HUMAN: u8 = 6;
+const COMPUTER: u8 = 5;
 const INACTIVE: u8 = 0;
 const NO_RACE: u8 = 7;
 
@@ -63,7 +64,7 @@ pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
     };
     put(b"VER ", &205u16.to_le_bytes());
     put(b"VCOD", last(&base, b"VCOD")?);
-    put(b"OWNR", &per_player(s, HUMAN, INACTIVE));
+    put(b"OWNR", &owners(s));
     put(b"ERA ", last(&base, b"ERA ")?);
     put(b"DIM ", dim);
     put(b"SIDE", &sides(s));
@@ -101,11 +102,15 @@ pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// 12 bytes: `on` for the scenario's players, `off` for every other.
-fn per_player(s: &Scenario, on: u8, off: u8) -> [u8; 12] {
-    let mut v = [off; 12];
+/// `OWNR`: human or computer for the scenario's players, inactive for every other.
+fn owners(s: &Scenario) -> [u8; 12] {
+    let mut v = [INACTIVE; 12];
     for &(p, _) in &s.players {
-        v[usize::from(p)] = on;
+        v[usize::from(p)] = if s.computers.contains(&p) {
+            COMPUTER
+        } else {
+            HUMAN
+        };
     }
     v
 }

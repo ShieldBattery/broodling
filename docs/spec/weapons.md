@@ -212,7 +212,8 @@ roll, no cover: melee ignores Dark Swarm and high ground.
 All values 24.8 fixed, signed 32-bit compares unless noted.
 
 1. Return if the target's hp is 0 or it has unit flag 0x04000000 (invincible).
-2. (Single-player cheat 4 only: damage 0 when the attacking player is not human.)
+2. Power Overwhelming (cheat 0x4, outside multiplayer): damage 0 when the attacking player's
+   slot type is not human (`cheats.md` 2).
 3. Hallucinated target: `d *= 2`.
 4. `d = (acid spores << 8) + d / divisor`, unsigned division; `d = max(d, 0x80)`.
 5. **Defensive matrix** (u16 matrix hp `M`, if not 0): `a = d <= M ? d : M`; `d -= a`;

@@ -206,10 +206,10 @@ impl Game {
                 continue;
             }
             let cost = self.tech_energy(tech) << 8;
-            if u.energy < cost {
+            if self.lacks_energy(unit, cost) {
                 continue;
             }
-            self.units[unit].energy -= cost;
+            self.spend_energy(unit, cost);
             self.set_secondary_order(unit, crate::orders::id::CLOAK);
         }
     }
