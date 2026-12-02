@@ -83,6 +83,8 @@ The built ones, and those built in part:
 | 0D, 0E | attack_prepare, attack_do | | `ai_attack_prepare(p, cx, cy, 1, 0)` (`computer-ai-attacks.md` 1); `attack_do` blocks (1) on 0 |
 | 0F | wait_secure | | town; flag 0x1 clear: block (1) |
 | 10 | capt_expand | | town; `propagate_ai_town_region_coverage(p, 0)` (`computer-ai.md` 6.9); no wait |
+| 11, 34 | build_bunkers, build_turrets | | regions flagged 0x02 (0x10), `computer-ai-placement.md` 5; reports itself (no witness) |
+| 12, 35 | wait_bunkers, wait_turrets | | a region flagged 0x02 (0x10): block (1); reports itself (no witness) |
 | 13..16 | defensebuild_gg, ag, ga, aa | b u | b ≤ 10: b copies of u + 1 into list 0..3 from its first empty slot, to 20 |
 | 17..1A | defenseuse_gg, ag, ga, aa | b u | the same into lists 4..7 |
 | 1B..1E | defenseclear_gg, ag, ga, aa | | **lists k and k + 4** zeroed (k = 0..3): the build list and the use list |
@@ -127,9 +129,7 @@ The built ones, and those built in part:
 | 71+ | | | free the script |
 
 **Not built**, with the game's behaviour as read: 04 `start_areatown` (a town of the player's
-units in the area, at its first town hall); 11
-`build_bunkers`, 12 `wait_bunkers`, 34 `build_turrets`, 35 `wait_turrets` (
-the waits block (1) on 0); 1F `send_suicide` b (attack
+units in the area, at its first town hall); 1F `send_suicide` b (attack
 clear, a suicide attack, region timeout 5); 20 `player_enemy`, 21 `player_ally` (alliance with
 the area's owners); 23 `defaultbuild_off`, 36 `default_build`; 25 `switch_rescue`; 26
 `move_dt`; 28 `fatal_error` (obfuscated); 2A `value_area`; 2D `nuke_rate` b; 2E `max_force` w

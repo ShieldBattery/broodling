@@ -263,3 +263,20 @@ fn a_staging_unit_fulfils_its_force_entry() {
     g.mark_ai_attack_force_unit_fulfilled(0, 0x2a);
     assert_eq!(g.ai().players[0].attack_force[..4], [0x26, 0xe5, 6, 0]);
 }
+
+/// A region flagged for a Turret holds `wait_turrets`, not `wait_bunkers`, and has the oldest
+/// town ask for one at 0x50 as a town building.
+#[test]
+fn a_flagged_region_asks_its_town_for_a_turret() {
+    use super::regions::rflag;
+    let mut g = ai_game();
+    assert!(g.ai_no_region_flagged(0, rflag::TURRET));
+    g.ai_mut().region_mut(0, 2).flags |= rflag::TURRET;
+    assert!(g.ai_no_region_flagged(0, rflag::BUNKER));
+    assert!(!g.ai_no_region_flagged(0, rflag::TURRET));
+    g.ai_town_defences(0, 0);
+    let a = &g.ai().players[0];
+    assert_eq!(a.request_count, 1);
+    let r = a.requests[0];
+    assert_eq!((r.kind, r.id, r.priority), (3, 0x7c, 0x50));
+}

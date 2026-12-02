@@ -80,8 +80,8 @@ Callers: `add_military_ai` (0x9D, a Medic 0xB1) and `unit_ai_military` (0x0E).
 
 1. Nothing unless the unit's record is military with the unit as parent, the unit is not a
    building and is completed, and its order is not 0x6A or 0x96.
-2. In a bunker: `try_unload_unit` and on (not built, "an AI unit leaving a bunker"). Else in
-   order 0x62 or 0x06: nothing.
+2. In a bunker: `try_unload_unit` (0x9C to the unit, `unit-modes.md` 1.4), and on whether or not
+   it left (`aud-2865-f8365`: Marines taken for an attack). Else in order 0x62 or 0x06: nothing.
 3. A sieged tank (0x1E) has its own branch (not built, "a computer sieged tank's military
    order").
 4. Unless a noncombat caster (Science Vessel, Queen, Defiler, High Templar), a record in a
@@ -160,7 +160,8 @@ which the attack training shares): `c` = `R`'s centre, `X` = `R`'s target region
 state 7); the first finder, else the second. A guard (type 1): its unit's pointer cleared,
 `add_military_ai(R, unit, 1)`, the guard's parent cleared (the record stays in its list), the
 strength of the region the unit stands in updated. A military record: moved to `R` (1.3); in a
-bunker, `try_unload_unit` (not built); the old region's strength updated (`computer-ai.md` 6.6,
+bunker, `try_unload_unit` (the military order `add_military_ai` gives, 2 step 2, tried first); the
+old region's strength updated (`computer-ai.md` 6.6,
 which may raise its needs). Found: credit the **requested** type's strength.
 
 **Availability** (`ai_unit_is_available_for_region_assignment(unit, id, exclude_bunkered)`):
@@ -211,7 +212,8 @@ centre; true.
 1. Its own military record, not a building, else nothing.
 2. A Marine or Firebat: among the units the finder returns for its record's region's rectangle,
    standing in that region, the first Bunker of its player it can enter (a Firebat skips one
-   holding a Firebat): immediate 0x5C into it (not built, "a computer unit entering a bunker").
+   holding a Firebat): immediate 0x5C into it (`aud-2076-f6540`). Inside, a hidden unit in
+   0x9C runs Bunker Guard's work behind the gate (`orders.md` 1.7; `aud-4408-f9720`).
 3. `ai_spell_cast(unit, 0)` (`computer-ai-spells.md`): does anything only for Ghost, Science
    Vessel, Battlecruiser, Medic, Queen, Defiler, Corsair, Dark Archon, High Templar and Arbiter
    while the player's spell mark (+0x22D / +0x425) is 0; true ends the turn.

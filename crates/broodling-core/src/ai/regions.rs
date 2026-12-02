@@ -15,7 +15,11 @@ use broodling_rules::generated::units;
 /// AiRegion flags.
 pub(super) mod rflag {
     pub const OWNED: u8 = 0x01;
+    /// Set by `build_bunkers`, taken by the next Bunker a worker places.
+    pub const BUNKER: u8 = 0x02;
     pub const PATROLLED: u8 = 0x04;
+    /// Set by `build_turrets`, taken by the next Missile Turret a worker places.
+    pub const TURRET: u8 = 0x10;
     pub const UNSAFE: u8 = 0x20;
     pub const IMPORTANT: u8 = 0x40;
 }
@@ -155,6 +159,17 @@ impl Game {
 
     /// `ai_player_has_worker_or_building_in_region`.
     pub(super) fn has_worker_or_building(&mut self, p: u8, r: u16) -> bool {
+        self.player_unit_in_region(p, r, |g, u| g.unit_is_worker(u) || g.unit_is_building(u))
+    }
+
+    /// Whether `find_units_in_pathing_region(r)` (the finder's units over the
+    /// region's box, standing in it) holds a unit of player `p` that `test` accepts.
+    pub(super) fn player_unit_in_region(
+        &mut self,
+        p: u8,
+        r: u16,
+        test: impl Fn(&Self, Slot) -> bool,
+    ) -> bool {
         let Some(t) = self.world.terrain() else {
             return false;
         };
@@ -165,12 +180,9 @@ impl Game {
         let mut found = self.query.take();
         self.finder
             .border_query(Rect::new(a.left, a.top, a.right, a.bottom), &mut found);
-        let hit = found.iter().any(|&u| {
-            let unit = &self.units[u];
-            unit.player == p
-                && self.unit_region(u) == r
-                && (self.unit_is_worker(u) || self.unit_is_building(u))
-        });
+        let hit = found
+            .iter()
+            .any(|&u| self.units[u].player == p && self.unit_region(u) == r && test(self, u));
         found.clear();
         self.query.give(found);
         hit

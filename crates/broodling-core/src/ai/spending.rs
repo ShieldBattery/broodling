@@ -136,11 +136,7 @@ impl Game {
         }
         if let Some(&last) = towns[..n].last() {
             self.ai_maintain_supply(p, last);
-            let ai = self.ai();
-            let flags = (1..ai.region_count).fold(0, |f, r| f | ai.region(p as u8, r).flags);
-            if flags & 0x12 != 0 {
-                self.ai_unbuilt("an AI town's bunkers or turrets");
-            }
+            self.ai_town_defences(p, last);
         }
     }
 
@@ -688,8 +684,7 @@ impl Game {
                 None => return false,
             }
         } else if matches!(top.id, 0x7c | 0x7d) {
-            self.ai_unbuilt("placing an AI bunker or turret");
-            return false;
+            self.ai_place_town_defence(w, id, town.position)
         } else {
             let centre = if top.id == 0x83 && town.main_building.is_some() {
                 match self.resource_area_town_hall_position(town.resource_area) {

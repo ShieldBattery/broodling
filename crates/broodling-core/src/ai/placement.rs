@@ -487,6 +487,8 @@ impl Game {
         match n {
             0 => return None,
             1 => return Some(ids[0]),
+            // The game's distance and centre arrays hold 24; a 25th centre has no defined result.
+            25.. => self.ai_unbuilt("an AI choke search past 24 chokes"),
             _ => {}
         }
         let mut centres = [Point::default(); 64];

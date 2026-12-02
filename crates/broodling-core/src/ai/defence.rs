@@ -172,7 +172,7 @@ impl Game {
 
     /// One entry of a defence list read as the game reads it: a full list runs on into the
     /// next. Past the last list, `None`.
-    fn defence_entry(&self, p: usize, list: usize, k: usize) -> Option<u16> {
+    pub(super) fn defence_entry(&self, p: usize, list: usize, k: usize) -> Option<u16> {
         let i = list * 20 + k;
         (i < 160).then(|| self.ai().players[p].defense_units[i / 20][i % 20])
     }
@@ -278,7 +278,7 @@ impl Game {
                 let u = self.ai().military.rec[usize::from(m)].parent;
                 self.move_military(m, (p, r));
                 if self.units[u].status_flags & status::IN_BUNKER != 0 {
-                    self.ai_unbuilt("an AI unit leaving a bunker");
+                    self.try_unload_unit(u);
                 }
                 self.ai_region_update_strength(op, or);
             }

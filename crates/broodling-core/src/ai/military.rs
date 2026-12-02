@@ -281,11 +281,10 @@ impl Game {
         {
             return;
         }
+        // A unit in a bunker tries to leave, and takes the order whether or not it could.
         if flags & status::IN_BUNKER != 0 {
-            self.ai_unbuilt("an AI unit leaving a bunker");
-            return;
-        }
-        if matches!(current, 0x62 | 0x06) {
+            self.try_unload_unit(u);
+        } else if matches!(current, 0x62 | 0x06) {
             return;
         }
         if id == SIEGE_MODE {
@@ -301,7 +300,8 @@ impl Game {
                 AI_HARASS_MOVE
             };
         }
-        if flags & status::LOADED != 0 {
+        let flags = self.units[u].status_flags;
+        if flags & status::LOADED != 0 && flags & status::IN_BUNKER == 0 {
             self.ai_unbuilt("a loaded AI unit's military order");
             return;
         }

@@ -51,6 +51,16 @@ The table is updated with each landing.
   `scn-ai-spells-t`; Lockdown, Irradiate and the Yamato Gun `scn-ai-spells-t2`; Hallucination
   `scn-ai-spells-p`; Disruption Web and Feedback `scn-ai-spells-p2`; Plague, Parasite, Spawn
   Broodlings (and `add_broodling_ai`) and Dark Swarm `scn-ai-spells-z`.
+- Bunkers and Missile Turrets (`computer-ai-placement.md` 5): a worker placing either, the
+  Bunker's choke refresh and region activation, the upkeep's reassignments and requests, Marines
+  and Firebats entering (`unit_ai_military`), leaving by their military order with
+  `try_unload_unit`'s 0x9C, a bunkered unit's hidden 0x9C: the 18 Terran-computer corpus games
+  that stopped at the placement (`corpus-audit`, every dump to their ends); dense
+  `aud-2076-f6540` (placement, entering, upkeep), `aud-1663-f9670` (a Turret), `aud-2865-f8365`
+  (leaving for an attack), `aud-4408-f9720` (hidden 0x9C). Found with them: an attack's
+  hand-over keeps back Science Vessels, Queens, Defilers and High Templar, not Medics
+  (`aud-2865-f9480`, `aud-3404-f9300`), and a Medic with AI searches its player's whole list for
+  a heal target (`spells.md` 2.1, `aud-2076-f10650`).
 
 **Built without a dedicated witness**: the Observer request (no corpus game reaches it while
 exact); the Comsat's turn (a spell cast with no case for it: nothing).
@@ -59,22 +69,23 @@ exact); the Comsat's turn (a spell cast with no case for it: nothing).
 <spell>" for EMP Shockwave, Defensive Matrix, Ensnare, Mind Control, Maelstrom, Stasis Field and
 Recall; "an AI Medic restoring across the map". (`computer-ai-attacks.md` 7): "an AI attack
 region retargeting" (state 9), "an AI attack prepared by air", "a campaign AI's attack region",
-`wait_finishattack`, `quick_attack`. (`computer-ai-abilities.md`): "a computer
+`wait_finishattack`, `quick_attack`. (`computer-ai-placement.md` 5): `build_bunkers`,
+`wait_bunkers`, `build_turrets`, `wait_turrets`, "a campaign AI's bunker upkeep".
+(`computer-ai-abilities.md`): "a computer
 Arbiter's assist", "a computer transport unloading" (Overlord, Dropship, Shuttle), "a computer
 Siege Tank's mode" (the race tail; also a sieged tank's attack), "a computer Nuclear Silo" (the
 silo's turn and Nuke Train's 0x9C), "a trigger ordering a computer guard", "a worker with guard or
 building AI as a repair SCV".
 
-**Marks that remain**, by replays of the computer corpus they stop first (1815 started; 531 stock
-and 1248 ShieldBattery games exact to the end): placing an AI bunker or turret 18,
-`start_ai_expansion_script_for_town` 6, `clear_combatdata` and `send_suicide` 2 each, then single
-replays: an AI meld, an AI town's units migrating, an AI's supply with a disabled unit, an AI's
-transport requests, `junkyard_dog`, `rush`, scoring a loaded transport as an AI target,
-`start_areatown`. Of the attacks' own marks only "an AI attack prepared by air" is reached at all
-(one replay, after another mark); of the abilities' only "a computer Arbiter's assist" (one
-replay, after another mark); no spell mark is reached. The fifteen replays the spell cast stopped
-first now stop later: one runs to its end (`corpus-audit/c4418`, its Psionic Storm), the rest at
-the bunker or turret placement and the other marks above.
+**Marks that remain**, by replays of the computer corpus they stop first (1815 started; 534 stock
+and 1262 ShieldBattery games exact to the end): `start_ai_expansion_script_for_town` 6,
+`clear_combatdata`, `rush` and `send_suicide` 2 each, then single replays: an AI meld, an AI
+town's units migrating, an AI's supply with a disabled unit, an AI's transport requests,
+`junkyard_dog`, scoring a loaded transport as an AI target, `start_areatown`. Of the attacks' own
+marks only "an AI attack prepared by air" is reached at all (one replay, after another mark); of
+the abilities' only "a computer Arbiter's assist" (one replay, after another mark); no spell or
+bunker mark is reached. Of the 18 replays the bunker or turret placement stopped first, 17 run to
+their ends and one stops at `rush`.
 
 ## 2. Not built
 
@@ -88,15 +99,15 @@ name of `computer-ai-scripts.md` 5.4).
 - **Regions**: "scoring a loaded transport as an AI target".
 - **Spending**: "an AI defence pass crediting nothing"; "an AI defence list past its end"; "an AI's
   transport requests" (a Terran with a Control Tower or a Protoss, without `transports_off`, that
-  would ask for Dropships or Shuttles; its Observers are built); "an AI town's bunkers or turrets";
-  "an AI's supply with a disabled unit"; "a rich AI producer's request"; "an AI meld" (an Archon or
-  Dark Archon request); "a morph request without a region"; "placing an AI bunker or turret"; "a
-  town hall position without a resource area"; `start_ai_expansion_script_for_town` (a trigger
+  would ask for Dropships or Shuttles; its Observers are built); "an AI's supply with a disabled
+  unit"; "a rich AI producer's request"; "an AI meld" (an Archon or Dark Archon request); "a morph
+  request without a region"; "a town hall position without a resource area"; "an AI choke search
+  past 24 chokes" (`computer-ai-placement.md` 5); `start_ai_expansion_script_for_town` (a trigger
   while `panic` is set).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard",
-  "a trained unit's producer without building AI", "a military request without a region", "an
-  AI unit leaving a bunker", "a computer sieged tank's military order", "a loaded AI unit's
-  military order", "a computer unit entering a bunker", "an AI casting Nuclear Strike", "an AI unit
+  "a trained unit's producer without building AI", "a military request without a region", "a
+  computer sieged tank's military order", "a loaded AI unit's military order" (outside a
+  bunker), "an AI casting Nuclear Strike", "an AI unit
   waiting for a transport retargeting", "a computer Wraith scoring a detector", "an AI harass move's slowest unit" (flag 0x20), "a
   computer transport hit while loaded", "an AI requesting detection".
 - **Unit AI**: "an AI town's units migrating"

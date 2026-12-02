@@ -1,6 +1,7 @@
 //! The opcodes of `step_ai_script` (`computer-ai.md` 3.3), each reading its
 //! operands as the game does. Jumps store their target in the position.
 
+use super::regions::rflag;
 use super::scripts::{Cursor, Flow, OPCODE_NAMES, PastEnd, flag as sflag};
 use super::{NONE, flag};
 use crate::finder::Rect;
@@ -187,6 +188,26 @@ impl Game {
                     Flow::Block(1)
                 } else {
                     Flow::Next
+                }
+            }
+            0x11 | 0x34 => {
+                // build_bunkers, build_turrets: built, without a witness.
+                self.ai_unbuilt(OPCODE_NAMES[usize::from(op)]);
+                self.mark_ai_regions_missing(rec.player as u8, op == 0x11);
+                Flow::Next
+            }
+            0x12 | 0x35 => {
+                // wait_bunkers, wait_turrets: built, without a witness.
+                self.ai_unbuilt(OPCODE_NAMES[usize::from(op)]);
+                let bit = if op == 0x12 {
+                    rflag::BUNKER
+                } else {
+                    rflag::TURRET
+                };
+                if self.ai_no_region_flagged(rec.player as u8, bit) {
+                    Flow::Next
+                } else {
+                    Flow::Block(1)
                 }
             }
             0x13..=0x1a => {

@@ -207,7 +207,8 @@ Each player has an array of `AiRegion`, one per pathing region (`ai_regions`, ei
 | military list {array, head} | 0x2C, 0x30 | 0x40, 0x48 | |
 
 Region flags: 0x01 owned, 0x02 bunker wanted, 0x04 patrolled this cycle (set by the patrol
-choice, cleared at every region step), 0x10 turret wanted, 0x20 unsafe (cleared by every state
+choice, cleared at every region step), 0x10 turret wanted (0x02 and 0x10:
+`computer-ai-placement.md` 5), 0x20 unsafe (cleared by every state
 change; its setter is not traced), 0x40 important (needed strengths do not decay).
 
 `reset_ai_regions(false)` allocates 2500 entries per player, each `{id, player}`
@@ -244,8 +245,8 @@ matched only once it did. The transport fetch a failed query leads to is not bui
 
 The choke list is one list for all players, a scratch that persists between its writers
 (`activate_ai_regions_around_town`, `ai_calculate_chokes_for_placement`) and its reader
-(`select_ai_choke_region_needing_defense`). The engine bounds it at 64 ids *(inferred bound;
-the reader's local arrays hold 24)*.
+(`select_ai_choke_region_needing_defense`). The engine bounds it at 64 ids *(inferred bound)*; the
+reader's arrays hold 24, and more has no defined result (`computer-ai-placement.md` 5).
 
 ### 2.6 The resource area table
 
@@ -748,8 +749,6 @@ Section 2 of the scoping was written before these readings; its text is correcte
 - Which game templates carry a restriction byte other than 1 or 3 and so skip the melee scripts
   in a game that does not use map settings.
 - The setter of player flag 0x4 (region flag 0x20's: `computer-ai-military.md` 7.2).
-- Whether the choke list's 24-entry reader arrays (`select_ai_choke_region_needing_defense`)
-  ever see more than 24 chokes; the engine keeps 64.
 - `ai_target_expansion` past its first test, `find_enemy_expansion_attack_regions`,
   `set_ai_attack_region`, and states 1, 2, 8, 9 of the region step.
 - The reachability cache's sources are never reset by a game's start; taken as 0, as in a fresh

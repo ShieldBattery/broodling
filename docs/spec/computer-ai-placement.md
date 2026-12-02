@@ -105,3 +105,52 @@ before those margins stay; undone if empty.
 
 The masks, the corridor table and the arithmetic are in `ai/placement/grid.rs`; the per-building
 table of which steps apply is the scratch reading's (r8 5) and follows from the list above.
+
+## 5. Bunkers and Missile Turrets
+
+Code: `ai/bunkers.rs`. Witnessed: the Bunker's and Turret's placement and the upkeep in 18
+Terran-computer games of the corpus (`corpus-audit`; dense: `aud-2076-f6540`, `aud-1663-f9670`,
+`aud-2865-f8365`, `aud-4408-f9720`). The region flags are set only by the opcodes, which no melee
+script uses; they report by name.
+
+**Flags.** `build_bunkers` (0x11) and `build_turrets` (0x34): in region
+order from 1, each owned region (flag 0x01) without the player's Bunker (Missile Turret) among
+the units `find_units_in_pathing_region` (the finder over the region's box, then the
+region test) returns gets flag 0x02 (0x10); a Bunker's region must also hold the player's worker
+or building (`ai_player_has_worker_or_building_in_region`). At most three Bunker regions and six
+Turret regions are flagged per opcode. `wait_bunkers` (0x12) and `wait_turrets` (0x35) block (1)
+while any region from 1 carries the flag.
+
+**Requests.** The tail of `step_ai_towns` on the oldest town (`computer-ai-towns.md` 2.4), after
+`ai_maintain_supply`: `ai_maintain_bunkers`, then
+`ai_request_missile_turret_if_needed`. Each asks once through the town
+(`ai_enqueue_town_spending_request`, kind 3) at 0x50 for a Bunker (Turret) while any region
+carries flag 0x02 (0x10).
+
+**The upkeep**, the rest of `ai_maintain_bunkers`, every turn: over the player's unit list, each
+Bunker not removed or dying, completed and with room (`transport_has_free_space`: the space its
+slots' units require below its space provided) takes a Firebat when `defenseuse_gg` lists one
+(`ai_defensebuild_gg_contains_unit` reads list 4 up to its first 0), none is inside
+and the completed Firebats are fewer than the completed Bunkers; else a Marine when the list
+holds one; else the walk ends. Priority 0x64, or 0x14 for a campaign AI (flag 0x20) whose Bunker
+holds someone (reporting "a campaign AI's bunker upkeep"). Then `ai_add_military_to_region(the
+Bunker's region, type, priority)` (`computer-ai-military.md` 3.5): found, the walk goes on; else
+`ai_request_unit(p, that region, type, priority, 1, 1)`, and at 0x64 the walk ends. So a melee AI
+asks for at most one unit a turn. The Marines go in by `unit_ai_military`'s Bunker search
+(`computer-ai-military.md` 4.3).
+
+**Placement.** `ai_worker_try_start_town_building` (`computer-ai-towns.md` 2.11), for a Bunker:
+the centre of the first region from 1 with flag 0x02, the flag cleared
+(`take_ai_bunker_region_position`), else the town's position; the choke list rebuilt
+from that point's region with one choke per enemy (`ai_calculate_chokes_for_placement(p, r, 1)`,
+4.2); then `ai_place_building_near(worker, 0x7D, centre, remember, 0x40)`, aiming at the choke
+region 4.2 picks. Placed, the result's region is activated as important
+(`activate_ai_region_for_player(p, r, 1)`, `computer-ai.md` 6.2) before the request completes. A
+Missile Turret the same with flag 0x10 (`take_ai_turret_region_position`), without
+the choke refresh or the activation, at radius 0x28 (4.1). The flag is taken whether or not the
+search succeeds; failing, the request is discarded as for any building.
+
+**More than 24 chokes.** `select_ai_choke_region_needing_defense` keeps distances and centres for
+24 chokes, and a 25th has no defined result. The engine reports "an AI choke search past 24
+chokes". A Bunker's refresh makes one choke per enemy; a Creep Colony's (four each) or a town's
+activation could make more.

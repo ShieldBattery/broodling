@@ -218,8 +218,8 @@ geyser asks at **0x50** when the worker count has reached the limit or 15 and th
 minerals.
 
 After the towns: if a town was over its limit and there is more than one town, a transfer of one
-worker into each town with a completed main building under its limit (2.13). Then **on the oldest town**: `ai_maintain_supply` (2.7), and the bunker and turret
-requests of regions flagged 0x02 or 0x10 (not built).
+worker into each town with a completed main building under its limit (2.13). Then **on the oldest town**: `ai_maintain_supply` (2.7), then the Bunker upkeep
+and the Bunker and Turret requests of regions flagged 0x02 or 0x10 (`computer-ai-placement.md` 5).
 
 ### 2.5 The heap
 
@@ -425,7 +425,8 @@ requirements (any failure) and affordability must pass. The position:
 
 - **the race's gas building**: the first raw geyser among the town's gas slots, at its position,
   with no search; none: nothing;
-- Bunker or Missile Turret: not built;
+- Bunker or Missile Turret: a flagged region's centre or the town's position
+  (`computer-ai-placement.md` 5);
 - **a Hatchery for a town that has a main building**: the search centred on
   `get_resource_area_town_hall_position` (`computer-ai-placement.md` 4.3); a town with no resource area: not built;
 - **anything else**: the search centred on the town's position, first refreshing the choke list

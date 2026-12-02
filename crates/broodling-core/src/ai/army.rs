@@ -15,6 +15,7 @@ const MARINE: u16 = 0x00;
 const FIREBAT: u16 = 0x20;
 const BUNKER: u16 = 0x7d;
 const LURKER: u16 = 0x67;
+const ENTER_TRANSPORT: OrderId = OrderId(0x5c);
 
 impl Game {
     /// The Medic's 0x9C turn, before the test for AI: a Medic whose military region is idle
@@ -100,8 +101,10 @@ impl Game {
         }
         let (p, r) = rec.region;
         let id = self.units[u].unit_id.0;
-        if matches!(id, MARINE | FIREBAT) && self.bunker_to_enter(u, r).is_some() {
-            self.ai_unbuilt("a computer unit entering a bunker");
+        if matches!(id, MARINE | FIREBAT)
+            && let Some(b) = self.bunker_to_enter(u, r)
+        {
+            self.issue_immediate_order_targeting(u, ENTER_TRANSPORT, b);
             return;
         }
         if self.ai_spell_cast(u, false) {
