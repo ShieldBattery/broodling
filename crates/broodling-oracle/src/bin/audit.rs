@@ -4,12 +4,14 @@
 //!
 //! Prints the dump frame the engine matches through, the first differing dump with its classes
 //! and a few of its differences, how many dumps differ and whether the last one is equal again,
-//! and the engine's first departure from the exact contract. `--log` also prints every dump's
-//! line, `--stop-after` stops that many dumps after the first difference. The last line is
-//! `result <outcome>` and `key=value` fields, for scripts (`tools/audit.ps1`); the outcome is
-//! `matched` (every dump equal, the run exact), `diverged` (a dump differs while the run is
-//! still exact), `unbuilt` (the run left the contract, reaching a path the engine does not build
-//! yet, before any dump differed) or `empty`.
+//! and the engine's first departure from the exact contract, then the map's terrain (tile
+//! flags, region table, contours) against the `init` and static dumps, which the state
+//! comparison does not hold; a terrain difference is a difference at frame 0. `--log` also
+//! prints every dump's line, `--stop-after` stops that many dumps after the first difference.
+//! The last line is `result <outcome>` and `key=value` fields, for scripts (`tools/audit.ps1`);
+//! the outcome is `matched` (every dump equal, the run exact), `diverged` (a dump differs
+//! while the run is still exact), `unbuilt` (the run left the contract, reaching a path the
+//! engine does not build yet, before any dump differed) or `empty`.
 //! The exit code is 0 for `matched`, 1 for `diverged` or `unbuilt`, 2 for an error.
 
 use broodling_oracle::captures::{Capture, PlaybackMode};
@@ -106,24 +108,63 @@ fn audit() -> Result<bool, String> {
             .as_deref()
             .unwrap_or("none, the run stayed exact")
     );
+    let terrain = terrain_differences(&cap);
+    let (terrain_field, terrain_classes) = match &terrain {
+        None => {
+            println!("terrain at init: not captured");
+            ("-", Vec::new())
+        }
+        Some(Err(e)) => {
+            println!("terrain at init: {e}");
+            ("error", Vec::new())
+        }
+        Some(Ok(d)) if d.is_empty() => {
+            println!("terrain at init: equal (tile flags, regions, contours)");
+            ("equal", Vec::new())
+        }
+        Some(Ok(d)) => {
+            println!("terrain at init: differs");
+            for (_, line) in d {
+                println!("    {line}");
+            }
+            let mut classes: Vec<&str> = d.iter().map(|(c, _)| *c).collect();
+            classes.dedup();
+            ("differs", classes)
+        }
+    };
+    // Terrain is fixed from the start, so a difference there is a difference at frame 0
+    // whatever the run did.
     let outcome = match &out.first_diff {
+        _ if !terrain_classes.is_empty() => "diverged",
         Some(_) if out.exact_at_first_diff => "diverged",
         Some(_) => "unbuilt",
         None if out.inexact.is_some() => "unbuilt",
         None => "matched",
     };
-    let classes: Vec<&str> = out.first_diff.as_ref().map_or(Vec::new(), |d| {
+    let mut classes: Vec<&str> = terrain_classes;
+    classes.extend(out.first_diff.as_ref().map_or(Vec::new(), |d| {
         d.failing
             .iter()
             .map(|f| f.split(" (").next().unwrap_or(f))
             .collect()
-    });
+    }));
+    let first_diff = if classes.len() > out.first_diff.as_ref().map_or(0, |d| d.failing.len()) {
+        Some(0)
+    } else {
+        out.first_diff.as_ref().map(|d| d.frame)
+    };
+    let matched_through = if first_diff == Some(0) {
+        None
+    } else {
+        out.matched_through
+    };
     let opt = |v: Option<u32>| v.map_or("-".to_string(), |f| f.to_string());
     println!(
         "result {outcome} matched_through={} first_diff={} classes={} inexact_frame={} \
-         dumps={} differing={} last={last} last_equal={last_equal} frames={}",
-        opt(out.matched_through),
-        opt(out.first_diff.as_ref().map(|d| d.frame)),
+         dumps={} differing={} last={last} last_equal={last_equal} frames={} \
+         terrain={terrain_field}",
+        opt(matched_through),
+        opt(first_diff),
         if classes.is_empty() {
             "-".to_string()
         } else {
@@ -135,4 +176,26 @@ fn audit() -> Result<bool, String> {
         out.replay_frames
     );
     Ok(outcome == "matched")
+}
+
+/// The map's terrain against the capture's `init` and static dumps (`broodling_oracle::terrain`:
+/// tile flags, the region table and the contours), which the state comparison does not hold.
+/// `None` when the capture has no such dumps; each difference with its class.
+fn terrain_differences(cap: &Capture) -> Option<Result<Vec<(&'static str, String)>, String>> {
+    let has = |stem: &str| cap.dumps.join(format!("{stem}.bin")).is_file();
+    if !has("state-f000000-s000000-b0-init") || !has("static-f000000-s000000-b0-init") {
+        return None;
+    }
+    Some(
+        broodling_oracle::terrain::check(&cap.dumps, &cap.replay).map(|c| {
+            [
+                ("terrain.tiles", &c.tiles),
+                ("terrain.regions", &c.regions),
+                ("terrain.contours", &c.contours),
+            ]
+            .into_iter()
+            .flat_map(|(class, m)| m.lines.iter().map(move |l| (class, l.clone())))
+            .collect()
+        }),
+    )
 }
