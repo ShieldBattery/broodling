@@ -511,6 +511,15 @@ impl Game {
             pl.gas[p] = pl.gas[p].wrapping_add(n);
             pl.cumulative_gas[p] = pl.cumulative_gas[p].wrapping_add(n);
         }
+        // `add_ai_available_resources`: the deposit joins this turn's AI budget,
+        // whoever the player.
+        if let Some(a) = self.ai.as_deref_mut().and_then(|a| a.players.get_mut(p)) {
+            if k.cargo_flags & 0x2 != 0 {
+                a.minerals_available = a.minerals_available.wrapping_add(n);
+            } else if k.cargo_flags & 0x1 != 0 {
+                a.gas_available = a.gas_available.wrapping_add(n);
+            }
+        }
         let k = &mut self.units[w].worker;
         k.cargo_flags = 0;
         k.carried_resources = 0;

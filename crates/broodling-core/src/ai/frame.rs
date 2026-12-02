@@ -154,10 +154,13 @@ impl Game {
         }
     }
 
-    /// `ai_target_expansion`.
+    /// `ai_target_expansion`: nothing until a script has armed an expansion
+    /// attack (`set_attacks` and `target_expansion`).
     fn ai_target_expansion(&mut self, p: u8) {
-        let _ = p;
-        self.ai_unbuilt("ai_target_expansion");
+        let a = &self.ai().players[usize::from(p)];
+        if a.unk_attack != 0 && a.flags & 0x800 != 0 {
+            self.ai_unbuilt("ai_target_expansion");
+        }
     }
 
     /// `ai_spend_money`: the turn of the next player, if it is a started
@@ -171,7 +174,7 @@ impl Game {
         {
             return;
         }
-        self.ai_unbuilt("ai_spend_money");
+        self.ai_spend_turn(p);
     }
 
     /// `step_ai_expansion_planner`: the next player's towns, if it has any.
@@ -182,7 +185,7 @@ impl Game {
         if self.ai().town_lists[p] == super::NONE {
             return;
         }
-        self.ai_unbuilt("step_ai_expansion_planner");
+        self.ai_expansion_turn(p);
     }
 
     /// `step_resource_area_statistics` (`gathering.md` 2.5): every 451 frames.

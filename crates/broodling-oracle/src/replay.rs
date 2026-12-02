@@ -236,7 +236,13 @@ pub fn run(
                 continue;
             }
             for x in diffs.iter().take(4) {
-                let cut = |s: &str| s.chars().take(200).collect::<String>();
+                // `BROODLING_WIDE=1` prints each value whole.
+                let wide = std::env::var_os("BROODLING_WIDE").is_some();
+                let cut = |s: &str| {
+                    s.chars()
+                        .take(if wide { usize::MAX } else { 200 })
+                        .collect::<String>()
+                };
                 say!(
                     log,
                     "    {class} {}: game {}, engine {}",

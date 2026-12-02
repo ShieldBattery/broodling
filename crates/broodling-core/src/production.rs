@@ -384,7 +384,7 @@ impl Game {
 
     /// `cancel_queued_unit(unit, k)`: the child in production is cancelled for
     /// slot 0, else a non-building type is refunded in full; then the queue closes up.
-    fn cancel_queued_unit(&mut self, unit: Slot, k: usize) {
+    pub(crate) fn cancel_queued_unit(&mut self, unit: Slot, k: usize) {
         let u = &self.units[unit];
         let cur = usize::from(u.current_build_slot);
         let t = u.build_queue[(cur + k) % 5];
@@ -402,14 +402,16 @@ impl Game {
             pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(minerals));
             pl.gas[p] = pl.gas[p].wrapping_add(u32::from(gas));
         }
-        // The shift: close up from the cancelled slot, at most 4 - k times.
-        let q = &mut self.units[unit].build_queue;
+        // The shift: close up from the cancelled slot, at most 4 - k times. A
+        // computer producer's per-slot AI metadata moves with its entries.
         let mut i = k;
-        while i < 4 && q[(cur + i) % 5] != NO_UNIT {
+        while i < 4 && self.units[unit].build_queue[(cur + i) % 5] != NO_UNIT {
+            let q = &mut self.units[unit].build_queue;
             q[(cur + i) % 5] = q[(cur + i + 1) % 5];
+            self.copy_extended_build_queue_slot(unit, cur + i, cur + i + 1);
             i += 1;
         }
-        q[(cur + i) % 5] = NO_UNIT;
+        self.units[unit].build_queue[(cur + i) % 5] = NO_UNIT;
     }
 
     /// Back to state 0 with no target.

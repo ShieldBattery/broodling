@@ -71,6 +71,50 @@ fn state(c: &mut Comparison, t: &AiState, o: &AiState) {
                 *q = Default::default();
             }
         }
+        c.check(
+            "ai.player budget",
+            &at,
+            (
+                tp.mineral_need,
+                tp.gas_need,
+                tp.supply_need,
+                tp.minerals_available,
+                tp.gas_available,
+                tp.supply_available,
+            ),
+            (
+                op.mineral_need,
+                op.gas_need,
+                op.supply_need,
+                op.minerals_available,
+                op.gas_available,
+                op.supply_available,
+            ),
+        );
+        c.check(
+            "ai.player heap",
+            &at,
+            &tp.requests[..usize::from(tp.request_count)],
+            &op.requests[..usize::from(op.request_count)],
+        );
+        c.check(
+            "ai.player flags",
+            &at,
+            (
+                tp.flags,
+                tp.placement_failed,
+                tp.train_unit_id,
+                tp.cooldowns,
+                tp.defense_priority_base,
+            ),
+            (
+                op.flags,
+                op.placement_failed,
+                op.train_unit_id,
+                op.cooldowns,
+                op.defense_priority_base,
+            ),
+        );
         c.check("ai.player", &at, tp, op);
         records(
             c,

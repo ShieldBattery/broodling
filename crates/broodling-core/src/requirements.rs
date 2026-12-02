@@ -46,16 +46,30 @@ impl Game {
         let u = &self.units[unit];
         let p = usize::from(player);
         let slot4 = u.build_queue[(usize::from(u.current_build_slot) + 4) % 5];
-        if t.0 >= NONE_TYPE
-            || u.player != player
-            || u.status_flags & status::COMPLETED == 0
-            || is_disabled(u)
-            || self.players.unit_available[p][t.index()] == 0
-            || slot4 <= LAST_UNIT
-            || u.status_flags & status::HALLUCINATION != 0
-        {
+        // The error codes are the computer AI's (`computer-ai.md` 4.3); their order among
+        // these tests is inferred.
+        let refused = if t.0 >= NONE_TYPE {
+            Some(0x10)
+        } else if u.player != player {
+            Some(1)
+        } else if u.status_flags & status::COMPLETED == 0 {
+            Some(0x14)
+        } else if is_disabled(u) {
+            Some(0xa)
+        } else if self.players.unit_available[p][t.index()] == 0 {
+            Some(2)
+        } else if slot4 <= LAST_UNIT {
+            Some(3)
+        } else if u.status_flags & status::HALLUCINATION != 0 {
+            Some(0x16)
+        } else {
+            None
+        };
+        if let Some(e) = refused {
+            self.requirement_error = e;
             return false;
         }
+        self.requirement_error = 0;
         self.run_program(&UNITS, t.index(), Interpreter::Units, player, unit)
             .0
     }
@@ -187,6 +201,7 @@ impl Game {
         unit: Slot,
     ) -> (bool, bool) {
         let Some(start) = programs.start(id) else {
+            self.requirement_error = 0x17;
             return (false, false);
         };
         let ops = programs.ops();
@@ -196,6 +211,8 @@ impl Game {
         let mut pending = false;
         let mut unmatched = true;
         let mut allow_hallucination = false;
+        // The error a failing group leaves: a missing unit, unless a later op says otherwise.
+        let mut group_error = 8;
         let mut i = start;
         loop {
             let Some(&op) = ops.get(i) else {
@@ -206,7 +223,12 @@ impl Game {
             let step = match op {
                 // The record's end, reached after a group ended (or at once for an empty
                 // record): a pending current-unit mismatch fails the units interpreter here.
-                Op::End => return (!pending, allow_hallucination),
+                Op::End => {
+                    if pending {
+                        self.requirement_error = 0x19;
+                    }
+                    return (!pending, allow_hallucination);
+                }
                 Op::Or => continue,
                 Op::AllowHallucination if mode == Interpreter::Generic => {
                     allow_hallucination = true;
@@ -255,8 +277,18 @@ impl Game {
                 op => self.requirement_op(op, mode, player, unit),
             };
             match step {
-                Step::End(passed) => return (passed, allow_hallucination),
-                Step::Add(n) => sum += n,
+                Step::End(passed) => {
+                    if !passed {
+                        self.requirement_error = op_error(op);
+                    }
+                    return (passed, allow_hallucination);
+                }
+                Step::Add(n) => {
+                    if !matches!(op, Op::Has(_) | Op::HasAny(_)) && n == 0 {
+                        group_error = op_error(op);
+                    }
+                    sum += n;
+                }
             }
             // An op followed by Or joins the next one's group; any other ends its group.
             if ops.get(i) == Some(&Op::Or) {
@@ -264,10 +296,12 @@ impl Game {
                 continue;
             }
             if (mode == Interpreter::Generic && pending) || (sum == 0 && fail_if_empty) {
+                self.requirement_error = if pending { 0x19 } else { group_error };
                 return (false, allow_hallucination);
             }
             sum = 0;
             fail_if_empty = true;
+            group_error = 8;
         }
     }
 
@@ -368,6 +402,28 @@ impl Game {
         u.build_queue[usize::from(u.current_build_slot) % 5] != NONE_TYPE
             || u.building.tech != NO_TECH
             || u.building.upgrade != NO_UPGRADE
+    }
+}
+
+/// The error code a failing op leaves *(inferred from the code table, `computer-ai.md` 4.3)*.
+fn op_error(op: Op) -> u8 {
+    match op {
+        Op::Has(_) | Op::HasAny(_) => 8,
+        Op::CurrentUnitIs(_) => 0x19,
+        Op::Landed | Op::LandedGeneric | Op::Lifted | Op::NotLanded => 7,
+        Op::Idle
+        | Op::NotConstructing
+        | Op::NotResearching
+        | Op::NotUpgrading
+        | Op::NotScvConstructing
+        | Op::NotBurrowed
+        | Op::Burrowed => 5,
+        Op::HasAddon(_) | Op::NoAddon => 4,
+        Op::HangarSpace | Op::NoNuke | Op::NoUnitLink => 3,
+        Op::TechResearched(_) | Op::CheckedTechResearched => 9,
+        Op::AlwaysFail | Op::Never => 0x17,
+        Op::BroodWar => 0x1a,
+        _ => 0,
     }
 }
 

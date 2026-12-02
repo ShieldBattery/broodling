@@ -7,7 +7,10 @@
 
 mod chokes;
 mod frame;
+mod heap;
 mod ops;
+mod placement;
+mod planner;
 pub mod pool;
 mod regions;
 pub mod scripts;

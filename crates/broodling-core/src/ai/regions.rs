@@ -29,6 +29,16 @@ const TOWN_HALLS: [u16; 3] = [0x83, 0x6a, 0x9a];
 /// The most choke regions the global list keeps *(inferred bound)*.
 const MAX_CHOKES: usize = 64;
 
+/// Appends regions to the global choke list, skipping those already in it.
+pub(super) fn add_chokes(g: &mut Game, found: &[u16]) {
+    let list = &mut g.ai_mut().chokes;
+    for &r in found {
+        if !list.contains(&r) && list.len() < MAX_CHOKES {
+            list.push(r);
+        }
+    }
+}
+
 impl Game {
     fn campaign(&self, p: u8) -> bool {
         self.ai().players[usize::from(p)].flags & flag::CAMPAIGN != 0
@@ -217,8 +227,14 @@ impl Game {
 
     /// The choke regions between region `s` and each enemy's unit nearest `at`, for every
     /// enemy slot in order: `get_choke_point_regions` with the longest route index from 2 to
-    /// 6 until one finds any. `each` sees each enemy's chokes.
-    fn enemy_chokes(&mut self, p: u8, s: u16, at: Point, mut each: impl FnMut(&mut Self, &[u16])) {
+    /// 6 until one finds any, and no more than `max`. `each` sees each enemy's chokes.
+    pub(super) fn enemy_chokes(
+        &mut self,
+        p: u8,
+        (s, at): (u16, Point),
+        max: usize,
+        mut each: impl FnMut(&mut Self, &[u16]),
+    ) {
         for i in 0..PLAYERS as u8 {
             if self.players.alliances[usize::from(p)][usize::from(i)] != 0 {
                 continue;
@@ -243,7 +259,7 @@ impl Game {
                     k,
                     2,
                 );
-                if c.count != 0 {
+                if c.count != 0 && c.count <= max {
                     let found = c.regions;
                     each(self, &found[..c.count]);
                     break;
@@ -259,14 +275,7 @@ impl Game {
         let s = self.region_at_point(Point { x, y });
         let centre = self.region_centre(s);
         self.ai_mut().chokes.clear();
-        self.enemy_chokes(p, s, centre, |g, found| {
-            let list = &mut g.ai_mut().chokes;
-            for &r in found {
-                if !list.contains(&r) && list.len() < MAX_CHOKES {
-                    list.push(r);
-                }
-            }
-        });
+        self.enemy_chokes(p, (s, centre), usize::MAX, add_chokes);
         let max = if self.ai().chokes.is_empty() {
             2
         } else {
@@ -301,7 +310,7 @@ impl Game {
     /// nearest the town itself; each still in state 0 becomes state 4, owned and important.
     pub(super) fn initialize_ai_town_choke_regions(&mut self, p: u8, x: i16, y: i16) {
         let s = self.region_at_point(Point { x, y });
-        self.enemy_chokes(p, s, Point { x, y }, |g, found| {
+        self.enemy_chokes(p, (s, Point { x, y }), usize::MAX, |g, found| {
             for &r in found {
                 if g.ai().region(p, r).state != 0 {
                     continue;

@@ -262,6 +262,9 @@ pub struct Game {
     pub held: crate::held::Held,
     /// The pylons whose power has started (`construction.md` 1.1.4).
     pub(crate) pylons: crate::power::Pylons,
+    /// The last unit requirement check's error code (`dat_requirement_error`),
+    /// which the computer AI reads to decide whether a failed request is dropped.
+    pub(crate) requirement_error: u8,
 }
 
 impl Game {
@@ -324,6 +327,7 @@ impl Game {
             pylon_refresh: false,
             held: crate::held::Held::default(),
             pylons: crate::power::Pylons::new(l.units as usize),
+            requirement_error: 0,
         }
     }
 
@@ -544,6 +548,7 @@ impl crate::recopy::Recopy for Game {
             pylon_refresh,
             held,
             pylons,
+            requirement_error,
         } = self;
         // The rules overrides are the map's, the same in every copy of one set-up. The query
         // buffers and the path searcher are scratch, emptied after every use, so a
@@ -599,6 +604,7 @@ impl crate::recopy::Recopy for Game {
         pylon_refresh.clone_from(&src.pylon_refresh);
         held.recopy(&src.held);
         pylons.recopy(&src.pylons);
+        *requirement_error = src.requirement_error;
     }
 
     fn reserve_like(&mut self, src: &Self) {

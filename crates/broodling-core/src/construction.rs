@@ -81,6 +81,34 @@ impl Game {
         &mut self,
         builder: Slot,
         player: u8,
+        spot: (i16, i16, UnitId),
+        include_invisible: bool,
+        force: bool,
+    ) -> u8 {
+        self.placement_state_with(builder, builder, player, spot, include_invisible, force)
+    }
+
+    /// The computer AI's form (`ai_update_building_placement_state`):
+    /// `update_building_placement_state(null, player, tx, ty, type, 0, 0, 1, 0)` while the global
+    /// `ai_building_placement_worker` holds `worker`. With no builder there is no reachability
+    /// step (2) and no Nydus exit pass; the unit pass (step 6) takes the worker as its builder, so
+    /// the worker never blocks and invisibility is judged by its owner; invisible units block.
+    pub(crate) fn placement_state_for_ai(
+        &mut self,
+        worker: Slot,
+        player: u8,
+        spot: (i16, i16, UnitId),
+    ) -> u8 {
+        self.placement_state_with(Slot::NONE, worker, player, spot, true, false)
+    }
+
+    /// `update_building_placement_state` with the builder of steps 2 and 1.1.2 (`builder`)
+    /// apart from the one the unit pass sees (`unit_builder`, step 6).
+    fn placement_state_with(
+        &mut self,
+        builder: Slot,
+        unit_builder: Slot,
+        player: u8,
         (tx, ty, building): (i16, i16, UnitId),
         include_invisible: bool,
         force: bool,
@@ -150,7 +178,7 @@ impl Game {
         // A forced test sees every tile as visible to the unit pass.
         let nv_units = if force { 0 } else { nv };
         let u = self.unit_pass(
-            builder,
+            unit_builder,
             building,
             tx,
             ty,
