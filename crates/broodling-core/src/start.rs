@@ -85,6 +85,8 @@ const TOP_VS_BOTTOM: u16 = 0x0f;
 const CURSOR_MARKER: SpriteId = SpriteId(0x13e);
 
 const LARVA: UnitId = UnitId(0x23);
+/// The start location entry of `UNIT`.
+const START_LOCATION: u16 = 0xd6;
 impl Game {
     /// Run `game-start.md` 2 from the reseed through map initialisation and the starting units,
     /// ending where the real game's "init" state is taken.
@@ -119,6 +121,20 @@ impl Game {
                     race: p.race,
                 });
             }
+        }
+        // A start location past the map's edge has no region tile (the resource areas, the
+        // starting units), so the engine cannot know what its lookup finds. Found by the
+        // `chk_in_replay` fuzz target.
+        let (w, h) = (
+            u32::from(setup.map.width) * 32,
+            u32::from(setup.map.height) * 32,
+        );
+        if setup.map.units.iter().any(|e| {
+            e.unit_id == START_LOCATION
+                && e.owner < 8
+                && (u32::from(e.x) >= w || u32::from(e.y) >= h)
+        }) {
+            return Err(StartError::Refused("a start location off the map"));
         }
         let terrain = Terrain::build(&MapTiles::from(&setup.map)).map_err(StartError::Terrain)?;
         let mut g = Self::new(GameConfig {

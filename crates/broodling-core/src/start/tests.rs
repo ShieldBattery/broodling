@@ -37,6 +37,24 @@ pub(crate) fn setup() -> GameSetup {
 }
 
 #[test]
+fn a_start_location_off_the_map_is_refused() {
+    // Found by the `chk_in_replay` fuzz target: a start location past the map's edge has no region
+    // tile.
+    let mut s = setup();
+    s.map.units.push(crate::setup::MapUnit {
+        unit_id: 0xd6,
+        owner: 0,
+        x: 64 * 32,
+        y: 100,
+        ..crate::setup::MapUnit::default()
+    });
+    assert_eq!(
+        Game::start(&s).err(),
+        Some(StartError::Refused("a start location off the map"))
+    );
+}
+
+#[test]
 fn what_the_start_refuses() {
     let mut s = setup();
     s.template = GameTemplate::default();

@@ -33,6 +33,7 @@ itself refuses the input, so no real replay holds it.
 | An EUD map (`map-settings.md` 5) | Use Map Settings maps | Stays: such a trigger reaches outside the death table, which only a model of the 32-bit layout could follow. |
 | A race above Protoss | none: the game resolves races before it writes the header | Stays. |
 | A map the game refuses: dimensions 0 or above 256, more than 5000 regions, missing or badly sized sections, a map version with no settings table | none | Stays. |
+| A start location off the map | a crafted map only | Stays: the resource areas and the starting units look up its region, which has no tile on the map, so the engine cannot know what they find. Found by the `chk_in_replay` fuzz target. |
 | A tileset index of 8 or more | a crafted map only | Not a refusal: `read_chk_era_section` masks the index with 7, as the loader does. It fails tilesets 5 to 7 without the Brood War flag, which in SC:R is the client's own and always set (`live-vs-replay.md` A8), so the check never fires. |
 | A malformed file: the header's player count, a bad replay section, a truncated command stream, a command id the game never writes, stray bytes after the last command | none: the game does not play such a file | Stays. |
 | A computer player in a live game (`live-play.md`) | live games | The live driver does not run the computer AI yet. |
