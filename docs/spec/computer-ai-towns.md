@@ -371,7 +371,10 @@ requirements (any failure) and affordability must pass. The position:
   for a Creep Colony or Photon Cannon (`ai_calculate_chokes_for_placement(p, region, 4)`, 4.2).
 
 The search is `ai_place_building_near(worker, id, centre, remember, 0x40)` (4.1). Failing, the
-request is discarded and the worker tries the next top. Succeeding, the request **completes**,
+request is discarded (`discard_ai_worker_building_request`) and its retry,
+`ai_try_progress_spending_request(worker)`, does nothing for a worker: **one request is
+discarded per failed placement**, the next top waits for the next worker's turn
+(`aud-28-f8500`). Succeeding, the request **completes**,
 then the worker takes immediate 0x1E (SCV), 0x19 (Drone) or 0x1F (Probe) at the position (another
 type: nothing more), its queue is cleared and `prepare_build_unit` puts the type in it (no spend
 for a building).

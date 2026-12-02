@@ -605,9 +605,9 @@ impl Game {
             self.ai_place_building_near(w, id, centre, true, 0x40)
         };
         let Some(out) = out else {
-            // `discard_ai_worker_building_request`.
+            // `discard_ai_worker_building_request`: its retry,
+            // `ai_try_progress_spending_request`, does nothing for a worker.
             self.finish_request(p, false);
-            self.ai_worker_try_start_town_building(t, w);
             return false;
         };
         self.finish_request(p, true);
