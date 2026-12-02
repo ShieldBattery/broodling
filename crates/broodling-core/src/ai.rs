@@ -5,19 +5,23 @@
 //! discriminant. Every record lives in a fixed pool ([`pool`]) whose slots are the game's own,
 //! and every reference between records, or from a unit, is a slot.
 
+mod chokes;
 mod frame;
 mod ops;
 pub mod pool;
 mod regions;
 pub mod scripts;
+mod spending;
 mod start;
 #[cfg(test)]
 mod tests;
 mod towns;
+mod units;
 
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::recopy::Recopy;
+pub use chokes::ChokeEdits;
 pub use pool::{NONE, Pool};
 pub use scripts::{Script, Scripts};
 
@@ -423,6 +427,11 @@ pub struct AiState {
     pub reachability_sources: [u32; PLAYERS],
     /// The resource area table (`gathering.md` 2.5), which the AI reads and recounts.
     pub resource_areas: AreaTable,
+    /// The choke regions the last town's activation found, which placement
+    /// reads. Not in the dumps.
+    pub chokes: Vec<u16>,
+    /// The activation flood's visited marks, by region: scratch.
+    pub visited: Box<[bool]>,
 }
 
 /// The resource area table (`resource_areas`): the areas `rebuild_resource_areas` numbered,
@@ -493,6 +502,8 @@ impl AiState {
             reachability_ticks: [0; PLAYERS],
             reachability_sources: [0; PLAYERS],
             resource_areas: AreaTable::new(Vec::new()),
+            chokes: Vec::with_capacity(64),
+            visited: vec![false; usize::from(region_count)].into_boxed_slice(),
         }
     }
 
@@ -524,6 +535,8 @@ impl Recopy for AiState {
             reachability_ticks,
             reachability_sources,
             resource_areas,
+            chokes,
+            visited,
         } = self;
         players.clone_from(&src.players);
         *counters = src.counters;
@@ -540,5 +553,7 @@ impl Recopy for AiState {
         *reachability_ticks = src.reachability_ticks;
         *reachability_sources = src.reachability_sources;
         resource_areas.recopy(&src.resource_areas);
+        chokes.recopy(&src.chokes);
+        visited.recopy(&src.visited);
     }
 }

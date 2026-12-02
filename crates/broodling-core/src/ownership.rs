@@ -297,6 +297,10 @@ impl Game {
         if self.units[unit].player == q {
             return;
         }
+        self.ai_remove_unit(unit);
+        if self.players.kinds[usize::from(q)] == player_kind::COMPUTER && self.ai.is_some() {
+            self.mark_inexact(crate::game::Inexact::Unsupported("give_ai"));
+        }
         let morphing = self.is_morphing_zerg_building(unit);
         if morphing {
             self.units[unit].status_flags |= status::COMPLETED;

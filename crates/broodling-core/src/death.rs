@@ -198,6 +198,7 @@ impl Game {
             self.units[unit].passengers = Default::default();
         }
         self.remove_references(unit, true);
+        self.ai_remove_unit(unit);
         self.clear_bullet_references(unit);
         if crate::collision::is_subunit_type(id) {
             // Step 7: onto the dying list, off its player's list, no subunit link; the

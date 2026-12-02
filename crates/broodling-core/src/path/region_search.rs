@@ -5,6 +5,31 @@ use super::distance_fp8;
 use super::heap::Heap;
 use crate::geom::Point;
 use crate::terrain::Regions;
+use crate::terrain::regions::Region;
+
+/// The region graph a search walks: the map's, or one with regions taken out of it for the
+/// computer AI's choke search (`computer-ai.md` 5.4).
+pub trait Graph {
+    fn regions(&self) -> &[Region];
+    /// A region's neighbours, walkable ones first.
+    fn neighbours(&self, region: u16) -> &[u16];
+    /// The walkable prefix of [`Graph::neighbours`].
+    fn ground_neighbours(&self, region: u16) -> &[u16];
+}
+
+impl Graph for Regions {
+    fn regions(&self) -> &[Region] {
+        Regions::regions(self)
+    }
+
+    fn neighbours(&self, region: u16) -> &[u16] {
+        Regions::neighbours(self, region)
+    }
+
+    fn ground_neighbours(&self, region: u16) -> &[u16] {
+        Regions::ground_neighbours(self, region)
+    }
+}
 
 /// Nodes one pass may create.
 const MAX_NODES: usize = 350;
@@ -80,7 +105,7 @@ struct Pass {
 impl Pass {
     /// A node's point (Q2 of the binary reading): the start region gets the start point, the
     /// pass's end region the end point, any other region its centre.
-    fn point(&self, regions: &Regions, region: u16) -> (i32, i32) {
+    fn point<G: Graph>(&self, regions: &G, region: u16) -> (i32, i32) {
         if region == self.start_region {
             self.start
         } else if region != self.end_region {
@@ -105,6 +130,19 @@ impl RegionSearch {
     pub fn search(&mut self, regions: &Regions, start: Point, end: Point) -> Option<RegionRoute> {
         let s = regions.region_at(start.x as u16, start.y as u16);
         let e = regions.region_at(end.x as u16, end.y as u16);
+        self.search_between(regions, s, e, start, end)
+    }
+
+    /// [`Self::search`] between given regions `s` and `e`, with `start` and `end` the points
+    /// their nodes sit at, as a caller that fills the search context itself does.
+    pub fn search_between<G: Graph>(
+        &mut self,
+        regions: &G,
+        s: u16,
+        e: u16,
+        start: Point,
+        end: Point,
+    ) -> Option<RegionRoute> {
         let mut route = RegionRoute::default();
         if s == e {
             route.regions[0] = s;
@@ -150,9 +188,9 @@ impl RegionSearch {
 
     /// One A* pass from `root` toward `goal` with heuristic target `target`; returns the result
     /// node's index.
-    fn pass(
+    fn pass<G: Graph>(
         &mut self,
-        regions: &Regions,
+        regions: &G,
         p: &Pass,
         root: u16,
         goal: u16,
@@ -257,7 +295,12 @@ impl RegionSearch {
 
     /// The unreachable fallback: the node with the smallest `h`, the root's recomputed from its
     /// region's centre, ties to the earliest.
-    fn fallback(&mut self, regions: &Regions, target: (i32, i32), incomplete: &mut bool) -> u16 {
+    fn fallback<G: Graph>(
+        &mut self,
+        regions: &G,
+        target: (i32, i32),
+        incomplete: &mut bool,
+    ) -> u16 {
         *incomplete = true;
         let c = regions.regions()[usize::from(self.nodes[0].region)].center;
         self.nodes[0].h = distance_fp8((c[0] as i32, c[1] as i32), target);
@@ -293,7 +336,13 @@ impl RegionSearch {
     }
 
     /// From the start-region node toward the root while in the start group, at most 50 written.
-    fn write_reversed(&self, regions: &Regions, result: u16, group: u16, route: &mut RegionRoute) {
+    fn write_reversed<G: Graph>(
+        &self,
+        regions: &G,
+        result: u16,
+        group: u16,
+        route: &mut RegionRoute,
+    ) {
         let mut len = 0u16;
         let mut at = result;
         while at != NO_NODE {

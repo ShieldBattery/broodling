@@ -284,11 +284,14 @@ impl Game {
         match self.step_train(child, true) {
             Some(false) => {}
             Some(true) => {
+                self.add_ai_to_trained_unit(unit, child);
                 if self.units[child].unit_id.0 == 0x0e {
                     self.hide_unit(child);
                 } else {
                     self.apply_rally(unit, child);
                 }
+                let slot = usize::from(self.units[unit].current_build_slot);
+                self.clear_extended_build_queue_slot(unit, slot);
                 let u = &mut self.units[unit];
                 u.build_queue[usize::from(u.current_build_slot)] = NO_UNIT;
                 u.current_build_slot = (u.current_build_slot + 1) % 5;

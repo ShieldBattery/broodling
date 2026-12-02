@@ -25,6 +25,18 @@ const SPREAD_CREEP: u8 = 0x66;
 /// The race's town hall and gas building (Zerg, Terran, Protoss).
 pub(super) const TOWN_HALL: [u16; 3] = [0x83, 0x6a, 0x9a];
 pub(super) const GAS_BUILDING: [u16; 3] = [0x95, 0x6e, 0x9d];
+pub(super) const WORKER_TYPE: [u16; 3] = [0x29, 0x07, 0x40];
+
+/// The Zerg buildings a type morphs into, which a town's count of the type includes.
+fn morph_results(id: u16) -> &'static [u16] {
+    match id {
+        0x83 => &[0x84, 0x85],
+        0x84 => &[0x85],
+        0x8d => &[0x89],
+        0x8f => &[0x92, 0x90],
+        _ => &[],
+    }
+}
 
 impl Game {
     /// The AI state, in a game that has it.
@@ -236,9 +248,113 @@ impl Game {
     /// capped at the resource area's worker capacity for the race's worker: whether the town
     /// has `n` of the type (completed only, or also queued).
     pub(super) fn ai_town_has_built(&mut self, t: u16, n: u8, unit: u16, completed: bool) -> bool {
-        let _ = (t, n, unit, completed);
-        self.ai_unbuilt("wait_build");
-        true
+        let town = self.ai().towns.rec[usize::from(t)];
+        let p = usize::from(town.player);
+        let mut n = n;
+        if self.ai_race(p).is_some_and(|r| WORKER_TYPE[r] == unit) && town.resource_area != 0 {
+            n = n.min(self.resource_area_worker_capacity(town.resource_area, p) as u8);
+        }
+        self.ai_town_unit_count(t, unit, completed) >= u32::from(n)
+    }
+
+    /// `count_ai_town_units_by_completion_state` and the town step's count of what
+    /// a request already has: over the town's workers, then its buildings, a unit of the type
+    /// counts one, or else what its build queue holds of it; buildings also count the type's
+    /// Zerg morph results. Completed only: units of the type that are completed *(inferred)*.
+    pub(super) fn ai_town_unit_count(&self, t: u16, unit: u16, completed: bool) -> u32 {
+        let ai = self.ai();
+        let town = &ai.towns.rec[usize::from(t)];
+        let mut n = 0u32;
+        let workers = ai
+            .workers
+            .iter(town.workers)
+            .map(|w| ai.workers.rec[usize::from(w)].parent);
+        for u in workers {
+            n += self.ai_unit_counts_as(u, unit, completed);
+        }
+        let buildings = ai
+            .buildings
+            .iter(town.buildings)
+            .map(|b| ai.buildings.rec[usize::from(b)].parent);
+        for u in buildings {
+            for &ty in std::iter::once(&unit).chain(morph_results(unit)) {
+                n += self.ai_unit_counts_as(u, ty, completed);
+            }
+        }
+        n
+    }
+
+    fn ai_unit_counts_as(&self, u: Slot, ty: u16, completed: bool) -> u32 {
+        let r = &self.units[u];
+        if completed {
+            return u32::from(r.unit_id.0 == ty && r.status_flags & status::COMPLETED != 0);
+        }
+        if r.unit_id.0 == ty {
+            1
+        } else {
+            self.build_queue_count(u, ty)
+        }
+    }
+
+    /// `unit_build_queue_search_for_type(u, ty)`: a worker counts its building
+    /// on its way to place it, unless it is already constructing; an egg, cocoon, lurker egg or
+    /// a unit morphing counts its current entry; anything else every queue slot holding it.
+    fn build_queue_count(&self, u: Slot, ty: u16) -> u32 {
+        let r = &self.units[u];
+        let current = r.build_queue[usize::from(r.current_build_slot) % 5];
+        if units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & WORKER != 0 {
+            let constructing = (matches!(r.order.0, 0x1e | 0x21 | 0x22)
+                && r.order_target.unit.is_some())
+                || (matches!(r.secondary_order.0, 0x26 | 0x3f)
+                    && r.secondary_order_target.unit.is_some());
+            if constructing {
+                return 0;
+            }
+            return u32::from(
+                current == ty && matches!(r.order.0, 0x19 | 0x1a | 0x1e | 0x1f | 0x46),
+            );
+        }
+        if matches!(r.unit_id.0, EGG | 0x3b | 0x61) || matches!(r.order.0, 0x2b | 0x2d) {
+            return u32::from(current == ty);
+        }
+        r.build_queue.iter().filter(|&&q| q == ty).count() as u32
+    }
+
+    /// `get_resource_area_worker_capacity(area, player)`: the area's fields, or
+    /// up to twice that when its minerals (at 500 a worker) cover all the player's towns'
+    /// fields, plus three a geyser.
+    pub(super) fn resource_area_worker_capacity(&self, area: u8, p: usize) -> u32 {
+        let ai = self.ai();
+        let Some(a) = usize::from(area)
+            .checked_sub(1)
+            .and_then(|i| ai.resource_areas.areas.get(i))
+        else {
+            return 0;
+        };
+        let f = u32::from(a.mineral_fields);
+        let b = a.minerals / 500;
+        let cap = if b >= self.ai_player_mineral_fields(p) {
+            b.min(2 * f)
+        } else {
+            f
+        };
+        cap + 3 * u32::from(a.geysers)
+    }
+
+    /// `get_ai_player_mineral_field_count`: the fields of the areas of the player's towns
+    /// *(inferred)*.
+    fn ai_player_mineral_fields(&self, p: usize) -> u32 {
+        let ai = self.ai();
+        ai.towns
+            .iter(ai.town_lists[p])
+            .filter_map(|t| {
+                let area = ai.towns.rec[usize::from(t)].resource_area;
+                usize::from(area)
+                    .checked_sub(1)
+                    .and_then(|i| ai.resource_areas.areas.get(i))
+            })
+            .map(|a| u32::from(a.mineral_fields))
+            .sum()
     }
 
     /// `clear_ai_attack_region_states` ((unnamed)'s tail).

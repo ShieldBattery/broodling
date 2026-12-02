@@ -337,10 +337,19 @@ impl Build {
         self.terrain.regions().group_at(p.x as u16, p.y as u16)
     }
 
+    fn path_tiles(&mut self, g: &mut Game, a: Point, b: Point) -> u32 {
+        g.path_distance_tiles(a, b)
+    }
+}
+
+impl Game {
     /// `get_path_distance_tiles` from `a` to `b`. The representative search has
     /// its own inline copy with the same result.
-    fn path_tiles(&mut self, g: &mut Game, a: Point, b: Point) -> u32 {
-        let regions = self.terrain.regions();
+    pub(crate) fn path_distance_tiles(&mut self, a: Point, b: Point) -> u32 {
+        let Some(terrain) = self.world.terrain_arc() else {
+            return NO_PATH;
+        };
+        let regions = terrain.regions();
         let ra = regions.region_at(a.x as u16, a.y as u16);
         let rb = regions.region_at(b.x as u16, b.y as u16);
         let direct = (distance(a, b) / 32) as u32;
@@ -351,7 +360,7 @@ impl Build {
         if all[usize::from(ra)].group != all[usize::from(rb)].group {
             return NO_PATH;
         }
-        let Some(searcher) = g.searcher.as_mut() else {
+        let Some(searcher) = self.searcher.as_mut() else {
             return NO_PATH;
         };
         let Some(route) = searcher.regions.search(regions, a, b) else {
@@ -374,6 +383,61 @@ impl Build {
             at = next;
         }
         sum.wrapping_add(distance(at, b) as u32) >> 5
+    }
+
+    /// The recount of `step_resource_area_statistics` (`gathering.md` 2.5): every
+    /// area loses its occupied bit, counts and amounts; then, over the active list, a live
+    /// resource with an area adds itself to that area, and a building marks the first area not
+    /// yet occupied in its group within 384 pixels and 12 path tiles.
+    pub(crate) fn recount_resource_areas(&mut self, areas: &mut [ResourceArea]) {
+        for a in areas.iter_mut() {
+            a.occupied = false;
+            a.mineral_fields = 0;
+            a.geysers = 0;
+            a.minerals = 0;
+            a.gas = 0;
+        }
+        let Some(terrain) = self.world.terrain_arc() else {
+            return;
+        };
+        let regions = terrain.regions();
+        let mut walk = crate::list::ChooseAfter::new(&self.units.active);
+        while let Some(u) = walk.advance(&self.units.links) {
+            let unit = &self.units[u];
+            if unit.flingy.sprite.is_none() || unit.order.0 == 0 {
+                continue;
+            }
+            let id = unit.unit_id;
+            let flags = units::SPECIAL_ABILITY_FLAGS[id.index()];
+            if flags & RESOURCE_CONTAINER != 0 && unit.resource.resource_area != 0 {
+                let Some(a) = areas.get_mut(usize::from(unit.resource.resource_area) - 1) else {
+                    continue;
+                };
+                let amount = u32::from(unit.resource.amount);
+                if matches!(id.0, 0xb0..=0xb2) {
+                    a.minerals = a.minerals.wrapping_add(amount);
+                    a.mineral_fields = a.mineral_fields.wrapping_add(1);
+                } else {
+                    a.gas = a.gas.wrapping_add(amount);
+                    a.geysers = a.geysers.wrapping_add(1);
+                }
+            } else if flags & 0x1 != 0 {
+                let p = unit.flingy.position;
+                let group = regions.group_at(p.x as u16, p.y as u16);
+                for a in areas.iter_mut() {
+                    let c = a.center;
+                    if a.occupied
+                        || regions.group_at(c.x as u16, c.y as u16) != group
+                        || distance(c, p) > 384
+                        || self.path_distance_tiles(p, c) > 12
+                    {
+                        continue;
+                    }
+                    a.occupied = true;
+                    break;
+                }
+            }
+        }
     }
 }
 

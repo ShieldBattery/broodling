@@ -1,31 +1,672 @@
-//! The AI's regions (`computer-ai.md` 5): each player's view of every pathing region, its
-//! state machine and the region step.
+//! The AI's regions (`computer-ai.md` 5): each player's view of every pathing region, how a
+//! new town activates the regions around it, and `ai_step_region`, the state
+//! machine the region step runs. Nothing here draws.
 
+use super::{AiRegion, NONE, PLAYERS, flag};
+use crate::finder::Rect;
 use crate::game::Game;
+use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
+use crate::terrain::regions::class;
+use crate::unit::status;
+use broodling_rules::generated::units;
+
+/// AiRegion flags.
+pub(super) mod rflag {
+    pub const OWNED: u8 = 0x01;
+    pub const PATROLLED: u8 = 0x04;
+    pub const UNSAFE: u8 = 0x20;
+    pub const IMPORTANT: u8 = 0x40;
+}
+
+/// Critters: Rhynadon, Bengalaas, Scantid, Kakaru, Ragnasaur, Ursadon *(inferred)*.
+const CRITTERS: [u16; 6] = [0x59, 0x5a, 0x5d, 0x5e, 0x5f, 0x60];
+const FIREBAT: u16 = 0x20;
+const HALLUCINATION: u32 = 0x4000_0000;
+const SPELLCASTER: u32 = 0x20_0000;
+const ZERGLING: u16 = 0x25;
+const TOWN_HALLS: [u16; 3] = [0x83, 0x6a, 0x9a];
+/// The most choke regions the global list keeps *(inferred bound)*.
+const MAX_CHOKES: usize = 64;
 
 impl Game {
-    /// `activate_ai_regions_around_town`, from a new town out to `depth`.
+    fn campaign(&self, p: u8) -> bool {
+        self.ai().players[usize::from(p)].flags & flag::CAMPAIGN != 0
+    }
+
+    fn walkable_region(&self, r: u16) -> bool {
+        self.world.terrain().is_some_and(|t| {
+            t.regions()
+                .regions()
+                .get(usize::from(r))
+                .is_some_and(|x| x.class != class::UNWALKABLE)
+        })
+    }
+
+    /// A pixel position's region.
+    pub(super) fn region_at_point(&self, p: Point) -> u16 {
+        self.world
+            .terrain()
+            .map_or(0, |t| t.regions().region_at(p.x as u16, p.y as u16))
+    }
+
+    /// A unit's region.
+    pub(super) fn unit_region(&self, u: Slot) -> u16 {
+        self.region_at_point(self.units[u].flingy.position)
+    }
+
+    /// A region's centre in pixels.
+    pub(super) fn region_centre(&self, r: u16) -> Point {
+        self.world.terrain().map_or(Point::default(), |t| {
+            let c = t.regions().regions()[usize::from(r)].center;
+            Point {
+                x: ((c[0] as i32) >> 8) as i16,
+                y: ((c[1] as i32) >> 8) as i16,
+            }
+        })
+    }
+
+    /// `change_ai_region_state`: every state write. Leaving state 0 clears the
+    /// strengths, targets and needed strengths; each state sets its defence priority.
+    pub(super) fn change_ai_region_state(&mut self, p: u8, r: u16, s: u8) {
+        if r == 0 {
+            return;
+        }
+        let campaign = self.campaign(p);
+        let walkable = self.walkable_region(r);
+        let d = if campaign {
+            u16::from(self.ai().players[usize::from(p)].default_min_strength)
+        } else {
+            0
+        };
+        let dpa6 = |g: &mut Self, region: u16| {
+            if g.has_worker_or_building(p, region) {
+                110
+            } else {
+                100
+            }
+        };
+        let (old_state, target) = {
+            let reg = self.ai().region(p, r);
+            (reg.state, reg.target_region)
+        };
+        let dpa = match s {
+            0 => None,
+            1 | 2 | 8 | 9 => Some(if campaign {
+                if s >= 8 { 50 } else { 70 }
+            } else {
+                160
+            }),
+            3 => Some(10),
+            4 => Some(40),
+            5 => Some(50),
+            6 => Some(dpa6(self, r)),
+            7 => Some(if self.has_worker_or_building(p, target) {
+                110
+            } else {
+                dpa6(self, r)
+            }),
+            _ => Some(10),
+        };
+        let reg = self.ai_mut().region_mut(p, r);
+        if old_state == 0 {
+            reg.local_ground_strength = 0;
+            reg.local_air_strength = 0;
+            reg.all_ground_strength = 0;
+            reg.all_air_strength = 0;
+            reg.air_target = Slot::NONE;
+            reg.ground_target = Slot::NONE;
+            reg.slowest_military = Slot::NONE;
+            reg.detector = Slot::NONE;
+            (reg.needed_ground_strength, reg.needed_air_strength) =
+                if walkable { (d, 0) } else { (0, d) };
+            reg.enemy_air_strength = 0;
+            reg.enemy_ground_strength = 0;
+            if s != 7 {
+                reg.target_region = 0;
+            }
+        }
+        let old_flags = reg.flags;
+        reg.flags = old_flags & !rflag::UNSAFE;
+        reg.state = s;
+        reg.defense_priority_add = match dpa {
+            None if old_flags & rflag::IMPORTANT != 0 && !campaign => 40,
+            None => 10,
+            Some(v) => v,
+        };
+        if s == 3 {
+            reg.flags = old_flags & !(rflag::UNSAFE | rflag::OWNED);
+        }
+        if s == 7 {
+            reg.reinforcement_wait = 0;
+        }
+    }
+
+    /// `ai_player_has_worker_or_building_in_region`.
+    fn has_worker_or_building(&mut self, p: u8, r: u16) -> bool {
+        let Some(t) = self.world.terrain() else {
+            return false;
+        };
+        let Some(region) = t.regions().regions().get(usize::from(r)) else {
+            return false;
+        };
+        let a = region.area;
+        let mut found = self.query.take();
+        self.finder
+            .border_query(Rect::new(a.left, a.top, a.right, a.bottom), &mut found);
+        let hit = found.iter().any(|&u| {
+            let unit = &self.units[u];
+            unit.player == p
+                && self.unit_region(u) == r
+                && (self.unit_is_worker(u) || self.unit_is_building(u))
+        });
+        found.clear();
+        self.query.give(found);
+        hit
+    }
+
+    fn unit_is_worker(&self, u: Slot) -> bool {
+        units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x8 != 0
+    }
+
+    fn unit_is_building(&self, u: Slot) -> bool {
+        units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x1 != 0
+    }
+
+    /// `activate_ai_region_for_player(p, r, important)`: a region in state 0
+    /// becomes state 4, owned.
+    pub(super) fn activate_ai_region_for_player(&mut self, p: u8, r: u16, important: bool) {
+        if self.ai().region(p, r).state != 0 {
+            return;
+        }
+        self.change_ai_region_state(p, r, 4);
+        let campaign = self.campaign(p);
+        let walkable = self.walkable_region(r);
+        let reg = self.ai_mut().region_mut(p, r);
+        reg.flags |= rflag::OWNED;
+        if important || campaign {
+            reg.flags |= rflag::IMPORTANT;
+            if important && walkable {
+                reg.needed_ground_strength = 1000;
+            }
+        }
+    }
+
+    /// `find_nearest_enemy_unit_to_point(p, i, x, y)`: player `i`'s unit nearest
+    /// the point that is an enemy of `p`, in a walkable region and not a subunit; ties to the
+    /// first in `i`'s list.
+    fn nearest_enemy_unit(&self, p: u8, i: u8, at: Point) -> Option<Slot> {
+        let mut best = (99_999_999i32, None);
+        for u in self.units.player_units(i) {
+            let unit = &self.units[u];
+            if self.removed_or_dying(u)
+                || crate::collision::is_subunit_type(unit.unit_id)
+                || !self.player_is_enemy_of_unit(usize::from(p), u)
+                || !self.walkable_region(self.unit_region(u))
+            {
+                continue;
+            }
+            let q = unit.flingy.position;
+            let d = approximate_distance(at.x as i32 - q.x as i32, at.y as i32 - q.y as i32);
+            if d < best.0 {
+                best = (d, Some(u));
+            }
+        }
+        best.1
+    }
+
+    /// The choke regions between region `s` and each enemy's unit nearest `at`, for every
+    /// enemy slot in order: `get_choke_point_regions` with the longest route index from 2 to
+    /// 6 until one finds any. `each` sees each enemy's chokes.
+    fn enemy_chokes(&mut self, p: u8, s: u16, at: Point, mut each: impl FnMut(&mut Self, &[u16])) {
+        for i in 0..PLAYERS as u8 {
+            if self.players.alliances[usize::from(p)][usize::from(i)] != 0 {
+                continue;
+            }
+            let Some(u) = self.nearest_enemy_unit(p, i, at) else {
+                continue;
+            };
+            let e = self.unit_region(u);
+            let Some(terrain) = self.world.terrain_arc() else {
+                return;
+            };
+            let regions = terrain.regions();
+            for k in 2..=6 {
+                let Some(searcher) = self.searcher.as_deref_mut() else {
+                    return;
+                };
+                let c = super::chokes::choke_points(
+                    &mut searcher.regions,
+                    regions,
+                    &mut searcher.chokes,
+                    (s, e),
+                    k,
+                    2,
+                );
+                if c.count != 0 {
+                    let found = c.regions;
+                    each(self, &found[..c.count]);
+                    break;
+                }
+            }
+        }
+    }
+
+    /// `activate_ai_regions_around_town`: the chokes toward each enemy join the
+    /// global list, then a depth-first flood from the town's region activates every region it
+    /// reaches within `depth` (2 when no choke was found), not expanding past a choke.
     pub(super) fn activate_ai_regions_around_town(&mut self, p: u8, x: i16, y: i16, depth: u8) {
-        let _ = (p, x, y, depth);
-        self.ai_unbuilt("activate_ai_regions_around_town");
+        let s = self.region_at_point(Point { x, y });
+        let centre = self.region_centre(s);
+        self.ai_mut().chokes.clear();
+        self.enemy_chokes(p, s, centre, |g, found| {
+            let list = &mut g.ai_mut().chokes;
+            for &r in found {
+                if !list.contains(&r) && list.len() < MAX_CHOKES {
+                    list.push(r);
+                }
+            }
+        });
+        let max = if self.ai().chokes.is_empty() {
+            2
+        } else {
+            depth
+        };
+        let mut visited = std::mem::take(&mut self.ai_mut().visited);
+        visited.iter_mut().for_each(|v| *v = false);
+        self.activate_from(p, s, 1, &mut visited, max);
+        self.ai_mut().visited = visited;
     }
 
-    /// `initialize_ai_town_choke_regions`.
+    /// `activate_ai_regions_from_source`: recursive, pre-order, neighbours in
+    /// list order.
+    fn activate_from(&mut self, p: u8, r: u16, depth: u8, visited: &mut [bool], max: u8) {
+        if r == 0 || depth > max || visited.get(usize::from(r)).is_none_or(|&v| v) {
+            return;
+        }
+        self.activate_ai_region_for_player(p, r, false);
+        visited[usize::from(r)] = true;
+        if self.ai().chokes.contains(&r) {
+            return;
+        }
+        let Some(terrain) = self.world.terrain_arc() else {
+            return;
+        };
+        for &n in terrain.regions().ground_neighbours(r) {
+            self.activate_from(p, n, depth + 1, visited, max);
+        }
+    }
+
+    /// `initialize_ai_town_choke_regions`: the chokes toward each enemy's unit
+    /// nearest the town itself; each still in state 0 becomes state 4, owned and important.
     pub(super) fn initialize_ai_town_choke_regions(&mut self, p: u8, x: i16, y: i16) {
-        let _ = (p, x, y);
-        self.ai_unbuilt("initialize_ai_town_choke_regions");
+        let s = self.region_at_point(Point { x, y });
+        self.enemy_chokes(p, s, Point { x, y }, |g, found| {
+            for &r in found {
+                if g.ai().region(p, r).state != 0 {
+                    continue;
+                }
+                g.change_ai_region_state(p, r, 4);
+                let walkable = g.walkable_region(r);
+                let reg = g.ai_mut().region_mut(p, r);
+                reg.flags |= rflag::OWNED | rflag::IMPORTANT;
+                if walkable {
+                    reg.needed_ground_strength = 1000;
+                }
+            }
+        });
     }
 
-    /// `mark_ai_region_for_town_unit`: the unit's region becomes state 5, or 6 for a town hall.
+    /// `mark_ai_region_for_town_unit`: a town building's region in state 0 or 4
+    /// becomes state 5 (and allies see it as state 4); a town hall's becomes state 6 with high
+    /// needed strengths and a timer of 45.
     pub(super) fn mark_ai_region_for_town_unit(&mut self, p: u8, u: Slot) {
-        let _ = (p, u);
-        self.ai_unbuilt("mark_ai_region_for_town_unit");
+        let r = self.unit_region(u);
+        let campaign = self.campaign(p);
+        if self.ai().region(p, r).state & 0xfb == 0 {
+            self.change_ai_region_state(p, r, 5);
+            let reg = self.ai_mut().region_mut(p, r);
+            reg.flags |= rflag::OWNED;
+            if !campaign {
+                reg.flags |= rflag::IMPORTANT;
+            }
+            for q in 0..PLAYERS as u8 {
+                if !self.campaign(q)
+                    && self.players.alliances[usize::from(q)][usize::from(p)] != 0
+                    && self.ai().region(q, r).state == 0
+                {
+                    self.change_ai_region_state(q, r, 4);
+                }
+            }
+        }
+        let id = self.units[u].unit_id.0;
+        if !(self.is_active_town_hall(u) || TOWN_HALLS.contains(&id)) {
+            return;
+        }
+        if campaign {
+            let d = u16::from(self.ai().players[usize::from(p)].default_min_strength) * 6;
+            let reg = self.ai_mut().region_mut(p, r);
+            reg.needed_ground_strength = d;
+            reg.needed_air_strength = d;
+            self.change_ai_region_state(p, r, 6);
+        } else {
+            self.change_ai_region_state(p, r, 6);
+            let reg = self.ai_mut().region_mut(p, r);
+            reg.flags |= rflag::IMPORTANT;
+            reg.needed_ground_strength = 1500;
+            reg.needed_air_strength = 1000;
+        }
+        self.ai_mut().region_mut(p, r).state_timer = 45;
     }
 
-    /// `ai_step_region`: one region's state machine, for a computer player.
+    /// `ai_step_region`.
     pub(super) fn ai_step_region(&mut self, p: u8, r: u16) {
-        let _ = (p, r);
-        self.ai_unbuilt("ai_step_region");
+        let reg = self.ai_mut().region_mut(p, r);
+        reg.flags &= !rflag::PATROLLED;
+        reg.state_timer = reg.state_timer.saturating_sub(1);
+        match reg.state {
+            0 => {
+                self.ai_region_update_strength(p, r);
+                self.ai_region_decay(p, r);
+            }
+            4 | 5 => {
+                self.ai_region_update_strength(p, r);
+                self.ai_region_update_target(p, r);
+                if self.ai_region_has_real_target(p, r) {
+                    self.change_ai_region_state(p, r, 6);
+                }
+                self.ai_region_decay(p, r);
+            }
+            6 => self.ai_region_step_alert(p, r),
+            3 => self.ai_unbuilt("an AI region asking for reinforcements"),
+            7 => self.ai_unbuilt("an AI region sending reinforcements"),
+            1 | 2 | 8 | 9 => self.ai_unbuilt("an AI region defending or attacking"),
+            _ => {}
+        }
+    }
+
+    /// State 6: once its timer has run out, a region with no target falls back to 5; one with a
+    /// target and none of the player's workers or buildings may be abandoned.
+    fn ai_region_step_alert(&mut self, p: u8, r: u16) {
+        self.ai_region_update_strength(p, r);
+        self.ai_region_update_target(p, r);
+        if self.ai().region(p, r).state_timer != 0 {
+            return;
+        }
+        let campaign = self.campaign(p);
+        let walkable = self.walkable_region(r);
+        if !campaign {
+            let reg = self.ai_mut().region_mut(p, r);
+            // As read: a walkable region's floor goes to the air need.
+            if walkable {
+                reg.needed_air_strength = reg.needed_air_strength.max(1000);
+            } else {
+                reg.needed_ground_strength = reg.needed_ground_strength.max(1000);
+            }
+        }
+        let reg = self.ai().region(p, r);
+        if reg.air_target.is_none() && reg.ground_target.is_none() {
+            let to = if campaign && !self.has_worker_or_building(p, r) {
+                0
+            } else {
+                5
+            };
+            self.change_ai_region_state(p, r, to);
+        } else if !self.has_worker_or_building(p, r) {
+            self.ai_region_abandon_if_overwhelmed(p, r);
+        }
+    }
+
+    /// `ai_region_abandon_if_overwhelmed`.
+    fn ai_region_abandon_if_overwhelmed(&mut self, p: u8, r: u16) -> bool {
+        let reg = *self.ai().region(p, r);
+        if reg.local_air_strength >= reg.needed_air_strength
+            && reg.local_ground_strength >= reg.needed_ground_strength
+        {
+            return false;
+        }
+        let campaign = self.campaign(p);
+        if reg.military != NONE {
+            let first = self.ai().military.rec[usize::from(reg.military)].parent;
+            if !campaign && matches!(self.units[first].unit_id.0, FIREBAT | ZERGLING) {
+                return false;
+            }
+            self.ai_unbuilt("an abandoned AI region's military");
+        }
+        let mut new = 3;
+        if campaign {
+            self.ai_unbuilt("a campaign AI abandoning a region");
+        }
+        if matches!(reg.state, 1 | 2 | 8 | 9) {
+            new = 0;
+        }
+        self.change_ai_region_state(p, r, new);
+        true
+    }
+
+    /// `ai_region_update_strength`: the region's military strength, all and
+    /// standing in it, then the needed strengths raised to half again the enemy's.
+    fn ai_region_update_strength(&mut self, p: u8, r: u16) {
+        let campaign = self.campaign(p);
+        let (mut la, mut lg, mut aa, mut ag) = (0u16, 0u16, 0u16, 0u16);
+        let head = self.ai().region(p, r).military;
+        let mut m = head;
+        while m != NONE {
+            let u = self.ai().military.rec[usize::from(m)].parent;
+            m = self.ai().military.next[usize::from(m)];
+            let unit = &self.units[u];
+            if unit.status_flags & status::IN_BUNKER != 0 {
+                continue;
+            }
+            let (air, ground) = unit.strength;
+            aa = aa.wrapping_add(air);
+            ag = ag.wrapping_add(ground);
+            if self.unit_region(u) == r {
+                la = la.wrapping_add(air);
+                lg = lg.wrapping_add(ground);
+            }
+        }
+        if campaign {
+            self.ai_unbuilt("a campaign AI region's friendly strength");
+        }
+        let limit = self.ai().players[usize::from(p)].max_region_strength_need;
+        let reg = self.ai_mut().region_mut(p, r);
+        (reg.local_air_strength, reg.local_ground_strength) = (la, lg);
+        (reg.all_air_strength, reg.all_ground_strength) = (aa, ag);
+        let raise = |e: u16, need: &mut u16| {
+            let mut e = u32::from(e);
+            if !campaign {
+                e += e >> 1;
+            }
+            if e > u32::from(*need) {
+                *need = e as u16;
+            }
+        };
+        raise(reg.enemy_air_strength, &mut reg.needed_air_strength);
+        raise(reg.enemy_ground_strength, &mut reg.needed_ground_strength);
+        if limit != 0 {
+            reg.needed_air_strength = reg.needed_air_strength.min(limit);
+            reg.needed_ground_strength = reg.needed_ground_strength.min(limit);
+        }
+    }
+
+    /// Decay of the needed strengths of a region not marked important: 300 a step for a melee
+    /// AI, slower for a campaign one.
+    fn ai_region_decay(&mut self, p: u8, r: u16) {
+        let fast = !self.campaign(p);
+        let reg = self.ai_mut().region_mut(p, r);
+        if reg.flags & rflag::IMPORTANT != 0 {
+            return;
+        }
+        let decay = |s: &mut u16| {
+            *s = if fast {
+                s.saturating_sub(300)
+            } else if *s > 1000 {
+                *s - 13
+            } else if *s > 200 {
+                *s - 6
+            } else {
+                s.saturating_sub(2)
+            };
+        };
+        decay(&mut reg.needed_air_strength);
+        decay(&mut reg.needed_ground_strength);
+    }
+
+    fn ai_region_has_real_target(&self, p: u8, r: u16) -> bool {
+        let reg = self.ai().region(p, r);
+        [reg.air_target, reg.ground_target]
+            .iter()
+            .any(|&t| t.is_some() && !CRITTERS.contains(&self.units[t].unit_id.0))
+    }
+
+    /// `ai_region_update_target`: the best air and ground targets among the
+    /// units standing in the region. Ordering the region's military at them is not built.
+    fn ai_region_update_target(&mut self, p: u8, r: u16) {
+        let air = self.ai_pick_region_target(p, r, 0);
+        let ground = self.ai_pick_region_target(p, r, 1);
+        let reg = self.ai_mut().region_mut(p, r);
+        reg.air_target = air;
+        reg.ground_target = ground;
+        if (air.is_some() || ground.is_some()) && reg.military != NONE {
+            self.ai_unbuilt("ordering an AI region's military at its target");
+        }
+    }
+
+    /// `ai_pick_best_target(p, none, r, units in r, row)`.
+    fn ai_pick_region_target(&mut self, p: u8, r: u16, row: usize) -> Slot {
+        let Some(t) = self.world.terrain() else {
+            return Slot::NONE;
+        };
+        let a = t.regions().regions()[usize::from(r)].area;
+        let mut found = self.query.take();
+        self.finder
+            .border_query(Rect::new(a.left, a.top, a.right, a.bottom), &mut found);
+        let mut best = (-1i64, Slot::NONE);
+        for &u in found.iter() {
+            if self.unit_region(u) != r {
+                continue;
+            }
+            if let Some(score) = self.ai_target_score(p, u, row)
+                && i64::from(score) > best.0
+            {
+                best = (i64::from(score), u);
+            }
+        }
+        found.clear();
+        self.query.give(found);
+        best.1
+    }
+
+    /// A candidate's score, or none for one that cannot be a target. Hit points are read as
+    /// displayed *(inferred)*.
+    fn ai_target_score(&mut self, p: u8, u: Slot, row: usize) -> Option<u32> {
+        let unit = &self.units[u];
+        let id = unit.unit_id.0;
+        let critter = CRITTERS.contains(&id);
+        if !(self.player_is_enemy_of_unit(usize::from(p), u) || critter) {
+            return None;
+        }
+        if unit.status_flags & status::INVINCIBLE != 0 || self.invisible_to(u, p) {
+            return None;
+        }
+        let hallucination = unit.status_flags & HALLUCINATION != 0;
+        let max = crate::unit::strength::max_hp_displayed(self, unit);
+        if hallucination && ((unit.flingy.hp + 255) >> 8) as u32 != max {
+            return None;
+        }
+        if critter && self.campaign(p) {
+            return None;
+        }
+        if matches!(id, 0x23 | 0x24 | 0x3b | 0x61) {
+            return Some(0);
+        }
+        if critter {
+            return Some(1);
+        }
+        let strength = crate::unit::strength::type_strength;
+        let mut s = if id == 0x7d {
+            self.loaded_count(u) * strength(0, row)
+        } else {
+            strength(id, row)
+        };
+        if !hallucination && units::SPECIAL_ABILITY_FLAGS[usize::from(id)] & SPELLCASTER != 0 {
+            s += u32::from(unit.energy >> 8) / 2;
+        }
+        match id {
+            0x01 if (0x7b..=0x81).contains(&unit.order.0) => s = 1000,
+            0x02 => s += u32::from(unit.mine_count) * 100,
+            0x0b | 0x2a | 0x39 | 0x45 if self.loaded_count(u) != 0 => {
+                self.ai_unbuilt("scoring a loaded transport as an AI target");
+            }
+            0x1e => s += s / 4,
+            0x22 => s += strength(0, row),
+            0x54 => s += 50,
+            _ => {}
+        }
+        let hp = ((self.units[u].flingy.hp >> 8).max(1)) as u32;
+        let score = (s << 7) / hp;
+        Some(if score == 0 {
+            1 + u32::from(self.units[u].status_flags & status::CAN_MOVE != 0)
+        } else {
+            score
+        })
+    }
+
+    /// `any_enemy_building_can_path_to_position`, the `groundmap_jump` test: an
+    /// active landed building of an enemy that is a flyer's pather or in the point's ground
+    /// group. No distance, no path search.
+    pub(super) fn any_enemy_building_reaches(&self, p: u8, at: Point) -> bool {
+        let Some(t) = self.world.terrain() else {
+            return false;
+        };
+        let regions = t.regions();
+        let group = regions.group_at(at.x as u16, at.y as u16);
+        self.units.walk(self.units.active).any(|u| {
+            let unit = &self.units[u];
+            !self.removed_or_dying(u)
+                && self.player_is_enemy_of_unit(usize::from(p), u)
+                && unit.status_flags & status::GROUNDED_BUILDING != 0
+                && (unit.pathing_flags & 1 == 0 || {
+                    let q = unit.flingy.position;
+                    regions.group_at(q.x as u16, q.y as u16) == group
+                })
+        })
+    }
+
+    /// `find_nearest_enemy_building_to_region`, for `race_jump`: the race of the
+    /// owner of the active enemy landed building nearest the centre of the point's region (ties
+    /// to the first), or Terran when there is none.
+    pub(super) fn nearest_enemy_building_race(&self, p: u8, at: Point) -> u8 {
+        let c = self.region_centre(self.region_at_point(at));
+        let mut best = (99_999_999i32, None);
+        for u in self.units.walk(self.units.active) {
+            let unit = &self.units[u];
+            if self.removed_or_dying(u)
+                || unit.status_flags & status::GROUNDED_BUILDING == 0
+                || !self.player_is_enemy_of_unit(usize::from(p), u)
+            {
+                continue;
+            }
+            let q = unit.flingy.position;
+            let d = approximate_distance(c.x as i32 - q.x as i32, c.y as i32 - q.y as i32);
+            if d < best.0 {
+                best = (d, Some(u));
+            }
+        }
+        best.1
+            .map_or(1, |u| self.players.races[usize::from(self.units[u].player)])
+    }
+
+    /// Units in a bunker or transport.
+    fn loaded_count(&self, u: Slot) -> u32 {
+        (0..8).filter(|&i| self.passenger(u, i).is_some()).count() as u32
+    }
+}
+
+impl AiRegion {
+    /// Whether the region has an air or ground target.
+    pub fn has_target(&self) -> bool {
+        self.air_target.is_some() || self.ground_target.is_some()
     }
 }

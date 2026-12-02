@@ -211,9 +211,16 @@ impl Game {
         }
         // `unit_begin_idle_order_at_position_if_queue_empty`.
         if self.units[tank].order_queue.is_empty() {
-            let idle = OrderId(units::RETURN_TO_IDLE[self.units[tank].unit_id.index()]);
+            let ai = self.ai_idle_order(tank);
+            let idle = ai.unwrap_or(OrderId(
+                units::RETURN_TO_IDLE[self.units[tank].unit_id.index()],
+            ));
             let at = Target {
-                pos: self.units[tank].order_target.pos,
+                pos: if ai.is_some() {
+                    crate::geom::Point::default()
+                } else {
+                    self.units[tank].order_target.pos
+                },
                 unit: Slot::NONE,
             };
             self.issue_immediate_order(tank, idle, at, NO_FOW);

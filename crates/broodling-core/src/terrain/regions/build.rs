@@ -275,18 +275,48 @@ impl Builder {
                         right: px(r.area[2]),
                         bottom: px(r.area[3]),
                     },
+                    priority: 0,
                     neighbours_start: start,
                     neighbour_count: (r.walkable.len() + r.unwalkable.len()) as u8,
                     ground_neighbour_count: r.walkable.len() as u8,
                 }
             })
             .collect();
-        Regions {
+        let mut out = Regions {
             width: self.width,
             tiles: self.tiles,
             regions,
             neighbours,
             splits,
+        };
+        out.set_priorities();
+        out
+    }
+}
+
+impl Regions {
+    /// The priority pass over the finished regions: for each, the distinct groups among its
+    /// unwalkable neighbours of at least 4 tiles, counted to 5; fewer than 2 count 0.
+    fn set_priorities(&mut self) {
+        for i in 0..self.regions.len() {
+            let r = &self.regions[i];
+            let start = r.neighbours_start as usize;
+            let tail = &self.neighbours[start + usize::from(r.ground_neighbour_count)
+                ..start + usize::from(r.neighbour_count)];
+            let mut seen = [0u16; 4];
+            let mut n = 0usize;
+            for &nb in tail {
+                let m = &self.regions[usize::from(nb)];
+                if m.tile_count < 4 || seen[..n.min(4)].contains(&m.group) {
+                    continue;
+                }
+                n += 1;
+                if n >= 5 {
+                    break;
+                }
+                seen[n - 1] = m.group;
+            }
+            self.regions[i].priority = if n < 2 { 0 } else { n as u8 };
         }
     }
 }

@@ -97,6 +97,18 @@ impl Game {
                 }
             }
         }
+        // Every computer is allied for victory with every other, whatever their forces
+        // (`ai-5105`; the writer is not read).
+        for a in 0..8 {
+            for b in 0..8 {
+                if a != b
+                    && p.kinds[a] == player_kind::COMPUTER
+                    && p.kinds[b] == player_kind::COMPUTER
+                {
+                    p.alliances[a][b] = 2;
+                }
+            }
+        }
         for force in 1..=4u8 {
             let flags = ums.force_flags[usize::from(force - 1)];
             let alliance = if flags & 2 == 0 {

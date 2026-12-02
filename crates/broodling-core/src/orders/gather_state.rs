@@ -71,17 +71,45 @@ impl Game {
         origin: Point,
         free_only: bool,
     ) -> Option<Slot> {
+        let r = if free_only {
+            FREE_MINERAL_RADIUS
+        } else {
+            MINERAL_RADIUS
+        };
+        self.find_mineral_field_within(worker, origin, free_only, r, false)
+    }
+
+    /// The computer AI's `find_mineral_field_without_active_gatherer_near_point`
+    /// (`computer-ai.md` 4.3): radius 512 when it avoids fields a computer worker already
+    /// marked, else 256; the mark is tested only for a computer's worker.
+    pub(crate) fn find_ai_mineral_field(
+        &mut self,
+        worker: Slot,
+        origin: Point,
+        avoid_ai_used: bool,
+    ) -> Option<Slot> {
+        let r = if avoid_ai_used {
+            0x200
+        } else {
+            FREE_MINERAL_RADIUS
+        };
+        self.find_mineral_field_within(worker, origin, true, r, avoid_ai_used)
+    }
+
+    fn find_mineral_field_within(
+        &mut self,
+        worker: Slot,
+        origin: Point,
+        free_only: bool,
+        r: i16,
+        avoid_ai_used: bool,
+    ) -> Option<Slot> {
         let fields: i32 = (0xb0..=0xb2)
             .map(|t| self.players.completed.by_type[t][11])
             .sum();
         if fields <= 0 {
             return None;
         }
-        let r = if free_only {
-            FREE_MINERAL_RADIUS
-        } else {
-            MINERAL_RADIUS
-        };
         let area = Rect::new(
             origin.x.wrapping_sub(r),
             origin.y.wrapping_sub(r),
@@ -97,7 +125,13 @@ impl Game {
         // offer and looked up during the search (no allocation: the query scratch is reused).
         let mut accepted = self.query.take();
         self.finder.area_query(area, &mut accepted);
-        accepted.retain(|&c| self.mineral_filter(c, worker, origin, i32::from(r), free_only));
+        let avoid = avoid_ai_used
+            && self.players.kinds[usize::from(self.units[worker].player)]
+                == crate::setup::player_kind::COMPUTER;
+        accepted.retain(|&c| {
+            (!avoid || self.units[c].held.ai_used_resource == 0)
+                && self.mineral_filter(c, worker, origin, i32::from(r), free_only)
+        });
         let pos = |u: Slot| {
             let p = self.unit_pos(u);
             (p.x, p.y)

@@ -34,6 +34,9 @@ impl Game {
             a.gas_available = self.players.gas[p];
         }
         self.ai = Some(Box::new(ai));
+        if let (Some(t), Some(s)) = (self.world.terrain_arc(), self.searcher.as_deref_mut()) {
+            s.chokes.reserve_for(t.regions());
+        }
     }
 
     /// `add_guard_ai_to_unit` for a map unit: a computer's unit, unless its type

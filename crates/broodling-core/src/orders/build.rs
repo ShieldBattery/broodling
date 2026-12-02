@@ -101,6 +101,7 @@ impl Game {
         u.order_state = 3;
         u.order_target.unit = b;
         self.issue_immediate_order_without_target(b, BUILD_SELF);
+        self.add_building_ai(scv, b);
     }
 
     /// The builder's sprite one elevation above its type's.

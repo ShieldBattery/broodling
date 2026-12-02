@@ -120,6 +120,10 @@ impl Game {
         let old = u.unit_id.0;
         let t = self.queued_type(unit);
         self.transform_unit(unit, t);
+        // A Drone or Overlord takes its AI as it hatches; the rest at their birth.
+        if matches!(t.0, 0x29 | 0x2a) {
+            self.add_ai_to_trained_unit(unit, unit);
+        }
         let u = &mut self.units[unit];
         u.build_queue[usize::from(u.current_build_slot) % 5] = NO_UNIT;
         if units::CONSTRUCTION_IMAGE[t.index()] == 0 {
@@ -152,6 +156,12 @@ impl Game {
         } else {
             None
         };
+        if let Some(s) = second {
+            self.add_ai_to_trained_unit(unit, s);
+        }
+        if !matches!(id.0, 0x29 | 0x2a) {
+            self.add_ai_to_trained_unit(unit, unit);
+        }
         self.switch_construction_image(unit, false);
         self.complete_unit_without_placement(unit);
         let pos = self.unit_pos(unit);

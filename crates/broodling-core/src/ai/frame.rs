@@ -196,6 +196,8 @@ impl Game {
             return;
         }
         ai.resource_areas.frames_till_update = 450;
-        self.ai_unbuilt("the resource area recount");
+        let mut areas = std::mem::take(&mut ai.resource_areas.areas);
+        self.recount_resource_areas(&mut areas);
+        self.ai_mut().resource_areas.areas = areas;
     }
 }

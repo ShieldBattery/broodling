@@ -202,6 +202,7 @@ impl Game {
         self.count_completed(unit, -1, false);
         self.units[unit].status_flags &= !status::COMPLETED;
         self.transform_unit(unit, ty);
+        self.reset_worker_ai_town_membership(unit);
         self.init_zerg_building(unit);
     }
 
@@ -217,6 +218,7 @@ impl Game {
             self.prepend_order(unit, id::RESET_COLLISION, Target::default());
             return self.begin_next_clearing(unit);
         };
+        self.add_building_ai(unit, extractor);
         self.units[unit].order_flags |= NO_DEATH_ANIMATION;
         self.kill_unit(unit);
         self.init_zerg_building(extractor);

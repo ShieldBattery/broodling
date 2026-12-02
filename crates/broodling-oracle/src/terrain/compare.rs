@@ -199,6 +199,11 @@ pub fn regions(ours: &Terrain, game: &GameTerrain, out: &mut Mismatches) {
         theirs(|g| g.tile_count.to_string()),
     );
     field(
+        "region priority",
+        ours(|o| o.priority.to_string()),
+        theirs(|g| g.priority.to_string()),
+    );
+    field(
         "region area",
         ours(|o| format!("{:?}", o.area)),
         theirs(|g| format!("{:?}", g.area)),

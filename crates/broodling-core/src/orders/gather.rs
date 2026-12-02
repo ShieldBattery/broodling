@@ -79,7 +79,7 @@ impl Game {
     }
 
     /// `prepend_order_targeting_unit(order, target)`: the target's current position with it.
-    fn prepend_targeting(&mut self, unit: Slot, o: OrderId, target: Slot) {
+    pub(crate) fn prepend_targeting(&mut self, unit: Slot, o: OrderId, target: Slot) {
         let pos = if target.is_some() {
             self.unit_pos(target)
         } else {
@@ -332,6 +332,11 @@ impl Game {
             0 => {
                 if d.is_none() {
                     match self.find_depot(unit) {
+                        None if self.units[unit].held.ai != crate::ai::UnitAi::None => {
+                            let ai = OrderId(0x9c);
+                            self.issue_immediate_order_without_target(unit, ai);
+                            return;
+                        }
                         None => {
                             self.units[unit].order_wait = 75;
                             return;
@@ -351,7 +356,9 @@ impl Game {
                     u.order_state = 0;
                 }
                 _ => {
-                    let next = if c & 0x1 != 0 {
+                    let next = if self.units[unit].held.ai != crate::ai::UnitAi::None {
+                        OrderId(0x9c)
+                    } else if c & 0x1 != 0 {
                         gid::HARVEST_GAS_MOVE
                     } else {
                         gid::MOVE_TO_MINERALS

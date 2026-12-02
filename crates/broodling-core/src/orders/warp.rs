@@ -110,6 +110,7 @@ impl Game {
             self.create_image(sprite, GEYSER, (0, 0), Placement::AfterMain);
         }
         self.units[probe].order_target.unit = b;
+        self.add_building_ai(probe, b);
         self.issue_immediate_order_without_target(b, BUILD_SELF);
         self.units[probe].order_state = 3;
     }

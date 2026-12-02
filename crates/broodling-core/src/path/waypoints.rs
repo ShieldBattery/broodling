@@ -55,6 +55,9 @@ pub struct Mover {
 pub struct Searcher {
     pub regions: RegionSearch,
     pub short: ShortSearch,
+    /// The computer AI's choke queries' edits of the region graph: empty, and with no room,
+    /// until a computer's AI starts (`computer-ai.md` 5.4).
+    pub chokes: crate::ai::ChokeEdits,
 }
 
 impl Searcher {
@@ -63,6 +66,7 @@ impl Searcher {
         Self {
             regions: RegionSearch::new(n),
             short: ShortSearch::new(n),
+            chokes: crate::ai::ChokeEdits::default(),
         }
     }
 

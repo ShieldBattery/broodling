@@ -336,7 +336,15 @@ impl Game {
     }
 
     fn do_next_queued_order_body(&mut self, unit: Slot) {
-        // Step 1, the computer-owned burrowed preamble, is not reached by human players.
+        let u = &self.units[unit];
+        if u.held.ai != crate::ai::UnitAi::None
+            && !u.order_queue.is_empty()
+            && u.status_flags & status::BURROWED != 0
+        {
+            self.mark_inexact(crate::game::Inexact::Unsupported(
+                "an AI unit's burrowed preamble",
+            ));
+        }
         let u = &self.units[unit];
         let Some(head) = u.order_queue.head().get() else {
             return;
@@ -358,9 +366,10 @@ impl Game {
         u.order_wait = 0;
         u.move_target_update_timer = 0;
         self.set_order(unit, o);
-        // A unit with no computer AI forgets its previous attacker. No unit has AI here: games
-        // with computer players are refused at start.
-        self.units[unit].previous_attacker = Slot::NONE;
+        // A unit with no AI forgets its previous attacker.
+        if self.units[unit].held.ai == crate::ai::UnitAi::None {
+            self.units[unit].previous_attacker = Slot::NONE;
+        }
         self.reset_unbreakable_iscript(unit);
         self.order_turret(unit, o);
     }

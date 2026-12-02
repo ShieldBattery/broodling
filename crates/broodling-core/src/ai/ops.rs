@@ -219,6 +219,32 @@ impl Game {
                 self.ai_flags(p, flag::CAMPAIGN, true);
                 Flow::Next
             }
+            0x39 => {
+                let terran = cur.u16()?;
+                let zerg = cur.u16()?;
+                let protoss = cur.u16()?;
+                let t = need_town()?;
+                let at = self.ai().towns.rec[usize::from(t)].position;
+                match self.nearest_enemy_building_race(p as u8, at) {
+                    0 => cur.pos = u32::from(zerg),
+                    1 => cur.pos = u32::from(terran),
+                    2 => cur.pos = u32::from(protoss),
+                    _ => {}
+                }
+                Flow::Next
+            }
+            0x3c => {
+                let to = cur.u16()?;
+                need_town()?;
+                let at = crate::geom::Point {
+                    x: rec.center.0 as i16,
+                    y: rec.center.1 as i16,
+                };
+                if self.any_enemy_building_reaches(p as u8, at) {
+                    cur.pos = u32::from(to);
+                }
+                Flow::Next
+            }
             0x3e | 0x46 | 0x4c => {
                 let n = cur.u8()?;
                 let u = unit(cur)?;

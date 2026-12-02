@@ -217,6 +217,7 @@ impl Game {
         };
         self.prepare_issue_order(unit, order::DIE, target, crate::orders::NO_FOW, true);
         self.do_next_queued_order(unit);
+        self.ai_remove_unit(unit);
     }
 
     /// `kill_unit_without_death_animation`: order flag 4, then `kill_unit`; the

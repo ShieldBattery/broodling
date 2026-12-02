@@ -108,7 +108,7 @@ impl Game {
         best.get()
     }
 
-    pub(super) fn issue_immediate_order_targeting(
+    pub(crate) fn issue_immediate_order_targeting(
         &mut self,
         unit: Slot,
         order: OrderId,

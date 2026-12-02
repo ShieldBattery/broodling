@@ -96,7 +96,10 @@ impl Game {
             self.units[unit].order_flags |= 1;
             self.do_next_queued_order(unit);
         } else {
-            let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
+            // A unit with AI goes back to Computer AI, whoever owns it.
+            let idle = self.ai_idle_order(unit).unwrap_or(OrderId(
+                units::RETURN_TO_IDLE[self.units[unit].unit_id.index()],
+            ));
             self.issue_immediate_order_without_target(unit, idle);
         }
     }
@@ -115,7 +118,7 @@ impl Game {
         let u = &mut self.units[unit];
         u.order_timer = t;
         if self.players.kinds[usize::from(u.player)] == player_kind::COMPUTER {
-            self.mark_inexact(Inexact::Unsupported("computer guard orders"));
+            self.computer_guard(unit);
             return;
         }
         u.order = PLAYER_GUARD;
@@ -196,6 +199,9 @@ impl Game {
             self.units[unit].status_flags &= !crate::unit::status::IMMOVABLE;
             return;
         }
+        if self.units[unit].held.ai != crate::ai::UnitAi::None && self.ai_refuses_move(unit, tpos) {
+            return;
+        }
         if let Some(path) = self.units[unit].path {
             self.paths.get_mut(path).flags |= 1;
         }
@@ -213,7 +219,9 @@ impl Game {
 
     /// Initing Creep Growth (0x65): the idle order, then secondary Spread Creep.
     pub(super) fn order_spread_creep_init(&mut self, unit: Slot) {
-        let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
+        let idle = self.ai_idle_order(unit).unwrap_or(OrderId(
+            units::RETURN_TO_IDLE[self.units[unit].unit_id.index()],
+        ));
         self.issue_immediate_order_without_target(unit, idle);
         self.set_secondary_order(unit, SPREAD_CREEP);
     }
@@ -275,6 +283,9 @@ impl Game {
         };
         self.complete_unit_without_placement(larva);
         self.units[larva].connected = unit;
+        if self.units[unit].held.ai != crate::ai::UnitAi::None {
+            self.add_building_ai(unit, larva);
+        }
         let b = self.unit_box(unit);
         let edge = larva_parent_edge(b, pos.x.into(), pos.y.into());
         self.units[larva].order_state = edge;
@@ -315,7 +326,7 @@ impl Game {
     }
 
     /// Larva (0x4D; orders spec 1.6.8).
-    pub(super) fn order_larva(&mut self, unit: Slot) {
+    pub(crate) fn order_larva(&mut self, unit: Slot) {
         let h = self.units[unit].connected;
         if h.is_some() && box_distance(self.unit_box(unit), self.unit_box(h)) > 10 {
             self.set_unit_move_target_unit(unit, h);
