@@ -559,6 +559,13 @@ graph is unchanged afterwards; only the searches of the one call see the edits. 
 the map's shared graph untouched and reads the edited lists through an overlay (`ai/chokes.rs`,
 sized once at start so a query allocates nothing).
 
+Region adjacency is symmetric, so the deletion always finds `x`. Orthogonal steps are mutual. A
+diagonal is added whenever either region is unwalkable. Between two walkable regions it needs the
+same four 2x2 minitile blocks around the shared corner from either side. Each region in `x`'s list
+therefore names `x` once; were `x` missing, the removal would have no defined result. When `S` is
+walkable every route region is walkable and sits in its neighbours' walkable prefix, so the
+walkable count's decrement is exact.
+
 **Region priority** (PathingRegion +0x20 / +0x28), written at the end of `build_pathing_state`
 (the store) over the finished regions: the number `d` of distinct
 groups among a region's **unwalkable** neighbours (its list after the walkable ones, region 0
