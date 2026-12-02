@@ -306,6 +306,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-zero", 3),
     ("ums-4931-run", 317),
     ("scn-stale-target-addon", 40),
+    ("scn-cloak-targeted", 26),
     ("scn-powerup-own", 12),
     ("scn-nuke-nonsilo", 12),
     ("scn-creep-stop", 20),

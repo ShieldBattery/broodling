@@ -179,11 +179,19 @@ impl Game {
     /// `prepend_order_*` (spec 1.2): before the head, or into an empty queue. No pool-low test
     /// and, for a human owner, no highlight limit.
     pub(crate) fn prepend_order(&mut self, unit: Slot, order: OrderId, target: Target) {
-        let o = QueuedOrder {
-            order,
-            fow: NO_FOW,
-            target,
-        };
+        self.prepend_order_fow(unit, order, target, NO_FOW);
+    }
+
+    /// [`Game::prepend_order`] with the order's fog unit type (`insert_order_before`
+    /// takes one; the `prepend_order_*` wrappers pass 0xE4).
+    pub(crate) fn prepend_order_fow(
+        &mut self,
+        unit: Slot,
+        order: OrderId,
+        target: Target,
+        fow: u16,
+    ) {
+        let o = QueuedOrder { order, fow, target };
         let head = self.units[unit].order_queue.head();
         if head.is_none() {
             return self.append_order(unit, o);
@@ -310,10 +318,15 @@ impl Game {
             return;
         }
         if order == id::CLOAK {
-            // later: the Cloak order puts the current order back in front of the queue and
-            // activates through `unit_begin_next_queued_or_idle_order`.
-            self.mark_inexact(crate::game::Inexact::Unsupported("issuing Cloak"));
-            return;
+            // (unnamed): the current order goes back in front of the queue, Cloak before it,
+            // and the unit takes the head at once; the caller's activation then takes the
+            // current order again, so nothing cloaks.
+            let u = &self.units[unit];
+            let (current, at, fow) = (u.order, u.order_target, u.order_fow_unit);
+            self.prepend_order_fow(unit, current, at, fow);
+            self.prepend_order_fow(unit, id::CLOAK, target, NO_FOW);
+            self.units[unit].status_flags &= !crate::unit::status::ORDER_NOT_INTERRUPTIBLE;
+            return self.begin_next_queued_or_idle_order(unit);
         }
         self.append_order(unit, new);
     }

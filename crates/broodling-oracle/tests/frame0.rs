@@ -226,6 +226,7 @@ const ENROLLED: &[&str] = &[
     "ums-4918-zero",
     "ums-4931-run",
     "scn-stale-target-addon",
+    "scn-cloak-targeted",
     "scn-powerup-own",
     "scn-nuke-nonsilo",
     "scn-creep-stop",
