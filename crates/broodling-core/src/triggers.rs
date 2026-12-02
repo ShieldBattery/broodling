@@ -207,7 +207,8 @@ impl Default for Triggers {
     }
 }
 
-/// A frame's milliseconds at game speed `speed` (the fastest past the table).
+/// A frame's milliseconds at game speed `speed` (the fastest past the table), as a live game
+/// at that speed counts its trigger waits down.
 pub fn frame_ms(speed: u8) -> u32 {
     FRAME_MS[usize::from(speed.min(6))]
 }
@@ -293,7 +294,7 @@ impl Game {
         }
         self.triggers.program = program;
         self.triggers.locations = ums.locations.to_vec().into_boxed_slice();
-        self.triggers.frame_ms = frame_ms(ums.game_speed);
+        self.triggers.frame_ms = ums.trigger_frame_ms;
     }
 
     /// The players `next_active_player_id` walks, in its order: slots 0 to 7, or

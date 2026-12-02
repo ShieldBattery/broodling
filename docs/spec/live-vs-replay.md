@@ -80,7 +80,7 @@ witnessed to the end of a four-player Team Melee replay, `team11-long`).
 | C1 | `trigger_action_transmission` | `is_multiplayer` *(inferred)* | Waits with no timeout until the **local** portrait finishes | Waits its duration | Trigger waits and phase |
 | C2 | Trigger pause and unpause actions | `is_multiplayer` | Pause the game: `step_triggers` and its countdowns skip | Ignored | Countdown, elapsed seconds, trigger phase |
 | C3 | `cancel_current_trigger_wait` | `is_multiplayer` | **Viewer input** may cancel the local player's wait and set the trigger timer to 1 | Never | Trigger phase |
-| C4 | The trigger wait's elapsed ticks | game speed | Playback speed *(open)* | Game speed *(open)* | Wait timers |
+| C4 | The trigger wait's elapsed ticks (`get_current_game_speed_frame_delay`) | `is_replay` | The **viewer's** speed setting's frame time divided by the replay speed multiplier (`apply_replay_speed`); witnessed at 16x, 2 ms | The lobby speed's frame time | Wait timers, trigger phase (`map-settings.md` 6) |
 
 ### 2.4 Local only (no synced effect)
 

@@ -85,13 +85,38 @@ pub struct LoadOptions {
     /// Load a [`Malformed`] replay anyway, as the real game would play it: for studying the
     /// file, or for comparing the engine with the game on it.
     pub accept_malformed: bool,
+    /// The viewer's replay speed: the speed setting and the multiplier (1, 2, 4, 8 or 16) the
+    /// replay is watched at. Trigger waits count down by its frame time, so a replay that waits
+    /// plays out differently at each (`map-settings.md` 6). `None` plays it as the game was
+    /// played live: its header's speed at 1x.
+    pub replay_speed: Option<(u8, u32)>,
 }
 
 impl LoadOptions {
     /// Every replay the real game would play, malformed or not.
     pub const ACCEPT_MALFORMED: Self = Self {
         accept_malformed: true,
+        replay_speed: None,
     };
+
+    /// A replay as a capture plays it: malformed or not, at Fastest and 16x
+    /// (`tools/capture.ps1`).
+    pub const CAPTURE: Self = Self {
+        accept_malformed: true,
+        replay_speed: Some((6, 16)),
+    };
+}
+
+/// `apply_replay_speed`: a frame's milliseconds at a speed setting and
+/// multiplier, the game speed's frame time divided by the multiplier, or for the slowest
+/// speed multiplied by it.
+pub fn replay_frame_ms(speed: u8, multiplier: u32) -> u32 {
+    let base = broodling_core::triggers::frame_ms(speed);
+    if speed == 0 {
+        base.wrapping_mul(multiplier)
+    } else {
+        base / multiplier.max(1)
+    }
 }
 
 /// A replay turned into a game's input, with the replay kept for its commands.
@@ -260,7 +285,11 @@ pub fn game_setup_from_replay_with(
             .get(HEADER_USER_SELECT..HEADER_USER_SELECT + 8)
             .ok_or(LoadError::BadReplaySection("header"))?;
         ums.user_select = core::array::from_fn(|p| slots[p] != 0);
-        ums.game_speed = replay.game_speed() as u8;
+        ums.trigger_frame_ms = match options.replay_speed {
+            Some((speed, multiplier)) => replay_frame_ms(speed, multiplier),
+            // As the game was played live, which a replay viewed at its speed at 1x reproduces.
+            None => broodling_core::triggers::frame_ms(replay.game_speed() as u8),
+        };
         (Some(ums), overrides)
     } else {
         (None, None)

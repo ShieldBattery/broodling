@@ -411,7 +411,7 @@ pub fn read_ums(
         locations,
         triggers: records.into(),
         eud,
-        game_speed: 6,
+        trigger_frame_ms: broodling_core::triggers::frame_ms(6),
     };
     Ok((Box::new(ums), overrides))
 }

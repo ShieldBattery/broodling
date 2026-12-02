@@ -68,7 +68,10 @@ pub struct UmsSetup {
     /// A `TRIG` record reads or writes death counters out of range, the mark of a map made for
     /// SC:R's EUD emulator (`read_chk_trig_section`'s classification).
     pub eud: bool,
-    /// The game speed (0 slowest to 6 fastest), whose frame time the trigger waits count down
-    /// by.
-    pub game_speed: u8,
+    /// The milliseconds each frame counts the trigger waits down by
+    /// (`get_current_game_speed_frame_delay`). Live, the lobby speed's frame time
+    /// ([`crate::triggers::frame_ms`]); in a replay the viewer's: its local speed setting's, divided
+    /// by the replay speed multiplier (`map-settings.md` 6). A replay that waits plays out
+    /// differently at different viewing speeds, so this is an input, not part of the replay.
+    pub trigger_frame_ms: u32,
 }

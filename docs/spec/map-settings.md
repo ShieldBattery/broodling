@@ -13,7 +13,11 @@ user-select slots, owned map units with their properties (a lifted building amon
 `PUNI`, `UPGx`, `TECx`, the fog mask, an out-of-range unit id, a powerup's idle order, and the
 distribution of the map's triggers to each player. Not exercised: the old sections (`UNIS`,
 `UPGS`, `TECS`, `UPGR`, `PTEC`), nydus and add-on pairs from the map, rescuable and neutral
-players.
+players. The trigger engine is witnessed by four whole stock replays played to their end
+(`ums-4683-full`, `ums-4666-full`, `ums-4910-full`, `ums-4918-full`; dumps around the trigger
+runs early on, then sparse): Always, Command, Bring, Switch and Elapsed Time; Victory, Defeat,
+Preserve, Wait with its forced runs, Set Switch, Set Resources, Set Alliance Status, Run AI
+Script with the vision scripts, and the interface-only actions.
 
 ## 1. Contract
 
@@ -173,16 +177,26 @@ A game with a computer player is refused as melee's is, until the computer AI is
 `step_triggers` runs after the object step, every frame:
 
 1. **Waits** (`update_trigger_timers_and_leaderboard`): for each player 0 to 7
-   whose wait is active and not endless (0xFFFFFFFF), the timer loses the frame's milliseconds
-   (`game_speed_frame_delays`: 167, 111, 83, 67, 56, 48, 42 for speeds 0 to 6, the
-   replay's starting speed). A timer that would reach or pass 0 ends: inactive, 0, and the
-   execution timer is set to 1.
+   whose wait is active and not endless (0xFFFFFFFF), the timer loses the frame's milliseconds.
+   A timer that would reach or pass 0 ends: inactive, 0, and the execution timer is set to 1.
 2. **Leaderboard timer**: reload-or-decrement with period 16.
 3. **Elapsed tick**: reload-or-decrement with period 16. On reload the elapsed seconds (game
    +0xE608) count one, and a non-zero countdown (+0xE604) not paused (+0xFF5C) counts down one;
    reaching 0 sets the execution timer to 1.
 4. **Execution timer**: decremented; when it read 0 it reloads to 30 and the lists run. So the
    lists run every 31 frames from frame 2, and the frame after a wait or countdown ends.
+
+**The frame's milliseconds** (`get_current_game_speed_frame_delay`) are
+`game_speed_frame_delays[s]`, indexed by the local `"speed"` setting `s`. Live,
+that is the lobby's speed: 167, 111, 83, 67, 56, 48, 42 for speeds 0 to 6 (a `#X1` to `#X5` tag
+in the game name substitutes 36, 29, 21, 12 or 1). In a replay, `apply_replay_speed`
+ rewrites the table for the viewer: each entry divided by the replay speed
+multiplier (1, 2, 4, 8 or 16; unsigned), or for speed 0 multiplied by it, and `s` is the
+viewer's own setting, not the header's speed. **So a replay with a Wait plays out differently
+at different viewing speeds**: the waits end on different frames. The engine takes the frame
+time as an input (`UmsSetup::trigger_frame_ms`); the loader defaults to the game as played live
+(the header's speed at 1x), and the captures play at Fastest and 16x, 2 ms a frame. Witnessed:
+two whole replays with waits, captured at 16x, match only with 2.
 
 A run clears the victory states, marks the unit-count cache stale, and for each active player
 in `next_active_player_id` order sets the current player and runs its list; then the current
@@ -272,17 +286,20 @@ web give are not built: a script that would give one marks the game inexact.
 ## 7. Corpus
 
 Of the corpus's 183 Use Map Settings replays, 11 are EUD maps and 30 have a computer slot in the
-map; 17 carry ShieldBattery's `Sbat` section and are captured in its mode. With the six zero-
-template replays and two of other game types whose template uses map settings, 147 start: 129
-under stock playback and 18 under ShieldBattery's. Of the rest, 20 are refused for a computer
-player, 23 for Transmission or Center View under stock playback and one for its `UNIS`; every
-EUD map is among them. The common pattern is a few triggers over user-select slots with force
-flags 1, 14, 15, 15. No replay has a rescuable player; neutral players appear only on two maps
-refused for Transmission.
+map; 17 carry ShieldBattery's `Sbat` section and are captured in its mode. With two of other
+game types whose template uses map settings, 141 start: 129 under stock playback and 12 under
+ShieldBattery's. Of the rest, 20 are refused for a computer player, 23 for Transmission or
+Center View under stock playback and one for its `UNIS`; every EUD map is among them. The six
+zero-template replays are refused as malformed by default. The common pattern is a few
+triggers over user-select slots with force flags 1, 14, 15, 15. No replay has a rescuable
+player; neutral players appear only on two maps refused for Transmission.
+
+With the trigger engine and the AI scripts any player may run, 133 of the 141 play to their end
+with nothing unbuilt reached, played as live (the header's speed at 1x). The other eight stop at
+Create Unit (3), Give Units to Player, Move Unit, the Hidden Gun trap's order (2) and cloaked or
+burrowed map units.
 
 ## 8. Open questions
 
-- The wait cadence and the forced runs, read from the binary, wait for a capture of a map that
-  waits.
 - Whether a CHK record's flags reach its copies unchanged: `initialize_trigger_runtime` clears
   flags 0x9 of the copies it finds, but it runs before the map's records are distributed.
