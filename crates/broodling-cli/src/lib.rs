@@ -3,6 +3,7 @@
 
 pub mod corpus;
 pub mod count_alloc;
+pub mod digests;
 pub mod fixes;
 pub mod names;
 pub mod soak;

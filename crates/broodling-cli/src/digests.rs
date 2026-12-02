@@ -1,0 +1,84 @@
+//! State digests over a corpus, for comparing two engine commits without the real game: every
+//! replay the soak starts (and each malformed one, as the game plays it) is played to its end,
+//! and `Game::digest` is printed every [`EVERY`] frames and at the last frame.
+//!
+//! One line per replay, in index order (the soak's sorted listing), tab-separated: the index,
+//! then `refused:<stage>`, or `human` or `computer` (whether a slot is a computer player) and
+//! `frame=digest` entries. A run that leaves the exact contract ends
+//! with `frame!inexact <first frame>: <reason>` at the sample after it, and prints nothing more;
+//! a panic ends it with `frame!panic`. No file or player name is printed. Two listings differ
+//! first at the window ending at the first differing entry.
+
+use crate::soak::{open, reason, replays_under};
+use std::fmt::Write as _;
+use std::path::Path;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// Frames between digests.
+pub const EVERY: u32 = 500;
+
+/// The listing of `dir`, on `workers` threads, in index order.
+pub fn digests(dir: &Path, workers: usize) -> String {
+    let replays = replays_under(dir);
+    let next = AtomicUsize::new(0);
+    let lines: Vec<Mutex<String>> = replays.iter().map(|_| Mutex::new(String::new())).collect();
+    std::thread::scope(|s| {
+        for _ in 0..workers.max(1) {
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(r) = replays.get(i) else {
+                        break;
+                    };
+                    let line = format!("{i}\t{}", play(&r.path));
+                    if let Ok(mut l) = lines[i].lock() {
+                        *l = line;
+                    }
+                }
+            });
+        }
+    });
+    let mut out = String::new();
+    for l in lines {
+        let _ = writeln!(out, "{}", l.into_inner().unwrap_or_default());
+    }
+    out
+}
+
+/// One replay's entries.
+fn play(path: &Path) -> String {
+    let mut s = match open(path, true) {
+        Ok(o) => o.session,
+        Err(e) => return format!("refused:{}", e.stage),
+    };
+    let computer = s
+        .setup
+        .players
+        .iter()
+        .any(|p| p.kind == broodling_core::setup::player_kind::COMPUTER);
+    let mut entries = Vec::new();
+    let mut frame = s.game.frame;
+    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        while !s.done() {
+            s.step();
+            frame = s.game.frame;
+            if frame % EVERY != 0 && !s.done() {
+                continue;
+            }
+            if let Some(e) = s.game.inexact() {
+                entries.push(format!("{frame}!inexact {}: {}", e.frame, reason(e.reason)));
+                break;
+            }
+            entries.push(format!("{frame}={:016x}", s.game.digest()));
+        }
+    }));
+    if run.is_err() {
+        entries.push(format!("{frame}!panic"));
+    }
+    let kind = if computer { "computer" } else { "human" };
+    if entries.is_empty() {
+        entries.push("empty".to_string());
+    }
+    format!("{kind}\t{}", entries.join("\t"))
+}

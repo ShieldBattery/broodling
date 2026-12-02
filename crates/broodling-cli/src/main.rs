@@ -11,6 +11,9 @@
 //!   position in the sorted listing. Build with `--profile soak` to also catch overflows.
 //! - `broodling corpus <dir>`: every replay under `dir` by its soak index, whether the soak starts
 //!   it, its playback mode, format, build and frames, for the audit runner (`corpus.rs`).
+//! - `broodling digests <dir> [--threads <n>]`: every replay under `dir` by its soak index, played
+//!   to its end with the state digest every 500 frames and at the last, for comparing two engine
+//!   commits over a corpus (`digests.rs`, `tools/digests.ps1`).
 //! - `broodling fixes <dir>`: the replays under `dir` whose game ShieldBattery's logic fixes
 //!   change, found by playing each twice in the engine (`fixes.rs`).
 //! - `broodling profile <replay>`: where one replay's time goes without a profiler: the object
@@ -32,7 +35,7 @@ static ALLOC: Counting = Counting;
 
 const USAGE: &str = "usage: broodling bench [<replay>...] | broodling sizes [<replay>] \
                      | broodling profile <replay> | broodling soak <dir> | broodling fixes <dir> \
-                     | broodling corpus <dir>";
+                     | broodling corpus <dir> | broodling digests <dir> [--threads <n>]";
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -64,6 +67,23 @@ fn main() {
                 print!(
                     "{}",
                     broodling_cli::fixes::fixes(std::path::Path::new(dir), workers)
+                );
+                Ok(())
+            }
+            None => Err(USAGE.to_string()),
+        },
+        Some("digests") => match rest.first() {
+            Some(dir) => {
+                // `--threads <n>` after the folder; every hardware thread by default.
+                let workers = rest
+                    .iter()
+                    .position(|a| a == "--threads")
+                    .and_then(|i| rest.get(i + 1))
+                    .and_then(|n| n.parse().ok())
+                    .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()));
+                print!(
+                    "{}",
+                    broodling_cli::digests::digests(std::path::Path::new(dir), workers)
                 );
                 Ok(())
             }
