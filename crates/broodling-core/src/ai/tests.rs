@@ -234,3 +234,32 @@ fn a_pending_unit_expedites_its_guards() {
     assert_eq!(ai.guards.rec[0].previous_update, 1);
     assert_eq!(ai.guards.rec[1].previous_update, 0);
 }
+
+/// `ai_attack_prepare`'s shortcuts: the throttle answers 1 and writes nothing; a staging region
+/// still gathering (state 8) answers 0, so `attack_do` blocks, and one that left it answers 1.
+#[test]
+fn an_attack_preparation_waits_on_its_staging_region() {
+    let mut g = ai_game();
+    g.ai_mut().players[0].cooldowns[2] = 1;
+    assert!(g.ai_attack_prepare(0, (0, 0), true, false));
+    assert_eq!(g.ai().players[0].flags, 0);
+    let a = &mut g.ai_mut().players[0];
+    a.cooldowns[2] = 0;
+    a.attack_grouping_region = 3;
+    g.ai_mut().region_mut(0, 2).state = 8;
+    assert!(!g.ai_attack_prepare(0, (0, 0), true, false));
+    g.ai_mut().region_mut(0, 2).state = 1;
+    assert!(g.ai_attack_prepare(0, (0, 0), true, false));
+    assert_eq!(g.ai().players[0].flags, 0);
+}
+
+/// A unit leaving a gathering region fulfils the first force entry of its type, a sieged tank
+/// counting as one in tank mode; the entry reads as id 0xE4 from then on.
+#[test]
+fn a_staging_unit_fulfils_its_force_entry() {
+    let mut g = ai_game();
+    g.ai_mut().players[0].attack_force[..3].copy_from_slice(&[0x26, 6, 6]);
+    g.mark_ai_attack_force_unit_fulfilled(0, 0x1e);
+    g.mark_ai_attack_force_unit_fulfilled(0, 0x2a);
+    assert_eq!(g.ai().players[0].attack_force[..4], [0x26, 0xe5, 6, 0]);
+}
