@@ -42,6 +42,10 @@ fn check(r: &ReplayFile) -> Found {
             return found;
         }
     };
+    // Played from a copy, as a snapshot, a fork or the relay's restore would be: a copy must keep
+    // every reserve the started game made (the scratch buffers lost theirs once, found by the
+    // `play_commands` fuzz target).
+    s.game = s.game.copy_buffer();
     found.end = if check_frames() < s.frames {
         format!("frame {} (a debug build's limit)", check_frames())
     } else {
@@ -73,6 +77,7 @@ fn check(r: &ReplayFile) -> Found {
 /// Play `r` again up to `frame` and trace the first allocator call of that step.
 fn trace_at(r: &ReplayFile, frame: u32) -> Option<String> {
     let mut s = Session::load(&r.path).ok()?;
+    s.game = s.game.copy_buffer();
     while s.game.frame < frame {
         s.step();
     }

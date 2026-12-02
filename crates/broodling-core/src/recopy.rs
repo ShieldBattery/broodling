@@ -12,6 +12,14 @@
 //! and a destination cloned from the source and given the source's capacities
 //! ([`Recopy::reserve_like`]) never has to.
 
+/// A clone of `v` with `v`'s capacity, for scratch buffers reserved once: a derived `Clone`
+/// gives a vector only its length, so a copied game would allocate where the original did not.
+pub(crate) fn clone_keeping_capacity<T: Clone>(v: &Vec<T>) -> Vec<T> {
+    let mut out = Vec::with_capacity(v.capacity());
+    out.extend_from_slice(v);
+    out
+}
+
 /// Copy `src` over `self`, reusing `self`'s buffers.
 pub(crate) trait Recopy {
     fn recopy(&mut self, src: &Self);

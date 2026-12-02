@@ -21,11 +21,20 @@ struct Edit {
     ground: u8,
 }
 
-/// The neighbour lists one choke query has edited, newest last.
-#[derive(Clone, Debug, Default)]
+/// The neighbour lists one choke query has edited, newest last. A copy keeps the reserves.
+#[derive(Debug, Default)]
 pub struct ChokeEdits {
     edits: Vec<Edit>,
     lists: Vec<u16>,
+}
+
+impl Clone for ChokeEdits {
+    fn clone(&self) -> Self {
+        Self {
+            edits: crate::recopy::clone_keeping_capacity(&self.edits),
+            lists: crate::recopy::clone_keeping_capacity(&self.lists),
+        }
+    }
 }
 
 impl ChokeEdits {

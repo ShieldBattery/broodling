@@ -83,8 +83,8 @@ struct Node {
     closed: bool,
 }
 
-/// Scratch for the region search, sized once for a map's regions.
-#[derive(Clone, Debug)]
+/// Scratch for the region search, sized once for a map's regions. A copy keeps the reserves.
+#[derive(Debug)]
 pub struct RegionSearch {
     nodes: Vec<Node>,
     heap: Heap<{ MAX_OPEN + 2 }>,
@@ -113,6 +113,16 @@ impl Pass {
             (c[0] as i32, c[1] as i32)
         } else {
             self.end
+        }
+    }
+}
+
+impl Clone for RegionSearch {
+    fn clone(&self) -> Self {
+        Self {
+            nodes: crate::recopy::clone_keeping_capacity(&self.nodes),
+            heap: self.heap.clone(),
+            scratch: self.scratch.clone(),
         }
     }
 }

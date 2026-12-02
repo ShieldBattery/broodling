@@ -88,8 +88,8 @@ struct Node {
     in_marked: bool,
 }
 
-/// Short search scratch, sized once for a map.
-#[derive(Clone, Debug)]
+/// Short search scratch, sized once for a map. A copy keeps the reserves.
+#[derive(Debug)]
 pub struct ShortSearch {
     nodes: Vec<Node>,
     heap: Heap<{ MAX_OPEN + 2 }>,
@@ -107,6 +107,18 @@ struct Ctx {
     endpoint_region: u16,
     penalize: bool,
     target_is_endpoint: bool,
+}
+
+impl Clone for ShortSearch {
+    fn clone(&self) -> Self {
+        Self {
+            nodes: crate::recopy::clone_keeping_capacity(&self.nodes),
+            heap: self.heap.clone(),
+            coverage: self.coverage.clone(),
+            marks: self.marks.clone(),
+            ws: self.ws.clone(),
+        }
+    }
 }
 
 impl ShortSearch {

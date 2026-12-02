@@ -615,6 +615,9 @@ impl crate::recopy::Recopy for Game {
         self.lone.reserve_like(&src.lone);
         self.held.reserve_like(&src.held);
         self.triggers.reserve_like(&src.triggers);
+        if let (Some(a), Some(b)) = (self.ai.as_deref_mut(), src.ai.as_deref()) {
+            a.reserve_like(b);
+        }
     }
 }
 

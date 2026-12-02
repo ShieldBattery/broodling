@@ -574,4 +574,11 @@ impl Recopy for AiState {
         chokes.recopy(&src.chokes);
         visited.recopy(&src.visited);
     }
+
+    fn reserve_like(&mut self, src: &Self) {
+        self.chokes.reserve_like(&src.chokes);
+        self.resource_areas
+            .areas
+            .reserve_like(&src.resource_areas.areas);
+    }
 }
