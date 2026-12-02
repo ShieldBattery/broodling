@@ -335,13 +335,22 @@ bits, for ever. Witnessed by the scenario `doodad-turret` (`docs/scenarios.md`) 
 past the first wrap.
 
 The engine keeps this as data, not as a second interpreter (`xtask/src/iscript/mod.rs`): the
-generator reads the Disable and Enable slots past each header's count and decodes the path each
-names with the no-op rule, keeping it where it fits the program without overlapping it. Where it
-would overlap (the same zeros at another alignment), a path that only plays frames and skips
-bytes until it reaches an instruction the program holds is kept as a synthetic `PlayFrame` of
-the last frame it set and a `Goto` there; none of those bytes waits, so only that end state is
-seen. Of the 700 such slots 613 are kept; the rest, and any other animation a script lacks, are
-reported (`an animation past its script's count that is not decoded`).
+generator reads the Disable and Enable slots past each header's count, then SpecialState1 past it,
+then every entry of 0 inside it (which runs the file from offset 0), each phase after the one
+before so a later one cannot change what an earlier one keeps, and decodes the path each names
+with the no-op rule, keeping it where it fits the program without overlapping it. Where it would
+overlap (the same zeros at another alignment), a path that only plays frames and skips bytes until
+it reaches an instruction the program holds is kept as a synthetic `PlayFrame` of the last frame
+it set and a `Goto` there; none of those bytes waits, so only that end state is seen. Of the 3625
+such slots 3523 are kept; the rest, and any other slot past a count, are reported (`an animation
+past its script's count that is not decoded`).
+
+Normal play reaches the entry of 0: an Infested Terran given a plain Attack (0x0A) starts its
+GndAttkInit, which its script (6) leaves at 0, and plays the bytes from offset 0, the same frames
+and `SpriteOverlay` of sprite 0 as the turret's; and the detonation's SpecialState1 is asked of
+every image of its sprite. Witnessed by the scenario `infested-terran`. An entry of 0 is kept apart
+from the script's own entries: the iscript test mode (`update_unit_speed_iscript`) takes a
+Walking entry of 0 as no Walking, which the early-steps captures confirm.
 
 ### 6.2 Starting one on a sprite
 

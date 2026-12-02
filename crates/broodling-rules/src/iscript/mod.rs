@@ -55,6 +55,8 @@ pub struct Script {
     pub header: u16,
     /// Indexed by [`Animation`]; `None` where the script has no such animation.
     pub anims: [Option<u16>; ANIMATION_SLOTS],
+    /// Bit per [`Animation`] whose header entry is 0: started, it runs from `ZERO_ENTRY`.
+    pub zeros: u32,
 }
 
 /// Builds a [`Script`] from its `(animation, instruction index)` entry points.
@@ -66,7 +68,25 @@ pub const fn script(id: u16, header: u16, entries: &[(Animation, u16)]) -> Scrip
         anims[entries[i].0 as usize] = Some(entries[i].1);
         i += 1;
     }
-    Script { id, header, anims }
+    Script {
+        id,
+        header,
+        anims,
+        zeros: 0,
+    }
+}
+
+/// A [`Script`] with entries of 0 in the slots of `zeros`.
+#[must_use]
+pub const fn script_with_zeros(
+    id: u16,
+    header: u16,
+    zeros: u32,
+    entries: &[(Animation, u16)],
+) -> Script {
+    let mut s = script(id, header, entries);
+    s.zeros = zeros;
+    s
 }
 
 /// An index into `SCRIPTS`.

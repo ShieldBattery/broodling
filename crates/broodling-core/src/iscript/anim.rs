@@ -1,4 +1,4 @@
-﻿//! Animation requests on an image and on a sprite, and run-to-idle (iscript spec 6).
+//! Animation requests on an image and on a sprite, and run-to-idle (iscript spec 6).
 
 use crate::flingy::flags as fflags;
 use crate::game::{FlingyRef, Game, Inexact};
@@ -19,6 +19,20 @@ impl Game {
             .scripts
             .get(usize::from(self.images[image].iscript.script))?
             .anims[anim as usize]
+    }
+
+    /// Where `anim` starts when the script's header entry for it is 0: the file's offset 0
+    /// (iscript spec 6.1). Kept apart from [`Self::animation_entry`], which the test mode reads as
+    /// "the script has this animation".
+    fn zero_entry(&self, image: Slot, anim: Animation) -> Option<u16> {
+        let script = self
+            .program
+            .scripts
+            .get(usize::from(self.images[image].iscript.script))?;
+        if script.zeros & (1 << anim as u32) == 0 {
+            return None;
+        }
+        broodling_rules::generated::iscript::ZERO_ENTRY
     }
 
     /// `image_set_iscript_animation` (iscript spec 6.1): refuse, redirect or start
@@ -52,7 +66,9 @@ impl Game {
     /// count names (iscript spec 6.1); the generator decodes those it can for Disable and Enable,
     /// and any other is reported and the image left with the new animation id and no step.
     pub(crate) fn start_animation(&mut self, image: Slot, anim: Animation) -> bool {
-        let entry = self.animation_entry(image, anim);
+        let entry = self
+            .animation_entry(image, anim)
+            .or_else(|| self.zero_entry(image, anim));
         let state = &mut self.images[image].iscript;
         state.animation = anim as u8;
         state.wait = 0;

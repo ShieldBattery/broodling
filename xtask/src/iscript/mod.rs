@@ -79,13 +79,19 @@ struct Script {
     header: u16,
     /// Byte offset of each animation's first instruction.
     anims: Vec<Option<u16>>,
-    /// The slots past the count that the game still reads (`RAW_SLOTS`), with the raw offset
-    /// each names.
+    /// The slots past the count that the game still reads (`RAW_SLOTS`, `LATE_SLOTS`), with the
+    /// raw offset each names, then the slots inside it whose entry is 0, which run the file from
+    /// offset 0.
     raw: Vec<(usize, u16)>,
+    /// The header's animation count.
+    count: usize,
 }
 
 /// Disable and Enable: the animations Set Doodad State asks of any unit.
 const RAW_SLOTS: [usize; 2] = [24, 27];
+/// Slots decoded after every script's `RAW_SLOTS`, so they cannot change what those keep:
+/// SpecialState1, which an Infested Terran's detonation asks of every image of its sprite.
+const LATE_SLOTS: [usize; 1] = [13];
 
 fn u16_at(bytes: &[u8], at: usize) -> Result<u16, String> {
     bytes
@@ -130,14 +136,20 @@ fn read_scripts(bytes: &[u8]) -> Result<Vec<Script>, String> {
             anims.push((entry != 0).then_some(entry));
         }
         let mut raw = Vec::new();
-        for slot in RAW_SLOTS.into_iter().filter(|&s| s >= count) {
+        for slot in RAW_SLOTS
+            .into_iter()
+            .chain(LATE_SLOTS)
+            .filter(|&s| s >= count)
+        {
             raw.push((slot, u16_at(bytes, start + 8 + 2 * slot)?));
         }
+        raw.extend((0..count).filter(|&s| anims[s].is_none()).map(|s| (s, 0)));
         scripts.push(Script {
             id,
             header: offset,
             anims,
             raw,
+            count,
         });
     }
     if scripts.is_empty() {
@@ -246,8 +258,15 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
     verify(&decoded)?;
     // The raw slots, each kept only if its path decodes and fits the program as it stands.
     let mut raw_kept: BTreeSet<(u16, usize)> = BTreeSet::new();
-    for script in &scripts {
-        for &(slot, entry) in &script.raw {
+    // In phases, so a later one cannot change what an earlier one keeps: the slots past the
+    // count Set Doodad State reads, then SpecialState1 past it, then the entries of 0.
+    let in_phase = |phase: usize, script: &Script, slot: usize| match phase {
+        0 => slot >= script.count && RAW_SLOTS.contains(&slot),
+        1 => slot >= script.count && LATE_SLOTS.contains(&slot),
+        _ => slot < script.count,
+    };
+    for (phase, script) in (0..3).flat_map(|p| scripts.iter().map(move |s| (p, s))) {
+        for &(slot, entry) in script.raw.iter().filter(|r| in_phase(phase, script, r.0)) {
             let Ok(new) = decode_beyond(bytes, [entry], &decoded, true) else {
                 continue;
             };
@@ -314,8 +333,13 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
             } else {
                 continue;
             };
+            let why = if slot < script.count {
+                "an entry of 0"
+            } else {
+                "past its header's count"
+            };
             starts.entry(at).or_default().push(format!(
-                "iscript {}, {} (past its header's count)",
+                "iscript {}, {} ({why})",
                 script.id, ANIMATIONS[slot]
             ));
         }
@@ -331,7 +355,7 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
          // to INSTRS). SCRIPTS_BY_HEADER lists indices into SCRIPTS ordered by header offset.\n",
     );
     out.push_str("\nuse crate::ids::{ImageId, SpriteId, WeaponId};\n");
-    out.push_str("use crate::iscript::{Animation as A, Instr, Instr::*, Script, script};\n\n");
+    out.push_str("use crate::iscript::{Animation as A, Instr, Instr::*, Script, script, script_with_zeros};\n\n");
     let total = decoded.len() + synthetic.len();
     let _ = writeln!(out, "pub static INSTRS: [Instr; {total}] = [");
     for (i, ins) in decoded.values().enumerate() {
@@ -369,15 +393,48 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
     }
     out.push_str("];\n\n");
 
-    let _ = writeln!(out, "pub static SCRIPTS:[Script; {}] = [", scripts.len());
+    // An entry of 0 runs offset 0, the same path for every script: one entry, and per script the
+    // mask of the slots that take it. Kept out of `anims`, which the iscript test mode reads as
+    // "the script has this animation" (`update_unit_speed_iscript`).
+    let mut zero_entry: Option<usize> = None;
+    let mut zero_masks: Vec<u32> = Vec::new();
     for script in &scripts {
-        let raw = script.raw.iter().filter_map(|&(slot, e)| {
-            if raw_kept.contains(&(script.id, slot)) {
-                Some((slot, index[&usize::from(e)]))
+        let mut mask = 0u32;
+        for &(slot, _) in script.raw.iter().filter(|r| r.0 < script.count) {
+            let at = if raw_kept.contains(&(script.id, slot)) {
+                index[&0]
+            } else if let Some(&i) = prefix_start.get(&(script.id, slot)) {
+                i
             } else {
-                prefix_start.get(&(script.id, slot)).map(|&i| (slot, i))
+                continue;
+            };
+            if *zero_entry.get_or_insert(at) != at {
+                return Err("iscript.bin: entries of 0 resolve to different instructions".into());
             }
-        });
+            mask |= 1 << slot;
+        }
+        zero_masks.push(mask);
+    }
+    let _ = writeln!(
+        out,
+        "/// The instruction an animation entry of 0 starts at (the file's offset 0, iscript.md 6.1).\n\
+         pub static ZERO_ENTRY: Option<u16> = {:?};\n",
+        zero_entry
+    );
+
+    let _ = writeln!(out, "pub static SCRIPTS:[Script; {}] = [", scripts.len());
+    for (script, mask) in scripts.iter().zip(&zero_masks) {
+        let raw = script
+            .raw
+            .iter()
+            .filter(|r| r.0 >= script.count)
+            .filter_map(|&(slot, e)| {
+                if raw_kept.contains(&(script.id, slot)) {
+                    Some((slot, index[&usize::from(e)]))
+                } else {
+                    prefix_start.get(&(script.id, slot)).map(|&i| (slot, i))
+                }
+            });
         let anims: Vec<String> = script
             .anims
             .iter()
@@ -386,13 +443,23 @@ pub fn generate(bytes: &[u8]) -> Result<(String, Summary), String> {
             .chain(raw)
             .map(|(slot, i)| format!("(A::{}, {i})", ANIMATIONS[slot]))
             .collect();
-        let _ = writeln!(
-            out,
-            "    script({}, {}, &[{}]),",
-            script.id,
-            script.header,
-            anims.join(", ")
-        );
+        if *mask == 0 {
+            let _ = writeln!(
+                out,
+                "    script({}, {}, &[{}]),",
+                script.id,
+                script.header,
+                anims.join(", ")
+            );
+        } else {
+            let _ = writeln!(
+                out,
+                "    script_with_zeros({}, {}, {mask:#x}, &[{}]),",
+                script.id,
+                script.header,
+                anims.join(", ")
+            );
+        }
     }
     out.push_str("];\n\n");
 
