@@ -31,6 +31,9 @@
 # replay the loader finds malformed, compared as the game plays it and counted apart),
 # `capfail`, `error`, `panic` and `empty`. Only a match deletes its capture.
 #
+# Every row also names the replay multiplier its capture played at (capture.ps1's, which the run
+# refuses unless it is the 16x the comparison loads replays at).
+#
 # Results: <Root>\results.tsv, one line per replay by index, appended as each finishes. A run
 # skips every index already in it, every index docs\audit.md names (`#<n>`) and every index of
 # a driver capture under assets\oracle (`audit-<n>`, `audit<n>-...`), so it resumes where it
@@ -52,7 +55,8 @@ param(
     [switch]$Recompare,
     [int]$Jobs = 4,
     [int]$Index = -1,
-    [string]$Engine = ""
+    [string]$Engine = "",
+    [int]$Multiplier = 16
 )
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path (Split-Path -Parent $PSCommandPath) "..")).Path
@@ -64,7 +68,7 @@ $listFile = Join-Path $Root "list.tsv"
 $resultsFile = Join-Path $Root "results.tsv"
 $resDir = Join-Path $Root "res"
 $logDir = Join-Path $Root "logs"
-$columns = "index`tmode`tformat`tbuild`tframes`toutcome`tmatched_through`tfirst_diff`tclasses`tinexact_frame`tdumps`tdiffering`tlast_equal`tattempts`tseconds`tengine"
+$columns = "index`tmode`tformat`tbuild`tframes`toutcome`tmatched_through`tfirst_diff`tclasses`tinexact_frame`tdumps`tdiffering`tlast_equal`tattempts`tseconds`tengine`tmultiplier"
 
 function Read-Listing {
     $rows = @{}
@@ -158,7 +162,7 @@ if ($Index -ge 0) {
         $Index, $row.Mode, $row.Format, $row.Build, $row.Frames, $outcome,
         (& $get "matched_through"), (& $get "first_diff"), (& $get "classes"), (& $get "inexact_frame"),
         (& $get "dumps"), (& $get "differing"), (& $get "last_equal"),
-        $attempt, [int]((Get-Date) - $t0).TotalSeconds, $Engine
+        $attempt, [int]((Get-Date) - $t0).TotalSeconds, $Engine, $Multiplier
     ) -join "`t"
     New-Item -ItemType Directory -Force $resDir | Out-Null
     Set-Content -LiteralPath (Join-Path $resDir "$Index.tsv") -Value $line -Encoding ascii
@@ -180,6 +184,13 @@ try {
 New-Item -ItemType Directory -Force $bin | Out-Null
 foreach ($exe in @(@("target\release\audit.exe", "audit.exe"), @("target\soak\broodling.exe", "broodling.exe"))) {
     Copy-Item -LiteralPath (Join-Path $repo $exe[0]) -Destination (Join-Path $bin $exe[1]) -Force
+}
+# The replay speed the captures play at, which trigger waits count down by: the comparison
+# loads them at Fastest and 16x (`LoadOptions::CAPTURE`), so it must be what capture.ps1 sets.
+$multiplier = 0
+if ((Get-Content -Raw (Join-Path $repo "tools\capture.ps1")) -match 'BROODDUMP_REPLAY_MULTIPLIER = "(\d+)"') { $multiplier = [int]$Matches[1] }
+if ($multiplier -ne 16) {
+    throw "capture.ps1 plays replays at ${multiplier}x, but the audit compares at 16x (LoadOptions::CAPTURE)"
 }
 $limitFile = Join-Path $repo "assets\capture-limit"
 if (Test-Path -LiteralPath $limitFile) {
@@ -211,6 +222,15 @@ function Merge-Results {
     }
 }
 Merge-Results
+# Rows from before the multiplier column were all captured at 16x.
+$all = [System.IO.File]::ReadAllLines($resultsFile)
+if ($all[0] -ne $columns) {
+    $all[0] = $columns
+    for ($n = 1; $n -lt $all.Count; $n++) {
+        if ($all[$n].Split("`t").Count -eq 16) { $all[$n] += "`t16" }
+    }
+    Set-Content -LiteralPath $resultsFile -Value $all -Encoding ascii
+}
 if ($RetryCapfail) {
     $kept = @([System.IO.File]::ReadAllLines($resultsFile) | Where-Object { $_.Split("`t")[5] -ne "capfail" })
     Set-Content -LiteralPath $resultsFile -Value $kept -Encoding ascii
@@ -258,7 +278,7 @@ if ($Recompare) {
         $f[5] = $outcome
         $f[6] = & $get "matched_through"; $f[7] = & $get "first_diff"; $f[8] = & $get "classes"
         $f[9] = & $get "inexact_frame"; $f[10] = & $get "dumps"; $f[11] = & $get "differing"
-        $f[12] = & $get "last_equal"; $f[15] = $engine
+        $f[12] = & $get "last_equal"; $f[15] = $engine; $f[16] = $multiplier
         $lines[$n] = $f -join "`t"
         "#$($f[0]): $was -> $outcome"
     }
@@ -321,7 +341,7 @@ while ($queue.Count -gt 0 -or $running.Count -gt 0) {
             -RedirectStandardOutput (Join-Path $logDir "$($row.Index).worker.txt") `
             -RedirectStandardError (Join-Path $logDir "$($row.Index).worker.err") `
             -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"",
-                "-Root", "`"$Root`"", "-Index", "$($row.Index)", "-MaxParallel", "$MaxParallel", "-Engine", $engine)
+                "-Root", "`"$Root`"", "-Index", "$($row.Index)", "-MaxParallel", "$MaxParallel", "-Engine", $engine, "-Multiplier", "$multiplier")
         $running[$row.Index] = $p
     }
     if ($stopped -and $queue.Count -gt 0) { "stopping: $stopped"; $queue.Clear() }
