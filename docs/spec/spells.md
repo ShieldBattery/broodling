@@ -667,7 +667,7 @@ allied Command Center, or a lifted one, can be infested. No energy and no tech.
   secondary 0x26, and lifting off starts its creep receding (`update_creep_spread_for_unit` in
   `order_liftoff`).
 - **The Infested Terran** attacks with 0x86 (`order_sap_unit`) or 0x87
-  (`order_sap_location`): move in, then within the Suicide weapon's outer splash (60)
+  (`order_sap_location`): move in (state 0 sets the move and falls through into state 1 in the same run), then within the Suicide weapon's outer splash (60)
   of the target or point set the target to itself, SpecialState1 forced (its script fires weapon
   0x36 and signals the order at once), mark it not interruptible, and on the signal kill it as
   self-destructed. A unit target it cannot attack sends it moving there (0x06). Attack-move

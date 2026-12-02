@@ -1,0 +1,14 @@
+# Sap Unit's first run (order_sap_unit, order_sap_location): state 0
+# sets the move and falls through into state 1 in the same run. An Infested Terran on Guard is
+# attacked by a hallucinated SCV, chases it and acquires it (0x86 at 141); a Hatchery of the
+# SCV's player and a Mutalisk out of its reach complete the station as the generator drew it
+# (seed 117, reduced).
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 117
+end 170
+player 0 zerg
+player 1 zerg
+unit scv      0x07 1 650 150 hallucinated
+unit hatchery 0x83 1 700 330
+unit infested 0x32 0 970 150
+unit muta     0x2b 1 1070 150

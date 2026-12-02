@@ -206,6 +206,7 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 | `hotkey-full-last` | Hotkey add to player 7's full group 17: the groups unchanged, as the game leaves them | `scn-hotkey-full-last` (29 MB): 8 to 14; matches, once built |
 | `cloak-targeted` | Cloak (0x6D) as a targeted order to a moving Wraith with Cloaking Field: the Move put back behind Cloak and taken again at once, no cloak, no energy spent | `scn-cloak-targeted` (73 MB): 8 to 30; matches, once built |
 | `stale-target-addon` | A Command Center lifts off (its Comsat Station to player 11), a Marine attacks the Comsat, the center lands back (116) and takes it again: the Marine's target cleared, the Marine idle | `scn-stale-target-addon` (113 MB): 8 to 12, 40 to 44, 60 to 64, 100 to 121; matches, once built |
+| `sap-first-run` | An Infested Terran on Guard chases a hallucinated SCV that attacked it and acquires it with Sap Unit (141): the order's state 0 falls through into state 1 in the same run. Found by a generated scenario (seed 117), reduced | `scn-sap-first-run` (152 MB): 1 to 10, 50, 100, 130 to 168; matches, once the fall-through was built |
 
 ## 4. Generated scenarios
 

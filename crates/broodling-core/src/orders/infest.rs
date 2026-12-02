@@ -188,7 +188,8 @@ impl Game {
         }
     }
 
-    /// Sap Unit (0x86, `order_sap_unit`), gated.
+    /// Sap Unit (0x86, `order_sap_unit`), gated. State 0 falls through into state 1
+    /// in the same run, as both bodies' state 0 does.
     pub(super) fn order_sap_unit(&mut self, u: Slot) {
         let t = self.units[u].order_target.unit;
         if t.is_none() {
@@ -204,44 +205,50 @@ impl Game {
         }
         match self.units[u].order_state {
             0 => {
-                if self.update_move_target_unit(u, t) {
-                    self.units[u].order_state = 1;
-                }
-            }
-            1 => {
-                let r = self.reached(u);
-                if !self.units_within(u, t, 4) && r != 2 {
-                    let moving = self.units[t].flingy.flags & crate::flingy::flags::MOVING != 0;
-                    if moving && self.units_within(u, t, 0x100) {
-                        self.set_move_target_to_intercept(u, t);
-                    } else {
-                        self.update_move_target_unit_if_ready(u, t);
-                    }
+                if !self.update_move_target_unit(u, t) {
                     return;
                 }
-                self.stop_moving(u);
-                let range = i32::from(weapons::OUTER_SPLASH_RADIUS[SUICIDE]);
-                if !self.units_within(u, t, range) {
-                    return self.begin_next_queued_or_idle_order(u);
-                }
-                self.detonate(u);
+                self.units[u].order_state = 1;
+                self.sap_unit_closing(u, t);
             }
+            1 => self.sap_unit_closing(u, t),
             2 => self.detonated(u),
             _ => {}
         }
+    }
+
+    /// Sap Unit's state 1: chase until within 4 (or stuck), then detonate within the splash.
+    fn sap_unit_closing(&mut self, u: Slot, t: Slot) {
+        let r = self.reached(u);
+        if !self.units_within(u, t, 4) && r != 2 {
+            let moving = self.units[t].flingy.flags & crate::flingy::flags::MOVING != 0;
+            if moving && self.units_within(u, t, 0x100) {
+                self.set_move_target_to_intercept(u, t);
+            } else {
+                self.update_move_target_unit_if_ready(u, t);
+            }
+            return;
+        }
+        self.stop_moving(u);
+        let range = i32::from(weapons::OUTER_SPLASH_RADIUS[SUICIDE]);
+        if !self.units_within(u, t, range) {
+            return self.begin_next_queued_or_idle_order(u);
+        }
+        self.detonate(u);
     }
 
     /// Sap Location (0x87, `order_sap_location`), gated: to the point, then the
     /// detonation there.
     pub(super) fn order_sap_location(&mut self, u: Slot) {
         match self.units[u].order_state {
-            0 => {
-                let p = self.units[u].order_target.pos;
-                if self.set_unit_move_target_position(u, p) {
+            0 | 1 => {
+                if self.units[u].order_state == 0 {
+                    let p = self.units[u].order_target.pos;
+                    if !self.set_unit_move_target_position(u, p) {
+                        return;
+                    }
                     self.units[u].order_state = 1;
                 }
-            }
-            1 => {
                 let r = self.reached(u);
                 if r == 0 {
                     return;
