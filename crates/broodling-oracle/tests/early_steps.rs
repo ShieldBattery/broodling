@@ -40,6 +40,7 @@ const ENROLLED: &[&str] = &[
     "mael-zero",
     "mapdmg-zero",
     "mapspr-zero",
+    "notemplate-sb-zero",
     "polestar-long",
     "polestar-sb-opening",
     "runA",
@@ -50,6 +51,12 @@ const ENROLLED: &[&str] = &[
     "team11-zero",
     "tvb6-zero",
     "tvp-zero",
+    "ums-3854-zero",
+    "ums-4617-zero",
+    "ums-4653-zero",
+    "ums-4830-zero",
+    "ums-4831-zero",
+    "ums-4918-zero",
 ];
 
 /// Kept equal to `frame0.rs`'s list.

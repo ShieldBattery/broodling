@@ -40,6 +40,7 @@ const ENROLLED: &[&str] = &[
     "mapspr-zero",
     "mix-f0001",
     "mix-long",
+    "notemplate-sb-zero",
     "polestar-long",
     "polestar-sb-opening",
     "pvp-long",
@@ -54,6 +55,12 @@ const ENROLLED: &[&str] = &[
     "tvb6-zero",
     "tvp-zero",
     "tvz-long",
+    "ums-3854-zero",
+    "ums-4617-zero",
+    "ums-4653-zero",
+    "ums-4830-zero",
+    "ums-4831-zero",
+    "ums-4918-zero",
 ];
 
 /// `(capture, reason)`: captures `Game::start` refuses on purpose.
