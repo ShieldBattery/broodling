@@ -126,3 +126,46 @@ real game to their end (`map-settings.md`, Status). Two silent differences were 
 - #4938 kept a landing Command Center's reserved tiles occupied after a trigger removed it: a
   flying-building type dying mid-landing gives its reservation back (`death.md` 1 step 13), which
   the engine did not do.
+
+## Whole corpus
+
+Every replay of the corpus the soak starts, and the six malformed ones, captured and compared by
+`tools/audit.ps1`: 5092 replays, 26,114,045 frames. Each is captured with `init`, `early` and
+`objects` at every 500th frame to 30000, every 1000th after, and its last frame, at Fastest and
+16x in its loader-default playback mode, and compared by the oracle's `audit` command
+(`broodling_oracle::replay`, the comparison `replay_run` makes, here from `init` on). A run that
+leaves the exact contract before any dump differs is `unbuilt`, not a divergence. Each row names
+the engine commit it was compared with: every human-only row is from ec1f538 or later, every
+computer row from e66c838. A match against an older engine stands; every kept non-match was
+compared again (`-Recompare`) after each fix that touched it, with no re-capture.
+
+**Human players only: 3277 of 3277.** 3271 match the real game at every dump to their last frame,
+and the six malformed replays (#3681 to #3686) match to their end as the game plays them: 23.7
+million frames. By playback: stock 919 of 919, ShieldBattery 2358 of 2358. By format: legacy
+(pre-1.18) 661, 1.18 to 1.20 98, 1.21 and later without a build number 5, with one 155, all
+matching. The first pass, against a branch behind main, found 24 divergences; all are matches
+with the fixes since (right-clicks on a leaver's units, a turret's targeted order, an observer's
+commands under ShieldBattery playback (#882), a placed unit's subunit hit points (#4224), and the
+Use Map Settings actions the corpus uses).
+
+**With computer players: 1520 of 1815 match** (ShieldBattery 1084 of 1269, stock 436 of 546),
+2.37 million frames. 168 stop unbuilt: `ai_train_military` with defence lists 144, `capt_expand`
+13, `ai_unit_was_hit` 7, `add_trained_nonworker_ai` 2, a computer Reaver's idle order 1,
+`send_suicide` 1. 127 diverge while the engine is still exact, nearly all in the computer AI's
+state, grouped by the first differing sparse dump:
+
+| Group | Replays | First differing dump | What differs |
+|---|---:|---|---|
+| A | 70 | 715 to 3000 | `ai.player` and its flags (some with budget and heap), often `unit.order timer`; 52 go on to stop on `ai_train_military` or `add_trained_nonworker_ai` within a few hundred frames |
+| B | 32 | 910 to 1000 | `ai.free head`, `ai.player`, its budget and heap, `ai.town` and `ai.worker list` (2 each), `unit.ai`, `worker.current target` |
+| B2 | 5 | 500 to 1000 | `ai.town` and the worker list without the player fields: #2109, #3895, #3955, #4153, #4154 |
+| D | 5 | 1000 to 2500 | `unit.order timer` alone: #2850, #3947, #4146, #4158, #4306 |
+| F | 7 | 0, an early step | the AI's town and worker lists (#2180, #2181, #2183); `unit.order` (#900, #4225, #4226, #5105) |
+| C | 3 | 1000 | unit movement only: #399, #416, #2910 |
+| E | 2 | 0, `init` | `player.alliances`, player 0 allied with player 2 in the engine only: #192, #4342 |
+| G | 2 | 47 | `ai.state`: #2600, #2608 |
+| H | 1 | 500 | `ai.region` and `path.record`: #2603 |
+
+Their captures are kept under `assets/oracle/corpus-audit` for the computer AI's work. The results
+file there (`results.tsv`, one row per soak index) is not committed: it is rewritten by
+`-Recompare` and has 5092 rows.
