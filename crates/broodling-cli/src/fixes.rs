@@ -1,8 +1,9 @@
 //! Where ShieldBattery's logic fixes act: every replay with a logic version is played twice in
 //! the engine, as loaded and with the logic version taken away, and the replays whose state
-//! digests part are listed with the first sampled frame that differs. Those are the replays to
-//! capture in both modes, so `mode_diff` can witness the fix. Replays are named by their
-//! position in the sorted listing.
+//! digests part are listed with the first sampled frame that differs and the exact frame they
+//! part at (found by playing that sample's window again, digesting every frame). Those are the
+//! replays to capture in both modes, so `mode_diff` can witness the fix. Replays are named by
+//! their position in the sorted listing.
 
 use crate::soak::replays_under;
 use crate::{ReplayFile, Session};
@@ -23,8 +24,8 @@ enum Outcome {
     NotStarted,
     /// Played in both modes to the end, at this logic version, without the digests parting.
     Same(u16),
-    /// The first sampled frame the digests part at.
-    Parts(u16, u32),
+    /// The first sampled frame the digests part at, and the exact first frame.
+    Parts(u16, u32, u32),
 }
 
 /// Play `r` with its logic version and without.
@@ -46,13 +47,27 @@ fn parting(mut loaded: broodling_load::LoadedReplay) -> Option<Outcome> {
     let batches = loaded.commands().ok()?;
     let mut without = loaded.setup.clone();
     without.logic = LogicVersion::default();
-    let mut a = Session::start(loaded.setup, batches.clone(), loaded.frames).ok()?;
-    let mut b = Session::start(without, batches, loaded.frames).ok()?;
+    let pair = || {
+        let a = Session::start(loaded.setup.clone(), batches.clone(), loaded.frames).ok()?;
+        let b = Session::start(without.clone(), batches.clone(), loaded.frames).ok()?;
+        Some((a, b))
+    };
+    let (mut a, mut b) = pair()?;
     while !a.done() {
         a.step();
         b.step();
         if (a.game.frame % SAMPLE == 0 || a.done()) && a.game.digest() != b.game.digest() {
-            return Some(Outcome::Parts(logic.version, a.game.frame));
+            let sampled = a.game.frame;
+            // Again from the start, digesting every frame of the last window.
+            let (mut a, mut b) = pair()?;
+            while a.game.frame < sampled {
+                a.step();
+                b.step();
+                if a.game.frame + SAMPLE > sampled && a.game.digest() != b.game.digest() {
+                    break;
+                }
+            }
+            return Some(Outcome::Parts(logic.version, sampled, a.game.frame));
         }
     }
     Some(Outcome::Same(logic.version))
@@ -62,7 +77,7 @@ fn parting(mut loaded: broodling_load::LoadedReplay) -> Option<Outcome> {
 pub fn fixes(dir: &Path, workers: usize) -> String {
     let replays = replays_under(dir);
     let next = AtomicUsize::new(0);
-    let found: Mutex<Vec<(usize, u16, u32)>> = Mutex::new(Vec::new());
+    let found: Mutex<Vec<(usize, u16, u32, u32)>> = Mutex::new(Vec::new());
     let same = Mutex::new([0usize; 16]);
     let unstarted = AtomicUsize::new(0);
     std::thread::scope(|s| {
@@ -82,9 +97,9 @@ pub fn fixes(dir: &Path, workers: usize) -> String {
                                 n[usize::from(version).min(15)] += 1;
                             }
                         }
-                        Outcome::Parts(version, frame) => {
+                        Outcome::Parts(version, sampled, exact) => {
                             if let Ok(mut f) = found.lock() {
-                                f.push((i, version, frame));
+                                f.push((i, version, sampled, exact));
                             }
                         }
                     }
@@ -111,10 +126,10 @@ pub fn fixes(dir: &Path, workers: usize) -> String {
     for (version, n) in same.iter().enumerate().filter(|&(_, &n)| n != 0) {
         let _ = writeln!(s, "unchanged at logic version {version}: {n}");
     }
-    for (i, version, frame) in found {
+    for (i, version, sampled, exact) in found {
         let _ = writeln!(
             s,
-            "#{i}: logic version {version}, first parts by frame {frame}"
+            "#{i}: logic version {version}, first parts by frame {sampled}, at frame {exact}"
         );
     }
     s
