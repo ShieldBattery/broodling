@@ -6,6 +6,7 @@
 //! and every reference between records, or from a unit, is a slot.
 
 mod chokes;
+mod expand;
 mod frame;
 mod heap;
 mod ops;

@@ -84,6 +84,7 @@ fn area(center: (i16, i16), minerals: (u8, u32), gas: (u8, u32), start: bool) ->
         gas: gas.1,
         start_location: start,
         occupied: false,
+        reserved: false,
     }
 }
 

@@ -37,8 +37,11 @@ pub struct ResourceArea {
     /// Resource containers other than mineral fields.
     pub geysers: u8,
     pub start_location: bool,
-    /// Flag bit 0: a human or computer slot's start location.
+    /// Flag bit 0: a human or computer slot's start location, or, after a recount, a building
+    /// near the area.
     pub occupied: bool,
+    /// Flag bit 1: a computer reserved the area for an expansion.
+    pub reserved: bool,
     pub minerals: u32,
     pub gas: u32,
 }
@@ -146,6 +149,7 @@ impl Build {
                 center: s,
                 start_location: true,
                 occupied: kind == player_kind::HUMAN || kind == player_kind::COMPUTER,
+                reserved: false,
                 ..ResourceArea::default()
             });
         }

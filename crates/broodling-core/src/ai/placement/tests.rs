@@ -50,6 +50,7 @@ fn area_at(x: i16, y: i16) -> ResourceArea {
         geysers: 0,
         start_location: false,
         occupied: false,
+        reserved: false,
         minerals: 0,
         gas: 0,
     }

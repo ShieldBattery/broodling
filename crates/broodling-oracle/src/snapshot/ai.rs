@@ -530,6 +530,7 @@ pub fn area_table(a: &ResourceAreas) -> AreaTable {
                 geysers: r.geysers,
                 start_location: r.is_start_location != 0,
                 occupied: r.flags & 1 != 0,
+                reserved: r.flags & 2 != 0,
                 minerals: r.total_minerals,
                 gas: r.total_gas,
             })

@@ -92,6 +92,14 @@ impl Game {
                     Flow::Stop
                 }
             }
+            0x05 => {
+                let n = cur.u8()?;
+                let t = cur.u16()?;
+                if self.ai_town_count(p) <= u32::from(n) {
+                    self.ai_script_try_expand(s, t, n);
+                }
+                Flow::Next
+            }
             0x06 => {
                 let count = cur.u8()?;
                 let u = unit(cur)?;

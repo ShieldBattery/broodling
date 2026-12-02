@@ -120,14 +120,29 @@ impl Game {
             let town = self.ai().towns.rec[usize::from(t)];
             if town.worker_count != 0 {
                 over |= town.worker_count > town.worker_limit;
-            } else if n > 1 {
-                self.ai_unbuilt("ai_town_transfer_workers");
+            } else {
+                let m = town.main_building;
+                let hatching = m.is_some()
+                    && self.units[m].unit_id.0 == 0x83
+                    && self.units[m].status_flags & status::COMPLETED == 0;
+                if !hatching {
+                    self.ai_town_transfer_workers(t, 1);
+                }
             }
             self.ai_town_requests(p, t);
             self.ai_town_gas(p, t);
         }
-        if over && n > 1 {
-            self.ai_unbuilt("ai_town_transfer_workers");
+        if over {
+            for &t in &towns[..n] {
+                let town = self.ai().towns.rec[usize::from(t)];
+                let m = town.main_building;
+                if m.is_some()
+                    && self.units[m].status_flags & status::COMPLETED != 0
+                    && town.worker_count < town.worker_limit
+                {
+                    self.ai_town_transfer_workers(t, 1);
+                }
+            }
         }
         if let Some(&last) = towns[..n].last() {
             self.ai_maintain_supply(p, last);

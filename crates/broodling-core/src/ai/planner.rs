@@ -272,9 +272,8 @@ impl Game {
                 rec.wait_timer = 10;
                 rec.reassign_count = rec.reassign_count.wrapping_add(1);
                 rec.last_update = now;
-                if self.ai_town_count(p) > 1 {
-                    self.ai_unbuilt("ai_town_transfer_workers");
-                }
+                let wt = self.ai().workers.rec[usize::from(w)].town;
+                self.ai_town_transfer_workers(wt, 1);
             }
             let target = if budget != 0 { pref } else { fallback };
             budget = budget.saturating_sub(1);
