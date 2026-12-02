@@ -112,11 +112,16 @@ cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir>      # a
 cargo run --profile soak -p broodling-cli --bin broodling -- fixes <dir>     # where ShieldBattery's logic fixes act
 ```
 
-To look at a capture directly:
+To look at a capture directly, or compare one capture with the engine from its start (`init`
+and the early steps included) and print where they part:
 
 ```
 cargo run -p broodling-oracle --bin dump-state -- assets/oracle/<capture> --boundary init
+cargo run --release -p broodling-oracle --bin audit -- <capture folder>
 ```
+
+`tools/audit.ps1` runs that audit over a whole replay corpus: it captures each replay the soak
+starts sparsely in the real game and compares it (`docs/audit.md`).
 
 ## Regenerating baked data
 
