@@ -8,8 +8,9 @@
 //! line, `--stop-after` stops that many dumps after the first difference. The last line is
 //! `result <outcome>` and `key=value` fields, for scripts (`tools/audit.ps1`); the outcome is
 //! `matched` (every dump equal, the run exact), `diverged` (a dump differs while the run is
-//! still exact), `inexact` (the run left the contract before any dump differed) or `empty`.
-//! The exit code is 0 for `matched`, 1 for `diverged` or `inexact`, 2 for an error.
+//! still exact), `unbuilt` (the run left the contract, reaching a path the engine does not build
+//! yet, before any dump differed) or `empty`.
+//! The exit code is 0 for `matched`, 1 for `diverged` or `unbuilt`, 2 for an error.
 
 use broodling_oracle::captures::{Capture, PlaybackMode};
 use broodling_oracle::replay::{self, Options};
@@ -107,8 +108,8 @@ fn audit() -> Result<bool, String> {
     );
     let outcome = match &out.first_diff {
         Some(_) if out.exact_at_first_diff => "diverged",
-        Some(_) => "inexact",
-        None if out.inexact.is_some() => "inexact",
+        Some(_) => "unbuilt",
+        None if out.inexact.is_some() => "unbuilt",
         None => "matched",
     };
     let classes: Vec<&str> = out.first_diff.as_ref().map_or(Vec::new(), |d| {
