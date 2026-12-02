@@ -29,11 +29,18 @@ pub struct TerrainCheck {
 /// (`state-f000000-s000000-b0-init` and `static-f000000-s000000-b0-init`).
 pub fn check(dump_dir: &Path, replay: &Path) -> Result<TerrainCheck, String> {
     let map = MapInput::from_replay(replay)?;
+    let ours = Terrain::build(&map.tiles()).map_err(|e| e.to_string())?;
+    check_terrain(dump_dir, &ours)
+}
+
+/// Compare a terrain the engine built (a started game's own, `Game::terrain`) with the init
+/// dumps in `dump_dir`.
+pub fn check_terrain(dump_dir: &Path, ours: &Terrain) -> Result<TerrainCheck, String> {
     let state =
         Dump::load(&dump_dir.join("state-f000000-s000000-b0-init")).map_err(|e| e.to_string())?;
     let stat =
         Dump::load(&dump_dir.join("static-f000000-s000000-b0-init")).map_err(|e| e.to_string())?;
-    let (w, h) = (usize::from(map.width), usize::from(map.height));
+    let (w, h) = (usize::from(ours.width()), usize::from(ours.height()));
     let game = GameTerrain::decode(&state, &stat, w, h).map_err(|e| e.to_string())?;
     let creep_original = {
         let r = state
@@ -45,14 +52,13 @@ pub fn check(dump_dir: &Path, replay: &Path) -> Result<TerrainCheck, String> {
                 .map_err(|e| e.to_string())?,
         )
     };
-    let ours = Terrain::build(&map.tiles()).map_err(|e| e.to_string())?;
 
     let mut tiles = Mismatches::default();
-    let exclusions = compare::tiles(&ours, &game, &creep_original, &mut tiles);
+    let exclusions = compare::tiles(ours, &game, &creep_original, &mut tiles);
     let mut regions = Mismatches::default();
-    compare::regions(&ours, &game, &mut regions);
+    compare::regions(ours, &game, &mut regions);
     let mut contours = Mismatches::default();
-    compare::contours(&ours, &game, &mut contours);
+    compare::contours(ours, &game, &mut contours);
     Ok(TerrainCheck {
         tiles,
         regions,

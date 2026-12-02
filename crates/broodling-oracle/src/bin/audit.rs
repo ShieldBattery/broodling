@@ -67,7 +67,9 @@ fn audit() -> Result<bool, String> {
         // Nothing compared, or the engine does not start the game (which the log says). The
         // terrain is the map's alone, so it is still checked.
         print!("{log}");
-        let terrain = match terrain_differences(&cap) {
+        // The engine built no game, so the map's terrain is built on its own.
+        println!("terrain at init: built from the map alone, the engine does not start the game");
+        let terrain = match terrain_differences(&cap, None) {
             None => "-",
             Some(Err(_)) => "error",
             Some(Ok(d)) if d.is_empty() => "equal",
@@ -123,7 +125,7 @@ fn audit() -> Result<bool, String> {
             .as_deref()
             .unwrap_or("none, the run stayed exact")
     );
-    let terrain = terrain_differences(&cap);
+    let terrain = terrain_differences(&cap, out.terrain.as_deref());
     let (terrain_field, terrain_classes) = match &terrain {
         None => {
             println!("terrain at init: not captured");
@@ -198,14 +200,22 @@ fn audit() -> Result<bool, String> {
 
 /// The map's terrain against the capture's `init` and static dumps (`broodling_oracle::terrain`:
 /// tile flags, the region table and the contours), which the state comparison does not hold.
-/// `None` when the capture has no such dumps; each difference with its class.
-fn terrain_differences(cap: &Capture) -> Option<Result<Vec<(&'static str, String)>, String>> {
+/// The started game's own terrain (`ours`) is checked; with no game, the map's terrain is
+/// built on its own. `None` when the capture has no such dumps; each difference with its class.
+fn terrain_differences(
+    cap: &Capture,
+    ours: Option<&broodling_core::terrain::Terrain>,
+) -> Option<Result<Vec<(&'static str, String)>, String>> {
     let has = |stem: &str| cap.dumps.join(format!("{stem}.bin")).is_file();
     if !has("state-f000000-s000000-b0-init") || !has("static-f000000-s000000-b0-init") {
         return None;
     }
     Some(
-        broodling_oracle::terrain::check(&cap.dumps, &cap.replay).map(|c| {
+        match ours {
+            Some(t) => broodling_oracle::terrain::check_terrain(&cap.dumps, t),
+            None => broodling_oracle::terrain::check(&cap.dumps, &cap.replay),
+        }
+        .map(|c| {
             [
                 ("terrain.tiles", &c.tiles),
                 ("terrain.regions", &c.regions),

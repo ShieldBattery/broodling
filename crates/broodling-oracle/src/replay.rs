@@ -67,6 +67,8 @@ pub struct Outcome {
     pub differing: usize,
     /// The last dump compared, and whether it was equal.
     pub last: Option<(u32, bool)>,
+    /// The terrain the started game holds, for checking against the init dumps.
+    pub terrain: Option<std::sync::Arc<broodling_core::terrain::Terrain>>,
 }
 
 /// Appends a line to the run's log.
@@ -147,6 +149,7 @@ pub fn run(
     };
     let mut out = Outcome {
         replay_frames: loaded.frames,
+        terrain: game.terrain(),
         ..Outcome::default()
     };
     // Whether the current frame's trigger step has run; the early steps have none.
