@@ -43,6 +43,7 @@
 # stopped. Replays are taken in a fixed shuffled order so that a partial run is a fair sample.
 # -Only audits the listed indices (skipping still applies), -Limit stops after that many, and
 # -RetryCapfail drops the `capfail` lines first so those replays are taken again.
+# -IncludeNamed audits the indices docs\audit.md or a driver capture names too.
 #
 # Worker mode, used by the run itself: -Index <n> audits one replay into <Root>\res\<n>.tsv.
 param(
@@ -57,6 +58,7 @@ param(
     [switch]$Relist,
     [switch]$RetryCapfail,
     [switch]$Recompare,
+    [switch]$IncludeNamed,
     [int]$Jobs = 4,
     [int]$Index = -1,
     [string]$Engine = "",
@@ -311,9 +313,11 @@ foreach ($line in [System.IO.File]::ReadAllLines($resultsFile) | Select-Object -
     if (@("diverged", "error", "panic", "empty") -contains $f[5]) { $diverged[[int]$f[0]] = $true }
 }
 $skip = @{}
-foreach ($m in [regex]::Matches((Get-Content -Raw (Join-Path $repo "docs\audit.md")), '#(\d+)')) { $skip[[int]$m.Groups[1].Value] = $true }
-foreach ($d in @(Get-ChildItem -LiteralPath (Split-Path -Parent $Root) -Directory)) {
-    if ($d.Name -match '^audit-?(\d+)(-|$)') { $skip[[int]$Matches[1]] = $true }
+if (-not $IncludeNamed) {
+    foreach ($m in [regex]::Matches((Get-Content -Raw (Join-Path $repo "docs\audit.md")), '#(\d+)')) { $skip[[int]$m.Groups[1].Value] = $true }
+    foreach ($d in @(Get-ChildItem -LiteralPath (Split-Path -Parent $Root) -Directory)) {
+        if ($d.Name -match '^audit-?(\d+)(-|$)') { $skip[[int]$Matches[1]] = $true }
+    }
 }
 # Captures left by a stopped run, never recorded: this run's own, so they are taken again.
 foreach ($d in @(Get-ChildItem -LiteralPath $Root -Directory)) {
