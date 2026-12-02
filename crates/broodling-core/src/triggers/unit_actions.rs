@@ -718,7 +718,7 @@ impl Game {
             self.stop_recession(u);
         }
         if flags & ADDON != 0 {
-            self.change_unit_player(u, NEUTRAL, false);
+            self.unit_changing_player(u, NEUTRAL, false);
         }
         if self.units[u].status_flags & status::GROUNDED_BUILDING != 0
             && units::STAR_EDIT_GROUP_FLAGS[i] & TERRAN != 0

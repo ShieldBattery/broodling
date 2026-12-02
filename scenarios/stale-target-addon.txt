@@ -1,0 +1,17 @@
+# Stale weapon targets on an owner change (clear_stale_weapon_target_references):
+# a Command Center lifts off and its Comsat Station goes to player 11; a Marine of player 0 is
+# ordered to attack the Comsat; the Command Center lands back, takes the Comsat again
+# (unit_changing_player), and the Marine's target, no longer an enemy, is cleared.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 126
+player 0 terran
+unit center 0x6a 0 192 240 link=comsat
+unit comsat 0x6b 0 288 256
+unit marine 0x00 0 288 352
+at 8  0 select center
+at 9  0 raw 2f c0 00 f0 00                # Lift Off at (192, 240)
+at 40 0 select marine
+at 41 0 order 0x08 comsat                 # Attack
+at 60 0 select center
+at 61 0 raw 0c 47 04 00 06 00 6a 00       # Build, order 0x47, land at tile (4, 6)

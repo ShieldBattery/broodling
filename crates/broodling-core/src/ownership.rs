@@ -279,7 +279,7 @@ impl Game {
         if matches!(ty, 0x48 | 0x51..=0x53) {
             self.clear_build_queue(unit);
         }
-        self.unit_changing_player(unit, q);
+        self.unit_changing_player(unit, q, true);
         if q < 8 {
             // `apply_to_unit_and_subunit_chain`: only a playing player's units
             // take its sprite player; a unit made player 11's keeps its old one. The images'
@@ -311,9 +311,11 @@ impl Game {
         self.issue_immediate_order_without_target(unit, OrderId(idle));
     }
 
-    /// `unit_changing_player(unit, q, 1)`: counters, the player lists, stale
-    /// weapon targets, power, the turret and speed upgrades, and a carried flag.
-    pub(crate) fn unit_changing_player(&mut self, unit: Slot, q: u8) {
+    /// `unit_changing_player(unit, q, score)`: the AI forgets the unit, counters
+    /// off the old owner, to the head of the new owner's list, counters on (scored when
+    /// `score`), stale weapon targets, power, the new owner's AI, the turret, speed upgrades
+    /// and a carried flag. The AI steps act only in a game with a computer.
+    pub(crate) fn unit_changing_player(&mut self, unit: Slot, q: u8, score: bool) {
         if self.units[unit].player == q {
             return;
         }
@@ -334,7 +336,7 @@ impl Game {
         lists.players[usize::from(q)].push_head(&mut lists.player_links, unit);
         self.count_unit(unit, 1);
         if completed {
-            self.count_completed(unit, 1, true);
+            self.count_completed(unit, 1, score);
         }
         if morphing {
             self.units[unit].status_flags &= !status::COMPLETED;
@@ -349,7 +351,7 @@ impl Game {
         self.give_ai(unit);
         let sub = self.units[unit].subunit;
         if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
-            self.unit_changing_player(sub, q);
+            self.unit_changing_player(sub, q, score);
         }
         self.apply_speed_upgrades(unit);
         // A flag carrier given to the flag's own player, or to a non-playing slot, drops it.

@@ -144,7 +144,7 @@ impl Game {
         self.units[b].building.addon = a;
         let player = self.units[b].player;
         // Unscored.
-        self.change_unit_player(a, player, false);
+        self.unit_changing_player(a, player, false);
         self.unit_set_animation(a, Animation::Landing, true);
         // The game then hands a silo's missile to the player too, but it tests `b` for the silo,
         //which is never one: the missile keeps its owner.

@@ -423,7 +423,9 @@ list: it changes owner, and its new idle order is refused because it holds Die.
    `q`'s list**; owner = `q`; counters +1 (score only for players below 11); the morphing flag
    restored; `clear_stale_weapon_target_references` (its own order target, and every
    active and hidden unit's or subunit's order target equal to it, become null when the order
-   uses weapon targeting and the two are no longer enemies); a Protoss landed building sets the
+   uses weapon targeting and the two are no longer enemies; witnessed: scenario
+   `stale-target-addon`, a Marine's target cleared as a landing Command Center takes back its
+   Comsat Station); a Protoss landed building sets the
    pylon refresh flag; `give_ai` (nothing for 11); its subunit, recursively; speed upgrade flags
    re-applied; a carried flag is dropped.
 7. `q` below 8: sprite player bytes. Not for 11, so player 11's units keep the old owner's sprite

@@ -147,7 +147,7 @@ impl Game {
         if completed {
             self.count_completed(cc, 1, false);
         }
-        self.unit_changing_player(cc, player);
+        self.unit_changing_player(cc, player, true);
         self.set_sprite_player_chain(cc, player);
         // `unit_set_secondary_order`: unconditional.
         let u = &mut self.units[cc];

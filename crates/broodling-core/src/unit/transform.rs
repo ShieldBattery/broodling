@@ -1,5 +1,5 @@
 //! Changing a unit's type and owner in place (`construction.md` 2.3, 2.5; `death.md` 1.8):
-//! `transform_unit`, `unit_changing_player`, and the geyser becoming a Refinery.
+//! `transform_unit` and the geyser becoming a Refinery.
 
 use super::status;
 use crate::collision::is_subunit_type;
@@ -218,43 +218,6 @@ impl Game {
         Point::new(x as i16, y as i16)
     }
 
-    /// `unit_changing_player(unit, q, score)`: the AI forgets the unit, counters
-    /// off the old owner, to the head of the new owner's list, counters on (scored when
-    /// `score`), the new owner's AI takes it, the turret likewise. Both AI steps act only in a
-    /// game with a computer.
-    pub(crate) fn change_unit_player(&mut self, unit: Slot, q: u8, score: bool) {
-        let old = self.units[unit].player;
-        if old == q {
-            return;
-        }
-        // A geyser taken by a gas building leaves the towns' gas lists here (`a2-267`).
-        self.ai_remove_unit(unit, false);
-        let completed = self.units[unit].status_flags & status::COMPLETED != 0;
-        self.count_unit(unit, -1);
-        if completed {
-            self.count_completed(unit, -1, false);
-        }
-        self.units.players[usize::from(old)].unlink(&mut self.units.player_links, unit);
-        self.units.players[usize::from(q)].push_head(&mut self.units.player_links, unit);
-        self.units[unit].player = q;
-        self.count_unit(unit, 1);
-        if completed {
-            self.count_completed(unit, 1, score);
-        }
-        // `clear_stale_weapon_target_references` acts only on orders that target with weapons,
-        // and a resource has no attackers in a human game; reported if it could matter.
-        if self.units[unit].order_target.unit.is_some() {
-            self.mark_inexact(Inexact::Unsupported(
-                "stale weapon targets on an owner change",
-            ));
-        }
-        self.give_ai(unit);
-        let sub = self.units[unit].subunit;
-        if sub.is_some() && is_subunit_type(self.units[sub].unit_id) {
-            self.change_unit_player(sub, q, score);
-        }
-    }
-
     /// `apply_to_unit_and_subunit_chain(unit, p)`: the sprite player of the unit
     /// and of each subunit-type unit down its subunit chain. (Each changed sprite's images are
     /// also marked for redraw, which is not kept.)
@@ -284,7 +247,7 @@ impl Game {
         self.count_completed(geyser, -1, true);
         self.units[geyser].status_flags &= !status::COMPLETED;
         let player = self.units[builder].player;
-        self.change_unit_player(geyser, player, false);
+        self.unit_changing_player(geyser, player, false);
         self.set_sprite_player_chain(geyser, player);
         self.transform_unit(geyser, ty);
         self.set_buttons(geyser, 0xe7);
@@ -318,7 +281,7 @@ impl Game {
         u.order_state = 0;
         u.order_fow_unit = crate::orders::NO_FOW;
         u.flingy.hp = hp;
-        self.change_unit_player(unit, 11, false);
+        self.unit_changing_player(unit, 11, false);
         let sprite = self.units[unit].flingy.sprite;
         if sprite.is_some() {
             self.sprites[sprite].player = 11;

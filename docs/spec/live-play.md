@@ -477,6 +477,7 @@ reason it stays.
 | "a hallucinated Reaver" | Hallucination on a Reaver | built (`spells-protoss.md`); scenario `hallucination-reaver` |
 | "destroying a unit whose subunit failed" | a Goliath or Siege Tank trained with one unit slot left | built (`kernel.md`); scenario `turret-no-slot` |
 | PoolExhausted (sprites, images) | units, buildings and Pylons enough to fill a pool | stays: viewer-dependent; the pools the game draws on near the limit depend on each client's view (`sprites.md` 8.4) |
+| "stale weapon targets on an owner change" | a Command Center lifting off its add-on, a unit attacking the neutral add-on, the center landing back | built (`death.md` 1.8 step 6); scenario `stale-target-addon` |
 | "a scarab with no target" | a Scarab whose target goes invisible out of range | open; the engine cannot know the game's outcome here (`special-units.md` 1.11) |
 
 **Reached only by a command a client's UI never sends:**
