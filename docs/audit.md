@@ -175,6 +175,17 @@ Their captures are kept under `assets/oracle/corpus-audit` for the computer AI's
 file there (`results.tsv`, one row per soak index) is not committed: it is rewritten by
 `-Recompare` and has 5092 rows.
 
+**Re-audited with the widened comparison** (the classes in the table below, at bbf73b2): every
+kept capture compared again (`-Recompare -RecompareKept`), and 454 replays captured afresh
+(`-Redo`): every Team Melee and Team Free For All replay with teams (54, 14 of them with a
+computer player) and a fixed-seed random sample of 400 other human-only replays. Of the 454,
+451 match to their end, two computer games stop at a mark before any difference (#4151, #4152),
+and one is the malformed #3686, matching as the game plays it; every one has its terrain equal.
+Against the comparison of 8692313 the kept captures had 46 new differences, all `sprite.size`;
+with the rule of bbf73b2 they match again (one stops at its mark as before). The human-only
+matches recorded before these classes joined and deleted on a match were not captured again
+beyond this sample.
+
 **Terrain.** Before 8613f5e the audit did not compare the map's terrain beyond tile flags and ids:
 the state comparison holds no region table, split table or contours, so a wrong region table was
 seen only where something read region ids (a computer's AI regions, a path record), and a
@@ -184,3 +195,68 @@ a difference at frame 0. The corpus holds 178 distinct region tables (by `broodl
 digest); all 178 now match the game, 82 through the kept audit captures and 96 through an `init`
 capture of the shortest replay of each. Only one table changed with 5cc45e5's region seed fix,
 #2603's, a computer game: the old table differs from the game and the new one matches.
+
+## What the comparison covers
+
+The audit compares, at every dump from `init` on, `compare::compare` (units, sprites and images,
+tiles, bullets, globals, the rest of the modelled state, the computer AI), the path pool
+(`compare::paths`), the draw counts, and the map's terrain against the `init` and static dumps
+(`terrain::check_terrain`: tile flags, the region table, contours). `replay_run` makes the same
+comparison without the terrain. Classes that joined it:
+
+| Classes | Commit | Why |
+|---|---|---|
+| `terrain.tiles`, `terrain.regions`, `terrain.contours` | 8613f5e | No region table, split or contour was compared before; a wrong table showed only where a computer's AI or a path read region ids (#2603). |
+| a match needs the terrain check (`noterrain`, `error`) | dab2aad | A capture without the init or static dump, or a check that failed, was still recorded as a match. |
+| the run's own terrain | 2ab2876 | The check built a second terrain through another map reader; it now checks the tables the started game holds. A game the engine does not start gets a standalone build, and the output says so. |
+| `game.main players` | 6ce3d3e | Read by commands, triggers and the shared control start and departure; compared only after an import before. Zero outside shared control. |
+| `game.starting races`, in shared control games | 46d8a7c | Read only by the shared control start. `cache_initial_player_types_and_races` writes them in every game, from lobby state a replay does not hold (an open or random slot's race), and nothing reads them outside shared control, so they are not modelled there. |
+| `bullet.active count` | c1823dc | The game's counter, read by the Halo Rockets refusal; only the list length was compared. |
+| `sprite.size` | 8692313, rule bbf73b2 | The width and height bytes. The comparison first derived them from the current sprite id and differed on burrowed units; the game writes them once from the id the sprite is created with (`sprites.md` 2 step 5). |
+
+What a full dump holds that the comparison leaves out, and why. Each was read in the 13515
+binary (64-bit database) for whether the simulation reads it:
+
+- **Display and local state**, masked or skipped where the decoder says (`snapshot/unsynced.rs`
+  lists each with its evidence): sprite flag bits 0x0f, selection and flash state, image flag
+  0x1, draw functions 5 to 7 folded with 2 to 4, remap parameters, images 0x230 to 0x244, fog
+  sprites, megatiles after `init`, tile flag 0x40000000, creep borders, `local_visions`,
+  `game_frame_count`.
+- **Scratch and list tails**: `unit_query_*`, `air_splash_candidates`, `dcreep_lookup`, the
+  `last_*` list tails (implied by the walks), the dynamic pathing scratch, contour edges past the
+  count and the edge arrays' capacities.
+- **Region record bytes 0x22 to 0x2b** (64-bit +0x2a): zeroed at map build and read only by
+  whole-record copies (`compact_pathing_regions_and_remap_ids`, the save game's
+  `pack_pathing_state_v14`, `deserialize_pathing_state`). **Neighbour slots past the count**: set
+  to 0x1fff by `collect_pathing_region_neighbors`; every simulation reader goes through the
+  neighbour pointer and stops at the count. One edge is open: `get_choke_point_regions` with
+  `temporarily_remove_choke_region` would have no defined result if region adjacency were ever
+  asymmetric.
+- **`starting_player_types`** (Game +0xc4): written by `cache_initial_player_types_and_races`;
+read only by the saved game lobby (`rebuild_saved_game_team_or_ums_lobby_slots`).
+**Starting races outside shared control**: the same function's lobby leftovers,
+  read by nothing outside shared control.
+- **The Game struct's undecoded ranges**: +0xe8 and +0xea, chat masks (network and chat code);
+  +0xf2, the local player's race, read by simulation functions only to choose a local sound;
+  +0xf3, the custom single player flag; +0x150, written by saves only; +0x154, the campaign
+  mission, read by local wav paths and by single player trigger wait cancelling; +0x156, the
+  next scenario, which a trigger writes and only the game's end reads; +0x176, single player
+  race picks; +0xc44 and +0xc48, the view; +0xc4c, the map path; +0xd50, the map title;
+  +0xe3e8, the legacy upgrade table, read only when loading an old save; +0xe4cc, force names
+  (lobby); +0xe60c, the legacy switches, read only when loading an old save. No accessor was
+  found for +0xf4..0xfb, +0x17f, +0xc3c..0xc43 or +0xe430..0xe4bf. None is read by the
+  simulation.
+- **EUD maps**: the EUD runtime (`initialize_eud_runtime_mappings`) maps the whole
+  Game struct (G+0..0x17700) where triggers can read and write it, and sprite fields through
+  `read_eud_sprite_u32`, so in an EUD game every range above becomes simulation
+  state.
+- **The resource area table** in a game with no computer player: nothing in the simulation reads
+  it there (only the computer AI, EUD and saved games do; `gathering.md` 2.5), so the engine
+  neither holds nor recounts it, as it carries no state nothing observable reads. Each unit's
+  area byte, which the engine keeps in every game, is compared at every dump. In a game with a
+  computer the table is compared as `ai.resource areas`. The table built at the start is held
+  to the game in every game by `frame0`'s `area_table_differences`.
+- **Unit fields the engine keeps at zero** (`held`: `unk86`, `attack_notify_timer`,
+  `ai_spell_flags`, `unk106`, `unk125`, `spread_high`, `ai_used_resource`) and the other `held`
+  state: compared after an import (`round_trip`, `step_conformance`, `step_chain`), where a
+  write between two dumps of an enrolled pair would show.
