@@ -339,6 +339,17 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("ai-5105", 2),
     ("aud-661-f4600", 7508),
     ("aud-900-f0", 20),
+    // Attacks: prepared, gathered, launched and followed; sparse games and dense windows.
+    ("atk-18", 13000),
+    ("atk-22", 12500),
+    ("atk-3597", 15598),
+    ("atk-413", 15859),
+    ("atk-417", 15868),
+    ("atk-4173", 13449),
+    ("atk-4291", 10506),
+    ("atk-815", 9001),
+    ("aud-4173-f9380", 9500),
+    ("aud-815-f8900", 9001),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.
