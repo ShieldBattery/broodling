@@ -15,23 +15,23 @@ so an overflow is caught as a panic. The corpus below is a private folder of 182
 
 | outcome | stock playback | ShieldBattery playback |
 |---|---:|---:|
-| exact to the end | 531 | 1247 |
-| left the contract | 15 | 22 |
+| exact to the end | 531 | 1248 |
+| left the contract | 15 | 21 |
 | refused | 10 | 0 |
 
 First departure, by replays it stops first (1815 started):
 
 | reason | replays stopped | median frame | frames after it |
 |---|---:|---:|---:|
-| an AI's spell cast | 15 | 6452 | 79823 |
-| placing an AI bunker or turret | 7 | 6307 | 12695 |
-| start_ai_expansion_script_for_town | 4 | 14651 | 87197 |
+| placing an AI bunker or turret | 18 | 6521 | 51930 |
+| start_ai_expansion_script_for_town | 6 | 14651 | 104784 |
 | clear_combatdata | 2 | 186 | 11167 |
 | send_suicide | 2 | 5285 | 6977 |
 | an AI meld | 1 | 13198 | 6083 |
 | an AI town's units migrating | 1 | 9725 | 2775 |
 | an AI's supply with a disabled unit | 1 | 9203 | 1717 |
 | an AI's transport requests | 1 | 15051 | 8482 |
+| junkyard_dog | 1 | 3 | 6174 |
 | rush | 1 | 7873 | 1162 |
 | scoring a loaded transport as an AI target | 1 | 8832 | 9588 |
 | start_areatown | 1 | 3 | 475 |
@@ -40,7 +40,6 @@ Every reason, by replays that reach it at all (a game keeps its first 16):
 
 | reason | replays |
 |---|---:|
-| an AI's spell cast | 23 |
 | placing an AI bunker or turret | 18 |
 | an AI's transport requests | 8 |
 | start_ai_expansion_script_for_town | 7 |
@@ -75,4 +74,4 @@ Panics:
 
 none
 
-2373781 frames in 7.9 s on 28 threads: 302155 frames/s in all, 10791 per thread
+2373781 frames in 8.6 s on 28 threads: 275700 frames/s in all, 9846 per thread

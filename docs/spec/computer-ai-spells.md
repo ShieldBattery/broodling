@@ -177,7 +177,11 @@ the spell mark (4).
 
 A hallucination's copies of a computer's caster take AI as units it trained
 (`create_hallucination_copy` ends with `add_ai_to_trained_unit(copy, copy)`): military AI for a
-melee computer's Scout copies (`scn-ai-spells-p`).
+melee computer's Scout copies (`scn-ai-spells-p`). Spawn Broodlings does the same for a caster
+with AI (`spawn_broodlings`: `add_ai_to_trained_unit(caster, broodling)`), which for
+a Broodling is `add_broodling_ai`: the record of the region the Broodling stands
+in, of the caster's player, woken from state 0 to 1, then `add_military_ai` forced
+(`scn-ai-spells-z`).
 
 ## 6. Design
 
@@ -191,15 +195,25 @@ allocates.
 
 ## 7. Witnessed and marked
 
-Built and witnessed: Psionic Storm (a corpus game, `aud-4418-f18960` across the cast, and the
-sparse `corpus-audit/c4418` to its end); Restoration, Optical Flare (`scn-ai-spells-t`) and
-Hallucination with its copies' AI (`scn-ai-spells-p`), each to the scenario's end; the chain
-order and the marks along them.
+Built and witnessed, each to the end of its capture: Psionic Storm (a corpus game:
+`aud-4418-f18960` across the cast, and the sparse `corpus-audit/c4418` to the game's end);
+Restoration and Optical Flare, the spell mark holding the second Medic back
+(`scn-ai-spells-t`); Hallucination and its copies' military AI (`scn-ai-spells-p`); Lockdown on
+a Vulture attacking the Ghost's side, Irradiate by a Vessel with energy for it alone, and
+the Yamato Gun across the map at a Missile Turret (`scn-ai-spells-t2`); Disruption Web on a
+Marine shooting the Corsair's side, Feedback on a full Vessel (`scn-ai-spells-p2`); Plague,
+Parasite (mask 4), Spawn Broodlings with the queued Move and the Broodlings' military AI, and
+Dark Swarm by a burrowed Defiler, unburrowing through the order preamble (`scn-ai-spells-z`).
+The fixes they found are outside this file: the hallucination's and Broodlings' AI (5,
+`add_broodling_ai`) and the generic requirement 0xFF11 passing a burrowed unit with AI
+(`production.md`).
 
-Built from the reading, reporting until witnessed: "an AI casting <spell>" for Lockdown, EMP
-Shockwave, Defensive Matrix, Irradiate, Yamato Gun, Parasite, Spawn Broodlings, Ensnare, Plague,
-Dark Swarm, Disruption Web, Feedback, Mind Control, Maelstrom, Stasis Field and Recall, reported
-once the spell's requirements pass (before its search, so a wrong search cannot go unreported);
+Built from the reading, reporting until witnessed: "an AI casting <spell>" for EMP Shockwave,
+Defensive Matrix, Ensnare, Mind Control, Maelstrom, Stasis Field and Recall, reported once the
+spell's requirements pass (before its search, so a wrong search cannot go unreported);
 "an AI Medic restoring across the map" (the cached Medic's fallback search, not reacting).
+A scenario that would show them: a Vessel among shielded enemies and a hurt friend with a target;
+a melee Queen at full energy with no Parasite target; a Dark Archon with 250 energy; an Arbiter
+over a fight and one in a safe region with a shieldless Carrier; a Medic trained by the AI.
 
 Not built: "an AI casting Nuclear Strike" (2.1).

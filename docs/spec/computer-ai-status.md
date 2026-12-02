@@ -3,8 +3,8 @@
 What of the computer player the engine builds and what it witnesses, and what it leaves marked.
 The data, the start, the frame step and the regions are in `computer-ai.md`; the other parts are
 in `computer-ai-scripts.md`, `computer-ai-towns.md`, `computer-ai-abilities.md`,
-`computer-ai-placement.md`, `computer-ai-military.md`, `computer-ai-attacks.md` and
-`computer-ai-guards.md`.
+`computer-ai-placement.md`, `computer-ai-military.md`, `computer-ai-attacks.md`,
+`computer-ai-guards.md` and `computer-ai-spells.md`.
 
 ## 1. Built, witnessed, and marked
 
@@ -45,11 +45,19 @@ The table is updated with each landing.
   (and its repair), a Zergling burrowing, retargeting while burrowed and unburrowing
   `scn-ai-abilities`; Carrier and Reaver fighters and the hangar idle orders' 0x9C
   `scn-ai-abilities-p2`.
+- Spell casts (`computer-ai-spells.md`): `ai_spell_cast`'s chains, searches, the spell mark and
+  the target marks, and the casting order's test for a unit with AI. Psionic Storm in a corpus
+  game (`aud-4418-f18960`, `corpus-audit/c4418` to its end); Restoration and Optical Flare
+  `scn-ai-spells-t`; Lockdown, Irradiate and the Yamato Gun `scn-ai-spells-t2`; Hallucination
+  `scn-ai-spells-p`; Disruption Web and Feedback `scn-ai-spells-p2`; Plague, Parasite, Spawn
+  Broodlings (and `add_broodling_ai`) and Dark Swarm `scn-ai-spells-z`.
 
 **Built without a dedicated witness**: the Observer request (no corpus game reaches it while
 exact); the Comsat's turn (a spell cast with no case for it: nothing).
 
-**Built, still reporting for want of a witness** (`computer-ai-attacks.md` 7): "an AI attack
+**Built, still reporting for want of a witness** (`computer-ai-spells.md` 7): "an AI casting
+<spell>" for EMP Shockwave, Defensive Matrix, Ensnare, Mind Control, Maelstrom, Stasis Field and
+Recall; "an AI Medic restoring across the map". (`computer-ai-attacks.md` 7): "an AI attack
 region retargeting" (state 9), "an AI attack prepared by air", "a campaign AI's attack region",
 `wait_finishattack`, `quick_attack`. (`computer-ai-abilities.md`): "a computer
 Arbiter's assist", "a computer transport unloading" (Overlord, Dropship, Shuttle), "a computer
@@ -58,12 +66,15 @@ silo's turn and Nuke Train's 0x9C), "a trigger ordering a computer guard", "a wo
 building AI as a repair SCV".
 
 **Marks that remain**, by replays of the computer corpus they stop first (1815 started; 531 stock
-and 1247 ShieldBattery games exact to the end): an AI's spell cast 15, placing an AI bunker or
-turret 7, `start_ai_expansion_script_for_town` 4, `clear_combatdata` and `send_suicide` 2 each,
-then single replays: an AI's supply with a disabled unit, an AI's transport requests, `rush`,
-scoring a loaded transport as an AI target, `start_areatown`. Of the attacks' own marks only "an
-AI attack prepared by air" is reached at all (one replay, after another mark); of the abilities'
-only "a computer Arbiter's assist" (one replay, after another mark).
+and 1248 ShieldBattery games exact to the end): placing an AI bunker or turret 18,
+`start_ai_expansion_script_for_town` 6, `clear_combatdata` and `send_suicide` 2 each, then single
+replays: an AI meld, an AI town's units migrating, an AI's supply with a disabled unit, an AI's
+transport requests, `junkyard_dog`, `rush`, scoring a loaded transport as an AI target,
+`start_areatown`. Of the attacks' own marks only "an AI attack prepared by air" is reached at all
+(one replay, after another mark); of the abilities' only "a computer Arbiter's assist" (one
+replay, after another mark); no spell mark is reached. The fifteen replays the spell cast stopped
+first now stop later: one runs to its end (`corpus-audit/c4418`, its Psionic Storm), the rest at
+the bunker or turret placement and the other marks above.
 
 ## 2. Not built
 
@@ -82,10 +93,10 @@ name of `computer-ai-scripts.md` 5.4).
   Dark Archon request); "a morph request without a region"; "placing an AI bunker or turret"; "a
   town hall position without a resource area"; `start_ai_expansion_script_for_town` (a trigger
   while `panic` is set).
-- **Military** (`computer-ai-military.md`): "a guard request without a guard", `add_broodling_ai`,
+- **Military** (`computer-ai-military.md`): "a guard request without a guard",
   "a trained unit's producer without building AI", "a military request without a region", "an
   AI unit leaving a bunker", "a computer sieged tank's military order", "a loaded AI unit's
-  military order", "a computer unit entering a bunker", "an AI's spell cast", "an AI unit
+  military order", "a computer unit entering a bunker", "an AI casting Nuclear Strike", "an AI unit
   waiting for a transport retargeting", "a computer Wraith scoring a detector", "an AI harass move's slowest unit" (flag 0x20), "a
   computer transport hit while loaded", "an AI requesting detection".
 - **Unit AI**: "an AI town's units migrating"

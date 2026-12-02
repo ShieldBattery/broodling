@@ -1,0 +1,29 @@
+# A melee Protoss computer's Corsair and Dark Archon casting on AI Guard turns
+# (computer-ai-spells.md): the computer runs PMCx as in ai-spells-p; its map units are guards.
+# Medieval Man makes every tech usable. Energy is written as a percentage of the maximum.
+# - player 0's Marine shoots the computer's Scout beside its Corsair, which webs the Marine;
+# - the computer's Dark Archon, at 50 energy (enough for Feedback alone), feeds back player 0's
+#   Science Vessel, whose full energy matches its hit points.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 300
+template 2 subtype=1 victory=1 resources=1 units=0 minerals=50000
+player 0 terran
+player 1 protoss computer
+cheats
+unit start0  0xd6 0 1936 432
+unit depot0  0x6d 0 1936 432
+unit start1  0xd6 1 128 80
+unit nexus1  0x9a 1 128 80
+unit pylon1  0x9c 1 240 48
+unit pylon2  0x9c 1 240 112
+unit gate1   0xa0 1 480 112
+grid probe   0x40 1 32 160 32 0 3 1
+unit corsair 0x3c 1 300 250 energy=100
+unit scout   0x46 1 350 330
+unit marine  0x00 0 450 330
+unit darchon 0x3f 1 1000 330 energy=25
+unit vessel  0x09 0 1100 330 energy=100
+at 4 0 raw 12 00 10 00 00                # Medieval Man
+at 6 0 select marine
+at 8 0 order 0x0a scout                   # Attack

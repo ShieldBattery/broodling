@@ -1,0 +1,24 @@
+# A melee Protoss computer's High Templar casting Hallucination on an AI Guard turn
+# (computer-ai-spells.md): the computer runs PMCx with a Nexus, Pylons and a Gateway, as in
+# ai-abilities-p; its map units are guards. Medieval Man makes every tech usable. The Templar,
+# at full energy (written as a percentage) with no enemy within 0x400, finds no Psionic Storm
+# target and hallucinates its player's Scout; the two copies take military AI.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 300
+template 2 subtype=1 victory=1 resources=1 units=0 minerals=50000
+player 0 terran
+player 1 protoss computer
+cheats
+unit start0  0xd6 0 1936 432
+unit depot0  0x6d 0 1936 432
+unit start1  0xd6 1 128 80
+unit nexus1  0x9a 1 128 80
+unit pylon1  0x9c 1 240 48
+unit pylon2  0x9c 1 240 112
+unit gate1   0xa0 1 480 112
+grid probe   0x40 1 32 160 32 0 3 1
+unit ht      0x43 1 300 400 energy=100
+unit scout   0x46 1 360 400
+unit bait    0x00 0 1500 400
+at 4 0 raw 12 00 10 00 00                # Medieval Man

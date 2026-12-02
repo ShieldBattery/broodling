@@ -1,0 +1,37 @@
+# A melee Zerg computer's Queens and Defilers casting on AI Guard turns (computer-ai-spells.md):
+# the computer runs ZMCx with a Hatchery, a Spawning Pool and Drones; its map units are guards.
+# Medieval Man makes every tech usable. Energy is written as a percentage of the maximum.
+# - a Queen at 80% (no Parasite, which waits for full energy) spawns broodlings on player 0's
+#   Goliath, then queues a Move to where it stands;
+# - a Queen at full energy parasites player 0's Science Vessel, a spellcaster;
+# - a Defiler at 80% plagues player 0's three Goliaths standing together;
+# - a Defiler at 60% (short of Plague) swarms over the computer's Zergling that player 0's
+#   Marine is shooting.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 400
+template 2 subtype=1 victory=1 resources=1 units=0 minerals=50000
+player 0 terran
+player 1 zerg computer
+cheats
+unit start0  0xd6 0 1936 432
+unit depot0  0x6d 0 1936 432
+unit start1  0xd6 1 128 80
+unit hatch1  0x83 1 128 80
+unit pool1   0x8e 1 352 144
+unit ovie    0x2a 1 240 48
+grid drone   0x29 1 32 160 32 0 3 1
+unit queen1  0x2d 1 300 330 energy=80
+unit gol1    0x03 0 500 330
+unit queen2  0x2d 1 500 200 energy=100
+unit vessel  0x09 0 600 150
+unit def1    0x2e 1 700 330 energy=80
+unit gol2    0x03 0 900 330
+unit gol3    0x03 0 930 360
+unit gol4    0x03 0 900 360
+unit def2    0x2e 1 1100 200 energy=60
+unit ling    0x25 1 1100 330
+unit marine  0x00 0 1180 330
+at 4 0 raw 12 00 10 00 00                # Medieval Man
+at 6 0 select marine
+at 8 0 order 0x0a ling                    # Attack

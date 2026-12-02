@@ -235,7 +235,7 @@ only when the region has both targets. Witnessed: `atk-417`.
 
 For a computer trainer: `cache_ai_medic(unit)` (a computer's Medic becomes its
 player's cached Medic, +0x4D4 / +0x6D0, if none); a worker, an Overlord as
-`computer-ai-towns.md` 3.9; a Broodling `add_broodling_ai` (not built); else
+`computer-ai-towns.md` 3.9; a Broodling `add_broodling_ai` (`computer-ai-spells.md` 5); else
 `add_trained_nonworker_ai`:
 
 1. Guardian, Devourer: nothing. A hallucination: `add_military_ai(its own region, unit, 1)`.

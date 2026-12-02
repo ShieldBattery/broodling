@@ -350,6 +350,13 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("atk-815", 9001),
     ("aud-4173-f9380", 9500),
     ("aud-815-f8900", 9001),
+    // Spell casts: a corpus game's Psionic Storm; the staged casts of each race.
+    ("aud-4418-f18960", 19200),
+    ("scn-ai-spells-t", 397),
+    ("scn-ai-spells-t2", 397),
+    ("scn-ai-spells-p", 297),
+    ("scn-ai-spells-p2", 297),
+    ("scn-ai-spells-z", 397),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

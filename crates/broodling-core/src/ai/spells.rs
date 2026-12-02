@@ -121,14 +121,14 @@ impl Game {
             GHOST => self.ai_ghost_cast(u, react),
             SCIENCE_VESSEL => self.ai_vessel_cast(u, react),
             BATTLECRUISER => {
-                self.ai_ready(u, YAMATO, Some("an AI casting Yamato Gun"))
+                self.ai_ready(u, YAMATO, None)
                     && self.ai_last_cast(u, YAMATO, |g| g.ai_yamato_target(u, react))
             }
             MEDIC => self.ai_medic_cast(u, react),
             QUEEN => self.ai_queen_cast(u, react),
             DEFILER => self.ai_defiler_cast(u, react),
             CORSAIR => {
-                self.ai_ready(u, WEB, Some("an AI casting Disruption Web"))
+                self.ai_ready(u, WEB, None)
                     && self.ai_last_cast(u, WEB, |g| g.ai_web_target(u, react))
             }
             DARK_ARCHON => self.ai_dark_archon_cast(u, react),
@@ -139,7 +139,7 @@ impl Game {
     }
 
     fn ai_ghost_cast(&mut self, u: Slot, react: bool) -> bool {
-        if self.ai_ready(u, LOCKDOWN, Some("an AI casting Lockdown")) {
+        if self.ai_ready(u, LOCKDOWN, None) {
             let t = self.ai_lockdown_target(u, react);
             if let Some(r) = self.ai_try_cast(u, LOCKDOWN.order, t, 1) {
                 return r;
@@ -166,7 +166,7 @@ impl Game {
                 return r;
             }
         }
-        self.ai_ready(u, IRRADIATE, Some("an AI casting Irradiate"))
+        self.ai_ready(u, IRRADIATE, None)
             && self.ai_last_cast(u, IRRADIATE, |g| g.ai_irradiate_target(u, react))
     }
 
@@ -208,14 +208,14 @@ impl Game {
             self.ai_energy_full(u)
         };
         if parasite_first {
-            if self.ai_ready(u, PARASITE, Some("an AI casting Parasite")) {
+            if self.ai_ready(u, PARASITE, None) {
                 return self.ai_try_cast_masked(u, PARASITE, 4, |g| g.ai_parasite_target(u, react));
             }
             if campaign {
                 return false;
             }
         }
-        if self.ai_ready(u, BROODLINGS, Some("an AI casting Spawn Broodlings")) {
+        if self.ai_ready(u, BROODLINGS, None) {
             let t = self.ai_broodlings_target(u, react);
             let x = &self.units[u];
             if x.order.0 == BROODLINGS.order && x.order_target.unit == t {
@@ -239,20 +239,20 @@ impl Game {
     }
 
     fn ai_defiler_cast(&mut self, u: Slot, react: bool) -> bool {
-        if self.ai_ready(u, PLAGUE, Some("an AI casting Plague")) {
+        if self.ai_ready(u, PLAGUE, None) {
             let t = self.ai_plague_target(u, react);
             if let Some(r) = self.ai_try_cast(u, PLAGUE.order, t, 1) {
                 return r;
             }
         }
-        self.ai_ready(u, DARK_SWARM, Some("an AI casting Dark Swarm"))
+        self.ai_ready(u, DARK_SWARM, None)
             && self.ai_last_cast(u, DARK_SWARM, |g| g.ai_dark_swarm_target(u, react))
     }
 
     /// The Dark Archon: Feedback, Mind Control, then Maelstrom only with the energy for both
     /// Maelstrom and Mind Control (capped at its maximum).
     fn ai_dark_archon_cast(&mut self, u: Slot, react: bool) -> bool {
-        if self.ai_ready(u, FEEDBACK, Some("an AI casting Feedback")) {
+        if self.ai_ready(u, FEEDBACK, None) {
             let t = self.ai_feedback_target(u, react);
             if let Some(r) = self.ai_try_cast(u, FEEDBACK.order, t, 1) {
                 return r;
