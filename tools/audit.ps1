@@ -200,7 +200,9 @@ if ($Limit -gt 0) { $todo = @($todo | Select-Object -First $Limit) }
 function Get-KeptGB {
     $sum = 0
     foreach ($d in @(Get-ChildItem -LiteralPath $Root -Directory | Where-Object { $_.Name -match '^c\d+$' })) {
-        $sum += (Get-ChildItem -LiteralPath $d.FullName -Recurse -File | Measure-Object Length -Sum).Sum
+        # A worker may delete its capture meanwhile.
+        $files = @(Get-ChildItem -LiteralPath $d.FullName -Recurse -File -ErrorAction SilentlyContinue)
+        $sum += ($files | Measure-Object Length -Sum).Sum
     }
     $sum / 1GB
 }
