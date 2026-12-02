@@ -378,7 +378,12 @@ impl Game {
             Op::NotResearching => test(u.building.tech == NO_TECH),
             Op::NotUpgrading => test(u.building.upgrade == NO_UPGRADE),
             Op::NotScvConstructing if !generic => test(!(u.unit_id.0 == 7 && u.order.0 == 0x21)),
-            Op::NotBurrowed => test(u.status_flags & status::BURROWED == 0),
+            // 0xFF11: the generic interpreter (`check_dat_requirements`) also passes
+            // a burrowed unit with AI, so a computer's burrowed Defiler can cast.
+            Op::NotBurrowed => test(
+                u.status_flags & status::BURROWED == 0
+                    || (generic && u.held.ai != crate::ai::UnitAi::None),
+            ),
             Op::NoAddon if !generic => test(u.building.addon.is_none()),
             // 0xFF10: the +0x128 link set fails 3/0. Stock programs test it only on a silo, where
             // the link is the missile.
