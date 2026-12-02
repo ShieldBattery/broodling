@@ -632,8 +632,14 @@ impl Game {
         match id {
             0x01 if (0x7b..=0x81).contains(&unit.order.0) => s = 1000,
             0x02 => s += u32::from(unit.mine_count) * 100,
-            0x0b | 0x2a | 0x39 | 0x45 if self.loaded_count(u) != 0 => {
-                self.ai_unbuilt("scoring a loaded transport as an AI target");
+            // `transport_used_space`: the passengers' space, 100 a slot.
+            0x0b | 0x2a | 0x39 | 0x45 => {
+                let used: u32 = (0..8)
+                    .map(|i| self.passenger(u, i))
+                    .filter(|x| x.is_some())
+                    .map(|x| u32::from(units::SPACE_REQUIRED[self.units[x].unit_id.index()]))
+                    .sum();
+                s += used * 100;
             }
             0x1e => s += s / 4,
             0x22 => s += strength(0, row),
