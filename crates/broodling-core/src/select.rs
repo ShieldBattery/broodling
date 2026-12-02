@@ -277,12 +277,8 @@ impl Game {
                 self.selections.groups[index][len] = tag;
             } else if let Some(next) = self.selections.groups.get_mut(index + 1) {
                 next[0] = tag;
-            } else {
-                // Player 7's group 17 has nothing after it in the array.
-                return self.mark_inexact(crate::game::Inexact::NonStock(
-                    "adding to a full last hotkey group",
-                ));
             }
+            // Player 7's group 17 has no next group. The groups stay as they are there.
             len += 1;
             if len >= SELECTION_SIZE {
                 break;

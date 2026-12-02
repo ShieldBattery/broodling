@@ -1,0 +1,12 @@
+# Hotkey add (0x13, operation 2) to player 7's full group 17, the last of the table
+# (update_selection_hotkey): group 17 has no next group to take the thirteenth tag, and the 144
+# groups are unchanged by it.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 20
+player 7 terran
+grid m 0x00 7 288 200 24 24 7 2           # Marines m1 to m14
+at 8  7 select m1 m2 m3 m4 m5 m6 m7 m8 m9 m10 m11 m12
+at 9  7 raw 13 00 11                      # Assign group 17
+at 10 7 select m13
+at 11 7 raw 13 02 11                      # Add to group 17, full

@@ -398,9 +398,10 @@ player's group 0 *(no client sends it)*.
      group-selectable.
 4. A tag is written at index `n` **before** the test for 12, and the loop stops once `n` reaches
    12. So adding to a full group writes one tag past it, over tag 0 of the next group in the array
-   (the next player's group 0 after group 17; player 7's group 17 has no next group, which the
-   engine reports as non-stock). Witnessed: a legacy 1.16 replay at 17815 (`turret23-f17810`),
-   where an add to a full group 1 put a unit into group 2.
+   (the next player's group 0 after group 17). Witnessed: a legacy 1.16 replay at 17815
+   (`turret23-f17810`), where an add to a full group 1 put a unit into group 2. Player 7's group 17
+   has no next group to take the tag, so the engine leaves the groups as they are. Witnessed:
+   scenario `hotkey-full-last`, the 144 groups unchanged by the add.
 
 **Recall** (`recall_selection_hotkey`):
 
