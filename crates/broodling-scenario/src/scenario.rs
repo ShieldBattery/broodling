@@ -26,7 +26,28 @@
 //! `hallucinated` and `invincible`; and `link=<name>`, which pairs a Nydus Canal with its exit or
 //! a Terran building with its add-on, as a map does.
 
+use crate::chk::{TECHS, UNIT_TYPES, UPGRADES};
 use crate::triggers::{LocationSpec, TriggerSpec, fields};
+
+/// An id the tables have a row for (found by the `scenario_text` fuzz target: a `settings`
+/// unit past the table indexed past `units.dat`).
+fn below<T: Into<usize> + Copy>(v: T, n: usize, what: &str) -> Result<(), String> {
+    if v.into() < n {
+        Ok(())
+    } else {
+        Err(format!("{what} {} is past the table's {n}", v.into()))
+    }
+}
+
+/// A player of the map's 12 slots.
+fn player(w: &str) -> Result<u8, String> {
+    let p: u8 = number(w)?;
+    below(p, 12, "player")?;
+    Ok(p)
+}
+
+/// The most units a `grid` line may make: the extended unit limit.
+const MAX_GRID: u32 = 3400;
 
 /// A parsed scenario.
 #[derive(Clone, Debug, Default)]
@@ -240,9 +261,14 @@ impl Scenario {
                     None => {}
                 }
             }
-            "tech" => self.techs.push((number(arg(1)?)?, number(arg(2)?)?)),
+            "tech" => {
+                let t = (player(arg(1)?)?, number(arg(2)?)?);
+                below(t.1, TECHS, "tech")?;
+                self.techs.push(t);
+            }
             "upgrade" => {
-                let u = (number(arg(1)?)?, number(arg(2)?)?, number(arg(3)?)?);
+                let u = (player(arg(1)?)?, number(arg(2)?)?, number(arg(3)?)?);
+                below(u.1, UPGRADES, "upgrade")?;
                 self.upgrades.push(u);
             }
             "unit" => self.units.push(unit(&words)?),
@@ -307,6 +333,7 @@ impl Scenario {
                         _ => return Err(format!("unknown setting `{w}`")),
                     }
                 }
+                below(u.unit_type, UNIT_TYPES, "unit type")?;
                 self.settings.push(u);
             }
             "grid" => {
@@ -318,15 +345,24 @@ impl Scenario {
                     .iter()
                     .map(|w| number(w))
                     .collect::<Result<_, _>>()?;
+                if u32::from(n[4]) * u32::from(n[5]) > MAX_GRID {
+                    return Err(format!("grid: more than {MAX_GRID} units"));
+                }
+                // A coordinate past 65535 is no position on any map.
+                let at = |start: u16, step: u16, k: u16| {
+                    step.checked_mul(k)
+                        .and_then(|d| start.checked_add(d))
+                        .ok_or_else(|| "grid: a position past 65535".to_string())
+                };
                 for row in 0..n[5] {
                     for col in 0..n[4] {
-                        let i = row * n[4] + col + 1;
+                        let i = u32::from(row) * u32::from(n[4]) + u32::from(col) + 1;
                         self.units.push(UnitSpec {
                             name: format!("{}{i}", words[1]),
                             unit_type: number(words[2])?,
                             owner: number(words[3])?,
-                            x: n[0] + col * n[2],
-                            y: n[1] + row * n[3],
+                            x: at(n[0], n[2], col)?,
+                            y: at(n[1], n[3], row)?,
                             ..Default::default()
                         });
                     }
@@ -431,6 +467,47 @@ fn command(words: &[&str]) -> Result<CommandSpec, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_grid_past_the_map_or_the_unit_limit_is_refused() {
+        // Found by the `scenario_text` fuzz target: the positions overflowed.
+        let base = "map m
+seed 1
+end 9
+player 0 terran
+";
+        let wide = format!(
+            "{base}grid g 0 0 65000 0 1000 0 2 1
+"
+        );
+        assert!(Scenario::parse(&wide).is_err());
+        let many = format!(
+            "{base}grid g 0 0 0 0 1 1 65535 65535
+"
+        );
+        assert!(Scenario::parse(&many).is_err());
+        // Also found by it: ids past their tables indexed past them when the map was built.
+        for line in [
+            "settings 3616 minerals=1",
+            "tech 0 99",
+            "upgrade 0 61 1",
+            "tech 12 0",
+        ] {
+            assert!(
+                Scenario::parse(&format!(
+                    "{base}{line}
+"
+                ))
+                .is_err(),
+                "{line}"
+            );
+        }
+        let fine = format!(
+            "{base}grid g 0 0 32 32 16 16 2 2
+"
+        );
+        assert_eq!(Scenario::parse(&fine).map(|s| s.units.len()).ok(), Some(4));
+    }
 
     #[test]
     fn a_scenario_reads_its_lines() {

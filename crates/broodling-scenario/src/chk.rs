@@ -9,9 +9,9 @@ use crate::scenario::Scenario;
 use crate::triggers::{location_numbers, locations, record};
 use broodling_rules::generated::{units, upgrades, weapons};
 
-const UNIT_TYPES: usize = 228;
-const UPGRADES: usize = 61;
-const TECHS: usize = 44;
+pub(crate) const UNIT_TYPES: usize = 228;
+pub(crate) const UPGRADES: usize = 61;
+pub(crate) const TECHS: usize = 44;
 /// `OWNR` and `SIDE` values.
 const HUMAN: u8 = 6;
 const COMPUTER: u8 = 5;
