@@ -159,6 +159,8 @@ const ENROLLED: &[&str] = &[
     "scn-stale-target-addon",
     "scn-cloak-targeted",
     "scn-hotkey-full-last",
+    "scn-build-0x24",
+    "scn-build-0x20",
     "scn-powerup-own",
     "scn-nuke-nonsilo",
     "scn-creep-stop",

@@ -1,0 +1,14 @@
+# Build (0x0C) with order 0x20 from a Probe, a Pylon at tile (12, 7): execute_build_command
+# never looks at the order, so the Probe takes 0x20 and the Pylon into its queue;
+# 0x20's body (issue_probe_build_order) makes it Probe Build (0x1F) at state 2.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 60
+player 0 protoss
+unit probe 0x40 0 288 240
+trigger 0
+if 22                                     # Always
+do 26 player=0 param=500 unit=2 mod=7     # Set Resources: 500 minerals and gas
+end
+at 8  0 select probe
+at 9  0 raw 0c 20 0c 00 07 00 9c 00       # Build, order 0x20, a Pylon at tile (12, 7)

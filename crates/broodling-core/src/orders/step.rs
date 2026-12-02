@@ -229,6 +229,13 @@ impl Game {
             0x2e => self.order_build_nydus_exit(unit),
             0x2f => self.order_enter_nydus_canal(unit),
             0x24 => self.order_place_addon(unit),
+            // `issue_probe_build_order`: Probe Build at state 2, written raw.
+            0x20 => {
+                let u = &mut self.units[unit];
+                u.order = OrderId(0x1f);
+                u.order_state = 2;
+                self.order_probe_build(unit);
+            }
             0x31 => self.order_follow(unit),
             0x43 => self.order_recharge_shields_area(unit),
             0x4a => self.order_lifting_off(unit),

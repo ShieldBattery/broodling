@@ -290,6 +290,8 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("scn-stale-target-addon", 35),
     ("scn-cloak-targeted", 24),
     ("scn-hotkey-full-last", 8),
+    ("scn-build-0x24", 24),
+    ("scn-build-0x20", 40),
     ("scn-powerup-own", 10),
     ("scn-nuke-nonsilo", 10),
     ("scn-creep-stop", 18),

@@ -3,7 +3,7 @@
 
 use crate::finder::Rect;
 use crate::flingy::Target;
-use crate::game::Game;
+use crate::game::{Game, Inexact};
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::orders::NO_FOW;
@@ -20,8 +20,10 @@ const LIFTOFF: OrderId = OrderId(0x48);
 const TERRAN_BUILD_SELF: OrderId = OrderId(0x2c);
 const NOTHING: OrderId = OrderId(0x17);
 const NO_UNIT: u16 = 0xe4;
-/// units.dat special ability flag: add-on.
+/// units.dat special ability flags: building, add-on, worker.
+const BUILDING: u32 = 0x1;
 const ADDON: u32 = 0x2;
+const WORKER: u32 = 0x8;
 
 /// `find_matching_unit_for_addon`: the building type an add-on attaches to.
 pub(crate) const fn addon_parent(addon: u16) -> u16 {
@@ -43,13 +45,57 @@ fn addon_position(a: UnitId) -> (i32, i32) {
 }
 
 impl Game {
-    /// 0x24 Place Add-On (`order_place_addon`), gated.
+    /// The type `order_place_addon` reads (`unit_get_build_addon_unit_id`: the u16 at +0x110)
+    /// through the view the unit's type uses: a building's add-on type, a worker's harvest target
+    /// x, the low half of a hangar unit's first child in flight, else 0. `None` where the engine
+    /// cannot know the value.
+    fn place_addon_type(&self, b: Slot) -> Option<u16> {
+        let u = &self.units[b];
+        let flags = units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()];
+        let id = u.unit_id.0;
+        if flags & BUILDING != 0 {
+            Some(u.building.addon_type)
+        } else if flags & WORKER != 0 {
+            Some(u.worker.harvest_target_pos.x as u16)
+        } else if super::hangar::is_carrier_family(id) || super::hangar::is_reaver_family(id) {
+            u.hangar_outside.is_empty().then_some(0)
+        } else {
+            Some(0)
+        }
+    }
+
+    /// Whether `order_place_addon` takes `a` for an add-on: the low byte of units.dat's flags
+    /// has 2. For an id with no entry in the table, the value where the engine can know it; `None`
+    /// where it cannot.
+    fn reads_as_addon(a: u16) -> Option<bool> {
+        let i = usize::from(a);
+        let low = match i.checked_sub(units::COUNT) {
+            None => units::SPECIAL_ABILITY_FLAGS[i] as u8,
+            Some(k) => *units::TARGET_ACQUISITION_RANGE.get(4 * k)?,
+        };
+        Some(u32::from(low) & ADDON != 0)
+    }
+
+    /// 0x24 Place Add-On (`order_place_addon`), gated. State 0 returns without a
+    /// change while the type it reads is no add-on, so a unit given 0x24 for anything else
+    /// stays in it.
     pub(super) fn order_place_addon(&mut self, b: Slot) {
-        let a = UnitId(self.units[b].building.addon_type);
         let target = self.units[b].order_target;
         if self.units[b].order_state == 0 {
-            if a.0 >= NO_UNIT || units::SPECIAL_ABILITY_FLAGS[a.index()] & ADDON == 0 {
-                return;
+            let Some(a) = self.place_addon_type(b) else {
+                return self.mark_inexact(Inexact::Unsupported("Place Add-On of an unknown type"));
+            };
+            let building = units::SPECIAL_ABILITY_FLAGS[self.units[b].unit_id.index()] & BUILDING;
+            match Self::reads_as_addon(a) {
+                Some(true) if building != 0 => {}
+                // A worker whose harvest target x is an add-on's id: it would land and queue 0x24.
+                Some(true) => {
+                    return self.mark_inexact(Inexact::Unsupported("Place Add-On off a building"));
+                }
+                Some(false) => return,
+                None => {
+                    return self.mark_inexact(Inexact::Unsupported("Place Add-On past units.dat"));
+                }
             }
             let at = Target {
                 pos: target.pos,
@@ -72,6 +118,7 @@ impl Game {
         if self.units[b].order_state != 1 || !self.at_move_target(b) {
             return;
         }
+        let a = UnitId(self.units[b].building.addon_type);
         let ty = self.units[b].unit_id;
         let [pwb, phb] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);
         let [pwa, pha] = units::PLACEBOX_SIZE[a.index()].map(i32::from);
@@ -188,5 +235,20 @@ impl Game {
         found.clear();
         self.query.give(found);
         hit
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn place_addon_type_past_the_flags() {
+        assert_eq!(Game::reads_as_addon(0x6b), Some(true));
+        assert_eq!(Game::reads_as_addon(0x6d), Some(false));
+        // 0xE4, a building's add-on type once its add-on is done.
+        assert_eq!(Game::reads_as_addon(NO_UNIT), Some(false));
+        assert!(Game::reads_as_addon(284).is_some());
+        assert_eq!(Game::reads_as_addon(285), None);
     }
 }

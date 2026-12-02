@@ -5,7 +5,7 @@
 //! cheap and make tests readable.
 
 use crate::finder::Rect;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::orders::NO_FOW;
@@ -455,44 +455,14 @@ impl Game {
         if !allowed {
             return;
         }
-        if order.0 == 0x47 && rules_flags(ty) & flag::ADDON == 0 {
-            // Landing: placement at the tile, then the order at the point, never queued.
-            let owner = self.units[unit].player;
-            if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
-                return;
-            }
-            let [pw, ph] = units::PLACEBOX_SIZE[ty.index()];
-            let target = crate::flingy::Target {
-                pos: Point::new(tile.x * 32 + pw / 2, tile.y * 32 + ph / 2),
-                unit: Slot::NONE,
-            };
-            return self.issue_immediate_order(unit, order, target, NO_FOW);
-        }
-        let addon = rules_flags(ty) & flag::ADDON != 0;
-        if order.0 == 0x9b || (order.0 == 0x2e && self.units[unit].unit_id.0 == NYDUS_CANAL) {
-            // A canal placing its exit, or a flag beacon moving: placement at the tile, then the
-            // order at the point.
-            let owner = self.units[unit].player;
-            if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
-                return;
-            }
-            let [pw, ph] = units::PLACEBOX_SIZE[ty.index()];
-            let target = crate::flingy::Target {
-                pos: Point::new(tile.x * 32 + pw / 2, tile.y * 32 + ph / 2),
-                unit: Slot::NONE,
-            };
-            return self.issue_immediate_order(unit, order, target, NO_FOW);
-        }
-        if !(matches!(order.0, 0x19 | 0x1e | 0x1f) || (addon && order.0 == 0x24)) {
-            return self.mark_inexact(Inexact::Unsupported("a build other than a worker's"));
-        }
+        // `execute_build_command`, whatever the order: placement at the tile, or
+        // for an add-on type the builder's own placement at the tile less the add-on position;
+        // the order goes to the centre of what was placed.
         let owner = self.units[unit].player;
         if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
             return;
         }
-        let at = if addon {
-            // The builder is validated at the tile less the add-on position, and the order
-            // goes to its centre there.
+        let at = if rules_flags(ty) & flag::ADDON != 0 {
             let i = ty.index().wrapping_sub(units::ADDON_SIZE_FIRST);
             let [ax, ay] = units::ADDON_SIZE.get(i).copied().unwrap_or([0, 0]);
             let (bx, by) = (tile.x - ax / 32, tile.y - ay / 32);
@@ -506,21 +476,37 @@ impl Game {
             let [pw, ph] = units::PLACEBOX_SIZE[ty.index()];
             Point::new(tile.x * 32 + pw / 2, tile.y * 32 + ph / 2)
         };
-        if self.drone_ignores_build(unit) {
-            return;
-        }
-        if !self.can_afford(owner, ty) {
-            return;
-        }
+        self.issue_build_order(order, unit, at, ty);
+    }
+
+    /// `issue_build_order`: Land, a canal's exit and a beacon's move go at once,
+    /// never queued; a Drone already landing or building ignores it; any other order needs the
+    /// type's cost, and then the builder takes the type into its queue, or a building that
+    /// builds a building takes it as its add-on type.
+    fn issue_build_order(&mut self, order: OrderId, unit: Slot, at: Point, ty: UnitId) {
         let target = crate::flingy::Target {
             pos: at,
             unit: Slot::NONE,
         };
+        if order.0 == 0x47 {
+            return self.issue_immediate_order(unit, order, target, NO_FOW);
+        }
+        if self.drone_ignores_build(unit) {
+            return;
+        }
+        if order.0 == 0x9b || (order.0 == 0x2e && self.units[unit].unit_id.0 == NYDUS_CANAL) {
+            return self.issue_immediate_order(unit, order, target, NO_FOW);
+        }
+        let owner = self.units[unit].player;
+        if !self.can_afford(owner, ty) {
+            return;
+        }
         self.issue_immediate_order(unit, order, target, NO_FOW);
         // `clear_build_queue` also returns the current slot to 0 (witnessed: a Command
         // Center's Comsat Station, Pole Star frame 9981).
         self.clear_build_queue(unit);
-        if rules_flags(self.units[unit].unit_id) & flag::BUILDING == 0 {
+        let builder = rules_flags(self.units[unit].unit_id);
+        if builder & flag::BUILDING == 0 || rules_flags(ty) & flag::BUILDING == 0 {
             self.prepare_build_unit(unit, ty);
         } else {
             self.units[unit].building.addon_type = ty.0;

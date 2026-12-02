@@ -863,9 +863,17 @@ the placement validation `placement.md` 1.11 names. On success, build at
      - immediate order at the point;
      - the build queue is cleared (`clear_build_queue`: all five 0xE4 and the current slot 0;
        witnessed on a Command Center building a Comsat Station, Pole Star frame 9981);
-     - a non-building builder gets `prepare_build_unit(builder, type)`, which spends nothing
-       because the type is a building;
-     - a building builder records the add-on type (`unit_set_build_addon_unit_id`).
+     - a builder or a type that is no building gets `prepare_build_unit(builder, type)`, which
+       spends only for a type that is no building (a Command Center given 0x24 with an SCV pays
+       for it);
+     - a building builder of a building records it as the add-on type
+       (`unit_set_build_addon_unit_id`).
+
+Neither step looks at the order beyond 0x47, 0x2E and 0x9B, so every order step 3 lets through
+is issued as it is. A Probe given 0x20 takes it, and 0x20's body (`issue_probe_build_order`)
+writes Probe Build (0x1F) at state 2 raw and runs it, so the Probe walks to the
+point and places the building. A unit given 0x24 with a type that is no add-on stays in 0x24
+state 0 (`construction.md` 1.6.1). Witnessed: scenarios `build-0x20` and `build-0x24`.
 
 Placement validation and its failure codes (`handle_build_placement_result`) belong
 to the placement spec.

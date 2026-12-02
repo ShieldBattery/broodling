@@ -157,6 +157,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-stale-target-addon", 121),
     ("scn-cloak-targeted", 30),
     ("scn-hotkey-full-last", 14),
+    ("scn-build-0x24", 30),
+    ("scn-build-0x20", 56),
     ("scn-powerup-own", 16),
     ("scn-nuke-nonsilo", 16),
     ("scn-creep-stop", 24),
