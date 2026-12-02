@@ -123,19 +123,14 @@ pub fn oracle_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/oracle")
 }
 
-/// Every capture under `root`, sorted by name. A folder qualifies when it holds exactly one
-/// `.rep` file and dump files, either beside the replay or in `dumps/`.
-pub fn discover(root: &Path) -> Vec<Capture> {
-    let mut out = Vec::new();
-    let Ok(entries) = std::fs::read_dir(root) else {
-        return out;
-    };
-    for e in entries.flatten() {
-        let dir = e.path();
+impl Capture {
+    /// The capture in `dir`, named by the folder, when it holds exactly one `.rep` file and dump
+    /// files, either beside the replay or in `dumps/`.
+    pub fn open(dir: &Path) -> Option<Self> {
         if !dir.is_dir() {
-            continue;
+            return None;
         }
-        let reps: Vec<PathBuf> = std::fs::read_dir(&dir)
+        let reps: Vec<PathBuf> = std::fs::read_dir(dir)
             .into_iter()
             .flatten()
             .flatten()
@@ -143,20 +138,32 @@ pub fn discover(root: &Path) -> Vec<Capture> {
             .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("rep")))
             .collect();
         let [replay] = reps.as_slice() else {
-            continue;
+            return None;
         };
         let nested = dir.join("dumps");
-        let dumps = if nested.is_dir() { nested } else { dir.clone() };
-        let capture = Capture {
-            name: e.file_name().to_string_lossy().into_owned(),
-            dumps,
+        let capture = Self {
+            name: dir.file_name()?.to_string_lossy().into_owned(),
+            dumps: if nested.is_dir() {
+                nested
+            } else {
+                dir.to_path_buf()
+            },
             replay: replay.clone(),
-            mode: PlaybackMode::of(&dir),
+            mode: PlaybackMode::of(dir),
         };
-        if !capture.dump_names().is_empty() {
-            out.push(capture);
-        }
+        (!capture.dump_names().is_empty()).then_some(capture)
     }
+}
+
+/// Every capture under `root` ([`Capture::open`]), sorted by name.
+pub fn discover(root: &Path) -> Vec<Capture> {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return Vec::new();
+    };
+    let mut out: Vec<Capture> = entries
+        .flatten()
+        .filter_map(|e| Capture::open(&e.path()))
+        .collect();
     out.sort_by(|a, b| a.name.cmp(&b.name));
     out
 }

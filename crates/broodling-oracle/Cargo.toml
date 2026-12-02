@@ -11,11 +11,9 @@ workspace = true
 
 [dependencies]
 broodling-core = { path = "../broodling-core" }
+broodling-load = { path = "../broodling-load" }
 broodling-rules = { path = "../broodling-rules" }
 broodling-tiles = { path = "../broodling-tiles" }
 broodmap = { path = "../../../broodmap/broodmap" }
 broodrep = { path = "../../../broodrep/broodrep" }
 thiserror = "2"
-
-[dev-dependencies]
-broodling-load = { path = "../broodling-load" }

@@ -3,7 +3,8 @@
 //! object step for `objects`, after the trigger step for `frame_end`). Prints per dump the draw
 //! counts from the seed for the game and the engine and the failing classes, then the first frame
 //! the run was flagged inexact (with the reason) and the first dump that differs. Run with
-//! `--release -- --nocapture`.
+//! `--release -- --nocapture`. The run itself is `broodling_oracle::replay`, which the `audit`
+//! binary shares.
 //!
 //! [`FRONTIERS`] holds, per capture, the last dump frame that must match with no inexactness. It
 //! only ever moves forward. The run stops a few dumps after the first difference unless
@@ -16,10 +17,8 @@
 mod common;
 
 use broodling_core::Game;
-use broodling_core::frame::ReplayCursor;
-use broodling_oracle::Dump;
 use broodling_oracle::captures::{Capture, discover, oracle_dir};
-use broodling_oracle::compare::{DumpTiles, compare, draws_between, paths};
+use broodling_oracle::replay::{self, Options, Outcome};
 use broodling_oracle::snapshot::Snapshot;
 
 /// `(capture, frame)`: every dump up to and including `frame` equals the real game, and nothing
@@ -156,21 +155,6 @@ const KNOWN_GAPS: &[(&str, &str)] = &[];
 /// Dumps compared after the first differing one, unless `BROODLING_ALL` is set.
 const AFTER_FIRST_DIFF: usize = 2;
 
-/// Counts draws along a seed sequence without restarting from the seed at every dump.
-struct DrawCounter {
-    seed: u32,
-    count: Option<u64>,
-}
-
-impl DrawCounter {
-    fn advance(&mut self, to: u32) -> Option<u64> {
-        let n = draws_between(self.seed, to, 2_000_000)?;
-        self.seed = to;
-        self.count = self.count.map(|c| c + u64::from(n));
-        self.count
-    }
-}
-
 /// One unit's order state in the game and the engine (`BROODLING_WATCH=<slot>`).
 fn watch_unit(log: &mut String, game: &Game, snap: &Snapshot, slot: usize, frame: u32) {
     let Some(r) = snap.unit(slot) else {
@@ -200,167 +184,27 @@ fn watch_unit(log: &mut String, game: &Game, snap: &Snapshot, slot: usize, frame
     );
 }
 
-/// What one capture's run found.
-struct Outcome {
-    /// The last dump frame up to which every dump matched with the run exact.
-    matched_through: Option<u32>,
-    first_diff: Option<String>,
-    inexact: Option<String>,
-}
-
-fn run(cap: &Capture, log: &mut String) -> Option<Outcome> {
-    let dumps: Vec<_> = cap
-        .dump_names()
-        .into_iter()
-        .filter(|d| d.step > 2 && matches!(d.boundary.as_str(), "objects" | "frame_end"))
-        .collect();
-    if dumps.is_empty() {
-        return None;
-    }
-    let name = cap.name.as_str();
-    let all = std::env::var_os("BROODLING_ALL").is_some();
-    let until: Option<u32> = std::env::var("BROODLING_UNTIL")
-        .ok()
-        .and_then(|s| s.parse().ok());
+fn run(cap: &Capture, log: &mut String) -> Result<Option<Outcome>, String> {
+    let opts = Options {
+        early: false,
+        after_first_diff: if std::env::var_os("BROODLING_ALL").is_some() {
+            None
+        } else {
+            Some(AFTER_FIRST_DIFF)
+        },
+        until: std::env::var("BROODLING_UNTIL")
+            .ok()
+            .and_then(|s| s.parse().ok()),
+        known_gaps: KNOWN_GAPS,
+    };
     let watch: Option<usize> = std::env::var("BROODLING_WATCH")
         .ok()
         .and_then(|s| s.parse().ok());
-    let bytes = std::fs::read(&cap.replay).expect("replay reads");
-    let mut loaded =
-        broodling_load::game_setup_from_replay_with(&bytes, broodling_load::LoadOptions::CAPTURE)
-            .expect("replay loads");
-    let batches = loaded.commands().expect("commands decode");
-    let setup = cap.mode.apply(loaded.setup);
-    let mut game = match Game::start(&setup) {
-        Ok(g) => g,
-        Err(e) => {
-            say!(log, "{name}: does not start: {e}");
-            return None;
-        }
-    };
-    game.run_early_steps();
-    let mut cursor = ReplayCursor::default();
-    let mut game_draws = DrawCounter {
-        seed: setup.seed,
-        count: Some(0),
-    };
-    let mut our_draws = DrawCounter {
-        seed: setup.seed,
-        count: Some(0),
-    };
-    let mut out = Outcome {
-        matched_through: None,
-        first_diff: None,
-        inexact: None,
-    };
-    // Whether the current frame's trigger step has run; the early steps have none.
-    let mut triggered = true;
-    let mut after_diff = 0;
-    say!(log, "== {name}: {} dumps", dumps.len());
-    for d in &dumps {
-        if until.is_some_and(|u| d.frame > u) {
-            break;
-        }
-        while game.frame < d.frame {
-            if !triggered {
-                game.step_triggers();
-            }
-            let commands = cursor.take(&batches, game.frame).unwrap_or(&[]);
-            game.step_frame_objects(commands);
-            triggered = false;
-        }
-        if d.boundary == "frame_end" && !triggered {
-            game.step_triggers();
-            triggered = true;
-        }
-        let dump = Dump::load(&cap.stem(d)).expect("dump loads");
-        let snap = Snapshot::read(&dump).expect("dump decodes");
-        let tiles = DumpTiles::read(&dump, setup.map.width, setup.map.height).expect("tiles");
-        let mut c = compare(&game, &snap, &tiles);
-        paths::compare(&mut c, &game, &snap, &dump).expect("paths decode");
-        let gd = game_draws.advance(snap.rng_seed);
-        let od = our_draws.advance(game.rng.seed());
-        let mut failing = Vec::new();
-        if gd.is_none() || gd != od {
-            failing.push("draws".to_string());
-        }
-        for (class, diffs) in c.by_class() {
-            if !KNOWN_GAPS.iter().any(|&(cl, _)| cl == class) {
-                failing.push(format!("{class} ({})", diffs.len()));
-            }
-        }
+    replay::run(cap, &opts, log, &mut |log, game, snap, frame| {
         if let Some(slot) = watch {
-            watch_unit(log, &game, &snap, slot, d.frame);
+            watch_unit(log, game, snap, slot, frame);
         }
-        let inexact = game.inexact();
-        say!(
-            log,
-            "f{:5} {:9} draws game {gd:?} engine {od:?}{}{}",
-            d.frame,
-            d.boundary,
-            if inexact.is_some() { " [inexact]" } else { "" },
-            if failing.is_empty() {
-                String::new()
-            } else {
-                format!(" FAIL {}", failing.join(", "))
-            }
-        );
-        if let Some(e) = inexact
-            && out.inexact.is_none()
-        {
-            let s = format!(
-                "frame {}: {:?} ({} departures by frame {})",
-                e.frame,
-                e.reason,
-                game.inexact_count(),
-                d.frame
-            );
-            say!(log, "    first inexact: {s}");
-            out.inexact = Some(s);
-        }
-        if failing.is_empty() {
-            if out.first_diff.is_none() && inexact.is_none() {
-                out.matched_through = Some(d.frame);
-            }
-            continue;
-        }
-        for (class, diffs) in c.by_class() {
-            if KNOWN_GAPS.iter().any(|&(cl, _)| cl == class) {
-                continue;
-            }
-            for x in diffs.iter().take(4) {
-                let cut = |s: &str| s.chars().take(200).collect::<String>();
-                say!(
-                    log,
-                    "    {class} {}: game {}, engine {}",
-                    x.object,
-                    cut(&x.expected),
-                    cut(&x.actual)
-                );
-            }
-        }
-        if out.first_diff.is_none() {
-            out.first_diff = Some(format!(
-                "f{} {}: {}",
-                d.frame,
-                d.boundary,
-                failing.join(", ")
-            ));
-        } else {
-            after_diff += 1;
-        }
-        if !all && after_diff >= AFTER_FIRST_DIFF {
-            break;
-        }
-    }
-    say!(
-        log,
-        "{name}: matched through {:?}; first difference {:?}; first inexact {:?}",
-        out.matched_through,
-        out.first_diff,
-        out.inexact
-    );
-    Some(out)
+    })
 }
 
 #[test]
@@ -374,7 +218,7 @@ fn replays_equal_the_real_game_up_to_the_frontier() {
         |c| c.dump_names().last().map_or(0, |d| d.frame as usize),
         |c| {
             let mut log = String::new();
-            let out = common::guarded(|| run(c, &mut log));
+            let out = common::guarded(|| run(c, &mut log)).and_then(|r| r);
             (out, log)
         },
     );
