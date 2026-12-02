@@ -159,16 +159,24 @@ pub fn compare(game: &Game, snap: &Snapshot, tiles: &DumpTiles) -> Comparison {
         game.orders_used(),
     );
     // A shared control game's main players and starting races: commands, triggers and the
-    // shared control start and departure read them.
+    // shared control start and departure read them, and only in a shared control game. The
+    // main players are zero in any other game. The races are the game's
+    // `cache_initial_player_types_and_races` of every game, but nothing reads
+    // them outside shared control, so they are compared only there.
     c.check(
         "game.main players",
         "game",
-        (snap.game.team_game_main_player, snap.game.starting_races),
-        (
-            game.shared_control.main_players,
-            game.shared_control.starting_races,
-        ),
+        snap.game.team_game_main_player,
+        game.shared_control.main_players,
     );
+    if game.shared_control() {
+        c.check(
+            "game.starting races",
+            "game",
+            snap.game.starting_races,
+            game.shared_control.starting_races,
+        );
+    }
     units::compare(&mut c, game, snap);
     sprites::compare(&mut c, game, snap);
     tiles::compare(&mut c, game, snap, tiles);

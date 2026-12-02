@@ -361,6 +361,12 @@ impl Game {
         }
     }
 
+    /// Whether this is a shared control game (`is_team_game`): ShieldBattery playback of a
+    /// template with teams.
+    pub const fn shared_control(&self) -> bool {
+        self.play.shared_control()
+    }
+
     /// The first departure from the exact contract, if any.
     pub const fn inexact(&self) -> Option<InexactEvent> {
         self.inexact
