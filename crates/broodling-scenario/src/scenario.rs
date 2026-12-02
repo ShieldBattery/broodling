@@ -8,15 +8,18 @@
 //! tech 0 0x01                 # player 0 has Lockdown researched
 //! upgrade 0 0x05 1            # player 0 starts with level 1 of upgrade 5
 //! unit ghost 0x01 0 1000 1000 energy=100   # name, type, owner, x, y, properties
+//! grid wall 0xb0 11 656 96 64 32 5 2   # name, type, owner, x, y, dx, dy, columns, rows
 //! at 4 0 select ghost         # at frame 4, player 0 selects
 //! at 6 0 order 0x73 dropship  # targeted order 0x73 on a named unit
 //! at 9 0 order 0x06 1200 1000 queued   # or at a point
+//! at 11 0 rightclick 300 250  # a right click on a unit or at a point
 //! at 12 0 raw 13 01 00        # any other command, as bytes after the user byte
 //! ```
 //!
 //! Unit properties are those of a map's `UNIT` entry: `hp=`, `shields=` and `energy=` in
 //! percent, `resources=`, `hangar=`, and the state flags `cloaked`, `burrowed`, `lifted`,
-//! `hallucinated` and `invincible`.
+//! `hallucinated` and `invincible`; and `link=<name>`, which pairs a Nydus Canal with its exit or
+//! a Terran building with its add-on, as a map does.
 
 /// A parsed scenario.
 #[derive(Clone, Debug, Default)]
@@ -50,6 +53,8 @@ pub struct UnitSpec {
     pub hangar: u16,
     /// `UNIT`'s state flags (each also marked valid).
     pub state: u16,
+    /// The unit this one is paired with (`UNIT`'s related instance).
+    pub link: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -62,9 +67,10 @@ pub struct CommandSpec {
 #[derive(Clone, Debug)]
 pub enum Command {
     Select(Vec<String>),
-    /// A targeted order on a named unit or at a point, queued or not.
+    /// A targeted order on a named unit or at a point, queued or not; with no order, a right
+    /// click.
     Order {
-        order: u8,
+        order: Option<u8>,
         target: Target,
         queued: bool,
     },
@@ -124,6 +130,16 @@ impl Scenario {
                 message,
             })?;
         }
+        for u in &s.units {
+            if let Some(l) = &u.link
+                && !s.units.iter().any(|o| &o.name == l)
+            {
+                return Err(ParseError {
+                    line: 0,
+                    message: format!("unit `{}` links to no unit `{l}`", u.name),
+                });
+            }
+        }
         if s.map.is_empty() || s.end == 0 || s.players.is_empty() {
             return Err(ParseError {
                 line: 0,
@@ -155,6 +171,29 @@ impl Scenario {
                 self.upgrades.push(u);
             }
             "unit" => self.units.push(unit(&words)?),
+            "grid" => {
+                // Units in rows and columns from (x, y), named name1, name2, ... in row order.
+                if words.len() != 10 {
+                    return Err("grid: name, type, owner, x, y, dx, dy, columns, rows".into());
+                }
+                let n: Vec<u16> = words[4..]
+                    .iter()
+                    .map(|w| number(w))
+                    .collect::<Result<_, _>>()?;
+                for row in 0..n[5] {
+                    for col in 0..n[4] {
+                        let i = row * n[4] + col + 1;
+                        self.units.push(UnitSpec {
+                            name: format!("{}{i}", words[1]),
+                            unit_type: number(words[2])?,
+                            owner: number(words[3])?,
+                            x: n[0] + col * n[2],
+                            y: n[1] + row * n[3],
+                            ..Default::default()
+                        });
+                    }
+                }
+            }
             "at" => self.commands.push(command(&words)?),
             w => return Err(format!("unknown keyword `{w}`")),
         }
@@ -183,6 +222,7 @@ fn unit(words: &[&str]) -> Result<UnitSpec, String> {
                 (u.elements, u.resources) = (u.elements | 0x10, number(v)?);
             }
             Some(("hangar", v)) => (u.elements, u.hangar) = (u.elements | 0x20, number(v)?),
+            Some(("link", v)) => u.link = Some(v.to_string()),
             None => {
                 u.state |= match *w {
                     "cloaked" => 0x1,
@@ -199,6 +239,17 @@ fn unit(words: &[&str]) -> Result<UnitSpec, String> {
     Ok(u)
 }
 
+/// A command's target, a unit name or x y, and whether `queued` follows.
+fn target(words: &[&str]) -> Result<(Target, bool), String> {
+    let queued = words.last() == Some(&"queued");
+    let target = match words {
+        [name] | [name, _] if number::<u16>(name).is_err() => Target::Unit(name.to_string()),
+        [x, y, ..] => Target::Point(number(x)?, number(y)?),
+        _ => return Err("a target: a unit name or x y".into()),
+    };
+    Ok((target, queued))
+}
+
 fn command(words: &[&str]) -> Result<CommandSpec, String> {
     if words.len() < 4 {
         return Err("at: frame, player, command".into());
@@ -210,16 +261,17 @@ fn command(words: &[&str]) -> Result<CommandSpec, String> {
         "select" => Command::Select(rest.iter().map(|s| s.to_string()).collect()),
         "order" => {
             let order = number(rest.first().ok_or("order: id and target")?)?;
-            let queued = rest.last() == Some(&"queued");
-            let target = match rest.get(1..) {
-                Some([name]) | Some([name, _]) if number::<u16>(name).is_err() => {
-                    Target::Unit(name.to_string())
-                }
-                Some([x, y, ..]) => Target::Point(number(x)?, number(y)?),
-                _ => return Err("order: a unit name or x y".into()),
-            };
+            let (target, queued) = target(&rest[1..])?;
             Command::Order {
-                order,
+                order: Some(order),
+                target,
+                queued,
+            }
+        }
+        "rightclick" => {
+            let (target, queued) = target(rest)?;
+            Command::Order {
+                order: None,
                 target,
                 queued,
             }
@@ -261,7 +313,7 @@ mod tests {
             (1, 288, 240, 8, 100, 1)
         );
         assert!(
-            matches!(&s.commands[1].what, Command::Order { order: 0x73, target: Target::Unit(n), queued: false } if n == "ghost")
+            matches!(&s.commands[1].what, Command::Order { order: Some(0x73), target: Target::Unit(n), queued: false } if n == "ghost")
         );
         assert!(matches!(
             s.commands[2].what,

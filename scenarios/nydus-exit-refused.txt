@@ -1,0 +1,11 @@
+# A Nydus Canal that already has an exit failing op 0xFF0D (production.md 1.2,
+# unit_specific2_unit_pointer): a canal placed with the map, linked to its exit,
+# is told to build another exit, which its requirements refuse.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 30
+player 0 zerg
+unit canal 0x86 0 160 240 link=exit
+unit exit  0x86 0 800 240
+at 8  0 select canal
+at 10 0 raw 0c 2e 0a 00 0a 00 86 00       # Build: order 0x2E Build Nydus Exit, tile (10, 10)

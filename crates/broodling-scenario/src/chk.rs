@@ -169,6 +169,13 @@ fn player_techs(s: &Scenario) -> Vec<u8> {
 /// `UNIT`: the scenario's units in order, instance ids from 1.
 fn units(s: &Scenario) -> Vec<u8> {
     let mut d = Vec::new();
+    // A pair is linked both ways, as StarEdit writes it.
+    let instance = |name: &str| {
+        s.units
+            .iter()
+            .position(|u| u.name == name)
+            .map(|i| i as u32 + 1)
+    };
     for (i, u) in s.units.iter().enumerate() {
         let mut e = [0u8; 0x24];
         e[0..4].copy_from_slice(&(i as u32 + 1).to_le_bytes());
@@ -184,6 +191,21 @@ fn units(s: &Scenario) -> Vec<u8> {
         e[0x14..0x18].copy_from_slice(&u.resources.to_le_bytes());
         e[0x18..0x1a].copy_from_slice(&u.hangar.to_le_bytes());
         e[0x1a..0x1c].copy_from_slice(&u.state.to_le_bytes());
+        let other = s
+            .units
+            .iter()
+            .find(|o| o.link.as_deref() == Some(u.name.as_str()));
+        let related = u
+            .link
+            .as_deref()
+            .and_then(instance)
+            .or(other.and_then(|o| instance(&o.name)));
+        if let Some(r) = related {
+            // Link flags: 0x200 for a Nydus Canal's pair, 0x400 for an add-on's.
+            let flags: u16 = if u.unit_type == 0x86 { 0x200 } else { 0x400 };
+            e[0xa..0xc].copy_from_slice(&flags.to_le_bytes());
+            e[0x20..0x24].copy_from_slice(&r.to_le_bytes());
+        }
         d.extend_from_slice(&e);
     }
     d

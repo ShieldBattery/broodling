@@ -1,0 +1,26 @@
+# Burrowing under a defensive matrix, ensnare and plague (unit-modes.md 1.9,
+# unit_hide_status_overlays_for_burrow): three Zerglings 360 pixels apart, one
+# matrixed by a Science Vessel, one ensnared by a Queen, one plagued by a Defiler, then all three
+# burrow (frame 88). Each spell's area holds only its own Zergling.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 100
+player 0 zerg
+tech 0 0x0b                               # Burrowing
+tech 0 0x06                               # Defensive Matrix
+tech 0 0x11                               # Ensnare
+tech 0 0x0f                               # Plague
+unit matrixed 0x25 0 200 240
+unit ensnared 0x25 0 560 240
+unit plagued  0x25 0 920 240
+unit vessel   0x09 0 200 120 energy=100
+unit queen    0x2d 0 560 120 energy=100
+unit defiler  0x2e 0 920 120 energy=100
+at 8  0 select vessel
+at 9  0 order 0x8d matrixed               # Defensive Matrix
+at 10 0 select queen
+at 11 0 order 0x92 ensnared               # Ensnare
+at 12 0 select defiler
+at 13 0 order 0x90 plagued                # Plague
+at 80 0 select matrixed ensnared plagued
+at 82 0 raw 2c 00                         # Burrow

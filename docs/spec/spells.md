@@ -211,10 +211,13 @@ bullet's target unit, its parent (null if the caster died in flight) and the bul
   activate yet again through step 7 *(read; the consequence for a queued Move, whose state-1 body
   only tests arrival, is inferred)*.
 - **Caster disabled** (lockdown, stasis, maelstrom): `disable_unit` (2.5) runs to idle, which
-  turns CastSpell into WalkingToIdle, so the opcode and `SignalOrder(2)` never run. Disabled units
-  run no order; when the effect ends the caster is still in state 2 and waits for a signal that
-  never comes, until a new order *(inferred from the read pieces; no corpus replay disables a
-  caster mid-cast, `docs/unwitnessed.md`)*.
+  turns CastSpell into WalkingToIdle, so the caster's own opcode and `SignalOrder(2)` never run.
+  Disabled units run no order, so when the effect ends the caster is still in state 2. A
+  Battlecruiser's Yamato charge is the exception that is witnessed (the scenario
+  `cast-disabled`, `docs/scenarios.md`): its charge overlay's script, paused with the unit,
+  resumes when the lockdown ends, reaches its `CastSpell`, which fires nothing, and signals 2,
+  so the order ends 15 frames after the expiry; the energy spent at the start is not returned.
+  For a caster with no such overlay the state 2 lasts until a new order *(inferred)*.
 - **Queue:** spells are not queueable (1.1). A queued order behind a spell is activated by its
   end.
 
@@ -433,7 +436,8 @@ and units without energy or shields are all included. No draw.
 
 `do_missile_damage` effect 8 calls it with the bullet's sprite position and parent;
 the source's subunit is `unit_subunit` (the raw field). Witnessed: `mix-long` 37625
-(a Science Vessel's EMP), exact to 43900, the end of the capture.
+(a Science Vessel's EMP), exact to 43900, the end of the capture; and hallucinations killed by
+it, which no corpus replay shows, by the scenario `emp-hallucination` (`docs/scenarios.md`).
 
 ### 2.7 Yamato Gun
 
@@ -480,8 +484,8 @@ maelstrom branches are their expiries (`unit_expire_lockdown`,
 Witnessed: `restore-f22690`, a build-10145 TvZ (soak #4), exact from frame 0 to 22890: Medics
 restoring Science Vessels from 22712, three of them plagued (22712 and twice at 22751, the
 overlay removed and the timer cleared) and the rest unaffected. The ensnare, irradiate,
-lockdown, maelstrom, acid spore, parasite, blindness and hallucination branches are not
-witnessed (`docs/unwitnessed.md`).
+lockdown, maelstrom, acid spore, parasite, blindness and hallucination branches are
+witnessed by the scenario `restoration` (`docs/scenarios.md`), one station each.
 
 ### 2.9 Optical Flare
 
@@ -804,7 +808,8 @@ lone sprite 0x16C have no drawing instruction. Bullet Init scripts draw as `weap
 
 ## 11. Open questions
 
-- The caster left in state 2 after being disabled mid-cast (1.6): witness needed (`docs/unwitnessed.md`).
+- The caster left in state 2 after being disabled mid-cast (1.6): witnessed for the Yamato
+  charge only; a caster with no charge overlay is inferred.
 - `find_unit_placement_near_point` for broodlings uses the caster's type and air flag: confirm in
   a capture that a broodling can spawn on an air-free but ground-blocked point.
 - Infestation completion: the full effect of `unit_changing_player`, the overlay table

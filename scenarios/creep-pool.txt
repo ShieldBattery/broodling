@@ -1,0 +1,45 @@
+# The receding creep pool running out at a death, and the dying unit's retry (creep.md 4.4,
+# throttled_creep_update): nine Hatcheries placed with the map, each with its own
+# creep, are killed by a Zergling each within a few frames; their creep fills the pool of 1024
+# receding tiles (frame 50), so a later Hatchery is held in the dying list and retries every
+# fourth frame on the shared timer.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 110
+player 0 zerg
+unit hatchery1 0x83 0 384 240 hp=1
+unit zergling1 0x25 0 384 320
+unit hatchery2 0x83 0 1056 240 hp=1
+unit zergling2 0x25 0 1056 320
+unit hatchery3 0x83 0 1728 240 hp=1
+unit zergling3 0x25 0 1728 320
+unit hatchery4 0x83 0 384 816 hp=1
+unit zergling4 0x25 0 384 896
+unit hatchery5 0x83 0 1056 816 hp=1
+unit zergling5 0x25 0 1056 896
+unit hatchery6 0x83 0 1728 816 hp=1
+unit zergling6 0x25 0 1728 896
+unit hatchery7 0x83 0 384 1488 hp=1
+unit zergling7 0x25 0 384 1568
+unit hatchery8 0x83 0 1056 1488 hp=1
+unit zergling8 0x25 0 1056 1568
+unit hatchery9 0x83 0 1728 1488 hp=1
+unit zergling9 0x25 0 1728 1568
+at 8 0 select zergling1
+at 8 0 order 0x08 hatchery1
+at 9 0 select zergling2
+at 9 0 order 0x08 hatchery2
+at 10 0 select zergling3
+at 10 0 order 0x08 hatchery3
+at 11 0 select zergling4
+at 11 0 order 0x08 hatchery4
+at 12 0 select zergling5
+at 12 0 order 0x08 hatchery5
+at 13 0 select zergling6
+at 13 0 order 0x08 hatchery6
+at 14 0 select zergling7
+at 14 0 order 0x08 hatchery7
+at 15 0 select zergling8
+at 15 0 order 0x08 hatchery8
+at 16 0 select zergling9
+at 16 0 order 0x08 hatchery9

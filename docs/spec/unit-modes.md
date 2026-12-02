@@ -287,8 +287,9 @@ and re-inserts it into the finder.** There is no cooldown on either canal.
 Step 1 is `detach_unit_references_and_reset_movement` with its second argument 1, which is
 `hide_unit` without the selections: a unit going through a canal stays selected. Witnessed by
 `nydus3-f18445`: Follow onto a completed canal handing over to 0x2F and eighteen units carried
-through, every frame 22350 to 22480. A failed placement at the exit is not witnessed: no corpus
-replay reaches it (`docs/unwitnessed.md`).
+through, every frame 22350 to 22480. A failed placement at the exit, which no corpus replay
+reaches, is witnessed by the scenario `nydus-no-room` (`docs/scenarios.md`): an exit walled in by
+mineral fields, the unit put back and retried at each gate.
 
 ### 1.9 Burrow (0x74), gated
 
@@ -315,7 +316,8 @@ On the signal, in order:
    (the absorb ends it, freeing its images, and the unit is burrowed so no hit flash is added; the
    matrix stays); one irradiate overlay 0x17C..0x17E, ensnare 0x180..0x182, plague 0x184..0x186
    each removed from the unit or subunit. Witnessed for irradiate: `burrow-f20630` (an irradiated
-   unit burrowing at 20648); the matrix, ensnare and plague branches are read only.
+   unit burrowing at 20648); the matrix, ensnare and plague branches by the scenario
+   `burrow-effects` (`docs/scenarios.md`).
 6. Issue immediate 0x75. Since 0x74 set flag 0x1000, this trims the interruptible tail, appends 0x75
    and does not activate; then begin next clearing activates the queue head (0x75 unless a
    non-interruptible order was already queued).

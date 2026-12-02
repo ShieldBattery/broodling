@@ -532,7 +532,9 @@ both recharged at once from one battery's energy and finishing at 6815 and 6823,
 qualifying target unit at 7673 and 7829, Follow turning into 0x42, through to the end of each
 recharge). And `battery-f6570` (a 1.09 PvP: a recharge cut off by the battery running dry at
 6585) and `battery-f5500` (the same game: an order given during a recharge, which runs after
-0x5B at 5513). Not witnessed: a disabled battery (no corpus replay, `docs/unwitnessed.md`) and a
+0x5B at 5513). A battery disabled during a recharge, which no corpus replay shows, is witnessed
+by the scenario `battery-disabled` (`docs/scenarios.md`): its Pylon killed mid-recharge, the
+battery loses power, and the Archon it recharged leaves on its next run. Not witnessed: a
 computer-owned target (out of scope).
 
 ### 1.12 Arbiter initialisation (0x82)

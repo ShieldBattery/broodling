@@ -1,0 +1,16 @@
+# A caster disabled mid-cast (spells.md 1.6): a Battlecruiser charging the Yamato Gun (cast
+# order 0x71 in state 2 from frame 13) is locked down by a Ghost (35), so it never fires; the
+# lockdown ends at 1078, and the engine has it leave the order at 1093.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 1100
+player 0 terran
+tech 0 0x08                               # Yamato Gun
+tech 0 0x01                               # Lockdown
+unit cruiser  0x0c 0 288 240 energy=100
+unit target   0x0b 0 480 240              # a Dropship to aim the Yamato Gun at
+unit ghost    0x01 0 288 340 energy=100
+at 8  0 select cruiser
+at 10 0 order 0x71 target                 # Fire Yamato Gun
+at 20 0 select ghost
+at 22 0 order 0x73 cruiser                # Lockdown on the Battlecruiser

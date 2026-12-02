@@ -342,14 +342,16 @@ the two early object steps.
 through 13900: each list's tiles in order, the sizes, the free count, both timers, the tiles' flags
 and ids and the draws. Since witnessed: a Zerg building's death receding and a neighbour recount
 moving a receding entry between lists (`fs2v2-f10745` 10774 and 10779, every frame), and
-stopping recession (3.5) in whole games (`ffa8-long` 14255, `tvb6-long` 17525). Not witnessed:
-the pool running out and the retry (4.4): no corpus replay fills it (`docs/unwitnessed.md`).
+stopping recession (3.5) in whole games (`ffa8-long` 14255, `tvb6-long` 17525). The pool
+running out and the retry (4.4), which no corpus replay reaches, are witnessed by the scenario
+`creep-pool` (`docs/scenarios.md`): nine Hatcheries' creep fills the pool, and a later Hatchery
+is held and retried on the shared timer.
 
 **A Zerg building's death** (`unit_death_cleanup`): `unit_race` 0
 (Zerg); a morphing building gets flag 0x1 with no counter change; `update_creep_spread_for_unit`;
 on 0, unit flag 0x4000. The dying pass then calls `throttled_creep_update` every frame
 the flag is set, success or not, since nothing clears it: a failure keeps a spriteless unit
-unfreed, a success lets the pass go on. Built; not witnessed (no corpus replay fills the pool).
+unfreed, a success lets the pass go on. Witnessed by the scenario `creep-pool`.
 
 ### 3.5 Stopping recession
 

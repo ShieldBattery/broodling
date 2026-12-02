@@ -20,6 +20,9 @@ A third argument to the tool names the folder the base maps are read from; the d
 standard install's `Maps`. Only the bundled maps are used, by file name, so a scenario names no
 file of anyone's.
 
+**Captures.** A dump of frame F is taken at step F + 2, so `-ExitFrame` must be at least the last
+frame wanted plus 2.
+
 **Budget.** A dump is about 2.9 MB on a 64 by 64 map, so a capture is held to about 150 MB: every
 frame only around the events, a sparse frame or two across a long timer, a map no larger than 64
 by 64, and `end` no later than the behaviour needs. One behaviour a scenario: rows that share a
@@ -107,4 +110,12 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 | `feedback` | Feedback by a Dark Archon on a Science Vessel with 100 energy: the cast at 15 and the drain and damage at 25 | `scn-feedback` (68 MB): every frame 9 to 30; matches |
 | `medic-patrol` | A Medic patrolling past an injured Marine finds it on its order timer (frame 66) and heals it to full (116) | `scn-medic-patrol` (54 MB): 30, every frame 62 to 72 and 114 to 118; matches |
 | `mine-burrowed` | A Spider Mine placed with the map burrows, finds a burrowed enemy Zergling (71), chases it and kills it (98 to 103) | `scn-mine-burrowed` (71 MB): 30, 60 to 63, 68 to 74, 95 to 105; matches |
+| `emp-hallucination` | Two hallucinations of a Zealot (made at 20) killed by a Science Vessel's EMP Shockwave (65) | `scn-emp-hallucination` (51 MB): 18 to 21, 42 to 46, 62 to 68; matches |
+| `burrow-effects` | Three Zerglings, matrixed, ensnared and plagued, burrowing together (88): the matrix absorbs its own remainder and keeps its value, the ensnare and plague overlays go | `scn-burrow-effects` (65 MB): 18 to 27, 82 to 92; matches |
+| `battery-disabled` | A Shield Battery recharging an Archon loses its Pylon (36) and its power (37); the Archon leaves (38) | `scn-battery-disabled` (48 MB): 14 to 19, 33 to 41; matches |
+| `cast-disabled` | A Battlecruiser locked down while charging the Yamato Gun (35): no shot, the order ending 15 frames after the lockdown ends (1078, 1093) | `scn-cast-disabled` (96 MB): 10 to 14, 33 to 37, 500, 1076 to 1096; matches, and corrects `spells.md` 1.6 |
+| `nydus-exit-refused` | A canal placed with its exit (the map's pair link) refused a second exit by op 0xFF0D | `scn-nydus-exit-refused` (17 MB): init, 9 to 12; matches |
+| `nydus-no-room` | A Zergling entering a canal whose exit is walled in by mineral fields: every placement fails from 31, and it is put back | `scn-nydus-no-room` (37 MB): 28 to 38; matches |
+| `creep-pool` | Nine Hatcheries killed within frames: their creep fills the pool of 1024 receding tiles (50), and the next is held in the dying list and retried | `scn-creep-pool` (87 MB): 36 to 62, 100; matches |
+| `restoration` | Restoration on ensnare, irradiate, lockdown, maelstrom, acid spores, parasite, blindness and a hallucination, one station each (on 19 to 28, off 90 to 99) | `scn-restoration` (79 MB): 18 to 29, 88 to 100; matches |
 | `ensnare` | Ensnare cast by a Queen on an enemy Zergling: the explosion (23), the tick every 8 frames, the expiry (622) | `scn-ensnare` (107 MB): every frame 10 to 31 and 612 to 624, and 300; matches, after the engine's dispatch of order 0x92 was found missing |

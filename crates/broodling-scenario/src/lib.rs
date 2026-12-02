@@ -93,8 +93,8 @@ impl UnitNames {
 const NO_FOW: u16 = 0xe4;
 
 /// The command stream: per frame, the frame, the byte count, then each command's user byte (the
-/// player's storm id, its slot here) and bytes. Select is the extended 0x63 and an order the
-/// extended targeted order 0x61, as a 13515 client sends them.
+/// player's storm id, its slot here) and bytes. Select is the extended 0x63, an order the
+/// extended targeted order 0x61 and a right click 0x60, as a 13515 client sends them.
 fn encode_commands(s: &Scenario, units: &UnitNames) -> Result<Vec<u8>, String> {
     let mut by_frame: Vec<(u32, Vec<u8>)> = Vec::new();
     let mut commands = s.commands.clone();
@@ -120,12 +120,13 @@ fn encode_commands(s: &Scenario, units: &UnitNames) -> Result<Vec<u8>, String> {
                     Target::Unit(n) => units.get(n)?,
                     Target::Point(x, y) => (0, *x, *y),
                 };
-                b.push(0x61);
+                // A targeted order is 0x61; a right click, 0x60, has no order byte.
+                b.push(if order.is_some() { 0x61 } else { 0x60 });
                 b.extend_from_slice(&x.to_le_bytes());
                 b.extend_from_slice(&y.to_le_bytes());
                 b.extend_from_slice(&tag.to_le_bytes());
                 b.extend_from_slice(&NO_FOW.to_le_bytes());
-                b.extend_from_slice(&[*order, u8::from(*queued)]);
+                b.extend(order.iter().copied().chain([u8::from(*queued)]));
             }
             Command::Raw(bytes) => b.extend_from_slice(bytes),
         }

@@ -1,0 +1,16 @@
+# A Shield Battery disabled during a recharge (spells-protoss.md 1.11,
+# order_recharge_shields_unit): an Archon with no shields is recharged by a Battery
+# whose only Pylon a Marine of the same player then kills (frame 36), so the Battery loses its
+# power (37) and the recharge stops (38).
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 60
+player 0 protoss
+unit pylon   0x9c 0 160 240 hp=1 shields=0
+unit battery 0xac 0 272 240 energy=100
+unit archon  0x44 0 288 340 shields=0
+unit marine  0x00 0 160 340
+at 8  0 select archon
+at 10 0 rightclick battery                # Recharge
+at 30 0 select marine
+at 32 0 order 0x08 pylon                  # Attack the Pylon

@@ -1,0 +1,16 @@
+# A hallucination killed by EMP (spells.md 2.6): a High Templar hallucinates a
+# Zealot (frame 20), and a Science Vessel's EMP Shockwave over the Zealot kills the two
+# hallucinations (65).
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 80
+player 0 protoss
+tech 0 0x14                               # Hallucination researched
+tech 0 0x02                               # EMP Shockwave researched
+unit templar 0x43 0 288 240 energy=100
+unit vessel  0x09 0 288 160 energy=100
+unit zealot  0x41 0 480 240
+at 8  0 select templar
+at 10 0 order 0x94 zealot                 # Hallucination on the Zealot
+at 40 0 select vessel
+at 42 0 order 0x7a 480 240                # EMP Shockwave on the Zealot's place

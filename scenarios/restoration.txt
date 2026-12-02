@@ -1,0 +1,77 @@
+# Restoration on each effect it clears (spells.md 2.8, restore_unit): eight
+# stations 300 pixels apart, each a target, the caster that puts the effect on it, and a Medic
+# that restores it once the effect is on (frames 19 to 28 on, 90 to 99 off). No spell here
+# reaches past its own station.
+#   1 (150, 120)  ensnare, by a Queen          5 (150, 330)  acid spores, by a Devourer
+#   2 (450, 120)  irradiate, by a Vessel       6 (450, 330)  parasite, by a Queen
+#   3 (750, 120)  lockdown, by a Ghost         7 (750, 330)  blindness, by a Medic's flare
+#   4 (1050, 120) maelstrom, by a Dark Archon  8 (1050, 330) a hallucination, placed as one
+# The irradiated target is a Vulture, so the effect does no damage that a Medic would heal;
+# the Devourer is stopped after its first volley.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 110
+player 0 terran
+player 1 zerg                             # owns the Overlord; it issues no command
+tech 0 0x11                               # Ensnare
+tech 0 0x07                               # Irradiate
+tech 0 0x01                               # Lockdown
+tech 0 0x1f                               # Maelstrom
+tech 0 0x12                               # Parasite
+tech 0 0x1e                               # Optical Flare
+tech 0 0x18                               # Restoration
+unit target1 0x25 0 150 120
+unit caster1 0x2d 0 54 120 energy=100
+unit medic1  0x22 0 278 120 energy=100
+unit target2 0x02 0 450 120
+unit caster2 0x09 0 354 120 energy=100
+unit medic2  0x22 0 578 120 energy=100
+unit target3 0x02 0 750 120
+unit caster3 0x01 0 654 120 energy=100
+unit medic3  0x22 0 878 120 energy=100
+unit target4 0x25 0 1050 120
+unit caster4 0x3f 0 954 120 energy=100
+unit medic4  0x22 0 1100 200 energy=100
+unit target5 0x2a 1 150 330                # an enemy's: spores take only on an enemy
+unit caster5 0x3e 0 54 330
+unit medic5  0x22 0 278 330 energy=100
+unit target6 0x25 0 450 330
+unit caster6 0x2d 0 354 330 energy=100
+unit medic6  0x22 0 578 330 energy=100
+unit target7 0x25 0 750 330
+unit caster7 0x22 0 654 330 energy=100
+unit medic7  0x22 0 878 330 energy=100
+unit target8 0x25 0 1050 330 hallucinated
+unit medic8  0x22 0 1178 330 energy=100
+at 8  0 select caster1
+at 8  0 order 0x92 target1                # Ensnare
+at 9  0 select caster2
+at 9  0 order 0x8f target2                # Irradiate
+at 10 0 select caster3
+at 10 0 order 0x73 target3                # Lockdown
+at 11 0 select caster4
+at 11 0 order 0xba target4                # Maelstrom
+at 12 0 select caster5
+at 12 0 order 0x08 target5                # Attack: acid spores
+at 13 0 select caster6
+at 13 0 order 0x78 target6                # Parasite
+at 14 0 select caster7
+at 14 0 order 0xb9 target7                # Optical Flare
+at 40 0 select caster5
+at 40 0 raw 1a 00                         # Stop the Devourer after its first volley
+at 80 0 select medic1
+at 80 0 order 0xb4 target1                # Restoration, station by station
+at 81 0 select medic2
+at 81 0 order 0xb4 target2
+at 82 0 select medic3
+at 82 0 order 0xb4 target3
+at 83 0 select medic4
+at 83 0 order 0xb4 target4
+at 84 0 select medic5
+at 84 0 order 0xb4 target5
+at 85 0 select medic6
+at 85 0 order 0xb4 target6
+at 86 0 select medic7
+at 86 0 order 0xb4 target7
+at 87 0 select medic8
+at 87 0 order 0xb4 target8

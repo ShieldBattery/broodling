@@ -1,0 +1,17 @@
+# A unit leaving a Nydus Canal with no room at the exit (unit-modes.md 1.8,
+# teleport_unit_through_nydus_canal): a Zergling enters a canal whose exit is walled
+# in by mineral fields over the whole search box (128 pixels each way), so every attempt to place
+# it fails (from frame 31); it is put back at the entrance and tries again at each gate.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 60
+player 0 zerg
+unit canal    0x86 0 160 240 link=exit
+unit exit     0x86 0 800 240
+unit zergling 0x25 0 288 240
+grid top    0xb0 11 672 112 64 32 5 3     # mineral fields on tiles 20 to 29, rows 3 to 5
+grid bottom 0xb0 11 672 272 64 32 5 4     # rows 8 to 11
+grid left   0xb0 11 672 208 64 32 2 2     # beside the exit, rows 6 and 7
+grid right  0xb0 11 864 208 64 32 2 2
+at 8  0 select zergling
+at 10 0 rightclick canal                  # Enter Nydus Canal
