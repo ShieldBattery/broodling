@@ -80,6 +80,7 @@ The built ones, and those built in part:
 | 0A | wait_buildstart | b u | town; the same, counting queued ones |
 | 0B | attack_clear | | `ai_attack_clear(p, 1)` (`computer-ai-military.md` 6.4): attack force, attack region and attack time zeroed, every region in state 8 to 0 |
 | 0C | attack_add | b u | b < 63: b copies of u + 1 from the first empty slot, to 63 |
+| 0D, 0E | attack_prepare, attack_do | | `ai_attack_prepare(p, cx, cy, 1, 0)` (`computer-ai-attacks.md` 1); `attack_do` blocks (1) on 0 |
 | 0F | wait_secure | | town; flag 0x1 clear: block (1) |
 | 10 | capt_expand | | town; `propagate_ai_town_region_coverage(p, 0)` (`computer-ai.md` 6.9); no wait |
 | 13..16 | defensebuild_gg, ag, ga, aa | b u | b ≤ 10: b copies of u + 1 into list 0..3 from its first empty slot, to 20 |
@@ -118,14 +119,15 @@ The built ones, and those built in part:
 | 60 | easy_attack | b u | difficulty 0 only: attack_add |
 | 61 | kill_thread | | every active killable script gets flag 4, itself included |
 | 62 | killable | | flag 2 |
+| 63 | wait_finishattack | | a region in state 1, 2, 8 or 9: block (1); reports itself (no witness) |
+| 64 | quick_attack | | attack prepare, attack time `elapsed + 5 - 180`; reports itself (no witness) |
 | 67 | disruption_web | | the owner's idle Corsair with the energy is found; the cast is **not built** |
 | 6A | if_owned | u j | all count non-zero: jump |
 | 70 | try_townpoint | b j | town count == b: jump |
 | 71+ | | | free the script |
 
 **Not built**, with the game's behaviour as read: 04 `start_areatown` (a town of the player's
-units in the area, at its first town hall); 0D `attack_prepare` and 0E `attack_do`
-(`ai_attack_prepare(p, cx, cy, 1, 0)`; `attack_do` blocks (1) on 0); 11
+units in the area, at its first town hall); 11
 `build_bunkers`, 12 `wait_bunkers`, 34 `build_turrets`, 35 `wait_turrets` (
 the waits block (1) on 0); 1F `send_suicide` b (attack
 clear, a suicide attack, region timeout 5); 20 `player_enemy`, 21 `player_ally` (alliance with
@@ -136,8 +138,7 @@ b j (town); 3B `get_oldpeons` b (town; `ai_town_transfer_workers`); 42 `eval_har
 b j; 4D `target_expansion` (flag 0x800); 4F `set_attacks` b (the attack count); 50 `set_gencmd`
 (the gencmd area); 51 `make_patrol`; 52 `give_money`; 53 `prep_down` b b u (attack_add of
 `max(all + pair − a, m)`, signed); 59 `nuke_location` and 6D `nuke_pos` w w (a Ghost nukes the
-area or point); 5B `implode` (town); 5E `enemyresources_jump` w w j; 63 `wait_finishattack` (block
-(1) while (unnamed) is non-zero); 64 `quick_attack` (attack prepare, region timeout 5); 65
+area or point); 5B `implode` (town); 5E `enemyresources_jump` w w j; 65
 `junkyard_dog`; 66 `fake_nuke`; 68 `recall_location` (an Arbiter recalls to the area); 69
 `set_randomseed` d (writes `game_random_seed`, **not** the synced LCG state
 (unnamed)); 6B `create_nuke` (a nuke in the first silo without one); 6C `create_unit` u w w;

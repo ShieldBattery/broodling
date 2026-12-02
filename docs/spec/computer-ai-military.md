@@ -124,7 +124,7 @@ From `ai_spend_money` after 10 elapsed seconds (`computer-ai-towns.md` 2.1), the
 priority just set to 9. Regions 1 and up in index order:
 
 - state 3 or below: skipped;
-- state 8: the attack force's training (not built, "an AI attack force's training"), no decay;
+- state 8: the attack force's training (`computer-ai-attacks.md` 3), no decay;
 - otherwise (4 to 7, 9): the target `T` is the region itself below state 7, else its target
   region; the air pass, the ground pass, then the decay (3.2), whether anything was asked or not.
 
@@ -226,9 +226,10 @@ centre; true.
 After the targets are picked, with either one: each record's unit that has the record, is not a
 building, has an interruptible order (status 0x1000 / 0x2000 clear), whose order target is
 neither region target (**a null order target equals a null region target**), not in 0x0E, 0x9D or
-0x9E, not a transport, and can attack one of the targets: burrowed, unburrows (not built, "an AI
-region's burrowed military at its target"); with no order target, **immediate 0x9C**. So an
-unburrowed unit is reordered only when the region has both targets.
+0x9E, not a transport, and can attack one of the targets: burrowed (but a Lurker with an order
+target), `begin_unburrow` and, with nothing queued, 0x9C queued behind (`issue_order_without_target`
+with no clearing); with no order target, **immediate 0x9C**. So an unburrowed unit is reordered
+only when the region has both targets. Witnessed: `atk-417`.
 
 ### 4.5 Trained units: `add_ai_to_trained_unit(trainer, unit)`
 
@@ -414,16 +415,17 @@ Bunker:
    state 1, 2, 8 or 9.
 2. A **military** record: taken unless its region is in state 1, 2, 8 or 9. Any other type: next.
 3. Taken, while no attack is prepared: `ai_attack_clear(p, 0)` (6.4), then
-   `ai_attack_prepare(p, x, y, 0, 1)` (6.3). Failing, the walk goes on (the next taken unit
-   clears and tries again).
+   `ai_attack_prepare(p, x, y, 0, 1)` (6.3) from the unit's position. Failing, the walk goes on
+   (the next taken unit clears and tries again). Succeeding, the dispatch cooldown becomes 24,
+   and this unit and every taken unit after it leave their records (`ai_remove_unit(unit, 0)`)
+   and join the staging region (`add_military_ai(staging, unit, 1)`).
 
 ### 6.3 `ai_attack_prepare`
 
-While the throttle (countdown 2) runs it returns 1 at once and writes nothing; its second
-shortcut (an attack region already set) cannot fire from the dispatch, which has just cleared
-it. Past them (the region flood, `set_ai_attack_region`, state 8, the throttle set to 1, the
-dispatch cooldown 24, the force moved to the attack region): **not built**, reported as
-`ai_attack_prepare`, and the dispatch stops there.
+`computer-ai-attacks.md` 2: the region flood, the staging search, state 8, and (from the
+dispatch, when even the air passes find nothing) the throttle set to 1. Its second shortcut (an
+attack region already set) cannot fire from the dispatch, which has just cleared it. Witnessed:
+`atk-413`, `atk-3597`.
 
 ### 6.4 `ai_attack_clear(p, clear_time)`
 
@@ -432,8 +434,7 @@ dispatch cooldown 24, the force moved to the attack region): **not built**, repo
 `clear_ai_attack_region_states`: each region 1..n−1 in state 8 (with an id)
 leaves it as `change_ai_region_state(0)` (`computer-ai.md` 6.1) from a non-zero state: flag 0x20
 cleared, priority add 10, or 40 when flag 0x40 is set and the player has no flag 0x20. State 9 is
-kept. Only attack machinery (not built) enters state 8, so in an exact run the tail does
-nothing.
+kept.
 
 ## 7. Under attack
 

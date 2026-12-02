@@ -674,11 +674,14 @@ reachability cache (`computer-ai.md` 2.4) for a destination past the region's ne
 Otherwise the game looks for a transport (`find_available_transport_for_unit`); with one it
 queues the order and 0x60 and refuses, without one it lets the move through. The engine
 (`ai_refuses_move`, called from both move-target setters for a unit with AI) asks the query for
-every ground move within the group, so the cache is written as the game writes it; it refuses
-only in order 0x60, lets every other move through, and reports a move the query rejects, or one
-to another group, when the player has a Dropship or Shuttle ("an AI unit fetching a transport").
-Witnessed: `aiaudit-2715`, `2716`, `4018` and `918` matched only with the flood. The Reaver
-exception and an SCV repairing an air unit are not modelled *(unchecked against a capture)*.
+every ground move within the group, with the game's exceptions: a unit whose military region is
+in state 1 or 2 (`unit_is_in_ai_attack_region(unit, 1)`, `computer-ai-attacks.md`
+5) and an SCV repairing a flyer skip the flood, and a reachable Reaver 0x3C0 or more away goes
+on to the transport search. So the cache is written as the game writes it; it refuses only in
+order 0x60, lets every other move through, and reports a move the query rejects (or a far
+Reaver's, or one to another group) when the player has a Dropship or Shuttle ("an AI unit
+fetching a transport"). Witnessed: `aiaudit-2715`, `2716`, `4018` and `918` matched only with
+the flood; `aud-4173-f9380` and `aud-815-f8900` only with the attack-region exception.
 
 ### 3.9 Training, morph and build hooks
 
@@ -767,7 +770,6 @@ The AI's own building placement is in `computer-ai-placement.md`.
 ## 5. Open questions
 
 - `wait_build`'s completed count is inferred (1.4).
-- The Reaver exception and the repairing-SCV exception of `ai_prepare_moving_to` (3.8).
 - Which melee capture first places a building, and so witnesses 4: the depot, barracks, pylon,
   gateway and pool positions, the corridor cross, the two-tile resource margin, the first-cell
   tie order.

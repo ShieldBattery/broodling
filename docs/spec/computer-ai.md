@@ -592,7 +592,8 @@ state 6:    update strength; update target
             else if no worker or building of p there: abandon if overwhelmed
 state 3:    request reinforcements
 state 7:    send reinforcements
-states 1, 2, 8, 9: not built
+states 1, 2:   follow the attack target (computer-ai-attacks.md 5)
+states 8, 9:   gather, launch or retarget (computer-ai-attacks.md 4)
 ```
 
 The state-6 floor goes to the air need for a walkable region as read (twice in the disassembly);

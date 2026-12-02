@@ -3,7 +3,8 @@
 What of the computer player the engine builds and what it witnesses, and what it leaves marked.
 The data, the start, the frame step and the regions are in `computer-ai.md`; the other parts are
 in `computer-ai-scripts.md`, `computer-ai-towns.md`, `computer-ai-abilities.md`,
-`computer-ai-placement.md`, `computer-ai-military.md` and `computer-ai-guards.md`.
+`computer-ai-placement.md`, `computer-ai-military.md`, `computer-ai-attacks.md` and
+`computer-ai-guards.md`.
 
 ## 1. Built, witnessed, and marked
 
@@ -20,6 +21,15 @@ The table is updated with each landing.
   and the `a2s-*` games.
 - `capt_expand`: `a2-220`, `a2-2208`, `a2-404`.
 - The 360-second strength update up to the attack it would prepare: `a2-194` (to 7043, past 5763).
+- Attacks (`computer-ai-attacks.md`): `attack_prepare` and `attack_do`, the flood and staging
+  search, the force's training, the gathering (state 8) and launch (state 1), the defending
+  regions following their next target (states 1, 2), detectors assigned to them, a staging
+  unit's death fulfilling its force entry: `atk-18` (to 13000), `atk-22` (to 12500), `atk-4291`,
+  `atk-815`; the 360-second dispatch's preparation: `atk-413`, `atk-3597`; an attack cleared
+  while its staging region gathers (`clear_ai_attack_region_states`): `atk-417`, `atk-3597`,
+  `atk-4291`; a burrowed Lurker
+  unburrowing at its region's target: `atk-417`; the move hook skipping the reachability flood
+  for a unit of a state-1 or 2 region: `aud-815-f8900`, `aud-4173-f9380`, `atk-4173`.
 - Reactions to damage (`ai_unit_was_hit`): `a2-3641`, `a2-4325`.
 - Guard AI: requests and expedite `aud-4152-f5460`; Lurker guards with a Hydralisk prerequisite
   and a failed morph `aud-661-f4600`; map guards (Guard, AI Guard 0xA0, Computer AI)
@@ -36,25 +46,24 @@ The table is updated with each landing.
   `scn-ai-abilities`; Carrier and Reaver fighters and the hangar idle orders' 0x9C
   `scn-ai-abilities-p2`.
 
-**Built without a dedicated witness**: `attack_clear` and `clear_ai_attack_region_states` (with
-no attack launched they change nothing: state 8 is entered only by `attack_prepare` and
-`ai_target_expansion`, both marked); the Observer request (no corpus game reaches it while
+**Built without a dedicated witness**: the Observer request (no corpus game reaches it while
 exact); the Comsat's turn (a spell cast with no case for it: nothing).
 
-**Built, still reporting for want of a witness** (`computer-ai-abilities.md`): "a computer
+**Built, still reporting for want of a witness** (`computer-ai-attacks.md` 7): "an AI attack
+region retargeting" (state 9), "an AI attack prepared by air", "a campaign AI's attack region",
+`wait_finishattack`, `quick_attack`. (`computer-ai-abilities.md`): "a computer
 Arbiter's assist", "a computer transport unloading" (Overlord, Dropship, Shuttle), "a computer
 Siege Tank's mode" (the race tail; also a sieged tank's attack), "a computer Nuclear Silo" (the
 silo's turn and Nuke Train's 0x9C), "a trigger ordering a computer guard", "a worker with guard or
 building AI as a repair SCV".
 
-**Marks that remain**, by replays of the computer corpus they stop first (1815 started; 519 stock
-and 1220 ShieldBattery games exact to the end): `attack_do` 27, `attack_prepare` 20, an AI's
-spell cast 11, placing an AI bunker or turret 6, then `ai_attack_prepare`, `clear_combatdata`,
-`send_suicide` and `start_ai_expansion_script_for_town` 2 each, then single replays: an AI town's
-units migrating, an AI's supply with a disabled unit, scoring a loaded transport as an AI target,
-`start_areatown`; and the region states 1, 2, 8, 9 and "an AI's transport requests" (reached by
-no replay first). Of the abilities' marks only "a computer Arbiter's assist" is reached at all
-(one replay, after another mark).
+**Marks that remain**, by replays of the computer corpus they stop first (1815 started; 531 stock
+and 1247 ShieldBattery games exact to the end): an AI's spell cast 15, placing an AI bunker or
+turret 7, `start_ai_expansion_script_for_town` 4, `clear_combatdata` and `send_suicide` 2 each,
+then single replays: an AI's supply with a disabled unit, an AI's transport requests, `rush`,
+scoring a loaded transport as an AI target, `start_areatown`. Of the attacks' own marks only "an
+AI attack prepared by air" is reached at all (one replay, after another mark); of the abilities'
+only "a computer Arbiter's assist" (one replay, after another mark).
 
 ## 2. Not built
 
@@ -64,28 +73,24 @@ name of `computer-ai-scripts.md` 5.4).
 - **Opcodes**: those `computer-ai-scripts.md` 5.4 lists as not built, by name. The area opcodes giving orders: "an AI
   script ordering units"; Disruption Web's cast: "an AI script casting Disruption Web".
 - **Scripts and start**: "a campaign AI's town building" (a flag-0x20 town adding a building).
-- **The frame step**: `ai_attack_prepare` (an attack the strength comparison would start,
-  `computer-ai-military.md` 6.3); `ai_target_expansion` (once armed).
-- **Regions**: "an AI region defending or attacking" (states 1, 2, 8, 9), "scoring a loaded
-  transport as an AI target", "an AI region's burrowed military at its target".
-- **Spending**: "an AI attack force's training" (a region in state 8); "an AI defence pass
-  crediting nothing"; "an AI defence list past its end"; "an AI's transport requests" (a Terran
-  with a Control Tower or a Protoss, without `transports_off`, that would ask for Dropships or
-  Shuttles; its Observers are built); "an AI town's bunkers or turrets"; "an AI's supply with a
-  disabled unit"; "a rich AI producer's request"; "an AI meld" (an Archon or Dark Archon request);
-  "a morph request without a region"; "placing an AI bunker or turret"; "a town hall position
-  without a resource area"; `start_ai_expansion_script_for_town` (a trigger while `panic` is set).
+- **The frame step**: `ai_target_expansion` (once armed by the unbuilt `target_expansion`).
+- **Regions**: "scoring a loaded transport as an AI target".
+- **Spending**: "an AI defence pass crediting nothing"; "an AI defence list past its end"; "an AI's
+  transport requests" (a Terran with a Control Tower or a Protoss, without `transports_off`, that
+  would ask for Dropships or Shuttles; its Observers are built); "an AI town's bunkers or turrets";
+  "an AI's supply with a disabled unit"; "a rich AI producer's request"; "an AI meld" (an Archon or
+  Dark Archon request); "a morph request without a region"; "placing an AI bunker or turret"; "a
+  town hall position without a resource area"; `start_ai_expansion_script_for_town` (a trigger
+  while `panic` is set).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard", `add_broodling_ai`,
   "a trained unit's producer without building AI", "a military request without a region", "an
   AI unit leaving a bunker", "a computer sieged tank's military order", "a loaded AI unit's
-  military order", "a computer unit entering a bunker", "an AI's spell cast",
-  `mark_ai_attack_force_unit_fulfilled`, "an AI unit waiting for a transport retargeting", "a
-  computer Wraith scoring a detector", "an AI harass move's slowest unit" (flag 0x20), "a
+  military order", "a computer unit entering a bunker", "an AI's spell cast", "an AI unit
+  waiting for a transport retargeting", "a computer Wraith scoring a detector", "an AI harass move's slowest unit" (flag 0x20), "a
   computer transport hit while loaded", "an AI requesting detection".
 - **Unit AI**: "an AI town's units migrating"
   (`ai_town_try_migrate_and_recycle` with another town to take them), "a computer unit's cloak"
-  (a cloaked unit's decloak: only a cast cloaks one), "an AI detector's region", "assigning an
-  AI detector", "an AI unit fetching a transport".
+  (a cloaked unit's decloak: only a cast cloaks one), "an AI unit fetching a transport".
 - **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that
   never waits", "an AI script's error path", "an AI opcode in a game without AI data", "a
   computer building with guard or military AI hit", "a guard opcode for a player past the
