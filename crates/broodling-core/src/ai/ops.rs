@@ -233,6 +233,11 @@ impl Game {
                 lists[k + 4] = [0; 20];
                 Flow::Next
             }
+            0x1f => {
+                let b = cur.u8()?;
+                self.ai_send_suicide(p, b != 0);
+                Flow::Next
+            }
             0x22 => {
                 let v = cur.u8()?;
                 self.ai_mut().players[p].default_min_strength = v;
@@ -266,6 +271,11 @@ impl Game {
                 // max_force: `set_ai_region_strength_limit`.
                 let v = cur.u16()?;
                 self.ai_mut().players[p].max_region_strength_need = v;
+                Flow::Next
+            }
+            0x2f => {
+                // clear_combatdata: `clear_ai_regions_in_rect` over the area.
+                self.clear_ai_regions_in_rect(rec.player as u8, rec.area);
                 Flow::Next
             }
             0x30 => {
@@ -522,6 +532,18 @@ impl Game {
                 Flow::Next
             }
         })
+    }
+
+    /// `clear_ai_regions_in_rect(p, area)`: each region from 1 whose centre
+    /// lies in the area (inclusive, signed) goes to state 0, whatever its state.
+    fn clear_ai_regions_in_rect(&mut self, p: u8, [l, t, r, b]: [i32; 4]) {
+        for reg in 1..self.ai().region_count {
+            let c = self.region_centre(reg);
+            let (x, y) = (i32::from(c.x), i32::from(c.y));
+            if (l..=r).contains(&x) && (t..=b).contains(&y) {
+                self.change_ai_region_state(p, reg, 0);
+            }
+        }
     }
 
     /// A guard opcode run by a script of a player past the eighth, which has no defined result.

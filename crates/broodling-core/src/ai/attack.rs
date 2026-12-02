@@ -15,6 +15,7 @@ const ATTACK_SECONDS: u32 = 2700;
 /// units.dat special ability flags.
 const BUILDING: u32 = 0x1;
 const WORKER: u32 = 0x8;
+const MOVE: broodling_rules::OrderId = broodling_rules::OrderId(0x06);
 
 impl Game {
     /// `update_ai_player_strength_flags_and_attacks`, each spending turn from 360
@@ -84,18 +85,112 @@ impl Game {
             let ready = b[p] >= ATTACK_STRENGTH || self.triggers.elapsed_seconds >= ATTACK_SECONDS;
             if ready && c[p] != 0 && b[p] > c[p].wrapping_add(c[p]) {
                 self.dispatch_ai_attack_force(p);
-                self.schedule_ai_attack_timeout(p);
+                self.schedule_ai_attack_timeout(p, 0);
             }
         }
     }
 
-    /// `schedule_ai_attack_region_timeout(p, 0)`: an unset attack time becomes
-    /// 160 seconds before now (20 less 180), wrapping.
-    fn schedule_ai_attack_timeout(&mut self, p: usize) {
+    /// `schedule_ai_attack_region_timeout(p, delay)`: the attack time becomes
+    /// `delay` (20 for 0) less 180 seconds from now, wrapping; with delay 0 only an unset one.
+    fn schedule_ai_attack_timeout(&mut self, p: usize, delay: u32) {
         let now = self.triggers.elapsed_seconds;
         let a = &mut self.ai_mut().players[p];
-        if a.last_attack_second == 0 {
-            a.last_attack_second = now.wrapping_add(20).wrapping_sub(180);
+        if delay == 0 && a.last_attack_second != 0 {
+            return;
+        }
+        let d = if delay == 0 { 20 } else { delay };
+        a.last_attack_second = now.wrapping_add(d).wrapping_sub(180);
+    }
+
+    /// `send_suicide b`: the attack cleared with its time, then
+    /// `dispatch_ai_attack_force(p, b)`, then the attack time 5 seconds on. With `b` zero
+    /// that is the dispatch; otherwise each unit not engaged by its order target chases an
+    /// enemy (`update_order_target_chase`).
+    pub(super) fn ai_send_suicide(&mut self, p: usize, orders_only: bool) {
+        self.ai_attack_clear(p, true);
+        if orders_only {
+            let mut u = self.units.players[p].head();
+            while let Some(unit) = u.get() {
+                let r = &self.units[unit];
+                if !self.removed_or_dying(unit)
+                    && !crate::collision::is_subunit_type(r.unit_id)
+                    && !matches!(r.unit_id.0, 0x0e | 0x23)
+                    && !self.unit_hidden(unit)
+                    && !self.ai_can_target_attack_this(unit, Slot::NONE)
+                {
+                    self.update_order_target_chase(unit);
+                }
+                u = crate::list::next_of(&self.units.player_links, unit);
+            }
+        } else {
+            self.dispatch_ai_attack_force(p);
+        }
+        self.schedule_ai_attack_timeout(p, 5);
+    }
+
+    /// `update_order_target_chase(unit)`, for a unit that can move or is
+    /// burrowed: from its order target when that is an enemy, else from the first unit of a
+    /// random enemy player (one draw either way), that player's units from there are searched
+    /// for the nearest (squared distance, ties to the first) live one the unit can attack (any,
+    /// when it cannot attack); after an empty search, the next enemy player's. The unit attacks
+    /// it, or moves to it, and leaves its AI.
+    fn update_order_target_chase(&mut self, u: Slot) {
+        let r = &self.units[u];
+        if r.status_flags & (status::CAN_MOVE | status::BURROWED) == 0 {
+            return;
+        }
+        let mut starts = [Slot::NONE; PLAYERS];
+        let mut n = 0;
+        let t = r.order_target.unit;
+        if t.is_some() && self.units_are_enemies(u, t) {
+            starts[0] = t;
+            n = 1;
+        } else {
+            for i in 0..PLAYERS {
+                if let Some(f) = self.units.players[i].head().get()
+                    && self.units_are_enemies(u, f)
+                {
+                    starts[n] = f;
+                    n += 1;
+                }
+            }
+            if n == 0 {
+                return;
+            }
+        }
+        let mut k = usize::from(self.rng.draw()) % n;
+        let armed = self.has_attack_capability(u);
+        for _ in 0..n {
+            let at = if k < n { k } else { 0 };
+            let mut best = (u32::MAX, Slot::NONE);
+            let mut j = starts[at];
+            while let Some(x) = j.get() {
+                if !self.removed_or_dying(x) && (!armed || self.can_attack_unit(u, x, true)) {
+                    let (a, b) = (self.unit_pos(u), self.unit_pos(x));
+                    let dx = i32::from(b.x) - i32::from(a.x);
+                    let dy = i32::from(b.y) - i32::from(a.y);
+                    let d = dy.wrapping_mul(dy).wrapping_add(dx.wrapping_mul(dx)) as u32;
+                    if d < best.0 {
+                        best = (d, x);
+                    }
+                }
+                j = crate::list::next_of(&self.units.player_links, x);
+            }
+            if best.1.is_some() {
+                if armed {
+                    self.attack_unit(u, best.1, false);
+                } else {
+                    let pos = self.unit_pos(best.1);
+                    let target = crate::flingy::Target {
+                        pos,
+                        unit: Slot::NONE,
+                    };
+                    self.issue_immediate_order(u, MOVE, target, crate::orders::NO_FOW);
+                }
+                self.ai_remove_unit(u, false);
+                return;
+            }
+            k = at + 1;
         }
     }
 
