@@ -582,8 +582,10 @@ impl Game {
                 self.prepare_issue_order(u, order, target, NO_FOW, false);
             } else if self.check_order_requirements(order, player, u) {
                 self.issue_immediate_order(u, order, target, NO_FOW);
+            } else {
+                continue;
             }
-            // The guard-AI return position is a computer player's.
+            self.trigger_order_guard_home(u, order, target.pos);
         }
         found.clear();
         self.query.give(found);

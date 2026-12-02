@@ -26,6 +26,16 @@ const fn tank_form(id: u16) -> u16 {
 }
 
 impl Game {
+    /// The Order trigger's tail (`trigger_order_unit_callback`): a guard ordered to
+    /// Move or Attack Move makes the destination its home.
+    pub(crate) fn trigger_order_guard_home(&mut self, u: Slot, order: OrderId, to: Point) {
+        if let (UnitAi::Guard(g), 0x06 | 0x0e) = (self.unit_ai(u), order.0) {
+            // Built without a witness.
+            self.ai_unbuilt("a trigger ordering a computer guard");
+            self.ai_mut().guards.rec[usize::from(g)].home = to;
+        }
+    }
+
     /// A guard record off its player's list and onto the free head, nothing else touched.
     fn free_guard(&mut self, p: usize, g: u16) {
         let ai = self.ai_mut();
