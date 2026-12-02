@@ -449,3 +449,58 @@ each player sees would step turns it has not received from everyone, then roll b
    new reverse engineering; brooddump, which can now run several game instances, could do the
    same by hooking `process_received_game_commands` and `step_network`, but would
    also need a lobby and Storm transport between its instances.
+
+## 8. What a player's commands can make the engine give up
+
+A relay that referees a game by stepping this engine stops vouching for it at the first
+`mark_inexact`. This section is that attack surface: every mark a player can reach by sending
+commands alone in a human-only melee game on a stock map, played live (`step_turn`) under
+ShieldBattery's dispatch and command filter (`live/turn.rs`). Marks that need a crafted map, a
+modified data file, a computer player, Use Map Settings triggers or replay playback are out of it;
+so is a turn from a storm id with no slot, which only the relay can send.
+
+Found two ways: the `play_commands`, `play_orders` and `live_turns` fuzz targets log each mark an
+input reaches (`BROODLING_FUZZ_MARKS`, `fuzz/README.md`), and every `mark_inexact` site was read
+for what reaches it. Every row passes ShieldBattery's filter, which checks only tags, hotkey groups,
+save and load, and 0x56. The section is done when every row is built and witnessed or carries a
+reason it stays.
+
+**Reached by normal play** (a client's own UI sends the command):
+
+| Mark | Reached by | Status |
+|---|---|---|
+| Order 0x1B (gated): Infestation | a Queen right-clicking a Command Center it can infest | open |
+| "irradiate inside a transport" | Irradiate on a unit that is then loaded | open |
+| "a waiting worker leaving a disable" | Stasis, Lockdown or Maelstrom on a worker waiting at a resource | open |
+| "status effects on a two-unit egg" | a spell on a Zergling or Scourge egg | open |
+| "cancelling a unit other than a building" | Cancel Train on a Nuclear Silo building a missile | open |
+| "a hallucinated Reaver" | Hallucination on a Reaver | open |
+| "destroying a unit whose subunit failed" | a Goliath or Siege Tank trained with one unit slot left | open |
+| PoolExhausted (sprites, images) | units, buildings and Pylons enough to fill a pool | open |
+| "a scarab with no target" | a Scarab whose target goes invisible out of range | open; the engine cannot know the game's outcome here (`special-units.md` 1.11) |
+
+**Reached only by a command a client's UI never sends:**
+
+| Mark | Reached by | Status |
+|---|---|---|
+| Command 0x1D | Order Nothing (one byte, no selection needed) | open; the game gives each selected unit that passes its requirements order 0x17 (`recv_order_nothing`) |
+| "a turn rate change" | 0x5F, 0x66 | stays: ShieldBattery's relay strips both before the clients see them, so a referee fed what the clients run never sees one |
+| Order 0x67 (gated) | a targeted order 0x67 to a Spore or Sunken Colony | open |
+| "requirement op 0xFF10 (no nuke), units interpreter" | training a Nuclear Missile (0x0E) from a unit other than a Silo, or a Build naming it | open |
+| "requirement op 0xFF19 (single entity), generic interpreter" | a targeted order 0x61 (Powerup) to a unit of one's own | open |
+| "a build other than a worker's" | a Build with order 0x20 from a Probe, or 0x24 with a type that is no add-on | open |
+| "adding to a full last hotkey group" | Hotkey add to group 17 from slot 7 with the group full | open |
+| NonStock "a Drone or building order with nothing queued" | a targeted Drone Land or Drone Build to a Drone with nothing queued | stays marked; the real game's behaviour is recorded privately |
+
+**Unsettled** (reachability unknown): Cloak issued with `LogicFix::OrderQueueLimits` off
+(`orders.rs`); an animation past a script's count that is not decoded (`iscript/anim.rs`); the
+legal-position search off a walled region (`movement/pathing.rs`); stale weapon targets on an
+owner change (`unit/transform.rs`).
+
+**What a live game drops from a player's turn**, for comparison: ShieldBattery's walk stops at the
+first unknown id, zero length or truncated command; its filter drops a command naming a tag outside
+the unit pool, save and load (0x06, 0x07), a hotkey group of 18 or more and a malformed 0x56; the
+game's own walk stops at the first id without a handler. Cheats (0x12), Leave Game (0x57, which
+comes only as a leave) and the viewer's commands are recorded and do nothing. Pause is refused when
+already paused, from a slot that is not human, or with no pauses left; Shared Vision is refused
+whole if any bit fails.
