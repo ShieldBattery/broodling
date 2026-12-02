@@ -27,10 +27,25 @@ impl Game {
         } else if id.0 == OVERLORD {
             self.add_building_ai(trainer, unit);
         } else if id.0 == BROODLING {
-            self.ai_unbuilt("add_broodling_ai");
+            self.add_broodling_ai(trainer, unit);
         } else {
             self.add_trained_nonworker_ai(trainer, unit);
         }
+    }
+
+    /// `add_broodling_ai(trainer, unit)`, that is
+    /// `add_unit_to_region_military_ai`: the Broodling joins the trainer's player's record of
+    /// the region it stands in, forced, after an idle region (state 0) is woken to state 1.
+    fn add_broodling_ai(&mut self, trainer: Slot, unit: Slot) {
+        let p = self.units[trainer].player;
+        let r = self.unit_region(unit);
+        if usize::from(p) >= super::PLAYERS {
+            return;
+        }
+        if self.ai().region(p, r).state == 0 {
+            self.change_ai_region_state(p, r, 1);
+        }
+        self.add_military_ai((p, r), unit, true);
     }
 
     /// `give_ai(unit)`, for a unit given to a new owner: a computer's unit of a
