@@ -11,7 +11,10 @@ not built) apply here.
 reach (313 to 1163 frames): towns, the heap, supply, worker AI, mining with the AI's
 round trip, larvae and town halls training workers, the planner's resource marking and the
 Overlord's patrol. Placement is unit-tested against this reading (`ai/placement/tests.rs`,
-`grid_tests.rs`); which capture first places a building was not recorded here.
+`grid_tests.rs`); which capture first places a building was not recorded here. The sparse audit of
+`computer-ai.md` (25 of 27 captures exact to their last frame) witnesses what the openings do not
+reach: expansion and its reservation, the worker transfer, the reachability flood from the move
+hook, SCV repair and town recycling. Its two divergences are in `computer-ai.md` 10.
 
 ## 1. Towns
 
@@ -166,7 +169,7 @@ empty keeps its stale kind). `[A, B, C]` becomes `[A, C]`, `[A, B, C, D, E]` bec
 `[A, C, E]`. What a producer queued behind its current item is refunded at the next turn.
 
 **(b) Workers.** With workers, remember whether the count is over the limit. With none and other
-towns, `ai_town_transfer_workers(town, 1)` (not built), unless its main building is an
+towns, `ai_town_transfer_workers(town, 1)` (2.13), unless its main building is an
 incomplete Hatchery.
 
 **(c) The request list**, entries in order up to the first empty one:
@@ -187,8 +190,8 @@ town has no mineral: with no usable gas building (state 3) in its slots, the fir
 geyser asks at **0x50** when the worker count has reached the limit or 15 and the player has 500
 minerals.
 
-After the towns: if a town was over its limit and there is more than one town, transfers (not
-built). Then **on the oldest town**: `ai_maintain_supply` (2.7), and the bunker and turret
+After the towns: if a town was over its limit and there is more than one town, a transfer of one
+worker into each town with a completed main building under its limit (2.13). Then **on the oldest town**: `ai_maintain_supply` (2.7), and the bunker and turret
 requests of regions flagged 0x02 or 0x10 (not built).
 
 ### 2.5 The heap
@@ -390,32 +393,42 @@ nothing until a `panic` position is set; the engine reports it once one is. A st
    player under 800 gas, raised to 4, 3, 2, 1 at 20, 15, 10, 5 completed workers. Then each
    worker in list order: in order 0x21, 0x60 or 0x1A, or loaded, its last update = now; else one
    not updated for **60 elapsed seconds** takes immediate 0x9C, wait timer 10, reassign count + 1,
-   last update = now, and (with other towns) a transfer, not built. Its target resource becomes
+   last update = now, and a transfer of one worker to its town (2.13). Its target resource becomes
    the preferred while the budget lasts, else the fallback; each fourth gas assignment moves the
    preferred and fallback on (above 4 back to 2).
 
-### 2.13 Expansion (not built)
+### 2.13 Expansion
 
-As read, for building it. `expand n, t` (handler (unnamed)) runs `ai_script_try_expand(s, t,
+`ai/expand.rs`. The `expand n, t` opcode (handler (unnamed)) runs `ai_script_try_expand(s, t,
 mode n)` while the player has n towns or fewer: nothing when rich (5000 minerals and
 3000 gas, without flag 0x20) or when the script's town has no resource area (a melee main has
 none before its first planner visit); else `ai_choose_expansion_resource_area(p, area, mode)`
  and, for a non-zero result, `spawn_ai_script_for_resource_area`.
-The planner's trigger (2.12) passes mode 2 through `start_ai_expansion_script_for_town`.
+The planner's trigger (2.12) passes mode 2 through `start_ai_expansion_script_for_town`, which is
+not built.
+
+**The reservation.** Bit 1 (0x2) of the area's flags byte, beside the occupied bit 0 (the
+recount of `gathering.md` 2.5 rewrites only bit 0): an area is free when `flags & 3` is 0, and
+the bit is global, so one computer's reservation hides the area from every computer. The engine
+keeps it as `ResourceArea::reserved`, and the oracle compares it. The choice sets it on the area
+it returns; `allies_watch` (not built) sets it by `try_reserve_resource_area`;
+`release_resource_area_reservation` clears it, from a town's recycling (3.10). It
+leaks when the script pool is full, when the new script's `start_town` fails, or when the town
+is never recycled.
 
 **The choice.** For each free area in ascending id, `consider` it in category 8 (any), and in one
 of 0 to 7 by its last recount: with more than 1000 gas, 0, 3 or 5 for more than 2000 minerals,
 some or none; else with a geyser, 1, 4 or 7; else 2 or 6, an area with neither only in 8.
 `consider_ai_expansion_resource_area`: reachable from the source area
-(`ai_positions_are_reachable`, the cache of `computer-ai.md` 2.4) by a route whose
-interior regions are all safe, or by an unsafe one when the player has no transport (a completed
-Shuttle or Dropship, or an Overlord with Ventral Sacs): the
-area competes on `get_path_distance_tiles` from the source's centre; otherwise, with a transport,
-on straight distance; unreachable without a transport, not at all. Each category keeps its least
-of each kind, the later id of equals. Then a row of the priority table: row 0 (8,
-0, 1, 3, 2, 5, 4, 6) for mode 1; row 1 (0, 3, 5, 1, 2, 4, 7, 6) when minerals exceed gas by more
-than 500; else row 2 (0 to 7). The first category in the row with a path winner, else a straight
-winner, gives the area, which is **reserved** (2.6 of `computer-ai.md`).
+(`ai_positions_are_reachable`, which asks `ai_regions_are_reachable`, the cache of
+`computer-ai.md` 2.4, between the two centres' regions) by a route whose interior regions are all
+safe, or by an unsafe one when the player has no transport (a completed Shuttle or Dropship, or
+an Overlord with Ventral Sacs): the area competes on `get_path_distance_tiles` from the source's
+centre; otherwise, with a transport, on straight distance; unreachable without a transport, not at
+all. Each category keeps its least of each kind, the later id of equals. Then a row of the
+priority table: row 0 (8, 0, 1, 3, 2, 5, 4, 6) for mode 1; row 1 (0, 3, 5, 1, 2,
+4, 7, 6) when minerals exceed gas by more than 500; else row 2 (0 to 7). The first category in
+the row with a path winner, else a straight winner, gives the area, which is **reserved**.
 
 **The new script** (`spawn_ai_script_for_resource_area`): no free script slot, nothing (the
 reservation leaks); else the free head is prepended at position t, wait 0, the player, the file
@@ -423,8 +436,16 @@ bit, flags `old & 6 | area << 3`, the area `(x − 1, y − 1, x + 1, y + 1)` ar
 centre and the centre itself, no town. Then `activate_ai_region_for_player` on the centre's
 region (not important) and, unless flag 0x20, `initialize_ai_town_choke_regions` there. The
 stock blocks it runs start with `start_town` (the town gets the area and `resource units not
-set` = 1, depth 2), ask for the town hall, and wait for it: the new town has no units until
-`step_ai_towns` transfers it a worker, which then builds the hall around the town's position.
+set` = 1, depth 2), ask for the town hall, and wait for it: the new town has no units until a
+worker is transferred to it, which then builds the hall around the town's position.
+
+**`ai_town_transfer_workers(town, n)`**, from `step_ai_towns` (2.4), the planner's
+worker sharing (2.12) and a stale worker: nothing while the town is in battle; with workers, n is
+capped at its limit less its count. The player's towns are walked oldest first; a donor is
+skipped if it is the town itself, has one worker or none, or has no active town hall as main
+building, or, when the town has workers, has no more than its own limit. Each donor's workers in
+list order that are completed and not in order 0x19, 0x1A, 0x1E, 0x1F, 0x21, 0x46, 0x53, 0x57 or
+0x58 leave it (`ai_remove_unit`) and join the town (`add_town_unit_ai`) until n have moved.
 
 ## 3. Computer-owned units
 
@@ -475,14 +496,14 @@ researched, burrows (not built). Drones, larvae, Overlords and buildings reach n
 
 1. A non-zero wait timer is lowered and ends the turn.
 2. Last update = elapsed seconds.
-3. Terran: repair (not built). Over the town's buildings, those with no related unit and in a
+3. Terran: repair (`ai_scv_repairs`, `ai/units.rs`). Over the town's buildings, those with no related unit and in a
    safe region (`ai_unit_is_in_safe_region`: its region not in state 3, without a
    target, not unsafe): the first incomplete one, else the most damaged (strictly, the first of
    equals) is repaired (immediate 0x22, the building's related unit = the SCV). Else the town's
    repair SCV (the first SCV to get here) repairs the nearest unit within 0x800 that follows it:
    the player's, not a worker or building, its order target this SCV, in its group, repairable
-   (filter (unnamed)). The engine reports any incomplete or damaged town building with no
-   related unit, and any unit following the repair SCV.
+   (filter (unnamed); the search's order is *(inferred)*). The Repair order itself reports
+   when it fails on the computer's path ("a computer SCV's repair", `orders/repair.rs`).
 4. `ai_worker_try_start_town_building` (2.11); done if it started one.
 5. Nothing more unless the main building is an active town hall.
 6. **The resource.** Target resource 1: a worker whose current harvest target is a mineral field
@@ -566,11 +587,13 @@ attack region or `ai_unit_can_reach_position` holds (a Reaver 960 pixels or more
 That test asks `ai_regions_are_reachable` *(inferred from two readings)*, whose flood writes the
 reachability cache (`computer-ai.md` 2.4) for a destination past the region's neighbours.
 Otherwise the game looks for a transport (`find_available_transport_for_unit`); with one it
-queues the order and 0x60 and refuses, without one it lets the move through. The engine lets
-every same-group move through without the query, and reports a move to another group when the
-player has a Dropship or Shuttle. So a computer unit sent past its region's neighbours would
-leave the game's cache written and the engine's not; the melee captures' cache never changes, so
-none of their moves needed the flood.
+queues the order and 0x60 and refuses, without one it lets the move through. The engine
+(`ai_refuses_move`, called from both move-target setters for a unit with AI) asks the query for
+every ground move within the group, so the cache is written as the game writes it; it refuses
+only in order 0x60, lets every other move through, and reports a move the query rejects, or one
+to another group, when the player has a Dropship or Shuttle ("an AI unit fetching a transport").
+Witnessed: `aiaudit-2715`, `2716`, `4018` and `918` matched only with the flood. The Reaver
+exception and an SCV repairing an air unit are not modelled *(unchecked against a capture)*.
 
 ### 3.9 Training, morph and build hooks
 
@@ -609,8 +632,8 @@ unit passes twice**: the second pass finds no AI but repeats the region pass.
 
 A unit given to a computer would then get AI from `give_ai` (not built).
 
-**`ai_town_try_migrate_and_recycle(town)`**, not built, as read; guarded against
-re-entry. A town with any building other than an Overlord is left alone. One with only Overlords
+**`ai_town_try_migrate_and_recycle(town)`** (`ai/units.rs`), built except the
+migration, which reports itself ("an AI town's units migrating"); guarded against re-entry. A town with any building other than an Overlord is left alone. One with only Overlords
 or only workers **migrates** if the player has another town: every building then every worker
 goes, by `ai_remove_unit` and `add_town_unit_ai`, to the nearest other town (town positions,
 strictly less, so the newer of equals); with no other town nothing happens at all. A migrated
@@ -618,10 +641,13 @@ town, or one left with neither buildings nor workers, is **recycled**: its scrip
 once (active-list order, no flag change), **every resource container on the map gets AI-used
 0**, its area's reservation is released, and it goes to the town pool's free head with its fields
 as they were (so `in battle` and the worker count carry into the slot's next town). No draw. The
-engine reports whenever a town is left without a building other than an Overlord, including the
-case where nothing happens. The soak's frame-2 stops on defence maps reach it *(inferred)*: a
-computer starting without a town hall is defeated at the first trigger run and its units go to
-player 11, each removal changing nothing until the last, which recycles the town.
+engine recycles a town left with neither buildings nor workers; for one left with Overlords or
+workers and another town of the player's it reports the migration and does not move them; with
+no other town it does nothing, as the game does. Recycling releases the area's reservation. The
+soak's frame-2 stops on defence maps reach it
+*(inferred)*: a computer starting without a town hall is defeated at the first trigger run and
+its units go to player 11, each removal changing nothing until the last, which recycles the
+town.
 
 ## 4. Placement
 
@@ -716,10 +742,9 @@ table of which steps apply is the scratch reading's (r8 5) and follows from the 
 - `ai_unit_has_assignment_blocking_state` at `start_town` (1.1): the engine takes it as false.
 - The unaffordable branch of `ai_try_start_unit_spending_request` under flag 0x20 (2.9).
 - `wait_build`'s completed count is inferred (1.4).
-- The same-group unreachable case of `ai_prepare_moving_to` (3.8).
+- The Reaver exception and the repairing-SCV exception of `ai_prepare_moving_to` (3.8), and the
+  order of the repair SCV's search (3.5).
 - Which melee capture first places a building, and so witnesses 4: the depot, barracks, pylon,
   gateway and pool positions, the corridor cross, the two-tile resource margin, the first-cell
   tie order.
 - `get_resource_area_town_hall_position` with area 0 has no defined result; the engine reports it.
-- The repair branch's safe-region test and radius search (3.5) are not modelled; the engine
-  reports any candidate.

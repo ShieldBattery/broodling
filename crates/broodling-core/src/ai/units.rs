@@ -801,8 +801,13 @@ impl Game {
                 self.units[u].held.ai_used_resource = 0;
             }
         }
-        // Releasing the area's reservation (flag 0x2) clears a bit only an expansion sets, and
-        // expanding is not built, so it is clear here.
+        // `release_resource_area_reservation`.
+        if let Some(a) = usize::from(town.resource_area)
+            .checked_sub(1)
+            .and_then(|i| self.ai_mut().resource_areas.areas.get_mut(i))
+        {
+            a.reserved = false;
+        }
         let ai = self.ai_mut();
         let p = usize::from(town.player);
         let mut head = ai.town_lists[p];

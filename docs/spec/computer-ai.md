@@ -23,7 +23,7 @@ player record, region, counter and the resource area table, `compare/ai.rs`), by
 | `ai-262` | melee | Zerg | stock | every dump to frame 688 |
 | `ai-1536` | Top vs Bottom | Terran | stock | every dump to frame 551 |
 | `ai-2495` | melee | Protoss | stock | every dump to frame 1163 |
-| `ai-2604` | Use Map Settings | one Terran | stock | frame 0 and the early steps |
+| `ai-2604` | Use Map Settings | one Terran | stock | every dump to frame 337 |
 | `ai-5105` | Use Map Settings | four | stock | the AI state at frame 0 and the early steps (the map's cloaked units are not built) |
 | `ai-832` | Use Map Settings | one Zerg | ShieldBattery | the AI state at frame 0 and the early steps (the map's Hidden Gun trap is not built) |
 
@@ -35,9 +35,23 @@ and the Overlord's patrol draws. Settled by them in particular: a town's mineral
 are marked by `mark_ai_region_for_town_unit` (`ai-2906` frame 70); every deposit adds to its
 player's AI budget (`ai-2906` from frame 160); a failed requirement check keeps or drops a
 request by its error code, a Hatchery polling a Drone request failing with 0x19 and keeping it
-(`ai-262`); in a Use Map Settings game every computer is allied for victory with every other
-(`ai-5105`). The region priority rule (6.4) is witnessed separately over 183 captures. Not
-witnessed: combat, expansion, military, guard AI in play, and anything section 8 lists.
+(`ai-262`); every computer is allied for victory with every other (3.4; `ai-5105`). The region priority rule (6.4) is witnessed separately over 183 captures. Not
+witnessed: combat, military, guard AI in play, and anything section 8 lists.
+
+A **sparse audit** of 30 short computer replays (`aiaudit-<n>`: dumps every 100 frames and at the
+last frame; chosen at random from the 1 446 the soak calls exact, all races, stock and
+ShieldBattery playback) witnesses what the soak reaches beyond the openings: expansion, the
+reachability flood, region states 3 and 7, town recycling. 3 failed to capture; **25 of the 27
+compared match the real game at every dump to their last frame**. `aiaudit-2715`, `2716`, `4018`
+and `918` matched only once the move hook (`computer-ai-towns.md` 3.8) flooded the reachability
+cache. Two diverge, both ShieldBattery playback (`aiaudit-2840`, Protoss; `aiaudit-4457`,
+Terran), at frame 1200 and 1259, on one worker's gathering flag 0x800000 (section 10).
+`aiaudit-2317` and `2324` witness the computers' alliance (3.4), `aiaudit-4457`'s counters the
+target-ignore request of a dying building (4.4).
+
+**The soak** of the 1 825 computer replays (1 815 start): 1 542 run exact to their end with no
+unbuilt path. Of the 1 470 that start among those under one minute, 1 446 do; the other 24 stop
+at a cheat code (19, not the AI), `ai_unit_was_hit` (4) and order 0xA0 Guard Post (1).
 
 ## 1. Contract
 
@@ -50,7 +64,8 @@ The AI exists in two parts. The **script pool** is in every game, because a trig
 script for any player (`map-settings.md` 6). **Everything else** (`AiState`) exists only when a
 slot of 0 to 7 is a computer (type 1); a human-only game pays one discriminant for it and runs
 none of it. Slot type 5 ("computer controlled") is refused at start: the AI starts nothing for
-it and nothing says what else the game does with one.
+it and nothing says what else the game does with one. A live game (`LiveGame::start`) refuses a
+computer player by name (`StartError::LiveComputer`).
 
 What the engine does not build yet marks the game inexact with the part's name (section 8);
 the parts that a stock melee opening reaches are built.
@@ -195,16 +210,18 @@ result is the same.
 
 Next to the arrays, the **reachability cache** of `ai_regions_are_reachable`:
 per player a byte per region slot (8 × 2500), a tick (u32[8]) and
-a source region (u32[8]), dumped as `ai_region_reachability`. Asked whether
+a source region (u32[8]), dumped as `ai_region_reachability` and compared. Asked whether
 region D is reachable from S, it answers at once for S == D (yes), another group (no), D an
 available neighbour of S (yes) or S's region having an air target with an air weapon (yes);
 otherwise, unless the player's cache is under 10 elapsed seconds old and from the same source,
 it floods from S over ground neighbours, a region with an air or ground target reached but not
 expanded, and answers whether D was reached. **The cache is state**: a query within 10 seconds
 reuses a flood that no longer reflects the targets. `reset_ai_regions` zeroes the bytes and the
-ticks, not the sources. Its callers (the expansion choice, the military order and, by one
-reading, the transport hook) are not built; the melee captures compare it unchanged from start
-to end, so no move in their openings floods.
+ticks, not the sources. Its callers, both built: the expansion choice
+(`computer-ai-towns.md` 2.13) and the move hook `ai_prepare_moving_to` for every ground move of a
+unit with AI within its ground group (`computer-ai-towns.md` 3.8; `ai_refuses_move`,
+`ai/units.rs`). The melee openings never flood; a later move does, and four audit captures
+matched only once it did. The transport fetch a failed query leads to is not built.
 
 ### 2.5 Counters and cursors
 
@@ -229,8 +246,9 @@ the reader's local arrays hold 24)*.
 countdown: built at map initialisation (`map-init.md` 3.11) and recounted every 451
 frames (`gathering.md` 2.5). The AI reads the centre, mineral field and geyser counts, mineral
 amount and the flags byte (+7): bit 0x1 occupied, rewritten by every recount, and bit 0x2
-**reserved**, set by the expansion choice and `allies_watch` on the area they claim and cleared
-only when the claiming town is recycled; "free" is `(flags & 3) == 0`, and a reservation hides
+**reserved** (`ResourceArea::reserved`, compared), set by the expansion choice
+(`computer-ai-towns.md` 2.13) and `allies_watch` (not built) on the area they claim and cleared
+only when the claiming town is recycled (the engine does not clear it there yet, section 10); "free" is `(flags & 3) == 0`, and a reservation hides
 the area from every computer. No code references bytes +0x10 to +0x2F; they stay 0. The engine
 keeps the table only in a game with a computer (`AreaTable`); each resource's area byte is kept
 in every game.
@@ -239,8 +257,8 @@ in every game.
 
 - **AI pointer** (+0x134 / +0x1C8), 2.1.
 - **AI-used byte** of a resource (+0xD9 / +0x139): set by a computer worker's Harvest
-  (`computer-ai-towns.md` 3.5), cleared on every resource by a town's recycling, which is not
-  built; a new unit starts at 0.
+  (`computer-ai-towns.md` 3.5), cleared on every resource by a town's recycling
+  (`computer-ai-towns.md` 3.10); a new unit starts at 0.
 - **Target-ignore flag** (status 0x80): cleared on every active unit by 4.4.
 - **Strength** (air +0x138, ground +0x13A / +0x1D0, +0x1D2), already kept for every unit
   (`crate::unit::strength`).
@@ -319,8 +337,9 @@ A Use Map Settings game starts no script: a computer runs only what its map's Ru
 triggers start. Flag 0x20 is set on all eight players whatever their type, and turns many AI
 paths to their campaign form; only those a UMS game's first steps reach are built (8).
 
-**Use Map Settings alliances.** Every computer is allied for victory (2) with every other
-computer, whatever their forces (`ai-5105`; the writer was not read, `start/ums.rs`).
+**Alliances.** At game start every computer is allied for victory (2) with every other
+computer, whatever their forces, in melee as in Use Map Settings (`start.rs`; witnessed by
+`ai-5105`, `aiaudit-2317` and `2324`; the game's writer was not read).
 
 ## 4. The frame step
 
@@ -385,7 +404,8 @@ for each active unit: status &= ~0x80
 
 A tick every 301 frames from the 16th call; the clear on every seventh tick, or the first tick
 after a request. `R` is set by `request_ai_target_ignore_reset` (from
-`order_open_door`) and `..._for_building` (a dying building). Only the AI sets
+`order_open_door`) and `..._for_building`, which the death of a building requests
+(`death.rs`; witnessed by `aiaudit-4457`'s counters). Only the AI sets
 status 0x80, so the engine runs the reset only with AI state.
 
 ### 4.5 The spending turn
@@ -473,6 +493,7 @@ The built ones, and those built in part:
 | 01 | notowns_jump | u j | all count 0: jump |
 | 02 | wait | w | wait |
 | 03 | start_town | | `computer-ai-towns.md` 1.1; failing, stop |
+| 05 | expand | b j | the town count ≤ b: `ai_script_try_expand` with mode b, `computer-ai-towns.md` 2.13 |
 | 06 | build | b u b | town; count ≤ 30: a town request, kind 0 |
 | 07 | upgrade | b w b | town; level ≤ 3 and id < 61: a kind 1 request |
 | 08 | tech | w b | town; id < 44: a kind 2 request, count 1 |
@@ -520,8 +541,7 @@ The built ones, and those built in part:
 | 71+ | | | free the script |
 
 **Not built**, with the game's behaviour as read: 04 `start_areatown` (a town of the player's
-units in the area, at its first town hall); 05 `expand` b j (`ai_script_try_expand`
-while the towns number b or fewer); 0D `attack_prepare` and 0E `attack_do`
+units in the area, at its first town hall); 0D `attack_prepare` and 0E `attack_do`
 (`ai_attack_prepare(p, cx, cy, 1, 0)`; `attack_do` blocks (1) on 0); 10
 `capt_expand` (town; `propagate_ai_town_region_coverage(p, 0)`); 11
 `build_bunkers`, 12 `wait_bunkers`, 34 `build_turrets`, 35 `wait_turrets` (
@@ -711,7 +731,9 @@ state 6:    update strength; update target
                                     : needed_ground = max(needed_ground, 1000)
             no target: state (flag20(p) and no worker or building of p there) ? 0 : 5
             else if no worker or building of p there: abandon if overwhelmed
-states 3, 7 and 1, 2, 8, 9: not built
+state 3:    request reinforcements
+state 7:    send reinforcements
+states 1, 2, 8, 9: not built
 ```
 
 The state-6 floor goes to the air need for a walkable region as read (twice in the disassembly);
@@ -722,7 +744,8 @@ air and ground strength into `all`, and into `local` those standing in the regio
 wrapping). Under flag 0x20 the game also walks the border query 0x100 pixels around the
 region's centre (ccumulate_ai_region_friendly_strength): every unit of the player
 standing in the region and not in a bunker adds its strengths to both, workers and buildings
-included, and the region's military a second time (not built). Then each enemy
+included, so the region's military counts a second time (built, `ai_region_friendly_strength`
+in `ai/reinforce.rs`). Then each enemy
 strength `e` (u32), plus `e >> 1` unless flag 0x20, raises the matching need when greater
 (stored as u16); a non-zero max region strength need caps both.
 
@@ -743,22 +766,27 @@ above 1000, 6 above 200, 2 above 2, else to 0.
 **Abandon if overwhelmed**: nothing while local strengths cover the needs; a melee
 region whose first military unit is a Firebat or Zergling holds. Otherwise state 3, or 0 from
 states 1, 2, 8, 9 (and under flag 0x20 when the player has a worker or building in or next to
-it, not built), and its military moves to the regions they stand in (not built). A melee enemy
+it: built), and its military moves to the regions they stand in (not built, reported). A melee enemy
 scout in a state-6 region with no worker or building of the player's puts it in state 3, priority
 add 10, flag 0x01 cleared.
 
-**States 3 and 7**, read but not built. State 3 (`step_ai_region_request_reinforcements`):
+**States 3 and 7** (`ai/reinforce.rs`), built for a region without military or guards: the
+helpers that move them report themselves. State 3 (`step_ai_region_request_reinforcements`):
 strength and target; without a target and flag 0x40, decay; unless a neighbour is
 already in state 7 for it, one neighbour (ground ones if walkable, else the available ones) goes
 to state 7 for this region: of those without a target, in state 0, 4 or 5 (not 0 under flag
 0x20) and with a safe route from the newest town's region (`ai_path_between_regions_is_safe`:
 no interior route region in state 3, with a target or unsafe), the runner-up by
 tile count, or the best when there is none (the best is never demoted to runner-up). Its own
-state does not change. State 7 (`step_ai_region_send_reinforcements`): with a
-non-critter target, state 6; otherwise it waits up to 10 steps unless its local strengths
-already cover the target's needs; then the target goes to state 6 with timer 5 and takes its
-detector if it has none, its military, and every guard-AI unit of the player standing in the
-target within 0x100 of its centre, and the region returns to 5.
+state does not change. State 7 (`step_ai_region_send_reinforcements`): an unsafe
+region (flag 0x20) first tries the abandon rule above; its defence priority add becomes 50 when
+neither it nor the target has a target; with a non-critter target, state 6; otherwise it waits up
+to 10 steps unless its local strengths already cover the target's needs; then the target goes to
+state 6 and takes the region's detector if it has none, its military, and every guard-AI unit of
+the player standing in the target within 0x100 of its centre; the region returns to 5 and the
+target's timer is 5. With military in the region ("moving an AI region's military to the region
+it reinforces") or guards standing in the target (`reassign_guard_ai_unit_to_region`), the move
+is reported and not made.
 
 ### 6.7 Removal of a unit from every region
 
@@ -809,49 +837,56 @@ name of 5.4).
   flag-0x20 town adding a building).
 - **The frame step**: `update_ai_player_strength_flags_and_attacks` (from 360 s);
   `ai_target_expansion` (once armed).
-- **Regions**: "an AI region asking for reinforcements" (state 3), "an AI region sending
-  reinforcements" (7), "an AI region defending or attacking" (1, 2, 8, 9), "an abandoned AI
-  region's military", "a campaign AI abandoning a region", "a campaign AI region's friendly
-  strength", "ordering an AI region's military at its target", "scoring a loaded transport as an
-  AI target".
+- **Regions**: "an AI region defending or attacking" (states 1, 2, 8, 9), "an abandoned AI
+  region's military", "moving an AI region's military to the region it reinforces" and
+  `reassign_guard_ai_unit_to_region` (state 7 with military or guards), "ordering an AI region's
+  military at its target", "scoring a loaded transport as an AI target".
 - **Spending**: `step_guard_ai` (a player with guard AI); "ai_train_military with defence
   lists"; "an AI's transports and observers" (Terran or Protoss without `transports_off`);
-  `ai_town_transfer_workers`; "an AI town's bunkers or turrets"; "an AI town's upgrade or tech
-  request"; "an upgrade or tech request's cost"; "an AI's supply with a disabled unit"; "a rich
-  AI producer's request"; "an AI upgrade, tech, add-on or special request"; "an AI producer's
-  default army"; `has_reachable_unassigned_guard_ai`; "an AI request with prerequisites"; "an AI
-  morph from another unit"; "placing an AI bunker or turret"; "a town hall position without a
-  resource area"; `start_ai_expansion_script_for_town` (a trigger while `panic` is set);
-  "ai_place_building for an add-on".
+  "an AI town's bunkers or turrets"; "an AI town's upgrade or tech request"; "an upgrade or tech
+  request's cost"; "an AI's supply with a disabled unit"; "a rich AI producer's request"; "an AI
+  upgrade, tech, add-on or special request"; "an AI producer's default army";
+  `has_reachable_unassigned_guard_ai`; "an AI request with prerequisites"; "an AI morph from
+  another unit"; "placing an AI bunker or turret"; "a town hall position without a resource
+  area"; `start_ai_expansion_script_for_town` (a trigger while `panic` is set); "ai_place_building
+  for an add-on".
 - **Unit AI**: "a computer Medic's AI", `cache_ai_medic`, `unit_ai_military`,
-  `add_trained_nonworker_ai`, `remove_military_ai_from_region`,
-  `ai_town_try_migrate_and_recycle`, "a damaged computer machine seeking an SCV", "a computer
-  Siege Tank's mode", "a computer unit burrowing", "a computer unit's cloak", "a computer
-  Overlord unloading", "a computer unit's special ability", "an AI SCV repairing", "an AI SCV
-  repairing a unit that follows it", "an AI detector's region", "assigning an AI detector", "an
-  AI unit fetching a transport", "a computer Comsat or Nuclear Silo", "an AI town's bunker or
-  turret guard request", "an AI unit's burrowed preamble" (activation), `give_ai` (a unit given
-  to a computer).
+  `add_trained_nonworker_ai`, `remove_military_ai_from_region`, "an AI town's units migrating"
+  (`ai_town_try_migrate_and_recycle` with another town to take them), "a damaged computer machine
+  seeking an SCV", "a computer Siege Tank's mode", "a computer unit burrowing", "a computer
+  unit's cloak", "a computer Overlord unloading", "a computer unit's special ability", "an AI
+  detector's region", "assigning an AI detector", "an AI unit fetching a transport", "a computer
+  Comsat or Nuclear Silo", "an AI town's bunker or turret guard request", "an AI unit's burrowed
+  preamble" (`do_next_queued_order` for a burrowed unit with AI and a queue), `give_ai` (a unit
+  given to a computer).
 - **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that
   never waits", "an AI script's error path", "an AI opcode in a game without AI data".
 
-**Not built and not reported.** These computer-only branches of engine code that other specs
-own run as for a human, with no mark; no capture yet reaches them:
+**Built in part, and reporting.** The branches of the unit code that other specs own, where a
+computer's unit or a unit with AI differs; each marks the game inexact by name when a computer
+takes it, and the rest runs as for a human:
 
-- `unit_was_hit` for a victim with AI (`weapons.md` 1.10 steps 3 and 8) and
-  `ai_unit_was_hit`, which also writes the request stamp; a missed hit's reaction
-  on a computer target;
-- `ai_update_attack_target` and `ai_should_ignore_target` in
-  acquisition (`combat-orders.md`), and the computer forms of `retaliate_against_previous_attacker`
-  and `update_attack_target`;
-- `ai_focus_disabled`'s search for computer units to alert (`orders.md` 1.5 step 2), and
-  `update_ai_air_focus_for_unit` with the AI spell flags (+0xD6) at each gate (step 5);
-- `ai_unit_has_assignment_blocking_state` at `start_town`, taken as false: the game
-  keeps out an incomplete unit or one in order 0x6A or 0x96 (`computer-ai-towns.md` 1.1);
-- the reachability flood of a computer unit's move within its ground group past its region's
-  neighbours (`computer-ai-towns.md` 3.8), which writes the cache of 2.4;
-- the unaffordable military request under flag 0x20, which the game keeps and the engine
-  discards (`computer-ai-towns.md` 2.9).
+- `unit_was_hit` for a computer victim ("ai_unit_was_hit"; `weapons.md` 1.10 steps 3 and 8), the
+  same on a miss ("ai_unit_was_hit on a miss"), and from a disabled unit
+  ("ai_unit_was_hit from a disabled unit": `ai_focus_disabled`'s search alerts a unit with AI that
+  is an enemy within 0x280 of a locked down, maelstrommed or webbed unit; `orders.md` 1.5 step 2);
+  `ai_unit_was_hit` also writes the request stamp;
+- "a computer unit retaliating" and "ai_update_attack_target" (`ai_update_attack_target`
+   and `ai_should_ignore_target` in acquisition, `combat-orders.md`);
+- "update_ai_air_focus_for_unit", only for a computer's unit under four acid spores or more or an
+  Interceptor, as read;
+- a computer's Carrier ("a computer Carrier's idle order") and Reaver ("a computer Reaver's idle
+  order"), its Nuclear Silo ("a computer Nuclear Silo"), its SCV's repair order ("a computer SCV's
+  repair"), a transport's unload ("a computer transport's failed unload", "a computer transport's
+  early unload") and a unit it parasited ("a computer's parasited unit").
+
+**Built, with no mark.** The Arbiter whose AI pointer is set attacks nothing (`combat.rs`),
+and a Shield Battery refuses a target with AI in 0x42 or 0x60 or with 0x42 queued
+first (`can_shield_battery_recharge`); both are the game's own tests of the AI
+pointer. **Taken as false:** `ai_unit_has_assignment_blocking_state` at `start_town`
+keeps out an incomplete unit or one in order 0x6A or 0x96 (`computer-ai-towns.md` 1.1); the
+unaffordable military request under flag 0x20, which the game keeps and the engine discards
+(`computer-ai-towns.md` 2.9).
 
 ## 9. Corrections to `docs/scoping-ai-ums.md`
 
@@ -881,12 +916,17 @@ Section 2 of the scoping was written before these readings; its text is correcte
 - Which game templates carry a restriction byte other than 1 or 3 and so skip the melee scripts
   in a game that does not use map settings.
 - The setter of region flag 0x20 and of player flag 0x4.
-- The writer of the Use Map Settings computers' alliance of 2 (witnessed, not read).
+- The writer of the computers' alliance of 2 with each other, in melee and Use Map Settings
+  (witnessed, not read).
 - Whether the choke list's 24-entry reader arrays (`select_ai_choke_region_needing_defense`)
   ever see more than 24 chokes; the engine keeps 64.
 - `ai_target_expansion` past its first test, `find_enemy_expansion_attack_regions`,
   `set_ai_attack_region`, and states 1, 2, 8, 9 of the region step.
 - The reachability cache's sources are never reset by a game's start; taken as 0, as in a fresh
   process.
-- The oracle's decoding of the resource area table keeps only the occupied bit of the flags
-  byte; the reservation bit (2.6) is not compared until expansion is built.
+- **A worker's gathering flag 0x800000 at an AI build order.** `aiaudit-2840` (Protoss) and
+  `aiaudit-4457` (Terran), both ShieldBattery playback, diverge at frames 1200 and 1259: the game
+  keeps the flag set through the 0x97 reset that precedes an AI build order (0x1F or 0x1E), the
+  engine clears it. A dense capture (`ai2840-f1100`, every second frame) places the change
+  between frames 1172 and 1174. Not explained yet; the other 25 compared audit captures do not
+  reach it.
