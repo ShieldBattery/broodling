@@ -301,12 +301,52 @@ impl Game {
         self.acquire_auto_attack_target(unit, ATTACK_MOVE);
     }
 
-    /// Attack Unit (0x0A), gated.
+    /// Attack Unit (0x0A), gated: a computer's unit not attacking a building
+    /// first lets a guard away from home go back (`ai_try_return_home(unit, 0)`), which ends
+    /// the turn; a unit with AI in reach of its target may stim.
     pub(crate) fn order_attack_unit(&mut self, unit: Slot) {
+        if self.is_computer(self.units[unit].player) {
+            let t = self.units[unit].order_target.unit;
+            if (t.is_none() || !self.unit_is_building(t)) && self.ai_return_home(unit) {
+                return;
+            }
+        }
         self.update_attack_target(unit);
         if self.update_attack_target_movement(unit) {
+            if self.unit_ai(unit) != crate::ai::UnitAi::None {
+                self.try_ai_stim(unit);
+            }
             self.do_attack(unit);
         }
+    }
+
+    /// `try_ai_stim_against_order_target`: a Marine or Firebat with no speed
+    /// boost and at least half its hit points stims against a target of at least 100 health
+    /// that can hit it, once it is in range, if Stim Packs is usable.
+    fn try_ai_stim(&mut self, unit: Slot) {
+        let u = &self.units[unit];
+        let t = u.order_target.unit;
+        if !matches!(u.unit_id.0, 0x00 | 0x20) || t.is_none() {
+            return;
+        }
+        let boost = i32::from(u.stim_timer != 0)
+            + i32::from(u.status_flags & status::SPEED_UPGRADE != 0)
+            - i32::from(u.ensnare_timer != 0);
+        if boost > 0 {
+            return;
+        }
+        use crate::unit::strength::{current_health, hp_displayed, max_hp_displayed};
+        if (hp_displayed(u) as i32) < (max_hp_displayed(self, u) as i32) / 2 {
+            return;
+        }
+        if !self.can_attack_unit(t, unit, true)
+            || !self.target_in_current_weapon_range(unit, t)
+            || !self.check_tech_use_requirements(0, self.units[unit].player, unit)
+            || current_health(&self.units[t]) < 100
+        {
+            return;
+        }
+        self.try_activate_stim(unit);
     }
 
     /// `update_attack_target(unit)`: a unit with AI keeps a friendly target and

@@ -135,19 +135,24 @@ impl Game {
     pub(crate) fn command_stim(&mut self, player: u8) {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
-            if !self.check_tech_use_requirements(0, player, unit) {
-                continue;
+            if self.check_tech_use_requirements(0, player, unit) {
+                self.try_activate_stim(unit);
             }
-            if self.units[unit].flingy.hp <= 0xa00 {
-                continue;
-            }
-            // The sound: `rand_between_synced`, a single draw (source 0x1F).
-            self.rng.draw();
-            self.damage_unit(unit, 0xa00, crate::list::Slot::NONE, 0xff, true);
-            if self.units[unit].stim_timer < 37 {
-                self.units[unit].stim_timer = 37;
-                self.update_unit_speed(unit);
-            }
+        }
+    }
+
+    /// `try_activate_stim`: above 10 hit points, the sound's draw, 10 damage and
+    /// at least 37 frames of stim.
+    pub(crate) fn try_activate_stim(&mut self, unit: crate::list::Slot) {
+        if self.units[unit].flingy.hp <= 0xa00 {
+            return;
+        }
+        // The sound: `rand_between_synced`, a single draw (source 0x1F).
+        self.rng.draw();
+        self.damage_unit(unit, 0xa00, crate::list::Slot::NONE, 0xff, true);
+        if self.units[unit].stim_timer < 37 {
+            self.units[unit].stim_timer = 37;
+            self.update_unit_speed(unit);
         }
     }
 

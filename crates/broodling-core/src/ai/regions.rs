@@ -180,7 +180,7 @@ impl Game {
         units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x8 != 0
     }
 
-    pub(super) fn unit_is_building(&self, u: Slot) -> bool {
+    pub(crate) fn unit_is_building(&self, u: Slot) -> bool {
         units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x1 != 0
     }
 

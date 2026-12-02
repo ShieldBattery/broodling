@@ -392,9 +392,14 @@ left is the Photon Cannons' order timers (Tower Guard, not built on this branch)
 "Begin next" is `unit_begin_next_queued_or_idle_order` (`orders.md` 1.4). Facing writes go
 through `flingy_set_facing_target`, which stores only on change.
 
-**Attack Unit (0x0A)**, `order_attack_unit`, gated. (Computer: return-home check.)
-`update_attack_target`; `unit_update_attack_target_movement`; if it returned true,
-(computer stim) `do_attack(unit, 5)`.
+**Attack Unit (0x0A)**, `order_attack_unit`, gated. A computer's unit whose order
+target is not a building (or that has none) first runs `ai_try_return_home(unit, 0)`
+(`computer-ai-guards.md` 7): a guard off home takes Computer Return and the body ends.
+`update_attack_target`; `unit_update_attack_target_movement`; if it returned true, a unit with
+AI may stim (`try_ai_stim_against_order_target`: a Marine or Firebat with a target,
+no speed boost, displayed hit points at least half its maximum, the target able to hit it and in
+its current weapon range, Stim Packs usable and the target's health at least 100:
+`try_activate_stim`, its sound's draw included), then `do_attack(unit, 5)`.
 
 **Attack Fixed Range (0x0B)**, (unnamed), gated (Lurker's attack order). Witnessed: Lurkers from TvZ
 frame 14080 (`tvz-long`); the Lurker's facing writes below are the byte at +0x39 only,
