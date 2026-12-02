@@ -302,17 +302,13 @@ impl Game {
     }
 
     /// AI Patrol (0x9F; `order_ai_patrol`), gated, the Overlord's computer idle
-    /// order. A detector is assigned only once the AI has asked for detection.
+    /// order: a detector follows its region (state 1); one without a region patrols (state 2),
+    /// taking a region that wants a detector once the AI has prepared an attack.
     pub(crate) fn order_ai_patrol(&mut self, u: Slot) {
         if self.units[u].order_timer != 0 {
             return;
         }
         self.units[u].order_timer = 15;
-        let p = usize::from(self.units[u].player);
-        let wants_detector = self
-            .ai
-            .as_deref()
-            .is_some_and(|a| p < 8 && a.players[p].flags & 0x100 != 0);
         match self.units[u].order_state {
             0 => {
                 let t = self.units[u].order_target.unit;
@@ -322,17 +318,17 @@ impl Game {
                     self.set_unit_move_target_position(u, pos);
                     return;
                 }
-                if self.ai_detector_region(u).is_some() || wants_detector {
-                    self.ai_unbuilt("an AI detector's region");
-                    self.units[u].order_state = 1;
-                } else {
-                    self.units[u].order_state = 2;
+                let has = self.update_ai_region_detector(u) || self.assign_ai_region_detector(u);
+                self.units[u].order_state = if has { 1 } else { 2 };
+            }
+            1 => {
+                if !self.update_ai_region_detector(u) {
+                    self.units[u].order_state = 0;
                 }
             }
-            1 => self.ai_unbuilt("an AI detector's region"),
             2 => {
-                if wants_detector {
-                    self.ai_unbuilt("assigning an AI detector");
+                if self.assign_ai_region_detector(u) {
+                    self.units[u].order_state = 1;
                 } else if self.at_move_target(u) {
                     let to = self.choose_ai_patrol_target(u);
                     self.set_unit_move_target_position(u, to);
@@ -342,14 +338,63 @@ impl Game {
         }
     }
 
-    /// The region whose detector the unit is, if any.
-    fn ai_detector_region(&self, u: Slot) -> Option<u16> {
+    /// Whether a region in state 1, 2, 7, 8 or 9 is the unit's to detect for.
+    fn detector_state(state: u8) -> bool {
+        matches!(state, 1 | 2 | 7..=9)
+    }
+
+    /// `update_ai_region_detector_assignment(unit)`: the first region the unit is
+    /// detector of; in a detecting state the unit stops within 0x160 of its centre or moves
+    /// there, else it leaves the region and stops where it is. False with no such region.
+    fn update_ai_region_detector(&mut self, u: Slot) -> bool {
         let p = self.units[u].player;
-        let ai = self.ai.as_deref()?;
-        if p >= 8 {
-            return None;
+        let Some(ai) = self.ai.as_deref() else {
+            return false;
+        };
+        if usize::from(p) >= super::PLAYERS {
+            return false;
         }
-        (1..ai.region_count).find(|&r| ai.region(p, r).detector == u)
+        let Some(r) = (1..ai.region_count).find(|&r| ai.region(p, r).detector == u) else {
+            return false;
+        };
+        if !Self::detector_state(ai.region(p, r).state) {
+            self.ai_mut().region_mut(p, r).detector = Slot::NONE;
+            let at = self.unit_pos(u);
+            self.set_unit_move_target_position(u, at);
+            return false;
+        }
+        let c = self.region_centre(r);
+        if self.position_in_range(u, 0x160, c) {
+            self.stop_moving_and_reset_target_waypoint(u);
+        } else {
+            self.set_unit_move_target_position(u, c);
+        }
+        true
+    }
+
+    /// `assign_detector_to_ai_region(unit)`: once the player has prepared an
+    /// attack, the first region with military in a detecting state and no detector takes the
+    /// unit, which moves to its centre.
+    fn assign_ai_region_detector(&mut self, u: Slot) -> bool {
+        let p = self.units[u].player;
+        let Some(ai) = self.ai.as_deref() else {
+            return false;
+        };
+        if usize::from(p) >= super::PLAYERS
+            || ai.players[usize::from(p)].flags & super::flag::ATTACK_PREPARED == 0
+        {
+            return false;
+        }
+        let Some(r) = (1..ai.region_count).find(|&r| {
+            let reg = ai.region(p, r);
+            reg.military != super::NONE && Self::detector_state(reg.state) && reg.detector.is_none()
+        }) else {
+            return false;
+        };
+        self.ai_mut().region_mut(p, r).detector = u;
+        let c = self.region_centre(r);
+        self.set_unit_move_target_position(u, c);
+        true
     }
 
     /// `choose_ai_patrol_target_position`: a neighbour of the unit's region in
