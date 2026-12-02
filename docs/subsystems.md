@@ -459,10 +459,11 @@ corpus).
   alliances; the first minute of a computer's game: the melee scripts' openings, towns, worker
   AI and mining, spending and requests, region activation and the region step, and building
   placement; and the first army: defence training, the military AI and its orders, the AI attack
-  and harass moves, `capt_expand`, the reactions to damage, and the 360-second strength update
-  up to the attack it would prepare. Not built, and reported by name where a game reaches it:
-  attack waves (`attack_prepare`), spells and special abilities, guard AI (`place_guard`, Guard
-  Post), upgrade and tech requests, bunkers and turrets, transports. The soak ranks them
+  and harass moves, `capt_expand`, the reactions to damage, guard AI with its orders (AI Guard,
+  Computer Return) and opcodes, and the 360-second strength update up to the attack it would
+  prepare. Not built, and reported by name where a game reaches it: attack waves
+  (`attack_prepare`), spells and special abilities, upgrade and tech requests, bunkers and
+  turrets, transports. The soak ranks them
   (`docs/soak.md`).
 - **Open**: the corpus audit (`docs/audit.md`) holds the computer games against the real game.
   Against the engine of the first-army landing, 1686 of 1815 matched to their end and the rest
