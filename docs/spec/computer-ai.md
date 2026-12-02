@@ -65,8 +65,9 @@ acts only through the step and the hooks in the unit code.
 
 The AI exists in two parts. The **script pool** is in every game, because a trigger may run a
 script for any player (`map-settings.md` 6). **Everything else** (`AiState`) exists only when a
-slot of 0 to 7 is a computer (type 1); a human-only game pays one discriminant for it and runs
-none of it. Slot type 5 ("computer controlled") is refused at start: the AI starts nothing for
+slot of 0 to 7 is a computer (type 1) at start, and stays when the last computer is eliminated
+(type 0x0B, `death.md`), as the game's memory does (`aud-4196-f9238`); a human-only game pays one
+discriminant for it and runs none of it. Slot type 5 ("computer controlled") is refused at start: the AI starts nothing for
 it and nothing says what else the game does with one. A live game (`LiveGame::start`) refuses a
 computer player by name (`StartError::LiveComputer`).
 

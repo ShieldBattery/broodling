@@ -323,7 +323,13 @@ pub(super) fn read(
     let dump = p.dump;
     let towns = Storage::new(dump, "ai_town_pool_storage", TOWN)?;
     let scripts = scripts(dump, &towns)?;
-    if !players.iter().take(PLAYERS).any(|q| q.player_type == 1) {
+    // The engine keeps the AI of a game that had a computer, as the game keeps its memory: a
+    // computer eliminated is a left computer (0x0B), and its AI state stays.
+    if !players
+        .iter()
+        .take(PLAYERS)
+        .any(|q| matches!(q.player_type, 0x01 | 0x0b))
+    {
         return Ok(AiSnap {
             scripts,
             state: None,
