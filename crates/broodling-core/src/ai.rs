@@ -28,6 +28,7 @@ pub mod pool;
 mod prepare;
 mod regions;
 mod reinforce;
+mod rush;
 pub mod scripts;
 mod spell_targets;
 mod spells;

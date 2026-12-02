@@ -410,6 +410,15 @@ impl Game {
                 }
                 Flow::Next
             }
+            0x49 => {
+                // rush: a staged attack on a weak enough enemy goes on; otherwise jump.
+                let b = cur.u8()?;
+                let t = cur.u16()?;
+                if !self.ai_rush(p, b, rec.center) {
+                    cur.pos = u32::from(t);
+                }
+                Flow::Next
+            }
             0x4a => {
                 cur.u16()?;
                 Flow::Next
