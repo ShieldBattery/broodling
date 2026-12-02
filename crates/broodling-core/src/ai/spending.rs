@@ -74,13 +74,18 @@ impl Game {
         a.gas_available = a.gas_available.wrapping_sub(owed.1);
     }
 
-    /// `get_player_unit_type_supply_available` for the race's worker, in half supply.
+    /// `get_player_unit_type_supply_available` for the race's worker, in half supply; under Food
+    /// for Thought the maximum stands for what is provided (`cheats.md` 2).
     fn ai_supply_available(&self, p: usize) -> u32 {
         let Some(r) = self.ai_race(p) else {
             return 0;
         };
         let pl = &self.players;
-        let provided = pl.completed.supply[r][p].min(pl.supply_max[r][p]);
+        let provided = if self.cheat(crate::cheats::bit::FOOD_FOR_THOUGHT) {
+            pl.supply_max[r][p]
+        } else {
+            pl.completed.supply[r][p].min(pl.supply_max[r][p])
+        };
         (provided as u32).wrapping_sub(pl.all.supply[r][p] as u32)
     }
 

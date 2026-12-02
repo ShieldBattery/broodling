@@ -3,7 +3,11 @@
 What the cheat codes do to synced state. Read from the 64-bit 1.23.10g (build 13515) executable.
 **Witnessed** by seven scenario replays (`docs/scenarios.md`): `cheat-grants`, `cheat-cwal`,
 `cheat-gathering`, `cheat-requirements`, `cheat-vision`, `cheat-results` and `cheat-power`, each
-matching its capture.
+matching its capture; and by two corpus games against computers, sparsely to their end:
+`cheat-corpus-2000` (Operation CWAL, Show Me the Money, Food for Thought, whose effect on the
+computer's spending it found) and `cheat-corpus-3566` (Medieval Man, Something for Nothing and
+There Is No Cow Level). Of the 63 corpus replays that send a cheat, 33 now play to their end
+with nothing unbuilt reached and 30 go on to stop in the computer AI.
 
 ## 1. The word
 
@@ -47,7 +51,7 @@ No cheat draws from the game's generator.
 | 0x800 | The Gathering | `unit_has_insufficient_energy`, `unit_spend_energy`, and the inline tests of `start_cloaking`, `order_cast_spell` and `prepare_targeted_tech_cast` | energy is never too little and never spent: casts, Recall, Scanner Sweep, cloaking and its upkeep, heals, and a Shield Battery's recharge |
 | 0x1000 | Medieval Man | `check_tech_use_requirements`, `check_tech_research_requirements`, op 0xFF0F of the generic interpreter, op 0xFF25 of the units interpreter (`production.md` 1.2) | every tech counts as available and researched, so a tech can be used without research and none can be researched |
 | 0x2000 | Modify the Phase Variance | `check_unit_requirements` only | a unit type op counts one more of the type, and 0xFF04 "has add-on" passes; the type's availability is still required |
-| 0x20000 | Food for Thought | `get_player_unit_type_supply_available` | the available supply is the maximum less the used, whatever is provided |
+| 0x20000 | Food for Thought | `get_player_unit_type_supply_available`, for players and for the computer AI's spending alike | the available supply is the maximum less the used, whatever is provided |
 | 0x40, 0x80, 0x100 | Game Over Man, There Is No Cow Level, Staying Alive | `update_trigger_victory_states`, outside multiplayer, at each trigger run that ran a trigger | the **local** player's state (`local_player_id`, slot 0 in stock playback): 0x80 gives 3, else 0x40 gives 2; then with 0x100 a state of 2 or more becomes 0. The rest of the resolution follows (`death.md` 1.10), so a victory there gives every other active player still at 0 a defeat |
 
 0x200 Ophelia and 0x20000000 Noglues are interface only; 0x100000 has no reader. Nothing else
