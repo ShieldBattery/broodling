@@ -131,7 +131,8 @@ impl Game {
         };
         self.issue_immediate_order_without_target(unit, first);
         if rf & POWERUP != 0 {
-            // The powerup's home position (+0x128) is not kept yet.
+            // The powerup's home: where it was completed.
+            self.units[unit].powerup.origin = self.unit_pos(unit);
             let idle = OrderId(units::HUMAN_AI_IDLE[id.index()]);
             self.issue_immediate_order_without_target(unit, idle);
         }

@@ -483,7 +483,7 @@ impl Game {
 
     /// `remove_worker_cargo_overlays`: the first cargo shadow (0x195..=0x1A2),
     /// then the first cargo image (0x188..=0x194, else 0x3BE..=0x3BF), each freed.
-    fn remove_cargo_overlays(&mut self, w: Slot) {
+    pub(super) fn remove_cargo_overlays(&mut self, w: Slot) {
         let sprite = self.units[w].flingy.sprite;
         let find = |g: &Self, lo: u16, hi: u16| {
             g.sprite_images(sprite)

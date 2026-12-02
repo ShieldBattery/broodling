@@ -38,14 +38,13 @@ impl Game {
     /// position to the players its mask names.
     pub(crate) fn reveal_unit_area(&mut self, unit: Slot) {
         let u = &self.units[unit];
-        // Flag carriers do not exist in melee.
         let Some(mask) = reveal_mask(
             u.unit_id,
             u.order,
             u.player,
             u.parasites,
             &self.players.shared_vision,
-            false,
+            self.carries_flag_or_transports_one(unit),
         ) else {
             return;
         };

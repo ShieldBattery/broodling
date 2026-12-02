@@ -487,8 +487,8 @@ not count as a match. The tests print the current numbers; these are from 1 Dece
 - **Rung 1:** unit tests beside the code, against values read from the binary.
 - **Rung 2:** `tests/frame0.rs` and `tests/early_steps.rs` over the captures enrolled for them
   (17 and 11), legacy pre-1.18 games among them.
-- **Rung 3:** one scenario, `lockdown` (`docs/scenarios.md`), matching its capture to the end.
-  Before it, captures of real games, dense windows around one behaviour (the `-fNNNN`
+- **Rung 3:** 29 scenarios (`docs/scenarios.md`), each matching its capture to the end.
+  Before them, captures of real games, dense windows around one behaviour (the `-fNNNN`
   captures), served instead.
 - **Rung 4:** `tests/round_trip.rs` imports every dump of every capture and compares it with
   itself: zero differences (11207 dumps in 69 captures), so the import and the comparison cover

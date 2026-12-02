@@ -544,6 +544,75 @@ ghost's dot is read from its +0x128 as a lone sprite pointer.
 `link_building_to_addon` would hand a silo's missile to the new owner, but tests the wrong unit
 (`construction.md` 1.6.3): a missile keeps its owner when its silo is taken over.
 
+### 1.13 Powerups and capture the flag
+
+A powerup is a type with units.dat flag 0x800 (`unit_is_single_entity_type`): the
+Uraj and Khalis crystals (0x80, 0x81), the Flag (0xD7), the Young Chrysalis, Psi Emitter, Data
+Disc and Khaydarin crystal (0xD8 to 0xDB), and the mineral chunks and gas containers (0xDC to
+0xE3, not invincible). Each idles on Powerup (0x61). Its home (+0x128) is its position when it is
+completed (`finish_unit_post`, which issues 0x61 again after the player kind's idle order); its
+carrier is +0x130. A worker's +0x144 holds 4 while it carries one, its +0x108 the powerup.
+
+| Order | Unit | Function | Address | Class |
+|---|---|---|---|---|
+| 0x61 Powerup | a powerup | `order_powerup` | | gated; every frame while hidden |
+| 0x11 (flag dropped) | Flag | `order_power_up_unknown` | | gated; every frame while hidden |
+| 0x99 CTF COP Init | flag beacon | `order_ctf_cop_init` | | gated |
+| 0x9A CTF COP Idle | flag beacon | `order_ctf_cop_idle` | | gated |
+| 0x9B CTF COP Idle 2 | flag beacon | `order_ctf_cop_idle2` | | every frame |
+
+- **Pickup** (0x61, and the start of 0x11): a hidden powerup is shown. The taker is the first
+  unit of the border query within ±0x18 of it (`find_unit_in_adjacent_square`) that
+  is a completed worker, not burrowed, not a hallucination, carrying no powerup, and for a Flag
+  not of the flag's player. None: return. A taker carrying minerals or gas loses them: the cargo
+  images go and +0x144 is 0, its resource count left as it was. Then the powerup is hidden and
+  gets 0x17, its carrier is the worker, and the worker's sprite gets the carried image above its
+  main image at (0, 0), direction index 0: 0x3BE and 0x3BF for the crystals, else the powerup's
+  id + 0xB1 (0x188 for the Flag). A player-colour image (draw function 0xE) takes the powerup's
+  player as its parameter; then image flag 0x80 and the special overlay offset. Worker +0x144 |=
+  4, +0x108 = the powerup. No draw.
+- **0x11** runs the pickup, then, whatever it did: order state 0 → 1 with
+  `remaining_build_time` 0x151 and return; else a non-zero time counts down and returns; else the
+  flag moves home and gets 0x61. A pickup inside 0x11 still writes state 1 and 0x151 onto the
+  flag, now hidden on 0x17.
+- **Drop** (`drop_powerup`), for a worker whose +0x144 is non-zero with neither
+  resource bit: the cargo images go; the point is the worker's position if its tile has some flag
+  and is not occupied (`pixel_tile_matches_flag_masks(x, y, !0, 0x08000000)`) and the powerup's
+  type fits there, else the powerup's home; `find_unit_placement_near_point` with the map's
+  bounds and no terrain fallback, which leaves the point as it is when it fails; `move_unit`;
+  0x11 for a Flag put down where the worker stood, else 0x61; carrier, +0x144 and +0x108 cleared.
+  The powerup stays hidden until its order shows it, on the hidden step of the next frame. Callers:
+  `kill_unit` first of all, `unit_death_cleanup` after the secondary order's clear,
+  `unit_changing_player` last, for a flag carrier given to the flag's player or to a slot of 8 or
+  more, and Drone Build (0x1A) after the cost is spent, which puts the powerup home again
+  (`move_unit`, its order as the drop left it) once the morph or the Extractor branch is done.
+- **`unit_remove_cargo_and_carrier_state`**, for a worker with +0x144 non-zero: the
+  cargo images go, a carried powerup is killed without its death animation, +0x144 and +0x108
+  cleared; the powerup's +0x130 and the resource count stay. Trigger Kill and Remove reach a
+  carried powerup (a location's walk takes it nested, after a transport's passengers) and, for a
+  powerup with a carrier, do this to the carrier instead of killing it.
+- **0x99**: below 600 elapsed game seconds, nothing. Then card 0xE4, then the Flag is made on the
+  beacon (`create_unit`, `show_unit`, `complete_unit_without_placement`; the Flag's direction is
+  fixed, so no draw beyond the creation's); if it cannot be made, the next run tries again. Then
+  0x9A.
+- **0x9A**: every unit of the border query over the beacon's collision box, in order: another
+  player's Flag lying there is killed without its death animation; the beacon's own player's
+  worker carrying a Flag delivers it (`unit_remove_cargo_and_carrier_state`). Allies count as
+  others. The beacon makes no new flag. Then order wait 15. The capture messages and sounds are
+  local.
+- **0x9B**: the Build command accepts it while elapsed seconds are at most 0x258, from a flag
+  beacon, checks the placement at the tile as for a landing, and issues it at the tile's centre.
+  The order checks again, invisible units included; if the spot takes the beacon it moves there
+  (collision tracking ended and begun around `move_unit`) and takes card 0xE4. Either way 0x99.
+- **Vision**: a unit carrying a Flag, a transport with one aboard, and a Flag on 0x11 reveal to
+  every player (`vision.md` 1.5), and a Flag carrier is detected by every player.
+
+The scenario `ctf` witnesses the flags' making, two pickups, a delivery, a drop by a trigger's
+Kill Unit, the return timer and the return; `powerups` witnesses 0x9B, the Drone's drop, a
+pickup by a worker carrying minerals (the Khalis Crystal's image), and the whole-map Kill Unit
+reaching a carried crystal. Not witnessed: a change of owner dropping a flag, and a location's
+Kill or Remove reaching a carried powerup.
+
 ## 2. State
 
 Per unit, written here: mine count (+0x108, Vulture family); hangar heads, counts and child links

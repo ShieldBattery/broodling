@@ -223,7 +223,7 @@ impl Game {
     fn detection_mask(&mut self, unit: Slot) -> u32 {
         let u = &self.units[unit];
         let e = &u.effects;
-        // `unit_has_revealing_status_effect`; melee has no flag carriers.
+        // `unit_has_revealing_status_effect`, and a flag carrier.
         if e.matrix_absorb != 0
             || e.lockdown != 0
             || e.maelstrom != 0
@@ -232,6 +232,7 @@ impl Game {
             || e.stasis != 0
             || e.plague != 0
             || e.acid_spore_count != 0
+            || self.carries_flag(unit)
         {
             return 0xff;
         }

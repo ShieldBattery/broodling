@@ -5,7 +5,7 @@
 //! in a game this engine runs. Their countdowns are kept exactly; each expiry and each tick of
 //! damage is a hook that marks the run inexact.
 
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::id as order;
 use crate::sprite::sprite_flags;
@@ -207,9 +207,7 @@ impl Game {
     /// `kill_unit` (orders spec 1.6.1): clear the queue, order flag 1, issue Die at
     /// the current order target's position, activate it.
     pub(crate) fn kill_unit(&mut self, unit: Slot) {
-        if self.units[unit].worker.powerup.is_some() {
-            self.mark_inexact(Inexact::Unsupported("dropping a carried powerup"));
-        }
+        self.drop_powerup(unit);
         self.clear_order_queue(unit);
         self.units[unit].order_flags |= 1;
         let target = crate::flingy::Target {

@@ -112,6 +112,24 @@ pub struct BuildingFields {
     pub silo_ready: u32,
 }
 
+/// The powerup view of the unit unions (units.dat flag 0x800; `special-units.md` 5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PowerupFields {
+    /// Where the powerup returns to (+0x128): its position when it was completed.
+    pub origin: crate::geom::Point,
+    /// The worker carrying it (+0x130); a drop clears it, a capture does not.
+    pub carrier: Slot,
+}
+
+impl Default for PowerupFields {
+    fn default() -> Self {
+        Self {
+            origin: crate::geom::Point::new(0, 0),
+            carrier: Slot::NONE,
+        }
+    }
+}
+
 /// The status effect fields `initialize_unit` zeroes as one block (`unit-timers.md` 2.1), except
 /// stim and ensnare, which [`Unit`] keeps beside the speed code that reads them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -238,6 +256,7 @@ pub struct Unit {
     pub worker: WorkerFields,
     pub resource: ResourceFields,
     pub building: BuildingFields,
+    pub powerup: PowerupFields,
     /// The command card shown (+0xD8): the type once complete, 0xE4 to 0xF4 for the special
     /// cards (`unit_set_buttons_if_allowed`).
     pub buttons: u16,
@@ -329,6 +348,7 @@ impl Default for Unit {
             worker: WorkerFields::default(),
             resource: ResourceFields::default(),
             building: BuildingFields::default(),
+            powerup: PowerupFields::default(),
             buttons: 0,
             kills: 0,
             rank: 0,

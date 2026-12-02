@@ -382,7 +382,8 @@ links (step 2 and 3 of 1.5 handle those); AI records; and hotkey tags.
    control game turns the slot type of every player 7 down to 0 sharing `p`'s team byte: computers
    0x0B, humans 0x0A.)*
 2. Capture the flag or sudden death: each live non-subunit unit of `p` is killed (a carried flag
-   is dropped instead). Not melee.
+   goes through its carrier instead, as for trigger Kill: `special-units.md` 1.13). Not melee;
+   the start refuses both conditions.
 3. Otherwise each unit of `p`'s player list, from the head, the next taken first:
    `cancel_addon_construction_and_make_unit_neutral`:
    1. An add-on under construction is cancelled (`cancel_addon_construction`).

@@ -177,6 +177,7 @@ impl Game {
             0x5b => self.order_recharge_done(unit),
             0x82 => self.order_init_arbiter(unit),
             0x96 => self.order_reset_collision(unit),
+            0x9b => self.order_ctf_cop_move(unit),
             0x97 => self.order_reset_harvest_collision(unit),
             _ => self.mark_inexact(Inexact::Order {
                 site: "every frame",
@@ -268,7 +269,9 @@ impl Game {
             0xa9 => self.order_close_door(unit),
             0xac => self.order_enable_doodad(unit),
             0xad => self.order_disable_doodad(unit),
+            0x11 => self.order_flag_dropped(unit),
             0x99 => self.order_ctf_cop_init(unit),
+            0x9a => self.order_ctf_cop_idle(unit),
             0x9c => self.order_computer_ai(unit),
             0x9f => self.order_ai_patrol(unit),
             0x6c | 0x88 => {
@@ -370,7 +373,8 @@ impl Game {
             0x53 => self.order_in_gas_building(unit),
             0x7d => self.order_nuke_launch(unit),
             0x61 => self.order_powerup(unit),
-            o @ (0x11 | 0x1d | 0x96 | 0x97) => {
+            0x11 => self.order_flag_dropped(unit),
+            o @ (0x1d | 0x96 | 0x97) => {
                 self.mark_inexact(Inexact::Order {
                     site: "hidden",
                     order: o,

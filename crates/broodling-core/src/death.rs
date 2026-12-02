@@ -7,7 +7,7 @@
 //! imported game can fill.
 
 use crate::flingy::Target;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::id as order;
 use crate::setup::player_kind;
@@ -278,9 +278,7 @@ impl Game {
             u.secondary_order_state = 0;
             u.secondary_order_target = Target::default();
         }
-        if self.units[unit].worker.powerup.is_some() {
-            self.mark_inexact(Inexact::Unsupported("dropping a carried powerup"));
-        }
+        self.drop_powerup(unit);
         self.selections.remove_everywhere(unit);
         self.count_unit(unit, -1);
         if self.units[unit].status_flags & status::COMPLETED != 0 {

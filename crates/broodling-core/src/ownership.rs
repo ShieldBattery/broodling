@@ -152,7 +152,8 @@ impl Game {
 
     /// `eliminate_defeated_player(p)`: the slot becomes a left player's (in a
     /// shared control game every slot of p's force, B8), then each of p's units, from the head of its
-    /// list, goes to player 11.
+    /// list, goes to player 11. (Under the Capture the Flag and Sudden Death victory conditions
+    /// the units die instead; the start refuses both.)
     pub(crate) fn eliminate_defeated_player(&mut self, player: u8) {
         let p = usize::from(player);
         let leave = |kind: &mut u8| match *kind {
@@ -292,7 +293,7 @@ impl Game {
     }
 
     /// `unit_changing_player(unit, q, 1)`: counters, the player lists, stale
-    /// weapon targets, power, the turret and speed upgrades.
+    /// weapon targets, power, the turret and speed upgrades, and a carried flag.
     fn unit_changing_player(&mut self, unit: Slot, q: u8) {
         if self.units[unit].player == q {
             return;
@@ -334,6 +335,13 @@ impl Game {
             self.unit_changing_player(sub, q);
         }
         self.apply_speed_upgrades(unit);
+        // A flag carrier given to the flag's own player, or to a non-playing slot, drops it.
+        if self.carries_flag(unit) {
+            let flag = self.units[unit].worker.powerup;
+            if q == self.units[flag].player || q >= 8 {
+                self.drop_powerup(unit);
+            }
+        }
     }
 
     /// `clear_stale_weapon_target_references(u)`: a weapon-targeting order's

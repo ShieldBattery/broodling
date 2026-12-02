@@ -1,16 +1,12 @@
 //! State the engine carries without modelling it yet.
 //!
 //! A game imported mid-way (`crate::import`) holds everything the real game had, including state
-//! of subsystems that are not built: powerups.
-//! Nothing in the step reads these fields except to report that a
+//! of subsystems that are not built. Nothing in the step reads these fields except to report that a
 //! subsystem that does not exist would have acted on them. When a subsystem is built, its
 //! fields move out of here into the records it owns.
 //!
 //! Every unit and bullet reference is a slot; every sprite reference is a slot of the engine's
 //! sprite arena.
-
-use crate::geom::Point;
-use crate::list::Slot;
 
 /// A unit's fields that no built subsystem reads or writes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -24,16 +20,8 @@ pub struct UnitHeld {
     pub spread_high: u8,
     /// What the unit's AI pointer names (`computer-ai.md` 2.1).
     pub ai: crate::ai::UnitAi,
-    pub powerup: Option<Powerup>,
     /// Resource view: the AI's use mark.
     pub ai_used_resource: u8,
-}
-
-/// A powerup's origin and carrier.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Powerup {
-    pub origin: Point,
-    pub carrier: Slot,
 }
 
 /// A bullet's unit-shaped fields, which no bullet behaviour built so far writes.

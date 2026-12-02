@@ -171,7 +171,7 @@ In the order `init_game_map` and its caller run them:
   hidden powerup is shown. Then `find_unit_in_adjacent_square`: the first unit
   of the border query within ±0x18 of its position that is a completed worker, not burrowed,
   not a hallucination, carrying no powerup, and for a flag (0xD7) not its own player's. With
-  one found the worker picks it up; that pickup is not built yet and marks the game inexact.
+  one found the worker picks it up (`special-units.md` 1.13).
 - **Rescue Passive** (0xA1, `order_rescuable_idle`), gated. While its order timer
   is non-zero, nothing; otherwise the timer becomes 1 and the border query within ±0x40 is
   walked for the first unit a human player owns. That player rescues the unit, or every unit of
@@ -207,8 +207,8 @@ gated, which Set Doodad State issues to any unit. On a disabled unit (0x400 or a
   (`mark_overlapping_units_for_collision_recheck`). Neither touches tiles, regions or pathing,
   and pathing ignores doors in every state. Open also asks the computer AI to reset its ignored
   targets (`request_ai_target_ignore_reset`), which only a computer player's units carry.
-- **CTF COP Init** (0x99, a beacon's), gated: nothing until 600 game seconds; then it would
-  create the beacon's flag, which is not built.
+- **CTF COP Init** (0x99, a beacon's) and the other capture-the-flag orders: `special-units.md`
+  1.13.
 
 ## 5. Refusals
 
@@ -379,7 +379,10 @@ a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
   group with its own count (0 or the whole-map forms, 999999): without a location the player's
   unit list (subunits and dying units skipped), with one the location's units, a transport's
   matching passengers and a worker's powerup first without counting. Kill is `kill_unit`; Remove
-  hides first (a transport at a location is killed without its death animation instead).
+  hides first (a transport at a location is killed without its death animation instead). A
+  carried powerup that matches goes through its carrier instead: the carrier's cargo is
+  cleared and the powerup dies without its death animation, Kill or Remove alike
+  (`unit_remove_cargo_and_carrier_state`, `special-units.md` 1.13).
 - **Set Invincibility** (43): the location's units, and each passenger of a matching owner's
   transport: set (4), cleared unless the type always has it (5) or toggled (6).
 - **Move Location** (38): the location in param centred on the first unit of the source that

@@ -2,7 +2,7 @@
 //! orders, the Drone becoming the building, and the building's Zerg Build Self.
 
 use crate::flingy::Target;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::NO_FOW;
 use crate::orders::id;
@@ -194,17 +194,26 @@ impl Game {
             return self.drone_back_up(unit);
         }
         self.spend_unit_cost(player, ty);
-        if self.units[unit].worker.powerup.is_some() {
-            return self.mark_inexact(Inexact::Unsupported("a Drone building with a powerup"));
+        // A carried powerup is dropped, then put back at its home once the Drone has gone on,
+        // whichever way that went.
+        let powerup = self.units[unit].worker.powerup;
+        let carried = powerup.is_some();
+        if carried {
+            self.drop_powerup(unit);
         }
         if ty.0 == EXTRACTOR {
-            return self.drone_build_extractor(unit, ty);
+            self.drone_build_extractor(unit, ty);
+        } else {
+            self.count_completed(unit, -1, false);
+            self.units[unit].status_flags &= !status::COMPLETED;
+            self.transform_unit(unit, ty);
+            self.reset_worker_ai_town_membership(unit);
+            self.init_zerg_building(unit);
         }
-        self.count_completed(unit, -1, false);
-        self.units[unit].status_flags &= !status::COMPLETED;
-        self.transform_unit(unit, ty);
-        self.reset_worker_ai_town_membership(unit);
-        self.init_zerg_building(unit);
+        if carried {
+            let home = self.units[powerup].powerup.origin;
+            self.move_unit(powerup, home);
+        }
     }
 
     /// The Extractor branch of 0x1A: the geyser becomes the Extractor and the Drone is removed

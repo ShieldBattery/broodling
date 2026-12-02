@@ -5,7 +5,6 @@
 //! would have written the field.
 
 use super::Comparison;
-use super::units::opt;
 use crate::snapshot::Snapshot;
 use broodling_core::Game;
 use broodling_core::list::Slot;
@@ -36,15 +35,8 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
         c.check(
             "held.unit views",
             at,
-            (
-                r.powerup.map(|p| (p.origin, p.carrier)),
-                r.resource.map_or(0, |x| x.ai_used_resource),
-            ),
-            (
-                u.powerup
-                    .map(|p| (super::units::point(p.origin), opt(p.carrier))),
-                u.ai_used_resource,
-            ),
+            r.resource.map_or(0, |x| x.ai_used_resource),
+            u.ai_used_resource,
         );
     }
     game(c, g, s);

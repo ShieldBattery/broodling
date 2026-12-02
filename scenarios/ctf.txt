@@ -1,0 +1,29 @@
+# Capture the flag (special-units.md 5), in two stations that cannot meet. At 600 game seconds
+# every flag beacon takes card 0xE4 and makes its flag (0x99, then 0x9A).
+# Station 1 (y 96): player 0's SCV takes player 1's flag and carries it to player 0's beacon,
+# which captures it: the flag dies, the SCV's cargo goes.
+# Station 2 (y 300): player 2's SCV takes player 3's flag and is killed by a trigger away from
+# both beacons: the flag is put down there on 0x11, waits 0x151 runs, and goes home.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 12840                                 # the flags are made at 9601 to 9607
+player 0 terran
+player 1 terran
+player 2 terran
+player 3 terran
+unit beacon0 0xc6 0 96 96
+unit beacon1 0xc6 1 480 96
+unit scv0    0x07 0 480 150
+unit beacon2 0xc6 2 640 300
+unit beacon3 0xc6 3 1100 300
+unit scv2    0x07 2 1100 250
+trigger 2
+if 12 amount=615                          # Elapsed Time: at least 615 seconds
+do 22 player=2 unit=0x07                  # Kill Unit: the carrier, standing at (850, 300)
+end
+at 9620 0 select scv0
+at 9622 0 order 0x06 480 96               # onto player 1's flag
+at 9620 2 select scv2
+at 9622 2 order 0x06 1100 300             # onto player 3's flag
+at 9700 0 order 0x06 96 96                # home with it
+at 9700 2 order 0x06 850 300              # away from both beacons

@@ -6,7 +6,6 @@ use crate::creep::{requires_creep, spreads_creep};
 use crate::finder::Rect;
 use crate::flingy::Target;
 use crate::game::Game;
-use crate::game::Inexact;
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::orders::NO_FOW;
@@ -332,8 +331,10 @@ impl Game {
                 }
             }
         }
-        if self.units[u].worker.powerup.is_some() {
-            self.mark_inexact(Inexact::Unsupported("a trigger killing a carried powerup"));
+        let carried = self.units[u].worker.powerup;
+        if carried.is_some() && units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 8 != 0
+        {
+            self.kill_at_location(p, filter, carried, remove, true, left);
         }
         if self.removed_or_dying(u) || !self.trigger_unit_matches(p, filter, u) {
             return false;
@@ -350,9 +351,13 @@ impl Game {
     /// Kill: `kill_unit`. Remove: hidden, then killed; a transport at a location is killed
     /// without its death animation instead.
     fn kill_or_remove(&mut self, u: Slot, remove: bool, transport: bool) {
-        // A carried powerup loses its carrier's cargo state instead
-        // (`unit_remove_cargo_and_carrier_state`); picking one up is not built, so none is.
-        if !remove {
+        // A carried powerup takes its carrier's cargo state with it instead.
+        let carrier = self.units[u].powerup.carrier;
+        if units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x800 != 0
+            && carrier.is_some()
+        {
+            self.remove_cargo_and_carrier_state(carrier);
+        } else if !remove {
             self.kill_unit(u);
         } else if transport {
             self.kill_without_death_animation(u);

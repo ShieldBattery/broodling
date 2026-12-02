@@ -448,8 +448,9 @@ impl Game {
             return self.issue_immediate_order(unit, order, target, NO_FOW);
         }
         let addon = rules_flags(ty) & flag::ADDON != 0;
-        if order.0 == 0x2e && self.units[unit].unit_id.0 == NYDUS_CANAL {
-            // A canal placing its exit: placement at the tile, then the order at the point.
+        if order.0 == 0x9b || (order.0 == 0x2e && self.units[unit].unit_id.0 == NYDUS_CANAL) {
+            // A canal placing its exit, or a flag beacon moving: placement at the tile, then the
+            // order at the point.
             let owner = self.units[unit].player;
             if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
                 return;
@@ -462,7 +463,6 @@ impl Game {
             return self.issue_immediate_order(unit, order, target, NO_FOW);
         }
         if !(matches!(order.0, 0x19 | 0x1e | 0x1f) || (addon && order.0 == 0x24)) {
-            // later: 0x9B, a capture-the-flag order.
             return self.mark_inexact(Inexact::Unsupported("a build other than a worker's"));
         }
         let owner = self.units[unit].player;

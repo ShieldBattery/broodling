@@ -151,6 +151,7 @@ impl Game {
         u.worker = WorkerFields::default();
         u.resource = ResourceFields::default();
         u.building = BuildingFields::default();
+        u.powerup = super::PowerupFields::default();
         // The Ghost view of the same union (+0x128).
         u.nuke_dot = Slot::NONE;
         u.larva_weights = [0; 4];
@@ -298,6 +299,7 @@ impl Game {
         u.worker = WorkerFields::default();
         u.resource = ResourceFields::default();
         u.building = BuildingFields::default();
+        u.powerup = super::PowerupFields::default();
         u.mine_count = 0;
         u.hangar_inside = crate::list::List::EMPTY;
         u.hangar_outside = crate::list::List::EMPTY;

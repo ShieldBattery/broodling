@@ -17,7 +17,14 @@ again, run the soak and the captures, and capture a window where it fires.
 
 ## No replay in the corpus
 
-Every row this table held is now witnessed by a scenario replay (`scenarios.md`).
+Every row this table held is now witnessed by a scenario replay (`scenarios.md`). Built since
+(`special-units.md` 1.13), the scenarios `ctf` and `powerups` witness capture the flag and the
+powerups; these paths are not yet witnessed:
+
+| Site | What it needs |
+|---|---|
+| a flag carrier given to the flag's player (`unit_changing_player`) | Give Units of a carrier |
+| a location's Kill or Remove reaching a carried powerup (taken nested) | the location form naming the powerup's type |
 
 Cancel Nuke (command 0x2E), once not built, is built and witnessed by the scenario `cancel-nuke`.
 An unburrowed Lurker's melee hit (`apply_melee_weapon_damage` reading weapon 0x82) is not built

@@ -209,6 +209,14 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
     c.check("unit.repulse chunk", at, r.repulse_chunk, u.repulse_chunk);
     super::state::unit_more(c, at, u, r);
     hangar(c, g, at, u, r, s);
+    if let Some(p) = &r.powerup {
+        c.check(
+            "powerup.origin and carrier",
+            at,
+            (p.origin, p.carrier),
+            (point(u.powerup.origin), opt(u.powerup.carrier)),
+        );
+    }
     if let Some(w) = &r.worker {
         let o = &u.worker;
         c.check("worker.powerup", at, w.powerup, opt(o.powerup));

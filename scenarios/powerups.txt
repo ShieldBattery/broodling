@@ -1,0 +1,35 @@
+# Powerups (special-units.md 1.13), in four stations that cannot meet.
+# A (x 200): an SCV of player 0 mines, then walks onto a Khalis Crystal with its minerals: they
+# are lost and it carries the crystal (image 0x3BF).
+# B (x 600): a Drone of player 1 takes a Mineral Chunk and morphs into a Hatchery (its cost made
+# 0): the chunk is put down and then sent home.
+# C (x 1000, y 170): an SCV of player 2 takes the Uraj Crystal; a trigger's Kill Unit naming the
+# crystal clears the SCV's cargo and kills the crystal instead.
+# D (x 1000, y 300): player 3 moves a flag beacon with the Build command (0x9B) before 600 s.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 200
+player 0 terran
+player 1 zerg
+player 2 terran
+player 3 terran
+settings 0x83 minerals=0 gas=0            # a free Hatchery
+unit field   0xb0 11 200 300 resources=1500
+unit scv0    0x07 0 200 260
+unit khalis  0x81 11 200 100
+unit chunk   0xdc 11 600 100
+unit drone1  0x29 1 600 130
+unit uraj    0x80 11 1000 170
+unit scv2    0x07 2 1000 200
+unit beacon3 0xc6 3 1000 300
+trigger 2
+if 12 amount=10                           # Elapsed Time: at least 10 seconds
+do 22 player=11 unit=0x80                 # Kill Unit: the Uraj Crystal, now carried
+end
+at 8 0 select scv0
+at 10 0 rightclick field                  # mine
+at 125 0 order 0x06 200 100               # onto the crystal with the minerals
+at 8 1 select drone1
+at 40 1 raw 0c 19 16 00 02 00 83 00       # Build a Hatchery at tile (22, 2): centre (768, 112)
+at 8 3 select beacon3
+at 10 3 raw 0c 9b 1c 00 08 00 c6 00       # move the beacon to tile (28, 8): centre (944, 288)

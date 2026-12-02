@@ -30,6 +30,7 @@ mod mine;
 mod neutral;
 mod nuke;
 mod nydus;
+mod powerup;
 mod reaver;
 mod repair;
 mod scanner;

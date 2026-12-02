@@ -6,13 +6,15 @@ use crate::snapshot::{BulletSnap, Flingy, ImageSnap, Snapshot, SpriteSnap, UnitS
 use broodling_core::bullet::Bullet;
 use broodling_core::finder::Rect;
 use broodling_core::flingy::Flingy as CoreFlingy;
-use broodling_core::held::{BulletHeld, Powerup, UnitHeld};
+use broodling_core::held::{BulletHeld, UnitHeld};
 use broodling_core::import::{BulletsImage, FinderImage, SpriteImage, UnitImage};
 use broodling_core::list::{List, Slot};
 use broodling_core::orders::QueuedOrder;
 use broodling_core::path::{PathId, PathPool, PathRecord};
 use broodling_core::sprite::{DrawParam, Image, IscriptState, NO_RETURN, Sprite};
-use broodling_core::unit::{BuildingFields, ResourceFields, StatusEffects, Unit, WorkerFields};
+use broodling_core::unit::{
+    BuildingFields, PowerupFields, ResourceFields, StatusEffects, Unit, WorkerFields,
+};
 use broodling_rules::iscript::{instr_index_at_offset, script_by_header_offset};
 use broodling_rules::{FlingyId, ImageId, OrderId, SpriteId, UnitId, WeaponId};
 
@@ -267,6 +269,12 @@ fn unit(r: &UnitSnap, sprites: &Sprites, stale: bool) -> Result<Unit, ConvertErr
                 silo_ready: r.nuke_silo.map_or(0, |s| s.has_nuke),
                 nydus_partner: r.nydus_exit.map_or(Slot::NONE, slot),
             }),
+        powerup: r
+            .powerup
+            .map_or_else(PowerupFields::default, |p| PowerupFields {
+                origin: point(p.origin),
+                carrier: slot(p.carrier),
+            }),
         buttons: r.buttons,
         kills: r.kills,
         rank: r.rank,
@@ -309,10 +317,6 @@ fn held(r: &UnitSnap) -> UnitHeld {
         unk125: r.status.unk125,
         spread_high: (r.bullet_spread_seed >> 8) as u8,
         ai: r.ai,
-        powerup: r.powerup.map(|p| Powerup {
-            origin: point(p.origin),
-            carrier: slot(p.carrier),
-        }),
         ai_used_resource: r.resource.map_or(0, |x| x.ai_used_resource),
     }
 }
