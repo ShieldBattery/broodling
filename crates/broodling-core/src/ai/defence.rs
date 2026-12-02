@@ -123,10 +123,23 @@ impl Game {
             }
             _ => return,
         };
-        let have = self.players.all.by_type[transport][p];
+        // Up to five (two for a campaign AI) are asked for in the last defending region,
+        // bypassing the army comparison; more urgently while there is none.
+        let Some(r) = defending else {
+            return;
+        };
+        let have = self.players.all.by_type[transport][p] as u32;
         let want = if flags & flag::CAMPAIGN != 0 { 2 } else { 5 };
-        if defending.is_some() && have < want {
-            self.ai_unbuilt("an AI's transport requests");
+        let pri = if have == 0 { 0x50 } else { 0x32 };
+        for _ in have..want {
+            self.ai_request_unit(
+                p,
+                Context::Region(p as u8, r),
+                transport as u16,
+                pri,
+                true,
+                true,
+            );
         }
     }
 

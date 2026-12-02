@@ -17,6 +17,7 @@ mod frame;
 mod guard;
 mod heap;
 mod hit;
+mod meld;
 mod membership;
 mod military;
 mod moves;

@@ -562,7 +562,7 @@ impl Game {
         };
         let id = UnitId(top.id);
         if matches!(top.id, 0x3f | 0x44) {
-            self.ai_unbuilt("an AI meld");
+            self.ai_start_meld(p, top.id);
             return false;
         }
         // A Guardian, Devourer or Lurker morphs from a Mutalisk or Hydralisk of the player's.
