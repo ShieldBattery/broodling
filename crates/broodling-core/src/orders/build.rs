@@ -8,7 +8,7 @@ use crate::geom::{Point, approximate_distance, xy_direction};
 use crate::list::Slot;
 use crate::orders::NO_FOW;
 use crate::unit::status;
-use broodling_rules::generated::{images, sprites, units, weapons};
+use broodling_rules::generated::{units, weapons};
 use broodling_rules::iscript::Animation;
 use broodling_rules::{OrderId, UnitId};
 
@@ -236,12 +236,9 @@ impl Game {
     /// inner box if the first is blocked for the SCV; two or four draws (source 9).
     fn wander(&mut self, scv: Slot, b: Slot) -> bool {
         let bpos = self.unit_pos(b);
-        let sprite = self.units[b].flingy.sprite;
-        // The sprite's width and height bytes: its sprites.dat image's GRP size, clamped to
-        // 0xFF when the sprite was initialised (`sprites.md` 2).
-        let image = usize::from(sprites::IMAGE[self.sprites[sprite].id.index()]);
-        let sw = i32::from(images::GRP_WIDTH[image].min(0xff));
-        let sh = i32::from(images::GRP_HEIGHT[image].min(0xff));
+        // The building's sprite's width and height bytes (`sprites.md` 2).
+        let (sw, sh) = crate::sprite::unit_sprite_size(self.units[b].unit_id);
+        let (sw, sh) = (i32::from(sw), i32::from(sh));
         let [pw, ph] = units::PLACEBOX_SIZE[self.units[b].unit_id.index()].map(i32::from);
         let [l, t, r, bo] = units::BOUNDS[self.units[scv].unit_id.index()].map(i32::from);
         let (bx, by) = (i32::from(bpos.x), i32::from(bpos.y));

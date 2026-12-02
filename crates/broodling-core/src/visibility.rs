@@ -114,9 +114,9 @@ impl Game {
             return;
         }
         let id = s.id.0;
-        let image = usize::from(broodling_rules::generated::sprites::IMAGE[s.id.index()]);
-        let w = i32::from(broodling_rules::generated::images::GRP_WIDTH[image].min(255));
-        let h = i32::from(broodling_rules::generated::images::GRP_HEIGHT[image].min(255));
+        // A lone sprite keeps the id it was created with (`sprites.md` 2).
+        let (w, h) = crate::sprite::created_size(s.id);
+        let (w, h) = (i32::from(w), i32::from(h));
         let (x, y) = (i32::from(s.pos.x), i32::from(s.pos.y));
         let mask = if (0x82..=0x181).contains(&id) || id >= 0x1e1 {
             match self.tile_visibility_mask(x, y, w, h) {

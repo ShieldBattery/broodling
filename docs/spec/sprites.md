@@ -79,7 +79,7 @@ feed the LO arithmetic.
 | 0x15 | `u8` elevation | yes for units (movement, carrier, recall, nuke orders) |
 | 0x16 | `u8` flags | 0x20 hidden and 0x80 no-break yes; see below |
 | 0x18 | `u16` index | no |
-| 0x1a, 0x1b | width, height (GRP size clamped to 0xFF) | yes: an SCV's wander point around the building it constructs (`construction.md` 1.3.3); otherwise lone-sprite visibility |
+| 0x1a, 0x1b | width, height: the GRP size of the id the sprite was created with, clamped to 0xFF, never written again (step 5 below) | yes: an SCV's wander point around the building it constructs (`construction.md` 1.3.3); otherwise lone-sprite visibility |
 | 0x20, 0x28 | x, y, each stored encoded in 64 bits | yes; the value is a 16-bit coordinate |
 | 0x30 | main image | yes |
 | 0x38, 0x40 | first and last image | yes: walk order; `last_image` is read (5.2) |
@@ -125,7 +125,33 @@ Any of these into an empty list instead makes the image the sole element and the
    If the sprites table marks the id not visible: flags |= 0x20 and visibility 0.
 4. The main image is created (3.3) with offset (0, 0) and direction 0. If no image slot is free,
    creation fails.
-5. Width and height are the main image's GRP width and height, each clamped to 0xFF.
+5. Width and height are the main image's GRP width and height, each clamped to 0xFF: the GRP of
+   images.dat[sprites.dat[id].image] for the id the sprite is created with (`image->grp`,
+   stores). Nothing in the simulation writes them again
+   (`copy_sprite`, save load and the EUD sprite write aside). A sprite whose id changes keeps
+   them:
+   - Burrowing sets a unit's sprite id with `set_sprite_id`, which writes the id
+     alone: 300 (`hide_spider_mine`, and the same inlined in `order_burrow`), 504
+     for a Lurker, both image 503 (32 by 32); unburrowing (`order_unburrow`,
+     `reveal_spider_mine`) sets the type's sprite back. A burrowed or laid unit
+     keeps its unburrowed size: a Spider Mine 36 by 36 (`polestar-long`, from 13600), a Lurker
+     128 (`tvz-sb-end`), a Zergling or Hydralisk 128 (`scn-mine-burrowed`, `aud-4225-f0`, placed
+     burrowed), an Infested Terran 64 (`ums-4227-zero`).
+   - A unit type change (`transform_unit` through `transform_unit_reinitialize`)
+destroys the sprite and creates another from the new type's flingy.dat
+     sprite, so larva, egg, cocoon, Lurker egg, siege and every other morph get the new type's
+     size; image swaps (`switch_construction_image`, iscript overlays) leave it.
+
+   So a unit's sprite has the size of its type's flingy.dat sprite, and every other sprite (a
+   bullet's, a lone sprite's, a pylon aura's), whose id never changes, the size of its id; the
+   engine derives both and holds nothing (`broodling_core::sprite::{created_size,
+   unit_sprite_size}`). The size's only simulation readers are the SCV's wander point, which
+   reads a building's sprite (`sprite_width`, `sprite_height` from
+   `order_constructing_building`), and lone-sprite visibility (6.5), whose sprites
+   never change id; neither reaches a burrowed unit. Unit visibility uses the placement box, not
+   this size. Click hit testing, fog sprite clicks, saves and EUD reads (`read_eud_sprite_u32`)
+read it too; only EUD maps make it observable there. A fog sprite copies the
+   source's *current* id (`duplicate_sprite`); fog sprites are local.
 6. On any failure the sprite goes back to the free list at the second position.
 7. On success the sprite is inserted at the second position of its tile-row list. The row is
    `y / 32` (signed 16-bit y, rounding toward zero), clamped to `0..=map height in tiles - 1`

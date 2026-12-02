@@ -10,7 +10,6 @@ use broodling_core::Game;
 use broodling_core::list::Slot;
 use broodling_core::sprite::NO_RETURN;
 use broodling_rules::generated::iscript::{INSTR_OFFSETS, SCRIPTS};
-use broodling_rules::generated::{images, sprites};
 
 /// A script position as the game stores it: a byte offset into `iscript.bin`, 0 for none.
 fn offset(index: u16) -> u16 {
@@ -26,7 +25,9 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
         let at = format!("unit {} (type {:#x})", real.slot, real.unit_id);
         let ours = g.units[Slot::new(real.slot)].flingy.sprite;
         if let (Some(rs), true) = (real.sprite.and_then(|i| s.sprite(i)), ours.is_some()) {
-            sprite(c, g, s, &format!("{at} sprite"), ours, rs);
+            let size =
+                broodling_core::sprite::unit_sprite_size(g.units[Slot::new(real.slot)].unit_id);
+            sprite_sized(c, g, s, &format!("{at} sprite"), ours, rs, size);
         }
     }
     let real: Vec<&SpriteSnap> = s
@@ -89,6 +90,7 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
     );
 }
 
+/// A sprite that is not a unit's: its size is its id's (`created_size`).
 pub(super) fn sprite(
     c: &mut Comparison,
     g: &Game,
@@ -97,23 +99,28 @@ pub(super) fn sprite(
     ours: Slot,
     r: &SpriteSnap,
 ) {
+    let size = broodling_core::sprite::created_size(g.sprite(ours).id);
+    sprite_sized(c, g, s, at, ours, r, size);
+}
+
+/// A sprite, with the size the engine gives it (a unit's sprite has its type's).
+fn sprite_sized(
+    c: &mut Comparison,
+    g: &Game,
+    s: &Snapshot,
+    at: &str,
+    ours: Slot,
+    r: &SpriteSnap,
+    size: (u8, u8),
+) {
     let o = g.sprite(ours);
     c.check("sprite.id", at, r.sprite_id, o.id.0);
     c.check("sprite.player", at, r.player, o.player);
     c.check("sprite.visibility", at, r.visibility_mask, o.visibility);
     c.check("sprite.elevation", at, r.elevation, o.elevation);
-    // The width and height bytes, set when the sprite is initialised from its sprites.dat
-    // image's GRP size clamped to 0xFF (`sprites.md` 2); the engine derives them from the id.
-    let image = usize::from(sprites::IMAGE[o.id.index()]);
-    c.check(
-        "sprite.size",
-        at,
-        r.size,
-        (
-            images::GRP_WIDTH[image].min(0xff) as u8,
-            images::GRP_HEIGHT[image].min(0xff) as u8,
-        ),
-    );
+    // The width and height bytes, set once when the sprite is created (`sprites.md` 2): the
+    // engine derives them from the id it was created with.
+    c.check("sprite.size", at, r.size, size);
     // The low four bits are drawing state (selection circle and flash).
     c.check("sprite.flags", at, r.flags & !SPRITE_FLAGS_LOCAL, o.flags);
     c.check(

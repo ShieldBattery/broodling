@@ -96,6 +96,27 @@ impl DrawParam {
 /// No return position stored (the game's 0).
 pub const NO_RETURN: u16 = u16::MAX;
 
+/// A sprite's width and height bytes (+0x1a/+0x1b): the GRP size of the sprites.dat image of
+/// the id the sprite was created with, each at most 255, written by `initialize_sprite_from_dat`
+/// and never again (`sprites.md` 2). Burrowing changes a unit's sprite id
+/// (`set_sprite_id`) but not its size, and a unit type change creates the sprite
+/// again, so a unit's sprite has [`unit_sprite_size`] and any other sprite the size of its id.
+pub fn created_size(created_as: SpriteId) -> (u8, u8) {
+    use broodling_rules::generated::{images, sprites};
+    let image = usize::from(sprites::IMAGE[created_as.index()]);
+    (
+        images::GRP_WIDTH[image].min(0xff) as u8,
+        images::GRP_HEIGHT[image].min(0xff) as u8,
+    )
+}
+
+/// The size of a unit's sprite: created as its type's flingy.dat sprite.
+pub fn unit_sprite_size(unit: broodling_rules::UnitId) -> (u8, u8) {
+    use broodling_rules::generated::{flingy, units};
+    let f = usize::from(units::FLINGY[unit.index()]);
+    created_size(SpriteId(flingy::SPRITE[f]))
+}
+
 /// An image's interpreter state (iscript spec 2): eight bytes in the game.
 ///
 /// The game addresses scripts by byte offset into `iscript.bin`; here the script is an index
