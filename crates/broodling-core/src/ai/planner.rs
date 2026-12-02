@@ -57,16 +57,27 @@ impl Game {
         } else {
             multi && gas_towns < 2
         };
+        // A rich player short of fields expands too: fewer than 24 over its towns' areas.
         let rich = !expand
             && (2000..=4999).contains(&self.players.minerals[p])
             && (1000..=2999).contains(&self.players.gas[p])
-            && self.ai().players[p].flags & 0x200 != 0;
+            && self.ai().players[p].flags & 0x200 != 0
+            && self.ai_player_mineral_fields(p) < 24;
         if (expand || rich) && n > 0 {
-            // `start_ai_expansion_script_for_town`: nothing before a `panic`.
-            if self.ai().players[p].panic_script_pos != 0 {
-                self.ai_unbuilt("start_ai_expansion_script_for_town");
-            }
+            self.start_ai_expansion_script_for_town(p, towns[0]);
         }
+    }
+
+    /// `start_ai_expansion_script_for_town(p, x, y, town)`: the player's `panic`
+    /// script, if one was set, is started for the area `ai_choose_expansion_resource_area`
+    /// picks in mode 2 from the town's area. The context it passes has flags 0, so the new
+    /// script reads `aiscript.bin` whatever file set the position.
+    fn start_ai_expansion_script_for_town(&mut self, p: usize, t: u16) {
+        let pos = self.ai().players[p].panic_script_pos;
+        if pos == 0 {
+            return;
+        }
+        self.ai_try_expand_from(p, t, pos, 2, false);
     }
 
     /// `get_resource_area_mineral_worker_capacity(area, p)`: the worker

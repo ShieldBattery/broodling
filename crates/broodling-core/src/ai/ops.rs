@@ -86,12 +86,13 @@ impl Game {
                 Flow::Next
             }
             0x02 => Flow::Wait(u32::from(cur.u16()?)),
-            0x03 => {
-                if self.ai_start_town(s) {
-                    Flow::Next
+            0x03 | 0x04 => {
+                let started = if op == 0x03 {
+                    self.ai_start_town(s)
                 } else {
-                    Flow::Stop
-                }
+                    self.ai_start_areatown(s)
+                };
+                if started { Flow::Next } else { Flow::Stop }
             }
             0x05 => {
                 let n = cur.u8()?;
@@ -248,12 +249,23 @@ impl Game {
                 self.ai_script_area_orders(s, op);
                 Flow::Next
             }
+            0x23 | 0x36 => {
+                // defaultbuild_off, default_build: an idle producer's default army.
+                self.ai_flags(p, flag::DEFAULT_BUILD_OFF, op == 0x23);
+                Flow::Next
+            }
             0x2b => {
                 self.ai_flags(p, flag::TRANSPORTS_OFF, true);
                 Flow::Next
             }
             0x2c => {
                 self.ai_flags(p, flag::TRANSPORTS_OFF, false);
+                Flow::Next
+            }
+            0x2e => {
+                // max_force: `set_ai_region_strength_limit`.
+                let v = cur.u16()?;
+                self.ai_mut().players[p].max_region_strength_need = v;
                 Flow::Next
             }
             0x30 => {

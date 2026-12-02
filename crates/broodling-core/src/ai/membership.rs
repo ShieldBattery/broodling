@@ -4,6 +4,7 @@
 
 use super::UnitAi;
 use crate::game::Game;
+use crate::geom::approximate_distance;
 use crate::list::Slot;
 use crate::setup::player_kind;
 use broodling_rules::generated::units;
@@ -282,11 +283,16 @@ impl Game {
 
     /// `ai_town_try_migrate_and_recycle`: a town keeps going while it has a
     /// building other than an Overlord. Left with Overlords or workers, they move to the
-    /// player's nearest other town (not built), or stay when there is none. Left with nothing,
-    /// the town is recycled: its scripts are freed, every resource's AI mark is cleared, its
-    /// area's reservation is released and the town returns to the pool.
+    /// player's nearest other town (by town position, ties to the first in its list),
+    /// Overlords first, then the town is recycled; with no other town they stay. Left with
+    /// nothing, the town is recycled: its scripts are freed, every resource's AI mark is
+    /// cleared, its area's reservation is released and the town returns to the pool. A call
+    /// made while units migrate (from their removal) does nothing.
     fn ai_town_try_migrate_and_recycle(&mut self, t: u16) {
         let ai = self.ai();
+        if ai.migrating {
+            return;
+        }
         let town = ai.towns.rec[usize::from(t)];
         let keeps = ai.buildings.iter(town.buildings).any(|b| {
             let p = ai.buildings.rec[usize::from(b)].parent;
@@ -296,15 +302,50 @@ impl Game {
             return;
         }
         if town.buildings != super::NONE || town.workers != super::NONE {
-            let others = ai
-                .towns
-                .iter(ai.town_lists[usize::from(town.player)])
-                .any(|x| x != t);
-            if others {
-                self.ai_unbuilt("an AI town's units migrating");
+            let mut best = (99_999_999u32, super::NONE);
+            for x in ai.towns.iter(ai.town_lists[usize::from(town.player)]) {
+                if x == t {
+                    continue;
+                }
+                let at = ai.towns.rec[usize::from(x)].position;
+                let d = approximate_distance(
+                    i32::from(town.position.x) - i32::from(at.x),
+                    i32::from(town.position.y) - i32::from(at.y),
+                ) as u32;
+                if d < best.0 {
+                    best = (d, x);
+                }
             }
-            return;
+            let dest = best.1;
+            if dest == super::NONE {
+                return;
+            }
+            self.ai_mut().migrating = true;
+            let mut b = town.buildings;
+            while b != super::NONE {
+                let next = self.ai().buildings.next[usize::from(b)];
+                let u = self.ai().buildings.rec[usize::from(b)].parent;
+                self.ai_remove_unit(u, false);
+                self.add_town_unit_ai(dest, u);
+                b = next;
+                if self.ai().towns.rec[usize::from(t)].buildings == super::NONE {
+                    break;
+                }
+            }
+            let mut w = self.ai().towns.rec[usize::from(t)].workers;
+            while w != super::NONE {
+                let next = self.ai().workers.next[usize::from(w)];
+                let u = self.ai().workers.rec[usize::from(w)].parent;
+                self.ai_remove_unit(u, false);
+                self.add_town_unit_ai(dest, u);
+                w = next;
+                if self.ai().towns.rec[usize::from(t)].workers == super::NONE {
+                    break;
+                }
+            }
+            self.ai_mut().migrating = false;
         }
+        let town = self.ai().towns.rec[usize::from(t)];
         let mut s = self.scripts.head;
         while s != super::NONE {
             let next = self.scripts.pool.next[usize::from(s)];

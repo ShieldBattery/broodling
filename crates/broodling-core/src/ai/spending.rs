@@ -270,32 +270,36 @@ impl Game {
             return;
         };
         let ty = SUPPLY[r];
-        let avail = self.ai_supply_available(p);
-        if self.ai_has_disabled_unit_in_safe_region(p) {
-            self.ai_unbuilt("an AI's supply with a disabled unit");
+        // Signed: an AI over its supply (a map's units) is short of it.
+        let avail = self.ai_supply_available(p) as i32;
+        let held = |g: &Self| -> u32 {
+            let ai = g.ai();
+            ai.towns
+                .iter(ai.town_lists[p])
+                .map(|x| g.ai_town_unit_count(x, ty, false))
+                .sum()
+        };
+        // A disabled unit standing safe (unpowered, most likely) asks for one more than the
+        // towns hold, whatever the supply.
+        let disabled = self.ai_has_disabled_unit_in_safe_region(p);
+        let want = if disabled {
+            held(self)
+        } else if avail < 13 {
+            let used = self.players.all.supply[r][p] as u32;
+            let hall = u32::from(units::SUPPLY_PROVIDED[usize::from(TOWN_HALL[r])]);
+            if used.wrapping_add(13) <= hall {
+                return;
+            }
+            let per = u32::from(units::SUPPLY_PROVIDED[usize::from(ty)]).max(1);
+            used.wrapping_add(13).wrapping_sub(hall) / per
+        } else {
+            return;
+        };
+        if avail != 0 && self.ai().players[p].flags & flag::FARMS_NOTIMING != 0 && !disabled {
             return;
         }
-        if avail >= 13 {
-            return;
-        }
-        let used = self.players.all.supply[r][p];
-        let hall = i32::from(units::SUPPLY_PROVIDED[usize::from(TOWN_HALL[r])]);
-        if used + 13 <= hall {
-            return;
-        }
-        let per = i32::from(units::SUPPLY_PROVIDED[usize::from(ty)]).max(1);
-        let want = ((used + 13 - hall) / per + 1) as u32;
-        if avail != 0 && self.ai().players[p].flags & flag::FARMS_NOTIMING != 0 {
-            return;
-        }
-        let ai = self.ai();
-        let towns: u32 = ai
-            .towns
-            .iter(ai.town_lists[p])
-            .map(|x| self.ai_town_unit_count(x, ty, false))
-            .sum();
-        if want > towns {
-            let prio = if avail as i32 <= 8 { 0x8c } else { 0x78 };
+        if want.wrapping_add(1) > held(self) {
+            let prio = if avail <= 8 { 0x8c } else { 0x78 };
             self.enqueue_town_unit_request(p, t, ty, prio);
         }
     }
@@ -357,13 +361,16 @@ impl Game {
     /// asks for nothing return true; a discard's retry is not this call's result.
     pub(super) fn ai_progress_request(&mut self, u: Slot) -> bool {
         let p = usize::from(self.units[u].player);
-        if self.players.minerals[p] as i32 > 1500 && self.players.gas[p] as i32 > 1500 {
-            self.ai_unbuilt("a rich AI producer's request");
-        }
         let town = match self.unit_ai(u) {
             UnitAi::Building(b) => self.ai().buildings.rec[usize::from(b)].town,
             _ => return true,
         };
+        // A rich player's idle producer asks for its pending or default unit first, at
+        // priority 160; a request so made is tried without the discard's retry.
+        let suppress = self.players.minerals[p] as i32 > 1500
+            && self.players.gas[p] as i32 > 1500
+            && !self.has_active_or_queued_construction(u)
+            && self.ai_request_for_idle_producer(p, u, 0xa0);
         let Some(top) = self.top_request(p) else {
             if self.ai_request_for_idle_producer(p, u, 0x32) {
                 return self.ai_try_start_unit_request(p, u, true);
@@ -372,7 +379,7 @@ impl Game {
         };
         let id = UnitId(top.id);
         match top.kind {
-            1 | 2 => self.ai_try_start_unit_request(p, u, false),
+            1 | 2 => self.ai_try_start_unit_request(p, u, suppress),
             3 => {
                 if !self.ai_can_afford(p, id) {
                     return false;
@@ -492,7 +499,7 @@ impl Game {
             let a = &self.ai().players[p];
             if self.players.minerals[p] as i32 >= 600
                 && self.players.gas[p] as i32 >= 300
-                && a.flags & 0x4 == 0
+                && a.flags & flag::DEFAULT_BUILD_OFF == 0
             {
                 return self.ai_request_default_army(p, u, priority);
             }

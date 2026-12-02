@@ -1,7 +1,8 @@
-//! Towns (`computer-ai.md` 4): `start_town`, a town's members and its request list.
+//! Towns (`computer-ai.md` 4): `start_town`, `start_areatown`, a town's members and its request list.
 
 use super::{AiState, BuildingAi, NONE, Town, TownRequest, UnitAi, WorkerAi, flag};
 use crate::game::Game;
+use crate::geom::Point;
 use crate::list::Slot;
 use crate::setup::player_kind;
 use crate::unit::status;
@@ -107,28 +108,9 @@ impl Game {
             self.remove_unassigned_guard_ai(usize::from(p));
         }
         let (x, y) = (rec.center.0 as i16, rec.center.1 as i16);
-        let ai = self.ai_mut();
-        let mut head = ai.town_lists[usize::from(p)];
-        let Some(t) = ai.towns.alloc_front(&mut head) else {
+        let Some(t) = self.allocate_ai_town(p, Point { x, y }, (rec.flags >> 3) as u8) else {
             return false;
         };
-        ai.town_lists[usize::from(p)] = head;
-        // `allocate_ai_town`: the worker count, the battle countdown and the two
-        // list heads keep what the slot last held.
-        let town = &mut ai.towns.rec[usize::from(t)];
-        town.player = p;
-        town.position = crate::geom::Point { x, y };
-        town.inited = 0;
-        town.resource_area = 0;
-        town.worker_limit = 0;
-        town.main_building = Slot::NONE;
-        town.building_scv = Slot::NONE;
-        town.mineral = Slot::NONE;
-        town.gas_buildings = [Slot::NONE; 3];
-        town.requests = [TownRequest::default(); super::TOWN_REQUESTS];
-        let area = (rec.flags >> 3) as u8;
-        town.resource_area = area;
-        town.resource_units_not_set = u8::from(area != 0);
         let mut members = self.query.take();
         members.extend(self.units.player_units(p));
         for &u in &members {
@@ -148,6 +130,87 @@ impl Game {
             self.activate_ai_regions_around_town(p, x, y, if first_town { 5 } else { 2 });
             self.initialize_ai_town_choke_regions(p, x, y);
         }
+        self.ai_town_started(s, t, p);
+        true
+    }
+
+    /// The `start_areatown` opcode (`aiscript_start_areatown`): a town
+    /// of the player's units in the script's area (its corners cut to 16 bits, in border-query
+    /// order), each without AI joining it. It stands on the last town hall among them, else the
+    /// first worker, else the area's middle. No guard is cleared, no region activated. False
+    /// when the area holds none of the player's units, which frees the script.
+    pub(super) fn ai_start_areatown(&mut self, s: u16) -> bool {
+        let rec = self.scripts.pool.rec[usize::from(s)];
+        let p = rec.player as u8;
+        let [l, top, r, b] = rec.area.map(|v| v as i16);
+        let mut found = self.query.take();
+        self.finder
+            .border_query(crate::finder::Rect::new(l, top, r, b), &mut found);
+        found.retain(|&u| self.units[u].player == p);
+        let town = if found.is_empty() {
+            None
+        } else {
+            self.allocate_ai_town(p, Point::default(), (rec.flags >> 3) as u8)
+        };
+        if let Some(t) = town {
+            let mut centre = Slot::NONE;
+            for &u in &found {
+                if self.units[u].held.ai != UnitAi::None {
+                    continue;
+                }
+                self.add_town_unit_ai(t, u);
+                match self.units[u].unit_id.0 {
+                    0x07 | 0x29 | 0x40 if centre.is_none() => centre = u,
+                    0x6a | HATCHERY | LAIR | HIVE | 0x9a => centre = u,
+                    _ => {}
+                }
+            }
+            let at = if centre.is_some() {
+                self.units[centre].flingy.position
+            } else {
+                let mid = |a: i32, b: i32| a.wrapping_add(b.wrapping_sub(a) / 2) as i16;
+                Point {
+                    x: mid(rec.area[0], rec.area[2]),
+                    y: mid(rec.area[1], rec.area[3]),
+                }
+            };
+            self.ai_mut().towns.rec[usize::from(t)].position = at;
+        }
+        found.clear();
+        self.query.give(found);
+        let Some(t) = town else {
+            return false;
+        };
+        self.ai_town_started(s, t, p);
+        true
+    }
+
+    /// `allocate_ai_town`: the free head onto the front of the player's list.
+    /// The worker count, the battle countdown and the two list heads keep what the slot last
+    /// held. Then the town's resource area, as `start_town` and `start_areatown` set it.
+    fn allocate_ai_town(&mut self, p: u8, at: Point, area: u8) -> Option<u16> {
+        let ai = self.ai_mut();
+        let mut head = ai.town_lists[usize::from(p)];
+        let t = ai.towns.alloc_front(&mut head)?;
+        ai.town_lists[usize::from(p)] = head;
+        let town = &mut ai.towns.rec[usize::from(t)];
+        town.player = p;
+        town.position = at;
+        town.inited = 0;
+        town.worker_limit = 0;
+        town.main_building = Slot::NONE;
+        town.building_scv = Slot::NONE;
+        town.mineral = Slot::NONE;
+        town.gas_buildings = [Slot::NONE; 3];
+        town.requests = [TownRequest::default(); super::TOWN_REQUESTS];
+        town.resource_area = area;
+        town.resource_units_not_set = u8::from(area != 0);
+        Some(t)
+    }
+
+    /// The tail both town opcodes share: the script keeps the town, the player is marked
+    /// started, and a computer's regions are each stepped once.
+    fn ai_town_started(&mut self, s: u16, t: u16, p: u8) {
         self.scripts.pool.rec[usize::from(s)].town = t;
         // `mark_ai_player_started`; the difficulty is the global byte, always 1.
         let a = &mut self.ai_mut().players[usize::from(p)];
@@ -158,7 +221,6 @@ impl Game {
                 self.ai_step_region(p, r);
             }
         }
-        true
     }
 
     /// `ai_unit_has_assignment_blocking_state`: incomplete (a unit still in
@@ -219,12 +281,17 @@ impl Game {
             self.issue_immediate_order_without_target(u, OrderId(COMPUTER_AI));
             self.set_secondary_order(u, OrderId(SPREAD_CREEP));
         }
-        let p = usize::from(self.units[u].player);
-        if self.ai().players[p].flags & flag::CAMPAIGN == 0 {
-            self.mark_ai_region_for_town_unit(p as u8, u);
-        } else {
-            self.ai_unbuilt("a campaign AI's town building");
+        // A campaign AI marks only a landed building that is not a static defence or a
+        // Pylon, Creep Colony included. The town's player, then the unit's below.
+        let tp = self.ai().towns.rec[usize::from(t)].player;
+        let campaign = self.ai().players[usize::from(tp)].flags & flag::CAMPAIGN != 0;
+        if !campaign
+            || (self.units[u].status_flags & status::GROUNDED_BUILDING != 0
+                && !matches!(id.0, 0x7c | 0x7d | 0x8f | 0x90 | 0x92 | 0x9c | 0xa2))
+        {
+            self.mark_ai_region_for_town_unit(tp, u);
         }
+        let p = usize::from(self.units[u].player);
         let race = self.ai_race(p);
         let town = &mut self.ai_mut().towns.rec[usize::from(t)];
         if town.inited == 0 {
@@ -348,7 +415,7 @@ impl Game {
 
     /// `get_ai_player_mineral_field_count`: the fields of the areas of the player's towns
     /// *(inferred)*.
-    fn ai_player_mineral_fields(&self, p: usize) -> u32 {
+    pub(super) fn ai_player_mineral_fields(&self, p: usize) -> u32 {
         let ai = self.ai();
         ai.towns
             .iter(ai.town_lists[p])

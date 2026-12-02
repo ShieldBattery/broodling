@@ -173,6 +173,8 @@ pub mod flag {
     pub const SPENT: u16 = 0x1;
     /// `start_town` has run: the player spends.
     pub const STARTED: u16 = 0x2;
+    /// `defaultbuild_off`: an idle producer makes no default army.
+    pub const DEFAULT_BUILD_OFF: u16 = 0x4;
     pub const TRANSPORTS_OFF: u16 = 0x8;
     pub const FARMS_NOTIMING: u16 = 0x10;
     /// Not a melee AI: set for every player of a game whose computers start no melee script.
@@ -466,6 +468,9 @@ pub struct AiState {
     /// Broodlings, Irradiate and Maelstrom searches, which the Plague, Ensnare and Stasis
     /// filters read without setting (`computer-ai-spells.md` 3.1). Not in the dumps.
     pub spell_force: bool,
+    /// `ai_town_migration_in_progress`: set while a town's units move to
+    /// another, so that their removal does not migrate or recycle the town again. Scratch.
+    pub migrating: bool,
 }
 
 /// The resource area table (`resource_areas`): the areas `rebuild_resource_areas` numbered,
@@ -539,6 +544,7 @@ impl AiState {
             chokes: Vec::with_capacity(64),
             visited: vec![false; usize::from(region_count)].into_boxed_slice(),
             spell_force: false,
+            migrating: false,
         }
     }
 
@@ -573,6 +579,7 @@ impl Recopy for AiState {
             chokes,
             visited,
             spell_force,
+            migrating,
         } = self;
         players.clone_from(&src.players);
         *counters = src.counters;
@@ -592,6 +599,7 @@ impl Recopy for AiState {
         chokes.recopy(&src.chokes);
         visited.recopy(&src.visited);
         *spell_force = src.spell_force;
+        *migrating = src.migrating;
     }
 
     fn reserve_like(&mut self, src: &Self) {

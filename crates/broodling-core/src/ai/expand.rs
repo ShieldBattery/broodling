@@ -20,7 +20,14 @@ impl Game {
     /// `ai_script_try_expand(s, t, mode)`.
     pub(super) fn ai_script_try_expand(&mut self, s: u16, t: u16, mode: u8) {
         let rec = self.scripts.pool.rec[usize::from(s)];
-        let p = rec.player as usize;
+        let bw = rec.flags & super::scripts::flag::BWSCRIPT != 0;
+        self.ai_try_expand_from(rec.player as usize, rec.town, t, mode, bw);
+    }
+
+    /// The tail `ai_script_try_expand` and `start_ai_expansion_script_for_town` share: a
+    /// melee player holding 5000 minerals and 3000 gas does not expand; otherwise a script at
+    /// `pos` (in the file `bw` names) is spawned for the area chosen from `town`'s.
+    pub(super) fn ai_try_expand_from(&mut self, p: usize, town: u16, pos: u16, mode: u8, bw: bool) {
         let campaign = self.ai().players[p].flags & flag::CAMPAIGN != 0;
         if self.players.minerals[p] as i32 >= 5000
             && self.players.gas[p] as i32 >= 3000
@@ -28,16 +35,16 @@ impl Game {
         {
             return;
         }
-        if rec.town == NONE {
+        if town == NONE {
             return;
         }
-        let src = self.ai().towns.rec[usize::from(rec.town)].resource_area;
+        let src = self.ai().towns.rec[usize::from(town)].resource_area;
         if src == 0 {
             return;
         }
         let area = self.ai_choose_expansion_area(p, src, mode);
         if area != 0 {
-            self.spawn_ai_script_for_area(s, area, t);
+            self.spawn_ai_script_for_area(p as u32, bw, area, pos);
         }
     }
 
@@ -266,22 +273,21 @@ impl Game {
     /// `spawn_ai_script_for_resource_area(s, a, t)`: a script at `t` for the
     /// area's centre, carrying the area in its flags; the area's region is activated and its
     /// chokes marked.
-    fn spawn_ai_script_for_area(&mut self, s: u16, area: u8, t: u16) {
-        let rec = self.scripts.pool.rec[usize::from(s)];
+    fn spawn_ai_script_for_area(&mut self, player: u32, bw: bool, area: u8, t: u16) {
         let c = self.area_centre(area);
         let (x, y) = (i32::from(c.x), i32::from(c.y));
         let Some(n) = self.scripts.pool.alloc_front(&mut self.scripts.head) else {
             return;
         };
         let new = &mut self.scripts.pool.rec[usize::from(n)];
-        new.flags = (new.flags & 6) | (rec.flags & 1) | (u32::from(area) << 3);
+        new.flags = (new.flags & 6) | u32::from(bw) | (u32::from(area) << 3);
         new.wait = 0;
         new.pos = u32::from(t);
-        new.player = rec.player;
+        new.player = player;
         new.area = [x - 1, y - 1, x + 1, y + 1];
         new.center = (x, y);
         new.town = NONE;
-        let p = rec.player as u8;
+        let p = player as u8;
         let r = self.region_at_point(c);
         self.activate_ai_region_for_player(p, r, false);
         if self.ai().players[usize::from(p)].flags & flag::CAMPAIGN == 0 {

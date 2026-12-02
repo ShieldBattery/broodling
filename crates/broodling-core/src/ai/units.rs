@@ -518,14 +518,33 @@ impl Game {
                 }
             }
         }
-        let transports = self
-            .units
-            .player_units(p)
-            .any(|q| matches!(self.units[q].unit_id.0, 0x0b | 0x45));
-        if transports {
+        if self.ai_transport_available(u) {
             self.ai_unbuilt("an AI unit fetching a transport");
         }
         false
+    }
+
+    /// The result of `find_available_transport_for_unit(unit)`, which then
+    /// queues Pick Up (0x60): some completed, movable transport of the player's
+    /// (`unit_can_transport_units`) targets the unit, has three quarters of its hit points or
+    /// more, or has full shields. Which one it picks is not needed while the order is unbuilt.
+    fn ai_transport_available(&self, u: Slot) -> bool {
+        let p = self.units[u].player;
+        self.units.player_units(p).any(|t| {
+            let r = &self.units[t];
+            if !self.can_transport_units(t)
+                || r.status_flags & status::COMPLETED == 0
+                || r.status_flags & status::CAN_MOVE == 0
+            {
+                return false;
+            }
+            let i = r.unit_id.index();
+            let max = crate::unit::strength::max_hp_displayed(self, r) as i32 * 3;
+            r.order_target.unit == u
+                || crate::unit::strength::hp_displayed(r) as i32 >= max / 4
+                || (units::SHIELD_ENABLED[i] != 0
+                    && r.shields >> 8 == i32::from(self.unit_shields(i)))
+        })
     }
 
     /// `ai_try_progress_spending_request(unit)` for a building's AI: true keeps
