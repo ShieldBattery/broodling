@@ -479,8 +479,9 @@ impl Game {
     }
 
     /// `ai_prepare_moving_to(unit, target)`, from both move-target setters for a
-    /// unit with AI: it refuses the move only to fetch a transport for a target out of reach.
-    /// Without a transport of the player's it lets every move through.
+    /// unit with AI: a ground unit moving within its ground group asks the AI's reachability
+    /// flood, whose cache is synced state; a target out of reach would fetch a transport (not
+    /// built). Without one the move goes through.
     pub(crate) fn ai_refuses_move(&mut self, u: Slot, to: Point) -> bool {
         let r = &self.units[u];
         if r.order.0 == 0x60 {
@@ -498,12 +499,23 @@ impl Game {
         };
         let regions = t.regions();
         let from = r.flingy.position;
-        if regions.group_at(from.x as u16, from.y as u16)
-            == regions.group_at(to.x as u16, to.y as u16)
-        {
+        let (src, dst) = (
+            regions.region_at(from.x as u16, from.y as u16),
+            regions.region_at(to.x as u16, to.y as u16),
+        );
+        if regions.regions()[usize::from(dst)].class == crate::terrain::regions::class::UNWALKABLE {
             return false;
         }
         let p = r.player;
+        let same_group =
+            regions.regions()[usize::from(src)].group == regions.regions()[usize::from(dst)].group;
+        if same_group {
+            let attack =
+                usize::from(p) < super::PLAYERS && matches!(self.ai().region(p, src).state, 8 | 9);
+            if attack || self.ai_regions_are_reachable(p, src, dst) {
+                return false;
+            }
+        }
         let transports = self
             .units
             .player_units(p)
