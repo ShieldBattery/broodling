@@ -268,8 +268,15 @@ impl Game {
     /// 17 is set, and for the active players of force `k - 17` when byte 18 to 21 is. Copies go
     /// to the list's head and run from its tail, so each list runs in file order. Also the
     /// map's locations and the game speed the waits count by.
+    ///
+    /// A copy takes its execution flags, current action and actions' flag 1 from its own
+    /// record, and refers to the first record equal to it under `record_key`: after the copy is
+    /// made nothing else of a record is read, so records equal under the key are one record, and
+    /// a copy imported from a game dump (which keeps only its record's contents) finds the same
+    /// index (`map-settings.md` 3 step 5).
     pub(crate) fn distribute_map_triggers(&mut self, ums: &crate::setup::ums::UmsSetup) {
         let program = ums.triggers.clone();
+        let canonical = program::first_equal_records(&program);
         let active = self.trigger_players_mask();
         self.set_started_active(active);
         for list in &mut self.triggers.lists {
@@ -292,7 +299,9 @@ impl Game {
                         _ => false,
                     };
                     if on && gets {
-                        self.triggers.lists[p].push(TriggerCopy::of(&program, index));
+                        let mut copy = TriggerCopy::of(&program, index);
+                        copy.body = canonical[i];
+                        self.triggers.lists[p].push(copy);
                     }
                 }
             }

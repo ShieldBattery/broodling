@@ -125,3 +125,49 @@ fn an_import_without_a_shared_terrain_paths_like_the_original() {
     assert_ne!(a.units[worker].flingy.position, from, "the worker moved");
     assert!(a.export() == b.export(), "both moved alike");
 }
+
+#[test]
+fn identical_trigger_records_survive_export_and_import() {
+    use crate::setup::ums::{Location, UmsSetup};
+    use crate::triggers::program::{Action, TriggerBody};
+    // Two records equal but for their execution flags: a copy refers to the first, at the start
+    // as after an import, so the image comes back out as it went in.
+    let mut a = TriggerBody {
+        conditions: Default::default(),
+        actions: [Action::default(); 64],
+        flags: 0,
+        players: [0; 27],
+        current_action: 0,
+    };
+    a.players[0] = 1;
+    a.actions[0].action = 3;
+    let mut b = a.clone();
+    b.flags = 4;
+    let mut s = setup();
+    s.template.victory_condition = 0;
+    s.template.starting_units = 0;
+    s.ums = Some(Box::new(UmsSetup {
+        user_select: [true; 8],
+        force_flags: [0; 4],
+        mask: Vec::new(),
+        unit_available: Box::new([[1; crate::setup::ums::UNIT_TYPES]; 12]),
+        upgrades: Vec::new(),
+        techs: Vec::new(),
+        unit_properties: Box::new([[0; 20]; 64]),
+        locations: Box::new([Location::default(); 255]),
+        triggers: Arc::from(vec![a, b]),
+        eud: false,
+        trigger_frame_ms: 42,
+    }));
+    let g = Game::start(&s).expect("starts");
+    let list = &g.triggers.lists[0];
+    assert_eq!(list.iter().map(|c| c.body).collect::<Vec<_>>(), [0, 0]);
+    assert_eq!(
+        list[1].flags, 4,
+        "the second copy keeps its own record's flags"
+    );
+    let image = g.export();
+    let terrain = Arc::new(Terrain::build(&MapTiles::from(&s.map)).expect("terrain"));
+    let h = Game::import(&s, Some(terrain), &image).expect("imports");
+    assert!(image == h.export(), "the import holds what was exported");
+}

@@ -155,6 +155,11 @@ In the order `init_game_map` and its caller run them:
    head and the list runs from its tail, so each list runs in file order. Melee's victory
    triggers are not added. Each copy keeps the record's flags and current action as the file
    has them.
+   After a copy is made the game reads nothing of its record but the conditions and the
+   actions, less each action's flag 1, which is the copy's own (the game copies the record per
+   player). So a record is identified by those: two records equal in them are one record to a
+   run, and the engine points every copy at the first such record in file order. A game dump,
+   which holds each copy's record without its file position, maps back to the same index.
 
 ## 4. Orders only map units reach
 

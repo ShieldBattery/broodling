@@ -54,17 +54,13 @@ impl Game {
             Some(u) => u.triggers.clone(),
             None => crate::triggers::program::melee_program(),
         };
-        // An image the engine exported holds the game's own program: its copies keep their
-        // records, which a map's identical records would otherwise merge.
-        let same = *state.triggers.program == *program;
+        // A copy refers to the first record equal to its own under `record_key`, as the start
+        // distributes them, so the earliest index wins.
         let mut index = std::collections::BTreeMap::new();
         for (i, b) in program.iter().enumerate().rev() {
             index.insert(b.record_key(), i);
         }
         for list in &mut g.triggers.lists {
-            if same {
-                break;
-            }
             for copy in list.iter_mut() {
                 let theirs = &state.triggers.program[usize::from(copy.body)];
                 let i = index

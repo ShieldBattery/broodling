@@ -128,6 +128,17 @@ impl TriggerBody {
     }
 }
 
+/// For each record, the index of the first record equal to it under [`TriggerBody::record_key`]
+/// (its own when it has no earlier twin).
+pub fn first_equal_records(program: &[TriggerBody]) -> Vec<u16> {
+    let mut first = std::collections::BTreeMap::new();
+    program
+        .iter()
+        .enumerate()
+        .map(|(i, b)| *first.entry(b.record_key()).or_insert(i as u16))
+        .collect()
+}
+
 /// Every trigger record of a game, in file order; copies refer to them by index.
 pub type Program = Arc<[TriggerBody]>;
 
