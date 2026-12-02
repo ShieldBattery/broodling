@@ -273,4 +273,23 @@ mod tests {
         ));
         assert!(Scenario::parse("seed 1\n").is_err());
     }
+
+    /// Every committed description still reads, so one cannot rot as the format grows. The
+    /// game's maps are not needed: only the text is read.
+    #[test]
+    fn every_committed_scenario_parses() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scenarios");
+        let mut n = 0;
+        for entry in std::fs::read_dir(&dir).expect("the scenarios folder") {
+            let path = entry.expect("a folder entry").path();
+            if path.extension().is_some_and(|e| e == "txt") {
+                let text = std::fs::read_to_string(&path).expect("a description reads");
+                if let Err(e) = Scenario::parse(&text) {
+                    panic!("{}: {e}", path.display());
+                }
+                n += 1;
+            }
+        }
+        assert!(n > 0, "no scenario found in {}", dir.display());
+    }
 }

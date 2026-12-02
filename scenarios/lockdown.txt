@@ -3,7 +3,7 @@
 # so nothing else happens.
 map (2)Space Madness.scm                 # 64 x 64; a start location at (288, 240)
 seed 0x5eed
-end 1300
+end 1100
 player 0 terran
 tech 0 0x01                               # Lockdown researched
 unit ghost    0x01 0 288 240 energy=100

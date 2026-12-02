@@ -13,12 +13,19 @@ to `assets/oracle/scn-<name>/`, neither tracked.
 ```
 cargo run --release -p broodling-scenario -- scenarios\lockdown.txt assets\scenarios\lockdown.rep
 tools\capture.ps1 -Replay assets\scenarios\lockdown.rep -OutDir assets\oracle\scn-lockdown `
-    -Boundaries "init,early,objects" -Frames "8-60,1000-1150" -ExitFrame 1151
+    -Boundaries "init,early,objects" -Frames "8-30,500,1060-1072" -ExitFrame 1073
 ```
 
 A third argument to the tool names the folder the base maps are read from; the default is a
 standard install's `Maps`. Only the bundled maps are used, by file name, so a scenario names no
 file of anyone's.
+
+**Budget.** A dump is about 2.9 MB on a 64 by 64 map, so a capture is held to about 150 MB: every
+frame only around the events, a sparse frame or two across a long timer, a map no larger than 64
+by 64, and `end` no later than the behaviour needs. One behaviour a scenario: rows that share a
+stage and cannot interact may share one, each placed far enough from the others and named in its
+comment. Before a row leaves `unwitnessed.md`, a probe at its site (as that file describes) shows
+the scenario reaches it.
 
 **A scenario is judged only against its capture.** If the engine does not match it, that is a
 finding about the engine or about a reading of the binary, never a reason to change the scenario
@@ -96,4 +103,4 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 
 | Scenario | Shows | Capture |
 |---|---|---|
-| `lockdown` | Lockdown cast by a Ghost on a Dropship of its own: the cast, the bullet, the effect and the disable, the timer, its expiry at about frame 1070 | `scn-lockdown`: every frame 8 to 60 and 1000 to 1149, every 100 between; matches to its end |
+| `lockdown` | Lockdown cast by a Ghost on a Dropship of its own: the cast at frame 12, the bullet, the effect and the disable at 24, the timer, its expiry at 1070 | `scn-lockdown` (110 MB): every frame 8 to 30 and 1060 to 1071, and 500; matches to its end |
