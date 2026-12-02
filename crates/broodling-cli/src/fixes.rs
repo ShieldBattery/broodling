@@ -17,8 +17,10 @@ const SAMPLE: u32 = 250;
 
 /// What two plays of a replay showed.
 enum Outcome {
-    /// No logic version, or the replay does not start.
+    /// No logic version: nothing to compare.
     Skipped,
+    /// A logic version, but the replay does not load or start, so its fixes go unmeasured.
+    NotStarted,
     /// Played in both modes to the end, at this logic version, without the digests parting.
     Same(u16),
     /// The first sampled frame the digests part at.
@@ -27,16 +29,20 @@ enum Outcome {
 
 /// Play `r` with its logic version and without.
 fn play(r: &ReplayFile) -> Outcome {
-    parting(r).unwrap_or(Outcome::Skipped)
+    let Ok(bytes) = std::fs::read(&r.path) else {
+        return Outcome::NotStarted;
+    };
+    let Ok(loaded) = broodling_load::game_setup_from_replay(&bytes) else {
+        return Outcome::NotStarted;
+    };
+    if loaded.setup.logic.version == 0 {
+        return Outcome::Skipped;
+    }
+    parting(loaded).unwrap_or(Outcome::NotStarted)
 }
 
-fn parting(r: &ReplayFile) -> Option<Outcome> {
-    let bytes = std::fs::read(&r.path).ok()?;
-    let mut loaded = broodling_load::game_setup_from_replay(&bytes).ok()?;
+fn parting(mut loaded: broodling_load::LoadedReplay) -> Option<Outcome> {
     let logic = loaded.setup.logic;
-    if logic.version == 0 {
-        return None;
-    }
     let batches = loaded.commands().ok()?;
     let mut without = loaded.setup.clone();
     without.logic = LogicVersion::default();
@@ -58,6 +64,7 @@ pub fn fixes(dir: &Path, workers: usize) -> String {
     let next = AtomicUsize::new(0);
     let found: Mutex<Vec<(usize, u16, u32)>> = Mutex::new(Vec::new());
     let same = Mutex::new([0usize; 16]);
+    let unstarted = AtomicUsize::new(0);
     std::thread::scope(|s| {
         for _ in 0..workers.max(1) {
             s.spawn(|| {
@@ -67,6 +74,9 @@ pub fn fixes(dir: &Path, workers: usize) -> String {
                 } {
                     match play(r) {
                         Outcome::Skipped => {}
+                        Outcome::NotStarted => {
+                            unstarted.fetch_add(1, Ordering::Relaxed);
+                        }
                         Outcome::Same(version) => {
                             if let Ok(mut n) = same.lock() {
                                 n[usize::from(version).min(15)] += 1;
@@ -91,6 +101,13 @@ pub fn fixes(dir: &Path, workers: usize) -> String {
          (by {SAMPLE}-frame samples):\n",
         found.len()
     );
+    let unstarted = unstarted.into_inner();
+    if unstarted != 0 {
+        let _ = writeln!(
+            s,
+            "not measured: {unstarted} with a logic version that do not load or start"
+        );
+    }
     for (version, n) in same.iter().enumerate().filter(|&(_, &n)| n != 0) {
         let _ = writeln!(s, "unchanged at logic version {version}: {n}");
     }
