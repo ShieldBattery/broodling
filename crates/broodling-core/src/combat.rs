@@ -24,6 +24,7 @@ use crate::list::Slot;
 use crate::orders::idle::{acquisition_range, box_distance};
 use crate::timers::is_disabled;
 use crate::unit::status;
+use crate::unit::strength::current_health;
 use broodling_rules::UnitId;
 use broodling_rules::generated::{units, weapons};
 
@@ -51,6 +52,7 @@ const SUBUNIT: u32 = 0x10;
 /// Unit flag 0x8000: cannot attack.
 pub(crate) const CANNOT_ATTACK: u32 = 0x8000;
 const LURKER: u16 = 0x67;
+const SCOURGE: u16 = 0x2f;
 /// The buckets and their capacity.
 const BUCKETS: usize = 6;
 const BUCKET_SIZE: usize = 16;
@@ -277,11 +279,17 @@ impl Game {
     }
 
     /// `pick_auto_target(unit)`: the nearest candidate of the best priority found
-    /// by the border query around the unit, ties to the first found. No draws.
+    /// by the border query around the unit, ties to the first found. A unit with AI (outside a
+    /// Bunker) searches as far as its units.dat sight range if that is further, and a Scourge
+    /// with AI takes the healthiest candidate instead. No draws.
     pub(crate) fn pick_auto_target(&mut self, unit: Slot) -> Option<Slot> {
         let mut max = u32::from(self.acquisition_range_of(unit));
+        let id = self.units[unit].unit_id;
+        let ai = self.units[unit].held.ai != crate::ai::UnitAi::None;
         if self.units[unit].status_flags & status::IN_BUNKER != 0 {
             max += 2;
+        } else if ai {
+            max = max.max(u32::from(units::SIGHT_RANGE[id.index()]));
         }
         let max = max << 5;
         let min = self.acquisition_min_range(unit);
@@ -289,7 +297,16 @@ impl Game {
         let (buckets, counts) = self.acquisition_buckets(unit, min, max);
         let b = (0..BUCKETS).find(|&b| counts[b] != 0)?;
         let mut best = buckets[b][0];
-        if counts[b] > 1 {
+        if counts[b] > 1 && ai && id.0 == SCOURGE {
+            let mut most = current_health(&self.units[best]);
+            for &c in &buckets[b][1..counts[b]] {
+                let h = current_health(&self.units[c]);
+                if h > most {
+                    most = h;
+                    best = c;
+                }
+            }
+        } else if counts[b] > 1 {
             let mut best_d = u32::MAX;
             for &c in &buckets[b][..counts[b]] {
                 let p = self.unit_pos(c);

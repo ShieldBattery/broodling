@@ -98,8 +98,9 @@ Siege Tank 8 → 8; sieged tank (0x1E) → 12; SCV 1; Probe and Drone 0 → 1. T
 **`pick_auto_target(unit)`**. No draws.
 
 1. Clear the six bucket counts.
-2. `max = acquisition range` (1.1); +2 if in a bunker; else, **computer owners only**, raised to
-   units.dat sight range if larger. `max <<= 5` (pixels, `u32`).
+2. `max = acquisition range` (1.1); +2 if in a bunker; else, **a unit with AI only**, raised to
+   units.dat sight range if larger (`aud-4065-f4030`: a computer's Marine takes a Zergling 6
+   tiles off). `max <<= 5` (pixels, `u32`).
 3. `min`: with `g = unit_effective_ground_weapon_id` (0x82 for an unburrowed Lurker;
    else the type's ground weapon, or the subunit's if the type has none) and
    `a = unit_air_weapon_id` (the type's, else the subunit's): `min(minr[g], minr[a])`
@@ -109,7 +110,7 @@ Siege Tank 8 → 8; sieged tank (0x1E) → 12; SCV 1; Probe and Drone 0 → 1. T
    position. The callback never accepts, so every result is visited **in x-array order**.
 5. Take the first bucket 0..5 with a candidate. None: no target. One candidate: it. Otherwise the
    candidate with the smallest centre-to-centre distance to the unit, scanning in bucket order and
-   replacing only on **strictly** less, so ties go to the earliest found. (Computer-owned Scourge,
+   replacing only on **strictly** less, so ties go to the earliest found. (Scourge with AI,
    0x2F, instead take the highest `unit_current_health`, strictly greater.)
 
 **Candidate filter** (`collect_attack_target_priority_candidate`), in this order;
