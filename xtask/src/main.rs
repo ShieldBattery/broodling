@@ -12,6 +12,7 @@ mod requirements;
 mod schema;
 mod tables;
 mod tiles;
+mod trg;
 
 use std::collections::HashMap;
 use std::fs;
@@ -153,6 +154,9 @@ fn gen_rules(assets: &Path, exe: &Path) -> Result<(), String> {
     )?;
     outputs.push(("aiscript", aiscript_source));
     println!("{ai_summary}");
+    let (trg_source, trg_summary) = trg::generate(assets)?;
+    outputs.push(("trg", trg_source));
+    println!("{trg_summary}");
 
     for (module, source) in &outputs {
         let path = out_dir.join(format!("{module}.rs"));

@@ -82,9 +82,7 @@ The values, from the database's enums:
 
 - **Victory condition:** 0 map default, 1 melee, 2 high score, 3 resources (Greed), 4 capture the
   flag, 5 sudden death, 6 slaughter, 7 one on one. `initialize_game_victory_triggers`
-   loads `Melee.trg` for 1 and 7, `SuddenDeath.trg` for 5, Greed's for 3 and
-  Slaughter's for 6 by the u32 at +4, capture the flag's beacons and `CTF.trg` for 4, and nothing
-  for 0 and 2.
+   loads one trigger file (2.2) for a game that does not use the map's settings.
 - **Resource type:** 0 map default, 1 fixed value, 2 to 5 low, medium, high and income.
   `initialize_player_starting_resources` gives all twelve players
   `mineral_value` as minerals and cumulative minerals for a fixed value, and 0 for anything else.
@@ -97,8 +95,7 @@ The values, from the database's enums:
 
 **Engine.** `GameTemplate` in the setup holds every field. A game that uses the map's settings
 starts from the map's sections, which the loader reads into the setup (`map-settings.md`). Without
-them, a victory condition other than 0, 1, 2 or 7 and map default starting units are refused at
-start (`StartError`): they wait for the other trigger files and for the unfiltered `UNIT` pass.
+them, the refusals at start are listed in `refusals.md`.
 
 **A malformed template.** The game validates nothing in the header but the `is_replay` byte, the
 compressed blocks' sizes and checksums, the engine byte against the expansion, and the map
@@ -121,6 +118,41 @@ and workers and a centre, or is Use Map Settings (game types 10, 16 and 20); all
 cheats, and four Top vs Bottom games are tournaments. Witnessed: `notemplate-sb-zero`
 (`map-settings.md`) and `corpus-audit/c3686`, two-player melee games with an all-zero template,
 which start in the real game with only player 11's units and every player's minerals 0.
+
+### 2.2 The victory trigger files
+
+`initialize_game_victory_triggers`, after `init_game_map` and the computer AI's
+start, picks a file by the victory condition:
+
+| Victory | File |
+|---|---|
+| 1 Melee, 7 One on One | `triggers\Melee.trg` |
+| 3 Greed | by the u32 at +4 compared with literals: 2500, 5000, 7500 or 10000 gives `Greed2500.trg` to `Greed10000.trg` |
+| 6 Slaughter | by the u32 at +4: 15, 30, 45 or 60 gives `Slaughter15.trg` to `Slaughter60.trg` |
+| 5 Sudden Death | `triggers\SuddenDeath.trg` |
+| 4 Capture the Flag | the beacons, then `triggers\CTF.trg` |
+| 0, 2, and anything above 7 | none: nothing is loaded and nothing cleared |
+
+The u32 at +4 is the sub type's display word and its label word, so the label must be 0 to match.
+Greed or Slaughter with any other value returns without loading or clearing anything; what its
+caller does with that failure is in obfuscated code and unread, so the engine refuses such a
+game (`refusals.md`). No lobby writes one.
+
+`load_builtin_victory_trigger_file` clears every player's trigger list, reads the
+file, and hands each 0x960-byte record to `distribute_chk_trigger_to_players`, the
+distribution a map's `TRIG` gets (`map-settings.md` 3): each record to the active players its
+player bytes name (0 to 7, 17 every active player, 18 to 21 a force). Every stock file names
+byte 17 alone. Nothing else of the start depends on the victory condition, and the only other
+simulation reader is `eliminate_defeated_player` (`death.md` 1.8).
+
+The files are game data, baked by `cargo xtask gen-rules` into `broodling_rules::generated::trg`
+from the extracted `triggers\*.trg`; the engine's hand-written Melee.trg is tested equal to the
+baked one. Each uses only conditions and actions the trigger engine has (`map-settings.md` 6):
+Greed's set each player's ore to 50, show the Greed leaderboard and give the victory to a player
+holding the target in both ore and gas; Slaughter's set the countdown to the minutes, show the kills
+leaderboard and, when it runs out, give the victory to the player with the most kills; each also
+has melee's defeat (no buildings) and victory (no opponents). Witnessed by the scenarios `greed`
+and `slaughter` (`scenarios.md`).
 
 ## 3. Map initialisation
 

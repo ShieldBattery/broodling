@@ -33,7 +33,8 @@ pub fn header(s: &Scenario, w: u16, h: u16) -> Box<[u8; HEADER_SIZE]> {
     d[0x38] = 1;
     d[0x39] = s.players.len() as u8;
     d[0x3a] = 6; // Fastest
-    d[0x3c..0x3e].copy_from_slice(&USE_MAP_SETTINGS.to_le_bytes());
+    let game_type = s.template.map_or(USE_MAP_SETTINGS, |t| t.game_type);
+    d[0x3c..0x3e].copy_from_slice(&game_type.to_le_bytes());
     d[0x3e..0x40].copy_from_slice(&1u16.to_le_bytes());
     d[0x40] = 0x18; // turn rate
     d[0x44] = 4;
@@ -51,6 +52,18 @@ pub fn header(s: &Scenario, w: u16, h: u16) -> Box<[u8; HEADER_SIZE]> {
     t[0xe] = u8::from(!s.computers.is_empty());
     t[0xf] = 1;
     t[0x11] = u8::from(s.cheats);
+    if let Some(m) = s.template {
+        // Another game type: its victory, resources and starting units, which a lobby of that
+        // type writes; a non-zero victory or starting units leaves the map's settings unused.
+        t[0..2].copy_from_slice(&m.game_type.to_le_bytes());
+        t[2..4].copy_from_slice(&m.sub_type.to_le_bytes());
+        t[4..8].copy_from_slice(&m.value.to_le_bytes());
+        t[8] = m.victory;
+        t[9] = m.resources;
+        t[0xc] = m.starting_units;
+        t[0x10] = m.teams;
+        t[0x17..0x1b].copy_from_slice(&m.minerals.to_le_bytes());
+    }
     for i in 0..12 {
         let slot = &mut d[0xa1 + i * 0x24..0xa1 + (i + 1) * 0x24];
         slot[0..4].copy_from_slice(&(i as u32).to_le_bytes());

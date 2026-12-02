@@ -1,0 +1,15 @@
+# Greed (game-start.md 2.1): a melee-family game whose template's victory condition is 3 and
+# whose target, the u32 at +4, is 2500, so the start loads greed2500.trg for every player instead
+# of Melee.trg. Its first run sets each player's minerals to 50 and shows the Greed leaderboard;
+# then player 0's Show Me the Money gives both players 10000 of each, and the next run finds them
+# past 2500 and gives both the victory.
+map (2)Space Madness.scm                  # 64 x 64; start locations at (288, 240) and (1000, 240)
+seed 0x5eed
+end 72
+template 6 subtype=1 value=2500 victory=3 resources=1 units=2 minerals=50
+cheats
+player 0 terran
+player 1 zerg
+unit start0 0xd6 0 288 240
+unit start1 0xd6 1 1000 240
+at 40 0 raw 12 10 00 00 00                # Show Me the Money

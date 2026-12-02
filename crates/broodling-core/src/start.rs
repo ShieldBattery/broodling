@@ -1,11 +1,10 @@
 //! Starting a game (`game-start.md` 2, 3): from a [`GameSetup`] to the state the real game calls
 //! "init", after `init_game` and before the two early object steps.
 //!
-//! Only games the template does not hand to the map's settings, with a victory condition that
-//! loads no trigger file but Melee's, and human players, are started. Everything from the reseed on is
-//! simulated in the game's order, since that order fixes the draws: the cursor marker, the
-//! map's `THG2` and `UNIT` sections (`map.rs`), then each player's starting units, players 7
-//! down to 0.
+//! A game is started unless `StartError` names why not (`docs/spec/refusals.md`). Everything
+//! from the reseed on is simulated in the game's order, since that order fixes the draws: the
+//! cursor marker, the map's `THG2` and `UNIT` sections (`map.rs`), then each player's starting
+//! units, players 7 down to 0.
 
 mod map;
 pub(crate) use map::UnitProperties;
@@ -35,8 +34,8 @@ pub enum StartError {
     /// The template hands the game to the map's settings (`game_uses_map_settings`), which run
     /// the map's own sections and triggers.
     MapSettings,
-    /// A victory condition whose trigger file is not built: Greed (3), Capture the Flag (4),
-    /// Sudden Death (5), Slaughter (6), or an unknown value.
+    /// A victory condition not built: Capture the Flag (4), Sudden Death (5), or Greed (3) or
+    /// Slaughter (6) with a target that names no file.
     VictoryCondition(u8),
     /// Map default starting units without the map's settings: the map's own units are placed
     /// (`read_chk_unit_section`), which only the melee filter is built for.
@@ -88,6 +87,44 @@ const TOP_VS_BOTTOM: u16 = 0x0f;
 const CURSOR_MARKER: SpriteId = SpriteId(0x13e);
 
 const LARVA: UnitId = UnitId(0x23);
+const MELEE_TRG: &str = "melee.trg";
+
+/// The victory file `initialize_game_victory_triggers` loads for a game that does
+/// not use the map's settings (`game-start.md` 2.1): Melee.trg for Melee and One on One, one of
+/// four Greed and four Slaughter files by the template's u32 at +4, none for map default and High
+/// Score. `Err` for what is not built: Sudden Death and Capture the Flag; Greed or Slaughter with
+/// another value, where the game loads nothing and its caller's use of the failure is unread;
+/// and a value above 7, which loads nothing.
+/// The records a game that does not use the map's settings distributes: its victory file's, or
+/// Melee.trg's where it loads none (its lists are then empty, so none is referred to).
+pub(crate) fn victory_program(t: &crate::setup::GameTemplate) -> crate::triggers::program::Program {
+    use crate::triggers::program;
+    match victory_file(t.victory_condition, t.sub_type_value) {
+        Ok(Some(name)) if name != MELEE_TRG => {
+            program::trg_program(broodling_rules::trg::file(name).expect("a baked file"))
+        }
+        _ => program::melee_program(),
+    }
+}
+
+fn victory_file(v: u8, value: u32) -> Result<Option<&'static str>, ()> {
+    Ok(Some(match (v, value) {
+        (victory::MELEE | victory::ONE_ON_ONE, _) => MELEE_TRG,
+        (victory::RESOURCES, 2500) => "greed2500.trg",
+        (victory::RESOURCES, 5000) => "greed5000.trg",
+        (victory::RESOURCES, 7500) => "greed7500.trg",
+        (victory::RESOURCES, 10000) => "greed10000.trg",
+        (victory::SLAUGHTER, 15) => "slaughter15.trg",
+        (victory::SLAUGHTER, 30) => "slaughter30.trg",
+        (victory::SLAUGHTER, 45) => "slaughter45.trg",
+        (victory::SLAUGHTER, 60) => "slaughter60.trg",
+        (victory::RESOURCES | victory::SLAUGHTER, _)
+        | (victory::CAPTURE_THE_FLAG | victory::SUDDEN_DEATH, _) => return Err(()),
+        // Loads nothing in the game too (`game-start.md` 2.2), not yet witnessed.
+        (8.., _) => return Err(()),
+        _ => return Ok(None),
+    }))
+}
 
 impl Game {
     /// Run `game-start.md` 2 from the reseed through map initialisation and the starting units,
@@ -103,16 +140,8 @@ impl Game {
             }
             None if template.uses_map_settings() => return Err(StartError::MapSettings),
             None => {
-                // `initialize_game_victory_triggers`: Melee and One on One load
-                // `Melee.trg`; map default and High Score load nothing.
                 let v = template.victory_condition;
-                if !matches!(
-                    v,
-                    victory::MAP_DEFAULT
-                        | victory::MELEE
-                        | victory::HIGH_SCORE
-                        | victory::ONE_ON_ONE
-                ) {
+                if victory_file(v, template.sub_type_value).is_err() {
                     return Err(StartError::VictoryCondition(v));
                 }
                 if template.starting_units == starting_units::MAP_DEFAULT {
@@ -211,14 +240,11 @@ impl Game {
                     return Err(e);
                 }
             }
-            None if matches!(
-                template.victory_condition,
-                victory::MELEE | victory::ONE_ON_ONE
-            ) =>
-            {
-                g.initialize_melee_triggers()
-            }
-            None => {}
+            None => match victory_file(template.victory_condition, template.sub_type_value) {
+                Ok(Some(MELEE_TRG)) => g.initialize_melee_triggers(),
+                Ok(Some(file)) => g.initialize_victory_triggers(file),
+                _ => {}
+            },
         }
         Ok(g)
     }

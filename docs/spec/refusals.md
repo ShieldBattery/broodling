@@ -1,0 +1,41 @@
+# Refusals
+
+Every reason the loader or the start refuses a replay, in one place: how many replays of the soak's
+corpus (`docs/soak.md`, 5124 replays) each turns away, whether stock data can reach it, and why it
+stays refused or how it was lifted. The owning specs give the detail.
+
+A refusal stays only where the game that was played cannot be known from the replay: it depends on
+the viewer, on memory the simulation does not model, or on data outside the file; or where the game
+itself refuses the input, so no real replay holds it.
+
+## Reached by the corpus
+
+| Refusal | Replays | Why it stays |
+|---|---:|---|
+| Transmission or Center View of player 0 under stock playback (`map-settings.md` 5) | 23 | Player 0's wait ends on the viewer's clock or keys (`live-vs-replay.md` C3, C4), which no replay holds. |
+| Malformed: an all-zero game template (`game-start.md` 2.1) | 6 | A ShieldBattery bug wrote the file without the game's template and seed. The game's own reading of it is built (`LoadOptions::accept_malformed`) and matches the real game, but it is not the game that was played. |
+| The replay ends inside a block ("failed to fill whole buffer") | 5 | The file is truncated. |
+| No embedded map | 2 | The map is outside the replay. |
+| A held command batch that outgrows the batch buffers (`commands.md`) | 1 | The engine cannot know what the game would run. |
+| A `UNIS` unit whose weapon is past the section's (`map-settings.md` 2.3) | 1 | For a weapon of 100 or more the game's values do not come from the map or any file, so the engine cannot know them (`read_chk_unis_section`). |
+
+## Reached by no corpus replay
+
+| Refusal | Reachable | Status |
+|---|---|---|
+| Victory condition 3, Greed, and 6, Slaughter | a lobby of those types | Built (`game-start.md` 2.2), witnessed by the scenarios `greed` and `slaughter`. |
+| Greed or Slaughter with a target that names no file | a crafted header only | Stays: the game loads nothing and returns a failure whose use by its caller is unread (`game-start.md` 2.2). |
+| Victory condition 5, Sudden Death | a lobby of that type | To build. |
+| Victory condition 4, Capture the Flag | a lobby of that type | To build. |
+| A victory condition above 7 | a crafted header only | The game loads no trigger file, as for High Score (`game-start.md` 2.2); to witness. |
+| Map-default starting units without the map's settings | a crafted header only | To build. |
+| Slot type 5 ("computer controlled") | a crafted header only: a lobby makes such a slot a computer (type 1); in a replay it stays 5 | Stays. Read in part: the slot is not active (no triggers, no starting units, no AI, no beacon) and its units take human idle orders, but its supply, alliances and start location are unread, and no real replay holds one. |
+| An EUD map (`map-settings.md` 5) | Use Map Settings maps | Stays: such a trigger reaches outside the death table, which only a model of the 32-bit layout could follow. |
+| A race above Protoss | none: the game resolves races before it writes the header | Stays. |
+| A map the game refuses: dimensions 0 or above 256, more than 5000 regions, missing or badly sized sections, a map version with no settings table | none | Stays. |
+| A tileset index of 8 or more | a crafted map only | Not a refusal: `read_chk_era_section` masks the index with 7, as the loader does. The game fails tilesets 5 to 7 without the Brood War flag, which the loader is to check. |
+| A malformed file: the header's player count, a bad replay section, a truncated command stream, a command id the game never writes, stray bytes after the last command | none: the game does not play such a file | Stays. |
+| A computer player in a live game (`live-play.md`) | live games | The live driver does not run the computer AI yet. |
+
+Not a refusal but a mark: Pause Game from a trigger outside multiplayer (`live-vs-replay.md` C2)
+marks the run inexact.

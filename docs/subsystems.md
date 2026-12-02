@@ -270,9 +270,9 @@ corpus).
   playback whose triggers give player 0 a Transmission or Center View (it ends on the viewer's
   clock, `map-settings.md` 5), six malformed files, and nine refused at load (five truncated, two
   with no map, one with a `UNIS` weapon past the section's, and one whose held command batch
-  outgrows the buffers). The start still refuses, though no corpus replay asks for them, the Greed,
-  Capture the Flag, Sudden Death and Slaughter victory conditions, the map's own units without its
-  settings, and slot type 5.
+  outgrows the buffers). Beyond the corpus, Greed and Slaughter games start
+  (`docs/spec/game-start.md` 2.2). Every refusal, with its reason and whether stock data can reach
+  it, is in `docs/spec/refusals.md`.
 
 ### 3. Terrain and pathing data
 
@@ -506,7 +506,7 @@ the captures enrolled in each test's table.
 - **Rung 1:** unit tests beside the code, against values read from the binary.
 - **Rung 2:** `tests/frame0.rs` and `tests/early_steps.rs` over the captures enrolled for them
   (174 and 136), legacy pre-1.18 games, Use Map Settings and computer games among them.
-- **Rung 3:** 29 scenarios (`docs/scenarios.md`), each matching its capture to the end.
+- **Rung 3:** 31 scenarios (`docs/scenarios.md`), each matching its capture to the end.
   Before them, captures of real games, dense windows around one behaviour (the `-fNNNN`
   captures), served instead, and still do where a corpus replay shows the behaviour.
 - **Rung 4:** `tests/round_trip.rs` imports every dump of every capture and compares it with

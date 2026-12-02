@@ -62,7 +62,10 @@ impl UnitNames {
             })
             .collect();
         let mut names = Vec::new();
-        for spec in &s.units {
+        // A start location is no unit. In a melee-family game the map's units of the players
+        // are not placed, so a name there takes the starting unit of the type and owner nearest
+        // its position.
+        for spec in s.units.iter().filter(|u| u.unit_type != START_LOCATION) {
             // The unit of the type and owner nearest the position it was placed at.
             let found = live
                 .iter()
@@ -89,6 +92,9 @@ impl UnitNames {
             .ok_or_else(|| format!("no unit named `{name}`"))
     }
 }
+
+/// The start location unit type.
+const START_LOCATION: u16 = 0xd6;
 
 /// No fog type: a target given by unit or by point.
 const NO_FOW: u16 = 0xe4;

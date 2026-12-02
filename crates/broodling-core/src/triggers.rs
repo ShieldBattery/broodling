@@ -272,7 +272,23 @@ impl Game {
     /// a copy imported from a game dump (which keeps only its record's contents) finds the same
     /// index (`map-settings.md` 3 step 5).
     pub(crate) fn distribute_map_triggers(&mut self, ums: &crate::setup::ums::UmsSetup) {
-        let program = ums.triggers.clone();
+        self.distribute_triggers(ums.triggers.clone());
+        self.triggers.locations = ums.locations.to_vec().into_boxed_slice();
+        self.triggers.unit_properties = ums.unit_properties.to_vec().into_boxed_slice();
+        self.triggers.frame_ms = ums.trigger_frame_ms;
+    }
+
+    /// `initialize_game_victory_triggers` for a game that does not use the map's
+    /// settings and loads a victory file other than Melee.trg
+    /// (`load_builtin_victory_trigger_file`): its records distributed as a map's
+    /// are, by `distribute_chk_trigger_to_players`.
+    pub(crate) fn initialize_victory_triggers(&mut self, name: &str) {
+        let file = broodling_rules::trg::file(name).expect("the start names only baked files");
+        self.distribute_triggers(program::trg_program(file));
+    }
+
+    /// The distribution both share.
+    fn distribute_triggers(&mut self, program: program::Program) {
         let canonical = program::first_equal_records(&program);
         let active = self.trigger_players_mask();
         self.set_started_active(active);
@@ -304,9 +320,6 @@ impl Game {
             }
         }
         self.triggers.program = program;
-        self.triggers.locations = ums.locations.to_vec().into_boxed_slice();
-        self.triggers.unit_properties = ums.unit_properties.to_vec().into_boxed_slice();
-        self.triggers.frame_ms = ums.trigger_frame_ms;
     }
 
     /// The players `next_active_player_id` walks, in its order: slots 0 to 7, or

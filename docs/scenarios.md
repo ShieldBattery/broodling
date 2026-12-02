@@ -70,6 +70,13 @@ the game is not multiplayer, so the word is applied (`cheats.md`). The command i
 5, no storm id). Its units run the computer AI from the start, so a scenario that needs only a
 slot that is not human leaves it without units.
 
+**Other game types.** `template <game type> subtype= value= victory= resources= units= minerals=
+teams=` writes the header's game template (`game-start.md` 2.1) and its game type at 0x3C for a
+game that does not use the map's settings: Greed is `template 6 subtype=1 value=2500 victory=3
+resources=1 units=2 minerals=50`. Such a game places only start locations (`unit name 0xd6 owner
+x y`) and the map's neutral units, and gives each player its starting units there; a `unit`
+line of a player's type then names the starting unit of that type and owner nearest it.
+
 Units are named for the commands. The tool writes the replay once without commands, starts it in
 the engine, and takes each named unit's tag from the unit of its type and owner nearest its
 placement. The engine builds the input only: if it named a unit wrongly, the real game would run
@@ -154,4 +161,6 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 | `ctf` | Capture the flag, two stations: four beacons make their flags at 600 game seconds (9601 to 9607); one SCV takes a flag (9636) and delivers it to its own beacon (9790); another takes one (9638), is killed by a trigger (9860), and the flag put down on 0x11 goes home (12831) | `scn-ctf` (96 MB): 1, 5000, 9600 to 9608, 9635 to 9639, 9700, 9788 to 9791, 9858 to 9862, 11000, 12829 to 12832; matches |
 | `powerups` | Powerups, four stations: a flag beacon moved by the Build command (0x9B, 10); a Drone carrying a Mineral Chunk morphs, and the chunk is put down and sent home (106); an SCV carrying minerals takes the Khalis Crystal and loses them (172); a trigger's Kill Unit naming a carried Uraj Crystal clears its carrier instead (188) | `scn-powerups` (74 MB): 1 to 3, 9 to 13, 104 to 108, 170 to 174, 186 to 190; matches |
 | `powerup-triggers` | Triggers reaching carried powerups (64), three stations: a flag carrier given to the flag's player drops it on 0x11; one given to player 11 drops it and takes it up again (65); Remove Unit at Location naming a carried Uraj Crystal clears its carrier | `scn-powerup-triggers` (40 MB): 1, 2, 62 to 70; matches |
+| `greed` | A Greed game (template victory 3, target 2500): greed2500.trg for both players; Show Me the Money (40) puts both past the target, and the next run (64) gives both the victory | `scn-greed` (49 MB): 1 to 3, 32 to 35, 40 to 42, 63 to 66; matches |
+| `slaughter` | A Slaughter game (victory 6, 15 minutes): slaughter15.trg sets the 900-second countdown (2); the Drones kill an attacking SCV (207); at the countdown's end (14401) player 1, with the most kills, wins | `scn-slaughter` (60 MB): 1 to 4, 204 to 209, 7000, 14398 to 14404; matches |
 | `ensnare` | Ensnare cast by a Queen on an enemy Zergling: the explosion (23), the tick every 8 frames, the expiry (622) | `scn-ensnare` (107 MB): every frame 10 to 31 and 612 to 624, and 300; matches, after the engine's dispatch of order 0x92 was found missing |

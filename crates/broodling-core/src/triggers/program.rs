@@ -174,6 +174,51 @@ impl TriggerCopy {
     }
 }
 
+/// A victory trigger file's records (`broodling_rules::trg`), in file order.
+pub fn trg_program(file: &broodling_rules::trg::TrgFile) -> Program {
+    let body = |r: &broodling_rules::trg::TrgRecord| {
+        let mut conditions = [Condition::default(); CONDITIONS];
+        for c in r.conditions {
+            conditions[usize::from(c.index)] = Condition {
+                location: c.location,
+                player: c.player,
+                amount: c.amount,
+                unit_id: c.unit_id,
+                comparison: c.comparison,
+                condition: c.condition,
+                kind: c.kind,
+                flags: c.flags,
+                mask: c.mask,
+            };
+        }
+        let mut actions = [Action::default(); ACTIONS];
+        for a in r.actions {
+            actions[usize::from(a.index)] = Action {
+                location: a.location,
+                string: a.string,
+                sound: a.sound,
+                time: a.time,
+                player: a.player,
+                param: a.param,
+                unit_id: a.unit_id,
+                action: a.action,
+                modifier: a.modifier,
+                flags: a.flags,
+                padding: a.padding,
+                mask: a.mask,
+            };
+        }
+        TriggerBody {
+            conditions,
+            actions,
+            flags: r.flags,
+            players: r.players,
+            current_action: r.current_action,
+        }
+    };
+    file.records.iter().map(body).collect()
+}
+
 /// Melee.trg's two records (`map-init.md` 3.10): "Current Player commands at most 0 Buildings:
 /// Defeat" then "Current Player has at most 0 Opponents: Victory", both for All Players.
 pub fn melee_program() -> Program {
@@ -221,4 +266,27 @@ pub fn melee_program() -> Program {
         },
     );
     Arc::from(vec![defeat, victory])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_baked_melee_file_is_the_two_records() {
+        let file = broodling_rules::trg::file("melee.trg").expect("melee.trg is baked");
+        assert_eq!(trg_program(file), melee_program());
+    }
+
+    #[test]
+    fn every_victory_file_is_baked() {
+        for name in [
+            "ctf.trg",
+            "suddendeath.trg",
+            "greed2500.trg",
+            "slaughter60.trg",
+        ] {
+            assert!(broodling_rules::trg::file(name).is_some(), "{name}");
+        }
+    }
 }

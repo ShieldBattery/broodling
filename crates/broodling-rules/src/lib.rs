@@ -13,6 +13,7 @@ pub mod iscript;
 pub mod lo;
 pub mod pylon;
 pub mod requirements;
+pub mod trg;
 
 // Generated tables are not rustfmt-stable; regenerate rather than format.
 #[rustfmt::skip]

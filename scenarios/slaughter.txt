@@ -1,0 +1,18 @@
+# Slaughter (game-start.md 2.1): a melee-family game whose template's victory condition is 6 and
+# whose target, the u32 at +4, is 15, so the start loads slaughter15.trg for every player instead
+# of Melee.trg. Its first run (2) sets the countdown to 900 seconds, shows the kills leaderboard
+# and sets switch 1. Player 0's SCV attacks a Drone and is killed by the Drones (207), so player 1
+# holds the most kills; when the countdown runs out (14400) the next run gives player 1 the
+# victory and player 0 the defeat.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 14410
+template 7 subtype=1 value=15 victory=6 resources=1 units=2 minerals=50
+player 0 terran
+player 1 zerg
+unit start0 0xd6 0 288 240
+unit start1 0xd6 1 800 240
+unit scv0   0x07 0 288 300                # a starting SCV, named by where the start puts it
+unit drone1 0x29 1 800 290                # a starting Drone
+at 10 0 select scv0
+at 12 0 order 0x0a drone1                 # attack the Drone

@@ -54,7 +54,7 @@ impl Game {
         // holds); each is the game's record that is the same.
         let program = match &setup.ums {
             Some(u) => u.triggers.clone(),
-            None => crate::triggers::program::melee_program(),
+            None => crate::start::victory_program(&setup.template),
         };
         // A copy refers to the first record equal to its own under `record_key`, as the start
         // distributes them, so the earliest index wins.

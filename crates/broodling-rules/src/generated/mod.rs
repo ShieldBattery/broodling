@@ -12,6 +12,7 @@ pub mod pylon;
 pub mod requirements;
 pub mod sprites;
 pub mod techdata;
+pub mod trg;
 pub mod units;
 pub mod upgrades;
 pub mod weapons;

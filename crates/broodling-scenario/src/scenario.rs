@@ -50,8 +50,25 @@ pub struct Scenario {
     pub commands: Vec<CommandSpec>,
     pub locations: Vec<LocationSpec>,
     pub triggers: Vec<TriggerSpec>,
+    /// A game template other than Use Map Settings (`template`).
+    pub template: Option<Template>,
     /// Whether the last `trigger` is still open for `if` and `do` lines.
     pub(crate) open: bool,
+}
+
+/// The header's game template for a game that does not use the map's settings
+/// (`game-start.md` 2.1): `template <game type> [subtype=] [value=] [victory=] [resources=]
+/// [units=] [minerals=] [teams=]`. `value` is the u32 at +4 (Greed's and Slaughter's target).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Template {
+    pub game_type: u16,
+    pub sub_type: u16,
+    pub value: u32,
+    pub victory: u8,
+    pub resources: u8,
+    pub starting_units: u8,
+    pub minerals: u32,
+    pub teams: u8,
 }
 
 /// A unit type's costs and build time in the map's `UNIx`, overriding units.dat.
@@ -190,6 +207,25 @@ impl Scenario {
             "map" => self.map = line["map".len()..].trim().to_string(),
             "seed" => self.seed = number(arg(1)?)?,
             "cheats" => self.cheats = true,
+            "template" => {
+                let mut t = Template {
+                    game_type: number(arg(1)?)?,
+                    ..Template::default()
+                };
+                for w in &words[2..] {
+                    match w.split_once('=') {
+                        Some(("subtype", v)) => t.sub_type = number(v)?,
+                        Some(("value", v)) => t.value = number(v)?,
+                        Some(("victory", v)) => t.victory = number(v)?,
+                        Some(("resources", v)) => t.resources = number(v)?,
+                        Some(("units", v)) => t.starting_units = number(v)?,
+                        Some(("minerals", v)) => t.minerals = number(v)?,
+                        Some(("teams", v)) => t.teams = number(v)?,
+                        _ => return Err(format!("unknown template field `{w}`")),
+                    }
+                }
+                self.template = Some(t);
+            }
             // `end` alone closes a trigger; with a frame it is the replay's last frame.
             "end" if words.len() > 1 => self.end = number(arg(1)?)?,
             "player" => {
