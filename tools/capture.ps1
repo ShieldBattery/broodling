@@ -38,6 +38,16 @@ New-Item -ItemType Directory -Force $OutDir | Out-Null
 $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 $dumpDir = Join-Path $OutDir "dumps"
 
+# A machine-wide cap the owner can set without touching any agent: a number in
+# assets\capture-limit lowers $MaxParallel for every capture that starts after it is written.
+$limitFile = Join-Path (Split-Path -Parent $PSCommandPath) "..\assets\capture-limit"
+if (Test-Path -LiteralPath $limitFile) {
+    $limit = 0
+    if ([int]::TryParse((Get-Content -LiteralPath $limitFile -TotalCount 1), [ref]$limit) -and $limit -ge 1) {
+        $MaxParallel = [Math]::Min($MaxParallel, $limit)
+    }
+}
+
 # Several captures may run at once, each watching only the game its own launcher started. A
 # machine-wide semaphore keeps the number of games running together to $MaxParallel. Its name
 # carries the count, so captures started with different counts do not hold each other up.
