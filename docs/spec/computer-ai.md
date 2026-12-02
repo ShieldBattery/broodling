@@ -37,7 +37,8 @@ and the Overlord's patrol draws. Settled by them in particular: a town's mineral
 are marked by `mark_ai_region_for_town_unit` (`ai-2906` frame 70); every deposit adds to its
 player's AI budget (`ai-2906` from frame 160); a failed requirement check keeps or drops a
 request by its error code, a Hatchery polling a Drone request failing with 0x19 and keeping it
-(`ai-262`); every computer is allied for victory with every other (3.4; `ai-5105`). The region priority rule (6.4) is witnessed separately over 183 captures. Not
+(`ai-262`); with alliances allowed every computer is allied for victory with every other (3.4;
+`ai-5105`). The region priority rule (6.4) is witnessed separately over 183 captures. Not
 witnessed: combat, military, guard AI in play, and anything section 8 lists.
 
 A **sparse audit** of 30 short computer replays (`aiaudit-<n>`: dumps every 100 frames and at the
@@ -342,9 +343,13 @@ A Use Map Settings game starts no script: a computer runs only what its map's Ru
 triggers start. Flag 0x20 is set on all eight players whatever their type, and turns many AI
 paths to their campaign form; only those a UMS game's first steps reach are built (8).
 
-**Alliances.** At game start every computer is allied for victory (2) with every other
-computer, whatever their forces, in melee as in Use Map Settings (`start.rs`; witnessed by
-`ai-5105`, `aiaudit-2317` and `2324`; the game's writer was not read).
+**Alliances.** `reset_trigger_alliance_matrix`, in the start before the map:
+when `alliances_allowed` (the template allows allies and is not a tournament; its
+matchmaker tests read the viewer's session, which a replay has none of), every pair of distinct
+computers (type 1), players 0 to 11 against players 0 to 7, is allied for victory (2) both ways,
+whatever their forces, in melee as in Use Map Settings. The force and Top vs Bottom passes come
+after and may overwrite it. With allies off the computers stay enemies (`aiaudit-192`, stock;
+corpus audit 4342, ShieldBattery); allied in `ai-5105`, `aiaudit-2317` and `2324`.
 
 ## 4. The frame step
 
@@ -790,8 +795,6 @@ Section 2 of the scoping was written before these readings; its text is correcte
 - Which game templates carry a restriction byte other than 1 or 3 and so skip the melee scripts
   in a game that does not use map settings.
 - The setter of player flag 0x4 (region flag 0x20's: `computer-ai-military.md` 7.2).
-- The writer of the computers' alliance of 2 with each other, in melee and Use Map Settings
-  (witnessed, not read).
 - Whether the choke list's 24-entry reader arrays (`select_ai_choke_region_needing_defense`)
   ever see more than 24 chokes; the engine keeps 64.
 - `ai_target_expansion` past its first test, `find_enemy_expansion_attack_regions`,

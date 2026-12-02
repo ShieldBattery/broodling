@@ -206,6 +206,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("ai2840-f1168", 1176),
     ("aiaudit-1061", 159),
     ("aiaudit-1434", 325),
+    ("aiaudit-192", 149),
     ("aiaudit-2159", 220),
     ("aiaudit-2317", 288),
     ("aiaudit-2320", 238),

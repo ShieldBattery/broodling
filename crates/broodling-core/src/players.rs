@@ -113,8 +113,8 @@ impl Players {
             row[PLAYERS - 1] = 1;
         }
         alliances[PLAYERS - 1] = [1; PLAYERS];
-        // Alliances allowed for computer players (type 1) and the rescuable/neutral rows are
-        // not reached by the human melee games this engine starts.
+        // The computers' alliance (`ally_computers`) and the rescuable/neutral rows (`start/ums`)
+        // are written by the start, which knows the template.
         Self {
             kinds: players.map(|p| p.kind),
             races: players.map(|p| p.race),
@@ -138,6 +138,24 @@ impl Players {
             supply_max: [[MELEE_SUPPLY_MAX; PLAYERS]; 3],
             scores: Scores::default(),
             cheat_flags: 0,
+        }
+    }
+
+    /// The first pass of `reset_trigger_alliance_matrix`, run only when
+    /// `alliances_allowed`: every pair of distinct computers (type 1), players 0 to 11 against
+    /// players 0 to 7, is allied for victory (2) both ways.
+    pub fn ally_computers(&mut self) {
+        let computer = |p: usize| self.kinds[p] == crate::setup::player_kind::COMPUTER;
+        let pairs: [[bool; 8]; PLAYERS] = core::array::from_fn(|a| {
+            core::array::from_fn(|b| a != b && computer(a) && computer(b))
+        });
+        for (a, row) in pairs.iter().enumerate() {
+            for (b, &both) in row.iter().enumerate() {
+                if both {
+                    self.alliances[a][b] = 2;
+                    self.alliances[b][a] = 2;
+                }
+            }
         }
     }
 

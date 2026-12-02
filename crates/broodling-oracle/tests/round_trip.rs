@@ -92,6 +92,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("ai2840-f1168", 10),
     ("aiaudit-1061", 3),
     ("aiaudit-1434", 5),
+    ("aiaudit-192", 4),
     ("aiaudit-2159", 4),
     ("aiaudit-2317", 4),
     ("aiaudit-2320", 4),

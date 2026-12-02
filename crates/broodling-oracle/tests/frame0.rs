@@ -92,6 +92,7 @@ const ENROLLED: &[&str] = &[
     "ai2840-f1168",
     "aiaudit-1061",
     "aiaudit-1434",
+    "aiaudit-192",
     "aiaudit-2159",
     "aiaudit-2317",
     "aiaudit-2320",

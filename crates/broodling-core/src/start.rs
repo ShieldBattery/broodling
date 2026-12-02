@@ -137,15 +137,11 @@ impl Game {
         // Map load flags the pylon refresh (`game-start.md` 3.1).
         g.pylon_refresh = true;
         g.players = Players::from_setup(&setup.players, template.starting_minerals());
-        // Every computer is allied for victory with every other, whatever their forces, in
-        // melee and Use Map Settings alike (`ai-5105`, `aiaudit-2317`; the writer is not read).
-        for a in 0..8 {
-            for b in 0..8 {
-                let k = &g.players.kinds;
-                if a != b && k[a] == player_kind::COMPUTER && k[b] == player_kind::COMPUTER {
-                    g.players.alliances[a][b] = 2;
-                }
-            }
+        // `reset_trigger_alliance_matrix`: when alliances are allowed, every
+        // computer is allied for victory with every other, whatever their forces, in melee and
+        // Use Map Settings alike; with allies off they stay enemies (`aiaudit-192`).
+        if g.alliances_allowed {
+            g.players.ally_computers();
         }
         g.play = crate::setup::Play::of(setup);
         g.rules_overrides.clone_from(&setup.rules_overrides);
