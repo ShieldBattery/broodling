@@ -69,8 +69,9 @@ impl Game {
         }
     }
 
-    /// Carrier Stop (0x1b) and Reaver Stop (0x1c): 0x34 or 0x07, at
-    /// once, for every selected unit passing its order requirements.
+    /// Carrier Stop (0x1b), Reaver Stop (0x1c) and Order Nothing
+    /// (0x1d, `recv_order_nothing`): 0x34, 0x07 or 0x17, at once, for every selected
+    /// unit passing its order requirements.
     pub(crate) fn command_hangar_stop(&mut self, player: u8, order: OrderId) {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {

@@ -186,10 +186,7 @@ impl Game {
             Command::TrainFighter => self.command_train_fighter(player),
             Command::CarrierStop => self.command_hangar_stop(player, OrderId(0x34)),
             Command::ReaverStop => self.command_hangar_stop(player, OrderId(0x07)),
-            c => self.mark_inexact(Inexact::Command {
-                id: c.wire_id(),
-                order: c.order(),
-            }),
+            Command::OrderNothing => self.command_hangar_stop(player, OrderId(0x17)),
         }
     }
 }

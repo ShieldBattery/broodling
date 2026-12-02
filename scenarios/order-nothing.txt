@@ -1,0 +1,10 @@
+# Order Nothing (command 0x1D, recv_order_nothing) to a moving Marine: each selected
+# unit that passes its order requirements takes order 0x17 at once, and stops.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 34
+player 0 terran
+unit marine 0x00 0 288 240
+at 8  0 select marine
+at 9  0 rightclick 900 240
+at 16 0 raw 1d                            # Order Nothing

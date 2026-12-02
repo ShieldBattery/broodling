@@ -878,7 +878,7 @@ Every selected unit, in slot order, passing `check_order_requirements` for the o
 | Stop 0x1a | 0x01 | honoured |
 | Carrier stop 0x1b | 0x34 | immediate |
 | Reaver stop 0x1c | 0x07 | immediate |
-| Order nothing 0x1d | 0x17 | immediate |
+| Order nothing 0x1d | 0x17 (witnessed: scenario `order-nothing`) | immediate |
 | Return cargo 0x1e | 0x5a when carrying minerals, 0x54 when carrying gas; others skipped (witnessed, Pole Star frames 1139 to 3029) | honoured |
 | Hold position 0x2b | by type: carrier family 0x39, reaver family 0x3e, queen family 0x6c, suicide units 0x88, medic 0xb2, else 0x6b | honoured |
 | Siege 0x26 | 0x62, tank family not already in 0x62, tech 5 | honoured |
