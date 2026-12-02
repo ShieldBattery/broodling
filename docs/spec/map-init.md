@@ -3,7 +3,8 @@
 What `init_game_map` builds from the map for a melee game: terrain, the map's
 neutral units and sprites, start locations, and the per-player tables set around it. The order
 of work here fixes the RNG draws of frame 0. `game-start.md` gives the surrounding sequence;
-this spec gives what each step does.
+this spec gives what each step does, and `map-settings.md` what a Use Map Settings game does
+differently.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. Addresses are for that executable; function names are the Binary Ninja database's.

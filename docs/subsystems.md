@@ -531,7 +531,8 @@ countdowns.
 
 ## Decisions
 
-- **First scope:** melee games with human players only. Use Map Settings and computer AI later.
+- **First scope:** melee games with human players only. Use Map Settings games now start
+  (`spec/map-settings.md`), with their triggers still to come; computer AI later.
 - **Rules data:** baked into Rust at build time. Mod support is not a goal; a mod author can
   generate their own tables the same way. If it is ever wanted, the generated crate could become
   a swappable library.
