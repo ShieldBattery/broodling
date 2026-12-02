@@ -486,7 +486,8 @@ family (`unit_is_goliath_family`: 0x03, 0x11).
 9100): the re-issue with the return leg queued, and the legs swapping at each end. Not witnessed:
 retaliation, acquisition and the Medic's heal search (the engine reports a Medic's Patrol).
 Since witnessed: Patrol retaliation, `tvz-f9110` (frame 9211), frame by frame. The Medic's heal
-search on Patrol is built and not witnessed: no corpus replay reaches it (`docs/unwitnessed.md`).
+search on Patrol, which no corpus replay reaches, is witnessed by the scenario `medic-patrol`
+(`docs/scenarios.md`).
 
 1. State 0 with a queue head that is not 0x98: issue Patrol immediately with the current target,
    then append Patrol at the unit's own position; return. (The re-issued Patrol runs next gate.)

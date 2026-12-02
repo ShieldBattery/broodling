@@ -275,9 +275,9 @@ inside list (head +0x108, count +0x118), then the outside list (+0x110, +0x119),
 `set_unit_player` for a playing player only adds `apply_to_unit_and_subunit_chain` (
 the sprite player of the unit and its subunit chain, marking each image for redraw) to the
 player 11 path. Witnessed: `tvp-long` 28939, a Mind Control on an SCV, exact to 36300 (the end
-of the capture). Feedback is not witnessed, and cannot be from the replay corpus as it stands:
-none of its 5,117 readable replays issues order 0xB8 (Mind Control appears in two, Maelstrom in
-one). Its energy read is the whole u16
+of the capture). No replay of the corpus issues order 0xB8 (Mind Control appears in two,
+Maelstrom in one); Feedback is witnessed by the scenario `feedback` (`docs/scenarios.md`): a Dark
+Archon's cast on a Science Vessel with 100 energy, frame by frame. Its energy read is the whole u16
 (`unit_energy_fraction` is `movzx eax, word [rcx+0xE6]`).
 
 **`give_unit`** (the trigger Give Units path) does nothing, silently, for a hallucination, a

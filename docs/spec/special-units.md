@@ -653,7 +653,8 @@ weapons fired here (6, 0x36, 0x52, 0x1F) has a miss roll (behaviour 5).
   hallucination test (set by sap, scarab and self-destruct weapons).
 - Whether weapon 6's bullet hits in the detonation frame (its flingy's Init script).
 - The local messages in nuke launch state 1 are assumed UI only.
-- Witness wanted: a mine triggering on a burrowed unit (no corpus replay, `docs/unwitnessed.md`).
+- A mine triggering on a burrowed unit, which no corpus replay shows, is witnessed by the scenario
+  `mine-burrowed` (`docs/scenarios.md`).
   Since witnessed: sweeps ending (`polestar-f14095` 14148, `tvz-f15530` 15535, `yamato-f46390`
   46515, and whole games); a reaver's facing retry (`mix-f9495` 9510, `tvp-f20160` 20215); a
   Reaver dying with a Scarab in flight (`scarab-f10100`); Carrier Stop recalling Interceptors

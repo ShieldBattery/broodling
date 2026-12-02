@@ -562,8 +562,10 @@ position**:
    the unit is not burrowed, top overlay `0x180 + size`; ensnare timer (+0x1A2) = 75;
    `unit_update_speed`.
 
-Allies are included. Air units are included. Built; not witnessed: no corpus replay the engine
-plays casts Ensnare (`docs/unwitnessed.md`).
+Allies are included. Air units are included. No corpus replay the engine plays casts Ensnare;
+witnessed by the scenario `ensnare` (`docs/scenarios.md`): the cast, the explosion, the tick and
+the expiry. Its cast order 0x92 runs `order_cast_spell`, as the table says, which the engine's
+dispatch had missed until that scenario.
 
 ### 3.4 Consume
 

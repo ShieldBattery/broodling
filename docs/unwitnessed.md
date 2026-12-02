@@ -23,17 +23,13 @@ again, run the soak and the captures, and capture a window where it fires.
 | Set Doodad State with Disable and Enable Doodad, Open and Close Door (20 replays hold one; those that start never run it, the rest are refused for a computer player or player 0's Transmission or Center View) | `map-settings.md` 4, 6 |, `order_disable_doodad`, `order_enable_doodad`, `order_open_door`, `order_close_door` |
 | Move Unit of a landed building (no replay that starts moves one) | `map-settings.md` 6 | `clamp_trigger_moved_unit_position` |
 | Transmission and Center View of a player other than 0 under stock playback, a wait with no end (every stock replay with one has a computer player or gives one to player 0) | `map-settings.md` 5 | |
-| Feedback | `spells-protoss.md` 1.6 | `order_feedback` |
-| Ensnare: the explosion, the tick and the expiry | `spells.md` 3.3, `unit-timers.md` 3.3 |, `unit_expire_ensnare` |
 | Restoration on ensnare, irradiate, lockdown, maelstrom, acid spores, a parasite, blindness or a hallucination (only plague is witnessed) | `spells.md` 2.8 | `restore_unit` |
 | A caster disabled mid-cast (left in state 2) | `spells.md` 1.6 | `disable_unit` |
 | A hallucination killed by EMP | `spells.md` 2.6 | |
 | Burrowing under a defensive matrix, ensnare or plague (irradiate is witnessed) | `unit-modes.md` 1.9, `unit-timers.md` 3.4 | |
 | A Nydus Canal that already has an exit failing op 0xFF0D | `production.md` 1.2 | |
 | A unit leaving a Nydus Canal with no room at the exit | `unit-modes.md` 1.8 | |
-| A Medic's heal search on Patrol | `combat-orders.md` 1.7 | |
 | A Shield Battery that is disabled during a recharge | `spells-protoss.md` 1.11 | `order_recharge_shields_unit` |
-| A Spider Mine triggering on a burrowed unit | `special-units.md` 1.2 | |
 | The receding creep pool running out at a death, and the dying pass's retry | `creep.md` 4.4 | `throttled_creep_update` |
 
 Not built, and no corpus replay reaches them either: Cancel Nuke (command 0x2E), an unburrowed

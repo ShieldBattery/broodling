@@ -1,0 +1,11 @@
+# Feedback (spells-protoss.md 1.6): a Dark Archon drains a Science Vessel of its own, which takes
+# its energy as damage. Neither has a weapon that can act here.
+map (2)Space Madness.scm                  # 64 x 64; a start location at (288, 240)
+seed 0x5eed
+end 60
+player 0 protoss
+tech 0 0x1d                               # Feedback researched
+unit archon 0x3f 0 288 240 energy=100     # Dark Archon
+unit vessel 0x09 0 400 240 energy=50      # Science Vessel: 100 energy, 200 hit points
+at 8  0 select archon
+at 10 0 order 0xb8 vessel                 # Cast Feedback

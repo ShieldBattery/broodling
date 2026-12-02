@@ -104,3 +104,7 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 | Scenario | Shows | Capture |
 |---|---|---|
 | `lockdown` | Lockdown cast by a Ghost on a Dropship of its own: the cast at frame 12, the bullet, the effect and the disable at 24, the timer, its expiry at 1070 | `scn-lockdown` (110 MB): every frame 8 to 30 and 1060 to 1071, and 500; matches to its end |
+| `feedback` | Feedback by a Dark Archon on a Science Vessel with 100 energy: the cast at 15 and the drain and damage at 25 | `scn-feedback` (68 MB): every frame 9 to 30; matches |
+| `medic-patrol` | A Medic patrolling past an injured Marine finds it on its order timer (frame 66) and heals it to full (116) | `scn-medic-patrol` (54 MB): 30, every frame 62 to 72 and 114 to 118; matches |
+| `mine-burrowed` | A Spider Mine placed with the map burrows, finds a burrowed enemy Zergling (71), chases it and kills it (98 to 103) | `scn-mine-burrowed` (71 MB): 30, 60 to 63, 68 to 74, 95 to 105; matches |
+| `ensnare` | Ensnare cast by a Queen on an enemy Zergling: the explosion (23), the tick every 8 frames, the expiry (622) | `scn-ensnare` (107 MB): every frame 10 to 31 and 612 to 624, and 300; matches, after the engine's dispatch of order 0x92 was found missing |

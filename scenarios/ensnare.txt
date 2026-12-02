@@ -1,0 +1,13 @@
+# Ensnare (spells.md 3.3, unit-timers.md 3.3): a Queen casts it on an enemy Zergling; the
+# explosion at frame 23, the tick every 8 frames from 30, and the expiry at 622. The Zergling
+# cannot reach the Queen in the air.
+map (2)Space Madness.scm                  # 64 x 64; a start location at (288, 240)
+seed 0x5eed
+end 650
+player 0 zerg
+player 1 zerg                             # the enemy; it issues no command
+tech 0 0x11                               # Ensnare researched
+unit queen    0x2d 0 288 240 energy=100
+unit zergling 0x25 1 420 240
+at 8  0 select queen
+at 10 0 order 0x92 zergling               # Ensnare on the Zergling

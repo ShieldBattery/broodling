@@ -1,0 +1,10 @@
+# A Spider Mine triggering on a burrowed unit (special-units.md 1.2): a mine placed
+# with the map burrows, finds a burrowed Zergling of an enemy beside it (frame 71), and kills it.
+map (2)Space Madness.scm                  # 64 x 64; a start location at (288, 240)
+seed 0x5eed
+end 120
+player 0 terran
+player 1 zerg                             # the enemy; it issues no command
+tech 1 0x0b                               # Burrowing, so the Zergling may be placed burrowed
+unit mine     0x0d 0 288 240
+unit zergling 0x25 1 340 240 burrowed

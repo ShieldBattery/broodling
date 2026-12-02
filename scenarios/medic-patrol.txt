@@ -1,0 +1,11 @@
+# A Medic's heal search on Patrol (combat-orders.md 1.7, order_patrol): a Medic
+# patrolling past an injured Marine of its own finds it on its order timer and heals it.
+map (2)Space Madness.scm                  # 64 x 64; a start location at (288, 240)
+seed 0x5eed
+end 120
+player 0 terran
+tech 0 0x22                               # Healing researched
+unit medic  0x22 0 288 240 energy=100
+unit marine 0x00 0 640 272 hp=50
+at 8  0 select medic
+at 10 0 order 0x98 800 240                # Patrol past the Marine
