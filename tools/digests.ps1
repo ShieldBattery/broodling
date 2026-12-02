@@ -22,36 +22,60 @@ param(
     [int]$Threads = 4,
     [int]$Jobs = 4
 )
-$ErrorActionPreference = "Stop"
+# Native commands (git, cargo) are judged by their exit codes alone: under Windows PowerShell 5.1
+# a native stderr line (git's "Preparing worktree") becomes an error record when the script's
+# output is redirected, and "Stop" would make it terminate the run. Cmdlets that must stop the
+# run say so with -ErrorAction Stop or a throw.
+$ErrorActionPreference = "Continue"
 $repo = (Resolve-Path (Join-Path (Split-Path -Parent $PSCommandPath) "..")).Path
 if (-not $Out) { $Out = Join-Path $repo "assets\oracle\corpus-audit" }
 New-Item -ItemType Directory -Force $Out | Out-Null
 
 function Get-Listing([string]$ref) {
-    $sha = (& git -C $repo rev-parse --short=12 $ref).Trim()
+    $sha = "$(& git -C $repo rev-parse --short=12 $ref)".Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $sha) { throw "no commit $ref" }
     $file = Join-Path $Out "digests-$sha.tsv"
-    if (Test-Path -LiteralPath $file) { "$ref ($sha): reusing $file" | Write-Host; return $file }
-    $head = (& git -C $repo rev-parse --short=12 HEAD).Trim()
+    if (Test-Path -LiteralPath $file) { Write-Host "$ref ($sha): reusing $file"; return $file }
+    $head = "$(& git -C $repo rev-parse --short=12 HEAD)".Trim()
+    $dirty = "$(& git -C $repo status --porcelain --untracked-files=no -- crates Cargo.toml Cargo.lock)"
     $dir = $repo
+    # The worktree this call made or reused, removed in the finally by this exact path.
     $temp = $null
-    if ($sha -ne $head -or (& git -C $repo status --porcelain --untracked-files=no -- crates Cargo.toml Cargo.lock)) {
-        if ($sha -eq $head) { throw "commit the crates first: HEAD's listing must be HEAD's tree" }
-        $temp = Join-Path (Split-Path -Parent $repo) "broodling-digest-$sha"
-        & git -C $repo worktree add --detach $temp $sha | Out-Null
-        $dir = $temp
-    }
     try {
+        if ($sha -ne $head -or $dirty) {
+            if ($sha -eq $head) { throw "commit the crates first: HEAD's listing must be HEAD's tree" }
+            $path = Join-Path (Split-Path -Parent $repo) "broodling-digest-$sha"
+            if (Test-Path -LiteralPath $path) {
+                # A worktree a stopped run left: reused when it holds this commit, else left alone.
+                $at = "$(& git -C $path rev-parse --short=12 HEAD 2>$null)".Trim()
+                if ($LASTEXITCODE -ne 0 -or $at -ne $sha) {
+                    throw "$path exists and is not a worktree at $sha; it is left as it is"
+                }
+                Write-Host "$ref ($sha): reusing the worktree $path"
+            } else {
+                & git -C $repo worktree add --detach $path $sha 2>&1 | ForEach-Object { Write-Host "$_" }
+                if ($LASTEXITCODE -ne 0) { throw "git worktree add failed for $sha" }
+            }
+            $temp = $path
+            $dir = $path
+        }
         Push-Location $dir
         try {
-            & cargo build -q -j $Jobs --profile soak -p broodling-cli --bin broodling
+            & cargo build -q -j $Jobs --profile soak -p broodling-cli --bin broodling 2>&1 | ForEach-Object { Write-Host "$_" }
             if ($LASTEXITCODE -ne 0) { throw "broodling does not build at $ref" }
-            "$ref ($sha): listing" | Write-Host
+            Write-Host "$ref ($sha): listing"
             # Through cmd, so the listing keeps its bytes.
             & cmd /c "`"$(Join-Path $dir "target\soak\broodling.exe")`" digests `"$Corpus`" --threads $Threads > `"$file`""
-            if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue; throw "the listing failed at $ref" }
+            if ($LASTEXITCODE -ne 0) {
+                Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue
+                throw "the listing failed at $ref"
+            }
         } finally { Pop-Location }
     } finally {
-        if ($temp) { & git -C $repo worktree remove --force $temp | Out-Null }
+        if ($temp) {
+            & git -C $repo worktree remove --force $temp 2>&1 | ForEach-Object { Write-Host "$_" }
+            if ($LASTEXITCODE -ne 0) { Write-Warning "could not remove the worktree $temp" }
+        }
     }
     $file
 }
