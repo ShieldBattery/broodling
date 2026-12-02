@@ -6,6 +6,7 @@ use super::scripts::{Cursor, Flow, OPCODE_NAMES, PastEnd, flag as sflag};
 use super::{NONE, flag};
 use crate::finder::Rect;
 use crate::game::{Game, Inexact};
+use broodling_rules::OrderId;
 
 /// Each opcode's operands (b u8, w u16, u unit u16, j jump u16, d u32, s string), for the
 /// opcodes not built, whose operands are skipped.
@@ -27,6 +28,7 @@ const DISRUPTION_WEB: usize = 25;
 /// The orders an idle unit sits in for `find_idle_unit_with_energy`: Guard, Computer AI, AI
 /// Guard.
 const IDLE_ORDERS: [u8; 3] = [0x02, 0x9c, 0xa0];
+const JUNK_YARD_DOG: OrderId = OrderId(0xbb);
 
 impl Game {
     /// Units of `unit` the player has: all (incomplete included) or completed.
@@ -493,6 +495,11 @@ impl Game {
                 self.scripts.pool.rec[usize::from(s)].flags |= sflag::KILLABLE;
                 Flow::Next
             }
+            0x65 => {
+                // junkyard_dog: `order_player_units_in_rect(p, area, 0xBB)`.
+                self.order_player_units_in_rect(s, JUNK_YARD_DOG);
+                Flow::Next
+            }
             0x67 => {
                 self.ai_script_disruption_web(p as u8);
                 Flow::Next
@@ -608,6 +615,23 @@ impl Game {
         if acts {
             self.mark_inexact(Inexact::Unsupported("an AI script ordering units"));
         }
+    }
+
+    /// `order_player_units_in_rect(p, area, order)`: each of the owner's units
+    /// the border query over the script's area (its corners cut to 16 bits) finds, in finder
+    /// order, takes the order at once.
+    fn order_player_units_in_rect(&mut self, s: u16, order: OrderId) {
+        let rec = self.scripts.pool.rec[usize::from(s)];
+        let [l, t, r, b] = rec.area.map(|v| v as i16);
+        let mut found = self.query.take();
+        self.finder.border_query(Rect::new(l, t, r, b), &mut found);
+        for &u in &found {
+            if u32::from(self.units[u].player) == rec.player {
+                self.issue_immediate_order_without_target(u, order);
+            }
+        }
+        found.clear();
+        self.query.give(found);
     }
 
     /// `disruption_web`: `find_idle_unit_with_energy` walks the owner's units for an idle
