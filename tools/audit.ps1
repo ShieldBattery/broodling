@@ -167,9 +167,17 @@ if (-not (Test-Path -LiteralPath $resultsFile)) { Set-Content -LiteralPath $resu
 $engine = (& git -C $repo rev-parse --short HEAD).Trim()
 if (& git -C $repo status --porcelain --untracked-files=no) { $engine += "+" }
 
+# Appends to the results, retrying while a reader holds the file.
+function Add-Result($lines) {
+    for ($try = 1; ; $try++) {
+        try { Add-Content -LiteralPath $resultsFile -Value $lines -Encoding ascii; return }
+        catch { if ($try -ge 30) { throw }; Start-Sleep -Seconds 1 }
+    }
+}
+
 function Merge-Results {
     foreach ($f in @(Get-ChildItem -LiteralPath $resDir -Filter "*.tsv")) {
-        Add-Content -LiteralPath $resultsFile -Value (Get-Content -LiteralPath $f.FullName) -Encoding ascii
+        Add-Result (Get-Content -LiteralPath $f.FullName)
         Remove-Item -LiteralPath $f.FullName
     }
 }
@@ -237,7 +245,7 @@ while ($queue.Count -gt 0 -or $running.Count -gt 0) {
         $res = Join-Path $resDir "$i.tsv"
         if (Test-Path -LiteralPath $res) {
             $line = Get-Content -LiteralPath $res
-            Add-Content -LiteralPath $resultsFile -Value $line -Encoding ascii
+            Add-Result $line
             Remove-Item -LiteralPath $res
         } else {
             $line = "$i`tworker failed"
