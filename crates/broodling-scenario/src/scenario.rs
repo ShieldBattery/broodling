@@ -7,6 +7,7 @@
 //! player 0 terran             # a human player; every other slot is empty
 //! tech 0 0x01                 # player 0 has Lockdown researched
 //! upgrade 0 0x05 1            # player 0 starts with level 1 of upgrade 5
+//! settings 0x0e minerals=0 gas=0 time=1   # a unit type's own costs (UNIx), the rest as units.dat
 //! unit ghost 0x01 0 1000 1000 energy=100   # name, type, owner, x, y, properties
 //! grid wall 0xb0 11 656 96 64 32 5 2   # name, type, owner, x, y, dx, dy, columns, rows
 //! at 4 0 select ghost         # at frame 4, player 0 selects
@@ -33,8 +34,19 @@ pub struct Scenario {
     pub techs: Vec<(u8, u8)>,
     /// (player, upgrade, starting level).
     pub upgrades: Vec<(u8, u8, u8)>,
+    /// Unit types given their own settings: minerals, gas, build time.
+    pub settings: Vec<UnitSettings>,
     pub units: Vec<UnitSpec>,
     pub commands: Vec<CommandSpec>,
+}
+
+/// A unit type's costs and build time in the map's `UNIx`, overriding units.dat.
+#[derive(Clone, Copy, Debug)]
+pub struct UnitSettings {
+    pub unit_type: u16,
+    pub minerals: Option<u16>,
+    pub gas: Option<u16>,
+    pub time: Option<u16>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -171,6 +183,23 @@ impl Scenario {
                 self.upgrades.push(u);
             }
             "unit" => self.units.push(unit(&words)?),
+            "settings" => {
+                let mut u = UnitSettings {
+                    unit_type: number(arg(1)?)?,
+                    minerals: None,
+                    gas: None,
+                    time: None,
+                };
+                for w in &words[2..] {
+                    match w.split_once('=') {
+                        Some(("minerals", v)) => u.minerals = Some(number(v)?),
+                        Some(("gas", v)) => u.gas = Some(number(v)?),
+                        Some(("time", v)) => u.time = Some(number(v)?),
+                        _ => return Err(format!("unknown setting `{w}`")),
+                    }
+                }
+                self.settings.push(u);
+            }
             "grid" => {
                 // Units in rows and columns from (x, y), named name1, name2, ... in row order.
                 if words.len() != 10 {

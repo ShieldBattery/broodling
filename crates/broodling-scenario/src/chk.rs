@@ -6,7 +6,7 @@
 //! `TECx`, `PUNI`, `PUPx`, `PTEx`, `UNIT`, `UPRP`, `MRGN` and `COLR` in pass 2.
 
 use crate::scenario::Scenario;
-use broodling_rules::generated::upgrades;
+use broodling_rules::generated::{units, upgrades, weapons};
 
 const UNIT_TYPES: usize = 228;
 const UPGRADES: usize = 61;
@@ -81,7 +81,7 @@ pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
     put(b"MRGN", &locations(w, h));
     put(b"SPRP", &[1, 0, 2, 0]);
     put(b"FORC", &forces());
-    put(b"UNIx", &defaults(UNIT_TYPES, 0x1048));
+    put(b"UNIx", &unit_settings(s));
     put(b"UPGx", &defaults(UPGRADES, 0x31a));
     put(b"TECx", &defaults(TECHS, 0x18c));
     put(b"PUPx", &player_upgrades(s));
@@ -123,6 +123,34 @@ fn unit_availability() -> Vec<u8> {
 fn defaults(n: usize, size: usize) -> Vec<u8> {
     let mut d = vec![0; size];
     d[..n].fill(1);
+    d
+}
+
+/// `UNIx`: every type on units.dat's values (the use-default byte set) but the scenario's own,
+/// whose fields are units.dat's with its costs and build time replaced. The weapon columns, read
+/// for those types' weapons, hold weapons.dat's.
+fn unit_settings(s: &Scenario) -> Vec<u8> {
+    let mut d = defaults(UNIT_TYPES, 0x1048);
+    for w in 0..weapons::COUNT {
+        d[0xe40 + 2 * w..0xe42 + 2 * w].copy_from_slice(&weapons::DAMAGE_AMOUNT[w].to_le_bytes());
+        d[0xf44 + 2 * w..0xf46 + 2 * w].copy_from_slice(&weapons::DAMAGE_BONUS[w].to_le_bytes());
+    }
+    for set in &s.settings {
+        let u = usize::from(set.unit_type);
+        d[u] = 0;
+        let hp = units::HIT_POINTS[u] as u32;
+        d[0xe4 + 4 * u..0xe8 + 4 * u].copy_from_slice(&hp.to_le_bytes());
+        d[0x474 + 2 * u..0x476 + 2 * u].copy_from_slice(&units::SHIELD_AMOUNT[u].to_le_bytes());
+        d[0x63c + u] = units::ARMOR[u];
+        let time = set.time.unwrap_or(units::BUILD_TIME[u]);
+        d[0x720 + 2 * u..0x722 + 2 * u].copy_from_slice(&time.to_le_bytes());
+        let minerals = set.minerals.unwrap_or(units::MINERAL_COST[u]);
+        d[0x8e8 + 2 * u..0x8ea + 2 * u].copy_from_slice(&minerals.to_le_bytes());
+        let gas = set.gas.unwrap_or(units::VESPENE_COST[u]);
+        d[0xab0 + 2 * u..0xab2 + 2 * u].copy_from_slice(&gas.to_le_bytes());
+        let label = units::UNIT_MAP_STRING[u];
+        d[0xc78 + 2 * u..0xc7a + 2 * u].copy_from_slice(&label.to_le_bytes());
+    }
     d
 }
 

@@ -221,6 +221,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 64),
     ("ums-4918-zero", 3),
     ("ums-4931-run", 317),
+    ("scn-cancel-nuke", 28),
     ("scn-restoration", 28),
     ("scn-creep-pool", 31),
     ("scn-nydus-no-room", 13),

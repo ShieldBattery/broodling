@@ -1,0 +1,17 @@
+# Cancel Nuke (commands.md 4.9, recv_cancel_nuke): a Ghost calls down a nuke from
+# a Nuclear Silo of its own, and the strike is cancelled while the missile climbs, which kills
+# the missile (frame 88) and sends the Ghost back to idle (81). The missile is made at no cost in
+# one frame (the map's own settings for it); the launch is at 42 and the cancel at 80.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 100
+player 0 terran
+settings 0x0e minerals=0 gas=0 time=1     # Nuclear Missile
+unit center 0x6a 0 192 240 link=silo     # Command Center, with its Nuclear Silo
+unit silo   0x6c 0 288 256
+unit ghost  0x01 0 400 240
+at 8  0 select silo
+at 9  0 raw 1f 0e 00                      # Train a Nuclear Missile
+at 30 0 select ghost
+at 31 0 order 0x7e 600 240                # Nuke Paint, at a point
+at 80 0 raw 2e                            # Cancel Nuke

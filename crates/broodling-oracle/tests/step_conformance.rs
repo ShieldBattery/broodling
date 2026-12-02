@@ -207,6 +207,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 31),
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
+    ("scn-cancel-nuke", 24),
     ("scn-restoration", 25),
     ("scn-creep-pool", 28),
     ("scn-nydus-no-room", 11),

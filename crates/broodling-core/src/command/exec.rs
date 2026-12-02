@@ -185,6 +185,7 @@ impl Game {
             Command::Burrow { queued } => self.command_burrow(player, *queued),
             Command::Unburrow { .. } => self.command_unburrow(player),
             Command::Stim => self.command_stim(player),
+            Command::CancelNuke => self.command_cancel_nuke(),
             Command::Cloak { .. } => self.command_cloak(player),
             Command::Decloak { .. } => self.command_decloak(player),
             Command::UnloadAll { queued } => self.command_unload_all(player, *queued),

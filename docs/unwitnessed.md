@@ -24,8 +24,8 @@ again, run the soak and the captures, and capture a window where it fires.
 | Move Unit of a landed building (no replay that starts moves one) | `map-settings.md` 6 | `clamp_trigger_moved_unit_position` |
 | Transmission and Center View of a player other than 0 under stock playback, a wait with no end (every stock replay with one has a computer player or gives one to player 0) | `map-settings.md` 5 | |
 
-Not built, and no corpus replay reaches them either: Cancel Nuke (command 0x2E), an unburrowed
-Lurker's melee hit.
+Not built, and no corpus replay reaches it either: an unburrowed Lurker's melee hit. (Cancel Nuke,
+command 0x2E, is built and witnessed by the scenario `cancel-nuke`.)
 
 ## Non-stock data
 

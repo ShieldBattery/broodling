@@ -28,6 +28,9 @@ const fn cloaking_tech(unit: u16) -> u8 {
     }
 }
 
+/// The Nuclear Missile unit type.
+const NUCLEAR_MISSILE: u16 = 0x0e;
+
 impl Game {
     /// Issue `order` with no target, queued when `queued` and the queue rule allows it.
     pub(crate) fn issue_or_queue_without_target(
@@ -145,6 +148,26 @@ impl Game {
                 self.units[unit].stim_timer = 37;
                 self.update_unit_speed(unit);
             }
+        }
+    }
+
+    /// Cancel Nuke (0x2E, `recv_cancel_nuke`; `commands.md` 4.9): every selected
+    /// unit of the Ghost family, whoever owns it, whose connected unit is a Nuclear Missile has
+    /// both links cleared (`cancel_unit_nuclear_strike`). Nothing is refunded.
+    pub(crate) fn command_cancel_nuke(&mut self) {
+        let (sel, n) = self.command_selection();
+        for &unit in &sel[..n] {
+            // `unit_is_ghost_family`: Ghost, Sarah Kerrigan, Samir Duran,
+            // Infested Kerrigan, Alexei Stukov.
+            if !matches!(self.units[unit].unit_id.0, 0x01 | 0x10 | 0x63 | 0x64 | 0x68) {
+                continue;
+            }
+            let m = self.units[unit].connected;
+            if m.is_none() || self.units[m].unit_id.0 != NUCLEAR_MISSILE {
+                continue;
+            }
+            self.units[unit].connected = crate::list::Slot::NONE;
+            self.units[m].connected = crate::list::Slot::NONE;
         }
     }
 

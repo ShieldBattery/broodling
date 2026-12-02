@@ -77,6 +77,7 @@ const ENROLLED: &[&str] = &[
     "ums-4918-full",
     "ums-4918-zero",
     "ums-4931-run",
+    "scn-cancel-nuke",
     "scn-restoration",
     "scn-creep-pool",
     "scn-nydus-no-room",

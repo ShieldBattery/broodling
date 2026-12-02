@@ -965,7 +965,7 @@ A unit already above 37 still takes the damage and the draw.
 | Cancel research 0x31 | single owned building | `cancel_research`: full refund, clears the state, animation 0x14; the order is left to finish on its next body (`production.md` 1.6) |
 | Cancel upgrade 0x33 | single owned building | `cancel_upgrade`: full refund of the current level's cost |
 | Cancel addon 0x34 | single, completed, owned, constructing an add-on (`unit_is_constructing_secondary_target`) | `cancel_addon_construction` → `cancel_unit(add-on)` |
-| Cancel nuke 0x2e | every selected ghost, **no ownership check** | `cancel_unit_nuclear_strike`: unlinks ghost and missile; no refund |
+| Cancel nuke 0x2e | every selected unit of the Ghost family (`unit_is_ghost_family`: 0x01, 0x10, 0x63, 0x64, 0x68), **no ownership check** | `cancel_unit_nuclear_strike`: when its connected unit is a Nuclear Missile, both links are cleared; no refund. The missile, climbing, kills itself at its next gate and the Ghost's track ends (`special-units.md` 1.12). Witnessed by the scenario `cancel-nuke` (`docs/scenarios.md`) |
 
 **Cancel train** reads a `u16` slot:
 
