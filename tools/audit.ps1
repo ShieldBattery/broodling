@@ -1,12 +1,19 @@
-# Audits a replay corpus against the real game: every replay the soak starts is captured sparsely
-# under brooddump (tools\capture.ps1) and compared state for state by the oracle's `audit` command.
+# Audits a replay corpus against the real game: every replay the soak starts, and each malformed
+# one it refuses (which the game still plays), is captured sparsely under brooddump
+# (tools\capture.ps1) and compared state for state by the oracle's `audit` command.
 #
-#   tools\audit.ps1 [-Corpus <dir>] [-Root <dir>] [-Workers 8] [-MaxParallel 8] [-Limit <n>]
-#       [-Only "12,345"] [-KeepLimitGB 30] [-Relist] [-RetryCapfail]
+#   tools\audit.ps1 [-Corpus <dir>] [-Root <dir>] [-Workers 8] [-MaxParallel 8] [-Jobs 4]
+#       [-Limit <n>] [-Only "12,345"] [-KeepLimitGB 30] [-Relist] [-RetryCapfail] [-Recompare]
 #
-# Build first: `cargo build --release -p broodling-oracle --bin audit` and
-# `cargo build --profile soak -p broodling-cli --bin broodling`. Both are copied into
-# <Root>\bin at the start of a run, so building again while it runs is safe.
+# The run builds `audit` (broodling-oracle) and `broodling` (broodling-cli) from the tree at HEAD
+# with -Jobs cargo jobs, refusing a tree with uncommitted changes to the crates, and copies them
+# into <Root>\bin, so building again while it runs is safe. Every result row names the commit
+# its comparison was made with. A run refuses to go on while a row that is not a match was made
+# with a commit HEAD does not contain: such rows need -Recompare first. (A match is a match
+# whatever the binary; a divergence may be one a later commit fixed.) -Recompare compares the
+# kept capture of each such row again with the binary of HEAD, rewrites the row, and stops.
+#
+# -Workers is also held to the number in assets\capture-limit, as capture.ps1 holds its games.
 #
 # A replay is named by its soak index (`broodling corpus`, the soak's sorted listing), never by
 # its file. Each is captured with `init,early,objects` at frames 500 to 30000 every 500, every
@@ -15,9 +22,14 @@
 # one: brooddump's frame count includes the two early steps, so it ends the game right after the
 # last dump (a finished replay otherwise waits two minutes for the watchdog). A capture short of
 # any expected dump (the watchdog can end a game early with exit code 0) is taken again once,
-# then recorded as `capfail`; so is one whose dumps do not decode. A replay that matches to its end has its capture deleted; any other
-# outcome keeps it in <Root>\c<index>. The run stops starting captures once the kept ones pass
+# then recorded as `capfail`; so is one whose dumps do not decode. A replay that matches to its
+# end has its capture deleted; any other outcome keeps it in <Root>\c<index>. The run stops starting captures once the kept ones pass
 # -KeepLimitGB.
+#
+# Outcomes: `matched`, `diverged` (a dump differs while the engine is still exact), `unbuilt`
+# (the engine reached a path it does not build yet before any difference), `malformed` (a
+# replay the loader finds malformed, compared as the game plays it and counted apart),
+# `capfail`, `error`, `panic` and `empty`. Only a match deletes its capture.
 #
 # Results: <Root>\results.tsv, one line per replay by index, appended as each finishes. A run
 # skips every index already in it, every index docs\audit.md names (`#<n>`) and every index of
@@ -37,6 +49,8 @@ param(
     [double]$KeepLimitGB = 30,
     [switch]$Relist,
     [switch]$RetryCapfail,
+    [switch]$Recompare,
+    [int]$Jobs = 4,
     [int]$Index = -1,
     [string]$Engine = ""
 )
@@ -131,6 +145,7 @@ if ($Index -ge 0) {
         }
         # A dump the game was cut off writing does not decode: take it again once.
         if ($outcome -eq "error" -and $attempt -lt 2) { "audit error, code $code"; continue }
+        if ($row.Status -eq "malformed") { $outcome = "malformed" }
         break
     }
     if ($outcome -eq "matched") {
@@ -150,12 +165,28 @@ if ($Index -ge 0) {
     exit 0
 }
 
-# The run.
+# The run: the binaries, built from HEAD.
+if (& git -C $repo status --porcelain --untracked-files=no -- crates Cargo.toml Cargo.lock) {
+    throw "commit the crates first: the binaries must be the tree at HEAD"
+}
+$engine = (& git -C $repo rev-parse --short=12 HEAD).Trim()
+Push-Location $repo
+try {
+    & cargo build -q -j $Jobs --release -p broodling-oracle --bin audit
+    if ($LASTEXITCODE -ne 0) { throw "the audit binary does not build" }
+    & cargo build -q -j $Jobs --profile soak -p broodling-cli --bin broodling
+    if ($LASTEXITCODE -ne 0) { throw "the broodling binary does not build" }
+} finally { Pop-Location }
+New-Item -ItemType Directory -Force $bin | Out-Null
 foreach ($exe in @(@("target\release\audit.exe", "audit.exe"), @("target\soak\broodling.exe", "broodling.exe"))) {
-    $src = Join-Path $repo $exe[0]
-    if (-not (Test-Path -LiteralPath $src)) { throw "build first: $src is missing" }
-    New-Item -ItemType Directory -Force $bin | Out-Null
-    Copy-Item -LiteralPath $src -Destination (Join-Path $bin $exe[1]) -Force
+    Copy-Item -LiteralPath (Join-Path $repo $exe[0]) -Destination (Join-Path $bin $exe[1]) -Force
+}
+$limitFile = Join-Path $repo "assets\capture-limit"
+if (Test-Path -LiteralPath $limitFile) {
+    $limit = 0
+    if ([int]::TryParse((Get-Content -LiteralPath $limitFile -TotalCount 1), [ref]$limit) -and $limit -ge 1) {
+        $Workers = [Math]::Min($Workers, $limit)
+    }
 }
 if ($Relist -or -not (Test-Path -LiteralPath $listFile)) {
     # Through cmd, so the paths keep their bytes (PowerShell would re-encode them).
@@ -164,8 +195,6 @@ if ($Relist -or -not (Test-Path -LiteralPath $listFile)) {
 $rows = Read-Listing
 New-Item -ItemType Directory -Force $resDir, $logDir | Out-Null
 if (-not (Test-Path -LiteralPath $resultsFile)) { Set-Content -LiteralPath $resultsFile -Value $columns -Encoding ascii }
-$engine = (& git -C $repo rev-parse --short HEAD).Trim()
-if (& git -C $repo status --porcelain --untracked-files=no) { $engine += "+" }
 
 # Appends to the results, retrying while a reader holds the file.
 function Add-Result($lines) {
@@ -187,6 +216,59 @@ if ($RetryCapfail) {
     Set-Content -LiteralPath $resultsFile -Value $kept -Encoding ascii
 }
 
+# Rows that are not matches, made with a commit HEAD does not contain (or a dirty tree, "+").
+$contained = @{}
+$stale = @()
+foreach ($line in [System.IO.File]::ReadAllLines($resultsFile) | Select-Object -Skip 1) {
+    $f = $line.Split("`t")
+    if ($f[5] -eq "matched" -or $f[5] -eq "capfail") { continue }
+    if (-not $contained.ContainsKey($f[15])) {
+        $ErrorActionPreference = "Continue"
+        & git -C $repo merge-base --is-ancestor $f[15].TrimEnd("+") HEAD 2>$null
+        $contained[$f[15]] = ($LASTEXITCODE -eq 0) -and -not $f[15].EndsWith("+")
+        $ErrorActionPreference = "Stop"
+    }
+    if (-not $contained[$f[15]]) { $stale += [int]$f[0] }
+}
+if ($Recompare) {
+    $lines = [System.Collections.Generic.List[string]]([System.IO.File]::ReadAllLines($resultsFile))
+    for ($n = 1; $n -lt $lines.Count; $n++) {
+        $f = $lines[$n].Split("`t")
+        if ($stale -notcontains [int]$f[0]) { continue }
+        $dir = Join-Path $Root "c$($f[0])"
+        if (-not (Test-Path -LiteralPath $dir)) { "#$($f[0]): no capture kept, left as it was"; continue }
+        $ErrorActionPreference = "Continue"
+        $text = & (Join-Path $bin "audit.exe") $dir 2>&1 | ForEach-Object { "$_" }
+        $ErrorActionPreference = "Stop"
+        Set-Content -LiteralPath (Join-Path $logDir "$($f[0]).txt") -Value $text -Encoding utf8
+        $result = @($text | Where-Object { $_ -like "result *" }) | Select-Object -Last 1
+        $fields = @{}
+        $outcome = "panic"
+        if ($result) {
+            $parts = $result.Split(" ")
+            $outcome = $parts[1]
+            foreach ($p in @($parts | Select-Object -Skip 2)) {
+                $kv = $p.Split("=", 2)
+                if ($kv.Count -eq 2) { $fields[$kv[0]] = $kv[1] }
+            }
+        }
+        if ($rows[[int]$f[0]].Status -eq "malformed") { $outcome = "malformed" }
+        $get = { param($k) if ($fields.ContainsKey($k)) { $fields[$k] } else { "-" } }
+        $was = $f[5]
+        $f[5] = $outcome
+        $f[6] = & $get "matched_through"; $f[7] = & $get "first_diff"; $f[8] = & $get "classes"
+        $f[9] = & $get "inexact_frame"; $f[10] = & $get "dumps"; $f[11] = & $get "differing"
+        $f[12] = & $get "last_equal"; $f[15] = $engine
+        $lines[$n] = $f -join "`t"
+        "#$($f[0]): $was -> $outcome"
+    }
+    Set-Content -LiteralPath $resultsFile -Value $lines -Encoding ascii
+    exit 0
+}
+if ($stale.Count -gt 0) {
+    throw "$($stale.Count) rows that are not matches were compared with a commit HEAD does not contain; run with -Recompare first"
+}
+
 $done = @{}
 foreach ($line in [System.IO.File]::ReadAllLines($resultsFile) | Select-Object -Skip 1) {
     $done[[int]$line.Split("`t")[0]] = $true
@@ -201,7 +283,7 @@ foreach ($d in @(Get-ChildItem -LiteralPath $Root -Directory)) {
     if ($d.Name -match '^c(\d+)$' -and -not $done[[int]$Matches[1]]) { Remove-Item -LiteralPath $d.FullName -Recurse -Force }
 }
 
-$todo = @($rows.Values | Where-Object { $_.Status -eq "start" -and -not $done[$_.Index] -and -not $skip[$_.Index] })
+$todo = @($rows.Values | Where-Object { ($_.Status -eq "start" -or $_.Status -eq "malformed") -and -not $done[$_.Index] -and -not $skip[$_.Index] })
 if ($Only) {
     $want = @{}; foreach ($i in $Only.Split(",")) { $want[[int]$i] = $true }
     $todo = @($todo | Where-Object { $want[$_.Index] })
