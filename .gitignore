@@ -3,9 +3,5 @@
 
 CLAUDE.local.md
 .claude/settings.local.json
-/assets/casc-extracted
-/assets/oracle
-/assets/claims.md
 /.claude/worktrees/
-/assets/capture-limit
-/assets/scenarios
+/assets
