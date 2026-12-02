@@ -81,3 +81,42 @@ fn moving_military_keeps_the_record() {
     assert_eq!(ai.military.rec[1].parent, b);
     assert_eq!(ai.region(0, 1).military, NONE);
 }
+
+/// `attack_clear` empties the force and the attack region and time, and returns each region in
+/// state 8 (only) to 0, important ones at priority add 40.
+#[test]
+fn attack_clear_releases_the_staging_regions() {
+    use super::regions::rflag;
+    let mut g = ai_game();
+    let a = &mut g.ai_mut().players[0];
+    a.attack_force[0] = 0x26;
+    a.attack_grouping_region = 3;
+    a.last_attack_second = 500;
+    for (r, s, f) in [
+        (1, 8, 0),
+        (2, 8, rflag::IMPORTANT | rflag::UNSAFE),
+        (3, 9, 0),
+    ] {
+        let reg = g.ai_mut().region_mut(0, r);
+        reg.state = s;
+        reg.flags = f;
+        reg.target_region = 2;
+    }
+    g.ai_attack_clear(0, false);
+    let ai = g.ai();
+    assert_eq!(ai.players[0].attack_force[0], 0);
+    assert_eq!(ai.players[0].attack_grouping_region, 0);
+    assert_eq!(ai.players[0].last_attack_second, 500);
+    let got: Vec<_> = (1..4)
+        .map(|r| {
+            let x = ai.region(0, r);
+            (x.state, x.defense_priority_add, x.flags, x.target_region)
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [(0, 10, 0, 2), (0, 40, rflag::IMPORTANT, 2), (9, 0, 0, 2)]
+    );
+    g.ai_attack_clear(0, true);
+    assert_eq!(g.ai().players[0].last_attack_second, 0);
+}

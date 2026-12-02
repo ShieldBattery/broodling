@@ -716,7 +716,7 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0x94 Hallucination | `order_hallucination` | | spells |
 | 0x98 Patrol | `order_patrol` | | move family |
 | 0x99, 0x9A CTF COP | `order_ctf_cop_init`, `order_ctf_cop_idle` | | not melee |
-| 0x9C..0xA0, 0xA3 | computer AI orders | | computer AI |
+| 0x9C..0xA0, 0xA3 | computer AI orders | | computer AI (0x9D, 0x9E: `computer-ai-military.md` 4.6) |
 | 0xA1 Rescue Passive | `order_rescuable_idle` | | not melee |
 | 0xA2 Neutral | `order_neutral_idle` | | neutral units |
 | 0xA4 Initing Psi Provider | `order_init_pylon_power` | | this spec |

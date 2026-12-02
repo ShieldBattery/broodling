@@ -2,6 +2,7 @@
 //! gated), 0xB0 (heal), 0xB1 (heal move), 0xB2 (hold position) and 0xB3 (heal to idle), the last
 //! four every frame.
 
+use crate::ai::UnitAi;
 use crate::finder::{Origin, Rect};
 use crate::flingy::Target;
 use crate::flingy::flags as fl;
@@ -19,6 +20,8 @@ const HEALING: u8 = 0x22;
 const MEDIC_HEAL: OrderId = OrderId(0xb0);
 const MEDIC_MOVE: OrderId = OrderId(0xb1);
 const MEDIC_TO_IDLE: OrderId = OrderId(0xb3);
+const COMPUTER_AI: OrderId = OrderId(0x9c);
+const COMPUTER_RETURN: OrderId = OrderId(0xa3);
 /// Half the side of the square searched for a heal target.
 const SEARCH: i16 = 0xa0;
 /// How close a Medic heals from, box to box.
@@ -130,14 +133,34 @@ impl Game {
         };
     }
 
-    /// 0xAF Medic (`order_medic_idle`), gated: a heal target starts Medic Heal.
+    /// 0xAF Medic (`order_medic_idle`), gated: a heal target starts Medic Heal. A
+    /// Medic with AI first tries a spell, and with no target goes back to Computer AI, or, as a
+    /// guard away from home, returns there (0xA3).
     pub(crate) fn order_medic_idle(&mut self, m: Slot) {
-        let Some(t) = self.find_medic_heal_target(m) else {
+        let ai = self.units[m].held.ai;
+        if ai != UnitAi::None && self.ai_spell_cast(m) {
             return;
-        };
-        self.issue_immediate_order_without_target(m, MEDIC_HEAL);
-        self.set_medic_target(m, t);
-        self.update_move_target_unit(m, t);
+        }
+        if let Some(t) = self.find_medic_heal_target(m) {
+            self.issue_immediate_order_without_target(m, MEDIC_HEAL);
+            self.set_medic_target(m, t);
+            self.update_move_target_unit(m, t);
+            return;
+        }
+        match ai {
+            UnitAi::None => {}
+            UnitAi::Guard(g) => {
+                let home = self.ai().guards.rec[usize::from(g)].home;
+                if self.unit_pos(m) != home {
+                    let target = Target {
+                        pos: home,
+                        unit: Slot::NONE,
+                    };
+                    self.issue_immediate_order(m, COMPUTER_RETURN, target, NO_FOW);
+                }
+            }
+            _ => self.issue_immediate_order_without_target(m, COMPUTER_AI),
+        }
     }
 
     /// 0xB0 Medic Heal (`order_medic_heal`), every frame.
@@ -186,14 +209,19 @@ impl Game {
         if u.is_some() && self.medic_can_heal(m, u) {
             self.issue_immediate_order_without_target(m, MEDIC_HEAL);
             self.set_medic_target(m, u);
-            return self.update_move_target_unit(m, u);
+            self.update_move_target_unit(m, u);
+            return;
         }
         if u.is_some() {
             self.units[m].order_target.pos = self.unit_pos(u);
         }
+        // `unit_update_move_target_position_if_ready`: a refusal by a Medic with
+        // AI ends the step.
         if self.units[m].move_target_update_timer == 0 {
             let p = self.units[m].order_target.pos;
-            self.update_move_target_position(m, p);
+            if !self.update_move_target_position(m, p) {
+                return;
+            }
         }
         if self.reached(m) != 0 {
             return self.begin_next_queued_or_idle_order(m);

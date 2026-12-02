@@ -63,5 +63,9 @@ in the simulation reads the word.
 (`spend_energy`, `lacks_energy`, `build_time_step`, `effective_build_gain`,
 `cheat_cancels_damage`); each reader is at its own site. Power Overwhelming against an observer's
 attack, whose slot type the engine does not keep, marks the run inexact with its own reason.
-The computer AI's own energy and supply tests (`ai_spell_cast` and the AI's spending) are the
-AI's and not covered here.
+No AI function reads the word itself; the AI reaches it only through the helpers above
+(`get_player_unit_type_supply_available`, `check_unit_requirements`, the tech and upgrade
+requirement checks, `unit_has_insufficient_energy`), and the engine's AI calls the same
+helpers: its supply, unit requirements and the 0x9C burrow test's `check_tech_use_requirements`
+(not a read of the researched flag). The AI's spell casts and upgrade or tech requests, which
+reach the word too, are not built and report themselves.

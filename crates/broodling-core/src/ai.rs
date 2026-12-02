@@ -6,6 +6,7 @@
 //! and every reference between records, or from a unit, is a slot.
 
 mod army;
+mod attack;
 mod chokes;
 mod defence;
 mod expand;
@@ -13,6 +14,7 @@ mod frame;
 mod heap;
 mod membership;
 mod military;
+mod moves;
 mod ops;
 mod placement;
 mod planner;

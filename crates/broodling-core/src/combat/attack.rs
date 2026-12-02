@@ -252,11 +252,13 @@ impl Game {
     }
 
     /// `attack_move_publish_destination_and_retaliate(unit, order)`: whether the
-    /// caller goes on.
+    /// caller goes on (not when a unit with AI refused the move).
     pub(crate) fn attack_move_publish(&mut self, unit: Slot, order: OrderId) -> bool {
         if self.units[unit].order_state == 0 {
             let p = self.units[unit].order_target.pos;
-            self.set_unit_move_target_position(unit, p);
+            if !self.set_unit_move_target_position(unit, p) {
+                return false;
+            }
             self.units[unit].order_state = 1;
         }
         let p = self.units[unit].previous_attacker;

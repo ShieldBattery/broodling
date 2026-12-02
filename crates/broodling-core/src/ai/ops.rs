@@ -140,17 +140,18 @@ impl Game {
                 }
             }
             0x0b => {
-                let a = &mut self.ai_mut().players[p];
-                a.attack_force = [0; 64];
-                a.attack_grouping_region = 0;
-                a.last_attack_second = 0;
-                self.ai_clear_attack_regions(p);
+                self.ai_attack_clear(p, true);
                 Flow::Next
             }
             0x0c => {
                 let n = cur.u8()?;
                 let u = unit(cur)?;
                 self.ai_attack_add(p, n, u);
+                Flow::Next
+            }
+            0x10 => {
+                need_town()?;
+                self.propagate_ai_town_region_coverage(u8::try_from(p).unwrap_or(u8::MAX));
                 Flow::Next
             }
             0x0f => {

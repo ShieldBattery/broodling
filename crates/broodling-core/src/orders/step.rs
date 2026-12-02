@@ -273,6 +273,8 @@ impl Game {
             0x99 => self.order_ctf_cop_init(unit),
             0x9a => self.order_ctf_cop_idle(unit),
             0x9c => self.order_computer_ai(unit),
+            0x9d => self.order_ai_attack_move(unit),
+            0x9e => self.order_ai_harass_move(unit),
             0x9f => self.order_ai_patrol(unit),
             0x6c | 0x88 => {
                 if self.units[unit].order_state == 0 {

@@ -269,7 +269,8 @@ impl Game {
             }
         }
         if !position_in_range(exact, q, 10) {
-            return self.set_unit_move_target_position(unit, q);
+            self.set_unit_move_target_position(unit, q);
+            return;
         }
         let links = &mut self.units.hangar_links;
         let p = &mut self.units.records[parent.index()];

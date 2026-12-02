@@ -154,38 +154,53 @@ impl Game {
         }
     }
 
-    /// Move (0x06, 0x33).
+    /// Move (0x06 `order_move`, 0x33): state 1 only once the move target is set (a
+    /// unit with AI may refuse it); at arrival the next order, and a unit with AI forgets its
+    /// previous attacker.
     pub(super) fn order_move(&mut self, unit: Slot) {
-        if self.units[unit].order_state == 0 {
-            let t = self.units[unit].order_target;
-            if let Some(target) = t.unit.get() {
-                self.set_unit_move_target_unit(unit, target);
-            } else {
-                self.set_unit_move_target_position(unit, t.pos);
+        match self.units[unit].order_state {
+            0 => {
+                let t = self.units[unit].order_target;
+                let set = if let Some(target) = t.unit.get() {
+                    self.set_unit_move_target_unit(unit, target)
+                } else {
+                    self.set_unit_move_target_position(unit, t.pos)
+                };
+                if set {
+                    self.units[unit].order_state = 1;
+                }
             }
-            self.units[unit].order_state = 1;
-        } else if self.at_move_target(unit) {
-            self.begin_next_queued_or_idle_order(unit);
+            1 if self.at_move_target(unit) => {
+                self.begin_next_queued_or_idle_order(unit);
+                if self.units[unit].held.ai != crate::ai::UnitAi::None {
+                    self.units[unit].previous_attacker = Slot::NONE;
+                }
+            }
+            _ => {}
         }
     }
 
-    /// `set_unit_move_target_position`: the move target, then the facing target.
-    pub(crate) fn set_unit_move_target_position(&mut self, unit: Slot, p: Point) {
-        self.update_move_target_position(unit, p);
+    /// `set_unit_move_target_position`: the move target, then the facing target
+    /// whatever the update returned. False when a unit with AI refused the move.
+    pub(crate) fn set_unit_move_target_position(&mut self, unit: Slot, p: Point) -> bool {
+        let set = self.update_move_target_position(unit, p);
         self.units[unit].flingy.facing_target = p;
+        set
     }
 
     /// `set_unit_move_target_unit`: `unit_update_move_target_unit`, then the
     /// facing target is the target's position.
-    pub(crate) fn set_unit_move_target_unit(&mut self, unit: Slot, target: Slot) {
-        self.update_move_target_unit(unit, target);
+    pub(crate) fn set_unit_move_target_unit(&mut self, unit: Slot, target: Slot) -> bool {
+        let set = self.update_move_target_unit(unit, target);
         let tpos = self.unit_pos(target);
         self.units[unit].flingy.facing_target = tpos;
+        set
     }
 
     /// `unit_update_move_target_unit` (movement.md 7.1): the target unit and its
-    /// position unless the current point is kept.
-    pub(crate) fn update_move_target_unit(&mut self, unit: Slot, target: Slot) {
+    /// position unless the current point is kept. False when a unit with AI, not in 0x60,
+    /// refuses the move.
+    pub(crate) fn update_move_target_unit(&mut self, unit: Slot, target: Slot) -> bool {
         let tpos = self.unit_pos(target);
         let f = &self.units[unit].flingy;
         let keep = f.move_target.unit == target && {
@@ -197,10 +212,13 @@ impl Game {
             // The kept point still clears the ignore-tile-collision flag
             // (`unit_set_ignore_tile_collision_flag(unit, 0)`).
             self.units[unit].status_flags &= !crate::unit::status::IMMOVABLE;
-            return;
+            return true;
         }
-        if self.units[unit].held.ai != crate::ai::UnitAi::None && self.ai_refuses_move(unit, tpos) {
-            return;
+        if self.units[unit].held.ai != crate::ai::UnitAi::None
+            && self.units[unit].order.0 != 0x60
+            && self.ai_refuses_move(unit, tpos)
+        {
+            return false;
         }
         if let Some(path) = self.units[unit].path {
             self.paths.get_mut(path).flags |= 1;
@@ -215,6 +233,7 @@ impl Game {
             f.next_waypoint = tpos;
         }
         self.finish_move_target_update(unit);
+        true
     }
 
     /// Initing Creep Growth (0x65): the idle order, then secondary Spread Creep.

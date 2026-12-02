@@ -338,6 +338,12 @@ impl Game {
     /// target lies in another ground group, or in a region the AI's reachability query
     /// rejects.
     pub(crate) fn ai_target_unreachable(&mut self, u: Slot, t: Slot) -> bool {
+        let b = self.units[t].flingy.position;
+        self.ai_position_unreachable(u, b)
+    }
+
+    /// `unit_cannot_reach_position(unit, x, y)`, the test of the target form.
+    pub(crate) fn ai_position_unreachable(&mut self, u: Slot, b: Point) -> bool {
         if self.units[u].pathing_flags & 1 == 0 {
             return false;
         }
@@ -345,7 +351,7 @@ impl Game {
             return false;
         };
         let regions = terrain.regions();
-        let (a, b) = (self.units[u].flingy.position, self.units[t].flingy.position);
+        let a = self.units[u].flingy.position;
         let (s, d) = (
             regions.region_at(a.x as u16, a.y as u16),
             regions.region_at(b.x as u16, b.y as u16),

@@ -7,6 +7,7 @@ use crate::game::Game;
 use crate::list::Slot;
 use crate::setup::player_kind;
 use crate::unit::status;
+use crate::unit::strength::{hp_displayed, max_hp_displayed};
 
 /// Follow re-checks every 8th frame: the timer is set to 7 and lowered before each order step.
 const FOLLOW_PERIOD: u8 = 7;
@@ -25,8 +26,17 @@ impl Game {
         if t.is_none() {
             return self.begin_next_queued_or_idle_order(unit);
         }
+        // A unit with AI follows (an SCV, to be repaired) only while damaged.
+        if self.units[unit].held.ai != crate::ai::UnitAi::None {
+            let u = &self.units[unit];
+            if hp_displayed(u) == max_hp_displayed(self, u) {
+                return self.begin_next_queued_or_idle_order(unit);
+            }
+        }
         if self.units[unit].order_state == 0 {
-            self.set_unit_move_target_unit(unit, t);
+            if !self.set_unit_move_target_unit(unit, t) {
+                return;
+            }
             match self.units[t].unit_id.0 {
                 NYDUS_CANAL if self.can_enter_nydus_canal(unit, t) => {
                     return self.issue_immediate_order_targeting(unit, ENTER_NYDUS_CANAL, t);
@@ -83,7 +93,8 @@ impl Game {
 
     /// `unit_update_move_target_unit_if_ready`: nothing while the update timer runs; else the
     /// move-to-unit update if the target is visible to the unit's player or within 0x1C0, or
-    /// the next order if the unit stands at its move target. False when it went idle.
+    /// the next order if the unit stands at its move target. False when it went idle, or when a
+    /// unit with AI refused the move.
     pub(crate) fn update_move_target_unit_if_ready(&mut self, unit: Slot, t: Slot) -> bool {
         if self.units[unit].move_target_update_timer != 0 {
             return true;
@@ -93,8 +104,7 @@ impl Game {
         let visible =
             sprite.is_some() && u32::from(self.sprites[sprite].visibility) & (1 << player) != 0;
         if visible || self.units_within(unit, t, UPDATE_RANGE) {
-            self.update_move_target_unit(unit, t);
-            return true;
+            return self.update_move_target_unit(unit, t);
         }
         if self.reached(unit) == 1 {
             self.begin_next_queued_or_idle_order(unit);

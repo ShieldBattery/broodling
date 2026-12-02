@@ -2,7 +2,8 @@
 
 A computer's army: the military records and the regions' lists of them, the AI a trained unit
 gets, the defence training of `ai_train_military`, the orders a military unit gets and its 0x9C
-turn, and how a unit with AI picks what to attack. The data, the regions and their states are in
+turn, how a unit with AI picks what to attack, and the strength comparison that may start an
+attack. The data, the regions and their states are in
 `computer-ai.md`, the spending turn, the heap and the producers in `computer-ai-towns.md`; the
 status, conventions and section 8 (what is not built) of `computer-ai.md` apply here.
 
@@ -10,7 +11,7 @@ status, conventions and section 8 (what is not built) of `computer-ai.md` apply 
 layout from the 32-bit database's save-game loader. Not yet witnessed by a capture: the A1
 captures never train a military unit, so they witness only that none of this runs in an opening.
 The engine is `ai/military.rs` (records, the order), `ai/defence.rs` (training), `ai/army.rs`
-(turns) and `ai/targets.rs` (targets).
+(turns), `ai/moves.rs` (0x9D, 0x9E), `ai/targets.rs` (targets) and `ai/attack.rs` (6).
 
 ## 1. Records
 
@@ -247,6 +248,59 @@ created completed, draws. `refresh_ai_medic_cache`, the last step of
 `ai_remove_unit`: a removed Medic that is its player's cached Medic is replaced by the first Medic
 of its player's unit list, which may be itself.
 
+### 4.6 AI Attack Move (0x9D) and AI Harass Move (0x9E)
+
+Both gated (`order_ai_attack_move`, `order_ai_harass_move`; engine
+`ai/moves.rs`). orders.dat gives them Attack Move's columns but queueable 0 (obscured 0x9D for
+both); neither handler tests the AI pointer, so a human unit given 0x9D by a crafted targeted
+command (the only way: 0x9E has no requirement program) runs it with the human retaliation and
+acquisition. No draw. `region(U)` is the unit's region, `region(P)` the order point's.
+
+**0x9D**: publish (5.5; `false` ends the step); the timer 0 else return, set to 15; then
+1. `region(U) == region(P)`: `stop_moving_and_reset_target_waypoint`, begin the next order (0x9C),
+   no acquisition. The unit stops the first timer turn after it **enters the point's region**,
+   which for a jittered point (2) may be a neighbour of the record's region.
+2. Reached (≠ 0) and not exactly on the point: `set_unit_move_target_position(P)`
+   (the path re-requested every timer turn); its refusal (AI only, A3): stop if
+   `unit_cannot_reach_position`, and return without acquisition.
+3. `acquire_auto_attack_target`.
+
+**0x9E**: publish, timer as 0x9D; then
+1. The record's region's slowest unit (`get_ai_region_slowest_military_unit`), set
+   only under flag 0x20: not built ("an AI harass move's slowest unit"). Without it:
+2. `ai_region_has_pending_transport_load`: the unit has its own military record
+   (not a building), its region is not in state 2 and another of its records' units is in 0x60
+   outside a transport (status 0x40): stop and return.
+3. `return_ai_unit_to_assigned_region`: own record, reached, outside the record's
+   region (`AiRegion.id`): immediate 0x9E (a Medic 0xB1) to the region's exact centre, no jitter.
+4. Not reached: acquisition, return.
+5. With the order target as it now is: in the point's region and exactly on the point or more
+   than 0x60 from it (`approximate_distance`, signed): begin the next order, **then acquisition
+   still runs** (on the new 0x9C: a target replaces it). Else `set_unit_move_target_position(P)`
+   (refusal: return), acquisition.
+
+### 4.7 The AI branches of the shared orders
+
+Each tests the AI pointer; a human unit is untouched.
+
+- **`set_unit_move_target_position`** and **`set_unit_move_target_unit`**
+   return the update's result and write the facing target whatever it is. The
+  update returns 0 only when a unit with AI refuses (`ai_prepare_moving_to`; for a unit target
+  not in 0x60). Attack Move's publish returns 0 then.
+- **Move** (0x06 `order_move`): state 0 goes to 1 only if the setter returned 1;
+  state 1 at its move target begins the next order, then a unit with AI forgets its previous
+  attacker.
+- **Follow** (0x31 (unnamed)): after the target test, a unit with AI at full hit points
+  (`unit_hitpoints_displayed` = `unit_max_hitpoints_displayed`) begins the next order; state 0
+  returns on a refused move target. `unit_update_move_target_unit_if_ready` returns the update.
+- **Medic** (0xAF (unnamed)): with AI, `ai_spell_cast(U, 0)` first (true: return; not built,
+  4.3); after the heal search finds nothing, a military Medic (any AI type but guard) takes
+  immediate 0x9C, a guard off its home (GuardAi +0x22, +0x24) immediate 0xA3 to it (Computer
+  Return: guard AI, reported by the order step). So a military Medic in a quiet region alternates
+  0x9C and 0xAF.
+- **Heal Move** (0xB1 (unnamed)): `unit_update_move_target_position_if_ready`
+  returning 0 ends the step.
+
 ## 5. Attack targets
 
 ### 5.1 `ai_update_attack_target(U, mode, allow_critters, check)`
@@ -321,7 +375,63 @@ All on the AI pointer:
 - **`attack_unit`'s tail** for a sieged tank with AI whose target is out of range: not built ("a
   computer Siege Tank's mode").
 
-## 6. Open questions
+## 6. The strength comparison and the attack
+
+Engine `ai/attack.rs`. PlayerAi fields (64 / 32): attack region + 1 (+0x416 / +0x21E), attack
+time in elapsed seconds (+0x420 / +0x228), the three countdowns of the spending turn (+0x424 /
++0x22C: 0 the dispatch cooldown, 1 the spell cast, 2 the attack preparation throttle), the attack
+force (+0x428 / +0x230, 64 u16). No draw.
+
+### 6.1 `update_ai_player_strength_flags_and_attacks`
+
+From the spending turn (`computer-ai.md` 4.5), all eight players at once. Nothing before 360
+elapsed seconds, nor while **any** player has flag 0x20. Over the active unit list, each not
+removed or dying, of a player `s` < 8, with `g` its cached ground strength (+0x1D2, u32 sums):
+
+1. `A[s] += g`.
+2. Neither worker nor building: `B[i] += g` for each `i` = `s` or with `alliance[s][i] == 2`.
+3. `C[i] += g` for each `i` with `alliance[i][s] == 0` or `alliance[s][i] == 0`.
+
+Then `D[i]` = the largest `B[j]` over `j` with `alliance[j][i] == 0` (unsigned). For each
+computer `p` (slot type 1), in order: flag 0x200 = `A[p] > D[p]` (set or cleared; the defence
+requests read it, 3.1); then if `(B[p] ≥ 6000 or elapsed ≥ 2700)`, `C[p] ≠ 0` and `B[p] > 2·C[p]`
+(32-bit): the dispatch (6.2), then `schedule_ai_attack_region_timeout(p, 0)`: an
+attack time of 0 becomes `elapsed + 20 − 180`, wrapping.
+
+### 6.2 `dispatch_ai_attack_force(p, 0)`
+
+Nothing while the dispatch cooldown runs. Over the player's unit list in order, each not removed
+or dying, with AI, not a transport (`unit_can_transport_units`) and, without flag 0x20, not in a
+Bunker:
+
+1. A **guard** (type 1): its parent's AI pointer cleared, `add_military_ai(the region the walked
+   unit stands in, parent, 1)` (1.2: the 0x9D order, three draws), the guard's parent cleared
+   (the record stays in its list). Then the unit is taken unless its new record's region is in
+   state 1, 2, 8 or 9.
+2. A **military** record: taken unless its region is in state 1, 2, 8 or 9. Any other type: next.
+3. Taken, while no attack is prepared: `ai_attack_clear(p, 0)` (6.4), then
+   `ai_attack_prepare(p, x, y, 0, 1)` (6.3). Failing, the walk goes on (the next taken unit
+   clears and tries again).
+
+### 6.3 `ai_attack_prepare`
+
+While the throttle (countdown 2) runs it returns 1 at once and writes nothing; its second
+shortcut (an attack region already set) cannot fire from the dispatch, which has just cleared
+it. Past them (the region flood, `set_ai_attack_region`, state 8, the throttle set to 1, the
+dispatch cooldown 24, the force moved to the attack region): **not built**, reported as
+`ai_attack_prepare`, and the dispatch stops there.
+
+### 6.4 `ai_attack_clear(p, clear_time)`
+
+`p` ≥ 8: nothing. The attack force zeroed, the attack region 0, the attack time 0 with
+`clear_time` (the opcode `attack_clear` passes 1, the dispatch 0); then
+`clear_ai_attack_region_states`: each region 1..n−1 in state 8 (with an id)
+leaves it as `change_ai_region_state(0)` (`computer-ai.md` 6.1) from a non-zero state: flag 0x20
+cleared, priority add 10, or 40 when flag 0x40 is set and the player has no flag 0x20. State 9 is
+kept. Only attack machinery (not built) enters state 8, so in an exact run the tail does
+nothing.
+
+## 7. Open questions
 
 - Whether a unit finished by `order_train` is completed at its hook (so every trained Zealot or
   Marine draws three at birth); the engine reads the status bit.

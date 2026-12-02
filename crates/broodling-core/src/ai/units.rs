@@ -137,7 +137,7 @@ impl Game {
             && self.units[u].status_flags & status::BURROWED == 0
             && matches!(self.units[u].order.0, 0x9c | 0x02)
             && self.at_move_target(u)
-            && self.players.tech_researched[usize::from(self.units[u].player)][0x0b] != 0
+            && self.check_tech_use_requirements(0x0b, self.units[u].player, u)
         {
             self.ai_unbuilt("a computer unit burrowing");
         }
@@ -163,7 +163,7 @@ impl Game {
                 self.issue_immediate_order_without_target(u, TOWER_GUARD);
                 true
             }
-            0x02 | 0x05 | 0x1e | 0x0b | 0x45 | 0x47 | 0x48 | 0x53 | 0xac => {
+            0x02 | 0x05 | 0x0b | 0x45 | 0x47 | 0x48 | 0x53 | 0xac => {
                 self.ai_unbuilt("a computer unit's special ability");
                 true
             }

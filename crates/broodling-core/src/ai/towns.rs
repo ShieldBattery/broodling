@@ -357,10 +357,54 @@ impl Game {
             .sum()
     }
 
-    /// `clear_ai_attack_region_states` ((unnamed)'s tail).
-    pub(super) fn ai_clear_attack_regions(&mut self, p: usize) {
-        let _ = p;
-        self.ai_unbuilt("clear_ai_attack_region_states");
+    /// `propagate_ai_town_region_coverage(p, 0)` (`capt_expand`): two rings. Each
+    /// pass first clears the owned flag (and 0x40 under flag 0x20) of every region it visits and
+    /// marks the available neighbours of those in state 4 to 9, then activates each marked
+    /// region in state 0 (state 4, owned). The first pass visits every region, the second only
+    /// those of at most 10 tiles.
+    pub(super) fn propagate_ai_town_region_coverage(&mut self, p: u8) {
+        use super::regions::rflag;
+        if usize::from(p) >= super::PLAYERS {
+            return;
+        }
+        let Some(terrain) = self.world.terrain_arc() else {
+            return;
+        };
+        let regions = terrain.regions();
+        let n = self.ai().region_count;
+        let clear = if self.campaign(p) {
+            rflag::OWNED | rflag::IMPORTANT
+        } else {
+            rflag::OWNED
+        };
+        let mut mark = std::mem::take(&mut self.ai_mut().visited);
+        for small_only in [false, true] {
+            mark.fill(false);
+            for r in 1..n {
+                if small_only && regions.regions()[usize::from(r)].tile_count > 10 {
+                    continue;
+                }
+                let reg = self.ai_mut().region_mut(p, r);
+                reg.flags &= !clear;
+                if reg.state > 3 {
+                    let all = regions.neighbours(r);
+                    let avail = &all[..all.len() - usize::from(regions.ignored_neighbours(r))];
+                    for &nb in avail {
+                        if let Some(m) = mark.get_mut(usize::from(nb)) {
+                            *m = true;
+                        }
+                    }
+                }
+            }
+            for r in 1..n {
+                if mark[usize::from(r)] && self.ai().region(p, r).state == 0 {
+                    self.change_ai_region_state(p, r, 4);
+                    self.ai_mut().region_mut(p, r).flags |= clear;
+                }
+            }
+        }
+        mark.fill(false);
+        self.ai_mut().visited = mark;
     }
 }
 

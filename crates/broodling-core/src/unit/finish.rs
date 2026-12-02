@@ -265,14 +265,15 @@ impl Game {
     }
 
     /// `unit_update_move_target_position` (movement.md 7.1). The computer-player
-    /// transport hook does not apply to human players; there is no path to mark.
-    pub(crate) fn update_move_target_position(&mut self, unit: Slot, target: Point) {
+    /// transport hook does not apply to human players; there is no path to mark. False only
+    /// when a unit with AI refuses the move.
+    pub(crate) fn update_move_target_position(&mut self, unit: Slot, target: Point) -> bool {
         if self.units[unit].flingy.move_target.pos == target {
-            return;
+            return true;
         }
         if self.units[unit].held.ai != crate::ai::UnitAi::None && self.ai_refuses_move(unit, target)
         {
-            return;
+            return false;
         }
         if let Some(p) = self.units[unit].path {
             self.paths.get_mut(p).flags |= 1;
@@ -280,6 +281,7 @@ impl Game {
         let target = self.clamp_to_map(self.units[unit].unit_id, target);
         self.set_flingy_move_target(unit, target);
         self.finish_move_target_update(unit);
+        true
     }
 
     /// The tail both move-target setters share: the update timer, immovable cleared and the

@@ -33,9 +33,7 @@ impl Game {
         c.spending = if late { 37 } else { 7 };
         self.ai_spend_money();
         self.step_ai_expansion_planner();
-        if self.triggers.elapsed_seconds >= 360 {
-            self.ai_unbuilt("update_ai_player_strength_flags_and_attacks");
-        }
+        self.update_ai_strength_and_attacks();
     }
 
     /// `step_ai_regions`: 333 steps through 2500 region slots per player, each
