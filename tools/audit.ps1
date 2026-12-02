@@ -11,7 +11,9 @@
 # its comparison was made with. A run refuses to go on while a row that is not a match was made
 # with a commit HEAD does not contain: such rows need -Recompare first. (A match is a match
 # whatever the binary; a divergence may be one a later commit fixed.) -Recompare compares the
-# kept capture of each such row again with the binary of HEAD, rewrites the row, and stops.
+# kept capture of every row that is not a match and was not made with HEAD's engine again, with
+# the binary of HEAD, rewrites the row, and stops. A row's engine is the last commit to the
+# crates, so a commit to tools or docs alone changes no row.
 #
 # -Workers is also held to the number in assets\capture-limit, as capture.ps1 holds its games.
 #
@@ -31,8 +33,9 @@
 # replay the loader finds malformed, compared as the game plays it and counted apart),
 # `capfail`, `error`, `panic` and `empty`. Only a match deletes its capture.
 #
-# Every row also names the replay multiplier its capture played at (capture.ps1's, which the run
-# refuses unless it is the 16x the comparison loads replays at).
+# Captures play at -ReplayMultiplier (capture.ps1's, 16 by default). The comparison loads each
+# capture at the speed its `speed` file records, since trigger waits count down by it, and every
+# row names that multiplier; a capture whose file disagrees with the one asked for is an error.
 #
 # Results: <Root>\results.tsv, one line per replay by index, appended as each finishes. A run
 # skips every index already in it, every index docs\audit.md names (`#<n>`) and every index of
@@ -57,7 +60,7 @@ param(
     [int]$Jobs = 4,
     [int]$Index = -1,
     [string]$Engine = "",
-    [int]$Multiplier = 16
+    [ValidateSet(1, 2, 4, 8, 16)][int]$ReplayMultiplier = 16
 )
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path (Split-Path -Parent $PSCommandPath) "..")).Path
@@ -82,6 +85,15 @@ function Read-Listing {
         }
     }
     $rows
+}
+
+# The multiplier a capture played at, from the `speed` file capture.ps1 writes ("6 16"); a
+# capture from before the file played at 16x, as the oracle reads it too. The folder is gone
+# once a match is deleted, so read it before that.
+function Get-Multiplier([string]$dir) {
+    $file = Join-Path $dir "speed"
+    if (Test-Path -LiteralPath $file) { return [int]((Get-Content -LiteralPath $file -TotalCount 1).Split(" ")[1]) }
+    16
 }
 
 # The dump frames of a replay of $frames frames: every 500 to 30000, every 1000 after, the last.
@@ -120,6 +132,7 @@ if ($Index -ge 0) {
         Replay = (Join-Path $dir "audit.rep"); OutDir = $dir
         Boundaries = "init,early,objects"; ExitFrame = [Math]::Max($row.Frames + 1, 2)
         TimeoutSec = 600 + [int]($row.Frames / 100); MaxParallel = $MaxParallel
+        ReplayMultiplier = $ReplayMultiplier
     }
     if ($frames.Count -gt 0) { $capArgs.Frames = ($frames -join ",") }
     if ($row.Mode -eq "sb") { $capArgs.SbPlayback = $true }
@@ -153,6 +166,11 @@ if ($Index -ge 0) {
         if ($row.Status -eq "malformed") { $outcome = "malformed" }
         break
     }
+    $recorded = Get-Multiplier $dir
+    if ($outcome -ne "capfail" -and $recorded -ne $ReplayMultiplier) {
+        "the capture's speed file says ${recorded}x, not the ${ReplayMultiplier}x asked for"
+        $outcome = "error"
+    }
     if ($outcome -eq "matched") {
         Remove-Item -LiteralPath $dir -Recurse -Force
     } elseif ($outcome -eq "capfail") {
@@ -163,7 +181,7 @@ if ($Index -ge 0) {
         $Index, $row.Mode, $row.Format, $row.Build, $row.Frames, $outcome,
         (& $get "matched_through"), (& $get "first_diff"), (& $get "classes"), (& $get "inexact_frame"),
         (& $get "dumps"), (& $get "differing"), (& $get "last_equal"),
-        $attempt, [int]((Get-Date) - $t0).TotalSeconds, $Engine, $Multiplier
+        $attempt, [int]((Get-Date) - $t0).TotalSeconds, $Engine, $recorded
     ) -join "`t"
     New-Item -ItemType Directory -Force $resDir | Out-Null
     Set-Content -LiteralPath (Join-Path $resDir "$Index.tsv") -Value $line -Encoding ascii
@@ -174,7 +192,9 @@ if ($Index -ge 0) {
 if (& git -C $repo status --porcelain --untracked-files=no -- crates Cargo.toml Cargo.lock) {
     throw "commit the crates first: the binaries must be the tree at HEAD"
 }
-$engine = (& git -C $repo rev-parse --short=12 HEAD).Trim()
+# The engine a row names is the last commit that changed what the binaries are built from, so
+# a commit to tools or docs alone does not make the rows before it stale.
+$engine = (& git -C $repo log -1 --format=%h --abbrev=12 HEAD -- crates Cargo.toml Cargo.lock).Trim()
 Push-Location $repo
 try {
     & cargo build -q -j $Jobs --release -p broodling-oracle --bin audit
@@ -185,13 +205,6 @@ try {
 New-Item -ItemType Directory -Force $bin | Out-Null
 foreach ($exe in @(@("target\release\audit.exe", "audit.exe"), @("target\soak\broodling.exe", "broodling.exe"))) {
     Copy-Item -LiteralPath (Join-Path $repo $exe[0]) -Destination (Join-Path $bin $exe[1]) -Force
-}
-# The replay speed the captures play at, which trigger waits count down by: the comparison
-# loads them at Fastest and 16x (`LoadOptions::CAPTURE`), so it must be what capture.ps1 sets.
-$multiplier = 0
-if ((Get-Content -Raw (Join-Path $repo "tools\capture.ps1")) -match 'BROODDUMP_REPLAY_MULTIPLIER = "(\d+)"') { $multiplier = [int]$Matches[1] }
-if ($multiplier -ne 16) {
-    throw "capture.ps1 plays replays at ${multiplier}x, but the audit compares at 16x (LoadOptions::CAPTURE)"
 }
 $limitFile = Join-Path $repo "assets\capture-limit"
 if (Test-Path -LiteralPath $limitFile) {
@@ -255,7 +268,7 @@ if ($Recompare) {
     $lines = [System.Collections.Generic.List[string]]([System.IO.File]::ReadAllLines($resultsFile))
     for ($n = 1; $n -lt $lines.Count; $n++) {
         $f = $lines[$n].Split("`t")
-        if ($stale -notcontains [int]$f[0]) { continue }
+        if ($f[5] -eq "matched" -or $f[5] -eq "capfail" -or $f[15] -eq $engine) { continue }
         $dir = Join-Path $Root "c$($f[0])"
         if (-not (Test-Path -LiteralPath $dir)) { "#$($f[0]): no capture kept, left as it was"; continue }
         $ErrorActionPreference = "Continue"
@@ -279,7 +292,7 @@ if ($Recompare) {
         $f[5] = $outcome
         $f[6] = & $get "matched_through"; $f[7] = & $get "first_diff"; $f[8] = & $get "classes"
         $f[9] = & $get "inexact_frame"; $f[10] = & $get "dumps"; $f[11] = & $get "differing"
-        $f[12] = & $get "last_equal"; $f[15] = $engine; $f[16] = $multiplier
+        $f[12] = & $get "last_equal"; $f[15] = $engine; $f[16] = Get-Multiplier $dir
         $lines[$n] = $f -join "`t"
         "#$($f[0]): $was -> $outcome"
     }
@@ -342,7 +355,7 @@ while ($queue.Count -gt 0 -or $running.Count -gt 0) {
             -RedirectStandardOutput (Join-Path $logDir "$($row.Index).worker.txt") `
             -RedirectStandardError (Join-Path $logDir "$($row.Index).worker.err") `
             -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"",
-                "-Root", "`"$Root`"", "-Index", "$($row.Index)", "-MaxParallel", "$MaxParallel", "-Engine", $engine, "-Multiplier", "$multiplier")
+                "-Root", "`"$Root`"", "-Index", "$($row.Index)", "-MaxParallel", "$MaxParallel", "-Engine", $engine, "-ReplayMultiplier", "$ReplayMultiplier")
         $running[$row.Index] = $p
     }
     if ($stopped -and $queue.Count -gt 0) { "stopping: $stopped"; $queue.Clear() }
