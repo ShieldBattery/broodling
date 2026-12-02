@@ -385,7 +385,13 @@ impl Game {
                         self.order_bunker_guard(unit);
                     } else if o == 0xa1 {
                         self.order_rescuable_idle(unit);
-                    } else if matches!(o, 0x60 | 0x9c) {
+                    } else if o == 0x9c {
+                        // `unit_issue_bunker_guard_order_if_in_bunker`: Bunker
+                        // Guard's work, the order left as it is.
+                        if self.units[unit].status_flags & status::IN_BUNKER != 0 {
+                            self.order_bunker_guard(unit);
+                        }
+                    } else if o == 0x60 {
                         self.mark_inexact(Inexact::Order {
                             site: "hidden gated",
                             order: o,
