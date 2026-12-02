@@ -72,6 +72,7 @@ The built ones, and those built in part:
 | 01 | notowns_jump | u j | all count 0: jump |
 | 02 | wait | w | wait |
 | 03 | start_town | | `computer-ai-towns.md` 1.1; failing, stop |
+| 04 | start_areatown | | the town of the player's units in the area, `computer-ai-towns.md` 1.1; failing, stop |
 | 05 | expand | b j | the town count ≤ b: `ai_script_try_expand` with mode b, `computer-ai-towns.md` 2.13 |
 | 06 | build | b u b | town; count ≤ 30: a town request, kind 0 |
 | 07 | upgrade | b w b | town; level ≤ 3 and id < 61: a kind 1 request |
@@ -88,11 +89,15 @@ The built ones, and those built in part:
 | 13..16 | defensebuild_gg, ag, ga, aa | b u | b ≤ 10: b copies of u + 1 into list 0..3 from its first empty slot, to 20 |
 | 17..1A | defenseuse_gg, ag, ga, aa | b u | the same into lists 4..7 |
 | 1B..1E | defenseclear_gg, ag, ga, aa | | **lists k and k + 4** zeroed (k = 0..3): the build list and the use list |
+| 1F | send_suicide | b | `computer-ai-attacks.md` 1 |
 | 22 | default_min | b | default min strength |
+| 23, 36 | defaultbuild_off, default_build | | flag 0x4 set, cleared: an idle producer's default army (`computer-ai-towns.md` 2.9) |
 | 24 | stop | | stop |
 | 27 | debug | j s | the string is UI only; jump |
 | 29, 55, 56 | enter_bunker, enter_transport, exit_transport | | the owner's units (or transports) in the area are found (`map-settings.md` 6); ordering them is **not built** |
 | 2B, 2C | transports_off, check_transports | | flag 0x8 set, cleared |
+| 2E | max_force | w | the max region strength need (`set_ai_region_strength_limit`) |
+| 2F | clear_combatdata | | `computer-ai-attacks.md` 1 |
 | 30 | random_jump | b j | one draw; its low byte ≤ b: jump |
 | 31 | time_jump | b j | elapsed seconds ≥ 60·b: jump |
 | 32, 33 | farms_notiming, farms_timing | | flag 0x10 set, cleared |
@@ -108,6 +113,7 @@ The built ones, and those built in part:
 | 45 | player_need | b u | town; count ≤ 30: a request, kind 0, flag 1, priority 80 |
 | 46 | do_morph | b u | as train, counting completed, never blocking |
 | 48 | multirun | j | a new script at j for the player, with this one's area, file and town |
+| 49 | rush | b j | `computer-ai-attacks.md` 8; no rush: jump |
 | 4A | scout_with | u | nothing (the operand is not range-checked) |
 | 4B | define_max | b u | build limit |
 | 4C | train | b u | all count (siege pair together) < b: pending unit = u + 1, block (4) |
@@ -123,23 +129,20 @@ The built ones, and those built in part:
 | 62 | killable | | flag 2 |
 | 63 | wait_finishattack | | a region in state 1, 2, 8 or 9: block (1); reports itself (no witness) |
 | 64 | quick_attack | | attack prepare, attack time `elapsed + 5 - 180`; reports itself (no witness) |
+| 65 | junkyard_dog | | the owner's units the border query over the area finds take Junk Yard Dog (0xBB, `orders.md`) at once (`order_player_units_in_rect`) |
 | 67 | disruption_web | | the owner's idle Corsair with the energy is found; the cast is **not built** |
 | 6A | if_owned | u j | all count non-zero: jump |
 | 70 | try_townpoint | b j | town count == b: jump |
 | 71+ | | | free the script |
 
-**Not built**, with the game's behaviour as read: 04 `start_areatown` (a town of the player's
-units in the area, at its first town hall); 1F `send_suicide` b (attack
-clear, a suicide attack, region timeout 5); 20 `player_enemy`, 21 `player_ally` (alliance with
-the area's owners); 23 `defaultbuild_off`, 36 `default_build`; 25 `switch_rescue`; 26
-`move_dt`; 28 `fatal_error` (obfuscated); 2A `value_area`; 2D `nuke_rate` b; 2E `max_force` w
-(the max region strength need); 2F `clear_combatdata`; 37 `harass_factor` w; 3A `region_size`
-b j (town); 3B `get_oldpeons` b (town; `ai_town_transfer_workers`); 42 `eval_harass` j; 47 `wait_upgrades` (flag 0x400 clear: block (1)); 49 `rush`
-b j; 4D `target_expansion` (flag 0x800); 4F `set_attacks` b (the attack count); 50 `set_gencmd`
+**Not built**, with the game's behaviour as read: 20 `player_enemy`, 21 `player_ally`
+(alliance with the area's owners); 25 `switch_rescue`; 26 `move_dt`; 28 `fatal_error`
+(obfuscated); 2A `value_area`; 2D `nuke_rate` b; 37 `harass_factor` w; 3A `region_size` b j
+(town); 3B `get_oldpeons` b (town; `ai_town_transfer_workers`); 42 `eval_harass` j; 47
+`wait_upgrades` (flag 0x400 clear: block (1)); 4D `target_expansion` (flag 0x800); 4F `set_attacks` b (the attack count); 50 `set_gencmd`
 (the gencmd area); 51 `make_patrol`; 52 `give_money`; 53 `prep_down` b b u (attack_add of
 `max(all + pair − a, m)`, signed); 59 `nuke_location` and 6D `nuke_pos` w w (a Ghost nukes the
-area or point); 5B `implode` (town); 5E `enemyresources_jump` w w j; 65
-`junkyard_dog`; 66 `fake_nuke`; 68 `recall_location` (an Arbiter recalls to the area); 69
+area or point); 5B `implode` (town); 5E `enemyresources_jump` w w j; 66 `fake_nuke`; 68 `recall_location` (an Arbiter recalls to the area); 69
 `set_randomseed` d (writes `game_random_seed`, **not** the synced LCG state
 (unnamed)); 6B `create_nuke` (a nuke in the first silo without one); 6C `create_unit` u w w;
 6E `help_iftrouble`; 6F `allies_watch` b j (a script for resource area b).

@@ -627,7 +627,9 @@ a spellcaster that is not a hallucination, with Ghost 1000 while nuking, Vulture
 Siege Mode + a quarter, Medic + a Marine's, Observer + 50; then `(s << 7) / max(current health,
 1)` (hit points displayed plus whole shields; a hallucination is dropped below its maximum
 health, shields included), 0 becoming 1, or 2 for a unit that can move. The first highest score
-wins. Scoring a loaded transport is not built. The region's military is then ordered at the
+wins. A Dropship, Overlord, 0x39 or Shuttle adds 100 a slot its passengers take
+(`transport_used_space`, units.dat space required; `c4711` to its end). The region's military is
+then ordered at the
 targets (`computer-ai-military.md` 4.4).
 
 **Decay**, unless flags 0x40: each need loses 300 down to 0; under flag 0x20, 13

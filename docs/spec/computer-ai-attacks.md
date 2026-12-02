@@ -26,6 +26,9 @@ The script's centre `(cx, cy)` is the point each passes (`computer-ai-scripts.md
 | 0E | attack_do | the same; returning 0 (a staging region was just chosen, or one is still in state 8): block (1) |
 | 63 | wait_finishattack | `ai_player_has_attack_region(p)` (a region in state 1, 2, 8 or 9): block (1) |
 | 64 | quick_attack | the same preparation, then `schedule_ai_attack_region_timeout(p, 5)`: the attack time becomes `elapsed + 5 - 180` |
+| 1F | send_suicide b | `ai_attack_clear(p, 1)`, `dispatch_ai_attack_force(p, b)` (`computer-ai-military.md` 6.2), the attack time `elapsed + 5 − 180`; continue |
+| 2F | clear_combatdata | `clear_ai_regions_in_rect(p, area)`: each region 1.. whose centre lies in the script's area (inclusive, signed) goes to state 0 (`change_ai_region_state`), whatever its state |
+| 49 | rush b j | 8 below; no rush: jump to `j` |
 
 So `attack_do` waits, 31 frames at a time, until the force has left its staging region, and
 continues at once when the preparation finds nothing to attack.
@@ -235,3 +238,26 @@ prepared by air" (any pass by air, 2), "a campaign AI's attack region" (the rand
 the largest-region fallback), `wait_finishattack`, `quick_attack`. Not built:
 `ai_target_expansion` (armed only by the unbuilt `target_expansion`), the harass
 order's slowest-unit helpers (flag 0x20), transports and spells.
+
+## 8. `rush`
+
+`ai_attack_prepare(p, cx, cy, 0, 0)`; nothing staged: no rush. From the centre of the staging
+region's target region, over the active units: live enemy buildings by `approximate_distance`;
+the nearest's owner (ties to the later), except that one within 0x140 of the player already
+nearest ends the search. None: no rush. Else `ai_attack_clear(p, 1)`, then kind `b` sizes the
+enemy `e` up (completed counts, kind 0 all counts; `M` = Marines plus four a Bunker, at most the
+Marines; `G` = Hydralisks plus two a Sunken; `A` = Hydralisks, Mutalisks and two a Spore; `Z`
+Zealots; `D` Dragoons plus Scouts). The rush goes on when:
+
+| b | test | b | test |
+|---|---|---|---|
+| 0 | no Barracks, Spawning Pool or Gateway (all) | 7 | no tank (5), no 0x2D, Z ≤ 6 |
+| 1 | M ≤ 16, G ≤ 10, Z ≤ 6 | 8 | M ≤ 5, G ≤ 2, Z ≤ 1 |
+| 2 | M ≤ 24, A ≤ 10 | 9 | M ≤ 9, G ≤ 4, Z ≤ 5 |
+| 3 | M ≤ 5, G ≤ 2, no Hydralisk Den, Z ≤ 1 | 10 | M ≤ 4, G ≤ 4, Z ≤ 2 |
+| 4 | M ≤ 16, G ≤ 10, Z ≤ 8 | 11 | M ≤ 10, G ≤ 10, Z ≤ 5 |
+| 5 | M ≤ 6, G ≤ 6, Z ≤ 3 | 12 | M ≤ 16, A ≤ 5, D ≤ 2 |
+| 6 | M ≤ 12, Sunkens ≤ 1, Dragoons ≤ 1 | 13 | M ≤ 24, A ≤ 10, D ≤ 7 |
+
+Any other kind never rushes. Witnessed in `c2259` and `c2330` to their ends (`aud-2259-f7850`);
+`send_suicide` in `c818`, `c900`; `clear_combatdata` in `c4225`, `c4226` (`aud-4225-f0`).

@@ -77,8 +77,9 @@ home = `other_home` = the point.
   Ghost's record heads the list; witnessed in `c4152`'s dumps); else a **Missile Turret**, when
   the town's workers then buildings count four turrets or more (each turret one, any other unit
   what its queue holds, `unit_build_queue_search_for_type`), a Ghost.
-- **`give_ai`**, a unit given to a computer: a type without AI flag 0x2 takes guard
-  AI exactly as a map unit does (`computer-ai.md` 3.2).
+- **`give_ai`**, a unit given to a computer, or one a trigger creates for it
+  (`create_unit_at_clamped_map_position`; `aud-818-f6246`): a type without AI flag
+  0x2 takes guard AI exactly as a map unit does (`computer-ai.md` 3.2).
 
 ## 4. Filling a request
 
@@ -97,7 +98,7 @@ in state 0, 4 or 5; failing that the last military one seen; none: the request i
 The race, requirement, cost and limit tests run on that unit as for a producer; then
 `prepare_build_unit` on it, `ai_remove_unit(it, 0)`, kind 2 attaches it to the record, any
 other kind adds it as military (forced) to the context region; the request completes and it
-takes immediate 0x2A. The melds (Archon, Dark Archon) are not built ("an AI meld").
+takes immediate 0x2A. A meld (Archon, Dark Archon) is `computer-ai-military.md` 3.3.
 
 ## 5. Before the first town, and an idle producer
 
@@ -157,7 +158,7 @@ it (`ai_remove_unit(u, 0)`) and joins the target's military, forced
 
 ## 8. Not built
 
-"an AI meld"; bunkers and turrets being placed ("placing
+Bunkers and turrets being placed ("placing
 an AI bunker or turret"); a Siege Tank's or other unit's special ability, a damaged Dropship
 ("a damaged computer Dropship") and a transport unloading ("a computer transport unloading").
 

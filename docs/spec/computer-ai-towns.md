@@ -37,6 +37,14 @@ incomplete, or in order 0x6A or 0x96): `add_town_unit_ai` (1.2). A worker still
 6. Unless flag 0x20: region activation around the town and its chokes (`computer-ai.md` 6.2,
    6.5).
 
+**`start_areatown`** (the same handler) calls `aiscript_start_areatown` with the
+script's area: the border query over the area (corners cut to 16 bits) for the player's units;
+none: no town, the script stops. Else `allocate_ai_town` at (0, 0) and the area of step 4, then
+each found unit with no AI, in finder order, joins (`add_town_unit_ai`, no removal or blocking
+test); the town stands on the **last** town hall among them (0x6A, 0x83 to 0x85, 0x9A), else the
+first worker, else the area's middle (`left + (right − left) / 2`, signed). No guard is removed
+and no region activated. Witnessed in `c5105` (`aud-5105-f0`, frames 3 to 60).
+
 **Always a new town**, never one reused. Then the opcode stores the town in the script,
 `mark_ai_player_started` (flag 0x2, difficulty from the global byte, 1), and for a computer runs
 `ai_step_region` over **every** region of the map at once. A melee computer runs this in its
@@ -55,9 +63,9 @@ queue kinds and contexts zeroed; the unit's AI = it. Then:
 
 1. A **completed** Hatchery, Lair or Hive: immediate order 0x9C and secondary 0x66 (Spread
    Creep, if changed).
-2. Unless flag 0x20: `mark_ai_region_for_town_unit` (`computer-ai.md` 6.3). With flag 0x20 the
-   game marks only landed buildings other than 0x7C, 0x7D, 0x8F, 0x90, 0x92, 0x9C and 0xA2 (not
-   built).
+2. Unless the town's player has flag 0x20: `mark_ai_region_for_town_unit` (`computer-ai.md`
+   6.3). With flag 0x20 only landed buildings other than 0x7C, 0x7D, 0x8F, 0x90, 0x92, 0x9C and
+   0xA2 are marked (`c5105`).
 3. A town not yet `inited` becomes so, with no mineral and no gas.
 4. The race's town hall, or an active town hall: the main building, **only if there is none**.
    Else the race's gas building or a geyser: the first empty gas slot, and with a resource area
@@ -146,7 +154,10 @@ For the player the cursor serves (`computer-ai.md` 4.5), a computer with flag 0x
 `subtract_ai_committed_resources`: over the player's towns and their workers in
 list order, each worker in order 0x19, 0x1A, 0x1E, 0x1F or 0x46 (on its way to build) for which
 `check_unit_resources_and_supply(player, current queue slot's type, supply, 1)` passes has that
-type's minerals and gas taken off the budget.
+type's minerals and gas taken off the budget. **Nothing queued** (a Probe still in 0x1F
+after its warp): **360 gas** and no minerals, taken once the player holds 360 gas
+(`aud-22-f18440`, f18443) *(witnessed; cause not stated here)*; the supply half of the test is
+assumed to pass.
 
 **Deposits add to the budget.** `deposit_worker_resource_cargo` calls
 `add_ai_available_resources`: every deposit adds its amount to the depositor's
@@ -269,14 +280,18 @@ sharing (2.12).
 
 The supply unit is the Overlord, Supply Depot or Pylon; `avail` is 2.1's supply available.
 
-1. A disabled unit of the player's in a safe region (`ai_has_disabled_unit_in_safe_region`;
-never while a Pylon is incomplete): another rule (not built).
-2. `avail ≥ 13`: nothing. Used + 13 within the town hall's supply: nothing. Else `want = (used +
-   13 − the hall's supply) / supply per unit + 1`.
-3. `avail` non-zero under flag 0x10 (`farms_notiming`, which the melee scripts set at once):
-   nothing.
-4. `have` = the town count of the supply unit (1.4) summed over the player's towns. If `want >
-   have`, one request at **0x8C when `avail ≤ 8`**, else 0x78, through the town-unit enqueue.
+`avail` is signed: units a map gives can put it below 0, which is short (`c5105`, f59).
+
+1. A disabled unit of the player's in a safe region (`ai_has_disabled_unit_in_safe_region`:
+never while a Pylon is incomplete; a live unit with flag 0x400 whose region is
+   not in state 3, has no target and lacks flag 0x20): `want` = `have` (step 4), whatever the
+   supply (`c28` f9203, `c24` f13747).
+2. Else `avail ≥ 13`: nothing. Used + 13 within the town hall's supply: nothing. Else `want =
+   (used + 13 − the hall's supply) / supply per unit` (unsigned).
+3. `avail` non-zero under flag 0x10 (`farms_notiming`, which the melee scripts set at once) and
+   no disabled unit (tested again): nothing.
+4. `have` = the town count of the supply unit (1.4) summed over the player's towns. If `want + 1
+   > have`, one request at **0x8C when `avail ≤ 8`**, else 0x78, through the town-unit enqueue.
 
 So under `farms_notiming` supply is asked for only when it has run out.
 
@@ -289,8 +304,11 @@ the Nuclear Missile (`ai_unit_limit_reached`), of its race (else error 0x19), wi
 requirements met and affordable, queues one (`prepare_ai_build_unit`, slot kind 8, no context),
 takes immediate Nuke Train (0x7C) and secondary 0x26 (if changed); Nuke Train gives a silo with
 AI immediate 0x9C when its missile completes (built, reporting "a computer Nuclear Silo": no
-witness). Then the request as for any building. A rich player (over 1500 minerals and gas) first asks an
-idle producer for a unit (not built). Then, by the top request's kind. **A retry after a
+witness). Then the request as for any building. A rich player (over 1500 minerals and gas,
+signed) whose producer has nothing queued or under construction
+(`unit_has_active_or_queued_construction`) first runs the idle producer's request
+(2.9) at **priority 0xA0**; a heap then holding something suppresses the retry of kinds 1 and 2
+(`c5105`, f17). Then, by the top request's kind. **A retry after a
 discard never gives the result**: the call that discards returns its own value.
 
 - **Empty**: the idle producer's request (2.9); if the heap then holds one,
@@ -355,7 +373,7 @@ heap's top kind is non-zero; it does not try the request itself (2.8 does).
 
 **`ai_try_start_unit_spending_request(p, producer, suppress)`**: **true only when
 it starts the unit.** A Guardian, Devourer or Lurker morphs another unit of the player's
-(`computer-ai-guards.md` 4); the melds (Archon, Dark Archon) are not built. Wrong race (`unit_matches_requested_race` sets code 0x19) or
+(`computer-ai-guards.md` 4); a meld (Archon, Dark Archon) is `computer-ai-military.md` 3.3. Wrong race (`unit_matches_requested_race` sets code 0x19) or
 requirements failing: on a discarding code, discard and, unless suppressed, retry; false.
 Unaffordable: false, after a discard and, unless suppressed, a retry, **unless flag 0x20** (a
 campaign AI keeps it). Limit reached: discard; false. `prepare_ai_build_unit` with the request's
@@ -455,9 +473,11 @@ For the player the planner's cursor serves, if it has a town; for each town, new
 Any town not ready: done. Otherwise it expands when the capacity is non-zero and under 16, or
 over one town with capacity under 20 or fewer than two gas towns; or with no capacity, over one
 town and fewer than two gas towns; or rich (2000 to 4999 minerals, 1000 to 2999 gas, flag 0x200,
-fewer than 24 fields). Expanding is `start_ai_expansion_script_for_town`, which does
-nothing until a `panic` position is set; the engine reports it once one is. A standard main
-(capacity 16) does not trigger.
+fewer than 24 fields over its towns' areas). Expanding is `start_ai_expansion_script_for_town`
+ for the player's newest town: nothing until a `panic` position is set; then the
+tail of `expand` (2.13) from that town in mode 2, the new script at the `panic` position **in
+`aiscript.bin`** whatever file set it (its context's flags are 0). A standard main (capacity 16)
+does not trigger. Witnessed in `c2478` and `c2493` to their ends (`aud-2478-f14600`).
 
 **Saturation**, for an `inited` town:
 
@@ -489,8 +509,7 @@ mode n)` while the player has n towns or fewer: nothing when rich (5000 minerals
 3000 gas, without flag 0x20) or when the script's town has no resource area (a melee main has
 none before its first planner visit); else `ai_choose_expansion_resource_area(p, area, mode)`
  and, for a non-zero result, `spawn_ai_script_for_resource_area`.
-The planner's trigger (2.12) passes mode 2 through `start_ai_expansion_script_for_town`, which is
-not built.
+The planner's trigger (2.12) passes mode 2 through `start_ai_expansion_script_for_town`.
 
 **The reservation.** Bit 1 (0x2) of the area's flags byte, beside the occupied bit 0 (the
 recount of `gathering.md` 2.5 rewrites only bit 0): an area is free when `flags & 3` is 0, and
@@ -680,8 +699,10 @@ in state 1 or 2 (`unit_is_in_ai_attack_region(unit, 1)`, `computer-ai-attacks.md
 5) and an SCV repairing a flyer skip the flood, and a reachable Reaver 0x3C0 or more away goes
 on to the transport search. So the cache is written as the game writes it; it refuses only in
 order 0x60, lets every other move through, and reports a move the query rejects (or a far
-Reaver's, or one to another group) when the player has a Dropship or Shuttle ("an AI unit
-fetching a transport"). Witnessed: `aiaudit-2715`, `2716`, `4018` and `918` matched only with
+Reaver's, or one to another group) when `find_available_transport_for_unit` would
+find one ("an AI unit fetching a transport"): a completed, movable transport of the player's
+(`unit_can_transport_units`) that targets the unit, has three quarters of its displayed hit
+points or more, or has full shields (`aud-4692-f22200`, f22203). Witnessed: `aiaudit-2715`, `2716`, `4018` and `918` matched only with
 the flood; `aud-4173-f9380` and `aud-815-f8900` only with the attack-region exception.
 
 ### 3.9 Training, morph and build hooks
@@ -747,18 +768,17 @@ map unit does (`computer-ai.md` 3.2). Every step acts only in a game with a comp
 `add_building_ai` and `add_trained_worker_ai`, when trainer and unit are one, clear the unit's
 resource references (step 2) whatever AI it has, then free its own building AI.
 
-**`ai_town_try_migrate_and_recycle(town)`** (`ai/units.rs`), built except the
-migration, which reports itself ("an AI town's units migrating"); guarded against re-entry. A town with any building other than an Overlord is left alone. One with only Overlords
+**`ai_town_try_migrate_and_recycle(town)`** (`ai/membership.rs`), guarded against
+re-entry (set while units migrate; a call then does nothing). A town with any building other than an Overlord is left alone. One with only Overlords
 or only workers **migrates** if the player has another town: every building then every worker
 goes, by `ai_remove_unit` and `add_town_unit_ai`, to the nearest other town (town positions,
 strictly less, so the newer of equals); with no other town nothing happens at all. A migrated
 town, or one left with neither buildings nor workers, is **recycled**: its scripts are freed at
 once (active-list order, no flag change), **every resource container on the map gets AI-used
 0**, its area's reservation is released, and it goes to the town pool's free head with its fields
-as they were (so `in battle` and the worker count carry into the slot's next town). No draw. The
-engine recycles a town left with neither buildings nor workers; for one left with Overlords or
-workers and another town of the player's it reports the migration and does not move them; with
-no other town it does nothing, as the game does. Recycling releases the area's reservation. The
+as they were (so `in battle` and the worker count carry into the slot's next town). No draw.
+Migration witnessed in `c21`, `c24`, `c28` to their ends (`aud-21-f9700`). Recycling releases
+the area's reservation. The
 soak's frame-2 stops on defence maps reach it
 *(inferred)*: a computer starting without a town hall is defeated at the first trigger run and
 its units go to player 11, each removal changing nothing until the last, which recycles the

@@ -110,7 +110,7 @@ preserved, **flag 0x40 set**, the cost added (two-per-egg doubled), the request 
 Guardian and Devourer one Mutalisk, Archon two High Templar, Dark Archon two Dark
 Templar, Lurker one Hydralisk, each its cost then a kind-1 request with the same context at
 `priority − 1` (u8). Callers: the defence passes (preserve 0, bypass 0), the idle producer
-(`computer-ai-towns.md` 2.9; 1, 1), the attack training and the transports (1, 1; not built).
+(`computer-ai-towns.md` 2.9; 1, 1), the attack training and the transports (1, 1; 3.3).
 
 ### 3.2 `decay_ai_defense_priority(p)`
 
@@ -128,7 +128,24 @@ priority just set to 9. Regions 1 and up in index order:
 - otherwise (4 to 7, 9): the target `T` is the region itself below state 7, else its target
   region; the air pass, the ground pass, then the decay (3.2), whether anything was asked or not.
 
-Then without flag 0x8 the transport and observer tail of Terran and Protoss (not built).
+Then without flag 0x8 the tail: a Terran with a completed Control Tower wants Dropships; a
+Protoss first asks for `2 − all` Observers (`ai_request_unit_without_prerequisites`, kind 8,
+0x50), then wants Shuttles; any other race nothing. With the **last** region served in state 4 or
+5 (none: nothing), `5 − all` of the type (2 under flag 0x20) requests `ai_request_unit(p, that
+region, type, 0x50 while the player has none, else 0x32, 1, 1)`. Witnessed in `c22`, `c277`,
+`c4342` (`aud-277-f15000`, `aud-22-f18300`).
+
+**A meld** (Archon 0x44, Dark Archon 0x3F) at the heap's top, from any producer
+(`ai_try_start_unit_spending_request`): `find_ai_high_templars_for_meld` or
+`find_ai_dark_templars_for_meld` over the player's unit list: completed templar of
+the type, live, not loaded, not already in Archon Warp (0x69) or Dark Archon Meld (0xB7), with
+AI. The first two **ready** ones win: a guard, or a military unit (a High Templar only with 75
+energy or more) whose region is in state 0, 4, 5, 8 or 9. Without two, a fallback from the
+military ones: for High Templar the two of least energy (a new least takes the first place and
+drops the old one, else it may take the second), for Dark Templar the first and the last. A
+pair: each is ordered at once to merge with the other (`issue_immediate_order_targeting_unit`)
+and the request completes; none: discarded. Never a start; no retry. Witnessed in `c18` and the
+`c22`, `c277`, `c4342` games (`aud-18-f13150`).
 
 **A pass** for region `R` and target `T`: `credited` = `R`'s all air (ground) strength, `need` =
 `T`'s needed air (ground). Nothing if `need` is 0 or covered; else repeat `credited += prepare(R,
@@ -403,9 +420,25 @@ Then `D[i]` = the largest `B[j]` over `j` with `alliance[j][i] == 0` (unsigned).
 computer `p` (slot type 1), in order: flag 0x200 = `A[p] > D[p]` (set or cleared; the defence
 requests read it, 3.1); then if `(B[p] ≥ 6000 or elapsed ≥ 2700)`, `C[p] ≠ 0` and `B[p] > 2·C[p]`
 (32-bit): the dispatch (6.2), then `schedule_ai_attack_region_timeout(p, 0)`: an
-attack time of 0 becomes `elapsed + 20 − 180`, wrapping.
+attack time of 0 becomes `elapsed + 20 − 180`, wrapping (with a non-zero delay `d`, the time
+becomes `elapsed + d − 180` whatever it was).
 
-### 6.2 `dispatch_ai_attack_force(p, 0)`
+### 6.2 `dispatch_ai_attack_force(p, orders_only)`
+
+With `orders_only` (only `send_suicide` with a non-zero operand, `computer-ai-attacks.md` 8):
+each of the player's units in list order, live, not a turret, not a Nuclear Missile or Larva,
+shown, and not engaged (`ai_can_target_attack_this(unit, 0)` false), runs
+`update_order_target_chase`: a unit that can neither move nor is burrowed does
+nothing; the start is its order target when that is an enemy, else the first unit of each enemy
+player (by `units_are_enemies` with that unit, players 0 to 7), none: nothing. One draw, modulo
+the starts, picks the first start; from it, that player's units onward are searched for the
+nearest (squared distance, 32-bit, ties to the first) live one the unit can attack
+(`can_attack_unit(unit, x, 1)`; any unit when it cannot attack), the next start after an empty
+search, wrapping. Found: `attack_unit(unit, x)`, or a Move (0x06) to it for a unit that cannot
+attack; then `ai_remove_unit(unit, 0)`. Witnessed in `c818` and `c900` to their ends
+(`aud-818-f5280`, `aud-818-f6000`).
+
+Otherwise:
 
 Nothing while the dispatch cooldown runs. Over the player's unit list in order, each not removed
 or dying, with AI, not a transport (`unit_can_transport_units`) and, without flag 0x20, not in a

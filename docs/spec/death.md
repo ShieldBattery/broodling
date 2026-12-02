@@ -108,15 +108,17 @@ frame-0 critter orders (0xA6, not 0xA2) agree. 0xBB is no unit's idle order. Bot
    its subunit is issued the attack-unit order at `A`; `give_ai`.
 6. Clear the previous attacker.
 
-**0xBB** (`order_junk_yard_dog`), gated. State 0 tail-calls a random-move helper
-(`issue_random_move_order_around_position`; its arguments decompile as junk and it was not read).
-Otherwise, with a previous attacker that is enemy-allied (`[owner][A.player]` alliance 0; an
-attacker owned by player 11 is looked up by its sprite's player), visible (sprite flag 0x20
-clear) and attackable (not unit flag 0x04000000, and not cloaked unless detected by the owner):
-attack it immediately, append 0xBB, set unit flag 0x08000000 on the unit and its subunit, clear
-the previous attacker. Otherwise, every time the order timer is 0: set it to 15; if the unit is at
-its move target, or its spell cooldown is 0 and unit flag 0x4 is clear, state 0; else
-`pick_auto_target` and, on a target, the same attack, append and flags.
+**0xBB** (`order_junk_yard_dog`), gated; the computer AI's `junkyard_dog` gives it
+(`computer-ai-scripts.md` 5.4). State 0 wanders as a critter does (1.1), a direction of
+`rand_range(0, 255)` and a length of `rand_range(0x400, 0x800)` (two draws), the point clamped to
+the map for the type and made the order target and move target; then state 1, spell cooldown 255,
+and **on into the rest in the same step**. The rest, with a previous attacker that is enemy-allied
+(`[owner][A.player]` alliance 0; an attacker owned by player 11 is looked up by its sprite's
+player), visible (sprite flag 0x20 clear) and attackable (not unit flag 0x04000000, and not cloaked
+unless detected by the owner): attack it immediately, append 0xBB, set unit flag 0x08000000 on the
+unit and its subunit, clear the previous attacker. Otherwise, every time the order timer is 0: set
+it to 15; if the unit is at its move target, or its spell cooldown is 0 and unit flag 0x4 is clear,
+state 0; else `pick_auto_target` and, on a target, the same attack, append and flags.
 
 ### 1.3 Hallucinations
 
@@ -744,7 +746,6 @@ replay playback compensates elsewhere is open (8).
   replay playback reaches that timer write some other way (the network layer's caller was not
   found) decides when victory and the post-victory eliminations happen in a replay of a game
   someone left.
-- `issue_random_move_order_around_position` (Junk Yard Dog state 0) was not read; not melee.
 - `remove_unit_from_transport` with `place_at_transport` true and no related unit only clears the
   flags; when that arises was not traced.
 - Game byte +0xF1 written at departure, and whether anything synced reads it.

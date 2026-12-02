@@ -65,6 +65,19 @@ The table is updated with each landing.
   hand-over keeps back Science Vessels, Queens, Defilers and High Templar, not Medics
   (`aud-2865-f9480`, `aud-3404-f9300`), and a Medic with AI searches its player's whole list for
   a heal target (`spells.md` 2.1, `aud-2076-f10650`).
+- The last script and spending paths (the corpus games each stopped first, to their ends in
+  `corpus-audit`, with a dense window): the planner's `panic` expansion script (`c2478`,
+  `c2493`, `aud-2478-f14600`); `start_areatown` and a campaign town's building marks (`c5105`,
+  `aud-5105-f0` to frame 60); a town's units migrating (`c21`, `c24`, `c28`, `aud-21-f9700`); the
+  supply rule with a disabled unit and a signed free supply (`c24`, `c28`, `aud-28-f9200`,
+  `aud-5105-f0`); a rich producer's request (`aud-5105-f0`); the transport requests (`c22`,
+  `c277`, `c4342`, `aud-277-f15000`, `aud-22-f18300`) and, found with them, an empty build slot's
+  gas (`aud-22-f18440`); the Archon and Dark Archon melds (`c18`, `aud-18-f13150`);
+  `send_suicide` and its chase, with a trigger-created unit's AI (`c818`, `c900`,
+  `aud-818-f5280`, `aud-818-f6000`, `aud-818-f6246`); `clear_combatdata` (`c4225`, `c4226`,
+  `aud-4225-f0`); `rush` (`c2259`, `c2330`, `aud-2259-f7850`); `junkyard_dog` and the Junk Yard
+  Dog order (`c185`, `aud-185-f0`); scoring a transport by its passengers (`c4711`,
+  `aud-4711-f8800`); `defaultbuild_off`, `default_build` and `max_force` (`c5105`).
 
 **Built without a dedicated witness**: the Observer request (no corpus game reaches it while
 exact); the Comsat's turn (a spell cast with no case for it: nothing).
@@ -79,15 +92,13 @@ Siege Tank's mode" (the race tail; also a sieged tank's attack), "a computer Nuc
 silo's turn and Nuke Train's 0x9C), "a trigger ordering a computer guard", "a worker with guard or
 building AI as a repair SCV".
 
-**Marks that remain**, by replays of the computer corpus they stop first (1815 started; 534 stock
-and 1262 ShieldBattery games exact to the end): `start_ai_expansion_script_for_town` 6,
-`clear_combatdata`, `rush` and `send_suicide` 2 each, then single replays: an AI meld, an AI
-town's units migrating, an AI's supply with a disabled unit, an AI's transport requests,
-`junkyard_dog`, scoring a loaded transport as an AI target, `start_areatown`. Of the attacks' own
-marks only "an AI attack prepared by air" is reached at all (one replay, after another mark); of
-the abilities' only "a computer Arbiter's assist" (one replay, after another mark); no spell or
-bunker mark is reached. Of the 18 replays the bunker or turret placement stopped first, 17 run to
-their ends and one stops at `rush`.
+**Marks that remain**, by replays of the computer corpus they stop first (1815 started; 542 stock
+and 1268 ShieldBattery games exact to the end): "an AI unit fetching a transport" 3 (`c22`,
+`c277`, `c4692`: an Overlord with Ventral Sacs, or a Shuttle, answering a ground unit's
+unreachable move), "an AI requesting detection" and "an AI script ordering units" (`c5105`, an
+area opcode) 1 each. Of the attacks' own marks only "an AI attack prepared by air" is reached at
+all (one replay, after another mark); of the abilities' only "a computer Arbiter's assist" (one
+replay, after another mark); no spell or bunker mark is reached.
 
 ## 2. Not built
 
@@ -96,25 +107,19 @@ name of `computer-ai-scripts.md` 5.4).
 
 - **Opcodes**: those `computer-ai-scripts.md` 5.4 lists as not built, by name. The area opcodes giving orders: "an AI
   script ordering units"; Disruption Web's cast: "an AI script casting Disruption Web".
-- **Scripts and start**: "a campaign AI's town building" (a flag-0x20 town adding a building).
 - **The frame step**: `ai_target_expansion` (once armed by the unbuilt `target_expansion`).
-- **Regions**: "scoring a loaded transport as an AI target".
-- **Spending**: "an AI defence pass crediting nothing"; "an AI defence list past its end"; "an AI's
-  transport requests" (a Terran with a Control Tower or a Protoss, without `transports_off`, that
-  would ask for Dropships or Shuttles; its Observers are built); "an AI's supply with a disabled
-  unit"; "a rich AI producer's request"; "an AI meld" (an Archon or Dark Archon request); "a morph
+- **Spending**: "an AI defence pass crediting nothing"; "an AI defence list past its end"; "a morph
   request without a region"; "a town hall position without a resource area"; "an AI choke search
-  past 24 chokes" (`computer-ai-placement.md` 5); `start_ai_expansion_script_for_town` (a trigger
-  while `panic` is set).
+  past 24 chokes" (`computer-ai-placement.md` 5).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard",
   "a trained unit's producer without building AI", "a military request without a region", "a
   computer sieged tank's military order", "a loaded AI unit's military order" (outside a
   bunker), "an AI casting Nuclear Strike", "an AI unit
   waiting for a transport retargeting", "a computer Wraith scoring a detector", "an AI harass move's slowest unit" (flag 0x20), "a
   computer transport hit while loaded", "an AI requesting detection".
-- **Unit AI**: "an AI town's units migrating"
-  (`ai_town_try_migrate_and_recycle` with another town to take them), "a computer unit's cloak"
-  (a cloaked unit's decloak: only a cast cloaks one), "an AI unit fetching a transport".
+- **Unit AI**: "a computer unit's cloak" (a cloaked unit's decloak: only a cast cloaks one), "an
+  AI unit fetching a transport" (`find_available_transport_for_unit` finding one; Pick Up 0x60
+  is not built).
 - **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that
   never waits", "an AI script's error path", "an AI opcode in a game without AI data", "a
   computer building with guard or military AI hit", "a guard opcode for a player past the
