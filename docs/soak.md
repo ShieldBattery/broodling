@@ -15,8 +15,8 @@ so an overflow is caught as a panic. The corpus below is a private folder of 512
 
 | outcome | stock playback | ShieldBattery playback |
 |---|---:|---:|
-| exact to the end | 1450 | 3600 |
-| left the contract | 15 | 21 |
+| exact to the end | 1461 | 3620 |
+| left the contract | 4 | 1 |
 | refused | 32 | 0 |
 | refused as malformed | 6 | 0 |
 
@@ -24,45 +24,19 @@ First departure, by replays it stops first (5086 started):
 
 | reason | replays stopped | median frame | frames after it |
 |---|---:|---:|---:|
-| placing an AI bunker or turret | 18 | 6521 | 51930 |
-| start_ai_expansion_script_for_town | 6 | 14651 | 104784 |
-| clear_combatdata | 2 | 186 | 11167 |
-| send_suicide | 2 | 5285 | 6977 |
-| an AI meld | 1 | 13198 | 6083 |
-| an AI town's units migrating | 1 | 9725 | 2775 |
-| an AI's supply with a disabled unit | 1 | 9203 | 1717 |
-| an AI's transport requests | 1 | 15051 | 8482 |
-| junkyard_dog | 1 | 3 | 6174 |
-| rush | 1 | 7873 | 1162 |
-| scoring a loaded transport as an AI target | 1 | 8832 | 9588 |
-| start_areatown | 1 | 3 | 475 |
+| an AI unit fetching a transport | 3 | 22203 | 15845 |
+| an AI requesting detection | 1 | 19695 | 57717 |
+| an AI script ordering units | 1 | 210 | 268 |
 
 Every reason, by replays that reach it at all (a game keeps its first 16):
 
 | reason | replays |
 |---|---:|
-| placing an AI bunker or turret | 18 |
-| an AI's transport requests | 8 |
-| start_ai_expansion_script_for_town | 7 |
-| an AI meld | 4 |
-| an AI town's units migrating | 4 |
-| an AI's supply with a disabled unit | 3 |
-| an AI unit fetching a transport | 2 |
-| clear_combatdata | 2 |
-| rush | 2 |
-| send_suicide | 2 |
-| a campaign AI's town building | 1 |
+| an AI unit fetching a transport | 4 |
 | a computer Arbiter's assist | 1 |
-| a rich AI producer's request | 1 |
 | an AI attack prepared by air | 1 |
 | an AI requesting detection | 1 |
 | an AI script ordering units | 1 |
-| defaultbuild_off | 1 |
-| junkyard_dog | 1 |
-| max_force | 1 |
-| non-stock data: an AI script's error path | 1 |
-| scoring a loaded transport as an AI target | 1 |
-| start_areatown | 1 |
 | update_ai_air_focus_for_unit | 1 |
 
 Refusals:
@@ -80,4 +54,4 @@ Panics:
 
 none
 
-26093341 frames in 60.5 s on 28 threads: 431579 frames/s in all, 15414 per thread
+26093341 frames in 340.1 s on 4 threads: 76715 frames/s in all, 19179 per thread
