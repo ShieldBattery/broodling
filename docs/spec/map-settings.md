@@ -17,7 +17,13 @@ players. The trigger engine is witnessed by four whole stock replays played to t
 (`ums-4683-full`, `ums-4666-full`, `ums-4910-full`, `ums-4918-full`; dumps around the trigger
 runs early on, then sparse): Always, Command, Bring, Switch and Elapsed Time; Victory, Defeat,
 Preserve, Wait with its forced runs, Set Switch, Set Resources, Set Alliance Status, Run AI
-Script with the vision scripts, and the interface-only actions.
+Script with the vision scripts, and the interface-only actions. The unit actions are witnessed by
+seven more replays played to their end (`ums-4223-trap`, `ums-4224-trap`, `ums-4830-run`,
+`ums-4851-run`, `ums-4932-run`; `ums-4223-f500` every frame 500 to 700; `ums-4227-zero` at
+`init` and over the early steps): Create Unit and Create Unit with Properties (hangar counts
+among the properties), Give Units to Player, Move Unit, Kill and Remove Unit and their location
+forms, Modify Unit Hit Points and Energy, Set Invincibility, Move Location, Order and Set Score;
+the traps' orders; and map units placed cloaked and burrowed.
 
 ## 1. Contract
 
@@ -128,6 +134,15 @@ In the order `init_game_map` and its caller run them:
    that section says.
    - A unit id of 228 or more reaches `create_unit`, which draws once and fails when the
      position is off the map (an all-0xFF entry). On the map it is refused as non-stock.
+   - A cloaked map unit (state 0x1) whose type has a cloaking tech the player may use
+     (`unit_cloaking_tech_id`: Personnel Cloaking for the Ghost family and Infested
+     Kerrigan, Cloaking Field for the Wraith family; `check_tech_use_requirements`, so a non-hero
+     needs the tech researched) is cloaked at once (`unit_set_cloaked`: an
+     invisibility effect, draw function 3, flags 0x300, the Cloak secondary order, detection to
+     compute). A burrowed one (0x2) that may use Burrowing plays SpecialState2, is hidden as a
+     spider mine is (`hide_spider_mine`: burrowed and passively cloaked, the burrowed sprite at
+     elevation 1), cloaked the same way, passes through units (0x200000) and gets Burrowed (0x75)
+     at once. Neither draws, and neither plays the burrowing animation.
    - A lifted map unit (`map-init.md` 3.8, state 0x4): the shadow's y offset becomes 0x2A when
      the last image draws as a shadow (function 0xA); animation 0x0D is forced; collision
      tracking ends; flags 0x2 clear, 0x10000 set, 0x20000 cleared and set again unless a subunit,
@@ -153,6 +168,19 @@ In the order `init_game_map` and its caller run them:
   walked for the first unit a human player owns. That player rescues the unit, or every unit of
   its player for an active town hall. The rescue is not built and marks the game inexact. No
   replay in the corpus has a rescuable player.
+
+- **Traps** (`order_trap`, the idle order 0xA7 of 0xCB and 0xD1 to 0xD5), gated.
+  State 0 hides the trap: it passes through units (0x200000), a floor trap's sprite drops to
+  elevation 0, flags 0x300 are set with no invisibility effect, and its detection is to be
+  computed. State 1, every 15 frames of its order timer, searches with `pick_random_target` (the
+  Tower Guard search, one draw when the best bucket holds more than one); with a target the trap
+  is shown again (the collision flag and flags 0x300 cleared, a floor trap back at its elevation)
+  and gets Reveal Trap (0xAB) at once, then its attack order (Tower Attack) on the target and Hide
+  Trap (0xAA), queued. Reveal plays SpecialState1 and Hide SpecialState2, each waiting for the
+  animation's signal; Hide attacks again at once if a target is still in reach, and otherwise ends
+  in the idle order, which hides the trap.
+- **CTF COP Init** (0x99, a beacon's), gated: nothing until 600 game seconds; then it would
+  create the beacon's flag, which is not built.
 
 ## 5. Refusals
 
@@ -261,7 +289,63 @@ alliance with each group member other than itself to 1, 2 or 0 (any other status
 value different from its alliance with itself then replaces every non-zero entry of its row. A
 group's members are tested as the walk reaches them, after the earlier members' changes, and
 player 12 writes the next row's first entry. Then `fix_weapon_orders_for_related_targets`, as the
-alliance command does. Every other action marks the game inexact.
+alliance command does.
+
+**The unit actions** (Status names their witnesses). A location is the low byte of
+the action's location, 1 to 255; 0 does nothing. Its units are those `find_units_intersecting_rect`
+returns for its corners cut to 16 bits, collected before any is acted on; the location's
+elevation flags exclude a unit as for the counts. The owner test (`trigger_player_selector_matches_unit_owner`)
+is membership of the group; the type filter is a type or any unit, men, buildings or factories
+by the group flags 8, 0x10, 0x20 (no egg or hallucination rule).
+
+- **Create Unit** (44) and **with Properties** (11) are one handler: `count` times
+  (0 is once), for each member of the group below 8, one unit at the location's centre (mineral
+  fields and the geyser for player 11), through `create_unit_at_clamped_map_position`:
+a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
+  the box is clamped into the map; a building is snapped to the tile grid and refused where
+  `check_unit_type_building_placement` fails, which tests no fog, adds occupied
+  tiles to the terrain mask and has no creep, psi or geyser rule; creep as a created building
+  spreads or needs it; `finish_unit` (a unit with no room is killed with its death animation);
+  an add-on goes to player 11, a Terran building links a matching add-on, the pylon refresh, and
+  1500 or 5000 for a mineral field or geyser. The `UPRP` record the param names (1 to 64) is then
+  applied as a map unit's properties are. The seed the handler saves and restores is not the
+  synced generator's: draws go on as usual.
+- **Give Units to Player** (48) and **Modify Unit Hit Points, Energy, Shield Points, Resource
+  Amount and Hangar Count** (49 to 53) share a walk (`trigger_apply_to_matching_units`): units
+  until `count` (0 for 65535) have taken the edit. Give takes a unit of another player that is
+  not a hallucination, resource, hangar child or add-on, and hands it over with its gas
+  building's worker, passengers, hangar children, add-on, add-on in construction and nydus
+  partner. Hit points: the percentage of the type's, at least 1/256, and a hallucination's or
+  Broodling's timer shortened. Energy: a spellcaster that is not a hallucination. Shields: a type
+  with shields. Resources: a resource container, the mineral animation with it. Hangar: a
+  Carrier or Reaver gets up to the count more fighters while the fighter's requirements allow.
+- **Move Unit** (39): up to `count` (0 for 999999) units of the source location that are not
+  dying, a building landing or lifting off, a nuclear missile, Dark Swarm, a resource or a trap
+  or door, to the destination's centre: the references to it, its bullets' and its collision
+  tracking are dropped and its movement reset, but it stays shown and in place in the active
+  list (`detach_unit_references_and_reset_movement(unit, 0)`: the list move and the hiding only
+  happen for 1); it is moved, placed near the point or put back, `unhide_unit_and_activate`, and
+  a completed unit begins its next order. A landed building takes another path (snapped to the
+  tiles, its add-on detached and relinked, creep) that is not built.
+- **Kill Unit** (22), **Remove Unit** (24) and their location forms (23, 25), each member of the
+  group with its own count (0 or the whole-map forms, 999999): without a location the player's
+  unit list (subunits and dying units skipped), with one the location's units, a transport's
+  matching passengers and a worker's powerup first without counting. Kill is `kill_unit`; Remove
+  hides first (a transport at a location is killed without its death animation instead).
+- **Set Invincibility** (43): the location's units, and each passenger of a matching owner's
+  transport: set (4), cleared unless the type always has it (5) or toggled (6).
+- **Move Location** (38): the location in param centred on the first unit of the source that
+  matches (a worker's powerup, or else a member's unit, a transport by a passenger, or the type),
+  else on the source's centre, then pushed back into the map.
+- **Order** (46): every unit of the source that can move and is not a nuclear missile, a hangar
+  child, a building landing or lifting off, or a rescuable or unused player's, gets Move (0),
+  Patrol (1), Attack Move (2) or else Nothing to the destination's centre: unburrowing and queued
+  for a burrowed unit, at once if its requirements allow for any other.
+- **Set Score** (27): units, buildings, kills, razings or custom; total spreads a quarter
+  (rounded up) over the first four, units and buildings or kills and razings a half each;
+  subtracting stops at 0.
+
+Every other action marks the game inexact.
 
 **Run AI Script** and **at Location** (location 0 does nothing):
 `start_ai_script_by_id`. The scripts any player may run
@@ -294,10 +378,11 @@ zero-template replays are refused as malformed by default. The common pattern is
 triggers over user-select slots with force flags 1, 14, 15, 15. No replay has a rescuable
 player; neutral players appear only on two maps refused for Transmission.
 
-With the trigger engine and the AI scripts any player may run, 133 of the 141 play to their end
-with nothing unbuilt reached, played as live (the header's speed at 1x). The other eight stop at
-Create Unit (3), Give Units to Player, Move Unit, the Hidden Gun trap's order (2) and cloaked or
-burrowed map units.
+With the trigger engine, the AI scripts any player may run and the unit actions, all 141 play
+to their end with nothing unbuilt reached, played as live (the header's speed at 1x); the eight
+that stopped at Create Unit (3), Give Units to Player, Move Unit, the traps' order (2) and cloaked
+or burrowed map units are the witnesses of Status, and every one of them matches its capture to
+the end.
 
 ## 8. Open questions
 

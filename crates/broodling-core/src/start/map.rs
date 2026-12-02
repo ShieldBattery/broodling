@@ -29,8 +29,67 @@ const BROODLING_TIMER: u16 = 0x708;
 const NEUTRAL_GROUP: u8 = 0x80;
 /// The Nydus Canal.
 const NYDUS_CANAL: u16 = 0x86;
+/// Burrowing, and the order a burrowed unit idles in.
+const BURROWING: u8 = 0x0b;
+const BURROWED: OrderId = OrderId(0x75);
 /// The secondary order of a hallucination.
 const HALLUCINATION_ORDER: OrderId = OrderId(0x95);
+
+/// The properties `apply_unit_properties` reads: a `UNIT` entry's from 0xC, or an `UPRP` record
+/// (the same 20-byte layout) for Create Unit with Properties.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct UnitProperties {
+    pub valid_state_flags: u16,
+    pub valid_elements: u16,
+    pub hp_percent: u8,
+    pub shield_percent: u8,
+    pub energy_percent: u8,
+    pub resources: u32,
+    pub hangar: u16,
+    pub state_flags: u16,
+}
+
+impl UnitProperties {
+    pub(crate) const fn of_map_unit(e: &MapUnit) -> Self {
+        Self {
+            valid_state_flags: e.valid_state_flags,
+            valid_elements: e.valid_elements,
+            hp_percent: e.hp_percent,
+            shield_percent: e.shield_percent,
+            energy_percent: e.energy_percent,
+            resources: e.resources,
+            hangar: e.hangar,
+            state_flags: e.state_flags,
+        }
+    }
+
+    /// An `UPRP` record: valid state flags, valid elements, owner (unread), hit points, shields
+    /// and energy in percent, resources, hangar count, state flags.
+    pub(crate) fn of_record(r: &[u8; 20]) -> Self {
+        let word = |at: usize| u16::from_le_bytes([r[at], r[at + 1]]);
+        Self {
+            valid_state_flags: word(0),
+            valid_elements: word(2),
+            hp_percent: r[5],
+            shield_percent: r[6],
+            energy_percent: r[7],
+            resources: u32::from_le_bytes([r[8], r[9], r[10], r[11]]),
+            hangar: word(0xc),
+            state_flags: word(0xe),
+        }
+    }
+}
+
+/// `unit_cloaking_tech_id`: Personnel Cloaking for the Ghost family and Infested
+/// Kerrigan, Cloaking Field for the Wraith family; any other type has none, and
+/// `check_tech_use_requirements` would refuse it.
+fn cloaking_tech(id: u16) -> Option<u8> {
+    match id {
+        0x01 | 0x10 | 0x33 | 0x63 | 0x64 | 0x68 => Some(0x0a),
+        0x08 | 0x15 => Some(0x09),
+        _ => None,
+    }
+}
 
 /// A melee map's neutral units: mineral fields, the geyser and critters (`map-init.md` 3.6
 /// step 3).
@@ -160,7 +219,7 @@ impl Game {
             else {
                 continue;
             };
-            self.apply_unit_properties(u, e);
+            self.apply_unit_properties(u, &UnitProperties::of_map_unit(e));
             if e.related_instance_id != 0 {
                 let record = (e.instance_id, e.related_instance_id, u);
                 let terran_building = self.units[u].status_flags & status::GROUNDED_BUILDING != 0
@@ -236,7 +295,7 @@ impl Game {
     }
 
     /// `apply_unit_properties` (3.8).
-    fn apply_unit_properties(&mut self, unit: Slot, e: &MapUnit) {
+    pub(crate) fn apply_unit_properties(&mut self, unit: Slot, e: &UnitProperties) {
         let id = self.units[unit].unit_id;
         let i = id.index();
         let elements = e.valid_elements;
@@ -251,37 +310,37 @@ impl Game {
             self.set_hp(unit, (hp as i32).min(max));
         }
         if elements & 0x4 != 0 {
-            let max = u32::from(self.unit_shields(i));
-            let points = (max.wrapping_mul(u32::from(e.shield_percent)) / 100).min(max);
-            self.units[unit].shields = (points << 8) as i32;
+            self.set_shields_percent(unit, u32::from(e.shield_percent));
         }
         if elements & 0x8 != 0 {
-            let player = self.units[unit].player;
-            let max = u32::from(crate::unit::max_energy(id, |up| {
-                self.players.upgrade_level(player, up)
-            })) >> 8;
-            let points = u32::from((max.wrapping_mul(u32::from(e.energy_percent)) / 100) as u8);
-            self.units[unit].energy = (points.min(max) << 8) as u16;
+            self.set_energy_percent(unit, u32::from(e.energy_percent));
         }
         if elements & 0x10 != 0 && units::SPECIAL_ABILITY_FLAGS[i] & RESOURCE_CONTAINER != 0 {
-            let amount = e.resources as u16;
-            self.units[unit].resource.amount = amount;
+            self.units[unit].resource.amount = e.resources as u16;
             if (0xb0..=0xb2).contains(&id.0) {
-                let anim = mineral_animation(amount);
-                if self.units[unit].resource.iscript_anim != anim as u8 {
-                    self.units[unit].resource.iscript_anim = anim as u8;
-                    self.unit_set_animation(unit, anim, false);
-                }
+                self.update_mineral_animation(unit);
             }
         }
-        if elements & 0x20 != 0 && e.hangar != 0 && matches!(id.0, 0x48 | 0x51 | 0x53 | 0x52) {
-            self.mark_inexact(Inexact::Unsupported("hangar units from map properties"));
+        if elements & 0x20 != 0 {
+            // The count is the low byte.
+            self.fill_hangar(unit, e.hangar as u8);
         }
         let state = e.valid_state_flags & e.state_flags;
-        if state & 0x3 != 0 {
-            self.mark_inexact(Inexact::Unsupported("cloaked or burrowed map units"));
-        }
         let player = self.units[unit].player;
+        if state & 0x1 != 0
+            && let Some(tech) = cloaking_tech(id.0)
+            && self.check_tech_use_requirements(tech, player, unit)
+        {
+            self.unit_set_cloaked(unit);
+        }
+        if state & 0x2 != 0 && self.check_tech_use_requirements(BURROWING, player, unit) {
+            // The burrowed pose at once: no burrowing animation, image flags or collision update.
+            self.unit_set_animation(unit, Animation::SpecialState2, true);
+            self.hide_spider_mine(unit);
+            self.unit_set_cloaked(unit);
+            self.units[unit].status_flags |= status::NO_COLLIDE;
+            self.issue_immediate_order_without_target(unit, BURROWED);
+        }
         if state & 0x4 != 0 && self.check_order_requirements(OrderId(0x48), player, unit) {
             self.lift_map_unit(unit);
         }
@@ -293,6 +352,35 @@ impl Game {
         }
         if id.0 == 0x28 {
             self.shorten_death_timer(unit, BROODLING_TIMER);
+        }
+    }
+
+    /// `unit_set_shields` of a percentage of the type's shields: whole points, at
+    /// most the type's.
+    pub(crate) fn set_shields_percent(&mut self, unit: Slot, percent: u32) {
+        let max = u32::from(self.unit_shields(self.units[unit].unit_id.index()));
+        let points = (max.wrapping_mul(percent) / 100).min(max);
+        self.units[unit].shields = (points << 8) as i32;
+    }
+
+    /// `unit_set_energy` of a percentage of the unit's maximum energy: a byte of
+    /// whole points, at most the maximum.
+    pub(crate) fn set_energy_percent(&mut self, unit: Slot, percent: u32) {
+        let (id, player) = (self.units[unit].unit_id, self.units[unit].player);
+        let max = u32::from(crate::unit::max_energy(id, |up| {
+            self.players.upgrade_level(player, up)
+        })) >> 8;
+        let points = u32::from((max.wrapping_mul(percent) / 100) as u8);
+        self.units[unit].energy = (points.min(max) << 8) as u16;
+    }
+
+    /// `update_mineral_field_animation_from_amount`: the animation the amount selects, played if
+    /// it is not the one recorded.
+    pub(crate) fn update_mineral_animation(&mut self, unit: Slot) {
+        let anim = mineral_animation(self.units[unit].resource.amount);
+        if self.units[unit].resource.iscript_anim != anim as u8 {
+            self.units[unit].resource.iscript_anim = anim as u8;
+            self.unit_set_animation(unit, anim, false);
         }
     }
 

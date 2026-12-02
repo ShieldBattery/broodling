@@ -114,3 +114,22 @@ fn the_template_decides_the_starting_units_and_minerals() {
     assert_eq!(start(starting_units::WORKERS_AND_CENTER), (1, 4, 75));
     assert_eq!(start(starting_units::WORKERS), (0, 4, 75));
 }
+
+#[test]
+fn a_placed_unit_gives_its_subunit_the_type_hit_points() {
+    // `finish_unit`: a unit placed by finishing (a map unit, Create Unit) gives
+    // its subunit the subunit type's hit points, which a map's `UNIx` may change; the turret
+    // was created with 1/256 (soak #4224, a Siege Tank's turret raised to one point).
+    const TANK: u16 = 0x05;
+    const TURRET: usize = 0x06;
+    let mut o = crate::rules_overrides::RulesOverrides::baked();
+    o.unit_hit_points[TURRET] = 256;
+    let mut s = setup();
+    s.rules_overrides = Some(Box::new(o));
+    let mut g = Game::start(&s).expect("starts");
+    let tank = g.create_unit(UnitId(TANK), 320, 320, 0).expect("created");
+    let turret = g.units[tank].subunit;
+    assert_eq!(g.units[turret].flingy.hp, 1, "created with 1/256");
+    g.finish_placed_subunit(tank, crate::geom::Point::new(320, 320));
+    assert_eq!(g.units[turret].flingy.hp, 256);
+}

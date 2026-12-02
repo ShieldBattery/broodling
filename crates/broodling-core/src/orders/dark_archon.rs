@@ -5,6 +5,7 @@
 use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
+use broodling_rules::generated::units;
 use broodling_rules::{ImageId, SpriteId};
 
 const MIND_CONTROL: u8 = 0x1b;
@@ -85,14 +86,29 @@ impl Game {
         self.begin_next_queued_or_idle_order(unit);
     }
 
-    /// `give_unit(unit, player)` for a target Mind Control accepts (not a
-    /// building, a hallucination or a hangar child): `set_unit_player` on the unit, then on every
-    /// passenger and every linked hangar child, inside list then outside (the predicate
-    /// is `set_unit_player` returning 0). The building branches (a gas building's
-    /// worker, add-ons, the nydus partner) are not reachable.
-    fn give_unit(&mut self, unit: Slot, player: u8) {
+    /// `give_unit(unit, player)` past its entry tests (Mind Control's target, or
+    /// a unit Give Units to Player accepts): a completed gas building's hidden worker first,
+    /// then `set_unit_player` on the unit, every passenger and every linked hangar child, inside
+    /// list then outside (the predicate is `set_unit_player` returning 0); for a
+    /// landed building also its add-on, the add-on it is building and a nydus canal's partner.
+    pub(crate) fn give_unit(&mut self, unit: Slot, player: u8) {
         if self.units[unit].player == player {
             return;
+        }
+        let u = &self.units[unit];
+        if matches!(u.unit_id.0, 0x6e | 0x95 | 0x9d) && u.status_flags & status::COMPLETED != 0 {
+            // `find_hidden_worker_targeting_unit`: the first of the owner's units
+            // that is a hidden worker inside it.
+            let worker = self.units.player_units(u.player).find(|&w| {
+                let v = &self.units[w];
+                v.order.0 == 0x53
+                    && units::SPECIAL_ABILITY_FLAGS[v.unit_id.index()] & 0x8 != 0
+                    && self.unit_hidden(w)
+                    && v.order_target.unit == unit
+            });
+            if let Some(w) = worker {
+                self.set_unit_player(w, player);
+            }
         }
         self.set_unit_player(unit, player);
         if self.can_transport_units(unit) {
@@ -119,6 +135,21 @@ impl Game {
                     cur = self.units.hangar_links[c.index()].next;
                 }
             }
+        }
+        if self.units[unit].status_flags & status::GROUNDED_BUILDING == 0 {
+            return;
+        }
+        let addon = self.units[unit].building.addon;
+        if addon.is_some() {
+            self.set_unit_player(addon, player);
+        }
+        if self.constructing_addon(unit) {
+            let t = self.units[unit].secondary_order_target.unit;
+            self.set_unit_player(t, player);
+        }
+        let partner = self.units[unit].building.nydus_partner;
+        if self.units[unit].unit_id.0 == 0x86 && partner.is_some() {
+            self.set_unit_player(partner, player);
         }
     }
 

@@ -83,6 +83,23 @@ impl Game {
         }
     }
 
+    /// `unit_set_cloaked`: cloaked at once, with no fade, unless it already
+    /// is: the Cloak secondary order and its detection to be computed, `update_cloak_state` not
+    /// called. A map unit placed cloaked or burrowed (`map-settings.md` 3).
+    pub(crate) fn unit_set_cloaked(&mut self, unit: Slot) {
+        if self.units[unit].status_flags & status::REQUIRES_DETECTOR != 0 {
+            return;
+        }
+        self.add_invisibility_effect(unit);
+        let sprite = self.units[unit].flingy.sprite;
+        if sprite.is_some() {
+            self.set_unit_images_draw_function(sprite, 3, 0, 0);
+        }
+        self.units[unit].status_flags |= status::INVISIBILITY;
+        self.set_secondary_order(unit, order::CLOAK);
+        self.units[unit].detection_status = NOT_COMPUTED;
+    }
+
     /// `cloak_unit`. A unit above ground starts its images' cloak and needs
     /// detection at once (its second flag comes when the images finish, `sprites.md` 6.3); a
     /// burrowed one is cloaked outright and takes the Cloak secondary order. Either way its

@@ -10,6 +10,8 @@ use crate::unit::status;
 use broodling_rules::generated::units;
 
 const KAKARU: u16 = 0x5e;
+/// The game second a capture-the-flag beacon starts at.
+const CTF_START_SECONDS: u32 = 600;
 /// The capture-the-flag beacon's flag, which its own player cannot pick up.
 const FLAG: u16 = 0xd7;
 /// units.dat special ability flag: worker.
@@ -43,6 +45,19 @@ pub(crate) fn clamp_critter_target(p: (i32, i32), e: [i32; 4], w: i32, h: i32) -
 }
 
 impl Game {
+    /// CTF COP Init (0x99, `order_ctf_cop_init`), gated: a capture-the-flag beacon
+    /// does nothing until 600 game seconds have passed; then it would create its flag and take
+    /// the beacon's idle order, which is not built.
+    pub(super) fn order_ctf_cop_init(&mut self, _unit: Slot) {
+        if self.triggers.elapsed_seconds < CTF_START_SECONDS {
+            return;
+        }
+        self.mark_inexact(Inexact::Order {
+            site: "gated",
+            order: 0x99,
+        });
+    }
+
     /// Critter (0xA6), every frame (`order_critter`).
     pub(super) fn order_critter(&mut self, unit: Slot) {
         let kakaru = self.units[unit].unit_id.0 == KAKARU;

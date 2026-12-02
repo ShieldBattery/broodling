@@ -257,6 +257,10 @@ impl Game {
             0x98 => self.order_patrol(unit),
             0xaf => self.order_medic_idle(unit),
             0xa1 => self.order_rescuable_idle(unit),
+            0xa7 => self.order_trap(unit),
+            0xaa => self.order_hide_trap(unit),
+            0xab => self.order_reveal_trap(unit),
+            0x99 => self.order_ctf_cop_init(unit),
             0x6c | 0x88 => {
                 if self.units[unit].order_state == 0 {
                     self.stop_moving_and_reset_target_waypoint(unit);

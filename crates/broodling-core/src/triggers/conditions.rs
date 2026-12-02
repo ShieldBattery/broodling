@@ -329,18 +329,24 @@ impl Game {
         self.query.give(found);
     }
 
-    /// `count_trigger_unit_in_location`: a unit the location's elevation flags exclude, a
-    /// hallucination or a subunit counts nothing. Otherwise its type counts, a factory and men
-    /// (the men flag, or an egg or cocoon) or else buildings, all of them, and the completed
-    /// counts if it is complete.
-    fn count_unit_in_location(&mut self, u: Slot, flags: u16) {
+    /// `unit_excluded_by_location_elevation`: the location's flag for the unit's
+    /// ground height, low, middle or high (1, 2, 4), or for an air unit 8, 0x10, 0x20.
+    pub(super) fn excluded_by_elevation(&self, u: Slot, flags: u16) -> bool {
         let air = self.units[u].status_flags & status::FLYING != 0;
         let level = match self.elevation_at(self.unit_pos(u)) {
             Elevation::Low => 0,
             Elevation::Middle => 1,
             Elevation::High => 2,
         };
-        if flags & (1 << (level + if air { 3 } else { 0 })) != 0 {
+        flags & (1 << (level + if air { 3 } else { 0 })) != 0
+    }
+
+    /// `count_trigger_unit_in_location`: a unit the location's elevation flags exclude, a
+    /// hallucination or a subunit counts nothing. Otherwise its type counts, a factory and men
+    /// (the men flag, or an egg or cocoon) or else buildings, all of them, and the completed
+    /// counts if it is complete.
+    fn count_unit_in_location(&mut self, u: Slot, flags: u16) {
+        if self.excluded_by_elevation(u, flags) {
             return;
         }
         let unit = &self.units[u];

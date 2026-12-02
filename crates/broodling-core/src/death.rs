@@ -251,6 +251,14 @@ impl Game {
                 }
             }
         }
+        // A building that can lift off, dying mid-landing, gives back the tiles its landing
+        // reserved (`unit_is_flying_building_type`).
+        if units::SPECIAL_ABILITY_FLAGS[id.index()] & 0x20 != 0
+            && self.units[unit].building.is_landing != 0
+        {
+            let at = self.units[unit].order_target.pos;
+            self.set_footprint_occupied_at(unit, at, false);
+        }
         self.free_unit_path(unit);
         let u = &self.units[unit];
         let trained = u.secondary_order_target.unit;

@@ -163,7 +163,7 @@ impl Game {
 
     /// `hide_spider_mine`: burrowed with no cloak upkeep, the burrowed sprite at
     /// elevation 1.
-    fn hide_spider_mine(&mut self, mine: Slot) {
+    pub(crate) fn hide_spider_mine(&mut self, mine: Slot) {
         self.reset_unit_movement(mine);
         self.units[mine].status_flags |= status::BURROWED | status::PASSIVELY_CLOAKED;
         let sprite = self.units[mine].flingy.sprite;

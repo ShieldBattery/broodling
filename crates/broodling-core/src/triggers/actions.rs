@@ -156,6 +156,13 @@ impl Game {
                 }
                 true
             }
+            27 => {
+                let m = self.trigger_members(a.player, cur);
+                for p in m.iter() {
+                    self.trigger_score_op(p, a.unit_id as u8, a.modifier, a.param);
+                }
+                true
+            }
             45 => {
                 let m = self.trigger_members(a.player, cur);
                 for p in m.iter() {
@@ -177,6 +184,44 @@ impl Game {
                     let l = l.unwrap_or_default();
                     self.start_ai_script(a.param, cur, [l.left, l.top, l.right, l.bottom]);
                 }
+                true
+            }
+            39 => {
+                self.trigger_move_unit(a, cur);
+                true
+            }
+            46 => {
+                self.trigger_order(a, cur);
+                true
+            }
+            38 => {
+                self.trigger_move_location(a, cur);
+                true
+            }
+            43 => {
+                self.trigger_set_invincibility(a, cur);
+                true
+            }
+            22..=25 => {
+                let (remove, at) = (a.action >= 24, a.action % 2 == 1);
+                self.trigger_kill_units(a, cur, remove, at);
+                true
+            }
+            48..=53 => {
+                use super::unit_actions::UnitEdit;
+                let edit = match a.action {
+                    48 => UnitEdit::Give,
+                    49 => UnitEdit::HitPoints,
+                    50 => UnitEdit::Energy,
+                    51 => UnitEdit::Shields,
+                    52 => UnitEdit::Resources,
+                    _ => UnitEdit::Hangar,
+                };
+                self.trigger_edit_units(a, cur, edit);
+                true
+            }
+            11 | 44 => {
+                self.trigger_create_unit(a, cur);
                 true
             }
             57 => {
@@ -393,6 +438,49 @@ impl Game {
         }
         if gas {
             apply(&mut pl.gas[p], &mut pl.cumulative_gas[p]);
+        }
+    }
+
+    /// `trigger_set_score`, `_add_` and `_subtract_` for
+    /// one player below 8: units, buildings, kills, razings or custom; total spreads a quarter
+    /// (rounded up) over the first four, units and buildings or kills and razings a half each.
+    /// Subtracting stops at 0.
+    fn trigger_score_op(&mut self, p: u32, kind: u8, modifier: u8, amount: u32) {
+        let Some(p) = usize::try_from(p).ok().filter(|&p| p < 8) else {
+            return;
+        };
+        let quarter = amount.wrapping_add(3) >> 2;
+        let half = amount.wrapping_add(1) >> 1;
+        let (rows, value): (&[usize], u32) = match kind {
+            0 => (
+                &[
+                    row::UNIT_SCORE,
+                    row::BUILDING_SCORE,
+                    row::KILL_SCORE,
+                    row::RAZING_SCORE,
+                ],
+                quarter,
+            ),
+            1 => (&[row::UNIT_SCORE], amount),
+            2 => (&[row::BUILDING_SCORE], amount),
+            3 => (&[row::UNIT_SCORE, row::BUILDING_SCORE], half),
+            4 => (&[row::KILL_SCORE], amount),
+            5 => (&[row::RAZING_SCORE], amount),
+            6 => (&[row::KILL_SCORE, row::RAZING_SCORE], half),
+            7 => (&[], amount),
+            _ => return,
+        };
+        let apply = |cell: &mut u32| match modifier {
+            SET_TO => *cell = value,
+            ADD => *cell = cell.wrapping_add(value),
+            SUBTRACT => *cell = cell.saturating_sub(value),
+            _ => {}
+        };
+        if kind == 7 {
+            apply(&mut self.triggers.custom_score[p]);
+        }
+        for &r in rows {
+            apply(&mut self.players.scores.rows[r][p]);
         }
     }
 

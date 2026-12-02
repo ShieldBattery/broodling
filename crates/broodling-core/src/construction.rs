@@ -161,6 +161,56 @@ impl Game {
         t.max(u)
     }
 
+    /// `check_unit_type_building_placement`, Create Unit's test: no builder and no
+    /// fog. A tile is 4 when its flags meet the terrain mask with occupied added (beacons exempt
+    /// on the tiles flagged for them), else 2 for a resource depot too close to a resource; no
+    /// creep, psi or geyser rule. Then the unit pass, invisible units included.
+    pub(crate) fn trigger_placement_state(
+        &mut self,
+        player: u8,
+        tx: i16,
+        ty: i16,
+        building: UnitId,
+    ) -> u8 {
+        let [pw, ph] = units::PLACEBOX_SIZE[building.index()].map(i32::from);
+        let (tw, th) = (pw / 32, ph / 32);
+        let (mw, mh) = (
+            i32::from(self.world.width()),
+            i32::from(self.world.height()),
+        );
+        let (tx, ty) = (i32::from(tx), i32::from(ty));
+        if tx < 0 || ty < 0 || tx + tw > mw || ty + th > mh {
+            return 3;
+        }
+        let rf = rules_flags(building);
+        let zerg = units::STAR_EDIT_GROUP_FLAGS[building.index()] & 1 != 0;
+        let mask = OCCUPIED | if zerg { ZERG_MASK } else { OTHER_MASK };
+        let mut codes = [0u8; 8 * 6];
+        let mut t = 0;
+        for row in 0..th {
+            for col in 0..tw {
+                let f = self.world.flags[((ty + row) * mw + tx + col) as usize];
+                let beacon = (0xc2..=0xc7).contains(&building.0) && f & 0x8000_0000 != 0;
+                let code = if f & mask != 0 && !beacon {
+                    4
+                } else if rf & flag::RESOURCE_DEPOT != 0
+                    && self.resource_too_close(tx + col, ty + row)
+                {
+                    2
+                } else {
+                    0
+                };
+                if let Some(c) = codes.get_mut((row * tw + col) as usize) {
+                    *c = code;
+                }
+                t = t.max(code);
+            }
+        }
+        let nv = self.fog_bits(player).0;
+        let u = self.unit_pass(Slot::NONE, building, tx, ty, nv, true, &codes);
+        t.max(u)
+    }
+
     /// `unit_can_path_to_position` for a ground builder: the same region group.
     fn same_pathing_group(&self, unit: Slot, x: i32, y: i32) -> bool {
         let Some(t) = self.world.terrain() else {

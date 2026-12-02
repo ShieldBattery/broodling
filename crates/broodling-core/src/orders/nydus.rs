@@ -83,6 +83,27 @@ impl Game {
     /// `teleport_unit_through_nydus_canal`: the unit leaves the world (but not
     /// the selections), is moved onto the partner and placed near it; on failure it goes back
     /// where it was. Both ways it is shown again, at the second position of the active list.
+    /// `detach_unit_references_and_reset_movement(unit, 0)`: a shown unit loses every reference
+    /// to it, its bullets' and its collision tracking, and its movement is reset, but it stays
+    /// shown and in the active list (Move Unit). True if it was hidden, when nothing is done.
+    pub(crate) fn detach_unit_in_place(&mut self, unit: Slot) {
+        if !self.detach_references(unit) {
+            self.reset_unit_movement(unit);
+        }
+    }
+
+    /// The common head of both forms: nothing for a hidden unit (true), else the references,
+    /// the bullets' and the collision tracking.
+    fn detach_references(&mut self, unit: Slot) -> bool {
+        if self.sprite_hidden(unit) {
+            return true;
+        }
+        self.remove_references(unit, false);
+        self.clear_bullet_references(unit);
+        self.end_collision_tracking(unit);
+        false
+    }
+
     fn teleport_through_canal(&mut self, unit: Slot, canal: Slot) {
         let partner = self.units[canal].building.nydus_partner;
         let from = self.unit_pos(unit);
@@ -102,12 +123,9 @@ impl Game {
     /// `detach_unit_references_and_reset_movement(unit, 1)`: `hide_unit` without
     /// the selections.
     fn detach_unit(&mut self, unit: Slot) {
-        if self.sprite_hidden(unit) {
+        if self.detach_references(unit) {
             return;
         }
-        self.remove_references(unit, false);
-        self.clear_bullet_references(unit);
-        self.end_collision_tracking(unit);
         self.units.active.unlink(&mut self.units.links, unit);
         self.units.hidden.insert_second(&mut self.units.links, unit);
         let sprite = self.units[unit].flingy.sprite;

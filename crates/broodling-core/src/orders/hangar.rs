@@ -215,6 +215,41 @@ impl Game {
         }
     }
 
+    /// The hangar count of `apply_unit_properties`: up to the capacity, each
+    /// fighter (`get_hangar_fighter_unit_id`) created at the unit, completed without placement,
+    /// parented and put inside. A unit without a hangar gets none.
+    pub(crate) fn fill_hangar(&mut self, unit: Slot, count: u8) {
+        if !uses_hangar(self.units[unit].unit_id.0) {
+            return;
+        }
+        for _ in 0..count.min(self.max_hangar_capacity(unit)) {
+            self.add_hangar_fighter(unit, false);
+        }
+    }
+
+    /// One fighter of the unit's type (`get_hangar_fighter_unit_id`) created at the unit,
+    /// completed without placement, parented and put inside; with `checked`, only while the
+    /// requirements of the fighter type allow one (Modify Unit Hangar Count). False when that
+    /// test fails; a fighter the pool has no room for is not made, and still true.
+    pub(crate) fn add_hangar_fighter(&mut self, unit: Slot, checked: bool) -> bool {
+        let fighter = UnitId(if is_carrier_family(self.units[unit].unit_id.0) {
+            INTERCEPTOR
+        } else {
+            SCARAB
+        });
+        let player = self.units[unit].player;
+        if checked && !self.check_unit_requirements(fighter, player, unit) {
+            return false;
+        }
+        let pos = self.unit_pos(unit);
+        if let Some(child) = self.create_unit(fighter, pos.x, pos.y, player) {
+            self.complete_unit_without_placement(child);
+            self.units[child].hangar_parent = unit;
+            self.add_fighter_to_hangar(unit, child);
+        }
+        true
+    }
+
     /// `add_fighter_to_hangar`: hidden, at the head of the inside list.
     fn add_fighter_to_hangar(&mut self, parent: Slot, child: Slot) {
         self.hide_unit(child);

@@ -108,3 +108,21 @@ frame 6. ShieldBattery's `process_replay_commands` finds a sender only among `pl
 included; the engine ran it and set the timer to 1, a 25-frame phase shift. Fixed
 (`live-vs-replay.md` 3.2); witness `sbobs-f0`, every frame to 40 and the last, now matching to the
 end.
+
+## Use Map Settings, first runner results
+
+Of the 57 Use Map Settings captures the runner compared first, 53 matched to their end and four
+stopped at actions not yet built (#4851, #4932 Create Unit; #4830 Move Unit; #4227 cloaked or
+burrowed map units). With the unit actions, the traps' orders and map units placed cloaked or
+burrowed, those four and the soak's other four stops (#4223, #4224, #4931, #4938) all match the
+real game to their end (`map-settings.md`, Status). Two silent differences were found on the way:
+
+- #4224 (and #4223, the same map) differed at `init` in the hit points of two map-placed turrets,
+  256 in the game and 1 in the engine. Not a percentage rounding: `finish_unit` gives a placed
+  unit's subunit its type's hit points, which the engine skipped, and this map's
+  `UNIx` raises the turrets to one whole point. The hit point, shield and energy percentages of
+  `apply_unit_properties` were checked against the binary and already matched. Witness
+  `ums-4224-trap` (`init`), and a unit test.
+- #4938 kept a landing Command Center's reserved tiles occupied after a trigger removed it: a
+  flying-building type dying mid-landing gives its reservation back (`death.md` 1 step 13), which
+  the engine did not do.

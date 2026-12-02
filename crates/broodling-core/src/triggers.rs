@@ -15,6 +15,7 @@ pub mod ai_scripts;
 mod conditions;
 pub mod program;
 mod run;
+mod unit_actions;
 
 use crate::game::{Game, Inexact};
 use crate::players::PLAYERS;
@@ -166,6 +167,9 @@ pub struct Triggers {
     /// The locations (game +0xEB70), as the map placed them; empty in melee, where they are
     /// zero.
     pub locations: Box<[Location]>,
+    /// The map's unit properties (`UPRP`, 64 records of 20 bytes) Create Unit with Properties
+    /// applies; empty in melee.
+    pub unit_properties: Box<[[u8; 20]]>,
     /// The AI scripts triggers started, which the next object step runs.
     pub ai_scripts: ai_scripts::AiScripts,
 }
@@ -202,6 +206,7 @@ impl Default for Triggers {
             },
             mission_objectives: [0; PLAYERS],
             locations: Box::default(),
+            unit_properties: Box::default(),
             ai_scripts: ai_scripts::AiScripts::default(),
         }
     }
@@ -294,6 +299,7 @@ impl Game {
         }
         self.triggers.program = program;
         self.triggers.locations = ums.locations.to_vec().into_boxed_slice();
+        self.triggers.unit_properties = ums.unit_properties.to_vec().into_boxed_slice();
         self.triggers.frame_ms = ums.trigger_frame_ms;
     }
 

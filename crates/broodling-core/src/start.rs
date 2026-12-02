@@ -8,6 +8,7 @@
 //! down to 0.
 
 mod map;
+pub(crate) use map::UnitProperties;
 mod shared_control;
 #[cfg(test)]
 pub(crate) mod tests;

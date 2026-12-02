@@ -273,7 +273,7 @@ Not specified here; each is a starting point for a later pass.
 
 | Entry | Address | How it differs |
 |---|---|---|
-| `finish_unit` | | Only if the unit is still hidden after `finish_unit_pre` (traps and doors are not): near-point from the unit's own position, default bounds, no fallback; then `move_unit` and the subunit is completed and moved too. |
+| `finish_unit` | | Only if the unit is still hidden after `finish_unit_pre` (traps and doors are not): near-point from the unit's own position, default bounds, no fallback; then `move_unit` and the subunit is counted, completed, given its type's hit points (units.dat, which a map's `UNIx` may raise; a turret otherwise keeps the 1/256 it was created with) and moved too. |
 | `step_train` | | A trained unit finishes through `finish_unit`; its origin is its own position, the producer's sprite position where `order_train` created it. A failed placement is not retried: the unit is cancelled with a full refund (`production.md` 1.3). |
 | `find_transport_unload_position` | | Moves the passenger onto the transport, then near-point from there, default bounds, no fallback; specified in `unit-modes.md` 1.4. |
 | `order_unload` | | Also calls near-point directly; specified in `unit-modes.md` 1.5.5. |

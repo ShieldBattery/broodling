@@ -15,8 +15,7 @@ so an overflow is caught as a panic. The corpus below is a private folder of 512
 
 | outcome | stock playback | ShieldBattery playback |
 |---|---:|---:|
-| exact to the end | 914 | 2349 |
-| left the contract | 5 | 3 |
+| exact to the end | 919 | 2352 |
 | refused | 578 | 1269 |
 | refused as malformed | 6 | 0 |
 
@@ -24,32 +23,11 @@ First departure, by replays it stops first (3271 started):
 
 | reason | replays stopped | median frame | frames after it |
 |---|---:|---:|---:|
-| Create Unit | 3 | 134 | 59150 |
-| order 0xa7 Hidden Gun (gated) | 2 | 0 | 9489 |
-| Give Units to Player | 1 | 126 | 22506 |
-| Move Unit | 1 | 2 | 27989 |
-| cloaked or burrowed map units | 1 | 0 | 0 |
 
 Every reason, by replays that reach it at all (a game keeps its first 16):
 
 | reason | replays |
 |---|---:|
-| Kill Unit | 5 |
-| Create Unit | 3 |
-| Give Units to Player | 3 |
-| Move Unit | 3 |
-| order 0x99 CTF COP Init (gated) | 3 |
-| Kill Unit at Location | 2 |
-| Modify Unit Energy | 2 |
-| Modify Unit Hanger Count | 2 |
-| Modify Unit Shield Points | 2 |
-| Order | 2 |
-| Remove Unit | 2 |
-| Remove Unit at Location | 2 |
-| Set Invincibility | 2 |
-| order 0xa7 Hidden Gun (gated) | 2 |
-| Create Unit with Properties | 1 |
-| cloaked or burrowed map units | 1 |
 
 Refusals:
 
@@ -67,4 +45,4 @@ Panics:
 
 none
 
-23719560 frames in 316.4 s on 4 threads: 74970 frames/s in all, 18742 per thread
+23719560 frames in 312.2 s on 4 threads: 75985 frames/s in all, 18996 per thread

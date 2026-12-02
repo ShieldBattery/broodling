@@ -18,6 +18,7 @@ again, run the soak and the captures, and capture a window where it fires.
 
 | What | Spec | Built from |
 |---|---|---|
+| Modify Unit Resource Amount (no Use Map Settings replay of the corpus has one) | `map-settings.md` 6 | `trigger_set_unit_resource_amount` |
 | Lockdown: the effect, its expiry and the disable | `spells.md` 2.5, `unit-timers.md` 3.4 | `apply_lockdown`, `unit_expire_lockdown` |
 | Feedback | `spells-protoss.md` 1.6 | `order_feedback` |
 | Ensnare: the explosion, the tick and the expiry | `spells.md` 3.3, `unit-timers.md` 3.3 |, `unit_expire_ensnare` |

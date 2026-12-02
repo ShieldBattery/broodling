@@ -58,15 +58,23 @@ const ENROLLED: &[&str] = &[
     "tvp-zero",
     "tvz-long",
     "ums-3854-zero",
+    "ums-4223-trap",
+    "ums-4224-trap",
+    "ums-4227-zero",
     "ums-4617-zero",
     "ums-4653-zero",
     "ums-4666-full",
     "ums-4683-full",
+    "ums-4830-run",
     "ums-4830-zero",
     "ums-4831-zero",
+    "ums-4851-run",
     "ums-4910-full",
     "ums-4918-full",
     "ums-4918-zero",
+    "ums-4931-run",
+    "ums-4932-run",
+    "ums-4938-run",
 ];
 
 /// `(capture, reason)`: captures `Game::start` refuses on purpose.

@@ -37,6 +37,7 @@ mod step;
 #[cfg(test)]
 mod tests;
 mod transport;
+mod trap;
 mod warp;
 
 pub(crate) use build::position_in_range;

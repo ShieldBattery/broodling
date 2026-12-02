@@ -37,13 +37,7 @@ impl Game {
                 return false;
             };
             self.move_unit(unit, pos);
-            let sub = self.units[unit].subunit;
-            if sub.is_some() {
-                // LEAD(openbw): unverified. The subunit is completed and moved with its parent.
-                self.count_completed(sub, 1, false);
-                self.units[sub].status_flags |= status::COMPLETED;
-                self.move_unit(sub, pos);
-            }
+            self.finish_placed_subunit(unit, pos);
         }
         self.finish_unit_post(unit);
         true
@@ -167,6 +161,56 @@ impl Game {
         }
         self.units.hidden.unlink(&mut self.units.links, unit);
         self.units.active.insert_second(&mut self.units.links, unit);
+    }
+
+    /// The subunit of a unit `finish_unit` placed: counted, completed, given its
+    /// type's hit points (it was created with 1/256; a map's `UNIx` may raise them) and moved
+    /// with its parent.
+    pub(crate) fn finish_placed_subunit(&mut self, unit: Slot, pos: Point) {
+        let sub = self.units[unit].subunit;
+        if sub.is_none() || is_subunit_type(self.units[unit].unit_id) {
+            return;
+        }
+        self.count_completed(sub, 1, false);
+        self.units[sub].status_flags |= status::COMPLETED;
+        self.units[sub].flingy.hp = self.unit_hit_points(self.units[sub].unit_id.index());
+        self.move_unit(sub, pos);
+    }
+
+    /// `unhide_unit_and_activate`: the subunit put at the unit's exact position; a
+    /// hidden unit shown and moved to the active list; then, hidden or not, its area revealed,
+    /// its visibility updated, collision tracking begun and movement reset, the subunit's too.
+    pub(crate) fn unhide_and_activate(&mut self, unit: Slot) {
+        let sub = self.units[unit].subunit;
+        let has_sub = sub.is_some() && is_subunit_type(self.units[sub].unit_id);
+        if has_sub {
+            let exact = self.units[unit].flingy.exact_position;
+            let pos = Point::new((exact.0 >> 8) as i16, (exact.1 >> 8) as i16);
+            let f = &mut self.units[sub].flingy;
+            f.exact_position = exact;
+            f.position = pos;
+            let s = f.sprite;
+            self.move_sprite(s, pos);
+        }
+        let sprite = self.units[unit].flingy.sprite;
+        if sprite.is_some() && self.sprites[sprite].flags & sprite_flags::HIDDEN != 0 {
+            self.clear_sprite_hidden(sprite);
+            if has_sub {
+                let s = self.units[sub].flingy.sprite;
+                if s.is_some() {
+                    self.clear_sprite_hidden(s);
+                }
+            }
+            self.units.hidden.unlink(&mut self.units.links, unit);
+            self.units.active.insert_second(&mut self.units.links, unit);
+        }
+        self.reveal_unit_area(unit);
+        self.update_unit_visibility(unit);
+        self.begin_collision_tracking(unit);
+        self.reset_unit_movement(unit);
+        if has_sub {
+            self.reset_unit_movement(sub);
+        }
     }
 
     /// `reset_unit_movement` (movement.md 7.1): no path, state Init, and the ground

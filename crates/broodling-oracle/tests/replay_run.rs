@@ -147,6 +147,14 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("ums-4666-full", 561),
     ("ums-4910-full", 5640),
     ("ums-4918-full", 19130),
+    ("ums-4223-f500", 700),
+    ("ums-4223-trap", 4697),
+    ("ums-4224-trap", 4790),
+    ("ums-4830-run", 27990),
+    ("ums-4851-run", 43433),
+    ("ums-4931-run", 6703),
+    ("ums-4932-run", 9467),
+    ("ums-4938-run", 22631),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.
