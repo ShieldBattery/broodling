@@ -33,7 +33,10 @@ frame only around the events, a sparse frame or two across a long timer, a map n
 by 64, and `end` no later than the behaviour needs. One behaviour a scenario: rows that share a
 stage and cannot interact may share one, each placed far enough from the others and named in its
 comment. Before a row leaves `unwitnessed.md`, a probe at its site (as that file describes) shows
-the scenario reaches it.
+the scenario reaches it. Three computer-AI captures are over the budget: `scn-ai-spells-z` (212
+MB), `scn-ai-spells-t2` (181) and `scn-ai-spells-p2` (178). Each holds three or four casts by
+one computer, whose casters share the player's spell mark and so cast in turn, and every frame
+around each cast's choice, order and effect.
 
 **A scenario is judged only against its capture.** If the engine does not match it, that is a
 finding about the engine or about a reading of the binary, never a reason to change the scenario
