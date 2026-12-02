@@ -168,8 +168,8 @@ not removed or dying, not a subunit, with AI, of type `id` (asking for 5 accepts
 Marine not in 0x5C, a Firebat, Zergling, Hydralisk, Zealot or Dragoon, or any other with current
 health (hp displayed + shields) at least half its maximum (truncated). **Engaged**
 (`ai_can_target_attack_this(unit, 0)`): its order target is an enemy, not a damaged
-hallucination, that can attack it and has it in range (`is_outside_attack_range`), or a loaded
-enemy Bunker.
+hallucination, that can attack it and has it in range (`is_outside_attack_range`; always, for one
+with no weapon for it, `combat-orders.md` 1.6), or a loaded enemy Bunker.
 
 **Finder 1**, `find_reassignable_military_ai_for_region`: none for id 5. Over the
 player's unit list, available with bunkered excluded, military AI, its region `D` not `R`, not in

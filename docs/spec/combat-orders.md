@@ -352,9 +352,16 @@ returns "still attacking":
    stay in state 0 and return false. State = 1; return true (so the attack is tried in the same
    body even when out of range; it will be refused by range).
 4. **State 1, in range** (`is_outside_attack_range` false: visible, and within
-   `get_attack_range` with the moving lead; **no minimum-range test**): Scourge (0x2F) →
+   `get_attack_range` with the moving lead; **no minimum-range test**; the weapon is the
+   holder's air weapon against the air, else `unit_ground_weapon_id`, and **weapon 0x82 counts as
+   in range at any distance**): Scourge (0x2F) →
    predictive pursuit (below), true; else `stop_moving`, true. (Scourge witnessed on Anthem from
-   frame 11623, with its self-destruct, `weapons.md` 1.4; exact through 12300.)
+   frame 11623, with its self-destruct, `weapons.md` 1.4; exact through 12300.) So the hangar
+   units (Carrier 0x48/0x52 against anything, Reaver 0x53/0x51 against the ground) and the Queen
+   family, which `can_attack_unit` lets attack with no weapon, head for the target in state 0,
+   then `stop_moving` at the next run and stand with Attack Unit (hangar units witnessed on
+   `scn-hangar-attack`; the Queen family by reading). The same test makes such a unit a threat
+   at any distance in `ai_can_target_attack_this`.
 5. **State 1, out of range**:
    - Human: if flag 0x08000000 and not 0x8, the unit is not in the air and the target is: give up
      (`stop_moving_and_reset_target_waypoint`, begin next, false). Else if

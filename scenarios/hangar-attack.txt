@@ -1,0 +1,16 @@
+# Attack (0x0A) given as a targeted order to units whose attack goes through a hangar: a Reaver
+# and a Carrier keep 0x0A (the command does not turn it into their own attack orders) and move
+# by 0x0A's body.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 110
+player 0 protoss
+player 1 zerg
+unit reaver  0x53 0 288 240 hangar=5
+unit ultra   0x27 1 480 240
+unit carrier 0x48 0 760 120 hangar=8
+unit ultra2  0x27 1 1000 120
+at 8  0 select reaver
+at 9  0 order 0x0a ultra                  # Attack
+at 10 0 select carrier
+at 11 0 order 0x0a ultra2                 # Attack

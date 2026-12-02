@@ -249,6 +249,7 @@ const CHAIN_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 31),
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
+    ("scn-hangar-attack", 52),
     ("scn-turret-no-slot", 20),
     ("scn-hallucination-reaver", 56),
     ("scn-cancel-nuke-train", 25),

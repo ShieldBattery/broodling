@@ -484,8 +484,11 @@ impl Game {
         self.units[unit].order_target.pos = tpos;
         self.set_facing_target(unit, tpos);
         if self.units[unit].order_state == 0 {
-            if !self.target_in_current_weapon_range(unit, t) {
-                self.update_move_target_unit(unit, t);
+            // A unit with AI refusing the move stays in state 0.
+            if !self.target_in_current_weapon_range(unit, t)
+                && !self.update_move_target_unit(unit, t)
+            {
+                return false;
             }
             self.units[unit].order_state = 1;
             return true;
@@ -531,7 +534,8 @@ impl Game {
     }
 
     /// `is_outside_attack_range`: not visible, or beyond the weapon's range with
-    /// the moving lead; no minimum range.
+    /// the moving lead; no minimum range. No weapon for the target counts as in range at any
+    /// distance, so a Carrier or a Reaver closing in on Attack Unit stops.
     pub(crate) fn outside_attack_range(&mut self, unit: Slot, t: Slot) -> bool {
         if !self.can_see(unit, t) {
             return true;
@@ -542,6 +546,9 @@ impl Game {
         } else {
             self.ground_weapon(w)
         };
+        if weapon == NO_WEAPON {
+            return false;
+        }
         let range = self.attack_range(unit, weapon);
         !self.target_in_range(w, range, t)
     }
@@ -635,5 +642,35 @@ impl Game {
             c += c >> 2;
         }
         c.clamp(5, 250) as u8
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use broodling_rules::UnitId;
+
+    /// Witnessed on `scn-hangar-attack`: a Reaver on Attack Unit stops at once, its target far
+    /// beyond any range, while a Dragoon at the same distance is still out of range.
+    #[test]
+    fn no_weapon_for_the_target_is_in_range() {
+        let mut g = crate::testkit::game();
+        let (a, t) = (Slot::new(0), Slot::new(1));
+        g.units[t].unit_id = UnitId(0x27);
+        for (u, x) in [(a, 288), (t, 480)] {
+            let pos = crate::geom::Point::new(x, 240);
+            let sprite = g.sprites.alloc().unwrap();
+            g.sprites[sprite].visibility = 0xff;
+            g.sprites[sprite].pos = pos;
+            g.units[u].flingy.sprite = sprite;
+            g.units[u].flingy.position = pos;
+        }
+        for (id, outside) in [(0x53, false), (0x48, false), (0x42, true)] {
+            g.units[a].unit_id = UnitId(id);
+            assert_eq!(g.outside_attack_range(a, t), outside, "unit {id:#x}");
+        }
+        g.units[t].status_flags |= status::FLYING;
+        g.units[a].unit_id = UnitId(0x48);
+        assert!(!g.outside_attack_range(a, t), "a Carrier against the air");
     }
 }
