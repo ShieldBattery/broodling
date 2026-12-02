@@ -1,12 +1,19 @@
-//! The critter order and the hallucination secondary order (`death.md` 1.1, 1.3).
+//! The critter order and the hallucination secondary order (`death.md` 1.1, 1.3), and the
+//! idle orders of powerups and rescuable units.
 
-use crate::game::Game;
+use crate::finder::Rect;
+use crate::game::{Game, Inexact};
 use crate::geom::{DIRECTION_VECTORS, Point};
 use crate::list::Slot;
+use crate::setup::player_kind;
 use crate::unit::status;
 use broodling_rules::generated::units;
 
 const KAKARU: u16 = 0x5e;
+/// The capture-the-flag beacon's flag, which its own player cannot pick up.
+const FLAG: u16 = 0xd7;
+/// units.dat special ability flag: worker.
+const WORKER: u32 = 0x8;
 
 /// Critter state 0's target offset: `(dirvec[d] * length) >> 8` per axis, 32-bit signed.
 pub(crate) fn critter_offset(direction: u8, length: i32) -> (i32, i32) {
@@ -101,6 +108,66 @@ impl Game {
             || e.maelstrom != 0;
         if affected {
             self.kill_unit(unit);
+        }
+    }
+
+    /// Powerup (0x61), `order_powerup`: a hidden powerup shows itself, then looks
+    /// for a carrier with `find_unit_in_adjacent_square`: the first unit of the
+    /// border query within ±0x18 of its position that an unnamed callback accepts: a completed
+    /// worker, not burrowed, not a hallucination, carrying no powerup, and for a flag (0xD7)
+    /// not its own player's. The pickup itself is not built.
+    pub(super) fn order_powerup(&mut self, unit: Slot) {
+        self.show_unit(unit);
+        let p = self.unit_pos(unit);
+        let rect = Rect::new(
+            p.x.wrapping_sub(0x18),
+            p.y.wrapping_sub(0x18),
+            p.x.wrapping_add(0x18),
+            p.y.wrapping_add(0x18),
+        );
+        let mut found = self.query.take();
+        self.finder.border_query(rect, &mut found);
+        let flag_of = (self.units[unit].unit_id.0 == FLAG).then_some(self.units[unit].player);
+        let carrier = found.iter().any(|&c| {
+            let u = &self.units[c];
+            units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & WORKER != 0
+                && u.status_flags & status::COMPLETED != 0
+                && u.status_flags & (status::BURROWED | status::HALLUCINATION) == 0
+                && u.worker.powerup.is_none()
+                && flag_of != Some(u.player)
+        });
+        found.clear();
+        self.query.give(found);
+        if carrier {
+            self.mark_inexact(Inexact::Unsupported("a powerup picked up"));
+        }
+    }
+
+    /// Rescue Passive (0xA1), `order_rescuable_idle`: once its order timer has run
+    /// out (it is reset to 1), the first unit of the border query within ±0x40 that a human
+    /// player owns rescues it. The rescue itself is not built.
+    pub(super) fn order_rescuable_idle(&mut self, unit: Slot) {
+        if self.units[unit].order_timer != 0 {
+            return;
+        }
+        self.units[unit].order_timer = 1;
+        let p = self.unit_pos(unit);
+        let rect = Rect::new(
+            p.x.wrapping_sub(0x40),
+            p.y.wrapping_sub(0x40),
+            p.x.wrapping_add(0x40),
+            p.y.wrapping_add(0x40),
+        );
+        let mut found = self.query.take();
+        self.finder.border_query(rect, &mut found);
+        let rescuer = found.iter().any(|&c| {
+            let owner = usize::from(self.units[c].player);
+            self.players.kinds.get(owner) == Some(&player_kind::HUMAN)
+        });
+        found.clear();
+        self.query.give(found);
+        if rescuer {
+            self.mark_inexact(Inexact::Unsupported("a rescue"));
         }
     }
 }

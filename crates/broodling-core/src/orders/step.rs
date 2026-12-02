@@ -232,6 +232,7 @@ impl Game {
             0x5d => self.order_transport_idle(unit),
             0x5e => self.order_load_unit_transport(unit),
             0x5f => self.order_load_unit_bunker(unit),
+            0x61 => self.order_powerup(unit),
             0x64 => self.order_watch_target(unit),
             0x6f => self.order_unload(unit),
             0x70 => self.order_move_unload(unit),
@@ -255,6 +256,7 @@ impl Game {
             0x6b => self.order_hold_position(unit),
             0x98 => self.order_patrol(unit),
             0xaf => self.order_medic_idle(unit),
+            0xa1 => self.order_rescuable_idle(unit),
             0x6c | 0x88 => {
                 if self.units[unit].order_state == 0 {
                     self.stop_moving_and_reset_target_waypoint(unit);
@@ -327,7 +329,8 @@ impl Game {
             }
             0x53 => self.order_in_gas_building(unit),
             0x7d => self.order_nuke_launch(unit),
-            o @ (0x11 | 0x1d | 0x61 | 0x96 | 0x97) => {
+            0x61 => self.order_powerup(unit),
+            o @ (0x11 | 0x1d | 0x96 | 0x97) => {
                 self.mark_inexact(Inexact::Order {
                     site: "hidden",
                     order: o,
@@ -342,7 +345,9 @@ impl Game {
                     u.order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
                     if o == 0x05 {
                         self.order_bunker_guard(unit);
-                    } else if matches!(o, 0x60 | 0x9c | 0xa1) {
+                    } else if o == 0xa1 {
+                        self.order_rescuable_idle(unit);
+                    } else if matches!(o, 0x60 | 0x9c) {
                         self.mark_inexact(Inexact::Order {
                             site: "hidden gated",
                             order: o,
