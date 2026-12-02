@@ -15,33 +15,40 @@ so an overflow is caught as a panic. The corpus below is a private folder of 512
 
 | outcome | stock playback | ShieldBattery playback |
 |---|---:|---:|
-| exact to the end | 790 | 2346 |
-| refused | 707 | 1281 |
+| exact to the end | 790 | 2340 |
+| left the contract | 129 | 18 |
+| refused | 578 | 1269 |
 
-First departure, by replays it stops first (3136 started):
+First departure, by replays it stops first (3277 started):
 
 | reason | replays stopped | median frame | frames after it |
 |---|---:|---:|---:|
+| a map trigger | 144 | 2 | 3351593 |
+| order 0xa7 Hidden Gun (gated) | 2 | 0 | 9489 |
+| cloaked or burrowed map units | 1 | 0 | 0 |
 
 Every reason, by replays that reach it at all (a game keeps its first 16):
 
 | reason | replays |
 |---|---:|
+| a map trigger | 146 |
+| order 0x99 CTF COP Init (gated) | 3 |
+| order 0xa7 Hidden Gun (gated) | 2 |
+| cloaked or burrowed map units | 1 |
 
 Refusals:
 
 | stage: reason | replays |
 |---|---:|
-| start: player N is a computer player | 1795 |
-| start: game type 10 is not a melee game | 183 |
+| start: player N is a computer player | 1815 |
+| start: refused: Transmission or Center View under stock playback | 23 |
 | load: replay: failed to fill whole buffer | 5 |
 | load: the replay has no embedded map | 2 |
 | commands: commands: the held batch of frame 6624 outgrew the batch buffers | 1 |
-| start: game type 16 is not a melee game | 1 |
-| start: game type 20 is not a melee game | 1 |
+| load: refused: a UNIS unit whose weapon is past the section's | 1 |
 
 Panics:
 
 none
 
-20399598 frames in 89.4 s on 28 threads: 228171 frames/s in all, 8149 per thread
+23740264 frames in 95.0 s on 28 threads: 249933 frames/s in all, 8926 per thread
