@@ -103,3 +103,38 @@ fn a_constructing_scv_takes_only_stop() {
         "a merging archon takes not even Stop"
     );
 }
+
+/// The research and upgrade preambles leave the codes the computer AI reads: a level at its
+/// maximum (0xE) and one in progress (0xC) keep a request, a researched tech (0xD, always under
+/// Medieval Man) or an unavailable one (2) discards it.
+#[test]
+fn research_and_upgrade_refusals_leave_their_codes() {
+    let mut g = testkit::game();
+    let bay = unit(&mut g, UnitId(0x7a));
+    let code = |g: &Game| g.requirement_error;
+    assert!(g.check_upgrade_requirements(7, 0, bay));
+    assert!(!g.check_upgrade_requirements(61, 0, bay));
+    assert_eq!(code(&g), 0x12);
+    assert!(!g.check_upgrade_requirements(7, 1, bay));
+    assert_eq!(code(&g), 1);
+    g.players.upgrading[0] |= 1 << 7;
+    assert!(!g.check_upgrade_requirements(7, 0, bay));
+    assert_eq!(code(&g), 0xc);
+    g.players.upgrading[0] = 0;
+    g.players.upgrade_level[0][7] = g.players.upgrade_max[0][7];
+    assert!(!g.check_upgrade_requirements(7, 0, bay));
+    assert_eq!(code(&g), 0xe);
+
+    let academy = unit(&mut g, UnitId(0x70));
+    assert!(g.check_tech_research_requirements(0, 0, academy));
+    assert_eq!(code(&g), 0);
+    assert!(!g.check_tech_research_requirements(0x2c, 0, academy));
+    assert_eq!(code(&g), 0x11);
+    g.players.cheat_flags |= MEDIEVAL_MAN;
+    assert!(!g.check_tech_research_requirements(0, 0, academy));
+    assert_eq!(code(&g), 0xd);
+    g.players.cheat_flags = 0;
+    g.players.tech_available[0][0] = 0;
+    assert!(!g.check_tech_research_requirements(0, 0, academy));
+    assert_eq!(code(&g), 2);
+}

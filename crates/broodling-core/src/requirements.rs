@@ -73,7 +73,6 @@ impl Game {
         }
         self.requirement_error = 0;
         self.run_program(&UNITS, t.index(), Interpreter::Units, player, unit)
-            .0
     }
 
     /// `check_order_requirements(order, player, unit)`.
@@ -102,11 +101,7 @@ impl Game {
         {
             return false;
         }
-        let (passed, allow_hallucination) =
-            self.run_program(&ORDERS, order.index(), Interpreter::Generic, player, unit);
-        // After the program a hallucination fails unless the program ran 0xFF1E.
-        passed
-            && (allow_hallucination || self.units[unit].status_flags & status::HALLUCINATION == 0)
+        self.run_program(&ORDERS, order.index(), Interpreter::Generic, player, unit)
     }
 
     /// `check_tech_use_requirements(tech, player, unit)`: owner, completed, not
@@ -136,13 +131,12 @@ impl Game {
             player,
             unit,
         )
-        .0
     }
 
-    /// `check_tech_research_requirements(tech, player, unit)`: bound, owner,
-    /// completed, not disabled, available, not being researched, not researched, then the program
-    /// and the hallucination rule. Under Medieval Man every tech counts as available and as
-    /// researched, so none can be researched.
+    /// `check_tech_research_requirements(tech, player, unit)`: bound (error 0x11),
+    /// owner (1), completed (0x14), not disabled (0xA), available (2), not being researched
+    /// (0xC), not researched (0xD), then the program. Under Medieval Man every tech counts as
+    /// available and as researched, so none can be researched (0xD).
     pub(crate) fn check_tech_research_requirements(
         &mut self,
         tech: u8,
@@ -151,25 +145,30 @@ impl Game {
     ) -> bool {
         let p = usize::from(player);
         let t = usize::from(tech);
-        if t >= techdata::COUNT || !self.unit_may_take(player, unit) {
-            return false;
-        }
         let medieval = self.cheat(MEDIEVAL_MAN);
-        let pl = &self.players;
-        if (pl.tech_available[p][t] == 0 && !medieval)
-            || pl.researching[p] & (1 << t) != 0
-            || pl.tech_researched[p][t] != 0
-            || medieval
-        {
-            return false;
-        }
-        let (passed, hallucination_ok) =
-            self.run_program(&TECH_RESEARCH, t, Interpreter::Generic, player, unit);
-        passed && (hallucination_ok || self.units[unit].status_flags & status::HALLUCINATION == 0)
+        let refused = if t >= techdata::COUNT {
+            Some(0x11)
+        } else if let Some(e) = self.research_preamble(player, unit) {
+            Some(e)
+        } else {
+            let pl = &self.players;
+            if pl.tech_available[p][t] == 0 && !medieval {
+                Some(2)
+            } else if pl.researching[p] & (1 << t) != 0 {
+                Some(0xc)
+            } else if pl.tech_researched[p][t] != 0 || medieval {
+                Some(0xd)
+            } else {
+                None
+            }
+        };
+        self.requirement_error = refused.unwrap_or(0);
+        refused.is_none() && self.run_program(&TECH_RESEARCH, t, Interpreter::Generic, player, unit)
     }
 
-    /// `check_upgrade_requirements(upgrade, player, unit)`: bound, owner,
-    /// completed, not disabled, below the maximum level, not in progress, then the program.
+    /// `check_upgrade_requirements(upgrade, player, unit)`: bound (error 0x12),
+    /// owner (1), completed (0x14), not disabled (0xA), below the maximum level (0xE), not in
+    /// progress (0xC), then the program.
     pub(crate) fn check_upgrade_requirements(
         &mut self,
         upgrade: u8,
@@ -178,26 +177,42 @@ impl Game {
     ) -> bool {
         let p = usize::from(player);
         let u = usize::from(upgrade);
-        if u >= upgrades::COUNT || !self.unit_may_take(player, unit) {
-            return false;
-        }
-        let pl = &self.players;
-        if pl.upgrade_level[p][u] >= pl.upgrade_max[p][u] || pl.upgrading[p] & (1 << u) != 0 {
-            return false;
-        }
-        let (passed, hallucination_ok) =
-            self.run_program(&UPGRADES, u, Interpreter::Generic, player, unit);
-        passed && (hallucination_ok || self.units[unit].status_flags & status::HALLUCINATION == 0)
+        let refused = if u >= upgrades::COUNT {
+            Some(0x12)
+        } else if let Some(e) = self.research_preamble(player, unit) {
+            Some(e)
+        } else {
+            let pl = &self.players;
+            if pl.upgrade_level[p][u] >= pl.upgrade_max[p][u] {
+                Some(0xe)
+            } else if pl.upgrading[p] & (1 << u) != 0 {
+                Some(0xc)
+            } else {
+                None
+            }
+        };
+        self.requirement_error = refused.unwrap_or(0);
+        refused.is_none() && self.run_program(&UPGRADES, u, Interpreter::Generic, player, unit)
     }
 
-    /// The research and upgrade preamble: owned by `player`, completed, not disabled.
-    fn unit_may_take(&self, player: u8, unit: Slot) -> bool {
+    /// The research and upgrade preamble's error: not owned by `player` (1), incomplete (0x14)
+    /// or disabled (0xA).
+    fn research_preamble(&self, player: u8, unit: Slot) -> Option<u8> {
         let u = &self.units[unit];
-        u.player == player && u.status_flags & status::COMPLETED != 0 && !is_disabled(u)
+        if u.player != player {
+            Some(1)
+        } else if u.status_flags & status::COMPLETED == 0 {
+            Some(0x14)
+        } else if is_disabled(u) {
+            Some(0xa)
+        } else {
+            None
+        }
     }
 
-    /// Run one program: whether it passed, and whether it ran 0xFF1E (allow hallucination). An
-    /// id with no record fails.
+    /// Run one program. An id with no record fails. The generic interpreter
+    /// (`check_dat_requirements`) then fails a hallucination (0x16) unless the
+    /// program ran 0xFF1E.
     fn run_program(
         &mut self,
         programs: &Programs,
@@ -205,10 +220,10 @@ impl Game {
         mode: Interpreter,
         player: u8,
         unit: Slot,
-    ) -> (bool, bool) {
+    ) -> bool {
         let Some(start) = programs.start(id) else {
             self.requirement_error = 0x17;
-            return (false, false);
+            return false;
         };
         let ops = programs.ops();
         let current_rule = self.ruleset.current_unit_requirement == CurrentUnitRequirement::Current;
@@ -217,13 +232,11 @@ impl Game {
         let mut pending = false;
         let mut unmatched = true;
         let mut allow_hallucination = false;
-        // The error a failing group leaves: a missing unit, unless a later op says otherwise.
-        let mut group_error = 8;
         let mut i = start;
         loop {
             let Some(&op) = ops.get(i) else {
                 self.mark_inexact(Inexact::NonStock("a requirement program past its stream"));
-                return (false, false);
+                return false;
             };
             i += 1;
             let step = match op {
@@ -232,8 +245,9 @@ impl Game {
                 Op::End => {
                     if pending {
                         self.requirement_error = 0x19;
+                        return false;
                     }
-                    return (!pending, allow_hallucination);
+                    return self.run_program_end(mode, allow_hallucination, unit);
                 }
                 Op::Or => continue,
                 Op::AllowHallucination if mode == Interpreter::Generic => {
@@ -294,14 +308,12 @@ impl Game {
                             _ => op_error(op),
                         };
                     }
-                    return (passed, allow_hallucination);
-                }
-                Step::Add(n) => {
-                    if !matches!(op, Op::Has(_) | Op::HasAny(_)) && n == 0 {
-                        group_error = op_error(op);
+                    if passed {
+                        return self.run_program_end(mode, allow_hallucination, unit);
                     }
-                    sum += n;
+                    return false;
                 }
+                Step::Add(n) => sum += n,
             }
             // An op followed by Or joins the next one's group; any other ends its group.
             if ops.get(i) == Some(&Op::Or) {
@@ -309,19 +321,36 @@ impl Game {
                 continue;
             }
             if (mode == Interpreter::Generic && pending) || (sum == 0 && fail_if_empty) {
-                // The units interpreter fails an empty group with 8 even with a mismatch
-                // pending: under the legacy rule the computer AI discards on it.
+                // Either interpreter fails an empty group with 8, whatever op left it empty;
+                // the units one even with a mismatch pending: under the legacy
+                // rule the computer AI discards on it.
                 self.requirement_error = match mode {
-                    Interpreter::Units => 8,
                     Interpreter::Generic if pending => 0x19,
-                    Interpreter::Generic => group_error,
+                    _ => 8,
                 };
-                return (false, allow_hallucination);
+                return false;
             }
             sum = 0;
             fail_if_empty = true;
-            group_error = 8;
         }
+    }
+
+    /// A program that ran to its end: the generic interpreter then fails a hallucination (0x16)
+    /// unless the program ran 0xFF1E. The units interpreter's preamble already refused one.
+    fn run_program_end(
+        &mut self,
+        mode: Interpreter,
+        allow_hallucination: bool,
+        unit: Slot,
+    ) -> bool {
+        if mode == Interpreter::Generic
+            && !allow_hallucination
+            && self.units[unit].status_flags & status::HALLUCINATION != 0
+        {
+            self.requirement_error = 0x16;
+            return false;
+        }
+        true
     }
 
     /// One op other than the group structure, Current Unit Is and the level jump.
