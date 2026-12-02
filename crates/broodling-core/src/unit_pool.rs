@@ -181,3 +181,20 @@ impl UnitPool {
         Some(Slot::new(index))
     }
 }
+
+impl crate::recopy::Recopy for UnitPool {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            free,
+            count,
+            capacity,
+            shift,
+            counters,
+        } = self;
+        free.clone_from(&src.free);
+        count.clone_from(&src.count);
+        capacity.clone_from(&src.capacity);
+        shift.clone_from(&src.shift);
+        counters.recopy(&src.counters);
+    }
+}

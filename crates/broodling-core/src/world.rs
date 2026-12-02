@@ -135,3 +135,25 @@ impl World {
         Some(minis[m] & minitile::WALKABLE != 0)
     }
 }
+
+impl crate::recopy::Recopy for World {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            terrain,
+            width,
+            height,
+            flags,
+            tile_ids,
+            creep_originals,
+            receding,
+        } = self;
+        // Shared and immutable: the same map's terrain.
+        terrain.clone_from(&src.terrain);
+        width.clone_from(&src.width);
+        height.clone_from(&src.height);
+        flags.recopy(&src.flags);
+        tile_ids.recopy(&src.tile_ids);
+        creep_originals.recopy(&src.creep_originals);
+        receding.recopy(&src.receding);
+    }
+}

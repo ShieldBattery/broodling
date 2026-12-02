@@ -397,6 +397,29 @@ impl Game {
     }
 }
 
+impl crate::recopy::Recopy for Bullets {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            records,
+            links,
+            active,
+            free,
+            count,
+            capacity,
+            last_spawner,
+            last_side,
+        } = self;
+        records.recopy(&src.records);
+        links.recopy(&src.links);
+        active.clone_from(&src.active);
+        free.clone_from(&src.free);
+        count.clone_from(&src.count);
+        capacity.clone_from(&src.capacity);
+        last_spawner.clone_from(&src.last_spawner);
+        last_side.clone_from(&src.last_side);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::game::FlingyRef;

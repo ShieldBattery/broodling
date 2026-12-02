@@ -306,6 +306,17 @@ impl PathPool {
     }
 }
 
+impl crate::recopy::Recopy for PathPool {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            records,
+            first_free,
+        } = self;
+        records.recopy(&src.records);
+        first_free.clone_from(&src.first_free);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

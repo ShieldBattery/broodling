@@ -1,0 +1,244 @@
+//! Copying one game's state over another's of the same set-up without allocating: what a
+//! snapshot, a restore and a fork are (`live-play.md` 6).
+//!
+//! `Clone::clone_from` on a derived `Clone` drops the destination and clones the source, which
+//! allocates every pool again. [`Recopy`] instead copies each pool into the buffer the
+//! destination already owns. Every implementation destructures its type without `..`, so a field
+//! added later fails to compile until it is copied too. A field with no heap behind it is copied
+//! with `clone_from`, which then allocates nothing either.
+//!
+//! The destination must have been made from the same set-up (same pool limits and map): a pool
+//! of another length is cloned whole, which allocates. A `Vec` grows only past its capacity,
+//! and a destination cloned from the source and given the source's capacities
+//! ([`Recopy::reserve_like`]) never has to.
+
+/// Copy `src` over `self`, reusing `self`'s buffers.
+pub(crate) trait Recopy {
+    fn recopy(&mut self, src: &Self);
+
+    /// Give every growable buffer at least `src`'s capacity, so that later copies from a state
+    /// that grew no further than `src` can allocate nothing.
+    fn reserve_like(&mut self, _src: &Self) {}
+}
+
+impl<T: Clone> Recopy for Box<[T]> {
+    fn recopy(&mut self, src: &Self) {
+        if self.len() == src.len() {
+            self.clone_from_slice(src);
+        } else {
+            *self = src.clone();
+        }
+    }
+}
+
+impl<T: Clone, const N: usize> Recopy for Box<[T; N]> {
+    fn recopy(&mut self, src: &Self) {
+        self.clone_from_slice(&src[..]);
+    }
+}
+
+impl<T: Clone> Recopy for Vec<T> {
+    fn recopy(&mut self, src: &Self) {
+        self.clone_from(src);
+    }
+
+    fn reserve_like(&mut self, src: &Self) {
+        if self.capacity() < src.capacity() {
+            self.reserve_exact(src.capacity() - self.len());
+        }
+    }
+}
+
+impl Recopy for crate::players::Counters {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            by_type,
+            supply,
+            men,
+            buildings,
+            factories,
+        } = self;
+        by_type.recopy(&src.by_type);
+        supply.clone_from(&src.supply);
+        men.clone_from(&src.men);
+        buildings.clone_from(&src.buildings);
+        factories.clone_from(&src.factories);
+    }
+}
+
+impl Recopy for crate::scores::Scores {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            rows,
+            kills,
+            deaths,
+        } = self;
+        rows.clone_from(&src.rows);
+        kills.recopy(&src.kills);
+        deaths.recopy(&src.deaths);
+    }
+}
+
+impl Recopy for crate::players::Players {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            kinds,
+            races,
+            forces,
+            storm_ids,
+            minerals,
+            gas,
+            cumulative_minerals,
+            cumulative_gas,
+            alliances,
+            shared_vision,
+            unit_available,
+            tech_available,
+            tech_researched,
+            upgrade_max,
+            upgrade_level,
+            researching,
+            upgrading,
+            all,
+            completed,
+            supply_max,
+            scores,
+        } = self;
+        kinds.clone_from(&src.kinds);
+        races.clone_from(&src.races);
+        forces.clone_from(&src.forces);
+        storm_ids.clone_from(&src.storm_ids);
+        minerals.clone_from(&src.minerals);
+        gas.clone_from(&src.gas);
+        cumulative_minerals.clone_from(&src.cumulative_minerals);
+        cumulative_gas.clone_from(&src.cumulative_gas);
+        alliances.clone_from(&src.alliances);
+        shared_vision.clone_from(&src.shared_vision);
+        unit_available.recopy(&src.unit_available);
+        tech_available.clone_from(&src.tech_available);
+        tech_researched.clone_from(&src.tech_researched);
+        upgrade_max.clone_from(&src.upgrade_max);
+        upgrade_level.clone_from(&src.upgrade_level);
+        researching.clone_from(&src.researching);
+        upgrading.clone_from(&src.upgrading);
+        all.recopy(&src.all);
+        completed.recopy(&src.completed);
+        supply_max.clone_from(&src.supply_max);
+        scores.recopy(&src.scores);
+    }
+}
+
+impl Recopy for crate::triggers::Triggers {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            execution_timer,
+            tick_timer,
+            leaderboard_timer,
+            elapsed_seconds,
+            results,
+            current_player,
+            result_check_timer,
+            victory_states,
+            program,
+            lists,
+            started_active,
+            all_units_cache,
+            completed_units_cache,
+        } = self;
+        execution_timer.clone_from(&src.execution_timer);
+        tick_timer.clone_from(&src.tick_timer);
+        leaderboard_timer.clone_from(&src.leaderboard_timer);
+        elapsed_seconds.clone_from(&src.elapsed_seconds);
+        results.clone_from(&src.results);
+        current_player.clone_from(&src.current_player);
+        result_check_timer.clone_from(&src.result_check_timer);
+        victory_states.clone_from(&src.victory_states);
+        // Shared and immutable: one copy of the map's triggers.
+        program.clone_from(&src.program);
+        for (l, s) in lists.iter_mut().zip(&src.lists) {
+            l.recopy(s);
+        }
+        started_active.clone_from(&src.started_active);
+        all_units_cache.recopy(&src.all_units_cache);
+        completed_units_cache.recopy(&src.completed_units_cache);
+    }
+
+    fn reserve_like(&mut self, src: &Self) {
+        for (l, s) in self.lists.iter_mut().zip(&src.lists) {
+            l.reserve_like(s);
+        }
+    }
+}
+
+impl Recopy for crate::held::Held {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            custom_score,
+            player_forces,
+            force_flags,
+            countdown_timer,
+            leaderboard,
+            pauses_remaining,
+            active_net_players,
+            player_randomization,
+            player_records,
+            is_paused,
+            draw_cursor_marker,
+        } = self;
+        custom_score.clone_from(&src.custom_score);
+        player_forces.clone_from(&src.player_forces);
+        force_flags.clone_from(&src.force_flags);
+        countdown_timer.clone_from(&src.countdown_timer);
+        leaderboard.clone_from(&src.leaderboard);
+        pauses_remaining.clone_from(&src.pauses_remaining);
+        active_net_players.clone_from(&src.active_net_players);
+        player_randomization.clone_from(&src.player_randomization);
+        player_records.recopy(&src.player_records);
+        is_paused.clone_from(&src.is_paused);
+        draw_cursor_marker.clone_from(&src.draw_cursor_marker);
+    }
+
+    fn reserve_like(&mut self, src: &Self) {
+        self.player_records.reserve_like(&src.player_records);
+    }
+}
+
+impl Recopy for crate::power::Pylons {
+    fn recopy(&mut self, src: &Self) {
+        let Self { list, links, auras } = self;
+        list.clone_from(&src.list);
+        links.recopy(&src.links);
+        auras.recopy(&src.auras);
+    }
+}
+
+impl Recopy for crate::unit::Units {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            records,
+            links,
+            pool,
+            active,
+            hidden,
+            dying,
+            revealers,
+            player_links,
+            players,
+            invisible,
+            invisible_links,
+            hangar_links,
+        } = self;
+        records.recopy(&src.records);
+        links.recopy(&src.links);
+        pool.recopy(&src.pool);
+        active.clone_from(&src.active);
+        hidden.clone_from(&src.hidden);
+        dying.clone_from(&src.dying);
+        revealers.clone_from(&src.revealers);
+        player_links.recopy(&src.player_links);
+        players.clone_from(&src.players);
+        invisible.clone_from(&src.invisible);
+        invisible_links.recopy(&src.invisible_links);
+        hangar_links.recopy(&src.hangar_links);
+    }
+}

@@ -483,3 +483,134 @@ pub struct PoolUse {
     pub lone_sprites: u32,
     pub bullets: u32,
 }
+
+impl crate::recopy::Recopy for Game {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            world,
+            finder,
+            players,
+            selections,
+            triggers,
+            orders,
+            start_locations,
+            countdowns,
+            repulse,
+            ruleset,
+            query: _,
+            lurker_ring,
+            local_visions,
+            limits,
+            map_size,
+            tileset,
+            brood_war,
+            alliances_allowed,
+            play,
+            processing_commands,
+            command_user,
+            unique_command_user,
+            shared_control,
+            frame,
+            rng,
+            units,
+            bullets,
+            sprites,
+            images,
+            image_links,
+            lone,
+            lone_links,
+            lone_active,
+            weapon_forward_offset,
+            context,
+            program,
+            script_by_id,
+            inexact,
+            inexact_count,
+            inexact_reasons,
+            paths,
+            searcher: _,
+            rules_overrides: _,
+            vision_refresh,
+            reveal_flag,
+            pathing_exempt,
+            pylon_refresh,
+            held,
+            pylons,
+        } = self;
+        // The rules overrides are the map's, the same in every copy of one set-up. The query
+        // buffers and the path searcher are scratch, emptied after every use, so a
+        // game stepped on from a copy computes the same with its own.
+        world.recopy(&src.world);
+        finder.recopy(&src.finder);
+        players.recopy(&src.players);
+        selections.clone_from(&src.selections);
+        triggers.recopy(&src.triggers);
+        orders.recopy(&src.orders);
+        start_locations.clone_from(&src.start_locations);
+        countdowns.clone_from(&src.countdowns);
+        repulse.recopy(&src.repulse);
+        ruleset.clone_from(&src.ruleset);
+        lurker_ring.clone_from(&src.lurker_ring);
+        local_visions.clone_from(&src.local_visions);
+        limits.clone_from(&src.limits);
+        map_size.clone_from(&src.map_size);
+        tileset.clone_from(&src.tileset);
+        brood_war.clone_from(&src.brood_war);
+        alliances_allowed.clone_from(&src.alliances_allowed);
+        play.clone_from(&src.play);
+        processing_commands.clone_from(&src.processing_commands);
+        command_user.clone_from(&src.command_user);
+        unique_command_user.clone_from(&src.unique_command_user);
+        shared_control.clone_from(&src.shared_control);
+        frame.clone_from(&src.frame);
+        rng.clone_from(&src.rng);
+        units.recopy(&src.units);
+        bullets.recopy(&src.bullets);
+        sprites.recopy(&src.sprites);
+        images.recopy(&src.images);
+        image_links.recopy(&src.image_links);
+        lone.recopy(&src.lone);
+        lone_links.recopy(&src.lone_links);
+        lone_active.clone_from(&src.lone_active);
+        weapon_forward_offset.clone_from(&src.weapon_forward_offset);
+        context.clone_from(&src.context);
+        program.clone_from(&src.program);
+        script_by_id.recopy(&src.script_by_id);
+        inexact.clone_from(&src.inexact);
+        inexact_count.clone_from(&src.inexact_count);
+        inexact_reasons.clone_from(&src.inexact_reasons);
+        paths.recopy(&src.paths);
+        vision_refresh.clone_from(&src.vision_refresh);
+        reveal_flag.clone_from(&src.reveal_flag);
+        pathing_exempt.clone_from(&src.pathing_exempt);
+        pylon_refresh.clone_from(&src.pylon_refresh);
+        held.recopy(&src.held);
+        pylons.recopy(&src.pylons);
+    }
+
+    fn reserve_like(&mut self, src: &Self) {
+        self.finder.reserve_like(&src.finder);
+        self.orders.reserve_like(&src.orders);
+        self.sprites.reserve_like(&src.sprites);
+        self.images.reserve_like(&src.images);
+        self.lone.reserve_like(&src.lone);
+        self.held.reserve_like(&src.held);
+        self.triggers.reserve_like(&src.triggers);
+    }
+}
+
+impl Game {
+    /// A copy of this game to keep as a snapshot or a fork, with room to take later copies of
+    /// it ([`Self::copy_from`]) without allocating. It allocates, so it belongs in set-up.
+    pub fn copy_buffer(&self) -> Self {
+        let mut copy = self.clone();
+        crate::recopy::Recopy::reserve_like(&mut copy, self);
+        copy
+    }
+
+    /// Copy `src`'s whole state over this game's: a snapshot, a restore or a fork. With one of
+    /// the two made from the other by [`Self::copy_buffer`], nothing is allocated.
+    pub fn copy_from(&mut self, src: &Self) {
+        crate::recopy::Recopy::recopy(self, src);
+    }
+}

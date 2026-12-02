@@ -233,6 +233,13 @@ const fn boxes_overlap(a: FinderBox, b: FinderBox) -> bool {
     a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom
 }
 
+impl crate::recopy::Recopy for RepulseField {
+    fn recopy(&mut self, src: &Self) {
+        let Self { cells } = self;
+        cells.recopy(&src.cells);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

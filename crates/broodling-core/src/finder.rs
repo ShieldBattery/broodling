@@ -255,3 +255,30 @@ fn lower_bound(a: &[Entry], coord: i32) -> usize {
 fn upper_bound(a: &[Entry], coord: i32) -> usize {
     a.partition_point(|e| e.coord <= coord)
 }
+
+impl crate::recopy::Recopy for Finder {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            axes,
+            pos,
+            marks,
+            max_width,
+            max_height,
+        } = self;
+        for (a, s) in axes.iter_mut().zip(&src.axes) {
+            a.recopy(s);
+        }
+        pos.recopy(&src.pos);
+        marks.recopy(&src.marks);
+        max_width.clone_from(&src.max_width);
+        max_height.clone_from(&src.max_height);
+    }
+
+    fn reserve_like(&mut self, src: &Self) {
+        for (a, s) in self.axes.iter_mut().zip(&src.axes) {
+            a.reserve_like(s);
+        }
+        self.pos.reserve_like(&src.pos);
+        self.marks.reserve_like(&src.marks);
+    }
+}

@@ -35,6 +35,7 @@ pub mod pool_count;
 mod power;
 mod production;
 mod recession;
+mod recopy;
 mod requirements;
 mod research;
 pub mod resource_areas;

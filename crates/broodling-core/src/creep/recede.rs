@@ -195,6 +195,29 @@ impl RecedingCreep {
     }
 }
 
+impl crate::recopy::Recopy for RecedingCreep {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            entries,
+            links,
+            lists,
+            free,
+            sizes,
+            free_count,
+            recede_timer,
+            retry_timer,
+        } = self;
+        entries.recopy(&src.entries);
+        links.recopy(&src.links);
+        lists.clone_from(&src.lists);
+        free.clone_from(&src.free);
+        sizes.clone_from(&src.sizes);
+        free_count.clone_from(&src.free_count);
+        recede_timer.clone_from(&src.recede_timer);
+        retry_timer.clone_from(&src.retry_timer);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -101,6 +101,27 @@ impl<T> core::ops::IndexMut<Slot> for Arena<T> {
     }
 }
 
+impl<T: Clone> crate::recopy::Recopy for Arena<T> {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            records,
+            live,
+            generation,
+            free,
+            count,
+        } = self;
+        records.recopy(&src.records);
+        live.recopy(&src.live);
+        generation.recopy(&src.generation);
+        free.recopy(&src.free);
+        count.clone_from(&src.count);
+    }
+
+    fn reserve_like(&mut self, src: &Self) {
+        self.free.reserve_like(&src.free);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -426,3 +426,20 @@ impl Game {
         }
     }
 }
+
+impl crate::recopy::Recopy for Orders {
+    fn recopy(&mut self, src: &Self) {
+        let Self {
+            arena,
+            links,
+            capacity,
+        } = self;
+        arena.recopy(&src.arena);
+        links.recopy(&src.links);
+        capacity.clone_from(&src.capacity);
+    }
+
+    fn reserve_like(&mut self, src: &Self) {
+        self.arena.reserve_like(&src.arena);
+    }
+}
