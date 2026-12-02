@@ -54,3 +54,27 @@ The three known desync replays:
 | #38 (legacy, 7 players) | 29194 | Matches to its last frame since the hotkey fix (1a861a8). |
 | #756 (build 9411 TvT) | 69943 | Matches to 57000; the engine then reports an unbuilt order (0x71, Fire Yamato Gun, being built) at 57264, so the sparse dumps show no silent desync before it. |
 | #746 (build 9411 ZvT) | 19780 | Matches every frame from 16000 to 16043 (`audit746-f16000`). The engine then reached the Nydus exit, unbuilt at the time and since landed (6016a3f); the window's earlier difference is no longer reproduced. |
+
+## Second batch
+
+Captured concurrently (`tools/capture.ps1`, eight games at a time). 59 more of the soak's exact
+replays, 1,068,695 frames, plus #746 again now that the Nydus exit has landed. ShieldBattery
+replays were captured in ShieldBattery playback (`-SbPlayback`), as the engine plays them.
+
+| Stratum | Replays |
+|---|---:|
+| ShieldBattery playback / stock | 39 / 20 |
+| TvZ / PvT / PvZ / ZvZ / PvP / TvT | 11 / 10 / 9 / 6 / 6 / 5 |
+| 3, 4, 7 or 8 players; one single-player game | 6 / 1 / 2 / 2; 1 |
+| Length under 8000 / 8000-20000 / 20000-40000 / over 40000 frames | 17 / 20 / 15 / 7 |
+| No build number / 9xxx / 10145-12409 / 13515 | 16 / 7 / 7 / 29 |
+| Maps 128x128 / 112x128 / 128x112 / 128x96 | 50 / 4 / 3 / 2 |
+| Tilesets: 4 / 7 / 1 / 5 / 6 / 0 / 3 | 34 / 9 / 4 / 4 / 4 / 3 / 1 |
+
+**58 of 59** match the real game at every dump to their last frame (98 %), all 39 ShieldBattery
+games among them. #746 now matches to its last frame (19779).
+
+| Replay | Frames | First differing dump (sparse) | First classes | Status |
+|---|---:|---|---|---|
+| #5063 (stock PvP, no build number) | 31931 | 28000 (27000 matches) | bullets, finder, flingy, counters | Open. |
+
