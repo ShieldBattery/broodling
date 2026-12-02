@@ -13,6 +13,13 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
     let b = &g.bullets;
     let ours: Vec<Slot> = b.active.iter(&b.links).collect();
     c.check("bullet.count", "bullets", s.bullets.len(), ours.len());
+    // The counter itself, which the Halo Rockets refusal reads (`kernel.md` 5.2).
+    c.check(
+        "bullet.active count",
+        "bullets",
+        s.active_bullet_count,
+        b.count,
+    );
     c.check(
         "bullet.slots",
         "bullets",
