@@ -100,7 +100,7 @@ impl Players {
     }
 
     /// The state `init_game` leaves before the map (`map-init.md` 2.8) for these players, with
-    /// `starting_minerals` from the game template (melee: 50, inferred from OpenBW).
+    /// `starting_minerals` from the game template (`GameTemplate::starting_minerals`).
     pub fn from_setup(players: &[PlayerSetup; PLAYERS], starting_minerals: u32) -> Self {
         let mut alliances = [[0; PLAYERS]; PLAYERS];
         for (i, row) in alliances.iter_mut().enumerate() {

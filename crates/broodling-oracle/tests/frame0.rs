@@ -40,6 +40,7 @@ const ENROLLED: &[&str] = &[
     "mapspr-zero",
     "mix-f0001",
     "mix-long",
+    "notemplate-sb-full",
     "notemplate-sb-zero",
     "polestar-long",
     "polestar-sb-opening",
@@ -133,7 +134,11 @@ fn run(cap: &Capture) -> Vec<String> {
         return Vec::new();
     };
     let bytes = std::fs::read(&cap.replay).expect("replay reads");
-    let loaded = broodling_load::game_setup_from_replay(&bytes).expect("replay loads");
+    let loaded = broodling_load::game_setup_from_replay_with(
+        &bytes,
+        broodling_load::LoadOptions::ACCEPT_MALFORMED,
+    )
+    .expect("replay loads");
     let setup = cap.mode.apply(loaded.setup);
     let game = match Game::start(&setup) {
         Ok(g) => g,

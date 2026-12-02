@@ -78,3 +78,13 @@ games among them, and 59 of 59 with the fix below. #746 now matches to its last 
 |---|---:|---|---|---|
 | #5063 (stock PvP, no build number) | 31931 | 28000 (27000 matches) | bullets, finder, flingy, counters | Fixed: a merging High Templar has dropped the ground flag, and WaitFree's collision search (`find_colliding_unit_for_movement`) has no ground-flag early-out, so the game kept it blocked where the engine let it walk (frame 27749). Now matches to the end. Witness `audit5063-f27740`. |
 
+## Malformed replays
+
+Six replays of the corpus, all ShieldBattery games whose header says Melee, carry an all-zero game
+template and not the seed the game was played with: a ShieldBattery bug wrote them. The real game
+plays such a file as Use Map Settings with no starting units and no resources, which is not the game
+that was played (`game-start.md` 2.1). The loader refuses them as malformed, so the soak and the
+corpus listing count them as refused for that reason, not as started, and the audit does not count
+them. #3686 stays as a witness of how the game reads such a file: its capture,
+`corpus-audit/c3686`, is loaded with `LoadOptions::ACCEPT_MALFORMED` and plays as Use Map
+Settings (`map-settings.md`), as `notemplate-sb-zero` does.

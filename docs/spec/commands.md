@@ -222,7 +222,7 @@ players:
 | 0x0f | Game speed | 2 | `recv_game_speed` | no | index ≥ 7 ignored; ignored in multiplayer |
 | 0x10 | Pause | 1 | `recv_pause_game` | no | 1.3; spends a pause credit in the game struct |
 | 0x11 | Resume | 1 | `recv_resume_game` | no | 1.3 |
-| 0x12 | Cheat | 5 | `recv_cheat` | no | ignored in multiplayer (4.12) |
+| 0x12 | Cheat | 5 | `recv_cheat` | no | ignored unless the template allows cheats, and in multiplayer (4.12) |
 | 0x13 | Hotkey | 3 | `recv_hotkey` | yes | 3.5 |
 | 0x14 | Right click | 10 | `recv_right_click` | yes | 4.2 |
 | 0x15 | Targeted order | 11 | `recv_targeted_order` | yes | 4.3 |
@@ -1035,9 +1035,11 @@ Top vs Bottom replay restating the team setup at frames 308, 457 and 1629 (`fs2v
   a replay. Any failure aborts the command.
 - Writes `game + 0xfc + command_user * 4 = mask | 1 << command_user | (old & 0xff00)`.
 
-**Cheat (0x12).** Ignored in multiplayer (`apply_cheat_flags_and_grant_resources` returns at once
-when `is_multiplayer`). Stock playback is not multiplayer, ShieldBattery playback is
-(`live-vs-replay.md` 1, 3.2).
+**Cheat (0x12).** Ignored unless the game template allows cheats (`are_game_template_cheats_enabled`,
+template +0x11 = 1; `game-start.md` 2.1), and then in multiplayer
+(`apply_cheat_flags_and_grant_resources` returns at once when `is_multiplayer`). Stock playback is
+not multiplayer, ShieldBattery playback is (`live-vs-replay.md` 1, 3.2). The flags and the
+resources a cheat grants are not built: the engine marks such a game inexact.
 
 ### 4.13 Leave game (0x57) (summary)
 

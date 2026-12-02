@@ -46,8 +46,7 @@ fn setup() -> GameSetup {
         seed: 1,
         limits: PoolLimits::EXTENDED,
         source: GameSource::Live,
-        game_type: 2,
-        game_sub_type: 0,
+        template: crate::setup::GameTemplate::melee(2, 0),
         players,
         map: MapSetup {
             width: 64,
@@ -57,14 +56,11 @@ fn setup() -> GameSetup {
             units,
             ..MapSetup::default()
         },
-        num_teams: 0,
-        alliances_allowed: false,
         multiplayer: false,
         shared_control: None,
         dispatch: crate::setup::Dispatch::Stock,
         logic: crate::setup::LogicVersion::default(),
         rules_overrides: None,
-        starting_minerals: 50,
         ums: None,
     }
 }

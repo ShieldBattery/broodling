@@ -15,6 +15,11 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
+/// The refusal stage of a replay the loader finds malformed (`broodling_load::Malformed`): it
+/// cannot hold the game that was played, so it is not counted with the replays the engine cannot
+/// play yet.
+const MALFORMED: &str = "malformed";
+
 /// How one replay went.
 #[derive(Clone, Debug)]
 pub enum Outcome {
@@ -153,6 +158,12 @@ fn play(r: &ReplayFile, index: usize) -> Played {
         };
         let mut loaded = match broodling_load::game_setup_from_replay(&bytes) {
             Ok(l) => l,
+            Err(broodling_load::LoadError::Malformed(m)) => {
+                return Outcome::Refused {
+                    stage: MALFORMED,
+                    why: m.to_string(),
+                };
+            }
             Err(e) => {
                 return Outcome::Refused {
                     stage: "load",
@@ -258,6 +269,9 @@ pub fn report(results: &[Played], wall: f64, workers: usize) -> String {
     let mut by_outcome: BTreeMap<&str, [usize; 2]> = BTreeMap::new();
     for p in results {
         let k = match &p.outcome {
+            Outcome::Refused {
+                stage: MALFORMED, ..
+            } => "refused as malformed",
             Outcome::Refused { .. } => "refused",
             Outcome::Panicked { .. } => "panicked",
             Outcome::Exact => "exact to the end",

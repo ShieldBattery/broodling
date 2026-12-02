@@ -1,7 +1,8 @@
 //! Starting a game (`game-start.md` 2, 3): from a [`GameSetup`] to the state the real game calls
 //! "init", after `init_game` and before the two early object steps.
 //!
-//! Only melee-family games with human players are started. Everything from the reseed on is
+//! Only games the template does not hand to the map's settings, with a victory condition that
+//! loads no trigger file but Melee's, and human players, are started. Everything from the reseed on is
 //! simulated in the game's order, since that order fixes the draws: the cursor marker, the
 //! map's `THG2` and `UNIT` sections (`map.rs`), then each player's starting units, players 7
 //! down to 0.
@@ -19,7 +20,7 @@ use crate::list::Slot;
 use crate::placement::start_footprint;
 use crate::players::Players;
 use crate::ruleset::Ruleset;
-use crate::setup::{GameSetup, player_kind, race};
+use crate::setup::{GameSetup, player_kind, race, starting_units, victory};
 use crate::sprite::sprite_flags;
 use crate::terrain::{MapTiles, Terrain, TerrainError};
 use crate::world::World;
@@ -30,10 +31,15 @@ use std::sync::Arc;
 /// Why a setup cannot be started.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StartError {
-    /// Only Melee (2), Free For All (3), One on One (4), Team Melee (11), Team Free For All (12)
-    /// and Top vs Bottom (15) are started; other game types run other map sections or trigger
-    /// files.
-    GameType(u16),
+    /// The template hands the game to the map's settings (`game_uses_map_settings`), which run
+    /// the map's own sections and triggers.
+    MapSettings,
+    /// A victory condition whose trigger file is not built: Greed (3), Capture the Flag (4),
+    /// Sudden Death (5), Slaughter (6), or an unknown value.
+    VictoryCondition(u8),
+    /// Map default starting units without the map's settings: the map's own units are placed
+    /// (`read_chk_unit_section`), which only the melee filter is built for.
+    MapUnits,
     /// A computer player needs the AI, which does not exist yet.
     ComputerPlayer(u8),
     /// A human slot whose race is not Zerg, Terran or Protoss (random must be resolved first).
@@ -49,7 +55,9 @@ pub enum StartError {
 impl std::fmt::Display for StartError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::GameType(t) => write!(f, "game type {t} is not a melee game"),
+            Self::MapSettings => write!(f, "the game template uses the map's settings"),
+            Self::VictoryCondition(v) => write!(f, "victory condition {v} is not built"),
+            Self::MapUnits => write!(f, "the game template places the map's own units"),
             Self::ComputerPlayer(p) => write!(f, "player {p} is a computer player"),
             Self::Race { player, race } => write!(f, "player {player} has unresolved race {race}"),
             Self::Terrain(e) => write!(f, "map terrain: {e}"),
@@ -60,16 +68,12 @@ impl std::fmt::Display for StartError {
 
 impl std::error::Error for StartError {}
 
-/// The game types a replay plays as melee: Melee, Free For All, One on One, Top vs Bottom (melee
-/// with team alliances and shared vision, `reset_trigger_alliance_matrix`), and the shared
-/// control types, Team Melee and Team Free For All. Shared control (`is_team_game`,
-///the binary's name for it) needs `is_multiplayer`, which stock playback does not
-/// set, so there such a replay starts one base per human slot and plays every slot as its own
-/// player (`game-start.md` 3.1 step 5); ShieldBattery playback starts one base per team.
-const MELEE_TYPES: [u16; 6] = [2, 3, 4, TEAM_MELEE, TEAM_FREE_FOR_ALL, TOP_VS_BOTTOM];
-const TEAM_MELEE: u16 = 0x0b;
-const TEAM_FREE_FOR_ALL: u16 = 0x0c;
-/// `is_top_vs_bottom_game`: the template's game type is 0x0F.
+/// `is_top_vs_bottom_game`: the template's game type is 0x0F. Top vs Bottom is
+/// melee with team alliances and shared vision (`reset_trigger_alliance_matrix`). Shared control
+/// (`is_team_game`, the binary's name for it) needs `is_multiplayer`, which stock
+/// playback does not set, so there such a replay starts one base per human slot and plays every
+/// slot as its own player (`game-start.md` 3.1 step 5); ShieldBattery playback starts one base
+/// per team.
 const TOP_VS_BOTTOM: u16 = 0x0f;
 /// The move-order cursor marker, the first sprite a game creates.
 const CURSOR_MARKER: SpriteId = SpriteId(0x13e);
@@ -80,16 +84,32 @@ impl Game {
     /// Run `game-start.md` 2 from the reseed through map initialisation and the starting units,
     /// ending where the real game's "init" state is taken.
     pub fn start(setup: &GameSetup) -> Result<Self, StartError> {
-        // A game that uses map settings runs whatever its type; any other type must be melee.
-        if setup.ums.is_none() && !MELEE_TYPES.contains(&setup.game_type) {
-            return Err(StartError::GameType(setup.game_type));
-        }
-        if let Some(e) = setup
-            .ums
-            .as_ref()
-            .and_then(|u| ums::refusal(u, setup.multiplayer))
-        {
-            return Err(e);
+        let template = &setup.template;
+        // A game that uses map settings runs whatever its type, from the map's own settings.
+        match &setup.ums {
+            Some(u) => {
+                if let Some(e) = ums::refusal(u, setup.multiplayer) {
+                    return Err(e);
+                }
+            }
+            None if template.uses_map_settings() => return Err(StartError::MapSettings),
+            None => {
+                // `initialize_game_victory_triggers`: Melee and One on One load
+                // `Melee.trg`; map default and High Score load nothing.
+                let v = template.victory_condition;
+                if !matches!(
+                    v,
+                    victory::MAP_DEFAULT
+                        | victory::MELEE
+                        | victory::HIGH_SCORE
+                        | victory::ONE_ON_ONE
+                ) {
+                    return Err(StartError::VictoryCondition(v));
+                }
+                if template.starting_units == starting_units::MAP_DEFAULT {
+                    return Err(StartError::MapUnits);
+                }
+            }
         }
         for (i, p) in setup.players.iter().enumerate().take(8) {
             if p.kind == player_kind::COMPUTER || p.kind == player_kind::COMPUTER_CONTROLLED {
@@ -113,12 +133,12 @@ impl Game {
             brood_war: true,
         });
         g.ruleset = Ruleset::resolve(setup.source);
-        g.alliances_allowed = setup.alliances_allowed;
+        g.alliances_allowed = template.alliances_allowed();
         g.searcher = Some(Box::new(crate::path::Searcher::new(&terrain)));
         g.world = World::new(Arc::new(terrain));
         // Map load flags the pylon refresh (`game-start.md` 3.1).
         g.pylon_refresh = true;
-        g.players = Players::from_setup(&setup.players, setup.starting_minerals);
+        g.players = Players::from_setup(&setup.players, template.starting_minerals());
         g.play = crate::setup::Play::of(setup);
         g.rules_overrides.clone_from(&setup.rules_overrides);
         // `cache_initial_player_types_and_races`: the header's races; a team
@@ -142,7 +162,7 @@ impl Game {
                 // ShieldBattery's team init recomputes the supply maxima (B5).
                 Some(t) => {
                     g.players.supply_max = shared_control::supply_max(
-                        setup.num_teams,
+                        template.num_teams,
                         t.main_players,
                         t.starting_races,
                     );
@@ -156,13 +176,20 @@ impl Game {
             g.apply_ums_player_tables(u);
             g.apply_ums_alliances(u);
         }
-        if setup.game_type == TOP_VS_BOTTOM {
+        if template.game_type == TOP_VS_BOTTOM {
             g.players.ally_forces(&setup.players);
         }
         g.init_game_map(setup);
         match &setup.ums {
             Some(u) => g.distribute_map_triggers(u.triggers.clone()),
-            None => g.initialize_melee_triggers(),
+            None if matches!(
+                template.victory_condition,
+                victory::MELEE | victory::ONE_ON_ONE
+            ) =>
+            {
+                g.initialize_melee_triggers()
+            }
+            None => {}
         }
         Ok(g)
     }
@@ -184,37 +211,50 @@ impl Game {
         // `initialize_starting_units_and_camera`.
         if self.play.shared_control() {
             // `get_team_game_team_count`: Top vs Bottom counts two teams.
-            let teams = if setup.game_type == TOP_VS_BOTTOM {
+            let teams = if setup.template.game_type == TOP_VS_BOTTOM {
                 2
             } else {
-                setup.num_teams
+                setup.template.num_teams
             };
-            self.create_shared_control_starting_units(teams);
+            self.create_shared_control_starting_units(teams, setup.template.starting_units);
         } else {
-            self.create_starting_units(ums.map(|u| u.user_select));
+            let user_select = ums.map(|u| u.user_select);
+            self.create_starting_units(setup.template.starting_units, user_select);
         }
         // `rebuild_ai_pathing_state`: only the resource bytes outlive it in a game without
         // computer players.
         self.rebuild_resource_areas();
     }
 
-    /// `create_starting_units`: players 7 down to 0 whose slot is human. A game
-    /// that uses map settings creates none, except for the slots whose race the user picks.
-    fn create_starting_units(&mut self, user_select: Option<[bool; 8]>) {
+    /// `create_starting_units`: players 7 down to 0 whose slot is human, as the
+    /// template's starting units say: workers, or workers and a centre (with an Overlord for
+    /// Zerg), or for map default nothing. A game that uses map settings gives workers and a
+    /// centre to the slots whose race the user picks.
+    fn create_starting_units(&mut self, template_mode: u8, user_select: Option<[bool; 8]>) {
         for player in (0..8u8).rev() {
             let p = usize::from(player);
             if self.players.kinds[p] != player_kind::HUMAN {
                 continue;
             }
-            if user_select.is_some_and(|u| !u[p]) {
+            let mode = if user_select.is_some_and(|u| u[p]) {
+                starting_units::WORKERS_AND_CENTER
+            } else {
+                template_mode
+            };
+            if !matches!(
+                mode,
+                starting_units::WORKERS | starting_units::WORKERS_AND_CENTER
+            ) {
                 continue;
             }
             let r = self.players.races[p];
-            self.create_starting_main_building(player, r);
-            let start = self.start_locations[p];
-            if r == race::ZERG {
-                self.create_starting_overlord(player);
+            if mode == starting_units::WORKERS_AND_CENTER {
+                self.create_starting_main_building(player, r);
+                if r == race::ZERG {
+                    self.create_starting_overlord(player);
+                }
             }
+            let start = self.start_locations[p];
             let worker = match r {
                 race::ZERG => UnitId(0x29),
                 race::TERRAN => UnitId(0x07),

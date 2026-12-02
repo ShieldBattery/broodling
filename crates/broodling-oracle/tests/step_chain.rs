@@ -83,6 +83,7 @@ const CHAIN_FLOOR: &[(&str, usize)] = &[
     ("mix-f9495", 105),
     ("noexit-f18490", 150),
     ("nostalgia-f7660", 200),
+    ("notemplate-sb-full", 2),
     ("notemplate-sb-zero", 2),
     ("nydus-f27150", 150),
     ("nydus2-f16035", 275),

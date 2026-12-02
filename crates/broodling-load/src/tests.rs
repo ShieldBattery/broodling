@@ -40,8 +40,8 @@ fn report(name: &str, setup: &GameSetup) {
          THG2 {} (sprites {} units {}) UNIT {} in sections {:?}\n  start locations owners {:?} \
          minerals {} geysers {} others {:?}",
         setup.seed,
-        setup.game_type,
-        setup.game_sub_type,
+        setup.template.game_type,
+        setup.template.game_sub_type,
         setup.limits,
         setup.source,
         map.width,
@@ -171,4 +171,21 @@ fn every_replay_loads_or_fails_cleanly() {
 fn malformed_input_is_an_error() {
     assert!(game_setup_from_replay(&[]).is_err());
     assert!(game_setup_from_replay(&[0u8; 1000]).is_err());
+}
+
+#[test]
+fn a_template_no_lobby_makes_is_malformed() {
+    let melee = GameTemplate::melee(2, 0);
+    assert_eq!(malformed(&melee, 2), None);
+    assert_eq!(
+        malformed(&GameTemplate::default(), 2),
+        Some(Malformed::EmptyTemplate)
+    );
+    assert_eq!(
+        malformed(&melee, 4),
+        Some(Malformed::GameTypeMismatch {
+            template: 2,
+            header: 4
+        })
+    );
 }

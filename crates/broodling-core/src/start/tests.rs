@@ -3,7 +3,7 @@
 use super::*;
 use crate::limits::PoolLimits;
 use crate::ruleset::GameSource;
-use crate::setup::{MapSetup, PlayerSetup};
+use crate::setup::{GameTemplate, MapSetup, PlayerSetup};
 use crate::terrain::flags::bit;
 
 pub(crate) fn setup() -> GameSetup {
@@ -18,8 +18,7 @@ pub(crate) fn setup() -> GameSetup {
         seed: 1,
         limits: PoolLimits::EXTENDED,
         source: GameSource::Live,
-        game_type: 2,
-        game_sub_type: 0,
+        template: crate::setup::GameTemplate::melee(2, 0),
         players,
         map: MapSetup {
             width: 64,
@@ -28,14 +27,11 @@ pub(crate) fn setup() -> GameSetup {
             tiles: vec![0; 64 * 64],
             ..MapSetup::default()
         },
-        num_teams: 0,
-        alliances_allowed: false,
         multiplayer: false,
         shared_control: None,
         dispatch: crate::setup::Dispatch::Stock,
         logic: crate::setup::LogicVersion::default(),
         rules_overrides: None,
-        starting_minerals: 50,
         ums: None,
     }
 }
@@ -43,8 +39,17 @@ pub(crate) fn setup() -> GameSetup {
 #[test]
 fn only_human_melee_games_start() {
     let mut s = setup();
-    s.game_type = 10;
-    assert_eq!(Game::start(&s).err(), Some(StartError::GameType(10)));
+    s.template = GameTemplate::default();
+    assert_eq!(Game::start(&s).err(), Some(StartError::MapSettings));
+    let mut s = setup();
+    s.template.victory_condition = victory::SLAUGHTER;
+    assert_eq!(
+        Game::start(&s).err(),
+        Some(StartError::VictoryCondition(victory::SLAUGHTER))
+    );
+    let mut s = setup();
+    s.template.starting_units = starting_units::MAP_DEFAULT;
+    assert_eq!(Game::start(&s).err(), Some(StartError::MapUnits));
     let mut s = setup();
     s.players[1].kind = player_kind::COMPUTER;
     assert_eq!(Game::start(&s).err(), Some(StartError::ComputerPlayer(1)));
@@ -55,14 +60,13 @@ fn only_human_melee_games_start() {
         Some(StartError::Race { player: 0, race: 6 })
     );
     let mut s = setup();
-    s.game_type = 11;
-    s.num_teams = 2;
+    s.template = GameTemplate::melee(11, 2);
     assert!(
         Game::start(&s).is_ok(),
         "a Team Melee replay starts as melee"
     );
     let mut s = setup();
-    s.game_type = 15;
+    s.template = GameTemplate::melee(15, 0);
     assert!(Game::start(&s).is_ok(), "Top vs Bottom starts as melee");
     assert!(Game::start(&setup()).is_ok());
 }
@@ -88,4 +92,25 @@ fn a_building_occupies_its_footprint_until_tracking_ends() {
     g.end_collision_tracking(cc);
     assert!(!g.finder.contains(cc));
     assert!(g.world.flags.iter().all(|f| f & bit::OCCUPIED == 0));
+}
+
+#[test]
+fn the_template_decides_the_starting_units_and_minerals() {
+    // Player 0's Command Centers and SCVs, created whether placed or not, and its minerals.
+    let start = |mode: u8| {
+        let mut s = setup();
+        s.template.starting_units = mode;
+        s.template.mineral_value = 75;
+        s.map.units = vec![crate::setup::MapUnit {
+            x: 320,
+            y: 320,
+            unit_id: 0xd6,
+            ..Default::default()
+        }];
+        let g = Game::start(&s).expect("starts");
+        let all = &g.players.all.by_type;
+        (all[0x6a][0], all[7][0], g.players.minerals[0])
+    };
+    assert_eq!(start(starting_units::WORKERS_AND_CENTER), (1, 4, 75));
+    assert_eq!(start(starting_units::WORKERS), (0, 4, 75));
 }

@@ -4,7 +4,7 @@
 use crate::game::{Game, Inexact};
 use crate::placement::overlord_position;
 use crate::players::PLAYERS;
-use crate::setup::{player_kind, race};
+use crate::setup::{player_kind, race, starting_units};
 use broodling_rules::UnitId;
 
 /// `get_team_game_players_per_team`: the lobby slots of each team, by the
@@ -50,8 +50,9 @@ impl Game {
     /// `create_team_game_starting_units`: teams ascending, each with a human
     /// (or a computer) gets, at its main player's start location, the main building of its
     /// first lobby slot's race (with an Overlord for Zerg) and four workers whose races cycle
-    /// over the team's lobby slots.
-    pub(super) fn create_shared_control_starting_units(&mut self, teams: u8) {
+    /// over the team's lobby slots. The template's starting units decide as in a melee start:
+    /// workers only leave out the building and the Overlord, map default leaves out everything.
+    pub(super) fn create_shared_control_starting_units(&mut self, teams: u8, mode: u8) {
         let per_team = players_per_team(teams);
         if per_team == 0 {
             self.mark_inexact(Inexact::Unsupported("an illegal team count"));
@@ -73,9 +74,17 @@ impl Game {
             }
             let first = per_team * usize::from(team - 1);
             let main_race = races[first];
-            self.create_starting_main_building(player, main_race);
-            if main_race == race::ZERG {
-                self.create_starting_overlord(player);
+            if mode == starting_units::WORKERS_AND_CENTER {
+                self.create_starting_main_building(player, main_race);
+                if main_race == race::ZERG {
+                    self.create_starting_overlord(player);
+                }
+            }
+            if !matches!(
+                mode,
+                starting_units::WORKERS | starting_units::WORKERS_AND_CENTER
+            ) {
+                continue;
             }
             let start = self.start_location(player);
             for i in 0..4 {

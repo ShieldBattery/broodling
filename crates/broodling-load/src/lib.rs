@@ -14,7 +14,7 @@ use broodling_core::command::FrameCommands;
 use broodling_core::limits::PoolLimits;
 use broodling_core::ruleset::{GameSource, ReplayVersion};
 use broodling_core::setup::{
-    Dispatch, GameSetup, LogicVersion, PLAYER_SLOTS, PlayerSetup, SharedControl,
+    Dispatch, GameSetup, GameTemplate, LogicVersion, PLAYER_SLOTS, PlayerSetup, SharedControl,
 };
 use broodrep::{BroodrepError, GameType, Replay, ReplaySection};
 
@@ -52,6 +52,45 @@ pub enum LoadError {
     Refused(&'static str),
     #[error("commands: {0}")]
     Commands(#[from] CommandError),
+    #[error("malformed replay: {0}")]
+    Malformed(Malformed),
+}
+
+/// A replay the game would play, but which cannot hold the game that was played
+/// (`docs/spec/game-start.md` 2.1). The game validates none of this: it plays whatever header it
+/// is given. Loading such a replay is an error unless the caller opts in with
+/// [`LoadOptions::accept_malformed`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum Malformed {
+    /// The header's game template has game type 0, which no lobby makes. The game plays an
+    /// all-zero template as Use Map Settings, with no starting units and no resources.
+    #[error(
+        "the header's game template is empty (game type 0), so the replay does not hold the game \
+         that was played; a ShieldBattery bug wrote such files"
+    )]
+    EmptyTemplate,
+    /// The template's game type is not the header's own game type (0x3C), which a lobby writes
+    /// from the same template.
+    #[error(
+        "the header's game template is for game type {template} but the header names game type \
+         {header}, so the replay does not hold the game that was played"
+    )]
+    GameTypeMismatch { template: u16, header: u16 },
+}
+
+/// How a replay is read.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LoadOptions {
+    /// Load a [`Malformed`] replay anyway, as the real game would play it: for studying the
+    /// file, or for comparing the engine with the game on it.
+    pub accept_malformed: bool,
+}
+
+impl LoadOptions {
+    /// Every replay the real game would play, malformed or not.
+    pub const ACCEPT_MALFORMED: Self = Self {
+        accept_malformed: true,
+    };
 }
 
 /// A replay turned into a game's input, with the replay kept for its commands.
@@ -108,8 +147,16 @@ pub fn decode_replay_commands(
     }
 }
 
-/// Reads a replay's header, version sections and embedded map.
+/// Reads a replay's header, version sections and embedded map, refusing a [`Malformed`] one.
 pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
+    game_setup_from_replay_with(bytes, LoadOptions::default())
+}
+
+/// [`game_setup_from_replay`] with options.
+pub fn game_setup_from_replay_with(
+    bytes: &[u8],
+    options: LoadOptions,
+) -> Result<LoadedReplay, LoadError> {
     let mut replay = Replay::new(Cursor::new(bytes.to_vec()))?;
 
     // The header's record index is the player slot and the start location index
@@ -137,22 +184,21 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
         }
     }
     let seed = replay.header.start_time;
-    let game_type = raw_game_type(replay.game_type());
-    let game_sub_type = replay.game_sub_type();
+    let header_game_type = raw_game_type(replay.game_type());
     let frames = replay.frames();
     let header = replay
         .read_raw_section(ReplaySection::Header)?
         .unwrap_or_default();
-    let num_teams = *header
-        .get(HEADER_NUM_TEAMS)
+    let template = header
+        .get(HEADER_TEMPLATE..HEADER_TEMPLATE + GameTemplate::SIZE)
+        .and_then(|b| b.try_into().ok())
+        .map(GameTemplate::from_bytes)
         .ok_or(LoadError::BadReplaySection("header"))?;
-    let byte = |at: usize| {
-        header
-            .get(at)
-            .copied()
-            .ok_or(LoadError::BadReplaySection("header"))
-    };
-    let alliances_allowed = byte(HEADER_ALLIES_ENABLED)? == 1 && byte(HEADER_TOURNAMENT_MODE)? == 0;
+    if let Some(m) = malformed(&template, header_game_type)
+        && !options.accept_malformed
+    {
+        return Err(LoadError::Malformed(m));
+    }
 
     // `broodrep`'s own fallback for a missing `LMTS` disagrees with the game's legacy table.
     let limits = match unwrapped_section(&mut replay, ReplaySection::Limits, "LMTS")? {
@@ -196,12 +242,7 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
         .read_raw_section(ReplaySection::MapData)?
         .ok_or(LoadError::NoMap)?;
     let map = read_map(&chk)?;
-    // `game_uses_map_settings`: victory condition, starting units and tournament
-    // mode all 0 in the template.
-    let uses_map_settings = byte(HEADER_VICTORY_CONDITION)? == 0
-        && byte(HEADER_STARTING_UNITS)? == 0
-        && byte(HEADER_TOURNAMENT_MODE)? == 0;
-    let (ums, rules_overrides) = if uses_map_settings {
+    let (ums, rules_overrides) = if template.uses_map_settings() {
         let parsed = broodmap::Chk::from_bytes(chk.to_vec(), None)?;
         let (mut ums, overrides) = ums::read_ums(&parsed, &chk)?;
         // A replay's user-select slots are the ones its lobby recorded, not the map's `SIDE`:
@@ -221,12 +262,9 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
             seed,
             limits,
             source: GameSource::Replay(version),
-            game_type,
-            game_sub_type,
+            template,
             players,
             map,
-            num_teams,
-            alliances_allowed,
             multiplayer: shieldbattery.is_some(),
             shared_control: shieldbattery.and_then(|s| s.shared_control),
             dispatch: if shieldbattery.is_some() {
@@ -236,11 +274,6 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
             },
             logic: shieldbattery.map(|s| s.logic).unwrap_or_default(),
             rules_overrides,
-            starting_minerals: if byte(HEADER_RESOURCE_TYPE)? == 1 {
-                word(&header, HEADER_RESOURCE_VALUE).ok_or(LoadError::BadReplaySection("header"))?
-            } else {
-                0
-            },
             ums,
         },
         frames,
@@ -298,22 +331,25 @@ fn shieldbattery_playback(
 }
 
 /// The header holds the game template from 0x81 (`restore_game_data_from_replay_header`
-/// copies it back): game type u16 at +0, sub type u16 at +2,..., team count u8 at
-/// +0x10. The game type at 0x81 equals the one at 0x3C in every capture.
-const HEADER_NUM_TEAMS: usize = 0x91;
-/// The template's victory condition (+8) and starting units (+0xC).
-const HEADER_VICTORY_CONDITION: usize = 0x89;
-const HEADER_STARTING_UNITS: usize = 0x8d;
-/// The template's resource type (+9: 1 sets every player's minerals to the resource value) and
-/// resource value (+0x17, u32).
-const HEADER_RESOURCE_TYPE: usize = 0x8a;
-const HEADER_RESOURCE_VALUE: usize = 0x98;
-/// The template's `allies_enabled` (+0xF, 1 = allowed) and `tournament_mode` (+0x12).
-const HEADER_ALLIES_ENABLED: usize = 0x90;
-const HEADER_TOURNAMENT_MODE: usize = 0x93;
+/// copies it back).
+const HEADER_TEMPLATE: usize = 0x81;
 /// `replay_ums_user_select_slots` (header +0x271, 8 bytes), which the lobby's
 /// `load_ums_user_select_slots` records for the replay.
 const HEADER_USER_SELECT: usize = 0x271;
+
+/// Why a template cannot be the one a game was played with, if it cannot.
+fn malformed(template: &GameTemplate, header_game_type: u16) -> Option<Malformed> {
+    if template.game_type == 0 {
+        Some(Malformed::EmptyTemplate)
+    } else if template.game_type != header_game_type {
+        Some(Malformed::GameTypeMismatch {
+            template: template.game_type,
+            header: header_game_type,
+        })
+    } else {
+        None
+    }
+}
 
 /// The little-endian u32 at `at`, if the payload reaches that far.
 fn word(payload: &[u8], at: usize) -> Option<u32> {

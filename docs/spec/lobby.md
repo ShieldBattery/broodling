@@ -185,7 +185,9 @@ The resulting colours go to `rgb_colors`, which the replay's `CCLR` section reco
 
 ### 4.4 Assign slots
 
-Exactly one of three branches.
+Exactly one of three branches. `finalize_new_game_players` chooses between the
+first and the last by `game_uses_map_settings`, a test of the game template's victory
+condition, starting units and tournament mode (`game-start.md` 2.1), not by the game type.
 
 **Melee family and other games without map settings or teams**:
 `randomize_players_across_starting_slots` with every slot 0 to 7 eligible. It does
@@ -240,7 +242,7 @@ capture records 1, 0, 0, 1 for slots 0 to 3.
 
 Then, as for every game type, the start order (4.5).
 
-**Use Map Settings**: for each force 1 to 4 that the map marks as random start location, slots
+**Use Map Settings** (a template that uses the map's settings): for each force 1 to 4 that the map marks as random start location, slots
 that let the user pick a race and slots with a fixed race are shuffled separately (two calls of
 the melee function with those slots eligible), so a player never moves between the two classes.
 Not read further.
@@ -257,8 +259,7 @@ draws. The result is the u32 array at game +0x12C, which `capture_replay_header_
 ## 5. What a replay records
 
 - The header (0x279 bytes), captured after game initialisation: the `0x48` command (seed at
-  0x08), the game template from 0x81 (`use_fixed_position` 0x8E, team count 0x91, tournament
-  mode 0x93), twelve player records of 0x24 bytes from 0xA1 (id, storm id, type, race, force,
+  0x08), the game template from 0x81 (every field in `game-start.md` 2.1), twelve player records of 0x24 bytes from 0xA1 (id, storm id, type, race, force,
   name), and the start order at 0x251. The race byte is copied as is (`copy_replay_players`):
 an empty slot can hold 7 (Pole Star: slots 1 and 2), which broodrep's `Race`
   enum reads as Random (6), so the loader reads the raw byte.

@@ -27,7 +27,9 @@ The game type is never tested: a type 10 game with those bytes set would be a me
 a game whose header template is all zero uses map settings whatever its type. Six
 ShieldBattery replays of the corpus have such a template; the capture of one
 (`notemplate-sb-zero`) shows the game playing it with map settings: no starting units, no
-starting minerals, and the map's triggers in place of melee's.
+starting minerals, and the map's triggers in place of melee's. Such a replay does not hold the
+game that was played, so the loader refuses it as malformed unless its caller opts in
+(`game-start.md` 2.1).
 
 Starting minerals are the template's resource value (u32 at header 0x98) when its resource type
 (0x8A) is 1, and 0 otherwise; melee replays give 50 through the same rule.

@@ -30,7 +30,7 @@ impl Game {
             brood_war: true,
         });
         g.ruleset = Ruleset::resolve(setup.source);
-        g.alliances_allowed = setup.alliances_allowed;
+        g.alliances_allowed = setup.template.alliances_allowed();
         g.play = crate::setup::Play::of(setup);
         g.rules_overrides.clone_from(&setup.rules_overrides);
         g.shared_control = state.shared_control;

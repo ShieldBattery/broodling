@@ -83,6 +83,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("mix-long", 520),
     ("noexit-f18490", 151),
     ("nostalgia-f7660", 201),
+    ("notemplate-sb-full", 10),
     ("notemplate-sb-zero", 3),
     ("nydus-f27150", 151),
     ("nydus2-f16035", 278),

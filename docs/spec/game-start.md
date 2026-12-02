@@ -41,13 +41,86 @@ has no static caller and `init_game` is reached through obfuscated code, so its
    place relative to `init_game_map` was not read. The captures settle it for a replay: the draws
    from the replay seed to the `init` state are exactly those of map initialisation (section 3.2),
    so nothing between the reseed and `THG2` draws.
-6. Starting resources, hotkeys and the alliance matrix are reset; trigger runtime and the lurker
-   hit ring are initialised. These do not draw *(inferred)*.
+6. Starting resources (from the game template, 2.1), hotkeys and the alliance matrix are reset;
+   trigger runtime and the lurker hit ring are initialised. These do not draw *(inferred)*.
 7. **Map initialisation** (`init_game_map`), section 3.
-8. Melee victory triggers are loaded, and AI is started for computer players.
+8. The victory condition's triggers are loaded (2.1), and AI is started for computer players.
 9. The RNG is disabled.
 10. **The vision countdown is set to 1**, then **two object steps run** (section 4).
 11. The frame loop begins.
+
+### 2.1 The game template
+
+The game type and its settings reach the simulation only through the **game template**
+(`GameTemplate`, 32 bytes, packed) in the game data at +0x6D. A replay's header holds it from 0x81,
+and `restore_game_data_from_replay_header` copies it back. The header's own game
+type at 0x3C (game data +0x28) is read by no simulation code: its readers are the UI, the lobby,
+the replay browser, saving and player colours. `game_loop` backfills it from the template when it
+is 0, only while recording (skips this in playback).
+
+| Header | Template | Field | Read by the simulation |
+|---|---|---|---|
+| 0x81 | +0 | game type (u16) | `is_top_vs_bottom_game` (0x0F) for the alliance matrix and the start; the shared control command remap |
+| 0x83 | +2 | sub type (u16) | no |
+| 0x85 | +4 | sub type display and label (u16 each) | as one u32, the Greed and Slaughter targets |
+| 0x89 | +8 | victory condition | the trigger file, `game_uses_map_settings` |
+| 0x8A | +9 | resource type | starting resources |
+| 0x8B | +0xA | standard unit stats | no |
+| 0x8C | +0xB | fog of war | no |
+| 0x8D | +0xC | starting units | `create_starting_units`, the team version, the `UNIT` filter, `game_uses_map_settings` |
+| 0x8E | +0xD | fixed positions | the live start-slot shuffle (`lobby.md` 4); a replay skips it |
+| 0x8F | +0xE | player types allowed | whether melee AI starts for computers |
+| 0x90 | +0xF | allies allowed | `alliances_allowed` |
+| 0x91 | +0x10 | team count | `is_team_game` with `is_multiplayer` (3.1 step 5) |
+| 0x92 | +0x11 | cheats allowed | `recv_cheat` |
+| 0x93 | +0x12 | tournament mode | `alliances_allowed`, `game_uses_map_settings` |
+| 0x94 | +0x13 | victory value (u32) | no |
+| 0x98 | +0x17 | mineral value (u32) | starting minerals |
+| 0x9C | +0x1B | gas value (u32) | no |
+
+The values, from the database's enums:
+
+- **Victory condition:** 0 map default, 1 melee, 2 high score, 3 resources (Greed), 4 capture the
+  flag, 5 sudden death, 6 slaughter, 7 one on one. `initialize_game_victory_triggers`
+   loads `Melee.trg` for 1 and 7, `SuddenDeath.trg` for 5, Greed's for 3 and
+  Slaughter's for 6 by the u32 at +4, capture the flag's beacons and `CTF.trg` for 4, and nothing
+  for 0 and 2.
+- **Resource type:** 0 map default, 1 fixed value, 2 to 5 low, medium, high and income.
+  `initialize_player_starting_resources` gives all twelve players
+  `mineral_value` as minerals and cumulative minerals for a fixed value, and 0 for anything else.
+  Gas always starts at 0: `gas_value` is never read.
+- **Starting units:** 0 map default, 1 workers only, 2 workers and a centre (3.1 step 5).
+- **`game_uses_map_settings`**: victory condition 0, starting units 0 and tournament
+  mode 0. Such a game is Use Map Settings whatever its game type: `UNIT` places every eligible
+  unit of the map, `THG2` places every unit doodad, the map's rules sections, `MASK`, `MRGN`,
+  `UPRP` and `TRIG` are read (`map-init.md` 3.5), and the map's forces set the alliances.
+
+**Engine.** `GameTemplate` in the setup holds every field. A game that uses the map's settings
+starts from the map's sections, which the loader reads into the setup (`map-settings.md`). Without
+them, a victory condition other than 0, 1, 2 or 7 and map default starting units are refused at
+start (`StartError`): they wait for the other trigger files and for the unfiltered `UNIT` pass.
+
+**A malformed template.** The game validates nothing in the header but the `is_replay` byte, the
+compressed blocks' sizes and checksums, the engine byte against the expansion, and the map
+(`load_replay_file_contents`; a failed block reports `maperrorINVALID`, or
+`maperrorHIGHERVERSION` once the engine byte is set). It plays whatever template it is given.
+Some ShieldBattery builds wrote replays with an all-zero template, and without the seed the game
+was played with: the game plays such a file as Use Map Settings with no starting units and no
+resources, which is not the game that was played. The loader therefore refuses a template that no
+lobby can make, unless its caller opts in (`LoadOptions::accept_malformed`) to get the game's own
+reading:
+
+- game type 0 (`Malformed::EmptyTemplate`);
+- a game type other than the header's at 0x3C (`Malformed::GameTypeMismatch`), which a lobby
+  writes from the same template.
+
+Of the 5119 replays of the corpus `broodrep` reads, six have an all-zero template, all
+ShieldBattery games whose header says Melee at 0x3C, and none has a template whose game type
+disagrees with 0x3C. Every other template has melee or one-on-one victory, a fixed 50 minerals
+and workers and a centre, or is Use Map Settings (game types 10, 16 and 20); all of them allow
+cheats, and four Top vs Bottom games are tournaments. Witnessed: `notemplate-sb-zero`
+(`map-settings.md`) and `corpus-audit/c3686`, two-player melee games with an all-zero template,
+which start in the real game with only player 11's units and every player's minerals 0.
 
 ## 3. Map initialisation
 
@@ -57,8 +130,8 @@ has no static caller and `init_game` is reached through obfuscated code, so its
    (`vision.md` 1.10).
 2. Pools are initialised: images, sprites, lone and fog sprites, flingies, bullets, orders, then
    units. See the kernel spec for the free lists this produces.
-3. **Map sections are processed in a fixed order set by the game, not by the file.** For a melee
-   game (`map-init.md` has each step in full):
+3. **Map sections are processed in a fixed order set by the game, not by the file.** For a game
+   that does not use the map's settings (2.1; `map-init.md` has each step in full):
    1. Strings.
    2. Tiles (`MTXM`). The tile flags and the pathing regions are built inside this step, before
       any doodad or unit exists.
@@ -69,21 +142,24 @@ has no static caller and `init_game` is reached through obfuscated code, so its
       (0, 0) for player 0, and hides it (flag 0x20, visibility 0; `map-init.md` 3.2). It heads the
       lone sprite list in real `init` dumps, with every doodad inserted after it (`sprites.md`
       7.1). Its Init makes no draw.
-   4. Units (`UNIT`) in file order. In melee only player 11's mineral fields, geysers and
-      critters are created; every other entry is skipped with no draw, and start location
+   4. Units (`UNIT`) in file order. Unless the template's starting units are map default, only
+      player 11's mineral fields, geysers and critters are created; every other entry is skipped with no draw, and start location
       entries only fill the start location table. Each created unit has its properties applied.
       Afterwards nydus canals and add-ons are paired, visibility is updated for every active
       unit, and the pylon refresh is flagged.
    5. Colours, in newer map versions. No simulation effect.
 4. Tile and foliage state is rebuilt.
-5. **Starting units** (`create_starting_units`), for players **7 down to 0**. Each
-   player gets, in order:
+5. **Starting units** (`create_starting_units`), for players **7 down to 0** whose
+   slot is human or computer, by the template's starting units (2.1). With workers and a centre
+   (2) each player gets, in order:
    1. The main building: any unit in its footprint is killed, the building is created and
       finished, its creep is set up, and a starting larva is attempted twice.
    2. An overlord, if the player is Zerg.
    3. Four workers.
 
-   A workers-only game creates just the four workers. **Shared control games** use another function:
+   Workers only (1) creates just the four workers; map default (0) creates nothing, except, in a
+   game that uses the map's settings, workers and a centre for a slot the map lets its player
+   choose the race of (`is_ums_user_select_slot`). **Shared control games** use another function:
    `initialize_starting_units_and_camera` calls `create_team_game_starting_units`
     when `is_team_game` (the binary's name for a shared control game)
    holds, else `create_starting_units`. `is_team_game` is `is_multiplayer` (byte (unnamed))
@@ -110,10 +186,9 @@ Melee.trg goes to every active slot (`next_active_player_id` walks
    player and 0 for everyone else. A teammate's commands run as the main player
    (`process_received_game_commands`) but select into the teammate's own selection;
    only main players get triggers and are counted, and a leave eliminates the team only when no
-   connected human remains on it. A replay carries the whole game template in its header
-   (`restore_game_data_from_replay_header` copies it back), from 0x81: game type
-   `u16` at +0, sub type at +2, team count `u8` at +0x10 (header 0x91), mineral value at +0x17
-   (header 0x98, 50 in every capture so far).
+   connected human remains on it. The team function reads the template's starting units as the
+   melee one does: the building and the Overlord need workers and a centre, the workers need
+   either.
 6. AI pathing state is rebuilt. No draws.
 
 A replay reads the map from the copy stored inside it. A live game reads the map file. Both go

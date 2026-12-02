@@ -110,7 +110,11 @@ impl Capture {
     /// The replay's setup and its commands.
     pub fn load(&self) -> (GameSetup, Vec<broodling_core::command::FrameCommands>) {
         let bytes = std::fs::read(&self.replay).expect("replay reads");
-        let mut loaded = broodling_load::game_setup_from_replay(&bytes).expect("replay loads");
+        let mut loaded = broodling_load::game_setup_from_replay_with(
+            &bytes,
+            broodling_load::LoadOptions::ACCEPT_MALFORMED,
+        )
+        .expect("replay loads");
         let commands = loaded.commands().expect("commands decode");
         (self.mode.apply(loaded.setup), commands)
     }

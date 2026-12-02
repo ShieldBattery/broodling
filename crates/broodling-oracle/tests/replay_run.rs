@@ -217,7 +217,11 @@ fn run(cap: &Capture, log: &mut String) -> Option<Outcome> {
         .ok()
         .and_then(|s| s.parse().ok());
     let bytes = std::fs::read(&cap.replay).expect("replay reads");
-    let mut loaded = broodling_load::game_setup_from_replay(&bytes).expect("replay loads");
+    let mut loaded = broodling_load::game_setup_from_replay_with(
+        &bytes,
+        broodling_load::LoadOptions::ACCEPT_MALFORMED,
+    )
+    .expect("replay loads");
     let batches = loaded.commands().expect("commands decode");
     let setup = cap.mode.apply(loaded.setup);
     let mut game = match Game::start(&setup) {
