@@ -214,16 +214,21 @@ the Yamato Gun across the map at a Missile Turret (`scn-ai-spells-t2`); Disrupti
 Marine shooting the Corsair's side, Feedback on a full Vessel (`scn-ai-spells-p2`); Plague,
 Parasite (mask 4), Spawn Broodlings with the queued Move and the Broodlings' military AI, and
 Dark Swarm by a burrowed Defiler, unburrowing through the order preamble (`scn-ai-spells-z`).
-The fixes they found are outside this file: the hallucination's and Broodlings' AI (5,
-`add_broodling_ai`) and the generic requirement 0xFF11 passing a burrowed unit with AI
-(`production.md`).
+EMP Shockwave chosen at a Zealot and refused by `spell_order_is_invalid` every turn, the Matrix
+behind it never reached (`scn-ai-spells-v`); EMP on an Archon, then Defensive Matrix on a Goliath
+at half hit points attacking a turret (`scn-ai-spells-v2`); Ensnare by a Use Map Settings
+(campaign) computer's Queen short of Spawn Broodlings' energy, on Hydralisks walking past to
+attack (`scn-ai-spells-q`); Mind Control of a human Medic, which `give_ai` caches, and that
+Medic's map-wide Restoration of a parasited Zealot (`scn-ai-spells-mc`); Maelstrom at full energy
+with no Mind Control target (`scn-ai-spells-m`); Stasis Field (`scn-ai-spells-s`); Recall of a
+shieldless Reaver attacking a Command Center, by an Arbiter in a safe region
+(`scn-ai-spells-r`). The fixes they found are outside this file: the hallucination's and
+Broodlings' AI (5, `add_broodling_ai`), the generic requirement 0xFF11 passing a burrowed unit
+with AI (`production.md`), and `spell_order_is_invalid`'s branch for a caster with AI (5,
+`spells.md` 1.4).
 
-Built from the reading, reporting until witnessed: "an AI casting <spell>" for EMP Shockwave,
-Defensive Matrix, Ensnare, Mind Control, Maelstrom, Stasis Field and Recall, reported once the
-spell's requirements pass (before its search, so a wrong search cannot go unreported);
-"an AI Medic restoring across the map" (the cached Medic's fallback search, not reacting).
-A scenario that would show them: a Vessel among shielded enemies and a hurt friend with a target;
-a melee Queen at full energy with no Parasite target; a Dark Archon with 250 energy; an Arbiter
-over a fight and one in a safe region with a shieldless Carrier; a Medic trained by the AI.
+Not witnessed, without a mark: the Medic's fallback on a maelstromed unit (the same search as
+the parasited one), the Queen's campaign draw for Parasite, and the Arbiter's Recall of a
+Carrier.
 
 Not built: "an AI casting Nuclear Strike" (2.1).

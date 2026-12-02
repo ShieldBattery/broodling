@@ -121,15 +121,14 @@ impl Game {
             GHOST => self.ai_ghost_cast(u, react),
             SCIENCE_VESSEL => self.ai_vessel_cast(u, react),
             BATTLECRUISER => {
-                self.ai_ready(u, YAMATO, None)
+                self.ai_ready(u, YAMATO)
                     && self.ai_last_cast(u, YAMATO, |g| g.ai_yamato_target(u, react))
             }
             MEDIC => self.ai_medic_cast(u, react),
             QUEEN => self.ai_queen_cast(u, react),
             DEFILER => self.ai_defiler_cast(u, react),
             CORSAIR => {
-                self.ai_ready(u, WEB, None)
-                    && self.ai_last_cast(u, WEB, |g| g.ai_web_target(u, react))
+                self.ai_ready(u, WEB) && self.ai_last_cast(u, WEB, |g| g.ai_web_target(u, react))
             }
             DARK_ARCHON => self.ai_dark_archon_cast(u, react),
             HIGH_TEMPLAR => self.ai_templar_cast(u, react),
@@ -139,7 +138,7 @@ impl Game {
     }
 
     fn ai_ghost_cast(&mut self, u: Slot, react: bool) -> bool {
-        if self.ai_ready(u, LOCKDOWN, None) {
+        if self.ai_ready(u, LOCKDOWN) {
             let t = self.ai_lockdown_target(u, react);
             if let Some(r) = self.ai_try_cast(u, LOCKDOWN.order, t, 1) {
                 return r;
@@ -154,19 +153,19 @@ impl Game {
     }
 
     fn ai_vessel_cast(&mut self, u: Slot, react: bool) -> bool {
-        if self.ai_ready(u, EMP, Some("an AI casting EMP Shockwave")) {
+        if self.ai_ready(u, EMP) {
             let t = self.ai_emp_target(u, react);
             if let Some(r) = self.ai_try_cast(u, EMP.order, t, 1) {
                 return r;
             }
         }
-        if self.ai_ready(u, MATRIX, Some("an AI casting Defensive Matrix")) {
+        if self.ai_ready(u, MATRIX) {
             let t = self.ai_matrix_target(u, react);
             if let Some(r) = self.ai_try_cast(u, MATRIX.order, t, 1) {
                 return r;
             }
         }
-        self.ai_ready(u, IRRADIATE, None)
+        self.ai_ready(u, IRRADIATE)
             && self.ai_last_cast(u, IRRADIATE, |g| g.ai_irradiate_target(u, react))
     }
 
@@ -174,17 +173,13 @@ impl Game {
     /// the cached Medic, the map's nearest parasited or maelstromed one (marked 1 by hand);
     /// then Optical Flare at full energy.
     fn ai_medic_cast(&mut self, u: Slot, react: bool) -> bool {
-        if self.ai_ready(u, RESTORATION, None) {
+        if self.ai_ready(u, RESTORATION) {
             let t = self.ai_restoration_target(u);
             if let Some(r) = self.ai_try_cast(u, RESTORATION.order, t, 1) {
                 return r;
             }
             let p = usize::from(self.units[u].player);
             if self.ai().players[p].free_medic == u && self.units[u].order.0 != RESTORATION.order {
-                if !react {
-                    // Only a trained or given Medic is cached; no capture shows its search.
-                    self.ai_unbuilt("an AI Medic restoring across the map");
-                }
                 let t = self.ai_restoration_fallback(u, react);
                 if t.is_some() && self.units[t].held.ai_spell_flags & 1 == 0 {
                     self.issue_immediate_order_targeting(u, OrderId(RESTORATION.order), t);
@@ -194,7 +189,7 @@ impl Game {
             }
         }
         self.ai_energy_full(u)
-            && self.ai_ready(u, OPTICAL_FLARE, None)
+            && self.ai_ready(u, OPTICAL_FLARE)
             && self.ai_last_cast(u, OPTICAL_FLARE, |g| g.ai_optical_flare_target(u, react))
     }
 
@@ -208,14 +203,14 @@ impl Game {
             self.ai_energy_full(u)
         };
         if parasite_first {
-            if self.ai_ready(u, PARASITE, None) {
+            if self.ai_ready(u, PARASITE) {
                 return self.ai_try_cast_masked(u, PARASITE, 4, |g| g.ai_parasite_target(u, react));
             }
             if campaign {
                 return false;
             }
         }
-        if self.ai_ready(u, BROODLINGS, None) {
+        if self.ai_ready(u, BROODLINGS) {
             let t = self.ai_broodlings_target(u, react);
             let x = &self.units[u];
             if x.order.0 == BROODLINGS.order && x.order_target.unit == t {
@@ -234,31 +229,31 @@ impl Game {
         if !campaign && !self.ai_energy_full(u) {
             return false;
         }
-        self.ai_ready(u, ENSNARE, Some("an AI casting Ensnare"))
+        self.ai_ready(u, ENSNARE)
             && self.ai_last_cast(u, ENSNARE, |g| g.ai_ensnare_target(u, react))
     }
 
     fn ai_defiler_cast(&mut self, u: Slot, react: bool) -> bool {
-        if self.ai_ready(u, PLAGUE, None) {
+        if self.ai_ready(u, PLAGUE) {
             let t = self.ai_plague_target(u, react);
             if let Some(r) = self.ai_try_cast(u, PLAGUE.order, t, 1) {
                 return r;
             }
         }
-        self.ai_ready(u, DARK_SWARM, None)
+        self.ai_ready(u, DARK_SWARM)
             && self.ai_last_cast(u, DARK_SWARM, |g| g.ai_dark_swarm_target(u, react))
     }
 
     /// The Dark Archon: Feedback, Mind Control, then Maelstrom only with the energy for both
     /// Maelstrom and Mind Control (capped at its maximum).
     fn ai_dark_archon_cast(&mut self, u: Slot, react: bool) -> bool {
-        if self.ai_ready(u, FEEDBACK, None) {
+        if self.ai_ready(u, FEEDBACK) {
             let t = self.ai_feedback_target(u, react);
             if let Some(r) = self.ai_try_cast(u, FEEDBACK.order, t, 1) {
                 return r;
             }
         }
-        if self.ai_ready(u, MIND_CONTROL, Some("an AI casting Mind Control")) {
+        if self.ai_ready(u, MIND_CONTROL) {
             let t = self.ai_mind_control_target(u);
             if let Some(r) = self.ai_try_cast(u, MIND_CONTROL.order, t, 1) {
                 return r;
@@ -272,44 +267,37 @@ impl Game {
         {
             return false;
         }
-        self.ai_unbuilt("an AI casting Maelstrom");
         self.ai_last_cast(u, MAELSTROM, |g| g.ai_maelstrom_target(u, react))
     }
 
     fn ai_templar_cast(&mut self, u: Slot, react: bool) -> bool {
-        if self.ai_ready(u, STORM, None) {
+        if self.ai_ready(u, STORM) {
             let t = self.ai_storm_target(u, react);
             if let Some(r) = self.ai_try_cast(u, STORM.order, t, 1) {
                 return r;
             }
         }
         self.ai_energy_full(u)
-            && self.ai_ready(u, HALLUCINATION, None)
+            && self.ai_ready(u, HALLUCINATION)
             && self.ai_last_cast(u, HALLUCINATION, |g| g.ai_hallucination_target(u, react))
     }
 
     fn ai_arbiter_cast(&mut self, u: Slot, react: bool) -> bool {
-        if self.ai_ready(u, STASIS, Some("an AI casting Stasis Field")) {
+        if self.ai_ready(u, STASIS) {
             let t = self.ai_stasis_target(u, react);
             if let Some(r) = self.ai_try_cast(u, STASIS.order, t, 1) {
                 return r;
             }
         }
-        self.ai_ready(u, RECALL, Some("an AI casting Recall"))
-            && self.ai_last_cast(u, RECALL, |g| g.ai_recall_target(u))
+        self.ai_ready(u, RECALL) && self.ai_last_cast(u, RECALL, |g| g.ai_recall_target(u))
     }
 
     /// `ai_spell_use_requirements_met(unit, order, tech)`: the energy of the
-    /// order's tech and `check_tech_use_requirements`. A spell no capture has witnessed marks
-    /// the game inexact with its name once it gets this far.
-    fn ai_ready(&mut self, u: Slot, s: Spell, unwitnessed: Option<&'static str>) -> bool {
+    /// order's tech and `check_tech_use_requirements`.
+    fn ai_ready(&mut self, u: Slot, s: Spell) -> bool {
         let p = self.units[u].player;
-        let ready = !self.lacks_energy(u, self.energy_cost_of(s.order))
-            && self.check_tech_use_requirements(s.tech, p, u);
-        if ready && let Some(mark) = unwitnessed {
-            self.ai_unbuilt(mark);
-        }
-        ready
+        !self.lacks_energy(u, self.energy_cost_of(s.order))
+            && self.check_tech_use_requirements(s.tech, p, u)
     }
 
     /// One link of a chain: false (the whole cast) when the unit already casts the spell at

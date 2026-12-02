@@ -357,6 +357,15 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-spells-p", 297),
     ("scn-ai-spells-p2", 297),
     ("scn-ai-spells-z", 397),
+    // The rest of the casts: EMP refused and cast, Matrix, Ensnare, Mind Control and the cached
+    // Medic's map-wide Restoration, Maelstrom, Stasis Field, Recall.
+    ("scn-ai-spells-v", 297),
+    ("scn-ai-spells-v2", 297),
+    ("scn-ai-spells-q", 297),
+    ("scn-ai-spells-mc", 297),
+    ("scn-ai-spells-m", 297),
+    ("scn-ai-spells-s", 297),
+    ("scn-ai-spells-r", 297),
     // Bunkers and turrets: a Bunker placed (6550), Marines entering it and its upkeep's
     // request (7085 to 7091); bunkered Marines taken for an attack, leaving by their military
     // order (8371); a bunkered unit's hidden Computer AI (9724); a Missile Turret placed (9679);

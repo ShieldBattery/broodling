@@ -50,7 +50,11 @@ The table is updated with each landing.
   game (`aud-4418-f18960`, `corpus-audit/c4418` to its end); Restoration and Optical Flare
   `scn-ai-spells-t`; Lockdown, Irradiate and the Yamato Gun `scn-ai-spells-t2`; Hallucination
   `scn-ai-spells-p`; Disruption Web and Feedback `scn-ai-spells-p2`; Plague, Parasite, Spawn
-  Broodlings (and `add_broodling_ai`) and Dark Swarm `scn-ai-spells-z`.
+  Broodlings (and `add_broodling_ai`) and Dark Swarm `scn-ai-spells-z`; EMP refused by the casting
+  order's own test for a unit with AI `scn-ai-spells-v`; EMP and Defensive Matrix
+  `scn-ai-spells-v2`; Ensnare `scn-ai-spells-q`; Mind Control and the cached Medic's map-wide
+  Restoration `scn-ai-spells-mc`; Maelstrom `scn-ai-spells-m`; Stasis Field `scn-ai-spells-s`;
+  Recall `scn-ai-spells-r`.
 - Bunkers and Missile Turrets (`computer-ai-placement.md` 5): a worker placing either, the
   Bunker's choke refresh and region activation, the upkeep's reassignments and requests, Marines
   and Firebats entering (`unit_ai_military`), leaving by their military order with
@@ -65,9 +69,7 @@ The table is updated with each landing.
 **Built without a dedicated witness**: the Observer request (no corpus game reaches it while
 exact); the Comsat's turn (a spell cast with no case for it: nothing).
 
-**Built, still reporting for want of a witness** (`computer-ai-spells.md` 7): "an AI casting
-<spell>" for EMP Shockwave, Defensive Matrix, Ensnare, Mind Control, Maelstrom, Stasis Field and
-Recall; "an AI Medic restoring across the map". (`computer-ai-attacks.md` 7): "an AI attack
+**Built, still reporting for want of a witness** (`computer-ai-attacks.md` 7): "an AI attack
 region retargeting" (state 9), "an AI attack prepared by air", "a campaign AI's attack region",
 `wait_finishattack`, `quick_attack`. (`computer-ai-placement.md` 5): `build_bunkers`,
 `wait_bunkers`, `build_turrets`, `wait_turrets`, "a campaign AI's bunker upkeep".

@@ -1,0 +1,31 @@
+# A melee Protoss computer's Dark Archon mind-controlling a Medic, which the computer then caches
+# (`give_ai`, computer-ai-spells.md 2.2) and which restores across the map. The computer runs
+# PMCx as in ai-spells-p; its map units are guards. Medieval Man makes every tech usable. Energy
+# is written as a percentage of the maximum.
+# - player 0's Queen parasites the computer's Zealot, out of its sight;
+# - the computer's Dark Archon, at 150 energy (Mind Control's, short of Maelstrom's reserve),
+#   mind-controls player 0's Medic, whose 50 energy is below its health (no Feedback target);
+# - the Medic, now the computer's cached Medic, finds nothing in its 0x400 search and restores
+#   the parasited Zealot found over the map.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 300
+template 2 subtype=1 victory=1 resources=1 units=0 minerals=50000
+player 0 terran
+player 1 protoss computer
+cheats
+unit start0  0xd6 0 1936 432
+unit depot0  0x6d 0 1936 432
+unit start1  0xd6 1 128 80
+unit nexus1  0x9a 1 128 80
+unit pylon1  0x9c 1 240 48
+unit pylon2  0x9c 1 240 112
+unit gate1   0xa0 1 480 112
+grid probe   0x40 1 32 160 32 0 3 1
+unit zealot  0x41 1 300 400
+unit queen   0x2d 0 300 700 energy=100
+unit darchon 0x3f 1 600 400 energy=75
+unit medic   0x22 0 800 400 energy=25
+at 4 0 raw 12 00 10 00 00                # Medieval Man
+at 6 0 select queen
+at 8 0 order 0x78 zealot                  # Parasite

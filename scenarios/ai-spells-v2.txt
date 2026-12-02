@@ -1,0 +1,31 @@
+# A melee Terran computer's Science Vessel casting on AI Guard turns (computer-ai-spells.md): the
+# computer runs TMCx as in ai-spells-t; its map units are guards. Medieval Man makes every tech
+# usable. Energy is written as a percentage of the maximum. The Vessel, at full energy:
+# - EMP Shockwave first, at player 0's Archon (350 shields, at least the 100 a computer's EMP
+#   asks of its target);
+# - on a later turn, the Archon's shields gone, Defensive Matrix on the computer's Goliath at
+#   half hit points, which is attacking player 0's Missile Turret.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 300
+template 2 subtype=1 victory=1 resources=1 units=0 minerals=50000
+player 0 terran
+player 1 terran computer
+cheats
+unit start0  0xd6 0 1936 432
+unit depot0  0x6d 0 1936 432
+unit start1  0xd6 1 128 80
+unit cc1     0x6a 1 128 80
+unit depot1  0x6d 1 240 48
+unit depot2  0x6d 1 240 112
+unit ref1    0x6e 1 352 48 resources=0
+unit rax1    0x6f 1 480 112
+unit rax2    0x6f 1 352 144
+unit depot3  0x6d 1 656 48
+unit acad1   0x70 1 592 144
+grid scv     0x07 1 32 160 32 0 3 1
+unit goliath 0x03 1 300 400 hp=50
+unit turret  0x7c 0 464 400
+unit vessel  0x09 1 800 200 energy=100
+unit archon  0x44 0 1000 330
+at 4 0 raw 12 00 10 00 00                # Medieval Man

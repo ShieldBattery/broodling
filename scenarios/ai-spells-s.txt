@@ -1,0 +1,25 @@
+# Stasis Field cast by a melee Protoss computer's Arbiter on an AI Guard turn
+# (computer-ai-spells.md): the computer runs PMCx as in ai-spells-p; its map units are guards.
+# Medieval Man makes every tech usable. Energy is written as a percentage of the maximum.
+# - the Arbiter at 100 energy (Stasis Field's, short of Recall's 150) puts player 0's four
+#   Hydralisks in stasis as they walk past it to attack the computer's Pylon.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 300
+template 2 subtype=1 victory=1 resources=1 units=0 minerals=50000
+player 0 terran
+player 1 protoss computer
+cheats
+unit start0  0xd6 0 1936 432
+unit depot0  0x6d 0 1936 432
+unit start1  0xd6 1 128 80
+unit nexus1  0x9a 1 128 80
+unit pylon1  0x9c 1 240 48
+unit pylon2  0x9c 1 240 112
+unit gate1   0xa0 1 480 112
+grid probe   0x40 1 32 160 32 0 3 1
+unit arbiter 0x47 1 600 400 energy=50
+grid hydra   0x26 0 900 400 32 32 2 2
+at 4 0 raw 12 00 10 00 00                # Medieval Man
+at 6 0 select hydra1 hydra2 hydra3 hydra4
+at 8 0 order 0x0a pylon2                  # Attack

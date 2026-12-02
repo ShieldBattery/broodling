@@ -1,0 +1,18 @@
+# Ensnare cast by a computer's Queen on an AI Guard turn (computer-ai-spells.md 2.3). By 2.3 a
+# melee Queen reaches Ensnare only when Parasite cannot be used: at full energy a ready Parasite
+# ends the chain, and below it the Ensnare link returns first. A Use Map Settings computer is a campaign AI (flag 0x20): it draws
+# for Parasite, and otherwise goes to Spawn Broodlings and then Ensnare at any energy. The map
+# gives the computer Ensnare. Energy is written as a percentage of the maximum.
+# - the Queen, at 80 energy (Ensnare's 75, short of Spawn Broodlings' 150), ensnares player 0's
+#   four Hydralisks, walking past her to attack the computer's Hatchery.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 300
+player 0 zerg
+player 1 zerg computer
+tech 1 0x11                               # Ensnare
+unit hatch   0x83 1 128 80
+unit queen   0x2d 1 600 330 energy=40
+grid hydra   0x26 0 900 330 32 32 2 2
+at 6 0 select hydra1 hydra2 hydra3 hydra4
+at 8 0 order 0x0a hatch                   # Attack
