@@ -26,7 +26,7 @@ itself refuses the input, so no real replay holds it.
 | Victory condition 3, Greed, and 6, Slaughter | a lobby of those types | Built (`game-start.md` 2.2), witnessed by the scenarios `greed` and `slaughter`. |
 | Greed or Slaughter with a target that names no file | a crafted header only | Stays: the game loads nothing and returns a failure whose use by its caller is unread (`game-start.md` 2.2). |
 | Victory condition 5, Sudden Death | a lobby of that type | Built (`game-start.md` 2.2, `death.md` 1.8), witnessed by the scenario `sudden-death`. |
-| Victory condition 4, Capture the Flag | a lobby of that type | To build. |
+| Victory condition 4, Capture the Flag | a lobby of that type | Built (`game-start.md` 2.2), witnessed by the scenario `ctf-game`; in a shared control game the beacons go to each team's representative player, which is not built and marks the run. |
 | A victory condition above 7 | a crafted header only | The game loads no trigger file, as for High Score (`game-start.md` 2.2); to witness. |
 | Map-default starting units without the map's settings | a crafted header only | To build. |
 | Slot type 5 ("computer controlled") | a crafted header only: a lobby makes such a slot a computer (type 1); in a replay it stays 5 | Stays. Read in part: the slot is not active (no triggers, no starting units, no AI, no beacon) and its units take human idle orders, but its supply, alliances and start location are unread, and no real replay holds one. |

@@ -66,7 +66,7 @@ impl Game {
     /// A remembered search fails at once while the player's `placement_failed` is set, and sets
     /// it when it fails (`set_ai_building_placement_failed`). A Missile Turret
     /// searches a radius of 0x28 whatever is asked.
-    pub(super) fn ai_place_building_near(
+    pub(crate) fn ai_place_building_near(
         &mut self,
         worker: Slot,
         id: UnitId,
@@ -108,10 +108,12 @@ impl Game {
         }
         let mut c = centre;
         let mut corridors = !is_town_hall(id.0);
-        let creep = self.ai().players[usize::from(p)].flags & flag::CREEP != 0;
+        // The creep flag is read for a Creep Colony only.
         let choke = match id.0 {
             BUNKER => self.select_ai_choke_region_needing_defense(p),
-            CREEP_COLONY if !creep => self.select_ai_choke_region_needing_defense(p),
+            CREEP_COLONY if self.ai().players[usize::from(p)].flags & flag::CREEP == 0 => {
+                self.select_ai_choke_region_needing_defense(p)
+            }
             _ => None,
         };
         if choke.is_some() {
@@ -267,8 +269,13 @@ impl Game {
 
     /// `ai_region_neighbors_are_safe(p, r)`: none of the region's neighbours
     /// (less the trailing ones path searches skip) is in state 3, has a target or is flagged
-    /// unsafe. The region itself is not looked at.
+    /// unsafe. The region itself is not looked at. A game with no computer keeps no AI state;
+    /// the game's regions are there, zeroed at map init for every player (`reset_ai_regions`),
+    /// so every neighbour is safe (a capture-the-flag beacon's placement).
     fn ai_region_neighbours_are_safe(&self, regions: &Regions, p: u8, r: u16) -> bool {
+        if self.ai.is_none() {
+            return true;
+        }
         let all = regions.neighbours(r);
         let list = &all[..all.len() - usize::from(regions.ignored_neighbours(r))];
         list.iter().all(|&n| {

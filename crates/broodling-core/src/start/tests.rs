@@ -3,7 +3,7 @@
 use super::*;
 use crate::limits::PoolLimits;
 use crate::ruleset::GameSource;
-use crate::setup::{GameTemplate, MapSetup, PlayerSetup};
+use crate::setup::{GameTemplate, MapSetup, PlayerSetup, victory};
 use crate::terrain::flags::bit;
 
 pub(crate) fn setup() -> GameSetup {

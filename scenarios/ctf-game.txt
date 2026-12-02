@@ -1,0 +1,21 @@
+# A Capture the Flag game (game-start.md 2.2): the template's victory condition 4 gives each
+# player a flag beacon at the start, placed by the computer's building search near its start
+# location, and ctf.trg. The players ally (not for victory) so their workers leave each other be.
+# The flags appear at 600 seconds; player 0's SCV takes player 1's (9786) and delivers it to its
+# own beacon (9905). The next run (9911) finds player 1 commanding no flag past 601 seconds: its
+# units are killed and it is defeated, so its elimination kills rather than gives to player 11;
+# the run after (9942) gives player 0, with no opponents, the victory.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 9950
+template 5 subtype=1 victory=4 resources=1 units=2 minerals=50
+player 0 terran
+player 1 zerg
+unit start0 0xd6 0 288 240
+unit start1 0xd6 1 800 240
+unit scv0   0x07 0 288 300                # a starting SCV, named by where the start puts it
+at 8 0 raw 0e 05 00 40 00                 # player 0 allies player 1 (not for victory)
+at 8 1 raw 0e 05 00 40 00                 # and player 1 player 0, so their workers leave each other be
+at 9620 0 select scv0
+at 9622 0 order 0x06 976 320              # onto player 1's flag
+at 9800 0 order 0x06 464 320              # home with it

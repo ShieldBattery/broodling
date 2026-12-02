@@ -12,6 +12,9 @@ mod shared_control;
 #[cfg(test)]
 pub(crate) mod tests;
 mod ums;
+mod victory_files;
+use victory_files::victory_file;
+pub(crate) use victory_files::victory_program;
 
 use crate::creep::{requires_creep, spreads_creep};
 use crate::game::{Game, GameConfig};
@@ -20,7 +23,7 @@ use crate::list::Slot;
 use crate::placement::start_footprint;
 use crate::players::Players;
 use crate::ruleset::Ruleset;
-use crate::setup::{GameSetup, player_kind, race, starting_units, victory};
+use crate::setup::{GameSetup, player_kind, race, starting_units};
 use crate::sprite::sprite_flags;
 use crate::terrain::{MapTiles, Terrain, TerrainError};
 use crate::world::World;
@@ -87,47 +90,6 @@ const TOP_VS_BOTTOM: u16 = 0x0f;
 const CURSOR_MARKER: SpriteId = SpriteId(0x13e);
 
 const LARVA: UnitId = UnitId(0x23);
-const MELEE_TRG: &str = "melee.trg";
-
-/// The records a game that does not use the map's settings distributes: its victory file's, or
-/// Melee.trg's where it loads none (its lists are then empty, so none is referred to).
-pub(crate) fn victory_program(t: &crate::setup::GameTemplate) -> crate::triggers::program::Program {
-    use crate::triggers::program;
-    match victory_file(t.victory_condition, t.sub_type_value) {
-        Ok(Some(name)) if name != MELEE_TRG => {
-            program::trg_program(broodling_rules::trg::file(name).expect("a baked file"))
-        }
-        _ => program::melee_program(),
-    }
-}
-
-/// The victory file `initialize_game_victory_triggers` loads for a game that does
-/// not use the map's settings (`game-start.md` 2.2): Melee.trg for Melee and One on One, one of
-/// four Greed and four Slaughter files by the template's u32 at +4, Sudden Death's, none for map
-/// default and High Score. `Err` for what is not built: Capture the Flag; Greed or Slaughter with
-/// another value, where the game loads nothing and its caller's use of the failure is unread;
-/// and a value above 7, which loads nothing.
-fn victory_file(v: u8, value: u32) -> Result<Option<&'static str>, ()> {
-    Ok(Some(match (v, value) {
-        (victory::MELEE | victory::ONE_ON_ONE, _) => MELEE_TRG,
-        (victory::RESOURCES, 2500) => "greed2500.trg",
-        (victory::RESOURCES, 5000) => "greed5000.trg",
-        (victory::RESOURCES, 7500) => "greed7500.trg",
-        (victory::RESOURCES, 10000) => "greed10000.trg",
-        (victory::SLAUGHTER, 15) => "slaughter15.trg",
-        (victory::SLAUGHTER, 30) => "slaughter30.trg",
-        (victory::SLAUGHTER, 45) => "slaughter45.trg",
-        (victory::SLAUGHTER, 60) => "slaughter60.trg",
-        (victory::SUDDEN_DEATH, _) => "suddendeath.trg",
-        (victory::RESOURCES | victory::SLAUGHTER | victory::CAPTURE_THE_FLAG, _) => {
-            return Err(());
-        }
-        // Loads nothing in the game too (`game-start.md` 2.2), not yet witnessed.
-        (8.., _) => return Err(()),
-        _ => return Ok(None),
-    }))
-}
-
 impl Game {
     /// Run `game-start.md` 2 from the reseed through map initialisation and the starting units,
     /// ending where the real game's "init" state is taken.
@@ -242,11 +204,7 @@ impl Game {
                     return Err(e);
                 }
             }
-            None => match victory_file(template.victory_condition, template.sub_type_value) {
-                Ok(Some(MELEE_TRG)) => g.initialize_melee_triggers(),
-                Ok(Some(file)) => g.initialize_victory_triggers(file),
-                _ => {}
-            },
+            None => g.initialize_game_victory_triggers(template),
         }
         Ok(g)
     }

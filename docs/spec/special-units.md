@@ -611,7 +611,9 @@ The scenario `ctf` witnesses the flags' making, two pickups, a delivery, a drop 
 Kill Unit, the return timer and the return; `powerups` witnesses 0x9B, the Drone's drop, a
 pickup by a worker carrying minerals (the Khalis Crystal's image), and the whole-map Kill Unit
 reaching a carried crystal; `powerup-triggers` witnesses a change of owner dropping a flag (to
-the flag's player and to player 11) and Remove Unit at Location reaching a carried crystal.
+the flag's player and to player 11) and Remove Unit at Location reaching a carried crystal. `ctf-game`
+witnesses a Capture the Flag game's beacons, placed at the start (`game-start.md` 2.2), and
+its capture ending in the loser's defeat.
 
 ## 2. State
 

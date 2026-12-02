@@ -155,8 +155,26 @@ has melee's defeat (no buildings) and victory (no opponents). Sudden Death's kil
 player who has lost a Hatchery, Lair, Hive, Command Center or Nexus (Deaths at least 1; a
 cancelled building is no death) and give that player the defeat, and the victory to one with no
 opponents; its other part is in `eliminate_defeated_player`, whose units die instead of going to
-player 11 (`death.md` 1.8). Witnessed by the scenarios `greed`, `slaughter` and `sudden-death`
-(`scenarios.md`).
+player 11 (`death.md` 1.8). Capture the Flag's set the countdown to 600 seconds and, past 601
+seconds, kill every unit of a player who commands no Flag and give it the defeat; beside melee's
+two, as Sudden Death's elimination does.
+
+**The beacons** (Capture the Flag). Before `CTF.trg`, players 7 down to 0 whose slot is human or
+computer each get a beacon (a shared control game gives one per team, to its
+representative player, which the engine does not build and marks):
+`create_capture_the_flag_beacon_for_player` takes the first worker from the head of
+the player's unit list (none: no beacon), places beacon 0xC5 plus the player's race with
+`ai_place_building_near(worker, type, start location, no remembered failure, radius 0x40)`
+(`computer-ai-towns.md`; none: no beacon), creates it with `create_unit` and completes it where it
+stands (`complete_unit_without_placement`; its direction is fixed, so no draw beyond the
+creation's). Each beacon is made before the next player's search, so it can block a later one.
+For a beacon the search reads no computer state but the AI regions, which `initialize_ai_state`
+zeroes for all eight players at every map init, so for a human its region filter keeps every
+cell; the engine, which keeps no AI state in a game without computers, takes them as zeroed.
+The build check applies the player's fog: what its starting units have revealed. The beacons'
+orders are in `special-units.md` 1.13.
+
+Witnessed by the scenarios `greed`, `slaughter`, `sudden-death` and `ctf-game` (`scenarios.md`).
 
 ## 3. Map initialisation
 
