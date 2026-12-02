@@ -58,9 +58,8 @@ impl Game {
     }
 
     /// The queued building type, or `None` with the run marked inexact when there is none: a
-    /// targeted order command can give Drone Land, Drone Build or Building Morph to a unit with no
-    /// building queued, which has no defined result (`order_drone_land`).
-    ///Found by the `play_orders` fuzz target.
+    /// targeted order command can give Drone Build or Building Morph to a unit with no building
+    /// queued, which has no defined result. Found by the `play_orders` fuzz target.
     fn drone_building(&mut self, unit: Slot) -> Option<UnitId> {
         let u = &self.units[unit];
         let ty = UnitId(u.build_queue[usize::from(u.current_build_slot) % 5]);
@@ -115,12 +114,17 @@ impl Game {
         if r == 0 {
             return;
         }
-        let Some(ty) = self.drone_building(unit) else {
-            return self.drone_land_fail(unit);
-        };
         let target = self.units[unit].order_target.pos;
-        let placement = self.drone_placement(unit, ty, target.x, target.y);
-        if ty.0 == EXTRACTOR && r == 1 {
+        let u = &self.units[unit];
+        let (ty, placement) = if u.build_queue[usize::from(u.current_build_slot) % 5] == NO_UNIT {
+            (NO_UNIT, self.placement_state_nothing_queued(unit, target))
+        } else {
+            let Some(ty) = self.drone_building(unit) else {
+                return self.drone_land_fail(unit);
+            };
+            (ty.0, self.drone_placement(unit, ty, target.x, target.y))
+        };
+        if ty == EXTRACTOR && r == 1 {
             if placement != 0 {
                 return self.drone_land_fail(unit);
             }
@@ -463,22 +467,17 @@ mod tests {
         g
     }
 
-    /// Found by the `play_orders` fuzz target: a targeted order command gave a Drone Land to a
-    /// Drone with no building queued.
+    /// Found by the `play_orders` fuzz target: a targeted order command gave a building order to
+    /// a unit with no building queued.
     #[test]
     fn a_building_order_with_nothing_queued_marks_the_run() {
-        for order in [DRONE_LAND, DRONE_BUILD, BUILDING_MORPH] {
+        for order in [DRONE_BUILD, BUILDING_MORPH] {
             let mut g = game();
             let id = if order == BUILDING_MORPH { 0x83 } else { DRONE };
             let unit = g.create_unit(UnitId(id), 600, 600, 0).expect("created");
             g.complete_unit_without_placement(unit);
-            // Each acts where the unit stands; a Drone Land moves to 7 pixels above its target.
-            let mut pos = g.unit_pos(unit);
-            if order == DRONE_LAND {
-                pos.y += 7;
-            }
             let at = Target {
-                pos,
+                pos: g.unit_pos(unit),
                 unit: Slot::NONE,
             };
             g.issue_immediate_order(unit, order, at, NO_FOW);
@@ -498,5 +497,24 @@ mod tests {
                 "{order:?}"
             );
         }
+    }
+
+    /// A Drone Land with nothing queued is built (`construction.md` 1.5.2).
+    #[test]
+    fn a_drone_land_with_nothing_queued_is_exact() {
+        let mut g = game();
+        let unit = g.create_unit(UnitId(DRONE), 600, 600, 0).expect("created");
+        g.complete_unit_without_placement(unit);
+        let mut pos = g.unit_pos(unit);
+        pos.y += 7;
+        let at = Target {
+            pos,
+            unit: Slot::NONE,
+        };
+        g.issue_immediate_order(unit, DRONE_LAND, at, NO_FOW);
+        for _ in 0..300 {
+            g.step_frame(&[]);
+        }
+        assert!(g.inexact().is_none(), "{:?}", g.inexact());
     }
 }

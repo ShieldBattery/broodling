@@ -529,7 +529,11 @@ Issue 0x46 at the order target immediately, then queue 0x1A at the same point (`
 order immediately.
 
 - **State 0**: move target `(target.x, target.y - 7)`; on success state 1.
-- **State 1**: `r` = reached state; 0: nothing. Placement (1.1.6, `force = 1`) on the queued type.
+- **State 1**: `r` = reached state; 0: nothing. Placement (1.1.6, `force = 1`) on the queued type,
+  at the target less half its placement box, divided by 32 rounding toward 0.
+  With nothing queued (a targeted 0x46) the placement is 3 off the map (a tile below 0 or past
+  the map's size), 7 off the Drone's pathing group, and otherwise 0; the general test below
+  follows. A Drone Build with nothing queued stays marked.
   - **Extractor (0x95) and `r == 1`**: placement nonzero: fail. Else the geyser at the target tile
     (point query as 1.3.1 step 7); found and `unit_is_within_distance_of_unit(drone, 32, geyser)`:
     ground flag off, elevation + 1, `issue_order(0x96)` and `issue_order(idle)` (`clear = false`),

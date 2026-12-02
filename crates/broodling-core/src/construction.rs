@@ -239,6 +239,27 @@ impl Game {
         t.max(u)
     }
 
+    /// The placement a Drone Land with nothing queued tests at the tile of `at`
+    /// (`construction.md` 1.5.2): only the map bounds (3) and, for a builder on the ground, the
+    /// pathing group (7) can refuse it.
+    pub(crate) fn placement_state_nothing_queued(&self, builder: Slot, at: Point) -> u8 {
+        let (tx, ty) = (i32::from(at.x) / 32, i32::from(at.y) / 32);
+        let (mw, mh) = (
+            i32::from(self.world.width()),
+            i32::from(self.world.height()),
+        );
+        if tx < 0 || ty < 0 || tx > mw || ty > mh {
+            return 3;
+        }
+        let b = &self.units[builder];
+        let landed = b.status_flags & status::GROUNDED_BUILDING != 0;
+        let air = b.status_flags & status::FLYING != 0;
+        if !landed && !air && !self.same_pathing_group(builder, tx * 32, ty * 32) {
+            return 7;
+        }
+        0
+    }
+
     /// `unit_can_path_to_position` for a ground builder: the same region group.
     fn same_pathing_group(&self, unit: Slot, x: i32, y: i32) -> bool {
         let Some(t) = self.world.terrain() else {
