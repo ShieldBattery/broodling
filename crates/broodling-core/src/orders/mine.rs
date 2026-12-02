@@ -154,7 +154,7 @@ impl Game {
     }
 
     /// Test and clear an order signal bit.
-    fn take_signal(&mut self, unit: Slot, bit: u8) -> bool {
+    pub(super) fn take_signal(&mut self, unit: Slot, bit: u8) -> bool {
         let f = &mut self.units[unit].flingy;
         let set = f.order_signal & bit != 0;
         f.order_signal &= !bit;

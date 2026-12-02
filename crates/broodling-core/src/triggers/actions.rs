@@ -202,6 +202,16 @@ impl Game {
                 self.trigger_set_invincibility(a, cur);
                 true
             }
+            42 => {
+                // The first unit of the location that the owner and type take; the unit-count
+                // cache is left as it is.
+                if let Some(loc) = (a.location as u8).checked_sub(1)
+                    && let Some(u) = self.trigger_find_unit_at(a, cur, loc)
+                {
+                    self.set_doodad_state(u, a.modifier);
+                }
+                true
+            }
             22..=25 => {
                 let (remove, at) = (a.action >= 24, a.action % 2 == 1);
                 self.trigger_kill_units(a, cur, remove, at);
@@ -230,8 +240,10 @@ impl Game {
                 true
             }
             // Play WAV, Display Text, Minimap Ping, Talking Portrait, Mute and Unmute Unit
-            // Speech, Comment, Disable and Enable Debug Mode: the viewer's interface only.
-            8 | 9 | 28..=31 | 47 | 58 | 59 => true,
+            // Speech, Comment, Disable and Enable Debug Mode: the viewer's interface only. Set
+            // Next Scenario keeps the next campaign map's name, which no game step
+            // reads.
+            8 | 9 | 28..=31 | 41 | 47 | 58 | 59 => true,
             other => {
                 let name = ACTION_NAMES.get(usize::from(other)).copied();
                 self.mark_inexact(Inexact::Unsupported(name.unwrap_or("a trigger action")));

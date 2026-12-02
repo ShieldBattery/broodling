@@ -19,6 +19,8 @@ again, run the soak and the captures, and capture a window where it fires.
 | What | Spec | Built from |
 |---|---|---|
 | Modify Unit Resource Amount (no Use Map Settings replay of the corpus has one) | `map-settings.md` 6 | `trigger_set_unit_resource_amount` |
+| Set Doodad State with Disable and Enable Doodad, Open and Close Door (20 replays hold one; those that start never run it, the rest are refused for Transmission or Center View or a computer player) | `map-settings.md` 4, 6 |, `order_disable_doodad`, `order_enable_doodad`, `order_open_door`, `order_close_door` |
+| Move Unit of a landed building (no replay that starts moves one) | `map-settings.md` 6 | `clamp_trigger_moved_unit_position` |
 | Lockdown: the effect, its expiry and the disable | `spells.md` 2.5, `unit-timers.md` 3.4 | `apply_lockdown`, `unit_expire_lockdown` |
 | Feedback | `spells-protoss.md` 1.6 | `order_feedback` |
 | Ensnare: the explosion, the tick and the expiry | `spells.md` 3.3, `unit-timers.md` 3.3 |, `unit_expire_ensnare` |

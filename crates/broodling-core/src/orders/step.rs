@@ -260,6 +260,10 @@ impl Game {
             0xa7 => self.order_trap(unit),
             0xaa => self.order_hide_trap(unit),
             0xab => self.order_reveal_trap(unit),
+            0xa8 => self.order_open_door(unit),
+            0xa9 => self.order_close_door(unit),
+            0xac => self.order_enable_doodad(unit),
+            0xad => self.order_disable_doodad(unit),
             0x99 => self.order_ctf_cop_init(unit),
             0x6c | 0x88 => {
                 if self.units[unit].order_state == 0 {

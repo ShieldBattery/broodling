@@ -159,3 +159,31 @@ fn the_adjusted_border_keeps_only_the_left_and_top_edges_as_expected() {
     assert!(!on(3956, 203), "the true lower corner is not kept");
     assert!(on(4000, 191), "the unexpanded bottom");
 }
+
+#[test]
+fn set_doodad_state_issues_by_the_disabled_test() {
+    let (mut g, s) = game();
+    g.set_doodad_state(s, 4);
+    assert_eq!(
+        g.units[s].order,
+        id::NOTHING,
+        "enabling an enabled unit does nothing"
+    );
+    g.set_doodad_state(s, 0);
+    assert_eq!(g.units[s].order, OrderId(0xad), "modifier 0 toggles too");
+    let (mut g, s) = game();
+    g.units[s].effects.lockdown = 5;
+    g.set_doodad_state(s, 5);
+    assert_eq!(
+        g.units[s].order,
+        id::NOTHING,
+        "a locked-down unit counts as disabled"
+    );
+    g.units[s].status_flags |= status::DISABLED;
+    g.set_doodad_state(s, 6);
+    assert_eq!(g.units[s].order, OrderId(0xac));
+    assert_eq!(g.units[s].status_flags & status::DISABLED, 0);
+    let (mut g, s) = game();
+    g.set_doodad_state(s, 0xff);
+    assert_eq!(g.units[s].order, id::NOTHING);
+}

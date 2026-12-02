@@ -13,6 +13,7 @@
 mod actions;
 pub mod ai_scripts;
 mod conditions;
+mod move_building;
 pub mod program;
 mod run;
 mod unit_actions;

@@ -184,6 +184,22 @@ In the order `init_game_map` and its caller run them:
   Trap (0xAA), queued. Reveal plays SpecialState1 and Hide SpecialState2, each waiting for the
   animation's signal; Hide attacks again at once if a target is still in reach, and otherwise ends
   in the idle order, which hides the trap.
+- **Disable Doodad** (0xAD, `order_disable_doodad`) and **Enable Doodad** (0xAC),
+gated, which Set Doodad State issues to any unit. On a disabled unit (0x400 or a
+  lockdown, stasis or maelstrom timer) either just goes on: an empty queue gets the idle order,
+  then the next order begins. A unit that cannot be interrupted (0x2000) waits. Otherwise the
+  Disable or Enable animation, and Floor Missile Trap, the doors and Floor Gun Trap (0xCB, 0xCD to
+  0xD1) drop to elevation 1 or go back to their type's. A door (0xCD to 0xD0) then gets Open or
+  Close Door before its queue (the sound is local). Any other unit being disabled gets flags
+  0x300 and 0x400 at once (no invisibility effect, detection to compute), then goes on as above;
+  being enabled it only goes on, so a unit that is not a trap stays cloaked (from the read).
+- **Open Door** (0xA8) and **Close Door** (0xA9), gated, wait for
+  signal bit 1 of the animation. Open: the door passes through units (0x200000), drops to
+  elevation 1, gets its idle order and 0x400. Close: it collides again at its type's elevation,
+  gets its idle order, and the units it overlaps are marked for the collision recheck
+  (`mark_overlapping_units_for_collision_recheck`). Neither touches tiles, regions or pathing,
+  and pathing ignores doors in every state. Open also asks the computer AI to reset its ignored
+  targets (`request_ai_target_ignore_reset`), which only a computer player's units carry.
 - **CTF COP Init** (0x99, a beacon's), gated: nothing until 600 game seconds; then it would
   create the beacon's flag, which is not built.
 
@@ -330,8 +346,19 @@ a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
   tracking are dropped and its movement reset, but it stays shown and in place in the active
   list (`detach_unit_references_and_reset_movement(unit, 0)`: the list move and the hiding only
   happen for 1); it is moved, placed near the point or put back, `unhide_unit_and_activate`, and
-  a completed unit begins its next order. A landed building takes another path (snapped to the
-  tiles, its add-on detached and relinked, creep) that is not built.
+  a completed unit begins its next order. A landed building takes another path, counted
+  whether it moves or not (`clamp_trigger_moved_unit_position`): an unfinished one
+  stays; the point is clamped and snapped as Create Unit's, and the building stays unless
+  `check_unit_type_building_placement`, with no builder, takes the tiles (so its own footprint
+  and add-on block a nearby spot) and its box is inside the map. A Terran building drops its
+  add-on and cancels one under construction, and an add-on leaves its parent (the first active
+  unit whose add-on it is). Then it is detached in place, moved (`move_unit` may still pull it up
+  from the bottom edge), activated, and a Terran building takes a matching neutral add-on at the
+  new site. The old site's creep starts receding as a completed building's would (a full pool
+  stops that scan, and nothing retries it); a creep spreader lays its creep and gets the spread
+  secondary order, a building that needs creep gets its footprint's; then the pylon refresh. The
+  building keeps its orders; its larvae lose it, as every reference to it is cleared, and a
+  Bunker's passengers keep their old positions.
 - **Kill Unit** (22), **Remove Unit** (24) and their location forms (23, 25), each member of the
   group with its own count (0 or the whole-map forms, 999999): without a location the player's
   unit list (subunits and dying units skipped), with one the location's units, a transport's
@@ -349,8 +376,15 @@ a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
 - **Set Score** (27): units, buildings, kills, razings or custom; total spreads a quarter
   (rounded up) over the first four, units and buildings or kills and razings a half each;
   subtracting stops at 0.
+- **Set Doodad State** (42): the first unit of the location that the owner and type
+  take, as Move Location's (`trigger_find_unit_at_location`), door or not. Enable (4) on a
+  disabled one clears 0x400 and issues Enable Doodad at once; Disable (5) on one that is not
+  issues Disable Doodad; Toggle (6, and 0) does whichever applies; other modifiers nothing. No
+  draw, and the cache is left as it is.
 
-Every other action marks the game inexact.
+Set Next Scenario (41) keeps the next campaign map's name, which no step reads. Pause and Unpause
+Game act only outside multiplayer, for a human: they pause the game, the replay with it under
+stock playback, and are not built. No replay in the corpus has an enabled one.
 
 **Run AI Script** and **at Location** (location 0 does nothing):
 `start_ai_script_by_id`. The scripts any player may run

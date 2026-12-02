@@ -482,7 +482,7 @@ impl Game {
 
     /// `trigger_find_unit_at_location`: the first unit of the location's query
     /// that `trigger_unit_matches_filter_recursive` takes.
-    fn trigger_find_unit_at(&mut self, a: &Action, cur: usize, loc: u8) -> Option<Slot> {
+    pub(super) fn trigger_find_unit_at(&mut self, a: &Action, cur: usize, loc: u8) -> Option<Slot> {
         let l = self.location(loc);
         let owners = self.trigger_members(a.player, cur);
         let rect = Rect::new(l.left as i16, l.top as i16, l.right as i16, l.bottom as i16);
@@ -624,8 +624,7 @@ impl Game {
                 continue;
             }
             if self.units[u].status_flags & status::GROUNDED_BUILDING != 0 {
-                // `clamp_trigger_moved_unit_position` is not built.
-                self.mark_inexact(Inexact::Unsupported("Move Unit of a landed building"));
+                self.trigger_move_building(u, centre.x.into(), centre.y.into());
             } else {
                 self.trigger_move_one_unit(u, centre);
             }
@@ -682,29 +681,12 @@ impl Game {
         if i >= 228 || units::STAR_EDIT_AVAILABILITY_FLAG[i] & PLACEABLE == 0 {
             return None;
         }
-        let (mw, mh) = self.map_size_i32();
-        let [l, t, r, b] = units::BOUNDS[i].map(i32::from);
-        let clamp = |v: i32, lo: i32, hi: i32, size: i32| {
-            if i32::from(v.wrapping_sub(lo) as i16) < 0 {
-                lo
-            } else if i32::from(v.wrapping_add(hi) as i16) >= size {
-                size - 1 - hi
-            } else {
-                v
-            }
-        };
-        let (mut x, mut y) = (clamp(x, l, r, mw), clamp(y, t, b, mh));
+        let (mut x, mut y) = self.clamp_box_into_map(id, x, y);
         let flags = units::SPECIAL_ABILITY_FLAGS[i];
         if flags & BUILDING != 0 {
-            let [pw, ph] = units::PLACEBOX_SIZE[i].map(i32::from);
-            let snap = |v: i32, half: i32, size: i32| {
-                let v = (v - half).clamp(0, size - 1);
-                (v & !31) + half
-            };
-            x = snap(x, pw / 2, mw);
-            y = snap(y, ph / 2, mh);
-            let tx = (x / 32 - (pw / 2) / 32) as i16;
-            let ty = (y / 32 - (ph / 2) / 32) as i16;
+            let tx;
+            let ty;
+            (x, y, tx, ty) = self.snap_building(id, x, y);
             if self.trigger_placement_state(player, tx, ty, id) != 0 {
                 return None;
             }
