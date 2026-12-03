@@ -17,10 +17,18 @@
 //! Elapsed Time for 23 game seconds or more (16 frames each, so frame 368 or later), so that no
 //! game is decided before frame 350. Every field stays in the trigger tables' ranges (the
 //! `trigger_tables` test).
+//!
+//! From seed 2201 (`super::round4`'s extension) player 1 is a computer one seed in two; any
+//! trigger may run an AI script, a computer's any stock script and mostly at a location, anyone
+//! else's mostly one a player of any type may run (`UNGATED`); each force has its flags half the
+//! time; and one seed in ten adds a neutral or rescuable slot with a few units.
 
 use super::round3::{Gen, Header, kind_of, stations, terrain_station};
+use super::round4::EXTENSION;
 use super::sites::{MAPS, Point};
-use super::{Kind, Rng, UNITS, unit_words};
+use super::{Kind, RACES, Rng, UNITS, unit_words};
+use broodling_rules::aiscript::UNGATED;
+use broodling_rules::generated::aiscript::{AISCRIPT_DIRECTORY, BWSCRIPT_DIRECTORY};
 use std::fmt::Write as _;
 
 const END: u32 = 700;
@@ -35,12 +43,13 @@ const GROUPS: [u16; 4] = [229, 230, 231, 232];
 const SCRIPTS: [[u8; 4]; 6] = [*b"+Vi0", *b"+Vi1", *b"-Vi0", *b"-Vi1", *b"Ter3", *b"Zer1"];
 const AREA_SCRIPTS: [[u8; 4]; 6] = [*b"EnBk", *b"EnTr", *b"ExTr", *b"Te5H", *b"PARE", *b"Zer1"];
 
-/// What the set refers to: its locations, the types the stations placed, and whether player 1
-/// is a computer.
+/// What the set refers to: its locations, the types the stations placed, whether player 1 is a
+/// computer, and whether the seed is the extension's.
 struct Stage {
     locations: Vec<String>,
     types: Vec<u16>,
     computer: bool,
+    wide: bool,
 }
 
 /// The scenario text for a triggers seed.
@@ -48,7 +57,8 @@ pub(super) fn scenario(seed: u64) -> String {
     let mut r = Rng::new(seed);
     let map = &MAPS[r.below(MAPS.len() as u32) as usize];
     let races = [r.below(3) as usize, r.below(3) as usize];
-    let computer = r.below(6) == 0;
+    let wide = seed >= EXTENSION;
+    let computer = r.below(if wide { 2 } else { 6 }) == 0;
     let force = if r.chance(50) { 2 } else { 1 };
     let header = Header {
         source: "trigger_set.rs",
@@ -63,6 +73,9 @@ pub(super) fn scenario(seed: u64) -> String {
         terrain_station(&mut r, &mut g, s, station, site);
         mids.push(site.mid);
     }
+    if wide {
+        forces_and_passive(&mut r, &mut g, &mids);
+    }
     let mut types: Vec<u16> = g.placed.iter().map(|u| u.1).collect();
     types.sort_unstable();
     types.dedup();
@@ -70,11 +83,64 @@ pub(super) fn scenario(seed: u64) -> String {
         locations: locations(&mut r, &mut g, &mids),
         types,
         computer,
+        wide,
     };
     for t in 0..4 + r.below(7) {
         trigger(&mut r, &mut g, &stage, computer && t == 0);
     }
     g.finish()
+}
+
+/// Forces 1 and 2 take random flags half the time each (a random start rarely), and one seed
+/// in ten has a neutral or rescuable slot of a random race in 2 to 7, its 1 to 4 units near a
+/// station.
+fn forces_and_passive(r: &mut Rng, g: &mut Gen, mids: &[Point]) {
+    for force in 1..=2 {
+        if r.chance(50) {
+            let mut line = format!("force {force}");
+            for (word, percent) in [
+                ("random", 6),
+                ("allied", 70),
+                ("victory", 40),
+                ("vision", 40),
+            ] {
+                if r.chance(percent) {
+                    let _ = write!(line, " {word}");
+                }
+            }
+            let _ = writeln!(g.out, "{line}");
+        }
+    }
+    if !r.chance(10) {
+        return;
+    }
+    let p = 2 + r.below(6) as usize;
+    let race = r.below(3) as usize;
+    let kind = if r.chance(65) { "neutral" } else { "rescuable" };
+    let _ = writeln!(g.out, "player {p} {} {kind}", RACES[race]);
+    let m = *r.pick(mids);
+    for i in 0..1 + r.below(4) {
+        let of = UNITS[r.below(3) as usize];
+        let (id, _) = *r.pick(of);
+        let at = g.inside((
+            m.0 - 96 + r.below(193) as i32,
+            m.1 - 96 + r.below(193) as i32,
+        ));
+        let _ = writeln!(g.out, "unit n{i} {id:#04x} {p} {} {}", at.0, at.1);
+        g.placed.push((p, id, at));
+    }
+}
+
+/// Every stock script id: each one `aiscript.bin` or `bwscript.bin` starts somewhere, campaign
+/// towns included, in the files' order.
+fn stock_scripts() -> Vec<u32> {
+    let mut ids: Vec<u32> = Vec::new();
+    for &(id, pos) in AISCRIPT_DIRECTORY.iter().chain(&BWSCRIPT_DIRECTORY) {
+        if pos != 0 && !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids
 }
 
 /// Four to eight locations: on a placed unit, over a station, or over a corner of an earlier
@@ -186,10 +252,10 @@ fn trigger(r: &mut Rng, g: &mut Gen, st: &Stage, runs_script: bool) {
     // One to five actions, the result among them.
     let actions = lines.len() + 1 + r.below(5) as usize - usize::from(decided);
     if runs_script {
-        lines.push(ai_script(r, st));
+        lines.push(ai_script(r, st, owner));
     }
     while lines.len() < actions {
-        lines.push(action(r, g, st));
+        lines.push(action(r, g, st, owner));
     }
     if decided {
         lines.push(format!("do {}", r.pick(&[1u8, 2, 56])));
@@ -244,8 +310,25 @@ fn condition(r: &mut Rng, st: &Stage) -> String {
     }
 }
 
-/// An AI script, plain or at a location.
-fn ai_script(r: &mut Rng, st: &Stage) -> String {
+/// An AI script, plain or at a location. From the extension on: for a computer's own trigger
+/// any stock script, at a location seven times in ten; for any other owner one of `UNGATED`,
+/// or now and then any stock script (which the game runs only for its computers), at a location
+/// half the time.
+fn ai_script(r: &mut Rng, st: &Stage, owner: &str) -> String {
+    if st.wide {
+        let computer = st.computer && owner == "1";
+        let id = if computer || r.chance(12) {
+            let ids = stock_scripts();
+            ids[r.below(ids.len() as u32) as usize]
+        } else {
+            u32::from_le_bytes(*r.pick(&UNGATED))
+        };
+        return if r.chance(if computer { 70 } else { 50 }) {
+            format!("do 16 location={} param={id:#010x}", st.loc(r))
+        } else {
+            format!("do 15 param={id:#010x}")
+        };
+    }
     if r.chance(40) {
         let id = u32::from_le_bytes(*r.pick(&SCRIPTS));
         format!("do 15 param={id:#010x}")
@@ -255,8 +338,12 @@ fn ai_script(r: &mut Rng, st: &Stage) -> String {
     }
 }
 
-/// One action, other than Victory, Defeat and Draw.
-fn action(r: &mut Rng, g: &mut Gen, st: &Stage) -> String {
+/// One action, other than Victory, Defeat and Draw; from the extension on, an AI script one
+/// time in sixteen whoever the owner.
+fn action(r: &mut Rng, g: &mut Gen, st: &Stage, owner: &str) -> String {
+    if st.wide && r.chance(6) {
+        return ai_script(r, st, owner);
+    }
     let p = player(r);
     let one = *r.pick(&[0u8, 1]);
     let (l, d) = (st.loc(r), st.loc(r));
@@ -335,7 +422,7 @@ fn action(r: &mut Rng, g: &mut Gen, st: &Stage) -> String {
             r.below(8),
             r.below(2001)
         ),
-        _ if st.computer => ai_script(r, st),
+        _ if st.computer => ai_script(r, st, owner),
         _ => format!("do 13 param={} mod=11", r.below(SWITCHES)),
     }
 }
@@ -360,6 +447,14 @@ mod tests {
         /// One of the scenario's `props` records.
         Props,
         Script(&'static [[u8; 4]]),
+        /// Any stock script.
+        Stock,
+    }
+
+    /// The trigger seeds: round 4's and the extension's first 800.
+    fn trigger_seeds() -> impl Iterator<Item = u64> {
+        use super::super::{Round4, round4};
+        (1401..=1880).chain((2201..=3000).filter(|&s| round4(s) == Some(Round4::Triggers)))
     }
 
     const PLAYER: V = V::Of(&[0, 1, 11, 13, 17, 18, 19]);
@@ -396,7 +491,7 @@ mod tests {
     }
 
     /// The fields each action takes; Victory, Defeat and Draw take none.
-    fn action_fields(id: u8) -> Option<Vec<(&'static str, V)>> {
+    fn action_fields(id: u8, wide: bool) -> Option<Vec<(&'static str, V)>> {
         let (l, p, u) = (("location", V::Loc), ("player", PLAYER), ("unit", V::Unit));
         let count = ("mod", COUNT);
         Some(match id {
@@ -406,6 +501,8 @@ mod tests {
             44 => vec![l, p, ("unit", V::Made), count],
             13 => vec![("param", V::Range(0, 255)), ("mod", V::Of(&[4, 5, 6, 11]))],
             14 => vec![("time", V::Range(0, 359_999)), ("mod", NUMBER)],
+            15 if wide => vec![("param", V::Stock)],
+            16 if wide => vec![l, ("param", V::Stock)],
             15 => vec![("param", V::Script(&SCRIPTS))],
             16 => vec![l, ("param", V::Script(&AREA_SCRIPTS))],
             22 | 24 => vec![("player", V::Of(&[0, 1])), ("unit", V::Made)],
@@ -460,6 +557,7 @@ mod tests {
                 V::Script(list) => {
                     n().is_ok_and(|n| list.iter().any(|&b| u32::from_le_bytes(b) == n))
                 }
+                V::Stock => n().is_ok_and(|n| broodling_rules::aiscript::find(n).is_some()),
             };
             if !fine {
                 return Err(format!("`{name}={value}` out of range"));
@@ -475,7 +573,8 @@ mod tests {
         let mut conditions = std::collections::BTreeSet::new();
         let mut actions = std::collections::BTreeSet::new();
         let mut owners = std::collections::BTreeSet::new();
-        for seed in 1401..=1880 {
+        for seed in trigger_seeds() {
+            let wide = seed >= EXTENSION;
             let s = Scenario::parse(&super::super::scenario(seed)).expect("parses");
             let set = &s.triggers[1..];
             assert!((4..=10).contains(&set.len()), "seed {seed}");
@@ -503,11 +602,11 @@ mod tests {
                 }
                 for (i, (id, f)) in t.actions.iter().enumerate() {
                     actions.insert(*id);
-                    let want = action_fields(*id).unwrap_or_else(|| panic!("action {id}"));
+                    let want = action_fields(*id, wide).unwrap_or_else(|| panic!("action {id}"));
                     if let Err(e) = check(&s, &want, f) {
                         panic!("seed {seed}: action {id}: {e}");
                     }
-                    if matches!(id, 15 | 16) {
+                    if matches!(id, 15 | 16) && !wide {
                         assert!(
                             !s.computers.is_empty(),
                             "seed {seed}: a script, no computer"
@@ -543,6 +642,44 @@ mod tests {
             .collect();
         assert!(missing.is_empty(), "actions never drawn: {missing:?}");
         assert_eq!(owners.len(), 6);
+    }
+
+    /// The extension's additions: computers in about half the seeds, scripts of other owners
+    /// mostly ungated, a computer's drawn across the stock scripts, force flags and passive
+    /// slots.
+    #[test]
+    fn the_extension_draws_its_additions() {
+        let (mut seeds, mut computers, mut passive, mut flagged) = (0, 0, 0, 0);
+        let (mut theirs, mut ungated, mut others) = (std::collections::BTreeSet::new(), 0, 0);
+        for seed in trigger_seeds().filter(|&s| s >= EXTENSION) {
+            let s = Scenario::parse(&super::super::scenario(seed)).expect("parses");
+            seeds += 1;
+            computers += usize::from(!s.computers.is_empty());
+            passive += usize::from(!s.passive.is_empty());
+            flagged += usize::from(s.force_flags != [0; 4]);
+            for t in &s.triggers[1..] {
+                for (_, f) in t.actions.iter().filter(|a| matches!(a.0, 15 | 16)) {
+                    let id = f.iter().find(|(k, _)| k == "param").expect("a script");
+                    let id: u32 = number(&id.1).expect("a number");
+                    if !s.computers.is_empty() && t.owner == 1 {
+                        theirs.insert(id);
+                    } else {
+                        others += 1;
+                        ungated +=
+                            usize::from(UNGATED.iter().any(|&u| u32::from_le_bytes(u) == id));
+                    }
+                }
+            }
+        }
+        assert_eq!(seeds, 440);
+        assert!((180..=260).contains(&computers), "{computers}");
+        assert!((20..=75).contains(&passive), "{passive}");
+        assert!(flagged > 250, "{flagged}");
+        assert!(theirs.len() > 100, "{} stock scripts", theirs.len());
+        assert!(
+            others > 300 && ungated * 10 >= others * 8,
+            "{ungated} of {others}"
+        );
     }
 
     #[test]

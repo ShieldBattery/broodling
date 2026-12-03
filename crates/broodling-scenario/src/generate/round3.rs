@@ -77,9 +77,9 @@ const NARROWING: [&[u16]; 3] = [&[0x8f], &[0x7c, 0x6d], &[0x9c]];
 /// Stations' sites are this far apart, centre to centre, to play independently.
 const APART: i64 = 704;
 
-/// The scenario text for a round 3 seed.
-pub(super) fn scenario(seed: u64) -> String {
-    let round = round(seed).expect("a round 3 seed");
+/// The scenario text for a seed of a round 3 kind: a round 3 seed's own, or one the round 4
+/// extension draws (`super::round4`).
+pub(super) fn scenario(seed: u64, round: Round) -> String {
     if round == Round::Workers {
         return workers::scenario(seed);
     }

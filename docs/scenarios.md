@@ -331,8 +331,16 @@ after frame 150 and all by `end - 20`.
 ### 4.2 Round 4
 
 Seeds from 1401 (`generate/round4.rs`) bring triggers, the other game types and shared control;
-seeds 1 to 1400 keep their text (a test pins all of them by hash). Seeds past 2200 repeat the same
-split in each 800.
+seeds 1 to 1400 keep their text (a test pins all of them by hash).
+
+From 2201 each 800 seeds mix every kind of rounds 3 and 4, weighted toward triggers and computer
+owners: 440 `triggers`, 120 `computer`, 40 `terrain`, 20 `workers`, 20 of each game type and 100
+`shared`. Their trigger seeds add to the table's: player 1 is a computer one seed in two; any
+trigger may run Run AI Script or Run AI Script at Location, a computer's own any stock script (at a
+location seven times in ten), any other owner's one of the 21 scripts the game runs for a player of
+any type (`UNGATED`) or, one time in eight, any stock script, which the game runs only for its
+computers; forces 1 and 2 take random flags half the time each; and one seed in ten adds a neutral
+or rescuable slot in 2 to 7 with 1 to 4 units near a station.
 
 | Seeds | Kind | What |
 |---|---|---|

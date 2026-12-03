@@ -6,7 +6,13 @@
 //!   the Flag, each loading its baked trigger file, on a round 3 map's start locations.
 //! - **Shared control** (2041 to 2200, `super::games`): Team Melee and Team Free For All, two
 //!   humans of a team commanding the same units.
+//!
+//! From 2201, each 800 seeds mix every kind of rounds 3 and 4, weighted toward triggers and
+//! computer owners: 440 triggers (half with a computer, and the additions `super::trigger_set`
+//! makes from 2201), 120 round 3 computer, 40 terrain, 20 workers, 20 of each other game type and
+//! 100 shared control.
 
+use super::round3::{self, Round};
 use super::{games, trigger_set};
 
 /// A round 4 seed's kind.
@@ -18,12 +24,15 @@ pub enum Round4 {
     SuddenDeath,
     CaptureTheFlag,
     SharedControl,
+    /// A round 3 kind, drawn from 2201.
+    Round3(Round),
 }
 
 impl Round4 {
     /// The kind's name, as the scenario's `# Kind:` line and the pilot's results give it.
     pub fn name(self) -> &'static str {
         match self {
+            Round4::Round3(r) => r.name(),
             Round4::Triggers => "triggers",
             Round4::Greed => "greed",
             Round4::Slaughter => "slaughter",
@@ -34,10 +43,27 @@ impl Round4 {
     }
 }
 
-/// A seed's round 4 kind, by its place in each 800 seeds from 1401: 480 triggers, 40 each of
-/// Greed, Slaughter, Sudden Death and Capture the Flag, 160 shared control. None before 1401.
+/// The first seed of the mixed extension.
+pub const EXTENSION: u64 = 2201;
+
+/// A seed's round 4 kind. From 1401 to 2200: 480 triggers, 40 each of Greed, Slaughter, Sudden
+/// Death and Capture the Flag, 160 shared control. From 2201, by its place in each 800, as the
+/// module says. None before 1401.
 pub fn round4(seed: u64) -> Option<Round4> {
-    Some(match seed.checked_sub(1401)? % 800 {
+    if let Some(i) = seed.checked_sub(EXTENSION) {
+        return Some(match i % 800 {
+            0..440 => Round4::Triggers,
+            440..560 => Round4::Round3(Round::Computer),
+            560..600 => Round4::Round3(Round::Terrain),
+            600..620 => Round4::Round3(Round::Workers),
+            620..640 => Round4::Greed,
+            640..660 => Round4::Slaughter,
+            660..680 => Round4::SuddenDeath,
+            680..700 => Round4::CaptureTheFlag,
+            _ => Round4::SharedControl,
+        });
+    }
+    Some(match seed.checked_sub(1401)? {
         0..480 => Round4::Triggers,
         480..520 => Round4::Greed,
         520..560 => Round4::Slaughter,
@@ -52,6 +78,7 @@ pub(super) fn scenario(seed: u64, kind: Round4) -> String {
     match kind {
         Round4::Triggers => trigger_set::scenario(seed),
         Round4::SharedControl => games::shared_control(seed),
+        Round4::Round3(round) => round3::scenario(seed, round),
         game_type => games::game_type(seed, game_type),
     }
 }
@@ -87,11 +114,18 @@ mod tests {
         assert_eq!(round4(2041), Some(Round4::SharedControl));
         assert_eq!(round4(2200), Some(Round4::SharedControl));
         assert_eq!(round4(2201), Some(Round4::Triggers));
+        assert_eq!(round4(2641), Some(Round4::Round3(Round::Computer)));
+        assert_eq!(round4(2801), Some(Round4::Round3(Round::Workers)));
+        assert_eq!(round4(2821), Some(Round4::Greed));
+        assert_eq!(round4(2900), Some(Round4::CaptureTheFlag));
+        assert_eq!(round4(2901), Some(Round4::SharedControl));
+        assert_eq!(round4(3000), Some(Round4::SharedControl));
+        assert_eq!(round4(3001), Some(Round4::Triggers));
     }
 
     #[test]
     fn round_4_seeds_parse_and_repeat() {
-        for seed in 1401..=2200 {
+        for seed in 1401..=3000 {
             let text = super::super::scenario(seed);
             assert_eq!(text, super::super::scenario(seed), "seed {seed} repeats");
             let s = match Scenario::parse(&text) {
@@ -102,7 +136,7 @@ mod tests {
             assert!(text.contains(&format!("# Kind: {}\n", kind.name())));
             assert_eq!(
                 s.template.is_none(),
-                kind == Round4::Triggers,
+                matches!(kind, Round4::Triggers | Round4::Round3(_)),
                 "seed {seed}"
             );
             for c in &s.commands {
@@ -111,14 +145,7 @@ mod tests {
                     "seed {seed}: a command at {}",
                     c.frame
                 );
-                assert!(
-                    !s.computers.contains(&c.player),
-                    "seed {seed}: a computer's command"
-                );
-                assert!(
-                    s.players.iter().any(|&(p, _)| p == c.player),
-                    "seed {seed}: a command of no player"
-                );
+                assert!(s.human(c.player), "seed {seed}: a command of no human");
                 if let Command::Select(n) | Command::SelectAdd(n) | Command::SelectRemove(n) =
                     &c.what
                 {

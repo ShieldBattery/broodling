@@ -14,7 +14,8 @@
 //!
 //! Seeds 1 to 600 are this file's (their results are recorded, so their text never changes);
 //! seeds 601 to 1400 are round 3's (`round3`): terrain, workers on resources, a computer owner;
-//! seeds from 1401 are round 4's (`round4`): triggers, other game types and shared control.
+//! seeds from 1401 are round 4's (`round4`): triggers, other game types and shared control, and
+//! from 2201 every kind of rounds 3 and 4, weighted toward triggers and computer owners.
 
 mod games;
 mod round3;
@@ -196,8 +197,8 @@ pub fn scenario(seed: u64) -> String {
     if let Some(kind) = round4(seed) {
         return round4::scenario(seed, kind);
     }
-    if round(seed).is_some() {
-        return round3::scenario(seed);
+    if let Some(kind) = round(seed) {
+        return round3::scenario(seed, kind);
     }
     let mut r = Rng::new(seed);
     let races = [r.below(3) as usize, r.below(3) as usize];
