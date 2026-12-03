@@ -1,18 +1,18 @@
-//! SC:R stores a sprite's position obfuscated: each coordinate is a 32-bit word that the game
-//! decodes with a long arithmetic expression mixing in a per-process key (the process heap
-//! pointer, read through the PEB at `fs:[0x30]`) and a few bytes of the executable's data. The key
-//! changes every run, so the stored words differ between runs of the same replay; the decoded
-//! coordinates do not.
+//! SC:R stores a sprite's position obfuscated: each coordinate is a word that the game decodes
+//! with a long arithmetic expression mixing in a per-process key (the process heap pointer, read
+//! through the PEB at `fs:[0x30]` on x86 and `gs:[0x60]` on x64) and a few bytes of the
+//! executable's data. The key changes every run, so the stored words differ between runs of the
+//! same replay; the decoded coordinates do not.
 //!
 //! brooddump writes everything needed into the dump's metadata: for each axis the field
-//! (`sprite_x_field` = `0x14+4`: offset and byte size) and the decoder as scarf prints it
-//! (`sprite_x_decode`), `fs_30` for the PEB pointer, and the bytes the decoder reads as
-//! `sprite_position_key` ranges. Here the printed expression is parsed and evaluated with the
-//! stored word as `Custom_0`. The game's decoder runs in 32-bit registers, so every operation
-//! wraps at 32 bits; only the low 16 bits are the coordinate (the rest is left-over key
-//! material), read as `i16`.
+//! (`sprite_x_field` = `0x14+4` on x86, `0x20+8` on x64: offset and byte size) and the decoder as
+//! scarf prints it (`sprite_x_decode`), `fs_30` or `fs_60` for the PEB pointer, and the bytes the
+//! decoder reads as `sprite_position_key` ranges. Here the printed expression is parsed and
+//! evaluated with the stored word as `Custom_0`. The game's decoder runs in the process's
+//! registers, so every operation wraps at the word size (32 or 64 bits); only the low 16 bits are
+//! the coordinate (the rest is left-over key material), read as `i16`.
 
-use crate::dump::Dump;
+use crate::dump::{Arch, Dump};
 use crate::error::DumpError;
 
 /// A binary operator of the printed expression.
@@ -41,27 +41,32 @@ impl Op {
         ("^", Op::Xor),
     ];
 
-    fn apply(self, a: u32, b: u32) -> u32 {
-        match self {
+    /// `a op b` in registers of `bits` bits, both operands already within them. A shift by the
+    /// register width or more gives 0.
+    fn apply(self, a: u64, b: u64, bits: u32) -> u64 {
+        let mask = u64::MAX >> (64 - bits);
+        let shift = u32::try_from(b).ok().filter(|&s| s < bits);
+        let v = match self {
             Op::Add => a.wrapping_add(b),
             Op::Sub => a.wrapping_sub(b),
             Op::Mul => a.wrapping_mul(b),
             Op::And => a & b,
             Op::Or => a | b,
             Op::Xor => a ^ b,
-            Op::Shl => a.checked_shl(b).unwrap_or(0),
-            Op::Shr => a.checked_shr(b).unwrap_or(0),
-        }
+            Op::Shl => shift.map_or(0, |s| a << s),
+            Op::Shr => shift.map_or(0, |s| a >> s),
+        };
+        v & mask
     }
 }
 
 /// A parsed decoder expression.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Expr {
-    Const(u32),
+    Const(u64),
     /// `Custom_0`: the stored word.
     Stored,
-    /// `Mem8/16/32[addr]`.
+    /// `Mem8/16/32/64[addr]`.
     Mem {
         bytes: u8,
         addr: Box<Expr>,
@@ -136,7 +141,7 @@ impl Parser<'_> {
         if self.eat("Custom_0") {
             return Ok(Expr::Stored);
         }
-        for (token, bytes) in [("Mem8[", 1), ("Mem16[", 2), ("Mem32[", 4)] {
+        for (token, bytes) in [("Mem8[", 1), ("Mem16[", 2), ("Mem32[", 4), ("Mem64[", 8)] {
             if self.eat(token) {
                 let addr = self.chain()?;
                 self.expect("]")?;
@@ -155,7 +160,7 @@ impl Parser<'_> {
             .text
             .get(self.at..self.at + digits)
             .filter(|d| !d.is_empty())
-            .and_then(|d| u32::from_str_radix(d, 16).ok())
+            .and_then(|d| u64::from_str_radix(d, 16).ok())
             .ok_or_else(|| parse_err(self.text, self.at, "expected a term"))?;
         self.at += digits;
         Ok(Expr::Const(value))
@@ -195,7 +200,7 @@ impl Axis {
         let offset =
             u32::from_str_radix(offset.trim_start_matches("0x"), 16).map_err(|_| bad_field())?;
         let bytes: u32 = bytes.parse().map_err(|_| bad_field())?;
-        if ![1, 2, 4].contains(&bytes) {
+        if ![1, 2, 4, 8].contains(&bytes) {
             return Err(bad_field());
         }
         let decode_key = format!("sprite_{axis}_decode");
@@ -215,6 +220,8 @@ impl Axis {
 pub struct PositionDecoder {
     x: Axis,
     y: Axis,
+    /// The register width the decoder runs in.
+    bits: u32,
 }
 
 impl PositionDecoder {
@@ -223,23 +230,27 @@ impl PositionDecoder {
         Ok(Self {
             x: Axis::from_meta(dump, "x")?,
             y: Axis::from_meta(dump, "y")?,
+            bits: match dump.arch() {
+                Arch::X86 => 32,
+                Arch::X64 => 64,
+            },
         })
     }
 
     /// The stored `(x, y)` words of a sprite record.
-    pub fn stored(&self, sprite: &[u8]) -> Result<(u32, u32), DumpError> {
+    pub fn stored(&self, sprite: &[u8]) -> Result<(u64, u64), DumpError> {
         Ok((stored(sprite, &self.x)?, stored(sprite, &self.y)?))
     }
 
     /// The decoded `(x, y)` of a sprite record.
     pub fn decode(&self, dump: &Dump, sprite: &[u8]) -> Result<(i16, i16), DumpError> {
         let (sx, sy) = self.stored(sprite)?;
-        let coord = |expr: &Expr, word| eval(expr, dump, word).map(|v| v as u16 as i16);
+        let coord = |expr: &Expr, word| eval(expr, dump, word, self.bits).map(|v| v as u16 as i16);
         Ok((coord(&self.x.expr, sx)?, coord(&self.y.expr, sy)?))
     }
 }
 
-fn stored(sprite: &[u8], axis: &Axis) -> Result<u32, DumpError> {
+fn stored(sprite: &[u8], axis: &Axis) -> Result<u64, DumpError> {
     let at = axis.offset as usize;
     let bytes = sprite
         .get(at..at + axis.bytes as usize)
@@ -247,32 +258,38 @@ fn stored(sprite: &[u8], axis: &Axis) -> Result<u32, DumpError> {
     Ok(bytes
         .iter()
         .rev()
-        .fold(0u32, |acc, &b| (acc << 8) | u32::from(b)))
+        .fold(0u64, |acc, &b| (acc << 8) | u64::from(b)))
 }
 
 /// Read `bytes` at `addr`: the `fs_<addr>` metadata value if the dump has one (the decoder reads
-/// `fs:[0x30]`, which scarf prints as `Mem32[30]`), otherwise the dumped memory.
-fn read_mem(dump: &Dump, addr: u32, bytes: u8) -> Result<u32, DumpError> {
+/// `fs:[0x30]` or `gs:[0x60]`, which scarf prints as `Mem32[30]` or `Mem64[60]`), otherwise the
+/// dumped memory.
+fn read_mem(dump: &Dump, addr: u64, bytes: u8) -> Result<u64, DumpError> {
     if let Some(v) = dump.meta_value(&format!("fs_{addr:x}")) {
-        let v = u32::from_str_radix(v.trim().trim_start_matches("0x"), 16)
+        let v = u64::from_str_radix(v.trim().trim_start_matches("0x"), 16)
             .map_err(|_| DumpError::SpritePosition(format!("bad fs_{addr:x} value {v:?}")))?;
-        let mask = u32::MAX >> (32 - 8 * u32::from(bytes));
+        let mask = u64::MAX >> (64 - 8 * u32::from(bytes));
         return Ok(v & mask);
     }
-    let addr = u64::from(addr);
     match bytes {
-        1 => dump.u8_abs(addr).map(u32::from),
-        2 => dump.u16_abs(addr).map(u32::from),
-        _ => dump.u32_abs(addr),
+        1 => dump.u8_abs(addr).map(u64::from),
+        2 => dump.u16_abs(addr).map(u64::from),
+        4 => dump.u32_abs(addr).map(u64::from),
+        _ => dump
+            .read_abs(addr, 8)
+            .map(|b| u64::from_le_bytes(b.try_into().expect("eight bytes were read"))),
     }
 }
 
-fn eval(expr: &Expr, dump: &Dump, word: u32) -> Result<u32, DumpError> {
+fn eval(expr: &Expr, dump: &Dump, word: u64, bits: u32) -> Result<u64, DumpError> {
+    let mask = u64::MAX >> (64 - bits);
     Ok(match expr {
-        Expr::Const(v) => *v,
-        Expr::Stored => word,
-        Expr::Mem { bytes, addr } => read_mem(dump, eval(addr, dump, word)?, *bytes)?,
-        Expr::Bin(op, a, b) => op.apply(eval(a, dump, word)?, eval(b, dump, word)?),
+        Expr::Const(v) => *v & mask,
+        Expr::Stored => word & mask,
+        Expr::Mem { bytes, addr } => read_mem(dump, eval(addr, dump, word, bits)?, *bytes)? & mask,
+        Expr::Bin(op, a, b) => {
+            op.apply(eval(a, dump, word, bits)?, eval(b, dump, word, bits)?, bits)
+        }
     })
 }
 
@@ -346,5 +363,42 @@ mod tests {
         );
         // y: (0x10000 + 1003 - 3) << 1 = 0x20000 + 2000; the high bits are dropped.
         assert_eq!(dec.decode(&dump, &sprite).unwrap(), (1234, 2000));
+    }
+
+    #[test]
+    fn a_64_bit_decoder_reads_mem64_and_wraps_at_64_bits() {
+        // x = (stored ^ Mem64[Mem64[gs:60] + 110]) >> 0x20: the key is 40 bits wide, and the
+        // shift keeps the high half; y = stored - 1 in 64 bits (wrapping below zero).
+        let meta = [
+            ("exe_base", "7ff6b9ba0000"),
+            ("arch", "64"),
+            ("sim_frame", "0"),
+            ("boundary", "init"),
+            ("step_index", "0"),
+            ("build", "13515"),
+            ("fs_60", "6782bce000"),
+            ("sprite_x_field", "0x20+8"),
+            (
+                "sprite_x_decode",
+                "((Custom_0 ^ Mem64[Mem64[60] + 110]) >> 20)",
+            ),
+            ("sprite_y_field", "0x28+8"),
+            ("sprite_y_decode", "(Custom_0 - 1)"),
+        ];
+        let key = 0x1234_5678_9abc_def0u64;
+        let ranges = vec![(
+            "sprite_position_key",
+            0x67_82bc_e110u64,
+            key.to_le_bytes().to_vec(),
+        )];
+        let (csv, bin) = csv_and_bin(&meta, &ranges);
+        let dump = Dump::parse(&csv, bin).unwrap();
+        let dec = PositionDecoder::from_dump(&dump).unwrap();
+        let mut sprite = [0u8; 0x30];
+        sprite[0x20..0x28].copy_from_slice(&(key ^ (777u64 << 32)).to_le_bytes());
+        sprite[0x28..0x30].copy_from_slice(&0u64.to_le_bytes());
+        assert_eq!(dec.stored(&sprite).unwrap(), (key ^ (777 << 32), 0));
+        // y: 0 - 1 is all ones; its low 16 bits read as -1.
+        assert_eq!(dec.decode(&dump, &sprite).unwrap(), (777, -1));
     }
 }

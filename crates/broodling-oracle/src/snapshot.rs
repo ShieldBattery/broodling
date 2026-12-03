@@ -325,7 +325,7 @@ pub struct SpriteSnap {
 pub struct SpriteLocal {
     pub flash_timer: u8,
     /// The obfuscated position words as stored (they depend on a per-process key).
-    pub position_words: (u32, u32),
+    pub position_words: (u64, u64),
 }
 
 /// The iscript state of an image.

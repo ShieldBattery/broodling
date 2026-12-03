@@ -199,8 +199,8 @@ pub(super) fn sprite(p: &Pools<'_>, slot: usize, fog: bool) -> Result<SpriteSnap
         local: Local(SpriteLocal {
             flash_timer: r.u8(l.sprite_flash_timer),
             position_words: (
-                r.u32(l.sprite_position_words),
-                r.u32(l.sprite_position_words + 4),
+                r.word(l.sprite_position_words),
+                r.word(l.sprite_position_words + l.word),
             ),
         }),
     })
