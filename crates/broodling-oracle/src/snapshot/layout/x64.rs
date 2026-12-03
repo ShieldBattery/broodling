@@ -2,37 +2,29 @@
 //! which asserts the sizes at both widths), and the dcreep and trigger records by the same
 //! alignment rules: a word per pointer, aligned to a word.
 //!
-//! Graded against the real 64-bit captures (`assets/oracle/x64`: `scn-robotic-target` and
-//! `aud-22-f18440`, the same replays and frames as their 32-bit captures). `tests/x64_dumps.rs`
-//! decodes each of the 51 64-bit state dumps and compares the snapshot with the 32-bit dump of
-//! the same frame, directly and through the engine, and the region graph of each static dump
-//! pair: all equal but one real difference between the builds (a computer's available gas, see
-//! the test). `tests/layout_grades.rs` (`LAYOUT_GRADES=1`) then moves each offset by a byte either
-//! way; one whose move changes a decoded snapshot is **verified**. That holds for 224 of the 295
-//! offsets and sizes, and for every `pathing` offset through the region graph comparison. The
-//! other 60 are **unverified**:
+//! Graded against the real 64-bit captures in `assets/oracle/x64` (`aud-22-f18440` and the
+//! enrolled scenarios, each the same replay and frames as its 32-bit capture). `tests/x64_dumps.rs`
+//! decodes every 64-bit state dump and compares the snapshot with the 32-bit dump of the same
+//! frame, directly and through the engine, and the region graph of each static dump pair: all
+//! equal but one real difference between the builds (a computer's available gas, see the test).
+//! `tests/layout_grades.rs` (`LAYOUT_GRADES=1`, here with `LAYOUT_GRADES_PER_CAPTURE=8`) then
+//! moves each offset by a byte either way; one whose move changes a decoded snapshot is
+//! **verified**. That holds for 256 of the 295 offsets and sizes, and for the 11 `pathing`
+//! offsets through the region graph comparison (the snapshot decode does not read them). The
+//! other 28 are **unverified**:
 //! - not read by the snapshot decode, so no dump pins them: `flingy_prev`, `unit_prev_player`,
-//!   `sprite_prev`, `image_prev`, `order_prev`, `lone_prev`, `dcreep_list_prev`,
-//!   `dcreep_bucket_next`, `move_target_unit` (the decode reads `move_target` and
-//!   `target_unit`), `specific` and `specific2` (the views carry their own offsets);
-//!   `sprite_first_image` (the walk back from `sprite_last_image` rebuilds a list a wrong first
-//!   pointer cuts) and `image_grp` (read as present or null);
+//!   `sprite_prev`, `order_prev`, `lone_prev`, `dcreep_list_prev`, `dcreep_bucket_next`,
+//!   `move_target_unit` (the decode reads `move_target` and `target_unit`), `specific` and
+//!   `specific2` (the views carry their own offsets), and `image_grp` (read as present or null);
 //! - local, so equal by design: `minimap_draw`, `sprite_flash_timer`, `sprite_position_words`,
 //!   `image_map_position`, `image_screen_position`, `image_grp_bounds`;
-//! - zero or constant in both captures: `previous_attacker`, `unit_unused8c`, `status_timers`,
-//!   `irradiated_by`, `irradiate_player`, `maelstrom_timer`, `unit_unk125`, `acid_spore_count`,
-//!   `acid_spore_timers`, `unit_bullet_spread_seed`, `carried_unit_high_bits`, `building_addon`,
-//!   `building_is_landing`, the `hangar_*` and `child_*` views, `nydus_linked`, the `powerup_*`
-//!   and `silo_*` views, `ghost_nuke_dot`, `larva_weights`, `image_draw`, `bullet_unused52`,
-//!   `bullet_order_timer`, `bullet_cooldowns`, `bullet_bounces`, `bullet_prev_bounce`,
-//!   `bullet_spread_seed`, `bullet_padding`, `dcreep_tile`, `dcreep_neighbours` (no receding
-//!   creep), `trigger_flags`, `ai.player_free_medic`, `ai.region_slowest_military`,
+//! - zero or constant in every capture: `unit_unused8c`, `unit_bullet_spread_seed`,
+//!   `carried_unit_high_bits`, `larva_weights`, `image_draw`, `bullet_unused52`,
+//!   `bullet_order_timer`, `bullet_cooldowns`, `bullet_spread_seed`, `bullet_padding`,
 //!   `ai.military_unka`.
 //!
-//! The 11 `pathing` offsets are verified by the region graph comparison, not by moving them: the
-//! snapshot decode does not read them. `UNIT_BYTES` is the 32-bit map's ranges moved by hand to
-//! their 64-bit offsets; nothing decodes through it, so it is ungraded beyond the field offsets
-//! its boundaries share.
+//! `UNIT_BYTES` is the 32-bit map's ranges moved by hand to their 64-bit offsets; nothing decodes
+//! through it, so it is ungraded beyond the field offsets its boundaries share.
 
 use super::{AiLayout, Layout, PathingLayout, TRIGGER_ACTION_SIZE, TRIGGER_CONDITION_SIZE};
 
