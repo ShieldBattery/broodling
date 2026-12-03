@@ -277,6 +277,43 @@ impl Game {
         })
     }
 
+    /// `ai_find_nuclear_strike_target`: the map's nearest enemy not invisible to
+    /// the caster, seen or not, whose square of half-size 0xC0 scores 800.
+    pub(super) fn ai_nuclear_strike_target(&self, u: Slot) -> Slot {
+        let p = self.units[u].player;
+        self.ai_spell_search(u, None, |c| {
+            !self.invisible_to(c, p) && self.units_are_enemies(u, c) && self.ai_nuke_score(u, c)
+        })
+    }
+
+    /// `ai_accumulate_nuclear_strike_score` over the border query: each
+    /// non-invincible enemy that is a worker or cannot move adds its health, and a building that
+    /// is an active detector, a Sunken Colony or type 0x67 sets the sum to 800 outright.
+    fn ai_nuke_score(&self, u: Slot, c: Slot) -> bool {
+        let p = self.unit_pos(c);
+        let rect = Rect::new(
+            p.x.wrapping_sub(0xc0),
+            p.y.wrapping_sub(0xc0),
+            p.x.wrapping_add(0xc0),
+            p.y.wrapping_add(0xc0),
+        );
+        let mut sum = 0u32;
+        self.finder.border_each(rect, |e| {
+            let x = &self.units[e];
+            let id = x.unit_id.0;
+            if x.status_flags & status::INVINCIBLE != 0 || !self.units_are_enemies(u, e) {
+                return;
+            }
+            if flags(id) & special_ability::WORKER != 0 || x.status_flags & status::CAN_MOVE == 0 {
+                sum = sum.wrapping_add(self.ai_health(e) as u32);
+            }
+            if is_building(id) && (self.ai_active_detector(e) || matches!(id, 0x92 | 0x67)) {
+                sum = 0x320;
+            }
+        });
+        sum >= 0x320
+    }
+
     /// `ai_spell_target_passes_common_checks(caster, c)`: seen by the caster's
     /// player, not invisible to it, an enemy, not an Interceptor, Spider Mine or Scarab, and
     /// not in orders 0x51 to 0x53.

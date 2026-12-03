@@ -102,7 +102,9 @@ The table is updated with each landing.
   (`clear_ai_town_repair_worker`) `scn-ai-terran-town`; a campaign AI's Bunker upkeep at 0x14
   `scn-ai-bunker-campaign`; a campaign AI's attack region, the draw and the largest-region
   fallback `scn-ai-attack-campaign`; the Observer request and its start `scn-ai-observer`; a
-  neutral passenger's Pick Up `scn-ai-neutral-pickup`.
+  neutral passenger's Pick Up `scn-ai-neutral-pickup`; a guard Ghost's Nuclear Strike
+  (`ai_find_nuclear_strike_target`, the silo's missile related to it, the launch time, and Nuke
+  Track's retreat to the town) `scn-ai-nuke`.
 
 **Built without a dedicated witness**: the Comsat's turn (a spell cast with no case for it:
 nothing but the building's timer, which any Terran computer town with a Comsat runs).
@@ -151,9 +153,6 @@ nothing but the building's timer, which any Terran computer town with a Comsat r
   (a Use Map Settings gift); not staged.
 - "an SCV with military or guard AI boarding" (not built): guard AI is refused to workers; an SCV
   with military AI is only a hallucination's copy or a dispatched SCV. Left.
-- "an AI casting Nuclear Strike" (not built): stageable in a Use Map Settings town like
-  `ai-terran-town` with a guard Ghost once the silo holds its missile; building
-  `ai_find_nuclear_strike_target` comes first.
 
 **Marks that remain**, by replays of the computer corpus they stop first (1815 started; 546 stock
 and 1268 ShieldBattery games exact to the end): none. The last ones `c4342` reached, "an AI attack
@@ -175,10 +174,10 @@ name of `computer-ai-scripts.md` 5.4).
   past 24 chokes" (`computer-ai-placement.md` 5).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard",
   "a trained unit's producer without building AI", "a military request without a region", "a
-  computer sieged tank's military order", "an AI casting Nuclear Strike", "a computer Wraith
-  scoring a detector", "an AI harass move's slowest unit" (flag 0x20).
-- **Unit AI**: "a computer unit's cloak" (a cloaked unit's decloak: only a cast cloaks one), "an
-  SCV with military or guard AI boarding".
+  computer sieged tank's military order", "a computer Wraith scoring a detector", "an AI harass
+  move's slowest unit" (flag 0x20).
+- **Unit AI**: "a computer unit's cloak" (a cloaked unit's decloak: a hit's reflex or Nuke Ground
+  cloaks one), "an SCV with military or guard AI boarding".
 - **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that never
   waits", "an AI script's error path", "an AI opcode in a game without AI data", "a computer
   building with guard or military AI hit", "a guard opcode for a player past the eighth", "AI Guard

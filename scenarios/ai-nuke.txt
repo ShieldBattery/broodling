@@ -1,0 +1,30 @@
+# A Use Map Settings Terran computer's Ghost casting Nuclear Strike (computer-ai-spells.md 2.1).
+# The town of ai-terran-town (Te5H over `base`) trains a free missile in its Nuclear Silo (done
+# about 165). The Ghost, a map guard with neither Lockdown nor Personnel Cloaking, finds on an
+# AI Guard turn the cooldown elapsed and the silo ready: the map's nearest enemy whose 0xC0 square
+# scores 800 is player 0's Missile Turret (an active detector), out of the Ghost's sight, so it
+# takes Nuke Paint (0x7E), walks into range, launches, tracks the missile and the turret is struck.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 760
+player 0 terran
+player 1 terran computer
+settings 0x0e minerals=0 gas=0 time=100   # Nuclear Missile
+unit center  0x6a 1 192 100 link=silo     # Command Center, with its Nuclear Silo
+unit silo    0x6c 1 288 116
+unit depot1  0x6d 1 96 200                # supply for the missile's 8
+unit depot2  0x6d 1 160 200
+unit scv1    0x07 1 120 260
+unit scv2    0x07 1 160 260
+unit scv3    0x07 1 240 260
+unit scv4    0x07 1 280 260
+unit ghost   0x01 1 600 200 energy=200
+unit turret  0x7c 0 1100 200
+unit scv0    0x07 0 1100 60
+location base 60 20 360 300
+trigger 1
+if 22                                     # Always
+do 16 location=base param=0x48356554      # Run AI Script at Location: Te5H
+do 26 player=1 param=5000 unit=2 mod=7    # Set Resources: 5000 minerals and gas, which the AI
+                                          # needs to count the free missile affordable
+end

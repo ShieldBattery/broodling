@@ -58,16 +58,32 @@ upgrade, else 200).
 
 ### 2.1 The nuke
 
-After Lockdown fails or is not ready: `ai_nuke_cooldown_elapsed(player)` (player
-below 8 and elapsed seconds at least `nuke_rate` minutes * 60 + the last launch time); then
-`find_player_nuclear_silo_with_nuke(unit, 1, unit)` (the player's units in list order: a Nuclear
-Silo holding a missile whose related unit is none, this Ghost, or a silo); then
-`ai_issue_target_order_and_mark(unit, 0x7E, ai_find_nuclear_strike_target(unit), 1)` (the map's
-nearest enemy not invisible to the caster with a score of 800 in the 0xC0 square around it: the
-health of its enemies that are workers or cannot move, and 800 outright for a building that is an
-active detector or a Sunken Colony). On success the silo's
-missile is related to the Ghost and the launch time is set; true. Not built: a Ghost whose player
-has a silo with a missile when the cooldown has elapsed reports "an AI casting Nuclear Strike".
+After Lockdown fails or is not ready. No tech, no energy and no "already casting"
+test:
+
+1. `ai_nuke_cooldown_elapsed(player)`: player below 8 and elapsed seconds (game
+   +0xE608) at least `nuke_rate` minutes (PlayerAi +0x40A) * 60 + the last launch time (+0x40C),
+   32-bit unsigned. Both start at 0 (as `scn-ai-nuke` dumps them), so with no `nuke_rate`
+   opcode (not built) the first test passes.
+2. `find_player_nuclear_silo_with_nuke(unit, 1, unit)`: the player's units in
+   list order, the first Nuclear Silo with its missile ready (+0x130) whose missile's related
+   unit is none, this Ghost, or a silo (as Nuke Train leaves it). None: false.
+3. `ai_find_nuclear_strike_target(unit)`: `find_nearest_unit_in_area` over the
+   map with `ai_nuclear_strike_target_filter`: not invisible to the caster and an
+   enemy (no sprite visibility test, so a unit under fog counts), and the score of the square
+   of half-size 0xC0 around it (`find_unit_in_square_with_callback`, a border query, with
+   `ai_accumulate_nuclear_strike_score`) at least 800. Each unit of the square that
+   is not invincible and is an enemy of the caster adds its health (`unit_current_health`) when
+   it is a worker or cannot move (status 0x20000 clear); then, if it is a building that is an
+   active detector, a Sunken Colony (0x92) or type 0x67, the sum is **set** to 800. 32-bit,
+   unsigned. The candidate is among the units scored.
+4. `ai_issue_target_order_and_mark(unit, 0x7E Nuke Paint, target, 1)` (1). Failed: false.
+5. The silo's missile is related to the Ghost (`unit_set_related`), and `mark_ai_nuke_launched`
+    sets the last launch time to the elapsed seconds; true.
+
+A Ghost already in Nuke Paint keeps it and still goes through 5. The order then runs as for a
+human (`special-units.md` 1.12), with two branches for a unit with AI: Nuke Ground tries to cloak
+within three times sight range, and Nuke Track's end retreats to the nearest town region.
 
 ### 2.2 The Medic
 
@@ -223,13 +239,18 @@ attack (`scn-ai-spells-q`); Mind Control of a human Medic, which `give_ai` cache
 Medic's map-wide Restoration of a parasited Zealot (`scn-ai-spells-mc`); Maelstrom at full energy
 with no Mind Control target (`scn-ai-spells-m`); Stasis Field (`scn-ai-spells-s`); Recall of a
 shieldless Reaver attacking a Command Center, by an Arbiter in a safe region
-(`scn-ai-spells-r`). The fixes they found are outside this file: the hallucination's and
-Broodlings' AI (5, `add_broodling_ai`), the generic requirement 0xFF11 passing a burrowed unit
-with AI (`production.md`), and `spell_order_is_invalid`'s branch for a caster with AI (5,
-`spells.md` 1.4).
+(`scn-ai-spells-r`); Nuclear Strike by a Use Map Settings computer's guard Ghost at a human
+Missile Turret out of its sight, chosen at 171 (Nuke Paint, the turret marked, the missile
+related to the Ghost, the launch time 10), launched at 227, the Ghost retreating to its town
+as the missile falls (534), the turret killed by the detonation (586, dead at 591)
+(`scn-ai-nuke`). The fixes they found are outside this file: the
+hallucination's and Broodlings' AI (5, `add_broodling_ai`), the generic requirement 0xFF11
+passing a burrowed unit with AI (`production.md`), `spell_order_is_invalid`'s branch for a
+caster with AI (5, `spells.md` 1.4), and Nuke Track's retreat (`special-units.md` 1.12).
 
 Not witnessed, without a mark: the Medic's fallback on a maelstromed unit (the same search as
-the parasited one), the Queen's campaign draw for Parasite, and the Arbiter's Recall of a
-Carrier.
+the parasited one), the Queen's campaign draw for Parasite, the Arbiter's Recall of a
+Carrier, and Nuke Ground's cloak for a Ghost with Personnel Cloaking (whose Computer AI turn,
+cloaked, would then report "a computer unit's cloak").
 
-Not built: "an AI casting Nuclear Strike" (2.1).
+Every spell is built.

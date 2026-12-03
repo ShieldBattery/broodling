@@ -19,6 +19,7 @@ const HIGH_TEMPLAR: u16 = 0x43;
 const ARBITER: u16 = 0x47;
 const NUCLEAR_SILO: u16 = 0x6c;
 const MOVE: OrderId = OrderId(0x06);
+const NUKE_PAINT: u8 = 0x7e;
 
 /// A spell's order and the tech `check_tech_use_requirements` is asked about.
 #[derive(Clone, Copy)]
@@ -144,12 +145,27 @@ impl Game {
                 return r;
             }
         }
-        // The nuke: `ai_nuke_cooldown_elapsed`, a silo of the player with a missile, then
-        // `ai_find_nuclear_strike_target` and order 0x7E. Not built.
-        if self.ai_nuke_cooldown_elapsed(u) && self.ai_has_loaded_silo(u) {
-            self.ai_unbuilt("an AI casting Nuclear Strike");
+        // The nuke asks for no tech and no energy, and has no "already casting" test: a Ghost
+        // already in Nuke Paint keeps it, and the silo and launch time are set again.
+        if !self.ai_nuke_cooldown_elapsed(u) {
+            return false;
         }
-        false
+        let Some(silo) = self.ai_nuke_silo(u) else {
+            return false;
+        };
+        let t = self.ai_nuclear_strike_target(u);
+        if !self.ai_issue_target_order_and_mark(u, NUKE_PAINT, t, 1) {
+            return false;
+        }
+        // `unit_set_related` on the silo's missile, then `mark_ai_nuke_launched`.
+        let nuke = self.units[silo].building.silo_nuke;
+        if nuke.is_some() {
+            self.units[nuke].connected = u;
+        }
+        let now = self.triggers.elapsed_seconds;
+        let p = usize::from(self.units[u].player);
+        self.ai_mut().players[p].previous_nuke_timer = now;
+        true
     }
 
     fn ai_vessel_cast(&mut self, u: Slot, react: bool) -> bool {
@@ -368,14 +384,23 @@ impl Game {
         self.triggers.elapsed_seconds >= due
     }
 
-    /// A Nuclear Silo of the player holding a missile: a superset of
-    /// `find_player_nuclear_silo_with_nuke(unit, 1, unit)`, which only gates a mark.
-    fn ai_has_loaded_silo(&self, u: Slot) -> bool {
-        let p = self.units[u].player;
-        self.units.player_units(p).any(|s| {
+    /// `find_player_nuclear_silo_with_nuke(ghost, 1, ghost)`: the first of the
+    /// player's units, in player list order, that is a silo with a ready missile whose related
+    /// unit is none, this Ghost or a silo.
+    fn ai_nuke_silo(&self, ghost: Slot) -> Option<Slot> {
+        let p = self.units[ghost].player;
+        self.units.player_units(p).find(|&s| {
             let x = &self.units[s];
-            x.unit_id.0 == NUCLEAR_SILO
-                && (x.building.silo_ready != 0 || x.building.silo_nuke.is_some())
+            if x.unit_id.0 != NUCLEAR_SILO || x.building.silo_ready == 0 {
+                return false;
+            }
+            let n = x.building.silo_nuke;
+            let r = if n.is_some() {
+                self.units[n].connected
+            } else {
+                Slot::NONE
+            };
+            r.is_none() || r == ghost || self.units[r].unit_id.0 == NUCLEAR_SILO
         })
     }
 
