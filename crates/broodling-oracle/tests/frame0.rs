@@ -250,6 +250,7 @@ const ENROLLED: &[&str] = &[
     "ums-4918-full",
     "ums-4918-zero",
     "ums-4931-run",
+    "scn-robotic-target",
     "scn-hallucinated-hangar",
     "scn-query-generation",
     "scn-query-third-search",

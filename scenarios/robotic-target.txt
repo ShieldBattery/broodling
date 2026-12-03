@@ -1,0 +1,22 @@
+# Spawn Broodlings (weapons.dat target flags 0xB2) given by a human as a targeted order, three
+# stations 400 pixels apart: at a Probe and at a Reaver, both units.dat robotic (0x4000), the
+# order refused at its first run (spells.md 1.4, WT = 1, flag 0x20); at a Vulture, mechanical and
+# not robotic, cast. Spawn Broodlings is the only stock weapon with flag 0x20.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 70
+player 0 zerg
+player 1 protoss                          # the targets; it issues no command
+tech 0 0x0d                               # Spawn Broodlings researched
+unit queen1  0x2d 0 200 240 energy=100
+unit probe   0x40 1 300 240
+unit queen2  0x2d 0 600 240 energy=100
+unit reaver  0x53 1 700 240
+unit queen3  0x2d 0 1000 240 energy=100
+unit vulture 0x02 1 1100 240
+at 8  0 select queen1
+at 9  0 order 0x79 probe                  # Summon Broodlings: refused
+at 10 0 select queen2
+at 11 0 order 0x79 reaver                 # refused
+at 12 0 select queen3
+at 13 0 order 0x79 vulture                # cast

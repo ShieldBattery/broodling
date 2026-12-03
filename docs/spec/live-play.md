@@ -493,6 +493,7 @@ reason it stays.
 | "adding to a full last hotkey group" | Hotkey add to group 17 from slot 7 with the group full | built (`commands.md` 3.5): the last group has no next group to take the tag, and the engine leaves the groups as they are; scenario `hotkey-full-last` |
 | NonStock "a Drone or building order with nothing queued" | a targeted Drone Land or Drone Build to a Drone with nothing queued | Drone Land built (`construction.md` 1.5.2); Drone Build stays marked; the real game's behaviour is recorded privately |
 | "issuing Cloak" | a targeted order 0x6D (Cloak) to a unit with its cloaking tech, with `LogicFix::OrderQueueLimits` off (every stock game) | built (`orders.md` 1.3 step 5); scenario `cloak-targeted` |
+| None: a silent difference, weapon target flag 0x20 | a targeted order 0x79 (Spawn Broodlings, the one weapon with the flag) at a Probe, Reaver or Warbringer | fixed: the test read units.dat 0x20000 (requires creep) as robotic, so the engine cast what the game refuses; it reads 0x4000 (`spells.md` 1.4, `unit_is_robotic`); scenario `robotic-target` |
 
 **Unsettled** (reachability unknown): the legal-position search off a walled region
 (`movement/pathing.rs`). An animation a script lacks (`iscript/anim.rs`) is reachable in normal
