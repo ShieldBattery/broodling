@@ -45,6 +45,25 @@ fn last<'a>(base: &[([u8; 4], &'a [u8])], tag: &[u8; 4]) -> Result<&'a [u8], Str
         .ok_or_else(|| format!("the base map has no `{}`", String::from_utf8_lossy(tag)))
 }
 
+/// The base map's tiles as one whole `MTXM` of `w` by `h`: each of its `MTXM` sections in turn
+/// written over the start of the array, as the game loads them. A map that splits its tiles over
+/// several sections, the last one short, then reaches the replay complete, and the replay holds
+/// no short section, whose tail the engine could not know.
+fn tiles(base: &[([u8; 4], &[u8])], w: u16, h: u16) -> Result<Vec<u8>, String> {
+    let mut t = vec![0u8; usize::from(w) * usize::from(h) * 2];
+    let mut any = false;
+    for &(_, d) in base.iter().filter(|(tag, _)| tag == b"MTXM") {
+        let n = d.len().min(t.len());
+        t[..n].copy_from_slice(&d[..n]);
+        any = true;
+    }
+    if any {
+        Ok(t)
+    } else {
+        Err("the base map has no `MTXM`".into())
+    }
+}
+
 /// The scenario's `CHK` on the base map's raw `CHK`.
 pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
     let base = sections(base);
@@ -68,7 +87,7 @@ pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
     put(b"ERA ", last(&base, b"ERA ")?);
     put(b"DIM ", dim);
     put(b"SIDE", &sides(s));
-    put(b"MTXM", last(&base, b"MTXM")?);
+    put(b"MTXM", &tiles(&base, w, h)?);
     put(b"PUNI", &unit_availability());
     put(b"UNIT", &units(s, last(&base, b"UNIT").unwrap_or(&[])));
     put(b"THG2", last(&base, b"THG2").unwrap_or(&[]));
@@ -353,6 +372,20 @@ mod tests {
         assert_eq!(&kept[..0x48], &base[..]);
         // The scenario's ids follow the map's highest, and its link follows them.
         assert_eq!((kept[0x48], kept[0x6c], kept[0x6c + 0x20]), (31, 32, 31));
+    }
+
+    /// A map whose last `MTXM` is short (Gladiator 1.1's is 8192 bytes of 32768) reaches the
+    /// replay whole, each section written over the start in turn.
+    #[test]
+    fn the_tiles_are_every_mtxm_section_in_turn() {
+        let base = [
+            (*b"MTXM", &[1u8, 1, 1, 1, 1, 1, 1, 1, 1, 1][..]),
+            (*b"DIM ", &[2, 0, 2, 0][..]),
+            (*b"MTXM", &[2, 2][..]),
+        ];
+        assert_eq!(tiles(&base, 2, 2), Ok(vec![2, 2, 1, 1, 1, 1, 1, 1]));
+        assert_eq!(tiles(&base[2..], 2, 2), Ok(vec![2, 2, 0, 0, 0, 0, 0, 0]));
+        assert!(tiles(&base[1..2], 2, 2).is_err());
     }
 
     #[test]
