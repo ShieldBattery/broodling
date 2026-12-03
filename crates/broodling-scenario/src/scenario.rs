@@ -24,6 +24,8 @@
 //! at 11 0 rightclick 300 250  # a right click on a unit or at a point
 //! at 12 0 raw 13 01 00        # any other command, as bytes after the user byte
 //! props 1 hp=50 hallucinated  # UPRP record 1 (of 64), for Create Unit with Properties (action 11)
+//! trigsplit 2                 # the triggers in two TRIG sections, the second from trigger 2
+//! section TRIG 00 01 02       # a raw CHK section, after all the others (name padded to 4)
 //! ```
 //!
 //! Locations and triggers are `crate::triggers`'s.
@@ -76,6 +78,10 @@ pub struct Scenario {
     pub limits: [Option<u32>; 7],
     /// The map's own `UNIT` entries are kept, ahead of the scenario's (`mapunits`).
     pub map_units: bool,
+    /// The triggers written as two `TRIG` sections, the second from this trigger (`trigsplit`).
+    pub trig_split: Option<usize>,
+    /// Raw `CHK` sections written after the tool's own, in order (`section`).
+    pub sections: Vec<([u8; 4], Vec<u8>)>,
     pub end: u32,
     /// Each human player and its race (0 Zerg, 1 Terran, 2 Protoss).
     pub players: Vec<(u8, u8)>,
@@ -285,6 +291,22 @@ impl Scenario {
                 }
             }
             "mapunits" => self.map_units = true,
+            "trigsplit" => self.trig_split = Some(number(arg(1)?)?),
+            "section" => {
+                let name = arg(1)?.as_bytes();
+                if name.is_empty() || name.len() > 4 {
+                    return Err("section: a name of 1 to 4 characters".into());
+                }
+                let mut tag = *b"    ";
+                tag[..name.len()].copy_from_slice(name);
+                let data = words[2..]
+                    .iter()
+                    .map(|b| {
+                        u8::from_str_radix(b, 16).map_err(|_| format!("`{b}` is not a hex byte"))
+                    })
+                    .collect::<Result<_, _>>()?;
+                self.sections.push((tag, data));
+            }
             "shieldbattery" => {
                 let (mut logic, mut disabled) = (3, 0);
                 for w in &words[1..] {

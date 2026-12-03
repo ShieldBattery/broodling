@@ -108,6 +108,13 @@ locations, resources and any other units) ahead of the scenario's, whose instanc
 the map's highest. With a melee template (`template 2 subtype=1 victory=1 resources=1 units=2
 minerals=50`), that is a melee game on any bundled map as the map sets it out.
 
+**Raw and split sections.** `trigsplit <n>` writes the triggers as two `TRIG` sections, the first
+n in one and the rest in the next. `section <name> <hex bytes>` writes a `CHK` section as given
+(the name padded to four characters, any size, none at all included), after every section the
+tool writes, in the order of the lines; with `TRIG` or another name the tool writes, the map then
+holds that section twice. They stage what a map may hold and the tool never writes on its own:
+several `TRIG` sections, a duplicated section, an odd size.
+
 **ShieldBattery playback.** A line `shieldbattery [logic=3] [disabled=0]` writes ShieldBattery's
 `Sbat` section (format 2, raw rather than in a block, as ShieldBattery writes it): the client
 build, the game logic version and the fixes turned off, and for a template with teams each

@@ -98,7 +98,18 @@ pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
     if trig.is_empty() {
         trig.resize(2400, 0);
     }
-    put(b"TRIG", &trig);
+    // `trigsplit <n>`: the first n triggers in one section, the rest in a second.
+    match s.trig_split.map(|n| n * 2400).filter(|&at| at < trig.len()) {
+        Some(at) => {
+            put(b"TRIG", &trig[..at]);
+            put(b"TRIG", &trig[at..]);
+        }
+        None => put(b"TRIG", &trig),
+    }
+    // `section` lines, raw and in order, after every section above.
+    for (tag, data) in &s.sections {
+        put(tag, data);
+    }
     Ok(out)
 }
 
@@ -342,5 +353,43 @@ mod tests {
         assert_eq!(&kept[..0x48], &base[..]);
         // The scenario's ids follow the map's highest, and its link follows them.
         assert_eq!((kept[0x48], kept[0x6c], kept[0x6c + 0x20]), (31, 32, 31));
+    }
+
+    #[test]
+    fn trigsplit_and_raw_sections_come_after_the_tools_own() {
+        let mut base = Vec::new();
+        for (tag, data) in [
+            (b"DIM ", &[4u8, 0, 4, 0][..]),
+            (b"VCOD", &[0; 4][..]),
+            (b"ERA ", &[1, 0][..]),
+            (b"MTXM", &[0; 32][..]),
+        ] {
+            base.extend_from_slice(tag);
+            base.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            base.extend_from_slice(data);
+        }
+        let s = Scenario::parse(
+            "map m\nend 9\nplayer 0 terran\ntrigger 0\nif 22\nend\ntrigger 0\nif 22\nend\n\
+             trigger 0\nif 22\nend\ntrigsplit 2\nsection TRIG 01 02 03\nsection STR\n",
+        )
+        .unwrap();
+        let chk = build_chk(&s, &base).unwrap();
+        let tail: Vec<([u8; 4], usize)> = sections(&chk)
+            .into_iter()
+            .skip_while(|(t, _)| t != b"TRIG")
+            .map(|(t, d)| (t, d.len()))
+            .collect();
+        assert_eq!(
+            tail,
+            [
+                (*b"TRIG", 4800),
+                (*b"TRIG", 2400),
+                (*b"TRIG", 3),
+                (*b"STR ", 0)
+            ]
+        );
+        for bad in ["section TOOLONG 00", "section TRIG 0g", "trigsplit x"] {
+            assert!(Scenario::parse(&format!("map m\nend 9\nplayer 0 terran\n{bad}\n")).is_err());
+        }
     }
 }
