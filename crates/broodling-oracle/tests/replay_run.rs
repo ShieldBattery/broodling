@@ -419,6 +419,9 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-tank-siege", 152),
     ("scn-ai-tank-unsiege", 212),
     ("scn-ai-tank-retarget", 102),
+    // Tanks with military AI: unsieging for their military order (5763), sieging by the race
+    // tail at their staging region (5917).
+    ("scn-ai-tank-military", 5947),
     ("scn-ai-state9", 1098),
     ("scn-ai-cloak", 297),
     ("scn-ai-wraith-detector", 297),

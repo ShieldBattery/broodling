@@ -13,6 +13,7 @@ use broodling_rules::OrderId;
 const MEDIC: u16 = 0x22;
 const SIEGE_MODE: u16 = 0x1e;
 const COMPUTER_AI: OrderId = OrderId(0x9c);
+const TANK_MODE: OrderId = OrderId(0x63);
 /// The orders a region's military moves with: AI Attack Move, AI Harass Move, Heal Move.
 const AI_ATTACK_MOVE: u8 = 0x9d;
 const AI_HARASS_MOVE: u8 = 0x9e;
@@ -265,7 +266,8 @@ impl Game {
 
     /// `ai_issue_military_order(unit, order, x, y)`: a complete unit with its own
     /// military record, free to take an order, gets `order` at the point; a reachable point is
-    /// jittered first with three draws (source 0x38).
+    /// jittered first with three draws (source 0x38). A sieged tank unsieges first and takes it
+    /// queued (`scn-ai-tank-military`).
     pub(super) fn ai_issue_military_order(&mut self, u: Slot, order: u8, to: Point) {
         let UnitAi::Military(m) = self.unit_ai(u) else {
             return;
@@ -288,9 +290,27 @@ impl Game {
         } else if matches!(current, 0x62 | 0x06) {
             return;
         }
+        // A sieged tank: with an enemy it could hit where it stands, it retargets instead (its
+        // AI's choice, else an automatic target); otherwise it unsieges and the order is queued
+        // behind Tank Mode. The game then asks again for valid military AI, which this cannot
+        // have changed.
+        let mut queue_after = false;
         if id == SIEGE_MODE {
-            self.ai_unbuilt("a computer sieged tank's military order");
-            return;
+            if self.units[u].order == TANK_MODE {
+                return;
+            }
+            if self.attackable_enemy_in_weapon_range_near(u) {
+                if self.ai_update_attack_target(u, true) {
+                    return;
+                }
+                if let Some(t) = self.pick_auto_target(u) {
+                    self.clear_order_target(u);
+                    self.attack_unit(u, t, false);
+                }
+                return;
+            }
+            self.issue_immediate_order_without_target(u, TANK_MODE);
+            queue_after = true;
         }
         let (p, r) = rec.region;
         let mut order = order;
@@ -319,7 +339,12 @@ impl Game {
             pos: at,
             unit: Slot::NONE,
         };
-        self.issue_immediate_order(u, OrderId(order), target, crate::orders::NO_FOW);
+        if !queue_after {
+            self.issue_immediate_order(u, OrderId(order), target, crate::orders::NO_FOW);
+        } else if self.units[u].order_queue.is_empty() {
+            self.prepare_issue_order(u, OrderId(order), target, crate::orders::NO_FOW, false);
+            self.begin_next_queued_or_idle_order(u);
+        }
     }
 
     /// The military order's point: for a destination region the unit's region reaches, a

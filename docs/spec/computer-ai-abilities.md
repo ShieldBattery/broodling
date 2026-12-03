@@ -53,7 +53,8 @@ Terran race (`unit_race`, not its owner's race), not in an AI attack region, dam
 able to move, unplagued, unirradiated and not a worker looks for its town's repair SCV and
 Follows it; **with or without one the turn ends there**. A Siege Tank:
 `ai_maybe_order_siege_mode`, outside a campaign (flag 0x20), in 0x9C or 0x02 at its
-move target with the tech, Siege Mode (reports "a computer Siege Tank's mode": no witness). A
+move target with the tech, Siege Mode (`scn-ai-tank-military` 5917: tanks with military AI
+standing in their staging region; a guard tank has sieged by its own guard siege before). A
 burrowable type: `ai_try_ability_from_unit_state` (its rdtsc preamble anti-tamper
 code that changes no game state): not burrowed, not a Drone, in 0x9C or 0x02 at its move target,
 Burrowing usable: immediate Burrow (0x74).

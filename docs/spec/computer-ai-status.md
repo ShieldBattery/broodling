@@ -106,7 +106,9 @@ The table is updated with each landing.
   (`ai_find_nuclear_strike_target`, the silo's missile related to it, the launch time, and Nuke
   Track's retreat to the town) `scn-ai-nuke`; a computer tank's modes (Turret Attack's siege
   decision, `attack_unit`'s unsiege and mode-1 retarget) `scn-ai-tank-siege`, `scn-ai-tank-unsiege`,
-  `scn-ai-tank-retarget`; a campaign AI's attack region retargeting (state 9: a staging region its
+  `scn-ai-tank-retarget`; tanks with military AI (a sieged tank's military order, unsieging
+  with the order queued, and the race tail's siege, `ai_maybe_order_siege_mode`, at the staging
+  region) `scn-ai-tank-military`; a campaign AI's attack region retargeting (state 9: a staging region its
   force cannot walk to, the Space Madness bottom platform) and AI Harass Move behind a region's
   slowest unit `scn-ai-state9`; a cloaked computer unit's decloak on its Computer AI turn, alone and
   after its threat dies `scn-ai-cloak`; a guard Wraith's 1000 for a mobile detector
@@ -135,17 +137,6 @@ nothing but the building's timer, which any Terran computer town with a Comsat r
   executable, `file_exists`) runs only with CASC off, which is not a stock install.
   The opcodes stay built and marked; they, the flags' requests and the flagged placement could
   go.
-- "a computer Siege Tank's mode" (now only the race tail, `ai_maybe_order_siege_mode`):
-the earlier verdict "melee only" was wrong, and it hid a silent divergence. A
-  computer's tank takes its mode outside the race tail, with any AI and in any game type: Turret
-  Attack's siege decision, which nothing built or marked, sieges a Use Map
-  Settings map guard with no script (round 3 seeds 1211 and 1220 counted exact while wrong),
-  and `attack_unit`'s tail unsieges or retargets a sieged one. Both are built and
-  witnessed (`scn-ai-tank-siege`, `scn-ai-tank-unsiege`, `scn-ai-tank-retarget`). The race tail
-  itself needs a tank-mode tank with the tech in 0x9C or 0x02 at its move target after
-  `ai_try_special_ability` declined, its player without the campaign flag 0x20
-  (`start_campaign`): a tank with military AI (a script's trained or staged tank), or a guard
-  whose own guard siege was refused for a queued order. Not staged.
 - "a computer Siege Tank's detection request" (`attack_unit`'s tail in mode 1):
   a sieged tank's mode-1 retarget must choose a new target, out of its range too, while another
   enemy is in range. Stageable in principle; not staged.
@@ -186,8 +177,7 @@ name of `computer-ai-scripts.md` 5.4).
   request without a region"; "a town hall position without a resource area"; "an AI choke search
   past 24 chokes" (`computer-ai-placement.md` 5).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard",
-  "a trained unit's producer without building AI", "a military request without a region", "a
-  computer sieged tank's military order".
+  "a trained unit's producer without building AI", "a military request without a region".
 - **Unit AI**: "an SCV with military or guard AI boarding".
 - **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that never
   waits", "an AI script's error path", "an AI opcode in a game without AI data", "a computer

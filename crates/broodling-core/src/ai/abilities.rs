@@ -378,15 +378,13 @@ impl Game {
     }
 
     /// `ai_maybe_order_siege_mode`: outside a campaign, an idle tank with the
-    /// tech sieges.
+    /// tech sieges (`scn-ai-tank-military`: tanks with military AI at their staging region).
     fn ai_maybe_siege(&mut self, u: Slot) {
         let p = self.units[u].player;
         if usize::from(p) >= super::PLAYERS || self.campaign(p) || !self.ai_idle_at_target(u) {
             return;
         }
         if self.check_tech_use_requirements(TANK_SIEGE_MODE, p, u) {
-            // Built without a witness: the tank is one with military AI.
-            self.ai_unbuilt("a computer Siege Tank's mode");
             self.issue_immediate_order_without_target(u, SIEGE_MODE);
         }
     }

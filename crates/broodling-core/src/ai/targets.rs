@@ -154,7 +154,7 @@ impl Game {
     }
 
     /// `unit_clear_order_target`: the unit's and its turret's.
-    fn clear_order_target(&mut self, u: Slot) {
+    pub(super) fn clear_order_target(&mut self, u: Slot) {
         self.units[u].order_target.unit = Slot::NONE;
         let sub = self.units[u].subunit;
         if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {

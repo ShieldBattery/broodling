@@ -1,0 +1,34 @@
+# A computer's tanks with military AI (computer-ai-military.md 7.6, computer-ai-abilities.md 3):
+# a melee Terran computer runs TMCx with its town already built, as in ai-abilities, and its 24
+# map tanks, guards, siege at home by their guard siege (Medieval Man makes Tank Siege Mode
+# usable: a melee game takes no tech settings from the map). At 360 elapsed seconds (5763) the
+# strength update finds its army past 6000 and more than twice its enemy's, and dispatches it:
+# each guard is made military, and `ai_issue_military_order` for a sieged tank with no enemy in
+# reach gives Tank Mode with the AI Attack Move queued behind it. Player 0's only army is a Marine
+# on the bottom platform, out of every tank's way, so the tanks reach the staging region, stand
+# there in Computer AI, and the race tail (`ai_maybe_order_siege_mode`, outside a campaign) sieges
+# them (5917).
+map (2)Space Madness.scm                  # 64 x 64; the top and bottom platforms are separate
+seed 0x5eed
+end 5960
+template 2 subtype=1 victory=1 resources=1 units=0 minerals=50000
+player 0 terran
+player 1 terran computer
+cheats
+unit start0  0xd6 0 1936 432
+unit depot0  0x6d 0 1936 432
+unit start1  0xd6 1 128 80
+unit cc1     0x6a 1 128 80
+unit depot1  0x6d 1 240 48
+unit depot2  0x6d 1 240 112
+unit ref1    0x6e 1 352 48 resources=0
+unit rax1    0x6f 1 480 112
+unit rax2    0x6f 1 352 144
+unit depot3  0x6d 1 656 48
+unit acad1   0x70 1 592 144
+grid scv     0x07 1 32 160 32 0 3 1
+grid tanka   0x05 1 400 250 48 0 8 1
+grid tankb   0x05 1 400 300 48 0 8 1
+grid tankc   0x05 1 400 350 48 0 8 1
+unit marine  0x00 0 1040 1840
+at 4 0 raw 12 00 10 00 00                # Medieval Man

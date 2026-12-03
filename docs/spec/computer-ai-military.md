@@ -82,8 +82,16 @@ Callers: `add_military_ai` (0x9D, a Medic 0xB1) and `unit_ai_military` (0x0E).
    building and is completed, and its order is not 0x6A or 0x96.
 2. In a bunker: `try_unload_unit` (0x9C to the unit, `unit-modes.md` 1.4), and on whether or not
    it left (`aud-2865-f8365`: Marines taken for an attack). Else in order 0x62 or 0x06: nothing.
-3. A sieged tank (0x1E) has its own branch (not built, "a computer sieged tank's military
-   order").
+3. A sieged tank (0x1E): in Tank Mode (0x63) already, nothing. With an attackable enemy in its
+   weapon range near it (`unit_has_nearby_attackable_enemy_in_weapon_range`,
+   `combat-orders.md` 1.4), no order: `ai_update_attack_target(unit, 0, 1, 0)`, and when that
+   finds nothing, `pick_auto_target`'s unit, if any, attacked by `attack_unit(unit, t, 0, 0)`
+   after its order target (and its turret's) is cleared. Otherwise immediate Tank Mode, and the
+   order below is queued behind it (step 7). `unit_has_valid_nonbuilding_military_ai`
+   (the record tests of step 1 without the completed one) is then asked again, which
+   nothing between can change. Witnessed: 24 guard tanks sieged at home, dispatched by the
+   strength update (6) at 5763, each unsieging with 0x9D queued at its jittered point
+   (`scn-ai-tank-military`).
 4. Unless a noncombat caster (Science Vessel, Queen, Defiler, High Templar), a record in a
    region in state 1, 8 or 9 (not 2) has the order replaced by 0xB1 for a Medic, else 0x9E.
 5. Loaded outside a bunker (status 0x40): no order and no draw. The game has a branch for a
@@ -102,7 +110,10 @@ Callers: `add_military_ai` (0x9D, a Medic 0xB1) and `unit_ai_military` (0x0E).
    **Three draws, masks not moduli**, made whether or not `q` is kept; an unreachable point: no
    draw, the point as given. `S == D` is reachable, so a unit ordered within its own region
    draws.
-7. Immediate order at the point. (The tank branch's queued form is not reached.)
+7. Immediate order at the point; after the tank branch's Tank Mode, with the queue empty only,
+   the order queued at the point (`issue_order_at_position(..., 0)`) and
+   `unit_begin_next_queued_or_idle_order`, which leaves Tank Mode running (it cannot be
+   interrupted); with a queue, no order at all.
 
 ## 3. Defence
 
