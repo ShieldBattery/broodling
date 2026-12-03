@@ -11,8 +11,10 @@
 # dump and `error` or `panic`. Only a divergence keeps its capture, in <Root>\c<seed>; every
 # outcome keeps its scenario, replay and audit log. One line per seed is appended to
 # <Root>\results.tsv (seed, outcome, matched through, first difference, inexact, seconds, MB,
-# kind), and a seed already there is skipped, so a run resumes. The kind is the scenario's
-# `# Kind:` line (terrain, workers, computer), or `v2` for seeds to 600, which have none. The
+# kind, playback), and a seed already there is skipped, so a run resumes. The kind is the
+# scenario's `# Kind:` line (terrain, workers, computer), or `v2` for seeds to 600, which have
+# none. A scenario with a `shieldbattery` line is captured under ShieldBattery playback
+# (`capture.ps1 -SbPlayback`) and its playback recorded as `sb`, any other as `stock`. The
 # binaries are built once from the tree (-Jobs cargo jobs) and copied to <Root>\bin.
 param(
     [int]$First = 1,
@@ -61,6 +63,8 @@ foreach ($seed in $First..($First + $Count - 1)) {
     $end = [int](($lines | Select-String -Pattern '^end (\d+)' | Select-Object -First 1).Matches[0].Groups[1].Value)
     $k = $lines | Select-String -Pattern '^# Kind: (\w+)' | Select-Object -First 1
     $kind = if ($k) { $k.Matches[0].Groups[1].Value } else { "v2" }
+    $sb = [bool]($lines | Select-String -Pattern '^shieldbattery(\s|$)' -Quiet)
+    $playback = if ($sb) { "sb" } else { "stock" }
     $step = [math]::Floor($end / 8)
     $frames = (1..8 | ForEach-Object { $_ * $step }) -join ","
     $ErrorActionPreference = "Continue"
@@ -68,14 +72,14 @@ foreach ($seed in $First..($First + $Count - 1)) {
     $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) {
         Set-Content -LiteralPath $log -Value $build -Encoding utf8
-        Add-Result "$seed`tbuildfail`t-`t-`t-`t0`t0`t$kind"
+        Add-Result "$seed`tbuildfail`t-`t-`t-`t0`t0`t$kind`t$playback"
         Remove-Item -LiteralPath $dir -Recurse -Force
         continue
     }
     $outcome = "capfail"; $through = "-"; $diff = "-"; $inexact = "-"
     try {
         & (Join-Path $repo "tools\capture.ps1") -Replay $rep -OutDir $dir -Boundaries "init,early,objects" `
-            -Frames $frames -ExitFrame ($end + 2) -TimeoutSec 300 | Out-Null
+            -Frames $frames -ExitFrame ($end + 2) -TimeoutSec 300 -SbPlayback:$sb | Out-Null
     } catch { "seed ${seed}: capture: $_" }
     $dumps = @(Get-ChildItem -LiteralPath (Join-Path $dir "dumps") -Filter "state-*-objects.bin" -ErrorAction SilentlyContinue)
     if ($dumps.Count -ge 8) {
@@ -95,6 +99,6 @@ foreach ($seed in $First..($First + $Count - 1)) {
     $mb = [int]((Get-ChildItem -LiteralPath $dir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
     if ($outcome -ne "diverged") { Remove-Item -LiteralPath $dir -Recurse -Force }
     $secs = [int]((Get-Date) - $t0).TotalSeconds
-    Add-Result "$seed`t$outcome`t$through`t$diff`t$inexact`t$secs`t$mb`t$kind"
-    "seed ${seed} ($kind): $outcome ($secs s, $mb MB)"
+    Add-Result "$seed`t$outcome`t$through`t$diff`t$inexact`t$secs`t$mb`t$kind`t$playback"
+    "seed ${seed} ($kind, $playback): $outcome ($secs s, $mb MB)"
 }

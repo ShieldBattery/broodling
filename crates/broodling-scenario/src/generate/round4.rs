@@ -61,6 +61,19 @@ mod tests {
     use super::*;
     use crate::scenario::{Command, Scenario};
 
+    /// Seeds 1401 to 2040, triggers and the game types, are recorded: FNV-1a over every one,
+    /// taken before the shared control seeds moved to ShieldBattery playback.
+    #[test]
+    fn round_4_recorded_seeds_keep_their_text() {
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        for seed in 1401..=2040 {
+            for b in super::super::scenario(seed).bytes().chain([0]) {
+                h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+            }
+        }
+        assert_eq!(h, 0x0df0_0915_d540_e9a4, "{h:#018x}");
+    }
+
     #[test]
     fn seeds_are_assigned_their_kinds() {
         assert_eq!(round4(1400), None);

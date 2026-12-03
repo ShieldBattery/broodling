@@ -1,17 +1,21 @@
 //! Round 4's games that do not use the map's settings, on a round 3 map's start locations
-//! (`super::starts`): each player starts with its own base (under stock playback a shared
-//! control game too, `game-start.md` 3.1 step 5), the map's minerals and geyser at each start
-//! placed as the map places them.
+//! (`super::starts`), the map's minerals and geyser at each player's start placed as the map
+//! places them.
 //!
 //! - **Game types** (seeds 1881 to 2040): Greed, Slaughter, Sudden Death or Capture the Flag
-//!   with 2 to 4 players, each game loading its baked trigger file. A short script: workers
-//!   mining, a worker trained or a larva morphed, a building started, a few stops, holds and
-//!   hotkeys, attacks across after frame 150, and now and then a player leaving. Ends at 700.
-//! - **Shared control** (2041 to 2200): Team Melee, or Team Free For All one seed in four; team 1
-//!   two humans, team 2 one or two. The humans of a team command the same units, either's or
-//!   both's, on the same frame and on alternate frames: Select, Select Add and Remove, a hotkey
-//!   group assigned and recalled by both, then each its own order; half the time the teammates
-//!   ally first. Ends at 400.
+//!   with 2 to 4 players, each starting with its own base and loading its baked trigger file. A
+//!   short script: workers mining, a worker trained or a larva morphed, a building started, a few
+//!   stops, holds and hotkeys, attacks across after frame 150, and now and then a player leaving.
+//!   Ends at 700.
+//! - **Shared control** (2041 to 2200): Team Melee, or Team Free For All one seed in four, under
+//!   ShieldBattery playback (`shieldbattery`), the only playback with shared control; team 1 two
+//!   humans, team 2 one or two. Each team starts with one base at its main player's (its first
+//!   human's) start, owned by that player: its race's main building, an Overlord for Zerg, and
+//!   four workers whose races cycle over the team's humans (`start/shared_control.rs`). Both
+//!   humans command those units under their own storm ids, on the same frame and on alternate
+//!   frames: Select Add and Remove across their selections, a hotkey group one assigns and both
+//!   recall, both training from the same building, and each its own orders; half the time the
+//!   teammates ally first. Ends at 400.
 
 use super::round3::build_tile;
 use super::round4::Round4;
@@ -31,13 +35,18 @@ const BUILD: [(u8, u16); 3] = [(0x19, 0x8e), (0x1e, 0x6d), (0x1f, 0x9c)];
 /// Greed's lowest target once in a while.
 const MINERALS: [u32; 6] = [50, 50, 200, 500, 1000, 3000];
 
-/// One player's base and the names of its units.
+/// One base and the names of its units: a player's own, or a shared control team's.
 struct Side {
+    /// The units' owner: the player, or the team's main player.
     p: usize,
+    /// The players who command the units: `p` alone, or each human of a shared control team.
+    humans: Vec<usize>,
     race: usize,
     start: &'static Start,
     main: String,
     workers: Vec<String>,
+    /// Each worker's race, which under shared control cycles over the team's humans.
+    worker_races: Vec<usize>,
     /// A Zerg side's Overlord and larva.
     zerg: Vec<String>,
     minerals: Vec<String>,
@@ -63,20 +72,20 @@ struct Game {
 }
 
 impl Game {
-    /// The header, the template and players `(race, start, force)`, and each base: its start
-    /// location, minerals and geyser, and the names of the units the start makes there.
+    /// The header, the template and players `(race, start, force)`, and each player's start
+    /// location, minerals and geyser. Each of `bases` (a player alone, or a shared control
+    /// team's humans) gets the names of the units the start makes at its first player's start,
+    /// owned by that player, its workers' races cycling over the base's players.
     fn open(
         seed: u64,
         kind: Round4,
         map: usize,
         template: &str,
         players: &[(usize, usize, u8)],
+        bases: &[Vec<usize>],
     ) -> Self {
-        let end = if kind == Round4::SharedControl {
-            SHARED_END
-        } else {
-            GAME_END
-        };
+        let shared = kind == Round4::SharedControl;
+        let end = if shared { SHARED_END } else { GAME_END };
         let mut out = String::new();
         let _ = writeln!(
             out,
@@ -87,6 +96,9 @@ impl Game {
         let _ = writeln!(out, "seed {}", seed & 0xffff_ffff);
         let _ = writeln!(out, "end {end}");
         let _ = writeln!(out, "{template}");
+        if shared {
+            let _ = writeln!(out, "shieldbattery");
+        }
         for (p, &(race, _, force)) in players.iter().enumerate() {
             let force = if force == 1 {
                 String::new()
@@ -108,20 +120,30 @@ impl Game {
             }
             let (gx, gy) = start.geyser;
             let _ = writeln!(out, "unit p{p}g 0xbc 11 {gx} {gy} resources=5000");
-            // The start's own units, each named where the start puts it.
+            let Some(humans) = bases.iter().find(|b| b[0] == p) else {
+                continue;
+            };
+            // The start's own units, each named where the start puts it: the workers stand as
+            // the main building's race places them, whatever their own race. The offsets run
+            // from the last worker created to the first, whose race is the first human's.
             let main = format!("p{p}m");
             let _ = writeln!(out, "unit {main} {:#04x} {p} {x} {y}", MAIN[race]);
             let mut workers = Vec::new();
-            for (k, (dx, dy)) in WORKER_OFFSETS[race].iter().enumerate() {
+            let mut worker_races = Vec::new();
+            let offsets = &WORKER_OFFSETS[race];
+            for (k, (dx, dy)) in offsets.iter().enumerate() {
                 let name = format!("p{p}w{k}");
+                let created = offsets.len() - 1 - k;
+                let wr = players[humans[created % humans.len()]].0;
                 let _ = writeln!(
                     out,
                     "unit {name} {:#04x} {p} {} {}",
-                    WORKER[race],
+                    WORKER[wr],
                     x + dx,
                     y + dy
                 );
                 workers.push(name);
+                worker_races.push(wr);
             }
             let mut zerg = Vec::new();
             if race == 0 {
@@ -132,10 +154,12 @@ impl Game {
             }
             sides.push(Side {
                 p,
+                humans: humans.clone(),
                 race,
                 start,
                 main,
                 workers,
+                worker_races,
                 zerg,
                 minerals,
             });
@@ -217,17 +241,18 @@ pub(super) fn game_type(seed: u64, kind: Round4) -> String {
         .into_iter()
         .map(|s| (r.below(3) as usize, s, 1))
         .collect();
-    let mut g = Game::open(seed, kind, map, &template, &players);
+    let alone: Vec<Vec<usize>> = (0..n).map(|p| vec![p]).collect();
+    let mut g = Game::open(seed, kind, map, &template, &players, &alone);
     for i in 0..g.sides.len() {
         opening(&mut r, &mut g, i);
         if r.chance(60) {
             let f = 40 + r.below(200);
-            build(&mut r, &mut g, i, f);
+            build(&mut r, &mut g, i, i, f);
         }
         for _ in 0..1 + r.below(3) {
             let f = g.late(&mut r);
             let enemy = (i + 1 + r.below(n as u32 - 1) as usize) % n;
-            attack(&mut r, &mut g, i, enemy, f);
+            attack(&mut r, &mut g, i, i, enemy, f);
         }
         for k in 0..2 + r.below(3) {
             let f = if k % 2 == 0 {
@@ -252,24 +277,28 @@ pub(super) fn game_type(seed: u64, kind: Round4) -> String {
     g.finish()
 }
 
-/// The opening: each worker sent to a mineral field, alone or with the next, and the main
-/// building training a worker or, for Zerg, the larva morphing into a Drone or an Overlord.
+/// The opening: each worker sent to a mineral field, alone or with the next, by the side's
+/// humans in turn, and the main building training a worker or, for Zerg, the larva morphing
+/// into a Drone or an Overlord, by its last human.
 fn opening(r: &mut Rng, g: &mut Game, i: usize) {
     let mut f = 8 + r.below(6);
     let side = &g.sides[i];
-    let (p, race) = (side.p, side.race);
+    let (humans, race) = (side.humans.clone(), side.race);
     let workers = side.workers.clone();
     let minerals = side.minerals.clone();
     let main = side.main.clone();
     let larva = side.zerg.get(1).cloned();
-    let mut k = 0;
+    let (mut k, mut turn) = (0, 0);
     while k < workers.len() {
+        let p = humans[turn % humans.len()];
         let take = (if r.chance(30) { 2 } else { 1 }).min(workers.len() - k);
         g.at(f, p, &format!("select {}", workers[k..k + take].join(" ")));
         g.at(f + 1, p, &format!("rightclick {}", r.pick(&minerals)));
         k += take;
+        turn += 1;
         f += 2;
     }
+    let p = humans[humans.len() - 1];
     if r.chance(70) {
         let f = f + r.below(30);
         match larva {
@@ -286,11 +315,11 @@ fn opening(r: &mut Rng, g: &mut Game, i: usize) {
     }
 }
 
-/// A worker's build near its start.
-fn build(r: &mut Rng, g: &mut Game, i: usize, f: u32) {
+/// A worker of side `i`'s build near its start, by player `p`.
+fn build(r: &mut Rng, g: &mut Game, i: usize, p: usize, f: u32) {
     let side = &g.sides[i];
-    let (p, (order, ty)) = (side.p, BUILD[side.race]);
-    let worker = r.pick(&side.workers).clone();
+    let k = r.below(side.workers.len() as u32) as usize;
+    let (worker, (order, ty)) = (side.workers[k].clone(), BUILD[side.worker_races[k]]);
     let (tx, ty_tile) = build_tile(r, side.start.at, g.width, g.height);
     g.at(f, p, &format!("select {worker}"));
     g.at(
@@ -300,11 +329,10 @@ fn build(r: &mut Rng, g: &mut Game, i: usize, f: u32) {
     );
 }
 
-/// One to three workers, or a Zerg side's Overlord, sent at the enemy's base: Attack on one of
-/// its units, a right click on its main building, or an Attack Move there.
-fn attack(r: &mut Rng, g: &mut Game, i: usize, enemy: usize, f: u32) {
+/// One to three workers, or a Zerg side's Overlord, sent by player `p` at side `enemy`'s base:
+/// Attack on one of its units, a right click on its main building, or an Attack Move there.
+fn attack(r: &mut Rng, g: &mut Game, i: usize, p: usize, enemy: usize, f: u32) {
     let side = &g.sides[i];
-    let p = side.p;
     let group = if !side.zerg.is_empty() && r.chance(20) {
         side.zerg[0].clone()
     } else {
@@ -322,11 +350,16 @@ fn attack(r: &mut Rng, g: &mut Game, i: usize, enemy: usize, f: u32) {
     g.at(f + 1, p, &what);
 }
 
-/// One to all of `units` from a random first, at most 12.
+/// One to all of `units` from a random first, at most 12, as a selection's names.
 fn select(r: &mut Rng, units: &[String]) -> String {
+    pick_units(r, units).join(" ")
+}
+
+/// One to all of `units` from a random first, at most 12.
+fn pick_units<'a>(r: &mut Rng, units: &'a [String]) -> &'a [String] {
     let first = r.below(units.len() as u32) as usize;
     let n = (1 + r.below(units.len() as u32) as usize).min(units.len() - first);
-    units[first..first + n.min(12)].join(" ")
+    &units[first..first + n.min(12)]
 }
 
 /// A command for side `i`'s selection about its base: Stop, Hold Position, Return Cargo, a right
@@ -369,8 +402,16 @@ pub(super) fn shared_control(seed: u64) -> String {
         .enumerate()
         .map(|(p, s)| (r.below(3) as usize, s, if p < 2 { 1 } else { 2 }))
         .collect();
-    let mut g = Game::open(seed, Round4::SharedControl, map, &template, &players);
+    // Each team's main player is its first human, and its base (side) is the team's.
     let teams: [Vec<usize>; 2] = [vec![0, 1], (2..n).collect()];
+    let mut g = Game::open(
+        seed,
+        Round4::SharedControl,
+        map,
+        &template,
+        &players,
+        &teams,
+    );
     for team in &teams {
         if team.len() == 2 && r.chance(50) {
             let victory = r.chance(50);
@@ -379,55 +420,59 @@ pub(super) fn shared_control(seed: u64) -> String {
             g.at(8, b, &alliance(b, a, victory));
         }
     }
-    for i in 0..n {
-        opening(&mut r, &mut g, i);
+    for t in 0..teams.len() {
+        opening(&mut r, &mut g, t);
     }
     for (t, team) in teams.iter().enumerate() {
-        let enemy = &teams[1 - t];
+        let enemy = 1 - t;
         if team.len() == 2 {
+            // Every way once, then any.
             for k in 0..6 + r.below(7) {
                 let f = if k % 3 == 0 {
                     g.late(&mut r)
                 } else {
                     g.any(&mut r)
                 };
-                together(&mut r, &mut g, [team[0], team[1]], enemy, f);
+                let way = if k < WAYS { k } else { r.below(WAYS) };
+                together(&mut r, &mut g, t, enemy, f, way);
             }
         }
-        for &i in team {
+        for &p in team {
             if r.chance(50) {
                 let f = 40 + r.below(200);
-                build(&mut r, &mut g, i, f);
+                build(&mut r, &mut g, t, p, f);
             }
-            let (f, target) = (g.late(&mut r), *r.pick(enemy));
-            attack(&mut r, &mut g, i, target, f);
+            let f = g.late(&mut r);
+            attack(&mut r, &mut g, t, p, enemy, f);
         }
     }
     g.finish()
 }
 
-/// Both humans of a team at the same units, taken from either's base or both: each selects and
-/// gives its own order, on the same frame, on alternate frames, through a shift select, or
-/// through a hotkey group each assigns and recalls.
-fn together(r: &mut Rng, g: &mut Game, team: [usize; 2], enemy: &[usize], f: u32) {
-    let owner = *r.pick(&team);
-    let mut pool = g.sides[owner].units();
-    if r.chance(30) {
-        pool.extend(g.sides[team[0] + team[1] - owner].units());
-    }
-    let s1 = select(r, &pool);
-    let s2 = if r.chance(60) {
+/// The ways of `together`.
+const WAYS: u32 = 5;
+
+/// Both humans of team `t` at the team's units, under their own storm ids, the way `way`: each
+/// selecting and giving its own order on the same frame (0) or on alternate frames (1); each
+/// shift selecting across the other's selection (2); a hotkey group one assigns and both recall
+/// (3); or both training from the same building (4).
+fn together(r: &mut Rng, g: &mut Game, t: usize, enemy: usize, f: u32, way: u32) {
+    let units = g.sides[t].units();
+    let humans = &g.sides[t].humans;
+    let [a, b] = if r.chance(50) {
+        [humans[0], humans[1]]
+    } else {
+        [humans[1], humans[0]]
+    };
+    let l1 = pick_units(r, &units);
+    let s1 = l1.join(" ");
+    let s2 = if r.chance(40) {
         s1.clone()
     } else {
-        select(r, &pool)
+        select(r, &units)
     };
-    let [a, b] = if r.chance(50) {
-        team
-    } else {
-        [team[1], team[0]]
-    };
-    let order = |r: &mut Rng, g: &Game| shared_order(r, g, owner, enemy);
-    match r.below(4) {
+    let order = |r: &mut Rng, g: &Game| shared_order(r, g, t, enemy);
+    match way {
         0 => {
             g.at(f, a, &format!("select {s1}"));
             g.at(f, b, &format!("select {s2}"));
@@ -443,39 +488,57 @@ fn together(r: &mut Rng, g: &mut Game, team: [usize; 2], enemy: &[usize], f: u32
             g.at(f + 3, b, &ob);
         }
         2 => {
-            let s3 = select(r, &pool);
+            // The first adds the second's selection; the second takes away a unit of the first's.
+            let gone = r.pick(l1).clone();
             g.at(f, a, &format!("select {s1}"));
+            g.at(f, b, &format!("select {s2}"));
             g.at(f + 1, a, &format!("selectadd {s2}"));
-            g.at(f + 1, b, &format!("select {s2}"));
-            g.at(f + 2, b, &format!("selectremove {s3}"));
+            g.at(f + 1 + r.below(2), b, &format!("selectremove {gone}"));
             let (oa, ob) = (order(r, g), order(r, g));
             g.at(f + 2, a, &oa);
             g.at(f + 3, b, &ob);
         }
-        _ => {
+        3 => {
+            // The first assigns the group and selects something else; each recalls it.
             let group = r.below(10);
-            // Assign (0) or add to (2) the group, then recall it (1).
-            let mode = *r.pick(&[0u32, 0, 2]);
             g.at(f, a, &format!("select {s1}"));
+            g.at(f, b, &format!("select {s2}"));
             g.at(f + 1, a, &format!("raw 13 00 {group:02x}"));
-            g.at(f + 1, b, &format!("select {s2}"));
-            g.at(f + 2, b, &format!("raw 13 {mode:02x} {group:02x}"));
+            g.at(f + 2, b, &format!("raw 13 01 {group:02x}"));
+            g.at(f + 2, a, &format!("select {}", select(r, &units)));
             g.at(f + 3, a, &format!("raw 13 01 {group:02x}"));
-            g.at(f + 3, b, &format!("raw 13 01 {group:02x}"));
             let (oa, ob) = (order(r, g), order(r, g));
             g.at(f + 4, a, &oa);
             g.at(f + 4, b, &ob);
         }
+        _ => {
+            // The main building, or a Zerg base's larva, on the same frame or the next.
+            let side = &g.sides[t];
+            let (at, worker) = match side.zerg.get(1) {
+                Some(larva) => (larva.clone(), None),
+                None => (side.main.clone(), Some(WORKER[side.race])),
+            };
+            let train = |r: &mut Rng| match worker {
+                Some(ty) => format!("raw 1f {ty:02x} 00"),
+                None => format!("raw 23 {:02x} 00", r.pick(&[0x29u8, 0x2a])),
+            };
+            let later = r.below(2);
+            g.at(f, a, &format!("select {at}"));
+            g.at(f + later, b, &format!("select {at}"));
+            let (ta, tb) = (train(r), train(r));
+            g.at(f + 2, a, &ta);
+            g.at(f + 2 + later, b, &tb);
+        }
     }
 }
 
-/// An order for units of side `owner`: its minerals, near its base, at the enemy, or one of the
+/// An order for team `t`'s units: its minerals, near its base, at the enemy, or one of the
 /// base's chores.
-fn shared_order(r: &mut Rng, g: &Game, owner: usize, enemy: &[usize]) -> String {
-    let e = &g.sides[*r.pick(enemy)];
+fn shared_order(r: &mut Rng, g: &Game, t: usize, enemy: usize) -> String {
+    let e = &g.sides[enemy];
     match r.below(10) {
         0 | 1 => format!("order 0x0a {}", r.pick(&e.units())),
         2 => format!("order 0x0e {}", g.near(r, e.start.at)),
-        _ => chores(r, g, owner),
+        _ => chores(r, g, t),
     }
 }
