@@ -63,16 +63,34 @@ fn point(game: &Game, b: &mut Bytes) -> (u16, u16) {
     (x as u16, y as u16)
 }
 
-/// A target: a unit with its position, or a point with no unit.
-fn target(game: &Game, b: &mut Bytes) -> ((u16, u16), u32) {
-    if b.u8() & 1 == 0 {
+fn position(game: &Game, s: Slot) -> (u16, u16) {
+    let q = game.units[s].flingy.position;
+    (q.x as u16, q.y as u16)
+}
+
+/// A target: a unit with its position; or a point with no unit, which is most often anywhere on
+/// the map, else a unit's exact position, or the position of a unit in `p`'s selection, the
+/// one the command acts on (an order at its own position, which a point drawn anywhere almost
+/// never is).
+fn target(game: &Game, p: u8, b: &mut Bytes) -> ((u16, u16), u32) {
+    let form = b.u8();
+    if form & 1 == 0 {
         let Some(s) = any_unit(game, b) else {
             return ((0, 0), 0);
         };
-        let q = game.units[s].flingy.position;
-        ((q.x as u16, q.y as u16), tag(game, s))
-    } else {
-        (point(game, b), 0)
+        return (position(game, s), tag(game, s));
+    }
+    let at = match (form >> 1) & 3 {
+        2 => any_unit(game, b),
+        3 => {
+            let n = game.selections.len(p);
+            (n > 0).then(|| game.selections.units[usize::from(p)][usize::from(b.u8()) % n])
+        }
+        _ => None,
+    };
+    match at {
+        Some(s) => (position(game, s), 0),
+        None => (point(game, b), 0),
     }
 }
 
@@ -103,7 +121,7 @@ pub fn command(game: &Game, p: u8, b: &mut Bytes, out: &mut Vec<u8>) {
                     b.u8() % 0xbd
                 }
             });
-            let ((x, y), t) = target(game, b);
+            let ((x, y), t) = target(game, p, b);
             out.push(if order.is_some() { 0x61 } else { 0x60 });
             push_u16(out, x);
             push_u16(out, y);

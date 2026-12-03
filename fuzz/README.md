@@ -41,6 +41,12 @@ The one `docs/spec/live-play.md` section 8 lists for a targeted order, "a Drone 
 with nothing queued", needs the order's point to be exactly the unit's own position, which the
 builder almost never draws; hand-built controls reach it on 16 bases through the same pass.
 
+The builder now draws a point at a unit's exact position, or at the position of a unit of the
+commanding player's selection, as well as anywhere on the map. After round 3 (four hours, the
+controls among the seeds) the `play_orders` corpus reaches that mark from 23 inputs, and no
+other. `live_turns` reaches only "a turn from a storm id no slot has" and "a
+turn rate change", both of them section 8 rows.
+
 Their bases are replays read at start-up from `BROODLING_FUZZ_BASES` (default
 `assets/fuzz/bases`). They are not tracked and may come from the owner's replays, so none is
 committed; without them the two targets do nothing. The local corpora under
