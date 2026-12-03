@@ -169,6 +169,10 @@ impl Game {
     /// 0x60 box around it.
     fn find_ai_spider_mine_position(&mut self, u: Slot) -> Option<Point> {
         let p = self.units[u].player;
+        if usize::from(p) >= super::PLAYERS {
+            self.mark_ai_player_past_7();
+            return None;
+        }
         let mut regions = [0u16; 5000];
         let mut n = 0;
         for r in 1..self.ai().region_count {
@@ -280,6 +284,10 @@ impl Game {
             return false;
         };
         let (p, r) = self.ai().military.rec[usize::from(m)].region;
+        // `add_military_ai` makes no record of a player past 7; the bound says so.
+        if usize::from(p) >= super::PLAYERS {
+            return false;
+        }
         match self.ai().region(p, r).state {
             1 | 2 => true,
             8 | 9 => !narrow,

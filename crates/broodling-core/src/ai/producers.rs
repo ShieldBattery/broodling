@@ -23,6 +23,10 @@ impl Game {
             UnitAi::Building(b) => self.ai().buildings.rec[usize::from(b)].town,
             _ => return true,
         };
+        if p >= super::PLAYERS {
+            self.mark_ai_player_past_7();
+            return true;
+        }
         // A rich player's idle producer asks for its pending or default unit first, at
         // priority 160; a request so made is tried without the discard's retry.
         let suppress = self.players.minerals[p] as i32 > 1500

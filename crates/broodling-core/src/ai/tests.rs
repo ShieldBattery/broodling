@@ -75,6 +75,28 @@ fn spending_percentages_divide_by_the_needs() {
     assert!(g.inexact().is_some());
 }
 
+/// A unit of player 11 holding building AI (a stale record's) is marked where the AI would
+/// read its player's data; a new unit in its slot holds no AI.
+#[test]
+fn ai_of_a_player_past_7_is_marked() {
+    use broodling_rules::UnitId;
+    let mut g = ai_game();
+    let u = g.create_unit(UnitId(0x6d), 320, 320, 11).expect("created");
+    g.units[u].held.ai = super::UnitAi::Building(0);
+    assert!(g.ai_progress_request(u));
+    assert!(g.inexact().is_some());
+    let mut g = ai_game();
+    let u = g.create_unit(UnitId(0x00), 320, 320, 11).expect("created");
+    g.units[u].held.ai = super::UnitAi::Military(0);
+    assert_eq!(g.choose_ai_patrol_target(u), g.units[u].flingy.position);
+    assert!(g.inexact().is_some());
+    let free = g.units.pool.peek_free().expect("a free slot");
+    g.units[free].held.ai = super::UnitAi::Military(0);
+    let v = g.create_unit(UnitId(0x00), 320, 320, 0).expect("created");
+    assert_eq!(v, free);
+    assert_eq!(g.units[v].held.ai, super::UnitAi::None);
+}
+
 /// A defence request clears flag 0x1 and sets 0x40; an Archon brings two High Templar one
 /// priority lower; under flag 0x200 only a bypassing request is made.
 #[test]

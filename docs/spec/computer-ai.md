@@ -264,7 +264,12 @@ in every game.
 
 ### 2.7 Unit fields
 
-- **AI pointer** (+0x134 / +0x1C8), 2.1.
+- **AI pointer** (+0x134 / +0x1C8), 2.1. `initialize_unit` clears it, so a new
+  unit in a reused slot holds no AI whatever the slot last held. A record left naming a slot
+  can still give AI to the slot's next unit, of any player (a town's migration of its building
+  records, `computer-ai-towns.md` 3.10); where the AI then reads that player's own data (a
+  building's request progress, a patrol target, a Spider Mine position) for a player past 7,
+  the game is `NonStock` ("AI of a unit of a player past 7").
 - **AI-used byte** of a resource (+0xD9 / +0x139): set by a computer worker's Harvest
   (`computer-ai-towns.md` 3.5), cleared on every resource by a town's recycling
   (`computer-ai-towns.md` 3.10); a new unit starts at 0.

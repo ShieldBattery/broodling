@@ -34,6 +34,14 @@ impl Game {
         self.players.kinds.get(usize::from(p)) == Some(&crate::setup::player_kind::COMPUTER)
     }
 
+    /// A unit of a player past 7 reached AI that reads its player's data (`computer-ai.md`
+    /// 2.7).
+    pub(super) fn mark_ai_player_past_7(&mut self) {
+        self.mark_inexact(crate::game::Inexact::NonStock(
+            "AI of a unit of a player past 7",
+        ));
+    }
+
     /// The head of a worker's build orders (0x1E, 0x1F, 0x46): a worker with AI sets its
     /// gathering flag (0x800000) each time the body runs (`unit_set_gathering_flag`, read in
     /// `order_scv_build`, `order_probe_build` and `order_drone_land`;
@@ -407,6 +415,10 @@ impl Game {
     pub(super) fn choose_ai_patrol_target(&mut self, u: Slot) -> Point {
         let p = self.units[u].player;
         let pos = self.units[u].flingy.position;
+        if usize::from(p) >= super::PLAYERS {
+            self.mark_ai_player_past_7();
+            return pos;
+        }
         let r0 = self.region_at_point(pos);
         let Some(terrain) = self.world.terrain_arc() else {
             return pos;
