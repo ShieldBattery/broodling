@@ -31,7 +31,7 @@ pub fn build(s: &Scenario, base_chk: &[u8]) -> Result<Vec<u8>, String> {
     );
     let header = header::header(s, w, h);
     let names = header::names(s);
-    let tagged = header::tagged();
+    let tagged = header::tagged(s);
     let replay = |commands: &[u8]| {
         write_replay(&ReplayParts {
             header: &header,
@@ -64,7 +64,7 @@ pub fn replay_around(s: &Scenario, chk: &[u8], commands: &[u8]) -> Vec<u8> {
         commands,
         chk,
         names: &header::names(s),
-        tagged: &header::tagged(),
+        tagged: &header::tagged(s),
     })
 }
 
@@ -139,7 +139,13 @@ const NO_FOW: u16 = 0xe4;
 fn encode_commands(s: &Scenario, units: &UnitNames) -> Result<Vec<u8>, String> {
     let mut by_frame: Vec<(u32, Vec<u8>)> = Vec::new();
     let mut commands = s.commands.clone();
-    commands.sort_by_key(|c| c.frame);
+    // A live game runs a step's turns by storm id, 7 down to 0, and records them in that order;
+    // a ShieldBattery replay holds no other, so its frame's commands go by player descending.
+    if s.shieldbattery.is_some() {
+        commands.sort_by_key(|c| (c.frame, std::cmp::Reverse(c.player)));
+    } else {
+        commands.sort_by_key(|c| c.frame);
+    }
     for c in &commands {
         if c.frame >= s.end {
             return Err(format!("a command at frame {} is past the end", c.frame));
@@ -195,6 +201,43 @@ fn encode_commands(s: &Scenario, units: &UnitNames) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A blank 64 by 64 base map: what `chk::build_chk` takes from one.
+    fn blank_base() -> Vec<u8> {
+        let mut chk = Vec::new();
+        let mut section = |tag: &[u8; 4], data: &[u8]| {
+            chk.extend_from_slice(tag);
+            chk.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            chk.extend_from_slice(data);
+        };
+        section(b"DIM ", &[64, 0, 64, 0]);
+        section(b"ERA ", &[0, 0]);
+        section(b"MTXM", &[0; 64 * 64 * 2]);
+        section(b"THG2", &[]);
+        section(b"VCOD", &[0; 0x420]);
+        chk
+    }
+
+    #[test]
+    fn the_engine_reads_back_the_sbat_section_it_was_given() {
+        let text = "map blank\nend 10\ntemplate 11 subtype=1 value=2 victory=1 resources=1 \
+                    units=2 teams=2\nshieldbattery\nplayer 0 terran\nplayer 1 protoss\n\
+                    player 2 zerg force=2\nplayer 3 terran force=2\n";
+        let s = Scenario::parse(text).expect("parses");
+        let chk = chk::build_chk(&s, &blank_base()).expect("a map");
+        let replay = replay_around(&s, &chk, &[]);
+        let loaded = broodling_load::game_setup_from_replay(&replay).expect("loads");
+        let shared = loaded.setup.shared_control.expect("shared control");
+        assert_eq!(shared.main_players, [0, 2, 0xff, 0xff]);
+        // Each team's four lobby slots take its humans' races in turn.
+        assert_eq!(shared.starting_races, [1, 2, 1, 2, 0, 1, 0, 1, 0, 0, 0, 0]);
+        assert_eq!(loaded.setup.logic.version, 3);
+        // Without the line, no section: stock playback.
+        let plain = Scenario::parse(&text.replace("shieldbattery\n", "")).expect("parses");
+        let replay = replay_around(&plain, &chk, &[]);
+        let loaded = broodling_load::game_setup_from_replay(&replay).expect("loads");
+        assert!(loaded.setup.shared_control.is_none());
+    }
 
     #[test]
     fn a_placement_at_the_far_corner_has_a_distance() {

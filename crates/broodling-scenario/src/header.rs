@@ -108,20 +108,73 @@ pub fn names(s: &Scenario) -> Box<[u8; NAMES_SIZE]> {
 }
 
 /// The tagged sections in the order the game writes them: `SKIN`, `LMTS`, `BFIX`, `CCLR`,
-/// `GCFG`. `BFIX` 4 and `GCFG`'s build select the current rules in the version gates.
-pub fn tagged() -> Vec<([u8; 4], Vec<u8>)> {
+/// `GCFG`, and ShieldBattery's `Sbat` for a `shieldbattery` scenario. `BFIX` 4 and `GCFG`'s
+/// build select the current rules in the version gates.
+pub fn tagged(s: &Scenario) -> Vec<([u8; 4], Vec<u8>)> {
     let limits: Vec<u8> = LIMITS.iter().flat_map(|v| v.to_le_bytes()).collect();
     let mut gcfg = vec![0u8; 0x19];
     gcfg[0..4].copy_from_slice(&1u32.to_le_bytes());
     gcfg[4..8].copy_from_slice(&BUILD.to_le_bytes());
     gcfg[0x10..0x15].copy_from_slice(&[5, 0, 1, 2, 1]);
-    vec![
+    let mut out = vec![
         (*b"SKIN", vec![0; 0x15e0]),
         (*b"LMTS", limits),
         (*b"BFIX", vec![4, 0, 0, 0, 0, 0, 0, 0]),
         (*b"CCLR", vec![0; 0xc0]),
         (*b"GCFG", gcfg),
-    ]
+    ];
+    if let Some((logic, disabled)) = s.shieldbattery {
+        out.push((*b"Sbat", sbat(s, logic, disabled)));
+    }
+    out
+}
+
+/// ShieldBattery's `Sbat` section, format 2 (`add_shieldbattery_data`; `docs/spec/live-vs-replay.md`
+/// 5): the client build, a version string, a team game's main players, the lobby slots' starting
+/// races, a game id, user ids, the logic version and the fixes turned off. A team's main player is
+/// its first human; its lobby slots (`players_per_team` from the template's team count) take its
+/// humans' races in turn, which the start's workers cycle over.
+fn sbat(s: &Scenario, logic: u16, disabled: u32) -> Vec<u8> {
+    let mut d = vec![0u8; 0x5c];
+    d[0..2].copy_from_slice(&2u16.to_le_bytes());
+    d[2..6].copy_from_slice(&BUILD.to_le_bytes());
+    put_str(&mut d[6..0x16], "broodling");
+    let teams = s.template.map_or(0, |t| t.teams);
+    let per_team = match teams {
+        2 => 4,
+        3 => 3,
+        4 => 2,
+        _ => 0,
+    };
+    let force = |p: u8| s.forces.iter().find(|f| f.0 == p).map_or(1, |f| f.1);
+    let mut main = [0xffu8; 4];
+    for (team, main) in main.iter_mut().enumerate().take(usize::from(teams)) {
+        let humans: Vec<&(u8, u8)> = s
+            .players
+            .iter()
+            .filter(|(p, _)| !s.computers.contains(p) && usize::from(force(*p)) == team + 1)
+            .collect();
+        let Some(first) = humans.first() else {
+            continue;
+        };
+        *main = first.0;
+        for k in 0..per_team {
+            let slot = team * per_team + k;
+            if slot < 12 {
+                d[0x1a + slot] = humans[k % humans.len()].1;
+            }
+        }
+    }
+    d[0x16..0x1a].copy_from_slice(&main);
+    for &(p, _) in &s.players {
+        if usize::from(p) < 8 && !s.computers.contains(&p) {
+            let at = 0x36 + usize::from(p) * 4;
+            d[at..at + 4].copy_from_slice(&(u32::from(p) + 1).to_le_bytes());
+        }
+    }
+    d[0x56..0x58].copy_from_slice(&logic.to_le_bytes());
+    d[0x58..0x5c].copy_from_slice(&disabled.to_le_bytes());
+    d
 }
 
 /// A NUL-terminated string in a fixed field.

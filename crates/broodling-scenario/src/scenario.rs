@@ -5,6 +5,7 @@
 //! seed 0x5eed                 # the game's random seed
 //! end 1400                    # the replay's last frame
 //! cheats                      # the game template allows cheat codes (command 0x12)
+//! shieldbattery logic=3       # an `Sbat` section: ShieldBattery playback, and its shared control
 //! player 0 terran             # a human player; every other slot is empty
 //! player 1 zerg computer      # a computer player
 //! player 2 zerg force=2       # a player of force 2 (1 to 4; force 1 when not given)
@@ -80,6 +81,9 @@ pub struct Scenario {
     pub triggers: Vec<TriggerSpec>,
     /// A game template other than Use Map Settings (`template`).
     pub template: Option<Template>,
+    /// An `Sbat` section's game logic version and disabled fixes (`shieldbattery`): the replay
+    /// plays as ShieldBattery plays it, and a template with teams as shared control.
+    pub shieldbattery: Option<(u16, u32)>,
     /// Whether the last `trigger` is still open for `if` and `do` lines.
     pub(crate) open: bool,
 }
@@ -238,6 +242,17 @@ impl Scenario {
             "map" => self.map = line["map".len()..].trim().to_string(),
             "seed" => self.seed = number(arg(1)?)?,
             "cheats" => self.cheats = true,
+            "shieldbattery" => {
+                let (mut logic, mut disabled) = (3, 0);
+                for w in &words[1..] {
+                    match w.split_once('=') {
+                        Some(("logic", v)) => logic = number(v)?,
+                        Some(("disabled", v)) => disabled = number(v)?,
+                        _ => return Err(format!("unknown shieldbattery field `{w}`")),
+                    }
+                }
+                self.shieldbattery = Some((logic, disabled));
+            }
             "template" => {
                 let mut t = Template {
                     game_type: number(arg(1)?)?,

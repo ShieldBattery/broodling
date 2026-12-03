@@ -91,6 +91,14 @@ resources=1 units=2 minerals=50`. Such a game places only start locations (`unit
 x y`) and the map's neutral units, and gives each player its starting units there; a `unit`
 line of a player's type then names the starting unit of that type and owner nearest it.
 
+**ShieldBattery playback.** A line `shieldbattery [logic=3] [disabled=0]` writes ShieldBattery's
+`Sbat` section (format 2, raw rather than in a block, as ShieldBattery writes it): the client
+build, the game logic version and the fixes turned off, and for a template with teams each
+team's main player (its first human) and its lobby slots' starting races (its humans' races in
+turn, which the start's workers cycle over). Such a replay plays as ShieldBattery plays it, a
+template with teams as shared control, and is captured with `tools\capture.ps1 -SbPlayback`; a
+team's units then belong to its main player, so `unit` lines name them as that player's.
+
 Units are named for the commands. The tool writes the replay once without commands, starts it in
 the engine, and takes each named unit's tag from the unit of its type and owner nearest its
 placement. The engine builds the input only: if it named a unit wrongly, the real game would run

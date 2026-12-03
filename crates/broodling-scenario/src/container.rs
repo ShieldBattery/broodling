@@ -42,8 +42,13 @@ pub fn write_replay(p: &ReplayParts) -> Vec<u8> {
     let tagged_at = out.len() as u32;
     out[offset_at..offset_at + 4].copy_from_slice(&tagged_at.to_le_bytes());
     for (tag, payload) in p.tagged {
+        // Blizzard's sections wrap their payload in a block; ShieldBattery's `Sbat` is raw.
         let mut block = Vec::new();
-        write_block(&mut block, payload);
+        if tag == b"Sbat" {
+            block.extend_from_slice(payload);
+        } else {
+            write_block(&mut block, payload);
+        }
         out.extend_from_slice(tag);
         out.extend_from_slice(&(block.len() as u32).to_le_bytes());
         out.extend_from_slice(&block);
