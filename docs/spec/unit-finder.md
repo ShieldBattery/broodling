@@ -245,7 +245,11 @@ helpers. A bouncing bullet picks its next target with `find_unit_in_square_with_
 
 - **Widening.** If `rect.right - rect.left + 1 < maxW`, the x scan end is `rect.left - 1 + maxW`
   (16-bit), and the unit must also have `x - left <= rect.right`. Otherwise the scan end is
-  `rect.right` with no extra test. The same in y with `maxH`, `rect.top`, `rect.bottom`.
+  `rect.right` with no extra test. The same in y with `maxH`, `rect.top`, `rect.bottom`. The
+  width is compared in 32 bits from the sign-extended edges. The scan end is passed to the
+  bound search **zero-extended** from its 16 bits, while the start and the widened test's limit
+  are sign-extended: a scan end that is negative as 16 bits scans to the array's end. Only a
+  trigger location cut to 16 bits makes one (`map-settings.md` 6).
 - Pass 1: for each x entry in `[lower_bound_x(left), lower_bound_x(x end))`, set the unit's mark to
   1 if it passes the widened x test (or no widening), else 0.
 - Pass 2: for each y entry in `[lower_bound_y(top), lower_bound_y(y end))`, if the unit passes the

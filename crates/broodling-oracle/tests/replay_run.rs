@@ -215,6 +215,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-resource-amount", 4),
     ("scn-trig-eud-cmp12", 4),
     ("scn-trig-none", 96),
+    ("scn-trig-extreme-locations", 4),
     ("scn-cancel-nuke", 90),
     ("scn-restoration", 100),
     ("scn-creep-pool", 100),

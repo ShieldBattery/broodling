@@ -1,0 +1,24 @@
+# Locations with extreme 32-bit edges (map-settings.md 6, unit-finder.md 4.2), at the first
+# trigger run, two stations:
+# far Move Location (38) of a rectangle from -0x70000000 to 0x70000000 onto an
+#         empty location's centre (400, 240): pushed inside the map on the left and top, its
+#         right and bottom edges wrap in 32 bits to 0xE0000000
+#   wide  Bring (3) of player 0's Marine in a location whose edges cut to 16 bits are -30000 and
+#         -100 in x and the whole map in y: the area query's x scan end is zero-extended, so the
+#         scan runs to the array's end and the Marine at (600, 240) counts; Set Switch 1
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 40
+player 0 terran
+unit marine 0x00 0 600 240
+location src  380 220 420 260
+location far  0x90000000 0x90000000 0x70000000 0x70000000
+location wide 0xffff8ad0 0 0xffffff9c 2047
+trigger 0
+if 22                                     # Always
+do 38 location=src player=0 unit=0 param=far
+end
+trigger 0
+if 3 location=wide player=0 unit=0 amount=1 cmp=0
+do 13 param=1 mod=4                       # Set Switch 1
+end

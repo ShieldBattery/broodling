@@ -210,14 +210,14 @@ impl Finder {
 /// The scan end and the widened test limit for one axis of the area query (spec 4.2).
 ///
 /// A rectangle narrower than `max` scans to `lo - 1 + max` (16-bit) and also requires the unit's
-/// low edge to be `<= hi`; otherwise it scans to `hi` with no extra test.
+/// low edge to be `<= hi`; otherwise it scans to `hi` with no extra test. The width is compared
+/// in 32 bits; the scan end is zero-extended from its 16 bits, as the game passes it, so one
+/// negative in 16 bits (a trigger location's cut edge) scans to the array's end.
 fn scan_end(lo: i16, hi: i16, max: i16) -> (i32, Option<i32>) {
-    // SPEC? The width comparison's arithmetic width is not stated; 32-bit here, which differs
-    // from 16-bit only for rectangles wider than 32767.
     if i32::from(hi) - i32::from(lo) + 1 < i32::from(max) {
         let end = lo.wrapping_sub(1).wrapping_add(max);
-        (end.into(), Some(hi.into()))
+        (i32::from(end as u16), Some(hi.into()))
     } else {
-        (hi.into(), None)
+        (i32::from(hi as u16), None)
     }
 }
