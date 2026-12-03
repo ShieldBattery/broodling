@@ -426,7 +426,11 @@ units, or transports, that `find_unit_borders_rect` finds in the area, which is 
 location (`computer-ai-abilities.md` 4: Enter Transport into the nearest Bunker or transport,
 Move Unload at itself; `aud-5105-f209`, `scn-ai-script-area`); `disruption_web` (0x67, DWHe and
 PB3F) has the owner's first idle Corsair (order 2, 0x9C or 0xA0) with the energy cast at the
-area's centre. The web is not built: a script that would cast it marks the game inexact.
+area's centre (`scn-ai-util-web`). A human's units leave Guard (2) for Player Guard on their
+first order step, so a human's Corsair is found only on the frame it was made: a trigger that
+creates one and runs DWHe in the same run. The other trigger utility scripts (Enmy, Ally, Rscu,
+MvTe, VluA, StTg, StPt, NuHe, ReHe; `computer-ai-scripts.md` 5.4) need a computer, or a neutral
+player for Rscu.
 
 ## 7. Corpus
 

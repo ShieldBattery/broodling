@@ -42,8 +42,9 @@ the loop by:
   it does after that is in obfuscated code, unread. The engine marks the game non-stock and leaves
   the script; so does a script that runs 0x10000 opcodes without leaving.
 
-Without AI state only the opcodes the ungated scripts use run (0x00, 0x02, 0x24, 0x27, 0x29,
-0x4A, 0x55 to 0x58, 0x5A, 0x67); any other marks the game non-stock and stops the script.
+Without AI state only the opcodes the ungated scripts and a neutral player's Rscu use run (0x00,
+0x02, 0x24, 0x25, 0x27, 0x29, 0x4A, 0x55 to 0x58, 0x5A, 0x67); any other marks the game
+non-stock and stops the script.
 
 ### 5.3 Leaks
 
@@ -90,11 +91,15 @@ The built ones, and those built in part:
 | 17..1A | defenseuse_gg, ag, ga, aa | b u | the same into lists 4..7 |
 | 1B..1E | defenseclear_gg, ag, ga, aa | | **lists k and k + 4** zeroed (k = 0..3): the build list and the use list |
 | 1F | send_suicide | b | `computer-ai-attacks.md` 1 |
+| 20, 21 | player_enemy, player_ally | | each unit the border query over the area finds (corners cut to 16 bits), of another player, neutral included, sets the owner's alliance towards its player to 0 or 2 (`set_relation_to_units_in_rect`); nothing else changes |
 | 22 | default_min | b | default min strength |
 | 23, 36 | defaultbuild_off, default_build | | flag 0x4 set, cleared: an idle producer's default army (`computer-ai-towns.md` 2.9) |
 | 24 | stop | | stop |
+| 25 | switch_rescue | | `remove_player_units_from_ai_lists`: the owner becomes rescuable (type 3) and allied (1) both ways with every player, itself included; then each of its units not removed or dying loses its AI (`ai_remove_unit(u, 0)`, the type already written, so the player no longer counts as a computer) and takes Rescuable Idle (0xA1) at once. Runs without AI data (a neutral player's Rscu) |
+| 26 | move_dt | | each Dark Templar (0x3D) and Zeratul (0x4A) of the owner not removed or dying loses any AI and joins, forced, the military of the owner's region at the centre (`assign_unit_to_ai_region_for_position`) |
 | 27 | debug | j s | the string is UI only; jump |
 | 29, 55, 56 | enter_bunker, enter_transport, exit_transport | | the owner's units (or transports) in the area each take Enter Transport into the nearest Bunker or transport, or Move Unload at themselves (`computer-ai-abilities.md` 4) |
+| 2A | value_area | | the owner's region at the centre, in a state below 5, goes to state 5 and then needs at least 200 ground and air strength (`activate_ai_region_at_position`) |
 | 2B, 2C | transports_off, check_transports | | flag 0x8 set, cleared |
 | 2E | max_force | w | the max region strength need (`set_ai_region_strength_limit`) |
 | 2F | clear_combatdata | | `computer-ai-attacks.md` 1 |
@@ -118,8 +123,11 @@ The built ones, and those built in part:
 | 4B | define_max | b u | build limit |
 | 4C | train | b u | all count (siege pair together) < b: pending unit = u + 1, block (4) |
 | 4E | wait_train | b u | completed (pair together) < b: block (4) |
+| 50 | set_gencmd | | the area becomes the player's patrol area (`set_ai_patrol_target_area`); zero until set |
+| 51 | make_patrol | | the owner's units that can move (status 0x20000) among those the border query over the area finds take Patrol (0x98) at once to the patrol area's centre (`ai_patrol_units_in_area`) |
 | 54 | resources_jump | w w j | minerals ≥ w1 and gas ≥ w2 (signed): jump |
 | 57, 58 | sharedvision_on, _off | b | b < 12; the owner's bit in player b's vision word |
+| 59, 6D | nuke_location, nuke_pos | ; w w | the owner's first Ghost in Guard, Computer AI or AI Guard (`find_idle_unit_with_energy`, energy 0) and a silo with a missile it may launch (`find_player_nuclear_silo_with_nuke(ghost, 1, ghost)`), else nothing; Nuke Paint (0x7E) at once and the silo's missile related to the Ghost, with no nuke timer written. `nuke_pos` paints its point, and reports itself (only TB2A holds it). `nuke_location` searches the map from the Ghost (`find_nearest_unit_with_search_state`) for the nearest enemy whose position is in the area, inclusive, and whose 0xC0 square scores 800, invisible or not; failing one, the last in-area enemy the search tested (in cursor order, not the nearest); failing that, the point `(l + r) / 2` |
 | 5A | harass_location | | nothing (its table entry is the loop head) |
 | 5C | guard_all | | `mark_ai_region_for_town_unit` for each of the player's units (`computer-ai.md` 6.3) |
 | 5D | enemyowns_jump | u j | an active unit of the type whose owner p is not allied to: jump |
@@ -130,20 +138,21 @@ The built ones, and those built in part:
 | 63 | wait_finishattack | | a region in state 1, 2, 8 or 9: block (1); in no stock script, reports itself |
 | 64 | quick_attack | | attack prepare, attack time `elapsed + 5 - 180`; in no stock script, reports itself |
 | 65 | junkyard_dog | | the owner's units the border query over the area finds take Junk Yard Dog (0xBB, `orders.md`) at once (`order_player_units_in_rect`) |
-| 67 | disruption_web | | the owner's idle Corsair with the energy is found; the cast is **not built** |
+| 67, 68 | disruption_web, recall_location | | the owner's first Corsair (Arbiter) with Disruption Web's (Recall's) energy shown, in Guard, Computer AI or AI Guard, casts Disruption Web (0xB5) or Recall (0x89) at once at the area's centre |
 | 6A | if_owned | u j | all count non-zero: jump |
 | 70 | try_townpoint | b j | town count == b: jump |
 | 71+ | | | free the script |
 
-**Not built**, with the game's behaviour as read: 20 `player_enemy`, 21 `player_ally`
-(alliance with the area's owners); 25 `switch_rescue`; 26 `move_dt`; 28 `fatal_error`
-(obfuscated); 2A `value_area`; 2D `nuke_rate` b; 37 `harass_factor` w; 3A `region_size` b j
-(town); 3B `get_oldpeons` b (town; `ai_town_transfer_workers`); 42 `eval_harass` j; 47
-`wait_upgrades` (flag 0x400 clear: block (1)); 4D `target_expansion` (flag 0x800); 4F `set_attacks` b (the attack count); 50 `set_gencmd`
-(the gencmd area); 51 `make_patrol`; 52 `give_money`; 53 `prep_down` b b u (attack_add of
-`max(all + pair − a, m)`, signed); 59 `nuke_location` and 6D `nuke_pos` w w (a Ghost nukes the
-area or point); 5B `implode` (town); 5E `enemyresources_jump` w w j; 66 `fake_nuke`; 68 `recall_location` (an Arbiter recalls to the area); 69
-`set_randomseed` d (writes `game_random_seed`, **not** the synced LCG state
+The utility scripts' opcodes take the script's area as left, top, right, bottom; "the centre"
+is `l + (r - l) / 2`, `t + (b - t) / 2`, signed and truncating, which `create_ai_script` also
+stores, cut to 16 bits for an order.
+
+**Not built**, with the game's behaviour as read: 28 `fatal_error` (obfuscated); 2D
+`nuke_rate` b; 37 `harass_factor` w; 3A `region_size` b j (town); 3B `get_oldpeons` b (town;
+`ai_town_transfer_workers`); 42 `eval_harass` j; 47 `wait_upgrades` (flag 0x400 clear: block
+(1)); 4D `target_expansion` (flag 0x800); 4F `set_attacks` b (the attack count); 52
+`give_money`; 53 `prep_down` b b u (attack_add of `max(all + pair − a, m)`, signed); 5B
+`implode` (town); 5E `enemyresources_jump` w w j; 66 `fake_nuke`; 69 `set_randomseed` d (writes `game_random_seed`, **not** the synced LCG state
 (unnamed)); 6B `create_nuke` (a nuke in the first silo without one); 6C `create_unit` u w w;
 6E `help_iftrouble`; 6F `allies_watch` b j (a script for resource area b).
 

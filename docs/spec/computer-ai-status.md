@@ -113,6 +113,13 @@ The table is updated with each landing.
   slowest unit `scn-ai-state9`; a cloaked computer unit's decloak on its Computer AI turn, alone and
   after its threat dies `scn-ai-cloak`; a guard Wraith's 1000 for a mobile detector
   `scn-ai-wraith-detector`.
+- The trigger utility scripts (`computer-ai-scripts.md` 5.4), each staged for a Use Map Settings
+  computer with no other script: `player_ally` and `player_enemy`, a neutral owner included
+  `scn-ai-util-alliance`; `switch_rescue` `scn-ai-util-rescue`; `move_dt`
+  `scn-ai-util-movedt`; `value_area` `scn-ai-util-value`; `set_gencmd` and `make_patrol`
+  `scn-ai-util-patrol`; `nuke_location` on the last in-area enemy tested
+  `scn-ai-util-nuke`; `recall_location` `scn-ai-util-recall`; Disruption Web's cast for a human
+  in a game with no computer `scn-ai-util-web`.
 
 **Built without a dedicated witness**: the Comsat's turn (a spell cast with no case for it:
 nothing but the building's timer, which any Terran computer town with a Comsat runs); a sieged
@@ -140,6 +147,9 @@ witnessed).
   executable, `file_exists`) runs only with CASC off, which is not a stock install.
   The opcodes stay built and marked; they, the flags' requests and the flagged placement could
   go.
+- `nuke_pos`: built with `nuke_location`, whose body it shares, and not staged. Only TB2A holds
+  it, after `set_randomseed`, `nuke_rate`, `fake_nuke`, `create_nuke` and `create_unit`, which
+  are not built.
 - "a computer Siege Tank's detection request" (`attack_unit`'s tail in mode 1):
   a sieged tank's mode-1 retarget must choose a new target, out of its range too, while another
   enemy is in range. Every mode-0 `attack_unit` of a sieged tank with AI that reaches the tail
@@ -185,8 +195,7 @@ building's AI handed back (by f58040) and Drone Land waiting on its move (f60436
 A game reaching any of these is marked inexact with the name given (`ai_unbuilt`, or the opcode
 name of `computer-ai-scripts.md` 5.4).
 
-- **Opcodes**: those `computer-ai-scripts.md` 5.4 lists as not built, by name. Disruption Web's
-  cast: "an AI script casting Disruption Web".
+- **Opcodes**: those `computer-ai-scripts.md` 5.4 lists as not built, by name.
 - **The frame step**: `ai_target_expansion` (once armed by the unbuilt `target_expansion`).
 - **Spending**: "an AI defence pass crediting nothing"; "an AI defence list past its end"; "a morph
   request without a region"; "a town hall position without a resource area"; "an AI choke search
