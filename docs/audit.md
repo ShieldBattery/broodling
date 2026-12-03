@@ -209,6 +209,31 @@ through 3652, #3685 through 2810 and #3686 through 3054, each its last frame. No
 stops at a mark or fails to capture. Only the six malformed captures are kept
 (`assets/oracle/corpus-reaudit`); every match's capture was deleted.
 
+## The 64-bit client
+
+brooddump also captures from the 64-bit client of build 13515. Such a dump's csv says `arch,64`
+and its capture folder holds an `arch` file; the captures sit under `assets/oracle/x64`, are
+discovered as `x64/<name>` and are played by the engine under the 64-bit client's rules
+(`Capture::setup`). The oracle decodes them through the X64 layout
+(`snapshot/layout/x64.rs`, which grades each offset against these captures).
+
+- **Enrolled**: `aud-22-f18440`'s window and 98 scenarios, each with the same replay, frames,
+  boundaries and playback mode as its 32-bit capture. All 99 match the engine to their last dump
+  (`replay_run`'s frontiers). One scenario is not captured on the 64-bit client; the reason is
+  recorded privately.
+- **The two builds against each other** (`tests/x64_dumps.rs`): every 64-bit state dump against
+  the 32-bit dump of the same frame, directly and through the engine, and each region graph:
+  3425 dump pairs over the 99 captures, all equal but one known difference. With nothing queued
+  for a worker on its way to build, the 32-bit client's AI takes 360 gas off its budget and the
+  64-bit client's takes nothing (`computer-ai-towns.md` 2.2): in `aud-22-f18440`, player 3 from
+  frame 18443, checked as exactly 360 there and nowhere else.
+- **A human-only corpus sample**: 50 replays (the first 50 matched replays in the runner's fixed
+  shuffle: 35 ShieldBattery, 15 stock, 383,511 frames), captured on both clients at the audit's
+  dump frames. All 50 match the engine to their end on the 64-bit client, and their 879 dump
+  pairs and 50 region graphs are equal across the builds. These captures are not enrolled.
+- **brooddump's labels**: brooddump names the unit finder's two coordinate arrays the other way
+  round in a 32-bit dump only; the layout's `finder_ranges` says which is which.
+
 ## What the comparison covers
 
 The audit compares, at every dump from `init` on, `compare::compare` (units, sprites and images,

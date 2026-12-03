@@ -159,8 +159,7 @@ after its warp): the answer depends on the client build (`ruleset.rs` `ClientBui
 client takes **360 gas** and no minerals, once the player holds 360 gas (`aud-22-f18440`, f18443)
 *(witnessed; cause not stated here)*; the supply half of the test is assumed to pass. The 64-bit
 client, and ShieldBattery's `NoneUnitCostMatches64Bit` (logic version 4) on either, take nothing
-*(witnessed on the 64-bit client: `x64/aud-22-f18440`, f18443, the AI's head fields; the oracle
-does not decode 64-bit dumps yet, so it is not enrolled)*. The engine plays the 64-bit answer;
+*(witnessed on the 64-bit client: `x64/aud-22-f18440`, f18443, enrolled)*. The engine plays the 64-bit answer;
 the oracle selects the 32-bit one for its captures.
 
 **Deposits add to the budget.** `deposit_worker_resource_cargo` calls
