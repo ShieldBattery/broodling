@@ -51,6 +51,9 @@ throttle = 1; return 1
 
 The scripts pass `replace_time = 1, retry_air = 0`; the dispatch `0, 1`.
 
+By air: an all-flyer force's first pass in `c4342` (`aud-4342-f44310`: staged f44322, launched
+f46287, its region ended f47968).
+
 ### 2.1 The flood
 
 A byte per region slot (2500), 0 to start:
@@ -233,11 +236,10 @@ centre; 1.
 
 ## 7. Marks
 
-Built and reporting for want of a witness: "an AI attack region retargeting" (4), "an AI attack
-prepared by air" (any pass by air, 2), "a campaign AI's attack region" (the random choice and
-the largest-region fallback), `wait_finishattack`, `quick_attack`. Not built:
-`ai_target_expansion` (armed only by the unbuilt `target_expansion`), the harass
-order's slowest-unit helpers (flag 0x20), transports and spells.
+Built and reporting for want of a witness: "an AI attack region retargeting" (4), "a campaign
+AI's attack region" (the random choice and the largest-region fallback), `wait_finishattack`,
+`quick_attack`. Not built: `ai_target_expansion` (armed only by the unbuilt
+`target_expansion`), the harass order's slowest-unit helpers (flag 0x20), transports and spells.
 
 ## 8. `rush`
 

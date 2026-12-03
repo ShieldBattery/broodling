@@ -68,9 +68,6 @@ impl Game {
         let tries = [(false, air), (true, air), (false, true), (true, true)];
         let n = if retry_air && !air { 4 } else { 2 };
         for pass in tries.into_iter().take(n) {
-            if pass.1 {
-                self.ai_unbuilt("an AI attack prepared by air");
-            }
             if self.ai_attack_choose_region(p, &marks, at, pass, replace_time) {
                 return false;
             }
