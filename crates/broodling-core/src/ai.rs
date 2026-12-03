@@ -44,6 +44,7 @@ mod towns;
 mod transports;
 mod units;
 mod upgrades;
+mod utility;
 
 use crate::geom::Point;
 use crate::list::Slot;

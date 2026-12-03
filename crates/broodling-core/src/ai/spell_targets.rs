@@ -32,7 +32,7 @@ pub(super) enum Enemies {
 impl Game {
     /// `find_nearest_unit_around_unit(caster, r, filter)` (`unit-finder.md` 4.4), or with no
     /// radius `find_nearest_unit_in_area` over the map (`map_search_bounds_pixels`).
-    fn ai_spell_search(
+    pub(super) fn ai_spell_search(
         &self,
         caster: Slot,
         radius: Option<u16>,
@@ -277,7 +277,7 @@ impl Game {
     /// `ai_accumulate_nuclear_strike_score` over the border query: each
     /// non-invincible enemy that is a worker or cannot move adds its health, and a building that
     /// is an active detector, a Sunken Colony or type 0x67 sets the sum to 800 outright.
-    fn ai_nuke_score(&self, u: Slot, c: Slot) -> bool {
+    pub(super) fn ai_nuke_score(&self, u: Slot, c: Slot) -> bool {
         let p = self.unit_pos(c);
         let rect = Rect::new(
             p.x.wrapping_sub(0xc0),

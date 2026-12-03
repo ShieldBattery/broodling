@@ -387,7 +387,7 @@ impl Game {
     /// `find_player_nuclear_silo_with_nuke(ghost, 1, ghost)`: the first of the
     /// player's units, in player list order, that is a silo with a ready missile whose related
     /// unit is none, this Ghost or a silo.
-    fn ai_nuke_silo(&self, ghost: Slot) -> Option<Slot> {
+    pub(super) fn ai_nuke_silo(&self, ghost: Slot) -> Option<Slot> {
         let p = self.units[ghost].player;
         self.units.player_units(p).find(|&s| {
             let x = &self.units[s];

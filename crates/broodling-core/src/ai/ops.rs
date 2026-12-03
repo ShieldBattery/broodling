@@ -22,12 +22,6 @@ const OPERANDS: [&str; 113] = [
 /// Units of a type the game counts, with siege and tank mode as one (unit 30 and 5).
 const SIEGE: u16 = 30;
 const TANK: u16 = 5;
-/// The Corsair and Disruption Web's tech.
-const CORSAIR: u16 = 0x3c;
-const DISRUPTION_WEB: usize = 25;
-/// The orders an idle unit sits in for `find_idle_unit_with_energy`: Guard, Computer AI, AI
-/// Guard.
-const IDLE_ORDERS: [u8; 3] = [0x02, 0x9c, 0xa0];
 const JUNK_YARD_DOG: OrderId = OrderId(0xbb);
 
 impl Game {
@@ -58,10 +52,11 @@ impl Game {
     pub(super) fn ai_opcode(&mut self, s: u16, op: u8, cur: &mut Cursor) -> Result<Flow, PastEnd> {
         let rec = self.scripts.pool.rec[usize::from(s)];
         let p = rec.player as usize;
-        // Only the ungated scripts run without AI data, and they use none.
+        // Only the ungated scripts, and Rscu for a neutral player, run without AI data, and
+        // they use none.
         let plain = matches!(
             op,
-            0x00 | 0x02 | 0x24 | 0x27 | 0x29 | 0x4a | 0x55..=0x58 | 0x5a | 0x67
+            0x00 | 0x02 | 0x24 | 0x25 | 0x27 | 0x29 | 0x4a | 0x55..=0x58 | 0x5a | 0x67
         );
         if self.ai.is_none() && !plain {
             self.mark_inexact(Inexact::NonStock("an AI opcode in a game without AI data"));
@@ -509,8 +504,51 @@ impl Game {
                 self.order_player_units_in_rect(s, JUNK_YARD_DOG);
                 Flow::Next
             }
-            0x67 => {
-                self.ai_script_disruption_web(p as u8);
+            0x20 | 0x21 => {
+                // player_enemy, player_ally.
+                self.ai_set_relation_in_area(s, if op == 0x20 { 0 } else { 2 });
+                Flow::Next
+            }
+            0x25 => {
+                self.ai_switch_rescue(p);
+                Flow::Next
+            }
+            0x26 => {
+                self.ai_move_dark_templars(p, rec.center);
+                Flow::Next
+            }
+            0x2a => {
+                self.ai_value_area(p, rec.center);
+                Flow::Next
+            }
+            0x50 => {
+                // set_gencmd: `set_ai_patrol_target_area`.
+                self.ai_mut().players[p].gencmd_area = rec.area;
+                Flow::Next
+            }
+            0x51 => {
+                self.ai_make_patrol(s);
+                Flow::Next
+            }
+            0x59 => {
+                self.ai_script_nuke(s, None);
+                Flow::Next
+            }
+            0x6d => {
+                let x = cur.u16()?;
+                let y = cur.u16()?;
+                // Built, without a witness: only TB2A holds it, beside opcodes not built.
+                self.ai_unbuilt("nuke_pos");
+                let at = crate::geom::Point {
+                    x: x as i16,
+                    y: y as i16,
+                };
+                self.ai_script_nuke(s, Some(at));
+                Flow::Next
+            }
+            0x67 | 0x68 => {
+                // disruption_web, recall_location.
+                self.ai_script_cast(s, op == 0x68);
                 Flow::Next
             }
             0x6a => {
@@ -621,20 +659,5 @@ impl Game {
         }
         found.clear();
         self.query.give(found);
-    }
-
-    /// `disruption_web`: `find_idle_unit_with_energy` walks the owner's units for an idle
-    /// Corsair with Disruption Web's energy. The web it then casts is not built.
-    fn ai_script_disruption_web(&mut self, player: u8) {
-        let cost = self.tech_energy(DISRUPTION_WEB);
-        let found = self.units.player_units(player).any(|u| {
-            let unit = &self.units[u];
-            unit.unit_id.0 == CORSAIR
-                && (unit.energy >> 8) >= cost
-                && IDLE_ORDERS.contains(&unit.order.0)
-        });
-        if found {
-            self.mark_inexact(Inexact::Unsupported("an AI script casting Disruption Web"));
-        }
     }
 }
