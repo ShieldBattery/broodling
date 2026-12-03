@@ -45,6 +45,7 @@ impl Game {
         g.world = World::new(terrain);
         g.frame = state.frame;
         g.rng = Rng::with_counts(state.rng_seed, state.rng_draws.0, state.rng_draws.1);
+        g.game_seed = state.game_seed;
         g.countdowns = state.countdowns;
         g.players = state.players.clone();
         g.selections = state.selections.clone();

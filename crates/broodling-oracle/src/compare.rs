@@ -132,6 +132,7 @@ pub fn compare(game: &Game, snap: &Snapshot, tiles: &DumpTiles) -> Comparison {
         (w[2], [w[4], w[5]]),
         (game.rng.draws(), game.rng.source_draws()),
     );
+    c.check("game seed", "game", w[1], game.game_seed);
     c.check("frame", "game", snap.frame, game.frame);
     let cd = &game.countdowns;
     c.check(

@@ -127,6 +127,8 @@ pub struct StateImage {
     pub rng_seed: u32,
     /// The draws counted since the start: in all, and from sources 0 and 1 (`crate::rng`).
     pub rng_draws: (u32, [u32; 2]),
+    /// The game's random seed ([`crate::game::Game::game_seed`]).
+    pub game_seed: u32,
     pub countdowns: Countdowns,
     /// Unit slots with a non-zero use counter; every other slot is fresh.
     pub units: Vec<UnitImage>,

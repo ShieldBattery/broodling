@@ -143,8 +143,6 @@ struct Driver {
     prelude_pending: bool,
     net: NetPlayers,
     sync: SyncRing,
-    /// The lobby's seed: the game's random seed word that ShieldBattery's state hash reads.
-    seed: u32,
 }
 
 /// A live game.
@@ -210,7 +208,6 @@ impl LiveGame {
                 prelude_pending: true,
                 net,
                 sync: SyncRing::default(),
-                seed: setup.seed,
             },
             recorder: Recorder::new(),
         };
@@ -313,7 +310,7 @@ impl LiveGame {
 
     /// ShieldBattery's `StateHash` of the current state.
     pub fn state_hash(&self) -> StateHash {
-        self.game.state_hash(self.driver.seed, false)
+        self.game.state_hash(self.game.game_seed, false)
     }
 
     /// The replay records the last [`Self::step_turn`] or [`Self::inject`] closed, in the

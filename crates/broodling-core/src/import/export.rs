@@ -182,6 +182,7 @@ impl Game {
             frame: self.frame,
             rng_seed: self.rng.seed(),
             rng_draws: (self.rng.draws(), self.rng.source_draws()),
+            game_seed: self.game_seed,
             countdowns: self.countdowns,
             units,
             lists: UnitListsImage {

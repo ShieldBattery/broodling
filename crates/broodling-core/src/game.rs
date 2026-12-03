@@ -230,6 +230,10 @@ pub struct Game {
     /// The frame counter, used only to stamp inexactness reports so far.
     pub frame: u32,
     pub rng: Rng,
+    /// The game's random seed (`game_random_seed`): the seed the game started from,
+    /// not the generator's state. Only `set_randomseed` changes it in play; no step reads it,
+    /// but ShieldBattery's state hash does.
+    pub game_seed: u32,
     pub units: Units,
     pub bullets: Bullets,
     pub(crate) sprites: Arena<Sprite>,
@@ -316,6 +320,7 @@ impl Game {
             shared_control: SharedControlState::default(),
             frame: 0,
             rng: Rng::new(config.seed),
+            game_seed: config.seed,
             units: Units::new(l.units),
             bullets: Bullets::new(l.bullets),
             sprites: Arena::new(l.sprites),
@@ -557,6 +562,7 @@ impl crate::recopy::Recopy for Game {
             shared_control,
             frame,
             rng,
+            game_seed,
             units,
             bullets,
             sprites,
@@ -617,6 +623,7 @@ impl crate::recopy::Recopy for Game {
         shared_control.clone_from(&src.shared_control);
         frame.clone_from(&src.frame);
         rng.clone_from(&src.rng);
+        game_seed.clone_from(&src.game_seed);
         units.recopy(&src.units);
         bullets.recopy(&src.bullets);
         sprites.recopy(&src.sprites);
