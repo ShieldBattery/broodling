@@ -379,3 +379,21 @@ would be one no live game produces (the live driver's hashes differed from the g
 A dump on these maps (128 by 128 tiles, River Crossing 96 by 256) is about 4.3 MB: eight dumps,
 as the pilot spreads them over a 700-frame seed, cost 34 to 36 MB and 15 to 40 seconds a seed, as
 round 3's `workers` seeds did.
+
+### 4.3 Round 5
+
+Seeds 3001 to 3920 (`generate/round5/`) are the computer side, which rounds 3 and 4 reach only in
+short games with one computer. Each scenario's `# Frames:` line gives the frames the pilot dumps
+in place of its eight even ones, and the pilot marks a seed with a computer `cpu` in its results.
+
+| Seeds | Kind | What |
+|---|---|---|
+| 3001 to 3240 | `melee` | A melee template on one of 24 bundled melee maps (classic, ladder and Brood War, islands among them) with the map's own units (`mapunits`): 2 to 4 players of random races, at least one computer and one human, the humans giving no commands. Ends at 6000 to 20000, dumped every 500 frames and at the last |
+| 3241 to 3400 | `relations` | Two to four computers with towns at a round 3 map's starts, each starting its race's Expansion Custom Level script and setting its alliance status toward each other half the time (enemy, allied, allied victory), so a pair can be one-way; a third of the seeds change a pair mid-game by a timed trigger or by the Enmy and Ally scripts at the other's town. The human slot holds an Overlord. Ends at 3000 |
+| 3401 to 3560 | `towns` | A campaign town script (one of the scripts listed before the melee ones, the Brood War campaign's included) run at a location on a start by a computer of its race, with that race's town there half the time and its resources set; both sides' units 120 to 300 px out, the human's ordered about. Ends at 3000 |
+| 3561 to 3680 | `give` | Round 3's stations with player 1 a computer, then Give Units over seven stations in ten at 6 to 30 game seconds, the human's to the computer three times in four and else the other way; half the computers run their melee script. Ends at 1500 |
+| 3681 to 3880 | `pressure` | Round 3's computer stations, each with two of the computer's units of each other race and a spellcaster of each race for the human, who casts the generator's spells at them after frame 150. Ends at 1000 |
+| 3881 to 3920 | `passive` | Round 3's stations with a neutral or rescuable slot's units at each middle and a squad of the human's sent to them and ordered to attack them; half the neutral players make player 0 their enemy at the start. Ends at 1500 |
+
+The Use Map Settings kinds are dumped every 10 frames to 100, then every 250 (`relations`,
+`towns`) or 100.

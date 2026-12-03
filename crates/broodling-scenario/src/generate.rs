@@ -15,11 +15,13 @@
 //! Seeds 1 to 600 are this file's (their results are recorded, so their text never changes);
 //! seeds 601 to 1400 are round 3's (`round3`): terrain, workers on resources, a computer owner;
 //! seeds from 1401 are round 4's (`round4`): triggers, other game types and shared control, and
-//! from 2201 every kind of rounds 3 and 4, weighted toward triggers and computer owners.
+//! from 2201 every kind of rounds 3 and 4, weighted toward triggers and computer owners; seeds
+//! 3001 to 3920 are round 5's (`round5`): the computer side.
 
 mod games;
 mod round3;
 mod round4;
+mod round5;
 mod sites;
 mod starts;
 mod trigger_set;
@@ -27,6 +29,7 @@ mod workers;
 
 pub use round3::{Round, round};
 pub use round4::{Round4, round4};
+pub use round5::{Round5, round5};
 
 use std::fmt::Write as _;
 
@@ -194,6 +197,9 @@ struct Placed {
 
 /// The scenario text for `seed`.
 pub fn scenario(seed: u64) -> String {
+    if let Some(kind) = round5(seed) {
+        return round5::scenario(seed, kind);
+    }
     if let Some(kind) = round4(seed) {
         return round4::scenario(seed, kind);
     }
