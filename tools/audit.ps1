@@ -186,7 +186,12 @@ if ($Index -ge 0) {
         $outcome = "error"
     }
     if ($outcome -eq "matched") {
-        Remove-Item -LiteralPath $dir -Recurse -Force
+        # The launcher's output files can stay open a moment after the game exits; a match is
+        # recorded whether or not its capture could be removed yet.
+        for ($try = 1; $try -le 30 -and (Test-Path -LiteralPath $dir); $try++) {
+            try { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction Stop }
+            catch { if ($try -eq 30) { "the matched capture could not be removed: $_" } else { Start-Sleep -Seconds 1 } }
+        }
     } elseif ($outcome -eq "capfail") {
         Remove-Item -LiteralPath $dumps -Recurse -Force -ErrorAction SilentlyContinue
     }
