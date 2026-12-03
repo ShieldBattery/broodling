@@ -140,10 +140,15 @@ impl Game {
         }
     }
 
-    /// 0x5E Pick Up (`order_load_unit_transport`), the transport, gated.
+    /// 0x5E Pick Up (`order_load_unit_transport`), the transport, gated. A
+    /// passenger with AI that has left Pick Up (0x60) ends it; a transport with AI at its
+    /// passenger waits there in state 1 for the passenger to board.
     pub(super) fn order_load_unit_transport(&mut self, t: Slot) {
         let p = self.units[t].order_target.unit;
-        if p.is_none() {
+        if p.is_none()
+            || (self.units[p].held.ai != crate::ai::UnitAi::None
+                && self.units[p].order != PICKUP_AI)
+        {
             return self.begin_next_queued_or_idle_order(t);
         }
         if self.units[t].order_state != 0 {
@@ -167,6 +172,10 @@ impl Game {
                 unit: t,
             };
             self.issue_immediate_order(p, ENTER_TRANSPORT, target, super::NO_FOW);
+        }
+        if self.units[t].held.ai != crate::ai::UnitAi::None {
+            self.units[t].order_state = 1;
+            return;
         }
         let target = Target {
             pos: self.unit_pos(p),

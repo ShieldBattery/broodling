@@ -59,7 +59,7 @@ count (highlight 231 or 233), so a harvester's queued 0x58 or 0x59 does; 0x96 an
 | Primitive | Address | Effect |
 |---|---|---|
 | `append_order` | | Allocate; on success insert after a given order, or at the tail. An empty pool changes nothing (a status message only). |
-| `insert_order_before` | | Refused for a computer-owned unit whose highlight count is above 8; else allocate and insert before a given order. No pool-low test. |
+| `insert_order_before` | | Refused for a unit with AI (its AI pointer) whose highlight count is above 8; else allocate and insert before a given order. No pool-low test. |
 | `prepend_order_*` | | `insert_order_before` the head, or `append_order` into an empty queue. Fow unit 0xE4. |
 | `remove_queued_order` | | Unlink one order, adjust the highlight count, free the slot. |
 | `remove_first_queued_order` | | The same for the head. |
@@ -844,7 +844,7 @@ reads it (1.6.6).
   where a cheat client fills the pool (`death.md` 5).
 - A replacing issue to a unit with 8 highlighted queued orders is refused after the tail trim, so
   the queue may shrink and the new order still not be added.
-- `insert_order_before` has no pool-low test and no limit for human-owned units.
+- `insert_order_before` has no pool-low test and no limit for a unit without AI.
 - A Larva in an order state above 3 and a Larva-side test with such a state are fatal errors
   ("ChkLarvaStray").
 - Every queue walk terminates: each loop removes an order or stops.
@@ -856,7 +856,7 @@ reads it (1.6.6).
   command-queue path, with a fixed 1800 where SC:R uses 90% of capacity (3600 with extended
   limits).
 - **Cloak issue path** (1.3 step 5) is implemented; OpenBW stops with "cloak fixme".
-- `insert_order_before` refuses for computer-owned units above 8 highlighted orders; OpenBW has no
+- `insert_order_before` refuses for units with AI above 8 highlighted orders; OpenBW has no
   such test.
 - **Activation** clears the previous attacker only for units without computer AI; OpenBW clears
   its auto target always. The computer-owned burrow preamble has no OpenBW counterpart.

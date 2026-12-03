@@ -176,8 +176,8 @@ impl Game {
         self.append_order(unit, QueuedOrder { order, fow, target });
     }
 
-    /// `prepend_order_*` (spec 1.2): before the head, or into an empty queue. No pool-low test
-    /// and, for a human owner, no highlight limit.
+    /// `prepend_order_*` (spec 1.2): before the head, or into an empty queue. No pool-low test;
+    /// `insert_order_before` refuses a unit with AI above 8 highlighted orders.
     pub(crate) fn prepend_order(&mut self, unit: Slot, order: OrderId, target: Target) {
         self.prepend_order_fow(unit, order, target, NO_FOW);
     }
@@ -195,6 +195,10 @@ impl Game {
         let head = self.units[unit].order_queue.head();
         if head.is_none() {
             return self.append_order(unit, o);
+        }
+        let u = &self.units[unit];
+        if u.held.ai != crate::ai::UnitAi::None && u.order_queue_count > 8 {
+            return;
         }
         let Some(slot) = self.orders.arena.alloc() else {
             return;
