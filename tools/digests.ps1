@@ -7,9 +7,13 @@
 #
 # A commit other than the work tree's HEAD is built in a detached worktree beside the repository,
 # removed after; HEAD is built here and must have no uncommitted changes to the crates. Both
-# commits must have `broodling digests`. Listings are kept in -Out (default
-# assets\oracle\corpus-audit) as digests-<commit>.tsv and reused when present. Replays are named
-# by soak index only.
+# commits must have `broodling digests` and the replay manifest (`crates/broodling-cli/src/
+# manifest.rs`), which keeps a replay's index when replays join the folder; the manifest is
+# assets\replay-manifests, shared by both builds. Listings are kept in -Out (default
+# assets\oracle\corpus-audit) as digests-<commit>.tsv, each with the fingerprint of the corpus it
+# was made over in digests-<commit>.corpus (the replay count and a hash over the sorted paths below
+# the folder and sizes; no name is stored). A listing is reused only over the same corpus, and two
+# listings over different corpora are not compared. Replays are named by index only.
 #
 # The report counts the replays that part, human-only and with a computer player apart, and lists
 # each human-only one with its first differing entry: the window is from the last equal entry's
@@ -30,12 +34,36 @@ $ErrorActionPreference = "Continue"
 $repo = (Resolve-Path (Join-Path (Split-Path -Parent $PSCommandPath) "..")).Path
 if (-not $Out) { $Out = Join-Path $repo "assets\oracle\corpus-audit" }
 New-Item -ItemType Directory -Force $Out | Out-Null
+# One manifest for both builds: a worktree beside the repository has no assets of its own.
+$env:BROODLING_REPLAY_MANIFESTS = Join-Path $repo "assets\replay-manifests"
+
+# The corpus a listing is made over: the replay count and a SHA-256 over each replay's path below
+# the folder (lower case) and size, sorted ordinally.
+function Get-CorpusFingerprint {
+    $root = (Resolve-Path -LiteralPath $Corpus).Path.TrimEnd("\")
+    [string[]]$items = @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter "*.rep" |
+        ForEach-Object { "$($_.FullName.Substring($root.Length).ToLowerInvariant())|$($_.Length)" })
+    [Array]::Sort($items, [StringComparer]::Ordinal)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $hash = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes(($items -join "`n")))
+    "$($items.Count) $(($hash | ForEach-Object { $_.ToString("x2") }) -join '')"
+}
+$fingerprint = Get-CorpusFingerprint
 
 function Get-Listing([string]$ref) {
     $sha = "$(& git -C $repo rev-parse --short=12 $ref)".Trim()
     if ($LASTEXITCODE -ne 0 -or -not $sha) { throw "no commit $ref" }
+    & git -C $repo cat-file -e "${sha}:crates/broodling-cli/src/manifest.rs" 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        throw "$ref ($sha) has no replay manifest: its indices are positions in the sorted listing and do not compare"
+    }
     $file = Join-Path $Out "digests-$sha.tsv"
-    if (Test-Path -LiteralPath $file) { Write-Host "$ref ($sha): reusing $file"; return $file }
+    $print = Join-Path $Out "digests-$sha.corpus"
+    if ((Test-Path -LiteralPath $file) -and (Test-Path -LiteralPath $print) -and
+        "$(Get-Content -LiteralPath $print -TotalCount 1)" -eq $fingerprint) {
+        Write-Host "$ref ($sha): reusing $file"
+        return $file
+    }
     $head = "$(& git -C $repo rev-parse --short=12 HEAD)".Trim()
     $dirty = "$(& git -C $repo status --porcelain --untracked-files=no -- crates Cargo.toml Cargo.lock)"
     $dir = $repo
@@ -70,6 +98,7 @@ function Get-Listing([string]$ref) {
                 Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue
                 throw "the listing failed at $ref"
             }
+            Set-Content -LiteralPath $print -Value $fingerprint -Encoding ascii
         } finally { Pop-Location }
     } finally {
         if ($temp) {
@@ -89,8 +118,15 @@ function Read-Digests([string]$file) {
     $rows
 }
 
-$a = Read-Digests (Get-Listing $Base)
-$b = Read-Digests (Get-Listing $Head)
+$fa = Get-Listing $Base
+$fb = Get-Listing $Head
+$pa = "$(Get-Content -LiteralPath ($fa -replace '\.tsv$', '.corpus') -TotalCount 1)"
+$pb = "$(Get-Content -LiteralPath ($fb -replace '\.tsv$', '.corpus') -TotalCount 1)"
+if ($pa -ne $pb -or $pa -ne $fingerprint) {
+    throw "the two listings were made over different corpora; not compared"
+}
+$a = Read-Digests $fa
+$b = Read-Digests $fb
 $parted = @{ human = 0; computer = 0 }
 $human = @()
 # A replay only one commit lists (one of them refuses it, or starts it where the other does not)
