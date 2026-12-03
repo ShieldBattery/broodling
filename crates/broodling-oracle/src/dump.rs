@@ -59,9 +59,18 @@ pub struct Located<'a> {
     pub offset: u32,
 }
 
+/// The word size of the dumped process, from the `arch` metadata. It picks the record layouts
+/// (`snapshot::layout::Layout::of`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Arch {
+    /// The 32-bit client: `arch,32`.
+    X86,
+}
+
 /// The leading `key,value,0` metadata every dump carries, parsed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Meta {
+    pub arch: Arch,
     /// Load address of the executable in the dumped process.
     pub exe_base: u32,
     /// `Game.frame_count` when the dump was taken.
@@ -445,10 +454,10 @@ fn parse_meta(lines: &[(String, String)]) -> Result<Meta, DumpError> {
         key,
         value: value.to_string(),
     };
-    let arch = get("arch")?;
-    if arch != "32" {
-        return Err(DumpError::UnsupportedArch(arch.to_string()));
-    }
+    let arch = match get("arch")? {
+        "32" => Arch::X86,
+        other => return Err(DumpError::UnsupportedArch(other.to_string())),
+    };
     let exe_base = get("exe_base")?;
     let exe_base = u32::from_str_radix(exe_base.trim_start_matches("0x"), 16)
         .map_err(|_| bad("exe_base", exe_base))?;
@@ -457,6 +466,7 @@ fn parse_meta(lines: &[(String, String)]) -> Result<Meta, DumpError> {
         v.parse::<u32>().map_err(|_| bad(key, v))
     };
     Ok(Meta {
+        arch,
         exe_base,
         sim_frame: number("sim_frame")?,
         step_index: number("step_index")?,

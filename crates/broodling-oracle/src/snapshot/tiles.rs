@@ -1,7 +1,7 @@
 //! Per-tile arrays and the receding-creep (dcreep) state (`creep.md` 2).
 
 use super::Pools;
-use super::layout::{self as l, game as g};
+use super::layout::{DCREEP_COUNT, DCREEP_LISTS, Layout, game as g};
 use super::unsynced::Local;
 use crate::dump::Dump;
 use crate::error::DumpError;
@@ -65,18 +65,18 @@ fn u16s(b: &[u8]) -> Vec<u16> {
         .collect()
 }
 
-fn dcreep(d: &Dump) -> Result<DcreepState, DumpError> {
+fn dcreep(d: &Dump, l: &Layout) -> Result<DcreepState, DumpError> {
     let pool = d.only("dcreep_state_pool")?;
     let entry = |slot: usize| -> Result<&[u8], DumpError> {
-        d.read(pool, slot as u32 * l::DCREEP_SIZE, l::DCREEP_SIZE)
+        d.read(pool, slot as u32 * l.dcreep_size, l.dcreep_size)
     };
     let slot_of = |ptr: u32, what: &str| -> Result<Option<usize>, DumpError> {
         if ptr == 0 {
             return Ok(None);
         }
         let delta = ptr.wrapping_sub(pool.start());
-        let slot = (delta / l::DCREEP_SIZE) as usize;
-        if !delta.is_multiple_of(l::DCREEP_SIZE) || slot >= l::DCREEP_COUNT {
+        let slot = (delta / l.dcreep_size) as usize;
+        if !delta.is_multiple_of(l.dcreep_size) || slot >= DCREEP_COUNT {
             return Err(DumpError::NotInPool {
                 pool: "dcreep_state_pool",
                 what: what.into(),
@@ -89,12 +89,12 @@ fn dcreep(d: &Dump) -> Result<DcreepState, DumpError> {
         let mut out = Vec::new();
         let mut cur = slot_of(head, what)?;
         while let Some(slot) = cur {
-            if out.len() >= l::DCREEP_COUNT {
+            if out.len() >= DCREEP_COUNT {
                 return Err(DumpError::ListCycle { what: what.into() });
             }
             out.push(slot);
             let e = entry(slot)?;
-            let next = l::DCREEP_LIST_NEXT as usize;
+            let next = l.dcreep_list_next as usize;
             cur = slot_of(
                 u32::from_le_bytes([e[next], e[next + 1], e[next + 2], e[next + 3]]),
                 what,
@@ -109,16 +109,16 @@ fn dcreep(d: &Dump) -> Result<DcreepState, DumpError> {
         let what = format!("dcreep list {i}");
         for slot in walk(d.u32_at(heads, 4 * i as u32)?, &what)? {
             let e = entry(slot)?;
-            let tile = l::DCREEP_TILE as usize;
+            let tile = l.dcreep_tile as usize;
             list.push(DcreepEntry {
                 slot,
                 x: e[tile],
                 y: e[tile + 1],
-                neighbours: e[l::DCREEP_NEIGHBOURS as usize],
+                neighbours: e[l.dcreep_neighbours as usize],
             });
         }
     }
-    let mut all = [0u16; l::DCREEP_LISTS];
+    let mut all = [0u16; DCREEP_LISTS];
     for (i, size) in all.iter_mut().enumerate() {
         *size = d.u16_at(sizes, 2 * i as u32)?;
     }
@@ -134,7 +134,7 @@ fn dcreep(d: &Dump) -> Result<DcreepState, DumpError> {
 
 pub(super) fn read(p: &Pools<'_>) -> Result<TileState, DumpError> {
     let d = p.dump;
-    let dims = d.read_named("game", l::GAME_MAP_TILES, 4)?;
+    let dims = d.read_named("game", g::MAP_TILES, 4)?;
     let (width, height) = (
         u16::from_le_bytes([dims[0], dims[1]]),
         u16::from_le_bytes([dims[2], dims[3]]),
@@ -157,6 +157,6 @@ pub(super) fn read(p: &Pools<'_>) -> Result<TileState, DumpError> {
         megatiles: Local(u16s(bytes("vx4_map_tiles", 2)?)),
         creep_borders: Local(bytes("creep_tile_borders", 1)?.to_vec()),
         tileset: u16::from_le_bytes([tileset[0], tileset[1]]),
-        dcreep: dcreep(d)?,
+        dcreep: dcreep(d, p.layout)?,
     })
 }

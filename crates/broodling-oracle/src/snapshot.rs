@@ -36,7 +36,7 @@ pub use ai::{AiSnap, area_table, unit_ai};
 pub use finder::FinderArrays;
 pub use game::{GameTables, Location, PlayerSnap};
 pub use globals::Globals;
-use layout as l;
+use layout::{Layout, PATH_COUNT, PATH_SIZE};
 pub use misc::{FlingyContext, IscriptContext, LurkerHit, MiscState, ResourceArea, ResourceAreas};
 pub use paths::PathPool;
 pub use position::PositionDecoder;
@@ -201,7 +201,7 @@ pub struct UnitSnap {
     pub worker: Option<WorkerSnap>,
     pub resource: Option<ResourceSnap>,
     pub building: Option<BuildingSnap>,
-    // --- The rest of the record. Offsets and evidence: `layout::unit`. ---
+    // --- The rest of the record. Offsets and evidence: [`Layout`]. ---
     /// The last order of the queue.
     pub order_queue_end: Option<usize>,
     pub previous_attacker: Option<usize>,
@@ -543,23 +543,27 @@ pub(crate) struct Pools<'a> {
     pub lone: Pool<'a>,
     pub fow: Pool<'a>,
     pub positions: PositionDecoder,
+    /// The record layouts of the dump's word size.
+    pub layout: &'static Layout,
     /// `path_array`, which is a plain array rather than a pool vector.
     pub paths: &'a crate::dump::Range,
 }
 
 impl<'a> Pools<'a> {
     pub fn locate(dump: &'a Dump) -> Result<Self, DumpError> {
+        let l = Layout::of(dump.meta().arch);
         Ok(Self {
             dump,
             units: Pool::locate(dump, "units", UNIT_SIZE)?,
-            sprites: Pool::locate(dump, "sprites", l::SPRITE_SIZE)?,
-            images: Pool::locate(dump, "images", l::IMAGE_SIZE)?,
-            orders: Pool::locate(dump, "orders", l::ORDER_SIZE)?,
-            bullets: Pool::locate(dump, "bullets", l::BULLET_SIZE)?,
-            lone: Pool::locate(dump, "lone_sprites", l::LONE_SIZE)?,
-            fow: Pool::locate(dump, "fow_sprites", l::LONE_SIZE)?,
+            sprites: Pool::locate(dump, "sprites", l.sprite_size)?,
+            images: Pool::locate(dump, "images", l.image_size)?,
+            orders: Pool::locate(dump, "orders", l.order_size)?,
+            bullets: Pool::locate(dump, "bullets", l.bullet_size)?,
+            lone: Pool::locate(dump, "lone_sprites", l.lone_size)?,
+            fow: Pool::locate(dump, "fow_sprites", l.lone_size)?,
             positions: PositionDecoder::from_dump(dump)?,
             paths: dump.only("path_array")?,
+            layout: l,
         })
     }
 
@@ -574,8 +578,8 @@ impl<'a> Pools<'a> {
             return Ok(None);
         }
         let delta = ptr.wrapping_sub(self.paths.start());
-        let slot = (delta / l::PATH_SIZE) as usize;
-        if delta.is_multiple_of(l::PATH_SIZE) && slot < l::PATH_COUNT {
+        let slot = (delta / PATH_SIZE) as usize;
+        if delta.is_multiple_of(PATH_SIZE) && slot < PATH_COUNT {
             Ok(Some(slot))
         } else if lenient {
             Ok(None)

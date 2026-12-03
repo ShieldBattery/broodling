@@ -8,7 +8,7 @@ use super::Comparison;
 use crate::dump::Dump;
 use crate::error::DumpError;
 use crate::pool::Pool;
-use crate::snapshot::{Snapshot, layout as l};
+use crate::snapshot::{Snapshot, layout::Layout};
 use crate::view::UNIT_SIZE;
 use broodling_core::Game;
 use broodling_core::list::Slot;
@@ -45,6 +45,7 @@ pub fn compare(
         slot_of(head),
         pool.first_free().map(|p| p.index()),
     );
+    let l = Layout::of(dump.meta().arch);
     let units = Pool::locate(dump, "units", UNIT_SIZE)?;
     for real in &snap.units {
         let rec = units.record(real.slot)?;
@@ -53,10 +54,10 @@ pub fn compare(
         c.check(
             "unit.path",
             &at,
-            slot_of(rec.u32(l::UNIT_PATH)),
+            slot_of(rec.u32(l.unit_path)),
             ours.path.map(|p| p.index()),
         );
-        let theirs = [0, 2, 4, 6].map(|k| rec.i16(l::UNIT_CLEARANCE + k));
+        let theirs = [0, 2, 4, 6].map(|k| rec.i16(l.unit_clearance + k));
         let r = ours.clearance;
         c.check(
             "unit.clearance",

@@ -1,6 +1,6 @@
 //! [`Snapshot::read`]: which records are decoded, in what order.
 
-use super::layout as l;
+use super::layout::game as g;
 use super::{
     FreeCounts, FreeMainImage, LoneSpriteSnap, Pools, Snapshot, SpriteLine, SpriteSnap, UnitLists,
     UnitSnap, finder, game, globals, misc, paths, read, tiles, triggers, unit,
@@ -35,7 +35,7 @@ fn sprite_lines(p: &Pools<'_>) -> Result<Vec<SpriteLine>, DumpError> {
         let head = p.dump.u32_at(heads, row * 4)?;
         let sprites = p
             .sprites
-            .walk(head, l::SPRITE_NEXT, &format!("sprite line {row}"))?;
+            .walk(head, p.layout.sprite_next, &format!("sprite line {row}"))?;
         if !sprites.is_empty() {
             lines.push(SpriteLine {
                 row: row as u16,
@@ -58,6 +58,7 @@ impl Snapshot {
     pub fn read(dump: &Dump) -> Result<Self, DumpError> {
         let view = StateView::new(dump)?;
         let p = Pools::locate(dump)?;
+        let l = p.layout;
         let unit_lists = unit_lists(&view)?;
 
         // Subunits (turrets) are on no main list, only on their player's list and their
@@ -91,15 +92,15 @@ impl Snapshot {
             .collect();
 
         let bullets = all(
-            p.bullets.walk_from("first_active_bullet", l::FLINGY_NEXT)?,
+            p.bullets.walk_from("first_active_bullet", l.flingy_next)?,
             |s| read::bullet(&p, s, false),
         )?;
-        let bullet_free_list = p.bullets.walk_from("first_free_bullet", l::FLINGY_NEXT)?;
+        let bullet_free_list = p.bullets.walk_from("first_free_bullet", l.flingy_next)?;
         let free_bullets = all(bullet_free_list.iter().copied(), |s| {
             read::bullet(&p, s, true)
         })?;
         let lone_list = |pool: &Pool<'_>, head| -> Result<Vec<LoneSpriteSnap>, DumpError> {
-            all(pool.walk_from(head, l::LONE_NEXT)?, |s| {
+            all(pool.walk_from(head, l.lone_next)?, |s| {
                 read::lone(&p, pool, s)
             })
         };
@@ -125,7 +126,7 @@ impl Snapshot {
         image_slots.sort_unstable();
         image_slots.dedup_by_key(|(i, _)| *i);
         let images = all(image_slots, |(s, fog)| read::image(&p, s, fog))?;
-        let image_free_list = p.images.walk_from("first_free_image", l::IMAGE_NEXT)?;
+        let image_free_list = p.images.walk_from("first_free_image", l.image_next)?;
         let free_main_images = free_main_images(&p, &sprites, &image_free_list)?;
         let order_slots: BTreeSet<usize> = units
             .iter()
@@ -135,15 +136,15 @@ impl Snapshot {
 
         let count = |pool: &Pool<'_>, head: &str, next| pool.walk_from(head, next).map(|v| v.len());
         let free = FreeCounts {
-            sprites: count(&p.sprites, "first_free_sprite", l::SPRITE_NEXT)?,
+            sprites: count(&p.sprites, "first_free_sprite", l.sprite_next)?,
             images: image_free_list.len(),
-            orders: count(&p.orders, "first_free_order", l::ORDER_NEXT)?,
+            orders: count(&p.orders, "first_free_order", l.order_next)?,
             bullets: bullet_free_list.len(),
-            lone_sprites: count(&p.lone, "first_free_lone_sprite", l::LONE_NEXT)?,
-            fow_sprites: count(&p.fow, "first_free_fow_sprite", l::LONE_NEXT)?,
+            lone_sprites: count(&p.lone, "first_free_lone_sprite", l.lone_next)?,
+            fow_sprites: count(&p.fow, "first_free_fow_sprite", l.lone_next)?,
         };
         let word = |name: &str| dump.only(name).and_then(|r| dump.u32_at(r, 0));
-        let map = dump.read_named("game", l::GAME_MAP_TILES, 4)?;
+        let map = dump.read_named("game", g::MAP_TILES, 4)?;
         let misc = misc::read(&p, &units)?;
         let game = game::read(&p)?;
         let ai = super::ai::read(&p, &game.players, &misc.resource_areas)?;
@@ -197,6 +198,7 @@ fn free_main_images(
     sprites: &[SpriteSnap],
     free_list: &[usize],
 ) -> Result<Vec<FreeMainImage>, DumpError> {
+    let l = p.layout;
     let mains: BTreeSet<usize> = sprites.iter().filter_map(|s| s.main_image).collect();
     let mut out = Vec::new();
     for (i, &slot) in free_list.iter().enumerate() {
@@ -207,8 +209,8 @@ fn free_main_images(
         out.push(FreeMainImage {
             slot,
             position: u32::try_from(i + 1).unwrap_or(u32::MAX),
-            drawfunc: r.u8(l::IMAGE_DRAWFUNC),
-            drawfunc_param: r.u32(l::IMAGE_DRAWFUNC_PARAM),
+            drawfunc: r.u8(l.image_drawfunc),
+            drawfunc_param: r.u32(l.image_drawfunc_param),
         });
     }
     Ok(out)

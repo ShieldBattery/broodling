@@ -1,6 +1,5 @@
 //! Decoding a unit record, live or stale, with every union view that applies to its type.
 
-use super::layout as l;
 use super::read::{Rd, building, flingy, point, resource, worker};
 use super::unsynced::Local;
 use super::{Point, Pools, UnitSnap};
@@ -108,6 +107,7 @@ pub const fn tag_slot(tag: u16) -> Option<usize> {
 /// Decode the unit in `slot`; leniently for a stale record off the free list, whose order queue
 /// is not walked.
 pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap, DumpError> {
+    let l = p.layout;
     let rd = Rd { p, lenient };
     let r = p.units.record(slot)?;
     let what = format!("unit {slot}");
@@ -132,158 +132,159 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
     let building_fields = when(has(special_ability::BUILDING) && !has(special_ability::WORKER))
         .map(|()| building(rd, r, &what))
         .transpose()?;
-    let queue_head = r.u32(l::ORDER_QUEUE_BEGIN);
+    let queue_head = r.u32(l.order_queue_begin);
     let order_queue = if lenient {
         Vec::new()
     } else {
         p.orders
-            .walk(queue_head, l::ORDER_NEXT, &format!("{what} order queue"))?
+            .walk(queue_head, l.order_next, &format!("{what} order queue"))?
     };
     let pylon = when(unit_id == PYLON)
         .map(|()| -> Result<_, DumpError> {
             Ok(PylonSnap {
-                aura: rd.sprite(r, l::PYLON_AURA, &format!("{what} pylon aura"))?,
-                prev: unit(l::RALLY_PYLON, "previous pylon")?,
-                next: unit(l::RALLY_PYLON + 4, "next pylon")?,
+                aura: rd.sprite(r, l.pylon_aura, &format!("{what} pylon aura"))?,
+                prev: unit(l.rally_pylon, "previous pylon")?,
+                next: unit(l.rally_pylon + 4, "next pylon")?,
             })
         })
         .transpose()?;
     // Only the types `unit_can_rally` accepts use the union as a rally; for the
     // others it holds whatever an earlier occupant or type left, which nothing reads.
     let rally = when(can_rally(unit_id))
-        .map(|()| rd.target(r, l::RALLY_PYLON, &format!("{what} rally")))
+        .map(|()| rd.target(r, l.rally_pylon, &format!("{what} rally")))
         .transpose()?;
     Ok(UnitSnap {
         slot,
         unit_id,
         player: r.u8(UNIT_PLAYER),
-        hp: r.i32(l::HP),
-        shields: r.i32(l::SHIELDS),
-        energy: r.u16(l::ENERGY),
-        flags: r.u32(l::FLAGS),
-        sprite: rd.sprite(r, l::FLINGY_SPRITE, &format!("{what} sprite"))?,
+        hp: r.i32(l.hp),
+        shields: r.i32(l.shields),
+        energy: r.u16(l.energy),
+        flags: r.u32(l.flags),
+        sprite: rd.sprite(r, l.flingy_sprite, &format!("{what} sprite"))?,
         use_counter: r.u8(UNIT_USE_COUNTER),
         subunit: unit(UNIT_SUBUNIT, "subunit")?,
         flingy: flingy(rd, r, &what)?,
-        movement_state: r.u8(l::MOVEMENT_STATE),
-        order: r.u8(l::ORDER),
-        order_state: r.u8(l::ORDER_STATE),
-        order_signal: r.u8(l::ORDER_SIGNAL),
-        order_fow_unit: r.u16(l::ORDER_FOW_UNIT),
-        order_timer: r.u8(l::ORDER_TIMER),
-        order_wait: r.u8(l::ORDER_WAIT),
-        order_target: rd.target(r, l::ORDER_TARGET, &format!("{what} order target"))?,
+        movement_state: r.u8(l.movement_state),
+        order: r.u8(l.order),
+        order_state: r.u8(l.order_state),
+        order_signal: r.u8(l.order_signal),
+        order_fow_unit: r.u16(l.order_fow_unit),
+        order_timer: r.u8(l.order_timer),
+        order_wait: r.u8(l.order_wait),
+        order_target: rd.target(r, l.order_target, &format!("{what} order target"))?,
         order_queue,
-        secondary_order: r.u8(l::SECONDARY_ORDER),
-        secondary_order_state: r.u8(l::SECONDARY_ORDER_STATE),
-        secondary_order_wait: r.u8(l::SECONDARY_ORDER_WAIT),
+        secondary_order: r.u8(l.secondary_order),
+        secondary_order_state: r.u8(l.secondary_order_state),
+        secondary_order_wait: r.u8(l.secondary_order_wait),
         secondary_order_target: rd.target(
             r,
-            l::SECONDARY_ORDER_TARGET,
+            l.secondary_order_target,
             &format!("{what} secondary order target"),
         )?,
-        cooldowns: [0, 1, 2].map(|i| r.u8(l::COOLDOWNS + i)),
-        build_queue: std::array::from_fn(|i| r.u16(l::BUILD_QUEUE + 2 * i as u32)),
-        current_build_slot: r.u8(l::CURRENT_BUILD_SLOT),
-        remaining_build_time: r.u16(l::REMAINING_BUILD_TIME),
-        build_gain: (r.u16(l::BUILD_GAIN), r.u16(l::BUILD_GAIN + 2)),
-        previous_unit_id: r.u16(l::PREVIOUS_UNIT_ID),
-        wireframe_seed: r.u8(l::WIREFRAME_SEED),
-        move_target_update_timer: r.u8(l::MOVE_TARGET_UPDATE_TIMER),
-        death_timer: r.u16(l::DEATH_TIMER),
+        cooldowns: [0, 1, 2].map(|i| r.u8(l.cooldowns + i)),
+        build_queue: std::array::from_fn(|i| r.u16(l.build_queue + 2 * i as u32)),
+        current_build_slot: r.u8(l.current_build_slot),
+        remaining_build_time: r.u16(l.remaining_build_time),
+        build_gain: (r.u16(l.build_gain), r.u16(l.build_gain + 2)),
+        previous_unit_id: r.u16(l.previous_unit_id),
+        wireframe_seed: r.u8(l.wireframe_seed),
+        move_target_update_timer: r.u8(l.move_target_update_timer),
+        death_timer: r.u16(l.death_timer),
         position_search: Some(std::array::from_fn(|i| {
-            r.u32(l::POSITION_SEARCH + 4 * i as u32)
+            r.u32(l.position_search + 4 * i as u32)
         }))
         .filter(|ps: &[u32; 4]| ps.iter().any(|&i| i != u32::MAX)),
-        repulse: (r.u8(l::REPULSE_MISC), r.u8(l::REPULSE_MISC + 1)),
-        repulse_chunk: (r.u8(l::REPULSE_CHUNK), r.u8(l::REPULSE_CHUNK + 1)),
+        repulse: (r.u8(l.repulse_misc), r.u8(l.repulse_misc + 1)),
+        repulse_chunk: (r.u8(l.repulse_chunk), r.u8(l.repulse_chunk + 1)),
         worker: worker_fields,
         resource: resource_fields,
         building: building_fields,
-        order_queue_end: rd.order(r, l::ORDER_QUEUE_END, &format!("{what} order queue end"))?,
-        previous_attacker: unit(l::PREVIOUS_ATTACKER, "previous attacker")?,
-        related: unit(l::RELATED, "related unit")?,
-        highlight_order_count: r.u8(l::HIGHLIGHT_ORDER_COUNT),
-        unk86: r.u8(l::UNIT_UNK86),
-        attack_notify_timer: r.u8(l::ATTACK_NOTIFY_TIMER),
-        rank: r.u8(l::RANK),
-        kills: r.u8(l::KILLS),
-        last_attacking_player: r.u8(l::LAST_ATTACKING_PLAYER),
-        ai_spell_flags: r.u8(l::AI_SPELL_FLAGS),
-        order_flags: r.u8(l::ORDER_FLAGS),
-        buttons: r.u16(l::BUTTONS),
-        invisibility_effects: r.u8(l::INVISIBILITY_EFFECTS),
-        building_overlay_state: r.u8(l::BUILDING_OVERLAY_STATE),
-        previous_hp: r.u16(l::PREVIOUS_HP),
-        loaded_units: std::array::from_fn(|i| r.u16(l::LOADED_UNITS + 2 * i as u32)),
-        carried_powerup_flags: r.u8(l::CARRIED_POWERUP_FLAGS),
-        detection_status: r.u32(l::DETECTION_STATUS),
+        order_queue_end: rd.order(r, l.order_queue_end, &format!("{what} order queue end"))?,
+        previous_attacker: unit(l.previous_attacker, "previous attacker")?,
+        related: unit(l.related, "related unit")?,
+        highlight_order_count: r.u8(l.highlight_order_count),
+        unk86: r.u8(l.unit_unk86),
+        attack_notify_timer: r.u8(l.attack_notify_timer),
+        rank: r.u8(l.rank),
+        kills: r.u8(l.kills),
+        last_attacking_player: r.u8(l.last_attacking_player),
+        ai_spell_flags: r.u8(l.ai_spell_flags),
+        order_flags: r.u8(l.order_flags),
+        buttons: r.u16(l.buttons),
+        invisibility_effects: r.u8(l.invisibility_effects),
+        building_overlay_state: r.u8(l.building_overlay_state),
+        previous_hp: r.u16(l.previous_hp),
+        loaded_units: std::array::from_fn(|i| r.u16(l.loaded_units + 2 * i as u32)),
+        carried_powerup_flags: r.u8(l.carried_powerup_flags),
+        detection_status: r.u32(l.detection_status),
         invisible_links: (
-            unit(l::INVISIBLE_LINKS, "previous invisible")?,
-            unit(l::INVISIBLE_LINKS + 4, "next invisible")?,
+            unit(l.invisible_links, "previous invisible")?,
+            unit(l.invisible_links + 4, "next invisible")?,
         ),
         rally,
-        path: p.paths_slot(r.u32(l::UNIT_PATH), &what, lenient)?,
-        path_frame: r.u8(l::PATH_FRAME),
-        pathing_flags: r.u8(l::PATHING_FLAGS),
-        unk106: r.u8(l::UNIT_UNK106),
-        is_being_healed: r.u8(l::IS_BEING_HEALED),
-        clearance: [0, 2, 4, 6].map(|k| r.i16(l::UNIT_CLEARANCE + k)),
+        path: p.paths_slot(r.u32(l.unit_path), &what, lenient)?,
+        path_frame: r.u8(l.path_frame),
+        pathing_flags: r.u8(l.pathing_flags),
+        unk106: r.u8(l.unit_unk106),
+        is_being_healed: r.u8(l.is_being_healed),
+        clearance: [0, 2, 4, 6].map(|k| r.i16(l.unit_clearance + k)),
         status: status(rd, r, &what)?,
-        bullet_spread_seed: r.u16(l::UNIT_BULLET_SPREAD_SEED),
-        carried_unit_high_bits: r.u16(l::CARRIED_UNIT_HIGH_BITS),
-        ai: match super::ai::unit_ai(p.dump, r.u32(l::UNIT_AI)) {
+        bullet_spread_seed: r.u16(l.unit_bullet_spread_seed),
+        carried_unit_high_bits: r.u16(l.carried_unit_high_bits),
+        ai: match super::ai::unit_ai(p.dump, r.u32(l.unit_ai)) {
             Ok(a) => a,
             Err(_) if lenient => broodling_core::ai::UnitAi::None,
             Err(e) => return Err(e),
         },
-        air_strength: r.u16(l::STRENGTH),
-        ground_strength: r.u16(l::STRENGTH + 2),
-        unused: [l::UNIT_UNUSED52, l::UNIT_UNUSED66, l::UNIT_UNUSED8C].map(|o| r.u16(o)),
+        air_strength: r.u16(l.strength),
+        ground_strength: r.u16(l.strength + 2),
+        unused: [l.unit_unused52, l.unit_unused66, l.unit_unused8c].map(|o| r.u16(o)),
         hangar: when(is(&HANGAR_OWNERS))
             .map(|()| hangar(rd, r, &what))
             .transpose()?,
         hangar_child: when(is(&HANGAR_CHILDREN))
             .map(|()| hangar_child(rd, r, &what))
             .transpose()?,
-        vulture_mines: when(is(&VULTURES)).map(|()| r.u8(l::VULTURE_MINES)),
+        vulture_mines: when(is(&VULTURES)).map(|()| r.u8(l.vulture_mines)),
         nydus_exit: when(unit_id == NYDUS_CANAL)
-            .map(|()| unit(l::NYDUS_LINKED, "nydus exit"))
+            .map(|()| unit(l.nydus_linked, "nydus exit"))
             .transpose()?,
         powerup: when(has(special_ability::SINGLE_ENTITY))
             .map(|()| -> Result<_, DumpError> {
                 Ok(PowerupSnap {
-                    origin: point(r, l::POWERUP_ORIG_POS),
-                    carrier: unit(l::POWERUP_WORKER, "powerup carrier")?,
+                    origin: point(r, l.powerup_orig_pos),
+                    carrier: unit(l.powerup_worker, "powerup carrier")?,
                 })
             })
             .transpose()?,
         nuke_silo: when(unit_id == NUKE_SILO)
             .map(|()| -> Result<_, DumpError> {
                 Ok(SiloSnap {
-                    nuke: unit(l::SILO_NUKE, "silo nuke")?,
-                    has_nuke: r.u32(l::SILO_HAS_NUKE),
+                    nuke: unit(l.silo_nuke, "silo nuke")?,
+                    has_nuke: r.u32(l.silo_has_nuke),
                 })
             })
             .transpose()?,
         nuke_dot: when(is(&GHOSTS))
-            .map(|()| rd.lone_sprite(r, l::GHOST_NUKE_DOT, &format!("{what} nuke dot")))
+            .map(|()| rd.lone_sprite(r, l.ghost_nuke_dot, &format!("{what} nuke dot")))
             .transpose()?
             .flatten(),
         pylon,
         larva_weights: when(is(&HATCHERIES))
-            .map(|()| [0, 2, 4, 6].map(|k| r.i16(l::LARVA_WEIGHTS + k))),
+            .map(|()| [0, 2, 4, 6].map(|k| r.i16(l.larva_weights + k))),
         local: Local(UnitLocal {
-            minimap_draw_counter: r.u8(l::MINIMAP_DRAW),
-            minimap_draw_color: r.u8(l::MINIMAP_DRAW + 1),
+            minimap_draw_counter: r.u8(l.minimap_draw),
+            minimap_draw_color: r.u8(l.minimap_draw + 1),
         }),
     })
 }
 
 fn status(rd: Rd<'_, '_>, r: Record<'_>, what: &str) -> Result<StatusSnap, DumpError> {
-    let t = |i: u32| r.u8(l::STATUS_TIMERS + i);
+    let l = rd.p.layout;
+    let t = |i: u32| r.u8(l.status_timers + i);
     Ok(StatusSnap {
-        matrix_hp: r.u16(l::STATUS_MATRIX_HP),
+        matrix_hp: r.u16(l.status_matrix_hp),
         matrix_timer: t(0),
         stim_timer: t(1),
         ensnare_timer: t(2),
@@ -292,33 +293,35 @@ fn status(rd: Rd<'_, '_>, r: Record<'_>, what: &str) -> Result<StatusSnap, DumpE
         stasis_timer: t(5),
         plague_timer: t(6),
         storm_timer: t(7),
-        irradiated_by: rd.unit(r, l::IRRADIATED_BY, &format!("{what} irradiated by"))?,
-        irradiate_player: r.u8(l::IRRADIATE_PLAYER),
-        parasited_by: r.u8(l::PARASITED_BY),
-        cycle: r.u8(l::MASTER_SPELL_TIMER),
-        is_blind: r.u8(l::IS_BLIND),
-        maelstrom_timer: r.u8(l::MAELSTROM_TIMER),
-        unk125: r.u8(l::UNIT_UNK125),
-        acid_spore_count: r.u8(l::ACID_SPORE_COUNT),
-        acid_spore_timers: std::array::from_fn(|i| r.u8(l::ACID_SPORE_TIMERS + i as u32)),
+        irradiated_by: rd.unit(r, l.irradiated_by, &format!("{what} irradiated by"))?,
+        irradiate_player: r.u8(l.irradiate_player),
+        parasited_by: r.u8(l.parasited_by),
+        cycle: r.u8(l.master_spell_timer),
+        is_blind: r.u8(l.is_blind),
+        maelstrom_timer: r.u8(l.maelstrom_timer),
+        unk125: r.u8(l.unit_unk125),
+        acid_spore_count: r.u8(l.acid_spore_count),
+        acid_spore_timers: std::array::from_fn(|i| r.u8(l.acid_spore_timers + i as u32)),
     })
 }
 
 fn hangar(rd: Rd<'_, '_>, r: Record<'_>, what: &str) -> Result<HangarSnap, DumpError> {
+    let l = rd.p.layout;
     Ok(HangarSnap {
-        first_inside: rd.unit(r, l::HANGAR_INSIDE, &format!("{what} hangar inside"))?,
-        first_outside: rd.unit(r, l::HANGAR_OUTSIDE, &format!("{what} hangar outside"))?,
-        inside_count: r.u8(l::HANGAR_COUNTS),
-        outside_count: r.u8(l::HANGAR_COUNTS + 1),
+        first_inside: rd.unit(r, l.hangar_inside, &format!("{what} hangar inside"))?,
+        first_outside: rd.unit(r, l.hangar_outside, &format!("{what} hangar outside"))?,
+        inside_count: r.u8(l.hangar_counts),
+        outside_count: r.u8(l.hangar_counts + 1),
     })
 }
 
 fn hangar_child(rd: Rd<'_, '_>, r: Record<'_>, what: &str) -> Result<HangarChildSnap, DumpError> {
+    let l = rd.p.layout;
     Ok(HangarChildSnap {
-        parent: rd.unit(r, l::CHILD_PARENT, &format!("{what} hangar parent"))?,
-        next: rd.unit(r, l::CHILD_NEXT, &format!("{what} hangar next"))?,
-        prev: rd.unit(r, l::CHILD_PREV, &format!("{what} hangar prev"))?,
-        is_outside: r.u8(l::CHILD_OUTSIDE),
+        parent: rd.unit(r, l.child_parent, &format!("{what} hangar parent"))?,
+        next: rd.unit(r, l.child_next, &format!("{what} hangar next"))?,
+        prev: rd.unit(r, l.child_prev, &format!("{what} hangar prev"))?,
+        is_outside: r.u8(l.child_outside),
     })
 }
 

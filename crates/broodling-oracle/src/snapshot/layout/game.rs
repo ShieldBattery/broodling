@@ -17,6 +17,8 @@ pub const STARTING_LOCAL_PLAYER: u32 = 0xc0;
 pub const STARTING_PLAYER_TYPES: u32 = 0xc4;
 pub const STARTING_RACES: u32 = 0xd0;
 pub const TEAM_GAME_MAIN_PLAYER: u32 = 0xdc;
+/// `map_width_tiles`, `map_height_tiles`, u16. Verified: 128x128 for Pole Star.
+pub const MAP_TILES: u32 = 0xe4;
 /// `tileset` (u16). Verified: 1 (Space Platform) on Pole Star.
 pub const TILESET: u32 = 0xec;
 /// `active_net_players` (0xf1), `player_race` (0xf2), `custom_singleplayer` (0xf3). Plausible.

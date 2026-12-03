@@ -1,10 +1,11 @@
 //! The trigger step's state (`death.md` 1.9-1.11, `map-init.md` 3.10): its timers, the per-player
 //! flags and wait timers, each player's trigger list with every trigger in it, and the unit-count
-//! caches the conditions read. Offsets and evidence: [`layout`](super::layout) (`TRIGGER_*`).
+//! caches the conditions read. Offsets and evidence: the `trigger_*` fields of
+//! [`Layout`](super::layout::Layout).
 
 use super::Pools;
 use super::globals::UNIT_TYPES;
-use super::layout as l;
+use super::layout::{Layout, TRIGGER_ACTION_SIZE, TRIGGER_CONDITION_SIZE};
 use crate::dump::Dump;
 use crate::error::DumpError;
 
@@ -93,9 +94,9 @@ fn le16(b: &[u8], at: usize) -> u16 {
     u16::from_le_bytes([b[at], b[at + 1]])
 }
 
-fn node(b: &[u8]) -> TriggerNode {
+fn node(l: &Layout, b: &[u8]) -> TriggerNode {
     let cond = |i: usize| {
-        let c = &b[l::TRIGGER_CONDITIONS as usize + i * l::TRIGGER_CONDITION_SIZE as usize..];
+        let c = &b[l.trigger_conditions as usize + i * TRIGGER_CONDITION_SIZE as usize..];
         TriggerCondition {
             location: le32(c, 0),
             player: le32(c, 4),
@@ -109,7 +110,7 @@ fn node(b: &[u8]) -> TriggerNode {
         }
     };
     let action = |i: usize| {
-        let a = &b[l::TRIGGER_ACTIONS as usize + i * l::TRIGGER_ACTION_SIZE as usize..];
+        let a = &b[l.trigger_actions as usize + i * TRIGGER_ACTION_SIZE as usize..];
         TriggerAction {
             location: le32(a, 0),
             string: le32(a, 4),
@@ -125,11 +126,11 @@ fn node(b: &[u8]) -> TriggerNode {
             mask: le16(a, 30),
         }
     };
-    let players = l::TRIGGER_PLAYERS as usize;
+    let players = l.trigger_players as usize;
     TriggerNode {
         conditions: std::array::from_fn(cond),
         actions: (0..64).map(action).collect(),
-        flags: le32(b, l::TRIGGER_FLAGS as usize),
+        flags: le32(b, l.trigger_flags as usize),
         players: std::array::from_fn(|i| b[players + i]),
         current_action: b[players + 27],
     }
@@ -137,15 +138,15 @@ fn node(b: &[u8]) -> TriggerNode {
 
 /// Walk one player's circular list: `first` at head +0, nodes linked `next` at +0, back to the
 /// head's own address.
-fn list(d: &Dump, head_addr: u32, what: &str) -> Result<Vec<TriggerNode>, DumpError> {
+fn list(d: &Dump, l: &Layout, head_addr: u32, what: &str) -> Result<Vec<TriggerNode>, DumpError> {
     let mut out = Vec::new();
     let mut cur = d.u32_abs(head_addr)?;
     while cur != head_addr {
         if cur == 0 || out.len() > 1 << 16 {
             return Err(DumpError::ListCycle { what: what.into() });
         }
-        let bytes = d.read_abs(cur, l::TRIGGER_NODE_SIZE)?;
-        out.push(node(&bytes));
+        let bytes = d.read_abs(cur, l.trigger_node_size)?;
+        out.push(node(l, &bytes));
         cur = le32(&bytes, 0);
     }
     Ok(out)
@@ -159,12 +160,13 @@ pub(super) fn read(p: &Pools<'_>) -> Result<TriggerState, DumpError> {
         let b = d.read(d.only(name)?, 0, 8)?;
         Ok(std::array::from_fn(|i| b[i]))
     };
+    let l = p.layout;
     let heads = d.only("player_trigger_lists")?;
     let mut lists: [Vec<TriggerNode>; TRIGGER_PLAYERS] = Default::default();
     let mut list_counts = [0; TRIGGER_PLAYERS];
     for (i, (nodes, count)) in lists.iter_mut().zip(&mut list_counts).enumerate() {
-        let at = i as u32 * l::TRIGGER_LIST_HEAD;
-        *nodes = list(d, heads.start() + at, &format!("player {i} triggers"))?;
+        let at = i as u32 * l.trigger_list_head;
+        *nodes = list(d, l, heads.start() + at, &format!("player {i} triggers"))?;
         *count = d.u32_at(heads, at + 8)?;
     }
     let waits = d.read(d.only("player_trigger_wait_timers")?, 0, 32)?;
