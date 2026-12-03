@@ -357,8 +357,13 @@ by the group flags 8, 0x10, 0x20 (no egg or hallucination rule).
   (0 is once), for each member of the group below 8, one unit at the location's centre (mineral
   fields and the geyser for player 11), through `create_unit_at_clamped_map_position`:
 a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
-  the box is clamped into the map; a building is snapped to the tile grid and refused where
-  `check_unit_type_building_placement` fails, which tests no fog, adds occupied
+  the box is clamped into the map, its edges found on 16 bits and the shift applied to the 32-bit
+  centre, so a centre outside the 16-bit range keeps its high bits (x 40000 is pulled to 65536
+  plus the left extent, and -40704 well past the left edge); the snap below compares on 32 bits,
+  and a point still off the map makes nothing, `create_unit`'s draw spent (`scn-offmap-building`:
+  at x 40000 a Supply Depot snapped to the right edge and refused, a Marine off the map; at
+  -40704 a Supply Depot at the left edge); a building is snapped to the tile grid and refused
+  where `check_unit_type_building_placement` fails, which tests no fog, adds occupied
   tiles to the terrain mask and has no creep, psi or geyser rule; creep as a created building
   spreads or needs it; `finish_unit` (a unit with no room is killed with its death animation);
   an add-on goes to player 11, a Terran building links a matching add-on, the pylon refresh, and
@@ -387,18 +392,19 @@ a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
   (`detach_unit_references_and_reset_movement(unit, 0)`: the list move and the hiding only happen
   for 1); it is moved, placed near the point or put back, `unhide_unit_and_activate`, and a
   completed unit begins its next order. A landed building takes another path, counted whether it
-  moves or not (`clamp_trigger_moved_unit_position`): an unfinished one stays; the point
-  is clamped and snapped as Create Unit's, and the building stays unless
-  `check_unit_type_building_placement`, with no builder, takes the tiles (so its own footprint and
-  add-on block a nearby spot) and its box is inside the map. A Terran building drops its add-on and
-  cancels one under construction, and an add-on leaves its parent (the first active unit whose
-  add-on it is). Then it is detached in place, moved (`move_unit` may still pull it up from the
-  bottom edge), activated, and a Terran building takes a matching neutral add-on at the new site.
-  The old site's creep starts receding as a completed building's would (a full pool stops that scan,
-  and nothing retries it); a creep spreader lays its creep and gets the spread secondary order, a
-  building that needs creep gets its footprint's; then the pylon refresh. The building keeps its
-  orders; its larvae lose it, as every reference to it is cleared, and a Bunker's passengers keep
-  their old positions.
+  moves or not (`clamp_trigger_moved_unit_position`), given the centre on 32 bits where
+  any other unit takes it on 16: an unfinished one stays; the point is clamped and snapped as Create
+  Unit's (`scn-offmap-building`: a Barracks sent to x 40000 stays, one sent to -40704 lands at the
+  left edge), and the building stays unless `check_unit_type_building_placement`, with no builder,
+  takes the tiles (so its own footprint and add-on block a nearby spot) and its box is inside the
+  map. A Terran building drops its add-on and cancels one under construction, and an add-on leaves
+  its parent (the first active unit whose add-on it is). Then it is detached in place, moved
+  (`move_unit` may still pull it up from the bottom edge), activated, and a Terran building takes a
+  matching neutral add-on at the new site. The old site's creep starts receding as a completed
+  building's would (a full pool stops that scan, and nothing retries it); a creep spreader lays its
+  creep and gets the spread secondary order, a building that needs creep gets its footprint's; then
+  the pylon refresh. The building keeps its orders; its larvae lose it, as every reference to it is
+  cleared, and a Bunker's passengers keep their old positions.
 - **Kill Unit** (22), **Remove Unit** (24) and their location forms (23, 25), each member of the
   group with its own count (0 or the whole-map forms, 999999): without a location the player's
   unit list (subunits and dying units skipped), with one the location's units, a transport's

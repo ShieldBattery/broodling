@@ -19,16 +19,20 @@ const SPREAD_CREEP: OrderId = OrderId(0x66);
 
 impl Game {
     /// `x, y` with the type's collision box pulled inside the map: a box past the left (top)
-    /// edge starts at 0, one past the right (bottom) edge ends at the last pixel. The tests are
-    /// on 16 bits, as the game's.
+    /// edge starts at 0, one past the right (bottom) edge ends at the last pixel. The box's
+    /// edges are found on 16 bits and the shift applied to the whole 32-bit point, so a point
+    /// outside the 16-bit range keeps its high bits (40000 is pulled to 65536 plus the left
+    /// extent).
     pub(super) fn clamp_box_into_map(&self, id: UnitId, x: i32, y: i32) -> (i32, i32) {
         let (mw, mh) = self.map_size_i32();
         let [l, t, r, b] = units::BOUNDS[id.index()].map(i32::from);
         let clamp = |v: i32, lo: i32, hi: i32, size: i32| {
-            if i32::from(v.wrapping_sub(lo) as i16) < 0 {
-                lo
-            } else if i32::from(v.wrapping_add(hi) as i16) >= size {
-                size - 1 - hi
+            let low = i32::from(v.wrapping_sub(lo) as i16);
+            let high = i32::from(v.wrapping_add(hi) as i16);
+            if low < 0 {
+                v.wrapping_sub(low)
+            } else if high >= size {
+                v.wrapping_sub(1).wrapping_add(size - high)
             } else {
                 v
             }
@@ -37,12 +41,12 @@ impl Game {
     }
 
     /// A building's centre snapped to the tile grid: the placement box's top-left corner,
-    /// clamped into the map, rounded down to its tile. With the corner's tile.
+    /// clamped into the map on 32 bits, rounded down to its tile. With the corner's tile.
     pub(super) fn snap_building(&self, id: UnitId, x: i32, y: i32) -> (i32, i32, i16, i16) {
         let (mw, mh) = self.map_size_i32();
         let [pw, ph] = units::PLACEBOX_SIZE[id.index()].map(i32::from);
         let snap = |v: i32, half: i32, size: i32| {
-            let v = (v - half).clamp(0, size - 1);
+            let v = v.wrapping_sub(half).clamp(0, size - 1);
             (v & !31) + half
         };
         let (x, y) = (snap(x, pw / 2, mw), snap(y, ph / 2, mh));

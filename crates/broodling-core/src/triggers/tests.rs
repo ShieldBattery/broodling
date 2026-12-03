@@ -279,6 +279,23 @@ fn a_destination_past_the_locations_marks_the_run() {
     }
 }
 
+/// The box is clamped on 16 bits and the shift applied to the 32-bit point: a centre outside the
+/// 16-bit range keeps its high bits.
+#[test]
+fn the_map_clamp_keeps_a_far_centres_high_bits() {
+    let g = testkit::game();
+    let (mw, _) = g.map_size_i32();
+    let depot = broodling_rules::UnitId(0x6d);
+    let [l, _, r, _] = broodling_rules::generated::units::BOUNDS[depot.index()].map(i32::from);
+    assert_eq!(g.clamp_box_into_map(depot, 40000, 100).0, 0x10000 + l);
+    let x = -40704;
+    let high = i32::from((x + r) as i16);
+    assert!(high >= mw);
+    assert_eq!(g.clamp_box_into_map(depot, x, 100).0, x - 1 + mw - high);
+    assert_eq!(g.clamp_box_into_map(depot, -5, 100).0, l);
+    assert_eq!(g.clamp_box_into_map(depot, mw + 5, 100).0, mw - 1 - r);
+}
+
 /// Outside multiplayer a human's Center View waits with no end; only player 0's, the local
 /// player of stock playback, would be ended by the viewer, so the start refuses that.
 #[test]

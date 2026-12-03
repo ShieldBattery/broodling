@@ -624,10 +624,12 @@ impl Game {
         }
         let l = self.location(src);
         let d = self.location(dst);
-        let centre = Point::new(
-            ((d.left as i32).wrapping_add(d.right as i32) / 2) as i16,
-            ((d.top as i32).wrapping_add(d.bottom as i32) / 2) as i16,
+        // A landed building takes the centre on 32 bits, any other unit on 16.
+        let (cx, cy) = (
+            (d.left as i32).wrapping_add(d.right as i32) / 2,
+            (d.top as i32).wrapping_add(d.bottom as i32) / 2,
         );
+        let centre = Point::new(cx as i16, cy as i16);
         let mut remaining: u32 = if a.modifier == 0 {
             999_999
         } else {
@@ -652,7 +654,7 @@ impl Game {
                 continue;
             }
             if self.units[u].status_flags & status::GROUNDED_BUILDING != 0 {
-                self.trigger_move_building(u, centre.x.into(), centre.y.into());
+                self.trigger_move_building(u, cx, cy);
             } else {
                 self.trigger_move_one_unit(u, centre);
             }
@@ -720,7 +722,13 @@ impl Game {
                 return None;
             }
         }
-        let u = self.create_unit(id, x as i16, y as i16, player)?;
+        // `create_unit` takes the point on 32 bits and tests the box against the map there: a
+        // point the clamp left outside the 16-bit range is off the map, and only its draw spent.
+        let (Ok(x), Ok(y)) = (i16::try_from(x), i16::try_from(y)) else {
+            self.rng.draw();
+            return None;
+        };
+        let u = self.create_unit(id, x, y, player)?;
         let spreads = spreads_creep(id, true);
         if spreads {
             let p = self.units[u].flingy.position;
