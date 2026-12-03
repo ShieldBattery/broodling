@@ -276,8 +276,9 @@ Units read only the top: its kind is 0 for an empty heap.
 
 No gas need: gas 0 %. Else no mineral need: gas 100 %. Else with `dm = mineral need − minerals`
 and `dg = gas need − gas` (signed): `dm > 0, dg ≤ 0` gives 0 %, `dm ≤ 0, dg > 0` 100 %,
-otherwise `gas need · 100 / (mineral need + gas need)`. Read by the town's gas (2.4 d) and the worker
-sharing (2.12).
+otherwise `gas need · 100 / (mineral need + gas need)`, in 32 bits and kept as a byte. Read by the
+town's gas (2.4 d) and the worker sharing (2.12). Needs whose sum wraps to 0 are `NonStock` ("AI
+resource needs whose sum wraps to 0"), and the engine gives gas 0 %.
 
 ### 2.7 Supply: `ai_maintain_supply(town)`
 

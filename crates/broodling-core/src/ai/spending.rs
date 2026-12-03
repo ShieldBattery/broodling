@@ -243,8 +243,9 @@ impl Game {
         }
     }
 
-    /// The spending percentages: (gas, minerals).
-    pub(super) fn ai_spending_percentages(&self, p: usize) -> (u32, u32) {
+    /// The spending percentages: (gas, minerals), each a byte. Needs whose sum
+    /// wraps to 0 are `NonStock` and take (0, 100).
+    pub(super) fn ai_spending_percentages(&mut self, p: usize) -> (u32, u32) {
         let a = &self.ai().players[p];
         if a.gas_need == 0 {
             return (0, 100);
@@ -252,16 +253,25 @@ impl Game {
         if a.mineral_need == 0 {
             return (100, 0);
         }
-        let dm = a.mineral_need as i32 - self.players.minerals[p] as i32;
-        let dg = a.gas_need as i32 - self.players.gas[p] as i32;
+        let dm = a.mineral_need.wrapping_sub(self.players.minerals[p]) as i32;
+        let dg = a.gas_need.wrapping_sub(self.players.gas[p]) as i32;
         if dm > 0 && dg <= 0 {
             return (0, 100);
         }
         if dm <= 0 && dg > 0 {
             return (100, 0);
         }
-        let g = a.gas_need.wrapping_mul(100) / a.mineral_need.wrapping_add(a.gas_need);
-        (g, 100 - g)
+        let Some(g) = a
+            .gas_need
+            .wrapping_mul(100)
+            .checked_div(a.mineral_need.wrapping_add(a.gas_need))
+        else {
+            let why = "AI resource needs whose sum wraps to 0";
+            self.mark_inexact(crate::game::Inexact::NonStock(why));
+            return (0, 100);
+        };
+        let g = g as u8;
+        (u32::from(g), u32::from(100u8.wrapping_sub(g)))
     }
 
     /// `ai_maintain_supply(town)`: a supply unit is asked for when free supply

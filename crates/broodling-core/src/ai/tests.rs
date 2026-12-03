@@ -60,6 +60,21 @@ fn ai_game() -> crate::game::Game {
     g
 }
 
+/// Both needs short: gas takes its share of the sum, as a byte. Needs whose sum wraps to 0 are
+/// marked and spend no gas.
+#[test]
+fn spending_percentages_divide_by_the_needs() {
+    let mut g = ai_game();
+    let a = &mut g.ai_mut().players[0];
+    (a.mineral_need, a.gas_need) = (150, 50);
+    assert_eq!(g.ai_spending_percentages(0), (25, 75));
+    let a = &mut g.ai_mut().players[0];
+    (a.mineral_need, a.gas_need) = (0x8000_0000, 0x8000_0000);
+    assert!(g.inexact().is_none());
+    assert_eq!(g.ai_spending_percentages(0), (0, 100));
+    assert!(g.inexact().is_some());
+}
+
 /// A defence request clears flag 0x1 and sets 0x40; an Archon brings two High Templar one
 /// priority lower; under flag 0x200 only a bypassing request is made.
 #[test]
