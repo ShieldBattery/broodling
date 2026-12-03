@@ -82,15 +82,18 @@ impl Game {
         self.placement_state_forced(unit, player, (tx, ty_tile, ty), true, true)
     }
 
-    /// Drone Land (0x46, `order_drone_land`), gated.
+    /// Drone Land (0x46, `order_drone_land`), gated. Each step waits on its move
+    /// target being set: a computer's Drone whose move is refused for a transport has Pick Up
+    /// (0x60) in front by then, whose state stays 0 (`c4342` f60436).
     pub(crate) fn order_drone_land(&mut self, unit: Slot) {
         self.ai_builder_gathering(unit);
         match self.units[unit].order_state {
             0 => {
                 let p = self.units[unit].order_target.pos;
                 let to = crate::geom::Point::new(p.x, p.y.wrapping_sub(7));
-                self.set_unit_move_target_position(unit, to);
-                self.units[unit].order_state = 1;
+                if self.set_unit_move_target_position(unit, to) {
+                    self.units[unit].order_state = 1;
+                }
             }
             1 => self.drone_land_arrive(unit),
             2 => self.drone_land_settle(unit),
@@ -141,8 +144,13 @@ impl Game {
         if !crate::orders::position_in_range(exact, target, 128) {
             return self.drone_land_fail(unit);
         }
-        // `set_unit_move_target_position` always succeeds for a unit without computer AI.
-        self.set_unit_move_target_position(unit, target);
+        // A refused move still lands a Drone already uninterruptible or unbreakable.
+        if !self.set_unit_move_target_position(unit, target)
+            && self.units[unit].status_flags & (status::ORDER_NOT_INTERRUPTIBLE | status::NO_BREAK)
+                == 0
+        {
+            return;
+        }
         let sprite = self.units[unit].flingy.sprite;
         self.freeze_shadow(sprite, true);
         self.units[unit].status_flags |= status::ORDER_NOT_INTERRUPTIBLE;
@@ -160,9 +168,10 @@ impl Game {
         for o in [id::RESET_COLLISION, idle] {
             self.prepare_issue_order(unit, o, Target::default(), NO_FOW, false);
         }
-        self.set_unit_move_target_position(unit, target);
-        self.units[unit].status_flags |= status::ORDER_NOT_INTERRUPTIBLE;
-        self.units[unit].order_state = 2;
+        if self.set_unit_move_target_position(unit, target) {
+            self.units[unit].status_flags |= status::ORDER_NOT_INTERRUPTIBLE;
+            self.units[unit].order_state = 2;
+        }
     }
 
     /// State 2: on arriving, the Build order takes over, or the Drone gives up.

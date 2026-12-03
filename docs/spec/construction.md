@@ -528,7 +528,9 @@ Issue 0x46 at the order target immediately, then queue 0x1A at the same point (`
 **Fail** below means: a UI notification; remove a queue head of 0x1A; issue the return-to-idle
 order immediately.
 
-- **State 0**: move target `(target.x, target.y - 7)`; on success state 1.
+- **State 0**: move target `(target.x, target.y - 7)`; on success state 1. A computer's Drone whose
+  move is refused for a transport (`computer-ai-towns.md` 3.8) has Pick Up (0x60) current by then,
+  left in state 0 (`c4342` f60436).
 - **State 1**: `r` = reached state; 0: nothing. Placement (1.1.6, `force = 1`) on the queued type,
   at the target less half its placement box, divided by 32 rounding toward 0.
   With nothing queued (a targeted 0x46) the placement is 3 off the map (a tile below 0 or past
@@ -541,7 +543,8 @@ order immediately.
     general test below.
   - Placement nonzero or `r == 2`: fail.
   - **General**: within 128 of the target (`unit_position_in_range`), else fail. Move target =
-    target; on success, or when the unit is not interruptible: freeze the shadow
+    target; on success, or with status flag 0x1000 or 0x2000 set (`unit_is_flag_0x3000_clear`
+    false): freeze the shadow
     (`set_last_image_flag4_if_drawfunc10`), unit flag 0x1000, state 2.
 - **State 2**, when `r != 0`: shadow y offset 0 and unfreeze. `r == 2`: notification, drop a 0x1A
   head, shadow offset 7, prepend 0x96, activate the next order clearing 0x1000. Else with a 0x1A
