@@ -200,6 +200,14 @@ name of `computer-ai-scripts.md` 5.4).
   in a game without AI data", "a building-type unit with other AI removed" and "a worker with other
   AI removed".
 
+**Where the unbuilt opcodes are.** The stock melee scripts `ZMCx`, `TMCx` and `PMCx`, walked
+from their entries through goto, call and return, multirun, the expand and panic spawns and both
+arms of every jump, hold none of them. The original game's `ZMCu`, `TMCu` and `PMCu` hold
+`get_oldpeons`, `target_expansion` and `set_attacks`, but start only with the Brood War flag
+clear, which SC:R never has, so those three stay marked. `fatal_error`, `harass_factor`,
+`region_size`, `eval_harass`, `wait_upgrades`, `prep_down` and `implode` are in no stock script
+and stay marked.
+
 **Built in part, and reporting.** The branches of the unit code that other specs own, where a
 computer's unit or a unit with AI differs; each marks the game inexact by name when a computer
 takes it, and the rest runs as for a human. None is left.
