@@ -307,6 +307,11 @@ a relay can step the simulation one turn at a time, and every client would agree
 needs no extra input (it is in the stream); latency needs none. The relay does not keep command
 bytes today (its flight recordings hold counters and events).
 
+The relay's input contract has one rule the engine checks: a relay forwards turns only from slots
+in the game. A turn from a storm id no slot has is not a player's doing, and the engine marks it
+(`Unsupported("a turn from a storm id no slot has")`, `live/turn.rs`); the `live_turns` fuzz target
+reaches it with any turn record for an empty slot.
+
 ## 6. The engine's API for a relay
 
 `broodling_core::live` (`crates/broodling-core/src/live/`), over `Game`:
@@ -457,7 +462,7 @@ A relay that referees a game by stepping this engine stops vouching for it at th
 commands alone in a human-only melee game on a stock map, played live (`step_turn`) under
 ShieldBattery's dispatch and command filter (`live/turn.rs`). Marks that need a crafted map, a
 modified data file, a computer player, Use Map Settings triggers or replay playback are out of it;
-so is a turn from a storm id with no slot, which only the relay can send.
+so is a turn from a storm id with no slot, which only the relay can send (section 5).
 
 Found two ways: the `play_commands`, `play_orders` and `live_turns` fuzz targets log each mark an
 input reaches (`BROODLING_FUZZ_MARKS`, `fuzz/README.md`), and every `mark_inexact` site was read
