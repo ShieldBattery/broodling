@@ -524,8 +524,8 @@ Spines) uses `splash_lurker` instead. For each candidate `u`, `splash_full`:
 1. Skip `u == parent` unless the weapon is 0x54 (Psionic Storm).
 2. Effects 3 and 0x18: skip `u` of the bullet's player unless it is the target.
 3. Skip unless `check_weapon_targeting_flags(w, u)` (not invincible; air bit 0x1 or
-   ground bit 0x2; 0x4 mechanical, 0x8 organic, 0x10 not building, 0x20 not robotic, 0x80
-   organic or mechanical).
+   ground bit 0x2; 0x4 mechanical, 0x8 organic, 0x10 not building, 0x20 not robotic (units.dat
+   0x4000), 0x80 organic or mechanical).
 4. Skip unless within outer (`bullet_is_within_distance_of_unit`: `u`'s collision box
    with right and bottom + 1; per axis gap = `p - (right + 1)` if not negative, else
    `max(left - p, 0)`; `approximate_distance(gap x, gap y) <= r`, unsigned).

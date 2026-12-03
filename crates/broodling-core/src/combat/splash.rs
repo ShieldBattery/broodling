@@ -20,7 +20,8 @@ const INTERCEPTOR: u16 = 0x49;
 /// units.dat special ability flags the targeting test reads.
 const BUILDING: u32 = 0x1;
 const ORGANIC: u32 = 0x1_0000;
-const ROBOTIC: u32 = 0x2_0000;
+/// `unit_is_robotic`; 0x20000 is "requires creep".
+const ROBOTIC: u32 = 0x4000;
 const MECHANICAL: u32 = 0x4000_0000;
 
 /// The lurker hit ring: 32 rows of 16 (lurker, unit) pairs, one row per frame.

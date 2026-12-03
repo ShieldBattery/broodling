@@ -137,8 +137,9 @@ shields shown; with no `T`, all but EMP and Ensnare are invalid. Then, as for an
 - **WT = 1:** valid iff `check_weapon_targeting_flags(caster, w, T)`: false for
   `w >= 0x82`; with no `T`, weapons.dat flag 0x40; else not invincible (unit flag 0x04000000),
   air flag 0x1 or ground flag 0x2 matching `T`, 0x4 mechanical, 0x8 organic, 0x10 not building,
-  0x20 not robotic, 0x80 organic or mechanical, and 0x100 same player as the caster. No stock spell
-  weapon has 0x40, so a WT spell with no target unit is invalid.
+  0x20 not robotic (units.dat 0x4000: no Spawn Broodlings on a Probe), 0x80 organic or
+  mechanical, and 0x100 same player as the caster. No stock spell weapon has 0x40, so a WT spell
+  with no target unit is invalid.
 - **WT = 0:** tech 0x2C or above is valid. Otherwise valid iff
   `check_tech_targeting(caster, tech, T, 0xE4, x, y, null)`:
   1. Techs 0x02, 0x04, 0x0E, 0x0F, 0x11, 0x13, 0x15, 0x16, 0x19, 0x1F (EMP, Scanner, Dark Swarm,
