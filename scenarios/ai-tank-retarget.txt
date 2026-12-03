@@ -1,0 +1,14 @@
+# A computer's sieged Siege Tank taking a target inside its minimum range while another enemy is
+# in its range (combat-orders.md 1.4, attack_unit's tail). A Use Map Settings Terran computer's
+# map tank, a guard placed sieged, has player 0's Zergling beside it and a Drone in range. Taking
+# the Zergling, `attack_unit` finds it out of range but the Drone attackable where the tank
+# stands, so instead of unsieging the tank retargets by `ai_update_attack_target` in mode 1.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 300
+player 0 zerg
+player 1 terran computer
+tech 1 0x05                               # Tank Siege Mode
+unit tank     0x1e 1 400 200
+unit zergling 0x25 0 400 250
+unit drone    0x29 0 650 200

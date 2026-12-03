@@ -1,0 +1,14 @@
+# A computer's tank-mode Siege Tank sieging for a target out of its own range
+# (combat-orders.md 1.6, Turret Attack). Reduced from round 3's seed 1211: a Use Map Settings
+# Terran computer with no script whose map tank, a guard, has Tank Siege Mode. Its turret takes
+# player 0's Drone, which walks off; when the Drone is in the sieged turret's range but not the
+# tank turret's, the turret takes Nothing (0x17) with Turret Attack queued and the tank Siege Mode
+# (0x62) with Watch Target (0x64) queued on the Drone. Sieged, the tank watches the Drone.
+map ladder/(4)Proving Grounds.scm         # 128 x 128
+seed 1211
+end 200
+player 0 zerg
+player 1 terran computer
+tech 1 0x05                               # Tank Siege Mode
+unit tank  0x05 1 932 2788
+unit drone 0x29 0 804 2652

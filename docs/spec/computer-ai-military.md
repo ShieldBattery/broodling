@@ -405,11 +405,16 @@ All on the AI pointer:
   ground pather in another ground group, or the reachability query refuses) or a reached
   immovable move target retargets first (`ai_update_attack_target(U, 0, 1, 0)`, true: return),
   else stops and begins the next order; otherwise it pursues as a human's.
-- **`attack_unit`'s tail** for a sieged tank with AI whose target is out of range: not built ("a
-  computer Siege Tank's mode"). Read: with no attackable enemy in weapon
-  range, immediate Tank Mode and a queued tank-mode Attack Unit at the target; else, by
-  `attack_unit`'s fourth argument, `ai_update_attack_target(unit, 1, 1, 0)` (0) or the detection
-  request (7.7) (1).
+- **`attack_unit`'s tail** for a sieged tank with AI whose target is out of range
+  (`combat-orders.md` 1.4 step 5): with no attackable enemy in weapon range,
+  immediate Tank Mode and a queued tank-mode Attack Unit at the target (`scn-ai-tank-unsiege`);
+  else, by `attack_unit`'s fourth argument, `ai_update_attack_target(unit, 1, 1, 0)` (0,
+  `scn-ai-tank-retarget`) or the detection request (7.7) (1, built, reports "a computer Siege
+  Tank's detection request").
+- **Turret Attack's siege decision** (`combat-orders.md` Turret Attack): a
+  tank-mode turret whose tank has AI and Tank Siege Mode, its target in the sieged weapon's
+  range but not its own, has the tank take Siege Mode with Watch Target queued on the target
+  (`scn-ai-tank-siege`). Any AI: a Use Map Settings map guard with no script sieges this way.
 
 ## 6. The strength comparison and the attack
 
@@ -606,7 +611,9 @@ free Science Vessel (`scn-ai-detection`); a Comsat's scan (`scn-ai-detection-sca
 Queen with Ensnare is passed over). The Queen is built and reported ("an AI Queen ensnaring for
 detection"), and `ai_unit_was_hit` never reaches her: it asks only when `unit_is_invisible_to(T,
 U)`, the very test `can_attack_unit(U, T, 1)` refuses on. Only `attack_unit`'s tail for a sieged
-tank with AI (not built) asks with a target `U` may see.
+tank with AI asks with a target `U` may see, and only in mode 1: a sieged tank's
+mode-1 retarget that chose a new target out of its range as well (reports "a computer Siege
+Tank's detection request"; not staged).
 
 ## 8. Open questions
 

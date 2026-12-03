@@ -104,7 +104,9 @@ The table is updated with each landing.
   fallback `scn-ai-attack-campaign`; the Observer request and its start `scn-ai-observer`; a
   neutral passenger's Pick Up `scn-ai-neutral-pickup`; a guard Ghost's Nuclear Strike
   (`ai_find_nuclear_strike_target`, the silo's missile related to it, the launch time, and Nuke
-  Track's retreat to the town) `scn-ai-nuke`.
+  Track's retreat to the town) `scn-ai-nuke`; a computer tank's modes (Turret Attack's siege
+  decision, `attack_unit`'s unsiege and mode-1 retarget) `scn-ai-tank-siege`,
+  `scn-ai-tank-unsiege`, `scn-ai-tank-retarget`.
 
 **Built without a dedicated witness**: the Comsat's turn (a spell cast with no case for it:
 nothing but the building's timer, which any Terran computer town with a Comsat runs).
@@ -133,16 +135,27 @@ nothing but the building's timer, which any Terran computer town with a Comsat r
   executable, `file_exists`) runs only with CASC off, which is not a stock install.
   The opcodes stay built and marked; they, the flags' requests and the flagged placement could
   go.
-- "a computer Siege Tank's mode" (the race tail; `attack_unit`'s tail, not built):
-  stageable in melee only (the tail skips flag 0x20), with a tank holding military AI: trained
-  for a request, or taken into a melee staging region (a script's `attack_prepare` or the
-  360-second dispatch). The opening scripts reach neither for minutes; not staged.
+- "a computer Siege Tank's mode" (now only the race tail, `ai_maybe_order_siege_mode`):
+the earlier verdict "melee only" was wrong, and it hid a silent divergence. A
+  computer's tank takes its mode outside the race tail, with any AI and in any game type: Turret
+  Attack's siege decision, which nothing built or marked, sieges a Use Map
+  Settings map guard with no script (round 3 seeds 1211 and 1220 counted exact while wrong),
+  and `attack_unit`'s tail unsieges or retargets a sieged one. Both are built and
+  witnessed (`scn-ai-tank-siege`, `scn-ai-tank-unsiege`, `scn-ai-tank-retarget`). The race tail
+  itself needs a tank-mode tank with the tech in 0x9C or 0x02 at its move target after
+  `ai_try_special_ability` declined, its player without the campaign flag 0x20
+  (`start_campaign`): a tank with military AI (a script's trained or staged tank), or a guard
+  whose own guard siege was refused for a queued order. Not staged.
+- "a computer Siege Tank's detection request" (`attack_unit`'s tail in mode 1):
+  a sieged tank's mode-1 retarget must choose a new target, out of its range too, while another
+  enemy is in range. Stageable in principle; not staged.
 - "a worker with guard or building AI as a repair SCV": unreachable (`computer-ai-abilities.md`
   1: AI flag 0x2 refuses a worker guard AI, a cancelled Drone rejoins as a worker). The arm is a
   mark alone: it accepts no unit.
 - "an AI Queen ensnaring for detection" (renamed from "an AI requesting detection", whose Comsat
-  branch is witnessed): unreachable while `attack_unit`'s sieged-tank tail is unbuilt
-  (`computer-ai-military.md` 7.7).
+  branch is witnessed): reachable only through "a computer Siege Tank's detection request"
+  (`computer-ai-military.md` 7.7), with a Queen of the tank's player able to ensnare; not
+  staged.
 - "a burrowed loaded AI unit's military order": unreachable. Only Enter Transport and Pick Up
   load a unit (`load_unit_into_transport`'s two callers), and both ask
   `unit_can_enter_transport`, which refuses a burrowed passenger. Its body (an

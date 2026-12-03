@@ -411,6 +411,11 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-observer", 398),
     ("scn-ai-neutral-pickup", 398),
     ("scn-ai-nuke", 757),
+    // A computer Siege Tank's modes: a tank-mode turret's siege decision (65), a sieged tank
+    // unsieging for a target inside its minimum range (8), and holding with another in range (8).
+    ("scn-ai-tank-siege", 152),
+    ("scn-ai-tank-unsiege", 212),
+    ("scn-ai-tank-retarget", 102),
     // Attacks: prepared, gathered, launched and followed; sparse games and dense windows.
     ("atk-18", 13000),
     ("atk-22", 12500),

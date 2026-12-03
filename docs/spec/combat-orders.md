@@ -266,7 +266,22 @@ otherwise clear `P`.
 4. If the unit has a subunit-type subunit: issue it **again**, immediately, its own attack-unit
    order on the target (so the turret is activated twice in the same call), and with `auto` set
    0x08000000 on it and on its raw subunit field (the parent).
-5. (Computer-owned Siege Tank 0x1E only: tank-mode logic. Not specified.)
+5. The sieged tank's tail (engine `ai_sieged_tank_out_of_range`,
+   `orders/siege.rs`): nothing unless the unit has AI (any kind), is 0x1E, is not in Tank Mode
+   (0x63) and the target (after step 1) is not `unit_target_in_current_weapon_range` (beyond the
+   range or inside the minimum one). Then, without
+   `unit_has_nearby_attackable_enemy_in_weapon_range` (in the ±0x200 border box
+   around the unit, another unit, an enemy, not invisible to it, `can_attack_unit(detect)` and
+   in current weapon range): immediate Tank Mode (0x63) and, queued (not clearing), units.dat's
+   attack-unit order of 0x05 (Stay In Range 0x15) on the target (`scn-ai-tank-unsiege` f8: a
+   map guard placed sieged acquires a Zergling beside it, is a tank again at 116 and fights
+   it). With one: `mode` 0 → `ai_update_attack_target(unit, 1, 1, 0)`, which passes its mode
+   back to `attack_unit` (`scn-ai-tank-retarget` f8: with a Drone in range the tank keeps its
+   Watch Target on the Zergling and stays sieged); `mode` 1 →
+   `ai_request_detection_for_invisible_target(unit, target)` (`computer-ai-military.md` 7.7;
+   built, reports "a computer Siege Tank's detection request": a mode-1 retarget must have
+   chosen another target that is out of range too). Every direct caller passes `mode` 0; only
+   `ai_update_attack_target` passes its own.
 
 The attack-unit order is 0x0A for most units, 0x0B Lurker, 0x15 Goliath, Siege Tank and Shuttle,
 0x16 turrets, 0x64 sieged tank, 0x13 Missile Turret, Photon Cannon and Sunken and Spore Colony,
@@ -432,7 +447,20 @@ range, while the parent may be idle.
 
 **Turret Attack (0x16)**, (unnamed), **every frame**. `update_attack_target`; target position
 copied. Cannot attack the target, or it is not visible or detected → issue Turret Guard
-immediately. (Computer-owned tank turret: siege decision.) In current weapon range → facing
+immediately. Then the **siege decision** (engine `ai_turret_sieges`,
+`orders/siege.rs`): the turret is a tank-mode turret (0x06), its parent (the raw subunit field)
+has AI (any kind: a Use Map Settings map guard takes it), `check_tech_use_requirements(Tank Siege
+Mode, turret's player, parent)` is 1, `unit_can_see_order_target(turret)`, and the target is in
+range of units.dat's ground weapon of 0x1F (the sieged turret) but not of 0x06's, both
+`unit_target_in_range(parent, get_attack_range(turret, w), target)` (the turret's range bonuses,
+the parent's box and moving lead), and is not a critter (`unit_is_critter`: 0x59,
+0x5A, 0x5D to 0x60). Then: turret immediate Nothing (0x17), turret queued (not clearing) the
+attack-unit order of 0x1F (Turret Attack, which Nothing takes at once) with no target, parent
+immediate Siege Mode (0x62), parent queued (not clearing) the attack-unit order of 0x1E (Watch
+Target 0x64) on the target; return. No campaign flag, no script and no command is involved: a
+map's computer tank with no script sieges by itself (`scn-ai-tank-siege` f65: 0x62 with 0x64
+queued on a walking Drone, sieged at 76, Watch Target taken at 140 and the Drone killed;
+`scn-r3-ai-tank-siege`, the round 3 seeds 1211 and 1220). In current weapon range → facing
 target = order target position, and if the parent is not moving (its flingy 0x2 clear)
 `do_attack(5)` with the turret's own weapon and cooldowns. Out of range: if the parent's order is
 not its attack-unit order → Turret Guard; else if the parent's right-click action is 3 → Turret

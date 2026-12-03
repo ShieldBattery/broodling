@@ -1,0 +1,16 @@
+# A computer's sieged Siege Tank unsieging for a target inside its minimum range
+# (combat-orders.md 1.4, attack_unit's tail). A Use Map Settings Terran computer's map tank, a
+# guard placed sieged, is attacked by player 0's Zergling from beside it. Retargeting on the
+# Zergling, `attack_unit` finds it out of the sieged weapon's range and no other enemy the tank
+# could hit where it stands, so the tank takes Tank Mode (0x63) with Stay In Range (0x15) queued
+# on the Zergling, unsieges and fights it.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 300
+player 0 zerg
+player 1 terran computer
+tech 1 0x05                               # Tank Siege Mode
+unit tank     0x1e 1 400 200
+unit zergling 0x25 0 400 250
+at 8  0 select zergling
+at 20 0 order 0x0a tank                   # Attack Unit
