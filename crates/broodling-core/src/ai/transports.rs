@@ -385,10 +385,8 @@ impl Game {
     /// transport with AI that is not a landed building: of its region's ground neighbours, the
     /// last in AI state 4, 5, 8 or 9, else the last in state 0, else the last of any other,
     /// else its own region; an unwalkable one sends it to the nearest town region instead,
-    /// any other to its centre by Move Unload.
+    /// any other to its centre by Move Unload (`c4342` f58969).
     pub(crate) fn redirect_ai_transport_after_failed_unload(&mut self, t: Slot) {
-        // Built without a witness.
-        self.ai_unbuilt("a computer transport's failed unload");
         let p = self.units[t].player;
         let own = self.unit_region(t);
         let Some(terrain) = self.world.terrain_arc() else {

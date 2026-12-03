@@ -159,7 +159,7 @@ moves each passenger it tries onto the transport, every one before the first tha
 the last in AI state 4, 5, 8 or 9, else the last in state 0, else the last of any other state,
 else its own region; an unwalkable one sends it to the nearest town region
 (`ai_try_retreat_to_nearest_town_region`), any other gets immediate Move Unload to its centre
-(built, "a computer transport's failed unload").
+(witnessed, `c4342` f58969, `aud-4342-f58955`).
 
 **The script area orders** (`computer-ai-scripts.md` 5.4), each of the owner's units the border
 query over the script's area finds, in finder order, any owner: `enter_bunker`

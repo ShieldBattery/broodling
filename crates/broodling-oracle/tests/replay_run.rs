@@ -388,7 +388,9 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("aud-4342-f51000", 52000),
     ("aud-4342-f51050", 51110),
     // A computer's cancelled building hands its building AI back as a Drone's (by f58040).
-    ("aud-4342-f58000", 58950),
+    ("aud-4342-f58000", 59000),
+    // A computer transport's failed unload, redirected (f58969).
+    ("aud-4342-f58955", 59200),
     ("aud-5105-f209", 470),
     ("scn-ai-script-area", 118),
     ("scn-ai-detection", 290),
