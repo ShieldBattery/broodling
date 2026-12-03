@@ -139,14 +139,26 @@ nothing but the building's timer, which any Terran computer town with a Comsat r
   go.
 - "a computer Siege Tank's detection request" (`attack_unit`'s tail in mode 1):
   a sieged tank's mode-1 retarget must choose a new target, out of its range too, while another
-  enemy is in range. Stageable in principle; not staged.
+  enemy is in range. Every mode-0 `attack_unit` of a sieged tank with AI that reaches the tail
+  comes from `ai_update_attack_target` (the military order's automatic target gives the mode-1
+  run the same answer), and the two runs see the same AI target `a` and previous attacker `pa`;
+  only the order target differs, `o0` before and the chosen `X` after. With `o0` none the runs
+  agree, so `X = pa` and `ai_choose_better_attack_target` must be cyclic: `o0` beats `a` as
+  first, `pa` beats `o0` as second, `a` beats `pa` in both orders. Its tests are transitive but
+  for two units: a loaded Bunker passes neither armed test, and a Reaver with no Scarab inside is
+  unarmed (`has_attack_capability`) yet attacks. The one cycle found: `o0` a loaded Bunker out of
+  range, `pa` such a Reaver nearer, `a` an armed enemy no nearer than the Bunker, all out of
+  range, another enemy in range. A Watch Target on a target out of range lasts only until
+  Watch Target's next run (two frames in `scn-ai-tank-retarget`), the Reaver's Scarab must land
+  then, and a guard's `a` is its best-scoring candidate, which the Reaver would be unless it
+  stands away from the guard's home. Not staged.
 - "a worker with guard or building AI as a repair SCV": unreachable (`computer-ai-abilities.md`
   1: AI flag 0x2 refuses a worker guard AI, a cancelled Drone rejoins as a worker). The arm is a
   mark alone: it accepts no unit.
 - "an AI Queen ensnaring for detection" (renamed from "an AI requesting detection", whose Comsat
   branch is witnessed): reachable only through "a computer Siege Tank's detection request"
   (`computer-ai-military.md` 7.7), with a Queen of the tank's player able to ensnare; not
-  staged.
+  staged, as that is not.
 - "a burrowed loaded AI unit's military order": unreachable. Only Enter Transport and Pick Up
   load a unit (`load_unit_into_transport`'s two callers), and both ask
   `unit_can_enter_transport`, which refuses a burrowed passenger. Its body (an

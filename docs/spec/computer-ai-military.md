@@ -642,7 +642,8 @@ detection"), and `ai_unit_was_hit` never reaches her: it asks only when `unit_is
 U)`, the very test `can_attack_unit(U, T, 1)` refuses on. Only `attack_unit`'s tail for a sieged
 tank with AI asks with a target `U` may see, and only in mode 1: a sieged tank's
 mode-1 retarget that chose a new target out of its range as well (reports "a computer Siege
-Tank's detection request"; not staged).
+Tank's detection request"; not staged: it needs `ai_choose_better_attack_target` to cycle,
+which `computer-ai-status.md` 1 works through).
 
 ## 8. Open questions
 
