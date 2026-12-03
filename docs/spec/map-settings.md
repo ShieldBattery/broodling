@@ -378,25 +378,27 @@ a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
   try leaves the hangar as it was, so every try left fails alike, each spending the draw: with
   the pool full a count of 3000 is 3000 draws (`scn-hangar-full-pool`, two units, 6000 at
   frame 3). The engine takes the remaining tries' draws at once, as a jump of the generator.
-- **Move Unit** (39): up to `count` (0 for 999999) units of the source location that are not
-  dying, a building landing or lifting off, a nuclear missile, Dark Swarm, a resource or a trap
-  or door, to the destination's centre: the references to it, its bullets' and its collision
-  tracking are dropped and its movement reset, but it stays shown and in place in the active
-  list (`detach_unit_references_and_reset_movement(unit, 0)`: the list move and the hiding only
-  happen for 1); it is moved, placed near the point or put back, `unhide_unit_and_activate`, and
-  a completed unit begins its next order. A landed building takes another path, counted
-  whether it moves or not (`clamp_trigger_moved_unit_position`): an unfinished one
-  stays; the point is clamped and snapped as Create Unit's, and the building stays unless
-  `check_unit_type_building_placement`, with no builder, takes the tiles (so its own footprint
-  and add-on block a nearby spot) and its box is inside the map. A Terran building drops its
-  add-on and cancels one under construction, and an add-on leaves its parent (the first active
-  unit whose add-on it is). Then it is detached in place, moved (`move_unit` may still pull it up
-  from the bottom edge), activated, and a Terran building takes a matching neutral add-on at the
-  new site. The old site's creep starts receding as a completed building's would (a full pool
-  stops that scan, and nothing retries it); a creep spreader lays its creep and gets the spread
-  secondary order, a building that needs creep gets its footprint's; then the pylon refresh. The
-  building keeps its orders; its larvae lose it, as every reference to it is cleared, and a
-  Bunker's passengers keep their old positions.
+- **Move Unit** (39): up to `count` (0 for 999999) units of the source location that are not dying,
+  a building landing or lifting off, a nuclear missile, Dark Swarm, a resource or a trap or door, to
+  the destination's centre (a param of 0 does nothing; otherwise its low byte less 1 is the
+  destination, and for a multiple of 256 the engine marks the run, for a reason recorded privately;
+  `scn-destination-256` stays staged): the references to it, its bullets' and its collision tracking
+  are dropped and its movement reset, but it stays shown and in place in the active list
+  (`detach_unit_references_and_reset_movement(unit, 0)`: the list move and the hiding only happen
+  for 1); it is moved, placed near the point or put back, `unhide_unit_and_activate`, and a
+  completed unit begins its next order. A landed building takes another path, counted whether it
+  moves or not (`clamp_trigger_moved_unit_position`): an unfinished one stays; the point
+  is clamped and snapped as Create Unit's, and the building stays unless
+  `check_unit_type_building_placement`, with no builder, takes the tiles (so its own footprint and
+  add-on block a nearby spot) and its box is inside the map. A Terran building drops its add-on and
+  cancels one under construction, and an add-on leaves its parent (the first active unit whose
+  add-on it is). Then it is detached in place, moved (`move_unit` may still pull it up from the
+  bottom edge), activated, and a Terran building takes a matching neutral add-on at the new site.
+  The old site's creep starts receding as a completed building's would (a full pool stops that scan,
+  and nothing retries it); a creep spreader lays its creep and gets the spread secondary order, a
+  building that needs creep gets its footprint's; then the pylon refresh. The building keeps its
+  orders; its larvae lose it, as every reference to it is cleared, and a Bunker's passengers keep
+  their old positions.
 - **Kill Unit** (22), **Remove Unit** (24) and their location forms (23, 25), each member of the
   group with its own count (0 or the whole-map forms, 999999): without a location the player's
   unit list (subunits and dying units skipped), with one the location's units, a transport's
@@ -411,10 +413,11 @@ a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
   matches (a worker's powerup, or else a member's unit, a transport by a passenger, or the type),
   else on the source's centre, then pushed back into the map.
 - **Order** (46): every unit of the source that can move and is not a nuclear missile, a hangar
-  child, a building landing or lifting off, or a rescuable or unused player's, gets Move (0),
-  Patrol (1), Attack Move (2) or else Nothing to the destination's centre: unburrowing and queued
-  for a burrowed unit, at once if its requirements allow for any other. A unit with guard AI so
-  given Move or Attack Move takes the destination as its home (`computer-ai-abilities.md` 2).
+  child, a building landing or lifting off, or a rescuable or unused player's, gets Move (0), Patrol
+  (1), Attack Move (2) or else Nothing to the destination's centre (the whole param less 1, not its
+  low byte; past 255 the engine marks the run, as for Move Unit): unburrowing and queued for a
+  burrowed unit, at once if its requirements allow for any other. A unit with guard AI so given Move
+  or Attack Move takes the destination as its home (`computer-ai-abilities.md` 2).
 - **Set Score** (27): units, buildings, kills, razings or custom; total spreads a quarter
   (rounded up) over the first four, units and buildings or kills and razings a half each;
   subtracting stops at 0.

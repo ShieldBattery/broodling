@@ -255,6 +255,30 @@ fn a_vision_script_runs_on_the_next_object_step() {
     assert_eq!(g.players.shared_vision[1] & 1, 1);
 }
 
+/// Order names its destination by the whole param, Move Unit by the param's low byte less 1
+/// once the whole is non-zero: a destination past location 255 marks the run.
+#[test]
+fn a_destination_past_the_locations_marks_the_run() {
+    for (id, param, marked) in [
+        (46, 255, false),
+        (46, 256, true),
+        (46, 257, true),
+        (39, 0, false),
+        (39, 255, false),
+        (39, 256, true),
+        (39, 257, false),
+    ] {
+        let order = Action {
+            location: 1,
+            param,
+            ..action(id)
+        };
+        let mut g = map_game(&[order]);
+        run(&mut g);
+        assert_eq!(g.inexact().is_some(), marked, "action {id}, param {param}");
+    }
+}
+
 /// Outside multiplayer a human's Center View waits with no end; only player 0's, the local
 /// player of stock playback, would be ended by the viewer, so the start refuses that.
 #[test]

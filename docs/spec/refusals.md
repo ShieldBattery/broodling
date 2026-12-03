@@ -45,3 +45,8 @@ frame until the viewer resumes; no trigger can run the Unpause meanwhile. What f
 would be simulable (the game runs on, with the leaderboard, the elapsed seconds and the countdown
 held until an Unpause), but whether the game goes on at all is the viewer's, and a capture of the
 real game cannot get past the pause.
+
+Also a mark, not a refusal: Order to a destination param past 255, and Move Unit to a non-zero
+multiple of 256 (`map-settings.md` 6). The engine marks the run when such an action runs, for a
+reason recorded privately (`scn-destination-256`, kept in staging); refusing the map at the start
+would also turn away every map that holds such a trigger without ever running it.

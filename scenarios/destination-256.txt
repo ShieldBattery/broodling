@@ -1,0 +1,17 @@
+# Move Unit and Order with param 256 (map-settings.md 6): a destination past the map's 255
+# locations, which the engine marks inexact at the action. Two stations on open ground:
+#   a  a Marine at (304, 240) given Move Unit to param 256
+#   b  a Marine at (704, 240) given Order (Move) to param 256
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 40
+player 0 terran
+unit m1 0x00 0 304 240
+unit m2 0x00 0 704 240
+location a 256 192 352 288
+location b 656 192 752 288
+trigger 0
+if 22                                     # Always
+do 39 location=a player=0 unit=0x00 param=256
+do 46 location=b player=0 unit=0x00 param=256 mod=0
+end

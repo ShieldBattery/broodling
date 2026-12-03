@@ -5,7 +5,7 @@ use super::program::Action;
 use crate::creep::{requires_creep, spreads_creep};
 use crate::finder::Rect;
 use crate::flingy::Target;
-use crate::game::Game;
+use crate::game::{Game, Inexact};
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::orders::NO_FOW;
@@ -22,6 +22,10 @@ const PLACEABLE: u16 = 0x2;
 const TERRAN: u8 = 0x2;
 /// The neutral player resources are created for.
 const NEUTRAL: u8 = 11;
+/// The locations a map holds (`MRGN`).
+const LOCATIONS: u32 = 255;
+/// Order or Move Unit with a destination param the engine does not follow.
+const DESTINATION_PAST_LOCATIONS: &str = "a trigger destination past location 255";
 /// What `trigger_edit_units` does to each unit.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum UnitEdit {
@@ -545,14 +549,16 @@ impl Game {
     /// the destination's centre: a burrowed unit unburrows and gets it queued, any other gets
     /// it at once if its requirements allow. Completes; the cache is left as it is.
     pub(super) fn trigger_order(&mut self, a: &Action, cur: usize) {
-        let (Some(src), Some(dst)) = (
-            (a.location as u8).checked_sub(1),
-            (a.param as u8).checked_sub(1),
-        ) else {
+        let (Some(src), Some(dst)) = ((a.location as u8).checked_sub(1), a.param.checked_sub(1))
+        else {
             return;
         };
+        // The destination is the whole param, not its low byte.
+        if dst >= LOCATIONS {
+            return self.mark_inexact(Inexact::NonStock(DESTINATION_PAST_LOCATIONS));
+        }
         let l = self.location(src);
-        let d = self.location(dst);
+        let d = self.location(dst as u8);
         let target = Target {
             pos: Point::new(
                 ((d.left as i32).wrapping_add(d.right as i32) / 2) as i16,
@@ -604,12 +610,18 @@ impl Game {
     /// in query order, to the centre of the destination location (param). A unit counts once it
     /// passes the tests, moved or not. Completes, and marks the unit-count cache stale.
     pub(super) fn trigger_move_unit(&mut self, a: &Action, cur: usize) {
-        let (Some(src), Some(dst)) = (
-            (a.location as u8).checked_sub(1),
-            (a.param as u8).checked_sub(1),
-        ) else {
+        let Some(src) = (a.location as u8).checked_sub(1) else {
             return;
         };
+        if a.param == 0 {
+            return;
+        }
+        // The whole param is tested, then its low byte less 1 names the destination; a multiple
+        // of 256 is marked.
+        let dst = (a.param as u8).wrapping_sub(1);
+        if u32::from(dst) >= LOCATIONS {
+            return self.mark_inexact(Inexact::NonStock(DESTINATION_PAST_LOCATIONS));
+        }
         let l = self.location(src);
         let d = self.location(dst);
         let centre = Point::new(
