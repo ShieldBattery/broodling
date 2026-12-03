@@ -25,23 +25,6 @@ pub fn oracle_has_captures() -> bool {
     })
 }
 
-/// Held out of the frame-0, early-step and whole-run tests until the engine draws a unit placed
-/// cloaked with the replay's placement mask (`sprites.md` 8.3): with the draw function compared
-/// exactly, each shows a placed cloaked unit of a player other than the local one drawn as
-/// detected.
-pub const HELD_FOR_PLACEMENT_MASK: &[&str] = &[
-    "ai-5105",
-    "aud-185-f0",
-    "aud-5105-f0",
-    "aud-5105-f209",
-    "scn-cloaked-scourge-death",
-    "scn-query-generation",
-    "scn-query-third-search",
-    "scn-turret-no-slot",
-    "ums-4223-trap",
-    "ums-4224-trap",
-];
-
 /// One capture: its name, dump directory and replay.
 pub struct Capture {
     pub name: String,

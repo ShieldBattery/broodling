@@ -1,0 +1,20 @@
+# The replay viewer's mask through the start (sprites.md 8.3): map placement draws a cloaked unit
+# with the mask `init_game` writes, the local player's bit alone, and the replay UI later turns
+# every player's vision on (0xff). Player 0's placed Dark Templar is drawn as its viewer detects
+# it and player 1's as undetected; a Ghost made cloaked by Create Unit with Properties at the first
+# trigger run, and a Zealot an Arbiter cloaks at the first early step, show which mask those see.
+map (2)Space Madness.scm
+seed 5
+end 40
+player 0 protoss
+player 1 protoss
+unit dt0 0x3d 0 300 300
+unit dt1 0x3d 1 400 300
+unit arb 0x47 1 700 300
+unit zealot 0x41 1 730 300
+props 1 cloaked
+location g 880 280 920 320
+trigger all
+if 22
+do 11 location=g player=1 unit=0x01 param=1 mod=1
+end

@@ -651,13 +651,32 @@ copies whichever of 2..=7 the main image has, so a new overlay follows the same 
 hallucination test reads only draw function 0 on a new overlay of a hallucination, which cannot
 cloak; the lift-off and landing code reads only the shadow (0xA) and warp flash (0x11) functions;
 image flag 0x40 is drawing only (2.1). No other reader of the draw-function byte exists in the
-simulation. The engine holds `Game::local_visions` (every player bit) only so its images can
-match the captures. They do not hold it to one value: an Observer that only player 11 detects is
-drawn detected (6) in one legacy replay (`turret23-f23360`, 23367) and undetected (3) in another
-(`tvb6-f47220`, 47224), so the viewer's mask had bit 11 in one playback and not the other. No
-write to `local_visions` outside the replay vision UI, `eliminate_defeated_player`
-and the vision dialog was found, so its starting value in playback is open. The one the engine
-follows is an elimination: in a replay (`is_replay_or_local_observer`)
+simulation. The engine holds `Game::local_visions` only so its images can match the captures,
+whose dumps record the viewer's mask as `sync_local_visions` and the local player as
+`sync_local_player`.
+
+**A replay's mask, through the start.** `init_game` writes `local_visions = 1 << local_player_id`
+ before the map is placed, so a unit cloaked at placement is drawn by the local
+player's bit alone. The local player is the slot the playing client reserves when it joins its
+own lobby, built from the map and the game type before the replay's players are copied in
+(`init_game_network`, `recv_lobby_player_join`,
+`reserve_open_player_slot`): with the map's settings the first slot whose `OWNR` is
+6, otherwise the first of 3 to 7 once computer and fixed slots are made open
+(`normalize_standard_map_lobby_slots`), and in a team game the first open slot of
+the team with the most (`choose_team_for_open_player_slot`). Nothing a viewer
+chooses enters it. Then the replay UI turns every player's vision on
+(`set_replay_player_vision`, from its toggles), before the first step: every capture
+that records the mask has 0xff at its init dump, an Arbiter's cloak at the first early step and a
+unit made cloaked by a trigger at the first run are drawn by it, and a unit placed cloaked keeps
+its placement drawing until its detection changes. Witnessed: `scn-replay-viewer-start` (player
+0's placed Dark Templar drawn detected and player 1's undetected; the Arbiter's Zealot and the
+trigger's Ghost by 0xff) and `scn-replay-local-player` (a computer in slot 0 and the human in
+slot 1: local player 1); a slot 0 left empty and a game whose slot 0 is in force 2 were staged
+too (1 and 0). The engine follows this; for Top vs Bottom, whose team layout is not read, or a
+map without `OWNR`, a unit drawn cloaked at placement is marked. An observer's record in the
+replay plays no part (the header's players are copied in after the choice).
+
+The one the engine also follows after the start is an elimination: in a replay (`is_replay_or_local_observer`)
 `eliminate_defeated_player` clears the player's bit from `local_visions` and `replay_visions`
 after its units have gone to player 11, so a burrowed unit's draw function then follows the
 smaller mask (witnessed: `scn-defeat-vision`, where both players' Defeat takes the viewer's mask
@@ -668,8 +687,14 @@ a Defeat action, melee's own defeat included, which is a trigger too), `mark_tri
 `is_replay_or_local_observer` is `is_replay` or a local unique player id of 0x80
 to 0x83, so stock and ShieldBattery playback both take the branch, and so would a live observer;
 a live player does not. The engine applies it in a replay, the one case with no viewer identity
-to know. The oracle compares a
-cloaked image's draw function modulo the family (5, 6, 7 as 2, 3, 4).
+to know.
+
+**A live game.** Each client's mask is its own player's bit from `init_game` on, so a cloaked
+unit's draw function is that client's, not the game's: the engine holds every bit there and
+claims nothing about these draw functions; the state hash a relay checks (`state_hash.rs`) reads
+none. The oracle compares a cloaked image's draw function exactly where the dump records the
+viewer's mask and the engine holds the same (and the mask itself as `viewer.local visions`),
+and folds 5, 6, 7 into 2, 3, 4 only for a dump that does not record it.
 
 No synced result reads `local_visions`, so it is not simulation state. The engine still holds it
 for one case the family mapping does not cover: a **burrowed** cloaked unit, where the detected
@@ -758,8 +783,8 @@ shadows and overlays are synced and must be counted.
 
 ## 12. Open questions
 
-- The initial value of `replay_visions` during replay playback, which fixes the fog sprite count
-  a default viewer gets.
+- Resolved: a replay's viewer mask through the start (8.3): the local player's bit while the map
+  is placed, then 0xff from the replay UI before the first step.
 - The fog sprite loop inside the lone-sprite step is obfuscated; its order relative to lone
   sprites is inferred.
 - Does activating a queued order from `NoBreakCodeEnd` run anything inline that could request

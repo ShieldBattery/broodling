@@ -153,6 +153,13 @@ pub fn read_map(raw: &[u8]) -> Result<MapSetup, LoadError> {
         unit_section_lengths.push(entries.len() as u32);
     }
 
+    // OWNR: each slot's owner type, from which a replay's playback picks its local player
+    // (`sprites.md` 8.3). The last section of at least 8 bytes is taken.
+    let owners = sections(&chk, raw, b"OWNR")
+        .into_iter()
+        .filter_map(|data| data.first_chunk::<8>().copied())
+        .next_back();
+
     Ok(MapSetup {
         width,
         height,
@@ -161,6 +168,7 @@ pub fn read_map(raw: &[u8]) -> Result<MapSetup, LoadError> {
         doodads,
         units,
         unit_section_lengths,
+        owners,
     })
 }
 

@@ -249,6 +249,8 @@ const CHAIN_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 31),
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
+    ("scn-replay-local-player", 12),
+    ("scn-replay-viewer-start", 12),
     ("scn-defeat-vision", 23),
     ("scn-shared-control", 12),
     ("scn-cloaked-scourge-death", 27),

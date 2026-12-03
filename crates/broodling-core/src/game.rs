@@ -200,9 +200,15 @@ pub struct Game {
     /// Lurker spine hits of the last 32 frames (`weapons.md` 5.4).
     pub(crate) lurker_ring: crate::combat::LurkerRing,
     /// `local_visions`: the players whose view the local client draws. It only chooses a cloaked
-    /// unit's draw-function family (`sprites.md` 8.3), which the dumps record. A replay with
-    /// every player's vision on, as the captures are taken, has every player bit.
+    /// unit's draw-function family (`sprites.md` 8.3), which the dumps record. In a replay it is
+    /// the local player's bit alone while the map is placed, then every player's (the replay UI
+    /// turns them on before the first step), less each eliminated player's. A live game holds
+    /// every bit: each client's own is its own player's, so these draw functions are the
+    /// viewer's there.
     pub local_visions: u8,
+    /// Set while a replay's map is placed with its local player unknown (Top vs Bottom, or no
+    /// `OWNR`): a cloaked unit drawn then takes a mask the engine cannot tell.
+    pub(crate) viewer_start_unknown: bool,
     limits: PoolLimits,
     /// Map size in pixels.
     pub(crate) map_size: (u16, u16),
@@ -304,6 +310,7 @@ impl Game {
             query: crate::scratch::QueryScratch::new(l.units as usize + 1),
             lurker_ring: crate::combat::LurkerRing::default(),
             local_visions: 0xff,
+            viewer_start_unknown: false,
             limits: l,
             map_size: (
                 config.map_tiles.0.wrapping_mul(32),
@@ -556,6 +563,7 @@ impl crate::recopy::Recopy for Game {
             query: _,
             lurker_ring,
             local_visions,
+            viewer_start_unknown,
             limits,
             map_size,
             tileset,
@@ -617,6 +625,7 @@ impl crate::recopy::Recopy for Game {
         ruleset.clone_from(&src.ruleset);
         lurker_ring.clone_from(&src.lurker_ring);
         local_visions.clone_from(&src.local_visions);
+        viewer_start_unknown.clone_from(&src.viewer_start_unknown);
         limits.clone_from(&src.limits);
         map_size.clone_from(&src.map_size);
         tileset.clone_from(&src.tileset);

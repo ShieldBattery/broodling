@@ -107,6 +107,9 @@ pub struct MapSetup {
     /// `units.len()`. The game replaces its start location table and pairs nydus canals and
     /// add-ons once per section, so the boundaries matter (`docs/spec/map-init.md` 3.6).
     pub unit_section_lengths: Vec<u32>,
+    /// The `OWNR` bytes of slots 0 to 7 (the last section of at least 8 bytes), from which a
+    /// replay's playback picks its local player ([`GameSetup::replay_local_player`]).
+    pub owners: Option<[u8; 8]>,
 }
 
 impl<'a> From<&'a MapSetup> for MapTiles<'a> {
@@ -302,6 +305,45 @@ pub struct GameSetup {
 }
 
 impl GameSetup {
+    /// The slot a replay's playback makes its local player, whose bit alone is the viewer's mask
+    /// while the map is placed (`sprites.md` 8.3). The playing client joins its own lobby, built
+    /// from the map and the game type before the replay's players are copied in
+    /// (`init_game_network`), and `recv_lobby_player_join` reserves it
+    /// the first open slot (`reserve_open_player_slot`): with the map's settings, the
+    /// first `OWNR` of 6; otherwise computer and fixed slots (3, 4, 5, 7) are first made open
+    /// (`normalize_standard_map_lobby_slots`). In a team game the team with the most
+    /// open slots is taken, the earlier one on a tie (`choose_team_for_open_player_slot`).
+    ///`None` when not a replay, when the map has no `OWNR`, for Top vs Bottom,
+    /// whose team layout is not read, or when no slot is open.
+    pub fn replay_local_player(&self) -> Option<u8> {
+        if !matches!(self.source, GameSource::Replay(_)) || self.template.game_type == 0x0f {
+            return None;
+        }
+        let owners = self.map.owners?;
+        let ums = self.ums.is_some();
+        let open = |t: u8| if ums { t == 6 } else { matches!(t, 3..=7) };
+        let teams = usize::from(self.template.num_teams);
+        if self.multiplayer && teams != 0 {
+            let per_team = match teams {
+                2 => 4,
+                3 => 3,
+                4 => 2,
+                _ => return None,
+            };
+            let open_in =
+                |t: usize| (t * per_team..(t + 1) * per_team).filter(|&i| i < 8 && open(owners[i]));
+            let team = (0..teams).fold(0, |best, t| {
+                if open_in(t).count() > open_in(best).count() {
+                    t
+                } else {
+                    best
+                }
+            });
+            return open_in(team).next().map(|i| i as u8);
+        }
+        (0..8u8).find(|&i| open(owners[usize::from(i)]))
+    }
+
     /// This replay as the stock client plays it, whatever ShieldBattery recorded in it: the
     /// multiplayer flag clear, stock dispatch, no main-player restore and no ShieldBattery
     /// logic.

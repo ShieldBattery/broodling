@@ -199,6 +199,15 @@ impl Game {
         if template.game_type == TOP_VS_BOTTOM {
             g.players.ally_forces(&setup.players);
         }
+        // `init_game` writes the viewer's mask as the local player's bit alone before the map is
+        // placed; in a replay the UI turns every player's vision on before the
+        // first step (`sprites.md` 8.3).
+        if g.play.replay {
+            match setup.replay_local_player() {
+                Some(p) => g.local_visions = 1 << p,
+                None => g.viewer_start_unknown = true,
+            }
+        }
         g.init_game_map(setup);
         g.start_computer_ai(setup);
         match &setup.ums {
@@ -210,6 +219,8 @@ impl Game {
             }
             None => g.initialize_game_victory_triggers(template),
         }
+        g.local_visions = 0xff;
+        g.viewer_start_unknown = false;
         Ok(g)
     }
 

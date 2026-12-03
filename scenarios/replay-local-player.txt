@@ -1,0 +1,10 @@
+# A replay's local player is the first open slot of the lobby the playing client joins
+# (sprites.md 8.3): here slot 0 is a computer, so the local player is slot 1, and map placement
+# draws player 1's cloaked Dark Templar as detected and the computer's as undetected.
+map (2)Space Madness.scm
+seed 3
+end 30
+player 0 protoss computer
+player 1 protoss
+unit dt0 0x3d 0 300 300
+unit dt1 0x3d 1 500 300

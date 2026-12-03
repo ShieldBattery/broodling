@@ -156,6 +156,8 @@ const ENROLLED: &[&str] = &[
     "ums-4918-full",
     "ums-4918-zero",
     "ums-4931-run",
+    "scn-replay-local-player",
+    "scn-replay-viewer-start",
     "scn-defeat-vision",
     "scn-shared-control",
     "scn-cloaked-scourge-death",
@@ -308,9 +310,6 @@ fn the_early_steps_equal_the_real_game() {
     let mut unexpected = Vec::new();
     let mut passing = BTreeSet::new();
     for cap in &captures {
-        if common::HELD_FOR_PLACEMENT_MASK.contains(&cap.name.as_str()) {
-            continue;
-        }
         if OUT_OF_SCOPE.contains(&cap.name.as_str()) {
             println!("{}: out of scope (see frame0.rs)", cap.name);
             continue;

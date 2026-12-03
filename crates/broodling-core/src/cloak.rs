@@ -199,6 +199,11 @@ impl Game {
         if changed & local == 0 && !force {
             return;
         }
+        if self.viewer_start_unknown {
+            self.mark_inexact(crate::game::Inexact::Unsupported(
+                "a cloaked unit placed while the replay's local player is unknown",
+            ));
+        }
         let detected = self.units[unit].detection_status & local != 0;
         let sub = self.units[unit].subunit;
         for u in [unit, sub] {

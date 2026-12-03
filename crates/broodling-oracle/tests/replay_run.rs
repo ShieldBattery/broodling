@@ -154,6 +154,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("ums-4830-run", 27990),
     ("ums-4851-run", 43433),
     ("ums-4931-run", 6703),
+    ("scn-replay-local-player", 28),
+    ("scn-replay-viewer-start", 28),
     ("scn-defeat-vision", 558),
     ("scn-shared-control", 300),
     ("scn-cloaked-scourge-death", 55),
@@ -658,7 +660,6 @@ fn replays_equal_the_real_game_up_to_the_frontier() {
     let only = std::env::var("BROODLING_CAPTURE").ok();
     let mut caps = discover(&oracle_dir());
     caps.retain(|c| only.as_ref().is_none_or(|n| *n == c.name));
-    caps.retain(|c| !common::HELD_FOR_PLACEMENT_MASK.contains(&c.name.as_str()));
     // Weighted by the frame a run can reach: the longest replays start first.
     let results = common::par_map(
         &caps,
