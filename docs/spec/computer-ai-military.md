@@ -551,12 +551,25 @@ Over the region's units (its rectangle's border query, standing in it), on the a
 player's enemies: `max(strength row 0, row 1)` (`unit_calculate_strength`, untruncated), summed
 in a u32 and stored truncated.
 
-### 7.5 `ai_focus_disabled`
+### 7.5 `ai_focus_disabled` and `update_ai_air_focus_for_unit`
 
-At an order timer of 0: 15. A locked down, maelstrommed or webbed unit `F`: a border query of
-half-size 0x280; each unit with AI, a flyer only if `F` is webbed, an enemy of `F`, without a
-previous attacker, able to attack `F`, and able to move or with `F` in range:
-`ai_unit_was_hit(C, F, 0, 1)`.
+Both search around a unit `F` with `ai_focus_nearby_military_unit` over a border
+query (`find_unit_in_square_with_callback`, half-size `h`, collected first): each unit `C` with
+AI, an enemy of `F`, without a previous attacker, able to attack `F`, and able to move or with
+`F` in range: `ai_unit_was_hit(C, F, 0, 1)`. A ground `C` only when the global
+`ai_focus_air_units_only` is 0 and `F` is not webbed.
+
+`ai_focus_disabled`: at an order timer of 0: 15. A locked down, maelstrommed or webbed `F`: the
+search at 0x280 with the global 0.
+
+`update_ai_air_focus_for_unit`, at every unit's gated step whatever its owner (`orders.md` 1.5
+step 5): a unit under 4 acid spores or more is `F`; else the first Interceptor of the frame to
+reach its gate makes its Carrier (its hangar parent) `F`, if it has one, and sets
+`ai_carrier_focus_updated_this_frame`, which `step_units` clears as it begins
+(`reset_ai_air_focus_frame_state`). `F` takes `ai_focus_air`: the
+search at 0x280 with the global 0, then at 0x500 with it 1, so a flyer near enough is tested
+twice. Witnessed: a Carrier, both passes (`aud-4342-f39290` f39298); a Scout under 4 spores
+(`aud-4342-f39545` f39550).
 
 ### 7.6 Fleeing
 

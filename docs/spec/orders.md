@@ -229,8 +229,9 @@ So a parent's orders run before its turret's, and both before either's animation
 4. **Every-frame orders** (1.9, first table). Their body runs, then **control falls through to
    the gate**.
 5. **The gate.** Read the order wait and store it minus 1. If the value read was not 0, return.
-   Otherwise set the wait to 8, run `update_ai_air_focus_for_unit` (computer-owned effects only),
-   clear the AI spell flags (+0xD6), and dispatch the gated orders (1.9, second table).
+   Otherwise set the wait to 8, run `update_ai_air_focus_for_unit` (any owner; only units with AI
+   react, `computer-ai-military.md` 7.5), clear the AI spell flags (+0xD6), and dispatch the
+   gated orders (1.9, second table).
 
 Because step 4 falls through, an every-frame body that activates a new order (order wait 0) has
 that order's gated body run in the same call.

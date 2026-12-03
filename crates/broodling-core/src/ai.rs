@@ -476,6 +476,9 @@ pub struct AiState {
     /// `ai_town_migration_in_progress`: set while a town's units move to
     /// another, so that their removal does not migrate or recycle the town again. Scratch.
     pub migrating: bool,
+    /// `ai_carrier_focus_updated_this_frame`: an Interceptor's gated step has
+    /// drawn the units with AI to its Carrier this frame. Cleared as the unit step begins.
+    pub carrier_focus_done: bool,
 }
 
 /// The resource area table (`resource_areas`): the areas `rebuild_resource_areas` numbered,
@@ -550,6 +553,7 @@ impl AiState {
             visited: vec![false; usize::from(region_count)].into_boxed_slice(),
             spell_force: false,
             migrating: false,
+            carrier_focus_done: false,
         }
     }
 
@@ -585,6 +589,7 @@ impl Recopy for AiState {
             visited,
             spell_force,
             migrating,
+            carrier_focus_done,
         } = self;
         players.clone_from(&src.players);
         *counters = src.counters;
@@ -605,6 +610,7 @@ impl Recopy for AiState {
         visited.recopy(&src.visited);
         *spell_force = src.spell_force;
         *migrating = src.migrating;
+        *carrier_focus_done = src.carrier_focus_done;
     }
 
     fn reserve_like(&mut self, src: &Self) {

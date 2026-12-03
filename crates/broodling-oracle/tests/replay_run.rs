@@ -374,6 +374,9 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("aud-22-f26383", 29511),
     ("aud-277-f17099", 17323),
     ("aud-4342-f19694", 32600),
+    // `update_ai_air_focus_for_unit`: an Interceptor's Carrier, a Scout under acid spores.
+    ("aud-4342-f39290", 39500),
+    ("aud-4342-f39545", 40500),
     ("aud-5105-f209", 470),
     ("scn-ai-script-area", 118),
     ("scn-ai-detection", 290),

@@ -88,6 +88,9 @@ The table is updated with each landing.
   `exit_transport` (`scn-ai-script-area`).
 - Requesting detection (`computer-ai-military.md` 7.7): the flag (`c4342`, `aud-4342-f19694`
   f19695), the region's detector (f32598), a free Science Vessel (`scn-ai-detection`).
+- `update_ai_air_focus_for_unit` (`computer-ai-military.md` 7.5): an Interceptor's Carrier
+  drawing units with AI, both passes (`c4342`, `aud-4342-f39290` f39298), and a Scout under four
+  acid spores (`aud-4342-f39545` f39550).
 
 **Built without a dedicated witness**: the Observer request (no corpus game reaches it while
 exact); the Comsat's turn (a spell cast with no case for it: nothing).
@@ -106,10 +109,10 @@ scan), "a burrowed loaded AI unit's military order". (`orders.md` 1.2): "an AI u
 insertion past 8 highlighted orders" (`insert_order_before`'s refusal, read).
 
 **Marks that remain**, by replays of the computer corpus they stop first (1815 started; 546 stock
-and 1268 ShieldBattery games exact to the end): only "update_ai_air_focus_for_unit" (`c4342`,
-39298). Reached at all, each in one replay and after another mark: "a computer Arbiter's
-assist", "an AI attack prepared by air", "a computer transport's failed unload" and the non-stock
-"a worker with other AI removed"; no spell or bunker mark is reached.
+and 1268 ShieldBattery games exact to the end): only "an AI attack prepared by air" (`c4342`,
+44322; its sparse dumps still match to 49500). Reached at all, each in one replay and after
+another mark: "a computer Arbiter's assist", "a computer transport's failed unload" and the
+non-stock "a worker with other AI removed"; no spell, bunker or order insertion mark is reached.
 
 ## 2. Not built
 
@@ -136,10 +139,7 @@ name of `computer-ai-scripts.md` 5.4).
 
 **Built in part, and reporting.** The branches of the unit code that other specs own, where a
 computer's unit or a unit with AI differs; each marks the game inexact by name when a computer
-takes it, and the rest runs as for a human:
-
-- "update_ai_air_focus_for_unit", only for a computer's unit under four acid spores or more or an
-  Interceptor, as read.
+takes it, and the rest runs as for a human. None is left.
 
 **Built, with no mark.** The combat orders' branches for a unit with AI and the computer's
 target-ignore test (`computer-ai-military.md` 5.5); `unit_was_hit` for a victim with AI, on a hit

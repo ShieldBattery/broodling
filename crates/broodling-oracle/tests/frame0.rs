@@ -179,6 +179,8 @@ const ENROLLED: &[&str] = &[
     "aud-22-f26383",
     "aud-277-f17099",
     "aud-4342-f19694",
+    "aud-4342-f39290",
+    "aud-4342-f39545",
     "aud-5105-f209",
     "scn-ai-script-area",
     "scn-ai-detection",

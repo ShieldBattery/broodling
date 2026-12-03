@@ -130,12 +130,7 @@ impl Game {
             return;
         }
         u.order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
-        // `update_ai_air_focus_for_unit`, for a computer's unit: it acts on a
-        // unit under four acid spores or more, or an Interceptor.
-        let u = &self.units[unit];
-        if self.is_computer(u.player) && (u.effects.acid_spore_count >= 4 || u.unit_id.0 == 0x49) {
-            self.mark_inexact(Inexact::Unsupported("update_ai_air_focus_for_unit"));
-        }
+        self.update_ai_air_focus(unit);
         // The AI's spell target marks last until the unit's next gated step.
         self.units[unit].held.ai_spell_flags = 0;
         let o = self.units[unit].order.0;
@@ -349,7 +344,7 @@ impl Game {
         if self.ai.is_none() || !held {
             return;
         }
-        self.ai_focus_nearby(unit);
+        self.ai_focus_nearby(unit, 0x280, false);
     }
 
     /// `step_hidden_unit_frame` (orders spec 1.7).

@@ -48,6 +48,10 @@ impl Game {
 
     /// `step_units` (kernel spec 3.2).
     fn step_units(&mut self) {
+        // `reset_ai_air_focus_frame_state`.
+        if let Some(ai) = self.ai.as_mut() {
+            ai.carrier_focus_done = false;
+        }
         if self.countdowns.main_order.step() {
             self.restagger(8, |u, w| u.order_wait = w);
         }

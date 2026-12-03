@@ -551,24 +551,55 @@ impl Game {
         }
     }
 
-    /// `ai_focus_disabled`'s search: around a locked down, maelstrommed or webbed
-    /// unit, each unit with AI that is its enemy, has no previous attacker, can attack it and
-    /// either moves or has it in range is threatened by it (`ai_focus_nearby_military_unit`);
-    ///a webbed unit draws only flyers.
-    pub(crate) fn ai_focus_nearby(&mut self, f: Slot) {
+    /// `update_ai_air_focus_for_unit`, at every unit's gated step whatever its
+    /// owner: a unit under four acid spores or more draws the units with AI around it, and the
+    /// first Interceptor of the frame to reach its gate draws them around its Carrier. Only
+    /// units with AI react, so a game without AI data skips it. Witnessed: an Interceptor's
+    /// Carrier with both passes (`aud-4342-f39290` f39298), a Scout under four spores
+    /// (`aud-4342-f39545` f39550).
+    pub(crate) fn update_ai_air_focus(&mut self, u: Slot) {
+        if self.ai.is_none() {
+            return;
+        }
+        if self.units[u].effects.acid_spore_count >= 4 {
+            return self.ai_focus_air(u);
+        }
+        if self.ai().carrier_focus_done || self.units[u].unit_id.0 != 0x49 {
+            return;
+        }
+        let carrier = self.units[u].hangar_parent;
+        if carrier.is_some() {
+            self.ai_focus_air(carrier);
+            self.ai_mut().carrier_focus_done = true;
+        }
+    }
+
+    /// `ai_focus_air`: the units with AI within 0x280, then the flyers with AI
+    /// within 0x500, by a second query that tests a near flyer again.
+    fn ai_focus_air(&mut self, f: Slot) {
+        self.ai_focus_nearby(f, 0x280, false);
+        self.ai_focus_nearby(f, 0x500, true);
+    }
+
+    /// A border query of half-size `half` around `f` (`find_unit_in_square_with_callback`):
+    /// each unit with AI that is its enemy, has no previous attacker, can attack it and either
+    /// moves or has it in range is threatened by it (`ai_focus_nearby_military_unit`).
+    ///A ground unit only when `air_only` (`ai_focus_air_units_only`) is clear
+    /// and `f` is not webbed.
+    pub(crate) fn ai_focus_nearby(&mut self, f: Slot, half: i16, air_only: bool) {
         let at = self.unit_pos(f);
         let rect = Rect::new(
-            at.x.wrapping_sub(0x280),
-            at.y.wrapping_sub(0x280),
-            at.x.wrapping_add(0x280),
-            at.y.wrapping_add(0x280),
+            at.x.wrapping_sub(half),
+            at.y.wrapping_sub(half),
+            at.x.wrapping_add(half),
+            at.y.wrapping_add(half),
         );
         let webbed = self.units[f].status_flags & UNDER_WEB != 0;
         let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         for &c in found.iter() {
             if self.unit_ai(c) == UnitAi::None
-                || (!self.unit_is_air(c) && webbed)
+                || (!self.unit_is_air(c) && (air_only || webbed))
                 || !self.units_are_enemies(c, f)
                 || self.units[c].previous_attacker.is_some()
                 || !self.can_attack_unit(c, f, true)
