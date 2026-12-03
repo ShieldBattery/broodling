@@ -328,6 +328,35 @@ impl Game {
             }
         }
         self.triggers.program = program;
+        self.mark_none_at_most();
+    }
+
+    /// The "at most" form of Command or Bring of None (unit 228) in a condition some list can
+    /// test (enabled, before the record's first type 0), for a player or group that counts (not
+    /// 12, 22 to 25 or past 26) and, for Bring, a location: the engine has no value for it, so
+    /// the start marks the run.
+    fn mark_none_at_most(&mut self) {
+        let t = &self.triggers;
+        let counts = |c: &program::Condition| {
+            let player = c.player < 12 || (13..=21).contains(&c.player) || c.player == 26;
+            let located = c.condition == 2 || c.location as u8 != 0;
+            matches!(c.condition, 2 | 3)
+                && c.comparison == 1
+                && c.unit_id == 228
+                && player
+                && located
+        };
+        let held = t.lists.iter().flatten().any(|copy| {
+            let conditions = &t.program[usize::from(copy.body)].conditions;
+            conditions
+                .iter()
+                .filter(|c| c.flags & 0x2 == 0)
+                .take_while(|c| c.condition != 0)
+                .any(counts)
+        });
+        if held {
+            self.mark_inexact(Inexact::NonStock("Command or Bring of None at most"));
+        }
     }
 
     /// The players `next_active_player_id` walks, in its order: slots 0 to 7, or

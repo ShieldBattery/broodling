@@ -321,3 +321,41 @@ fn center_view_waits_for_good_outside_multiplayer() {
     assert!(g.triggers.wait_active[1]);
     assert_eq!(g.triggers.lists[1][0].current_action, 0);
 }
+
+/// Unit 228 (None): the values the engine gives (scn-trig-none): kills are the player's Marine
+/// deaths, deaths 0x01010101 with every tech available, the completed count every Marine.
+#[test]
+fn none_counts() {
+    let mut g = map_game(&[]);
+    g.players.scores.deaths[0][1] = 3;
+    g.players.tech_available[1][4] = 0;
+    assert_eq!(g.trigger_kills(1, 228), 3);
+    assert_eq!(g.trigger_deaths(0, 228), 0x0101_0101);
+    assert_eq!(g.trigger_deaths(7, 228), 0x0101_0100);
+    g.triggers.all_units_cache[0][2] = 2;
+    g.triggers.completed_units_cache[0][2] = 1;
+    assert_eq!(g.trigger_unit_count(2, 228, true), 2);
+}
+
+/// Command of None "at most" has no value in the engine: the start marks a run whose lists
+/// hold it.
+#[test]
+fn command_of_none_at_most_marks_the_start() {
+    let mut g = map_game(&[]);
+    let mut program = g.triggers.program.to_vec();
+    program[0].conditions[0] = Condition {
+        condition: 2,
+        comparison: 0,
+        unit_id: 228,
+        ..Default::default()
+    };
+    g.distribute_triggers(Arc::from(program.clone()));
+    assert!(g.inexact().is_none(), "at least reads the completed count");
+    g.players.kinds[0] = 0;
+    program[0].conditions[0].comparison = 1;
+    g.distribute_triggers(Arc::from(program.clone()));
+    assert!(g.inexact().is_none(), "no list holds it");
+    g.players.kinds[0] = player_kind::HUMAN;
+    g.distribute_triggers(Arc::from(program));
+    assert!(g.inexact().is_some());
+}

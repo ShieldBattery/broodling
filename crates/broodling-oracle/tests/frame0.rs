@@ -365,6 +365,7 @@ const ENROLLED: &[&str] = &[
     "scn-doodad-state",
     "scn-resource-amount",
     "scn-trig-eud-cmp12",
+    "scn-trig-none",
     "scn-cancel-nuke",
     "scn-restoration",
     "scn-creep-pool",

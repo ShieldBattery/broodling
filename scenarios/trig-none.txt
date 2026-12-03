@@ -1,0 +1,35 @@
+# Conditions naming unit 228, None (map-settings.md 6), three switches:
+#   2  Deaths(player 0, None) exactly 16843009 (0x01010101): true at the first run
+#   3  Kills(player 0, None) at least 1: player 0's Marine, put at 1% hit points at the first
+#      run, is shot by player 1's; the count follows player 0's Marine deaths (a Kill Unit
+#      records no death, so the Marine is killed by a unit)
+#   4  Command(player 1, None) at least 2: player 1 has one Marine finished and trains another
+#      (frame 9, free by the map's settings); both count once the second is in training
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 100
+player 0 terran
+player 1 terran
+settings 0x00 minerals=0 gas=0            # Marine
+unit marine0 0x00 0 720 300
+unit center  0x6a 1 800 120               # supply
+unit rax     0x6f 1 960 240
+unit marine1 0x00 1 800 300
+at 8 1 select rax
+at 9 1 raw 1f 00 00                       # Train Marine
+trigger 0
+if 15 player=0 unit=228 amount=16843009 cmp=10
+do 13 param=2 mod=4
+end
+trigger 0
+if 22                                     # Always
+do 49 location=anywhere player=0 unit=0 param=1 mod=0   # player 0's Marine to 1%
+end
+trigger 0
+if 5 player=0 unit=228 amount=1 cmp=0
+do 13 param=3 mod=4
+end
+trigger 0
+if 2 player=1 unit=228 amount=2 cmp=0
+do 13 param=4 mod=4
+end

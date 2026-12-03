@@ -14,7 +14,8 @@ use crate::vision::Elevation;
 use broodling_rules::generated::units;
 use broodling_rules::special_ability;
 
-/// The unit-id groups a condition or action may name.
+/// The unit-id groups a condition or action may name, and None (228), which names no type.
+pub(super) const NONE: u16 = 228;
 const ANY_UNIT: u16 = 229;
 const MEN: u16 = 230;
 const BUILDINGS: u16 = 231;
@@ -34,6 +35,9 @@ const LURKER_EGG: u16 = 0x61;
 const FLAG: u16 = 0xd7;
 const NUCLEAR_SILO: u16 = 0x6c;
 const NUCLEAR_MISSILE: u16 = 0x0e;
+const MARINE: u16 = 0x00;
+/// The techs of the original game, ahead of Brood War's.
+const ORIGINAL_TECHS: usize = 24;
 
 /// The comparisons (+0xE).
 const AT_LEAST: u8 = 0;
@@ -430,7 +434,7 @@ impl Game {
 
     /// `trigger_unit_count` for one player, from the caches: all units, or with
     /// `completed_only` the completed ones. Any unit is men and buildings.
-    fn trigger_unit_count(&self, p: u32, unit: u16, completed_only: bool) -> u32 {
+    pub(super) fn trigger_unit_count(&self, p: u32, unit: u16, completed_only: bool) -> u32 {
         let t = &self.triggers;
         let Ok(p) = usize::try_from(p) else { return 0 };
         if p >= PLAYERS || unit >= UNIT_IDS {
@@ -443,6 +447,11 @@ impl Game {
             MEN => cat(0),
             BUILDINGS => cat(1),
             FACTORIES => cat(2),
+            // The completed count of None is every Marine of the player's in the cache, complete
+            // or not (scn-trig-none). Its count of all units, the "at most" form of
+            // Command and Bring, is marked inexact at the start (`mark_none_at_most`).
+            NONE if completed_only => t.all_units_cache[usize::from(MARINE)][p],
+            NONE => 0,
             u => {
                 let cache = if completed_only {
                     &t.completed_units_cache
@@ -470,7 +479,7 @@ impl Game {
 
     /// `trigger_kill_count`: kills of a type, or the men killed and buildings
     /// razed score rows for the groups.
-    fn trigger_kills(&self, p: u32, unit: u16) -> u32 {
+    pub(super) fn trigger_kills(&self, p: u32, unit: u16) -> u32 {
         self.per_type_count(
             p,
             unit,
@@ -502,12 +511,25 @@ impl Game {
             MEN => r(0),
             BUILDINGS => r(1),
             FACTORIES => r(2),
+            // Kills of None are the player's Marine deaths (scn-trig-none).
+            NONE if kills => s.deaths[usize::from(MARINE)][p],
+            NONE => self.deaths_of_none(p),
             u if usize::from(u) < units::COUNT => {
                 let table = if kills { &s.kills } else { &s.deaths };
                 table[usize::from(u)][p]
             }
             _ => 0,
         }
+    }
+
+    /// The value the engine gives for Deaths of None of player `p` below 12: 0x01010101 for
+    /// every player while the original game's techs are all available (scn-trig-none); the
+    /// reason for the derivation is recorded privately. Set Deaths of None writes nothing.
+    fn deaths_of_none(&self, p: usize) -> u32 {
+        let k = 4 * p;
+        let row = &self.players.tech_available[k / ORIGINAL_TECHS];
+        let t = k % ORIGINAL_TECHS;
+        u32::from_le_bytes([row[t], row[t + 1], row[t + 2], row[t + 3]])
     }
 
     /// `trigger_score_value`: total, units, buildings, both, kills, razings, both,

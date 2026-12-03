@@ -317,6 +317,14 @@ whole map's unit counts into the cache unless it holds them; Command counts ever
 most and completed units otherwise; the most and least conditions compare the current player's
 completed count, kills, score or resources with every active player's.
 
+**Unit 228, None**, in a condition (witnessed: `scn-trig-none`): the engine gives the player's
+Marine deaths for Kills of None, and 0x01010101 for Deaths of None in a map that leaves the
+original game's techs available (how the engine derives it in general is recorded privately);
+Set Deaths of None writes nothing. The completed count of None (Command, Bring other than at
+most, and the most and least conditions) is the player's Marines in the cache, complete or not.
+The "at most" form of Command or Bring of None has no value in the engine, and a game whose
+lists hold one is marked inexact at the start. A Kill Unit records no death.
+
 
 The location conditions (Bring, Command the Most at, Command the Least at; location 0 is false)
 fill the cache with one location's counts instead, unless it holds them
