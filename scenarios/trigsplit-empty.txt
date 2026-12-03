@@ -1,0 +1,25 @@
+# Several TRIG sections. Each trigger runs once at the first trigger run and leaves its mark:
+# T1 sets deaths(P1, Marine) to 5, T2 adds 1, T3 adds 100; T<i> sets switch i and creates its
+# own unit type (Marine, Firebat, Ghost) at `spot`, so the unit order shows the run order.
+# Only the first section: 5, sw1. Only the last: 1, sw2. Concatenated: 6, sw1+2, Marine then
+# Firebat. Concatenated in reverse: 5, sw1+2, Firebat then Marine.
+# empty: [][T1 T2] (trigsplit 0, a first section of 0 bytes)
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 40
+player 0 terran
+location spot 256 208 512 272
+trigger 0                                 # T1: deaths(P1, Marine) set to 5, switch 1, a Marine
+if 22
+do 45 player=0 unit=0 param=5 mod=7
+do 13 param=0 mod=4
+do 44 location=spot player=0 unit=0x00 mod=1
+end
+trigger 0                                 # T2: deaths(P1, Marine) add 1, switch 2, a Firebat
+if 22
+do 45 player=0 unit=0 param=1 mod=8
+do 13 param=1 mod=4
+do 44 location=spot player=0 unit=0x20 mod=1
+end
+trigsplit 0
+
