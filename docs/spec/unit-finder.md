@@ -391,7 +391,33 @@ generation 2, away from the Devourer. At the first early step the Carrier's
 `unit_pick_hangar_fallback_target` is generation 3 and finds no Devourer: no
 Interceptor at frame 0. Without the Observer or the Dark Templar it is generation 1 or 2 and finds
 it. The Carrier is incidental: any unit making the third query can miss a unit so marked, and the
-detection query of a third permanently cloaked unit placed can miss a detector.
+detection query of a third permanently cloaked unit placed can miss a detector. A second witness,
+`scn-cloaked-scourge-death`: the two Observers' detection queries at placement are generations 1
+and 2, and at the first early step the Arbiter's cloak scan (`order_cloaking_nearby_units`)
+is generation 3 and does not cloak a Scourge whose stale mark is 3.
+
+Every game start clears the marks (`init_units` → `initialize_unit_query_state`
+ zeroes them) but not the generation, whose only writer is `find_unit_borders_rect`
+itself. The border queries that can run before the first frame, read from code:
+
+- **During `init_game_map`**, after the marks are cleared: a permanently cloaked
+  unit (units.dat flag 0x400000) placed from the map, by the melee start or as a hangar unit or
+  larva, queries for detectors (`finish_unit_post` → `cloak_unit` → `update_cloak_state`); then,
+  after every placement, `score_resource_area_seed` queries once for each resource
+  no start location claims, so a map with expansions uses many generations here and the window
+  is usually closed before the early steps. Map placement and unit properties make none of their
+  own; area queries at placement (`for_each_unit_in_area`, through `finish_unit`'s placement
+  search and `create_starting_main_building`) are what turn stale marks into 3.
+- **In the two early steps:** the Arbiter's cloak scan (both steps), the detection query of a unit
+  placed cloaked or burrowed and of a map trap, the cloaking of units an Arbiter newly covers, the
+  guard orders' target searches (player, tower and turret guard), Disruption Web's search and the
+  focus test of units under it, a Rescuable unit's idle search, a power-up's search, the waypoint
+  and collision searches of a unit given a move in step 1, and a computer player's AI scripts and
+  region strength scans.
+
+Hits, spells, placement checks and trigger actions are not reached before the first frame. The
+engine sends every one of these through the finder's border queries, so it follows the
+generation from the start's first query whichever of them runs.
 
 broodling follows the generation from game start, taking the game to be the process's first, up
 to 3, through the map's placements and the two early steps. Once the frame loop runs, the cursor's
