@@ -1,0 +1,62 @@
+# Shared control under ShieldBattery playback (live-vs-replay.md 2.2): a Team Melee with two humans
+# on team 1 (players 0 and 1) and one on team 2. The `Sbat` section names player 0 and player 2 the
+# main players, so team 1 starts with one base at player 0's start: a Command Center (its first
+# lobby slot is Terran) and four workers cycling over its slots' races, SCV, Probe, SCV, Probe.
+# Both humans of team 1 then command those same units under their own storm ids: on the same
+# frame, on alternate frames, through Select Add and Remove, and through a hotkey group each
+# assigns and both recall.
+map ladder/(4)Proving Grounds.scm
+seed 77
+end 300
+template 11 subtype=1 value=2 victory=1 resources=1 units=2 minerals=50 teams=2
+shieldbattery
+player 0 terran
+player 1 protoss
+player 2 zerg force=2
+unit p0s 0xd6 0 512 304
+unit p2s 0xd6 2 384 3632
+unit m0 0xb1 11 320 272
+unit m1 0xb0 11 288 240
+unit m2 0xb1 11 288 304
+unit cc 0x6a 0 512 304
+unit scv1 0x07 0 512 360
+unit scv2 0x07 0 464 360
+unit probe1 0x40 0 536 360
+unit probe2 0x40 0 488 360
+unit hatch 0x83 2 384 3632
+unit drone1 0x29 2 448 3650
+unit drone2 0x29 2 408 3680
+# Both humans on the same frame, each with its own selection.
+at 8 0 select scv1 probe1
+at 8 1 select scv2 probe2
+at 9 0 rightclick m0
+at 9 1 rightclick m1
+# The second human takes a unit the first sent, on alternate frames.
+at 20 1 select scv1
+at 21 1 rightclick m1
+at 22 0 select scv1 scv2
+at 23 0 raw 13 00 01
+# A hotkey group the first assigned, recalled by each.
+at 30 1 raw 13 01 01
+at 31 1 rightclick 700 420
+at 32 0 raw 13 01 01
+at 33 0 rightclick m2
+# Both train from the same Command Center.
+at 40 0 select cc
+at 41 0 raw 1f 07 00
+at 42 1 select cc
+at 43 1 raw 1f 07 00
+# Select Add and Remove across the two selections.
+at 60 1 select probe1
+at 61 1 selectadd probe2 scv2
+at 62 0 select probe2
+at 63 1 selectremove probe2
+at 64 1 order 0x06 640 480
+at 64 0 rightclick m2
+at 90 0 select probe1 probe2 scv1
+at 91 1 select scv1
+at 92 0 order 0x06 600 500
+at 92 1 rightclick m0
+# Team 2 works alone.
+at 10 2 select drone1 drone2
+at 11 2 rightclick 300 3560

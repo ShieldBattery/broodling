@@ -308,6 +308,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 31),
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
+    ("scn-shared-control", 12),
     ("scn-cloaked-scourge-death", 27),
     ("scn-hallucinated-hangar", 47),
     ("scn-query-generation", 32),
