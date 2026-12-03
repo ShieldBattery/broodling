@@ -50,6 +50,10 @@
 # -Redo, with -Only, captures and compares the listed indices afresh, replacing their rows (for a
 # grown comparison whose earlier captures were deleted on a match).
 #
+# -Client 64 captures on the 64-bit client (`capture.ps1 -Client 64`) into its own root,
+# assets\oracle\corpus-audit-x64 unless -Root is given, with its own listing and results; the
+# comparison plays each capture under the client its `arch` file names.
+#
 # Worker mode, used by the run itself: -Index <n> audits one replay into <Root>\res\<n>.tsv.
 param(
     # The current user's StarCraft replay folder when not given.
@@ -69,11 +73,12 @@ param(
     [int]$Jobs = 4,
     [int]$Index = -1,
     [string]$Engine = "",
-    [ValidateSet(1, 2, 4, 8, 16)][int]$ReplayMultiplier = 16
+    [ValidateSet(1, 2, 4, 8, 16)][int]$ReplayMultiplier = 16,
+    [ValidateSet(32, 64)][int]$Client = 32
 )
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path (Split-Path -Parent $PSCommandPath) "..")).Path
-if (-not $Root) { $Root = Join-Path $repo "assets\oracle\corpus-audit" }
+if (-not $Root) { $Root = Join-Path $repo $(if ($Client -eq 64) { "assets\oracle\corpus-audit-x64" } else { "assets\oracle\corpus-audit" }) }
 New-Item -ItemType Directory -Force $Root | Out-Null
 $Root = (Resolve-Path -LiteralPath $Root).Path
 $bin = Join-Path $Root "bin"
@@ -141,7 +146,7 @@ if ($Index -ge 0) {
         Replay = (Join-Path $dir "audit.rep"); OutDir = $dir
         Boundaries = "init,early,objects"; ExitFrame = [Math]::Max($row.Frames + 1, 2)
         TimeoutSec = 600 + [int]($row.Frames / 100); MaxParallel = $MaxParallel
-        ReplayMultiplier = $ReplayMultiplier
+        ReplayMultiplier = $ReplayMultiplier; Client = $Client
     }
     if ($frames.Count -gt 0) { $capArgs.Frames = ($frames -join ",") }
     if ($row.Mode -eq "sb") { $capArgs.SbPlayback = $true }
@@ -376,7 +381,7 @@ while ($queue.Count -gt 0 -or $running.Count -gt 0) {
             -RedirectStandardOutput (Join-Path $logDir "$($row.Index).worker.txt") `
             -RedirectStandardError (Join-Path $logDir "$($row.Index).worker.err") `
             -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"",
-                "-Root", "`"$Root`"", "-Index", "$($row.Index)", "-MaxParallel", "$MaxParallel", "-Engine", $engine, "-ReplayMultiplier", "$ReplayMultiplier")
+                "-Root", "`"$Root`"", "-Index", "$($row.Index)", "-MaxParallel", "$MaxParallel", "-Engine", $engine, "-ReplayMultiplier", "$ReplayMultiplier", "-Client", "$Client")
         $running[$row.Index] = $p
     }
     if ($stopped -and $queue.Count -gt 0) { "stopping: $stopped"; $queue.Clear() }

@@ -2,9 +2,15 @@
 #
 #   tools\capture.ps1 -Replay <file.rep> -OutDir assets\oracle\<name> [-Frames "1-50,100"]
 #       [-Boundaries "init,early,objects"] [-ExitFrame 120] [-Static init] [-SbPlayback]
+#       [-Client 64]
 #
 # -SbPlayback plays the replay as ShieldBattery does (`docs/spec/live-vs-replay.md` 3) rather than
 # as the stock client does. The capture's `mode` file records which: `stock` or `sb-playback`.
+#
+# -Client 64 plays it on the 64-bit client, under brooddump's x86_64 build
+# (`target\x86_64-pc-windows-msvc\debug`), and writes an `arch` file holding `64`, which is how the
+# oracle tells the capture's client (`captures.rs`). The default, 32, writes no `arch` file, as
+# every capture before the switch.
 #
 # Captures run side by side, up to -MaxParallel games at once across the whole machine; start as
 # many as you like and the rest wait their turn. -TimeoutSec counts only the game's own run.
@@ -26,6 +32,7 @@ param(
     [int]$TimeoutSec = 600,
     [switch]$SbPlayback,
     [ValidateSet(1, 2, 4, 8, 16)][int]$ReplayMultiplier = 16,
+    [ValidateSet(32, 64)][int]$Client = 32,
     # Each game takes under a core and about 1.5 GB. Raise it on an idle machine; brooddump has
     # 20 log slots, so 20 games in all is the ceiling.
     [int]$MaxParallel = 8
@@ -36,7 +43,7 @@ $Replay = (Resolve-Path -LiteralPath $Replay).Path
 # Resolved here, not as a parameter default: $PSScriptRoot is empty there when run with -File.
 if (-not $Brooddump) { $Brooddump = Join-Path (Split-Path -Parent $PSCommandPath) "..\..\brooddump" }
 $Brooddump = (Resolve-Path -LiteralPath $Brooddump).Path
-$launcherExe = Join-Path $Brooddump "target\debug\launcher.exe"
+$launcherExe = Join-Path $Brooddump $(if ($Client -eq 64) { "target\x86_64-pc-windows-msvc\debug\launcher.exe" } else { "target\debug\launcher.exe" })
 if (-not (Test-Path -LiteralPath $launcherExe)) { throw "build brooddump first: $launcherExe is missing" }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
@@ -74,6 +81,8 @@ if ($SbPlayback) { $env:BROODDUMP_SB_PLAYBACK = "1" }
 Set-Content -LiteralPath (Join-Path $OutDir "mode") -Value $(if ($SbPlayback) { "sb-playback" } else { "stock" }) -Encoding ascii
 # The replay speed the dumps are of: the client's speed setting (6, Fastest) and the multiplier.
 Set-Content -LiteralPath (Join-Path $OutDir "speed") -Value "6 $ReplayMultiplier" -Encoding ascii
+# The client the dumps are of: a 64-bit capture says so; a folder without the file is 32-bit.
+if ($Client -eq 64) { Set-Content -LiteralPath (Join-Path $OutDir "arch") -Value "64" -Encoding ascii }
 
 $t0 = Get-Date
 try {
