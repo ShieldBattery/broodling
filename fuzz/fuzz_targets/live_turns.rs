@@ -2,7 +2,8 @@
 //! Network turns as a relay would feed `LiveGame::step_turn`: the first byte picks a base (a
 //! ShieldBattery replay started live and stepped on its own turns to a point), then records:
 //! `0 slot len bytes` adds a turn, `1 slot reason` a leave, `2 slot len bytes` injects commands,
-//! anything else ends the network step. At most `MAX_STEPS` steps. Allowed: commands ignored,
+//! `3 slot ...` adds a well-formed command to the slot's turn (`common::orders`, so it reaches
+//! the simulation through ShieldBattery's filter), anything else ends the network step. At most `MAX_STEPS` steps. Allowed: commands ignored,
 //! the run marked inexact. Not allowed: a panic, an allocation in a step that stays exact, or a
 //! step slower than `common::SLOW` (logged).
 
@@ -13,6 +14,7 @@ use broodling_cli::count_alloc::{self, Counting};
 use broodling_core::live::{Leave, LiveGame, LiveSnapshot, Netcode, Turn, TurnTiming};
 use broodling_core::ruleset::GameSource;
 use broodling_load::turns::{leave_reason, replay_turns};
+use common::orders;
 use libfuzzer_sys::fuzz_target;
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
@@ -21,7 +23,7 @@ use std::time::Instant;
 static ALLOC: Counting = Counting;
 
 const MAX_STEPS: usize = 240;
-const POINTS: [u32; 2] = [0, 1500];
+const POINTS: [u32; 3] = [0, 60, 1500];
 
 struct LiveBase {
     name: String,
@@ -116,12 +118,30 @@ fuzz_target!(init: { bases(); }, |data: &[u8]| {
     let before: Vec<_> = base.game.game().inexact_reasons().collect();
     let what = format!("live_turns {}", base.name);
     let mut steps = 0;
+    let mut built: [Vec<u8>; 8] = Default::default();
     while !rest.is_empty() && steps < MAX_STEPS {
         let mut leaves: Vec<Leave> = Vec::new();
         let mut turns: Vec<Turn> = Vec::new();
+        for b in &mut built {
+            b.clear();
+        }
         while let Some((&kind, r)) = rest.split_first() {
             rest = r;
             match kind {
+                3 => {
+                    // A well-formed command for the slot's turn, built as `play_orders` builds
+                    // it, as the slot's player.
+                    let [slot, ref r @ ..] = *rest else {
+                        rest = &[];
+                        break;
+                    };
+                    let slot = slot % 8;
+                    let game = base.game.game();
+                    let player = game.net_game_player(slot).unwrap_or(slot);
+                    let mut b = orders::Bytes(r);
+                    orders::command(game, player, &mut b, &mut built[usize::from(slot)]);
+                    rest = b.0;
+                }
                 0 | 2 => {
                     let [slot, len, ref r @ ..] = *rest else {
                         rest = &[];
@@ -145,6 +165,12 @@ fuzz_target!(init: { bases(); }, |data: &[u8]| {
                     leaves.push(Leave { slot, reason: leave_reason(reason) });
                 }
                 _ => break,
+            }
+        }
+        for (slot, commands) in built.iter().enumerate() {
+            // A raw turn for the same slot, given first, wins.
+            if !commands.is_empty() {
+                turns.push(Turn { slot: slot as u8, commands });
             }
         }
         let exact = base.game.game().inexact().is_none();

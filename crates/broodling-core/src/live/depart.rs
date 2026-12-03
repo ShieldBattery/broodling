@@ -21,7 +21,7 @@ impl Game {
     /// The game player a storm id's commands act as (`net_player_to_game`): the slot with that
     /// storm id, and in a shared control game its team's main player. `None` for a storm id no
     /// slot has.
-    pub(crate) fn net_game_player(&self, storm: u8) -> Option<u8> {
+    pub fn net_game_player(&self, storm: u8) -> Option<u8> {
         let slot = self.net_unique_player(storm)?;
         if !self.play.shared_control() {
             return Some(slot);

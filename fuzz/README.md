@@ -14,12 +14,15 @@ not a member of the root workspace. Targets:
   sections; the first byte picks a Use Map Settings header, one with a computer, or a melee one.
   Loaded, started and stepped 36 frames.
 - `play_commands`: a replay command section played on a started game (`common`): the first byte
-  picks a base, a replay played to a point on its own commands.
+  picks a base, a replay played to a point (frame 0, 60 or 1500) on its own commands.
 - `live_turns`: turns, leaves and injected commands fed to `LiveGame::step_turn` from a
-  ShieldBattery base started live.
+  ShieldBattery base started live, and well-formed commands (as `play_orders` builds them) in a
+  slot's turn, so they pass through ShieldBattery's filter.
 - `play_orders`: well-formed commands built from the bytes against a base's own units (selections
   of a player's units, targeted orders and right clicks on units or points, builds, trains,
-  morphs, research, upgrades, hotkeys and the simple commands), which raw bytes rarely reach.
+  morphs, research, upgrades, hotkeys and the simple commands), which raw bytes rarely reach. The
+  builder (`common/orders.rs`) writes a 13515 client's wire bytes from the scenario generator's
+  vocabulary (`broodling_scenario::generate`).
 - `scenario_text`: the scenario parser, and for what parses, the replay it builds.
 
 The game-playing targets (`play_commands`, `play_orders`, `live_turns`) check, with the counting

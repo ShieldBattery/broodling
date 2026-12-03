@@ -8,6 +8,8 @@
 
 #![allow(dead_code)] // Each target uses part of this.
 
+pub mod orders;
+
 use broodling_cli::count_alloc;
 use broodling_core::Game;
 use broodling_core::command::FrameCommands;
@@ -17,11 +19,11 @@ use broodling_core::setup::GameSetup;
 use broodling_load::UserMap;
 use std::io::Write as _;
 use std::path::PathBuf;
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 /// Where a base game was snapshot along its own replay.
-const POINTS: [u32; 2] = [0, 1500];
+const POINTS: [u32; 3] = [0, 60, 1500];
 
 /// A step this slow is logged: normal steps take well under a millisecond.
 pub const SLOW: Duration = Duration::from_millis(25);
@@ -58,44 +60,50 @@ fn read_bases() -> Vec<(String, Vec<u8>)> {
 }
 
 /// Every base replay played on its own commands, snapshot at each of [`POINTS`] it reaches.
+/// Per thread, as a game is not `Sync` (the finder's marks are cells); libFuzzer runs an
+/// input on the thread that ran `init`, so they are built once.
 pub fn bases() -> &'static [Base] {
-    static BASES: OnceLock<Vec<Base>> = OnceLock::new();
-    BASES.get_or_init(|| {
-        let mut out = Vec::new();
-        for (name, bytes) in read_bases() {
-            let Ok(mut loaded) = broodling_load::game_setup_from_replay(&bytes) else {
-                continue;
-            };
-            let Ok(batches) = loaded.commands() else {
-                continue;
-            };
-            let users = UserMap::from_slots(loaded.replay.slots());
-            let setup = loaded.setup;
-            let Ok(mut game) = Game::start(&setup) else {
-                continue;
-            };
-            game.run_early_steps();
-            let mut cursor = ReplayCursor::default();
-            for point in POINTS {
-                while game.frame < point && game.frame < loaded.frames {
-                    let c = cursor.take(&batches, game.frame).unwrap_or(&[]);
-                    game.step_frame(c);
-                }
-                if game.frame < point {
-                    break;
-                }
-                out.push(Base {
-                    name: format!("{name}@{point}"),
-                    setup: setup.clone(),
-                    users: users.clone(),
-                    game: game.copy_buffer(),
-                    scratch: std::sync::Mutex::new(game.copy_buffer()),
-                });
+    thread_local! {
+        static BASES: &'static [Base] = Box::leak(build_bases().into_boxed_slice());
+    }
+    BASES.with(|b| *b)
+}
+
+fn build_bases() -> Vec<Base> {
+    let mut out = Vec::new();
+    for (name, bytes) in read_bases() {
+        let Ok(mut loaded) = broodling_load::game_setup_from_replay(&bytes) else {
+            continue;
+        };
+        let Ok(batches) = loaded.commands() else {
+            continue;
+        };
+        let users = UserMap::from_slots(loaded.replay.slots());
+        let setup = loaded.setup;
+        let Ok(mut game) = Game::start(&setup) else {
+            continue;
+        };
+        game.run_early_steps();
+        let mut cursor = ReplayCursor::default();
+        for point in POINTS {
+            while game.frame < point && game.frame < loaded.frames {
+                let c = cursor.take(&batches, game.frame).unwrap_or(&[]);
+                game.step_frame(c);
             }
+            if game.frame < point {
+                break;
+            }
+            out.push(Base {
+                name: format!("{name}@{point}"),
+                setup: setup.clone(),
+                users: users.clone(),
+                game: game.copy_buffer(),
+                scratch: std::sync::Mutex::new(game.copy_buffer()),
+            });
         }
-        eprintln!("fuzz bases: {}", out.len());
-        out
-    })
+    }
+    eprintln!("fuzz bases: {}", out.len());
+    out
 }
 
 /// This base's scratch game, reset to the base.
