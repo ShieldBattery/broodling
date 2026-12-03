@@ -1,6 +1,7 @@
 # Generated scenarios against the real game (`docs/scenarios.md` 4): each seed's scenario
 # (`scenario-gen`, crates/broodling-scenario/src/generate.rs) is written, built into a replay,
-# captured sparsely under brooddump (a dump every 50 frames) and compared by the oracle's `audit`
+# captured sparsely under brooddump (eight dumps spread evenly to the scenario's `end`: every 50
+# frames to 400, every 87 to 696 for a 700-frame seed) and compared by the oracle's `audit`
 # command, the engine played from the start.
 #
 #   tools\scenario-pilot.ps1 [-First 1] [-Count 200] [-Root assets\scenarios\gen] [-Jobs 4]
@@ -9,9 +10,10 @@
 # `unbuilt` (the engine marked itself inexact first), with `capfail` for a capture short of a
 # dump and `error` or `panic`. Only a divergence keeps its capture, in <Root>\c<seed>; every
 # outcome keeps its scenario, replay and audit log. One line per seed is appended to
-# <Root>\results.tsv (seed, outcome, matched through, first difference, inexact, seconds, MB), and
-# a seed already there is skipped, so a run resumes. The binaries are built once from the tree
-# (-Jobs cargo jobs) and copied to <Root>\bin.
+# <Root>\results.tsv (seed, outcome, matched through, first difference, inexact, seconds, MB,
+# kind), and a seed already there is skipped, so a run resumes. The kind is the scenario's
+# `# Kind:` line (terrain, workers, computer), or `v2` for seeds to 600, which have none. The
+# binaries are built once from the tree (-Jobs cargo jobs) and copied to <Root>\bin.
 param(
     [int]$First = 1,
     [int]$Count = 200,
@@ -38,7 +40,6 @@ $done = @{}
 if (Test-Path -LiteralPath $results) {
     foreach ($l in Get-Content -LiteralPath $results) { $done[[int]($l.Split("`t")[0])] = $true }
 }
-$frames = (1..8 | ForEach-Object { $_ * 50 }) -join ","
 foreach ($seed in $First..($First + $Count - 1)) {
     if ($done[$seed]) { continue }
     $t0 = Get-Date
@@ -49,19 +50,25 @@ foreach ($seed in $First..($First + $Count - 1)) {
     $txt = Join-Path $Root "g$seed.txt"
     $rep = Join-Path $Root "g$seed.rep"
     $log = Join-Path $Root "g$seed.log"
+    $lines = Get-Content -LiteralPath $txt
+    $end = [int](($lines | Select-String -Pattern '^end (\d+)' | Select-Object -First 1).Matches[0].Groups[1].Value)
+    $k = $lines | Select-String -Pattern '^# Kind: (\w+)' | Select-Object -First 1
+    $kind = if ($k) { $k.Matches[0].Groups[1].Value } else { "v2" }
+    $step = [math]::Floor($end / 8)
+    $frames = (1..8 | ForEach-Object { $_ * $step }) -join ","
     $ErrorActionPreference = "Continue"
     $build = & (Join-Path $bin "broodling-scenario.exe") $txt $rep 2>&1 | ForEach-Object { "$_" }
     $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) {
         Set-Content -LiteralPath $log -Value $build -Encoding utf8
-        Add-Content -LiteralPath $results -Value "$seed`tbuildfail`t-`t-`t-`t0`t0" -Encoding utf8
+        Add-Content -LiteralPath $results -Value "$seed`tbuildfail`t-`t-`t-`t0`t0`t$kind" -Encoding utf8
         Remove-Item -LiteralPath $dir -Recurse -Force
         continue
     }
     $outcome = "capfail"; $through = "-"; $diff = "-"; $inexact = "-"
     try {
         & (Join-Path $repo "tools\capture.ps1") -Replay $rep -OutDir $dir -Boundaries "init,early,objects" `
-            -Frames $frames -ExitFrame 402 -TimeoutSec 300 | Out-Null
+            -Frames $frames -ExitFrame ($end + 2) -TimeoutSec 300 | Out-Null
     } catch { "seed ${seed}: capture: $_" }
     $dumps = @(Get-ChildItem -LiteralPath (Join-Path $dir "dumps") -Filter "state-*-objects.bin" -ErrorAction SilentlyContinue)
     if ($dumps.Count -ge 8) {
@@ -81,6 +88,6 @@ foreach ($seed in $First..($First + $Count - 1)) {
     $mb = [int]((Get-ChildItem -LiteralPath $dir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
     if ($outcome -ne "diverged") { Remove-Item -LiteralPath $dir -Recurse -Force }
     $secs = [int]((Get-Date) - $t0).TotalSeconds
-    Add-Content -LiteralPath $results -Value "$seed`t$outcome`t$through`t$diff`t$inexact`t$secs`t$mb" -Encoding utf8
-    "seed ${seed}: $outcome ($secs s, $mb MB)"
+    Add-Content -LiteralPath $results -Value "$seed`t$outcome`t$through`t$diff`t$inexact`t$secs`t$mb`t$kind" -Encoding utf8
+    "seed ${seed} ($kind): $outcome ($secs s, $mb MB)"
 }

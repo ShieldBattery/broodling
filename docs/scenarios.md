@@ -252,3 +252,28 @@ divergence keeps its capture in `assets\scenarios\gen\c<seed>`. Results are one 
 `assets\scenarios\gen\results.tsv`. A divergence is narrowed to its station and first frame and
 reduced to the smallest scenario that still shows it; that reduced scenario, once it leads to a
 fix, joins the named ones above.
+
+The eight dumps are spread evenly to the scenario's `end` (every 50 frames to 400, every 87 to 696
+for a 700-frame seed), and each results line ends with the seed's kind: its `# Kind:` line, or
+`v2` for seeds 1 to 600. Those seeds' results are recorded, so their text is pinned by a test
+(a hash over all 600) and never changes.
+
+### 4.1 Round 3
+
+Seeds from 601 (`generate/round3.rs`) move to Blizzard melee maps with terrain: Lost Temple and
+Proving Grounds (`ladder\`) and River Crossing. Their stations sit at sites picked offline from
+each map's terrain, committed as coordinates only (`generate/sites.rs`, which says how): ramps
+48 to 64 px wide with a point at the top and the bottom, cliffs with a high and a low point 96 to
+160 px apart and a long walk between, chokes 32 to 64 px wide with a point on each side, and a
+4 by 3 tile building spot by each point. A single Zergling and Dragoon crossed every ramp and
+choke both ways in the engine before they were kept. Each scenario's stations are 704 px apart.
+Every kind keeps the per-station script above, with at least a third of each station's commands
+after frame 150 and all by `end - 20`.
+
+| Seeds | Kind | Stations |
+|---|---|---|
+| 601 to 1000 | `terrain` | A cliff (one player high, one low, mostly ranged units), a ramp's two sides, a choke's two sides, or a group move: 6 to 12 of one player's ground units sent across a ramp or choke in one to three groups by right click, Move or Attack Move, past an enemy holding the middle or a building narrowing it now and then, and back after frame 150. A Zerg side often has a Hatchery, Creep Colony or Sunken Colony on its spot, with Drones ordered to build beside it on the creep; other races now and then a Barracks, Bunker, Missile Turret, Nexus, or a Pylon and Photon Cannon. Both players have random weapon, armor and shield levels (0 to 3) and speed and range upgrades, and every tech. Ends at 400 |
+| 1001 to 1200 | `workers` | Bases at open areas of the same maps: a main building (Hatchery, Command Center, Nexus), two to four mineral fields of player 11 (some with a few trips' worth), the gas building placed alone where its geyser would be with the geyser's resources (it is created complete and becomes a Vespene Geyser when it dies), four to eight workers sent onto minerals and gas, a transport half the time, and the other player's units below. Then Return Cargo, Stop, Hold, re-gathering, workers attacked or loaded into the transport, and the gas or main building, placed damaged, killed mid-harvest. Ends at 700 |
+| 1201 to 1400 | `computer` | The terrain stations with player 1 a computer slot, whose units take their guard AI; only player 0's commands are written, as a computer's slot has no storm id |
+
+Seeds past 1400 repeat the same split in each 800.

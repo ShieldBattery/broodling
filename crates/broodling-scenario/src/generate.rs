@@ -11,6 +11,15 @@
 //!
 //! The command vocabulary (`TARGETED_ORDERS`, `SIMPLE_COMMANDS`, and the type lists) is shared
 //! with the `play_orders` fuzz target, which builds the same commands straight from its bytes.
+//!
+//! Seeds 1 to 600 are this file's (their results are recorded, so their text never changes);
+//! seeds from 601 are round 3's (`round3`): terrain, workers on resources, a computer owner.
+
+mod round3;
+mod sites;
+mod workers;
+
+pub use round3::{Round, round};
 
 use std::fmt::Write as _;
 
@@ -178,6 +187,9 @@ struct Placed {
 
 /// The scenario text for `seed`.
 pub fn scenario(seed: u64) -> String {
+    if round(seed).is_some() {
+        return round3::scenario(seed);
+    }
     let mut r = Rng::new(seed);
     let races = [r.below(3) as usize, r.below(3) as usize];
     let mut out = String::new();
@@ -222,12 +234,14 @@ pub fn scenario(seed: u64) -> String {
             );
         }
         if !by_trigger {
-            opening(&mut r, &units, &mut script);
+            opening(&mut r, &units, &mut script, &mut |r| {
+                (r.below(36) + 2, 1 + r.below(3))
+            });
         }
         for _ in 0..6 + r.below(9) {
             let p = r.below(2) as usize;
             let f = 30 + r.below(END - 80);
-            if let Some(lines) = command(&mut r, &units, p, cx, f) {
+            if let Some(lines) = command(&mut r, &units, p, (cx, Y), f) {
                 script.extend(lines);
             }
         }
@@ -279,26 +293,7 @@ fn place_station(
         };
         let &(id, kind) = r.pick(UNITS[race]);
         let name = format!("s{}p{}u{k}", side.s, side.p);
-        let mut words = String::new();
-        if kind == Kind::Caster || r.chance(10) {
-            let _ = write!(words, " energy={}", 50 + r.below(151));
-        }
-        if r.chance(25) {
-            let _ = write!(words, " hp={}", 10 + r.below(90));
-        }
-        if r.chance(15) {
-            let _ = write!(words, " shields={}", r.below(100));
-        }
-        if kind == Kind::Hangar {
-            let _ = write!(words, " hangar={}", 1 + r.below(8));
-        }
-        if kind == Kind::Burrower && r.chance(25) {
-            words.push_str(" burrowed");
-        } else if matches!(id, 0x01 | 0x08) && r.chance(25) {
-            words.push_str(" cloaked");
-        } else if r.chance(12) {
-            words.push_str(" hallucinated");
-        }
+        let words = unit_words(r, id, kind);
         let (x, y) = (side.cx + dir * dx, y);
         if side.by_trigger && *props < 64 {
             // Create Unit with Properties at a location on the slot, at the first trigger run.
@@ -356,9 +351,43 @@ fn place_station(
     });
 }
 
-/// The opening: loads into a transport, morphs, a worker's build and a building's training,
-/// early enough to be under way when the script starts.
-fn opening(r: &mut Rng, units: &[Vec<Placed>; 2], script: &mut Vec<(u32, String)>) {
+/// A placed unit's property words: energy, damage, shields, a hangar, and burrowed, cloaked or
+/// hallucinated now and then.
+fn unit_words(r: &mut Rng, id: u16, kind: Kind) -> String {
+    let mut words = String::new();
+    if kind == Kind::Caster || r.chance(10) {
+        let _ = write!(words, " energy={}", 50 + r.below(151));
+    }
+    if r.chance(25) {
+        let _ = write!(words, " hp={}", 10 + r.below(90));
+    }
+    if r.chance(15) {
+        let _ = write!(words, " shields={}", r.below(100));
+    }
+    if kind == Kind::Hangar {
+        let _ = write!(words, " hangar={}", 1 + r.below(8));
+    }
+    if kind == Kind::Burrower && r.chance(25) {
+        words.push_str(" burrowed");
+    } else if matches!(id, 0x01 | 0x08) && r.chance(25) {
+        words.push_str(" cloaked");
+    } else if r.chance(12) {
+        words.push_str(" hallucinated");
+    }
+    words
+}
+
+/// The tile a worker's build in the opening names.
+type BuildTile<'a> = &'a mut dyn FnMut(&mut Rng) -> (u32, u32);
+
+/// The opening: loads into a transport, morphs, a worker's build (at a tile from `build`) and a
+/// building's training, early enough to be under way when the script starts.
+fn opening(
+    r: &mut Rng,
+    units: &[Vec<Placed>; 2],
+    script: &mut Vec<(u32, String)>,
+    build: BuildTile<'_>,
+) {
     for (p, own) in units.iter().enumerate() {
         let mut f = 8 + r.below(10);
         for u in own {
@@ -394,7 +423,7 @@ fn opening(r: &mut Rng, units: &[Vec<Placed>; 2], script: &mut Vec<(u32, String)
                         _ => (0x19, 0x83),
                     };
                     script.push((f, format!("at {f} {p} select {name}")));
-                    let (tx, ty_tile) = (r.below(36) + 2, 1 + r.below(3));
+                    let (tx, ty_tile) = build(r);
                     format!(
                         "at {} {p} raw 0c {order:02x} {:02x} 00 {:02x} 00 {ty:02x} 00",
                         f + 1,
@@ -422,21 +451,22 @@ fn opening(r: &mut Rng, units: &[Vec<Placed>; 2], script: &mut Vec<(u32, String)
     }
 }
 
-/// A point near the station.
-fn point(r: &mut Rng, cx: i32) -> String {
+/// A point near the station's centre `c`.
+fn point(r: &mut Rng, c: (i32, i32)) -> String {
     format!(
         "{} {}",
-        (cx - 170 + r.below(340) as i32).max(0),
-        (Y - 160 + r.below(320) as i32).max(0)
+        (c.0 - 170 + r.below(340) as i32).max(0),
+        (c.1 - 160 + r.below(320) as i32).max(0)
     )
 }
 
-/// A selection of the player's units at `f`, then one command at `f + 1`.
+/// A selection of the player's units at `f`, then one command at `f + 1`, around the station's
+/// centre `c`.
 fn command(
     r: &mut Rng,
     units: &[Vec<Placed>; 2],
     p: usize,
-    cx: i32,
+    c: (i32, i32),
     f: u32,
 ) -> Option<Vec<(u32, String)>> {
     let own = &units[p];
@@ -455,7 +485,7 @@ fn command(
         let side = if r.chance(65) { 1 - p } else { p };
         let list = &units[side];
         if list.is_empty() || r.chance(20) {
-            point(r, cx)
+            point(r, c)
         } else {
             list[r.below(list.len() as u32) as usize].name.clone()
         }
@@ -491,7 +521,10 @@ fn command(
         }
         90..=93 => format!("at {g} {p} raw 20 {:02x} 00", r.below(5)),
         94..=96 => {
-            let (x, y) = (cx - 150 + r.below(300) as i32, 60 + r.below(260) as i32);
+            let (x, y) = (
+                c.0 - 150 + r.below(300) as i32,
+                c.1 - 140 + r.below(260) as i32,
+            );
             let [x0, x1] = (x as u16).to_le_bytes();
             let [y0, y1] = (y as u16).to_le_bytes();
             format!("at {g} {p} raw 2f {x0:02x} {x1:02x} {y0:02x} {y1:02x}")
@@ -505,6 +538,19 @@ fn command(
 mod tests {
     use super::*;
     use crate::scenario::Scenario;
+
+    /// Seeds 1 to 600 have recorded results, so their text must never change: FNV-1a over
+    /// every one, taken before round 3 was added.
+    #[test]
+    fn recorded_seeds_keep_their_text() {
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        for seed in 1..=600 {
+            for b in scenario(seed).bytes().chain([0]) {
+                h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+            }
+        }
+        assert_eq!(h, 0x8a5d_efa5_59b9_d1da, "{h:#018x}");
+    }
 
     #[test]
     fn generated_scenarios_parse_and_repeat() {
