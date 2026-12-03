@@ -234,6 +234,23 @@ discovered as `x64/<name>` and are played by the engine under the 64-bit client'
 - **brooddump's labels**: brooddump names the unit finder's two coordinate arrays the other way
   round in a 32-bit dump only; the layout's `finder_ranges` says which is which.
 
+## The whole corpus on the 64-bit client
+
+Every replay of the corpus the soak starts, and the six malformed ones, captured on the 64-bit
+client (`tools/audit.ps1 -Client 64`, its own root `assets/oracle/corpus-audit-x64`) and compared
+with engine 472849a under the whole comparison of that commit, the viewer's vision mask and the
+exact cloaked draw function included (every 64-bit dump records the mask): 5095 replays,
+26,179,149 frames, each captured once with no retry and none failing to capture.
+
+- **Human players only: 3279 of 3279.** 3273 match the real game at every dump to their last
+  frame, and the six malformed replays match to their end as the game plays them: #3681 through
+  frame 3885, #3682 through 3929, #3683 through 3368, #3684 through 3652, #3685 through 2810 and
+  #3686 through 3054 (23,804,882 frames).
+- **With computer players: 1816 of 1816** match to their last frame; none stops at a mark
+  (2,374,267 frames).
+
+Only the six malformed captures are kept; every match's capture was deleted.
+
 ## What the comparison covers
 
 The audit compares, at every dump from `init` on, `compare::compare` (units, sprites and images,
