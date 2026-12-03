@@ -657,11 +657,18 @@ drawn detected (6) in one legacy replay (`turret23-f23360`, 23367) and undetecte
 (`tvb6-f47220`, 47224), so the viewer's mask had bit 11 in one playback and not the other. No
 write to `local_visions` outside the replay vision UI, `eliminate_defeated_player`
 and the vision dialog was found, so its starting value in playback is open. The one the engine
-follows is the defeat: in a replay (`is_replay_or_local_observer`)
+follows is an elimination: in a replay (`is_replay_or_local_observer`)
 `eliminate_defeated_player` clears the player's bit from `local_visions` and `replay_visions`
 after its units have gone to player 11, so a burrowed unit's draw function then follows the
 smaller mask (witnessed: `scn-defeat-vision`, where both players' Defeat takes the viewer's mask
-from 0xff to 0xfc; a dump records the mask as `sync_local_visions`, and an import takes it). The oracle compares a
+from 0xff to 0xfc; a dump records the mask as `sync_local_visions`, and an import takes it).
+Every elimination runs it: its three callers are `update_trigger_victory_states` (
+a Defeat action, melee's own defeat included, which is a trigger too), `mark_trigger_player_departed`
+(a leave) and `mark_trigger_player_dropped` (a drop).
+`is_replay_or_local_observer` is `is_replay` or a local unique player id of 0x80
+to 0x83, so stock and ShieldBattery playback both take the branch, and so would a live observer;
+a live player does not. The engine applies it in a replay, the one case with no viewer identity
+to know. The oracle compares a
 cloaked image's draw function modulo the family (5, 6, 7 as 2, 3, 4).
 
 No synced result reads `local_visions`, so it is not simulation state. The engine still holds it
