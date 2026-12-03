@@ -9,11 +9,12 @@ brooddump, captured sparsely, and compared state for state from frame 0 to their
 
 - **Sample.** Chosen from the soak's exact replays by stratum (matchup, player count, length, build,
   map size and tileset, heavy air, spell use and Zerg buildings), shuffled with a fixed seed and
-  taken greedily per stratum. A replay is named by its soak index, its position in the sorted
-  listing of the folder; the folder is private, so this file gives aggregates only.
+  taken greedily per stratum. A replay is named by its index (see "Replay indices" below); the
+  folder is private, so this file gives aggregates only.
 - **Capture.** `tools/capture.ps1` with `init,early`, then every 500 frames (every 1000 for games
   over 30000 frames) and the last frame (the replay's engine frame count less one; the game runs to
   the end with an exit frame past it). About 1.5 to 3 MB a dump, at most about 150 MB a game.
+  A capture plays a replay and saves none.
 - **Compare.** `replay_run` from frame 0 with the capture (`BROODLING_CAPTURE`), recording the last
   matching dump, the first differing dump and its classes, and the first unbuilt departure.
 - **Keep.** A game that matches to its end keeps one line in the table below and its dumps are
@@ -279,7 +280,10 @@ tools\digests.ps1 -Base main -Head HEAD -Threads 4
 ```
 
 It builds each commit (one not checked out in a detached worktree beside the repository,
-removed after), keeps each listing as `assets\oracle\corpus-audit\digests-<commit>.tsv`, and
+removed after), keeps each listing as `assets\oracle\corpus-audit\digests-<commit>.tsv` with the
+fingerprint of the corpus it was made over beside it (the replay count and a hash over the
+sorted paths and sizes; no name is stored), reuses a listing only over the same corpus, refuses to
+compare listings over different corpora or from a commit without the replay manifest, and
 reports the replays that part, human-only and with a computer player apart, with each human-only
 one's window. A human-only replay that parts under a change meant to leave human games alone is
 a finding: the audit matched it before. A replay with a computer player is expected to part under
@@ -290,3 +294,20 @@ First run, ef0a6cd (main before the computer AI's batch of 39 commits) against 5
 (orders, combat, requirements, the finder) left every human-only game as it was. 1807 of the
 1815 replays with a computer player part, as expected; 108 of them left the contract at ef0a6cd
 and 19 at 5847949.
+
+## Replay indices
+
+Every corpus replay is named by an index, never by its file. A position in the sorted listing of
+the folder renumbers every later replay when one joins, which made a cached digest listing compare
+against a shifted one, so the index now comes from a manifest kept under `assets\replay-manifests`
+(untracked), one per folder. A replay keeps the index it was first seen with, by content (a hash
+of its bytes, its length and which copy it is among identical files); a new replay takes the next
+index after the highest, and a retired index is never reused. `broodling soak`, `corpus`,
+`digests` and `fixes`, and so the audit runner and `tools\digests.ps1`, all read it. The manifest
+was seeded from the audit's own listing, so every index given before it still names the same
+replay; every capture named by an index (626 under `assets\oracle`) was checked against it by
+content.
+
+#5124 to #5126 joined after the manifest was seeded and match the real game to their end. #4784
+is retired: its file was replaced, and the game audited under that index is no longer in the
+folder.
