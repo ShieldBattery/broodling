@@ -2,45 +2,16 @@
 //!
 //! Slots are indices into the pool's storage. Pointers inside unit records are converted to slot
 //! indices; a pointer that is non-null but not the start of a slot is an error, since the game
-//! never stores one.
+//! never stores one. The unit record's offsets are the dump's [`Layout`].
 
 use crate::dump::{Dump, Range};
 use crate::error::DumpError;
+use crate::pool::VectorHeader;
+use crate::snapshot::layout::Layout;
 
 #[cfg(test)]
 mod tests;
 
-/// Size of a unit record in the 32-bit game. Source: `bw_dat` `structs.rs`, `Unit` on x86; also
-/// the length of the `units` pool range divided by its capacity in every dump.
-pub const UNIT_SIZE: u32 = 0x150;
-
-/// `Unit.flingy.prev`, the previous unit on the main list the unit is on (active, hidden, dying,
-/// revealers or free). Source: `bw_dat` `Flingy` field order; `sanity.py` walks `+4`.
-pub const UNIT_PREV: u32 = 0x00;
-/// `Unit.flingy.next`. Source: `bw_dat` `Flingy`; `sanity.py` walks `+4`.
-pub const UNIT_NEXT: u32 = 0x04;
-/// `Unit.flingy.sprite`, null for a slot with no unit. Source: `sanity.py` (`unit + 0xc`);
-/// `bw_dat` `get_by_unique_id` uses it to tell free slots from used ones.
-pub const UNIT_SPRITE: u32 = 0x0c;
-/// `Unit.flingy.position`, two `i16`. Source: `sanity.py` (`unit + 0x28`); `bw_dat` `Flingy`.
-pub const UNIT_POSITION: u32 = 0x28;
-/// `Unit.player`. Source: `bw_dat` `Unit`, the byte after the 0x4c-byte `Flingy`; values 0, 3
-/// and 11 in a real dump agree with the players' starting units and neutral map units.
-pub const UNIT_PLAYER: u32 = 0x4c;
-/// `Unit.unit_id`, the type id (`u16`). Source: `bw_dat` `Unit`; real dump shows 7, 106, 64,
-/// 154 and 176 to 178 (SCV, command center, probe, nexus, minerals).
-pub const UNIT_ID: u32 = 0x64;
-/// `Unit.prev_player_unit`: previous unit on the owner's list. Source: `bw_dat` `Unit`.
-pub const UNIT_PREV_PLAYER: u32 = 0x68;
-/// `Unit.next_player_unit`: next unit on the owner's list. Source: `bw_dat` `Unit`.
-pub const UNIT_NEXT_PLAYER: u32 = 0x6c;
-/// `Unit.subunit`: a turret's base and a base's turret point at each other. Source: `bw_dat`
-/// `Unit`, `subunit_linked`.
-pub const UNIT_SUBUNIT: u32 = 0x70;
-/// `Unit.minor_unique_index`, the per-slot use counter that forms the tag's high bits
-/// (`(index + 1) | (minor << 11 or 13)`). Source: `bw_dat` `Unit` field order and
-/// `get_by_unique_id`; a real dump shows 1 in exactly the slots in use at `init`.
-pub const UNIT_USE_COUNTER: u32 = 0xa5;
 /// `Game.frame_count`. Source: brooddump's `CLAUDE.md` (Game+0x14c) and `sanity.py`.
 pub const GAME_FRAME_COUNT: u32 = 0x14c;
 
@@ -57,10 +28,10 @@ pub enum Links {
 }
 
 impl Links {
-    const fn offsets(self) -> (u32, u32) {
+    const fn offsets(self, l: &Layout) -> (u32, u32) {
         match self {
-            Self::Main => (UNIT_PREV, UNIT_NEXT),
-            Self::Player => (UNIT_PREV_PLAYER, UNIT_NEXT_PLAYER),
+            Self::Main => (l.flingy_prev, l.flingy_next),
+            Self::Player => (l.unit_prev_player, l.unit_next_player),
         }
     }
 }
@@ -74,7 +45,7 @@ pub struct UnitRecord {
     pub next_player: Option<usize>,
     pub subunit: Option<usize>,
     /// The sprite pointer; 0 means the slot holds no unit.
-    pub sprite: u32,
+    pub sprite: u64,
     pub position: (i16, i16),
     pub player: u8,
     pub unit_id: u16,
@@ -98,27 +69,22 @@ pub struct ListHeads {
 #[derive(Clone, Copy, Debug)]
 pub struct StateView<'a> {
     dump: &'a Dump,
-    base: u32,
+    layout: &'static Layout,
+    base: u64,
     capacity: usize,
     length: usize,
 }
 
 impl<'a> StateView<'a> {
-    /// Locate the unit pool. The `units` ranges are a 12-byte vector header (`data`, `length`,
-    /// `capacity`, the last with its top bit used as a flag) and the storage the header points
-    /// at, which must be exactly `capacity` records long.
+    /// Locate the unit pool. The `units` ranges are a three-word vector header (`data`,
+    /// `length`, `capacity`, the last with its top bit used as a flag) and the storage the header
+    /// points at, which must be exactly `capacity` records long.
     pub fn new(dump: &'a Dump) -> Result<Self, DumpError> {
+        let layout = Layout::of(dump.arch())?;
+        let size = layout.unit_size;
         let pool = |msg: String| DumpError::UnitPool(msg);
-        let mut header = None;
-        for r in dump.named("units").filter(|r| r.len() == 12) {
-            if header.replace(r).is_some() {
-                return Err(pool("more than one 12-byte `units` range".into()));
-            }
-        }
-        let header = header.ok_or_else(|| pool("no 12-byte `units` vector header".into()))?;
-        let data_ptr = dump.u32_at(header, 0)?;
-        let length = dump.u32_at(header, 4)?;
-        let capacity = dump.u32_at(header, 8)? & 0x7fff_ffff;
+        let header = VectorHeader::find(dump, "units", |why| pool(format!("`units`: {why}")))?;
+        let (data_ptr, length, capacity) = (header.data, header.length, header.capacity);
         let data = dump
             .resolve(data_ptr)
             .map_err(|_| pool(format!("storage pointer {data_ptr:#x} is not in the dump")))?;
@@ -127,15 +93,16 @@ impl<'a> StateView<'a> {
                 "storage pointer {data_ptr:#x} is not the start of a `units` range"
             )));
         }
-        if u64::from(data.range.len()) != u64::from(capacity) * u64::from(UNIT_SIZE) {
+        let needed = capacity.saturating_mul(u64::from(size));
+        if u64::from(data.range.len()) != needed {
             return Err(pool(format!(
-                "storage is {:#x} bytes but capacity {capacity} needs {:#x}",
+                "storage is {:#x} bytes but capacity {capacity} needs {needed:#x}",
                 data.range.len(),
-                u64::from(capacity) * u64::from(UNIT_SIZE)
             )));
         }
         Ok(Self {
             dump,
+            layout,
             base: data_ptr,
             capacity: capacity as usize,
             length: length as usize,
@@ -145,6 +112,11 @@ impl<'a> StateView<'a> {
     /// The dump being viewed.
     pub const fn dump(&self) -> &'a Dump {
         self.dump
+    }
+
+    /// The dump's record layout.
+    pub const fn layout(&self) -> &'static Layout {
+        self.layout
     }
 
     /// Number of unit slots.
@@ -161,7 +133,7 @@ impl<'a> StateView<'a> {
 
     /// The slot a unit pointer names: `None` for null, an error for anything that is not the
     /// start of a record in the pool.
-    pub fn slot_of(&self, ptr: u32, what: &str) -> Result<Option<usize>, DumpError> {
+    pub fn slot_of(&self, ptr: u64, what: &str) -> Result<Option<usize>, DumpError> {
         if ptr == 0 {
             return Ok(None);
         }
@@ -169,49 +141,49 @@ impl<'a> StateView<'a> {
             what: what.to_string(),
             ptr,
         };
+        let size = u64::from(self.layout.unit_size);
         let delta = ptr.checked_sub(self.base).ok_or_else(not_a_unit)?;
-        if delta % UNIT_SIZE != 0 || (delta / UNIT_SIZE) as usize >= self.capacity {
+        let slot = usize::try_from(delta / size).unwrap_or(usize::MAX);
+        if delta % size != 0 || slot >= self.capacity {
             return Err(not_a_unit());
         }
-        Ok(Some((delta / UNIT_SIZE) as usize))
+        Ok(Some(slot))
     }
 
-    fn addr(&self, slot: usize, field: u32) -> Result<u32, DumpError> {
-        u32::try_from(slot)
+    fn addr(&self, slot: usize, field: u32) -> Result<u64, DumpError> {
+        u64::try_from(slot)
             .ok()
             .filter(|_| slot < self.capacity)
-            .map(|s| self.base + s * UNIT_SIZE + field)
+            .map(|s| self.base + s * u64::from(self.layout.unit_size) + u64::from(field))
             .ok_or_else(|| DumpError::UnitPool(format!("slot {slot} is out of range")))
     }
 
     fn link(&self, slot: usize, field: u32, what: &str) -> Result<Option<usize>, DumpError> {
-        let ptr = self.dump.u32_abs(self.addr(slot, field)?)?;
+        let ptr = self.dump.word_abs(self.addr(slot, field)?)?;
         self.slot_of(ptr, &format!("slot {slot} {what}"))
     }
 
     /// The slot's use counter (0 for a slot never used).
     pub fn use_counter(&self, slot: usize) -> Result<u8, DumpError> {
-        self.dump.u8_abs(self.addr(slot, UNIT_USE_COUNTER)?)
+        self.dump
+            .u8_abs(self.addr(slot, self.layout.unit_use_counter)?)
     }
 
     /// Read the fields the checks use.
     pub fn unit(&self, slot: usize) -> Result<UnitRecord, DumpError> {
-        let d = self.dump;
+        let (d, l) = (self.dump, self.layout);
         let at = |field| self.addr(slot, field);
         Ok(UnitRecord {
-            prev: self.link(slot, UNIT_PREV, "prev")?,
-            next: self.link(slot, UNIT_NEXT, "next")?,
-            prev_player: self.link(slot, UNIT_PREV_PLAYER, "prev_player")?,
-            next_player: self.link(slot, UNIT_NEXT_PLAYER, "next_player")?,
-            subunit: self.link(slot, UNIT_SUBUNIT, "subunit")?,
-            sprite: d.u32_abs(at(UNIT_SPRITE)?)?,
-            position: (
-                d.i16_abs(at(UNIT_POSITION)?)?,
-                d.i16_abs(at(UNIT_POSITION + 2)?)?,
-            ),
-            player: d.u8_abs(at(UNIT_PLAYER)?)?,
-            unit_id: d.u16_abs(at(UNIT_ID)?)?,
-            use_counter: d.u8_abs(at(UNIT_USE_COUNTER)?)?,
+            prev: self.link(slot, l.flingy_prev, "prev")?,
+            next: self.link(slot, l.flingy_next, "next")?,
+            prev_player: self.link(slot, l.unit_prev_player, "prev_player")?,
+            next_player: self.link(slot, l.unit_next_player, "next_player")?,
+            subunit: self.link(slot, l.unit_subunit, "subunit")?,
+            sprite: d.word_abs(at(l.flingy_sprite)?)?,
+            position: (d.i16_abs(at(l.position)?)?, d.i16_abs(at(l.position + 2)?)?),
+            player: d.u8_abs(at(l.unit_player)?)?,
+            unit_id: d.u16_abs(at(l.unit_id)?)?,
+            use_counter: d.u8_abs(at(l.unit_use_counter)?)?,
         })
     }
 
@@ -221,15 +193,16 @@ impl<'a> StateView<'a> {
     }
 
     fn head(&self, name: &str) -> Result<Option<usize>, DumpError> {
-        self.slot_of(self.word(name)?, name)
+        self.slot_of(self.dump.word_of(name)?, name)
     }
 
     /// The heads of every unit list.
     pub fn heads(&self) -> Result<ListHeads, DumpError> {
         let players = self.dump.only("first_player_unit")?;
+        let word = self.dump.word();
         let mut player = [None; PLAYER_LISTS];
         for (i, head) in player.iter_mut().enumerate() {
-            let ptr = self.dump.u32_at(players, 4 * i as u32)?;
+            let ptr = self.dump.word_at(players, word * i as u32)?;
             *head = self.slot_of(ptr, &format!("first_player_unit[{i}]"))?;
         }
         Ok(ListHeads {
@@ -256,7 +229,7 @@ impl<'a> StateView<'a> {
         links: Links,
         what: &str,
     ) -> Result<Vec<usize>, DumpError> {
-        let (_, next) = links.offsets();
+        let (_, next) = links.offsets(self.layout);
         let mut out = Vec::new();
         let mut cur = head;
         while let Some(slot) = cur {
@@ -273,7 +246,7 @@ impl<'a> StateView<'a> {
 
     /// The `prev` of `slot` along `links`.
     pub fn prev_along(&self, slot: usize, links: Links) -> Result<Option<usize>, DumpError> {
-        self.link(slot, links.offsets().0, "prev")
+        self.link(slot, links.offsets(self.layout).0, "prev")
     }
 
     /// `unit_count`: units the game counts as allocated.

@@ -68,19 +68,20 @@ impl<'a> Storage<'a> {
     }
 
     /// The slot `ptr` names, [`NONE`] for null.
-    fn slot(&self, ptr: u32) -> Result<u16, DumpError> {
+    fn slot(&self, ptr: u64) -> Result<u16, DumpError> {
         if ptr == 0 {
             return Ok(NONE);
         }
+        let stride = u64::from(self.stride);
         let d = ptr.wrapping_sub(self.range.start());
-        let i = (d / self.stride) as usize;
-        if !d.is_multiple_of(self.stride) || i >= self.count {
+        let i = usize::try_from(d / stride).unwrap_or(usize::MAX);
+        if !d.is_multiple_of(stride) || i >= self.count {
             return Err(err(format!("{ptr:#x} is no record of {}", self.name)));
         }
         Ok(i as u16)
     }
 
-    fn contains(&self, ptr: u32) -> bool {
+    fn contains(&self, ptr: u64) -> bool {
         ptr != 0 && self.slot(ptr).is_ok()
     }
 
@@ -89,7 +90,7 @@ impl<'a> Storage<'a> {
     }
 
     /// A list from the record `head` names, by the `next` pointer at offset 0.
-    fn walk(&self, dump: &Dump, head: u32) -> Result<Vec<u16>, DumpError> {
+    fn walk(&self, dump: &Dump, head: u64) -> Result<Vec<u16>, DumpError> {
         let mut out = Vec::new();
         let mut cur = self.slot(head)?;
         while cur != NONE {
@@ -97,7 +98,7 @@ impl<'a> Storage<'a> {
                 return Err(err(format!("a {} list cycles", self.name)));
             }
             out.push(cur);
-            cur = self.slot(le32(self.record(dump, cur)?, 0))?;
+            cur = self.slot(ptr32(self.record(dump, cur)?, 0))?;
         }
         Ok(out)
     }
@@ -105,6 +106,11 @@ impl<'a> Storage<'a> {
 
 fn le32(b: &[u8], at: usize) -> u32 {
     u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]])
+}
+
+/// A pointer in a record of the 32-bit layout.
+fn ptr32(b: &[u8], at: usize) -> u64 {
+    u64::from(le32(b, at))
 }
 
 fn le16(b: &[u8], at: usize) -> u16 {
@@ -128,11 +134,11 @@ struct Resolver<'a> {
     towns: Storage<'a>,
     guards: Storage<'a>,
     /// Each player's region array: (start, region count).
-    regions: [(u32, u32); PLAYERS],
+    regions: [(u64, u32); PLAYERS],
 }
 
 impl Resolver<'_> {
-    fn unit(&self, ptr: u32, what: &str) -> Result<Slot, DumpError> {
+    fn unit(&self, ptr: u64, what: &str) -> Result<Slot, DumpError> {
         Ok(self
             .pools
             .units
@@ -140,18 +146,19 @@ impl Resolver<'_> {
             .map_or(Slot::NONE, Slot::new))
     }
 
-    fn region(&self, ptr: u32) -> Option<(u8, u16)> {
+    fn region(&self, ptr: u64) -> Option<(u8, u16)> {
+        let size = u64::from(REGION);
         self.regions
             .iter()
             .enumerate()
             .find_map(|(p, &(start, n))| {
                 let d = ptr.wrapping_sub(start);
-                (start != 0 && d.is_multiple_of(REGION) && d / REGION < n)
-                    .then_some((p as u8, (d / REGION) as u16))
+                (start != 0 && d.is_multiple_of(size) && d / size < u64::from(n))
+                    .then_some((p as u8, (d / size) as u16))
             })
     }
 
-    fn context(&self, ptr: u32) -> Result<Context, DumpError> {
+    fn context(&self, ptr: u64) -> Result<Context, DumpError> {
         if ptr == 0 {
             return Ok(Context::None);
         }
@@ -170,7 +177,7 @@ impl Resolver<'_> {
         Err(err(format!("context pointer {ptr:#x} names nothing known")))
     }
 
-    fn town(&self, ptr: u32) -> Result<u16, DumpError> {
+    fn town(&self, ptr: u64) -> Result<u16, DumpError> {
         self.towns.slot(ptr)
     }
 }
@@ -179,8 +186,8 @@ impl Resolver<'_> {
 fn scripts(dump: &Dump, towns: &Storage<'_>) -> Result<Scripts, DumpError> {
     let st = Storage::new(dump, "ai_script_pool_storage", SCRIPT)?;
     let mut s = Scripts::default();
-    let active = st.walk(dump, word(dump, "first_ai_script")?)?;
-    let free = st.walk(dump, word(dump, "ai_script_free_list")?)?;
+    let active = st.walk(dump, dump.word_of("first_ai_script")?)?;
+    let free = st.walk(dump, dump.word_of("ai_script_free_list")?)?;
     for &i in active.iter().chain(&free) {
         let b = st.record(dump, i)?;
         let on = active.contains(&i);
@@ -192,7 +199,7 @@ fn scripts(dump: &Dump, towns: &Storage<'_>) -> Result<Scripts, DumpError> {
                 area: [le32(b, 0x14), le32(b, 0x18), le32(b, 0x1c), le32(b, 0x20)]
                     .map(|v| v as i32),
                 center: (le32(b, 0x24) as i32, le32(b, 0x28) as i32),
-                town: towns.slot(le32(b, 0x2c))?,
+                town: towns.slot(ptr32(b, 0x2c))?,
                 flags: le32(b, 0x30),
             }
         } else {
@@ -233,7 +240,7 @@ fn player_ai(b: &[u8], r: &Resolver<'_>) -> Result<PlayerAi, DumpError> {
         last_attack_second: le32(b, 0x228),
         cooldowns: [b[0x22c], b[0x22d], b[0x22e]],
         difficulty: b[0x22f],
-        free_medic: r.unit(le32(b, 0x4d4), "free medic")?,
+        free_medic: r.unit(ptr32(b, 0x4d4), "free medic")?,
         gencmd_area: [
             le32(b, 0x4d8),
             le32(b, 0x4dc),
@@ -255,7 +262,7 @@ fn player_ai(b: &[u8], r: &Resolver<'_>) -> Result<PlayerAi, DumpError> {
             priority: b[at],
             kind: b[at + 1],
             id: le16(b, at + 2),
-            context: r.context(le32(b, at + 4))?,
+            context: r.context(ptr32(b, at + 4))?,
         };
     }
     for (k, v) in a.attack_force.iter_mut().enumerate() {
@@ -289,16 +296,16 @@ fn region(b: &[u8], r: &Resolver<'_>, military: &Storage<'_>) -> Result<AiRegion
         all_air_strength: le16(b, 0x16),
         enemy_air_strength: le16(b, 0x18),
         enemy_ground_strength: le16(b, 0x1a),
-        air_target: r.unit(le32(b, 0x1c), "region air target")?,
-        ground_target: r.unit(le32(b, 0x20), "region ground target")?,
-        slowest_military: r.unit(le32(b, 0x24), "region slowest military")?,
-        detector: r.unit(le32(b, 0x28), "region detector")?,
-        military: military.slot(le32(b, 0x30))?,
+        air_target: r.unit(ptr32(b, 0x1c), "region air target")?,
+        ground_target: r.unit(ptr32(b, 0x20), "region ground target")?,
+        slowest_military: r.unit(ptr32(b, 0x24), "region slowest military")?,
+        detector: r.unit(ptr32(b, 0x28), "region detector")?,
+        military: military.slot(ptr32(b, 0x30))?,
     })
 }
 
 /// Each player's region array, located through the eight pointers of the `ai_regions` block.
-fn region_arrays(dump: &Dump) -> Result<[(u32, u32); PLAYERS], DumpError> {
+fn region_arrays(dump: &Dump) -> Result<[(u64, u32); PLAYERS], DumpError> {
     let table = dump
         .named("ai_regions")
         .find(|r| r.len() == 4 * PLAYERS as u32)
@@ -306,6 +313,7 @@ fn region_arrays(dump: &Dump) -> Result<[(u32, u32); PLAYERS], DumpError> {
     let mut out = [(0, 0); PLAYERS];
     for (p, o) in out.iter_mut().enumerate() {
         let ptr = dump.u32_at(table, 4 * p as u32)?;
+        let ptr = u64::from(ptr);
         let at = dump.resolve(ptr)?;
         if at.offset != 0 || at.range.len() % REGION != 0 {
             return Err(err(format!("player {p}'s region array at {ptr:#x}")));
@@ -368,12 +376,14 @@ pub(super) fn read(
     let mut town_lists: Vec<Vec<u16>> = Vec::new();
     let (mut worker_lists, mut building_lists) = (Vec::new(), Vec::new());
     for pl in 0..PLAYERS {
-        let list = r.towns.walk(dump, dump.u32_at(lists, 8 * pl as u32 + 4)?)?;
+        let list = r
+            .towns
+            .walk(dump, u64::from(dump.u32_at(lists, 8 * pl as u32 + 4)?))?;
         ai.town_lists[pl] = list.first().copied().unwrap_or(NONE);
         for &t in &list {
             let b = r.towns.record(dump, t)?;
-            let w = workers.walk(dump, le32(b, 0xc))?;
-            let bl = buildings.walk(dump, le32(b, 0x14))?;
+            let w = workers.walk(dump, ptr32(b, 0xc))?;
+            let bl = buildings.walk(dump, ptr32(b, 0x14))?;
             let mut town = Town {
                 workers: w.first().copied().unwrap_or(NONE),
                 buildings: bl.first().copied().unwrap_or(NONE),
@@ -386,14 +396,14 @@ pub(super) fn read(
                 in_battle: b[0x1e],
                 unk1f: b[0x1f],
                 position: point(b, 0x20),
-                main_building: r.unit(le32(b, 0x24), "town main building")?,
-                building_scv: r.unit(le32(b, 0x28), "town scv")?,
-                mineral: r.unit(le32(b, 0x2c), "town mineral")?,
+                main_building: r.unit(ptr32(b, 0x24), "town main building")?,
+                building_scv: r.unit(ptr32(b, 0x28), "town scv")?,
+                mineral: r.unit(ptr32(b, 0x2c), "town mineral")?,
                 gas_buildings: [Slot::NONE; 3],
                 requests: [TownRequest::default(); 100],
             };
             for (k, g) in town.gas_buildings.iter_mut().enumerate() {
-                *g = r.unit(le32(b, 0x30 + 4 * k), "town gas")?;
+                *g = r.unit(ptr32(b, 0x30 + 4 * k), "town gas")?;
             }
             for (k, q) in town.requests.iter_mut().enumerate() {
                 let at = 0x3c + 4 * k;
@@ -412,8 +422,8 @@ pub(super) fn read(
                     reassign_count: b[0xa],
                     wait_timer: b[0xb],
                     last_update: le32(b, 0xc),
-                    parent: r.unit(le32(b, 0x10), "worker ai parent")?,
-                    town: r.town(le32(b, 0x14))?,
+                    parent: r.unit(ptr32(b, 0x10), "worker ai parent")?,
+                    town: r.town(ptr32(b, 0x14))?,
                 };
             }
             for &i in &bl {
@@ -421,12 +431,12 @@ pub(super) fn read(
                 let mut rec = BuildingAi {
                     ai_type: b[8],
                     queue_kind: [b[9], b[0xa], b[0xb], b[0xc], b[0xd]],
-                    parent: r.unit(le32(b, 0x10), "building ai parent")?,
-                    town: r.town(le32(b, 0x14))?,
+                    parent: r.unit(ptr32(b, 0x10), "building ai parent")?,
+                    town: r.town(ptr32(b, 0x14))?,
                     queue_context: [Context::None; 5],
                 };
                 for (k, q) in rec.queue_context.iter_mut().enumerate() {
-                    *q = r.context(le32(b, 0x18 + 4 * k))?;
+                    *q = r.context(ptr32(b, 0x18 + 4 * k))?;
                 }
                 ai.buildings.rec[usize::from(i)] = rec;
             }
@@ -435,12 +445,12 @@ pub(super) fn read(
         }
         town_lists.push(list);
     }
-    let free = r.towns.walk(dump, word(dump, "ai_town_free_list")?)?;
+    let free = r.towns.walk(dump, dump.word_of("ai_town_free_list")?)?;
     ai.towns.relink(town_lists.iter().map(Vec::as_slice), &free);
-    let free = workers.walk(dump, word(dump, "worker_ai_free_list")?)?;
+    let free = workers.walk(dump, dump.word_of("worker_ai_free_list")?)?;
     ai.workers
         .relink(worker_lists.iter().map(Vec::as_slice), &free);
-    let free = buildings.walk(dump, word(dump, "building_ai_free_list")?)?;
+    let free = buildings.walk(dump, dump.word_of("building_ai_free_list")?)?;
     ai.buildings
         .relink(building_lists.iter().map(Vec::as_slice), &free);
 
@@ -452,17 +462,17 @@ pub(super) fn read(
         for k in 0..n as u16 {
             let b = dump.read(range, u32::from(k) * REGION, REGION)?;
             let reg = region(b, &r, &military)?;
-            let list = military.walk(dump, le32(b, 0x30))?;
+            let list = military.walk(dump, ptr32(b, 0x30))?;
             for &i in &list {
                 let m = military.record(dump, i)?;
                 let region = r
-                    .region(le32(m, 0x10))
+                    .region(ptr32(m, 0x10))
                     .ok_or_else(|| err("a military AI's region".into()))?;
                 ai.military.rec[usize::from(i)] = MilitaryAi {
                     ai_type: m[8],
                     unk9: m[9],
                     unka: le16(m, 0xa),
-                    parent: r.unit(le32(m, 0xc), "military parent")?,
+                    parent: r.unit(ptr32(m, 0xc), "military parent")?,
                     region,
                 };
             }
@@ -470,7 +480,7 @@ pub(super) fn read(
             *ai.region_mut(pl as u8, k) = reg;
         }
     }
-    let free = military.walk(dump, word(dump, "military_ai_free_list")?)?;
+    let free = military.walk(dump, dump.word_of("military_ai_free_list")?)?;
     ai.military
         .relink(military_lists.iter().map(Vec::as_slice), &free);
 
@@ -480,14 +490,14 @@ pub(super) fn read(
     for pl in 0..PLAYERS {
         let list = r
             .guards
-            .walk(dump, dump.u32_at(heads, 8 * pl as u32 + 4)?)?;
+            .walk(dump, u64::from(dump.u32_at(heads, 8 * pl as u32 + 4)?))?;
         ai.guard_lists[pl] = list.first().copied().unwrap_or(NONE);
         for &i in &list {
             let b = r.guards.record(dump, i)?;
             ai.guards.rec[usize::from(i)] = GuardAi {
                 ai_type: b[8],
                 times_died: b[9],
-                parent: r.unit(le32(b, 0xc), "guard parent")?,
+                parent: r.unit(ptr32(b, 0xc), "guard parent")?,
                 unit_id: le16(b, 0x10),
                 home: point(b, 0x12),
                 other_home: point(b, 0x16),
@@ -496,7 +506,7 @@ pub(super) fn read(
         }
         guard_lists.push(list);
     }
-    let free = r.guards.walk(dump, word(dump, "guard_ai_free_list")?)?;
+    let free = r.guards.walk(dump, dump.word_of("guard_ai_free_list")?)?;
     ai.guards
         .relink(guard_lists.iter().map(Vec::as_slice), &free);
 
@@ -550,7 +560,7 @@ pub fn area_table(a: &ResourceAreas) -> AreaTable {
 }
 
 /// What a unit's AI pointer names.
-pub fn unit_ai(dump: &Dump, ptr: u32) -> Result<UnitAi, DumpError> {
+pub fn unit_ai(dump: &Dump, ptr: u64) -> Result<UnitAi, DumpError> {
     if ptr == 0 {
         return Ok(UnitAi::None);
     }

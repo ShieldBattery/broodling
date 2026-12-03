@@ -67,7 +67,7 @@ impl Tally {
 }
 
 /// The 1024 records of a dump's `path_array` and the free-list head.
-fn records(dump: &Dump) -> (Box<[PathRecord; POOL_SIZE]>, u32, Option<usize>) {
+fn records(dump: &Dump) -> (Box<[PathRecord; POOL_SIZE]>, u64, Option<usize>) {
     let r = dump.only("path_array").expect("path_array range");
     assert_eq!(
         r.len(),
@@ -80,8 +80,8 @@ fn records(dump: &Dump) -> (Box<[PathRecord; POOL_SIZE]>, u32, Option<usize>) {
         let b: &[u8; 0x80] = bytes[i * 0x80..(i + 1) * 0x80].try_into().unwrap();
         *rec = PathRecord::from_bytes(b);
     }
-    let head = dump.u32_named("first_free_path", 0).unwrap();
-    let slot = (head != 0).then(|| ((head - r.start()) / RECORD) as usize);
+    let head = dump.word_of("first_free_path").unwrap();
+    let slot = (head != 0).then(|| ((head - r.start()) / u64::from(RECORD)) as usize);
     (out, r.start(), slot)
 }
 
@@ -192,17 +192,17 @@ fn witness_dump(
     let mut owner: BTreeMap<usize, usize> = BTreeMap::new();
     for u in &snap.units {
         let rec = units.record(u.slot).unwrap();
-        let p = rec.u32(UNIT_PATH);
+        let p = rec.word(UNIT_PATH);
         if p == 0 {
             continue;
         }
-        let ok =
-            p >= base && p < base + POOL_SIZE as u32 * RECORD && (p - base).is_multiple_of(RECORD);
+        let size = u64::from(RECORD);
+        let ok = p >= base && p < base + POOL_SIZE as u64 * size && (p - base).is_multiple_of(size);
         t.check("1.2 a unit's path pointer is a record", ok, || {
             format!("{at}: unit {} pointer {p:#x}", u.slot)
         });
         if ok {
-            let slot = ((p - base) / RECORD) as usize;
+            let slot = ((p - base) / size) as usize;
             let dup = owner.insert(slot, u.slot);
             t.check("1.2 no record has two owners", dup.is_none(), || {
                 format!("{at}: record {slot}")

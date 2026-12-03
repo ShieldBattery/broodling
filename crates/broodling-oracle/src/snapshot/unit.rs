@@ -5,7 +5,6 @@ use super::unsynced::Local;
 use super::{Point, Pools, UnitSnap};
 use crate::error::DumpError;
 use crate::pool::Record;
-use crate::view::{UNIT_ID, UNIT_PLAYER, UNIT_SUBUNIT, UNIT_USE_COUNTER};
 use broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS;
 use broodling_rules::special_ability;
 
@@ -112,7 +111,7 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
     let r = p.units.record(slot)?;
     let what = format!("unit {slot}");
     let unit = |offset, field: &str| rd.unit(r, offset, &format!("{what} {field}"));
-    let unit_id = r.u16(UNIT_ID);
+    let unit_id = r.u16(l.unit_id);
     let special = SPECIAL_ABILITY_FLAGS
         .get(usize::from(unit_id))
         .copied()
@@ -132,7 +131,7 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
     let building_fields = when(has(special_ability::BUILDING) && !has(special_ability::WORKER))
         .map(|()| building(rd, r, &what))
         .transpose()?;
-    let queue_head = r.u32(l.order_queue_begin);
+    let queue_head = r.word(l.order_queue_begin);
     let order_queue = if lenient {
         Vec::new()
     } else {
@@ -144,7 +143,7 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
             Ok(PylonSnap {
                 aura: rd.sprite(r, l.pylon_aura, &format!("{what} pylon aura"))?,
                 prev: unit(l.rally_pylon, "previous pylon")?,
-                next: unit(l.rally_pylon + 4, "next pylon")?,
+                next: unit(l.rally_pylon + l.word, "next pylon")?,
             })
         })
         .transpose()?;
@@ -156,14 +155,14 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
     Ok(UnitSnap {
         slot,
         unit_id,
-        player: r.u8(UNIT_PLAYER),
+        player: r.u8(l.unit_player),
         hp: r.i32(l.hp),
         shields: r.i32(l.shields),
         energy: r.u16(l.energy),
         flags: r.u32(l.flags),
         sprite: rd.sprite(r, l.flingy_sprite, &format!("{what} sprite"))?,
-        use_counter: r.u8(UNIT_USE_COUNTER),
-        subunit: unit(UNIT_SUBUNIT, "subunit")?,
+        use_counter: r.u8(l.unit_use_counter),
+        subunit: unit(l.unit_subunit, "subunit")?,
         flingy: flingy(rd, r, &what)?,
         movement_state: r.u8(l.movement_state),
         order: r.u8(l.order),
@@ -220,10 +219,10 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
         detection_status: r.u32(l.detection_status),
         invisible_links: (
             unit(l.invisible_links, "previous invisible")?,
-            unit(l.invisible_links + 4, "next invisible")?,
+            unit(l.invisible_links + l.word, "next invisible")?,
         ),
         rally,
-        path: p.paths_slot(r.u32(l.unit_path), &what, lenient)?,
+        path: p.paths_slot(r.word(l.unit_path), &what, lenient)?,
         path_frame: r.u8(l.path_frame),
         pathing_flags: r.u8(l.pathing_flags),
         unk106: r.u8(l.unit_unk106),
@@ -232,7 +231,7 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
         status: status(rd, r, &what)?,
         bullet_spread_seed: r.u16(l.unit_bullet_spread_seed),
         carried_unit_high_bits: r.u16(l.carried_unit_high_bits),
-        ai: match super::ai::unit_ai(p.dump, r.u32(l.unit_ai)) {
+        ai: match super::ai::unit_ai(p.dump, r.word(l.unit_ai)) {
             Ok(a) => a,
             Err(_) if lenient => broodling_core::ai::UnitAi::None,
             Err(e) => return Err(e),

@@ -18,7 +18,7 @@ pub(super) struct Rd<'p, 'a> {
 }
 
 impl Rd<'_, '_> {
-    fn resolve(&self, pool: &Pool<'_>, ptr: u32, what: &str) -> Result<Option<usize>, DumpError> {
+    fn resolve(&self, pool: &Pool<'_>, ptr: u64, what: &str) -> Result<Option<usize>, DumpError> {
         match pool.slot_of(ptr, what) {
             Err(_) if self.lenient => Ok(None),
             r => r,
@@ -27,7 +27,7 @@ impl Rd<'_, '_> {
 
     /// A unit pointer of the record at `offset`, as a slot.
     pub fn unit(&self, r: Record<'_>, offset: u32, what: &str) -> Result<Option<usize>, DumpError> {
-        self.resolve(&self.p.units, r.u32(offset), what)
+        self.resolve(&self.p.units, r.word(offset), what)
     }
 
     pub fn sprite(
@@ -36,7 +36,7 @@ impl Rd<'_, '_> {
         offset: u32,
         what: &str,
     ) -> Result<Option<usize>, DumpError> {
-        self.resolve(&self.p.sprites, r.u32(offset), what)
+        self.resolve(&self.p.sprites, r.word(offset), what)
     }
 
     /// A lone sprite pointer of the record at `offset`, as the slot of that lone sprite's sprite.
@@ -46,11 +46,15 @@ impl Rd<'_, '_> {
         offset: u32,
         what: &str,
     ) -> Result<Option<usize>, DumpError> {
-        let Some(lone) = self.resolve(&self.p.lone, r.u32(offset), what)? else {
+        let Some(lone) = self.resolve(&self.p.lone, r.word(offset), what)? else {
             return Ok(None);
         };
         let record = self.p.lone.record(lone)?;
-        self.resolve(&self.p.sprites, record.u32(self.p.layout.lone_sprite), what)
+        self.resolve(
+            &self.p.sprites,
+            record.word(self.p.layout.lone_sprite),
+            what,
+        )
     }
 
     pub fn order(
@@ -59,14 +63,14 @@ impl Rd<'_, '_> {
         offset: u32,
         what: &str,
     ) -> Result<Option<usize>, DumpError> {
-        self.resolve(&self.p.orders, r.u32(offset), what)
+        self.resolve(&self.p.orders, r.word(offset), what)
     }
 
     /// A point followed by a unit pointer.
     pub fn target(&self, r: Record<'_>, offset: u32, what: &str) -> Result<Target, DumpError> {
         Ok(Target {
             pos: point(r, offset),
-            unit: self.unit(r, offset + 4, what)?,
+            unit: self.unit(r, offset + self.p.layout.target_unit, what)?,
         })
     }
 }
@@ -115,7 +119,7 @@ pub(super) fn worker(rd: Rd<'_, '_>, r: Record<'_>, what: &str) -> Result<Worker
         carried_resources: r.u8(l.worker_carried),
         harvest_target: unit(l.worker_harvest_target, "harvest target")?,
         prev_awaiting: unit(l.worker_awaiting, "previous awaiting")?,
-        next_awaiting: unit(l.worker_awaiting + 4, "next awaiting")?,
+        next_awaiting: unit(l.worker_awaiting + l.word, "next awaiting")?,
     })
 }
 
@@ -163,11 +167,11 @@ pub(super) fn sprite(p: &Pools<'_>, slot: usize, fog: bool) -> Result<SpriteSnap
     let l = p.layout;
     let r = p.sprites.record(slot)?;
     let what = format!("sprite {slot}");
-    let image = |offset, field: &str| p.images.slot_of(r.u32(offset), &format!("{what} {field}"));
+    let image = |offset, field: &str| p.images.slot_of(r.word(offset), &format!("{what} {field}"));
     let (x, y) = p.positions.decode(p.dump, r.raw())?;
     let images = p.images.walk_both(
-        r.u32(l.sprite_first_image),
-        r.u32(l.sprite_last_image),
+        r.word(l.sprite_first_image),
+        r.word(l.sprite_last_image),
         l.image_next,
         l.image_prev,
         &format!("{what} images"),
@@ -186,7 +190,7 @@ pub(super) fn sprite(p: &Pools<'_>, slot: usize, fog: bool) -> Result<SpriteSnap
         main_image: image(l.sprite_main_image, "main image")?,
         images: images.clone(),
         // The last image in the pool: a selection circle at the tail is another pool's.
-        last_image: if p.images.holds(r.u32(l.sprite_last_image)) {
+        last_image: if p.images.holds(r.word(l.sprite_last_image)) {
             image(l.sprite_last_image, "last image")?
         } else {
             images.last().copied()
@@ -207,7 +211,7 @@ pub(super) fn image(p: &Pools<'_>, slot: usize, fog: bool) -> Result<ImageSnap, 
     let l = p.layout;
     let r = p.images.record(slot)?;
     let drawfunc = r.u8(l.image_drawfunc);
-    let param = r.u32(l.image_drawfunc_param);
+    let param = r.word(l.image_drawfunc_param);
     let remap = drawfunc == DRAWFUNC_REMAP;
     let rect = |o: u32| [0, 2, 4, 6].map(|k| r.i16(o + k));
     Ok(ImageSnap {
@@ -215,7 +219,7 @@ pub(super) fn image(p: &Pools<'_>, slot: usize, fog: bool) -> Result<ImageSnap, 
         image_id: r.u16(l.image_id),
         parent: p
             .sprites
-            .slot_of(r.u32(l.image_parent), &format!("image {slot} parent"))?,
+            .slot_of(r.word(l.image_parent), &format!("image {slot} parent"))?,
         flags: r.u16(l.image_flags) & !IMAGE_FLAGS_RENDER,
         drawfunc,
         direction: r.u8(l.image_direction),
@@ -230,7 +234,7 @@ pub(super) fn image(p: &Pools<'_>, slot: usize, fog: bool) -> Result<ImageSnap, 
             wait: r.u8(l.image_iscript_wait),
         },
         drawfunc_param: if remap { 0 } else { param },
-        has_grp: r.u32(l.image_grp) != 0,
+        has_grp: r.word(l.image_grp) != 0,
         draw: r.u32(l.image_draw),
         step_frame: r.u32(l.image_step_frame),
         fog,
@@ -304,6 +308,6 @@ pub(super) fn lone(
         value: r.i32(l.lone_value),
         sprite: p
             .sprites
-            .slot_of(r.u32(l.lone_sprite), &format!("lone sprite {slot} sprite"))?,
+            .slot_of(r.word(l.lone_sprite), &format!("lone sprite {slot} sprite"))?,
     })
 }

@@ -1,9 +1,10 @@
 //! A parsed full-state dump: a `.csv` describing named memory ranges and the `.bin` holding their
 //! bytes back to back (see the "Full-state dump" section of brooddump's `CLAUDE.md`).
 //!
-//! Addresses in a dump are those of the dumped 32-bit process. A range is a window onto them;
-//! pointers inside the bytes are resolved by finding the range that contains them. Range names
-//! may repeat (the `game` object is dumped in pieces), so lookup by name returns every piece.
+//! Addresses in a dump are those of the dumped process, 32-bit or 64-bit ([`Arch`]), held as
+//! `u64`. A range is a window onto them; pointers inside the bytes, a word each, are resolved by
+//! finding the range that contains them. Range names may repeat (the `game` object is dumped in
+//! pieces), so lookup by name returns every piece.
 //!
 //! Every accessor returns an error rather than panicking: the files come from outside.
 
@@ -19,7 +20,7 @@ mod tests;
 pub struct Range {
     index: usize,
     name: String,
-    start: u32,
+    start: u64,
     len: u32,
     bin_offset: usize,
 }
@@ -31,7 +32,7 @@ impl Range {
     }
 
     /// Address of the first byte in the dumped process.
-    pub const fn start(&self) -> u32 {
+    pub const fn start(&self) -> u64 {
         self.start
     }
 
@@ -45,10 +46,9 @@ impl Range {
         self.len == 0
     }
 
-    /// One past the last address. Wider than `u32` because a range may end at the top of the
-    /// address space.
+    /// One past the last address. Parsing rejects a range that would wrap the address space.
     pub const fn end(&self) -> u64 {
-        self.start as u64 + self.len as u64
+        self.start + self.len as u64
     }
 }
 
@@ -59,12 +59,25 @@ pub struct Located<'a> {
     pub offset: u32,
 }
 
-/// The word size of the dumped process, from the `arch` metadata. It picks the record layouts
-/// (`snapshot::layout::Layout::of`).
+/// The word size of the dumped process, from the `arch` metadata. It sets how wide a pointer is
+/// and picks the record layouts (`snapshot::layout::Layout::of`, which has none for
+/// [`Arch::X64`] yet, so nothing decodes a 64-bit dump's records).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Arch {
     /// The 32-bit client: `arch,32`.
     X86,
+    /// The 64-bit client: `arch,64`.
+    X64,
+}
+
+impl Arch {
+    /// Bytes in a pointer.
+    pub const fn word(self) -> u32 {
+        match self {
+            Self::X86 => 4,
+            Self::X64 => 8,
+        }
+    }
 }
 
 /// The leading `key,value,0` metadata every dump carries, parsed.
@@ -72,7 +85,7 @@ pub enum Arch {
 pub struct Meta {
     pub arch: Arch,
     /// Load address of the executable in the dumped process.
-    pub exe_base: u32,
+    pub exe_base: u64,
     /// `Game.frame_count` when the dump was taken.
     pub sim_frame: u32,
     /// Completed `step_objects` calls this game.
@@ -159,6 +172,12 @@ impl Dump {
             meta_lines.push((key.to_string(), value.to_string()));
         }
 
+        let meta = parse_meta(&meta_lines)?;
+        // One past the highest address of the dumped process.
+        let space = match meta.arch {
+            Arch::X86 => Some(1u64 << 32),
+            Arch::X64 => None,
+        };
         let mut ranges = Vec::new();
         let mut bin_offset = 0u64;
         for (i, line) in lines {
@@ -181,15 +200,15 @@ impl Dump {
                 start,
                 len,
             };
-            let start32 = u32::try_from(start).map_err(|_| too_large())?;
             let len32 = u32::try_from(len).map_err(|_| too_large())?;
-            if start + len > 1 << 32 {
+            let end = start.checked_add(len).ok_or_else(too_large)?;
+            if space.is_some_and(|top| end > top) {
                 return Err(too_large());
             }
             ranges.push(Range {
                 index: ranges.len(),
                 name: name.to_string(),
-                start: start32,
+                start,
                 len: len32,
                 bin_offset: usize::try_from(bin_offset).map_err(|_| too_large())?,
             });
@@ -210,7 +229,7 @@ impl Dump {
         by_start.sort_by_key(|&i| ranges[i].start);
         for pair in by_start.windows(2) {
             let (a, b) = (&ranges[pair[0]], &ranges[pair[1]]);
-            if a.end() > u64::from(b.start) {
+            if a.end() > b.start {
                 return Err(DumpError::Overlap {
                     first: a.name.clone(),
                     first_start: a.start,
@@ -220,7 +239,6 @@ impl Dump {
             }
         }
 
-        let meta = parse_meta(&meta_lines)?;
         Ok(Self {
             meta_lines,
             meta,
@@ -333,39 +351,59 @@ impl Dump {
         Ok(u32::from_le_bytes(self.array_at(range, offset)?))
     }
 
+    /// The process's word size.
+    pub const fn arch(&self) -> Arch {
+        self.meta.arch
+    }
+
+    /// Bytes in a pointer of the dumped process.
+    pub const fn word(&self) -> u32 {
+        self.meta.arch.word()
+    }
+
+    /// A pointer-sized little-endian word at `(range, offset)`: 4 bytes on x86, 8 on x64.
+    pub fn word_at(&self, range: &Range, offset: u32) -> Result<u64, DumpError> {
+        Ok(match self.arch() {
+            Arch::X86 => u64::from(self.u32_at(range, offset)?),
+            Arch::X64 => u64::from_le_bytes(self.array_at(range, offset)?),
+        })
+    }
+
     /// The range containing `addr`.
-    fn range_containing(&self, addr: u32) -> Option<&Range> {
+    fn range_containing(&self, addr: u64) -> Option<&Range> {
         let after = self
             .by_start
             .partition_point(|&i| self.ranges[i].start <= addr);
         let range = &self.ranges[*self.by_start.get(after.checked_sub(1)?)?];
-        (u64::from(addr) < range.end()).then_some(range)
+        (addr < range.end()).then_some(range)
     }
 
     /// Resolve a pointer to the range holding it. A null or wild pointer is an error.
-    pub fn resolve(&self, ptr: u32) -> Result<Located<'_>, DumpError> {
+    pub fn resolve(&self, ptr: u64) -> Result<Located<'_>, DumpError> {
         let range = self
             .range_containing(ptr)
             .ok_or(DumpError::PointerOutside(ptr))?;
         Ok(Located {
             range,
-            offset: ptr - range.start,
+            // Below the range's u32 length.
+            offset: (ptr - range.start) as u32,
         })
     }
 
     /// Copy the bytes at `addr..addr + out.len()`, which may span ranges that touch. With
     /// `only` set, every byte must come from a range of that name.
-    fn copy_abs(&self, addr: u32, out: &mut [u8], only: Option<&str>) -> Result<(), DumpError> {
+    fn copy_abs(&self, addr: u64, out: &mut [u8], only: Option<&str>) -> Result<(), DumpError> {
         let len = out.len() as u32;
         let unmapped = || DumpError::Unmapped { addr, len };
         let mut done = 0usize;
         while done < out.len() {
-            let cur = u32::try_from(u64::from(addr) + done as u64).map_err(|_| unmapped())?;
+            let cur = addr.checked_add(done as u64).ok_or_else(unmapped)?;
             let range = self.range_containing(cur).ok_or_else(unmapped)?;
             if only.is_some_and(|name| range.name != name) {
                 return Err(unmapped());
             }
-            let offset = cur - range.start;
+            // Below the range's u32 length.
+            let offset = (cur - range.start) as u32;
             let n = (out.len() - done).min((range.len - offset) as usize);
             out[done..done + n].copy_from_slice(self.read(range, offset, n as u32)?);
             done += n;
@@ -374,7 +412,7 @@ impl Dump {
     }
 
     /// `len` bytes at an absolute address. The bytes may span touching ranges.
-    pub fn read_abs(&self, addr: u32, len: u32) -> Result<Vec<u8>, DumpError> {
+    pub fn read_abs(&self, addr: u64, len: u32) -> Result<Vec<u8>, DumpError> {
         if len as usize > self.data.len() {
             return Err(DumpError::Unmapped { addr, len });
         }
@@ -383,30 +421,38 @@ impl Dump {
         Ok(out)
     }
 
-    fn array_abs<const N: usize>(&self, addr: u32) -> Result<[u8; N], DumpError> {
+    fn array_abs<const N: usize>(&self, addr: u64) -> Result<[u8; N], DumpError> {
         let mut out = [0u8; N];
         self.copy_abs(addr, &mut out, None)?;
         Ok(out)
     }
 
     /// A byte at an absolute address.
-    pub fn u8_abs(&self, addr: u32) -> Result<u8, DumpError> {
+    pub fn u8_abs(&self, addr: u64) -> Result<u8, DumpError> {
         Ok(self.array_abs::<1>(addr)?[0])
     }
 
     /// A little-endian `u16` at an absolute address.
-    pub fn u16_abs(&self, addr: u32) -> Result<u16, DumpError> {
+    pub fn u16_abs(&self, addr: u64) -> Result<u16, DumpError> {
         Ok(u16::from_le_bytes(self.array_abs(addr)?))
     }
 
     /// A little-endian `i16` at an absolute address.
-    pub fn i16_abs(&self, addr: u32) -> Result<i16, DumpError> {
+    pub fn i16_abs(&self, addr: u64) -> Result<i16, DumpError> {
         Ok(i16::from_le_bytes(self.array_abs(addr)?))
     }
 
     /// A little-endian `u32` at an absolute address.
-    pub fn u32_abs(&self, addr: u32) -> Result<u32, DumpError> {
+    pub fn u32_abs(&self, addr: u64) -> Result<u32, DumpError> {
         Ok(u32::from_le_bytes(self.array_abs(addr)?))
+    }
+
+    /// A pointer-sized little-endian word at an absolute address.
+    pub fn word_abs(&self, addr: u64) -> Result<u64, DumpError> {
+        Ok(match self.arch() {
+            Arch::X86 => u64::from(self.u32_abs(addr)?),
+            Arch::X64 => u64::from_le_bytes(self.array_abs(addr)?),
+        })
     }
 
     /// Bytes of an object that was dumped in same-named pieces, addressed by their offset from
@@ -425,7 +471,9 @@ impl Dump {
             offset,
             len,
         };
-        let addr = base.checked_add(offset).ok_or_else(not_in_object)?;
+        let addr = base
+            .checked_add(u64::from(offset))
+            .ok_or_else(not_in_object)?;
         if len as usize > self.data.len() {
             return Err(not_in_object());
         }
@@ -439,6 +487,11 @@ impl Dump {
     pub fn u32_named(&self, name: &str, offset: u32) -> Result<u32, DumpError> {
         let bytes = self.read_named(name, offset, 4)?;
         Ok(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+    }
+
+    /// The first pointer-sized word of the global range `name`: a global pointer.
+    pub fn word_of(&self, name: &str) -> Result<u64, DumpError> {
+        self.word_at(self.only(name)?, 0)
     }
 }
 
@@ -456,10 +509,11 @@ fn parse_meta(lines: &[(String, String)]) -> Result<Meta, DumpError> {
     };
     let arch = match get("arch")? {
         "32" => Arch::X86,
+        "64" => Arch::X64,
         other => return Err(DumpError::UnsupportedArch(other.to_string())),
     };
     let exe_base = get("exe_base")?;
-    let exe_base = u32::from_str_radix(exe_base.trim_start_matches("0x"), 16)
+    let exe_base = u64::from_str_radix(exe_base.trim_start_matches("0x"), 16)
         .map_err(|_| bad("exe_base", exe_base))?;
     let number = |key: &'static str| {
         let v = get(key)?;

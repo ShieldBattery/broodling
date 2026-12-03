@@ -24,6 +24,7 @@ pub mod game;
 mod objects;
 mod x86;
 use crate::dump::Arch;
+use crate::error::DumpError;
 pub use objects::*;
 pub use x86::X86;
 
@@ -35,10 +36,22 @@ pub const IMAGE_FLAGS_RENDER: u16 = 0x1;
 /// of the 32-bit value in [`X86`].
 #[derive(Debug)]
 pub struct Layout {
+    /// Bytes in a pointer, [`Arch::word`]. A pool vector header is three words (`data`, `length`
+    /// and `capacity`, the capacity's top bit a flag); the global pointer arrays (list heads,
+    /// sprite lines, selections, the lurker hit ring's pairs) are a word per entry.
+    pub word: u32,
+    /// The point-then-unit-pointer targets (`move_target`, `order_target`, the rally, a bullet's
+    /// and an order's target): the unit pointer's offset from the point.
+    pub target_unit: u32,
+
     // --- Flingy part, shared by units and bullets (`bw_dat` `Flingy`, 0x4c bytes) ----------------
-    /// `next` on the unit's main list or the bullet's active or free list.
+    /// `prev` on the unit's main list (active, hidden, dying, revealers or free) or the bullet's
+    /// list. Source: `bw_dat` `Flingy` field order.
+    pub flingy_prev: u32,
+    /// `next` on the unit's main list or the bullet's active or free list. `sanity.py` walks it.
     pub flingy_next: u32,
-    /// `sprite` pointer. Verified (see `view.rs`).
+    /// `sprite` pointer, null for a unit slot with no unit (`bw_dat` `get_by_unique_id` tells free
+    /// slots from used ones by it). Verified: `sanity.py` (`unit + 0xc`), and see `view.rs`.
     pub flingy_sprite: u32,
     /// `hitpoints`, i32, 1/256 points. Verified: equals `units.dat` hit points for every unit at
     /// `init` (SCV 15360, CC 384000, minerals 25600000).
@@ -89,6 +102,25 @@ pub struct Layout {
     pub target_direction: u32,
 
     // --- Unit (`bw_dat` `Unit`, 0x150 bytes; asserted offsets 0xc0, 0xd0, 0x100, 0x110, 0x134) ---
+    /// The record's size: also the length of the `units` pool range divided by its capacity in
+    /// every dump.
+    pub unit_size: u32,
+    /// `player`, the byte after the 0x4c-byte `Flingy`. Verified: values 0, 3 and 11 in a real
+    /// dump agree with the players' starting units and neutral map units.
+    pub unit_player: u32,
+    /// `unit_id`, the type id (u16). Verified: a real dump shows 7, 106, 64, 154 and 176 to 178
+    /// (SCV, command center, probe, nexus, minerals).
+    pub unit_id: u32,
+    /// `prev_player_unit` / `next_player_unit`: the owner's list.
+    pub unit_prev_player: u32,
+    pub unit_next_player: u32,
+    /// `subunit`: a turret's base and a base's turret point at each other (`bw_dat`
+    /// `subunit_linked`).
+    pub unit_subunit: u32,
+    /// `minor_unique_index`, the per-slot use counter that forms the tag's high bits
+    /// (`(index + 1) | (minor << 11 or 13)`). Verified: a real dump shows 1 in exactly the slots
+    /// in use at `init`.
+    pub unit_use_counter: u32,
     /// `order`. Verified: 2 (Guard) for idle mobile units, 23 (Nothing) for buildings and
     /// resources, 166 (Critter), 85-87 (harvest) for mining workers.
     pub order: u32,
@@ -537,6 +569,8 @@ pub struct Layout {
     /// Star's two players with triggers have two nodes each, linked `next` at node +0 and `prev`
     /// at +4.
     pub trigger_list_head: u32,
+    /// The list head's `count`, after `first` and `last`.
+    pub trigger_list_count: u32,
     /// A node: `next`, `prev`, then the 0x960-byte trigger.
     pub trigger_node_size: u32,
     /// Trigger: 16 conditions of 20 bytes, 64 actions of 32, execution flags (u32), 27 player bytes
@@ -552,10 +586,12 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// The layout of a dump taken from an `arch` process.
-    pub const fn of(arch: Arch) -> &'static Self {
+    /// The layout of a dump taken from an `arch` process. There is none for [`Arch::X64`] yet,
+    /// so a 64-bit dump's records are never decoded with the 32-bit offsets.
+    pub const fn of(arch: Arch) -> Result<&'static Self, DumpError> {
         match arch {
-            Arch::X86 => &X86,
+            Arch::X86 => Ok(&X86),
+            Arch::X64 => Err(DumpError::NoLayout(arch)),
         }
     }
 }

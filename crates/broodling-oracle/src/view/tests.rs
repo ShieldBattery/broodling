@@ -1,4 +1,5 @@
 use super::*;
+use crate::snapshot::layout::X86;
 use crate::testkit::{Model, csv_and_bin};
 
 #[test]
@@ -70,8 +71,9 @@ fn slot_of_rejects_pointers_that_are_not_record_starts() {
     let v = StateView::new(&d).unwrap();
     assert_eq!(v.slot_of(0, "x").unwrap(), None);
     assert_eq!(v.slot_of(0x2000, "x").unwrap(), Some(0));
-    assert_eq!(v.slot_of(0x2000 + 7 * UNIT_SIZE, "x").unwrap(), Some(7));
-    for bad in [1, 0x1fff, 0x2004, 0x2000 + 8 * UNIT_SIZE, u32::MAX] {
+    let size = u64::from(X86.unit_size);
+    assert_eq!(v.slot_of(0x2000 + 7 * size, "x").unwrap(), Some(7));
+    for bad in [1, 0x1fff, 0x2004, 0x2000 + 8 * size, u64::from(u32::MAX)] {
         assert!(
             matches!(v.slot_of(bad, "x"), Err(DumpError::NotAUnit { .. })),
             "{bad:#x}"
@@ -81,8 +83,8 @@ fn slot_of_rejects_pointers_that_are_not_record_starts() {
 
 #[test]
 fn a_link_pointing_outside_the_pool_is_an_error() {
-    let mut storage = vec![0u8; 2 * UNIT_SIZE as usize];
-    storage[UNIT_NEXT as usize..][..4].copy_from_slice(&0x1234_5678u32.to_le_bytes());
+    let mut storage = vec![0u8; 2 * X86.unit_size as usize];
+    storage[X86.flingy_next as usize..][..4].copy_from_slice(&0x1234_5678u32.to_le_bytes());
     let d = pool_dump([0x2000, 2, 2], storage);
     let v = StateView::new(&d).unwrap();
     assert!(matches!(
@@ -118,7 +120,7 @@ fn pool_dump(header: [u32; 3], storage: Vec<u8>) -> Dump {
 
 #[test]
 fn the_pool_header_is_validated() {
-    let size = UNIT_SIZE as usize;
+    let size = X86.unit_size as usize;
     assert_eq!(
         StateView::new(&pool_dump([0x2000, 2, 2], vec![0; 2 * size]))
             .unwrap()
@@ -149,7 +151,7 @@ fn a_dump_without_the_pool_or_globals_is_an_error() {
     assert!(matches!(StateView::new(&d), Err(DumpError::UnitPool(_))));
 
     // A valid pool but no globals.
-    let d = pool_dump([0x2000, 1, 1], vec![0; UNIT_SIZE as usize]);
+    let d = pool_dump([0x2000, 1, 1], vec![0; X86.unit_size as usize]);
     let v = StateView::new(&d).unwrap();
     assert!(matches!(v.unit_count(), Err(DumpError::NoSuchRange(_))));
     assert!(v.heads().is_err());

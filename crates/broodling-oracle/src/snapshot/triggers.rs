@@ -138,16 +138,16 @@ fn node(l: &Layout, b: &[u8]) -> TriggerNode {
 
 /// Walk one player's circular list: `first` at head +0, nodes linked `next` at +0, back to the
 /// head's own address.
-fn list(d: &Dump, l: &Layout, head_addr: u32, what: &str) -> Result<Vec<TriggerNode>, DumpError> {
+fn list(d: &Dump, l: &Layout, head_addr: u64, what: &str) -> Result<Vec<TriggerNode>, DumpError> {
     let mut out = Vec::new();
-    let mut cur = d.u32_abs(head_addr)?;
+    let mut cur = d.word_abs(head_addr)?;
     while cur != head_addr {
         if cur == 0 || out.len() > 1 << 16 {
             return Err(DumpError::ListCycle { what: what.into() });
         }
         let bytes = d.read_abs(cur, l.trigger_node_size)?;
         out.push(node(l, &bytes));
-        cur = le32(&bytes, 0);
+        cur = d.word_abs(cur)?;
     }
     Ok(out)
 }
@@ -166,8 +166,13 @@ pub(super) fn read(p: &Pools<'_>) -> Result<TriggerState, DumpError> {
     let mut list_counts = [0; TRIGGER_PLAYERS];
     for (i, (nodes, count)) in lists.iter_mut().zip(&mut list_counts).enumerate() {
         let at = i as u32 * l.trigger_list_head;
-        *nodes = list(d, l, heads.start() + at, &format!("player {i} triggers"))?;
-        *count = d.u32_at(heads, at + 8)?;
+        *nodes = list(
+            d,
+            l,
+            heads.start() + u64::from(at),
+            &format!("player {i} triggers"),
+        )?;
+        *count = d.u32_at(heads, at + l.trigger_list_count)?;
     }
     let waits = d.read(d.only("player_trigger_wait_timers")?, 0, 32)?;
     let cache = |name: &str| -> Result<Vec<[u32; 12]>, DumpError> {

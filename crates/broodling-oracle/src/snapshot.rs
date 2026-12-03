@@ -31,7 +31,7 @@ mod validate;
 use crate::dump::Dump;
 use crate::error::DumpError;
 use crate::pool::Pool;
-use crate::view::{PLAYER_LISTS, UNIT_SIZE};
+use crate::view::PLAYER_LISTS;
 pub use ai::{AiSnap, area_table, unit_ai};
 pub use finder::FinderArrays;
 pub use game::{GameTables, Location, PlayerSnap};
@@ -357,7 +357,7 @@ pub struct ImageSnap {
     pub iscript: IscriptState,
     /// The draw function's parameter: a cloak or warp transition's `level | timer << 8`. Reads 0
     /// for a remap image (draw function 9), whose parameter is a pointer ([`ImageLocal`]).
-    pub drawfunc_param: u32,
+    pub drawfunc_param: u64,
     /// Whether the GRP pointer is set (null once freed).
     pub has_grp: bool,
     /// `draw` and `step_frame`. Unverified: zero everywhere.
@@ -377,7 +377,7 @@ pub struct ImageLocal {
     pub screen_position: Point,
     pub grp_bounds: [i16; 4],
     /// A remap image's parameter: the address of its remap table.
-    pub remap_table: u32,
+    pub remap_table: u64,
 }
 
 /// A lone sprite or a fog sprite.
@@ -457,7 +457,7 @@ pub struct FreeMainImage {
     pub position: u32,
     pub drawfunc: u8,
     /// The raw parameter (a remap image's is a pointer).
-    pub drawfunc_param: u32,
+    pub drawfunc_param: u64,
 }
 
 /// Lengths of the free lists of the pools other than units.
@@ -551,10 +551,10 @@ pub(crate) struct Pools<'a> {
 
 impl<'a> Pools<'a> {
     pub fn locate(dump: &'a Dump) -> Result<Self, DumpError> {
-        let l = Layout::of(dump.meta().arch);
+        let l = Layout::of(dump.arch())?;
         Ok(Self {
             dump,
-            units: Pool::locate(dump, "units", UNIT_SIZE)?,
+            units: Pool::locate(dump, "units", l.unit_size)?,
             sprites: Pool::locate(dump, "sprites", l.sprite_size)?,
             images: Pool::locate(dump, "images", l.image_size)?,
             orders: Pool::locate(dump, "orders", l.order_size)?,
@@ -570,7 +570,7 @@ impl<'a> Pools<'a> {
     /// The path slot a unit's path pointer names; leniently `None` for one that names no slot.
     pub fn paths_slot(
         &self,
-        ptr: u32,
+        ptr: u64,
         what: &str,
         lenient: bool,
     ) -> Result<Option<usize>, DumpError> {
@@ -578,8 +578,9 @@ impl<'a> Pools<'a> {
             return Ok(None);
         }
         let delta = ptr.wrapping_sub(self.paths.start());
-        let slot = (delta / PATH_SIZE) as usize;
-        if delta.is_multiple_of(PATH_SIZE) && slot < PATH_COUNT {
+        let size = u64::from(PATH_SIZE);
+        let slot = usize::try_from(delta / size).unwrap_or(usize::MAX);
+        if delta.is_multiple_of(size) && slot < PATH_COUNT {
             Ok(Some(slot))
         } else if lenient {
             Ok(None)

@@ -34,7 +34,7 @@ pub(super) fn read(p: &Pools<'_>) -> Result<PathPool, DumpError> {
     let d = p.dump;
     let bytes = d.read(p.paths, 0, l::PATH_SIZE * l::PATH_COUNT as u32)?;
     let records: Vec<[u8; 0x80]> = bytes.as_chunks::<0x80>().0.to_vec();
-    let first_free = p.paths_slot(d.u32_named("first_free_path", 0)?, "first_free_path", false)?;
+    let first_free = p.paths_slot(d.word_of("first_free_path")?, "first_free_path", false)?;
     let mut free = Vec::new();
     let mut cur = first_free;
     while let Some(slot) = cur {

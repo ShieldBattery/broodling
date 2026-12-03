@@ -31,8 +31,9 @@ fn unit_lists(view: &StateView<'_>) -> Result<UnitLists, DumpError> {
 fn sprite_lines(p: &Pools<'_>) -> Result<Vec<SpriteLine>, DumpError> {
     let heads = p.dump.only("sprite_hlines")?;
     let mut lines = Vec::new();
-    for row in 0..heads.len() / 4 {
-        let head = p.dump.u32_at(heads, row * 4)?;
+    let word = p.layout.word;
+    for row in 0..heads.len() / word {
+        let head = p.dump.word_at(heads, row * word)?;
         let sprites = p
             .sprites
             .walk(head, p.layout.sprite_next, &format!("sprite line {row}"))?;
@@ -210,7 +211,7 @@ fn free_main_images(
             slot,
             position: u32::try_from(i + 1).unwrap_or(u32::MAX),
             drawfunc: r.u8(l.image_drawfunc),
-            drawfunc_param: r.u32(l.image_drawfunc_param),
+            drawfunc_param: r.word(l.image_drawfunc_param),
         });
     }
     Ok(out)

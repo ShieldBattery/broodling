@@ -100,7 +100,8 @@ fn absolute_reads_outside_the_ranges_are_errors() {
         );
     }
     // The top of the address space does not wrap around.
-    assert!(d.u32_abs(u32::MAX - 1).is_err());
+    assert!(d.u32_abs(u64::from(u32::MAX) - 1).is_err());
+    assert!(d.u32_abs(u64::MAX - 1).is_err());
     // An absurd length is refused before allocating.
     assert!(d.read_abs(0x1000, u32::MAX).is_err());
 }
@@ -119,7 +120,15 @@ fn pointers_resolve_to_range_and_offset() {
 #[test]
 fn a_pointer_outside_every_range_is_an_error() {
     let d = sample();
-    for p in [0, 0xfff, 0x1014, 0x2004, 0x1800, u32::MAX] {
+    for p in [
+        0,
+        0xfff,
+        0x1014,
+        0x2004,
+        0x1800,
+        u64::from(u32::MAX),
+        u64::MAX,
+    ] {
         assert!(
             matches!(d.resolve(p), Err(DumpError::PointerOutside(q)) if q == p),
             "{p:#x}"
@@ -262,7 +271,7 @@ fn ranges_beyond_32_bits_are_errors() {
     // A range ending exactly at the top of the address space is fine.
     let csv = format!("{HEAD}a,ffffffff,1\n");
     let d = Dump::parse(&csv, vec![7]).unwrap();
-    assert_eq!(d.u8_abs(u32::MAX).unwrap(), 7);
+    assert_eq!(d.u8_abs(u64::from(u32::MAX)).unwrap(), 7);
 }
 
 #[test]
@@ -293,15 +302,15 @@ fn missing_header_and_bad_metadata_are_errors() {
 }
 
 #[test]
-fn sixty_four_bit_dumps_and_bad_numbers_are_refused() {
+fn other_word_sizes_and_bad_numbers_are_refused() {
     let with = |arch: &str, frame: &str, base: &str| {
         format!(
             "exe_base,{base},0\narch,{arch},0\nsim_frame,{frame},0\nboundary,init,0\nstep_index,0,0\nbuild,1,0\nname,start,len\n"
         )
     };
     assert!(matches!(
-        parse_err(&with("64", "0", "fc0000"), vec![]),
-        DumpError::UnsupportedArch(a) if a == "64"
+        parse_err(&with("16", "0", "fc0000"), vec![]),
+        DumpError::UnsupportedArch(a) if a == "16"
     ));
     assert!(matches!(
         parse_err(&with("32", "x", "fc0000"), vec![]),
@@ -339,4 +348,45 @@ fn load_reads_a_csv_bin_pair_from_a_stem_with_dots() {
     let d = Dump::load(&dir.join("state.v1")).unwrap();
     assert_eq!(d.u32_abs(0x10).unwrap(), 0x0403_0201);
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_64_bit_dump_has_wide_addresses_and_words() {
+    let meta = [
+        ("exe_base", "7ff6b9ba0000"),
+        ("arch", "64"),
+        ("sim_frame", "0"),
+        ("boundary", "init"),
+        ("step_index", "0"),
+        ("build", "13515"),
+    ];
+    let words: Vec<u8> = [0x20b_8605_0010u64, 7]
+        .iter()
+        .flat_map(|w| w.to_le_bytes())
+        .collect();
+    let ranges = [
+        ("ptrs", 0x7ff6_baa1_8000u64, words),
+        ("game", 0x20b_8605_0010, vec![1, 2, 3, 4, 5, 6, 7, 8]),
+    ];
+    let (csv, bin) = csv_and_bin(&meta, &ranges);
+    let d = Dump::parse(&csv, bin).unwrap();
+    assert_eq!((d.arch(), d.word()), (Arch::X64, 8));
+    assert_eq!(d.meta().exe_base, 0x7ff6_b9ba_0000);
+    let ptrs = d.only("ptrs").unwrap();
+    let target = d.word_at(ptrs, 0).unwrap();
+    assert_eq!(target, 0x20b_8605_0010);
+    assert_eq!(d.word_abs(0x7ff6_baa1_8008).unwrap(), 7);
+    assert_eq!(d.word_of("ptrs").unwrap(), target);
+    let hit = d.resolve(target + 5).unwrap();
+    assert_eq!((hit.range.name(), hit.offset), ("game", 5));
+    assert_eq!(d.u32_named("game", 4).unwrap(), 0x0807_0605);
+    // A range may not wrap the 64-bit address space.
+    let csv = format!(
+        "{}a,ffffffffffffffff,2\n",
+        csv_and_bin(&meta, &[] as &[(&str, u64, Vec<u8>)]).0
+    );
+    assert!(matches!(
+        parse_err(&csv, vec![0; 2]),
+        DumpError::RangeTooLarge { .. }
+    ));
 }

@@ -331,7 +331,7 @@ fn a_directory_is_loaded_skipping_static_dumps_and_reporting_bad_ones() {
     let m = Model::fresh(10, 4);
     for s in [0u32, 1, 2] {
         let d = at_step(m.clone(), s).build();
-        let ranges: Vec<(&str, u32, Vec<u8>)> = d
+        let ranges: Vec<(&str, u64, Vec<u8>)> = d
             .ranges()
             .iter()
             .map(|r| (r.name(), r.start(), d.bytes(r).unwrap().to_vec()))

@@ -259,6 +259,7 @@ fn read_mem(dump: &Dump, addr: u32, bytes: u8) -> Result<u32, DumpError> {
         let mask = u32::MAX >> (32 - 8 * u32::from(bytes));
         return Ok(v & mask);
     }
+    let addr = u64::from(addr);
     match bytes {
         1 => dump.u8_abs(addr).map(u32::from),
         2 => dump.u16_abs(addr).map(u32::from),

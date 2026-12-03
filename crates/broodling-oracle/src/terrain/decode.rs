@@ -133,14 +133,17 @@ impl GameTerrain {
         if region_count > 5000 {
             return Err(bad(format!("region count {region_count}")));
         }
-        let split_end = stat.u32_at(p, SPLIT_END)?;
-        let split_offset = split_end.wrapping_sub(p.start()).wrapping_sub(SPLITS);
-        if split_offset % 6 != 0 || split_offset / 6 > SPLIT_CAPACITY {
+        let split_end = stat.word_at(p, SPLIT_END)?;
+        let split_offset = split_end
+            .wrapping_sub(p.start())
+            .wrapping_sub(u64::from(SPLITS));
+        if split_offset % 6 != 0 || split_offset / 6 > u64::from(SPLIT_CAPACITY) {
             return Err(bad(format!(
                 "split end pointer {split_end:#x} is not an entry boundary"
             )));
         }
-        let split_count = split_offset / 6;
+        // At most `SPLIT_CAPACITY`.
+        let split_count = (split_offset / 6) as u32;
 
         let mut tile_regions = Vec::with_capacity(n);
         let mut stray_tile_entries = 0;
@@ -175,7 +178,7 @@ impl GameTerrain {
         let mut contour_capacity = [0u16; 4];
         for (side, list) in contours.iter_mut().enumerate() {
             let s = side as u32;
-            let ptr = stat.u32_at(d, 4 * s)?;
+            let ptr = stat.word_at(d, stat.word() * s)?;
             let count = stat.u16_at(d, DYNAMIC_COUNTS + 2 * s)?;
             contour_capacity[side] = stat.u16_at(d, DYNAMIC_COUNTS + 8 + 2 * s)?;
             let bytes = stat.read_abs(ptr, u32::from(count) * 8)?;
@@ -212,7 +215,7 @@ impl GameTerrain {
 fn decode_region(stat: &Dump, p: &crate::Range, i: u32) -> Result<GameRegion, DumpError> {
     let o = REGIONS + REGION_SIZE * i;
     let count = stat.u8_at(p, o + 7)?;
-    let ptr = stat.u32_at(p, o + 0xc)?;
+    let ptr = stat.word_at(p, o + 0xc)?;
     let neighbours = if count == 0 {
         Vec::new()
     } else {

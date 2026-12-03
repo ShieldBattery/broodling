@@ -19,7 +19,9 @@ pub enum DumpError {
     BadRangeRow { line: usize, text: String },
     #[error("csv line {line}: bad hex number {text:?}")]
     BadHex { line: usize, text: String },
-    #[error("csv line {line}: range {name} at {start:#x}+{len:#x} does not fit a 32-bit address")]
+    #[error(
+        "csv line {line}: range {name} at {start:#x}+{len:#x} is over 4 GiB or past the address space"
+    )]
     RangeTooLarge {
         line: usize,
         name: String,
@@ -30,16 +32,18 @@ pub enum DumpError {
     MissingMeta(&'static str),
     #[error("metadata {key:?} has a bad value {value:?}")]
     BadMeta { key: &'static str, value: String },
-    #[error("dump is for a {0}-bit game; only 32-bit dumps are supported")]
+    #[error("dump is for a {0}-bit game; dumps are 32-bit or 64-bit")]
     UnsupportedArch(String),
+    #[error("no record layout for {0:?} dumps yet")]
+    NoLayout(crate::dump::Arch),
     #[error("the ranges add up to {expected} bytes but the bin file holds {actual}")]
     SizeMismatch { expected: u64, actual: u64 },
     #[error("ranges {first} ({first_start:#x}) and {second} ({second_start:#x}) overlap")]
     Overlap {
         first: String,
-        first_start: u32,
+        first_start: u64,
         second: String,
-        second_start: u32,
+        second_start: u64,
     },
     #[error("no range named {0:?}")]
     NoSuchRange(String),
@@ -55,15 +59,15 @@ pub enum DumpError {
         range_len: u32,
     },
     #[error("address {addr:#x}+{len} is not covered by the dumped ranges")]
-    Unmapped { addr: u32, len: u32 },
+    Unmapped { addr: u64, len: u32 },
     #[error("read at offset {offset:#x}+{len} is not inside the pieces of object {name:?}")]
     NotInObject { name: String, offset: u32, len: u32 },
     #[error("pointer {0:#x} is outside every dumped range")]
-    PointerOutside(u32),
+    PointerOutside(u64),
     #[error("unit pool: {0}")]
     UnitPool(String),
     #[error("{what}: pointer {ptr:#x} is not the start of a unit slot")]
-    NotAUnit { what: String, ptr: u32 },
+    NotAUnit { what: String, ptr: u64 },
     #[error("{what}: list does not terminate (cycle or longer than the pool)")]
     ListCycle { what: String },
     #[error("{pool} pool: {msg}")]
@@ -72,7 +76,7 @@ pub enum DumpError {
     NotInPool {
         pool: &'static str,
         what: String,
-        ptr: u32,
+        ptr: u64,
     },
     #[error("sprite position decoding: {0}")]
     SpritePosition(String),

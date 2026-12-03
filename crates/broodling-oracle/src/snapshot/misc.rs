@@ -93,6 +93,11 @@ fn word(p: &Pools<'_>, name: &str) -> Result<u32, DumpError> {
     p.dump.u32_at(p.dump.only(name)?, 0)
 }
 
+/// A global pointer.
+fn ptr(p: &Pools<'_>, name: &str) -> Result<u64, DumpError> {
+    p.dump.word_of(name)
+}
+
 /// Walk a unit list through the snapshot's decoded links.
 fn walk(
     p: &Pools<'_>,
@@ -101,7 +106,7 @@ fn walk(
     next: impl Fn(&UnitSnap) -> Option<usize>,
 ) -> Result<Vec<usize>, DumpError> {
     let mut out = Vec::new();
-    let mut cur = p.units.slot_of(word(p, head)?, head)?;
+    let mut cur = p.units.slot_of(ptr(p, head)?, head)?;
     while let Some(slot) = cur {
         let unit = units
             .binary_search_by_key(&slot, |u| u.slot)
@@ -148,30 +153,24 @@ fn resource_areas(p: &Pools<'_>) -> Result<ResourceAreas, DumpError> {
 
 pub(super) fn read(p: &Pools<'_>, units: &[UnitSnap]) -> Result<MiscState, DumpError> {
     let d = p.dump;
-    let hits = d.read(
-        d.only("lurker_hits")?,
-        0,
-        (l::LURKER_ROWS * l::LURKER_ROW_PAIRS * 8) as u32,
-    )?;
-    let unit_ptr = |at: usize| {
-        let ptr = u32::from_le_bytes([hits[at], hits[at + 1], hits[at + 2], hits[at + 3]]);
-        p.units.slot_of(ptr, "lurker hit")
-    };
+    let hits = d.only("lurker_hits")?;
+    let w = p.layout.word;
+    let unit_ptr = |at: u32| p.units.slot_of(d.word_at(hits, at)?, "lurker hit");
     let mut lurker_hits = Vec::with_capacity(l::LURKER_ROWS);
     for row in 0..l::LURKER_ROWS {
         let mut pairs = [LurkerHit::default(); l::LURKER_ROW_PAIRS];
         for (i, pair) in pairs.iter_mut().enumerate() {
-            let at = (row * l::LURKER_ROW_PAIRS + i) * 8;
+            let at = (row * l::LURKER_ROW_PAIRS + i) as u32 * 2 * w;
             *pair = LurkerHit {
                 lurker: unit_ptr(at)?,
-                target: unit_ptr(at + 4)?,
+                target: unit_ptr(at + w)?,
             };
         }
         lurker_hits.push(pairs);
     }
-    let unit_global = |name: &str| p.units.slot_of(word(p, name)?, name);
+    let unit_global = |name: &str| p.units.slot_of(ptr(p, name)?, name);
     let iscript_context = if d.named("active_iscript_unit").next().is_some() {
-        let flingy_ptr = word(p, "active_iscript_flingy")?;
+        let flingy_ptr = ptr(p, "active_iscript_flingy")?;
         let flingy = match p.units.slot_of(flingy_ptr, "active_iscript_flingy") {
             Ok(Some(u)) => FlingyContext::Unit(u),
             Ok(None) => FlingyContext::None,
@@ -185,7 +184,7 @@ pub(super) fn read(p: &Pools<'_>, units: &[UnitSnap]) -> Result<MiscState, DumpE
             flingy,
             bullet: p
                 .bullets
-                .slot_of(word(p, "active_iscript_bullet")?, "active_iscript_bullet")?,
+                .slot_of(ptr(p, "active_iscript_bullet")?, "active_iscript_bullet")?,
         })
     } else {
         None

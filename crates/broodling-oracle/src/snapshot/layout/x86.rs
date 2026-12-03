@@ -12,7 +12,10 @@ const TRIGGER_FLAGS: u32 = TRIGGER_ACTIONS + 64 * TRIGGER_ACTION_SIZE;
 
 /// The 32-bit client's layout (`arch,32`).
 pub const X86: Layout = Layout {
+    word: 4,
+    target_unit: 4,
     // --- Flingy ---
+    flingy_prev: 0x00,
     flingy_next: 0x04,
     flingy_sprite: 0x0c,
     hp: 0x08,
@@ -38,6 +41,13 @@ pub const X86: Layout = Layout {
     target_direction: 0x4b,
 
     // --- Unit ---
+    unit_size: 0x150,
+    unit_player: 0x4c,
+    unit_id: 0x64,
+    unit_prev_player: 0x68,
+    unit_next_player: 0x6c,
+    unit_subunit: 0x70,
+    unit_use_counter: 0xa5,
     order: 0x4d,
     order_state: 0x4e,
     order_signal: 0x4f,
@@ -246,6 +256,7 @@ pub const X86: Layout = Layout {
 
     // --- Triggers ---
     trigger_list_head: 12,
+    trigger_list_count: 8,
     trigger_node_size: 0x968,
     trigger_conditions: TRIGGER_CONDITIONS,
     trigger_actions: TRIGGER_CONDITIONS + 16 * TRIGGER_CONDITION_SIZE,
@@ -311,6 +322,6 @@ mod tests {
             assert!(end > start, "{what}");
             at = end;
         }
-        assert_eq!(at, crate::view::UNIT_SIZE);
+        assert_eq!(at, X86.unit_size);
     }
 }

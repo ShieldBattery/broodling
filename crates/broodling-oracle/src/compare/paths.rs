@@ -9,7 +9,6 @@ use crate::dump::Dump;
 use crate::error::DumpError;
 use crate::pool::Pool;
 use crate::snapshot::{Snapshot, layout::Layout};
-use crate::view::UNIT_SIZE;
 use broodling_core::Game;
 use broodling_core::list::Slot;
 use broodling_core::path::{PathRecord, record::POOL_SIZE};
@@ -26,7 +25,8 @@ pub fn compare(
 ) -> Result<(), DumpError> {
     let range = dump.only("path_array")?;
     let bytes = dump.read(range, 0, POOL_SIZE as u32 * RECORD)?;
-    let slot_of = |ptr: u32| (ptr != 0).then(|| ((ptr - range.start()) / RECORD) as usize);
+    let slot_of =
+        |ptr: u64| (ptr != 0).then(|| ((ptr - range.start()) / u64::from(RECORD)) as usize);
     let pool = game.path_pool();
     for (i, theirs) in bytes.as_chunks::<0x80>().0.iter().enumerate() {
         let ours = pool.records()[i].to_bytes();
@@ -38,15 +38,15 @@ pub fn compare(
             ours.to_vec(),
         );
     }
-    let head = dump.u32_named("first_free_path", 0)?;
+    let head = dump.word_of("first_free_path")?;
     c.check(
         "path.free head",
         "pool",
         slot_of(head),
         pool.first_free().map(|p| p.index()),
     );
-    let l = Layout::of(dump.meta().arch);
-    let units = Pool::locate(dump, "units", UNIT_SIZE)?;
+    let l = Layout::of(dump.arch())?;
+    let units = Pool::locate(dump, "units", l.unit_size)?;
     for real in &snap.units {
         let rec = units.record(real.slot)?;
         let at = format!("unit {} (type {:#x})", real.slot, real.unit_id);
@@ -54,7 +54,7 @@ pub fn compare(
         c.check(
             "unit.path",
             &at,
-            slot_of(rec.u32(l.unit_path)),
+            slot_of(rec.word(l.unit_path)),
             ours.path.map(|p| p.index()),
         );
         let theirs = [0, 2, 4, 6].map(|k| rec.i16(l.unit_clearance + k));

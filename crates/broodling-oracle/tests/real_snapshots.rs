@@ -4,9 +4,8 @@
 //! are in `assets/oracle`; skipped otherwise.
 
 use broodling_oracle::pool::Pool;
-use broodling_oracle::snapshot::layout::Layout;
+use broodling_oracle::snapshot::layout::{Layout, X86};
 use broodling_oracle::snapshot::{Snapshot, UnitSnap};
-use broodling_oracle::view::{UNIT_SIZE, UNIT_USE_COUNTER};
 use broodling_oracle::witness::load_state_dumps;
 use broodling_oracle::{Dump, DumpError};
 use broodling_rules::generated::{flingy, sprites, units};
@@ -203,13 +202,16 @@ fn check_init_units(s: &Snapshot, out: &mut Problems) {
 }
 
 fn check_sprites(s: &Snapshot, dump: &Dump, out: &mut Problems) -> Result<(), DumpError> {
-    let l = Layout::of(dump.meta().arch);
+    let l = Layout::of(dump.arch())?;
     let sprites = Pool::locate(dump, "sprites", l.sprite_size)?;
     let images = Pool::locate(dump, "images", l.image_size)?;
     let ends = dump.only("sprite_hlines_end")?;
     let mut on_lines = BTreeSet::new();
     for line in &s.sprite_lines {
-        let end = sprites.slot_of(dump.u32_at(ends, u32::from(line.row) * 4)?, "line end")?;
+        let end = sprites.slot_of(
+            dump.word_at(ends, u32::from(line.row) * l.word)?,
+            "line end",
+        )?;
         if end != line.sprites.last().copied() {
             out.push(format!("line {} ends at {end:?}", line.row));
         }
@@ -230,7 +232,7 @@ fn check_sprites(s: &Snapshot, dump: &Dump, out: &mut Problems) -> Result<(), Du
     }
     let mut header_of = BTreeMap::new();
     for sp in &s.sprites {
-        let last = images.slot_of(sprites.record(sp.slot)?.u32(l.sprite_last_image), "last")?;
+        let last = images.slot_of(sprites.record(sp.slot)?.word(l.sprite_last_image), "last")?;
         if usize::from(sp.index) != sp.slot
             || last != sp.images.last().copied()
             || !sp.main_image.is_some_and(|m| sp.images.contains(&m))
@@ -271,8 +273,8 @@ fn check_sprites(s: &Snapshot, dump: &Dump, out: &mut Problems) -> Result<(), Du
 }
 
 fn check_rest(s: &Snapshot, dump: &Dump, out: &mut Problems) -> Result<(), DumpError> {
-    let l = Layout::of(dump.meta().arch);
-    let units = Pool::locate(dump, "units", UNIT_SIZE)?;
+    let l = Layout::of(dump.arch())?;
+    let units = Pool::locate(dump, "units", l.unit_size)?;
     let orders = Pool::locate(dump, "orders", l.order_size)?;
     let queued: usize = s.units.iter().map(|u| u.order_queue.len()).sum();
     if queued != s.orders.len()
@@ -285,10 +287,7 @@ fn check_rest(s: &Snapshot, dump: &Dump, out: &mut Problems) -> Result<(), DumpE
         ));
     }
     for u in &s.units {
-        let end = orders.slot_of(
-            units.record(u.slot)?.u32(l.order_queue_begin + 4),
-            "queue end",
-        )?;
+        let end = orders.slot_of(units.record(u.slot)?.word(l.order_queue_end), "queue end")?;
         if end != u.order_queue.last().copied() {
             out.push(format!("unit {}: queue ends at {end:?}", u.slot));
         }
@@ -474,7 +473,7 @@ fn a_wrapped_use_counter_still_decodes_as_a_used_slot() {
     let pool = unit_pool_offset(&csv).expect("the unit pool");
     let mut wrapped = bin;
     for slot in [freed.slot, live.slot] {
-        wrapped[pool + slot * UNIT_SIZE as usize + UNIT_USE_COUNTER as usize] = 0;
+        wrapped[pool + slot * X86.unit_size as usize + X86.unit_use_counter as usize] = 0;
     }
     let after = Snapshot::read(&Dump::parse(&csv, wrapped).expect("dump")).expect("decodes");
     let f = after

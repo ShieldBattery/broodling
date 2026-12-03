@@ -70,13 +70,14 @@ fn dcreep(d: &Dump, l: &Layout) -> Result<DcreepState, DumpError> {
     let entry = |slot: usize| -> Result<&[u8], DumpError> {
         d.read(pool, slot as u32 * l.dcreep_size, l.dcreep_size)
     };
-    let slot_of = |ptr: u32, what: &str| -> Result<Option<usize>, DumpError> {
+    let slot_of = |ptr: u64, what: &str| -> Result<Option<usize>, DumpError> {
         if ptr == 0 {
             return Ok(None);
         }
+        let size = u64::from(l.dcreep_size);
         let delta = ptr.wrapping_sub(pool.start());
-        let slot = (delta / l.dcreep_size) as usize;
-        if !delta.is_multiple_of(l.dcreep_size) || slot >= DCREEP_COUNT {
+        let slot = usize::try_from(delta / size).unwrap_or(usize::MAX);
+        if !delta.is_multiple_of(size) || slot >= DCREEP_COUNT {
             return Err(DumpError::NotInPool {
                 pool: "dcreep_state_pool",
                 what: what.into(),
@@ -85,7 +86,7 @@ fn dcreep(d: &Dump, l: &Layout) -> Result<DcreepState, DumpError> {
         }
         Ok(Some(slot))
     };
-    let walk = |head: u32, what: &str| -> Result<Vec<usize>, DumpError> {
+    let walk = |head: u64, what: &str| -> Result<Vec<usize>, DumpError> {
         let mut out = Vec::new();
         let mut cur = slot_of(head, what)?;
         while let Some(slot) = cur {
@@ -93,12 +94,8 @@ fn dcreep(d: &Dump, l: &Layout) -> Result<DcreepState, DumpError> {
                 return Err(DumpError::ListCycle { what: what.into() });
             }
             out.push(slot);
-            let e = entry(slot)?;
-            let next = l.dcreep_list_next as usize;
-            cur = slot_of(
-                u32::from_le_bytes([e[next], e[next + 1], e[next + 2], e[next + 3]]),
-                what,
-            )?;
+            let next = slot as u32 * l.dcreep_size + l.dcreep_list_next;
+            cur = slot_of(d.word_at(pool, next)?, what)?;
         }
         Ok(out)
     };
@@ -107,7 +104,7 @@ fn dcreep(d: &Dump, l: &Layout) -> Result<DcreepState, DumpError> {
     let mut lists: [Vec<DcreepEntry>; 9] = Default::default();
     for (i, list) in lists.iter_mut().enumerate() {
         let what = format!("dcreep list {i}");
-        for slot in walk(d.u32_at(heads, 4 * i as u32)?, &what)? {
+        for slot in walk(d.word_at(heads, l.word * i as u32)?, &what)? {
             let e = entry(slot)?;
             let tile = l.dcreep_tile as usize;
             list.push(DcreepEntry {
@@ -126,7 +123,7 @@ fn dcreep(d: &Dump, l: &Layout) -> Result<DcreepState, DumpError> {
         lists,
         sizes: std::array::from_fn(|i| all[i]),
         free_count: all[9],
-        free_walked: walk(d.u32_at(heads, 36)?, "dcreep free list")?.len(),
+        free_walked: walk(d.word_at(heads, 9 * l.word)?, "dcreep free list")?.len(),
         next_update: d.u32_at(d.only("dcreep_next_update")?, 0)? as i32,
         unit_next_update: d.u32_at(d.only("dcreep_unit_next_update")?, 0)? as i32,
     })

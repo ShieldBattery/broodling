@@ -2,6 +2,7 @@
 
 use super::Comparison;
 use crate::snapshot::Snapshot;
+use crate::snapshot::layout::Layout;
 use crate::{Dump, DumpError};
 use broodling_core::Game;
 use broodling_core::creep::tile_has_creep;
@@ -38,6 +39,7 @@ impl DumpReceding {
         if dump.named("dcreep_list_begin").next().is_none() {
             return Ok(None);
         }
+        let l = Layout::of(dump.arch())?;
         let heads = dump.only("dcreep_list_begin")?;
         let sizes = dump.only("dcreep_list_size")?;
         let mut r = Self {
@@ -49,12 +51,12 @@ impl DumpReceding {
         for n in 0..9 {
             r.sizes[n] = dump.u16_at(sizes, 2 * n as u32)?;
             let mut list = Vec::new();
-            let mut e = dump.u32_at(heads, 4 * n as u32)?;
+            let mut e = dump.word_at(heads, l.word * n as u32)?;
             // A list longer than the pool would be a broken dump.
             while e != 0 && list.len() <= 1024 {
-                let tile = dump.read_abs(e + 0x10, 2)?;
+                let tile = dump.read_abs(e + u64::from(l.dcreep_tile), 2)?;
                 list.push((tile[0], tile[1]));
-                e = u32::from_le_bytes(dump.read_abs(e, 4)?.try_into().expect("four bytes"));
+                e = dump.word_abs(e + u64::from(l.dcreep_list_next))?;
             }
             r.lists.push(list);
         }

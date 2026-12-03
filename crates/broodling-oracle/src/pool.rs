@@ -1,6 +1,6 @@
 //! A fixed pool of game objects (sprites, images, orders, bullets, ...) as the dump holds it: a
-//! 12-byte vector header (`data`, `length`, `capacity`, the last with its top bit used as a flag)
-//! and the storage it points at, both in ranges of the pool's name.
+//! three-word vector header (`data`, `length`, `capacity`, the last with its top bit used as a
+//! flag) and the storage it points at, both in ranges of the pool's name.
 //!
 //! Pointers into the pool become slot indices; a non-null pointer that is not the start of a slot
 //! is an error, since the game never stores one.
@@ -18,21 +18,62 @@ pub struct Pool<'a> {
     capacity: usize,
 }
 
-/// One record's bytes. Offsets are the layout constants, all below the stride, so the reads
-/// cannot run past the slice.
+/// A pool vector header: the one range of a pool's name that is three words long, and what it
+/// holds. The storage pointer is not checked here.
 #[derive(Clone, Copy, Debug)]
-pub struct Record<'a>(&'a [u8]);
+pub struct VectorHeader<'a> {
+    pub range: &'a Range,
+    pub data: u64,
+    pub length: u64,
+    /// With the flag bit (the word's top bit) cleared.
+    pub capacity: u64,
+}
+
+impl<'a> VectorHeader<'a> {
+    /// The header of the vector called `name`; `err` makes the error when there is no single
+    /// one.
+    pub fn find(
+        dump: &'a Dump,
+        name: &'a str,
+        err: impl Fn(String) -> DumpError,
+    ) -> Result<Self, DumpError> {
+        let word = dump.word();
+        let mut headers = dump.named(name).filter(|r| r.len() == 3 * word);
+        let range = headers
+            .next()
+            .ok_or_else(|| err(format!("no {}-byte vector header", 3 * word)))?;
+        if headers.next().is_some() {
+            return Err(err(format!("more than one {}-byte range", 3 * word)));
+        }
+        let at = |i: u32| dump.word_at(range, i * word);
+        let flag = 1u64 << (8 * word - 1);
+        Ok(Self {
+            range,
+            data: at(0)?,
+            length: at(1)?,
+            capacity: at(2)? & !flag,
+        })
+    }
+}
+
+/// One record's bytes and the dump's word size. Offsets are the layout's, all below the stride,
+/// so the reads cannot run past the slice.
+#[derive(Clone, Copy, Debug)]
+pub struct Record<'a> {
+    bytes: &'a [u8],
+    word: u32,
+}
 
 impl<'a> Record<'a> {
     fn bytes<const N: usize>(self, offset: u32) -> [u8; N] {
         let at = offset as usize;
         let mut out = [0u8; N];
-        out.copy_from_slice(&self.0[at..at + N]);
+        out.copy_from_slice(&self.bytes[at..at + N]);
         out
     }
 
     pub fn u8(self, offset: u32) -> u8 {
-        self.0[offset as usize]
+        self.bytes[offset as usize]
     }
 
     pub fn i8(self, offset: u32) -> i8 {
@@ -55,27 +96,28 @@ impl<'a> Record<'a> {
         i32::from_le_bytes(self.bytes(offset))
     }
 
+    /// A pointer-sized word: 4 bytes on x86, 8 on x64.
+    pub fn word(self, offset: u32) -> u64 {
+        match self.word {
+            4 => u64::from(self.u32(offset)),
+            _ => u64::from_le_bytes(self.bytes(offset)),
+        }
+    }
+
     /// The whole record.
     pub const fn raw(self) -> &'a [u8] {
-        self.0
+        self.bytes
     }
 }
 
 impl<'a> Pool<'a> {
-    /// Find the pool called `name` whose records are `stride` bytes: the one 12-byte range of
+    /// Find the pool called `name` whose records are `stride` bytes: the one three-word range of
     /// that name is the header, and its data pointer must be the start of another range of that
     /// name exactly `capacity` records long.
     pub fn locate(dump: &'a Dump, name: &'static str, stride: u32) -> Result<Self, DumpError> {
         let err = |msg: String| DumpError::Pool { pool: name, msg };
-        let mut headers = dump.named(name).filter(|r| r.len() == 12);
-        let header = headers
-            .next()
-            .ok_or_else(|| err("no 12-byte vector header".into()))?;
-        if headers.next().is_some() {
-            return Err(err("more than one 12-byte range".into()));
-        }
-        let data_ptr = dump.u32_at(header, 0)?;
-        let capacity = dump.u32_at(header, 8)? & 0x7fff_ffff;
+        let header = VectorHeader::find(dump, name, err)?;
+        let (data_ptr, capacity) = (header.data, header.capacity);
         let data = dump
             .resolve(data_ptr)
             .map_err(|_| err(format!("storage pointer {data_ptr:#x} is not in the dump")))?;
@@ -84,7 +126,7 @@ impl<'a> Pool<'a> {
                 "storage pointer {data_ptr:#x} is not the start of a `{name}` range"
             )));
         }
-        let needed = u64::from(capacity) * u64::from(stride);
+        let needed = capacity.saturating_mul(u64::from(stride));
         if u64::from(data.range.len()) != needed {
             return Err(err(format!(
                 "storage is {:#x} bytes but capacity {capacity} needs {needed:#x}",
@@ -107,7 +149,7 @@ impl<'a> Pool<'a> {
 
     /// The slot `ptr` names: `None` for null, an error for anything that is not the start of a
     /// record in the pool. `what` names the pointer in the error.
-    pub fn slot_of(&self, ptr: u32, what: &str) -> Result<Option<usize>, DumpError> {
+    pub fn slot_of(&self, ptr: u64, what: &str) -> Result<Option<usize>, DumpError> {
         if ptr == 0 {
             return Ok(None);
         }
@@ -117,8 +159,9 @@ impl<'a> Pool<'a> {
             ptr,
         };
         let delta = ptr.checked_sub(self.storage.start()).ok_or_else(bad)?;
-        let slot = (delta / self.stride) as usize;
-        if delta % self.stride != 0 || slot >= self.capacity {
+        let stride = u64::from(self.stride);
+        let slot = usize::try_from(delta / stride).unwrap_or(usize::MAX);
+        if delta % stride != 0 || slot >= self.capacity {
             return Err(bad());
         }
         Ok(Some(slot))
@@ -134,18 +177,21 @@ impl<'a> Pool<'a> {
                 pool: self.name,
                 msg: format!("slot {slot} is out of range"),
             })?;
-        Ok(Record(self.dump.read(self.storage, offset, self.stride)?))
+        Ok(Record {
+            bytes: self.dump.read(self.storage, offset, self.stride)?,
+            word: self.dump.word(),
+        })
     }
 
     /// The slot a pointer field of `slot` names.
     pub fn link(&self, slot: usize, field: u32, what: &str) -> Result<Option<usize>, DumpError> {
-        let ptr = self.record(slot)?.u32(field);
+        let ptr = self.record(slot)?.word(field);
         self.slot_of(ptr, &format!("{} slot {slot} {what}", self.name))
     }
 
     /// Follow the pointer at `next` from `head` (a pointer) to null, returning every slot. A walk
     /// longer than the pool is a cycle and an error. `what` names the list in errors.
-    pub fn walk(&self, head: u32, next: u32, what: &str) -> Result<Vec<usize>, DumpError> {
+    pub fn walk(&self, head: u64, next: u32, what: &str) -> Result<Vec<usize>, DumpError> {
         let mut out = Vec::new();
         let mut cur = self.slot_of(head, what)?;
         while let Some(slot) = cur {
@@ -161,9 +207,11 @@ impl<'a> Pool<'a> {
     }
 
     /// Whether `ptr` is the start of a slot of this pool.
-    pub fn holds(&self, ptr: u32) -> bool {
-        ptr.checked_sub(self.storage.start())
-            .is_some_and(|d| d % self.stride == 0 && ((d / self.stride) as usize) < self.capacity)
+    pub fn holds(&self, ptr: u64) -> bool {
+        let stride = u64::from(self.stride);
+        ptr.checked_sub(self.storage.start()).is_some_and(|d| {
+            d % stride == 0 && usize::try_from(d / stride).is_ok_and(|s| s < self.capacity)
+        })
     }
 
     /// The slots of a doubly linked list from `first` to `last` (`next` and `prev` links), leaving
@@ -172,8 +220,8 @@ impl<'a> Pool<'a> {
     /// forward from `first` up to it and backward from `last` down to it.
     pub fn walk_both(
         &self,
-        first: u32,
-        last: u32,
+        first: u64,
+        last: u64,
         next: u32,
         prev: u32,
         what: &str,
@@ -190,7 +238,7 @@ impl<'a> Pool<'a> {
                 break;
             };
             out.push(slot);
-            at = self.record(slot)?.u32(next);
+            at = self.record(slot)?.word(next);
         }
         if at == 0 || first == 0 {
             return Ok(out);
@@ -206,7 +254,7 @@ impl<'a> Pool<'a> {
                 break;
             }
             tail.push(slot);
-            at = self.record(slot)?.u32(prev);
+            at = self.record(slot)?.word(prev);
         }
         out.extend(tail.into_iter().rev());
         Ok(out)
@@ -214,8 +262,7 @@ impl<'a> Pool<'a> {
 
     /// Follow a list whose head pointer is the first word of the global range `head`.
     pub fn walk_from(&self, head: &str, next: u32) -> Result<Vec<usize>, DumpError> {
-        let range = self.dump.only(head)?;
-        self.walk(self.dump.u32_at(range, 0)?, next, head)
+        self.walk(self.dump.word_of(head)?, next, head)
     }
 }
 
@@ -274,7 +321,7 @@ mod tests {
             ));
         }
         assert_eq!(p.walk_from("head", 4).unwrap(), [2, 0, 3]);
-        assert_eq!(p.record(2).unwrap().u32(4), ptr(0));
+        assert_eq!(p.record(2).unwrap().word(4), u64::from(ptr(0)));
         assert!(p.record(4).is_err());
     }
 
@@ -293,10 +340,14 @@ mod tests {
         link(0, FOREIGN, 0);
         let d = dump_of(4, storage);
         let p = Pool::locate(&d, "things", 8).unwrap();
-        assert!(!p.holds(FOREIGN) && p.holds(ptr(3)));
-        assert_eq!(p.walk_both(ptr(1), ptr(0), 4, 0, "x").unwrap(), [1, 3, 0]);
+        let at = |slot| u64::from(ptr(slot));
+        assert!(!p.holds(FOREIGN.into()) && p.holds(at(3)));
+        assert_eq!(p.walk_both(at(1), at(0), 4, 0, "x").unwrap(), [1, 3, 0]);
         // A foreign node at the tail: the last pointer is foreign too.
-        assert_eq!(p.walk_both(ptr(1), FOREIGN, 4, 0, "x").unwrap(), [1, 3]);
+        assert_eq!(
+            p.walk_both(at(1), FOREIGN.into(), 4, 0, "x").unwrap(),
+            [1, 3]
+        );
         assert_eq!(p.walk_both(0, 0, 4, 0, "x").unwrap(), Vec::<usize>::new());
     }
 

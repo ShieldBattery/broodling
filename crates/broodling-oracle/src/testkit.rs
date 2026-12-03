@@ -1,11 +1,9 @@
 //! Synthetic state dumps for tests: a small model of the unit pool that serialises to the same
-//! csv and bin layout the real dumps use.
+//! csv and bin layout the real 32-bit dumps use.
 
 use crate::dump::Dump;
-use crate::view::{
-    GAME_FRAME_COUNT, PLAYER_LISTS, UNIT_ID, UNIT_NEXT, UNIT_NEXT_PLAYER, UNIT_PLAYER, UNIT_PREV,
-    UNIT_PREV_PLAYER, UNIT_SIZE, UNIT_SPRITE, UNIT_SUBUNIT, UNIT_USE_COUNTER,
-};
+use crate::snapshot::layout::X86;
+use crate::view::{GAME_FRAME_COUNT, PLAYER_LISTS};
 use crate::witness::Loaded;
 
 const STORAGE: u32 = 0x2000;
@@ -16,7 +14,10 @@ const GAME: u32 = 0x5000;
 const GAME_PIECE_2: u32 = 0xec;
 
 /// Build csv text and bin bytes from `(name, start, bytes)` ranges, in the given order.
-pub fn csv_and_bin(meta: &[(&str, &str)], ranges: &[(&str, u32, Vec<u8>)]) -> (String, Vec<u8>) {
+pub fn csv_and_bin<A: std::fmt::LowerHex>(
+    meta: &[(&str, &str)],
+    ranges: &[(&str, A, Vec<u8>)],
+) -> (String, Vec<u8>) {
     let mut csv = String::new();
     for (k, v) in meta {
         csv.push_str(&format!("{k},{v},0\n"));
@@ -61,7 +62,7 @@ pub struct Model {
 }
 
 fn ptr(slot: Option<usize>) -> u32 {
-    slot.map_or(0, |s| STORAGE + s as u32 * UNIT_SIZE)
+    slot.map_or(0, |s| STORAGE + s as u32 * X86.unit_size)
 }
 
 impl Model {
@@ -142,19 +143,21 @@ impl Model {
     }
 
     fn unit_bytes(&self, s: usize) -> Vec<u8> {
-        let mut b = vec![0u8; UNIT_SIZE as usize];
+        let l = &X86;
+        let mut b = vec![0u8; l.unit_size as usize];
         let mut put32 = |off: u32, v: u32| {
             b[off as usize..off as usize + 4].copy_from_slice(&v.to_le_bytes());
         };
-        put32(UNIT_PREV, ptr(self.prev[s]));
-        put32(UNIT_NEXT, ptr(self.next[s]));
-        put32(UNIT_PREV_PLAYER, ptr(self.prev_player[s]));
-        put32(UNIT_NEXT_PLAYER, ptr(self.next_player[s]));
-        put32(UNIT_SUBUNIT, ptr(self.subunit[s]));
-        put32(UNIT_SPRITE, self.sprite[s]);
-        b[UNIT_PLAYER as usize] = self.player[s];
-        b[UNIT_USE_COUNTER as usize] = self.counter[s];
-        b[UNIT_ID as usize..UNIT_ID as usize + 2].copy_from_slice(&36u16.to_le_bytes());
+        put32(l.flingy_prev, ptr(self.prev[s]));
+        put32(l.flingy_next, ptr(self.next[s]));
+        put32(l.unit_prev_player, ptr(self.prev_player[s]));
+        put32(l.unit_next_player, ptr(self.next_player[s]));
+        put32(l.unit_subunit, ptr(self.subunit[s]));
+        put32(l.flingy_sprite, self.sprite[s]);
+        b[l.unit_player as usize] = self.player[s];
+        b[l.unit_use_counter as usize] = self.counter[s];
+        let id = l.unit_id as usize;
+        b[id..id + 2].copy_from_slice(&36u16.to_le_bytes());
         b
     }
 

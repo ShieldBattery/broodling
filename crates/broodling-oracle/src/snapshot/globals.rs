@@ -70,13 +70,12 @@ pub(super) fn read(p: &Pools<'_>) -> Result<Globals, DumpError> {
     let d = p.dump;
     let game = |off: u32, len: u32| d.read_named("game", off, len);
     let row12 = |off: u32| game(off, 48).map(|b| words::<12>(&b));
-    let sel = d.bytes(d.only("selections")?)?;
+    let sel = d.only("selections")?;
     let mut selections = Vec::new();
     for player in 0..8 {
         let mut units = Vec::new();
         for i in 0..12 {
-            let o = (player * 12 + i) * 4;
-            let ptr = u32::from_le_bytes([sel[o], sel[o + 1], sel[o + 2], sel[o + 3]]);
+            let ptr = d.word_at(sel, (player * 12 + i) * p.layout.word)?;
             if let Some(s) = p.units.slot_of(ptr, "selection")? {
                 units.push(s);
             }
