@@ -236,9 +236,12 @@ centre; 1.
 
 ## 7. Marks
 
-Built and reporting for want of a witness: "an AI attack region retargeting" (4), "a campaign
-AI's attack region" (the random choice and the largest-region fallback), `wait_finishattack`,
-`quick_attack`. Not built: `ai_target_expansion` (armed only by the unbuilt
+A campaign AI's attack region, its random choice and its largest-region fallback, both in one
+preparation: `scn-ai-attack-campaign` (a Use Map Settings Zerg computer running Ter3, 758).
+Built and reporting for want of a witness: "an AI attack region retargeting" (4), which a
+scenario would reach with a ground force staged where its first unit cannot walk (an island
+staging region of a force without transports). `wait_finishattack` and `quick_attack` report
+themselves but no stock script holds them. Not built: `ai_target_expansion` (armed only by the unbuilt
 `target_expansion`), the harass order's slowest-unit helpers (flag 0x20), transports and spells.
 
 ## 8. `rush`

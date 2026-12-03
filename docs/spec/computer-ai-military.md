@@ -405,7 +405,10 @@ All on the AI pointer:
   immovable move target retargets first (`ai_update_attack_target(U, 0, 1, 0)`, true: return),
   else stops and begins the next order; otherwise it pursues as a human's.
 - **`attack_unit`'s tail** for a sieged tank with AI whose target is out of range: not built ("a
-  computer Siege Tank's mode").
+  computer Siege Tank's mode"). Read: with no attackable enemy in weapon
+  range, immediate Tank Mode and a queued tank-mode Attack Unit at the target; else, by
+  `attack_unit`'s fourth argument, `ai_update_attack_target(unit, 1, 1, 0)` (0) or the detection
+  request (7.7) (1).
 
 ## 6. The strength comparison and the attack
 
@@ -598,8 +601,11 @@ f32598). Otherwise the player's units in list order, skipping the removed or dyi
 
 Then the detector kept takes immediate Computer Return (0xA3) to `U`'s position and the Queen
 immediate Ensnare (0x92) at `T`'s. Witnessed: the flag alone (`aud-4342-f19694` f19695) and a
-free Science Vessel (`scn-ai-detection`). The Queen and the scan are built and reported ("an AI
-requesting detection").
+free Science Vessel (`scn-ai-detection`); a Comsat's scan (`scn-ai-detection-scan`, where a
+Queen with Ensnare is passed over). The Queen is built and reported ("an AI Queen ensnaring for
+detection"), and `ai_unit_was_hit` never reaches her: it asks only when `unit_is_invisible_to(T,
+U)`, the very test `can_attack_unit(U, T, 1)` refuses on. Only `attack_unit`'s tail for a sieged
+tank with AI (not built) asks with a target `U` may see.
 
 ## 8. Open questions
 

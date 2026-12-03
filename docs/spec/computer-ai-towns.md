@@ -303,9 +303,8 @@ to 3. An Overlord first takes a patrol leg when it stands at its move target (3.
 the Nuclear Missile (`ai_unit_limit_reached`), of its race (else error 0x19), with the missile's
 requirements met and affordable, queues one (`prepare_ai_build_unit`, slot kind 8, no context),
 takes immediate Nuke Train (0x7C) and secondary 0x26 (if changed); Nuke Train gives a silo with
-AI immediate 0x9C when its missile completes (built, reporting "a computer Nuclear Silo": no
-witness). Then the request as for any building. A rich player (over 1500 minerals and gas,
-signed) whose producer has nothing queued or under construction
+AI immediate 0x9C when its missile completes (`scn-ai-terran-town`, a Use Map Settings town).
+Then the request as for any building. A rich player (over 1500 minerals and gas, signed) whose producer has nothing queued or under construction
 (`unit_has_active_or_queued_construction`) first runs the idle producer's request
 (2.9) at **priority 0xA0**; a heap then holding something suppresses the retry of kinds 1 and 2
 (`c5105`, f17). Then, by the top request's kind. **A retry after a

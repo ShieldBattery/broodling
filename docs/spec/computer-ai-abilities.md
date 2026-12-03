@@ -57,7 +57,9 @@ nearest search from the unit over the map, the unit excluded, for a worker of it
 a transport, with AI, that is its own town's repair SCV (+0x20 of a worker record, the town;
 +0x48, the repair SCV). A military record's +0x20 is a region whose +0x48 is never a unit; a
 worker type with guard or building AI reports "a worker with guard or building AI as a repair
-SCV". The SCV then repairs what follows it (3.5); Repair (0x22) for an SCV with AI stops when its
+SCV", which no game reaches: units.dat AI flag 0x2, set on every worker, refuses guard AI
+(`add_guard_ai_to_unit`, `give_ai`), a trained worker takes worker AI first, and a
+Drone whose building is cancelled rejoins its town as a worker (`construction.md`). The SCV then repairs what follows it (3.5); Repair (0x22) for an SCV with AI stops when its
 target can move and no longer has the SCV as its order target, and stays in state 1 while its
 move is refused.
 
@@ -89,10 +91,10 @@ takes them.
   type) with flag 0x8 (set by `ai_update_attack_target` for a hangar user out of range), which
   walks to it; a refused walk is not ready.
 - **Nuke Train** (0x7C): its missile done, a silo with AI takes 0x9C (`computer-ai-towns.md`
-  2.8).
+  2.8; `scn-ai-terran-town`).
 - **The Order trigger** (46, `trigger_order_unit_callback`): a unit with guard AI
   given Move (0x06) or Attack Move (0x0E) takes the destination as its home (guard +0x22, +0x24),
-  after the order, burrowed or not (reports "a trigger ordering a computer guard": no witness).
+  after the order, burrowed or not (witnessed, `scn-ai-trigger-guard`).
 
 ## 3. Witnesses
 
@@ -130,9 +132,10 @@ unit and its subunit field. `insert_order_before` refuses a unit with AI above 8
 orders (`orders.md` 1.2).
 
 **Pick Up (0x60)** (`order_load_unit_ai`), gated, also in the hidden pass: a neutral
-unit (player 11) takes Nothing loaded, else its return-to-idle order (built, "a neutral unit's
-Pick Up"). Loaded: nothing. Else `ai_update_attack_target(unit, 0, 0, 1)` (the path check,
-`computer-ai-military.md` 5.1) true returns. An order target that is a hallucination, an
+unit (player 11) takes Nothing loaded, else its return-to-idle order: a passenger waiting in
+Pick Up keeps it when its transport is given away, as a loaded unit takes no idle order
+(`scn-ai-neutral-pickup`). Loaded: nothing. Else `ai_update_attack_target(unit, 0, 0, 1)` (the
+path check, `computer-ai-military.md` 5.1) true returns. An order target that is a hallucination, an
 Overlord without Ventral Sacs, no transport, or not targeting the unit is cleared; with none the
 search above writes the order target, a false result begins the next order and no transport
 waits. The unit unable to enter clears its target. Within 1: `load_unit_into_transport`, the
@@ -143,8 +146,9 @@ position reachable (`ai_unit_can_reach_position`: the reachability flood from th
 unit's region), the unit faces it and follows it (`unit_update_move_target_unit_if_ready`).
 
 **Boarding.** `load_unit_into_transport` calls `clear_ai_town_repair_worker`: an SCV with AI stops
-being its town's repair SCV, the town read from the record's +0x20 (built, "an AI SCV boarding"). A
-loaded unit's military order is 0x9C at most (`computer-ai-military.md` 2).
+being its town's repair SCV, the town read from the record's +0x20 (`scn-ai-terran-town`: two SCVs
+with worker AI sent in by `enter_transport`). A loaded unit's military order is 0x9C at most
+(`computer-ai-military.md` 2).
 
 **Move Unload (0x70)** for a transport with AI, after its move: on the point's
 elevation (`get_terrain_elevation_at_position` of both), within 0xCA0 of it

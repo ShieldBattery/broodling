@@ -96,20 +96,50 @@ The table is updated with each landing.
   Spawn Broodlings passing over a Probe: weapon flag 0x20 tests units.dat robotic 0x4000
   (`weapons.md`; `aud-4342-f49605` f49610, `aud-4342-f49000`).
 
-**Built without a dedicated witness**: the Observer request (no corpus game reaches it while
-exact); the Comsat's turn (a spell cast with no case for it: nothing).
+- Staged paths, each a scenario of its own (`scenarios.md`): the Order trigger moving guards'
+  homes `scn-ai-trigger-guard`; a Comsat's scan for detection `scn-ai-detection-scan`; a
+  computer Nuclear Silo's missile and Nuke Train, and SCVs with worker AI boarding
+  (`clear_ai_town_repair_worker`) `scn-ai-terran-town`; a campaign AI's Bunker upkeep at 0x14
+  `scn-ai-bunker-campaign`; a campaign AI's attack region, the draw and the largest-region
+  fallback `scn-ai-attack-campaign`; the Observer request and its start `scn-ai-observer`; a
+  neutral passenger's Pick Up `scn-ai-neutral-pickup`.
 
-**Built, still reporting for want of a witness** (`computer-ai-attacks.md` 7): "an AI attack
-region retargeting" (state 9), "a campaign AI's attack region", `wait_finishattack`,
-`quick_attack`. (`computer-ai-placement.md` 5): `build_bunkers`,
-`wait_bunkers`, `build_turrets`, `wait_turrets`, "a campaign AI's bunker upkeep".
-(`computer-ai-abilities.md`): "a computer
-Siege Tank's mode" (the race tail; also a sieged tank's attack), "a computer Nuclear Silo" (the
-silo's turn and Nuke Train's 0x9C), "a trigger ordering a computer guard", "a worker with guard or
-building AI as a repair SCV", "an AI SCV boarding", "a neutral unit's Pick Up".
-(`computer-ai-military.md`): "an AI requesting detection" (a Queen's Ensnare or a Comsat's
-scan), "a burrowed loaded AI unit's military order". (`orders.md` 1.2): "an AI unit's order
-insertion past 8 highlighted orders" (`insert_order_before`'s refusal, read).
+**Built without a dedicated witness**: the Comsat's turn (a spell cast with no case for it:
+nothing but the building's timer, which any Terran computer town with a Comsat runs).
+
+**Built, still reporting**, each with its verdict:
+
+- "an AI attack region retargeting" (state 9, `computer-ai-attacks.md` 4): stageable, not yet
+  staged. A Use Map Settings script's ground force staged where its first unit cannot walk (a
+  staging region on an island, no transport) reaches it; the scenarios' Space Madness has no
+  such island, and no island map was laid out this round.
+- `wait_finishattack`, `quick_attack`, `build_bunkers`, `wait_bunkers`, `build_turrets`,
+  `wait_turrets`: unreachable. No script of the stock `aiscript.bin` or `bwscript.bin` holds
+  opcodes 0x11, 0x12, 0x34, 0x35, 0x63 or 0x64 (every script walked from its entry, calls and
+  jumps followed), a map cannot bring its own scripts, and nothing else sets region flags 0x02
+  or 0x10. The opcodes, the flags' requests and the flagged placement could go.
+- "a computer Siege Tank's mode" (the race tail; `attack_unit`'s tail, not built):
+  stageable in melee only (the tail skips flag 0x20), with a tank holding military AI: trained
+  for a request, or taken into a melee staging region (a script's `attack_prepare` or the
+  360-second dispatch). The opening scripts reach neither for minutes; not staged.
+- "a worker with guard or building AI as a repair SCV": unreachable (`computer-ai-abilities.md`
+  1: AI flag 0x2 refuses a worker guard AI, a cancelled Drone rejoins as a worker). The arm could
+  go.
+- "an AI Queen ensnaring for detection" (renamed from "an AI requesting detection", whose Comsat
+  branch is witnessed): unreachable while `attack_unit`'s sieged-tank tail is unbuilt
+  (`computer-ai-military.md` 7.7).
+- "a burrowed loaded AI unit's military order": unreachable. Only Enter Transport and Pick Up
+  load a unit (`load_unit_into_transport`'s two callers), and both ask
+  `unit_can_enter_transport`, which refuses a burrowed passenger. The arm could go.
+- "an AI unit's order insertion past 8 highlighted orders" (`orders.md` 1.2): reachable only by
+  contrivance. No append passes 8, so a 9th needs the construction reset's Reset Collision or a
+  limit-bypassing order, on a unit that then gains AI with its queue and takes an insertion
+  (a Use Map Settings gift); not staged.
+- "an SCV with military or guard AI boarding" (not built): guard AI is refused to workers; an SCV
+  with military AI is only a hallucination's copy or a dispatched SCV. Left.
+- "an AI casting Nuclear Strike" (not built): stageable in a Use Map Settings town like
+  `ai-terran-town` with a guard Ghost once the silo holds its missile; building
+  `ai_find_nuclear_strike_target` comes first.
 
 **Marks that remain**, by replays of the computer corpus they stop first (1815 started; 546 stock
 and 1268 ShieldBattery games exact to the end): none. The last ones `c4342` reached, "an AI attack

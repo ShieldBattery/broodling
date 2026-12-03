@@ -119,7 +119,10 @@ the units `find_units_in_pathing_region` (the finder over the region's box, then
 region test) returns gets flag 0x02 (0x10); a Bunker's region must also hold the player's worker
 or building (`ai_player_has_worker_or_building_in_region`). At most three Bunker regions and six
 Turret regions are flagged per opcode. `wait_bunkers` (0x12) and `wait_turrets` (0x35) block (1)
-while any region from 1 carries the flag.
+while any region from 1 carries the flag. No script of the stock `aiscript.bin` or
+`bwscript.bin` holds any of the four opcodes, and nothing else sets flag 0x02 or 0x10, so the
+flagged-region requests and placements below never run in a stock game; the opcodes still report
+themselves.
 
 **Requests.** The tail of `step_ai_towns` on the oldest town (`computer-ai-towns.md` 2.4), after
 `ai_maintain_supply`: `ai_maintain_bunkers`, then
@@ -133,7 +136,7 @@ slots' units require below its space provided) takes a Firebat when `defenseuse_
 (`ai_defensebuild_gg_contains_unit` reads list 4 up to its first 0), none is inside
 and the completed Firebats are fewer than the completed Bunkers; else a Marine when the list
 holds one; else the walk ends. Priority 0x64, or 0x14 for a campaign AI (flag 0x20) whose Bunker
-holds someone (reporting "a campaign AI's bunker upkeep"). Then `ai_add_military_to_region(the
+holds someone (witnessed, `scn-ai-bunker-campaign`). Then `ai_add_military_to_region(the
 Bunker's region, type, priority)` (`computer-ai-military.md` 3.5): found, the walk goes on; else
 `ai_request_unit(p, that region, type, priority, 1, 1)`, and at 0x64 the walk ends. So a melee AI
 asks for at most one unit a turn. The Marines go in by `unit_ai_military`'s Bunker search

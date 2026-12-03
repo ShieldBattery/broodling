@@ -84,8 +84,8 @@ The built ones, and those built in part:
 | 0D, 0E | attack_prepare, attack_do | | `ai_attack_prepare(p, cx, cy, 1, 0)` (`computer-ai-attacks.md` 1); `attack_do` blocks (1) on 0 |
 | 0F | wait_secure | | town; flag 0x1 clear: block (1) |
 | 10 | capt_expand | | town; `propagate_ai_town_region_coverage(p, 0)` (`computer-ai.md` 6.9); no wait |
-| 11, 34 | build_bunkers, build_turrets | | regions flagged 0x02 (0x10), `computer-ai-placement.md` 5; reports itself (no witness) |
-| 12, 35 | wait_bunkers, wait_turrets | | a region flagged 0x02 (0x10): block (1); reports itself (no witness) |
+| 11, 34 | build_bunkers, build_turrets | | regions flagged 0x02 (0x10), `computer-ai-placement.md` 5; in no stock script, reports itself |
+| 12, 35 | wait_bunkers, wait_turrets | | a region flagged 0x02 (0x10): block (1); in no stock script, reports itself |
 | 13..16 | defensebuild_gg, ag, ga, aa | b u | b ≤ 10: b copies of u + 1 into list 0..3 from its first empty slot, to 20 |
 | 17..1A | defenseuse_gg, ag, ga, aa | b u | the same into lists 4..7 |
 | 1B..1E | defenseclear_gg, ag, ga, aa | | **lists k and k + 4** zeroed (k = 0..3): the build list and the use list |
@@ -127,8 +127,8 @@ The built ones, and those built in part:
 | 60 | easy_attack | b u | difficulty 0 only: attack_add |
 | 61 | kill_thread | | every active killable script gets flag 4, itself included |
 | 62 | killable | | flag 2 |
-| 63 | wait_finishattack | | a region in state 1, 2, 8 or 9: block (1); reports itself (no witness) |
-| 64 | quick_attack | | attack prepare, attack time `elapsed + 5 - 180`; reports itself (no witness) |
+| 63 | wait_finishattack | | a region in state 1, 2, 8 or 9: block (1); in no stock script, reports itself |
+| 64 | quick_attack | | attack prepare, attack time `elapsed + 5 - 180`; in no stock script, reports itself |
 | 65 | junkyard_dog | | the owner's units the border query over the area finds take Junk Yard Dog (0xBB, `orders.md`) at once (`order_player_units_in_rect`) |
 | 67 | disruption_web | | the owner's idle Corsair with the energy is found; the cast is **not built** |
 | 6A | if_owned | u j | all count non-zero: jump |
