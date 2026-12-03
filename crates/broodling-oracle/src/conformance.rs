@@ -128,6 +128,9 @@ pub fn step_and_compare(
     let mut image = state_image(from).map_err(|e| e.to_string())?;
     image.players.cheat_flags = broodling_core::cheats::word_before(setup, batches, from.frame);
     let mut game = Game::import(setup, Some(terrain.clone()), &image).map_err(|e| e.to_string())?;
+    if let Some(v) = from.local_visions {
+        game.local_visions = v;
+    }
     run_transition(&mut game, batches, from.frame, transition);
     Ok(StepResult {
         comparison: compare_all(&game, to),

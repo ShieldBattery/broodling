@@ -479,6 +479,10 @@ pub struct Snapshot {
     /// The whole `rng_seed` range ([`crate::view::StateView::rng_words`]).
     pub rng_words: [u32; 6],
     pub unit_count: u32,
+    /// The viewer's `local_visions` (`sprites.md` 8.3) when the dump records it
+    /// (`sync_local_visions`): not simulation state, but what a cloaked unit's draw functions
+    /// follow, so an import takes it.
+    pub local_visions: Option<u8>,
     /// Number of unit slots the pool has storage for.
     pub unit_capacity: usize,
     /// The unit pool vector's length: the unit limit in force.

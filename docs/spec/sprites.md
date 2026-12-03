@@ -656,7 +656,12 @@ match the captures. They do not hold it to one value: an Observer that only play
 drawn detected (6) in one legacy replay (`turret23-f23360`, 23367) and undetected (3) in another
 (`tvb6-f47220`, 47224), so the viewer's mask had bit 11 in one playback and not the other. No
 write to `local_visions` outside the replay vision UI, `eliminate_defeated_player`
-and the vision dialog was found, so its starting value in playback is open. The oracle compares a
+and the vision dialog was found, so its starting value in playback is open. The one the engine
+follows is the defeat: in a replay (`is_replay_or_local_observer`)
+`eliminate_defeated_player` clears the player's bit from `local_visions` and `replay_visions`
+after its units have gone to player 11, so a burrowed unit's draw function then follows the
+smaller mask (witnessed: `scn-defeat-vision`, where both players' Defeat takes the viewer's mask
+from 0xff to 0xfc; a dump records the mask as `sync_local_visions`, and an import takes it). The oracle compares a
 cloaked image's draw function modulo the family (5, 6, 7 as 2, 3, 4).
 
 No synced result reads `local_visions`, so it is not simulation state. The engine still holds it

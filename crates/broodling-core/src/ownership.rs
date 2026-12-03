@@ -198,6 +198,12 @@ impl Game {
                 self.kill_unit(unit);
             }
         }
+        // In a replay the viewer stops seeing as the player: its bit leaves the
+        // local and replay visions, which choose a cloaked unit's draw functions (sprites spec
+        // 8.3). Witnessed: `scn-defeat-vision`.
+        if self.play.replay && p < 8 {
+            self.local_visions &= !(1u8 << p);
+        }
     }
 
     /// `cancel_addon_construction_and_make_unit_neutral`: an add-on under

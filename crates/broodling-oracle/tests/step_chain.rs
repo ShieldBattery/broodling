@@ -388,6 +388,9 @@ fn chain_capture(capture: &common::Capture, max_steps: usize) -> ChainResult {
                 continue;
             }
         };
+        if let Some(v) = start.local_visions {
+            game.local_visions = v;
+        }
         // The replay cursor as it stands before the first frame the window steps.
         let mut cursor = ReplayCursor::default();
         for f in 0..first.frame {

@@ -160,6 +160,10 @@ impl Snapshot {
             rng_seed: view.rng_seed()?,
             rng_words: view.rng_words()?,
             unit_count: view.unit_count()?,
+            local_visions: dump
+                .meta_value("sync_local_visions")
+                .and_then(|v| u32::from_str_radix(v, 16).ok())
+                .map(|v| v as u8),
             unit_capacity: view.capacity(),
             unit_limit: view.length(),
             order_timer_reset: view.order_timer_reset()?,
