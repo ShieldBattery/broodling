@@ -104,21 +104,19 @@ region retargeting" (state 9), "a campaign AI's attack region", `wait_finishatta
 `quick_attack`. (`computer-ai-placement.md` 5): `build_bunkers`,
 `wait_bunkers`, `build_turrets`, `wait_turrets`, "a campaign AI's bunker upkeep".
 (`computer-ai-abilities.md`): "a computer
-Arbiter's assist", "a computer Siege Tank's mode" (the race tail; also a sieged tank's attack), "a
-computer Nuclear Silo" (the silo's turn and Nuke Train's 0x9C), "a trigger ordering a computer
-guard", "a worker with guard or building AI as a repair SCV", "a computer transport's failed
-unload" (the redirect), "an AI SCV boarding", "a neutral unit's Pick Up".
+Siege Tank's mode" (the race tail; also a sieged tank's attack), "a computer Nuclear Silo" (the
+silo's turn and Nuke Train's 0x9C), "a trigger ordering a computer guard", "a worker with guard or
+building AI as a repair SCV", "an AI SCV boarding", "a neutral unit's Pick Up".
 (`computer-ai-military.md`): "an AI requesting detection" (a Queen's Ensnare or a Comsat's
 scan), "a burrowed loaded AI unit's military order". (`orders.md` 1.2): "an AI unit's order
 insertion past 8 highlighted orders" (`insert_order_before`'s refusal, read).
 
 **Marks that remain**, by replays of the computer corpus they stop first (1815 started; 546 stock
-and 1268 ShieldBattery games exact to the end): none. The one that did, "an AI attack prepared by
-air", is witnessed; past it `c4342` matches to f51050 and first differs, unmarked, at f51100:
-player 2's region 48 needs 16 less ground strength in the engine (`aud-4342-f51000`); it next
-leaves the contract at 58122 (the non-stock "a worker with other AI removed"). Reached at all
-before, each only in `c4342` past an earlier difference: "a computer Arbiter's assist" and "a
-computer transport's failed unload"; no spell, bunker or order insertion mark is reached.
+and 1268 ShieldBattery games exact to the end): none. The last ones `c4342` reached, "an AI attack
+prepared by air", "a computer transport's failed unload" (f58969) and "a computer Arbiter's assist"
+(f73522), are witnessed; with a transferred worker's strength kept (f51059), a cancelled
+building's AI handed back (by f58040) and Drone Land waiting on its move (f60436), every dump of
+`c4342` equals the game's to its end. No spell, bunker or order insertion mark is reached.
 
 ## 2. Not built
 

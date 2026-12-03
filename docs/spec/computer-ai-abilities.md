@@ -30,8 +30,8 @@ AI's casts, not built, cloak one). Then by type:
   Unload if loaded (true), else false. **Overlord**: Unload if loaded (`aud-4692-f22239` f22312,
   `aud-22-f26383` f29510).
 - **Arbiter**: the first unit of its player in the 0x280 border box around it with a previous
-  attacker and not a building: Attack Move (0x0E) to it; true. Reports "a computer Arbiter's
-  assist" (no capture shows it).
+  attacker and not a building: Attack Move (0x0E) to it; true (`c4342` f73522,
+  `aud-4342-f73515`).
 - **Carrier, Reaver**: one Interceptor or Scarab as the Train Fighter command asks it
   (`train_fighter`: requirements, `prepare_build_unit`, paid at once; secondary 0x3F unless one
   is in production); false, so the turn goes on.

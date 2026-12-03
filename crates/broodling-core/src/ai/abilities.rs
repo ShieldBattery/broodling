@@ -200,7 +200,7 @@ impl Game {
     }
 
     /// The Arbiter: Attack Move to the first unit of its player in the 0x280 box around it
-    /// that has a previous attacker and is not a building.
+    /// that has a previous attacker and is not a building (`c4342` f73522).
     fn ai_arbiter_assist(&mut self, u: Slot) -> bool {
         let at = self.unit_pos(u);
         let p = self.units[u].player;
@@ -220,8 +220,6 @@ impl Game {
         let Some(c) = hit else {
             return false;
         };
-        // Built without a witness: no capture shows a computer Arbiter reaching it.
-        self.ai_unbuilt("a computer Arbiter's assist");
         let to = self.unit_pos(c);
         self.issue_at(u, ATTACK_MOVE, to);
         true

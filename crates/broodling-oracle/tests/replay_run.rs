@@ -394,6 +394,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     // Drone Land waits on its move target: a refused move leaves Pick Up in state 0 (f60436).
     ("aud-4342-f60000", 61000),
     ("aud-4342-f60425", 61000),
+    // A computer Arbiter's assist (f73522).
+    ("aud-4342-f73515", 74000),
     ("aud-5105-f209", 470),
     ("scn-ai-script-area", 118),
     ("scn-ai-detection", 290),
