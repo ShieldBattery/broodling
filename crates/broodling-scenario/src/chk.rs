@@ -80,7 +80,7 @@ pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
     );
     put(b"MRGN", &locations(w, h, &s.locations));
     put(b"SPRP", &[1, 0, 2, 0]);
-    put(b"FORC", &forces());
+    put(b"FORC", &forces(s));
     put(b"UNIx", &unit_settings(s));
     put(b"UPGx", &defaults(UPGRADES, 0x31a));
     put(b"TECx", &defaults(TECHS, 0x18c));
@@ -282,9 +282,13 @@ fn strings(list: &[&str]) -> Vec<u8> {
     d
 }
 
-/// `FORC`: every player in force 1, named by string 3, with no force flags.
-fn forces() -> [u8; 20] {
+/// `FORC`: each player's force (0 for force 1), as the header's slots give it; force 1 named by
+/// string 3; no force flags.
+fn forces(s: &Scenario) -> [u8; 20] {
     let mut d = [0u8; 20];
+    for &(p, f) in s.forces.iter().filter(|&&(p, _)| p < 8) {
+        d[usize::from(p)] = f.saturating_sub(1);
+    }
     d[8..10].copy_from_slice(&3u16.to_le_bytes());
     d
 }

@@ -59,10 +59,18 @@ at 10 0 order 0x73 dropship               # a targeted order on a named unit, or
 ```
 
 Locations and triggers are written as `location name left top right bottom`, then
-`trigger <player or all>`, its conditions (`if <id> field=value ...`) and actions (`do <id>
-field=value ...`), and `end`; the fields are in `crates/broodling-scenario/src/triggers.rs`. A
-location's name stands for its number in `location`, and in `param` for the actions that take a
-destination.
+`trigger <owner>`, its conditions (`if <id> field=value ...`) and actions (`do <id>
+field=value ...`), and `end`; the fields are in `crates/broodling-scenario/src/triggers.rs`. The
+owner is a player 0 to 7, `all`, `force1` to `force4`, or `current` (byte 13, Current Player,
+which the game's distribution gives to no one). A location's name stands for its number in
+`location`, and in `param` for the actions that take a destination.
+
+**Forces.** `player <n> <race> force=<1 to 4>` puts a player in another force than the first:
+the header slot's force byte, which the game reads in every game type, and the player's `FORC`
+byte. A trigger's force fields and owners, and a shared control game's teams, follow it.
+
+**Shift selects.** `at <frame> <player> selectadd <names>` and `selectremove <names>` write the
+13515 client's 0x64 and 0x65.
 
 **Unit property records.** `props <n> <properties>` writes record n (1 to 64) of `UPRP` with a
 `unit` line's property words, for Create Unit with Properties (action 11, `param=<n>`).
@@ -283,4 +291,25 @@ after frame 150 and all by `end - 20`.
 | 1001 to 1200 | `workers` | Bases at open areas of the same maps: a main building (Hatchery, Command Center, Nexus), two to four mineral fields of player 11 (some with a few trips' worth), the gas building placed alone where its geyser would be with the geyser's resources (it is created complete and becomes a Vespene Geyser when it dies), four to eight workers sent onto minerals and gas, a transport half the time, and the other player's units below. Then Return Cargo, Stop, Hold, re-gathering, workers attacked or loaded into the transport, and the gas or main building, placed damaged, killed mid-harvest. Ends at 700 |
 | 1201 to 1400 | `computer` | The terrain stations with player 1 a computer slot, whose units take their guard AI; only player 0's commands are written, as a computer's slot has no storm id |
 
-Seeds past 1400 repeat the same split in each 800.
+### 4.2 Round 4
+
+Seeds from 1401 (`generate/round4.rs`) bring triggers, the other game types and shared control;
+seeds 1 to 1400 keep their text (a test pins all of them by hash). Seeds past 2200 repeat the same
+split in each 800.
+
+| Seeds | Kind | What |
+|---|---|---|
+| 1401 to 1880 | `triggers` | Round 3's terrain stations and scripts, ending at 700, under a Use Map Settings trigger set (`generate/trigger_set.rs`): 4 to 8 locations on placed units, over stations and over each other's corners; 4 to 10 triggers of 1 to 3 conditions (Always, Bring, Command, Deaths, Kills, Accumulate, Elapsed Time, Switch, Countdown Timer, Score, Opponents; at least, at most, exactly) and 1 to 5 actions (Create Unit, with Properties too; Kill and Remove Unit, at a location too; Move Unit, Move Location, Give Units, Order; Modify Unit Hit Points, Shields, Energy, Resource Amount, Hanger Count; Set Deaths, Resources, Switch, Countdown Timer, Score, Alliance Status; Set Doodad State, Set Invincibility; Wait, Preserve Trigger). Fields name players 0 and 1, Current Player, All Players and both forces; owners are 0, 1, all, a force, now and then Current Player. Player 1 is in force 2 half the time. One seed in six makes player 1 a computer, and only those run AI scripts (player 1's first trigger does). Victory, Defeat and Draw end only triggers that also test Elapsed Time for 23 game seconds or more: a game second is 16 frames, so none fires before frame 368. A test holds every field to the trigger tables' ranges |
+| 1881 to 2040 | `greed`, `slaughter`, `suddendeath`, `ctf` | 40 seeds each (`generate/games.rs`): the game type's template (Greed's target 2500 to 10000, Slaughter's 15 to 60 minutes, so each loads a baked trigger file), 2 to 4 players at a round 3 map's start locations (`generate/starts.rs`, with each base's minerals and geyser as the map places them), starting minerals 50 to 3000, and each start's units named where the start puts them. Workers mine, a worker is trained or a larva morphed, a building is started, a few stops, holds and right clicks, attacks across after frame 150, and one seed in four a player other than 0 leaves. Ends at 700 |
+| 2041 to 2200 | `shared` | Team Melee (`template 11 subtype=1 value=2 victory=1 resources=1 units=2 teams=2`, as a real one's header holds), Team Free For All (12) one seed in four, on Lost Temple or Proving Grounds: team 1 players 0 and 1, team 2 player 2 or players 2 and 3 (`force=2`). Both humans of a team command the same units, taken from either's base or both, under their own storm ids: on the same frame, on alternate frames, through Select Add and Remove, or a hotkey group each assigns (or adds to) and both recall, then each its own order. Half the teams ally first. Ends at 400 |
+
+**Playback mode.** Every generated kind so far (`v2`, `terrain`, `workers`, `computer`,
+`triggers` and the four game types) is captured by stock playback. Shared control exists only
+under ShieldBattery playback (`game-start.md` 3.1 step 5): under stock playback every human slot
+gets its own base and its commands act as its own player. So the `shared` seeds are not run until
+the tool writes the `Sbat` section (the main players and starting races) and the pilot captures
+them in ShieldBattery mode; a stock capture of one would test the wrong thing.
+
+A dump on these maps (128 by 128 tiles, River Crossing 96 by 256) is about 4.3 MB: eight dumps,
+as the pilot spreads them over a 700-frame seed, cost 34 to 36 MB and 15 to 40 seconds a seed, as
+round 3's `workers` seeds did.

@@ -37,10 +37,13 @@ impl Round {
     }
 }
 
-/// A seed's round 3 kind, by its place in each 800 seeds from 601: 400 terrain, 200 workers,
-/// 200 computer. None for seeds to 600, the first rounds'.
+/// A seed's round 3 kind, seeds 601 to 1400: 400 terrain, 200 workers, 200 computer. None for
+/// the first rounds' seeds and round 4's (`super::round4`).
 pub fn round(seed: u64) -> Option<Round> {
-    Some(match seed.checked_sub(601)? % 800 {
+    if seed > 1400 {
+        return None;
+    }
+    Some(match seed.checked_sub(601)? {
         0..400 => Round::Terrain,
         400..600 => Round::Workers,
         _ => Round::Computer,
@@ -93,7 +96,7 @@ pub(super) fn scenario(seed: u64) -> String {
 
 /// What a terrain station stages.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Station {
+pub(super) enum Station {
     /// A cliff: one player high, one low.
     HighLow,
     /// A ramp: one player at the top, one at the bottom.
@@ -130,7 +133,7 @@ fn apart(a: Point, b: Point) -> bool {
 
 /// Up to three stations: each a kind drawn evenly, on a site of that kind apart from those
 /// already taken, or of any kind when none is left.
-fn stations(r: &mut Rng, map: &'static MapSites) -> Vec<(Station, &'static Site)> {
+pub(super) fn stations(r: &mut Rng, map: &'static MapSites) -> Vec<(Station, &'static Site)> {
     let mut chosen: Vec<(Station, &'static Site)> = Vec::new();
     for _ in 0..3 {
         let want = *r.pick(&[
@@ -167,6 +170,8 @@ fn stations(r: &mut Rng, map: &'static MapSites) -> Vec<(Station, &'static Site)
 pub(super) struct Gen {
     pub out: String,
     triggers: String,
+    /// Triggers after the first, written whole (`super::trigger_set`).
+    pub more_triggers: String,
     props: u8,
     pub script: Vec<(u32, String)>,
     pub end: u32,
@@ -175,25 +180,53 @@ pub(super) struct Gen {
     pub computer: bool,
     pub width: i32,
     pub height: i32,
+    /// Each unit `place` wrote, by map or trigger: owner, type and position.
+    pub placed: Vec<(usize, u16, Point)>,
+}
+
+/// What a scenario's first lines say: the file that wrote it, its kind, whether player 1 is a
+/// computer and player 1's force.
+pub(super) struct Header<'a> {
+    pub source: &'a str,
+    pub kind: &'a str,
+    pub computer: bool,
+    pub force: u8,
 }
 
 impl Gen {
     /// The header: map, seed, end, players and every tech; and the trigger giving both players
     /// 2000 of each resource.
     pub fn new(seed: u64, round: Round, map: &MapSites, end: u32, races: [usize; 2]) -> Self {
-        let computer = round == Round::Computer;
+        let header = Header {
+            source: "round3.rs",
+            kind: round.name(),
+            computer: round == Round::Computer,
+            force: 1,
+        };
+        Self::open(seed, &header, map, end, races)
+    }
+
+    /// [`Gen::new`] for any round.
+    pub fn open(seed: u64, h: &Header, map: &MapSites, end: u32, races: [usize; 2]) -> Self {
+        let computer = h.computer;
         let mut out = String::new();
         let _ = writeln!(
             out,
-            "# Generated: seed {seed} (crates/broodling-scenario/src/generate/round3.rs)."
+            "# Generated: seed {seed} (crates/broodling-scenario/src/generate/{}).",
+            h.source
         );
-        let _ = writeln!(out, "# Kind: {}", round.name());
+        let _ = writeln!(out, "# Kind: {}", h.kind);
         let _ = writeln!(out, "map {}", map.file);
         let _ = writeln!(out, "seed {}", seed & 0xffff_ffff);
         let _ = writeln!(out, "end {end}");
         for (p, &race) in races.iter().enumerate() {
             let owner = if computer && p == 1 { " computer" } else { "" };
-            let _ = writeln!(out, "player {p} {}{owner}", RACES[race]);
+            let force = if p == 1 && h.force != 1 {
+                format!(" force={}", h.force)
+            } else {
+                String::new()
+            };
+            let _ = writeln!(out, "player {p} {}{owner}{force}", RACES[race]);
         }
         for p in 0..2 {
             for t in (0..=32).filter(|&t| t != 26) {
@@ -203,6 +236,7 @@ impl Gen {
         Self {
             out,
             triggers: String::from("trigger all\nif 22\ndo 26 player=13 param=2000 unit=2 mod=7\n"),
+            more_triggers: String::new(),
             props: 0,
             script: Vec::new(),
             end,
@@ -210,11 +244,22 @@ impl Gen {
             computer,
             width: map.width,
             height: map.height,
+            placed: Vec::new(),
         }
     }
 
+    /// The next `UPRP` record, written with `words`; none once all 64 are taken.
+    pub fn props(&mut self, words: &str) -> Option<u8> {
+        if self.props >= 64 {
+            return None;
+        }
+        self.props += 1;
+        let _ = writeln!(self.out, "props {}{words}", self.props);
+        Some(self.props)
+    }
+
     /// Random upgrade levels for both players.
-    fn upgrades(&mut self, r: &mut Rng) {
+    pub fn upgrades(&mut self, r: &mut Rng) {
         for p in 0..2 {
             for u in 0..16u8 {
                 let level = r.below(4);
@@ -243,9 +288,8 @@ impl Gen {
     ) {
         let Placed { ref name, id, .. } = unit;
         let (x, y) = self.inside(at);
-        if by_trigger && self.props < 64 {
-            self.props += 1;
-            let _ = writeln!(self.out, "props {}{words}", self.props);
+        self.placed.push((p, id, (x, y)));
+        if by_trigger && let Some(n) = self.props(words) {
             let loc = format!("{name}l");
             let _ = writeln!(
                 self.out,
@@ -257,8 +301,7 @@ impl Gen {
             );
             let _ = writeln!(
                 self.triggers,
-                "do 11 location={loc} player={p} unit={id:#04x} param={} mod=1",
-                self.props
+                "do 11 location={loc} player={p} unit={id:#04x} param={n} mod=1"
             );
         } else {
             let _ = writeln!(self.out, "unit {name} {id:#04x} {p} {x} {y}{words}");
@@ -309,6 +352,7 @@ impl Gen {
     pub fn finish(mut self) -> String {
         self.triggers.push_str("end\n");
         self.out.push_str(&self.triggers);
+        self.out.push_str(&self.more_triggers);
         self.script.sort_by_key(|c| c.0);
         for (_, line) in self.script {
             // A computer's slot has no storm id, so the game would skip its commands.
@@ -346,7 +390,7 @@ pub(super) fn placed(name: String, id: u16) -> Placed {
     }
 }
 
-fn kind_of(id: u16) -> Kind {
+pub(super) fn kind_of(id: u16) -> Kind {
     UNITS
         .iter()
         .flat_map(|u| u.iter())
@@ -381,7 +425,7 @@ fn footprint(spot: Point, w: i32, h: i32) -> Point {
     (spot.0 * 32 + w * 16, spot.1 * 32 + h * 16)
 }
 
-fn terrain_station(r: &mut Rng, g: &mut Gen, s: usize, station: Station, site: &Site) {
+pub(super) fn terrain_station(r: &mut Rng, g: &mut Gen, s: usize, station: Station, site: &Site) {
     let mut units: [Vec<Placed>; 2] = [Vec::new(), Vec::new()];
     if station == Station::GroupMove {
         group_move(r, g, s, site, &mut units);
@@ -694,6 +738,6 @@ mod tests {
         assert_eq!(round(1200), Some(Round::Workers));
         assert_eq!(round(1201), Some(Round::Computer));
         assert_eq!(round(1400), Some(Round::Computer));
-        assert_eq!(round(1401), Some(Round::Terrain));
+        assert_eq!(round(1401), None);
     }
 }

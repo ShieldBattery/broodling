@@ -2,7 +2,8 @@
 //!
 //! ```text
 //! location door 700 200 800 300         # name, left, top, right, bottom in pixels
-//! trigger 0                             # owner: a player 0 to 7, or `all`
+//! trigger 0                             # owner: a player 0 to 7, `all`, `force1` to `force4`,
+//!                                       # or `current` (byte 13, which no player is given)
 //! if 22                                 # a condition by id: Always
 //! do 42 location=door player=17 unit=0xcd mod=5   # an action by id, with its fields
 //! end
@@ -22,8 +23,8 @@ pub struct LocationSpec {
     pub rect: [u32; 4],
 }
 
-/// One trigger: the owner byte it sets (0 to 7, or 17 for all players), its conditions and
-/// actions, each a type and its named fields.
+/// One trigger: the owner byte it sets (0 to 7, 13 for Current Player, 17 for all players, 18 to
+/// 21 for a force), its conditions and actions, each a type and its named fields.
 #[derive(Clone, Debug, Default)]
 pub struct TriggerSpec {
     pub owner: u8,
@@ -159,6 +160,17 @@ mod tests {
         let m = locations(64, 64, &l);
         assert_eq!(word_at(&m, 0), 1);
         assert_eq!(word_at(&m, 63 * 20 + 8), 64 * 32);
+    }
+
+    #[test]
+    fn a_force_owner_sets_its_byte_alone() {
+        let t = TriggerSpec {
+            owner: 19,
+            ..Default::default()
+        };
+        let r = record(&t, &[]).unwrap();
+        let owners: Vec<usize> = (0..27).filter(|&i| r[2372 + i] != 0).collect();
+        assert_eq!(owners, [19]);
     }
 
     fn word_at(d: &[u8], at: usize) -> u32 {

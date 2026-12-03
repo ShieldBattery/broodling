@@ -68,19 +68,23 @@ pub fn header(s: &Scenario, w: u16, h: u16) -> Box<[u8; HEADER_SIZE]> {
         let slot = &mut d[0xa1 + i * 0x24..0xa1 + (i + 1) * 0x24];
         slot[0..4].copy_from_slice(&(i as u32).to_le_bytes());
         let player = s.players.iter().find(|&&(p, _)| usize::from(p) == i);
+        // A player's force, which the game takes from here in every game type; force 1 unless
+        // the scenario says otherwise. An empty slot's is 0.
+        let force = s.forces.iter().find(|&&(p, _)| usize::from(p) == i);
+        if player.is_some() {
+            slot[10] = force.map_or(1, |&(_, f)| f);
+        }
         match player {
             Some(&(p, race)) if s.computers.contains(&p) => {
                 slot[4..8].copy_from_slice(&NO_STORM_ID.to_le_bytes());
                 slot[8] = COMPUTER;
                 slot[9] = race;
-                slot[10] = 1;
                 put_str(&mut slot[11..0x24], "Computer");
             }
             Some(&(p, race)) => {
                 slot[4..8].copy_from_slice(&u32::from(p).to_le_bytes());
                 slot[8] = HUMAN;
                 slot[9] = race;
-                slot[10] = 1;
                 put_str(&mut slot[11..0x24], &format!("Player {}", p + 1));
             }
             None => {

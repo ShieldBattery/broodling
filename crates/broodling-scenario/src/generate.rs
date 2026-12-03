@@ -13,13 +13,19 @@
 //! with the `play_orders` fuzz target, which builds the same commands straight from its bytes.
 //!
 //! Seeds 1 to 600 are this file's (their results are recorded, so their text never changes);
-//! seeds from 601 are round 3's (`round3`): terrain, workers on resources, a computer owner.
+//! seeds 601 to 1400 are round 3's (`round3`): terrain, workers on resources, a computer owner;
+//! seeds from 1401 are round 4's (`round4`): triggers, other game types and shared control.
 
+mod games;
 mod round3;
+mod round4;
 mod sites;
+mod starts;
+mod trigger_set;
 mod workers;
 
 pub use round3::{Round, round};
+pub use round4::{Round4, round4};
 
 use std::fmt::Write as _;
 
@@ -187,6 +193,9 @@ struct Placed {
 
 /// The scenario text for `seed`.
 pub fn scenario(seed: u64) -> String {
+    if let Some(kind) = round4(seed) {
+        return round4::scenario(seed, kind);
+    }
     if round(seed).is_some() {
         return round3::scenario(seed);
     }
@@ -550,6 +559,19 @@ mod tests {
             }
         }
         assert_eq!(h, 0x8a5d_efa5_59b9_d1da, "{h:#018x}");
+    }
+
+    /// Seeds 1 to 1400, rounds 1 to 3, are recorded too: FNV-1a over every one, taken before
+    /// round 4 was added.
+    #[test]
+    fn round_3_seeds_keep_their_text() {
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        for seed in 1..=1400 {
+            for b in scenario(seed).bytes().chain([0]) {
+                h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+            }
+        }
+        assert_eq!(h, 0x7faf_848d_4aa1_99cd, "{h:#018x}");
     }
 
     #[test]

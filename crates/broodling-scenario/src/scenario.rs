@@ -7,12 +7,14 @@
 //! cheats                      # the game template allows cheat codes (command 0x12)
 //! player 0 terran             # a human player; every other slot is empty
 //! player 1 zerg computer      # a computer player
+//! player 2 zerg force=2       # a player of force 2 (1 to 4; force 1 when not given)
 //! tech 0 0x01                 # player 0 has Lockdown researched
 //! upgrade 0 0x05 1            # player 0 starts with level 1 of upgrade 5
 //! settings 0x0e minerals=0 gas=0 time=1   # a unit type's own costs (UNIx), the rest as units.dat
 //! unit ghost 0x01 0 1000 1000 energy=100   # name, type, owner, x, y, properties
 //! grid wall 0xb0 11 656 96 64 32 5 2   # name, type, owner, x, y, dx, dy, columns, rows
 //! at 4 0 select ghost         # at frame 4, player 0 selects
+//! at 5 0 selectadd dropship   # adds to its selection (`selectremove` takes away)
 //! at 6 0 order 0x73 dropship  # targeted order 0x73 on a named unit
 //! at 9 0 order 0x06 1200 1000 queued   # or at a point
 //! at 11 0 rightclick 300 250  # a right click on a unit or at a point
@@ -62,6 +64,8 @@ pub struct Scenario {
     pub players: Vec<(u8, u8)>,
     /// The players among them that are computers.
     pub computers: Vec<u8>,
+    /// (player, force 1 to 4) for the players not in force 1.
+    pub forces: Vec<(u8, u8)>,
     /// (player, tech) researched.
     pub techs: Vec<(u8, u8)>,
     /// (player, upgrade, starting level).
@@ -134,6 +138,9 @@ pub struct CommandSpec {
 #[derive(Clone, Debug)]
 pub enum Command {
     Select(Vec<String>),
+    /// Shift-select: the units added to the selection (0x64), or taken from it (0x65).
+    SelectAdd(Vec<String>),
+    SelectRemove(Vec<String>),
     /// A targeted order on a named unit or at a point, queued or not; with no order, a right
     /// click.
     Order {
@@ -258,10 +265,18 @@ impl Scenario {
                     return Err("a player is 0 to 7".into());
                 }
                 self.players.push((p, race(arg(2)?)?));
-                match words.get(3) {
-                    Some(&"computer") => self.computers.push(p),
-                    Some(w) => return Err(format!("`{w}` is not `computer`")),
-                    None => {}
+                for w in words.iter().skip(3) {
+                    match w.split_once('=') {
+                        None if *w == "computer" => self.computers.push(p),
+                        Some(("force", v)) => {
+                            let f: u8 = number(v)?;
+                            if !(1..=4).contains(&f) {
+                                return Err("a force is 1 to 4".into());
+                            }
+                            self.forces.push((p, f));
+                        }
+                        _ => return Err(format!("`{w}` is not `computer` or `force=`")),
+                    }
                 }
             }
             "tech" => {
@@ -303,12 +318,19 @@ impl Scenario {
                 if self.open {
                     return Err("a trigger inside a trigger".into());
                 }
+                // The owner bytes a `TRIG` record has: players, Current Player (which the game
+                // gives to no one), All Players and the forces.
                 let owner = match arg(1)? {
                     "all" => 17,
+                    "current" => 13,
+                    "force1" => 18,
+                    "force2" => 19,
+                    "force3" => 20,
+                    "force4" => 21,
                     p => number::<u8>(p)
                         .ok()
                         .filter(|&p| p < 8)
-                        .ok_or("trigger: a player 0 to 7, or all")?,
+                        .ok_or("trigger: a player 0 to 7, all, current, or force1 to force4")?,
                 };
                 self.triggers.push(TriggerSpec {
                     owner,
@@ -451,6 +473,8 @@ fn command(words: &[&str]) -> Result<CommandSpec, String> {
     let rest = &words[4..];
     let what = match words[3] {
         "select" => Command::Select(rest.iter().map(|s| s.to_string()).collect()),
+        "selectadd" => Command::SelectAdd(rest.iter().map(|s| s.to_string()).collect()),
+        "selectremove" => Command::SelectRemove(rest.iter().map(|s| s.to_string()).collect()),
         "order" => {
             let order = number(rest.first().ok_or("order: id and target")?)?;
             let (target, queued) = target(&rest[1..])?;
@@ -557,6 +581,31 @@ player 0 terran
             }
         ));
         assert!(Scenario::parse("seed 1\n").is_err());
+    }
+
+    #[test]
+    fn forces_trigger_owners_and_shift_selects_read() {
+        let s = Scenario::parse(
+            "map m\nend 9\nplayer 0 terran\nplayer 1 zerg computer force=2\nplayer 2 zerg force=1\n\
+             trigger force2\nif 22\nend\ntrigger current\nif 22\nend\ntrigger all\nif 22\nend\n\
+             at 4 0 selectadd a b\nat 5 0 selectremove b\n",
+        )
+        .unwrap();
+        assert_eq!(
+            (s.computers.as_slice(), s.forces.as_slice()),
+            (&[1][..], &[(1, 2), (2, 1)][..])
+        );
+        let owners: Vec<u8> = s.triggers.iter().map(|t| t.owner).collect();
+        assert_eq!(owners, [19, 13, 17]);
+        assert!(matches!(&s.commands[0].what, Command::SelectAdd(n) if n.len() == 2));
+        assert!(matches!(&s.commands[1].what, Command::SelectRemove(n) if n.len() == 1));
+        for bad in [
+            "player 1 zerg force=5",
+            "player 1 zerg human",
+            "trigger force5",
+        ] {
+            assert!(Scenario::parse(&format!("map m\nend 9\nplayer 0 terran\n{bad}\n")).is_err());
+        }
     }
 
     /// Every committed description still reads, so one cannot rot as the format grows. The

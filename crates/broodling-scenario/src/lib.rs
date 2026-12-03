@@ -134,7 +134,8 @@ const NO_FOW: u16 = 0xe4;
 
 /// The command stream: per frame, the frame, the byte count, then each command's user byte (the
 /// player's storm id, its slot here) and bytes. Select is the extended 0x63, an order the
-/// extended targeted order 0x61 and a right click 0x60, as a 13515 client sends them.
+/// extended targeted order 0x61 and a right click 0x60, as a 13515 client sends them; a shift
+/// select adds with 0x64 and removes with 0x65.
 fn encode_commands(s: &Scenario, units: &UnitNames) -> Result<Vec<u8>, String> {
     let mut by_frame: Vec<(u32, Vec<u8>)> = Vec::new();
     let mut commands = s.commands.clone();
@@ -145,8 +146,13 @@ fn encode_commands(s: &Scenario, units: &UnitNames) -> Result<Vec<u8>, String> {
         }
         let mut b = vec![c.player];
         match &c.what {
-            Command::Select(names) => {
-                b.extend_from_slice(&[0x63, names.len() as u8]);
+            Command::Select(names) | Command::SelectAdd(names) | Command::SelectRemove(names) => {
+                let id = match &c.what {
+                    Command::SelectAdd(_) => 0x64,
+                    Command::SelectRemove(_) => 0x65,
+                    _ => 0x63,
+                };
+                b.extend_from_slice(&[id, names.len() as u8]);
                 for n in names {
                     b.extend_from_slice(&units.get(n)?.0.to_le_bytes());
                 }
