@@ -82,7 +82,13 @@ the game is not multiplayer, so the word is applied (`cheats.md`). The command i
 
 **Computer players.** `player <n> <race> computer` makes a computer slot (header type 1, `OWNR`
 5, no storm id). Its units run the computer AI from the start, so a scenario that needs only a
-slot that is not human leaves it without units.
+slot that is not human leaves it without units. `player <n> <race> neutral` and `... rescuable`
+make a neutral (type 7) or rescuable (type 3) slot, that type in both the header and `OWNR`, with
+no storm id and so no commands; a Use Map Settings game keeps it (`map-init.md` 2.8).
+
+**Force flags.** `force <n> [random] [allied] [victory] [vision]` sets force n's `FORC` flags (1,
+2, 4 and 8), which ally the force's humans and share their vision at the start
+(`map-settings.md`); a force without a line has none.
 
 **Other game types.** `template <game type> subtype= value= victory= resources= units= minerals=
 teams=` writes the header's game template (`game-start.md` 2.1) and its game type at 0x3C for a

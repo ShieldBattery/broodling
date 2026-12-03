@@ -9,6 +9,8 @@
 //! player 0 terran             # a human player; every other slot is empty
 //! player 1 zerg computer      # a computer player
 //! player 2 zerg force=2       # a player of force 2 (1 to 4; force 1 when not given)
+//! player 3 protoss neutral    # a neutral slot (type 7; `rescuable` for type 3)
+//! force 2 allied victory      # force 2's flags: random, allied, victory, vision
 //! tech 0 0x01                 # player 0 has Lockdown researched
 //! upgrade 0 0x05 1            # player 0 starts with level 1 of upgrade 5
 //! settings 0x0e minerals=0 gas=0 time=1   # a unit type's own costs (UNIx), the rest as units.dat
@@ -65,8 +67,14 @@ pub struct Scenario {
     pub players: Vec<(u8, u8)>,
     /// The players among them that are computers.
     pub computers: Vec<u8>,
+    /// (player, slot type) for the players neither human nor computer: rescuable (3) or
+    /// neutral (7). They give no commands.
+    pub passive: Vec<(u8, u8)>,
     /// (player, force 1 to 4) for the players not in force 1.
     pub forces: Vec<(u8, u8)>,
+    /// Each force's `FORC` flags: random start (1), allied (2), allied victory (4), shared
+    /// vision (8).
+    pub force_flags: [u8; 4],
     /// (player, tech) researched.
     pub techs: Vec<(u8, u8)>,
     /// (player, upgrade, starting level).
@@ -196,6 +204,14 @@ fn race(s: &str) -> Result<u8, String> {
 }
 
 impl Scenario {
+    /// Whether player `p` is one of the scenario's humans: a player neither computer nor
+    /// passive.
+    pub fn human(&self, p: u8) -> bool {
+        self.players.iter().any(|&(q, _)| q == p)
+            && !self.computers.contains(&p)
+            && !self.passive.iter().any(|&(q, _)| q == p)
+    }
+
     pub fn parse(text: &str) -> Result<Self, ParseError> {
         let mut s = Scenario::default();
         for (i, line) in text.lines().enumerate() {
@@ -280,9 +296,15 @@ impl Scenario {
                     return Err("a player is 0 to 7".into());
                 }
                 self.players.push((p, race(arg(2)?)?));
+                let kinds = ["computer", "neutral", "rescuable"];
+                if words.iter().filter(|w| kinds.contains(w)).count() > 1 {
+                    return Err("a player is one of computer, neutral and rescuable".into());
+                }
                 for w in words.iter().skip(3) {
                     match w.split_once('=') {
                         None if *w == "computer" => self.computers.push(p),
+                        None if *w == "neutral" => self.passive.push((p, 7)),
+                        None if *w == "rescuable" => self.passive.push((p, 3)),
                         Some(("force", v)) => {
                             let f: u8 = number(v)?;
                             if !(1..=4).contains(&f) {
@@ -290,9 +312,30 @@ impl Scenario {
                             }
                             self.forces.push((p, f));
                         }
-                        _ => return Err(format!("`{w}` is not `computer` or `force=`")),
+                        _ => {
+                            return Err(format!(
+                                "`{w}` is not `computer`, `neutral`, `rescuable` or `force=`"
+                            ));
+                        }
                     }
                 }
+            }
+            "force" => {
+                let f: u8 = number(arg(1)?)?;
+                if !(1..=4).contains(&f) {
+                    return Err("a force is 1 to 4".into());
+                }
+                let mut flags = 0;
+                for w in &words[2..] {
+                    flags |= match *w {
+                        "random" => 1,
+                        "allied" => 2,
+                        "victory" => 4,
+                        "vision" => 8,
+                        _ => return Err(format!("unknown force flag `{w}`")),
+                    };
+                }
+                self.force_flags[usize::from(f - 1)] = flags;
             }
             "tech" => {
                 let t = (player(arg(1)?)?, number(arg(2)?)?);
@@ -614,10 +657,21 @@ player 0 terran
         assert_eq!(owners, [19, 13, 17]);
         assert!(matches!(&s.commands[0].what, Command::SelectAdd(n) if n.len() == 2));
         assert!(matches!(&s.commands[1].what, Command::SelectRemove(n) if n.len() == 1));
+        let s = Scenario::parse(
+            "map m\nend 9\nplayer 0 terran\nplayer 2 zerg neutral\nplayer 3 terran rescuable\n\
+             force 1 allied vision\nforce 4 random victory\n",
+        )
+        .unwrap();
+        assert_eq!(s.passive, [(2, 7), (3, 3)]);
+        assert_eq!(s.force_flags, [10, 0, 0, 5]);
+        assert!(s.human(0) && !s.human(2) && !s.human(3) && !s.human(1));
         for bad in [
             "player 1 zerg force=5",
             "player 1 zerg human",
+            "player 1 zerg computer neutral",
             "trigger force5",
+            "force 5 allied",
+            "force 1 friendly",
         ] {
             assert!(Scenario::parse(&format!("map m\nend 9\nplayer 0 terran\n{bad}\n")).is_err());
         }

@@ -74,7 +74,15 @@ pub fn header(s: &Scenario, w: u16, h: u16) -> Box<[u8; HEADER_SIZE]> {
         if player.is_some() {
             slot[10] = force.map_or(1, |&(_, f)| f);
         }
+        let passive = player.and_then(|&(p, _)| s.passive.iter().find(|&&(q, _)| q == p));
         match player {
+            // A rescuable or neutral slot: the map's type, kept in a Use Map Settings game, and
+            // no storm id.
+            Some(&(_, race)) if passive.is_some() => {
+                slot[4..8].copy_from_slice(&NO_STORM_ID.to_le_bytes());
+                slot[8] = passive.map_or(NONE, |&(_, t)| t);
+                slot[9] = race;
+            }
             Some(&(p, race)) if s.computers.contains(&p) => {
                 slot[4..8].copy_from_slice(&NO_STORM_ID.to_le_bytes());
                 slot[8] = COMPUTER;
@@ -152,7 +160,7 @@ fn sbat(s: &Scenario, logic: u16, disabled: u32) -> Vec<u8> {
         let humans: Vec<&(u8, u8)> = s
             .players
             .iter()
-            .filter(|(p, _)| !s.computers.contains(p) && usize::from(force(*p)) == team + 1)
+            .filter(|(p, _)| s.human(*p) && usize::from(force(*p)) == team + 1)
             .collect();
         let Some(first) = humans.first() else {
             continue;
@@ -167,7 +175,7 @@ fn sbat(s: &Scenario, logic: u16, disabled: u32) -> Vec<u8> {
     }
     d[0x16..0x1a].copy_from_slice(&main);
     for &(p, _) in &s.players {
-        if usize::from(p) < 8 && !s.computers.contains(&p) {
+        if usize::from(p) < 8 && s.human(p) {
             let at = 0x36 + usize::from(p) * 4;
             d[at..at + 4].copy_from_slice(&(u32::from(p) + 1).to_le_bytes());
         }
