@@ -1,7 +1,8 @@
 //! Creating and removing sprites and images (sprites spec 3.1 to 3.4).
 
 use super::{
-    DrawParam, Image, IscriptState, NO_RETURN, Placement, Sprite, draw, image_flags, sprite_flags,
+    DrawParam, Image, IscriptState, MainRecord, NO_RETURN, Placement, Sprite, draw, image_flags,
+    sprite_flags,
 };
 use crate::game::{Game, Inexact, Pool};
 use crate::geom::Point;
@@ -98,6 +99,7 @@ impl Game {
             self.mark_inexact(Inexact::PoolExhausted(Pool::Images));
             return None;
         };
+        self.dangling.on_alloc(image);
         self.link_image(sprite, image, place);
         self.initialize_image(sprite, image, id, offset);
         let generation = self.images.generation(image);
@@ -115,6 +117,7 @@ impl Game {
             s.images.push_head(&mut self.image_links, image);
             s.main_image = image;
             s.main_image_ended = false;
+            self.dangling.remove(sprite);
             return;
         }
         match place {
@@ -126,7 +129,7 @@ impl Game {
                 let main = s.main_image;
                 if s.main_image_ended {
                     // The game inserts after the freed record's links, which point into the
-                    // image free list.
+                    // image free list or into another sprite's list.
                     self.mark_inexact(Inexact::DanglingMainImage);
                     let tail = self.sprites[sprite].images.tail();
                     let s = &mut self.sprites[sprite];
@@ -186,13 +189,18 @@ impl Game {
 
     /// `End` and `free_image` (sprites spec 3.4): unlink and free. The sprite is not freed here,
     /// and its main image is not reassigned: if this was it, the sprite remembers that the
-    /// reference now dangles.
+    /// reference now dangles, and where the record goes is followed from here.
     pub(crate) fn end_image(&mut self, image: Slot) {
         let sprite = self.images[image].parent;
+        let free_before = self.images.count().free_count();
+        let left = self
+            .dangling
+            .on_free(image, &self.images[image], free_before);
         let s = &mut self.sprites[sprite];
         s.images.unlink(&mut self.image_links, image);
         if s.main_image == image {
             s.main_image_ended = true;
+            self.dangling.insert(sprite, left);
         }
         self.images.free(image);
     }
@@ -203,18 +211,50 @@ impl Game {
             self.end_image(image);
         }
         self.sprites.free(sprite);
+        self.dangling.remove(sprite);
     }
 
     /// The main image, for a simulation read. If it ended while the sprite lives, the game reads
-    /// a freed (or recycled) record: that is reported, and the first image stands in for it
-    /// (what OpenBW's repair would give), or `None` for an empty sprite.
+    /// the record it left: once another image has taken that record, it is that image, exactly. A
+    /// record still free has no defined result for some of these readers, and an untracked one is
+    /// unknown: both are reported, and the first image stands in for it (what OpenBW's repair
+    /// would give), or `None` for an empty sprite.
     pub(crate) fn main_image_for_read(&mut self, sprite: Slot) -> Option<Slot> {
         let s = &self.sprites[sprite];
         if !s.main_image_ended {
             return s.main_image.get();
         }
+        if let Some(MainRecord::Taken(occupant)) = self.dangling.get(sprite) {
+            return Some(occupant);
+        }
         let first = s.images.head().get();
         self.mark_inexact(Inexact::DanglingMainImage);
         first
+    }
+
+    /// The main image's draw function and parameter (`add_overlay_iscript`'s cloak copy,
+    /// sprites spec 3.3 step 5). These survive in a freed record, so a dangling main image is
+    /// read exactly unless its record is unknown, which is reported with the first image
+    /// standing in.
+    pub(crate) fn main_draw_state(&mut self, sprite: Slot) -> Option<(u8, DrawParam)> {
+        let s = &self.sprites[sprite];
+        let main = if !s.main_image_ended {
+            s.main_image.get()
+        } else {
+            match self.dangling.get(sprite) {
+                Some(MainRecord::Taken(occupant)) => Some(occupant),
+                Some(MainRecord::Free {
+                    draw_function,
+                    draw_param,
+                    ..
+                }) => return Some((draw_function, draw_param)),
+                Some(MainRecord::Unknown) | None => {
+                    let first = s.images.head().get();
+                    self.mark_inexact(Inexact::DanglingMainImage);
+                    first
+                }
+            }
+        };
+        main.map(|m| (self.images[m].draw_function, self.images[m].draw_param))
     }
 }

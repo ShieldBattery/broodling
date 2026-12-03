@@ -449,6 +449,17 @@ pub struct SpriteLine {
     pub sprites: Vec<usize>,
 }
 
+/// A sprite's main image record found on the image free list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct FreeMainImage {
+    pub slot: usize,
+    /// Its place on the free list, 1 being the head.
+    pub position: u32,
+    pub drawfunc: u8,
+    /// The raw parameter (a remap image's is a pointer).
+    pub drawfunc_param: u32,
+}
+
 /// Lengths of the free lists of the pools other than units.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct FreeCounts {
@@ -509,6 +520,9 @@ pub struct Snapshot {
     pub free_units: Vec<UnitSnap>,
     /// The stale record of every bullet on the free list, in free-list order (`kernel.md` 4).
     pub free_bullets: Vec<BulletSnap>,
+    /// Each sprite main image that is on the image free list: the record an ended main image
+    /// left, which a later read of the dangling pointer sees (`sprites.md` 3.4).
+    pub free_main_images: Vec<FreeMainImage>,
     pub paths: PathPool,
     pub tiles: TileState,
     pub game: GameTables,

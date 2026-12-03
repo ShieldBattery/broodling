@@ -87,7 +87,13 @@ impl Game {
         let pos = self.sprites[sprite].pos;
         let [w, h] = units::PLACEBOX_SIZE[id.index()].map(i32::from);
         if let Some(mask) = self.tile_visibility_mask(i32::from(pos.x), i32::from(pos.y), w, h) {
+            let lost = self.sprites[sprite].visibility & !mask;
             self.sprites[sprite].visibility = mask;
+            if lost != 0 && self.may_leave_a_fog_sprite(unit) {
+                // Some viewer may now create a fog sprite, which takes image slots.
+                self.fog_sprites_possible = true;
+                self.dangling.forget_free(1);
+            }
         }
         let sub = self.units[unit].subunit;
         if sub.is_some()
@@ -100,6 +106,14 @@ impl Game {
                 self.sprites[s].visibility = self.sprites[sprite].visibility;
             }
         }
+    }
+
+    /// Whether a unit losing a viewer's vision gets a fog sprite (`update_unit_visibility`):
+    ///a landed building or a map trap or door. Whether it is dying or removed is
+    /// not tested, which errs towards a fog sprite.
+    fn may_leave_a_fog_sprite(&self, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        u.status_flags & status::GROUNDED_BUILDING != 0 || (0xcb..=0xd5).contains(&u.unit_id.0)
     }
 
     /// The lone sprite step's mask update (`update_lone_sprite_visibility`, read

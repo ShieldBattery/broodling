@@ -96,8 +96,9 @@ fn wait_zero_is_256_frames() {
     assert_eq!(g.step_sprite(s), SpriteStep::Freed);
 }
 
-/// A main image that ends while others live leaves the reference dangling; the next
-/// simulation read of it is reported.
+/// A main image that ends while others live leaves the reference dangling into the image free
+/// list (sprites spec 3.4). The record is followed, so the underlay's main image test reads it
+/// exactly; once fog sprites may have moved it, the read is reported.
 #[test]
 fn main_image_ending_first_dangles() {
     let [a] = actors(1, &[])[..] else {
@@ -127,6 +128,14 @@ fn main_image_ending_first_dangles() {
     g.step_sprite(s);
     assert!(g.sprite(s).main_image_ended);
     assert_eq!(image_ids(&g, s), [b.0.0]);
+    assert!(matches!(
+        g.ended_main_record(s),
+        Some(MainRecord::Free { position: 2, .. })
+    ));
+    g.step_sprite(s);
+    assert_eq!(g.inexact(), None);
+    // A fog sprite's image could have taken the record.
+    g.dangling.forget_free(1);
     g.step_sprite(s);
     assert_eq!(g.inexact().unwrap().reason, Inexact::DanglingMainImage);
 }

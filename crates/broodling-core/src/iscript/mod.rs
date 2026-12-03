@@ -18,7 +18,7 @@ mod tests_flow;
 
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
-use crate::sprite::{NO_RETURN, image_flags};
+use crate::sprite::{MainRecord, NO_RETURN, image_flags};
 use crate::unit::status;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Instr;
@@ -263,15 +263,22 @@ impl Game {
         self.copy_direction_from(image, main, frameset);
     }
 
-    /// `PowerupConditionalJump`'s test: this image is not its sprite's main image.
+    /// `PowerupConditionalJump`'s test: this image is not its sprite's main image. After the
+    /// main image ended the game compares with the address of the record it left, which this
+    /// image can have taken (sprites spec 3.4).
     fn is_not_main_image(&mut self, image: Slot) -> bool {
         let sprite = self.images[image].parent;
-        if self.sprites[sprite].main_image_ended {
-            // The game compares with a freed record's address, which a recycled slot can equal.
-            self.mark_inexact(Inexact::DanglingMainImage);
-            return true;
+        if !self.sprites[sprite].main_image_ended {
+            return self.sprites[sprite].main_image != image;
         }
-        self.sprites[sprite].main_image != image
+        match self.dangling.get(sprite) {
+            Some(MainRecord::Taken(occupant)) => occupant != image,
+            Some(MainRecord::Free { .. }) => true,
+            Some(MainRecord::Unknown) | None => {
+                self.mark_inexact(Inexact::DanglingMainImage);
+                true
+            }
+        }
     }
 
     /// The context unit, or, with none, a mark that the engine cannot know the outcome.

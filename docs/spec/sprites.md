@@ -214,7 +214,8 @@ nothing created, if it is empty. Then:
    - If the unit has either invisibility flag (unit flags 0x300): an image the images table does
      not draw while cloaked gets flag 0x40. Otherwise, if its draw function is still 0 and the
      sprite's main image's draw function is 2..=7, it copies that draw function and both
-     parameter bytes. This reads the main image, which may be dangling (3.4).
+     parameter bytes. This reads the main image, which may be dangling (3.4): the zerg air
+     deaths of cloaked units reach it with stock data.
 6. `CreateGasOverlays` does only steps 1 to 3: no direction, no fix-ups.
 
 If Init ends the new image, creation still returns it, and the steps above write into the freed
@@ -236,6 +237,44 @@ the image free list. Nothing else.
   `EngineFrame` and `EngineSet`, cloak inheritance (3.3) and the LO readers in 5. For units this
   happens only while dying.
 - The sprite is not freed here (3.5).
+
+**Where the record goes.** Allocation takes the free list's head and a free goes in second
+(`kernel.md` 5.1), so the ended main image's record moves by a rule that needs only its position,
+not the free list's order: it starts second (first if the list was empty); an allocation takes it
+if it is first and otherwise moves it up one; a free moves it back one unless it is first. Once
+taken, the pointer names that image, until that image is freed and the record starts second
+again. Free, it holds what the last image to end there left: the draw function and its parameter
+bytes are not cleared, the GRP pointer is. So every read is a function of synced pool activity
+since the `End`, and the engine follows each dangling record from its `End` without keeping the
+game's free-list order. Two exceptions remain reported: a reader that follows the GRP of a record
+still free, and a record that fog sprites may have moved (8.2). A fog sprite's allocation can take
+any free record and its free moves those behind the head; neither touches a taken record. The
+engine counts a fog sprite as possible from the first time a landed building or a map trap or door
+loses a vision bit (the creation test of 7.2, without its dying test), and from then gives up a
+free record at each such loss and, if it is behind the head, at each fog sprite step. A zerg air
+death's read comes a frame after its `End`, so once fog sprites are possible it is built only when
+the record is taken by then or has reached the head. Who holds fog sprites follows 8.2: every
+live client (a player by its own vision bit, an observer by the vision it picks) and replay
+playback by the viewer's vision (four in `polestar-long` at frame 1200); a consumer that never
+sets a local vision holds none. The engine has no viewer, so it gives up for all of them.
+
+**Who reaches it with stock data.** An earlier static audit called these reads unreachable. They
+are not: cloak inheritance (3.3 step 5) reads a dangling main image whenever a cloaked unit's
+death leaves an overlay that adds an always-drawn image after the main image ended. The zerg air
+deaths do this: Death adds a death overlay and ends the main image, and a frame later that
+overlay adds another image (the Scourge's image 3 adds 0x3B, the Guardian's 0x1C adds 0x3A). A
+survey of every unit type killed cloaked, in the engine, finds Overlord, Mutalisk, Guardian,
+Scourge, Mutalisk Cocoon and the Kukulza and Yggdrasill heroes, and no read by an uncloaked
+death. An Arbiter cloaks only units of its own player id, never an ally's
+(`order_cloaking_nearby_units`), so a zerg air unit needs an Arbiter of the same
+player: a Protoss + Zerg team in a shared control game, whose start workers cycle over the team's
+races, or a Protoss player who mind-controlled the unit or a Drone. Witnessed
+(`scn-cloaked-scourge-death`): a Scourge whose record the next image took reads that image (here
+its own 0x3B, draw function 0, so nothing is copied); two Scourge killed together, with no image
+made before their 0x3B, read their free records and 0x3B takes draw function 7, level 8, timer 2,
+the main image's decloak, which then runs on 0x3B (6.3). The dump at frame 63 of the generated
+seed 400 shows the other case: a record taken by an image of another sprite (an image 0x201),
+read as that image.
 
 ### 3.5 The per-frame walk
 
@@ -688,7 +727,9 @@ shadows and overlays are synced and must be counted.
 
 - **Image lists stay linked per sprite**, ordered, with the 2.4 placement rules. Slots need no
   identity (3.6), so an image can live inline in its owner's storage, with the pool reduced to a
-  counter.
+  counter. The one record that matters after its image ends, a dangling main image's, is
+  followed by position from its `End` (3.4), which needs only the order of allocations and
+  frees, not slots.
 - **The walk is "save next, step, continue"** over that list, plus the empty-sprite test. Assert
   that no image is freed except the one being stepped. That assertion is the 3.6 argument and
   catches non-stock data.

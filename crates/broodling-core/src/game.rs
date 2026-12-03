@@ -21,7 +21,7 @@ use crate::orders::Orders;
 use crate::players::Players;
 use crate::rng::Rng;
 use crate::ruleset::Ruleset;
-use crate::sprite::{Image, Sprite};
+use crate::sprite::{DanglingMains, Image, Sprite};
 use crate::unit::Units;
 use crate::world::World;
 use broodling_rules::generated::{iscript, weapons};
@@ -234,6 +234,11 @@ pub struct Game {
     pub(crate) lone_links: Box<[Link]>,
     /// Active lone sprites in step order.
     pub(crate) lone_active: List,
+    /// Where each ended main image's record went (sprites spec 3.4).
+    pub(crate) dangling: DanglingMains,
+    /// Set once a landed building or a map trap or door lost a player's vision bit: from then
+    /// on some viewer may hold fog sprites, which use image slots unsynced (sprites spec 8.2).
+    pub(crate) fog_sprites_possible: bool,
     /// Each weapon's forward offset: rules data that `AttackShiftProjectiles` overwrites for
     /// the rest of the game (iscript spec 2).
     pub weapon_forward_offset: [u8; weapons::COUNT],
@@ -312,6 +317,8 @@ impl Game {
             lone: Arena::new(l.lone_sprites),
             lone_links: vec![Link::UNLINKED; l.lone_sprites as usize].into_boxed_slice(),
             lone_active: List::EMPTY,
+            dangling: DanglingMains::default(),
+            fog_sprites_possible: false,
             weapon_forward_offset: weapons::FORWARD_OFFSET,
             context: IscriptContext::default(),
             program: Program::STOCK,
@@ -400,6 +407,19 @@ impl Game {
     /// An image record.
     pub fn image(&self, slot: Slot) -> &Image {
         &self.images[slot]
+    }
+
+    /// Where a sprite's ended main image's record is, if its main image ended: unknown when it
+    /// is not followed.
+    pub fn ended_main_record(&self, sprite: Slot) -> Option<crate::sprite::MainRecord> {
+        if !self.sprites[sprite].main_image_ended {
+            return None;
+        }
+        Some(
+            self.dangling
+                .get(sprite)
+                .unwrap_or(crate::sprite::MainRecord::Unknown),
+        )
     }
 
     /// A sprite's images in list order (first is drawn on top and steps first).
@@ -538,6 +558,8 @@ impl crate::recopy::Recopy for Game {
             lone,
             lone_links,
             lone_active,
+            dangling,
+            fog_sprites_possible,
             weapon_forward_offset,
             context,
             program,
@@ -596,6 +618,8 @@ impl crate::recopy::Recopy for Game {
         lone.recopy(&src.lone);
         lone_links.recopy(&src.lone_links);
         lone_active.clone_from(&src.lone_active);
+        dangling.recopy(&src.dangling);
+        fog_sprites_possible.clone_from(&src.fog_sprites_possible);
         weapon_forward_offset.clone_from(&src.weapon_forward_offset);
         context.clone_from(&src.context);
         program.clone_from(&src.program);

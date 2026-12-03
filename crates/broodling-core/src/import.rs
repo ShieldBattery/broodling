@@ -55,6 +55,24 @@ pub struct SpriteImage {
     pub images: Vec<Image>,
     /// Index into `images` of the main image; `None` when it ended while the sprite lives.
     pub main: Option<usize>,
+    /// With `main` `None`: where the ended main image's record is (sprites spec 3.4).
+    pub ended: EndedMain,
+}
+
+/// Where a sprite's ended main image's record is, for [`SpriteImage::ended`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum EndedMain {
+    /// Not known: a read of it leaves the contract.
+    #[default]
+    Unknown,
+    /// On the image free list at `position` (1 is the head), with these leftovers.
+    Free {
+        position: u32,
+        draw_function: u8,
+        draw_param: crate::sprite::DrawParam,
+    },
+    /// Taken by image `image` of sprite `sprite`, both indices into the description.
+    Taken { sprite: usize, image: usize },
 }
 
 /// The bullet pool.
@@ -136,6 +154,9 @@ pub struct StateImage {
     pub lurker_ring: ([[(Slot, Slot); 16]; 32], u8, u8),
     pub start_locations: [Point; 8],
     pub pylon_refresh: bool,
+    /// Whether fog sprites may take image slots from here on: any exist, or one may be made
+    /// (`Game::fog_sprites_possible`).
+    pub fog_sprites_possible: bool,
     /// `pathing_ignored_unit`.
     pub pathing_exempt: Slot,
     /// The iscript context as the last steps left it (iscript spec 4): the unit and, outside the

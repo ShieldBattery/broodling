@@ -194,13 +194,11 @@ impl Game {
         if images::ALWAYS_VISIBLE[id.index()] == 0 {
             self.images[new].flags |= image_flags::HIDDEN;
         } else if self.images[new].draw_function == draw::NORMAL
-            && let Some(main) = self.main_image_for_read(sprite)
+            && let Some((function, param)) = self.main_draw_state(sprite)
+            && (draw::CLOAKING..=draw::DECLOAKING_LOCAL).contains(&function)
         {
-            let m = self.images[main];
-            if (draw::CLOAKING..=draw::DECLOAKING_LOCAL).contains(&m.draw_function) {
-                self.images[new].draw_function = m.draw_function;
-                self.images[new].draw_param = m.draw_param;
-            }
+            self.images[new].draw_function = function;
+            self.images[new].draw_param = param;
         }
     }
 

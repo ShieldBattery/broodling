@@ -286,7 +286,11 @@ Who reads what, which is what decides where work can be skipped.
   - Orders are indexed only by initialisation, saving and loading. The low-order-pool check
     depends on the count alone.
 
-  So these pools need only a free count.
+  So these pools need only a free count. One image record does leak, through a pointer rather
+  than an index: a sprite's main image pointer after the main image ended names the freed
+  record, and cloak inheritance reads it (`sprites.md` 3.4). Which image holds that record follows
+  from the allocations and frees since the `End` alone, so the engine follows it per sprite and
+  still keeps no image free-list order.
 - **Bullet slot identity leaks**, through a record's stale contents rather than through an
   index. A freed bullet keeps its bytes, and creation does not clear the slot it takes.
   `initialize_flingy` (inline) zeroes the flingy flags

@@ -1,13 +1,13 @@
 //! Units, sprites and images, bullets, paths and the finder.
 
 use super::{ConvertError, point, slot, target};
-use crate::snapshot::unsynced::{SPRITE_FLAGS_LOCAL, is_local_image};
+use crate::snapshot::unsynced::{DRAWFUNC_REMAP, SPRITE_FLAGS_LOCAL, is_local_image};
 use crate::snapshot::{BulletSnap, Flingy, ImageSnap, Snapshot, SpriteSnap, UnitSnap};
 use broodling_core::bullet::Bullet;
 use broodling_core::finder::Rect;
 use broodling_core::flingy::Flingy as CoreFlingy;
 use broodling_core::held::{BulletHeld, UnitHeld};
-use broodling_core::import::{BulletsImage, FinderImage, SpriteImage, UnitImage};
+use broodling_core::import::{BulletsImage, EndedMain, FinderImage, SpriteImage, UnitImage};
 use broodling_core::list::{List, Slot};
 use broodling_core::orders::QueuedOrder;
 use broodling_core::path::{PathId, PathPool, PathRecord};
@@ -39,7 +39,44 @@ impl Sprites {
             out.index.insert(s.slot, out.images.len());
             out.images.push(sprite(snap, s)?);
         }
+        out.resolve_ended_mains(snap);
         Ok(out)
+    }
+
+    /// Where each ended main image's record is (`sprites.md` 3.4): on the free list, taken by
+    /// a synced image, or unknown (taken by a fog sprite's image).
+    fn resolve_ended_mains(&mut self, snap: &Snapshot) {
+        let mut taken = std::collections::BTreeMap::new();
+        for s in snap.sprites.iter().filter(|s| !s.fog) {
+            let synced = s
+                .images
+                .iter()
+                .filter(|&&i| snap.image(i).is_some_and(|r| !is_local_image(r.image_id)));
+            for (k, &i) in synced.enumerate() {
+                taken.insert(i, (self.index[&s.slot], k));
+            }
+        }
+        for s in snap.sprites.iter().filter(|s| !s.fog) {
+            let d = &mut self.images[self.index[&s.slot]];
+            let Some(main) = s.main_image.filter(|_| d.main.is_none()) else {
+                continue;
+            };
+            d.ended = if let Some(f) = snap.free_main_images.iter().find(|f| f.slot == main) {
+                EndedMain::Free {
+                    position: f.position,
+                    draw_function: f.drawfunc,
+                    draw_param: if f.drawfunc == DRAWFUNC_REMAP {
+                        DrawParam::default()
+                    } else {
+                        DrawParam::from_raw(f.drawfunc_param as u16)
+                    },
+                }
+            } else if let Some(&(sprite, image)) = taken.get(&main) {
+                EndedMain::Taken { sprite, image }
+            } else {
+                EndedMain::Unknown
+            };
+        }
     }
 
     /// A snapshot sprite slot as a description index (in a slot), [`Slot::NONE`] for none.
@@ -82,6 +119,7 @@ fn sprite(snap: &Snapshot, s: &SpriteSnap) -> Result<SpriteImage, ConvertError> 
         },
         images,
         main,
+        ended: EndedMain::Unknown,
     })
 }
 

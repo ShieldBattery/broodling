@@ -2,8 +2,8 @@
 
 use super::layout as l;
 use super::{
-    FreeCounts, LoneSpriteSnap, Pools, Snapshot, SpriteLine, UnitLists, UnitSnap, finder, game,
-    globals, misc, paths, read, tiles, triggers, unit,
+    FreeCounts, FreeMainImage, LoneSpriteSnap, Pools, Snapshot, SpriteLine, SpriteSnap, UnitLists,
+    UnitSnap, finder, game, globals, misc, paths, read, tiles, triggers, unit,
 };
 use crate::dump::Dump;
 use crate::error::DumpError;
@@ -125,6 +125,8 @@ impl Snapshot {
         image_slots.sort_unstable();
         image_slots.dedup_by_key(|(i, _)| *i);
         let images = all(image_slots, |(s, fog)| read::image(&p, s, fog))?;
+        let image_free_list = p.images.walk_from("first_free_image", l::IMAGE_NEXT)?;
+        let free_main_images = free_main_images(&p, &sprites, &image_free_list)?;
         let order_slots: BTreeSet<usize> = units
             .iter()
             .flat_map(|u| u.order_queue.iter().copied())
@@ -134,7 +136,7 @@ impl Snapshot {
         let count = |pool: &Pool<'_>, head: &str, next| pool.walk_from(head, next).map(|v| v.len());
         let free = FreeCounts {
             sprites: count(&p.sprites, "first_free_sprite", l::SPRITE_NEXT)?,
-            images: count(&p.images, "first_free_image", l::IMAGE_NEXT)?,
+            images: image_free_list.len(),
             orders: count(&p.orders, "first_free_order", l::ORDER_NEXT)?,
             bullets: bullet_free_list.len(),
             lone_sprites: count(&p.lone, "first_free_lone_sprite", l::LONE_NEXT)?,
@@ -177,6 +179,7 @@ impl Snapshot {
             globals: globals::read(&p).ok(),
             free_units,
             free_bullets,
+            free_main_images,
             paths: paths::read(&p)?,
             tiles: tiles::read(&p)?,
             game,
@@ -185,4 +188,28 @@ impl Snapshot {
             ai,
         })
     }
+}
+
+/// The main image records of `sprites` that are on the image free list, with their position and
+/// leftover draw state.
+fn free_main_images(
+    p: &Pools<'_>,
+    sprites: &[SpriteSnap],
+    free_list: &[usize],
+) -> Result<Vec<FreeMainImage>, DumpError> {
+    let mains: BTreeSet<usize> = sprites.iter().filter_map(|s| s.main_image).collect();
+    let mut out = Vec::new();
+    for (i, &slot) in free_list.iter().enumerate() {
+        if !mains.contains(&slot) {
+            continue;
+        }
+        let r = p.images.record(slot)?;
+        out.push(FreeMainImage {
+            slot,
+            position: u32::try_from(i + 1).unwrap_or(u32::MAX),
+            drawfunc: r.u8(l::IMAGE_DRAWFUNC),
+            drawfunc_param: r.u32(l::IMAGE_DRAWFUNC_PARAM),
+        });
+    }
+    Ok(out)
 }

@@ -6,10 +6,12 @@
 //! slots differ.
 
 use super::{
-    BulletsImage, FinderImage, SpriteImage, StateImage, TilesImage, UnitImage, UnitListsImage,
+    BulletsImage, EndedMain, FinderImage, SpriteImage, StateImage, TilesImage, UnitImage,
+    UnitListsImage,
 };
 use crate::game::Game;
 use crate::list::{Link, List, Slot};
+use crate::sprite::MainRecord;
 
 /// Sprite arena slots in description order, with the reverse map.
 struct SpriteOrder {
@@ -102,13 +104,39 @@ impl Game {
             .map(|&s| {
                 let images: Vec<Slot> = self.sprite_images(s).collect();
                 let record = self.sprites[s];
-                let main = (!record.main_image_ended)
-                    .then(|| images.iter().position(|&i| i == record.main_image))
-                    .flatten();
+                // A record taken by one of the sprite's own images reads as that image, as
+                // the game's dump shows it.
+                let record_main = match self.ended_main_record(s) {
+                    None => record.main_image,
+                    Some(MainRecord::Taken(o)) if self.images[o].parent == s => o,
+                    Some(_) => Slot::NONE,
+                };
+                let main = images.iter().position(|&i| i == record_main);
                 let mut sprite = record;
                 sprite.images = List::EMPTY;
                 sprite.main_image = Slot::NONE;
                 sprite.main_image_ended = false;
+                let ended = match self.ended_main_record(s) {
+                    _ if main.is_some() => EndedMain::Unknown,
+                    Some(MainRecord::Free {
+                        position,
+                        draw_function,
+                        draw_param,
+                    }) => EndedMain::Free {
+                        position,
+                        draw_function,
+                        draw_param,
+                    },
+                    Some(MainRecord::Taken(o)) => {
+                        let parent = self.images[o].parent;
+                        let image = self.sprite_images(parent).position(|i| i == o);
+                        EndedMain::Taken {
+                            sprite: sprites.of(parent).index(),
+                            image: image.expect("a taken record is a live image"),
+                        }
+                    }
+                    Some(MainRecord::Unknown) | None => EndedMain::Unknown,
+                };
                 SpriteImage {
                     sprite,
                     images: images
@@ -120,6 +148,7 @@ impl Game {
                         })
                         .collect(),
                     main,
+                    ended,
                 }
             })
             .collect();
@@ -195,6 +224,7 @@ impl Game {
             },
             start_locations: self.start_locations,
             pylon_refresh: self.pylon_refresh,
+            fog_sprites_possible: self.fog_sprites_possible,
             pathing_exempt: self.pathing_exempt,
             context: self.context,
             shared_control: self.shared_control,

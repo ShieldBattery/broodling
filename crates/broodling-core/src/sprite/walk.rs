@@ -46,6 +46,7 @@ impl Game {
             if !freed && self.sprites[sprite].images.is_empty() {
                 // later: unlink from the tile-row list (drawing only).
                 self.sprites.free(sprite);
+                self.dangling.remove(sprite);
                 freed = true;
             }
             if let (Some(n), Some(g)) = (next.get(), next_generation)

@@ -1,6 +1,6 @@
 //! `Game::import`: building a game from a [`StateImage`].
 
-use super::{ImportError, StateImage};
+use super::{EndedMain, ImportError, StateImage};
 use crate::finder::{Finder, max_extents};
 use crate::game::{Game, GameConfig};
 use crate::list::{List, Slot};
@@ -8,6 +8,7 @@ use crate::path::Searcher;
 use crate::rng::Rng;
 use crate::ruleset::Ruleset;
 use crate::setup::GameSetup;
+use crate::sprite::MainRecord;
 use crate::terrain::{MapTiles, Terrain};
 use crate::unit_pool::UnitPool;
 use crate::world::World;
@@ -79,6 +80,7 @@ impl Game {
         }
         g.start_locations = state.start_locations;
         g.pylon_refresh = state.pylon_refresh;
+        g.fog_sprites_possible = state.fog_sprites_possible;
         g.pathing_exempt = state.pathing_exempt;
         g.context = state.context;
         g.held = state.held.clone();
@@ -117,13 +119,13 @@ impl Game {
     /// slot.
     fn import_sprites(&mut self, state: &StateImage) -> Result<Vec<Slot>, ImportError> {
         let mut slots = Vec::with_capacity(state.sprites.len());
-        let mut images = Vec::new();
+        let mut image_slots: Vec<Vec<Slot>> = Vec::with_capacity(state.sprites.len());
         for s in &state.sprites {
             let sprite = self
                 .sprites
                 .alloc()
                 .ok_or(ImportError::PoolFull("sprites"))?;
-            images.clear();
+            let mut images = Vec::with_capacity(s.images.len());
             for image in &s.images {
                 let slot = self.images.alloc().ok_or(ImportError::PoolFull("images"))?;
                 let mut record = *image;
@@ -145,6 +147,31 @@ impl Game {
             }
             self.sprites[sprite] = record;
             slots.push(sprite);
+            image_slots.push(images);
+        }
+        for (i, s) in state.sprites.iter().enumerate() {
+            if s.main.is_some() {
+                continue;
+            }
+            let record = match s.ended {
+                EndedMain::Unknown => MainRecord::Unknown,
+                EndedMain::Free {
+                    position,
+                    draw_function,
+                    draw_param,
+                } => MainRecord::Free {
+                    position,
+                    draw_function,
+                    draw_param,
+                },
+                EndedMain::Taken { sprite, image } => MainRecord::Taken(
+                    *image_slots
+                        .get(sprite)
+                        .and_then(|images| images.get(image))
+                        .ok_or(ImportError::BadSprite(sprite))?,
+                ),
+            };
+            self.dangling.insert(slots[i], record);
         }
         let mut records = Vec::with_capacity(state.lone_sprites.len());
         for &i in &state.lone_sprites {

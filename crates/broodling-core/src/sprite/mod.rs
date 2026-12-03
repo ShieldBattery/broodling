@@ -8,6 +8,7 @@
 //! height and the tile-row lists are dropped: nothing in the simulation reads them.
 
 mod create;
+mod dangling;
 mod frame;
 mod lone;
 mod ops;
@@ -18,6 +19,7 @@ mod tests;
 #[cfg(test)]
 mod walk_tests;
 
+pub use dangling::{DanglingMains, MainRecord};
 pub use walk::SpriteStep;
 
 use crate::geom::Point;
@@ -189,8 +191,8 @@ pub struct Sprite {
     pub pos: Point,
     /// The main image. Never reassigned once set (sprites spec 3.4).
     pub main_image: Slot,
-    /// True once the main image ended while the sprite lives: the game's pointer then dangles,
-    /// and every simulation read of it is reported inexact.
+    /// True once the main image ended while the sprite lives: the game's pointer then dangles
+    /// into the image free list, followed by [`DanglingMains`].
     pub main_image_ended: bool,
     /// The images, first (drawn on top, stepped first) to last.
     pub images: List,

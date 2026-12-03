@@ -104,6 +104,7 @@ pub fn state_image(snap: &Snapshot) -> Result<StateImage, ConvertError> {
         receding: tables::receding(snap),
         start_locations: snap.game.start_positions.map(point),
         pylon_refresh: snap.misc.pylon_refresh != 0,
+        fog_sprites_possible: !snap.fow_sprites.is_empty(),
         pathing_exempt: slot(snap.misc.pathing_ignored_unit),
         // A dump without the context takes the state the unit and bullet walks leave when
         // nothing ran after them: no context at all.
