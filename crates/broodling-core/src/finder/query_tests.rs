@@ -149,6 +149,20 @@ fn area_applies_the_same_rules_in_y() {
 }
 
 #[test]
+fn area_scan_end_is_zero_extended_from_16_bits() {
+    let mut f = build(&[(0, bx(592, 608, 0, 5)), (1, bx(-50, -40, 0, 5))]);
+    // Width >= 16, so the x scan end is rect.right. At -1 (0xffff) it is passed as 65535 and
+    // the scan reaches unit 0 far beyond the rectangle; sign-extended it would stop at -1.
+    assert_eq!(area(&mut f, Rect::new(-100, 0, -1, 5)), [1, 0]);
+    // At 0 the scan stops before x 0.
+    assert_eq!(area(&mut f, Rect::new(-100, 0, 0, 5)), [1]);
+    // The same in y (unit 1's equal x edges sit before unit 0's).
+    let mut g = build(&[(0, bx(0, 5, 592, 608)), (1, bx(0, 5, -50, -40))]);
+    assert_eq!(area(&mut g, Rect::new(0, -100, 5, -1)), [1, 0]);
+    assert_eq!(area(&mut g, Rect::new(0, -100, 5, 0)), [1]);
+}
+
+#[test]
 fn late_queries_leave_the_marks_clean() {
     let mut f = build(&[(0, bx(10, 20, 0, 5)), (1, bx(30, 40, 0, 5))]);
     for _ in 0..3 {
@@ -263,6 +277,12 @@ fn queries_agree(f: &mut Finder, m: &Model, r: Rect, mover: usize, dx: i32, dy: 
     );
 }
 
+/// A rectangle's low edge and extent: mostly over the units, sometimes far left of them and wide,
+/// so a scan end negative as 16 bits occurs in both branches.
+fn edge_and_extent() -> impl Strategy<Value = (i16, i16)> {
+    prop_oneof![3 => (-2..14i16, 0..10i16), 1 => (-60..-2i16, 0..60i16)]
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(400))]
 
@@ -271,7 +291,7 @@ proptest! {
     #[test]
     fn queries_match_the_model(
         ops in prop::collection::vec(op_strategy(), 1..60),
-        r in (-2..14i16, -2..14i16, 0..10i16, 0..10i16),
+        r in (edge_and_extent(), edge_and_extent()).prop_map(|((l, w), (t, h))| (l, t, w, h)),
         mover in 0..8usize,
         dx in -4..=4i32,
         dy in -4..=4i32,

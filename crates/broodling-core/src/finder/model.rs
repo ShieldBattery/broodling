@@ -123,6 +123,7 @@ impl Model {
 
     /// Spec 4.2 inclusion and order. `max` is `(maxW, maxH)`.
     pub fn area(&self, r: Rect, max: (i16, i16)) -> Vec<Slot> {
+        // The scan end is the low 16 bits of its value, read unsigned.
         let axis = |lo: i16, hi: i16, m: i16| -> (i32, bool) {
             let narrow = i32::from(hi) - i32::from(lo) + 1 < i32::from(m);
             let end = if narrow {
@@ -130,30 +131,27 @@ impl Model {
             } else {
                 hi.into()
             };
-            (end, narrow)
+            (end & 0xffff, narrow)
         };
         let (x_end, x_narrow) = axis(r.left, r.right, max.0);
         let (y_end, y_narrow) = axis(r.top, r.bottom, max.1);
+        let x_range = |c: i32| c >= i32::from(r.left) && c < x_end;
+        let y_range = |c: i32| c >= i32::from(r.top) && c < y_end;
+        // Wide, an edge in the scan range is the whole test.
         let passes = |bx: FinderBox| {
             let x_ok = if x_narrow {
                 bx.left <= r.right.into() && bx.right >= r.left.into()
             } else {
-                [bx.left, bx.right]
-                    .iter()
-                    .any(|&c| c >= r.left.into() && c < r.right.into())
+                x_range(bx.left) || x_range(bx.right)
             };
             let y_ok = if y_narrow {
                 bx.top <= r.bottom.into() && bx.bottom >= r.top.into()
             } else {
-                [bx.top, bx.bottom]
-                    .iter()
-                    .any(|&c| c >= r.top.into() && c < r.bottom.into())
+                y_range(bx.top) || y_range(bx.bottom)
             };
             x_ok && y_ok
         };
         // Both scan ranges must hold an entry.
-        let x_range = |c: i32| c >= i32::from(r.left) && c < x_end;
-        let y_range = |c: i32| c >= i32::from(r.top) && c < y_end;
         if !self.x.iter().any(|e| x_range(e.0)) || !self.y.iter().any(|e| y_range(e.0)) {
             return Vec::new();
         }
