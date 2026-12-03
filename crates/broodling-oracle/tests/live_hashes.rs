@@ -77,9 +77,16 @@ fn check(game: &Game, dump: &Dump) -> Option<Vec<String>> {
             ));
         }
     }
-    let visions = hex(dump, "sync_local_visions")? as u32;
-    let minimap = hex(dump, "sync_minimap_mask")? as u32;
-    let player = hex(dump, "sync_local_player")? as u32;
+    // brooddump writes the native sync witness on the 32-bit client only; a 64-bit dump's state
+    // hash is still checked.
+    let (Some(visions), Some(minimap), Some(player)) = (
+        hex(dump, "sync_local_visions"),
+        hex(dump, "sync_minimap_mask"),
+        hex(dump, "sync_local_player"),
+    ) else {
+        return Some(bad);
+    };
+    let (visions, minimap, player) = (visions as u32, minimap as u32, player as u32);
     let v = (minimap ^ visions).wrapping_shl(8u32.wrapping_sub(player) & 31);
     for call in ["sync_call1", "sync_call2"] {
         let row = dec(dump, &format!("{call}_row"))?;
