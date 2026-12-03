@@ -256,7 +256,7 @@ countdown: built at map initialisation (`map-init.md` 3.11) and recounted every 
 frames (`gathering.md` 2.5). The AI reads the centre, mineral field and geyser counts, mineral
 amount and the flags byte (+7): bit 0x1 occupied, rewritten by every recount, and bit 0x2
 **reserved** (`ResourceArea::reserved`, compared), set by the expansion choice
-(`computer-ai-towns.md` 2.13) and `allies_watch` (not built) on the area they claim and cleared
+(`computer-ai-towns.md` 2.13) and `allies_watch` on the area they claim and cleared
 only when the claiming town is recycled (the engine does not clear it there yet, section 10); "free" is `(flags & 3) == 0`, and a reservation hides
 the area from every computer. No code references bytes +0x10 to +0x2F; they stay 0. The engine
 keeps the table only in a game with a computer (`AreaTable`); each resource's area byte is kept

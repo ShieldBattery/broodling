@@ -101,6 +101,7 @@ The built ones, and those built in part:
 | 29, 55, 56 | enter_bunker, enter_transport, exit_transport | | the owner's units (or transports) in the area each take Enter Transport into the nearest Bunker or transport, or Move Unload at themselves (`computer-ai-abilities.md` 4) |
 | 2A | value_area | | the owner's region at the centre, in a state below 5, goes to state 5 and then needs at least 200 ground and air strength (`activate_ai_region_at_position`) |
 | 2B, 2C | transports_off, check_transports | | flag 0x8 set, cleared |
+| 2D | nuke_rate | b | player below 8: the minutes between a Ghost's own nukes, PlayerAi +0x40A |
 | 2E | max_force | w | the max region strength need (`set_ai_region_strength_limit`) |
 | 2F | clear_combatdata | | `computer-ai-attacks.md` 1 |
 | 30 | random_jump | b j | one draw; its low byte ≤ b: jump |
@@ -125,12 +126,14 @@ The built ones, and those built in part:
 | 4E | wait_train | b u | completed (pair together) < b: block (4) |
 | 50 | set_gencmd | | the area becomes the player's patrol area (`set_ai_patrol_target_area`); zero until set |
 | 51 | make_patrol | | the owner's units that can move (status 0x20000) among those the border query over the area finds take Patrol (0x98) at once to the patrol area's centre (`ai_patrol_units_in_area`) |
+| 52 | give_money | | `grant_ai_emergency_resources`: minerals below 500 (signed) gain 2000, then gas the same |
 | 54 | resources_jump | w w j | minerals ≥ w1 and gas ≥ w2 (signed): jump |
 | 57, 58 | sharedvision_on, _off | b | b < 12; the owner's bit in player b's vision word |
-| 59, 6D | nuke_location, nuke_pos | ; w w | the owner's first Ghost in Guard, Computer AI or AI Guard (`find_idle_unit_with_energy`, energy 0) and a silo with a missile it may launch (`find_player_nuclear_silo_with_nuke(ghost, 1, ghost)`), else nothing; Nuke Paint (0x7E) at once and the silo's missile related to the Ghost, with no nuke timer written. `nuke_pos` paints its point, and reports itself (only TB2A holds it). `nuke_location` searches the map from the Ghost (`find_nearest_unit_with_search_state`) for the nearest enemy whose position is in the area, inclusive, and whose 0xC0 square scores 800, invisible or not; failing one, the last in-area enemy the search tested (in cursor order, not the nearest); failing that, the point `(l + r) / 2` |
+| 59, 6D | nuke_location, nuke_pos | ; w w | the owner's first Ghost in Guard, Computer AI or AI Guard (`find_idle_unit_with_energy`, energy 0) and a silo with a missile it may launch (`find_player_nuclear_silo_with_nuke(ghost, 1, ghost)`), else nothing; Nuke Paint (0x7E) at once and the silo's missile related to the Ghost, with no nuke timer written. `nuke_pos` paints its point. `nuke_location` searches the map from the Ghost (`find_nearest_unit_with_search_state`) for the nearest enemy whose position is in the area, inclusive, and whose 0xC0 square scores 800, invisible or not; failing one, the last in-area enemy the search tested (in cursor order, not the nearest); failing that, the point `(l + r) / 2` |
 | 5A | harass_location | | nothing (its table entry is the loop head) |
 | 5C | guard_all | | `mark_ai_region_for_town_unit` for each of the player's units (`computer-ai.md` 6.3) |
 | 5D | enemyowns_jump | u j | an active unit of the type whose owner p is not allied to: jump |
+| 5E | enemyresources_jump | w w j | the **first** active unit p is an enemy of (`player_is_enemy_of_unit`: its owner, or its sprite's player for player 11's) names a player, its owner byte; that player's minerals ≥ w1 and gas ≥ w2 (signed): jump. No such unit: no jump |
 | 5F | if_dif | b b j | mode 0: difficulty < v jumps, else difficulty > v |
 | 60 | easy_attack | b u | difficulty 0 only: attack_add |
 | 61 | kill_thread | | every active killable script gets flag 4, itself included |
@@ -138,8 +141,14 @@ The built ones, and those built in part:
 | 63 | wait_finishattack | | a region in state 1, 2, 8 or 9: block (1); in no stock script, reports itself |
 | 64 | quick_attack | | attack prepare, attack time `elapsed + 5 - 180`; in no stock script, reports itself |
 | 65 | junkyard_dog | | the owner's units the border query over the area finds take Junk Yard Dog (0xBB, `orders.md`) at once (`order_player_units_in_rect`) |
+| 66 | fake_nuke | | player below 8: the last launch time (+0x40C) = elapsed seconds + 1 (`start_ai_nuke_cooldown`) |
 | 67, 68 | disruption_web, recall_location | | the owner's first Corsair (Arbiter) with Disruption Web's (Recall's) energy shown, in Guard, Computer AI or AI Guard, casts Disruption Web (0xB5) or Recall (0x89) at once at the area's centre |
+| 69 | set_randomseed | d | `game_random_seed` = d, **not** the synced LCG state. In play only ShieldBattery's state hash reads it (and the Create Unit trigger, which saves and restores it around 123456789); the dumps hold it as the RNG range's second word |
 | 6A | if_owned | u j | all count non-zero: jump |
+| 6B | create_nuke | | the player's first Nuclear Silo, in player list order, whose ready flag (+0x130, `unit_nuclear_silo_has_nuke`) is 0, one still training a missile included: a Nuclear Missile created at its position, `complete_unit_without_placement`, `hide_unit`, `unit_attach_nuke` (the silo's missile and ready flag, the missile's related unit) and `add_ai_to_trained_unit(silo, missile)` |
+| 6C | create_unit | u w w | the unit by `create_unit_at_clamped_map_position` (the Create Unit trigger's, computer AI given there); if its cloaking tech (`unit_cloaking_tech_id`, none 0x2C) passes `check_tech_use_requirements` for its owner, `unit_set_cloaked` |
+| 6E | help_iftrouble | | `mark_mutual_allied_ai_regions`: each player i of the first eight allied with p both ways (any non-zero entry), p included; each region from 1 where p's region is not in state 0 and i's is: i's to state 4 |
+| 6F | allies_watch | b j | `reserve_resource_area(b)`: b from 1 to 249 and occupied or reserved refuses; otherwise the area is reserved and `spawn_ai_script_for_resource_area` starts a script at j for it (as `expand`'s, `computer-ai-towns.md` 2.13). Past the map's areas, 0 or past 249: reports itself |
 | 70 | try_townpoint | b j | town count == b: jump |
 | 71+ | | | free the script |
 
@@ -147,14 +156,11 @@ The utility scripts' opcodes take the script's area as left, top, right, bottom;
 is `l + (r - l) / 2`, `t + (b - t) / 2`, signed and truncating, which `create_ai_script` also
 stores, cut to 16 bits for an order.
 
-**Not built**, with the game's behaviour as read: 28 `fatal_error` (obfuscated); 2D
-`nuke_rate` b; 37 `harass_factor` w; 3A `region_size` b j (town); 3B `get_oldpeons` b (town;
+**Not built**, with the game's behaviour as read: 28 `fatal_error` (obfuscated); 37
+`harass_factor` w; 3A `region_size` b j (town); 3B `get_oldpeons` b (town;
 `ai_town_transfer_workers`); 42 `eval_harass` j; 47 `wait_upgrades` (flag 0x400 clear: block
-(1)); 4D `target_expansion` (flag 0x800); 4F `set_attacks` b (the attack count); 52
-`give_money`; 53 `prep_down` b b u (attack_add of `max(all + pair − a, m)`, signed); 5B
-`implode` (town); 5E `enemyresources_jump` w w j; 66 `fake_nuke`; 69 `set_randomseed` d (writes `game_random_seed`, **not** the synced LCG state
-(unnamed)); 6B `create_nuke` (a nuke in the first silo without one); 6C `create_unit` u w w;
-6E `help_iftrouble`; 6F `allies_watch` b j (a script for resource area b).
+(1)); 4D `target_expansion` (flag 0x800); 4F `set_attacks` b (the attack count); 53
+`prep_down` b b u (attack_add of `max(all + pair − a, m)`, signed); 5B `implode` (town).
 
 **Counts.** `get_player_unit_count_total` counts all or completed units of a type
 and, for Siege Tank (siege mode 0x1E) and Siege Tank (tank mode 5), the other mode too; `train`,

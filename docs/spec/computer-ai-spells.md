@@ -63,8 +63,8 @@ test:
 
 1. `ai_nuke_cooldown_elapsed(player)`: player below 8 and elapsed seconds (game
    +0xE608) at least `nuke_rate` minutes (PlayerAi +0x40A) * 60 + the last launch time (+0x40C),
-   32-bit unsigned. Both start at 0 (as `scn-ai-nuke` dumps them), so with no `nuke_rate`
-   opcode (not built) the first test passes.
+   32-bit unsigned. Both start at 0 (as `scn-ai-nuke` dumps them), so the first test passes
+   until a campaign script's `nuke_rate` or `fake_nuke` writes them (`scn-ai-camp-nuke`).
 2. `find_player_nuclear_silo_with_nuke(unit, 1, unit)`: the player's units in
    list order, the first Nuclear Silo with its missile ready (+0x130) whose missile's related
    unit is none, this Ghost, or a silo (as Nuke Train leaves it). None: false.

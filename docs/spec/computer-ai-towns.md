@@ -517,7 +517,7 @@ The planner's trigger (2.12) passes mode 2 through `start_ai_expansion_script_fo
 recount of `gathering.md` 2.5 rewrites only bit 0): an area is free when `flags & 3` is 0, and
 the bit is global, so one computer's reservation hides the area from every computer. The engine
 keeps it as `ResourceArea::reserved`, and the oracle compares it. The choice sets it on the area
-it returns; `allies_watch` (not built) sets it by `try_reserve_resource_area`;
+it returns; `allies_watch` sets it by `try_reserve_resource_area`;
 `release_resource_area_reservation` clears it, from a town's recycling (3.10). It
 leaks when the script pool is full, when the new script's `start_town` fails, or when the town
 is never recycled.

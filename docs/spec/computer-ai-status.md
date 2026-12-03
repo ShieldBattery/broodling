@@ -120,6 +120,15 @@ The table is updated with each landing.
   `scn-ai-util-patrol`; `nuke_location` on the last in-area enemy tested
   `scn-ai-util-nuke`; `recall_location` `scn-ai-util-recall`; Disruption Web's cast for a human
   in a game with no computer `scn-ai-util-web`.
+- The opcodes only the stock campaign scripts hold, each staged through the script that reaches
+  it first, started by Run AI Script for a Use Map Settings computer: TB2A's `set_randomseed`
+  (the game's seed word, read from the dumps' RNG range), `nuke_rate`, `fake_nuke`,
+  `create_nuke` (two silos filled, a third call finding none), `create_unit` (a Ghost cloaked at
+  once) and `nuke_pos` `scn-ai-camp-nuke`; `give_money` through TSUP `scn-ai-camp-money`;
+  `help_iftrouble` through ZB1F, a mutual ally's region to state 4 and a one-way ally's left
+  `scn-ai-camp-help`; `enemyresources_jump` through ZB3A, not taken and then taken
+  `scn-ai-camp-enemyres`; `allies_watch` through ZB6A, a start location's free area reserved and
+  its script started `scn-ai-camp-watch`.
 
 **Built without a dedicated witness**: the Comsat's turn (a spell cast with no case for it:
 nothing but the building's timer, which any Terran computer town with a Comsat runs); a sieged
@@ -147,9 +156,6 @@ witnessed).
   executable, `file_exists`) runs only with CASC off, which is not a stock install.
   The opcodes stay built and marked; they, the flags' requests and the flagged placement could
   go.
-- `nuke_pos`: built with `nuke_location`, whose body it shares, and not staged. Only TB2A holds
-  it, after `set_randomseed`, `nuke_rate`, `fake_nuke`, `create_nuke` and `create_unit`, which
-  are not built.
 - "a computer Siege Tank's detection request" (`attack_unit`'s tail in mode 1):
   a sieged tank's mode-1 retarget must choose a new target, out of its range too, while another
   enemy is in range. Every mode-0 `attack_unit` of a sieged tank with AI that reaches the tail
@@ -197,6 +203,9 @@ name of `computer-ai-scripts.md` 5.4).
 
 - **Opcodes**: those `computer-ai-scripts.md` 5.4 lists as not built, by name.
 - **The frame step**: `ai_target_expansion` (once armed by the unbuilt `target_expansion`).
+- **Scripts**: "allies_watch past the resource areas": an area id of 0, past 249, or past the map's
+  areas names no area of the map, and the engine keeps no record for it. The stock ids (ZB6A's 6
+  and 9, ZB6B's 8 and 7) are in range on a map with that many areas.
 - **Spending**: "an AI defence pass crediting nothing"; "an AI defence list past its end"; "a morph
   request without a region"; "a town hall position without a resource area"; "an AI choke search
   past 24 chokes" (`computer-ai-placement.md` 5).
@@ -216,6 +225,22 @@ arms of every jump, hold none of them. The original game's `ZMCu`, `TMCu` and `P
 clear, which SC:R never has, so those three stay marked. `fatal_error`, `harass_factor`,
 `region_size`, `eval_harass`, `wait_upgrades`, `prep_down` and `implode` are in no stock script
 and stay marked.
+
+**The campaign-only opcodes**, now built, by the same walk from every script id a trigger can
+start (Run AI Script and Run AI Script at Location take any of them): the scripts holding each and
+the shortest way in, in frames waited and the gates passed (`start_town` needs a unit of the
+player; a blocking opcode is a gate).
+
+| Opcode | Scripts (frames) | Gates on the shortest path |
+|---|---|---|
+| `nuke_rate` | TB2A (0); THIf, THIx (4); ZB5A (11259); T12N (15005); ZB8A (34020) | TB2A none; THIf `start_town`; ZB5A three `attack_do`; T12N `wait_build` 1 of 115 |
+| `fake_nuke`, `create_nuke` | TB2A (0) | none |
+| `set_randomseed` | TB2A, TB7A to TB7F (0) | none |
+| `create_unit`, `nuke_pos` | TB2A (1489) | none: a `multirun` and six waits |
+| `give_money` | PSUP, PSUx, TSUP, TSUx, ZSUP, ZSUx (4) | `start_town`, a `multirun` |
+| `enemyresources_jump` | ZB3A, ZB3B, ZB3C (4); ZB3E (10008), ZB3D (10012) | `start_town`; ZB3D and E an `enemyowns_jump` taken and two `attack_do` |
+| `help_iftrouble` | ZB1F (0); TB8B (30); ZB6E (2705) | ZB1F none; TB8B `start_town` |
+| `allies_watch` | ZB6A, ZB6B (4) | `start_town`, a `multirun` |
 
 **Built in part, and reporting.** The branches of the unit code that other specs own, where a
 computer's unit or a unit with AI differs; each marks the game inexact by name when a computer
