@@ -217,13 +217,13 @@ discovered as `x64/<name>` and are played by the engine under the 64-bit client'
 (`Capture::setup`). The oracle decodes them through the X64 layout
 (`snapshot/layout/x64.rs`, which grades each offset against these captures).
 
-- **Enrolled**: `aud-22-f18440`'s window and 98 scenarios, each with the same replay, frames,
-  boundaries and playback mode as its 32-bit capture. All 99 match the engine to their last dump
+- **Enrolled**: `aud-22-f18440`'s window and 108 scenarios, each with the same replay, frames,
+  boundaries and playback mode as its 32-bit capture. All 109 match the engine to their last dump
   (`replay_run`'s frontiers). One scenario is not captured on the 64-bit client; the reason is
   recorded privately.
 - **The two builds against each other** (`tests/x64_dumps.rs`): every 64-bit state dump against
   the 32-bit dump of the same frame, directly and through the engine, and each region graph:
-  3425 dump pairs over the 99 captures, all equal but one known difference. With nothing queued
+  3602 dump pairs over the 109 captures, all equal but one known difference. With nothing queued
   for a worker on its way to build, the 32-bit client's AI takes 360 gas off its budget and the
   64-bit client's takes nothing (`computer-ai-towns.md` 2.2): in `aud-22-f18440`, player 3 from
   frame 18443, checked as exactly 360 there and nowhere else.
