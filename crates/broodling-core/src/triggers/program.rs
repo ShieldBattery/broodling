@@ -153,7 +153,9 @@ pub struct TriggerCopy {
     pub current_action: u8,
     /// Each action's flag 1, "wait started", bit `i` for action `i`: a Wait or another waiting
     /// action sets its own when it starts and clears it when it completes. A copy starts with
-    /// the record's.
+    /// the record's. The game's flag is per copy too: `distribute_chk_trigger_to_players`
+    /// copies the whole record into each player's node, and the run hands each
+    /// action its node's copy, so two players' copies of one record never share it.
     pub started: u64,
 }
 
