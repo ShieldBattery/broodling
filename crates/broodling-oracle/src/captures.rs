@@ -122,6 +122,18 @@ impl DumpName {
 }
 
 impl Capture {
+    /// The setup a replay's loader made, as the real game ran it for this capture: its playback
+    /// mode on its client. Every run of a discovered capture starts from this, so a 64-bit
+    /// capture is never played under the 32-bit client's rules.
+    pub fn setup(
+        &self,
+        setup: broodling_core::setup::GameSetup,
+    ) -> broodling_core::setup::GameSetup {
+        let mut setup = self.mode.apply(setup);
+        setup.client = self.client;
+        setup
+    }
+
     /// The dump's path stem for [`crate::Dump::load`].
     pub fn stem(&self, dump: &DumpName) -> PathBuf {
         self.dumps.join(&dump.stem)

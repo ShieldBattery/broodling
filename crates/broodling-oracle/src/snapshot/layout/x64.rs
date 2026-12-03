@@ -28,6 +28,11 @@
 //!   `bullet_spread_seed`, `bullet_padding`, `dcreep_tile`, `dcreep_neighbours` (no receding
 //!   creep), `trigger_flags`, `ai.player_free_medic`, `ai.region_slowest_military`,
 //!   `ai.military_unka`.
+//!
+//! The 11 `pathing` offsets are verified by the region graph comparison, not by moving them: the
+//! snapshot decode does not read them. `UNIT_BYTES` is the 32-bit map's ranges moved by hand to
+//! their 64-bit offsets; nothing decodes through it, so it is ungraded beyond the field offsets
+//! its boundaries share.
 
 use super::{AiLayout, Layout, PathingLayout, TRIGGER_ACTION_SIZE, TRIGGER_CONDITION_SIZE};
 

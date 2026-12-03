@@ -429,7 +429,7 @@ fn run(cap: &Capture) -> Vec<String> {
     let loaded =
         broodling_load::game_setup_from_replay_with(&bytes, broodling_load::LoadOptions::CAPTURE)
             .expect("replay loads");
-    let setup = cap.mode.apply(loaded.setup);
+    let setup = cap.setup(loaded.setup);
     let game = match Game::start(&setup) {
         Ok(g) => g,
         Err(e) => return vec![format!("{name}: the game does not start: {e}")],

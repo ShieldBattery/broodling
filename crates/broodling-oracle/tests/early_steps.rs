@@ -231,7 +231,7 @@ fn has_early(cap: &Capture) -> bool {
 fn run(cap: &Capture) -> Vec<String> {
     let name = cap.name.as_str();
     let bytes = std::fs::read(&cap.replay).expect("replay reads");
-    let setup = cap.mode.apply(
+    let setup = cap.setup(
         broodling_load::game_setup_from_replay_with(&bytes, broodling_load::LoadOptions::CAPTURE)
             .expect("replay loads")
             .setup,

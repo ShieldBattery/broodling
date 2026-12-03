@@ -22,24 +22,30 @@ use std::fmt::Debug;
 use std::path::{Path, PathBuf};
 
 /// Where the two builds really differ, checked exactly, then set aside so the rest compares:
-/// a computer's available gas in `aud-22-f18440` from frame 18443, where the 32-bit client
-/// subtracts 360 for an empty slot and the 64-bit client does not. Returns how many values were
-/// set aside.
+/// in `aud-22-f18440` from frame 18443, computer player 3's available gas, which the 32-bit
+/// client lowers by 360 for an empty build slot and the 64-bit client does not. The difference
+/// must be there at every such dump, in that one value and by exactly 360; everything else,
+/// including that value at any other dump, is left to the comparison. Returns how many values
+/// were set aside.
 fn build_differences(name: &str, s32: &Snapshot, s64: &mut Snapshot) -> usize {
-    let (Some(a), Some(b)) = (&s32.ai.state, &mut s64.ai.state) else {
+    if name != "aud-22-f18440" || s32.frame < 18443 {
         return 0;
-    };
-    let mut n = 0;
-    if name == "aud-22-f18440" && s32.frame >= 18443 {
-        for (x, y) in a.players.iter().zip(&mut b.players) {
-            if y.gas_available != x.gas_available {
-                assert_eq!(y.gas_available, x.gas_available + 360, "the gas difference");
-                y.gas_available = x.gas_available;
-                n += 1;
-            }
-        }
     }
-    n
+    let (Some(a), Some(b)) = (&s32.ai.state, &mut s64.ai.state) else {
+        panic!(
+            "aud-22-f18440 f{}: no AI state to hold the gas difference",
+            s32.frame
+        );
+    };
+    let (x, y) = (&a.players[3], &mut b.players[3]);
+    assert_eq!(
+        y.gas_available,
+        x.gas_available.wrapping_add(360),
+        "aud-22-f18440 f{}: player 3's available gas, 64-bit against 32-bit",
+        s32.frame
+    );
+    y.gas_available = x.gas_available;
+    1
 }
 
 fn oracle() -> PathBuf {

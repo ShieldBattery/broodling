@@ -114,7 +114,7 @@ fn run(cap: &Capture, log: &mut String) -> Option<(usize, Vec<String>)> {
     let mut loaded = broodling_load::game_setup_from_replay(&bytes).expect("replay loads");
     let raw = loaded.raw_commands().expect("commands read");
     let (steps, _) = replay_turns(&raw).expect("turns invert");
-    let mut setup = cap.mode.apply(loaded.setup);
+    let mut setup = cap.setup(loaded.setup);
     if !setup.multiplayer {
         say!(
             log,
