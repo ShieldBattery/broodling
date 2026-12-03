@@ -11,29 +11,23 @@ cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir> > docs/s
 
 `BROODLING_SOAK_WHERE=<text>` also prints to stderr, for each replay whose first departure
 contains the text, its position and frame. The `soak` profile is release with overflow checks,
-so an overflow is caught as a panic. The corpus below is a private folder of 5124 replays
+so an overflow is caught as a panic. The corpus below is a private folder of 5126 replays
 
 | outcome | stock playback | ShieldBattery playback |
 |---|---:|---:|
-| exact to the end | 1465 | 3620 |
-| left the contract | 0 | 1 |
+| exact to the end | 1465 | 3623 |
 | refused | 32 | 0 |
 | refused as malformed | 6 | 0 |
 
-First departure, by replays it stops first (5086 started):
+First departure, by replays it stops first (5088 started):
 
 | reason | replays stopped | median frame | frames after it |
 |---|---:|---:|---:|
-| an AI attack prepared by air | 1 | 44322 | 33090 |
 
 Every reason, by replays that reach it at all (a game keeps its first 16):
 
 | reason | replays |
 |---|---:|
-| a computer Arbiter's assist | 1 |
-| a computer transport's failed unload | 1 |
-| an AI attack prepared by air | 1 |
-| non-stock data: a worker with other AI removed | 1 |
 
 Refusals:
 
@@ -50,4 +44,4 @@ Panics:
 
 none
 
-26093341 frames in 335.6 s on 4 threads: 77741 frames/s in all, 19435 per thread
+26094531 frames in 290.4 s on 4 threads: 89866 frames/s in all, 22466 per thread
