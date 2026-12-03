@@ -420,13 +420,18 @@ The next object step runs them (`step_ai_frame`, after the receding creep and
 before the vision refresh and the units; `step_ai_scripts`), newest first, whatever
 the owner, through the interpreter of `computer-ai.md` 5 reading the game's own script bytes. In
 those bytes each of these scripts is one opcode and `stop`: `sharedvision_on N` and `_off N` (0x57,
-0x58) set or clear the owner's bit in player N's vision word, so the owner receives N's vision;
+0x58; N of 12 or more takes the error path) set or clear the owner's bit in player N's vision
+word (`game + 0xfc + N * 4`), so the owner receives N's vision. Nothing is
+refreshed: a cloaked unit's detection follows at its next 30-frame recompute, through a
+detector's owner's word or its own owner's (`vision.md` 1.8), and tiles and sprite visibility at
+the next refresh frame or move (`vision.md` 1.2; `scn-ai-human-vision`, three humans).
 `enter_transport`, `exit_transport` and `enter_bunker` (0x55, 0x56, 0x29) order the owner's
 units, or transports, that `find_unit_borders_rect` finds in the area, which is empty without a
 location (`computer-ai-abilities.md` 4: Enter Transport into the nearest Bunker or transport,
-Move Unload at itself; `aud-5105-f209`, `scn-ai-script-area`); `disruption_web` (0x67, DWHe and
-PB3F) has the owner's first idle Corsair (order 2, 0x9C or 0xA0) with the energy cast at the
-area's centre (`scn-ai-util-web`). A human's units leave Guard (2) for Player Guard on their
+Move Unload at itself; `aud-5105-f209`; for a human in a game with no computer, EnBk and ExTr
+in `scn-ai-script-area`, EnTr in `scn-ai-human-entr`); `disruption_web` (0x67, DWHe and PB3F)
+has the owner's first idle Corsair (order 2, 0x9C or 0xA0) with the energy cast at the area's
+centre (`scn-ai-util-web`, `scn-ai-human-pb3f`). A human's units leave Guard (2) for Player Guard on their
 first order step, so a human's Corsair is found only on the frame it was made: a trigger that
 creates one and runs DWHe in the same run. The other trigger utility scripts (Enmy, Ally, Rscu,
 MvTe, VluA, StTg, StPt, NuHe, ReHe; `computer-ai-scripts.md` 5.4) need a computer, or a neutral
