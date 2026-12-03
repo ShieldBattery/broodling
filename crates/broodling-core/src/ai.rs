@@ -27,6 +27,7 @@ mod placement;
 mod planner;
 pub mod pool;
 mod prepare;
+mod producers;
 mod regions;
 mod reinforce;
 mod rush;
