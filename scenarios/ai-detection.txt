@@ -1,0 +1,17 @@
+# An AI requesting detection (computer-ai-military.md 7): player 0's cloaked Ghost shoots a Use Map
+# Settings computer's map Marine, a guard; the Marine cannot see it, so its player's flag 0x100 is
+# set and, its guard region having no detector, the nearest of the player's free detectors, a
+# Science Vessel guarding far off, is sent to the Marine by Computer Return (0xA3). The Marine,
+# unable to fight back, flees; once the Vessel is near, the Ghost is revealed.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 300
+player 0 terran
+player 1 terran computer
+tech 0 0x0a                               # Personnel Cloaking
+unit ghost   0x01 0 368 200 energy=200
+unit guard   0x00 1 368 330
+unit vessel  0x09 1 1100 100
+at 8  0 select ghost
+at 9  0 raw 21 00                         # Cloak
+at 20 0 order 0x0a guard                  # Attack Unit

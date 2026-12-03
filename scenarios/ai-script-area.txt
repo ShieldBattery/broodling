@@ -1,0 +1,28 @@
+# The area opcodes of Run AI Script at Location (computer-ai-scripts.md 5.4, map-settings.md 6),
+# which any player may run: EnBk orders player 0's Marines in `bunk` into the nearest completed
+# Bunker of theirs on the map (Enter Transport, 0x5C), the farther Bunker being passed over; at
+# 4 seconds ExTr orders its Dropship in `drop`, carrying the two Firebats a right click loaded,
+# to Move Unload (0x70) at itself, and it puts them out.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 120
+player 0 terran
+unit bunker   0x7d 0 288 240
+unit bunker2  0x7d 0 1100 96
+unit marine1  0x00 0 160 300
+unit marine2  0x00 0 192 300
+unit dropship 0x0b 0 800 200
+unit fb1      0x20 0 720 260
+unit fb2      0x20 0 752 260
+location bunk 128 280 224 320
+location drop 760 160 840 240
+trigger 0
+if 22                                     # Always
+do 16 location=bunk param=0x6b426e45      # Run AI Script at Location: EnBk
+end
+trigger 0
+if 12 amount=4 cmp=0                      # Elapsed Time: at least 4 seconds
+do 16 location=drop param=0x72547845      # Run AI Script at Location: ExTr
+end
+at 8  0 select fb1 fb2
+at 9  0 rightclick dropship               # Enter Transport
