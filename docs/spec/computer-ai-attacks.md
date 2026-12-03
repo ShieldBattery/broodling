@@ -155,8 +155,13 @@ unit, 1)`, so the unit gets AI Harass Move (0x9E) to the new region's centre, ji
 draws (`computer-ai-military.md` 1.3, 2). The walk takes each record's successor first and stops
 when the old list empties.
 
-The retargeting branch (the threat test or an unwalkable region) and so state 9 are built but no
-capture reaches them: "an AI attack region retargeting".
+The retargeting branch through the threat test, and so state 9, is witnessed in `scn-ai-state9`:
+Ter3's only target stands on the Space Madness bottom platform, a ground group of its own, so
+the staging search (which walks ground neighbours from the target) stages there too (758,
+region 52). Two guard Zerglings join it (763) and, unable to walk there, retarget at 787: the
+nearest reachable enemy, a Medic on their platform that the flood never marked (no weapon, not
+a building), puts region 3 in state 9 and takes them. With the force complete and no target
+region, region 3 goes back to 0 (907). The unwalkable-region arm is not staged.
 
 ### 4.1 `ai_update_region_threat_profile(R, R)`
 
@@ -238,11 +243,11 @@ centre; 1.
 
 A campaign AI's attack region, its random choice and its largest-region fallback, both in one
 preparation: `scn-ai-attack-campaign` (a Use Map Settings Zerg computer running Ter3, 758).
-Built and reporting for want of a witness: "an AI attack region retargeting" (4), which a
-scenario would reach with a ground force staged where its first unit cannot walk (an island
-staging region of a force without transports). `wait_finishattack` and `quick_attack` report
-themselves but no stock script holds them. Not built: `ai_target_expansion` (armed only by the unbuilt
-`target_expansion`), the harass order's slowest-unit helpers (flag 0x20), transports and spells.
+The retargeting and state 9 (4), with the harass order's slowest-unit helpers (flag 0x20,
+`computer-ai-military.md` 4.6): `scn-ai-state9` (the same computer, its force staged on a
+platform it cannot walk to). `wait_finishattack` and `quick_attack` report themselves but no
+stock script holds them. Not built: `ai_target_expansion` (armed only by the
+unbuilt `target_expansion`), transports and spells.
 
 ## 8. `rush`
 

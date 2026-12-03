@@ -402,7 +402,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-detection", 290),
     // Staged computer paths: the Order trigger on guards, a Comsat's scan for detection, a
     // computer Nuclear Silo and SCVs boarding, a campaign AI's Bunker upkeep and attack region,
-    // the Observer request, a neutral passenger's Pick Up, a computer Ghost's Nuclear Strike.
+    // the Observer request, a neutral passenger's Pick Up, a computer Ghost's Nuclear Strike, an
+    // attack region retargeting (state 9).
     ("scn-ai-trigger-guard", 398),
     ("scn-ai-detection-scan", 288),
     ("scn-ai-terran-town", 375),
@@ -416,6 +417,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-tank-siege", 152),
     ("scn-ai-tank-unsiege", 212),
     ("scn-ai-tank-retarget", 102),
+    ("scn-ai-state9", 1098),
     // Attacks: prepared, gathered, launched and followed; sparse games and dense windows.
     ("atk-18", 13000),
     ("atk-22", 12500),

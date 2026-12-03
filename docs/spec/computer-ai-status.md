@@ -105,18 +105,16 @@ The table is updated with each landing.
   neutral passenger's Pick Up `scn-ai-neutral-pickup`; a guard Ghost's Nuclear Strike
   (`ai_find_nuclear_strike_target`, the silo's missile related to it, the launch time, and Nuke
   Track's retreat to the town) `scn-ai-nuke`; a computer tank's modes (Turret Attack's siege
-  decision, `attack_unit`'s unsiege and mode-1 retarget) `scn-ai-tank-siege`,
-  `scn-ai-tank-unsiege`, `scn-ai-tank-retarget`.
+  decision, `attack_unit`'s unsiege and mode-1 retarget) `scn-ai-tank-siege`, `scn-ai-tank-unsiege`,
+  `scn-ai-tank-retarget`; a campaign AI's attack region retargeting (state 9: a staging region its
+  force cannot walk to, the Space Madness bottom platform) and AI Harass Move behind a region's
+  slowest unit `scn-ai-state9`.
 
 **Built without a dedicated witness**: the Comsat's turn (a spell cast with no case for it:
 nothing but the building's timer, which any Terran computer town with a Comsat runs).
 
 **Built, still reporting**, each with its verdict:
 
-- "an AI attack region retargeting" (state 9, `computer-ai-attacks.md` 4): stageable, not yet
-  staged. A Use Map Settings script's ground force staged where its first unit cannot walk (a
-  staging region on an island, no transport) reaches it; the scenarios' Space Madness has no
-  such island, and no island map was laid out this round.
 - `wait_finishattack`, `quick_attack`, `build_bunkers`, `wait_bunkers`, `build_turrets`,
   `wait_turrets`: unreachable. No script of the stock `aiscript.bin` or `bwscript.bin` holds
   opcodes 0x11, 0x12, 0x34, 0x35, 0x63 or 0x64 (every script walked from its entry, calls and

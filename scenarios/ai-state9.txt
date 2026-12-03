@@ -1,0 +1,31 @@
+# An AI attack region retargeting (computer-ai-attacks.md 4, state 9): a Use Map Settings Zerg
+# computer (flag 0x20) runs Ter3, which at 750 frames adds two Zerglings to its attack force and
+# prepares an attack. Its only target is player 0's Supply Depot on the bottom platform, a ground
+# group of its own, so the staging region is there too: the staging search walks ground
+# neighbours from the target. The town region keeps five of the seven Zerglings; the other two,
+# still guards, join the staging region (763) under AI Harass Move, one of them the region's
+# slowest unit (computer-ai-military.md 4.6), but cannot walk there, so the region retargets
+# (787): the nearest enemy they can reach, a Medic on their own platform (no weapon, so the flood
+# never marked it), puts its region in state 9 and takes them. They kill it, and with the force
+# complete and no target region the state-9 region ends.
+map (2)Space Madness.scm                  # 64 x 64; the top and bottom platforms are separate
+seed 0x5eed
+end 1100
+player 0 terran
+player 1 zerg computer
+unit hatch   0x83 1 128 100
+unit drone1  0x29 1 260 60
+unit ling1   0x25 1 300 300
+unit ling2   0x25 1 330 300
+unit ling3   0x25 1 300 330
+unit ling4   0x25 1 330 330
+unit ling5   0x25 1 360 300
+unit ling6   0x25 1 360 330
+unit ling7   0x25 1 390 330
+unit depot   0x6d 0 1040 1840
+unit medic   0x22 0 900 200
+location base 40 20 360 360
+trigger 1
+if 22                                     # Always
+do 16 location=base param=0x33726554      # Run AI Script at Location: Ter3
+end
