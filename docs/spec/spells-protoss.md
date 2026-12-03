@@ -323,6 +323,8 @@ immediately a second time.
       `add_ai_to_trained_unit(copy, copy)` for every type: a computer's copy takes AI as a unit it
       trained (`computer-ai-spells.md` 5); a human's, nothing. Witnessed by the scenario
       `hallucination-reaver` (a Scarab in flight copied too; the copies' Scarabs hit for 0).
+      A map unit placed hallucinated is not a copy: `mark_unit_and_children_hallucinated` marks
+      a Reaver's own Scarabs and kills a Carrier's Interceptors (`map-init.md` 3.8 step 6).
    2. Near-point search (`placement.md` 1.4) from the copy's position (the target's), default
       bounds, **no fallback**. Failure: `destroy_unit(copy)` and stop.
    3. `move_unit` to the point.

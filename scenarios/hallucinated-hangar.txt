@@ -1,0 +1,19 @@
+# Map units placed hallucinated with a hangar count (apply_unit_properties): the hangar
+# is filled first, then mark_unit_and_children_hallucinated runs on the parent. A
+# Carrier's hangar is cleared, its Interceptors inside killed at init; a Reaver's Scarabs inside are
+# made hallucinations too. Each is sent at a Supply Depot (the Reaver has acquired it at frame 0):
+# the Reaver's Scarabs hit for nothing, the empty Carrier idles; both die of the hallucination
+# timer (1350). Found by generated scenarios (seeds 22 and 41), reduced.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 1360
+player 0 protoss
+player 1 terran
+unit reaver  0x53 0 288 240 hangar=3 hallucinated
+unit carrier 0x48 0 1000 150 hangar=5 hallucinated  # 4 made, at the capacity
+unit depot0  0x6d 1 480 240
+unit depot1  0x6d 1 1000 300
+at 8  0 select reaver
+at 9  0 rightclick depot0
+at 11 0 select carrier
+at 12 0 rightclick depot1

@@ -434,7 +434,21 @@ impl Game {
         if sub.is_some() {
             self.mark_hallucinated(sub);
         }
-        // Hangar children: no hangar unit is a melee map unit.
+        // A Carrier's Interceptors are not made hallucinations: the hangar is cleared, killing
+        // those inside. A Reaver's Scarabs inside are, head first.
+        let id = self.units[unit].unit_id.0;
+        if !crate::orders::hangar::uses_hangar(id) {
+            return;
+        }
+        if !crate::orders::hangar::is_reaver_family(id) {
+            self.clear_hangar_children(unit);
+            return;
+        }
+        let mut cur = self.units[unit].hangar_inside.head();
+        while let Some(c) = cur.get() {
+            cur = self.units.hangar_links[c.index()].next;
+            self.mark_hallucinated(c);
+        }
     }
 }
 

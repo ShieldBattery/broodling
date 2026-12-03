@@ -536,8 +536,15 @@ Divisions are unsigned 32-bit, and products wrap at 32 bits.
      5. otherwise the death timer is shortened to 0x546 (`unit_get_default_death_timer`:
 set if 0 or longer), the secondary order becomes 0x95 if it differs, the
         subunit is marked, and hangar children are marked (reaver family) or cleared.
+     6. The hangar was filled first (step 5), so the children exist. A Reaver's Scarabs inside
+        are each marked the same way, from the head for the stored inside count: uncounted,
+        buttons 0xF4, draw function 0x10, timer 1350, secondary order 0x95. A Carrier's
+        Interceptors are not: `unit_clear_hangar_children` (`death.md` 1.6) kills
+        those inside, orphaned, so a placed hallucinated Carrier starts with an empty hangar and
+        its Interceptors in Die at `init`.
 
-     Witnessed on Pole Star's five Kakarus (death timer 1350, secondary order 0x95).
+     Witnessed on Pole Star's five Kakarus (death timer 1350, secondary order 0x95), and on a
+     hallucinated Carrier and Reaver with hangar counts (`scn-hallucinated-hangar`).
    - Invincible (bit 0x10).
 7. **Broodling.** Unit 0x28 gets its death timer shortened to the default.
 
