@@ -8,7 +8,7 @@ use crate::snapshot::unsynced::{DRAWFUNC_REMAP, SPRITE_FLAGS_LOCAL, is_local_ima
 use crate::snapshot::{self as snap, Snapshot, SpriteSnap};
 use broodling_core::Game;
 use broodling_core::list::Slot;
-use broodling_core::sprite::NO_RETURN;
+use broodling_core::sprite::{MainRecord, NO_RETURN};
 use broodling_rules::generated::iscript::{INSTR_OFFSETS, SCRIPTS};
 
 /// A script position as the game stores it: a byte offset into `iscript.bin`, 0 for none.
@@ -149,11 +149,16 @@ fn sprite_sized(
         .main_image
         .and_then(|m| theirs.iter().position(|i| i.slot == m));
     // A main image that has ended leaves the game's pointer dangling, and a later image may
-    // reuse its slot (witnessed: a dying Scourge's Death overlay, TvZ frame 16398). Image slot
-    // identity is not modelled (`kernel.md` 4), and the engine reports any simulation read of a
-    // dangling main image, so the pointer is compared only while the main image lives.
-    if !o.main_image_ended {
-        let main = mine.iter().position(|&i| i == o.main_image);
+    // take its record (witnessed: a dying Scourge's Death overlay, TvZ frame 16398). The engine
+    // follows the record (`sprites.md` 3.4), so the pointer is compared unless it lost track.
+    let main = match g.ended_main_record(ours) {
+        None => Some(o.main_image),
+        Some(MainRecord::Taken(image)) => Some(image),
+        Some(MainRecord::Free { .. }) => Some(Slot::NONE),
+        Some(MainRecord::Unknown) => None,
+    };
+    if let Some(main) = main {
+        let main = mine.iter().position(|&i| i == main);
         c.check("sprite.main image", at, real_main, main);
     }
     for (k, (&i, t)) in mine.iter().zip(&theirs).enumerate() {
