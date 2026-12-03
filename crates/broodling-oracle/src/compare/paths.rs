@@ -8,13 +8,11 @@ use super::Comparison;
 use crate::dump::Dump;
 use crate::error::DumpError;
 use crate::pool::Pool;
-use crate::snapshot::{Snapshot, layout::Layout};
+use crate::snapshot::Snapshot;
+use crate::snapshot::layout::{Layout, PATH_SIZE as RECORD};
 use broodling_core::Game;
 use broodling_core::list::Slot;
 use broodling_core::path::{PathRecord, record::POOL_SIZE};
-
-/// Bytes per path record.
-const RECORD: u32 = 0x80;
 
 /// Compare the path pool, the free-list head and every live unit's path slot and clearance rect.
 pub fn compare(

@@ -20,12 +20,16 @@
 //! - **unverified**: the offset comes from `bw_dat` only; every value in the available dumps is
 //!   zero or constant, so a wrong offset would not show. Treat these as leads.
 
+mod ai;
 pub mod game;
 mod objects;
+mod pathing;
 mod x86;
 use crate::dump::Arch;
 use crate::error::DumpError;
+pub use ai::AiLayout;
 pub use objects::*;
+pub use pathing::PathingLayout;
 pub use x86::X86;
 
 /// Image flag bits owned by rendering, not the simulation.
@@ -583,6 +587,10 @@ pub struct Layout {
     pub trigger_actions: u32,
     pub trigger_flags: u32,
     pub trigger_players: u32,
+
+    // --- The computer AI and the region graph ------------------------------------------------------
+    pub ai: AiLayout,
+    pub pathing: PathingLayout,
 }
 
 impl Layout {

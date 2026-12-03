@@ -15,6 +15,7 @@ use broodling_core::path::waypoints::Mover;
 use broodling_core::path::{Extents, PathPool, RegionSearch, Searcher, Units};
 use broodling_core::terrain::Terrain;
 use broodling_oracle::Dump;
+use broodling_oracle::dump::Arch;
 use broodling_oracle::pool::Pool;
 use broodling_oracle::snapshot::Snapshot;
 use broodling_oracle::terrain::MapInput;
@@ -22,6 +23,9 @@ use broodling_oracle::witness::load_state_dumps;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use units::{DumpUnits, extents_of};
+
+// The unit offsets below are the 32-bit client's, found independently of the oracle's layout, so
+// runA and runB (32-bit captures) are all this test reads.
 
 /// Unit +0x100 (32-bit): the path pointer. Found by scanning every unit record for pointers into
 /// `path_array`; only this offset ever holds one (64-bit +0x188).
@@ -110,6 +114,7 @@ fn paths_witness_over_checked_in_dumps() {
         assert!(loaded.failed.is_empty(), "{:?}", loaded.failed);
         let mut prev: Option<PoolState> = None;
         for l in &loaded.loaded {
+            assert_eq!(l.dump.arch(), Arch::X86, "{run}: a 32-bit capture");
             ran += 1;
             let now = witness_dump(run, &l.label, &l.dump, &terrain, &mut tally);
             // Dumps sort by frame then step; only those at most a frame apart are compared.

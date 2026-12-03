@@ -338,8 +338,8 @@ fn unit(r: &UnitSnap, sprites: &Sprites, stale: bool) -> Result<Unit, ConvertErr
     })
 }
 
-/// A transport's passenger tags: the low 16 bits at +0xb0, two high bits each in the word at
-/// +0x132 (`unit-modes.md` 1.2).
+/// A transport's passenger tags: the low 16 bits in `loaded_units`, two high bits each in
+/// `carried_unit_high_bits` (`unit-modes.md` 1.2).
 pub(crate) fn passengers(r: &UnitSnap) -> [u32; 8] {
     core::array::from_fn(|i| {
         u32::from(r.loaded_units[i]) | (u32::from(r.carried_unit_high_bits >> (2 * i)) & 3) << 16

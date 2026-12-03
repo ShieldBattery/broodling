@@ -21,9 +21,9 @@ pub struct DumpTiles {
     pub receding: Option<DumpReceding>,
 }
 
-/// The observable dcreep state (`creep.md` 2.2) of a 32-bit dump: entries of 0x14 bytes, next
-/// link at +0, tile at +0x10 and +0x11; ten list heads and ten sizes, the tenth being the free
-/// list and the free count.
+/// The observable dcreep state (`creep.md` 2.2) of a dump: each list's entries (`dcreep_*` in
+/// the layout) from its head; ten list heads and ten sizes, the tenth being the free list and the
+/// free count.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DumpReceding {
     /// Each list's tiles from the head.

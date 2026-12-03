@@ -231,7 +231,7 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
         status: status(rd, r, &what)?,
         bullet_spread_seed: r.u16(l.unit_bullet_spread_seed),
         carried_unit_high_bits: r.u16(l.carried_unit_high_bits),
-        ai: match super::ai::unit_ai(p.dump, r.word(l.unit_ai)) {
+        ai: match super::ai::unit_ai(p.dump, &l.ai, r.word(l.unit_ai)) {
             Ok(a) => a,
             Err(_) if lenient => broodling_core::ai::UnitAi::None,
             Err(e) => return Err(e),

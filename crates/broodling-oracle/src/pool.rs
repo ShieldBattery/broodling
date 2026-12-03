@@ -65,6 +65,11 @@ pub struct Record<'a> {
 }
 
 impl<'a> Record<'a> {
+    /// `bytes` read with pointers of `word` bytes.
+    pub const fn new(bytes: &'a [u8], word: u32) -> Self {
+        Self { bytes, word }
+    }
+
     fn bytes<const N: usize>(self, offset: u32) -> [u8; N] {
         let at = offset as usize;
         let mut out = [0u8; N];
