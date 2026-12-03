@@ -21,6 +21,38 @@ fn scripts_reuse_slots_newest_first() {
     assert_eq!(s.pool.rec[1].town, NONE);
 }
 
+/// Freeing a script moves the head when the head is that script, whatever its `prev`.
+#[test]
+fn freeing_the_head_script_moves_the_head_by_identity() {
+    let mut s = Scripts::default();
+    let a = s.create(1, 0x10, None, false).unwrap();
+    let b = s.create(1, 0x10, None, false).unwrap();
+    assert_eq!(s.active().collect::<Vec<_>>(), [b, a]);
+    s.pool.prev[usize::from(b)] = a;
+    s.free(b);
+    assert_eq!(s.head, a);
+    assert_eq!(s.pool.free, b);
+}
+
+/// A walk that goes on past the pool's size is marked and stops.
+#[test]
+fn a_script_walk_longer_than_the_pool_stops() {
+    let mut g = crate::testkit::game();
+    let a = g.scripts.create(1, 0x10, None, false).unwrap();
+    let b = g.scripts.create(1, 0x10, None, false).unwrap();
+    for i in [a, b] {
+        g.scripts.pool.rec[usize::from(i)].wait = 1000;
+    }
+    g.scripts.pool.next[usize::from(a)] = b;
+    g.step_ai_scripts();
+    assert!(g.inexact().is_some());
+    let waits = [a, b].map(|i| g.scripts.pool.rec[usize::from(i)].wait);
+    assert_eq!(
+        waits.iter().map(|w| 1000 - w).sum::<u32>(),
+        super::scripts::POOL as u32 + 1
+    );
+}
+
 /// A game with AI state for regions 0 to 3 and no terrain.
 fn ai_game() -> crate::game::Game {
     let mut g = crate::testkit::game();

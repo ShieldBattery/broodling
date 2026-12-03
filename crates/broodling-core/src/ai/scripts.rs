@@ -111,9 +111,38 @@ impl Scripts {
         Some(i)
     }
 
-    /// Frees a script: off the active list, onto the free head, its fields as they are.
+    /// Frees a script: off the active list, onto the free head, its fields as they are. The
+    /// head moves when it is the script, whatever the script's `prev` (`step_ai_scripts`,
+    ///`remove_ai_scripts_for_town`); on a well-formed list that is
+    /// the same as a `prev` of none.
     pub fn free(&mut self, i: u16) {
-        self.pool.release(&mut self.head, i);
+        let p = &mut self.pool;
+        let (n, before) = (p.next[usize::from(i)], p.prev[usize::from(i)]);
+        if self.head == i {
+            self.head = n;
+        }
+        if before != NONE {
+            p.next[usize::from(before)] = n;
+        }
+        if n != NONE {
+            p.prev[usize::from(n)] = before;
+        }
+        let mut free = p.free;
+        p.push_front(&mut free, i);
+        p.free = free;
+    }
+
+    /// Whether `i` is on the active list: its `prev` links lead back to the head.
+    fn is_active(&self, i: u16) -> bool {
+        let mut at = i;
+        for _ in 0..=POOL {
+            let p = self.pool.prev[usize::from(at)];
+            if p == NONE {
+                return at == self.head;
+            }
+            at = p;
+        }
+        false
     }
 }
 
@@ -318,25 +347,40 @@ impl Game {
     /// `step_ai_scripts`: from the newest, each script's wait is read and
     /// counted down; one that read 0 runs, or is freed if it was killed. A script created
     /// during the walk is behind it and first runs on the next frame.
+    ///
+    /// A step can free the script the walk goes to next (a town's scripts go with the town,
+    /// `computer-ai-scripts.md` 5.1): a freed script whose wait reads 0 is `NonStock` and ends
+    /// the walk, as does a walk longer than the pool. Waits counted down before that are not
+    /// read.
     pub(crate) fn step_ai_scripts(&mut self) {
         let mut s = self.scripts.head;
-        while s != NONE {
+        let mut freed = false;
+        for _ in 0..=POOL {
+            if s == NONE {
+                return;
+            }
             let next = self.scripts.pool.next[usize::from(s)];
             let rec = &mut self.scripts.pool.rec[usize::from(s)];
             let w = rec.wait;
+            if w == 0 && freed {
+                return self
+                    .mark_inexact(Inexact::NonStock("an AI script walk onto a freed script"));
+            }
             rec.wait = w.wrapping_sub(1);
             if w == 0 {
                 if rec.flags & flag::DEAD != 0 {
                     self.scripts.free(s);
                 } else {
                     self.step_ai_script(s);
+                    freed = next != NONE && !self.scripts.is_active(next);
                 }
             }
             s = next;
             if self.scripts.head == NONE {
-                break;
+                return;
             }
         }
+        self.mark_inexact(Inexact::NonStock("an AI script walk longer than the pool"));
     }
 
     /// `step_ai_script`: opcodes run one after another, with no budget, until

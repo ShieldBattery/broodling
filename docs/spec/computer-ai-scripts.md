@@ -23,7 +23,15 @@ while s:
 
 Newest first, whatever the owner. `wait N` resumes the script N + 1 frames later. A script
 created during the walk is prepended behind the cursor and first runs on the next frame. A
-killed script keeps its slot until its own wait next reads 0. Freeing clears no field.
+killed script keeps its slot until its own wait next reads 0. Freeing clears no field, and moves
+the head when the head is the script (not when its `prev` is null; on a well-formed list the
+two agree), here and in `remove_ai_scripts_for_town`.
+
+A step can free the script `next` names: Rscu (5.4) takes the player's units off the AI, its
+town goes and the town's scripts with it. The engine marks the game `NonStock` ("an AI script
+walk onto a freed script") when the walk comes to a freed script whose wait reads 0, and ends
+the walk there; before that the walk changes nothing that is read. A walk longer than the pool
+is `NonStock` too ("an AI script walk longer than the pool").
 
 ### 5.2 `step_ai_script`
 
