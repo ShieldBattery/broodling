@@ -115,7 +115,10 @@ The table is updated with each landing.
   `scn-ai-wraith-detector`.
 
 **Built without a dedicated witness**: the Comsat's turn (a spell cast with no case for it:
-nothing but the building's timer, which any Terran computer town with a Comsat runs).
+nothing but the building's timer, which any Terran computer town with a Comsat runs); a sieged
+tank's military order with an enemy in its reach, which retargets rather than unsieges
+(`computer-ai-military.md` 2 step 3: `ai_update_attack_target` and `attack_unit`, both
+witnessed).
 
 **Built, still reporting**, each with its verdict:
 
