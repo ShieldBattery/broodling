@@ -493,8 +493,6 @@ impl Game {
             && self.ai_can_afford(usize::from(p), missile)
             && self.prepare_ai_build_unit(u, missile, 8, super::Context::None)
         {
-            // Built without a witness.
-            self.ai_unbuilt("a computer Nuclear Silo");
             self.issue_immediate_order_without_target(u, NUKE_TRAIN);
             self.set_secondary_order(u, TRAIN);
         }

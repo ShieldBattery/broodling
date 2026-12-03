@@ -184,7 +184,6 @@ impl Game {
         let k = if count == 1 {
             0
         } else if self.campaign(p) {
-            self.ai_unbuilt("a campaign AI's attack region");
             usize::from(self.rng.draw()) % count
         } else {
             self.ai_attack_choose_candidate(p, &targets[..count])
@@ -269,7 +268,6 @@ impl Game {
             }
         }
         if self.campaign(p) && largest.is_some() {
-            self.ai_unbuilt("a campaign AI's attack region");
             return largest;
         }
         None

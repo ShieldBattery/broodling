@@ -1,0 +1,22 @@
+# A campaign AI's attack region (computer-ai-attacks.md 2.2): a Use Map Settings Zerg computer
+# (flag 0x20) runs Ter3, which at 750 frames adds two Zerglings to its attack force and prepares
+# an attack. Player 0's two Supply Depots, far apart, are two targets the flood reaches, each with
+# a staging region, so the campaign AI draws one (`rand(0x28) % n`) where a melee one would
+# compare them. Its two map guard Zerglings gather in the staging region (state 8) and, once
+# there, are sent to the target (state 1).
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 1100
+player 0 terran
+player 1 zerg computer
+unit hatch   0x83 1 128 100
+unit drone1  0x29 1 260 60
+unit ling1   0x25 1 300 300
+unit ling2   0x25 1 330 300
+unit depot1  0x6d 0 1000 320
+unit depot2  0x6d 0 1936 432
+location base 40 20 360 360
+trigger 1
+if 22                                     # Always
+do 16 location=base param=0x33726554      # Run AI Script at Location: Ter3
+end

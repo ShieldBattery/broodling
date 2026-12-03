@@ -1,0 +1,29 @@
+# An AI requesting detection (computer-ai-military.md 7.7), the two branches ai-detection does
+# not reach. Player 0's cloaked Ghosts each shoot a Use Map Settings computer's map guard, which
+# cannot see them; neither guard's region has a detector and neither player a free one. Two
+# stations, apart, of two computers:
+# - player 1 (Zerg): its Queen with Ensnare (map tech) and 100 energy walks to the Ghost and
+#   casts Ensnare at it;
+# - player 2 (Terran): its completed Comsat Station with 100 energy scans the Ghost (Scanner
+#   Sweep, 0x8B), which ends the request; the Marine then sees and fights it.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 300
+player 0 terran
+player 1 zerg computer
+player 2 terran computer
+tech 0 0x0a                               # Personnel Cloaking
+tech 1 0x11                               # Ensnare
+unit ghost1  0x01 0 240 200 energy=100
+unit ghost2  0x01 0 900 200 energy=100
+unit ling    0x25 1 240 330
+unit queen   0x2d 1 560 120 energy=50
+unit marine  0x00 2 900 330
+unit center  0x6a 2 1000 60 link=comsat   # Command Center, with its Comsat Station
+unit comsat  0x6b 2 1096 76 energy=50
+at 8  0 select ghost1 ghost2
+at 9  0 raw 21 00                         # Cloak
+at 20 0 select ghost1
+at 21 0 order 0x0a ling                   # Attack Unit
+at 22 0 select ghost2
+at 23 0 order 0x0a marine                 # Attack Unit

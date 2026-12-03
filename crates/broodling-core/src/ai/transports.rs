@@ -125,8 +125,6 @@ impl Game {
         if self.units[u].unit_id.0 != SCV {
             return;
         }
-        // Built without a witness.
-        self.ai_unbuilt("an AI SCV boarding");
         let t = match self.unit_ai(u) {
             UnitAi::None => return,
             UnitAi::Worker(w) => self.ai().workers.rec[usize::from(w)].town,

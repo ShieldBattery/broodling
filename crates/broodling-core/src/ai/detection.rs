@@ -108,7 +108,6 @@ impl Game {
                 COMSAT if r.status_flags & status::COMPLETED != 0 && scans => {
                     let cost = self.tech_energy(SCANNER_TECH) << 8;
                     if !self.lacks_energy(x, cost) && self.units[x].order != SCANNER_SWEEP {
-                        self.ai_unbuilt("an AI requesting detection");
                         return self.issue_immediate_order_targeting(x, SCANNER_SWEEP, t);
                     }
                 }
@@ -123,8 +122,10 @@ impl Game {
             self.issue_immediate_order(det, COMPUTER_RETURN, to, NO_FOW);
         }
         if queen.is_some() {
-            // Built without a witness, as are the scan and the free detector.
-            self.ai_unbuilt("an AI requesting detection");
+            // Unreached: the Queen needs `can_attack_unit(unit, target, 1)`, whose detection
+            // test is the very one `ai_unit_was_hit` asked for. Only `attack_unit`'s unbuilt
+            // tail for a sieged tank asks with a target the unit may see.
+            self.ai_unbuilt("an AI Queen ensnaring for detection");
             let to = Target {
                 pos: self.unit_pos(t),
                 unit: Slot::NONE,

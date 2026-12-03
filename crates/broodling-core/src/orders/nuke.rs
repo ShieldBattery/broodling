@@ -53,9 +53,6 @@ impl Game {
                     self.units[silo].building.silo_ready = 1;
                     self.units[silo].order_state = 0;
                     if self.unit_ai(silo) != crate::ai::UnitAi::None {
-                        // Built without a witness.
-                        let why = "a computer Nuclear Silo";
-                        self.mark_inexact(crate::game::Inexact::Unsupported(why));
                         self.issue_immediate_order_without_target(silo, OrderId(0x9c));
                     }
                 }

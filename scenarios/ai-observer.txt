@@ -1,0 +1,26 @@
+# The Observer request (computer-ai-military.md 3.3, computer-ai-towns.md 2.8): a Protoss
+# computer's spending turn, after 10 elapsed seconds and without `transports_off`, asks for
+# Observers up to two (kind 8 at 0x50, no context), and a producer's Computer AI turn starts one
+# (`ai_progress_observer`). The melee scripts set `transports_off` at once, so a Use Map Settings
+# computer runs PARE (start_areatown over `base`, which sets no flag 0x8) with a Robotics Facility
+# and an Observatory; a trigger gives it resources, and the Observer is made quick (60 frames).
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 400
+player 0 terran
+player 1 protoss computer
+settings 0x54 time=60                     # Observer
+unit nexus   0x9a 1 128 100
+unit pylon1  0x9c 1 288 48
+unit pylon2  0x9c 1 288 176
+unit robo    0x9b 1 400 80
+unit obs     0x9f 1 400 208
+unit probe1  0x40 1 200 260
+unit probe2  0x40 1 240 260
+unit scv0    0x07 0 1100 60
+location base 40 20 480 300
+trigger 1
+if 22                                     # Always
+do 16 location=base param=0x45524150      # Run AI Script at Location: PARE
+do 26 player=1 param=5000 unit=2 mod=7    # Set Resources: 5000 minerals and gas
+end

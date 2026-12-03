@@ -1,0 +1,23 @@
+# The Order trigger (46) on a computer's guards (computer-ai-abilities.md 2): a unit with guard AI
+# given Move or Attack Move takes the destination as its home, after the order, burrowed or not.
+# A Use Map Settings computer's map units are guards. Two stations, apart:
+# - a Marine at (368, 330) ordered to Move to `east`, where it stays: its home is now there;
+# - a burrowed Zergling at (640, 330) ordered to Attack Move to `west`: it unburrows first (the
+#   order queued behind Unburrow), walks there and guards it.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 400
+player 0 terran
+player 1 terran computer
+unit guard   0x00 1 368 330
+unit ling    0x25 1 640 330 burrowed
+unit scv0    0x07 0 1100 60
+location src1 340 300 400 360
+location src2 610 300 670 360
+location east 940 280 1000 340
+location west 100 200 160 260
+trigger 0
+if 12 amount=3 cmp=0                      # Elapsed Time: at least 3 seconds
+do 46 location=src1 player=1 unit=0x00 param=east mod=0     # Order: Move
+do 46 location=src2 player=1 unit=0x25 param=west mod=2     # Order: Attack Move
+end

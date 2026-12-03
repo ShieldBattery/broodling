@@ -112,8 +112,6 @@ impl Game {
         let r = self.unit_region(b);
         let pl = p as u8;
         let priority = if self.campaign(pl) && self.transport_used_space(b) != 0 {
-            // Built, without a witness.
-            self.ai_unbuilt("a campaign AI's bunker upkeep");
             0x14
         } else {
             UPKEEP

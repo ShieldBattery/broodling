@@ -30,8 +30,6 @@ impl Game {
     /// Move or Attack Move makes the destination its home.
     pub(crate) fn trigger_order_guard_home(&mut self, u: Slot, order: OrderId, to: Point) {
         if let (UnitAi::Guard(g), 0x06 | 0x0e) = (self.unit_ai(u), order.0) {
-            // Built without a witness.
-            self.ai_unbuilt("a trigger ordering a computer guard");
             self.ai_mut().guards.rec[usize::from(g)].home = to;
         }
     }

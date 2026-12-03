@@ -1,0 +1,29 @@
+# A campaign AI's Bunker upkeep (computer-ai-placement.md 5): a Use Map Settings Terran computer
+# (flag 0x20) runs Zer1, whose town (start_town) uses Marines (`defenseuse_gg`). The oldest
+# town's step walks the player's Bunkers every 64 frames: the empty one asks for a Marine at
+# 0x64, which no guard answers. At 3 seconds EnBk over `guard` sends a map guard Marine into it;
+# with someone inside, the priority is a campaign AI's 0x14.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 300
+player 0 terran
+player 1 terran computer
+unit center  0x6a 1 192 100
+unit rax     0x6f 1 192 260
+unit bunker  0x7d 1 480 240
+unit scv1    0x07 1 320 60
+unit scv2    0x07 1 352 60
+unit marine1 0x00 1 700 300
+unit marine2 0x00 1 740 300
+unit marine3 0x00 1 780 300
+unit scv0    0x07 0 1100 60
+location base 60 20 360 360
+location guard 680 280 720 320
+trigger 1
+if 22                                     # Always
+do 16 location=base param=0x3172655a      # Run AI Script at Location: Zer1
+end
+trigger 1
+if 12 amount=3 cmp=0                      # Elapsed Time: at least 3 seconds
+do 16 location=guard param=0x6b426e45     # Run AI Script at Location: EnBk
+end
