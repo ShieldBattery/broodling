@@ -37,6 +37,7 @@ impl Game {
 
     /// A cancelled building other than an Extractor turns back into its Drone in the same slot
     /// (`cancel_unit_construction`..): a lone sprite 0xB6 above it, the transform,
+    /// a computer's building AI handed back to its town as the Drone's (`ai`),
     /// completion where it stands, shadow offset 7, Reset Collision at once with the idle order
     /// queued behind it, the Drone's hit points back, and the footprint's creep starting to
     /// recede.
@@ -48,6 +49,7 @@ impl Game {
             self.update_visibility_point(s);
         }
         self.transform_unit(unit, DRONE);
+        self.reassign_transformed_building_ai(unit);
         self.complete_unit_without_placement(unit);
         let sprite = self.units[unit].flingy.sprite;
         self.set_shadow_y_offset(sprite, 7);
