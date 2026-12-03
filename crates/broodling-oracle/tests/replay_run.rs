@@ -446,6 +446,11 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-camp-help", 118),
     ("scn-ai-camp-enemyres", 298),
     ("scn-ai-camp-watch", 198),
+    // The scripts any player runs, for humans in games with no computer: shared vision on and
+    // off deciding detection, EnTr, and PB3F's Disruption Web.
+    ("scn-ai-human-vision", 202),
+    ("scn-ai-human-entr", 198),
+    ("scn-ai-human-pb3f", 198),
     // Attacks: prepared, gathered, launched and followed; sparse games and dense windows.
     ("atk-18", 13000),
     ("atk-22", 12500),

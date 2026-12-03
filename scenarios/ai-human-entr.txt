@@ -1,0 +1,24 @@
+# Enter Transport (EnTr: enter_transport, computer-ai-scripts.md 5.4) for a human, in a game of
+# two humans and no computer: at the first trigger run player 0's trigger runs EnTr over `load`.
+# Each of player 0's units there takes Enter Transport (0x5C) into the nearest transport of its
+# own it can enter, over the whole map: the two Marines on the left into the Dropship, the Firebat
+# and the Zealot on the right into the Shuttle. Player 1's Dropship, nearest of all, is passed
+# over; player 0's Marine outside the area stays.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 200
+player 0 terran
+player 1 terran
+unit marine1  0x00 0 420 200
+unit marine2  0x00 0 440 240
+unit firebat  0x20 0 560 200
+unit zealot   0x41 0 580 240
+unit marine3  0x00 0 500 340
+unit dropship 0x0b 0 300 200
+unit shuttle  0x45 0 720 200
+unit enemy    0x0b 1 500 140
+location load 400 180 600 260
+trigger 0
+if 22                                     # Always
+do 16 location=load param=0x72546e45      # Run AI Script at Location: EnTr
+end

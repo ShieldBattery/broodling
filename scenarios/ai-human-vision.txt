@@ -1,0 +1,26 @@
+# The shared vision scripts (+Vi<n>, -Vi<n>: sharedvision_on and _off, computer-ai-scripts.md
+# 5.4) for a human, in a game of three humans and no computer: at the first trigger run player
+# 0's trigger runs +Vi1, setting player 0's bit in player 1's vision word, so player 0 receives
+# player 1's vision; at 8 seconds -Vi1 clears it. Player 1's Science Vessel detects player 2's
+# Observer: while the bit is set the Observer's detection status takes player 0's bit, through
+# the detector's vision word, and player 1's own Observer, far from any detector, through its
+# owner's. None of the units moves, so the tiles and sprites follow on the refresh frames (99,
+# 199). Player 0's SCV sees none of them.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 210
+player 0 terran
+player 1 terran
+player 2 protoss
+unit scv      0x07 0 100 100
+unit vessel   0x09 1 700 200
+unit obs1     0x54 1 1150 60
+unit obs2     0x54 2 760 200
+trigger 0
+if 22                                     # Always
+do 15 param=0x3169562b                    # Run AI Script: +Vi1
+end
+trigger 0
+if 12 amount=8 cmp=0                      # Elapsed Time: at least 8 seconds
+do 15 param=0x3169562d                    # Run AI Script: -Vi1
+end
