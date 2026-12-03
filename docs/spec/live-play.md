@@ -479,6 +479,7 @@ reason it stays.
 | PoolExhausted (sprites, images) | units, buildings and Pylons enough to fill a pool | stays: viewer-dependent; the pools the game draws on near the limit depend on each client's view (`sprites.md` 8.4) |
 | "stale weapon targets on an owner change" | a Command Center lifting off its add-on, a unit attacking the neutral add-on, the center landing back | built (`death.md` 1.8 step 6); scenario `stale-target-addon` |
 | "a scarab with no target" | a Scarab whose target goes invisible out of range | open; the engine cannot know the game's outcome here (`special-units.md` 1.11) |
+| DanglingMainImage | a zerg air unit (Overlord, Mutalisk, Guardian, Scourge) cloaked by an Arbiter of its own player dying: its death overlay's next image reads the ended main image through cloak inheritance. An ally's Arbiter never cloaks it, so this takes a Protoss + Zerg team in a shared control game, or a Protoss player who mind-controlled the unit or a Drone | built while the record is followed (`sprites.md` 3.4); scenario `cloaked-scourge-death`. Stays when a fog sprite may have moved the record between the main image's end and the read: viewer-dependent, like PoolExhausted. The engine does not know its viewer, so it gives up from the first time a landed building leaves any player's vision, which in a melee game is the first building a scout leaves |
 
 **Reached only by a command a client's UI never sends:**
 

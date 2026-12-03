@@ -44,12 +44,21 @@ const KNOWN_DIFFERENCES: &[(&str, u32, &str)] = &[];
 /// dump does not hold. Not debt: a limit of the dump, which only the whole-game comparison
 /// (`replay_run`) checks. The ratchet guards every other pair as it does for
 /// [`KNOWN_DIFFERENCES`].
-const IMPORT_LIMITS: &[(&str, u32, &str)] = &[(
-    "scn-query-third-search",
-    0,
-    "the early step's border query misses a unit by the generation's stale marks, which a dump \
-     does not hold, so an import starts with the window closed (unit-finder.md 4.6)",
-)];
+const IMPORT_LIMITS: &[(&str, u32, &str)] = &[
+    (
+        "scn-query-third-search",
+        0,
+        "the early step's border query misses a unit by the generation's stale marks, which a \
+         dump does not hold, so an import starts with the window closed (unit-finder.md 4.6)",
+    ),
+    (
+        "scn-cloaked-scourge-death",
+        0,
+        "the Arbiter's cloak scan is the third border query and misses sc1 by its stale mark 3 \
+         (the two Observers' detection queries are the first two), which a dump does not hold, \
+         so an import starts with the window closed (unit-finder.md 4.6)",
+    ),
+];
 
 /// The fewest equal pairs each capture must give when every pair is checked. Only ever raised.
 const EQUAL_FLOOR: &[(&str, usize)] = &[
@@ -299,6 +308,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("ums-4918-full", 31),
     ("ums-4918-zero", 2),
     ("ums-4931-run", 302),
+    ("scn-cloaked-scourge-death", 27),
     ("scn-hallucinated-hangar", 47),
     ("scn-query-generation", 32),
     ("scn-query-third-search", 29),

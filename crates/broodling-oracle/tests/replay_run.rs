@@ -154,6 +154,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("ums-4830-run", 27990),
     ("ums-4851-run", 43433),
     ("ums-4931-run", 6703),
+    ("scn-cloaked-scourge-death", 55),
     ("scn-robotic-target", 60),
     ("scn-hallucinated-hangar", 1353),
     ("scn-query-generation", 48),

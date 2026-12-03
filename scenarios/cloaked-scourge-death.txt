@@ -1,0 +1,30 @@
+# A Scourge cloaked by its owner's Arbiter dies (sprites.md 3.4). Death ends its main image while
+# the Death overlay (image 3) lives on, and a frame later that overlay adds image 0x3B. Since the
+# unit is cloaked, add_overlay_iscript copies the main image's draw function into
+# 0x3B if it is 2..=7, through the main image pointer, which now names the freed record.
+#
+# - sc1, killed by the Dragoon on frame 20: one image is made in between, so the free list's head
+#   on frame 21 is the record itself and 0x3B takes it. The copy reads 0x3B's own draw function,
+#   0, and changes nothing.
+# - sc2 and sc3, killed together by the Archon's splash on frame 36: nothing is made before their
+#   0x3B, so each record is still on the free list with the main image's decloak draw function
+#   (7, level 8, timer 2), and 0x3B takes it.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 1
+end 60
+player 0 zerg
+player 1 protoss
+unit arbiter   0x47 0 200 200             # cloaks sc1
+unit sc1       0x2f 0 230 200 hp=20
+unit dragoon   0x42 1 330 200
+unit observer  0x54 1 300 220             # lets the Dragoon target sc1
+unit arbiter2  0x47 0 800 200             # cloaks sc2 and sc3
+unit sc2       0x2f 0 840 200 hp=20
+unit sc3       0x2f 0 842 200 hp=20
+unit archon    0x44 1 880 200
+unit observer2 0x54 1 880 230
+unit dragoon2  0x42 1 760 300
+at 2  1 select dragoon
+at 3  1 order 0x0a sc1                    # Attack
+at 4  1 select dragoon2
+at 5  1 order 0x0a arbiter2               # Attack
