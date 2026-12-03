@@ -2,7 +2,7 @@
 //! its reservation, the AI's region reachability flood (whose cache is synced state), and the
 //! worker transfer that staffs a new town.
 
-use super::{NONE, PLAYERS, REGION_SLOTS, flag};
+use super::{AiRegion, NONE, PLAYERS, REGION_SLOTS, flag};
 use crate::game::Game;
 use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
@@ -230,40 +230,71 @@ impl Game {
         let now = self.triggers.elapsed_seconds;
         let i = usize::from(p);
         let base = i * REGION_SLOTS as usize;
-        let count = self.ai().region_count;
         let ai = self.ai.as_deref_mut().expect("AI state");
         if now >= ai.reachability_ticks[i].wrapping_add(10)
             || ai.reachability_sources[i] != u32::from(s)
         {
             ai.reachability_ticks[i] = now;
             ai.reachability_sources[i] = u32::from(s);
+            let n = usize::from(ai.region_count);
+            let targets = &ai.regions[i * n..(i + 1) * n];
             let state = &mut ai.reachability[base..base + REGION_SLOTS as usize];
-            state.fill(0);
-            state[usize::from(s)] = 1;
-            loop {
-                let mut found = false;
-                for r in 1..count {
-                    if ai.reachability[base + usize::from(r)] != 1 {
-                        continue;
-                    }
-                    ai.reachability[base + usize::from(r)] = 2;
-                    for &n in regions.ground_neighbours(r) {
-                        let k = base + usize::from(n);
-                        if ai.reachability[k] == 0 {
-                            let reg = ai.region(p, n);
-                            ai.reachability[k] = if reg.has_target() { 2 } else { 1 };
-                            found = true;
-                        }
-                    }
-                }
-                if !found {
-                    break;
-                }
-            }
+            reachability_flood(|r| regions.ground_neighbours(r), targets, state, s);
         }
         self.ai().reachability[base + usize::from(d)] == 2
     }
+}
 
+/// The flood behind `ai_regions_are_reachable`: `state` (one player's slots) is cleared, the
+/// source marked 1, then every region marked 1 is expanded to 2, marking each unmarked ground
+/// neighbour 2 if it holds a target (the flood stops there) and 1 otherwise. Only regions
+/// `1..region count` are expanded; a 1 elsewhere stays 1.
+///
+/// The game rescans the slots in order until a pass marks nothing; a worklist reaches the same
+/// array, since a slot's final value depends only on whether some path of expandable,
+/// targetless regions leads to it (and on its own target, which the flood does not change),
+/// not on the order regions are expanded in. Each region joins the worklist once at most, and
+/// the regions number fewer than `REGION_SLOTS` (`merge_small`).
+pub(super) fn reachability_flood<'a>(
+    ground_neighbours: impl Fn(u16) -> &'a [u16],
+    targets: &[AiRegion],
+    state: &mut [u8],
+    s: u16,
+) {
+    let count = targets.len();
+    let expandable = |r: u16| (1..count).contains(&usize::from(r));
+    state.fill(0);
+    state[usize::from(s)] = 1;
+    let mut queue = [0u16; REGION_SLOTS as usize];
+    let mut len = 0;
+    if expandable(s) {
+        queue[0] = s;
+        len = 1;
+    }
+    let mut next = 0;
+    while next < len {
+        let r = queue[next];
+        next += 1;
+        state[usize::from(r)] = 2;
+        for &n in ground_neighbours(r) {
+            let k = &mut state[usize::from(n)];
+            if *k != 0 {
+                continue;
+            }
+            if targets[usize::from(n)].has_target() {
+                *k = 2;
+            } else {
+                *k = 1;
+                if expandable(n) {
+                    queue[len] = n;
+                    len += 1;
+                }
+            }
+        }
+    }
+}
+
+impl Game {
     /// The air weapon a unit fires with (its turret's, if any).
     fn air_weapon_of(&self, u: Slot) -> u8 {
         let w = self.weapon_holder(u);

@@ -1,5 +1,6 @@
 use super::NONE;
 use super::scripts::{Scripts, flag};
+use proptest::prelude::*;
 
 /// A new script heads the active list, its centre at the area's midpoints, and a slot freed by
 /// a killed script hands its next script the killed flag.
@@ -279,4 +280,61 @@ fn a_flagged_region_asks_its_town_for_a_turret() {
     assert_eq!(a.request_count, 1);
     let r = a.requests[0];
     assert_eq!((r.kind, r.id, r.priority), (3, 0x7c, 0x50));
+}
+
+/// The game's reachability flood: rescans regions `1..count` in order until a pass marks
+/// nothing (`ai_regions_are_reachable`).
+fn rescan_flood(neighbours: &[Vec<u16>], targets: &[bool], state: &mut [u8], s: u16) {
+    state.fill(0);
+    state[usize::from(s)] = 1;
+    loop {
+        let mut found = false;
+        for r in 1..neighbours.len() {
+            if state[r] != 1 {
+                continue;
+            }
+            state[r] = 2;
+            for &n in &neighbours[r] {
+                let k = usize::from(n);
+                if state[k] == 0 {
+                    state[k] = if targets[k] { 2 } else { 1 };
+                    found = true;
+                }
+            }
+        }
+        if !found {
+            return;
+        }
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(1000))]
+    /// The worklist flood leaves every slot as the game's rescans do, whatever the graph, the
+    /// targets, the source (region 0 included) and the slots' old values.
+    #[test]
+    fn the_reachability_flood_matches_the_rescans(
+        graph in (1usize..48).prop_flat_map(|n| (
+            prop::collection::vec(prop::collection::vec(0..n as u16, 0..6), n),
+            prop::collection::vec(prop::bool::weighted(0.2), n),
+            0..n as u16,
+        )),
+        junk in prop::collection::vec(0u8..3, 64),
+    ) {
+        let (neighbours, targets, s) = graph;
+        let regions: Vec<_> = (0..neighbours.len() as u16)
+            .map(|r| {
+                let mut x = super::AiRegion::new(0, r);
+                if targets[usize::from(r)] {
+                    x.ground_target = crate::list::Slot::new(1);
+                }
+                x
+            })
+            .collect();
+        let mut want = junk.clone();
+        rescan_flood(&neighbours, &targets, &mut want, s);
+        let mut got = junk;
+        super::expand::reachability_flood(|r| &neighbours[usize::from(r)], &regions, &mut got, s);
+        prop_assert_eq!(got, want);
+    }
 }
