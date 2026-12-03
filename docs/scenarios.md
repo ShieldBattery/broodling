@@ -404,3 +404,15 @@ in place of its eight even ones, and the pilot marks a seed with a computer `cpu
 
 The Use Map Settings kinds are dumped every 10 frames to 100, then every 250 (`relations`,
 `towns`) or 100.
+
+**Sampled.** A pilot of the first 10 seeds of each kind: the five Use Map Settings kinds matched
+50 of 50, and are not run further while Use Map Settings is low priority. Of the melee 10, 7
+matched; 3002 and 3007, on Gladiator 1.1, differed at frame 0 until the tool wrote a map's tiles
+whole (that map's last `MTXM` is short); and 3001 diverged at frame 11731 on a computer's Probe
+just unloaded with a build order, which is with the computer AI's owner.
+
+**Melee, in full.** All 240 seeds ran: 227 matched to their last dump, at about 35 seconds and 90
+MB a capture, and 13 diverged, all on the computer's side. In 11 of the 13, a computer's worker (a
+Probe, SCV or Drone) went to order state 1 in the engine while the game kept it at 0. All 11 are on
+Island Hop, Archipelago or Triumvirate, as 3001 is. The other two are a Zerg computer's own state
+(3052 on Boxer, 3124 on Lost Civilization). The computer AI's owner holds all 13.
