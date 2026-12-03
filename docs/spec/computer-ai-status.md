@@ -117,20 +117,34 @@ nothing but the building's timer, which any Terran computer town with a Comsat r
   `wait_turrets`: unreachable. No script of the stock `aiscript.bin` or `bwscript.bin` holds
   opcodes 0x11, 0x12, 0x34, 0x35, 0x63 or 0x64 (every script walked from its entry, calls and
   jumps followed), a map cannot bring its own scripts, and nothing else sets region flags 0x02
-  or 0x10. The opcodes, the flags' requests and the flagged placement could go.
+  or 0x10. **Stock SC:R runs no other script.** Run AI Script and Run AI Script at
+  Location pass a four-byte id to `start_ai_script_by_id`, which
+  looks it up in `aiscript_bin_data` and then `bwscript_bin_data` and nowhere
+  else. Those buffers are written only by `initialize_ai_scripts` (from
+  `initialize_ai_state` in `init_game_map`), which reads `scripts\aiscript.bin` and
+  `scripts\bwscript.bin` with `read_file_to_engine_buffer`, and freed by
+  (unnamed). Its `open_file` resolves a relative name in the installed CASC
+  data first (`resolve_existing_asset_path_with_extension`,
+  `resolve_ngdp_asset_path`) and asks Storm's archives, where a map's MPQ would be, only for a
+  name that CASC lacks (`sfile_file_exists`). Both script files are in CASC, so a
+  map's own `scripts\aiscript.bin` is never read. The loose-file branch (`Assets\` beside the
+  executable, `file_exists`) runs only with CASC off, which is not a stock install.
+  The opcodes stay built and marked; they, the flags' requests and the flagged placement could
+  go.
 - "a computer Siege Tank's mode" (the race tail; `attack_unit`'s tail, not built):
   stageable in melee only (the tail skips flag 0x20), with a tank holding military AI: trained
   for a request, or taken into a melee staging region (a script's `attack_prepare` or the
   360-second dispatch). The opening scripts reach neither for minutes; not staged.
 - "a worker with guard or building AI as a repair SCV": unreachable (`computer-ai-abilities.md`
-  1: AI flag 0x2 refuses a worker guard AI, a cancelled Drone rejoins as a worker). The arm could
-  go.
+  1: AI flag 0x2 refuses a worker guard AI, a cancelled Drone rejoins as a worker). The arm is a
+  mark alone: it accepts no unit.
 - "an AI Queen ensnaring for detection" (renamed from "an AI requesting detection", whose Comsat
   branch is witnessed): unreachable while `attack_unit`'s sieged-tank tail is unbuilt
   (`computer-ai-military.md` 7.7).
 - "a burrowed loaded AI unit's military order": unreachable. Only Enter Transport and Pick Up
   load a unit (`load_unit_into_transport`'s two callers), and both ask
-  `unit_can_enter_transport`, which refuses a burrowed passenger. The arm could go.
+  `unit_can_enter_transport`, which refuses a burrowed passenger. Its body (an
+  unburrow and a queued 0x9C) is removed; the mark stays as the assertion.
 - "an AI unit's order insertion past 8 highlighted orders" (`orders.md` 1.2): reachable only by
   contrivance. No append passes 8, so a 9th needs the construction reset's Reset Collision or a
   limit-bypassing order, on a unit that then gains AI with its queue and takes an insertion

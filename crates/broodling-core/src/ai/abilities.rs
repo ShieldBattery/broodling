@@ -289,6 +289,8 @@ impl Game {
                 }
                 // The game has no defined result here: never this unit.
                 UnitAi::Military(_) | UnitAi::None => false,
+                // Unreachable: AI flag 0x2 refuses workers guard AI, and a cancelled Drone
+                // rejoins its town as a worker.
                 _ => {
                     odd = true;
                     false

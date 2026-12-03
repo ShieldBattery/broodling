@@ -86,11 +86,12 @@ Callers: `add_military_ai` (0x9D, a Medic 0xB1) and `unit_ai_military` (0x0E).
    order").
 4. Unless a noncombat caster (Science Vessel, Queen, Defiler, High Templar), a record in a
    region in state 1, 8 or 9 (not 2) has the order replaced by 0xB1 for a Medic, else 0x9E.
-5. Loaded outside a bunker (status 0x40): no order and no draw. A burrowed unit (never loaded;
-   built, "a burrowed loaded AI unit's military order") unburrows unless a Lurker with an order
-   target, and queues 0x9C into an empty queue; any other takes immediate 0x9C only with no order
-   target, so a unit waiting in Pick Up, whose target is its transport, is left alone
-   (`aud-4692-f22239` f22395, `aud-22-f26383` f29003).
+5. Loaded outside a bunker (status 0x40): no order and no draw. The game has a branch for a
+   burrowed unit, which no game reaches: both loaders, Enter Transport and Pick Up, ask
+   `unit_can_enter_transport`, which refuses a burrowed passenger; it is not
+   built and reports "a burrowed loaded AI unit's military order". Any other takes immediate
+   0x9C only with no order target, so a unit waiting in Pick Up, whose target is its transport,
+   is left alone (`aud-4692-f22239` f22395, `aud-22-f26383` f29003).
 6. **The jitter.** If `ai_regions_are_reachable(player, the unit's region, the point's region)`
    (`computer-ai.md` 2.4; it writes the cache), from `c` = the centre of the **unit's** region:
    `d = xy_direction(c → point)`; draw `r1` (source 0x38): `d += r1 & 8 ? 0x40 : 0xC0`

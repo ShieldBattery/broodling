@@ -12,7 +12,6 @@ use broodling_rules::OrderId;
 
 const MEDIC: u16 = 0x22;
 const SIEGE_MODE: u16 = 0x1e;
-const LURKER: u16 = 0x67;
 const COMPUTER_AI: OrderId = OrderId(0x9c);
 /// The orders a region's military moves with: AI Attack Move, AI Harass Move, Heal Move.
 const AI_ATTACK_MOVE: u8 = 0x9d;
@@ -303,20 +302,13 @@ impl Game {
             };
         }
         // In a transport the unit only goes back to Computer AI, unless it has a target (as
-        // Pick Up's transport); a burrowed one, never seen loaded, unburrows first.
+        // Pick Up's transport).
         let flags = self.units[u].status_flags;
         if flags & status::LOADED != 0 && flags & status::IN_BUNKER == 0 {
             let t = self.units[u].order_target.unit;
             if flags & status::BURROWED != 0 {
-                // Built without a witness: a burrowed unit cannot board.
+                // Unreachable: both loaders ask `unit_can_enter_transport`, which refuses one.
                 self.ai_unbuilt("a burrowed loaded AI unit's military order");
-                if id != LURKER || t.is_none() {
-                    self.begin_unburrow(u);
-                    if self.units[u].order_queue.head().is_none() {
-                        let to = Target::default();
-                        self.prepare_issue_order(u, COMPUTER_AI, to, crate::orders::NO_FOW, false);
-                    }
-                }
             } else if t.is_none() {
                 self.issue_immediate_order_without_target(u, COMPUTER_AI);
             }
