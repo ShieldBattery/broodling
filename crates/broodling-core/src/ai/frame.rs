@@ -40,18 +40,27 @@ impl Game {
     /// stepping a region of the map for a computer player. Wrapping past the last player
     /// recounts the enemy strength every computer sees in each region; any wrap to a computer
     /// without the campaign flag targets an expansion.
+    ///
+    /// A run of steps that steps no region (the slots past the map's regions, or a player who
+    /// is not a computer) is taken at once, up to the wrap.
     fn step_ai_regions(&mut self) {
         let count = u32::from(self.ai().region_count);
-        for _ in 0..REGION_STEPS {
+        let mut left = REGION_STEPS;
+        while left != 0 {
             let (p, r) = {
                 let c = &self.ai().counters;
                 (c.region_player, c.region)
             };
-            if r < count && self.players.kinds[p as usize] == player_kind::COMPUTER {
+            let steps = if r < count && self.players.kinds[p as usize] == player_kind::COMPUTER {
                 self.ai_step_region(p as u8, r as u16);
-            }
+                1
+            } else {
+                // A cursor past the last slot never wraps: it is taken a step at a time.
+                left.min(REGION_SLOTS.saturating_sub(r).max(1))
+            };
+            left -= steps;
             let c = &mut self.ai_mut().counters;
-            c.region += 1;
+            c.region += steps;
             if c.region != REGION_SLOTS {
                 continue;
             }
