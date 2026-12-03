@@ -296,6 +296,7 @@ const ENROLLED: &[&str] = &[
     "scn-replay-viewer-start",
     "scn-defeat-vision",
     "scn-shared-control",
+    "scn-neutral-idle",
     "scn-cloaked-scourge-death",
     "scn-robotic-target",
     "scn-hallucinated-hangar",

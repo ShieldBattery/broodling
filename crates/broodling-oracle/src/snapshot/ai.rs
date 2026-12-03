@@ -335,13 +335,17 @@ pub(super) fn read(
     // The engine keeps the AI of a game that had a computer, as the game keeps its memory: a
     // computer eliminated is a left computer (0x0B), and one a script made rescuable
     // (`switch_rescue`) is type 3 with only its starting type left a computer; its AI state
-    // stays.
+    // stays. So does a game that started with a neutral slot (type 7), which becomes a
+    // computer when one of its units is attacked (`death.md` 1.2).
     let computer = |t: &u8| matches!(t, 0x01 | 0x0b);
     if !players
         .iter()
         .take(PLAYERS)
         .any(|q| computer(&q.player_type))
-        && !starting_types.iter().take(PLAYERS).any(computer)
+        && !starting_types
+            .iter()
+            .take(PLAYERS)
+            .any(|t| computer(t) || *t == 0x07)
     {
         return Ok(AiSnap {
             scripts,

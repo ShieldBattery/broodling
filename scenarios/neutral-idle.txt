@@ -1,0 +1,56 @@
+# Neutral (0xA2, order_neutral_idle), the idle order of a neutral (type 7) slot's
+# units in a Use Map Settings game, in three stations that cannot meet. A neutral player is
+# allied with everyone at the start, and a hit by an ally sets no previous attacker, so each
+# neutral player's own trigger first makes player 0 its enemy (Set Alliance Status); player 0
+# stays allied to them, so its units attack only when ordered.
+# A (x 200): player 0's Marine attacks neutral player 1's Marine. Once hit, the Marine's next
+# Neutral run makes player 1 a computer, unallied with player 0 both ways: the Marine attacks
+# back, the Siege Tank's turret attacks the Marine, the tank, SCV and Supply Depot take their
+# return-to-idle orders, and each gets AI.
+# B (x 600): player 0's Dark Templar attacks neutral player 2's Pylon. The Pylon takes it as its
+# previous attacker but cannot see it: Neutral forgets it and player 2 stays neutral; its Zealot
+# stands throughout.
+# C (x 1000): at 4 seconds a trigger gives player 0's Goliath to neutral player 3 (Neutral at
+# once) and player 3's Scout to player 0; then player 0's Firebat attacks the Goliath, and player
+# 3 turns computer as player 1 did.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 300
+player 0 terran
+player 1 terran neutral
+player 2 protoss neutral
+player 3 terran neutral
+unit marine1  0x00 1 200 160
+unit tank1    0x05 1 280 200
+unit scv1     0x07 1 130 250
+unit depot1   0x6d 1 100 80
+unit marine0  0x00 0 200 330
+unit pylon2   0x9c 2 600 120
+unit zealot2  0x41 2 660 200
+unit dt0      0x3d 0 600 330
+unit goliath0 0x03 0 1000 200
+unit firebat0 0x20 0 1000 330
+unit scout3   0x46 3 1100 80
+at 8  0 select marine0
+at 10 0 order 0x0a marine1                # Attack
+at 12 0 select dt0
+at 14 0 order 0x0a pylon2
+at 88 0 select firebat0
+at 90 0 order 0x0a goliath0
+trigger 1
+if 22                                     # Always
+do 57 player=0 unit=0                     # Set Alliance Status: player 0 an enemy
+end
+trigger 2
+if 22
+do 57 player=0 unit=0
+end
+trigger 3
+if 22
+do 57 player=0 unit=0
+end
+trigger 0
+if 12 amount=4                            # Elapsed Time: at least 4 seconds
+do 48 location=anywhere player=0 param=3 unit=0x03   # Give Units: the Goliath to player 3
+do 48 location=anywhere player=3 param=0 unit=0x46   # Give Units: the Scout to player 0
+end

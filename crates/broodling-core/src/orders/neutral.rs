@@ -1,6 +1,8 @@
-//! The critter order and the hallucination secondary order (`death.md` 1.1, 1.3), and the
-//! idle order of rescuable units.
+//! The critter order and the hallucination secondary order (`death.md` 1.1, 1.3), Junk Yard Dog,
+//! and the idle orders of neutral and rescuable players' units: Neutral (`death.md` 1.2) and
+//! Rescue Passive (`map-settings.md` 4).
 
+use crate::collision::is_subunit_type;
 use crate::finder::Rect;
 use crate::game::{Game, Inexact};
 use crate::geom::{DIRECTION_VECTORS, Point};
@@ -225,6 +227,78 @@ impl Game {
         if rescuer {
             self.mark_inexact(Inexact::Unsupported("a rescue"));
         }
+    }
+
+    /// Neutral (0xA2), `order_neutral_idle`, gated. Nothing without a previous
+    /// attacker `A`; an `A` hidden, unseen cloaked or of the unit's own player is forgotten.
+    /// Otherwise the owner's slot becomes a computer (type 1), unallied with `A`'s player both
+    /// ways; the unit attacks `A` if it can, its turret what the unit's field then holds, and
+    /// else takes its return-to-idle order; it gets AI. Then every other unit of the owner, from
+    /// the head of its list, not removed, dying or a turret: outside a transport its
+    /// return-to-idle order, in a bunker Bunker Guard, in any other transport nothing; its turret
+    /// attacks what the field holds; it gets AI. The field is cleared last.
+    pub(super) fn order_neutral_idle(&mut self, unit: Slot) {
+        let a = self.units[unit].previous_attacker;
+        if a.is_none() {
+            return;
+        }
+        let owner = self.units[unit].player;
+        if self.unit_hidden(a) || self.invisible_to(a, owner) || self.units[a].player == owner {
+            self.units[unit].previous_attacker = Slot::NONE;
+            return;
+        }
+        let (o, ap) = (usize::from(owner), usize::from(self.units[a].player));
+        self.players.kinds[o] = player_kind::COMPUTER;
+        self.players.alliances[ap][o] = 0;
+        self.players.alliances[o][ap] = 0;
+        // `A` is read from the unit at each use, and the unit's own issue makes it forget `A`
+        // when it has no AI (`do_next_queued_order`), which a neutral unit never has: its turret
+        // and every turret of the walk below are then sent to attack no one, and fall back to
+        // their idle order on their next step (witnessed: `scn-neutral-idle`).
+        if self.can_attack_unit(unit, a, true) {
+            self.units[unit].order_target.unit = Slot::NONE;
+            let sub = self.turret(unit);
+            if let Some(s) = sub {
+                self.units[s].order_target.unit = Slot::NONE;
+            }
+            let order = OrderId(units::ATTACK_UNIT[self.units[unit].unit_id.index()]);
+            self.issue_immediate_order_targeting(unit, order, a);
+            if let Some(s) = sub {
+                let order = OrderId(units::ATTACK_UNIT[self.units[s].unit_id.index()]);
+                let a = self.units[unit].previous_attacker;
+                self.issue_immediate_order_targeting(s, order, a);
+            }
+        } else {
+            let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
+            self.issue_immediate_order_without_target(unit, idle);
+        }
+        self.give_ai(unit);
+        let mut cur = self.units.players[o].head();
+        while let Some(u) = cur.get() {
+            let x = &self.units[u];
+            if u != unit && !self.removed_or_dying(u) && !is_subunit_type(x.unit_id) {
+                if x.status_flags & status::LOADED == 0 {
+                    let idle = OrderId(units::RETURN_TO_IDLE[x.unit_id.index()]);
+                    self.issue_immediate_order_without_target(u, idle);
+                } else if x.status_flags & status::IN_BUNKER != 0 {
+                    self.issue_immediate_order_without_target(u, OrderId(0x05));
+                }
+                if let Some(s) = self.turret(u) {
+                    let order = OrderId(units::ATTACK_UNIT[self.units[s].unit_id.index()]);
+                    let a = self.units[unit].previous_attacker;
+                    self.issue_immediate_order_targeting(s, order, a);
+                }
+                self.give_ai(u);
+            }
+            cur = self.units.player_links[u.index()].next;
+        }
+        self.units[unit].previous_attacker = Slot::NONE;
+    }
+
+    /// The unit's subunit when it is of a subunit type (`unit_is_subunit`).
+    fn turret(&self, unit: Slot) -> Option<Slot> {
+        let s = self.units[unit].subunit;
+        (s.is_some() && is_subunit_type(self.units[s].unit_id)).then_some(s)
     }
 }
 

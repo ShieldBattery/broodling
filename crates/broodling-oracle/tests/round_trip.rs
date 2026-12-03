@@ -309,6 +309,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("scn-replay-viewer-start", 15),
     ("scn-defeat-vision", 35),
     ("scn-shared-control", 35),
+    ("scn-neutral-idle", 55),
     ("scn-cloaked-scourge-death", 32),
     ("scn-hallucinated-hangar", 50),
     ("scn-query-generation", 35),

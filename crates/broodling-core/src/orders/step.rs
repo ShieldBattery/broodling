@@ -273,6 +273,7 @@ impl Game {
             0x98 => self.order_patrol(unit),
             0xaf => self.order_medic_idle(unit),
             0xa1 => self.order_rescuable_idle(unit),
+            0xa2 => self.order_neutral_idle(unit),
             0xbb => self.order_junk_yard_dog(unit),
             0xa7 => self.order_trap(unit),
             0xaa => self.order_hide_trap(unit),

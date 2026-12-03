@@ -312,6 +312,7 @@ const EQUAL_FLOOR: &[(&str, usize)] = &[
     ("scn-replay-viewer-start", 12),
     ("scn-defeat-vision", 23),
     ("scn-shared-control", 12),
+    ("scn-neutral-idle", 45),
     ("scn-cloaked-scourge-death", 27),
     ("scn-hallucinated-hangar", 47),
     ("scn-query-generation", 32),

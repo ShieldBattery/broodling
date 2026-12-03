@@ -88,25 +88,57 @@ return-to-idle order 0xA6 (the unit has no AI), which starts again at state 0.
 
 ### 1.2 Neutral (0xA2) and Junk Yard Dog (0xBB)
 
-Neither is reachable in a melee game with human players: 0xA2 is issued only to units of a player
+Neither is reachable in a melee game with only human players: 0xA2 is issued only to units of a player
 whose slot type is 7 (`unit-creation.md` 4.3, `set_unit_player` in 1.8 here), and player 11 is
 type 0 in melee: `normalize_standard_map_lobby_slots` turns types 3, 4, 5 and 7 into
 6, and `finalize_new_game_players` turns 6 and 8 into 0 (`map-init.md` 2.8). The
 frame-0 critter orders (0xA6, not 0xA2) agree. 0xBB is no unit's idle order. Both are recorded for completeness.
 
-**0xA2** (`order_neutral_idle`), gated. With previous attacker `A`:
+A Use Map Settings game keeps a neutral slot (`map-init.md` 2.8), and its units take 0xA2 at
+creation. A neutral player is allied (1) with every player both ways at the start (`start/ums`),
+and `unit_was_hit` takes a previous attacker only from an enemy (`should_switch_attack_target`
+ tests `units_are_enemies(victim, attacker)` first), so 0xA2 acts only once the
+neutral player's own row makes the attacker's player an enemy, by its own trigger (a neutral
+player runs triggers) or the like. Hidden units do nothing for 0xA2 (`orders.md` 1.7).
 
-1. If `A` is hidden or invisible to the unit, or has the unit's owner, clear the previous
-   attacker and return.
+**0xA2** (`order_neutral_idle`), gated. With no previous attacker it does nothing.
+With previous attacker `A`:
+
+1. If `A` is hidden (`unit_is_hidden`, sprite flag 0x20) or invisible to the unit
+   (`unit_is_invisible_to(A, unit)`: flags 0x300 and the owner's detection bit clear), or has the
+   unit's owner, clear the previous attacker and return.
 2. The owner's slot type becomes 1 (computer), and the alliance bytes `[A.player][owner]` and
    `[owner][A.player]` (game +0xE544 + row × 12 + column) become 0.
-3. If the unit can attack `A`: clear its order target, issue its attack-unit order at `A`
-   immediately, and the same for its subunit; otherwise issue its return-to-idle order.
+3. If `can_attack_unit(unit, A, 1)`: clear its order target and its turret's
+   (`unit_clear_order_target`), issue its attack-unit order at `A` immediately, and
+   its turret's own attack-unit order at the previous attacker read again (below); otherwise
+   issue its return-to-idle order.
 4. `give_ai` (returns at once for players 8 and above).
-5. For each other unit of the owner's player list that is not removed, dying or a subunit type:
-   outside a transport, its return-to-idle order immediately; in a bunker, 0x05 (Bunker Guard);
-   its subunit is issued the attack-unit order at `A`; `give_ai`.
+5. For each unit of the owner's player list, from its head, that is not this unit, removed,
+   dying or a subunit type: with unit flag 0x40 clear (not loaded), its return-to-idle order
+   immediately; loaded in a bunker (0x20), 0x05 (Bunker Guard); loaded in any other transport,
+   no order. Then, whatever it is, its turret (`unit_is_subunit`) is issued its attack-unit order
+   at the unit's previous attacker as it now reads (below), and `give_ai`.
 6. Clear the previous attacker.
+
+`A` is read from the unit's field at each use, not kept. The unit has no AI when it issues its
+attack in step 3, and `do_next_queued_order` makes a unit without AI forget its previous
+attacker, so every later read is null: its turret, and every turret of step 5, is issued its
+attack-unit order at no unit (target point (0, 0)), and on its next step Turret Attack finds
+nothing to attack and issues Turret Guard. When the unit cannot attack, step 3 issues its
+return-to-idle order, which clears `A` the same way before step 5. Witnessed: in
+`scn-neutral-idle` a neutral Siege Tank's turret is in Turret Guard at the end of the step in
+which a Marine beside it turned its player computer.
+
+Each order is issued with the owner already a computer, so a return-to-idle order is the
+computer's form of it (`orders.md`), and `give_ai` gives guard AI to every type without
+units.dat AI flag 0x2 (`computer-ai-towns.md` 3.10); a worker or building with that flag joins
+the newest town, and a player turned computer this way has none. From then the player is a
+computer to the frame step too: the AI's region step steps its regions (`computer-ai.md` 4.2).
+The game keeps the AI's state in every game; the engine keeps it from the start for a game
+with a neutral slot among players 0 to 7 as for one with a computer, and the dump reader decodes
+it for such a game, so the counters the region step advanced while no one was a computer are
+there when one appears. Witnessed: `scn-neutral-idle`.
 
 **0xBB** (`order_junk_yard_dog`), gated; the computer AI's `junkyard_dog` gives it
 (`computer-ai-scripts.md` 5.4). State 0 wanders as a critter does (1.1), a direction of

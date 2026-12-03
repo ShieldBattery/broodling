@@ -455,7 +455,9 @@ corpus).
 - **In a game with only human players**: the resource-area table and each resource's area byte
   are built at map init and recounted every 451 frames, and every cargo deposit adds to the
   player's AI available-resource counters (`gathering.md` 2.5, 1.5); a trigger may run an AI
-  script for any player (`map-settings.md` 6). Nothing else of the AI exists in such a game.
+  script for any player (`map-settings.md` 6). Nothing else of the AI exists in such a game,
+  unless it has a neutral slot among players 0 to 7, which becomes a computer when one of its
+  units is attacked (`spec/death.md` 1.2), so its AI state is kept from the start.
 - **Built**: the data model and the start, with the computers' alliance where the game allows
   alliances; the first minute of a computer's game: the melee scripts' openings, towns, worker
   AI and mining, spending and requests, region activation and the region step, and building

@@ -17,10 +17,15 @@ impl Game {
     /// `initialize_ai_state` for a game with a computer player, before the map's units: every
     /// pool empty, each player's region array as long as the map's region list, and each
     /// player's available minerals and gas copied from its starting resources.
+    ///
+    /// The game keeps this state in every game; the engine only where it can be read. A neutral
+    /// slot of 0 to 7 counts: Neutral (0xA2) makes it a computer once one of its units is
+    /// attacked, and from then the AI steps its regions with the counters the game has advanced
+    /// since the start (`death.md` 1.2).
     pub(crate) fn initialize_ai_state(&mut self, setup: &GameSetup) {
         let computers = setup.players[..8]
             .iter()
-            .any(|p| p.kind == player_kind::COMPUTER);
+            .any(|p| matches!(p.kind, player_kind::COMPUTER | player_kind::NEUTRAL));
         if !computers {
             return;
         }

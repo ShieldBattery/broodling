@@ -364,7 +364,11 @@ In the object step after the receding creep and before the vision refresh and th
 1. `step_ai_scripts`, in every game (`computer-ai-scripts.md` 5.1).
 2. With AI state, and in this order: the region step (4.2), `step_resource_area_statistics`
    (4.3), the target-ignore reset (4.4) and the spending turn (4.5). In a game
-   without a computer they write nothing observable.
+   without a computer they write nothing observable but their own counters. The game runs them
+   in every game; the engine keeps the AI state only for a game that starts with a computer or
+   with a neutral slot (type 7) among players 0 to 7, which Neutral (0xA2) turns into a
+   computer mid-game (`death.md` 1.2), its regions then stepped from counters the game has been
+   advancing since the start.
 
 No part reads the game speed: AI timing is object steps plus the elapsed seconds (game +0xE608,
 one every 16 frames, advanced by the trigger step).

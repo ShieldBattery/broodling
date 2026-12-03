@@ -108,13 +108,18 @@ impl Game {
         best.get()
     }
 
+    /// `issue_immediate_order_targeting_unit`: no target is the point (0, 0).
     pub(crate) fn issue_immediate_order_targeting(
         &mut self,
         unit: Slot,
         order: OrderId,
         target: Slot,
     ) {
-        let pos = self.unit_pos(target);
+        let pos = if target.is_some() {
+            self.unit_pos(target)
+        } else {
+            crate::geom::Point::default()
+        };
         self.issue_immediate_order(
             unit,
             order,
