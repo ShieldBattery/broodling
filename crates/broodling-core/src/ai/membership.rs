@@ -147,6 +147,34 @@ impl Game {
         }
     }
 
+    /// `reassign_transformed_building_ai(unit)`, for a cancelled Zerg building
+    /// turned back into its Drone: a computer's unit gives its building record back to its town
+    /// and joins the same town anew. The town keeps the unit as main building or repair SCV
+    /// and is never merged or recycled here (`c4342`, by f58040).
+    pub(crate) fn reassign_transformed_building_ai(&mut self, u: Slot) {
+        let p = usize::from(self.units[u].player);
+        if self.ai.is_none() || self.players.kinds[p] != player_kind::COMPUTER {
+            return;
+        }
+        let b = match self.unit_ai(u) {
+            UnitAi::None => return,
+            UnitAi::Building(b) => b,
+            // The game has no defined result for a record of another kind.
+            _ => {
+                return self.mark_inexact(Inexact::NonStock(
+                    "a cancelled building with other AI reassigned",
+                ));
+            }
+        };
+        let ai = self.ai_mut();
+        let t = ai.buildings.rec[usize::from(b)].town;
+        let mut head = ai.towns.rec[usize::from(t)].buildings;
+        ai.buildings.release(&mut head, b);
+        ai.towns.rec[usize::from(t)].buildings = head;
+        self.units[u].held.ai = UnitAi::None;
+        self.add_town_unit_ai(t, u);
+    }
+
     /// `clear_ai_town_resource_references(unit)`: for a resource, every town forgets it as its
     /// mineral or gas, and every town with a resource area rereads its gas.
     fn clear_ai_town_resource_references(&mut self, u: Slot) {
