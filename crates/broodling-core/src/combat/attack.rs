@@ -127,6 +127,9 @@ impl Game {
             let guard = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
             return self.issue_immediate_order_without_target(unit, guard);
         }
+        if self.ai_turret_sieges(unit) {
+            return;
+        }
         let parent = self.units[unit].subunit;
         if !self.target_in_current_weapon_range(unit, t) && parent.is_some() {
             let p = &self.units[parent];

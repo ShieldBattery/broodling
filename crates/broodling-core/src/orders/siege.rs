@@ -15,6 +15,14 @@ use broodling_rules::{OrderId, UnitId};
 /// The turret's order while its tank changes mode (no body).
 const NOTHING_WAIT: OrderId = OrderId(0x18);
 const WATCH_TARGET: OrderId = OrderId(0x64);
+const NOTHING: OrderId = OrderId(0x17);
+const SIEGE_MODE: OrderId = OrderId(0x62);
+const TANK_TURRET: u16 = 0x06;
+const SIEGED_TANK: u16 = 0x1e;
+const SIEGE_TURRET: usize = 0x1f;
+const TANK_SIEGE_MODE_TECH: u8 = 0x05;
+/// `unit_is_critter`.
+const CRITTERS: [u16; 6] = [0x59, 0x5a, 0x5d, 0x5e, 0x5f, 0x60];
 /// Flingy flag 0x2: moving.
 const MOVING: u8 = 0x2;
 
@@ -196,6 +204,49 @@ impl Game {
         }
         self.begin_next_clearing(tank);
         self.turret_resumes(tank);
+    }
+
+    /// The siege decision of a tank-mode turret in Turret Attack, after its target
+    /// passed the attack and sight tests: when its tank has AI and Tank Siege Mode usable, and
+    /// the target (seen and detected, not a critter) is in range of the sieged turret's weapon
+    /// but not of its own, both measured from the tank with the turret's range bonuses, the
+    /// turret takes Nothing with its sieged attack order queued and the tank Siege Mode with its
+    /// sieged attack order queued on the target. True when it did.
+    pub(crate) fn ai_turret_sieges(&mut self, turret: Slot) -> bool {
+        let tank = self.units[turret].subunit;
+        if self.units[turret].unit_id.0 != TANK_TURRET
+            || tank.is_none()
+            || self.unit_ai(tank) == crate::ai::UnitAi::None
+        {
+            return false;
+        }
+        let p = self.units[turret].player;
+        let t = self.units[turret].order_target.unit;
+        if !self.check_tech_use_requirements(TANK_SIEGE_MODE_TECH, p, tank)
+            || t.is_none()
+            || !self.can_see(turret, t)
+        {
+            return false;
+        }
+        let far = self.attack_range(turret, units::GROUND_WEAPON[SIEGE_TURRET]);
+        let near = self.attack_range(turret, units::GROUND_WEAPON[usize::from(TANK_TURRET)]);
+        if !self.target_in_range(tank, far, t)
+            || self.target_in_range(tank, near, t)
+            || CRITTERS.contains(&self.units[t].unit_id.0)
+        {
+            return false;
+        }
+        self.issue_immediate_order_without_target(turret, NOTHING);
+        let o = OrderId(units::ATTACK_UNIT[SIEGE_TURRET]);
+        self.issue_order_without_target(turret, o, false);
+        self.issue_immediate_order_without_target(tank, SIEGE_MODE);
+        let at = Target {
+            pos: self.unit_pos(t),
+            unit: t,
+        };
+        let o = OrderId(units::ATTACK_UNIT[usize::from(SIEGED_TANK)]);
+        self.prepare_issue_order(tank, o, at, NO_FOW, false);
+        true
     }
 
     /// 0x64 Watch Target (`order_watch_target`), gated: the sieged tank keeps its
