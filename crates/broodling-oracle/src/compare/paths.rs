@@ -43,7 +43,7 @@ pub fn compare(
         slot_of(head),
         pool.first_free().map(|p| p.index()),
     );
-    let l = Layout::of(dump.arch())?;
+    let l = Layout::of(dump.arch());
     let units = Pool::locate(dump, "units", l.unit_size)?;
     for real in &snap.units {
         let rec = units.record(real.slot)?;

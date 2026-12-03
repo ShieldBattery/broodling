@@ -1,8 +1,8 @@
 //! Record layouts of SC:R build 13515, as offsets into each record.
 //!
 //! The offsets that depend on the dumped process's word size are the fields of a [`Layout`], one
-//! per [`Arch`]: [`X86`] for the 32-bit client. [`Layout::of`] picks a dump's once, where its pools
-//! are located, and the decoders read every offset through it. What is the same at both widths
+//! per [`Arch`]: [`X86`] for the 32-bit client, [`X64`] for the 64-bit one. [`Layout::of`] picks a
+//! dump's once, where its pools are located, and the decoders read every offset through it. What is the same at both widths
 //! stays a constant: the game struct ([`game`], which holds no pointers; its names are not
 //! re-exported since they would collide), the player, path and resource area records, the CHK
 //! trigger records, and the counts.
@@ -24,12 +24,13 @@ mod ai;
 pub mod game;
 mod objects;
 mod pathing;
+mod x64;
 mod x86;
 use crate::dump::Arch;
-use crate::error::DumpError;
 pub use ai::AiLayout;
 pub use objects::*;
 pub use pathing::PathingLayout;
+pub use x64::X64;
 pub use x86::X86;
 
 /// Image flag bits owned by rendering, not the simulation.
@@ -38,12 +39,16 @@ pub const IMAGE_FLAGS_RENDER: u16 = 0x1;
 /// The record offsets and sizes of one word size: each field is a byte offset into its record, or
 /// a record's size (`*_size`). A field's grade, and every offset or size its doc quotes, are those
 /// of the 32-bit value in [`X86`].
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Layout {
     /// Bytes in a pointer, [`Arch::word`]. A pool vector header is three words (`data`, `length`
     /// and `capacity`, the capacity's top bit a flag); the global pointer arrays (list heads,
     /// sprite lines, selections, the lurker hit ring's pairs) are a word per entry.
     pub word: u32,
+    /// The dump ranges holding the unit finder's x and y arrays (`snapshot/finder.rs`): brooddump
+    /// names them swapped in a 32-bit dump. Verified: the x array holds each unit's left and
+    /// right edges, and the 64-bit dumps' arrays equal the 32-bit ones of the same frame.
+    pub finder_ranges: (&'static str, &'static str),
     /// The point-then-unit-pointer targets (`move_target`, `order_target`, the rally, a bullet's
     /// and an order's target): the unit pointer's offset from the point.
     pub target_unit: u32,
@@ -594,12 +599,11 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// The layout of a dump taken from an `arch` process. There is none for [`Arch::X64`] yet,
-    /// so a 64-bit dump's records are never decoded with the 32-bit offsets.
-    pub const fn of(arch: Arch) -> Result<&'static Self, DumpError> {
+    /// The layout of a dump taken from an `arch` process.
+    pub const fn of(arch: Arch) -> &'static Self {
         match arch {
-            Arch::X86 => Ok(&X86),
-            Arch::X64 => Err(DumpError::NoLayout(arch)),
+            Arch::X86 => &X86,
+            Arch::X64 => &X64,
         }
     }
 }

@@ -34,8 +34,6 @@ pub enum DumpError {
     BadMeta { key: &'static str, value: String },
     #[error("dump is for a {0}-bit game; dumps are 32-bit or 64-bit")]
     UnsupportedArch(String),
-    #[error("no record layout for {0:?} dumps yet")]
-    NoLayout(crate::dump::Arch),
     #[error("the ranges add up to {expected} bytes but the bin file holds {actual}")]
     SizeMismatch { expected: u64, actual: u64 },
     #[error("ranges {first} ({first_start:#x}) and {second} ({second_start:#x}) overlap")]

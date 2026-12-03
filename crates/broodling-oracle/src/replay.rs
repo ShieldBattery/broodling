@@ -129,7 +129,8 @@ pub fn run(
     let batches = loaded
         .commands()
         .map_err(|e| format!("commands decode: {e}"))?;
-    let setup = cap.mode.apply(loaded.setup);
+    let mut setup = cap.mode.apply(loaded.setup);
+    setup.client = cap.client;
     let mut game = match Game::start(&setup) {
         Ok(g) => g,
         Err(e) => {

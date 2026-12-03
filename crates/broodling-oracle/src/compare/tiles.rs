@@ -39,7 +39,7 @@ impl DumpReceding {
         if dump.named("dcreep_list_begin").next().is_none() {
             return Ok(None);
         }
-        let l = Layout::of(dump.arch())?;
+        let l = Layout::of(dump.arch());
         let heads = dump.only("dcreep_list_begin")?;
         let sizes = dump.only("dcreep_list_size")?;
         let mut r = Self {

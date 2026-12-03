@@ -1,6 +1,6 @@
 //! [`Snapshot::read`]: which records are decoded, in what order.
 
-use super::layout::game as g;
+use super::layout::{Layout, game as g};
 use super::{
     FreeCounts, FreeMainImage, LoneSpriteSnap, Pools, Snapshot, SpriteLine, SpriteSnap, UnitLists,
     UnitSnap, finder, game, globals, misc, paths, read, tiles, triggers, unit,
@@ -57,8 +57,13 @@ fn all<I, T>(
 impl Snapshot {
     /// Decode every object of a state dump.
     pub fn read(dump: &Dump) -> Result<Self, DumpError> {
-        let view = StateView::new(dump)?;
-        let p = Pools::locate(dump)?;
+        Self::read_with(dump, Layout::of(dump.arch()))
+    }
+
+    /// Decode with the offsets of `layout` rather than the dump's own: a layout under test.
+    pub fn read_with(dump: &Dump, layout: &'static Layout) -> Result<Self, DumpError> {
+        let view = StateView::with_layout(dump, layout)?;
+        let p = Pools::locate(dump, layout)?;
         let l = p.layout;
         let unit_lists = unit_lists(&view)?;
 

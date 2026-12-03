@@ -460,6 +460,9 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("aud-2865-f9480", 9500),
     ("aud-3404-f9300", 9320),
     ("aud-2076-f10650", 10665),
+    // The 64-bit client (`assets/oracle/x64`), with its own client rules.
+    ("x64/scn-robotic-target", 60),
+    ("x64/aud-22-f18440", 18450),
 ];
 
 /// `(class, reason)`: classes allowed to differ at every dump.

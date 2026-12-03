@@ -13,6 +13,7 @@ const TRIGGER_FLAGS: u32 = TRIGGER_ACTIONS + 64 * TRIGGER_ACTION_SIZE;
 /// The 32-bit client's layout (`arch,32`).
 pub const X86: Layout = Layout {
     word: 4,
+    finder_ranges: ("unit_position_search_y", "unit_position_search_x"),
     target_unit: 4,
     // --- Flingy ---
     flingy_prev: 0x00,

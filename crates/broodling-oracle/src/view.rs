@@ -80,7 +80,11 @@ impl<'a> StateView<'a> {
     /// `length`, `capacity`, the last with its top bit used as a flag) and the storage the header
     /// points at, which must be exactly `capacity` records long.
     pub fn new(dump: &'a Dump) -> Result<Self, DumpError> {
-        let layout = Layout::of(dump.arch())?;
+        Self::with_layout(dump, Layout::of(dump.arch()))
+    }
+
+    /// [`Self::new`] with the offsets of `layout` rather than the dump's own.
+    pub fn with_layout(dump: &'a Dump, layout: &'static Layout) -> Result<Self, DumpError> {
         let size = layout.unit_size;
         let pool = |msg: String| DumpError::UnitPool(msg);
         let header = VectorHeader::find(dump, "units", |why| pool(format!("`units`: {why}")))?;

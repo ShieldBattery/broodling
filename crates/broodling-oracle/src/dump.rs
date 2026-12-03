@@ -60,8 +60,7 @@ pub struct Located<'a> {
 }
 
 /// The word size of the dumped process, from the `arch` metadata. It sets how wide a pointer is
-/// and picks the record layouts (`snapshot::layout::Layout::of`, which has none for
-/// [`Arch::X64`] yet, so nothing decodes a 64-bit dump's records).
+/// and picks the record layouts (`snapshot::layout::Layout::of`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Arch {
     /// The 32-bit client: `arch,32`.

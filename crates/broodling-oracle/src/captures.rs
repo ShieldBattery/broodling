@@ -1,10 +1,12 @@
 //! The captures on disk: every folder under `assets/oracle` that holds a replay and dumps, either
-//! directly or in a `dumps/` folder, and the dumps each one has.
+//! directly or in a `dumps/` folder, and the dumps each one has. Captures from the 64-bit client
+//! sit in `assets/oracle/x64` and are named `x64/<folder>`.
 //!
 //! Dumps are named `state-f<frame>-s<step>-b<n>-<boundary>` (brooddump's full dump): `frame` is
 //! the game's frame counter, `step` the number of object steps run, which leads the counter by
 //! two once the frame loop has started.
 
+use broodling_core::ruleset::ClientBuild;
 use std::path::{Path, PathBuf};
 
 /// How the real game played a capture's replay (`docs/spec/live-vs-replay.md` 1), from the
@@ -20,7 +22,8 @@ pub enum PlaybackMode {
 
 impl PlaybackMode {
     /// The setup a replay's loader made (which plays a ShieldBattery replay as ShieldBattery
-    /// does), as this mode plays it, on the 32-bit client every capture runs.
+    /// does), as this mode plays it, on the 32-bit client (a 64-bit capture's run then sets
+    /// [`Capture::client`]).
     pub fn apply(
         self,
         setup: broodling_core::setup::GameSetup,
@@ -56,6 +59,17 @@ pub struct Capture {
     /// (`map-settings.md` 6). A capture without one was taken at Fastest and 16x, as every
     /// capture was before the file existed.
     pub speed: (u8, u32),
+    /// The client the real game ran: 64-bit when the folder's `arch` file says `64`, else the
+    /// 32-bit client every capture before it ran.
+    pub client: ClientBuild,
+}
+
+/// The client a capture folder records.
+pub fn client_of(dir: &Path) -> ClientBuild {
+    match std::fs::read_to_string(dir.join("arch")) {
+        Ok(s) if s.trim() == "64" => ClientBuild::Bits64,
+        _ => ClientBuild::Bits32,
+    }
 }
 
 /// The replay speed recorded in a capture folder, or Fastest at 16x.
@@ -174,20 +188,27 @@ impl Capture {
             replay: replay.clone(),
             mode: PlaybackMode::of(dir),
             speed: speed_of(dir),
+            client: client_of(dir),
         };
         (!capture.dump_names().is_empty()).then_some(capture)
     }
 }
 
-/// Every capture under `root` ([`Capture::open`]), sorted by name.
+/// Every capture under `root` ([`Capture::open`]) and under `root/x64`, sorted by name.
 pub fn discover(root: &Path) -> Vec<Capture> {
-    let Ok(entries) = std::fs::read_dir(root) else {
-        return Vec::new();
+    let open_all = |dir: &Path| -> Vec<Capture> {
+        std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| Capture::open(&e.path()))
+            .collect()
     };
-    let mut out: Vec<Capture> = entries
-        .flatten()
-        .filter_map(|e| Capture::open(&e.path()))
-        .collect();
+    let mut out = open_all(root);
+    out.extend(open_all(&root.join("x64")).into_iter().map(|mut c| {
+        c.name = format!("x64/{}", c.name);
+        c
+    }));
     out.sort_by(|a, b| a.name.cmp(&b.name));
     out
 }

@@ -202,7 +202,7 @@ fn check_init_units(s: &Snapshot, out: &mut Problems) {
 }
 
 fn check_sprites(s: &Snapshot, dump: &Dump, out: &mut Problems) -> Result<(), DumpError> {
-    let l = Layout::of(dump.arch())?;
+    let l = Layout::of(dump.arch());
     let sprites = Pool::locate(dump, "sprites", l.sprite_size)?;
     let images = Pool::locate(dump, "images", l.image_size)?;
     let ends = dump.only("sprite_hlines_end")?;
@@ -273,7 +273,7 @@ fn check_sprites(s: &Snapshot, dump: &Dump, out: &mut Problems) -> Result<(), Du
 }
 
 fn check_rest(s: &Snapshot, dump: &Dump, out: &mut Problems) -> Result<(), DumpError> {
-    let l = Layout::of(dump.arch())?;
+    let l = Layout::of(dump.arch());
     let units = Pool::locate(dump, "units", l.unit_size)?;
     let orders = Pool::locate(dump, "orders", l.order_size)?;
     let queued: usize = s.units.iter().map(|u| u.order_queue.len()).sum();

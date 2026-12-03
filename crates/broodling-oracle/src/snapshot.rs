@@ -550,8 +550,8 @@ pub(crate) struct Pools<'a> {
 }
 
 impl<'a> Pools<'a> {
-    pub fn locate(dump: &'a Dump) -> Result<Self, DumpError> {
-        let l = Layout::of(dump.arch())?;
+    /// The pools of `dump`, read with the offsets of `l`.
+    pub fn locate(dump: &'a Dump, l: &'static Layout) -> Result<Self, DumpError> {
         Ok(Self {
             dump,
             units: Pool::locate(dump, "units", l.unit_size)?,

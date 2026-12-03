@@ -10,7 +10,7 @@
 //! every enrolled computer-AI capture (`computer-ai.md`) is decoded and compared with.
 
 /// Offsets into the AI records, and their sizes (`*_size`).
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct AiLayout {
     pub script_size: u32,
     pub town_size: u32,

@@ -1,86 +1,292 @@
-//! The 64-bit captures under `assets/oracle/x64`, read only as far as the word size goes: every
-//! pool's three-word header agrees with its storage at the 64-bit record sizes, the global
-//! pointers resolve into their pools, and nothing decodes the records while there is no 64-bit
-//! layout. Skipped when the captures are absent.
+//! The 64-bit captures under `assets/oracle/x64` against the 32-bit captures of the same replays:
+//! each 64-bit dump is decoded with [`X64`] and its snapshot compared, field by field, with the
+//! 32-bit dump of the same frame and step, both directly and through the engine (the 64-bit
+//! snapshot imported, then compared with the 32-bit one as a replay run compares). Pointer values
+//! are not state and are never compared. The one difference between the builds these captures
+//! show is checked exactly, then set aside ([`build_differences`]). Skipped when the captures are
+//! absent.
+//!
+//! [`X64`]: broodling_oracle::snapshot::layout::X64
 
+mod common;
+
+use broodling_core::Game;
+use broodling_oracle::compare::compare_all;
 use broodling_oracle::dump::Arch;
+use broodling_oracle::import::state_image;
 use broodling_oracle::pool::Pool;
 use broodling_oracle::snapshot::layout::Layout;
-use broodling_oracle::{Dump, DumpError, Snapshot, StateView};
+use broodling_oracle::terrain::GameTerrain;
+use broodling_oracle::{Dump, Snapshot};
+use std::fmt::Debug;
 use std::path::{Path, PathBuf};
 
-/// Record sizes of the 64-bit client (`bw_dat` `structs.rs`, which asserts both widths).
-const POOLS: [(&str, u32); 7] = [
-    ("units", 0x1e8),
-    ("sprites", 0x48),
-    ("images", 0x58),
-    ("orders", 0x28),
-    ("bullets", 0xa8),
-    ("lone_sprites", 0x20),
-    ("fow_sprites", 0x20),
-];
+/// Where the two builds really differ, checked exactly, then set aside so the rest compares:
+/// a computer's available gas in `aud-22-f18440` from frame 18443, where the 32-bit client
+/// subtracts 360 for an empty slot and the 64-bit client does not. Returns how many values were
+/// set aside.
+fn build_differences(name: &str, s32: &Snapshot, s64: &mut Snapshot) -> usize {
+    let (Some(a), Some(b)) = (&s32.ai.state, &mut s64.ai.state) else {
+        return 0;
+    };
+    let mut n = 0;
+    if name == "aud-22-f18440" && s32.frame >= 18443 {
+        for (x, y) in a.players.iter().zip(&mut b.players) {
+            if y.gas_available != x.gas_available {
+                assert_eq!(y.gas_available, x.gas_available + 360, "the gas difference");
+                y.gas_available = x.gas_available;
+                n += 1;
+            }
+        }
+    }
+    n
+}
 
-/// The init dump of each 64-bit capture.
-fn init_dumps() -> Vec<PathBuf> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/oracle/x64");
-    let Ok(dirs) = std::fs::read_dir(&root) else {
+fn oracle() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/oracle")
+}
+
+/// Each 64-bit capture with its 32-bit twin: `(name, x64 dumps, x86 dumps)`.
+fn pairs() -> Vec<(String, PathBuf, PathBuf)> {
+    let Ok(dirs) = std::fs::read_dir(oracle().join("x64")) else {
         return Vec::new();
     };
-    let mut out: Vec<PathBuf> = dirs
+    let mut out: Vec<_> = dirs
         .filter_map(Result::ok)
-        .map(|e| e.path().join("dumps/state-f000000-s000000-b0-init"))
-        .filter(|stem| stem.with_extension("csv").exists())
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let wide = e.path().join("dumps");
+            let narrow = oracle().join(&name).join("dumps");
+            (wide.is_dir() && narrow.is_dir()).then_some((name, wide, narrow))
+        })
         .collect();
     out.sort();
     out
 }
 
+/// The state dumps of a folder, by file stem.
+fn stems(dir: &Path) -> Vec<String> {
+    let mut out: Vec<String> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter_map(|e| {
+            let n = e.file_name().to_string_lossy().into_owned();
+            n.strip_suffix(".csv")
+                .filter(|s| s.starts_with("state-"))
+                .map(str::to_string)
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+/// `v` printed, cut to 400 characters.
+fn show(v: &impl Debug) -> String {
+    let s = format!("{v:?}");
+    s.chars().take(400).collect()
+}
+
+/// Every element of `a` and `b` that differs.
+fn diff_vec<T: PartialEq + Debug>(what: &str, a: &[T], b: &[T], out: &mut Vec<String>) {
+    if a.len() != b.len() {
+        out.push(format!("{what}: {} entries vs {}", a.len(), b.len()));
+    }
+    for (i, (x, y)) in a.iter().zip(b).enumerate() {
+        if x != y {
+            out.push(format!(
+                "{what}[{i}]:\n  x86 {}\n  x64 {}",
+                show(x),
+                show(y)
+            ));
+        }
+    }
+}
+
+fn diff<T: PartialEq + Debug>(what: &str, a: &T, b: &T, out: &mut Vec<String>) {
+    if a != b {
+        out.push(format!("{what}:\n  x86 {}\n  x64 {}", show(a), show(b)));
+    }
+}
+
+/// The differences between two snapshots of the same state, by part.
+fn differences(a: &Snapshot, b: &Snapshot) -> Vec<String> {
+    let mut out = Vec::new();
+    diff("frame", &a.frame, &b.frame, &mut out);
+    diff("rng", &a.rng_words, &b.rng_words, &mut out);
+    diff("unit_count", &a.unit_count, &b.unit_count, &mut out);
+    diff(
+        "unit_capacity",
+        &a.unit_capacity,
+        &b.unit_capacity,
+        &mut out,
+    );
+    diff("unit_limit", &a.unit_limit, &b.unit_limit, &mut out);
+    diff(
+        "timers",
+        &(
+            a.order_timer_reset,
+            a.secondary_order_timer_reset,
+            a.vision_update_counter,
+        ),
+        &(
+            b.order_timer_reset,
+            b.secondary_order_timer_reset,
+            b.vision_update_counter,
+        ),
+        &mut out,
+    );
+    diff(
+        "counts",
+        &(a.allocated_order_count, a.active_bullet_count, a.map_tiles),
+        &(b.allocated_order_count, b.active_bullet_count, b.map_tiles),
+        &mut out,
+    );
+    diff("unit_lists", &a.unit_lists, &b.unit_lists, &mut out);
+    diff("finder", &a.finder, &b.finder, &mut out);
+    diff_vec("units", &a.units, &b.units, &mut out);
+    diff_vec("sprite_lines", &a.sprite_lines, &b.sprite_lines, &mut out);
+    diff_vec("sprites", &a.sprites, &b.sprites, &mut out);
+    diff_vec("images", &a.images, &b.images, &mut out);
+    diff_vec("lone_sprites", &a.lone_sprites, &b.lone_sprites, &mut out);
+    diff_vec("fow_sprites", &a.fow_sprites, &b.fow_sprites, &mut out);
+    diff_vec("bullets", &a.bullets, &b.bullets, &mut out);
+    diff_vec("orders", &a.orders, &b.orders, &mut out);
+    diff("free", &a.free, &b.free, &mut out);
+    diff_vec(
+        "bullet_free_list",
+        &a.bullet_free_list,
+        &b.bullet_free_list,
+        &mut out,
+    );
+    diff("globals", &a.globals, &b.globals, &mut out);
+    diff_vec("free_units", &a.free_units, &b.free_units, &mut out);
+    diff_vec("free_bullets", &a.free_bullets, &b.free_bullets, &mut out);
+    // A free main image's draw parameter is a pointer for a remap image.
+    let main = |s: &Snapshot| -> Vec<_> {
+        s.free_main_images
+            .iter()
+            .map(|f| {
+                (
+                    f.slot,
+                    f.position,
+                    f.drawfunc,
+                    (f.drawfunc != 9).then_some(f.drawfunc_param),
+                )
+            })
+            .collect()
+    };
+    diff_vec("free_main_images", &main(a), &main(b), &mut out);
+    diff("paths", &a.paths, &b.paths, &mut out);
+    diff("tiles", &a.tiles, &b.tiles, &mut out);
+    diff("game", &a.game, &b.game, &mut out);
+    diff("triggers", &a.triggers, &b.triggers, &mut out);
+    diff("misc", &a.misc, &b.misc, &mut out);
+    diff("ai.scripts", &a.ai.scripts, &b.ai.scripts, &mut out);
+    diff("ai.state", &a.ai.state, &b.ai.state, &mut out);
+    out
+}
+
 #[test]
-fn sixty_four_bit_dumps_agree_with_the_word_size() {
-    let stems = init_dumps();
-    if stems.is_empty() {
-        eprintln!("no 64-bit captures; skipped");
+fn sixty_four_bit_dumps_equal_the_32_bit_dumps_of_the_same_frame() {
+    let pairs = pairs();
+    if pairs.is_empty() {
+        eprintln!("no 64-bit captures with a 32-bit twin; skipped");
         return;
     }
-    for stem in stems {
-        let dump = Dump::load(&stem).expect("dump loads");
-        let at = stem.display();
-        assert_eq!((dump.arch(), dump.word()), (Arch::X64, 8), "{at}");
-        let pools: Vec<Pool<'_>> = POOLS
+    let caps = common::captures();
+    let mut unexpected = Vec::new();
+    for (name, wide, narrow) in pairs {
+        let cap = caps
             .iter()
-            .map(|&(name, size)| {
-                Pool::locate(&dump, name, size).unwrap_or_else(|e| panic!("{at}: {name}: {e}"))
-            })
-            .collect();
-        let units = &pools[0];
-        assert!(units.capacity() > 0, "{at}");
-        let head = dump
-            .word_of("first_active_unit")
-            .expect("first_active_unit");
-        assert!(
-            matches!(units.slot_of(head, "first_active_unit"), Ok(Some(_))),
-            "{at}: first_active_unit {head:#x}"
-        );
-        let lines = dump.only("sprite_hlines").expect("sprite_hlines");
-        for row in 0..lines.len() / dump.word() {
-            let ptr = dump.word_at(lines, row * dump.word()).unwrap();
-            assert!(
-                pools[1].slot_of(ptr, "sprite line").is_ok(),
-                "{at}: row {row}"
-            );
+            .find(|c| c.name == name)
+            .expect("the 32-bit capture");
+        let (mut setup, _) = cap.load();
+        setup.client = broodling_core::ruleset::ClientBuild::Bits64;
+        let terrain = common::terrain(&setup);
+        let (mut compared, mut set_aside) = (0, 0);
+        for stem in stems(&wide) {
+            let narrow_stem = narrow.join(&stem);
+            if !narrow_stem.with_extension("csv").exists() {
+                continue;
+            }
+            let d64 = Dump::load(&wide.join(&stem)).expect("64-bit dump loads");
+            let d32 = Dump::load(&narrow_stem).expect("32-bit dump loads");
+            assert_eq!((d64.arch(), d32.arch()), (Arch::X64, Arch::X86));
+            // Every pool's header agrees with its storage at the layout's record sizes.
+            let l = Layout::of(Arch::X64);
+            for (pool, size) in [
+                ("units", l.unit_size),
+                ("sprites", l.sprite_size),
+                ("images", l.image_size),
+                ("orders", l.order_size),
+                ("bullets", l.bullet_size),
+                ("lone_sprites", l.lone_size),
+                ("fow_sprites", l.lone_size),
+            ] {
+                Pool::locate(&d64, pool, size).unwrap_or_else(|e| panic!("{stem}: {pool}: {e}"));
+            }
+            let mut s64 = Snapshot::read(&d64).unwrap_or_else(|e| panic!("{name}/{stem} x64: {e}"));
+            let s32 = Snapshot::read(&d32).unwrap_or_else(|e| panic!("{name}/{stem} x86: {e}"));
+            compared += 1;
+            set_aside += build_differences(&name, &s32, &mut s64);
+            for d in differences(&s32, &s64) {
+                println!("{name}/{stem}: {d}");
+                unexpected.push(format!("{name}/{stem}: {}", d.lines().next().unwrap_or("")));
+            }
+            // Through the engine: the 64-bit state imported, compared with the 32-bit dump.
+            let game = match state_image(&s64)
+                .map_err(|e| format!("{e:?}"))
+                .and_then(|i| {
+                    Game::import(&setup, Some(terrain.clone()), &i).map_err(|e| format!("{e:?}"))
+                }) {
+                Ok(g) => g,
+                Err(e) => {
+                    println!("{name}/{stem}: the 64-bit snapshot does not import: {e}");
+                    unexpected.push(format!("{name}/{stem}: import"));
+                    continue;
+                }
+            };
+            for (class, diffs) in compare_all(&game, &s32).by_class() {
+                let d = diffs[0];
+                println!(
+                    "{name}/{stem}: engine {class} ({}): {}: x86 {}, x64 {}",
+                    diffs.len(),
+                    d.object,
+                    d.expected,
+                    d.actual
+                );
+                unexpected.push(format!("{name}/{stem}: engine {class}"));
+            }
         }
-        let paths = dump.only("path_array").expect("path_array");
-        let free = dump.word_of("first_free_path").unwrap() - paths.start();
+        println!("{name}: {compared} dump pairs compared, {set_aside} build differences set aside");
+        // The region graph of the static dumps, decoded with each width's pathing layout.
+        let init = "state-f000000-s000000-b0-init";
+        let terrain_of = |dir: &Path| {
+            let state = Dump::load(&dir.join(init)).ok()?;
+            let stat = Dump::load(&dir.join("static-f000000-s000000-b0-init")).ok()?;
+            let (w, h) = Snapshot::read(&state).ok()?.map_tiles;
+            let t = GameTerrain::decode(&state, &stat, w.into(), h.into()).expect("decodes");
+            Some(format!("{t:?}"))
+        };
+        match (terrain_of(&narrow), terrain_of(&wide)) {
+            (Some(a), Some(b)) => {
+                println!("{name}: the region graphs compared");
+                if a != b {
+                    unexpected.push(format!("{name}: the region graphs differ"));
+                }
+            }
+            _ => println!("{name}: no static dump pair"),
+        }
         assert!(
-            free.is_multiple_of(0x80) && free < u64::from(paths.len()),
-            "{at}"
+            compared > 0,
+            "{name}: no dump of the same frame in both captures"
         );
-
-        assert!(matches!(
-            Layout::of(dump.arch()),
-            Err(DumpError::NoLayout(Arch::X64))
-        ));
-        assert!(matches!(StateView::new(&dump), Err(DumpError::NoLayout(_))));
-        assert!(matches!(Snapshot::read(&dump), Err(DumpError::NoLayout(_))));
     }
+    assert!(
+        unexpected.is_empty(),
+        "{} differences:\n{}",
+        unexpected.len(),
+        unexpected.join("\n")
+    );
 }

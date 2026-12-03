@@ -14,7 +14,7 @@
 //! equals the engine's, region for region and edge for edge.
 
 /// Offsets into `pathing` and its regions.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct PathingLayout {
     /// The size of `pathing`, which the decode checks before reading it.
     pub size: u32,

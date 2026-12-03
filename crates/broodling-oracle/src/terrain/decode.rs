@@ -96,7 +96,7 @@ impl GameTerrain {
         let megatiles = words(state, "vx4_map_tiles", n, u16::from_le_bytes)?;
         let tile_ids = words(state, "tileset_indexed_map_tiles", n, u16::from_le_bytes)?;
 
-        let l = &Layout::of(stat.arch())?.pathing;
+        let l = &Layout::of(stat.arch()).pathing;
         let p = stat.only("pathing")?;
         if p.len() != l.size {
             return Err(bad(format!(
