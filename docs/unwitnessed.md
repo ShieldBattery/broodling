@@ -39,7 +39,8 @@ Built from `unit-finder.md` 4.6; two of its claims are not witnessed.
 | Claim | Status |
 |---|---|
 | The window is closed already at frames 0 to 2 (the first frame closes it) | Assumed: rests on the cursor's hit test running every frame whatever the cursor does (off the window, the window minimised); read, but not whether it is skipped. Witnessed only closed by frame 3 (`query-generation`) |
-| A process that played an earlier game or replay starts the next with the generation far past 3, so no query misses | Read from code, not witnessed: needs a capture of a second game in one process |
+| A ShieldBattery game, and a relay validating it, starts with the generation at 0 | Confirmed by the project owner (ShieldBattery starts a new game process for every game), not witnessed by a capture |
+| A stock client that played or watched something earlier in the same session starts the next with the generation far past 3, so no query misses | Read from code, not witnessed: needs a capture of a second game in one process |
 
 ## Non-stock data
 

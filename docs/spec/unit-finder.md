@@ -436,9 +436,13 @@ What is witnessed and what is assumed:
   rests on the cursor's hit test running every frame whatever the cursor does (off the window, the
   window minimised, a game with no local player); the chain above was read, but not whether it is
   skipped in those cases.
-- **Read from code, not witnessed:** that a process which has played an earlier game or replay
-  starts the next with the generation far past 3, so that no query misses. A replay's frame-0
-  result can then depend on what its viewer's process played before (`unwitnessed.md`).
+- **Confirmed by the project owner, not witnessed by a capture:** ShieldBattery starts a new game
+  process for every game, so its games, and a relay validating them, always start with the
+  window open, as the engine models.
+- **Read from code, not witnessed:** that a stock client which has played or watched something
+  earlier in the same session starts the next with the generation far past 3, so that no query
+  misses. A stock replay's frame-0 result can then depend on what its viewer played before
+  (`unwitnessed.md`).
 
 ## 5. Observability
 
