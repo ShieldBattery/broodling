@@ -90,6 +90,12 @@ impl Finder {
         self.generation.set(LATE);
     }
 
+    /// Whether a border query can still match a stale mark (spec 4.6). Once the window is
+    /// closed, a border query's result depends only on the arrays and the rectangle.
+    pub fn generation_window_open(&self) -> bool {
+        self.generation.get() < LATE
+    }
+
     /// After a border query: from the fourth on, the marks it wrote go back to 0, which no later
     /// query tells from the game's ever-new generation; the first three stay as the game leaves
     /// them.

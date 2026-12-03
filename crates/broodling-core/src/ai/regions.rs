@@ -559,8 +559,7 @@ impl Game {
     /// `ai_region_update_target`: the best air and ground targets among the
     /// units standing in the region, then the region's military ordered at them.
     pub(super) fn ai_region_update_target(&mut self, p: u8, r: u16) {
-        let air = self.ai_pick_region_target(p, r, 0);
-        let ground = self.ai_pick_region_target(p, r, 1);
+        let (air, ground) = self.ai_pick_region_targets(p, r);
         let reg = self.ai_mut().region_mut(p, r);
         reg.air_target = air;
         reg.ground_target = ground;
@@ -569,17 +568,35 @@ impl Game {
         }
     }
 
-    /// `ai_pick_best_target(p, none, r, units in r, row)`.
-    fn ai_pick_region_target(&mut self, p: u8, r: u16, row: usize) -> Slot {
+    /// `ai_pick_best_target(p, none, r, units in r, row)` for the air row, then
+    /// for the ground row; each runs its own border query over the region's area.
+    ///
+    /// Once the generation window is closed (`unit-finder.md` 4.6) the second query is left
+    /// out: no mark can match the generation then, so both find every unit with an edge in the
+    /// area, in the same order, and each leaves the area's marks 0. Nothing moves in between:
+    /// scoring borrows the game immutably.
+    fn ai_pick_region_targets(&mut self, p: u8, r: u16) -> (Slot, Slot) {
         let Some(t) = self.world.terrain() else {
-            return Slot::NONE;
+            return (Slot::NONE, Slot::NONE);
         };
         let a = t.regions().regions()[usize::from(r)].area;
+        let area = Rect::new(a.left, a.top, a.right, a.bottom);
         let mut found = self.query.take();
-        self.finder
-            .border_query(Rect::new(a.left, a.top, a.right, a.bottom), &mut found);
+        self.finder.border_query(area, &mut found);
+        let air = self.ai_best_region_target(p, r, &found, 0);
+        if self.finder.generation_window_open() {
+            self.finder.border_query(area, &mut found);
+        }
+        let ground = self.ai_best_region_target(p, r, &found, 1);
+        found.clear();
+        self.query.give(found);
+        (air, ground)
+    }
+
+    /// The best scoring of `found` standing in `r`, the first of equals.
+    fn ai_best_region_target(&self, p: u8, r: u16, found: &[Slot], row: usize) -> Slot {
         let mut best = (-1i64, Slot::NONE);
-        for &u in found.iter() {
+        for &u in found {
             if self.unit_region(u) != r {
                 continue;
             }
@@ -589,15 +606,13 @@ impl Game {
                 best = (i64::from(score), u);
             }
         }
-        found.clear();
-        self.query.give(found);
         best.1
     }
 
     /// A candidate's score, or none for one that cannot be a target. The score divides by the
     /// unit's current health, shields included, and a hallucination below its maximum health
     /// is dropped.
-    pub(super) fn ai_target_score(&mut self, p: u8, u: Slot, row: usize) -> Option<u32> {
+    pub(super) fn ai_target_score(&self, p: u8, u: Slot, row: usize) -> Option<u32> {
         let unit = &self.units[u];
         let id = unit.unit_id.0;
         let critter = CRITTERS.contains(&id);
