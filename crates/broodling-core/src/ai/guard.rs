@@ -5,6 +5,7 @@
 //! A unit's guard pointer is a slot, as the game's is a pointer: a record freed while a unit
 //! or a queue slot still names it is written through afterwards, whatever the slot now holds.
 
+use super::regions::table_region;
 use super::{Context, GuardAi, NONE, UnitAi};
 use crate::game::Game;
 use crate::geom::{Point, approximate_distance};
@@ -115,7 +116,8 @@ impl Game {
                 return;
             }
         }
-        if !self.ai_region_is_safe(p as u8, self.region_at_point(rec.other_home)) {
+        let r = self.region_at_point(rec.other_home);
+        if !self.ai_region_is_safe(p as u8, r) {
             return;
         }
         let spare = if matches!(rec.unit_id, ZERGLING | SCOURGE) {
@@ -250,13 +252,23 @@ impl Game {
     /// an unassigned guard of the type at a safe place makes every unassigned one of the type
     /// that was ever requested due at the next turn. True when one was found.
     pub(super) fn expedite_unassigned_guards(&mut self, p: usize, id: u16) -> bool {
+        let terrain = self.world.terrain_arc();
+        let mut past_table = false;
         let ai = self.ai();
         let found = ai.guards.iter(ai.guard_lists[p]).any(|g| {
             let r = &ai.guards.rec[usize::from(g)];
-            r.parent.is_none()
-                && r.unit_id == id
-                && self.ai_region_is_safe(p as u8, self.region_at_point(r.other_home))
+            r.parent.is_none() && r.unit_id == id && {
+                let h = r.other_home;
+                let region = terrain
+                    .as_deref()
+                    .map_or(Some(0), |t| table_region(t, i32::from(h.x), i32::from(h.y)));
+                past_table |= region.is_none();
+                self.ai_region_is_safe(p as u8, region.unwrap_or(0))
+            }
         });
+        if past_table {
+            self.mark_past_region_table();
+        }
         if !found {
             return false;
         }

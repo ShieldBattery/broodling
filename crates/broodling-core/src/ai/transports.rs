@@ -55,19 +55,16 @@ impl Game {
         if r.unit_id.0 == SCV && r.order.0 == REPAIR && t.is_some() && self.unit_is_air(t) {
             return false;
         }
+        let p = r.player;
+        let src = self.unit_region(u);
+        let dst = self.region_at_point(to);
         let Some(terrain) = self.world.terrain() else {
             return false;
         };
         let regions = terrain.regions();
-        let from = r.flingy.position;
-        let (src, dst) = (
-            regions.region_at(from.x as u16, from.y as u16),
-            regions.region_at(to.x as u16, to.y as u16),
-        );
         if regions.regions()[usize::from(dst)].class == crate::terrain::regions::class::UNWALKABLE {
             return false;
         }
-        let p = r.player;
         let same_group =
             regions.regions()[usize::from(src)].group == regions.regions()[usize::from(dst)].group;
         if same_group {
@@ -146,10 +143,19 @@ impl Game {
     /// (0x5E) or unloading (0x6F), and not carrying elsewhere (0x70 to another region than the
     /// unit's order target), the nearest is out. The distance takes the unit's exact position
     /// (1/256 pixels) against the transport's pixel position, as the game does.
-    pub(super) fn find_available_transport(&self, u: Slot) -> (bool, Slot) {
+    pub(super) fn find_available_transport(&mut self, u: Slot) -> (bool, Slot) {
+        let mine = self.region_at_point(self.units[u].order_target.pos);
         let x = &self.units[u];
         let (p, exact) = (x.player, x.flingy.exact_position);
-        let mine = self.region_at_point(x.order_target.pos);
+        let Some(terrain) = self.world.terrain_arc() else {
+            return (false, Slot::NONE);
+        };
+        let mut past_table = false;
+        let mut region_of = |q: Point| {
+            let r = super::regions::table_region(&terrain, i32::from(q.x), i32::from(q.y));
+            past_table |= r.is_none();
+            r.unwrap_or(0)
+        };
         let (mut found, mut best, mut dist) = (false, Slot::NONE, 99_999_999u32);
         for t in self.units.player_units(p) {
             let r = &self.units[t];
@@ -160,7 +166,9 @@ impl Game {
                 continue;
             }
             if r.order_target.unit == u {
-                return (true, t);
+                best = t;
+                found = true;
+                break;
             }
             let i = r.unit_id.index();
             let three_quarters = max_hp_displayed(self, r) as i32 * 3 / 4;
@@ -173,7 +181,7 @@ impl Game {
             found = true;
             if !self.can_enter_transport(u, t)
                 || matches!(r.order, PICK_UP_TRANSPORT | UNLOAD)
-                || (r.order == MOVE_UNLOAD && self.region_at_point(r.order_target.pos) != mine)
+                || (r.order == MOVE_UNLOAD && region_of(r.order_target.pos) != mine)
             {
                 continue;
             }
@@ -185,6 +193,9 @@ impl Game {
             if d < dist {
                 (best, dist) = (t, d);
             }
+        }
+        if past_table {
+            self.mark_past_region_table();
         }
         (found, best)
     }

@@ -475,16 +475,15 @@ impl Game {
 
     /// `unit_can_path_to_position`: a non-ground pather always; else the point in
     /// the unit's region group.
-    pub(super) fn unit_can_path_to(&self, u: Slot, to: Point) -> bool {
+    pub(super) fn unit_can_path_to(&mut self, u: Slot, to: Point) -> bool {
         if self.units[u].pathing_flags & 1 == 0 {
             return true;
         }
+        let there = self.group_at_point(to);
         let Some(t) = self.world.terrain() else {
             return true;
         };
-        let p = self.units[u].flingy.position;
-        let r = t.regions();
-        r.group_at(p.x as u16, p.y as u16) == r.group_at(to.x as u16, to.y as u16)
+        t.regions().regions()[usize::from(self.unit_region(u))].group == there
     }
 
     fn issue_move(&mut self, u: Slot, to: Point) {

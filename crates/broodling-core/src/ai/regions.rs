@@ -7,7 +7,8 @@ use crate::finder::Rect;
 use crate::game::Game;
 use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
-use crate::terrain::regions::class;
+use crate::terrain::Terrain;
+use crate::terrain::regions::{SPLIT_BASE, class};
 use crate::unit::status;
 use crate::unit::strength::{current_health, max_health};
 use broodling_rules::generated::units;
@@ -34,6 +35,33 @@ const TOWN_HALLS: [u16; 3] = [0x83, 0x6a, 0x9a];
 /// The most choke regions the global list keeps *(inferred bound)*.
 const MAX_CHOKES: usize = 64;
 
+/// `get_region` for any point (`computer-ai.md` 6.10): on the map, its region; off
+/// the map within 0 to 8191 in both axes, region 0, which the game's 256 by 256 tile table holds
+/// for every cell past the map's; None for any other point.
+pub(super) fn table_region(t: &Terrain, x: i32, y: i32) -> Option<u16> {
+    if !(0..8192).contains(&x) || !(0..8192).contains(&y) {
+        return None;
+    }
+    let (tx, ty) = ((x / 32) as usize, (y / 32) as usize);
+    if tx >= usize::from(t.width()) || ty >= usize::from(t.height()) {
+        return Some(0);
+    }
+    let regions = t.regions();
+    let entry = regions.tile_entry(tx, ty);
+    Some(match entry.checked_sub(SPLIT_BASE) {
+        None => entry,
+        Some(s) => {
+            let split = regions.splits()[usize::from(s)];
+            let bit = (y / 8 % 4) * 4 + x / 8 % 4;
+            if split.mask & 1 << bit != 0 {
+                split.unwalkable
+            } else {
+                split.walkable
+            }
+        }
+    })
+}
+
 /// Appends regions to the global choke list, skipping those already in it.
 pub(super) fn add_chokes(g: &mut Game, found: &[u16]) {
     let list = &mut g.ai_mut().chokes;
@@ -58,16 +86,45 @@ impl Game {
         })
     }
 
-    /// A pixel position's region.
-    pub(super) fn region_at_point(&self, p: Point) -> u16 {
-        self.world
-            .terrain()
-            .map_or(0, |t| t.regions().region_at(p.x as u16, p.y as u16))
+    /// A pixel position's region, for any point, a trigger's or a script's included
+    /// ([`table_region`]); one out of its range is marked and given region 0.
+    pub(super) fn region_at_point(&mut self, p: Point) -> u16 {
+        self.ai_region_at(i32::from(p.x), i32::from(p.y))
     }
 
-    /// A unit's region.
+    /// [`Self::region_at_point`] for a point the game passes in 32 bits.
+    pub(super) fn ai_region_at(&mut self, x: i32, y: i32) -> u16 {
+        match self.world.terrain().map(|t| table_region(t, x, y)) {
+            None => 0,
+            Some(Some(r)) => r,
+            Some(None) => {
+                self.mark_past_region_table();
+                0
+            }
+        }
+    }
+
+    /// A point out of [`table_region`]'s range reached a lookup.
+    pub(super) fn mark_past_region_table(&mut self) {
+        self.mark_inexact(crate::game::Inexact::NonStock(
+            "an off-map point past the region table",
+        ));
+    }
+
+    /// The ground group of [`Self::region_at_point`].
+    pub(super) fn group_at_point(&mut self, p: Point) -> u16 {
+        let r = self.region_at_point(p);
+        self.world
+            .terrain()
+            .map_or(0, |t| t.regions().regions()[usize::from(r)].group)
+    }
+
+    /// A unit's region. A unit stands on the map, so its position is always in range.
     pub(super) fn unit_region(&self, u: Slot) -> u16 {
-        self.region_at_point(self.units[u].flingy.position)
+        let p = self.units[u].flingy.position;
+        self.world.terrain().map_or(0, |t| {
+            table_region(t, i32::from(p.x), i32::from(p.y)).unwrap_or(0)
+        })
     }
 
     /// A region's centre in pixels.
@@ -675,29 +732,36 @@ impl Game {
     /// `any_enemy_building_can_path_to_position`, the `groundmap_jump` test: an
     /// active landed building of an enemy that is a flyer's pather or in the point's ground
     /// group. No distance, no path search.
-    pub(super) fn any_enemy_building_reaches(&self, p: u8, at: Point) -> bool {
-        let Some(t) = self.world.terrain() else {
+    /// The point is looked up only for a ground pather, as the game does.
+    pub(super) fn any_enemy_building_reaches(&mut self, p: u8, at: Point) -> bool {
+        let Some(t) = self.world.terrain_arc() else {
             return false;
         };
-        let regions = t.regions();
-        let group = regions.group_at(at.x as u16, at.y as u16);
-        self.units.walk(self.units.active).any(|u| {
+        let target = table_region(&t, i32::from(at.x), i32::from(at.y));
+        let group = |r: u16| t.regions().regions()[usize::from(r)].group;
+        let mut past_table = false;
+        let found = self.units.walk(self.units.active).any(|u| {
             let unit = &self.units[u];
             !self.removed_or_dying(u)
                 && self.player_is_enemy_of_unit(usize::from(p), u)
                 && unit.status_flags & status::GROUNDED_BUILDING != 0
                 && (unit.pathing_flags & 1 == 0 || {
-                    let q = unit.flingy.position;
-                    regions.group_at(q.x as u16, q.y as u16) == group
+                    past_table |= target.is_none();
+                    group(self.unit_region(u)) == group(target.unwrap_or(0))
                 })
-        })
+        });
+        if past_table {
+            self.mark_past_region_table();
+        }
+        found
     }
 
     /// `find_nearest_enemy_building_to_region`, for `race_jump`: the race of the
     /// owner of the active enemy landed building nearest the centre of the point's region (ties
     /// to the first), or Terran when there is none.
-    pub(super) fn nearest_enemy_building_race(&self, p: u8, at: Point) -> u8 {
-        let c = self.region_centre(self.region_at_point(at));
+    pub(super) fn nearest_enemy_building_race(&mut self, p: u8, at: Point) -> u8 {
+        let r = self.region_at_point(at);
+        let c = self.region_centre(r);
         let mut best = (99_999_999i32, None);
         for u in self.units.walk(self.units.active) {
             let unit = &self.units[u];

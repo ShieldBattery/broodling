@@ -374,16 +374,11 @@ impl Game {
         if self.units[u].pathing_flags & 1 == 0 {
             return false;
         }
+        let (s, d) = (self.unit_region(u), self.region_at_point(b));
         let Some(terrain) = self.world.terrain_arc() else {
             return false;
         };
-        let regions = terrain.regions();
-        let a = self.units[u].flingy.position;
-        let (s, d) = (
-            regions.region_at(a.x as u16, a.y as u16),
-            regions.region_at(b.x as u16, b.y as u16),
-        );
-        let all = regions.regions();
+        let all = terrain.regions().regions();
         if all[usize::from(s)].group != all[usize::from(d)].group {
             return true;
         }

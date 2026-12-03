@@ -226,6 +226,7 @@ const ENROLLED: &[&str] = &[
     "scn-ai-human-vision",
     "scn-ai-human-entr",
     "scn-ai-human-pb3f",
+    "scn-ai-offmap",
     "atk-18",
     "atk-22",
     "atk-3597",

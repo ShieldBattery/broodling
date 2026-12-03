@@ -86,15 +86,17 @@ impl Game {
     /// Each Dark Templar and Zeratul of the player not removed or dying loses any AI it has
     /// and joins, forced, the military of the player's region at the script's centre
     /// (`assign_unit_to_ai_region_for_position`).
+    /// The centre is looked up for each such unit, as the game does, so with none it is not.
     pub(super) fn ai_move_dark_templars(&mut self, p: usize, (x, y): (i32, i32)) {
-        let r = self.region_at_point(Point {
-            x: x as i16,
-            y: y as i16,
-        });
+        let mut region = None;
         let mut u = self.units.players[p].head();
         while let Some(t) = u.get() {
             let id = self.units[t].unit_id.0;
             if !self.removed_or_dying(t) && matches!(id, DARK_TEMPLAR | ZERATUL) {
+                let r = match region {
+                    Some(r) => r,
+                    None => *region.insert(self.ai_region_at(x, y)),
+                };
                 if self.units[t].held.ai != UnitAi::None {
                     self.ai_remove_unit(t, false);
                 }
@@ -109,10 +111,7 @@ impl Game {
     /// least 200 ground and air strength.
     pub(super) fn ai_value_area(&mut self, p: usize, (x, y): (i32, i32)) {
         let p8 = p as u8;
-        let r = self.region_at_point(Point {
-            x: x as i16,
-            y: y as i16,
-        });
+        let r = self.ai_region_at(x, y);
         if self.ai().region(p8, r).state >= 5 {
             return;
         }

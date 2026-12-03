@@ -701,6 +701,27 @@ newly moved from 0 to 4 get it back: a town region in state 5 or 6 keeps it off 
 `mark_ai_region_for_town_unit` (6.3) sets it again. The engine's marks are the activation
 flood's scratch.
 
+### 6.10 A point's region
+
+The AI looks up the region (`get_region`) of points no unit stands on: the Order
+trigger's destination (a guard's new home, and `ai_prepare_moving_to`, which runs before the move
+target is clamped), a script's centre (`value_area`, `move_dt`, `groundmap_jump`), a town's
+position (`start_town`'s centre, `start_areatown`'s middle of its area), and what is later
+derived from them. Such a point may be off the map.
+
+- Off the map but within 0 to 8191 in both axes, the point is in region 0, the unwalkable bottom
+  row (group 0x4000): `build_pathing_state` fills a 256 by 256 tile table with 0
+  and writes only the map's cells. An Order there is not refused for a transport and its move
+  target is clamped as any; the guards take the point itself as home and AI Guard keeps sending
+  them to the edge. `value_area` there raises region 0's needs to 200 and sets no state (6.1
+  writes none for region 0). A guard with that home asks for its unit with its prerequisites in
+  region 0. `scn-ai-offmap`: the point (3000, 500) on a 64 by 64 map.
+- Any other point is `NonStock` ("an off-map point past the region table") and is taken as
+  region 0.
+
+The engine's lookup is total (`table_region`). `groundmap_jump` and `move_dt` look the point up
+only for a unit that needs it (a ground-pathing building, a Dark Templar), as the game does.
+
 ## 7. RNG
 
 Every draw the AI makes or causes:

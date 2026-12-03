@@ -380,8 +380,7 @@ impl Game {
             return to;
         };
         let regions = t.regions();
-        let group = |x: i32, y: i32| regions.group_at(x as u16, y as u16);
-        if group(px, py) != group(x, y) {
+        if regions.group_at(px as u16, py as u16) != regions.regions()[usize::from(dest)].group {
             return to;
         }
         Point {

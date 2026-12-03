@@ -338,3 +338,34 @@ proptest! {
         prop_assert_eq!(got, want);
     }
 }
+
+/// A point off the map within 0 to 8191 in both axes is in region 0; any other has no region,
+/// and the AI's lookup marks it and takes region 0.
+#[test]
+fn an_off_map_point_is_region_0_or_marked() {
+    use super::regions::table_region;
+    use crate::terrain::{MapTiles, Terrain};
+    let tiles = vec![0x20u16; 64 * 64];
+    let map = MapTiles {
+        width: 64,
+        height: 64,
+        tileset: 0,
+        tiles: &tiles,
+    };
+    let t = Terrain::build(&map).expect("builds");
+    let on = t.regions().region_at(100, 100);
+    assert_ne!(on, 0);
+    assert_eq!(table_region(&t, 100, 100), Some(on));
+    for (x, y) in [(3000, 500), (100, 2048), (8191, 8191), (2047, 2048)] {
+        assert_eq!(table_region(&t, x, y), Some(0), "({x}, {y})");
+    }
+    for (x, y) in [(-1, 100), (100, -32), (8192, 0), (0, 8192), (-32768, 32767)] {
+        assert_eq!(table_region(&t, x, y), None, "({x}, {y})");
+    }
+    let mut g = crate::testkit::game();
+    g.world = crate::world::World::new(std::sync::Arc::new(t));
+    assert_eq!(g.ai_region_at(3000, 500), 0);
+    assert!(g.inexact().is_none());
+    assert_eq!(g.ai_region_at(-5, 500), 0);
+    assert!(g.inexact().is_some());
+}

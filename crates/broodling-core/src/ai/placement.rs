@@ -201,11 +201,15 @@ impl Game {
         let Some(terrain) = self.world.terrain_arc() else {
             return g;
         };
+        // The region group of the centre, which a trigger's or a script's point may put off
+        // the map. A candidate passed the build check, so its sample is on the map unless the
+        // centre was out of the lookup's range, which is marked here.
+        let g0 = self.group_at_point(c);
         let regions = terrain.regions();
-        let region_at = |q: Point| regions.region_at(q.x as u16, q.y as u16);
-        // The region group of the centre.
+        let region_at = |q: Point| {
+            super::regions::table_region(&terrain, i32::from(q.x), i32::from(q.y)).unwrap_or(0)
+        };
         let group = |q: Point| regions.regions()[usize::from(region_at(q))].group;
-        let g0 = group(c);
         g.retain(|row, col| group(sample(c, row, col)) == g0);
         if !matches!(id.0, COMMAND_CENTER | HATCHERY | NEXUS | PYLON) {
             g.retain(|row, col| {

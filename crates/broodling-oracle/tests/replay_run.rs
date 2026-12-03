@@ -453,6 +453,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-human-vision", 202),
     ("scn-ai-human-entr", 198),
     ("scn-ai-human-pb3f", 198),
+    // A trigger's point off the map: its region 0 for VluA, guard homes and a guard request.
+    ("scn-ai-offmap", 398),
     // Attacks: prepared, gathered, launched and followed; sparse games and dense windows.
     ("atk-18", 13000),
     ("atk-22", 12500),
