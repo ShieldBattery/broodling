@@ -277,16 +277,4 @@ mod tests {
         let file = broodling_rules::trg::file("melee.trg").expect("melee.trg is baked");
         assert_eq!(trg_program(file), melee_program());
     }
-
-    #[test]
-    fn every_victory_file_is_baked() {
-        for name in [
-            "ctf.trg",
-            "suddendeath.trg",
-            "greed2500.trg",
-            "slaughter60.trg",
-        ] {
-            assert!(broodling_rules::trg::file(name).is_some(), "{name}");
-        }
-    }
 }

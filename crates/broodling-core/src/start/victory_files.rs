@@ -104,3 +104,25 @@ impl Game {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::victory_file;
+
+    /// Every file `victory_file` names, over every victory condition and the values that
+    /// select one, is baked.
+    #[test]
+    fn every_victory_file_is_baked() {
+        let values = [0, 1, 15, 30, 45, 60, 2500, 5000, 7500, 10000, u32::MAX];
+        let mut names = std::collections::BTreeSet::new();
+        for v in 0..=u8::MAX {
+            for value in values {
+                if let Ok(Some(name)) = victory_file(v, value) {
+                    assert!(broodling_rules::trg::file(name).is_some(), "{name}");
+                    names.insert(name);
+                }
+            }
+        }
+        assert_eq!(names.len(), 11, "{names:?}");
+    }
+}
