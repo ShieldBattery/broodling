@@ -98,10 +98,8 @@ impl Game {
         true
     }
 
-    /// Immediate Unload, built but with no witness: a computer's transport is loaded only by
-    /// the AI's transport use, which is not built.
+    /// Immediate Unload (`aud-4692-f22239` f22312, `aud-22-f26383` f29510).
     fn ai_transport_unload(&mut self, u: Slot) {
-        self.ai_unbuilt("a computer transport unloading");
         self.issue_immediate_order_without_target(u, UNLOAD);
     }
 

@@ -86,8 +86,11 @@ Callers: `add_military_ai` (0x9D, a Medic 0xB1) and `unit_ai_military` (0x0E).
    order").
 4. Unless a noncombat caster (Science Vessel, Queen, Defiler, High Templar), a record in a
    region in state 1, 8 or 9 (not 2) has the order replaced by 0xB1 for a Medic, else 0x9E.
-5. Loaded outside a bunker (status 0x40): its own branch (not built, "a loaded AI unit's
-   military order").
+5. Loaded outside a bunker (status 0x40): no order and no draw. A burrowed unit (never loaded;
+   built, "a burrowed loaded AI unit's military order") unburrows unless a Lurker with an order
+   target, and queues 0x9C into an empty queue; any other takes immediate 0x9C only with no order
+   target, so a unit waiting in Pick Up, whose target is its transport, is left alone
+   (`aud-4692-f22239` f22395, `aud-22-f26383` f29003).
 6. **The jitter.** If `ai_regions_are_reachable(player, the unit's region, the point's region)`
    (`computer-ai.md` 2.4; it writes the cache), from `c` = the centre of the **unit's** region:
    `d = xy_direction(c → point)`; draw `r1` (source 0x38): `d += r1 & 8 ? 0x40 : 0xC0`
@@ -329,9 +332,14 @@ Each tests the AI pointer; a human unit is untouched.
 
 ### 5.1 `ai_update_attack_target(U, mode, allow_critters, check)`
 
-Every caller built here passes `check` 0; a unit in 0x60 (which sets it) is reported ("an AI
-unit waiting for a transport retargeting"). False without AI or attack capability, or with Patrol
-queued first. Then:
+Every caller passes `check` 0 but Pick Up (0x60, `computer-ai-abilities.md` 4), and a unit in
+0x60 checks whatever it is passed. False without AI or attack capability, or with Patrol queued
+first; in 0x60, also with no previous attacker and Attack Unit (0x0A) queued first. With
+`check` each candidate is first tested for a path (`ai_target_is_pathing_unreachable`:
+`unit_cannot_reach_position` at its position, the reachability flood, so it writes
+the cache) before `can_attack_unit`: the AI targets, the order target, the previous attacker
+(first on its own, then again when the Bunker and target-owner test keeps it) and the
+automatic target (`aud-4692-f22200`). Then:
 
 1. With an order target and able to move, its move target an enemy unit reached while immovable:
    move target position = position, status 0x80000 cleared, **the order target gets status 0x80**
@@ -499,7 +507,7 @@ No draw of its own. Nothing unless `V`'s player is a computer below 8.
 4. With AI: a military record whose region is in state 1, `V` its parent and not a building:
    region state 2. **Active** = the record's region in 1, 2, 8 or 9. Reacting, a transport
    (`unit_can_transport_units`) that can move: loaded, immediate Unload unless in 0x6F, return
-   (reported, "a computer transport hit while loaded"); else unless a guard goes home
+   (`aud-22-f26383` f28994, `aud-277-f17099` f17321); else unless a guard goes home
    (`ai_try_return_home(V, 0)`: immediate 0xA3 to its home, `computer-ai-guards.md` 7),
    `ai_try_retreat_to_nearest_town_region` (4.2) true returns; then **campaign
    transport** = flag 0x20.
@@ -522,7 +530,7 @@ No draw of its own. Nothing unless `V`'s player is a computer below 8.
 9. `T` already its order target: return. A worker threatened by anything but a worker or
    Zergling flees if reacting and returns (`ai_defenseuse_lists_are_empty` tests the lists'
    addresses, so is false). Reacting, with AI and `T` invisible to its player: detection is
-   requested (not built, "an AI requesting detection"). `unint`: return.
+   requested (7.7). `unint`: return.
 10. `V` can attack `T`: previous attacker (and its turret's) = `T`, `ai_update_attack_target(V,
     0, 1, 0)`, return. No AI: return. In 0x9F: the flee point (7.6) if not its position: Move
     there, return. Reacting, not a Medic, with no order target or one that cannot attack itself
@@ -559,6 +567,27 @@ Move there. The flee point (`weapons.md` 1.10) asks the reachability flood of `U
 (`computer-ai.md` 2.4) for a ground pather, whatever the player, and an accepted point becomes a
 guard's home (`set_guard_ai_home`).
 
+### 7.7 Requesting detection
+
+`ai_request_detection_for_invisible_target(U, T)`, for a unit with AI: the
+player's flag 0x100 is set (the flag an attack preparation sets). `U`'s region (a military
+record's, or for a guard the player's region at its other home, +0x26/+0x28) with a detector
+(+0x38) sends it immediate AI Patrol (0x9F) targeting `U`, and that is all (`aud-4342-f19694`
+f32598). Otherwise the player's units in list order, skipping the removed or dying:
+
+- a Science Vessel, Observer or Overlord carrying nothing, not blind, in 0x7A (as read), 0x9C,
+  0x9F, 0xA0 or 0xA3: the nearest to `U` (`approximate_distance` of the positions, strictly
+  less, from 9999999) is kept;
+- a Queen, when `U` can attack `T`, `T` is not a Lurker, it has Ensnare's energy and
+  `check_tech_use_requirements(Ensnare, ...)` passes: the nearest is kept;
+- a completed Comsat Station, when `U` is a loaded Bunker or armed and not a worker, with a scan's
+  energy and not in 0x8B: immediate Scanner Sweep (0x8B) targeting `T`, which ends the request.
+
+Then the detector kept takes immediate Computer Return (0xA3) to `U`'s position and the Queen
+immediate Ensnare (0x92) at `T`'s. Witnessed: the flag alone (`aud-4342-f19694` f19695) and a
+free Science Vessel (`scn-ai-detection`). The Queen and the scan are built and reported ("an AI
+requesting detection").
+
 ## 8. Open questions
 
 - Whether a unit finished by `order_train` is completed at its hook (so every trained Zealot or
@@ -567,5 +596,3 @@ guard's home (`set_guard_ai_home`).
   re-cache itself); the engine follows its list.
 - The writers of `MilitaryAi` bytes 9 and 0xA (none found; 0 expected).
 - The 0x40 decay after an idle-producer request: no capture yet shows a defence priority of 8.
-- `ai_unit_can_reach_position`'s Reaver exception, which `ai_target_is_pathing_unreachable`
-  shares with the move hook, is not modelled.

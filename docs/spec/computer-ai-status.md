@@ -78,6 +78,16 @@ The table is updated with each landing.
   `aud-4225-f0`); `rush` (`c2259`, `c2330`, `aud-2259-f7850`); `junkyard_dog` and the Junk Yard
   Dog order (`c185`, `aud-185-f0`); scoring a transport by its passengers (`c4711`,
   `aud-4711-f8800`); `defaultbuild_off`, `default_build` and `max_force` (`c5105`).
+- Transports (`computer-ai-abilities.md` 4; `c22`, `c277`, `c4692` to their ends): the move
+  hook's fetch, Pick Up (0x60) with its path-checked retargeting, the transport's Pick Up (0x5E)
+  for a unit with AI, boarding, Move Unload's early unload, the Unload on a transport's own turn
+  and when hit loaded, a loaded unit's military order (`aud-4692-f22200`, `aud-4692-f22000`,
+  `aud-4692-f22239`, `aud-22-f26383`, `aud-277-f17099`); found with them, a unit that cannot hold
+  building AI leaving its record in its town's list when it dies (`aud-4692-f24000`, f24189).
+  The script area orders: `enter_transport` (`c5105`, `aud-5105-f209`), `enter_bunker` and
+  `exit_transport` (`scn-ai-script-area`).
+- Requesting detection (`computer-ai-military.md` 7.7): the flag (`c4342`, `aud-4342-f19694`
+  f19695), the region's detector (f32598), a free Science Vessel (`scn-ai-detection`).
 
 **Built without a dedicated witness**: the Observer request (no corpus game reaches it while
 exact); the Comsat's turn (a spell cast with no case for it: nothing).
@@ -87,10 +97,12 @@ region retargeting" (state 9), "an AI attack prepared by air", "a campaign AI's 
 `wait_finishattack`, `quick_attack`. (`computer-ai-placement.md` 5): `build_bunkers`,
 `wait_bunkers`, `build_turrets`, `wait_turrets`, "a campaign AI's bunker upkeep".
 (`computer-ai-abilities.md`): "a computer
-Arbiter's assist", "a computer transport unloading" (Overlord, Dropship, Shuttle), "a computer
-Siege Tank's mode" (the race tail; also a sieged tank's attack), "a computer Nuclear Silo" (the
-silo's turn and Nuke Train's 0x9C), "a trigger ordering a computer guard", "a worker with guard or
-building AI as a repair SCV".
+Arbiter's assist", "a computer Siege Tank's mode" (the race tail; also a sieged tank's attack), "a
+computer Nuclear Silo" (the silo's turn and Nuke Train's 0x9C), "a trigger ordering a computer
+guard", "a worker with guard or building AI as a repair SCV", "a computer transport's failed
+unload" (the redirect), "an AI SCV boarding", "a neutral unit's Pick Up".
+(`computer-ai-military.md`): "an AI requesting detection" (a Queen's Ensnare or a Comsat's
+scan), "a burrowed loaded AI unit's military order".
 
 **Marks that remain**, by replays of the computer corpus they stop first (1815 started; 542 stock
 and 1268 ShieldBattery games exact to the end): "an AI unit fetching a transport" 3 (`c22`,
@@ -105,34 +117,30 @@ replay, after another mark); no spell or bunker mark is reached.
 A game reaching any of these is marked inexact with the name given (`ai_unbuilt`, or the opcode
 name of `computer-ai-scripts.md` 5.4).
 
-- **Opcodes**: those `computer-ai-scripts.md` 5.4 lists as not built, by name. The area opcodes giving orders: "an AI
-  script ordering units"; Disruption Web's cast: "an AI script casting Disruption Web".
+- **Opcodes**: those `computer-ai-scripts.md` 5.4 lists as not built, by name. Disruption Web's
+  cast: "an AI script casting Disruption Web".
 - **The frame step**: `ai_target_expansion` (once armed by the unbuilt `target_expansion`).
 - **Spending**: "an AI defence pass crediting nothing"; "an AI defence list past its end"; "a morph
   request without a region"; "a town hall position without a resource area"; "an AI choke search
   past 24 chokes" (`computer-ai-placement.md` 5).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard",
   "a trained unit's producer without building AI", "a military request without a region", "a
-  computer sieged tank's military order", "a loaded AI unit's military order" (outside a
-  bunker), "an AI casting Nuclear Strike", "an AI unit
-  waiting for a transport retargeting", "a computer Wraith scoring a detector", "an AI harass move's slowest unit" (flag 0x20), "a
-  computer transport hit while loaded", "an AI requesting detection".
+  computer sieged tank's military order", "an AI casting Nuclear Strike", "a computer Wraith
+  scoring a detector", "an AI harass move's slowest unit" (flag 0x20).
 - **Unit AI**: "a computer unit's cloak" (a cloaked unit's decloak: only a cast cloaks one), "an
-  AI unit fetching a transport" (`find_available_transport_for_unit` finding one; Pick Up 0x60
-  is not built).
-- **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that
-  never waits", "an AI script's error path", "an AI opcode in a game without AI data", "a
-  computer building with guard or military AI hit", "a guard opcode for a player past the
-  eighth", "AI Guard in a game without AI data".
+  SCV with military or guard AI boarding".
+- **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that never
+  waits", "an AI script's error path", "an AI opcode in a game without AI data", "a computer
+  building with guard or military AI hit", "a guard opcode for a player past the eighth", "AI Guard
+  in a game without AI data", "a building-type unit with other AI removed" and "a worker with other
+  AI removed".
 
 **Built in part, and reporting.** The branches of the unit code that other specs own, where a
 computer's unit or a unit with AI differs; each marks the game inexact by name when a computer
 takes it, and the rest runs as for a human:
 
 - "update_ai_air_focus_for_unit", only for a computer's unit under four acid spores or more or an
-  Interceptor, as read;
-- a transport's unload ("a computer transport's failed unload", "a computer transport's early
-  unload").
+  Interceptor, as read.
 
 **Built, with no mark.** The combat orders' branches for a unit with AI and the computer's
 target-ignore test (`computer-ai-military.md` 5.5); `unit_was_hit` for a victim with AI, on a hit

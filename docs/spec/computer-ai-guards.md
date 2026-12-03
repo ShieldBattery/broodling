@@ -160,7 +160,7 @@ it (`ai_remove_unit(u, 0)`) and joins the target's military, forced
 
 Bunkers and turrets being placed ("placing
 an AI bunker or turret"); a Siege Tank's or other unit's special ability, a damaged Dropship
-("a damaged computer Dropship") and a transport unloading ("a computer transport unloading").
+("a damaged computer Dropship"). A transport unloading is built (`computer-ai-abilities.md` 1).
 
 ## 9. Witnessed
 

@@ -85,11 +85,15 @@ impl Game {
     }
 
     /// `load_unit_into_transport(p, t)`.
-    fn load_unit_into_transport(&mut self, p: Slot, t: Slot) {
+    pub(crate) fn load_unit_into_transport(&mut self, p: Slot, t: Slot) {
         let space = usize::from(units::SPACE_PROVIDED[self.units[t].unit_id.index()]);
         let Some(i) = (0..space.min(8)).find(|&i| self.passenger(t, i).is_none()) else {
             return;
         };
+        // The load sound is local; an SCV with AI leaves its town's repair duty.
+        if self.units[p].held.ai != crate::ai::UnitAi::None {
+            self.ai_clear_town_repair_scv(p);
+        }
         self.units[p].connected = t;
         self.units[t].passengers[i] = self.unit_tag(p);
         self.units[p].status_flags |= status::LOADED;
@@ -327,27 +331,20 @@ impl Game {
                 break;
             }
         }
-        // A computer transport whose unload failed is redirected instead.
         if seen && ok && !landed && self.has_passengers(t) {
-            if self.is_computer(self.units[t].player) {
-                self.mark_inexact(crate::game::Inexact::Unsupported(
-                    "a computer transport's failed unload",
-                ));
-            }
             return;
+        }
+        // A transport with AI whose unload failed is redirected instead.
+        if seen && !ok && !landed && self.units[t].held.ai != crate::ai::UnitAi::None {
+            return self.redirect_ai_transport_after_failed_unload(t);
         }
         self.begin_next_queued_or_idle_order(t);
     }
 
     /// 0x70 Move Unload (`order_move_unload`), gated: a target unit becomes its
     /// position once; within 16 of the point Unload is prepended and activated, else the
-    /// transport moves there. The computer's early-unload checks do not apply to humans.
+    /// transport moves there, and one with AI may unload early (`ai_move_unload_early`).
     pub(super) fn order_move_unload(&mut self, t: Slot) {
-        if self.is_computer(self.units[t].player) {
-            self.mark_inexact(crate::game::Inexact::Unsupported(
-                "a computer transport's early unload",
-            ));
-        }
         let u = &self.units[t];
         if u.order_state == 0 && u.order_target.unit.is_some() {
             let p = self.unit_pos(u.order_target.unit);
@@ -364,6 +361,9 @@ impl Game {
             return;
         }
         self.set_unit_move_target_position(t, p);
+        if self.units[t].held.ai != crate::ai::UnitAi::None {
+            self.ai_move_unload_early(t);
+        }
     }
 
     /// 0x5F Pick Up, a bunker (`order_load_unit_bunker`), gated.

@@ -228,8 +228,9 @@ reuses a flood that no longer reflects the targets. `reset_ai_regions` zeroes th
 ticks, not the sources. Its callers, both built: the expansion choice
 (`computer-ai-towns.md` 2.13) and the move hook `ai_prepare_moving_to` for every ground move of a
 unit with AI within its ground group (`computer-ai-towns.md` 3.8; `ai_refuses_move`,
-`ai/units.rs`). The melee openings never flood; a later move does, and four audit captures
-matched only once it did. The transport fetch a failed query leads to is not built.
+`ai/transports.rs`). The melee openings never flood; a later move does, and four audit captures
+matched only once it did. A failed query leads to the transport fetch
+(`computer-ai-abilities.md` 4), whose Pick Up, its retargeting and the early unload flood again.
 
 ### 2.5 Counters and cursors
 

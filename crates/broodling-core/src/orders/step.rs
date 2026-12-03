@@ -251,6 +251,7 @@ impl Game {
             0x5d => self.order_transport_idle(unit),
             0x5e => self.order_load_unit_transport(unit),
             0x5f => self.order_load_unit_bunker(unit),
+            0x60 => self.order_load_unit_ai(unit),
             0x61 => self.order_powerup(unit),
             0x64 => self.order_watch_target(unit),
             0x6f => self.order_unload(unit),
@@ -401,10 +402,7 @@ impl Game {
                             self.order_bunker_guard(unit);
                         }
                     } else if o == 0x60 {
-                        self.mark_inexact(Inexact::Order {
-                            site: "hidden gated",
-                            order: o,
-                        });
+                        self.order_load_unit_ai(unit);
                     }
                 }
             }

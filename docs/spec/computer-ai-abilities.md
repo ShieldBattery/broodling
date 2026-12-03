@@ -4,7 +4,8 @@ What a computer's unit does on its Computer AI turn (0x9C, `computer-ai-towns.md
 its type: `ai_try_special_ability_by_unit_type` before the AI kind's branch and the race
 tails after it; and the order bodies' branches for a unit with AI that they lead into. The
 engine is `crates/broodling-core/src/ai/abilities.rs`, with the order bodies named below.
-Witnesses and the marks that remain are in section 3 and `computer-ai-status.md`.
+Witnesses and the marks that remain are in sections 3 and 4 and `computer-ai-status.md`.
+Section 4 is a unit with AI fetching, boarding and leaving a transport.
 
 ## 1. Special abilities and race tails
 
@@ -26,8 +27,8 @@ AI's casts, not built, cloak one). Then by type:
 - **Dropship** damaged (displayed): its town's repair SCV nearest it on the whole map (below):
   found, Follow (0x31) it, or Unload (0x6F) if loaded; true. None, or at full hit points, and a
   **Shuttle**: the nearest town region (`ai_try_retreat_to_nearest_town_region`; true), else
-  Unload if loaded (true), else false. **Overlord**: Unload if loaded. The Unload reports "a
-  computer transport unloading" (only the AI's transport use, not built, loads one).
+  Unload if loaded (true), else false. **Overlord**: Unload if loaded (`aud-4692-f22239` f22312,
+  `aud-22-f26383` f29510).
 - **Arbiter**: the first unit of its player in the 0x280 border box around it with a previous
   attacker and not a building: Attack Move (0x0E) to it; true. Reports "a computer Arbiter's
   assist" (no capture shows it).
@@ -110,3 +111,71 @@ takes them.
   the end (26424).
 - `aud-4692-f13000`, `aud-4692-f13040`: a burrowed guard Lurker in Attack Fixed Range given
   Attack Move, Unburrow inserted before it (13047).
+
+## 4. Transports
+
+**The fetch.** `ai_prepare_moving_to` (`computer-ai-towns.md` 3.8) asks
+`find_available_transport_for_unit(unit, &out)` over the player's units in list
+order. A completed, movable transport (`unit_can_transport_units`) whose order target is the unit
+is out at once, true. Otherwise one with three quarters of its displayed hit points or more
+(`max * 3 / 4`, signed, truncated) or full shields makes the result true; of those the unit can
+enter, not in 0x5E or 0x6F, and in 0x70 only toward the region of the unit's own order target,
+the nearest is out (`approximate_distance`, strictly less, from 99999999, between the unit's
+**exact position** (1/256 pixels) and the transport's pixel position, as read). A true result
+with no transport out still refuses the move. The hook then puts the current order back with its
+target (fog type 0xE4) in front of the queue (`issue_order_with_target` into an empty queue,
+else `insert_order_before` the head), Pick Up (0x60) at the refused point before it, a turret
+Nothing, `unit_begin_next_queued_or_idle_order_clearing_flag_1000` and status 0x08000000 on the
+unit and its subunit field. `insert_order_before` refuses a unit with AI above 8 highlighted
+orders (`orders.md` 1.2).
+
+**Pick Up (0x60)** (`order_load_unit_ai`), gated, also in the hidden pass: a neutral
+unit (player 11) takes Nothing loaded, else its return-to-idle order (built, "a neutral unit's
+Pick Up"). Loaded: nothing. Else `ai_update_attack_target(unit, 0, 0, 1)` (the path check,
+`computer-ai-military.md` 5.1) true returns. An order target that is a hallucination, an
+Overlord without Ventral Sacs, no transport, or not targeting the unit is cleared; with none the
+search above writes the order target, a false result begins the next order and no transport
+waits. The unit unable to enter clears its target. Within 1: `load_unit_into_transport`, the
+transport takes immediate Move Unload (0x70) to the unit's order point and, with AI, a queued
+Move (0x06) to where it stands. Otherwise the transport gets 0x5E prepended and activated (each
+gate; `unit-modes.md` 1.5.2, where a transport with AI waits in state 1), and, the transport's
+position reachable (`ai_unit_can_reach_position`: the reachability flood from the
+unit's region), the unit faces it and follows it (`unit_update_move_target_unit_if_ready`).
+
+**Boarding.** `load_unit_into_transport` calls `clear_ai_town_repair_worker`: an SCV with AI stops
+being its town's repair SCV, the town read from the record's +0x20 (built, "an AI SCV boarding"). A
+loaded unit's military order is 0x9C at most (`computer-ai-military.md` 2).
+
+**Move Unload (0x70)** for a transport with AI, after its move: on the point's
+elevation (`get_terrain_elevation_at_position` of both), within 0xCA0 of it
+(`unit_position_in_range`) and with it reachable (`ai_unit_can_reach_position`, the flood from the
+transport's region), and carrying no worker, it unloads early: unless a Reaver is aboard and the
+point is 0x200 or more away, or a passenger has no place (`find_transport_unload_position`, which
+moves each passenger it tries onto the transport, every one before the first that fails), Unload
+(0x6F) is prepended and activated.
+
+**Unload (0x6F)** that fails for a transport with AI, not a landed building:
+`redirect_ai_transport_after_failed_unload`: of the ground neighbours of its region,
+the last in AI state 4, 5, 8 or 9, else the last in state 0, else the last of any other state,
+else its own region; an unwalkable one sends it to the nearest town region
+(`ai_try_retreat_to_nearest_town_region`), any other gets immediate Move Unload to its centre
+(built, "a computer transport's failed unload").
+
+**The script area orders** (`computer-ai-scripts.md` 5.4), each of the owner's units the border
+query over the script's area finds, in finder order, any owner: `enter_bunker`
+(`order_owned_units_in_rect_into_bunker`) Enter Transport (0x5C) into the nearest
+Bunker of its player over the map (`find_nearest_owned_bunker_for_unit`: none while
+the player has no completed one), when it can enter it; `enter_transport`
+(`order_ai_units_in_rect_to_enter_transports`) Enter Transport into the nearest
+transport of its player it can enter (`transport_can_load_ai_unit`);
+`exit_transport` (`order_ai_transports_in_rect_to_unload`) a transport Move Unload
+targeting itself.
+
+**Witnesses.** `aud-4692-f22200` (every frame from 22200: Zerglings refused, the Overlords
+fetched, a passenger's 0x60 retargeting with the path check and its transport's 0x5E ended),
+`aud-4692-f22000` and `aud-4692-f22239` (boarding, an Overlord's Unload on its turn, Move Unload
+unloading early, loaded units' military orders, to 22483); `aud-22-f26383` (Shuttles fetched
+for Zealots and Dark Templar, early unloads, a Shuttle hit while loaded, to 29511);
+`aud-277-f17099` (to 17323); `corpus-audit` `c22`, `c277` and `c4692` to their ends.
+`aud-5105-f209` (`enter_transport` for a campaign town's Dragoons and Shuttle at 210, to 470);
+`scn-ai-script-area` (`enter_bunker` and `exit_transport` for a human's units, to 118).

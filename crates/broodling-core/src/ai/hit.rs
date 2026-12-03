@@ -182,7 +182,6 @@ impl Game {
             return Some((active, false));
         }
         if self.has_passengers(v) {
-            self.ai_unbuilt("a computer transport hit while loaded");
             if self.units[v].order.0 != UNLOAD {
                 self.issue_immediate_order_without_target(v, OrderId(UNLOAD));
             }
@@ -391,7 +390,7 @@ impl Game {
         }
         let p = self.units[v].player;
         if react && self.unit_ai(v) != UnitAi::None && self.invisible_to(t, p) {
-            self.ai_unbuilt("an AI requesting detection");
+            self.ai_request_detection(v, t);
         }
         if unint {
             return;

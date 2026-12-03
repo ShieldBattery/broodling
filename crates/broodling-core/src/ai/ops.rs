@@ -606,26 +606,6 @@ impl Game {
         })
     }
 
-    /// The area opcodes walk `find_unit_borders_rect` over the script's area (its corners cut
-    /// to 16 bits) for the owner's units, or its transports to unload. The orders they then give
-    /// are not built; an area with no such unit, as plain Run AI Script's empty one, does
-    /// nothing.
-    fn ai_script_area_orders(&mut self, s: u16, op: u8) {
-        let rec = self.scripts.pool.rec[usize::from(s)];
-        let [l, t, r, b] = rec.area.map(|v| v as i16);
-        let mut found = self.query.take();
-        self.finder.border_query(Rect::new(l, t, r, b), &mut found);
-        let acts = found.iter().any(|&u| {
-            u32::from(self.units[u].player) == rec.player
-                && (op != 0x56 || self.can_transport_units(u))
-        });
-        found.clear();
-        self.query.give(found);
-        if acts {
-            self.mark_inexact(Inexact::Unsupported("an AI script ordering units"));
-        }
-    }
-
     /// `order_player_units_in_rect(p, area, order)`: each of the owner's units
     /// the border query over the script's area (its corners cut to 16 bits) finds, in finder
     /// order, takes the order at once.

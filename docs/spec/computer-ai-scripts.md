@@ -94,7 +94,7 @@ The built ones, and those built in part:
 | 23, 36 | defaultbuild_off, default_build | | flag 0x4 set, cleared: an idle producer's default army (`computer-ai-towns.md` 2.9) |
 | 24 | stop | | stop |
 | 27 | debug | j s | the string is UI only; jump |
-| 29, 55, 56 | enter_bunker, enter_transport, exit_transport | | the owner's units (or transports) in the area are found (`map-settings.md` 6); ordering them is **not built** |
+| 29, 55, 56 | enter_bunker, enter_transport, exit_transport | | the owner's units (or transports) in the area each take Enter Transport into the nearest Bunker or transport, or Move Unload at themselves (`computer-ai-abilities.md` 4) |
 | 2B, 2C | transports_off, check_transports | | flag 0x8 set, cleared |
 | 2E | max_force | w | the max region strength need (`set_ai_region_strength_limit`) |
 | 2F | clear_combatdata | | `computer-ai-attacks.md` 1 |

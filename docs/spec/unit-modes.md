@@ -163,14 +163,14 @@ passenger's own gated body, so up to 8 frames after contact.
 
 `P` = order target unit.
 
-1. `P` null, or `P` has a computer AI and its order is not 0x60: begin next.
-2. State not 0: nothing (only computer transports reach state 1).
+1. `P` null, or `P` has AI and its order is not 0x60: begin next.
+2. State not 0: nothing (only transports with AI reach state 1).
 3. Not `unit_can_enter_transport(P, self)`: begin next.
 4. Order timer not 0: return. Order timer = 7.
 5. Not within 1 of `P`: `set_unit_move_target_unit(self, P)`, return.
 6. Within 1: `stop_moving_and_reset_target_waypoint`; if `P`'s order is neither 0x5C nor 0x60,
-   issue immediate 0x5C → self on `P`. Then a human transport prepends 0x5D → `P` and activates it;
-   a computer one sets state 1.
+   issue immediate 0x5C → self on `P`. Then a transport without AI prepends 0x5D → `P` and
+   activates it; one with AI sets state 1 and waits for `P` to board (`aud-4692-f22200`).
 
 0x5D (`orders.md` 1.6.8) prepends 0x5E → `P` again on its next gate while `P` can still enter, so a
 human transport alternates 0x5E and 0x5D every gate until `P` is loaded, when `hide_unit` clears its
@@ -182,11 +182,10 @@ does nothing. The order timer of 7 expires before each 9-frame gate.
 If the order target exists and can enter this bunker: issue immediate 0x5C → bunker on it. Then
 begin next, always.
 
-#### 1.5.4 Pick Up (0x60), computer only
+#### 1.5.4 Pick Up (0x60), a unit with AI
 
-The passenger side of computer-controlled loading: hidden or player 11 → idle; finds a transport
-(`find_available_transport_for_unit`), loads inline when within 1 and issues 0x70 to the
-transport. *(Not specified: computer AI.)*
+The passenger side of the AI's loading (`order_load_unit_ai`): it finds a transport,
+sends it 0x5E, boards it within 1 and issues it 0x70; `computer-ai-abilities.md` 4.
 
 #### 1.5.5 Unload (0x6F)
 
@@ -196,8 +195,9 @@ transport. *(Not specified: computer AI.)*
    first passenger seen**; a bunker tries every slot.
 3. No passenger seen: begin next.
 4. The last attempt failed: begin next (the order ends; the passenger stays loaded, moved onto the
-   transport), except a computer-owned transport that is not a landed building, which calls
-   `redirect_ai_transport_after_failed_unload` and returns.
+   transport), except a transport with AI that is not a landed building, which calls
+   `redirect_ai_transport_after_failed_unload` (`computer-ai-abilities.md` 4) and
+   returns.
 5. The last attempt succeeded: a bunker begins next; a transport returns while any slot still
    resolves, else begins next.
 
@@ -212,8 +212,8 @@ Bunker on Unload All, Pole Star frame 11985 (`polestar-long`).
    state 1.
 2. `unit_position_in_range(self, 16, target)` (`approximate_distance` between the exact
    position and the target `<< 8`, then `>> 8`, `<= 16`): prepend 0x6F and activate. Return.
-3. Otherwise `set_unit_move_target_position(target)`. A human transport stops here. *(Computer:
-   further checks that may prepend 0x6F early.)*
+3. Otherwise `set_unit_move_target_position(target)`. A transport without AI stops here; one with
+   AI may prepend 0x6F early (`computer-ai-abilities.md` 4).
 
 Prepending uses `prepend_order_without_target` (target (0, 0) and none, fog type
 0xE4). Witnessed: `tvp-long` 24251 and `mix-long` 27085 (Shuttles), exact to 28900 and 33400.

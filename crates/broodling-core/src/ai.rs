@@ -12,6 +12,7 @@ mod attack;
 mod bunkers;
 mod chokes;
 mod defence;
+mod detection;
 mod expand;
 mod frame;
 mod guard;
@@ -38,6 +39,7 @@ mod targets;
 #[cfg(test)]
 mod tests;
 mod towns;
+mod transports;
 mod units;
 mod upgrades;
 

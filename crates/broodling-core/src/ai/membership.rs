@@ -3,7 +3,7 @@
 //! what a death or a change of owner removes, down to recycling an emptied town.
 
 use super::UnitAi;
-use crate::game::Game;
+use crate::game::{Game, Inexact};
 use crate::geom::approximate_distance;
 use crate::list::Slot;
 use crate::setup::player_kind;
@@ -117,6 +117,13 @@ impl Game {
         } else if id == 0x7c && self.ai_town_unit_count(t, 0x7c, false) >= 4 {
             self.add_guard_ai_request(p, 1, at);
         }
+    }
+
+    /// `unit_can_have_building_ai`: a building but a geyser, a Larva, an Egg or
+    /// an Overlord.
+    fn can_have_building_ai(&self, u: Slot) -> bool {
+        let id = self.units[u].unit_id.0;
+        (self.unit_is_building(u) && id != 0xbc) || matches!(id, 0x23 | 0x24 | 0x2a)
     }
 
     /// The self case of the two above: the towns forget the unit as a resource whatever AI it
@@ -237,31 +244,45 @@ impl Game {
             self.ai_remove_unit_military(u, m, killed);
         }
         self.clear_ai_town_resource_references(u);
-        match self.unit_ai(u) {
-            UnitAi::None | UnitAi::Military(_) => {}
-            UnitAi::Worker(w) => {
-                let ai = self.ai_mut();
-                let t = ai.workers.rec[usize::from(w)].town;
-                let mut head = ai.towns.rec[usize::from(t)].workers;
-                ai.workers.release(&mut head, w);
-                let town = &mut ai.towns.rec[usize::from(t)];
-                town.workers = head;
-                town.worker_count = town.worker_count.wrapping_sub(1);
-                self.forget_town_unit(t, u);
+        // `ai_remove_unit_town(unit, 0)` goes by the unit's type, not its record's
+        // kind: a unit that cannot hold building AI and is no worker leaves its record in the
+        // town's list (a Hydralisk hatched with its egg's building AI, `c4692` f24189).
+        let ai = self.unit_ai(u);
+        if ai != UnitAi::None {
+            if self.can_have_building_ai(u) {
+                match ai {
+                    UnitAi::Building(b) => {
+                        let t = self.ai().buildings.rec[usize::from(b)].town;
+                        let ai = self.ai_mut();
+                        let mut head = ai.towns.rec[usize::from(t)].buildings;
+                        ai.buildings.release(&mut head, b);
+                        ai.towns.rec[usize::from(t)].buildings = head;
+                        self.forget_town_unit(t, u);
+                    }
+                    _ => self.mark_inexact(Inexact::NonStock(
+                        "a building-type unit with other AI removed",
+                    )),
+                }
+            } else if self.unit_is_worker(u) {
+                match ai {
+                    UnitAi::Worker(w) => {
+                        let ai = self.ai_mut();
+                        let t = ai.workers.rec[usize::from(w)].town;
+                        let mut head = ai.towns.rec[usize::from(t)].workers;
+                        ai.workers.release(&mut head, w);
+                        let town = &mut ai.towns.rec[usize::from(t)];
+                        town.workers = head;
+                        town.worker_count = town.worker_count.wrapping_sub(1);
+                        self.forget_town_unit(t, u);
+                    }
+                    _ => self.mark_inexact(Inexact::NonStock("a worker with other AI removed")),
+                }
             }
-            UnitAi::Building(b) => {
-                let t = self.ai().buildings.rec[usize::from(b)].town;
-                let ai = self.ai_mut();
-                let mut head = ai.towns.rec[usize::from(t)].buildings;
-                ai.buildings.release(&mut head, b);
-                ai.towns.rec[usize::from(t)].buildings = head;
-                self.forget_town_unit(t, u);
-            }
-            UnitAi::Guard(g) => {
-                let rec = &mut self.ai_mut().guards.rec[usize::from(g)];
-                rec.parent = Slot::NONE;
-                rec.times_died = rec.times_died.saturating_add(1).min(100);
-            }
+        }
+        if let UnitAi::Guard(g) = ai {
+            let rec = &mut self.ai_mut().guards.rec[usize::from(g)];
+            rec.parent = Slot::NONE;
+            rec.times_died = rec.times_died.saturating_add(1).min(100);
         }
         self.refresh_ai_medic_cache(u);
         self.units[u].held.ai = UnitAi::None;

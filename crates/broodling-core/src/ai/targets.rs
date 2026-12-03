@@ -34,10 +34,12 @@ impl Game {
             && !self.target_in_current_weapon_range(u, t)
     }
 
-    /// `ai_update_attack_target(unit, 0, allow_critters, 0)`: the best of the
+    /// `ai_update_attack_target(unit, 0, allow_critters, check)`: the best of the
     /// unit's order target, its AI's target and its previous attacker, else an automatic
     /// target, is attacked. True when the unit has a target. (Mode 1 comes only from a sieged
-    /// tank's `attack_unit`, not built.)
+    /// tank's `attack_unit`, not built.) A unit waiting for a transport (0x60) always checks
+    /// the path to each candidate (`check`, which only Pick Up passes), and with no previous
+    /// attacker and Attack Unit queued first it takes nothing.
     pub(crate) fn ai_update_attack_target(&mut self, u: Slot, critters: bool) -> bool {
         if self.unit_ai(u) == UnitAi::None || !self.has_attack_capability(u) {
             return false;
@@ -45,8 +47,11 @@ impl Game {
         if self.first_queued(u).is_some_and(|o| o.0 == PATROL) {
             return false;
         }
-        if self.units[u].order.0 == 0x60 {
-            self.ai_unbuilt("an AI unit waiting for a transport retargeting");
+        let check = self.units[u].order.0 == 0x60;
+        if check
+            && self.units[u].previous_attacker.is_none()
+            && self.first_queued(u).is_some_and(|o| o.0 == 0x0a)
+        {
             return false;
         }
         let t = self.units[u].order_target.unit;
@@ -65,9 +70,9 @@ impl Game {
         }
         let air = self.units[u].status_flags & status::FLYING != 0;
         let mut a = self.ai_target(u, air);
-        if !self.valid_ai_target(u, a, critters) {
+        if !self.valid_ai_target(u, a, critters, check) {
             a = self.ai_target(u, !air);
-            if !self.valid_ai_target(u, a, critters) {
+            if !self.valid_ai_target(u, a, critters, check) {
                 a = Slot::NONE;
             }
         }
@@ -77,15 +82,20 @@ impl Game {
         } else {
             Slot::NONE
         };
-        if !self.valid_ai_target(u, o, critters) {
+        if !self.valid_ai_target(u, o, critters, check) {
             o = Slot::NONE;
+        }
+        let pa = self.units[u].previous_attacker;
+        if check && pa.is_some() && self.ai_unit_unreachable(u, pa) {
+            self.units[u].previous_attacker = Slot::NONE;
         }
         let pa = self.units[u].previous_attacker;
         if pa.is_some() && !crate::timers::is_disabled(&self.units[pa]) {
             let pt = self.units[pa].order_target.unit;
-            if self.units[pa].unit_id.0 != BUNKER
-                && (pt.is_none() || self.units[pt].player != self.units[u].player)
-            {
+            // The path is checked again only when the attacker is still kept.
+            let gone = self.units[pa].unit_id.0 != BUNKER
+                && (pt.is_none() || self.units[pt].player != self.units[u].player);
+            if gone || (check && self.ai_unit_unreachable(u, pa)) {
                 self.units[u].previous_attacker = Slot::NONE;
             }
             let pa = self.units[u].previous_attacker;
@@ -110,6 +120,7 @@ impl Game {
             };
             best = self.ai_choose_better_attack_target(u, Slot::NONE, s);
             if best.is_none()
+                || (check && self.ai_unit_unreachable(u, best))
                 || !self.can_attack_unit(u, best, true)
                 || (!critters && critter(self.units[best].unit_id.0))
             {
@@ -141,12 +152,19 @@ impl Game {
         }
     }
 
-    /// The candidate test of `ai_update_attack_target` (no pathing test, as every caller here
-    /// passes 0).
-    fn valid_ai_target(&mut self, u: Slot, t: Slot, critters: bool) -> bool {
+    /// The candidate test of `ai_update_attack_target`: with `check` the path to it first.
+    fn valid_ai_target(&mut self, u: Slot, t: Slot, critters: bool, check: bool) -> bool {
         t.is_some()
+            && !(check && self.ai_unit_unreachable(u, t))
             && self.can_attack_unit(u, t, true)
             && (critters || !critter(self.units[t].unit_id.0))
+    }
+
+    /// `ai_target_is_pathing_unreachable(unit, target)`: the target's position
+    /// by `unit_cannot_reach_position`.
+    fn ai_unit_unreachable(&mut self, u: Slot, t: Slot) -> bool {
+        let at = self.unit_pos(t);
+        self.ai_position_unreachable(u, at)
     }
 
     /// `ai_get_air_target` / `ai_get_ground_target`: a military

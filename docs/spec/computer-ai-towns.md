@@ -182,8 +182,8 @@ melee script at once), the tail, by the race byte:
 - **Terran** with a completed Control Tower: Dropships (0x0B).
 - The transports: with a region in state 4 or 5 served (the last in index order), up to 5 (2
   under flag 0x20) by the all count, at 0x50 if there is none else 0x32, as military requests of
-  that region (`ai_request_unit(p, region, id, priority, 1, 1)`). Not built ("an AI's transport
-  requests", marked only when one would be asked for).
+  that region (`ai_request_unit(p, region, id, priority, 1, 1)`; `aud-277-f15000`,
+  `aud-22-f18300`).
 
 ### 2.4 `step_ai_towns`
 
@@ -642,10 +642,12 @@ if player 11 has no completed mineral field of the three types; else the nearest
 
 Gated, then the order timer as 0x9C (reload 15):
 
-- **State 0**: following a target unit, move to it and stay. Else a unit that is some region's
-  detector, or one the player wants (flag 0x100), goes to state 1 (not built); otherwise state 2.
-- **State 1**: the detector's region (not built).
-- **State 2**: detection wanted: not built. Else, **standing at its move target**, a leg:
+- **State 0**: following a target unit, move to it and stay (a detector a detection request
+  sends, `computer-ai-military.md` 7.7). Else a unit that is some region's detector, or one a
+  region takes once the player's flag 0x100 is set, goes to state 1; otherwise state 2.
+- **State 1**: the detector's region (`ai/units.rs`).
+- **State 2**: a region taking the unit (flag 0x100) goes to state 1. Else, **standing at its
+  move target**, a leg:
   `choose_ai_patrol_target_position` and a bare move-target update to it; the order stays 0x9F.
 
 A finished Overlord's 0x9F has no target: its first turn goes to state 2 without moving, its
@@ -692,18 +694,15 @@ attack region or `ai_unit_can_reach_position` holds (a Reaver 960 pixels or more
 That test asks `ai_regions_are_reachable` *(inferred from two readings)*, whose flood writes the
 reachability cache (`computer-ai.md` 2.4) for a destination past the region's neighbours.
 Otherwise the game looks for a transport (`find_available_transport_for_unit`); with one it
-queues the order and 0x60 and refuses, without one it lets the move through. The engine
-(`ai_refuses_move`, called from both move-target setters for a unit with AI) asks the query for
-every ground move within the group, with the game's exceptions: a unit whose military region is
-in state 1 or 2 (`unit_is_in_ai_attack_region(unit, 1)`, `computer-ai-attacks.md`
-5) and an SCV repairing a flyer skip the flood, and a reachable Reaver 0x3C0 or more away goes
-on to the transport search. So the cache is written as the game writes it; it refuses only in
-order 0x60, lets every other move through, and reports a move the query rejects (or a far
-Reaver's, or one to another group) when `find_available_transport_for_unit` would
-find one ("an AI unit fetching a transport"): a completed, movable transport of the player's
-(`unit_can_transport_units`) that targets the unit, has three quarters of its displayed hit
-points or more, or has full shields (`aud-4692-f22200`, f22203). Witnessed: `aiaudit-2715`, `2716`, `4018` and `918` matched only with
-the flood; `aud-4173-f9380` and `aud-815-f8900` only with the attack-region exception.
+queues the order behind Pick Up (0x60) to the point and refuses, without one it lets the move
+through (`computer-ai-abilities.md` 4). The engine (`ai_refuses_move`, `ai/transports.rs`,
+called from both move-target setters for a unit with AI) asks the query for every ground move
+within the group, with the game's exceptions: a unit whose military region is in state 1 or 2
+(`unit_is_in_ai_attack_region(unit, 1)`, `computer-ai-attacks.md` 5) and an SCV
+repairing a flyer skip the flood, and a reachable Reaver 0x3C0 or more away goes on to the
+transport search. So the cache is written as the game writes it. Witnessed: `aiaudit-2715`,
+`2716`, `4018` and `918` matched only with the flood; `aud-4173-f9380` and `aud-815-f8900` only
+with the attack-region exception; the fetch from `aud-4692-f22200` (f22203).
 
 ### 3.9 Training, morph and build hooks
 

@@ -26,10 +26,6 @@ const GEYSER: u16 = 0xbc;
 const COMSAT: u16 = 0x6b;
 const NUCLEAR_SILO: u16 = 0x6c;
 const NUCLEAR_MISSILE: u16 = 0x0e;
-const SCV: u16 = 0x07;
-const REAVER: u16 = 0x53;
-/// The order an SCV repairs with.
-const REPAIR: u8 = 0x22;
 /// units.dat special flags.
 const WORKER: u32 = 0x8;
 const HERO: u32 = 0x40;
@@ -460,91 +456,6 @@ impl Game {
         }
         self.ai_mut().region_mut(p, r).flags |= rflag::PATROLLED;
         self.region_centre(r)
-    }
-
-    /// `ai_prepare_moving_to(unit, target)`, from both move-target setters for a
-    /// unit with AI: a ground unit moving within its ground group, unless its military region
-    /// defends or attacks (state 1 or 2), asks the AI's reachability flood, whose cache is
-    /// synced state; a target out of reach, or a Reaver's 0x3C0 away or more, would fetch a
-    /// transport (not built). Without one the move goes through.
-    pub(crate) fn ai_refuses_move(&mut self, u: Slot, to: Point) -> bool {
-        let r = &self.units[u];
-        if r.order.0 == 0x60 {
-            return true;
-        }
-        if r.status_flags & status::FLYING != 0
-            || crate::collision::is_subunit_type(r.unit_id)
-            || r.flingy.position == to
-            || r.status_flags & status::CAN_MOVE == 0
-        {
-            return false;
-        }
-        // An SCV repairing a flyer.
-        let t = r.order_target.unit;
-        if r.unit_id.0 == SCV && r.order.0 == REPAIR && t.is_some() && self.unit_is_air(t) {
-            return false;
-        }
-        let Some(terrain) = self.world.terrain() else {
-            return false;
-        };
-        let regions = terrain.regions();
-        let from = r.flingy.position;
-        let (src, dst) = (
-            regions.region_at(from.x as u16, from.y as u16),
-            regions.region_at(to.x as u16, to.y as u16),
-        );
-        if regions.regions()[usize::from(dst)].class == crate::terrain::regions::class::UNWALKABLE {
-            return false;
-        }
-        let p = r.player;
-        let same_group =
-            regions.regions()[usize::from(src)].group == regions.regions()[usize::from(dst)].group;
-        if same_group {
-            // `unit_is_in_ai_attack_region(unit, 1)`.
-            if let UnitAi::Military(m) = self.unit_ai(u) {
-                let (rp, rr) = self.ai().military.rec[usize::from(m)].region;
-                if matches!(self.ai().region(rp, rr).state, 1 | 2) {
-                    return false;
-                }
-            }
-            if self.ai_regions_are_reachable(p, src, dst) {
-                let x = &self.units[u];
-                let d = approximate_distance(
-                    i32::from(to.x) - i32::from(x.flingy.position.x),
-                    i32::from(to.y) - i32::from(x.flingy.position.y),
-                );
-                if x.unit_id.0 != REAVER || d < 0x3c0 {
-                    return false;
-                }
-            }
-        }
-        if self.ai_transport_available(u) {
-            self.ai_unbuilt("an AI unit fetching a transport");
-        }
-        false
-    }
-
-    /// The result of `find_available_transport_for_unit(unit)`, which then
-    /// queues Pick Up (0x60): some completed, movable transport of the player's
-    /// (`unit_can_transport_units`) targets the unit, has three quarters of its hit points or
-    /// more, or has full shields. Which one it picks is not needed while the order is unbuilt.
-    fn ai_transport_available(&self, u: Slot) -> bool {
-        let p = self.units[u].player;
-        self.units.player_units(p).any(|t| {
-            let r = &self.units[t];
-            if !self.can_transport_units(t)
-                || r.status_flags & status::COMPLETED == 0
-                || r.status_flags & status::CAN_MOVE == 0
-            {
-                return false;
-            }
-            let i = r.unit_id.index();
-            let max = crate::unit::strength::max_hp_displayed(self, r) as i32 * 3;
-            r.order_target.unit == u
-                || crate::unit::strength::hp_displayed(r) as i32 >= max / 4
-                || (units::SHIELD_ENABLED[i] != 0
-                    && r.shields >> 8 == i32::from(self.unit_shields(i)))
-        })
     }
 
     /// `ai_try_progress_spending_request(unit)` for a building's AI: true keeps

@@ -423,9 +423,10 @@ those bytes each of these scripts is one opcode and `stop`: `sharedvision_on N` 
 0x58) set or clear the owner's bit in player N's vision word, so the owner receives N's vision;
 `enter_transport`, `exit_transport` and `enter_bunker` (0x55, 0x56, 0x29) order the owner's
 units, or transports, that `find_unit_borders_rect` finds in the area, which is empty without a
-location; `disruption_web` (0x67, DWHe and PB3F) has the owner's first idle Corsair (order 2,
-0x9C or 0xA0) with the energy cast at the area's centre. The orders the area opcodes and the
-web give are not built: a script that would give one marks the game inexact.
+location (`computer-ai-abilities.md` 4: Enter Transport into the nearest Bunker or transport,
+Move Unload at itself; `aud-5105-f209`, `scn-ai-script-area`); `disruption_web` (0x67, DWHe and
+PB3F) has the owner's first idle Corsair (order 2, 0x9C or 0xA0) with the energy cast at the
+area's centre. The web is not built: a script that would cast it marks the game inexact.
 
 ## 7. Corpus
 
