@@ -36,6 +36,11 @@ base had not to `<dir>/<target>.log`, so running a corpus once (`-runs=0 <corpus
 marks a command stream alone can reach. `FUZZ_SHOW=1` makes `play_orders` print the commands it
 builds.
 
+After round 2 (four hours on the generator's vocabulary) the `play_orders` corpus reached no mark.
+The one `docs/spec/live-play.md` section 8 lists for a targeted order, "a Drone or building order
+with nothing queued", needs the order's point to be exactly the unit's own position, which the
+builder almost never draws; hand-built controls reach it on 16 bases through the same pass.
+
 Their bases are replays read at start-up from `BROODLING_FUZZ_BASES` (default
 `assets/fuzz/bases`). They are not tracked and may come from the owner's replays, so none is
 committed; without them the two targets do nothing. The local corpora under
