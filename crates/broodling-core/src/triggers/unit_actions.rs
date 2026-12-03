@@ -675,8 +675,9 @@ impl Game {
     /// into the map; a building snapped to the tile grid and refused where
     /// `check_unit_type_building_placement` fails. Creep, `finish_unit` (a unit with no room is
     /// killed), then an add-on given to player 11 and a Terran building linked to a matching
-    /// add-on, the pylon refresh, and the default resource amounts.
-    fn create_unit_at_map_position(
+    /// add-on, the pylon refresh, and the default resource amounts. The `create_unit` AI opcode
+    /// makes its unit here too.
+    pub(crate) fn create_unit_at_map_position(
         &mut self,
         id: UnitId,
         x: i32,
