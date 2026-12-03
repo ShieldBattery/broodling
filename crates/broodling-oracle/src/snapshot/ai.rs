@@ -325,6 +325,7 @@ fn region_arrays(dump: &Dump, l: &AiLayout) -> Result<[(u64, u32); PLAYERS], Dum
 pub(super) fn read(
     p: &Pools<'_>,
     players: &[PlayerSnap],
+    starting_types: &[u8],
     areas: &ResourceAreas,
 ) -> Result<AiSnap, DumpError> {
     let dump = p.dump;
@@ -332,11 +333,15 @@ pub(super) fn read(
     let towns = Storage::new(dump, "ai_town_pool_storage", l.town_size, TOWNS)?;
     let scripts = scripts(dump, l, &towns)?;
     // The engine keeps the AI of a game that had a computer, as the game keeps its memory: a
-    // computer eliminated is a left computer (0x0B), and its AI state stays.
+    // computer eliminated is a left computer (0x0B), and one a script made rescuable
+    // (`switch_rescue`) is type 3 with only its starting type left a computer; its AI state
+    // stays.
+    let computer = |t: &u8| matches!(t, 0x01 | 0x0b);
     if !players
         .iter()
         .take(PLAYERS)
-        .any(|q| matches!(q.player_type, 0x01 | 0x0b))
+        .any(|q| computer(&q.player_type))
+        && !starting_types.iter().take(PLAYERS).any(computer)
     {
         return Ok(AiSnap {
             scripts,

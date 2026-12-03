@@ -153,7 +153,12 @@ impl Snapshot {
         let map = dump.read_named("game", g::MAP_TILES, 4)?;
         let misc = misc::read(&p, &units)?;
         let game = game::read(&p)?;
-        let ai = super::ai::read(&p, &game.players, &misc.resource_areas)?;
+        let ai = super::ai::read(
+            &p,
+            &game.players,
+            &game.starting_player_types,
+            &misc.resource_areas,
+        )?;
 
         Ok(Self {
             frame: view.frame_counter()?,
