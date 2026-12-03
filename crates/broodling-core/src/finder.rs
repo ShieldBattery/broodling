@@ -28,7 +28,7 @@ pub use import::ImportError;
 pub use nearest::Origin;
 
 use crate::list::Slot;
-use std::cell::Cell;
+use std::sync::atomic::{AtomicU8, Ordering};
 
 /// The border-query generation from the fourth query on: no stale mark can equal it any more.
 const LATE: u8 = 4;
@@ -79,6 +79,31 @@ const Y: usize = 1;
 /// A back-index value for "this edge is not in an array".
 const NOT_IN: u32 = u32::MAX;
 
+/// A byte the queries read and write through a shared reference. A relaxed atomic rather than
+/// a cell, so that a game stays `Sync`; a relaxed load or store of a byte is a plain move.
+#[derive(Debug, Default)]
+pub(crate) struct Mark(AtomicU8);
+
+impl Mark {
+    pub(crate) const fn new(v: u8) -> Self {
+        Self(AtomicU8::new(v))
+    }
+
+    pub(crate) fn get(&self) -> u8 {
+        self.0.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn set(&self, v: u8) {
+        self.0.store(v, Ordering::Relaxed);
+    }
+}
+
+impl Clone for Mark {
+    fn clone(&self) -> Self {
+        Self::new(self.get())
+    }
+}
+
 /// The unit finder: the x and y arrays, the per-unit back-indices and the query scratch marks.
 #[derive(Clone, Debug)]
 pub struct Finder {
@@ -87,11 +112,11 @@ pub struct Finder {
     /// Per unit, the array positions of its `L`, `R`, `T`, `B` entries, or [`NOT_IN`].
     pos: Vec<[u32; 4]>,
     /// Per unit, the queries' shared scratch mark (spec 4.5): zero between queries but for the
-    /// stale generations the first border queries leave (spec 4.6). Cells, so that a border
-    /// query can run inside another search's predicate.
-    marks: Vec<Cell<u8>>,
+    /// stale generations the first border queries leave (spec 4.6). Written through `&self`, so
+    /// that a border query can run inside another search's predicate.
+    marks: Vec<Mark>,
     /// The border-query generation while it is 1 to 3, then [`LATE`] (spec 4.6).
-    generation: Cell<u8>,
+    generation: Mark,
     max_width: i16,
     max_height: i16,
 }
@@ -106,8 +131,8 @@ impl Finder {
                 Vec::with_capacity(2 * unit_capacity),
             ],
             pos: vec![[NOT_IN; 4]; unit_capacity],
-            marks: vec![Cell::new(0); unit_capacity],
-            generation: Cell::new(0),
+            marks: vec![Mark::new(0); unit_capacity],
+            generation: Mark::new(0),
             max_width,
             max_height,
         }

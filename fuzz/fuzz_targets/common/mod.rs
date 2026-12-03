@@ -19,7 +19,7 @@ use broodling_core::setup::GameSetup;
 use broodling_load::UserMap;
 use std::io::Write as _;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 /// Where a base game was snapshot along its own replay.
@@ -60,13 +60,9 @@ fn read_bases() -> Vec<(String, Vec<u8>)> {
 }
 
 /// Every base replay played on its own commands, snapshot at each of [`POINTS`] it reaches.
-/// Per thread, as a game is not `Sync` (the finder's marks are cells); libFuzzer runs an
-/// input on the thread that ran `init`, so they are built once.
 pub fn bases() -> &'static [Base] {
-    thread_local! {
-        static BASES: &'static [Base] = Box::leak(build_bases().into_boxed_slice());
-    }
-    BASES.with(|b| *b)
+    static BASES: OnceLock<Vec<Base>> = OnceLock::new();
+    BASES.get_or_init(build_bases)
 }
 
 fn build_bases() -> Vec<Base> {

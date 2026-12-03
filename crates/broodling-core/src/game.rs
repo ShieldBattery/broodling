@@ -166,6 +166,13 @@ pub struct SharedControlState {
     pub starting_races: [u8; 12],
 }
 
+// A game can be shared across threads to be read, and moved to one to be stepped: checked when
+// this crate compiles, so a field that is not `Send` or `Sync` cannot slip in unnoticed.
+const _: () = {
+    const fn send_and_sync<T: Send + Sync>() {}
+    send_and_sync::<Game>();
+};
+
 /// All simulation state.
 #[derive(Clone, Debug)]
 pub struct Game {
