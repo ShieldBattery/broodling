@@ -206,3 +206,24 @@ or a miss, Parasite's and Spawn Broodlings' hooks, and `ai_focus_disabled`
 nothing (`combat.rs`), and a Shield Battery refuses a target with AI in 0x42 or 0x60 or with 0x42 queued
 first (`can_shield_battery_recharge`); both are the game's own tests of the AI
 pointer.
+
+## 3. Cost, measured
+
+Measured on the release build over the owner's corpus (replays by manifest index), each computer
+game against a human-only one of the same length (within 2%) and a like number of units. A
+computer game takes 0.67 to 1.52 times its pair's step time, median about 1.06; the AI adds 0.26
+to 0.30 MiB of heap, flat through play, and 10.6 KB inline. The AI is 5.5% to 21% of a computer
+game's step time (median about 9%): `step_ai_frame` 3.5% to 6%, the 0x9C turn 1.7% to 14%
+(almost all of it `pick_auto_target` for the AI's target search), reachability 0.1% to 10.4%
+before the worklist flood and about 1.5% after it on #413, placement 0.7% to 2.7%.
+
+**Measured and deliberately not done** (a computer game already costs about what its human pair
+does; each would add state or restructure code that must then be proven exact):
+- A coarse per-player enemy-occupancy grid to reject before `pick_auto_target`'s finder query:
+  up to 9% of step time in #413, 1 to 2 µs a call, every 4 frames per military unit.
+- Placement's blocked tiles as one bitmap per search instead of a build check per cell: 0.3 to
+  0.95 ms per search, a worst-step spike, 0.7% to 2.7% of step time on average.
+- Caching placement's path-distance filter by region pair: 55 to 300 µs per search, exact only
+  if the region search ignores its endpoints, which is unproven.
+- A per-source reachability cache: after the worklist flood, reachability is about 1.5% of #413's
+  step time, under the 3% that would justify it.
