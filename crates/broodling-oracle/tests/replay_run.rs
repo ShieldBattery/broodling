@@ -427,6 +427,16 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-state9", 1098),
     ("scn-ai-cloak", 297),
     ("scn-ai-wraith-detector", 297),
+    // The trigger utility scripts: alliances, rescuable, Dark Templars, a valued area, patrol,
+    // Nuclear Strike, Recall, and a human's Disruption Web in a game with no computer.
+    ("scn-ai-util-alliance", 118),
+    ("scn-ai-util-rescue", 118),
+    ("scn-ai-util-movedt", 398),
+    ("scn-ai-util-value", 398),
+    ("scn-ai-util-patrol", 298),
+    ("scn-ai-util-nuke", 778),
+    ("scn-ai-util-recall", 298),
+    ("scn-ai-util-web", 198),
     // Attacks: prepared, gathered, launched and followed; sparse games and dense windows.
     ("atk-18", 13000),
     ("atk-22", 12500),

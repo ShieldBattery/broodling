@@ -1,0 +1,17 @@
+# Value This Area Higher (VluA: value_area, computer-ai-scripts.md 5.4) for a Use Map Settings
+# computer with no other script, at the first trigger run over `area`: the computer's region at
+# the area's centre, in state 0, goes to state 5 and needs 200 ground and air strength. The
+# region step then runs on it; the computer's guard Marines elsewhere are its only units.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 400
+player 0 terran
+player 1 terran computer
+unit marine1 0x00 1 200 200
+unit marine2 0x00 1 240 200
+unit scv0    0x07 0 1100 60
+location area 760 160 840 240
+trigger 1
+if 22                                     # Always
+do 16 location=area param=0x41756c56      # Run AI Script at Location: VluA
+end

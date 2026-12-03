@@ -1,0 +1,25 @@
+# Set Generic Command Target and Make These Units Patrol (StTg, StPt: set_gencmd and make_patrol,
+# computer-ai-scripts.md 5.4) for a Use Map Settings computer with no other script. At the first
+# trigger run StTg stores `target` as the player's patrol area; at 3 seconds StPt (a wait of one
+# frame, then make_patrol) sends the computer's units in `group` that can move, two guard
+# Marines, on Patrol (0x98) to the patrol area's centre at once; its Supply Depot there cannot
+# move.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 300
+player 0 terran
+player 1 terran computer
+unit marine1 0x00 1 200 200
+unit marine2 0x00 1 240 240
+unit depot1  0x6d 1 160 100
+unit scv0    0x07 0 1100 60
+location target 760 140 860 260
+location group 120 60 340 330
+trigger 1
+if 22                                     # Always
+do 16 location=target param=0x67547453    # Run AI Script at Location: StTg
+end
+trigger 1
+if 12 amount=3 cmp=0                      # Elapsed Time: at least 3 seconds
+do 16 location=group param=0x74507453     # Run AI Script at Location: StPt
+end

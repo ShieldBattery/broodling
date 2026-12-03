@@ -1,0 +1,19 @@
+# Switch Computer Player to Rescuable (Rscu: switch_rescue, computer-ai-scripts.md 5.4) for a Use
+# Map Settings computer with no other script, at 2 seconds. The player becomes rescuable (type 3)
+# and allied (1) both ways with every player, itself included; each of its units loses its AI
+# (the map Marine's guard record keeps a death) and takes Rescuable Idle (0xA1) at once: the
+# guard Marine, an SCV with no AI and a Supply Depot. Player 0's SCV stays far out of the rescue
+# search's reach.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 120
+player 0 terran
+player 1 terran computer
+unit marine1 0x00 1 300 200
+unit scv1    0x07 1 360 260
+unit depot1  0x6d 1 200 100
+unit scv0    0x07 0 1000 200
+trigger 1
+if 12 amount=2 cmp=0                      # Elapsed Time: at least 2 seconds
+do 15 param=0x75637352                    # Run AI Script: Rscu
+end

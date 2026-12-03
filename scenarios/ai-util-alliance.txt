@@ -1,0 +1,27 @@
+# Set Player to Ally and Set Player to Enemy (Ally, Enmy: player_ally and player_enemy,
+# computer-ai-scripts.md 5.4) for a Use Map Settings computer with no other script. Each unit the
+# border query over the script's area finds, of a player other than the script's, sets the
+# computer's alliance towards that unit's owner, and nothing else:
+# - at the first trigger run Ally over `ally`, holding player 0's Marine and the computer's own
+#   (passed over): the computer is allied (2) to player 0, player 0 still an enemy to it;
+# - at 3 seconds Enmy over `enemy`, holding player 0's SCV and a mineral field of player 11:
+#   the computer is an enemy (0) to player 0 again, and to player 11.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 120
+player 0 terran
+player 1 terran computer
+unit marine0 0x00 0 160 200
+unit marine1 0x00 1 560 200
+unit scv0    0x07 0 900 200
+unit mineral 0xb0 11 1000 120
+location ally 120 160 600 240
+location enemy 860 80 1060 240
+trigger 1
+if 22                                     # Always
+do 16 location=ally param=0x796c6c41      # Run AI Script at Location: Ally
+end
+trigger 1
+if 12 amount=3 cmp=0                      # Elapsed Time: at least 3 seconds
+do 16 location=enemy param=0x796d6e45     # Run AI Script at Location: Enmy
+end

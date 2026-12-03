@@ -1,0 +1,18 @@
+# Move Dark Templars to Region (MvTe: move_dt, computer-ai-scripts.md 5.4) for a Use Map
+# Settings computer with no other script, at the first trigger run over `dest`. Each of its Dark
+# Templar and Zeratul (map guards) loses its guard AI and joins, forced, the military of its
+# region at the area's centre, which sends it there; its Zealot, also a guard, stays.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 400
+player 0 terran
+player 1 protoss computer
+unit dt1     0x3d 1 200 200
+unit zeratul 0x4a 1 240 260
+unit zealot  0x41 1 200 300
+unit scv0    0x07 0 1100 60
+location dest 760 160 840 240
+trigger 1
+if 22                                     # Always
+do 16 location=dest param=0x6554764d      # Run AI Script at Location: MvTe
+end

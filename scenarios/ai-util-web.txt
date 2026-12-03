@@ -1,0 +1,20 @@
+# Disruption Web Here (DWHe: disruption_web, computer-ai-scripts.md 5.4) for a human, in a game
+# with no computer: the script is one any player may run. At 2 seconds player 0's trigger makes a
+# Corsair at full energy (Create Unit with Properties), still in its first order, Guard (2), and
+# runs DWHe over `web`: the player's first Corsair with Disruption Web's energy in Guard, Computer
+# AI or AI Guard is that one, not the map's Corsair, which has gone on to Player Guard; it casts
+# Disruption Web (0xB5) at once at the area's centre.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 200
+player 0 protoss
+tech 0 0x19                               # Disruption Web
+unit corsair0 0x3c 0 300 200 energy=100
+props 1 energy=100
+location home 360 160 420 220
+location web 640 160 720 240
+trigger 0
+if 12 amount=2 cmp=0                      # Elapsed Time: at least 2 seconds
+do 11 location=home player=0 unit=0x3c param=1 mod=1   # Create Unit with Properties: a Corsair
+do 16 location=web param=0x65485744       # Run AI Script at Location: DWHe
+end
