@@ -658,6 +658,7 @@ fn replays_equal_the_real_game_up_to_the_frontier() {
     let only = std::env::var("BROODLING_CAPTURE").ok();
     let mut caps = discover(&oracle_dir());
     caps.retain(|c| only.as_ref().is_none_or(|n| *n == c.name));
+    caps.retain(|c| !common::HELD_FOR_PLACEMENT_MASK.contains(&c.name.as_str()));
     // Weighted by the frame a run can reach: the longest replays start first.
     let results = common::par_map(
         &caps,

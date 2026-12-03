@@ -386,6 +386,12 @@ impl Game {
         self.play.shared_control()
     }
 
+    /// Whether the game plays a replay (`is_replay`): then `local_visions` is the replay
+    /// viewer's, which the engine models (`sprites.md` 8.3); live, it is each client's own.
+    pub const fn replay(&self) -> bool {
+        self.play.replay
+    }
+
     /// The first departure from the exact contract, if any.
     pub const fn inexact(&self) -> Option<InexactEvent> {
         self.inexact

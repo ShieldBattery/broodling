@@ -250,6 +250,7 @@ comparison without the terrain. Classes that joined it:
 | `game.main players` | 6ce3d3e | Read by commands, triggers and the shared control start and departure; compared only after an import before. Zero outside shared control. |
 | `game.starting races`, in shared control games | 46d8a7c | Read only by the shared control start. `cache_initial_player_types_and_races` writes them in every game, from lobby state a replay does not hold (an open or random slot's race), and nothing reads them outside shared control, so they are not modelled there. |
 | `bullet.active count` | c1823dc | The game's counter, read by the Halo Rockets refusal; only the list length was compared. |
+| `viewer.local visions`; `image.draw function` exact where the dump records the viewer's mask | this batch | The viewer's mask (`sync_local_visions`) was not compared and a cloaked image's draw function was folded into its family everywhere, which hid two wrong rules for the replay viewer's mask (`sprites.md` 8.3). |
 | `sprite.size` | 8692313, rule bbf73b2 | The width and height bytes. The comparison first derived them from the current sprite id and differed on burrowed units; the game writes them once from the id the sprite is created with (`sprites.md` 2 step 5). |
 
 What a full dump holds that the comparison leaves out, and why. Each was read in the 13515

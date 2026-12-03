@@ -256,7 +256,7 @@ fn sixty_four_bit_dumps_equal_the_32_bit_dumps_of_the_same_frame() {
                 unexpected.push(format!("{name}/{stem}: {}", d.lines().next().unwrap_or("")));
             }
             // Through the engine: the 64-bit state imported, compared with the 32-bit dump.
-            let game = match state_image(&s64)
+            let mut game = match state_image(&s64)
                 .map_err(|e| format!("{e:?}"))
                 .and_then(|i| {
                     Game::import(&setup, Some(terrain.clone()), &i).map_err(|e| format!("{e:?}"))
@@ -268,6 +268,10 @@ fn sixty_four_bit_dumps_equal_the_32_bit_dumps_of_the_same_frame() {
                     continue;
                 }
             };
+            // A 64-bit dump records no viewer mask: the 32-bit dump's is the same game's.
+            if let Some(v) = s32.local_visions {
+                game.local_visions = v;
+            }
             for (class, diffs) in compare_all(&game, &s32).by_class() {
                 let d = diffs[0];
                 println!(

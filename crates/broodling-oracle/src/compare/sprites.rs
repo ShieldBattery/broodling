@@ -161,17 +161,25 @@ fn sprite_sized(
         let main = mine.iter().position(|&i| i == main);
         c.check("sprite.main image", at, real_main, main);
     }
+    // With the viewer's mask known and a replay's engine holding it, a cloaked image's draw
+    // function is compared exactly; a dump that does not record the mask, or a live engine,
+    // keeps the family.
+    let exact = g.replay() && s.local_visions == Some(g.local_visions);
     for (k, (&i, t)) in mine.iter().zip(&theirs).enumerate() {
         let m = g.image(i);
         let at = format!("{at} image {k} (id {})", t.image_id);
         let st = m.iscript;
         c.check("image.flags", &at, t.flags, m.flags);
-        c.check(
-            "image.draw function",
-            &at,
-            cloak_family(t.drawfunc),
-            cloak_family(m.draw_function),
-        );
+        if exact {
+            c.check("image.draw function", &at, t.drawfunc, m.draw_function);
+        } else {
+            c.check(
+                "image.draw function",
+                &at,
+                cloak_family(t.drawfunc),
+                cloak_family(m.draw_function),
+            );
+        }
         // A remap image's parameter is a pointer to a local colour table.
         if t.drawfunc != DRAWFUNC_REMAP {
             c.check(
@@ -210,9 +218,9 @@ fn sprite_sized(
 
 /// A cloaked image's draw function with the local view's choice taken out: 5, 6 and 7 (drawn as
 /// the local view detects it) become 2, 3 and 4. Which family a capture shows follows the
-/// viewer's `local_visions` (`sprites.md` 8.3), which no simulation result reads and which the
-/// captures do not hold to one value (an Observer only player 11 detects is drawn detected in
-/// `turret23-f23360` 23367 and undetected in `tvb6-f47220` 47224).
+/// viewer's `local_visions` (`sprites.md` 8.3), which no simulation result reads. Used only
+/// where the dump does not record that mask (`sync_local_visions`, absent from older captures),
+/// or where it differs from the engine's, which `viewer.local visions` then reports.
 fn cloak_family(f: u8) -> u8 {
     if (5..=7).contains(&f) { f - 3 } else { f }
 }

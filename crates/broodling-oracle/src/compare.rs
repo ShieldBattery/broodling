@@ -134,6 +134,12 @@ pub fn compare(game: &Game, snap: &Snapshot, tiles: &DumpTiles) -> Comparison {
     );
     c.check("game seed", "game", w[1], game.game_seed);
     c.check("frame", "game", snap.frame, game.frame);
+    // The viewer's mask is no simulation state, but a cloaked image's draw functions follow it
+    // (`sprites.md` 8.3), so where the dump records it a replay's engine must hold the same. A
+    // live game's mask is each client's own, which no dump of a replay shows.
+    if let Some(v) = snap.local_visions.filter(|_| game.replay()) {
+        c.check("viewer.local visions", "game", v, game.local_visions);
+    }
     let cd = &game.countdowns;
     c.check(
         "countdown",

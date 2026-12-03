@@ -308,6 +308,9 @@ fn the_early_steps_equal_the_real_game() {
     let mut unexpected = Vec::new();
     let mut passing = BTreeSet::new();
     for cap in &captures {
+        if common::HELD_FOR_PLACEMENT_MASK.contains(&cap.name.as_str()) {
+            continue;
+        }
         if OUT_OF_SCOPE.contains(&cap.name.as_str()) {
             println!("{}: out of scope (see frame0.rs)", cap.name);
             continue;

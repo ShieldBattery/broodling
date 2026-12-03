@@ -416,7 +416,7 @@ fn check_capture(capture: &common::Capture, stride: usize) -> CaptureResult {
                 continue;
             }
         };
-        let game = match Game::import(&setup, Some(terrain.clone()), &image) {
+        let mut game = match Game::import(&setup, Some(terrain.clone()), &image) {
             Ok(g) => g,
             Err(e) => {
                 r.failures
@@ -424,6 +424,10 @@ fn check_capture(capture: &common::Capture, stride: usize) -> CaptureResult {
                 continue;
             }
         };
+        // The viewer's mask is the dump's (`sprites.md` 8.3), not part of the state image.
+        if let Some(v) = snap.local_visions {
+            game.local_visions = v;
+        }
         let c: Comparison = compare_all(&game, &snap);
         for (class, count) in &c.checked {
             *r.totals.entry(class.clone()).or_default() += count;

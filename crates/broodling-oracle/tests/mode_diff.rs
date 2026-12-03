@@ -41,12 +41,16 @@ fn mode_differences() {
             };
             let sb_snap = Snapshot::read(&Dump::load(&f.stem).unwrap()).unwrap();
             let st_snap = Snapshot::read(&Dump::load(&g.stem).unwrap()).unwrap();
-            let game = Game::import(
+            let mut game = Game::import(
                 &setup,
                 Some(terrain.clone()),
                 &state_image(&sb_snap).unwrap(),
             )
             .unwrap();
+            // The viewer's mask is no mode difference: the compared dump's is taken.
+            if let Some(v) = st_snap.local_visions {
+                game.local_visions = v;
+            }
             let c = compare_all(&game, &st_snap);
             compared += 1;
             for (class, diffs) in c.by_class() {
