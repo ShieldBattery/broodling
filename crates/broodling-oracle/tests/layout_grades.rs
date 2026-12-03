@@ -322,28 +322,36 @@ const FIELDS: &[(&str, Mutation)] = fields![
     pathing.dynamic_counts,
 ];
 
+/// The 64-bit state dumps that have a 32-bit twin: those under `assets/oracle/x64`, or under
+/// `BROODLING_X64_CAPTURES` when set. `LAYOUT_GRADES_PER_CAPTURE` keeps that many per capture,
+/// evenly spaced, to bound a run over many captures.
 fn dumps() -> Vec<PathBuf> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/oracle");
+    let wide =
+        std::env::var_os("BROODLING_X64_CAPTURES").map_or_else(|| root.join("x64"), PathBuf::from);
+    let per: usize = std::env::var("LAYOUT_GRADES_PER_CAPTURE")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(usize::MAX);
     let mut out = Vec::new();
-    for e in std::fs::read_dir(root.join("x64"))
-        .into_iter()
-        .flatten()
-        .flatten()
-    {
+    for e in std::fs::read_dir(wide).into_iter().flatten().flatten() {
         let name = e.file_name();
         let twin = root.join(&name).join("dumps");
-        for f in std::fs::read_dir(e.path().join("dumps"))
+        let mut stems: Vec<PathBuf> = std::fs::read_dir(e.path().join("dumps"))
             .into_iter()
             .flatten()
             .flatten()
-        {
-            let n = f.file_name().to_string_lossy().into_owned();
-            if let Some(stem) = n.strip_suffix(".csv").filter(|s| s.starts_with("state-"))
-                && twin.join(&n).exists()
-            {
-                out.push(e.path().join("dumps").join(stem));
-            }
-        }
+            .filter_map(|f| {
+                let n = f.file_name().to_string_lossy().into_owned();
+                let stem = n.strip_suffix(".csv").filter(|s| s.starts_with("state-"))?;
+                twin.join(&n)
+                    .exists()
+                    .then(|| e.path().join("dumps").join(stem))
+            })
+            .collect();
+        stems.sort();
+        let step = stems.len().div_ceil(per.max(1)).max(1);
+        out.extend(stems.into_iter().step_by(step));
     }
     out.sort();
     out

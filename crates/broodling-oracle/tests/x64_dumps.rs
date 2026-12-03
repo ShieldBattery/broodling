@@ -52,9 +52,15 @@ fn oracle() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/oracle")
 }
 
-/// Each 64-bit capture with its 32-bit twin: `(name, x64 dumps, x86 dumps)`.
+/// Each 64-bit capture with its 32-bit twin of the same name: `(name, x64 dumps, x86 dumps)`. The
+/// 64-bit captures are those under `assets/oracle/x64` and their twins those under
+/// `assets/oracle`, unless `BROODLING_X64_CAPTURES` and `BROODLING_X86_TWINS` name other folders
+/// (new captures checked before they join the enrolled ones).
 fn pairs() -> Vec<(String, PathBuf, PathBuf)> {
-    let Ok(dirs) = std::fs::read_dir(oracle().join("x64")) else {
+    let root = std::env::var_os("BROODLING_X64_CAPTURES")
+        .map_or_else(|| oracle().join("x64"), PathBuf::from);
+    let twins = std::env::var_os("BROODLING_X86_TWINS").map_or_else(oracle, PathBuf::from);
+    let Ok(dirs) = std::fs::read_dir(root) else {
         return Vec::new();
     };
     let mut out: Vec<_> = dirs
@@ -62,7 +68,7 @@ fn pairs() -> Vec<(String, PathBuf, PathBuf)> {
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
             let wide = e.path().join("dumps");
-            let narrow = oracle().join(&name).join("dumps");
+            let narrow = twins.join(&name).join("dumps");
             (wide.is_dir() && narrow.is_dir()).then_some((name, wide, narrow))
         })
         .collect();
@@ -200,13 +206,22 @@ fn sixty_four_bit_dumps_equal_the_32_bit_dumps_of_the_same_frame() {
         eprintln!("no 64-bit captures with a 32-bit twin; skipped");
         return;
     }
-    let caps = common::captures();
     let mut unexpected = Vec::new();
     for (name, wide, narrow) in pairs {
-        let cap = caps
-            .iter()
-            .find(|c| c.name == name)
-            .expect("the 32-bit capture");
+        // The setup from the 64-bit capture's own replay and playback mode (its twin's replay).
+        let dir = wide.parent().expect("a capture folder").to_path_buf();
+        let cap = common::Capture {
+            name: name.clone(),
+            replay: std::fs::read_dir(&dir)
+                .expect("capture folder")
+                .filter_map(Result::ok)
+                .map(|f| f.path())
+                .find(|p| p.extension().is_some_and(|x| x == "rep"))
+                .expect("the capture's replay"),
+            mode: broodling_oracle::captures::PlaybackMode::of(&dir),
+            speed: broodling_oracle::captures::speed_of(&dir),
+            dumps: wide.clone(),
+        };
         let (mut setup, _) = cap.load();
         setup.client = broodling_core::ruleset::ClientBuild::Bits64;
         let terrain = common::terrain(&setup);
