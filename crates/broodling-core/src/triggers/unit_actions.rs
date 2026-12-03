@@ -193,19 +193,29 @@ impl Game {
 
     /// `trigger_set_unit_hangar_count`: a unit with a hangar gets up to `count`
     /// more fighters, each while the requirements of its fighter type allow one; it counts when
-    /// it took any.
+    /// any try passed them. A try whose fighter `create_unit` cannot make changes nothing the
+    /// next try reads, so every try left fails alike: their draws are taken at once (a count can
+    /// be 2^32 - 1).
     fn trigger_set_hangar(&mut self, unit: Slot, count: u32) -> bool {
         if !crate::orders::uses_hangar(self.units[unit].unit_id.0) {
             return false;
         }
-        let mut made = 0u32;
-        while made < count {
-            if !self.add_hangar_fighter(unit, true) {
-                break;
+        let mut tries = 0u32;
+        while tries < count {
+            let before = self.rng.draws();
+            match self.add_hangar_fighter(unit, true) {
+                None => break,
+                Some(true) => tries += 1,
+                Some(false) => {
+                    let each = u64::from(self.rng.draws().wrapping_sub(before));
+                    let left = u64::from(count - tries - 1);
+                    // The generator's period is 2^32: the low 32 bits of the total suffice.
+                    self.rng.skip((each * left) as u32);
+                    tries = count;
+                }
             }
-            made += 1;
         }
-        made != 0
+        tries != 0
     }
 
     /// `give_unit`'s entry: not to a player past 11, nor a hallucination, a

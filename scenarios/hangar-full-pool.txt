@@ -1,0 +1,20 @@
+# Modify Unit Hangar Count (action 53, map-settings.md 6) with the unit pool full: 3398
+# Observers of player 1 and player 0's Carrier and Reaver take all 3400 slots. At the first
+# trigger run each of the two is given 3000 fighters: every try passes the fighter's
+# requirements (the hangar stays empty), and `create_unit` spends its draw and makes nothing, so
+# the run draws 6000 times more than the frame before and after it.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 12
+player 0 protoss
+player 1 protoss
+unit reaver  0x53 0 400 240
+unit carrier 0x48 0 600 240
+grid obs     0x54 1 16 16 32 32 60 56   # 3360 Observers, one a tile
+grid obs2    0x54 1 16 1808 32 32 36 1  # and 36 more
+grid obs3    0x54 1 16 1840 32 32 2 1   # and 2
+location hangars 300 160 700 320
+trigger 0
+if 22                                     # Always
+do 53 location=hangars player=0 unit=0xe5 param=3000
+end

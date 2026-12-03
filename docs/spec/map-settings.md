@@ -373,7 +373,11 @@ a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
   partner. Hit points: the percentage of the type's, at least 1/256, and a hallucination's or
   Broodling's timer shortened. Energy: a spellcaster that is not a hallucination. Shields: a type
   with shields. Resources: a resource container, the mineral animation with it. Hangar: a
-  Carrier or Reaver gets up to the count more fighters while the fighter's requirements allow.
+  Carrier or Reaver gets up to the count (param, 32 bits) more fighters while the fighter's
+  requirements allow, every try counted whether `create_unit` made the fighter or not. A failed
+  try leaves the hangar as it was, so every try left fails alike, each spending the draw: with
+  the pool full a count of 3000 is 3000 draws (`scn-hangar-full-pool`, two units, 6000 at
+  frame 3). The engine takes the remaining tries' draws at once, as a jump of the generator.
 - **Move Unit** (39): up to `count` (0 for 999999) units of the source location that are not
   dying, a building landing or lifting off, a nuclear missile, Dark Swarm, a resource or a trap
   or door, to the destination's centre: the references to it, its bullets' and its collision

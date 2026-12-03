@@ -72,6 +72,26 @@ impl Rng {
         ((self.seed >> 16) & 0x7FFF) as u16
     }
 
+    /// `n` draws at once, against no source, as [`Self::draw`] `n` times: the step is the affine
+    /// map `s -> M*s + 1`, so its `n`th power is found by squaring, in O(log n). The period is
+    /// 2^32, so `n` past it needs no more bits.
+    pub const fn skip(&mut self, mut n: u32) {
+        self.draws = self.draws.wrapping_add(n);
+        // (a, c) is the step raised to the current power of two; (acc_a, acc_c) what is taken.
+        let (mut a, mut c) = (MULTIPLIER, 1u32);
+        let (mut acc_a, mut acc_c) = (1u32, 0u32);
+        while n != 0 {
+            if n & 1 != 0 {
+                acc_a = acc_a.wrapping_mul(a);
+                acc_c = acc_c.wrapping_mul(a).wrapping_add(c);
+            }
+            c = c.wrapping_mul(a.wrapping_add(1));
+            a = a.wrapping_mul(a);
+            n >>= 1;
+        }
+        self.seed = self.seed.wrapping_mul(acc_a).wrapping_add(acc_c);
+    }
+
     /// [`Self::draw`] counted against `source` ([`source`]).
     pub const fn draw_from(&mut self, source: usize) -> u16 {
         self.source_draws[source] = self.source_draws[source].wrapping_add(1);
@@ -184,7 +204,27 @@ mod tests {
         let _ = rng.draw_range(i32::MAX, i32::MIN);
     }
 
+    #[test]
+    fn skip_of_the_whole_period_is_no_step() {
+        let mut rng = Rng::with_counts(0x1234_5678, 7, [0, 0]);
+        rng.skip(u32::MAX);
+        rng.draw();
+        assert_eq!(rng.seed(), 0x1234_5678);
+        assert_eq!(rng.draws(), 7);
+    }
+
     proptest! {
+        #[test]
+        fn skip_matches_drawing(seed: u32, draws: u32, n in 0u32..3000) {
+            let mut skipped = Rng::with_counts(seed, draws, [3, 4]);
+            let mut drawn = skipped;
+            skipped.skip(n);
+            for _ in 0..n {
+                drawn.draw();
+            }
+            prop_assert_eq!(skipped, drawn);
+        }
+
         #[test]
         fn draw_sequence_matches_reference(seed: u32, n in 1usize..200) {
             let mut rng = Rng::new(seed);

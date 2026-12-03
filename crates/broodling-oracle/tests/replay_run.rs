@@ -209,6 +209,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-cheat-grants", 22),
     ("scn-viewer-waits", 300),
     ("scn-move-building", 60),
+    ("scn-hangar-full-pool", 6),
     ("scn-doodad-state", 86),
     ("scn-resource-amount", 4),
     ("scn-cancel-nuke", 90),

@@ -360,6 +360,7 @@ const ENROLLED: &[&str] = &[
     "scn-cheat-grants",
     "scn-viewer-waits",
     "scn-move-building",
+    "scn-hangar-full-pool",
     "scn-doodad-state",
     "scn-resource-amount",
     "scn-cancel-nuke",
