@@ -287,7 +287,7 @@ impl Game {
     /// `unit_has_nearby_attackable_enemy_in_weapon_range`: a unit of the border
     /// query within ±0x200 of the tank that is another unit, an enemy, not invisible to it,
     /// attackable and in its current weapon range.
-    fn attackable_enemy_in_weapon_range_near(&mut self, tank: Slot) -> bool {
+    pub(crate) fn attackable_enemy_in_weapon_range_near(&mut self, tank: Slot) -> bool {
         let pos = self.unit_pos(tank);
         let rect = Rect::new(
             pos.x.wrapping_sub(0x200),
