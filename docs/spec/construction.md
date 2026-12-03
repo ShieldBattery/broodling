@@ -631,7 +631,9 @@ covers the Terran and Protoss cancel: 75 % refund, then `kill_unit`). Refunds ar
     either way (it becomes a geyser, 2.5).
   - **Otherwise**: lone sprite 0xB6 at the position, elevation + 1, its visibility from the tile
     (`update_visibility_point`); **`transform_unit(unit, 0x29)`** back into a Drone in the same
-    slot; AI bookkeeping; `complete_unit_without_placement` (the Drone stays at the building's
+    slot; `reassign_transformed_building_ai` (a computer's building record goes back
+    to its town's pool, the town keeping the unit as main building, and the Drone joins the same
+    town, `c4342` by f58040); `complete_unit_without_placement` (the Drone stays at the building's
     centre); shadow image y offset 7 (`sprite_set_shadow_image_y_offset`); issue 0x96
     immediately; queue the Drone's units.dat return-to-idle order (`clear` false); `hp = h`; start
     creep recession with the building's type at the Drone's position
