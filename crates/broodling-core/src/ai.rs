@@ -29,6 +29,7 @@ mod planner;
 pub mod pool;
 mod prepare;
 mod producers;
+mod region_targets;
 mod regions;
 mod reinforce;
 mod rush;

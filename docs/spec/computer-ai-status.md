@@ -274,3 +274,44 @@ does; each would add state or restructure code that must then be proven exact):
   if the region search ignores its endpoints, which is unproven.
 - A per-source reachability cache: after the worklist flood, reachability is about 1.5% of #413's
   step time, under the 3% that would justify it.
+
+## 4. Robustness review
+
+Three readers went through every file of `ai/` and the engine's calls into it (`ai_remove_unit`,
+`give_ai`, `add_ai_to_trained_unit`, `ai_unit_was_hit`, `ai_refuses_move`,
+`ai_issue_military_order`, `reassign_transformed_building_ai`), listing each invariant the code
+relies on that nothing checks, and asking whether a hostile but well-formed game breaks it: a Use
+Map Settings map's triggers giving, killing, removing and moving a computer's units and buildings
+at the worst moments, Run AI Script started twice or on a player mid-script or at an off-map
+location, units given to or from a computer, players leaving, the pools running full.
+
+**Four defects, fixed** (the engine's own; each marked or handled as the game defines):
+- An off-map point from a trigger or a script (an Order to an off-map location, a guard's home
+  there, Run AI Script at an off-map location, `start_areatown`'s fallback) reached
+  `Regions::region_at` and panicked. One lookup now takes any point: the map's region on the map,
+  region 0 off the map within 0 to 8191, `NonStock` beyond it (6.10; `scn-ai-offmap`).
+- The script walk after Switch to Rescuable could hang the frame: the freed town's scripts were
+  the walk's next, and the pool's unlink moved its head by a different test from the game's.
+  Freeing now moves the head by identity; a freed script or a walk longer than the pool is
+  `NonStock` and stops (`computer-ai-scripts.md` 5.1; unit tests).
+- The spending percentages when the needs' sum can wrap to 0: now `NonStock`, gas 0 %, the result a
+  byte as the game returns it (`computer-ai-towns.md` 2.6; unit test).
+- AI data indexed for a player 8 to 11 (a stale record's slot later held by another player's unit,
+  or a forged header): `NonStock` at each such site, and a new unit clears its AI pointer as
+  `initialize_unit` does (2.7; unit test).
+
+**Guarded, or cannot happen**, the main invariants: pool indices (fixed pools, LIFO free lists
+read as the game's); player below 8 for every script, town and unit with AI (only
+`unit_changing_player` changes an owner, and it calls `ai_remove_unit` first; rescue clears AI);
+region ids (fewer than 2500 regions, which the region build's merging keeps); the neighbour
+buffers (a `u8` count); chokes (at most 21: three per enemy, seven enemies); the defence pass
+(each pass credits at least 1, or it is marked); the discard-and-retry recursion (each level
+pops a request: at most 63 deep); `move_region_military` onto its own region (the successor is
+taken first and the LIFO pool gives the same slot back); the military and guard walks (each
+takes its successor before freeing); a dead or given detector, slowest unit or target (cleared
+from every computer's regions by `ai_remove_unit`).
+
+**Open, and matching the game** (recorded, not changed): an egg-hatched unit's stale building
+record left in its town's list (`c4692` f24189), which a later unit in that slot inherits at a
+migration; a heap request whose guard or town record a trigger frees before the next spending
+turn, which the game and the engine both then write to.
