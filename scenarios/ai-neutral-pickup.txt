@@ -1,0 +1,27 @@
+# A neutral unit's Pick Up (computer-ai-abilities.md 4): Pick Up (0x60) keeps a loaded unit
+# waiting, and a change of owner gives a loaded unit no idle order, so a passenger keeps 0x60
+# when its transport is given away. A Use Map Settings Protoss computer's map Reaver, a guard, is
+# ordered by the Order trigger to move far east: a Reaver 960 pixels or more from its goal asks
+# for a transport (`ai_prepare_moving_to`), so its move is refused and it waits in Pick Up for
+# its Shuttle, a map guard too, and boards. Then Give Units to Player hands the Shuttle, and its
+# passenger, to player 12 (neutral): the Reaver's Pick Up, run for a neutral unit, gives it
+# Nothing (loaded).
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 400
+player 0 terran
+player 1 protoss computer
+unit reaver  0x53 1 160 300
+unit shuttle 0x45 1 420 200
+unit scv0    0x07 0 1100 60
+location src  130 270 190 330
+location dst  1120 280 1180 340
+location all  0 0 1200 400
+trigger 0
+if 12 amount=3 cmp=0                      # Elapsed Time: at least 3 seconds
+do 46 location=src player=1 unit=0x53 param=dst mod=0       # Order: Move
+end
+trigger 0
+if 12 amount=8 cmp=0                      # Elapsed Time: at least 8 seconds
+do 48 location=all player=1 unit=0x45 param=11              # Give Units to Player 12
+end

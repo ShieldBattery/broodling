@@ -201,6 +201,7 @@ const ENROLLED: &[&str] = &[
     "scn-ai-bunker-campaign",
     "scn-ai-attack-campaign",
     "scn-ai-observer",
+    "scn-ai-neutral-pickup",
     "atk-18",
     "atk-22",
     "atk-3597",

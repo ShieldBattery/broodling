@@ -205,8 +205,8 @@ impl Game {
     pub(crate) fn order_load_unit_ai(&mut self, u: Slot) {
         let loaded = self.units[u].status_flags & status::LOADED != 0;
         if self.units[u].player == NEUTRAL {
-            // Built without a witness: a neutral unit has no AI to fetch one.
-            self.ai_unbuilt("a neutral unit's Pick Up");
+            // A passenger waiting in Pick Up keeps it when its transport is given to player
+            // 11 (a loaded unit takes no idle order): `scn-ai-neutral-pickup`.
             let idle = if loaded {
                 NOTHING
             } else {
