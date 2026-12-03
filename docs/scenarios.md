@@ -103,6 +103,11 @@ resources=1 units=2 minerals=50`. Such a game places only start locations (`unit
 x y`) and the map's neutral units, and gives each player its starting units there; a `unit`
 line of a player's type then names the starting unit of that type and owner nearest it.
 
+**The map's own units.** A line `mapunits` keeps the base map's `UNIT` entries (its start
+locations, resources and any other units) ahead of the scenario's, whose instance ids then follow
+the map's highest. With a melee template (`template 2 subtype=1 victory=1 resources=1 units=2
+minerals=50`), that is a melee game on any bundled map as the map sets it out.
+
 **ShieldBattery playback.** A line `shieldbattery [logic=3] [disabled=0]` writes ShieldBattery's
 `Sbat` section (format 2, raw rather than in a block, as ShieldBattery writes it): the client
 build, the game logic version and the fixes turned off, and for a template with teams each

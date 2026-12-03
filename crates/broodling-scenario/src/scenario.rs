@@ -5,6 +5,7 @@
 //! seed 0x5eed                 # the game's random seed
 //! end 1400                    # the replay's last frame
 //! cheats                      # the game template allows cheat codes (command 0x12)
+//! mapunits                    # the map's own units and start locations, before the scenario's
 //! shieldbattery logic=3       # an `Sbat` section: ShieldBattery playback, and its shared control
 //! player 0 terran             # a human player; every other slot is empty
 //! player 1 zerg computer      # a computer player
@@ -73,6 +74,8 @@ pub struct Scenario {
     /// Pool limits set by `limits <pool>=<n>`, in `LMTS` order (images, sprites, lone sprites,
     /// units, bullets, orders, fog sprites); a pool without one keeps the extended limit.
     pub limits: [Option<u32>; 7],
+    /// The map's own `UNIT` entries are kept, ahead of the scenario's (`mapunits`).
+    pub map_units: bool,
     pub end: u32,
     /// Each human player and its race (0 Zerg, 1 Terran, 2 Protoss).
     pub players: Vec<(u8, u8)>,
@@ -281,6 +284,7 @@ impl Scenario {
                     }
                 }
             }
+            "mapunits" => self.map_units = true,
             "shieldbattery" => {
                 let (mut logic, mut disabled) = (3, 0);
                 for w in &words[1..] {

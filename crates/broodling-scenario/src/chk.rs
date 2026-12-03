@@ -70,7 +70,7 @@ pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
     put(b"SIDE", &sides(s));
     put(b"MTXM", last(&base, b"MTXM")?);
     put(b"PUNI", &unit_availability());
-    put(b"UNIT", &units(s));
+    put(b"UNIT", &units(s, last(&base, b"UNIT").unwrap_or(&[])));
     put(b"THG2", last(&base, b"THG2").unwrap_or(&[]));
     // Every tile fogged for every player.
     put(b"MASK", &vec![0xff; usize::from(w) * usize::from(h)]);
@@ -226,19 +226,28 @@ fn unit_properties(s: &Scenario) -> Vec<u8> {
     d
 }
 
-/// `UNIT`: the scenario's units in order, instance ids from 1.
-fn units(s: &Scenario) -> Vec<u8> {
+/// `UNIT`: with `mapunits`, the base map's own entries as they are (whole entries only); then
+/// the scenario's units in order, instance ids from 1 past the map's highest.
+fn units(s: &Scenario, base: &[u8]) -> Vec<u8> {
     let mut d = Vec::new();
+    let mut first = 1;
+    if s.map_units {
+        for e in base.as_chunks::<0x24>().0 {
+            d.extend_from_slice(e);
+            let id = u32::from_le_bytes([e[0], e[1], e[2], e[3]]);
+            first = first.max(id.saturating_add(1));
+        }
+    }
     // A pair is linked both ways, as StarEdit writes it.
     let instance = |name: &str| {
         s.units
             .iter()
             .position(|u| u.name == name)
-            .map(|i| i as u32 + 1)
+            .map(|i| first + i as u32)
     };
     for (i, u) in s.units.iter().enumerate() {
         let mut e = [0u8; 0x24];
-        e[0..4].copy_from_slice(&(i as u32 + 1).to_le_bytes());
+        e[0..4].copy_from_slice(&(first + i as u32).to_le_bytes());
         e[4..6].copy_from_slice(&u.x.to_le_bytes());
         e[6..8].copy_from_slice(&u.y.to_le_bytes());
         e[8..10].copy_from_slice(&u.unit_type.to_le_bytes());
@@ -313,5 +322,25 @@ mod tests {
         assert_eq!(player_upgrades(&s).len(), 0x90e);
         assert_eq!(player_techs(&s).len(), 0x688);
         assert_eq!(locations(64, 64, &[]).len(), 0x13ec);
+    }
+
+    #[test]
+    fn mapunits_keeps_the_maps_entries_ahead_of_the_scenarios() {
+        let mut base = vec![0u8; 0x24 * 2];
+        base[0] = 7;
+        base[0x24] = 30;
+        base[0x24 + 8] = 0xd6;
+        let mut s = Scenario::parse(
+            "map m\nend 9\nplayer 0 terran\nunit a 0x6a 0 64 64\nunit b 0x6b 0 128 64 link=a\n",
+        )
+        .unwrap();
+        let alone = units(&s, &base);
+        assert_eq!((alone.len(), alone[0], alone[0x24 + 0x20]), (0x48, 1, 1));
+        s.map_units = true;
+        let kept = units(&s, &base);
+        assert_eq!(kept.len(), 0x24 * 4);
+        assert_eq!(&kept[..0x48], &base[..]);
+        // The scenario's ids follow the map's highest, and its link follows them.
+        assert_eq!((kept[0x48], kept[0x6c], kept[0x6c + 0x20]), (31, 32, 31));
     }
 }
