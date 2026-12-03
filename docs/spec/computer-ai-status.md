@@ -109,7 +109,8 @@ The table is updated with each landing.
   `scn-ai-tank-retarget`; a campaign AI's attack region retargeting (state 9: a staging region its
   force cannot walk to, the Space Madness bottom platform) and AI Harass Move behind a region's
   slowest unit `scn-ai-state9`; a cloaked computer unit's decloak on its Computer AI turn, alone and
-  after its threat dies `scn-ai-cloak`.
+  after its threat dies `scn-ai-cloak`; a guard Wraith's 1000 for a mobile detector
+  `scn-ai-wraith-detector`.
 
 **Built without a dedicated witness**: the Comsat's turn (a spell cast with no case for it:
 nothing but the building's timer, which any Terran computer town with a Comsat runs).
@@ -186,7 +187,7 @@ name of `computer-ai-scripts.md` 5.4).
   past 24 chokes" (`computer-ai-placement.md` 5).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard",
   "a trained unit's producer without building AI", "a military request without a region", "a
-  computer sieged tank's military order", "a computer Wraith scoring a detector".
+  computer sieged tank's military order".
 - **Unit AI**: "an SCV with military or guard AI boarding".
 - **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that never
   waits", "an AI script's error path", "an AI opcode in a game without AI data", "a computer

@@ -1,0 +1,13 @@
+# A computer Wraith scoring a detector (computer-ai-military.md 5): a Use Map Settings computer's
+# map Wraith, a guard, picks its target near itself with `ai_pick_best_target`, which gives a
+# Wraith 1000 more for an active detector that can move. Player 0's Science Vessel, with no
+# energy, scores below its badly damaged Dropship on strength and health alone; the bonus makes
+# the Wraith attack the Vessel. Neither can fire back. Reduced from the generated seed 1242.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 300
+player 0 terran
+player 1 terran computer
+unit wraith  0x08 1 600 200
+unit vessel  0x09 0 680 160 energy=0
+unit dropship 0x0b 0 680 240 hp=10

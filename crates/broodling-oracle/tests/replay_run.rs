@@ -405,7 +405,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     // the Observer request, a neutral passenger's Pick Up, a computer Ghost's Nuclear Strike, an
     // attack region retargeting (state 9).
     // the Observer request, a neutral passenger's Pick Up, a computer Ghost's Nuclear Strike,
-    // a computer unit's decloak.
+    // a computer unit's decloak and a computer Wraith's detector bonus.
     ("scn-ai-trigger-guard", 398),
     ("scn-ai-detection-scan", 288),
     ("scn-ai-terran-town", 375),
@@ -421,6 +421,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-tank-retarget", 102),
     ("scn-ai-state9", 1098),
     ("scn-ai-cloak", 297),
+    ("scn-ai-wraith-detector", 297),
     // Attacks: prepared, gathered, launched and followed; sparse games and dense windows.
     ("atk-18", 13000),
     ("atk-22", 12500),

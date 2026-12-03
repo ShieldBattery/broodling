@@ -389,9 +389,12 @@ the nearer by box distance, `F` on ties.
 `ai_pick_nearby_target(U, row)`: the finder over `U`'s region's rectangle grown by
 0x120, `U`'s player's view. As the attacker-less form (`computer-ai.md` 6.6), then `U` can attack
 it and does not ignore it; placed: for a guard, in its home's region, or it and `U` within 0xC0
-of home; for any other, in `U`'s region or within 0x120 of `U` (box). A Wraith adds 1000 for an
-active mobile detector (not built, "a computer Wraith scoring a detector"). Strictly greater
-wins, from −1.
+of home; for any other, in `U`'s region or within 0x120 of `U` (box). A Wraith (0x08) adds 1000
+to the score of an active detector (`unit_is_active_detector`: detector type, complete, not
+disabled, locked down, in stasis, maelstromed or blind; a hallucination counts) that can move
+(status 0x20000), whatever its score was (`scn-ai-wraith-detector`: a guard Wraith attacks a
+Science Vessel scoring 2, not a Dropship scoring 8, at 17). Strictly greater wins, signed, from
+−1.
 
 **The score's divisor** (both forms) is `unit_current_health`, hit points displayed plus whole
 shields, at least 1, and a hallucination is dropped when its current health is below its maximum

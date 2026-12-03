@@ -18,6 +18,7 @@ const CRITTERS: [u16; 6] = [0x59, 0x5a, 0x5d, 0x5e, 0x5f, 0x60];
 const PATROL: u8 = 0x98;
 const INTERCEPTOR: u16 = 0x49;
 const BUNKER: u16 = 0x7d;
+const WRAITH: u16 = 0x08;
 
 fn critter(id: u16) -> bool {
     CRITTERS.contains(&id)
@@ -244,14 +245,11 @@ impl Game {
         if !placed {
             return None;
         }
-        if self.units[u].unit_id.0 == 0x08
-            && units::SPECIAL_ABILITY_FLAGS[self.units[c].unit_id.index()]
-                & special_ability::DETECTOR
-                != 0
-        {
-            self.ai_unbuilt("a computer Wraith scoring a detector");
-        }
-        Some(i64::from(s))
+        // A Wraith hunts an active detector that can move: +1000 after the score.
+        let bonus = self.units[u].unit_id.0 == WRAITH
+            && self.active_detector(c)
+            && self.units[c].status_flags & status::CAN_MOVE != 0;
+        Some(i64::from(if bonus { s.wrapping_add(1000) } else { s }))
     }
 
     /// `unit_position_in_range(unit, d, point)`: the exact position within `d` pixels.

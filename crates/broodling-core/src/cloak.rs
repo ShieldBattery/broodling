@@ -294,7 +294,7 @@ impl Game {
     }
 
     /// `unit_is_active_detector`.
-    fn active_detector(&self, d: Slot) -> bool {
+    pub(crate) fn active_detector(&self, d: Slot) -> bool {
         let u = &self.units[d];
         units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::DETECTOR != 0
             && u.status_flags & status::COMPLETED != 0
