@@ -24,6 +24,8 @@ const SIEGE_MODE: OrderId = OrderId(0x62);
 const UNLOAD: OrderId = OrderId(0x6f);
 const BURROW: OrderId = OrderId(0x74);
 const PLACE_MINE: OrderId = OrderId(0x84);
+const CLOAK: OrderId = OrderId(0x6d);
+const DECLOAK: OrderId = OrderId(0x6e);
 const VULTURE: u16 = 0x02;
 const SIEGE_TANK: u16 = 0x05;
 const DROPSHIP: u16 = 0x0b;
@@ -42,12 +44,16 @@ impl Game {
     /// `ai_try_special_ability_by_unit_type`: true ends the unit's turn.
     pub(super) fn ai_try_special_ability(&mut self, u: Slot) -> bool {
         let r = &self.units[u];
-        // A cloaked unit with nothing near decloaks, then goes on to its type; a hit's reflex
-        // or Nuke Ground cloaks a computer's unit, and the decloak is not built.
-        if r.secondary_order.0 == 0x6d
+        // A cloaked unit with nothing to fear and not in a Nuke order decloaks, then goes on
+        // to its type.
+        if r.secondary_order == CLOAK
             && units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & special_ability::CLOAKABLE != 0
+            && !self.ai_can_target_attack_this(u, Slot::NONE)
+            && self.units[u].previous_attacker.is_none()
+            && self.find_nearest_enemy_attacker(u).is_none()
+            && !(0x7b..=0x81).contains(&self.units[u].order.0)
         {
-            self.ai_unbuilt("a computer unit's cloak");
+            self.set_secondary_order(u, DECLOAK);
         }
         match self.units[u].unit_id.0 {
             VULTURE => self.ai_lay_mine(u),
@@ -83,6 +89,31 @@ impl Game {
             }
             _ => false,
         }
+    }
+
+    /// `find_nearest_enemy_attacker_unit`: the nearest enemy with attack
+    /// capability in the 0x100 box around the unit (`unit-finder.md` 4.4).
+    fn find_nearest_enemy_attacker(&self, u: Slot) -> Option<Slot> {
+        let at = self.unit_pos(u);
+        let r = 0x100;
+        let area = Rect::new(
+            at.x.wrapping_sub(r),
+            at.y.wrapping_sub(r),
+            at.x.wrapping_add(r),
+            at.y.wrapping_add(r),
+        );
+        let origin = Origin {
+            x: at.x,
+            y: at.y,
+            unit: Some(u),
+        };
+        let pos = |x: Slot| {
+            let q = self.unit_pos(x);
+            (q.x, q.y)
+        };
+        self.finder.nearest(origin, area, pos, |c| {
+            c != u && self.units_are_enemies(u, c) && self.has_attack_capability(c)
+        })
     }
 
     /// Immediate Unload for a transport carrying units: true.

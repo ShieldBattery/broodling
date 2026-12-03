@@ -10,9 +10,15 @@ Section 4 is a unit with AI fetching, boarding and leaving a transport.
 ## 1. Special abilities and race tails
 
 `ai_try_special_ability_by_unit_type` (`ai/abilities.rs`), true ending the turn.
-First, a cloakable type (units.dat flag 0x200) in secondary 0x6D with no target to fear
-decloaks (secondary 0x6E) and goes on to its type (reporting "a computer unit's cloak": only the
-AI's casts, not built, cloak one). Then by type:
+First, a cloakable type (units.dat flag 0x200, `unit_is_cloakable`) in secondary 0x6D with
+nothing to fear decloaks: `unit_set_secondary_order_if_changed(unit, 0x6E)`, and the turn goes
+on to its type. Nothing to fear is, in this order: `ai_can_target_attack_this(unit, none)` false
+(its order target, an enemy that can hit it from where it stands, or a loaded enemy Bunker); no
+previous attacker; `find_nearest_enemy_attacker_unit` none, the finder's nearest
+search around the unit over the 0x100 box (`unit-finder.md` 4.4) for another unit that is its
+enemy (`units_are_enemies(unit, c)`) and has attack capability; and its order not one of the Nuke
+orders 0x7B to 0x81. A map's cloaked unit and a hit's reflex (`computer-ai-military.md` 7.2) both
+leave a computer's unit in 0x6D. Then by type:
 
 - **Vulture**, with Spider Mines usable: `find_ai_spider_mine_position`: of the
   player's regions in state 4 or 5 with flag 0x01 or 0x40 (index order), one drawn (`rand(0x2C) %
@@ -107,6 +113,10 @@ takes them.
 - `scn-ai-abilities-p2` (scenario `ai-abilities-p`, a melee Protoss computer): a Carrier and a
   Reaver training one fighter a turn, then fighting a Marine and going back to 0x9C. Matches to
   697.
+- `scn-ai-cloak` (scenario `ai-cloak`, Use Map Settings): two computer Ghosts placed cloaked.
+  The one alone decloaks on its first turn (27: secondary 0x6D to 0x17, status 0x100 gone); the
+  other, beside a human Marine, stays cloaked while it shoots it and decloaks on its first turn
+  after the kill (100). Matches to 297.
 - `aud-3860-f5550`: a Shield Battery's Recharge Shields from 5556, to the game's end (6103).
 - `aud-3943-f10910`: computer Lurkers burrowing by the race tail (10918), to the end (10992).
 - `aud-5097-f11780`: a computer Lurker's Attack Fixed Range moving on by Attack Move (11786), to

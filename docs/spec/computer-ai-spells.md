@@ -250,7 +250,7 @@ caster with AI (5, `spells.md` 1.4), and Nuke Track's retreat (`special-units.md
 
 Not witnessed, without a mark: the Medic's fallback on a maelstromed unit (the same search as
 the parasited one), the Queen's campaign draw for Parasite, the Arbiter's Recall of a
-Carrier, and Nuke Ground's cloak for a Ghost with Personnel Cloaking (whose Computer AI turn,
-cloaked, would then report "a computer unit's cloak").
+Carrier, and Nuke Ground's cloak for a Ghost with Personnel Cloaking (the decloak on a later
+Computer AI turn is `computer-ai-abilities.md` 1's, witnessed).
 
 Every spell is built.

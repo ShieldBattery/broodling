@@ -1,0 +1,16 @@
+# A computer unit's decloak (computer-ai-abilities.md 1): two Use Map Settings computer Ghosts
+# placed cloaked, each a guard. Its Computer AI turn decloaks a cloaked unit with nothing to fear:
+# no order target that can hit it, no previous attacker, no enemy that can attack in the 0x100
+# box around it, and not in a Nuke order. The western Ghost is alone and decloaks at its first
+# turn. The eastern one has a human Marine beside it, which cannot see it: it stays cloaked while
+# it shoots the Marine, and decloaks on its first turn after the kill. Reduced from the generated
+# seeds 1202 and 1223.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 300
+player 0 terran
+player 1 terran computer
+tech 1 0x0a                               # Personnel Cloaking
+unit alone   0x01 1 200 200 energy=100 cloaked
+unit hunter  0x01 1 1000 200 energy=100 cloaked
+unit marine  0x00 0 1000 290

@@ -404,6 +404,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     // computer Nuclear Silo and SCVs boarding, a campaign AI's Bunker upkeep and attack region,
     // the Observer request, a neutral passenger's Pick Up, a computer Ghost's Nuclear Strike, an
     // attack region retargeting (state 9).
+    // the Observer request, a neutral passenger's Pick Up, a computer Ghost's Nuclear Strike,
+    // a computer unit's decloak.
     ("scn-ai-trigger-guard", 398),
     ("scn-ai-detection-scan", 288),
     ("scn-ai-terran-town", 375),
@@ -418,6 +420,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-tank-unsiege", 212),
     ("scn-ai-tank-retarget", 102),
     ("scn-ai-state9", 1098),
+    ("scn-ai-cloak", 297),
     // Attacks: prepared, gathered, launched and followed; sparse games and dense windows.
     ("atk-18", 13000),
     ("atk-22", 12500),
