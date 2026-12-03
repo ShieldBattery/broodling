@@ -477,20 +477,21 @@ impl Game {
         right = right.wrapping_add(dx);
         top = top.wrapping_add(dy);
         bottom = bottom.wrapping_add(dy);
+        // The game's i32 arithmetic wraps; so does this, an extreme rectangle included.
         if left < 0 {
-            right -= left;
+            right = right.wrapping_sub(left);
             left = 0;
         }
         if top < 0 {
-            bottom -= top;
+            bottom = bottom.wrapping_sub(top);
             top = 0;
         }
         if right >= mw {
-            left += mw - right - 1;
+            left = left.wrapping_add(mw.wrapping_sub(right).wrapping_sub(1));
             right = mw - 1;
         }
         if bottom >= mh {
-            top += mh - bottom - 1;
+            top = top.wrapping_add(mh.wrapping_sub(bottom).wrapping_sub(1));
             bottom = mh - 1;
         }
         (l.left, l.top, l.right, l.bottom) = (left as u32, top as u32, right as u32, bottom as u32);
