@@ -102,7 +102,8 @@ computer Nuclear Silo" (the silo's turn and Nuke Train's 0x9C), "a trigger order
 guard", "a worker with guard or building AI as a repair SCV", "a computer transport's failed
 unload" (the redirect), "an AI SCV boarding", "a neutral unit's Pick Up".
 (`computer-ai-military.md`): "an AI requesting detection" (a Queen's Ensnare or a Comsat's
-scan), "a burrowed loaded AI unit's military order".
+scan), "a burrowed loaded AI unit's military order". (`orders.md` 1.2): "an AI unit's order
+insertion past 8 highlighted orders" (`insert_order_before`'s refusal, read).
 
 **Marks that remain**, by replays of the computer corpus they stop first (1815 started; 546 stock
 and 1268 ShieldBattery games exact to the end): only "update_ai_air_focus_for_unit" (`c4342`,

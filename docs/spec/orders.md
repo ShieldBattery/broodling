@@ -59,7 +59,7 @@ count (highlight 231 or 233), so a harvester's queued 0x58 or 0x59 does; 0x96 an
 | Primitive | Address | Effect |
 |---|---|---|
 | `append_order` | | Allocate; on success insert after a given order, or at the tail. An empty pool changes nothing (a status message only). |
-| `insert_order_before` | | Refused for a unit with AI (its AI pointer) whose highlight count is above 8; else allocate and insert before a given order. No pool-low test. |
+| `insert_order_before` | | Refused for a unit with AI (its AI pointer) whose highlight count is above 8 (read, unwitnessed: built, marked "an AI unit's order insertion past 8 highlighted orders"); else allocate and insert before a given order. No pool-low test. |
 | `prepend_order_*` | | `insert_order_before` the head, or `append_order` into an empty queue. Fow unit 0xE4. |
 | `remove_queued_order` | | Unlink one order, adjust the highlight count, free the slot. |
 | `remove_first_queued_order` | | The same for the head. |

@@ -49,7 +49,7 @@ pub(crate) use step::UNDER_WEB;
 
 use crate::arena::Arena;
 use crate::flingy::Target;
-use crate::game::Game;
+use crate::game::{Game, Inexact};
 use crate::geom::Point;
 use crate::list::{Link, List, Slot};
 use crate::ruleset::{LogicFix, QueueLimitExemption};
@@ -198,7 +198,10 @@ impl Game {
         }
         let u = &self.units[unit];
         if u.held.ai != crate::ai::UnitAi::None && u.order_queue_count > 8 {
-            return;
+            // Read from the binary; no capture witnesses it yet.
+            return self.mark_inexact(Inexact::Unsupported(
+                "an AI unit's order insertion past 8 highlighted orders",
+            ));
         }
         let Some(slot) = self.orders.arena.alloc() else {
             return;
