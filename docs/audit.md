@@ -253,14 +253,36 @@ comparison without the terrain. Classes that joined it:
 | `viewer.local visions`; `image.draw function` exact where the dump records the viewer's mask | this batch | The viewer's mask (`sync_local_visions`) was not compared and a cloaked image's draw function was folded into its family everywhere, which hid two wrong rules for the replay viewer's mask (`sprites.md` 8.3). |
 | `sprite.size` | 8692313, rule bbf73b2 | The width and height bytes. The comparison first derived them from the current sprite id and differed on burrowed units; the game writes them once from the id the sprite is created with (`sprites.md` 2 step 5). |
 
+### Where the comparison is relaxed
+
+Every place the oracle compares less than the whole value, or sets a class aside, with why it is
+sound or not. A relaxation hides whatever the engine gets wrong inside it, so each needs a reason
+that the hidden part is not simulation state, or a statement of what goes unchecked.
+
+| Where | What is relaxed | Sound? |
+|---|---|---|
+| `compare/sprites.rs` `cloak_family` | A cloaked image's draw functions 5 to 7 folded into 2 to 4 | Only where the dump does not record the viewer's mask (`sync_local_visions`, absent from older captures) or the engine holds another, which `viewer.local visions` then reports. Where the mask is recorded and equal the draw function is compared exactly. The fold hid two wrong rules before it was narrowed: a defeat's clearing of the viewer's bit (92 corpus replays) and the placement mask of a replay's local player (7 kept captures). |
+| `compare/sprites.rs`, `import/objects.rs` | `sprite.flags & !0x0f` | Sound: selection display bits, zero in every dump (`unsynced.rs`). |
+| `snapshot/read.rs` | `image.flags & !0x1` and the render bits | Sound: redraw and render bits, which differ between two runs of one replay (runA, runB). |
+| `compare/sprites.rs` | A remap image's (draw function 9) parameter not compared | Sound: a heap pointer to a colour table. |
+| `compare/sprites.rs`, `pool.rs` | Images 0x230 to 0x244 left out of image lists; the pool free counts corrected for fog sprites and their images | Sound for the lists (own pools, never read). The fog correction holds below the pool limits, and is why PoolExhausted stays marked (`sprites.md` 8.2, 8.4). |
+| `compare/tiles.rs` | `tile.flags & !0x40000000`; a creep tile's id compared by its group (`& 0x7ff0`) | Sound: creep as the local client draws it, and the subtile from the unsynced C runtime generator (`creep.md` 2.5, 2.6). |
+| `terrain/compare.rs` | Tiles creep spread rewrote at the start: flags, id and megatile not compared, the original id is; the occupied bit not compared | Sound: the creep comparison covers those tiles at every dump, and the unit comparison the placement the occupied bit follows. |
+| `snapshot::Local` fields (`unsynced.rs` `UNSYNCED`) | Decoded, ignored by `==` and `Hash` | Sound by the list's evidence (runA/runB and the binary). |
+| `compare/ai.rs` | AI pool records off every list not compared, except a free script's flag bits 1 and 2 | Sound: stale records no list reaches; reuse rewrites a record. |
+| `held` fields (below) | Compared after an import only, not in `replay_run` | Partly: a write between two enrolled dumps shows; one between sparse corpus dumps does not. |
+| `step_conformance` `EXACT_CLASSES_ALLOWED`, `KNOWN_DIFFERENCES` | Classes and pairs set aside | Both empty. |
+| `step_conformance` `IMPORT_LIMITS` | Two frame-0 pairs (`scn-query-third-search`, `scn-cloaked-scourge-death`) | Sound: the border-query generation and marks no dump holds (`unit-finder.md` 4.6); `replay_run` checks those games whole. |
+| `snapshot/layout/x64.rs` notes | `minimap_draw`, `sprite_flash_timer`, `sprite_position_words`, image map and screen positions and GRP bounds, "equal by design" | Sound: local drawing state, the same set as `Local`. |
+
 What a full dump holds that the comparison leaves out, and why. Each was read in the 13515
 binary (64-bit database) for whether the simulation reads it:
 
 - **Display and local state**, masked or skipped where the decoder says (`snapshot/unsynced.rs`
   lists each with its evidence): sprite flag bits 0x0f, selection and flash state, image flag
-  0x1, draw functions 5 to 7 folded with 2 to 4, remap parameters, images 0x230 to 0x244, fog
-  sprites, megatiles after `init`, tile flag 0x40000000, creep borders, `local_visions`,
-  `game_frame_count`.
+  0x1, draw functions 5 to 7 folded with 2 to 4 where the viewer's mask is not recorded, remap
+  parameters, images 0x230 to 0x244, fog sprites, megatiles after `init`, tile flag 0x40000000,
+  creep borders, `game_frame_count`.
 - **Scratch and list tails**: `unit_query_*`, `air_splash_candidates`, `dcreep_lookup`, the
   `last_*` list tails (implied by the walks), the dynamic pathing scratch, contour edges past the
   count and the edge arrays' capacities.

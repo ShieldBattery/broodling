@@ -152,8 +152,9 @@ pub const UNSYNCED: &[(&str, &str)] = &[
         "path search scratch (heap pointers); differs between runA and runB",
     ),
     (
-        "not decoded: AI pools and lists (player_ai, ai_regions, *_ai_*), Unit.ai beyond presence",
-        "no computer players in the captured games; every AI pointer is null",
+        "AI pool records off every list (snapshot/ai.rs, compare/ai.rs)",
+        "stale records no list reaches; the lists, the player data, the regions and the counters \
+         are decoded and compared where a computer plays",
     ),
 ];
 
