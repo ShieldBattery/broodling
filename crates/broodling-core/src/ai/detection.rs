@@ -36,7 +36,7 @@ impl Game {
     /// when the unit is a loaded Bunker or armed and not a worker, which ends the request;
     /// else the nearest free, unblinded Science Vessel, Observer or empty Overlord returns to
     /// the unit (0xA3) and the nearest Queen that can ensnare casts at the target.
-    pub(super) fn ai_request_detection(&mut self, u: Slot, t: Slot) {
+    pub(crate) fn ai_request_detection(&mut self, u: Slot, t: Slot) {
         let ai = self.unit_ai(u);
         if ai == UnitAi::None {
             return;

@@ -35,11 +35,21 @@ impl Game {
 
     /// `ai_update_attack_target(unit, 0, allow_critters, check)`: the best of the
     /// unit's order target, its AI's target and its previous attacker, else an automatic
-    /// target, is attacked. True when the unit has a target. (Mode 1 comes only from a sieged
-    /// tank's `attack_unit`, not built.) A unit waiting for a transport (0x60) always checks
-    /// the path to each candidate (`check`, which only Pick Up passes), and with no previous
-    /// attacker and Attack Unit queued first it takes nothing.
+    /// target, is attacked. True when the unit has a target. A unit waiting for a transport
+    /// (0x60) always checks the path to each candidate (`check`, which only Pick Up passes), and
+    /// with no previous attacker and Attack Unit queued first it takes nothing.
     pub(crate) fn ai_update_attack_target(&mut self, u: Slot, critters: bool) -> bool {
+        self.ai_update_attack_target_mode(u, false, critters)
+    }
+
+    /// The same with its second argument, `mode`, passed on to `attack_unit`: 1 only from a
+    /// sieged tank's `attack_unit` (`ai_sieged_tank_out_of_range`).
+    pub(crate) fn ai_update_attack_target_mode(
+        &mut self,
+        u: Slot,
+        mode: bool,
+        critters: bool,
+    ) -> bool {
         if self.unit_ai(u) == UnitAi::None || !self.has_attack_capability(u) {
             return false;
         }
@@ -132,7 +142,7 @@ impl Game {
         if self.units[u].status_flags & status::IN_BUNKER != 0 {
             self.units[u].order_target.unit = best;
         } else {
-            self.attack_unit(u, best, true);
+            self.attack_unit_mode(u, best, true, mode);
         }
         if matches!(self.units[u].unit_id.0, 0x48 | 0x51..=0x53)
             && !self.target_in_current_weapon_range(u, best)

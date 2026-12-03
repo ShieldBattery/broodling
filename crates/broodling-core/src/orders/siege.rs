@@ -17,6 +17,8 @@ const NOTHING_WAIT: OrderId = OrderId(0x18);
 const WATCH_TARGET: OrderId = OrderId(0x64);
 const NOTHING: OrderId = OrderId(0x17);
 const SIEGE_MODE: OrderId = OrderId(0x62);
+const TANK_MODE: OrderId = OrderId(0x63);
+const TANK: u16 = 0x05;
 const TANK_TURRET: u16 = 0x06;
 const SIEGED_TANK: u16 = 0x1e;
 const SIEGE_TURRET: usize = 0x1f;
@@ -247,6 +249,70 @@ impl Game {
         let o = OrderId(units::ATTACK_UNIT[usize::from(SIEGED_TANK)]);
         self.prepare_issue_order(tank, o, at, NO_FOW, false);
         true
+    }
+
+    /// `attack_unit`'s tail for a sieged tank with AI, not already unsieging,
+    /// whose new target is out of its current weapon range. With no enemy around it that it
+    /// could attack where it stands, Tank Mode with the tank-mode attack order queued on the
+    /// target; else, by `mode` (`attack_unit`'s fourth argument), `ai_update_attack_target` in
+    /// mode 1 or the detection request.
+    pub(crate) fn ai_sieged_tank_out_of_range(&mut self, tank: Slot, t: Slot, mode: bool) {
+        if self.unit_ai(tank) == crate::ai::UnitAi::None
+            || self.units[tank].unit_id.0 != SIEGED_TANK
+            || self.units[tank].order == TANK_MODE
+            || self.target_in_current_weapon_range(tank, t)
+        {
+            return;
+        }
+        if !self.attackable_enemy_in_weapon_range_near(tank) {
+            self.issue_immediate_order_without_target(tank, TANK_MODE);
+            let at = Target {
+                pos: self.unit_pos(t),
+                unit: t,
+            };
+            let o = OrderId(units::ATTACK_UNIT[usize::from(TANK)]);
+            self.prepare_issue_order(tank, o, at, NO_FOW, false);
+        } else if !mode {
+            self.ai_update_attack_target_mode(tank, true, true);
+        } else {
+            // Built without a witness: reached only when the mode-1 retarget above chose a new
+            // target that is out of range too.
+            self.mark_inexact(crate::game::Inexact::Unsupported(
+                "a computer Siege Tank's detection request",
+            ));
+            self.ai_request_detection(tank, t);
+        }
+    }
+
+    /// `unit_has_nearby_attackable_enemy_in_weapon_range`: a unit of the border
+    /// query within ±0x200 of the tank that is another unit, an enemy, not invisible to it,
+    /// attackable and in its current weapon range.
+    fn attackable_enemy_in_weapon_range_near(&mut self, tank: Slot) -> bool {
+        let pos = self.unit_pos(tank);
+        let rect = Rect::new(
+            pos.x.wrapping_sub(0x200),
+            pos.y.wrapping_sub(0x200),
+            pos.x.wrapping_add(0x200),
+            pos.y.wrapping_add(0x200),
+        );
+        let mut found = self.query.take();
+        self.finder.border_query(rect, &mut found);
+        let owner = self.units[tank].player;
+        let mut hit = false;
+        for &c in found.iter() {
+            if c != tank
+                && self.units_are_enemies(tank, c)
+                && !self.invisible_to(c, owner)
+                && self.can_attack_unit(tank, c, true)
+                && self.target_in_current_weapon_range(tank, c)
+            {
+                hit = true;
+                break;
+            }
+        }
+        found.clear();
+        self.query.give(found);
+        hit
     }
 
     /// 0x64 Watch Target (`order_watch_target`), gated: the sieged tank keeps its

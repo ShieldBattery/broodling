@@ -53,8 +53,14 @@ impl Game {
         }
     }
 
-    /// `attack_unit(unit, target, auto)`.
+    /// `attack_unit(unit, target, auto, 0)`.
     pub(crate) fn attack_unit(&mut self, unit: Slot, target: Slot, auto: bool) {
+        self.attack_unit_mode(unit, target, auto, false);
+    }
+
+    /// `attack_unit(unit, target, auto, mode)`: `mode` is 1 only from `ai_update_attack_target`
+    /// in mode 1, and is read only by the tail for a sieged tank.
+    pub(crate) fn attack_unit_mode(&mut self, unit: Slot, target: Slot, auto: bool, mode: bool) {
         // An Interceptor with a Carrier is attacked through its Carrier.
         let parent = self.units[target].hangar_parent;
         let target = if self.units[target].unit_id.0 == 0x49 && parent.is_some() {
@@ -78,16 +84,7 @@ impl Game {
                 self.flag_auto_attack(sub);
             }
         }
-        // The tail for a sieged tank with AI whose target is out of range.
-        if self.units[unit].unit_id.0 == 0x1e
-            && self.unit_ai(unit) != crate::ai::UnitAi::None
-            && self.units[unit].order.0 != 0x63
-            && !self.target_in_current_weapon_range(unit, target)
-        {
-            self.mark_inexact(crate::game::Inexact::Unsupported(
-                "a computer Siege Tank's mode",
-            ));
-        }
+        self.ai_sieged_tank_out_of_range(unit, target, mode);
     }
 
     /// Turret Guard (0x04), every frame: the turret faces where its parent faces
