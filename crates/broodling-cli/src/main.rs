@@ -8,7 +8,7 @@
 //! - `broodling soak <dir>`: every replay under `dir` loaded, started and played to its end with
 //!   no oracle, in parallel, each guarded; prints counts by outcome, the reasons runs leave the
 //!   contract ranked, every distinct panic and the throughput, naming replays only by their
-//!   position in the sorted listing. Build with `--profile soak` to also catch overflows.
+//!   stable index (`manifest.rs`). Build with `--profile soak` to also catch overflows.
 //! - `broodling corpus <dir>`: every replay under `dir` by its soak index, whether the soak starts
 //!   it, its playback mode, format, build and frames, for the audit runner (`corpus.rs`).
 //! - `broodling digests <dir> [--threads <n>]`: every replay under `dir` by its soak index, played

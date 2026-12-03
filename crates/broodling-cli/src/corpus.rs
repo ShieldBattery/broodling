@@ -1,5 +1,5 @@
 //! The corpus listing the audit runner (`tools/audit.ps1`) works from: every replay of a folder
-//! by its soak index (its position in the sorted listing, `soak::replays_under`), whether the
+//! by its stable index (`soak::replays_under`, `manifest.rs`), whether the
 //! soak starts it (`soak::open`), how the loader plays it, its file format, its build and its
 //! frame count. Nothing is played. A malformed replay, which the soak refuses, is loaded anyway
 //! as the game plays it, and listed as `malformed` when it starts.
@@ -11,7 +11,7 @@
 //! control is a game type with teams, under ShieldBattery playback). The path is the only private field; the runner
 //! keeps the listing beside its captures, out of the repository.
 
-use crate::soak::{open, replays_under};
+use crate::soak::{index_of, open, replays_under};
 use std::fmt::Write as _;
 use std::path::Path;
 use std::sync::Mutex;
@@ -31,7 +31,8 @@ pub fn list(dir: &Path, workers: usize) -> String {
                         break;
                     };
                     let line = format!(
-                        "{i}\t{}\t{}\t{}",
+                        "{}\t{}\t{}\t{}",
+                        index_of(r),
                         describe(&r.path),
                         r.path.display(),
                         map_columns(&r.path)

@@ -3,7 +3,7 @@
 //! digests part are listed with the first sampled frame that differs and the exact frame they
 //! part at (found by playing that sample's window again, digesting every frame). Those are the
 //! replays to capture in both modes, so `mode_diff` can witness the fix. Replays are named by
-//! their position in the sorted listing.
+//! their stable index (`manifest.rs`).
 
 use crate::soak::replays_under;
 use crate::{ReplayFile, Session};
@@ -85,7 +85,7 @@ pub fn fixes(dir: &Path, workers: usize) -> String {
             s.spawn(|| {
                 while let Some((i, r)) = {
                     let i = next.fetch_add(1, Ordering::Relaxed);
-                    replays.get(i).map(|r| (i, r))
+                    replays.get(i).map(|r| (crate::soak::index_of(r), r))
                 } {
                     match play(r) {
                         Outcome::Skipped => {}

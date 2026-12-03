@@ -2,14 +2,14 @@
 //! replay the soak starts (and each malformed one, as the game plays it) is played to its end,
 //! and `Game::digest` is printed every [`EVERY`] frames and at the last frame.
 //!
-//! One line per replay, in index order (the soak's sorted listing), tab-separated: the index,
+//! One line per replay, by stable index (`manifest.rs`), tab-separated: the index,
 //! then `refused:<stage>`, or `human` or `computer` (whether a slot is a computer player) and
 //! `frame=digest` entries. A run that leaves the exact contract ends
 //! with `frame!inexact <first frame>: <reason>` at the sample after it, and prints nothing more;
 //! a panic ends it with `frame!panic`. No file or player name is printed. Two listings differ
 //! first at the window ending at the first differing entry.
 
-use crate::soak::{open, reason, replays_under};
+use crate::soak::{index_of, open, reason, replays_under};
 use std::fmt::Write as _;
 use std::path::Path;
 use std::sync::Mutex;
@@ -31,7 +31,7 @@ pub fn digests(dir: &Path, workers: usize) -> String {
                     let Some(r) = replays.get(i) else {
                         break;
                     };
-                    let line = format!("{i}\t{}", play(&r.path));
+                    let line = format!("{}\t{}", index_of(r), play(&r.path));
                     if let Ok(mut l) = lines[i].lock() {
                         *l = line;
                     }

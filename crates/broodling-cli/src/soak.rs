@@ -1,8 +1,8 @@
 //! The corpus soak: every replay in a folder loaded, started and played to its end with no
 //! oracle, in parallel, each guarded so that a panic stops only its own replay.
 //!
-//! The report names no replay or player: a replay is referred to by its position in the sorted
-//! listing of the folder, so the output can be shared even when the folder is private.
+//! The report names no replay or player: a replay is referred to by its stable index
+//! (`manifest.rs`), so the output can be shared even when the folder is private.
 
 use crate::names;
 use crate::{ReplayFile, Session};
@@ -44,7 +44,7 @@ pub enum Outcome {
 /// One replay's result.
 #[derive(Clone, Debug)]
 pub struct Played {
-    /// Position in the sorted listing.
+    /// The replay's stable index (`manifest.rs`).
     pub index: usize,
     pub frames: u64,
     pub outcome: Outcome,
@@ -81,7 +81,8 @@ pub fn reason(r: Inexact) -> String {
     }
 }
 
-/// Every `.rep` under `dir`, sorted by path.
+/// Every `.rep` under `dir`, by its stable index (`manifest.rs`): the index it was first seen
+/// with, its position in the sorted listing for a folder seen for the first time.
 pub fn replays_under(dir: &Path) -> Vec<ReplayFile> {
     fn walk(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
         let Ok(entries) = std::fs::read_dir(dir) else {
@@ -99,14 +100,18 @@ pub fn replays_under(dir: &Path) -> Vec<ReplayFile> {
     let mut paths = Vec::new();
     walk(dir, &mut paths);
     paths.sort();
-    paths
+    crate::manifest::index(dir, paths)
         .into_iter()
-        .enumerate()
         .map(|(i, path)| ReplayFile {
             name: format!("#{i}"),
             path,
         })
         .collect()
+}
+
+/// A replay's stable index (`#<index>`, [`replays_under`]).
+pub fn index_of(r: &ReplayFile) -> usize {
+    r.name.trim_start_matches('#').parse().unwrap_or(usize::MAX)
 }
 
 /// A replay loaded and started as the soak plays it.

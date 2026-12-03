@@ -17,7 +17,7 @@
 #
 # -Workers is also held to the number in assets\capture-limit, as capture.ps1 holds its games.
 #
-# A replay is named by its soak index (`broodling corpus`, the soak's sorted listing), never by
+# A replay is named by its stable index (`broodling corpus`, `manifest.rs`), never by
 # its file. Each is captured with `init,early,objects` at frames 500 to 30000 every 500, every
 # 1000 after that, and the last frame (the replay's frame count less one), in its loader-default
 # playback mode (`-SbPlayback` for a replay with `Sbat`). The exit frame is the frame count plus
