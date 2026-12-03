@@ -1,0 +1,30 @@
+# help_iftrouble (computer-ai-scripts.md 5.4) through the campaign script ZB1F, which holds it
+# first, for a Use Map Settings Terran computer. At the first trigger run VluA over `area` puts
+# the computer's region there in state 5, the computer allies with players 0 and 2, and player 0
+# allies with it; player 2 does not. At 2 seconds ZB1F: player 0, allied both ways, has the
+# region in state 0, so it goes to state 4; player 2's stays in state 0.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 120
+player 0 terran
+player 1 terran computer
+player 2 terran
+unit marine1 0x00 1 200 200
+unit marine2 0x00 1 240 200
+unit scv0    0x07 0 1100 60
+unit scv2    0x07 2 1100 300
+location area 760 160 840 240
+trigger 1
+if 22                                     # Always
+do 16 location=area param=0x41756c56      # Run AI Script at Location: VluA
+do 57 player=0 unit=1                     # Set Alliance Status: allied to player 0
+do 57 player=2 unit=1                     # and to player 2
+end
+trigger 0
+if 22                                     # Always
+do 57 player=1 unit=1                     # Set Alliance Status: allied to player 1
+end
+trigger 1
+if 12 amount=2 cmp=0                      # Elapsed Time: at least 2 seconds
+do 15 param=0x4631425a                    # Run AI Script: ZB1F
+end

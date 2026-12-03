@@ -537,8 +537,6 @@ impl Game {
             0x6d => {
                 let x = cur.u16()?;
                 let y = cur.u16()?;
-                // Built, without a witness: only TB2A holds it, beside opcodes not built.
-                self.ai_unbuilt("nuke_pos");
                 let at = crate::geom::Point {
                     x: x as i16,
                     y: y as i16,

@@ -1,0 +1,29 @@
+# allies_watch (computer-ai-scripts.md 5.4) through the campaign script ZB6A for a Use Map
+# Settings Zerg computer, started over `base` at the first trigger run. Each slot's start
+# location makes a resource area, in slot order, occupied for the two playing slots: area 6 is
+# slot 5's, free. Four frames on ZB6A multiruns into `allies_watch 6`: area 6 is reserved and a
+# script for it starts at its centre (its area in the script's flags); the next frame that script
+# starts a town there and asks for a Hatchery.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 200
+player 0 terran
+player 1 zerg computer
+unit start0  0xd6 0 100 64                # Start Locations, one per slot
+unit start1  0xd6 1 400 64
+unit start2  0xd6 2 1000 64
+unit start3  0xd6 3 1100 300
+unit start4  0xd6 4 800 300
+unit start5  0xd6 5 1000 200
+unit start6  0xd6 6 100 300
+unit start7  0xd6 7 300 300
+unit hatch   0x83 1 600 200               # Hatchery
+unit drone1  0x29 1 520 300
+unit drone2  0x29 1 560 300
+unit ovie    0x2a 1 640 120
+unit scv0    0x07 0 1150 40
+location base 500 100 700 300
+trigger 1
+if 22                                     # Always
+do 16 location=base param=0x4136425a      # Run AI Script at Location: ZB6A
+end

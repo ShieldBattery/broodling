@@ -437,6 +437,13 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-util-nuke", 778),
     ("scn-ai-util-recall", 298),
     ("scn-ai-util-web", 198),
+    // Opcodes only the campaign scripts hold, each through the stock script reaching it first:
+    // TB2A's nukes and seed, TSUP's money, ZB1F's help, ZB3A's resource test, ZB6A's watch.
+    ("scn-ai-camp-nuke", 1543),
+    ("scn-ai-camp-money", 118),
+    ("scn-ai-camp-help", 118),
+    ("scn-ai-camp-enemyres", 298),
+    ("scn-ai-camp-watch", 198),
     // Attacks: prepared, gathered, launched and followed; sparse games and dense windows.
     ("atk-18", 13000),
     ("atk-22", 12500),

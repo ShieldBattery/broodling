@@ -1,0 +1,24 @@
+# The campaign script TB2A (Terran Brood War mission 2's nukes, computer-ai-scripts.md 5.4) for
+# a Use Map Settings Terran computer, started by Run AI Script at the first trigger run. At once:
+# set_randomseed 123456789 (the game's seed word, not the generator), nuke_rate 8, fake_nuke
+# (the last launch one second ahead) and create_nuke three times: a missile into each of the two
+# silos, which have none, and nothing for the third; then three multiruns. About 1490 frames
+# later the first of them runs create_nuke (both silos full: nothing), create_unit (a Ghost at
+# 1974, 3779, cloaked at once as the player has Personnel Cloaking) and nuke_pos 800, 3588: the
+# new Ghost takes Nuke Paint on that point with the first silo's missile. 41 frames on it does
+# the same with a second Ghost, the second silo's missile and 955, 3862.
+map ladder/(4)Proving Grounds.scm         # 128 x 128; TB2A's points are past 64 by 64
+seed 0x5eed
+end 1545
+player 0 zerg
+player 1 terran computer
+tech 1 0x0a                               # Personnel Cloaking
+unit center1 0x6a 1 448 176 link=silo1    # Command Centers, each with its Nuclear Silo
+unit silo1   0x6c 1 544 192
+unit center2 0x6a 1 1376 720 link=silo2
+unit silo2   0x6c 1 1472 736
+unit drone   0x29 0 3680 3280
+trigger 1
+if 22                                     # Always
+do 15 param=0x41324254                    # Run AI Script: TB2A
+end

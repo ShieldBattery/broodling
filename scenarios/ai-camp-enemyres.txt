@@ -1,0 +1,24 @@
+# enemyresources_jump (computer-ai-scripts.md 5.4) through the campaign script ZB3A for a Use Map
+# Settings Terran computer, started over `base` at the first trigger run. Four frames on, after
+# its town and lists, it reaches `enemyresources_jump 2000 0`: the first active unit it is an
+# enemy of is player 0's SCV, and player 0 has no minerals, so it waits 50 frames and tests
+# again. At 4 seconds player 0 is given 2000 minerals; the next test jumps to the attack:
+# attack_add 4 Wraiths, attack_prepare, wait 500.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 300
+player 0 terran
+player 1 terran computer
+unit center  0x6a 1 192 100               # Command Center
+unit scv1    0x07 1 120 260
+unit scv2    0x07 1 160 260
+unit scv0    0x07 0 1100 60
+location base 60 20 360 300
+trigger 1
+if 22                                     # Always
+do 16 location=base param=0x4133425a      # Run AI Script at Location: ZB3A
+end
+trigger 0
+if 12 amount=4 cmp=0                      # Elapsed Time: at least 4 seconds
+do 26 player=0 param=2000 unit=0 mod=7    # Set Resources: 2000 minerals
+end

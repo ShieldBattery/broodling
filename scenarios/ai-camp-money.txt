@@ -1,0 +1,20 @@
+# give_money (computer-ai-scripts.md 5.4) through the campaign script TSUP for a Use Map Settings
+# Terran computer, started over `base` at the first trigger run, which also sets its minerals to
+# 100 and its gas to 600. TSUP starts its town and four frames on multiruns into give_money:
+# minerals below 500 gain 2000, gas at 600 does not. The town then spends.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 120
+player 0 terran
+player 1 terran computer
+unit center  0x6a 1 192 100               # Command Center
+unit scv1    0x07 1 120 260
+unit scv2    0x07 1 160 260
+unit scv0    0x07 0 1100 60
+location base 60 20 360 300
+trigger 1
+if 22                                     # Always
+do 26 player=1 param=100 unit=0 mod=7     # Set Resources: 100 minerals
+do 26 player=1 param=600 unit=1 mod=7     # and 600 gas
+do 16 location=base param=0x50555354      # Run AI Script at Location: TSUP
+end
