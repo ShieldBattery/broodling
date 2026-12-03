@@ -546,6 +546,61 @@ impl Game {
                 self.ai_script_nuke(s, Some(at));
                 Flow::Next
             }
+            0x2d => {
+                // nuke_rate: the minutes between a Ghost's own nukes.
+                let v = cur.u8()?;
+                self.ai_mut().players[p].nuke_rate_minutes = v;
+                Flow::Next
+            }
+            0x66 => {
+                // fake_nuke: `start_ai_nuke_cooldown`, a launch one second ahead.
+                let now = self.triggers.elapsed_seconds;
+                self.ai_mut().players[p].previous_nuke_timer = now.wrapping_add(1);
+                Flow::Next
+            }
+            0x69 => {
+                // set_randomseed: the game's seed word, not the generator.
+                self.game_seed = cur.u32()?;
+                Flow::Next
+            }
+            0x52 => {
+                self.ai_give_money(p);
+                Flow::Next
+            }
+            0x5e => {
+                let ore = cur.u16()?;
+                let gas = cur.u16()?;
+                let t = cur.u16()?;
+                if self.ai_enemy_has_resources(p, ore, gas) {
+                    cur.pos = u32::from(t);
+                }
+                Flow::Next
+            }
+            0x6b => {
+                self.ai_create_nuke(rec.player as u8);
+                Flow::Next
+            }
+            0x6c => {
+                let u = unit(cur)?;
+                let x = cur.u16()?;
+                let y = cur.u16()?;
+                self.ai_create_unit(rec.player as u8, u, x, y);
+                Flow::Next
+            }
+            0x6e => {
+                self.ai_help_iftrouble(rec.player as u8);
+                Flow::Next
+            }
+            0x6f => {
+                // allies_watch: a script at t for resource area b, once the area is reserved.
+                let area = cur.u8()?;
+                let t = cur.u16()?;
+                if self.ai_reserve_resource_area(area) {
+                    let bw = rec.flags & sflag::BWSCRIPT != 0;
+                    self.spawn_ai_script_for_area(rec.player, bw, area, t);
+                }
+                Flow::Next
+            }
             0x67 | 0x68 => {
                 // disruption_web, recall_location.
                 self.ai_script_cast(s, op == 0x68);

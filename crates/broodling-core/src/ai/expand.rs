@@ -304,7 +304,7 @@ impl Game {
     /// `spawn_ai_script_for_resource_area(s, a, t)`: a script at `t` for the
     /// area's centre, carrying the area in its flags; the area's region is activated and its
     /// chokes marked.
-    fn spawn_ai_script_for_area(&mut self, player: u32, bw: bool, area: u8, t: u16) {
+    pub(super) fn spawn_ai_script_for_area(&mut self, player: u32, bw: bool, area: u8, t: u16) {
         let c = self.area_centre(area);
         let (x, y) = (i32::from(c.x), i32::from(c.y));
         let Some(n) = self.scripts.pool.alloc_front(&mut self.scripts.head) else {

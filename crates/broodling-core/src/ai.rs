@@ -10,6 +10,7 @@ mod army;
 mod assault;
 mod attack;
 mod bunkers;
+mod campaign;
 mod chokes;
 mod defence;
 mod detection;
