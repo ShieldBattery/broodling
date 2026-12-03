@@ -135,16 +135,23 @@ impl Game {
 
     /// The reflexes of a hit: cloak if the tech allows, a Lurker burrows.
     fn ai_hit_reflexes(&mut self, v: Slot) {
-        let p = self.units[v].player;
-        if self.units[v].status_flags & status::REQUIRES_DETECTOR == 0 {
-            let tech = self.cloaking_tech_of(v);
-            if tech != 0x2c && self.check_tech_use_requirements(tech, p, v) {
-                self.start_cloaking(v);
-            }
-        }
+        self.ai_try_cloak(v);
         let u = &self.units[v];
         if u.unit_id.0 == LURKER && u.status_flags & status::BURROWED == 0 && u.order != BURROWING {
             self.issue_immediate_order_without_target(v, BURROWING);
+        }
+    }
+
+    /// A unit not cloaked whose cloaking tech its player may use starts cloaking: a hit's
+    /// reflex, and `ai_try_cloak_for_nuclear_strike` from Nuke Ground.
+    pub(crate) fn ai_try_cloak(&mut self, v: Slot) {
+        if self.units[v].status_flags & status::REQUIRES_DETECTOR != 0 {
+            return;
+        }
+        let tech = self.cloaking_tech_of(v);
+        let p = self.units[v].player;
+        if tech != 0x2c && self.check_tech_use_requirements(tech, p, v) {
+            self.start_cloaking(v);
         }
     }
 

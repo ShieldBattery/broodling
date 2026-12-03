@@ -507,8 +507,11 @@ target that dies is cleared, and the scarab detonates when it reaches its last m
 - **0x7E**: target unit → issue immediate 0x7F on it; else issue immediate 0x80 at the point.
 - **0x7F**: target none → stop, begin next. Else order target position = target's position, then
   0x80's body.
-- **0x80**: facing target = order target position. Not **exact** within `sight × 32` of it
-  (`get_sight_range(unit, 0)`): `unit_update_move_target_position_if_ready`, return. Else stop;
+- **0x80**: facing target = order target position. A unit with AI within three times
+  `sight × 32` of it: `ai_try_cloak_for_nuclear_strike` (not cloaked, a cloaking
+  tech other than 0x2C that `check_tech_use_requirements` allows → `start_cloaking`; the cloak
+  itself not staged). Not **exact** within `sight × 32` of it (`get_sight_range(unit, 0)`):
+  `unit_update_move_target_position_if_ready`, return. Else stop;
   unless facing within ±1 of `dir` (`(u32)(facing − dir + 1) <= 2`) or the facing target is the
   position, return. Silo = the first of the player's units (player list order) that is 0x6C with a
   ready nuke (`find_player_nuclear_silo_with_nuke`). None: begin next. Else: missile
@@ -521,8 +524,9 @@ target that dies is cleared, and the scarab detonates when it reaches its last m
   the ghost's player, kept at ghost +0x128, elevation ghost + 1, visibility point updated; state 6.
   State 6: when related is none or its order state is 5: queue the return-to-idle order if the
   queue is empty, begin next clearing 0x1000, button set = the unit id, animation 0x0C
-  (WalkingToIdle) inline, the dot's Death animation and +0x128 cleared. The ghost's death does
-  the same to the dot (`death.md` 1.5).
+  (WalkingToIdle) inline, the dot's Death animation and +0x128 cleared, then
+  `ai_try_retreat_to_nearest_town_region` (a ghost with AI outside a town region moves to the
+  nearest one; `scn-ai-nuke` 534). The ghost's death does the same to the dot (`death.md` 1.5).
 - **0x7D** (missile): with order state below 5 and no related unit (the ghost link was cleared):
   `kill_unit`. State 0: a sound; move to `(x, 14)` (14 = 0x0E's top extent); order timer 90;
   state 1. State 1: timer ≤ 45 or reached → local launch messages, state 2. State 2: timer 0 or

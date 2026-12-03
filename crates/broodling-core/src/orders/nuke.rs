@@ -92,14 +92,19 @@ impl Game {
         self.order_nuke_ground(ghost);
     }
 
-    /// 0x80 Nuke Ground (`order_nuke_ground`): face the target; out of sight range
-    /// (`sight × 32`, from the exact position) move toward it when ready; within it stop, and
-    /// once facing within one step of it launch from the player's first ready silo.
+    /// 0x80 Nuke Ground (`order_nuke_ground`): face the target; a unit with AI
+    /// within three times sight range tries to cloak; out of sight range (`sight × 32`, from
+    /// the exact position) move toward it when ready; within it stop, and once facing within
+    /// one step of it launch from the player's first ready silo.
     pub(super) fn order_nuke_ground(&mut self, ghost: Slot) {
         let p = self.units[ghost].order_target.pos;
         self.set_facing_target(ghost, p);
         let range = i32::from(self.get_sight_range(ghost, false)) << 5;
-        if !position_in_range(self.units[ghost].flingy.exact_position, p, range) {
+        let at = self.units[ghost].flingy.exact_position;
+        if self.unit_ai(ghost) != crate::ai::UnitAi::None && position_in_range(at, p, range * 3) {
+            self.ai_try_cloak(ghost);
+        }
+        if !position_in_range(at, p, range) {
             if self.units[ghost].move_target_update_timer == 0 {
                 self.update_move_target_position(ghost, p);
             }
@@ -169,7 +174,8 @@ impl Game {
     /// 0x81 Nuke Track (`order_nuke_track`), every frame and before the disabled
     /// test. State 0 drops the target dot (the Ghost's player, one above the Ghost); state 6
     /// waits for the missile to be gone or falling (its state 5), then returns the Ghost to
-    /// idle and the dot to its Death animation.
+    /// idle and the dot to its Death animation, and a Ghost with AI outside a town region
+    /// retreats to the nearest (`ai_try_retreat_to_nearest_town_region`).
     pub(super) fn order_nuke_track(&mut self, ghost: Slot) {
         match self.units[ghost].order_state {
             0 => {
@@ -201,6 +207,7 @@ impl Game {
                 self.set_buttons(ghost, id);
                 self.unit_set_animation(ghost, Animation::WalkingToIdle, true);
                 self.end_nuke_dot(ghost);
+                self.ai_try_retreat_to_nearest_town_region(ghost);
             }
             _ => {}
         }

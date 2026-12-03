@@ -40,7 +40,7 @@ impl Game {
     /// `ai_try_retreat_to_nearest_town_region(unit)`: a unit outside a town
     /// region (state 4 or 5 holding a worker or building of its player) goes to the nearest
     /// one's centre, its military record moving there.
-    pub(super) fn ai_try_retreat_to_nearest_town_region(&mut self, u: Slot) -> bool {
+    pub(crate) fn ai_try_retreat_to_nearest_town_region(&mut self, u: Slot) -> bool {
         let ai = self.unit_ai(u);
         if ai == UnitAi::None {
             return false;

@@ -42,8 +42,8 @@ impl Game {
     /// `ai_try_special_ability_by_unit_type`: true ends the unit's turn.
     pub(super) fn ai_try_special_ability(&mut self, u: Slot) -> bool {
         let r = &self.units[u];
-        // A cloaked unit with nothing near decloaks, then goes on to its type; only a cast
-        // cloaks a computer's unit, and casts are not built.
+        // A cloaked unit with nothing near decloaks, then goes on to its type; a hit's reflex
+        // or Nuke Ground cloaks a computer's unit, and the decloak is not built.
         if r.secondary_order.0 == 0x6d
             && units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & special_ability::CLOAKABLE != 0
         {
