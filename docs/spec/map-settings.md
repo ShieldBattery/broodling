@@ -232,8 +232,12 @@ gated, which Set Doodad State issues to any unit. On a disabled unit (0x400 or a
 
 A game is refused at start, with its reason, when:
 
-- **An EUD map**: a Deaths condition (0x0F) or Set Deaths action (0x2D) whose player is 12,
-  27 or more, or whose unit is 0xE9 or more. Such a trigger reads or writes
+- **An EUD map**: a Deaths condition (0x0F) whose comparison is below 12, or Set Deaths action
+  (0x2D) whose modifier is below 12, whose player is 12, 27 or more, or whose unit is 0xE9 or
+  more. Every slot of a record is tested, disabled ones
+  and those past a type 0 too. With a comparison or modifier of 12 or more the trigger is a
+  normal map's: the condition is false and the action writes nothing (witnessed:
+  `scn-trig-eud-cmp12`). Such a trigger reads or writes
   memory outside the death table, so its effect is the game's memory layout, not its rules.
   Lifting it needs a model of the 32-bit layout the EUD emulation in SC:R maps those addresses
   onto, one mapped address at a time.
@@ -312,6 +316,7 @@ always, never and the briefing (false). Command and the most and least condition
 whole map's unit counts into the cache unless it holds them; Command counts every unit for at
 most and completed units otherwise; the most and least conditions compare the current player's
 completed count, kills, score or resources with every active player's.
+
 
 The location conditions (Bring, Command the Most at, Command the Least at; location 0 is false)
 fill the cache with one location's counts instead, unless it holds them

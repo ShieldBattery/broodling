@@ -1,0 +1,21 @@
+# A map the EUD classification (map-settings.md 5) leaves alone: a Deaths
+# condition of player 27 whose comparison is 12, and a Set Deaths of player 27 whose modifier
+# is 12, beside a normal Victory. The game plays it as any map: the Deaths condition is false
+# (switch 5 stays clear), the Set Deaths writes nothing, and player 0 wins at the first run.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 40
+player 0 terran
+unit marine 0x00 0 600 240
+trigger 0
+if 15 player=27 unit=0 amount=0 cmp=12   # Deaths, comparison 12
+do 13 param=5 mod=4                       # Set Switch 5
+end
+trigger 0
+if 22                                     # Always
+do 45 player=27 unit=0 param=5 mod=12     # Set Deaths, modifier 12
+end
+trigger 0
+if 22                                     # Always
+do 1                                      # Victory
+end

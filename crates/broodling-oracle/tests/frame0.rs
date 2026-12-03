@@ -364,6 +364,7 @@ const ENROLLED: &[&str] = &[
     "scn-offmap-building",
     "scn-doodad-state",
     "scn-resource-amount",
+    "scn-trig-eud-cmp12",
     "scn-cancel-nuke",
     "scn-restoration",
     "scn-creep-pool",

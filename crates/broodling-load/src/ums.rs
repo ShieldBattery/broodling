@@ -215,16 +215,18 @@ fn resolve(
     }
 }
 
-/// The EUD classification of one record: a Deaths condition or Set Deaths
-/// action whose player is 27 or more, or 12, or whose unit is 0xE9 or more.
+/// The EUD classification of one record: a Deaths
+/// condition whose comparison is below 12, or a Set Deaths action whose modifier is below 12,
+/// whose player is 27 or more, or 12, or whose unit is 0xE9 or more. Every slot is tested, a
+/// disabled one or one past a type 0 included.
 fn is_eud(t: &TriggerBody) -> bool {
     let out_of_range = |player: u32, unit: u16| player >= 0x1b || player == 12 || unit >= 0xe9;
     t.conditions
         .iter()
-        .any(|c| c.condition == 0x0f && out_of_range(c.player, c.unit_id))
+        .any(|c| c.condition == 0x0f && c.comparison < 12 && out_of_range(c.player, c.unit_id))
         || t.actions
             .iter()
-            .any(|a| a.action == 0x2d && out_of_range(a.player, a.unit_id))
+            .any(|a| a.action == 0x2d && a.modifier < 12 && out_of_range(a.player, a.unit_id))
 }
 
 /// Reads a Use Map Settings map's own sections.
@@ -414,4 +416,36 @@ pub fn read_ums(
         trigger_frame_ms: broodling_core::triggers::frame_ms(6),
     };
     Ok((Box::new(ums), overrides))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_eud;
+    use broodling_core::triggers::program::{RECORD_SIZE, TriggerBody};
+
+    /// A record with condition 0 a Deaths and action 0 a Set Deaths, each of player 27.
+    fn record(comparison: u8, modifier: u8, deaths: bool, set_deaths: bool) -> TriggerBody {
+        let mut r = [0u8; RECORD_SIZE];
+        if deaths {
+            r[4] = 27;
+            r[14] = comparison;
+            r[15] = 0x0f;
+        }
+        if set_deaths {
+            r[320 + 16] = 27;
+            r[320 + 26] = 0x2d;
+            r[320 + 27] = modifier;
+        }
+        TriggerBody::decode(&r)
+    }
+
+    #[test]
+    fn only_a_comparison_or_modifier_below_12_makes_a_map_eud() {
+        assert!(is_eud(&record(11, 0, true, false)));
+        assert!(!is_eud(&record(12, 0, true, false)));
+        assert!(!is_eud(&record(0xff, 0, true, false)));
+        assert!(is_eud(&record(0, 11, false, true)));
+        assert!(!is_eud(&record(0, 12, false, true)));
+        assert!(is_eud(&record(12, 7, true, true)));
+    }
 }
