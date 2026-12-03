@@ -380,6 +380,12 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("aud-4342-f39545", 40500),
     // An attack prepared by air (f44322), launched, carried on and ended (f47968).
     ("aud-4342-f44310", 49000),
+    // Spawn Broodlings refusing a robotic unit: a computer Queen's search (f49610).
+    ("aud-4342-f49000", 50000),
+    ("aud-4342-f49600", 49650),
+    ("aud-4342-f49605", 49612),
+    // Up to the next difference: a needed ground strength off by 16 at f51100.
+    ("aud-4342-f51000", 51050),
     ("aud-5105-f209", 470),
     ("scn-ai-script-area", 118),
     ("scn-ai-detection", 290),

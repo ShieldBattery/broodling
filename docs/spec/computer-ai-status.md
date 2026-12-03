@@ -92,7 +92,9 @@ The table is updated with each landing.
   drawing units with AI, both passes (`c4342`, `aud-4342-f39290` f39298), and a Scout under four
   acid spores (`aud-4342-f39545` f39550).
 - An attack prepared by air (`computer-ai-attacks.md` 2): an all-flyer force staged, launched
-  and ended (`c4342`, `aud-4342-f44310` f44322 to f47968).
+  and ended (`c4342`, `aud-4342-f44310` f44322 to f47968). Found after it, a computer Queen's
+  Spawn Broodlings passing over a Probe: weapon flag 0x20 tests units.dat robotic 0x4000
+  (`weapons.md`; `aud-4342-f49605` f49610, `aud-4342-f49000`).
 
 **Built without a dedicated witness**: the Observer request (no corpus game reaches it while
 exact); the Comsat's turn (a spell cast with no case for it: nothing).
@@ -112,10 +114,11 @@ insertion past 8 highlighted orders" (`insert_order_before`'s refusal, read).
 
 **Marks that remain**, by replays of the computer corpus they stop first (1815 started; 546 stock
 and 1268 ShieldBattery games exact to the end): none. The one that did, "an AI attack prepared by
-air", is witnessed; past it `c4342` matches to f49000 and first differs, unmarked, by f50000.
-Reached at all, each only in `c4342` past that difference: "a computer Arbiter's assist" (the
-first, at 53205), "a computer transport's failed unload" and the non-stock "a worker with other
-AI removed"; no spell, bunker or order insertion mark is reached.
+air", is witnessed; past it `c4342` matches to f51050 and first differs, unmarked, at f51100:
+player 2's region 48 needs 16 less ground strength in the engine (`aud-4342-f51000`); it next
+leaves the contract at 58122 (the non-stock "a worker with other AI removed"). Reached at all
+before, each only in `c4342` past an earlier difference: "a computer Arbiter's assist" and "a
+computer transport's failed unload"; no spell, bunker or order insertion mark is reached.
 
 ## 2. Not built
 
