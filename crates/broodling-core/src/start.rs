@@ -177,6 +177,12 @@ impl Game {
             g.shared_control.main_players = sc.main_players;
             g.shared_control.starting_races = sc.starting_races;
         }
+        if setup.map.tiles_unwritten {
+            // The engine cannot know the game's tiles past the sections (`map-init.md` 3.4).
+            g.mark_inexact(crate::game::Inexact::Unsupported(
+                "a map whose tile sections do not cover it",
+            ));
+        }
         if g.play.shared_control() {
             match setup.shared_control {
                 // ShieldBattery's team init recomputes the supply maxima (B5).

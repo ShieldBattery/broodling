@@ -350,8 +350,10 @@ tile arrays, flags with fog bits set, tileset data and creep arrays.
 
 - **Size.** More than 0x20000 bytes fails the load. Otherwise the raw bytes are copied into the
   tile-id array, with no truncation to `width * height`.
-- **A short section** leaves the rest of the array as an earlier `MTXM`'s data, or, with none, with
-  no defined result. An odd size overwrites only the low byte of the last tile.
+- **A short section** leaves the rest of the array as it was: an earlier `MTXM`'s data where
+  one reached that far. An odd size overwrites only the low byte of the last tile. When no
+  section reaches `width * height` tiles, the engine cannot know the tiles past them, and it marks
+  the run inexact at the start.
 - **Then** section 2.3 runs, and the **pathing state is built**: `build_map_pathing_state`,
 then `build_pathing_state`. That is the minitile grid, the tile
   region seeds and the regions. It happens inside this handler, so before any doodad or unit

@@ -110,6 +110,9 @@ pub struct MapSetup {
     /// The `OWNR` bytes of slots 0 to 7 (the last section of at least 8 bytes), from which a
     /// replay's playback picks its local player ([`GameSetup::replay_local_player`]).
     pub owners: Option<[u8; 8]>,
+    /// No `MTXM` section reaches `width * height` tiles, so the engine cannot know the game's
+    /// tiles past them (`docs/spec/map-init.md` 3.4); `tiles` holds zero there.
+    pub tiles_unwritten: bool,
 }
 
 impl<'a> From<&'a MapSetup> for MapTiles<'a> {

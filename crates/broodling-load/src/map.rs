@@ -115,16 +115,19 @@ pub fn read_map(raw: &[u8]) -> Result<MapSetup, LoadError> {
 
     // Pass 2, in the melee table's order: MTXM, THG2, UNIT.
     require(&chk, raw, b"MTXM")?;
-    // The game's tile array keeps old contents under a short section. Here the first section has
-    // nothing before it, and the tiles there read as zero.
+    // The game's tile array keeps old contents under a short section. Past every section the
+    // engine cannot know the tiles: they read here as zero, flagged so that the start marks the run.
     let mut mtxm = vec![0u8; MTXM_MAX_BYTES];
+    let mut written = 0;
     for data in sections(&chk, raw, b"MTXM") {
         if data.len() > MTXM_MAX_BYTES {
             return Err(bad_size("MTXM", data.len(), "above 0x20000 bytes"));
         }
         mtxm[..data.len()].copy_from_slice(data);
+        written = written.max(data.len());
     }
     let tile_count = usize::from(width) * usize::from(height);
+    let tiles_unwritten = written < tile_count * 2;
     let tiles = mtxm
         .as_chunks::<2>()
         .0
@@ -169,6 +172,7 @@ pub fn read_map(raw: &[u8]) -> Result<MapSetup, LoadError> {
         units,
         unit_section_lengths,
         owners,
+        tiles_unwritten,
     })
 }
 
@@ -268,6 +272,13 @@ mod tests {
         sections.push((b"MTXM", vec![9, 0]));
         let map = read_map(&chk(&sections)).unwrap();
         assert_eq!(map.tiles, [9, 2]);
+        assert!(!map.tiles_unwritten);
+        // No section reaches the second tile: what the game holds there is unknown.
+        let short = read_map(&chk(&base([2, 1], vec![1, 0, 2]))).unwrap();
+        assert_eq!(
+            (short.tiles.as_slice(), short.tiles_unwritten),
+            (&[1, 2][..], true)
+        );
     }
 
     #[test]
