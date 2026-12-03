@@ -20,15 +20,17 @@ pub enum PlaybackMode {
 
 impl PlaybackMode {
     /// The setup a replay's loader made (which plays a ShieldBattery replay as ShieldBattery
-    /// does), as this mode plays it.
+    /// does), as this mode plays it, on the 32-bit client every capture runs.
     pub fn apply(
         self,
         setup: broodling_core::setup::GameSetup,
     ) -> broodling_core::setup::GameSetup {
-        match self {
+        let mut setup = match self {
             Self::Stock => setup.into_stock_playback(),
             Self::ShieldBattery => setup,
-        }
+        };
+        setup.client = broodling_core::ruleset::ClientBuild::Bits32;
+        setup
     }
 
     /// The mode recorded in a capture folder.

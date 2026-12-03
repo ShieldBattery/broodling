@@ -155,9 +155,13 @@ For the player the cursor serves (`computer-ai.md` 4.5), a computer with flag 0x
 list order, each worker in order 0x19, 0x1A, 0x1E, 0x1F or 0x46 (on its way to build) for which
 `check_unit_resources_and_supply(player, current queue slot's type, supply, 1)` passes has that
 type's minerals and gas taken off the budget. **Nothing queued** (a Probe still in 0x1F
-after its warp): **360 gas** and no minerals, taken once the player holds 360 gas
-(`aud-22-f18440`, f18443) *(witnessed; cause not stated here)*; the supply half of the test is
-assumed to pass.
+after its warp): the answer depends on the client build (`ruleset.rs` `ClientBuild`). The 32-bit
+client takes **360 gas** and no minerals, once the player holds 360 gas (`aud-22-f18440`, f18443)
+*(witnessed; cause not stated here)*; the supply half of the test is assumed to pass. The 64-bit
+client, and ShieldBattery's `NoneUnitCostMatches64Bit` (logic version 4) on either, take nothing
+*(witnessed on the 64-bit client: `x64/aud-22-f18440`, f18443, the AI's head fields; the oracle
+does not decode 64-bit dumps yet, so it is not enrolled)*. The engine plays the 64-bit answer;
+the oracle selects the 32-bit one for its captures.
 
 **Deposits add to the budget.** `deposit_worker_resource_cargo` calls
 `add_ai_available_resources`: every deposit adds its amount to the depositor's

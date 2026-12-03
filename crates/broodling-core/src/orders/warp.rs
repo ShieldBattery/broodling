@@ -84,7 +84,7 @@ impl Game {
     fn probe_places(&mut self, probe: Slot, ty: UnitId) {
         let player = self.units[probe].player;
         let target = self.units[probe].order_target.pos;
-        if ty.0 >= NO_UNIT || !self.can_afford(player, ty) {
+        if !self.can_afford_queued(player, ty) {
             return self.begin_next_queued_or_idle_order(probe);
         }
         let [pw, ph] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);

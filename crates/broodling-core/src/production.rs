@@ -4,6 +4,7 @@
 use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::id as order;
+use crate::ruleset::{ClientBuild, LogicFix};
 use crate::unit::status;
 use broodling_rules::generated::{self, units};
 use broodling_rules::iscript::Animation;
@@ -86,6 +87,20 @@ impl Game {
         self.players.minerals[p] >= u32::from(self.unit_minerals(i))
             && self.players.gas[p] >= u32::from(self.unit_gas(i))
             && (!check_supply || self.check_unit_supply(player, id))
+    }
+
+    /// The same check for the None unit id (nothing queued): the gas it costs when it passes.
+    /// The 64-bit client, and ShieldBattery's `NoneUnitCostMatches64Bit` on either client,
+    /// answer free, needing no supply. The 32-bit client answers 360 gas, passing once the
+    /// player holds that much (`aud-22-f18440`); its supply half is assumed to pass.
+    pub(crate) fn none_unit_cost(&self, player: u8) -> Option<u32> {
+        const GAS_32_BIT: u32 = 360;
+        if self.ruleset.client == ClientBuild::Bits64
+            || self.logic_fix(LogicFix::NoneUnitCostMatches64Bit)
+        {
+            return Some(0);
+        }
+        (self.players.gas[usize::from(player)] >= GAS_32_BIT).then_some(GAS_32_BIT)
     }
 
     /// `prepare_build_unit(unit, type)`: reserve the first empty queue slot from
@@ -509,5 +524,18 @@ mod tests {
         g.cancel_queued_unit(cc, 1);
         assert_eq!(g.players.minerals[0], 50);
         assert_eq!(g.units[cc].build_queue, [NO_UNIT, NO_UNIT, NO_UNIT, 7, 0]);
+    }
+
+    #[test]
+    fn none_unit_cost_follows_the_client_unless_the_fix_applies() {
+        let mut g = crate::testkit::game();
+        g.players.gas[0] = 359;
+        assert_eq!(g.none_unit_cost(0), Some(0), "64-bit");
+        g.ruleset.client = ClientBuild::Bits32;
+        assert_eq!(g.none_unit_cost(0), None);
+        g.players.gas[0] = 360;
+        assert_eq!(g.none_unit_cost(0), Some(360));
+        g.play.logic.version = 4;
+        assert_eq!(g.none_unit_cost(0), Some(0), "ShieldBattery's fix");
     }
 }

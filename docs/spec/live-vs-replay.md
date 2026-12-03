@@ -154,8 +154,7 @@ section.
   `prepare_issue_order`), the gas worker's unwalkable exit (3), the None unit's cost (4), the
   harvest collision restore (5) and the stalled-walk restart (6). Playback uses the replay's
   version and mask; a live ShieldBattery game uses the current one. The engine builds each from
-  ShieldBattery's source (`ruleset.rs` `LogicFix`), except the None unit's cost, which only the
-  AI asks. **Two are witnessed, both in computer games**: `broodling fixes <dir>` plays every
+  ShieldBattery's source (`ruleset.rs` `LogicFix`). **Two are witnessed, both in computer games**: `broodling fixes <dir>` plays every
   replay with a logic version twice, with and without its fixes; over the owner's 2253 human
   replays (versions 1 to 4 and 6) no state digest parts, and computer games, which did not start
   then, went unmeasured. The order queue limits act in a computer game at version 3: corpus

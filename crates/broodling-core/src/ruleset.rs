@@ -10,7 +10,7 @@
 //! ([`LogicFix`]) are another such variation, chosen by the game's logic version.
 
 use crate::game::Game;
-use crate::setup::LogicVersion;
+use crate::setup::{GameSetup, LogicVersion};
 
 /// Where the commands being simulated come from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,11 +76,22 @@ pub enum CurrentUnitRequirement {
     Current,
 }
 
+/// The StarCraft: Remastered client build whose answers the game gives where the two builds
+/// differ. The 64-bit client is the default; only the oracle selects the 32-bit one, the build
+/// its captures run.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ClientBuild {
+    #[default]
+    Bits64,
+    Bits32,
+}
+
 /// The variant of each version-dependent rule in effect for one game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ruleset {
     pub queue_limit_exemption: QueueLimitExemption,
     pub current_unit_requirement: CurrentUnitRequirement,
+    pub client: ClientBuild,
 }
 
 impl Ruleset {
@@ -88,7 +99,17 @@ impl Ruleset {
     pub const CURRENT: Self = Self {
         queue_limit_exemption: QueueLimitExemption::DieAndHarvesterCollisionReset,
         current_unit_requirement: CurrentUnitRequirement::Current,
+        client: ClientBuild::Bits64,
     };
+
+    /// The rules for a game started from `setup`: [`Self::resolve`] on its source, for its
+    /// client build.
+    pub const fn of(setup: &GameSetup) -> Self {
+        Self {
+            client: setup.client,
+            ..Self::resolve(setup.source)
+        }
+    }
 
     /// Decides the rules for a game from where its commands come from.
     ///
@@ -122,6 +143,7 @@ impl Ruleset {
         Self {
             queue_limit_exemption,
             current_unit_requirement,
+            client: ClientBuild::Bits64,
         }
     }
 }
@@ -138,8 +160,8 @@ pub enum LogicFix {
     OrderQueueLimits,
     /// A worker that entered a gas building on unwalkable terrain can still get out.
     GasWorkerUnwalkableExit,
-    /// The cost check answers for the None unit id as the 64-bit build does. Only the AI asks,
-    /// and games with computer players are not started, so nothing applies it yet.
+    /// The cost check answers for the None unit id as the 64-bit build does, whichever client
+    /// runs the game (`Game::none_unit_cost`).
     NoneUnitCostMatches64Bit,
     /// A worker gets its collision back before a non-harvest order queued behind a harvest
     /// order.

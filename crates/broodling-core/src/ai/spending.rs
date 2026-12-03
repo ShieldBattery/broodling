@@ -14,8 +14,6 @@ use broodling_rules::{OrderId, UnitId};
 /// The supply unit of each race.
 const SUPPLY: [u16; 3] = [0x2a, 0x6d, 0x9c];
 const PYLON: u16 = 0x9c;
-/// The gas an AI worker's build order with nothing queued counts as committed.
-const EMPTY_SLOT_GAS: u32 = 360;
 
 impl Game {
     /// The rest of `ai_spend_money` for a started computer `p`.
@@ -64,11 +62,9 @@ impl Game {
                             .wrapping_add(u32::from(self.unit_minerals(id.index())));
                         owed.1 = owed.1.wrapping_add(u32::from(self.unit_gas(id.index())));
                     }
-                } else if self.players.gas[p] >= EMPTY_SLOT_GAS {
-                    // Nothing queued (a Probe still in 0x1F after its warp): 360 gas, once the
-                    // player holds that much (`aud-22-f18440`). Its supply test is assumed to
-                    // pass.
-                    owed.1 = owed.1.wrapping_add(EMPTY_SLOT_GAS);
+                } else if let Some(gas) = self.none_unit_cost(p as u8) {
+                    // Nothing queued (a Probe still in 0x1F after its warp).
+                    owed.1 = owed.1.wrapping_add(gas);
                 }
             }
         }

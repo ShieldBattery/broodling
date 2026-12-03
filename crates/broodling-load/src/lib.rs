@@ -13,7 +13,7 @@ use std::io::Cursor;
 
 use broodling_core::command::FrameCommands;
 use broodling_core::limits::PoolLimits;
-use broodling_core::ruleset::{GameSource, ReplayVersion};
+use broodling_core::ruleset::{ClientBuild, GameSource, ReplayVersion};
 use broodling_core::setup::{
     Dispatch, GameSetup, GameTemplate, LogicVersion, PLAYER_SLOTS, PlayerSetup, SharedControl,
 };
@@ -314,6 +314,7 @@ pub fn game_setup_from_replay_with(
             logic: shieldbattery.map(|s| s.logic).unwrap_or_default(),
             rules_overrides,
             ums,
+            client: ClientBuild::Bits64,
         },
         frames,
         replay,

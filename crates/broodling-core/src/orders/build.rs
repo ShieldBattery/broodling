@@ -63,8 +63,7 @@ impl Game {
         let player = u.player;
         let ty = UnitId(u.build_queue[usize::from(u.current_build_slot)]);
         if !position_in_range(u.flingy.exact_position, target, 128)
-            || ty.0 >= NO_UNIT
-            || !self.can_afford(player, ty)
+            || !self.can_afford_queued(player, ty)
         {
             return self.begin_next_queued_or_idle_order(scv);
         }

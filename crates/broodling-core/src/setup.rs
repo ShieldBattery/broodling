@@ -10,7 +10,7 @@ pub mod ums;
 
 use crate::limits::PoolLimits;
 use crate::rules_overrides::RulesOverrides;
-use crate::ruleset::GameSource;
+use crate::ruleset::{ClientBuild, GameSource};
 use crate::terrain::MapTiles;
 
 /// Number of player records in a game: slots 0 to 7 play, 8 to 11 are neutral or unused.
@@ -296,6 +296,9 @@ pub struct GameSetup {
     /// The map's own settings, for a game that uses them (`game_uses_map_settings`:
     /// victory condition, starting units and tournament mode all 0); `None` for melee.
     pub ums: Option<Box<ums::UmsSetup>>,
+    /// The client build whose answers the game gives where the builds differ: the 64-bit one,
+    /// unless the oracle compares the game with its captures of the 32-bit client.
+    pub client: ClientBuild,
 }
 
 impl GameSetup {

@@ -35,6 +35,7 @@ fn setup(n: usize) -> GameSetup {
         logic: LogicVersion::default(),
         rules_overrides: None,
         ums: None,
+        client: crate::ruleset::ClientBuild::Bits64,
     }
 }
 

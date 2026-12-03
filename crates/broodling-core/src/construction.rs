@@ -409,6 +409,21 @@ impl Game {
         self.check_unit_resources_and_supply(player, ty, true)
     }
 
+    /// [`Self::can_afford`] for the queued type of an SCV or Probe at its site, which may be
+    /// the None id. With nothing queued a failing check sends the builder to its next order, as
+    /// here; a passing one is not built, and the run is marked inexact.
+    pub(crate) fn can_afford_queued(&mut self, player: u8, ty: UnitId) -> bool {
+        if ty.0 < crate::production::NO_UNIT {
+            return self.can_afford(player, ty);
+        }
+        if self.none_unit_cost(player).is_some() {
+            self.mark_inexact(crate::game::Inexact::NonStock(
+                "an SCV or Probe at its site with nothing queued",
+            ));
+        }
+        false
+    }
+
     /// `spend_cached_resources`: the type's minerals and gas.
     pub(crate) fn spend_unit_cost(&mut self, player: u8, ty: UnitId) {
         let p = usize::from(player);

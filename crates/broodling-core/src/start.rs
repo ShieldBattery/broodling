@@ -146,7 +146,7 @@ impl Game {
             seed: setup.seed,
             brood_war: true,
         });
-        g.ruleset = Ruleset::resolve(setup.source);
+        g.ruleset = Ruleset::of(setup);
         g.alliances_allowed = template.alliances_allowed();
         g.searcher = Some(Box::new(crate::path::Searcher::new(&terrain)));
         g.world = World::new(Arc::new(terrain));

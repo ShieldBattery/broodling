@@ -463,6 +463,7 @@ mod tests {
             logic: crate::setup::LogicVersion::default(),
             rules_overrides: None,
             ums: None,
+            client: crate::ruleset::ClientBuild::Bits64,
             map: MapSetup {
                 width: 64,
                 height: 64,

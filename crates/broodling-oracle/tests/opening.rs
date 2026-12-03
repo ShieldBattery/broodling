@@ -11,6 +11,7 @@
 use broodling_core::Game;
 use broodling_core::frame::ReplayCursor;
 use broodling_oracle::Dump;
+use broodling_oracle::captures::PlaybackMode;
 use broodling_oracle::compare::{Comparison, DumpTiles, compare, draws_between, paths};
 use broodling_oracle::snapshot::Snapshot;
 use std::path::{Path, PathBuf};
@@ -95,7 +96,7 @@ fn run(name: &str, dir: &Path, replay: &Path) -> Vec<String> {
             .expect("replay loads");
     let batches = loaded.commands().expect("commands decode");
     // Every capture these read is of stock playback.
-    let setup = loaded.setup.into_stock_playback();
+    let setup = PlaybackMode::Stock.apply(loaded.setup);
     let mut game = Game::start(&setup).expect("game starts");
     game.run_early_steps();
     let tracing = std::env::var_os("BROODLING_TRACE").is_some();

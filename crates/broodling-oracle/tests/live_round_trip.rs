@@ -87,7 +87,7 @@ fn run(replay: &PathBuf, caps: &[&Capture], log: &mut String) -> Vec<String> {
     let mut loaded = broodling_load::game_setup_from_replay(&bytes).expect("replay loads");
     let raw = loaded.raw_commands().expect("commands read");
     let end = loaded.frames;
-    let mut setup = loaded.setup;
+    let mut setup = PlaybackMode::ShieldBattery.apply(loaded.setup);
     setup.source = GameSource::Live;
     let (steps, broken) = match replay_turns(&raw) {
         Ok(r) => r,
