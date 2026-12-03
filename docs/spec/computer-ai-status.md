@@ -104,13 +104,11 @@ unload" (the redirect), "an AI SCV boarding", "a neutral unit's Pick Up".
 (`computer-ai-military.md`): "an AI requesting detection" (a Queen's Ensnare or a Comsat's
 scan), "a burrowed loaded AI unit's military order".
 
-**Marks that remain**, by replays of the computer corpus they stop first (1815 started; 542 stock
-and 1268 ShieldBattery games exact to the end): "an AI unit fetching a transport" 3 (`c22`,
-`c277`, `c4692`: an Overlord with Ventral Sacs, or a Shuttle, answering a ground unit's
-unreachable move), "an AI requesting detection" and "an AI script ordering units" (`c5105`, an
-area opcode) 1 each. Of the attacks' own marks only "an AI attack prepared by air" is reached at
-all (one replay, after another mark); of the abilities' only "a computer Arbiter's assist" (one
-replay, after another mark); no spell or bunker mark is reached.
+**Marks that remain**, by replays of the computer corpus they stop first (1815 started; 546 stock
+and 1268 ShieldBattery games exact to the end): only "update_ai_air_focus_for_unit" (`c4342`,
+39298). Reached at all, each in one replay and after another mark: "a computer Arbiter's
+assist", "an AI attack prepared by air", "a computer transport's failed unload" and the non-stock
+"a worker with other AI removed"; no spell or bunker mark is reached.
 
 ## 2. Not built
 
