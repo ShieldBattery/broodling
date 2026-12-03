@@ -183,9 +183,9 @@ computer player) and a fixed-seed random sample of 400 other human-only replays.
 451 match to their end, two computer games stop at a mark before any difference (#4151, #4152),
 and one is the malformed #3686, matching as the game plays it; every one has its terrain equal.
 Against the comparison of 8692313 the kept captures had 46 new differences, all `sprite.size`;
-with the rule of bbf73b2 they match again (one stops at its mark as before). The human-only
-matches recorded before these classes joined and deleted on a match were not captured again
-beyond this sample.
+with the rule of bbf73b2 they match again (one stops at its mark as before). Every human-only
+replay was later captured again under the whole comparison ("Human players only, re-audited
+whole" below).
 
 **Terrain.** Before 8613f5e the audit did not compare the map's terrain beyond tile flags and ids:
 the state comparison holds no region table, split table or contours, so a wrong region table was
@@ -196,6 +196,18 @@ a difference at frame 0. The corpus holds 178 distinct region tables (by `broodl
 digest); all 178 now match the game, 82 through the kept audit captures and 96 through an `init`
 capture of the shortest replay of each. Only one table changed with 5cc45e5's region seed fix,
 #2603's, a computer game: the old table differs from the game and the new one matches.
+
+## Human players only, re-audited whole
+
+Every human-only replay of the corpus, 3277 by the digest listing's kind, the six malformed ones
+among them, captured afresh into a new root and compared with engine da5cbbb under the whole
+comparison of that commit (every class in the table below, the terrain check included): 23.7
+million frames (23,740,482), each replay captured once, at 16x, with no retry. 3271 match the
+real game at every dump to their last frame, and the six malformed replays match to their end as
+the game plays them: #3681 through frame 3885, #3682 through 3929, #3683 through 3368, #3684
+through 3652, #3685 through 2810 and #3686 through 3054, each its last frame. None diverges,
+stops at a mark or fails to capture. Only the six malformed captures are kept
+(`assets/oracle/corpus-reaudit`); every match's capture was deleted.
 
 ## What the comparison covers
 
