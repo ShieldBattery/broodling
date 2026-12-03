@@ -1,10 +1,13 @@
 //! Generated scenarios (`docs/scenarios.md` 4): from a seed, a scenario of three stations far
-//! enough apart to play independently, each a random draw of both players' units (every race,
-//! spellcasters with energy, buildings, burrowed, cloaked and hallucinated units, carriers of
-//! a hangar, damaged units) and a short script of well-formed commands either player's client
-//! could send, including ones its interface would not offer for that unit. The real game plays
-//! it, a sparse capture is compared with the engine, and a station that differs while the engine
-//! believes itself exact is a finding (`tools/scenario-pilot.ps1`).
+//! enough apart to play independently. Each is a random draw of both players' units (every race,
+//! spellcasters with energy, buildings with their add-ons, burrowed, cloaked and hallucinated
+//! units, carriers of a hangar, damaged units), placed by the map or, in a share of stations,
+//! made by a Create Unit with Properties trigger at its first run; an opening of loads into
+//! transports, morphs, worker builds and a building's training; and a script of well-formed
+//! commands either player's client could send, onto units of either player and including what
+//! its interface would not offer for that unit. The real game plays it, a sparse capture is
+//! compared with the engine, and a station that differs while the engine believes itself exact is
+//! a finding (`tools/scenario-pilot.ps1`).
 //!
 //! The command vocabulary (`TARGETED_ORDERS`, `SIMPLE_COMMANDS`, and the type lists) is shared
 //! with the `play_orders` fuzz target, which builds the same commands straight from its bytes.
@@ -112,8 +115,18 @@ pub const UNITS: [&[(u16, Kind)]; 3] = [
     ],
 ];
 
-/// Buildings a station may hold, by race: one that trains, one that fights or holds units.
-pub const BUILDINGS: [&[u16]; 3] = [&[0x83, 0x83], &[0x6a, 0x6f, 0x71, 0x7d], &[0x9a, 0xa0]];
+/// Buildings a station may hold, by race, each with the add-on placed linked to it (0 for none)
+/// and the unit it trains in the opening (0xe4 for none).
+pub const BUILDINGS: [&[(u16, u16, u16)]; 3] = [
+    &[(0x83, 0, 0xe4)],
+    &[
+        (0x6a, 0x6b, 0x07),
+        (0x71, 0x78, 0x05),
+        (0x6f, 0, 0x00),
+        (0x7d, 0, 0xe4),
+    ],
+    &[(0x9a, 0, 0x40), (0xa0, 0, 0x41)],
+];
 
 /// Orders a targeted order carries: the common ones and every spell. Any other order id is
 /// drawn now and then too.
@@ -154,11 +167,13 @@ pub const PRODUCED: &[u16] = &[
 ];
 
 const RACES: [&str; 3] = ["zerg", "terran", "protoss"];
-const STATIONS: [i32; 3] = [180, 600, 1020];
+const STATIONS: [i32; 3] = [230, 630, 1030];
 const Y: i32 = 200;
 
 struct Placed {
     name: String,
+    id: u16,
+    kind: Option<Kind>,
 }
 
 /// The scenario text for `seed`.
@@ -181,21 +196,44 @@ pub fn scenario(seed: u64) -> String {
             let _ = writeln!(out, "tech {p} {t:#04x}");
         }
     }
-    out.push_str("trigger all\nif 22\ndo 26 player=13 param=2000 unit=2 mod=7\nend\n");
+    let mut triggers =
+        String::from("trigger all\nif 22\ndo 26 player=13 param=2000 unit=2 mod=7\n");
     let mut script: Vec<(u32, String)> = Vec::new();
+    let mut props = 0u8;
     for (s, &cx) in STATIONS.iter().enumerate() {
+        // A station of its own made by triggers, after the frame loop has started.
+        let by_trigger = r.chance(25);
         let mut units: [Vec<Placed>; 2] = [Vec::new(), Vec::new()];
         for p in 0..2 {
-            place_station(&mut r, &mut out, &mut units[p], s, p, cx, races[p]);
+            let side = Side {
+                s,
+                p,
+                cx,
+                race: races[p],
+                by_trigger,
+            };
+            place_station(
+                &mut r,
+                &mut out,
+                &mut triggers,
+                &mut props,
+                &mut units[p],
+                &side,
+            );
         }
-        for _ in 0..4 + r.below(5) {
+        if !by_trigger {
+            opening(&mut r, &units, &mut script);
+        }
+        for _ in 0..6 + r.below(9) {
             let p = r.below(2) as usize;
-            let f = 8 + r.below(END - 60);
+            let f = 30 + r.below(END - 80);
             if let Some(lines) = command(&mut r, &units, p, cx, f) {
                 script.extend(lines);
             }
         }
     }
+    triggers.push_str("end\n");
+    out.push_str(&triggers);
     script.sort_by_key(|c| c.0);
     for (_, line) in script {
         out.push_str(&line);
@@ -204,54 +242,183 @@ pub fn scenario(seed: u64) -> String {
     out
 }
 
-fn place_station(
-    r: &mut Rng,
-    out: &mut String,
-    units: &mut Vec<Placed>,
+/// Where a station side is and how its units are made.
+struct Side {
     s: usize,
     p: usize,
     cx: i32,
     race: usize,
+    by_trigger: bool,
+}
+
+fn place_station(
+    r: &mut Rng,
+    out: &mut String,
+    triggers: &mut String,
+    props: &mut u8,
+    units: &mut Vec<Placed>,
+    side: &Side,
 ) {
-    let side = if p == 0 { -1 } else { 1 };
-    // Four ground slots a side, two columns by two rows, far enough apart to fit.
-    let slots = [(50, 150), (110, 150), (50, 250), (110, 250)];
-    let n = 1 + r.below(3) as usize;
+    let dir = if side.p == 0 { -1 } else { 1 };
+    // Six ground slots a side, three columns by two rows, far enough apart to fit.
+    let slots = [
+        (45, 140),
+        (100, 140),
+        (155, 140),
+        (45, 240),
+        (100, 240),
+        (155, 240),
+    ];
+    let n = 2 + r.below(4) as usize;
     for (k, &(dx, y)) in slots.iter().take(n).enumerate() {
         // A unit of the player's own race most of the time, of any race now and then.
         let race = if r.chance(80) {
-            race
+            side.race
         } else {
             r.below(3) as usize
         };
         let &(id, kind) = r.pick(UNITS[race]);
-        let name = format!("s{s}p{p}u{k}");
-        let mut line = format!("unit {name} {id:#04x} {p} {} {y}", cx + side * dx);
+        let name = format!("s{}p{}u{k}", side.s, side.p);
+        let mut words = String::new();
         if kind == Kind::Caster || r.chance(10) {
-            let _ = write!(line, " energy={}", 50 + r.below(151));
+            let _ = write!(words, " energy={}", 50 + r.below(151));
         }
-        if r.chance(20) {
-            let _ = write!(line, " hp={}", 20 + r.below(80));
+        if r.chance(25) {
+            let _ = write!(words, " hp={}", 10 + r.below(90));
+        }
+        if r.chance(15) {
+            let _ = write!(words, " shields={}", r.below(100));
         }
         if kind == Kind::Hangar {
-            let _ = write!(line, " hangar={}", 1 + r.below(8));
+            let _ = write!(words, " hangar={}", 1 + r.below(8));
         }
-        if kind == Kind::Burrower && r.chance(20) {
-            line.push_str(" burrowed");
-        } else if matches!(id, 0x01 | 0x08) && r.chance(20) {
-            line.push_str(" cloaked");
-        } else if r.chance(8) {
-            line.push_str(" hallucinated");
+        if kind == Kind::Burrower && r.chance(25) {
+            words.push_str(" burrowed");
+        } else if matches!(id, 0x01 | 0x08) && r.chance(25) {
+            words.push_str(" cloaked");
+        } else if r.chance(12) {
+            words.push_str(" hallucinated");
         }
-        out.push_str(&line);
-        out.push('\n');
-        units.push(Placed { name });
+        let (x, y) = (side.cx + dir * dx, y);
+        if side.by_trigger && *props < 64 {
+            // Create Unit with Properties at a location on the slot, at the first trigger run.
+            *props += 1;
+            let _ = writeln!(out, "props {}{words}", props);
+            let loc = format!("{name}l");
+            let _ = writeln!(
+                out,
+                "location {loc} {} {} {} {}",
+                x - 16,
+                y - 16,
+                x + 16,
+                y + 16
+            );
+            let _ = writeln!(
+                triggers,
+                "do 11 location={loc} player={} unit={id:#04x} param={} mod=1",
+                side.p, props
+            );
+        } else {
+            let _ = writeln!(out, "unit {name} {id:#04x} {} {x} {y}{words}", side.p);
+            // Only a placed unit has a name a command can use: the trigger's are made later.
+            units.push(Placed {
+                name,
+                id,
+                kind: Some(kind),
+            });
+        }
     }
-    if r.chance(35) {
-        let &id = r.pick(BUILDINGS[race]);
-        let name = format!("s{s}p{p}b");
-        let _ = writeln!(out, "unit {name} {id:#04x} {p} {} 330", cx + side * 100);
-        units.push(Placed { name });
+    if side.by_trigger || !r.chance(50) {
+        return;
+    }
+    let &(id, addon, _) = r.pick(BUILDINGS[side.race]);
+    let name = format!("s{}p{}b", side.s, side.p);
+    // The add-on sits to its building's right, so a pair stands further left on either side.
+    let bx = match (side.p, addon != 0) {
+        (0, true) => side.cx - 150,
+        (_, true) => side.cx + 50,
+        _ => side.cx + dir * 120,
+    };
+    if addon != 0 {
+        let _ = writeln!(
+            out,
+            "unit {name} {id:#04x} {} {bx} 320 link={name}a",
+            side.p
+        );
+        let _ = writeln!(out, "unit {name}a {addon:#04x} {} {} 336", side.p, bx + 96);
+    } else {
+        let _ = writeln!(out, "unit {name} {id:#04x} {} {bx} 320", side.p);
+    }
+    units.push(Placed {
+        name,
+        id,
+        kind: None,
+    });
+}
+
+/// The opening: loads into a transport, morphs, a worker's build and a building's training,
+/// early enough to be under way when the script starts.
+fn opening(r: &mut Rng, units: &[Vec<Placed>; 2], script: &mut Vec<(u32, String)>) {
+    for (p, own) in units.iter().enumerate() {
+        let mut f = 8 + r.below(10);
+        for u in own {
+            let name = &u.name;
+            let line = match (u.kind, u.id) {
+                (Some(Kind::Transport), _) => {
+                    let cargo: Vec<&str> = own
+                        .iter()
+                        .filter(|o| {
+                            matches!(o.kind, Some(Kind::Ground | Kind::Burrower | Kind::Caster))
+                        })
+                        .map(|o| o.name.as_str())
+                        .take(4)
+                        .collect();
+                    if cargo.is_empty() || !r.chance(70) {
+                        continue;
+                    }
+                    script.push((f, format!("at {f} {p} select {}", cargo.join(" "))));
+                    format!("at {} {p} rightclick {name}", f + 1)
+                }
+                (_, 0x26) if r.chance(50) => {
+                    script.push((f, format!("at {f} {p} select {name}")));
+                    format!("at {} {p} raw 23 67 00", f + 1)
+                }
+                (_, 0x2b) if r.chance(50) => {
+                    script.push((f, format!("at {f} {p} select {name}")));
+                    format!("at {} {p} raw 23 {:02x} 00", f + 1, r.pick(&[0x2cu8, 0x3e]))
+                }
+                (_, worker @ (0x07 | 0x40 | 0x29)) if r.chance(60) => {
+                    let (order, ty) = match worker {
+                        0x07 => (0x1e, 0x6du8),
+                        0x40 => (0x1f, 0x9c),
+                        _ => (0x19, 0x83),
+                    };
+                    script.push((f, format!("at {f} {p} select {name}")));
+                    let (tx, ty_tile) = (r.below(36) + 2, 1 + r.below(3));
+                    format!(
+                        "at {} {p} raw 0c {order:02x} {:02x} 00 {:02x} 00 {ty:02x} 00",
+                        f + 1,
+                        tx,
+                        ty_tile
+                    )
+                }
+                (None, id) => {
+                    let Some(&(_, _, train)) =
+                        BUILDINGS.iter().flat_map(|b| b.iter()).find(|b| b.0 == id)
+                    else {
+                        continue;
+                    };
+                    if train == 0xe4 || !r.chance(70) {
+                        continue;
+                    }
+                    script.push((f, format!("at {f} {p} select {name}")));
+                    format!("at {} {p} raw 1f {train:02x} 00", f + 1)
+                }
+                _ => continue,
+            };
+            script.push((f + 1, line));
+            f += 3;
+        }
     }
 }
 
@@ -283,20 +450,21 @@ fn command(
         .map(|u| u.name.as_str())
         .collect();
     let select = (f, format!("at {f} {p} select {}", names.join(" ")));
+    // Targets: the other player's units most of the time, one's own now and then, or a point.
     let any = |r: &mut Rng| -> String {
-        let side = r.below(2) as usize;
+        let side = if r.chance(65) { 1 - p } else { p };
         let list = &units[side];
-        if list.is_empty() || r.chance(30) {
+        if list.is_empty() || r.chance(20) {
             point(r, cx)
         } else {
             list[r.below(list.len() as u32) as usize].name.clone()
         }
     };
-    let queued = |r: &mut Rng| if r.chance(15) { " queued" } else { "" };
+    let queued = |r: &mut Rng| if r.chance(30) { " queued" } else { "" };
     let g = f + 1;
     let what = match r.below(100) {
-        0..=24 => format!("at {g} {p} rightclick {}{}", any(r), queued(r)),
-        25..=54 => {
+        0..=19 => format!("at {g} {p} rightclick {}{}", any(r), queued(r)),
+        20..=59 => {
             let order = if r.chance(8) {
                 r.below(0xbd) as u8
             } else {
@@ -304,20 +472,20 @@ fn command(
             };
             format!("at {g} {p} order {order:#04x} {}{}", any(r), queued(r))
         }
-        55..=74 => {
+        60..=77 => {
             let &(id, q) = r.pick(SIMPLE_COMMANDS);
             if q {
-                format!("at {g} {p} raw {id:02x} {:02x}", u8::from(r.chance(15)))
+                format!("at {g} {p} raw {id:02x} {:02x}", u8::from(r.chance(30)))
             } else {
                 format!("at {g} {p} raw {id:02x}")
             }
         }
-        75..=84 => {
+        78..=85 => {
             let &t = r.pick(PRODUCED);
             let id = *r.pick(&[0x1fu8, 0x23, 0x35]);
             format!("at {g} {p} raw {id:02x} {:02x} {:02x}", t & 0xff, t >> 8)
         }
-        85..=89 => {
+        86..=89 => {
             let id = *r.pick(&[0x30u8, 0x32]);
             format!("at {g} {p} raw {id:02x} {:02x}", r.below(0x3d))
         }

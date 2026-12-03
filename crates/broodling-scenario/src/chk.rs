@@ -87,7 +87,7 @@ pub fn build_chk(s: &Scenario, base: &[u8]) -> Result<Vec<u8>, String> {
     put(b"PUPx", &player_upgrades(s));
     put(b"PTEx", &player_techs(s));
     put(b"COLR", &[0, 1, 2, 3, 4, 5, 6, 7]);
-    put(b"UPRP", &[0; 0x500]);
+    put(b"UPRP", &unit_properties(s));
     // With no trigger, one record that no player gets: the section must hold one (a size of 0 is
     // not known to work), and no trigger runs.
     let numbers = location_numbers(&s.locations);
@@ -202,6 +202,23 @@ fn player_techs(s: &Scenario) -> Vec<u8> {
             d[p * n + i] = 1;
         }
         d[res + p * n + usize::from(t)] = 1;
+    }
+    d
+}
+
+/// `UPRP`: 64 records of 20 bytes, the scenario's `props` at their numbers, zero elsewhere.
+fn unit_properties(s: &Scenario) -> Vec<u8> {
+    let mut d = vec![0u8; 0x500];
+    for (n, u) in &s.props {
+        let e = &mut d[usize::from(*n - 1) * 20..][..20];
+        e[0..2].copy_from_slice(&u.state.to_le_bytes());
+        e[2..4].copy_from_slice(&u.elements.to_le_bytes());
+        e[5] = u.hp;
+        e[6] = u.shields;
+        e[7] = u.energy;
+        e[8..12].copy_from_slice(&u.resources.to_le_bytes());
+        e[0xc..0xe].copy_from_slice(&u.hangar.to_le_bytes());
+        e[0xe..0x10].copy_from_slice(&u.state.to_le_bytes());
     }
     d
 }

@@ -64,6 +64,9 @@ field=value ...`), and `end`; the fields are in `crates/broodling-scenario/src/t
 location's name stands for its number in `location`, and in `param` for the actions that take a
 destination.
 
+**Unit property records.** `props <n> <properties>` writes record n (1 to 64) of `UPRP` with a
+`unit` line's property words, for Create Unit with Properties (action 11, `param=<n>`).
+
 **Cheats.** A line `cheats` sets the game template's +0x11 to 1, which is all the game needs
 to run a Cheat command (0x12): `recv_cheat` tests only the template, and under stock playback
 the game is not multiplayer, so the word is applied (`cheats.md`). The command is written raw,
@@ -217,14 +220,20 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 
 The named scenarios above each stage what someone thought to stage. Generated ones stage what
 nobody thought of: `scenario-gen <first seed> <count> <out folder>` writes, from each seed, a
-scenario of three stations 420 pixels apart on (2)Space Madness, each a random draw of both
-players' units (every race, spellcasters with energy, buildings, burrowed, cloaked and
-hallucinated units, Carriers and Reavers with a hangar, damaged units) and four to eight commands
-a client could send: right clicks, targeted orders (the common ones, every spell, and now and
-then any order id), the one-byte commands, Train, Unit and Building Morph, Research, Upgrade,
-Cancel Train, Lift Off and hotkeys, including what the interface would not offer for that unit
-(`crates/broodling-scenario/src/generate.rs`, whose command lists the `play_orders` fuzz target
-can share). Every player has every tech and 2000 of each resource.
+scenario of three stations 400 pixels apart on (2)Space Madness. Each station is a random draw of
+two to five units a side (every race, spellcasters with energy, burrowed, cloaked and hallucinated
+units, Carriers and Reavers with a hangar, damaged units and shields), half the time with a
+building, a Command Center or Factory with its add-on among them. A quarter of the stations are
+made by Create Unit with Properties at the first trigger run (`props` records, the same property
+words), so that `apply_unit_properties` also runs after the frame loop has started; their units are
+left to themselves. The others open with loads into transports, morphs (Lurker, Guardian,
+Devourer), a worker's build and a building's training, then take six to fourteen commands a client
+could send, mostly onto the other player's units and often queued: right clicks, targeted orders
+(the common ones, every spell, and now and then any order id), the one-byte commands, Train, Unit
+and Building Morph, Research, Upgrade, Cancel Train, Lift Off and hotkeys, including what the
+interface would not offer for that unit (`crates/broodling-scenario/src/generate.rs`, whose command
+lists the `play_orders` fuzz target can share). Every player has every tech and 2000 of each
+resource. Seeds 1 to 200 were drawn by the first, sparser version.
 
 `tools\scenario-pilot.ps1 -First 1 -Count 200` builds each seed's replay, captures it with a dump
 every 50 frames to frame 400, and compares it whole with the oracle's `audit`. A match and a

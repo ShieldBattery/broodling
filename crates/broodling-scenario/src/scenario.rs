@@ -17,6 +17,7 @@
 //! at 9 0 order 0x06 1200 1000 queued   # or at a point
 //! at 11 0 rightclick 300 250  # a right click on a unit or at a point
 //! at 12 0 raw 13 01 00        # any other command, as bytes after the user byte
+//! props 1 hp=50 hallucinated  # UPRP record 1 (of 64), for Create Unit with Properties (action 11)
 //! ```
 //!
 //! Locations and triggers are `crate::triggers`'s.
@@ -68,6 +69,8 @@ pub struct Scenario {
     /// Unit types given their own settings: minerals, gas, build time.
     pub settings: Vec<UnitSettings>,
     pub units: Vec<UnitSpec>,
+    /// `UPRP` records by number (1 to 64), each the properties of a `unit` line.
+    pub props: Vec<(u8, UnitSpec)>,
     pub commands: Vec<CommandSpec>,
     pub locations: Vec<LocationSpec>,
     pub triggers: Vec<TriggerSpec>,
@@ -272,6 +275,15 @@ impl Scenario {
                 self.upgrades.push(u);
             }
             "unit" => self.units.push(unit(&words)?),
+            "props" => {
+                let n: u8 = number(words.get(1).ok_or("props: a record number, properties")?)?;
+                if !(1..=64).contains(&n) {
+                    return Err(format!("props {n}: records are 1 to 64"));
+                }
+                let mut u = UnitSpec::default();
+                properties(&mut u, &words[2..])?;
+                self.props.push((n, u));
+            }
             "location" => {
                 if words.len() != 6 {
                     return Err("location: name, left, top, right, bottom".into());
@@ -387,7 +399,13 @@ fn unit(words: &[&str]) -> Result<UnitSpec, String> {
         y: number(words[5])?,
         ..Default::default()
     };
-    for w in &words[6..] {
+    properties(&mut u, &words[6..])?;
+    Ok(u)
+}
+
+/// A `unit` line's property words, into `u`.
+fn properties(u: &mut UnitSpec, words: &[&str]) -> Result<(), String> {
+    for w in words {
         match w.split_once('=') {
             Some(("hp", v)) => (u.elements, u.hp) = (u.elements | 0x2, number(v)?),
             Some(("shields", v)) => (u.elements, u.shields) = (u.elements | 0x4, number(v)?),
@@ -410,7 +428,7 @@ fn unit(words: &[&str]) -> Result<UnitSpec, String> {
             Some((k, _)) => return Err(format!("unknown unit property `{k}`")),
         }
     }
-    Ok(u)
+    Ok(())
 }
 
 /// A command's target, a unit name or x y, and whether `queued` follows.
