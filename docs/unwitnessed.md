@@ -32,6 +32,15 @@ Disable or Enable. The paths those reach are decoded (`iscript.md` 6.1) and witn
 scenario `doodad-turret`; the 87 of 700 that cannot be kept, and any other missing animation,
 report `an animation past its script's count that is not decoded`.
 
+## The unit search's generation window
+
+Built from `unit-finder.md` 4.6; two of its claims are not witnessed.
+
+| Claim | Status |
+|---|---|
+| The window is closed already at frames 0 to 2 (the first frame closes it) | Assumed: rests on the cursor's hit test running every frame whatever the cursor does (off the window, the window minimised); read, but not whether it is skipped. Witnessed only closed by frame 3 (`query-generation`) |
+| A process that played an earlier game or replay starts the next with the generation far past 3, so no query misses | Read from code, not witnessed: needs a capture of a second game in one process |
+
 ## Non-stock data
 
 Each of these marks data the stock rules never produce, so only a modified game reaches it. No

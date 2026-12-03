@@ -36,6 +36,8 @@ impl Finder {
     /// scoring inside its nearest-target search).
     pub fn border_each(&self, rect: Rect, mut f: impl FnMut(Slot)) {
         let g = self.next_generation();
+        // Once the window is closed no mark can equal the generation: no mark is read.
+        let open = g < LATE;
         let Some((x_begin, x_end, y_begin, y_end)) = self.border_ranges(rect) else {
             return;
         };
@@ -44,14 +46,14 @@ impl Finder {
             let p = self.pos[u];
             let left = p[0] as usize;
             if (i == left || left < x_begin)
-                && self.marks[u].get() != g
+                && !(open && self.marks[u].get() == g)
                 && p[3] as usize >= y_begin
                 && (p[2] as usize) < y_end
             {
                 f(e.unit);
             }
         }
-        if g < LATE {
+        if open {
             for e in &self.axes[X][x_begin..x_end] {
                 self.marks[e.unit.index()].set(g);
             }

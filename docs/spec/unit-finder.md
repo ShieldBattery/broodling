@@ -383,7 +383,7 @@ border query skips a unit whose stale 1 an area query turned into 3** and that n
 nor an area query's x range, has visited since. From the fourth query on no stale mark can equal
 the generation (until it wraps, about 2^32 queries in one process).
 
-Witnessed on `scratch-r19`: placing the Observer, `cloak_unit` → `update_cloak_state`
+Witnessed on `scn-query-third-search` (`scenarios/query-third-search.txt`, generated seed 19 reduced): placing the Observer, `cloak_unit` → `update_cloak_state`
 → `find_unit_in_square_with_callback` is generation 1 and marks the Devourer; the Observer's own
 `begin_collision_tracking` area query (`mark_overlapping_units_for_collision_recheck`),
 level with the Devourer but clear of it in x, turns the mark into 3; placing the Dark Templar is
@@ -397,10 +397,22 @@ broodling follows the generation from game start, taking the game to be the proc
 to 3, through the map's placements and the two early steps. Once the frame loop runs, the cursor's
 hit test (`decide_cursor_type` → `find_unit_for_click` →
 `find_click_candidate_units`) makes border queries the simulation cannot follow, so the
-window is closed at the first frame's commands. Witnessed on `scratch-query-generation`
+window is closed at the first frame's commands. Witnessed on `scn-query-generation`
 (`scenarios/query-generation.txt`): the same layout with the Carrier made by a trigger, its search
 the simulation's third border query at frame 3, launches at once. An imported state starts with
 the window closed.
+
+What is witnessed and what is assumed:
+
+- **Witnessed:** the window is open through the map's placements and the two early steps
+  (`scn-query-third-search`), and closed by frame 3 (`scn-query-generation`).
+- **Assumed:** that it is already closed at frames 0 to 2, so that the first frame closes it. That
+  rests on the cursor's hit test running every frame whatever the cursor does (off the window, the
+  window minimised, a game with no local player); the chain above was read, but not whether it is
+  skipped in those cases.
+- **Read from code, not witnessed:** that a process which has played an earlier game or replay
+  starts the next with the generation far past 3, so that no query misses. A replay's frame-0
+  result can then depend on what its viewer's process played before (`unwitnessed.md`).
 
 ## 5. Observability
 

@@ -7,7 +7,8 @@
 //!
 //! It is a ratchet, and fails when built code regresses:
 //! - a pair in which no unbuilt-subsystem hook fired ("exact") may differ only in the classes of
-//!   [`EXACT_CLASSES_ALLOWED`], except the open bugs of [`KNOWN_DIFFERENCES`];
+//!   [`EXACT_CLASSES_ALLOWED`], except the open bugs of [`KNOWN_DIFFERENCES`] and the pairs an
+//!   import cannot reproduce of [`IMPORT_LIMITS`];
 //! - each capture on disk must have at least its [`EQUAL_FLOOR`] of equal pairs. The floors only
 //!   move up: raise one when a subsystem is built.
 //!
@@ -36,13 +37,18 @@ use broodling_oracle::{Dump, Snapshot};
 const EXACT_CLASSES_ALLOWED: &[(&str, &str)] = &[];
 
 /// Exact pairs known to differ, by capture and first frame, each with what is known. They are
-/// open bugs in built code, or state a dump does not hold, listed so the ratchet guards every
-/// other pair; fix and remove where it can be fixed.
-const KNOWN_DIFFERENCES: &[(&str, u32, &str)] = &[(
+/// open bugs in built code, listed so the ratchet guards every other pair; fix and remove.
+const KNOWN_DIFFERENCES: &[(&str, u32, &str)] = &[];
+
+/// Exact pairs an import cannot reproduce, by capture and first frame, each with the state the
+/// dump does not hold. Not debt: a limit of the dump, which only the whole-game comparison
+/// (`replay_run`) checks. The ratchet guards every other pair as it does for
+/// [`KNOWN_DIFFERENCES`].
+const IMPORT_LIMITS: &[(&str, u32, &str)] = &[(
     "scn-query-third-search",
     0,
-    "not a bug: the early step's border query misses a unit by the generation's stale marks, \
-         which a dump does not hold, so an import starts with the window closed (unit-finder.md 4.6)",
+    "the early step's border query misses a unit by the generation's stale marks, which a dump \
+     does not hold, so an import starts with the window closed (unit-finder.md 4.6)",
 )];
 
 /// The fewest equal pairs each capture must give when every pair is checked. Only ever raised.
@@ -448,6 +454,7 @@ fn check_capture(capture: &common::Capture, sampled: bool, trace: bool) -> Captu
             Ok(r) => {
                 let known = KNOWN_DIFFERENCES
                     .iter()
+                    .chain(IMPORT_LIMITS)
                     .any(|&(n, fr, _)| n == capture.name && fr == pf.frame);
                 if r.inexact.is_none() && !known {
                     let classes = r.comparison.by_class();
