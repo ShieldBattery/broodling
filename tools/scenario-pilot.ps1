@@ -36,6 +36,13 @@ foreach ($exe in "scenario-gen.exe", "broodling-scenario.exe", "audit.exe") {
 }
 
 $results = Join-Path $Root "results.tsv"
+# Appends a result line, retrying while another process (a progress watcher) holds the file.
+function Add-Result([string]$line) {
+    for ($try = 1; ; $try++) {
+        try { Add-Content -LiteralPath $results -Value $line -Encoding utf8; return }
+        catch { if ($try -ge 50) { throw }; Start-Sleep -Milliseconds 200 }
+    }
+}
 $done = @{}
 if (Test-Path -LiteralPath $results) {
     foreach ($l in Get-Content -LiteralPath $results) { $done[[int]($l.Split("`t")[0])] = $true }
@@ -61,7 +68,7 @@ foreach ($seed in $First..($First + $Count - 1)) {
     $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) {
         Set-Content -LiteralPath $log -Value $build -Encoding utf8
-        Add-Content -LiteralPath $results -Value "$seed`tbuildfail`t-`t-`t-`t0`t0`t$kind" -Encoding utf8
+        Add-Result "$seed`tbuildfail`t-`t-`t-`t0`t0`t$kind"
         Remove-Item -LiteralPath $dir -Recurse -Force
         continue
     }
@@ -88,6 +95,6 @@ foreach ($seed in $First..($First + $Count - 1)) {
     $mb = [int]((Get-ChildItem -LiteralPath $dir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
     if ($outcome -ne "diverged") { Remove-Item -LiteralPath $dir -Recurse -Force }
     $secs = [int]((Get-Date) - $t0).TotalSeconds
-    Add-Content -LiteralPath $results -Value "$seed`t$outcome`t$through`t$diff`t$inexact`t$secs`t$mb`t$kind" -Encoding utf8
+    Add-Result "$seed`t$outcome`t$through`t$diff`t$inexact`t$secs`t$mb`t$kind"
     "seed ${seed} ($kind): $outcome ($secs s, $mb MB)"
 }
