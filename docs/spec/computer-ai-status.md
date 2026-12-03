@@ -187,8 +187,7 @@ name of `computer-ai-scripts.md` 5.4).
   past 24 chokes" (`computer-ai-placement.md` 5).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard",
   "a trained unit's producer without building AI", "a military request without a region", "a
-  computer sieged tank's military order", "a computer Wraith scoring a detector", "an AI harass
-  move's slowest unit" (flag 0x20).
+  computer sieged tank's military order", "a computer Wraith scoring a detector".
 - **Unit AI**: "a computer unit's cloak" (a cloaked unit's decloak: a hit's reflex or Nuke Ground
   cloaks one), "an SCV with military or guard AI boarding".
 - **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that never

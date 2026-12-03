@@ -294,11 +294,26 @@ acquisition. No draw. `region(U)` is the unit's region, `region(P)` the order po
 3. `acquire_auto_attack_target`.
 
 **0x9E**: publish, timer as 0x9D; then
-1. The record's region's slowest unit (`get_ai_region_slowest_military_unit`), set
-   only under flag 0x20: not built ("an AI harass move's slowest unit"). Without it:
-2. `ai_region_has_pending_transport_load`: the unit has its own military record
-   (not a building), its region is not in state 2 and another of its records' units is in 0x60
-   outside a transport (status 0x40): stop and return.
+1. `S`, the record's region's slowest unit (`get_ai_region_slowest_military_unit`:
+   through the unit's own military record, not a building), set only under flag 0x20 (1.4).
+   - The unit is `S`: `ai_harass_should_wait_for_group` decides the stop of 2.
+   - Else, with `S` and not `ai_harass_unit_may_advance(unit)`: the move target
+     becomes `S` (`unit_update_move_target_unit`) and the step ends. Else on to 2.
+
+   **May advance** (unit `U`, its own record's region `R`, `S` = R's slowest; no own record:
+   yes): yes when `S` is none or loaded (status 0x40), is `U`, R is in state 2, `S`'s region has
+   under 60 tiles, `ai_regions_are_reachable(U's player, region(U), region(S))` fails, or `S` is
+   within 0x80 of `U`; else whether `U` is within 0x180 of R's centre (`approximate_distance`,
+   unsigned).
+
+   **Should wait** (`S` itself; no own record or R in state 2: no): over R's military list,
+   each other unit `B` within 0x180 of `S`, with `ai_regions_are_reachable(S's player,
+   region(S), region(B))`, its own record, and not may advance (as above, for `B`): wait when
+   `B` is more than 0x100 from `S`. Witnessed with two Zerglings in `scn-ai-state9`.
+2. `ai_region_has_pending_transport_load`, for a unit that is not `S`: the unit
+   has its own military record (not a building), its region is not in state 2 and another of
+   its records' units is in 0x60 outside a transport (status 0x40). Either test true: stop and
+   return.
 3. `return_ai_unit_to_assigned_region`: own record, reached, outside the record's
    region (`AiRegion.id`): immediate 0x9E (a Medic 0xB1) to the region's exact centre, no jitter.
 4. Not reached: acquisition, return.
