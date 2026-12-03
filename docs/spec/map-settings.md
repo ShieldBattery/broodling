@@ -172,11 +172,29 @@ In the order `init_game_map` and its caller run them:
   of the border query within ±0x18 of its position that is a completed worker, not burrowed,
   not a hallucination, carrying no powerup, and for a flag (0xD7) not its own player's. With
   one found the worker picks it up (`special-units.md` 1.13).
-- **Rescue Passive** (0xA1, `order_rescuable_idle`), gated. While its order timer
-  is non-zero, nothing; otherwise the timer becomes 1 and the border query within ±0x40 is
-  walked for the first unit a human player owns. That player rescues the unit, or every unit of
-  its player for an active town hall. The rescue is not built and marks the game inexact. No
-  replay in the corpus has a rescuable player.
+- **Rescue Passive** (0xA1, `order_rescuable_idle`), gated, and run on its order
+  wait while hidden (`orders.md` 1.7). While its order timer is non-zero, nothing; otherwise the
+  timer becomes 1 and the border query within ±0x40 of its position is walked for the first unit
+  whose owner's slot type is 2 (human); the rest of the query is not read, so of several humans'
+  units in reach the first in the query's order rescues. With one, its owner `q` rescues:
+  - An active town hall (`unit_is_active_town_hall`): every unit of the rescuable player's list,
+    from its head, each next read before acting, removed and dying ones skipped (subunits and
+    hidden units are not), however far from the rescuer.
+  - Anything else: the unit alone.
+
+  Each rescued unit goes through `unit_changing_player(u, q, 1)` (`death.md` 1.8)
+  alone, not `set_unit_player`: no tech or upgrade carried over, no queue or research
+  cancelled, and its sprite keeps the rescuable player. Then it is issued Bunker Guard (0x05)
+  in a bunker, and otherwise its units.dat human idle order, a passenger of any other transport
+  too. Alliances do not change: a rescuable player is allied both ways with everyone already.
+  The sound and selection flash (`handle_local_player_unit_rescue_sound`) return
+  at once in a replay and touch only the local player's view otherwise, and `refresh_ui` is UI.
+  No draw.
+
+  A rescuable unit placed beside a human's unit is rescued in the first early step, its first
+  gated run. Witnessed: `scn-rescue` (a town hall bringing its player's far units at the start,
+  a Marine walking up, two humans' Marines beside one Medic). No replay in the corpus has a
+  rescuable player.
 
 - **Traps** (`order_trap`, the idle order 0xA7 of 0xCB and 0xD1 to 0xD5), gated.
   State 0 hides the trap: it passes through units (0x200000), a floor trap's sprite drops to

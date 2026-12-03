@@ -1,10 +1,10 @@
 //! The critter order and the hallucination secondary order (`death.md` 1.1, 1.3), Junk Yard Dog,
 //! and the idle orders of neutral and rescuable players' units: Neutral (`death.md` 1.2) and
-//! Rescue Passive (`map-settings.md` 4).
+//! Rescue Passive with the rescue (`map-settings.md` 4).
 
 use crate::collision::is_subunit_type;
 use crate::finder::Rect;
-use crate::game::{Game, Inexact};
+use crate::game::Game;
 use crate::geom::{DIRECTION_VECTORS, Point};
 use crate::list::Slot;
 use crate::setup::player_kind;
@@ -203,7 +203,7 @@ impl Game {
 
     /// Rescue Passive (0xA1), `order_rescuable_idle`: once its order timer has run
     /// out (it is reset to 1), the first unit of the border query within ±0x40 that a human
-    /// player owns rescues it. The rescue itself is not built.
+    /// player owns rescues it, the rest of the query unread.
     pub(super) fn order_rescuable_idle(&mut self, unit: Slot) {
         if self.units[unit].order_timer != 0 {
             return;
@@ -218,15 +218,46 @@ impl Game {
         );
         let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
-        let rescuer = found.iter().any(|&c| {
+        let rescuer = found.iter().copied().find(|&c| {
             let owner = usize::from(self.units[c].player);
             self.players.kinds.get(owner) == Some(&player_kind::HUMAN)
         });
         found.clear();
         self.query.give(found);
-        if rescuer {
-            self.mark_inexact(Inexact::Unsupported("a rescue"));
+        if let Some(r) = rescuer {
+            let q = self.units[r].player;
+            self.rescue(unit, q);
         }
+    }
+
+    /// The rescue of `order_rescuable_idle`: an active town hall brings every unit of its
+    /// player, walked from the head of the player's list (each next read before the change),
+    /// removed and dying ones skipped; any other unit comes alone. Each changes owner through
+    /// `unit_changing_player` alone (scored; the sprite keeps its player), then takes Bunker
+    /// Guard in a bunker or else its human idle order, a passenger's too. The sound and the
+    /// selection flash are the local player's, and a replay plays neither.
+    fn rescue(&mut self, unit: Slot, q: u8) {
+        if !self.is_active_town_hall(unit) {
+            self.rescue_one(unit, q);
+            return;
+        }
+        let mut cur = self.units.players[usize::from(self.units[unit].player)].head();
+        while let Some(u) = cur.get() {
+            cur = self.units.player_links[u.index()].next;
+            if !self.removed_or_dying(u) {
+                self.rescue_one(u, q);
+            }
+        }
+    }
+
+    fn rescue_one(&mut self, u: Slot, q: u8) {
+        self.unit_changing_player(u, q, true);
+        let order = if self.units[u].status_flags & status::IN_BUNKER != 0 {
+            OrderId(0x05)
+        } else {
+            OrderId(units::HUMAN_AI_IDLE[self.units[u].unit_id.index()])
+        };
+        self.issue_immediate_order_without_target(u, order);
     }
 
     /// Neutral (0xA2), `order_neutral_idle`, gated. Nothing without a previous

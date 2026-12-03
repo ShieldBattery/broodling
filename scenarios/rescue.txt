@@ -1,0 +1,27 @@
+# Rescue Passive (0xA1, order_rescuable_idle): a human's unit within ±0x40 of a
+# rescuable (type 3) slot's unit rescues it, in three stations that cannot meet.
+# A (x 200): player 0's SCV beside rescuable player 2's Command Center, an active town hall, at
+# the start: every unit of player 2 is rescued at frame 0, the Supply Depot and Siege Tank far
+# off (x 400) included, each through unit_changing_player and its human idle order.
+# B (x 600): player 0's Marine walks up to rescuable player 3's Firebat and rescues it alone.
+# C (x 1000): player 0's and player 1's Marines both beside player 3's Medic at the start: the
+# first human unit of the border query takes it.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 120
+player 0 terran
+player 1 terran
+player 2 terran rescuable
+player 3 terran rescuable
+force 1 allied                            # players 0 and 1 allied, so their Marines do not fight
+unit cc2      0x6a 2 200 150
+unit scv0     0x07 0 200 212
+unit depot2   0x6d 2 400 80
+unit tank2    0x05 2 400 300
+unit firebat3 0x20 3 600 150
+unit marine0  0x00 0 600 340
+unit medic3   0x22 3 1000 150
+unit marine0c 0x00 0 1000 205
+unit marine1c 0x00 1 945 150
+at 8  0 select marine0
+at 10 0 order 0x06 600 205                # Move

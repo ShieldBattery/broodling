@@ -159,6 +159,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-defeat-vision", 558),
     ("scn-shared-control", 300),
     ("scn-neutral-idle", 296),
+    ("scn-rescue", 118),
     ("scn-cloaked-scourge-death", 55),
     ("scn-robotic-target", 60),
     ("scn-hallucinated-hangar", 1353),

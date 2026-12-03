@@ -254,6 +254,7 @@ const CHAIN_FLOOR: &[(&str, usize)] = &[
     ("scn-defeat-vision", 23),
     ("scn-shared-control", 12),
     ("scn-neutral-idle", 45),
+    ("scn-rescue", 23),
     ("scn-cloaked-scourge-death", 27),
     ("scn-hallucinated-hangar", 47),
     ("scn-query-generation", 32),
