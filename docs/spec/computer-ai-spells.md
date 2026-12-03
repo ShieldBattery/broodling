@@ -4,7 +4,7 @@ How a unit with AI decides to cast a spell and at what: `ai_spell_cast`, its
 target searches and filters, the per-player spell mark, the target marks, and what the casting
 order does differently for a unit with AI. The spells' own orders and effects are the human ones
 (`spells.md`, `spells-protoss.md`). Code: `crates/broodling-core/src/ai/spells.rs` (the chains)
-and `ai/spell_targets.rs` (the searches). What is witnessed is in 7 and `computer-ai-status.md`.
+`ai/spell_targets.rs` (the searches) and `ai/spell_filters.rs` (their filters). What is witnessed is in 7 and `computer-ai-status.md`.
 
 ## 1. `ai_spell_cast(unit, react)`
 

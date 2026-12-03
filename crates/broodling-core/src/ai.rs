@@ -32,6 +32,7 @@ mod regions;
 mod reinforce;
 mod rush;
 pub mod scripts;
+mod spell_filters;
 mod spell_targets;
 mod spells;
 mod spending;
