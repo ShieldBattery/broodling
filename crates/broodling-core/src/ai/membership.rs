@@ -243,42 +243,8 @@ impl Game {
         if let UnitAi::Military(m) = self.unit_ai(u) {
             self.ai_remove_unit_military(u, m, killed);
         }
-        self.clear_ai_town_resource_references(u);
-        // `ai_remove_unit_town(unit, 0)` goes by the unit's type, not its record's
-        // kind: a unit that cannot hold building AI and is no worker leaves its record in the
-        // town's list (a Hydralisk hatched with its egg's building AI, `c4692` f24189).
         let ai = self.unit_ai(u);
-        if ai != UnitAi::None {
-            if self.can_have_building_ai(u) {
-                match ai {
-                    UnitAi::Building(b) => {
-                        let t = self.ai().buildings.rec[usize::from(b)].town;
-                        let ai = self.ai_mut();
-                        let mut head = ai.towns.rec[usize::from(t)].buildings;
-                        ai.buildings.release(&mut head, b);
-                        ai.towns.rec[usize::from(t)].buildings = head;
-                        self.forget_town_unit(t, u);
-                    }
-                    _ => self.mark_inexact(Inexact::NonStock(
-                        "a building-type unit with other AI removed",
-                    )),
-                }
-            } else if self.unit_is_worker(u) {
-                match ai {
-                    UnitAi::Worker(w) => {
-                        let ai = self.ai_mut();
-                        let t = ai.workers.rec[usize::from(w)].town;
-                        let mut head = ai.towns.rec[usize::from(t)].workers;
-                        ai.workers.release(&mut head, w);
-                        let town = &mut ai.towns.rec[usize::from(t)];
-                        town.workers = head;
-                        town.worker_count = town.worker_count.wrapping_sub(1);
-                        self.forget_town_unit(t, u);
-                    }
-                    _ => self.mark_inexact(Inexact::NonStock("a worker with other AI removed")),
-                }
-            }
-        }
+        self.ai_remove_unit_town(u);
         if let UnitAi::Guard(g) = ai {
             let rec = &mut self.ai_mut().guards.rec[usize::from(g)];
             rec.parent = Slot::NONE;
@@ -286,6 +252,51 @@ impl Game {
         }
         self.refresh_ai_medic_cache(u);
         self.units[u].held.ai = UnitAi::None;
+    }
+
+    /// `ai_remove_unit_town(unit, 0)`: the towns forget the unit as a resource,
+    /// then its building or worker record leaves its town. It goes by the unit's type, not its
+    /// record's kind: a unit that cannot hold building AI and is no worker leaves its record in
+    /// the town's list (a Hydralisk hatched with its egg's building AI, `c4692` f24189). A
+    /// worker moved between towns comes through here alone, so the regions keep its strength
+    /// (`c4342` f51059).
+    pub(super) fn ai_remove_unit_town(&mut self, u: Slot) {
+        self.clear_ai_town_resource_references(u);
+        let ai = self.unit_ai(u);
+        if ai == UnitAi::None {
+            return;
+        }
+        if self.can_have_building_ai(u) {
+            match ai {
+                UnitAi::Building(b) => {
+                    let t = self.ai().buildings.rec[usize::from(b)].town;
+                    let ai = self.ai_mut();
+                    let mut head = ai.towns.rec[usize::from(t)].buildings;
+                    ai.buildings.release(&mut head, b);
+                    ai.towns.rec[usize::from(t)].buildings = head;
+                    self.forget_town_unit(t, u);
+                    self.units[u].held.ai = UnitAi::None;
+                }
+                _ => self.mark_inexact(Inexact::NonStock(
+                    "a building-type unit with other AI removed",
+                )),
+            }
+        } else if self.unit_is_worker(u) {
+            match ai {
+                UnitAi::Worker(w) => {
+                    let ai = self.ai_mut();
+                    let t = ai.workers.rec[usize::from(w)].town;
+                    let mut head = ai.towns.rec[usize::from(t)].workers;
+                    ai.workers.release(&mut head, w);
+                    let town = &mut ai.towns.rec[usize::from(t)];
+                    town.workers = head;
+                    town.worker_count = town.worker_count.wrapping_sub(1);
+                    self.forget_town_unit(t, u);
+                    self.units[u].held.ai = UnitAi::None;
+                }
+                _ => self.mark_inexact(Inexact::NonStock("a worker with other AI removed")),
+            }
+        }
     }
 
     /// The tail of `ai_remove_unit_town`: the town's repair SCV and main building are cleared

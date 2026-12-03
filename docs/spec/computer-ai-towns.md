@@ -550,7 +550,9 @@ first; a donor is skipped if it is the town itself, has one worker or none, or h
 hall as main building, or, when the town's worker count (read afresh for each donor) is
 non-zero, has no more than its own limit. Each donor's workers in
 list order that are completed and not in order 0x19, 0x1A, 0x1E, 0x1F, 0x21, 0x46, 0x53, 0x57 or
-0x58 leave it (`ai_remove_unit`) and join the town (`add_town_unit_ai`) until n have moved.
+0x58 leave it (`ai_remove_unit_town(unit, 0)`, not `ai_remove_unit`: no computer's needed
+strength loses the worker's, `c4342` f51059) and join the town (`add_town_unit_ai`) until n
+have moved.
 
 ## 3. Computer-owned units
 
