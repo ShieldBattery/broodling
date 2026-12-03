@@ -7,6 +7,7 @@ use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::generated::{techdata, upgrades};
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 
 const RESEARCH: OrderId = OrderId(0x4b);
 const UPGRADE: OrderId = OrderId(0x4c);
@@ -212,8 +213,9 @@ impl Game {
             return;
         };
         let u = &self.units[unit];
-        let building =
-            broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 1 != 0;
+        let building = broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()]
+            & special_ability::BUILDING
+            != 0;
         if !building || u.status_flags & status::COMPLETED == 0 || u.player != player {
             return;
         }
@@ -280,8 +282,9 @@ impl Game {
             return;
         };
         let u = &self.units[unit];
-        let building =
-            broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 1 != 0;
+        let building = broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()]
+            & special_ability::BUILDING
+            != 0;
         if u.status_flags & status::COMPLETED == 0 || u.player != player || !building {
             return;
         }

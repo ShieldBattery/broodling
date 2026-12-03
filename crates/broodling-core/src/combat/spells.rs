@@ -11,6 +11,7 @@ use crate::geom::Point;
 use crate::list::Slot;
 use crate::unit::{max_energy, status};
 use broodling_rules::generated::{units, weapons};
+use broodling_rules::special_ability;
 use broodling_rules::{ImageId, UnitId};
 
 /// The irradiate weapon: its damage and cooldown give the tick damage and the duration.
@@ -47,9 +48,6 @@ const PLAGUE_DIVISOR: u32 = 0x4c;
 const BROODLING: UnitId = UnitId(0x28);
 /// A Broodling's default death timer (`unit_get_default_death_timer`).
 const BROODLING_TIMER: u16 = 0x708;
-/// units.dat special ability flags.
-const BUILDING: u32 = 0x1;
-const ORGANIC: u32 = 0x1_0000;
 
 impl Game {
     /// `unit_is_removed_or_dying`: no sprite, or running Die.
@@ -206,8 +204,8 @@ impl Game {
     fn irradiate_damage(&mut self, u: Slot, irradiated: Slot) {
         let t = &self.units[u];
         let flags = units::SPECIAL_ABILITY_FLAGS[t.unit_id.index()];
-        if flags & ORGANIC == 0
-            || flags & BUILDING != 0
+        if flags & special_ability::ORGANIC_UNIT == 0
+            || flags & special_ability::BUILDING != 0
             || matches!(t.unit_id.0, 0x23 | 0x24 | 0x61)
             || (t.status_flags & status::BURROWED != 0 && u != irradiated)
             || (self.units[irradiated].status_flags & status::LOADED == 0

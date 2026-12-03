@@ -6,6 +6,7 @@ use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, SpriteId};
 
 const ARBITER: usize = 0x47;
@@ -13,9 +14,6 @@ const ARBITER: usize = 0x47;
 const CLOAK_NEARBY: OrderId = OrderId(0x83);
 /// A unit warping in is not cloaked.
 const WARP_IN: OrderId = OrderId(0xae);
-/// units.dat special ability flags read by the field.
-const BUILDING: u32 = 0x1;
-const SINGLE_ENTITY: u32 = 0x800;
 const RECALL_TECH: usize = 0x15;
 /// The recall flash, at the target and at each arrival.
 const RECALL_SPRITE: SpriteId = SpriteId(0x17b);
@@ -69,7 +67,7 @@ impl Game {
             let id = u.unit_id;
             let flags = units::SPECIAL_ABILITY_FLAGS[id.index()];
             if matches!(id.0, 0x47 | 0x56 | 0x0e)
-                || flags & (BUILDING | SINGLE_ENTITY) != 0
+                || flags & (special_ability::BUILDING | special_ability::SINGLE_ENTITY) != 0
                 || u.status_flags & status::HALLUCINATION != 0
                 || u.order == WARP_IN
                 || u.player != player
@@ -109,7 +107,7 @@ impl Game {
                 let flags = units::SPECIAL_ABILITY_FLAGS[t.unit_id.index()];
                 if self.sprite_hidden(u)
                     || t.player != player
-                    || flags & BUILDING != 0
+                    || flags & special_ability::BUILDING != 0
                     || t.status_flags
                         & (status::INVINCIBLE | status::BURROWED | status::HALLUCINATION)
                         != 0
@@ -198,7 +196,9 @@ impl Game {
     fn turret_of(&self, u: Slot) -> Slot {
         let sub = self.units[u].subunit;
         if sub.is_some()
-            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & 0x10 != 0
+            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()]
+                & special_ability::SUBUNIT
+                != 0
         {
             sub
         } else {

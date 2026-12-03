@@ -13,17 +13,8 @@ use crate::setup::player_kind;
 use crate::sprite::sprite_flags;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, UnitId};
-
-/// units.dat special ability flags read here.
-mod flag {
-    pub const BUILDING: u32 = 0x1;
-    pub const ADDON: u32 = 0x2;
-    pub const RESOURCE_DEPOT: u32 = 0x1000;
-    pub const RESOURCE_CONTAINER: u32 = 0x2000;
-    pub const REQUIRES_CREEP: u32 = 0x2_0000;
-    pub const REQUIRES_PSI: u32 = 0x8_0000;
-}
 
 /// Tile flags read here.
 const OCCUPIED: u32 = 0x0800_0000;
@@ -136,7 +127,7 @@ impl Game {
             return self.gas_placement(tx, ty, nv, ne);
         }
         let rf = rules_flags(building);
-        if rf & flag::REQUIRES_PSI != 0
+        if rf & special_ability::REQUIRES_PSI != 0
             && !self.has_pylon_power_at(building, tx * 32 + pw / 2, ty * 32 + ph / 2, player)
         {
             return 6;
@@ -154,14 +145,14 @@ impl Game {
                     0xa
                 } else if exit {
                     u8::from(f & CREEP == 0) * 5
-                } else if rf & flag::REQUIRES_CREEP != 0 {
+                } else if rf & special_ability::REQUIRES_CREEP != 0 {
                     u8::from((force || f & nv == 0) && f & CREEP == 0) * 5
                 } else {
                     let mask = if zerg { ZERG_MASK } else { OTHER_MASK };
                     let beacon = (0xc2..=0xc7).contains(&building.0) && f & 0x8000_0000 != 0;
                     if f & nv == 0 && f & mask != 0 && !beacon {
                         4
-                    } else if rf & flag::RESOURCE_DEPOT != 0
+                    } else if rf & special_ability::RESOURCE_DEPOT != 0
                         && self.resource_too_close(tx + col, ty + row)
                     {
                         2
@@ -221,7 +212,7 @@ impl Game {
                 let beacon = (0xc2..=0xc7).contains(&building.0) && f & 0x8000_0000 != 0;
                 let code = if f & mask != 0 && !beacon {
                     4
-                } else if rf & flag::RESOURCE_DEPOT != 0
+                } else if rf & special_ability::RESOURCE_DEPOT != 0
                     && self.resource_too_close(tx + col, ty + row)
                 {
                     2
@@ -278,9 +269,9 @@ impl Game {
         let rect = Rect::new(x0, y0, x0.wrapping_add(0xe0), y0.wrapping_add(0xe0));
         let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
-        let hit = found
-            .iter()
-            .any(|&u| rules_flags(self.units[u].unit_id) & flag::RESOURCE_CONTAINER != 0);
+        let hit = found.iter().any(|&u| {
+            rules_flags(self.units[u].unit_id) & special_ability::RESOURCE_CONTAINER != 0
+        });
         found.clear();
         self.query.give(found);
         hit
@@ -346,7 +337,7 @@ impl Game {
         let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let mw = i32::from(self.world.width());
-        let addon = rules_flags(building) & flag::ADDON != 0;
+        let addon = rules_flags(building) & special_ability::ADDON != 0;
         let builder_player = if builder.is_some() {
             self.units[builder].player
         } else {
@@ -462,7 +453,7 @@ impl Game {
         if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
             return;
         }
-        let at = if rules_flags(ty) & flag::ADDON != 0 {
+        let at = if rules_flags(ty) & special_ability::ADDON != 0 {
             let i = ty.index().wrapping_sub(units::ADDON_SIZE_FIRST);
             let [ax, ay] = units::ADDON_SIZE.get(i).copied().unwrap_or([0, 0]);
             let (bx, by) = (tile.x - ax / 32, tile.y - ay / 32);
@@ -506,7 +497,9 @@ impl Game {
         // Center's Comsat Station, Pole Star frame 9981).
         self.clear_build_queue(unit);
         let builder = rules_flags(self.units[unit].unit_id);
-        if builder & flag::BUILDING == 0 || rules_flags(ty) & flag::BUILDING == 0 {
+        if builder & special_ability::BUILDING == 0
+            || rules_flags(ty) & special_ability::BUILDING == 0
+        {
             self.prepare_build_unit(unit, ty);
         } else {
             self.units[unit].building.addon_type = ty.0;

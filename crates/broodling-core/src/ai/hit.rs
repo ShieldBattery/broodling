@@ -13,6 +13,7 @@ use crate::unit::status;
 use crate::unit::strength::{current_health, max_health, strength_wide};
 use broodling_rules::OrderId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 const MARINE: u16 = 0x00;
 const ZERGLING: u16 = 0x25;
@@ -31,8 +32,6 @@ const AI_PATROL: u8 = 0x9f;
 const COMPUTER_RETURN: OrderId = OrderId(0xa3);
 /// The spell orders a unit hit without reacting keeps casting.
 const SPELLS: [u8; 10] = [0x71, 0x73, 0x77, 0x79, 0x7a, 0x8e, 0x8f, 0x90, 0x92, 0x93];
-/// units.dat special flags.
-const SPELLCASTER: u32 = 0x20_0000;
 /// The disruption web's status bit (`orders.md` 1.5).
 const UNDER_WEB: u32 = 0x8000;
 
@@ -501,7 +500,8 @@ impl Game {
         if id == LURKER && x.effects.irradiate != 0 {
             return false;
         }
-        let caster = units::SPECIAL_ABILITY_FLAGS[usize::from(id)] & SPELLCASTER != 0
+        let caster = units::SPECIAL_ABILITY_FLAGS[usize::from(id)] & special_ability::SPELLCASTER
+            != 0
             && x.status_flags & status::HALLUCINATION == 0;
         if (caster || id == OVERLORD) && self.ai_try_retreat_to_nearest_town_region(u) {
             return true;

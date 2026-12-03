@@ -11,6 +11,7 @@ use crate::terrain::regions::class;
 use crate::unit::status;
 use crate::unit::strength::{current_health, max_health};
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 /// AiRegion flags.
 pub(super) mod rflag {
@@ -28,7 +29,6 @@ pub(super) mod rflag {
 const CRITTERS: [u16; 6] = [0x59, 0x5a, 0x5d, 0x5e, 0x5f, 0x60];
 const FIREBAT: u16 = 0x20;
 const HALLUCINATION: u32 = 0x4000_0000;
-const SPELLCASTER: u32 = 0x20_0000;
 const ZERGLING: u16 = 0x25;
 const TOWN_HALLS: [u16; 3] = [0x83, 0x6a, 0x9a];
 /// The most choke regions the global list keeps *(inferred bound)*.
@@ -189,11 +189,11 @@ impl Game {
     }
 
     pub(super) fn unit_is_worker(&self, u: Slot) -> bool {
-        units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x8 != 0
+        units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & special_ability::WORKER != 0
     }
 
     pub(crate) fn unit_is_building(&self, u: Slot) -> bool {
-        units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x1 != 0
+        units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & special_ability::BUILDING != 0
     }
 
     /// `activate_ai_region_for_player(p, r, important)`: a region in state 0
@@ -626,7 +626,9 @@ impl Game {
         } else {
             strength(id, row)
         };
-        if !hallucination && units::SPECIAL_ABILITY_FLAGS[usize::from(id)] & SPELLCASTER != 0 {
+        if !hallucination
+            && units::SPECIAL_ABILITY_FLAGS[usize::from(id)] & special_ability::SPELLCASTER != 0
+        {
             s += u32::from(unit.energy >> 8) / 2;
         }
         match id {

@@ -10,15 +10,11 @@ use crate::sprite::{draw, image_flags};
 use crate::unit::status;
 use broodling_rules::generated::{images, units};
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, SpriteId};
 
 pub(super) const LIFTOFF: OrderId = OrderId(0x48);
 const LIFTING_OFF: OrderId = OrderId(0x4a);
-/// units.dat special ability flags: building, worker, subunit, flying building.
-const BUILDING: u32 = 0x1;
-const WORKER: u32 = 0x8;
-const SUBUNIT: u32 = 0x10;
-const FLYING_BUILDING: u32 = 0x20;
 /// The height a lifted building's shadow sits below it.
 const LIFT_HEIGHT: i16 = 0x2a;
 /// The first dust sprite; entry `i` of a pass creates `DUST + (i - first)`.
@@ -48,7 +44,7 @@ impl Game {
             || u.building.tech != 0x2c
             || u.building.upgrade != 0x3d
             || u.status_flags & status::GROUNDED_BUILDING == 0
-            || ability(self, unit) & FLYING_BUILDING == 0
+            || ability(self, unit) & special_ability::FLYING_BUILDING == 0
             || !self.check_order_requirements(LIFTOFF, player, unit)
         {
             return;
@@ -86,7 +82,7 @@ impl Game {
     /// body can run in the same frame.
     pub(super) fn order_liftoff(&mut self, unit: Slot) {
         let landed = self.units[unit].status_flags & status::GROUNDED_BUILDING != 0;
-        if !landed || ability(self, unit) & FLYING_BUILDING == 0 {
+        if !landed || ability(self, unit) & special_ability::FLYING_BUILDING == 0 {
             if self.units[unit].order_queue.is_empty() {
                 let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
                 self.issue_order_without_target(unit, idle, false);
@@ -102,7 +98,7 @@ impl Game {
             self.units[unit].rally.unit = unit;
         }
         self.end_collision_tracking(unit);
-        let subunit = ability(self, unit) & SUBUNIT != 0;
+        let subunit = ability(self, unit) & special_ability::SUBUNIT != 0;
         let u = &mut self.units[unit];
         u.status_flags &= !(status::GROUNDED_BUILDING | status::CAN_MOVE);
         u.status_flags |= status::CAN_TURN;
@@ -158,7 +154,7 @@ impl Game {
             return;
         }
         self.units[unit].flingy.order_signal &= !0x10;
-        if ability(self, unit) & BUILDING == 0 {
+        if ability(self, unit) & special_ability::BUILDING == 0 {
             // later: `unit_buffed_flingy_speed` for a lifting worker.
             self.mark_inexact(Inexact::Unsupported("a non-building lifting off"));
         }
@@ -183,7 +179,7 @@ impl Game {
 
     /// `k`: 7 for a worker, else 0x2A.
     pub(super) fn lift_height(&self, unit: Slot) -> i16 {
-        if ability(self, unit) & WORKER != 0 {
+        if ability(self, unit) & special_ability::WORKER != 0 {
             7
         } else {
             LIFT_HEIGHT

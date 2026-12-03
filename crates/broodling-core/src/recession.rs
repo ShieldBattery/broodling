@@ -11,10 +11,9 @@ use crate::terrain::flags::bit;
 use crate::unit::status;
 use broodling_rules::UnitId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 const EXTRACTOR: u16 = 0x95;
-/// units.dat flags the area membership test reads: a building, of the Zerg group.
-const BUILDING: u32 = 0x1;
 const ZERG_GROUP: u8 = 0x1;
 
 impl Game {
@@ -148,7 +147,7 @@ impl Game {
 /// for footprint areas too, where it never excludes a real footprint tile).
 fn unit_area_holds(u: &crate::unit::Unit, tx: i32, ty: i32, g: &Game) -> bool {
     let id = u.unit_id;
-    if units::SPECIAL_ABILITY_FLAGS[id.index()] & BUILDING == 0
+    if units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::BUILDING == 0
         || units::STAR_EDIT_GROUP_FLAGS[id.index()] & ZERG_GROUP == 0
     {
         return false;

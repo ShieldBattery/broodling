@@ -8,13 +8,11 @@ use crate::list::Slot;
 use crate::setup::player_kind;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 /// The army size, and the game age in elapsed seconds, from which the attack test may pass.
 const ATTACK_STRENGTH: u32 = 6000;
 const ATTACK_SECONDS: u32 = 2700;
-/// units.dat special ability flags.
-const BUILDING: u32 = 0x1;
-const WORKER: u32 = 0x8;
 const MOVE: broodling_rules::OrderId = broodling_rules::OrderId(0x06);
 
 impl Game {
@@ -52,7 +50,7 @@ impl Game {
             let g = u32::from(unit.strength.1);
             a[s] = a[s].wrapping_add(g);
             let flags = units::SPECIAL_ABILITY_FLAGS[unit.unit_id.index()];
-            if flags & (WORKER | BUILDING) == 0 {
+            if flags & (special_ability::WORKER | special_ability::BUILDING) == 0 {
                 for (i, v) in b.iter_mut().enumerate() {
                     if s == i || al(s, i) == 2 {
                         *v = v.wrapping_add(g);

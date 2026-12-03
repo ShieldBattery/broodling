@@ -9,6 +9,7 @@ use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 
 const ENTER_TRANSPORT: OrderId = OrderId(0x5c);
 const PICKUP_IDLE: OrderId = OrderId(0x5d);
@@ -18,10 +19,6 @@ const UNLOAD: OrderId = OrderId(0x6f);
 const OVERLORD: u16 = 0x2a;
 const VENTRAL_SACS: u8 = 0x18;
 const REAVER: u16 = 0x53;
-/// units.dat special ability flag: subunit.
-const SUBUNIT: u32 = 0x10;
-/// units.dat special ability flag: can move (status flag 0x20000).
-const DAT_CAN_MOVE: u32 = 0x0800_0000;
 
 impl Game {
     /// `unit_can_transport_units`: not a hallucination, an Overlord only with
@@ -108,7 +105,9 @@ impl Game {
         u.status_flags = (u.status_flags | status::IN_BUNKER) & !status::CAN_MOVE;
         self.reset_unit_movement(p);
         let turret = sub.is_some()
-            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & SUBUNIT != 0;
+            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()]
+                & special_ability::SUBUNIT
+                != 0;
         if turret {
             self.move_unit(sub, tpos);
             let s = &mut self.units[sub];
@@ -292,7 +291,9 @@ impl Game {
         self.leave_bunker(p);
         let sub = self.units[p].subunit;
         if sub.is_some()
-            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & SUBUNIT != 0
+            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()]
+                & special_ability::SUBUNIT
+                != 0
         {
             self.leave_bunker(sub);
         }
@@ -302,8 +303,10 @@ impl Game {
     /// re-read from units.dat (`unit_sync_flags_from_units_dat`, which assigns
     /// that one bit), and the movement reset.
     fn leave_bunker(&mut self, u: Slot) {
-        let can_move =
-            units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & DAT_CAN_MOVE != 0;
+        // units.dat's Battle Reactions bit (0x8000000) is the one the game copies to can-move.
+        let can_move = units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()]
+            & special_ability::BATTLE_REACTIONS
+            != 0;
         let r = &mut self.units[u];
         r.status_flags &= !(status::IN_BUNKER | status::CAN_MOVE);
         if can_move {

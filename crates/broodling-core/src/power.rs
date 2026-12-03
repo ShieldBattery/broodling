@@ -6,10 +6,9 @@ use crate::list::{ChooseAfter, Link, List, Slot};
 use crate::unit::status;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, SpriteId, UnitId};
 
-/// units.dat special ability flag: the building needs psi.
-const REQUIRES_PSI: u32 = 0x8_0000;
 /// units.dat group flags.
 const ZERG: u8 = 0x1;
 const PROTOSS: u8 = 0x4;
@@ -75,7 +74,7 @@ impl Pylons {
 impl Game {
     /// `unit_type_has_pylon_power_at(type, x, y, player)`.
     pub(crate) fn has_pylon_power_at(&self, ty: UnitId, x: i32, y: i32, player: u8) -> bool {
-        if units::SPECIAL_ABILITY_FLAGS[ty.index()] & REQUIRES_PSI == 0 {
+        if units::SPECIAL_ABILITY_FLAGS[ty.index()] & special_ability::REQUIRES_PSI == 0 {
             return true;
         }
         self.pylons.list.iter(&self.pylons.links).any(|p| {

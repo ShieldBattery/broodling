@@ -8,11 +8,10 @@ use crate::geom::approximate_distance;
 use crate::list::Slot;
 use crate::setup::player_kind;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 const OVERLORD: u16 = 0x2a;
 const BROODLING: u16 = 0x28;
-/// units.dat special flags.
-const WORKER: u32 = 0x8;
 
 impl Game {
     /// `add_ai_to_trained_unit(trainer, unit)`, for a computer trainer.
@@ -23,7 +22,7 @@ impl Game {
         }
         let id = self.units[unit].unit_id;
         self.cache_ai_medic(unit);
-        if units::SPECIAL_ABILITY_FLAGS[id.index()] & WORKER != 0 {
+        if units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::WORKER != 0 {
             self.add_trained_worker_ai(trainer, unit);
         } else if id.0 == OVERLORD {
             self.add_building_ai(trainer, unit);
@@ -178,7 +177,10 @@ impl Game {
     /// `clear_ai_town_resource_references(unit)`: for a resource, every town forgets it as its
     /// mineral or gas, and every town with a resource area rereads its gas.
     fn clear_ai_town_resource_references(&mut self, u: Slot) {
-        if units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x2000 == 0 {
+        if units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()]
+            & special_ability::RESOURCE_CONTAINER
+            == 0
+        {
             return;
         }
         let ai = self.ai_mut();
@@ -417,7 +419,9 @@ impl Game {
         let mut walk = crate::list::ChooseAfter::new(&self.units.active);
         while let Some(u) = walk.advance(&self.units.links) {
             if !self.removed_or_dying(u)
-                && units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x2000 != 0
+                && units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()]
+                    & special_ability::RESOURCE_CONTAINER
+                    != 0
             {
                 self.units[u].held.ai_used_resource = 0;
             }

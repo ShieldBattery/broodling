@@ -8,14 +8,8 @@ use crate::list::Slot;
 use crate::unit::status;
 use crate::unit::strength::{hp_displayed, max_hp_displayed};
 use broodling_rules::generated::{units, weapons};
+use broodling_rules::special_ability;
 
-const BUILDING: u32 = 0x1;
-const SUBUNIT: u32 = 0x10;
-const WORKER: u32 = 0x8;
-const HERO: u32 = 0x40;
-const DETECTOR: u32 = 0x8000;
-const ORGANIC: u32 = 0x1_0000;
-const SPELLCASTER: u32 = 0x20_0000;
 /// Unit status 0x8000: cannot attack (under Disruption Web).
 const CANNOT_ATTACK: u32 = 0x8000;
 const NO_WEAPON: u8 = 0x82;
@@ -320,7 +314,7 @@ impl Game {
     /// `unit_is_active_detector`.
     fn ai_active_detector(&self, c: Slot) -> bool {
         let x = &self.units[c];
-        flags(x.unit_id.0) & DETECTOR != 0
+        flags(x.unit_id.0) & special_ability::DETECTOR != 0
             && x.status_flags & status::COMPLETED != 0
             && !crate::timers::is_disabled(x)
             && x.blind == 0
@@ -366,7 +360,9 @@ impl Game {
                 Enemies::Health if w == W_PLAGUE => hp_displayed(x) as i32,
                 Enemies::Health => self.ai_health(e),
                 Enemies::Maelstrom => {
-                    if flags(x.unit_id.0) & ORGANIC == 0 || x.effects.maelstrom != 0 {
+                    if flags(x.unit_id.0) & special_ability::ORGANIC_UNIT == 0
+                        || x.effects.maelstrom != 0
+                    {
                         return;
                     }
                     self.ai_health(e)
@@ -480,7 +476,7 @@ impl Game {
         if !self.ai_spell_common(u, c)
             || x.effects.irradiate != 0
             || !self.ai_weapon_targets(u, W_IRRADIATE, c)
-            || flags(id) & ORGANIC == 0
+            || flags(id) & special_ability::ORGANIC_UNIT == 0
             || is_building(id)
             || matches!(id, 0x23 | 0x24 | 0x61)
         {
@@ -488,7 +484,7 @@ impl Game {
         }
         self.ai().spell_force
             || !self.ai_campaign(u)
-            || flags(id) & WORKER != 0
+            || flags(id) & special_ability::WORKER != 0
             || matches!(id, 0x2a | 0x22)
     }
 
@@ -529,7 +525,7 @@ impl Game {
             || self.ai_active_detector(c)
             || self.can_transport_units(c)
             || nonhallucinated_caster(x)
-            || flags(id) & WORKER != 0
+            || flags(id) & special_ability::WORKER != 0
             || self.ai_health(c) >= 0x12c
         {
             return self.ai_weapon_targets(u, W_PARASITE, c);
@@ -545,7 +541,7 @@ impl Game {
             && !is_hero(id)
             && (self.ai().spell_force
                 || self.ai_health(c) >= 0x64
-                || flags(id) & WORKER != 0
+                || flags(id) & special_ability::WORKER != 0
                 || matches!(id, 0x1e | 0x05 | 0x22)
                 || (0x7b..=0x81).contains(&x.order.0))
     }
@@ -570,7 +566,8 @@ impl Game {
             return false;
         }
         let sub = self.units[c].subunit;
-        let a = if sub.is_some() && flags(self.units[sub].unit_id.0) & SUBUNIT != 0 {
+        let a = if sub.is_some() && flags(self.units[sub].unit_id.0) & special_ability::SUBUNIT != 0
+        {
             sub
         } else {
             c
@@ -699,7 +696,7 @@ impl Game {
         let id = x.unit_id.0;
         if !self.ai_spell_common(u, c)
             || !self.ai_weapon_targets(u, W_MAELSTROM, c)
-            || flags(id) & ORGANIC == 0
+            || flags(id) & special_ability::ORGANIC_UNIT == 0
             || x.effects.maelstrom != 0
         {
             return false;
@@ -727,14 +724,15 @@ fn flags(id: u16) -> u32 {
 }
 
 fn is_building(id: u16) -> bool {
-    flags(id) & BUILDING != 0
+    flags(id) & special_ability::BUILDING != 0
 }
 
 fn is_hero(id: u16) -> bool {
-    flags(id) & HERO != 0
+    flags(id) & special_ability::HERO != 0
 }
 
 /// `unit_is_non_hallucinated_spellcaster`.
 pub(super) fn nonhallucinated_caster(x: &crate::unit::Unit) -> bool {
-    flags(x.unit_id.0) & SPELLCASTER != 0 && x.status_flags & status::HALLUCINATION == 0
+    flags(x.unit_id.0) & special_ability::SPELLCASTER != 0
+        && x.status_flags & status::HALLUCINATION == 0
 }

@@ -7,6 +7,7 @@ use super::unsynced::synced_tile_flags;
 use super::{Snapshot, UnitSnap, tag_slot};
 use crate::dump::Dump;
 use broodling_rules::generated::{orders, units, weapons};
+use broodling_rules::special_ability;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -26,8 +27,6 @@ const CAPTURES: &[&str] = &[
 const PYLON: u16 = 0x9c;
 const LARVA: u16 = 0x23;
 const HATCHERIES: [u16; 3] = [0x83, 0x84, 0x85];
-const BUILDING: u32 = 0x1;
-const WORKER: u32 = 0x8;
 
 #[derive(Default)]
 struct Checks {
@@ -130,7 +129,7 @@ fn check_units(c: &mut Checks, s: &Snapshot, label: &str) {
             format!("{}: buttons {}", at(), u.buttons)
         });
         c.claim(
-            u.carried_powerup_flags == 0 || special(u) & WORKER != 0,
+            u.carried_powerup_flags == 0 || special(u) & special_ability::WORKER != 0,
             || format!("{}: carries {}", at(), u.carried_powerup_flags),
         );
         c.tally("detection status (not all) by invisibility flags", {
@@ -234,7 +233,10 @@ fn check_units(c: &mut Checks, s: &Snapshot, label: &str) {
             format!("{z:?}")
         });
         if u.building_overlay_state != 0 {
-            c.tally("overlay state on a building", special(u) & BUILDING != 0);
+            c.tally(
+                "overlay state on a building",
+                special(u) & special_ability::BUILDING != 0,
+            );
         }
         if u.buttons != u.unit_id {
             c.tally("other button set (buttons, type, completed)", {

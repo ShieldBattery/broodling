@@ -10,6 +10,7 @@ use crate::sprite::{image_flags, sprite_flags};
 use crate::unit::{NOT_COMPUTED, status};
 use broodling_rules::generated::{flingy, units};
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, SpriteId};
 
 const BURROW: OrderId = OrderId(0x74);
@@ -19,8 +20,6 @@ const BURROWING_TECH: u8 = 0x0b;
 const LURKER: u16 = 0x67;
 const HYDRALISK: u16 = 0x26;
 const UNIT_MORPH: OrderId = OrderId(0x2a);
-/// units.dat special ability flag: the type can burrow.
-const BURROWABLE: u32 = 0x10_0000;
 
 impl Game {
     /// Burrow (0x2c): every burrowable selected unit with Burrowing that is not
@@ -29,7 +28,7 @@ impl Game {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let u = &self.units[unit];
-            if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & BURROWABLE == 0
+            if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::BURROWABLE == 0
                 || u.status_flags & status::BURROWED != 0
                 || u.order == BURROW
             {
@@ -47,7 +46,7 @@ impl Game {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let id = self.units[unit].unit_id;
-            if units::SPECIAL_ABILITY_FLAGS[id.index()] & BURROWABLE != 0
+            if units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::BURROWABLE != 0
                 && self.check_tech_use_requirements(BURROWING_TECH, player, unit)
             {
                 self.begin_unburrow(unit);

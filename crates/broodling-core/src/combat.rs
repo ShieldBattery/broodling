@@ -27,6 +27,7 @@ use crate::unit::status;
 use crate::unit::strength::current_health;
 use broodling_rules::UnitId;
 use broodling_rules::generated::{units, weapons};
+use broodling_rules::special_ability;
 
 /// No weapon.
 pub(crate) const NO_WEAPON: u8 = 0x82;
@@ -46,9 +47,6 @@ pub(crate) fn can_be_infested(g: &Game, u: &crate::unit::Unit) -> bool {
     }
     displayed.wrapping_mul(100).wrapping_div(max) < 50
 }
-/// units.dat special ability flags read here.
-const WORKER: u32 = 0x8;
-const SUBUNIT: u32 = 0x10;
 /// Unit flag 0x8000: cannot attack.
 pub(crate) const CANNOT_ATTACK: u32 = 0x8000;
 const LURKER: u16 = 0x67;
@@ -217,7 +215,9 @@ impl Game {
         let u = &self.units[unit];
         let sub = u.subunit;
         sub.is_some()
-            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & SUBUNIT != 0
+            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()]
+                & special_ability::SUBUNIT
+                != 0
             && (units::GROUND_WEAPON[self.units[sub].unit_id.index()] != NO_WEAPON
                 || units::AIR_WEAPON[self.units[sub].unit_id.index()] != NO_WEAPON)
     }
@@ -234,7 +234,10 @@ impl Game {
         } else {
             c
         };
-        let mut p = if units::SPECIAL_ABILITY_FLAGS[self.units[s].unit_id.index()] & WORKER != 0 {
+        let mut p = if units::SPECIAL_ABILITY_FLAGS[self.units[s].unit_id.index()]
+            & special_ability::WORKER
+            != 0
+        {
             2
         } else if self.can_attack_unit(s, attacker, true) {
             0

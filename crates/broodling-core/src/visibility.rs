@@ -9,9 +9,7 @@ use crate::vision::{
     Elevation, SightState, TileVision, Viewer, reveal_mask, sight_range, sight_upgrade,
 };
 use broodling_rules::generated::units;
-
-/// units.dat flag: the type is a subunit.
-const SUBUNIT: u32 = 0x10;
+use broodling_rules::special_ability;
 
 impl Game {
     /// `get_sight_range` (vision.md 1.4) for a reveal, which never ignores blindness.
@@ -93,7 +91,9 @@ impl Game {
         }
         let sub = self.units[unit].subunit;
         if sub.is_some()
-            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & SUBUNIT != 0
+            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()]
+                & special_ability::SUBUNIT
+                != 0
         {
             let s = self.units[sub].flingy.sprite;
             if s.is_some() && self.sprites[s].flags & sprite_flags::HIDDEN == 0 {

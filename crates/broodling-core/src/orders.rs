@@ -56,6 +56,7 @@ use crate::ruleset::{LogicFix, QueueLimitExemption};
 use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::generated::{orders, units};
+use broodling_rules::special_ability;
 
 /// The "no unit type" value of an order's fow unit.
 pub const NO_FOW: u16 = 0xe4;
@@ -74,8 +75,6 @@ pub mod id {
     pub const NEUTRAL: OrderId = OrderId(0xa2);
 }
 
-/// units.dat flag: the type is a subunit (turret).
-const SUBUNIT_FLAG: u32 = 0x10;
 /// The rules column "a subunit inherits this order" (orders.dat column 4).
 fn subunit_inherits(order: OrderId) -> bool {
     orders::UNKNOWN_4[order.index()] == 1
@@ -437,8 +436,10 @@ impl Game {
         let u = &self.units[unit];
         let sub = u.subunit;
         if sub.is_none()
-            || units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & SUBUNIT_FLAG != 0
-            || units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & SUBUNIT_FLAG == 0
+            || units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::SUBUNIT != 0
+            || units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()]
+                & special_ability::SUBUNIT
+                == 0
         {
             return;
         }

@@ -25,13 +25,12 @@ use broodling_core::terrain::Terrain;
 use broodling_core::terrain::flags::bit;
 use broodling_rules::UnitId;
 use broodling_rules::generated::units::{PLACEBOX_SIZE, SPECIAL_ABILITY_FLAGS};
+use broodling_rules::special_ability;
 use broodling_tiles::{TILESETS, Tileset};
 use std::path::Path;
 
 const HATCHERY: UnitId = UnitId(0x83);
 const NEUTRAL: u8 = 11;
-/// units.dat flag: building.
-const BUILDING: u32 = 0x1;
 /// Displayed creep: follows the local client's vision, not synced (creep.md 2.5).
 const DISPLAY_CREEP: u32 = 0x4000_0000;
 /// The flag bits compared: the high half (the low half is vision) less displayed creep.
@@ -112,7 +111,7 @@ impl World {
         let mut later_buildings = Vec::new();
         for u in &snap.units {
             let t = usize::from(u.unit_id);
-            if SPECIAL_ABILITY_FLAGS[t] & BUILDING == 0 {
+            if SPECIAL_ABILITY_FLAGS[t] & special_ability::BUILDING == 0 {
                 continue;
             }
             let (x, y) = (

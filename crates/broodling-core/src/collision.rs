@@ -10,12 +10,7 @@ use crate::terrain::flags::bit;
 use crate::unit::status;
 use broodling_rules::UnitId;
 use broodling_rules::generated::units;
-
-/// units.dat special ability flags read here.
-pub(crate) mod rules_flag {
-    pub const BUILDING: u32 = 0x1;
-    pub const SUBUNIT: u32 = 0x10;
-}
+use broodling_rules::special_ability;
 
 /// Unit status bit: gathering (movement spec 6).
 const GATHERING: u32 = 0x80_0000;
@@ -76,7 +71,7 @@ pub(crate) fn extents(unit: UnitId) -> [i16; 4] {
 
 /// Whether a type is a subunit (turret).
 pub(crate) fn is_subunit_type(unit: UnitId) -> bool {
-    units::SPECIAL_ABILITY_FLAGS[unit.index()] & rules_flag::SUBUNIT != 0
+    units::SPECIAL_ABILITY_FLAGS[unit.index()] & special_ability::SUBUNIT != 0
 }
 
 impl Game {
@@ -186,7 +181,7 @@ impl Game {
     fn repulse_eligible(&self, unit: Slot) -> bool {
         let u = &self.units[unit];
         u.status_flags & status::CAN_MOVE != 0
-            && units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & rules_flag::BUILDING == 0
+            && units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::BUILDING == 0
             && u.unit_id.0 != INTERCEPTOR
     }
 

@@ -20,6 +20,7 @@ use crate::terrain::flags::bit::WALKABLE;
 use crate::unit::status;
 use broodling_rules::UnitId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 const COMMAND_CENTER: u16 = 0x6a;
 const BARRACKS: u16 = 0x6f;
@@ -37,9 +38,6 @@ const ROBOTICS_FACILITY: u16 = 0x9b;
 const PYLON: u16 = 0x9c;
 const GATEWAY: u16 = 0xa0;
 const PHOTON_CANNON: u16 = 0xa2;
-/// units.dat special flags.
-const ADDON: u32 = 0x2;
-const RESOURCE_CONTAINER: u32 = 0x2000;
 /// The neutral player.
 const NEUTRAL: u8 = 11;
 
@@ -100,7 +98,7 @@ impl Game {
         radius: u32,
     ) -> Option<Point> {
         let p = self.units[worker].player;
-        let addon = units::SPECIAL_ABILITY_FLAGS[id.index()] & ADDON != 0;
+        let addon = units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::ADDON != 0;
         if addon && let Some(at) = self.ai_addon_in_place(worker, id, centre) {
             return Some(at);
         }
@@ -224,7 +222,9 @@ impl Game {
         g.retain(|row, col| self.elevation_at(sample(c, row, col)) == e0);
         restore_if_empty(&mut g, copy);
         self.ai_placement_walkable_margin(&mut g, id.0, (ctx, cty));
-        if !is_town_hall(id.0) && units::SPECIAL_ABILITY_FLAGS[id.index()] & ADDON == 0 {
+        if !is_town_hall(id.0)
+            && units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::ADDON == 0
+        {
             self.ai_placement_resource_margin(&mut g, id.0, p, (ctx, cty));
         }
         self.ai_placement_addon_space(&mut g, id.0, p, (ctx, cty));
@@ -346,7 +346,9 @@ impl Game {
     fn ai_placement_resource_margin(&self, g: &mut Grid, id: u16, p: u8, centre: (i32, i32)) {
         let copy = *g;
         let container = |u: Slot| {
-            units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & RESOURCE_CONTAINER != 0
+            units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()]
+                & special_ability::RESOURCE_CONTAINER
+                != 0
         };
         for u in self.units.player_units(p) {
             if !self.removed_or_dying(u) && (self.is_active_town_hall(u) || container(u)) {
@@ -558,7 +560,9 @@ impl Game {
         for u in self.units.walk(self.units.active) {
             let unit = &self.units[u];
             if self.removed_or_dying(u)
-                || units::SPECIAL_ABILITY_FLAGS[unit.unit_id.index()] & RESOURCE_CONTAINER == 0
+                || units::SPECIAL_ABILITY_FLAGS[unit.unit_id.index()]
+                    & special_ability::RESOURCE_CONTAINER
+                    == 0
                 || unit.resource.resource_area != area
             {
                 continue;

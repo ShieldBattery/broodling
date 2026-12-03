@@ -14,6 +14,7 @@ use crate::unit::status;
 use broodling_rules::generated::requirements::{ORDERS, TECH_RESEARCH, TECH_USE, UNITS, UPGRADES};
 use broodling_rules::generated::{techdata, upgrades};
 use broodling_rules::requirements::{Op, Programs};
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, UnitId};
 
 /// No unit type: an empty build queue slot.
@@ -416,7 +417,8 @@ impl Game {
                 test(!landed && !matches!(self.right_click_action(unit), 0 | 3))
             }
             Op::Worker if generic => test(
-                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x8
+                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()]
+                    & special_ability::WORKER
                     != 0,
             ),
             Op::HasRightClick if generic => test(self.right_click_action(unit) != 0),
@@ -426,7 +428,8 @@ impl Game {
             Op::HasSpiderMines if generic => test(u.mine_count != 0),
             // 0xFF1C: a hero (units.dat special ability flag 0x40): +1, else nothing.
             Op::Hero if generic => Step::Add(i32::from(
-                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x40
+                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()]
+                    & special_ability::HERO
                     != 0,
             )),
             // 0xFF0D: `unit_specific2_unit_pointer` (+0x128) null: +1, else fail
@@ -443,14 +446,16 @@ impl Game {
             // 0xFF19: `unit_is_single_entity_type`, units.dat flag 0x800 (a
             // powerup): +1, else fail 0x13/0.
             Op::SingleEntity if generic => test(
-                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x800
+                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()]
+                    & special_ability::SINGLE_ENTITY
                     != 0,
             ),
             // 0xFF1A: `unit_is_subunit_type` (units.dat flag 0x10): +1, else fail
             // 0x13/0.
             Op::SubunitType if generic => test(crate::collision::is_subunit_type(u.unit_id)),
             Op::FlyingBuildingType if generic => test(
-                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x20
+                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()]
+                    & special_ability::FLYING_BUILDING
                     != 0,
             ),
             _ => {
@@ -473,7 +478,7 @@ impl Game {
             0x86 => u.building.nydus_partner.is_some(),
             0x9c => self.pylon_aura(unit).is_some(),
             0x83..=0x85 => u.larva_weights != [0; 4],
-            _ if flags & 0x2000 != 0 => {
+            _ if flags & special_ability::RESOURCE_CONTAINER != 0 => {
                 let r = &u.resource;
                 r.amount != 0 || r.iscript_anim != 0 || r.has_awaiting_workers != 0
             }

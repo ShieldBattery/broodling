@@ -8,10 +8,9 @@ use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, UnitId};
 
-/// units.dat special flags.
-const TWO_PER_EGG: u32 = 0x400;
 /// The supply unit of each race.
 const SUPPLY: [u16; 3] = [0x2a, 0x6d, 0x9c];
 const PYLON: u16 = 0x9c;
@@ -332,7 +331,7 @@ impl Game {
         }
         let i = id.index();
         let mut s = units::SUPPLY_REQUIRED[i];
-        if units::SPECIAL_ABILITY_FLAGS[i] & TWO_PER_EGG != 0 {
+        if units::SPECIAL_ABILITY_FLAGS[i] & special_ability::TWO_UNITS_IN_ONE_EGG != 0 {
             s = s.wrapping_mul(2);
         }
         let a = &self.ai().players[p];

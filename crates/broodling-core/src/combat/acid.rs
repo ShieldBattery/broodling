@@ -8,6 +8,7 @@ use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::ImageId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 /// The first acid spore overlay; four per size, by `min(count / 2, 3)`.
 const ACID_SPORE_OVERLAY: u16 = 0x3da;
@@ -18,8 +19,6 @@ const ACID_REACH: i16 = 0x40;
 const MAX_SPORES: u8 = 9;
 /// Status ticks a new spore lasts.
 const SPORE_TIMER: u8 = 0x96;
-/// units.dat special ability flag: a building.
-const BUILDING: u32 = 0x1;
 
 impl Game {
     /// Effect 0x12, after the hit on an unmissed target and unless the bullet is a
@@ -41,7 +40,7 @@ impl Game {
         for &u in &found {
             let r = &self.units[u];
             if r.player == b.player
-                || units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & BUILDING != 0
+                || units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & special_ability::BUILDING != 0
                 || r.status_flags & status::FLYING == 0
                 || r.status_flags & status::INVINCIBLE != 0
                 || self.invisible_to(u, b.player)

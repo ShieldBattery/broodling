@@ -14,14 +14,8 @@ use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::UnitId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
-/// units.dat special ability flags.
-const BUILDING: u32 = 0x1;
-const ADDON: u32 = 0x2;
-const RESOURCE_CONTAINER: u32 = 0x2000;
-const WORKER: u32 = 0x8;
-/// units.dat special ability flag: always invincible.
-const INVINCIBLE: u32 = 0x2000_0000;
 /// The StarEdit availability bit `create_unit_at_clamped_map_position` requires.
 const PLACEABLE: u16 = 0x2;
 /// units.dat group flag: Terran.
@@ -39,8 +33,6 @@ pub(super) enum UnitEdit {
     Hangar,
 }
 
-/// units.dat special ability flag: a spellcaster.
-const SPELLCASTER: u32 = 0x20_0000;
 /// The default death timers: a hallucination's and a Broodling's.
 const HALLUCINATION_TIMER: u16 = 0x546;
 const BROODLING_TIMER: u16 = 0x708;
@@ -166,7 +158,7 @@ impl Game {
     /// hallucination gets the percentage of its maximum energy, a byte of whole points.
     fn trigger_set_energy(&mut self, unit: Slot, percent: u32) -> bool {
         let u = &self.units[unit];
-        if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & SPELLCASTER == 0
+        if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::SPELLCASTER == 0
             || u.status_flags & status::HALLUCINATION != 0
         {
             return false;
@@ -189,7 +181,7 @@ impl Game {
     /// mineral field's animation with it.
     fn trigger_set_resources(&mut self, unit: Slot, amount: u32) -> bool {
         let id = self.units[unit].unit_id;
-        if units::SPECIAL_ABILITY_FLAGS[id.index()] & RESOURCE_CONTAINER == 0 {
+        if units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::RESOURCE_CONTAINER == 0 {
             return false;
         }
         self.units[unit].resource.amount = amount as u16;
@@ -225,7 +217,7 @@ impl Game {
         if to >= 12
             || u.status_flags & status::HALLUCINATION != 0
             || matches!(id, 0xb0..=0xb2 | 0xbc | 0x49 | 0x55)
-            || units::SPECIAL_ABILITY_FLAGS[usize::from(id)] & ADDON != 0
+            || units::SPECIAL_ABILITY_FLAGS[usize::from(id)] & special_ability::ADDON != 0
             || u32::from(u.player) == to
         {
             return false;
@@ -332,7 +324,9 @@ impl Game {
             }
         }
         let carried = self.units[u].worker.powerup;
-        if carried.is_some() && units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 8 != 0
+        if carried.is_some()
+            && units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & special_ability::WORKER
+                != 0
         {
             self.kill_at_location(p, filter, carried, remove, true, left);
         }
@@ -353,7 +347,9 @@ impl Game {
     fn kill_or_remove(&mut self, u: Slot, remove: bool, transport: bool) {
         // A carried powerup takes its carrier's cargo state with it instead.
         let carrier = self.units[u].powerup.carrier;
-        if units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & 0x800 != 0
+        if units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()]
+            & special_ability::SINGLE_ENTITY
+            != 0
             && carrier.is_some()
         {
             self.remove_cargo_and_carrier_state(carrier);
@@ -415,7 +411,9 @@ impl Game {
         if !matches_trigger_type(a.unit_id, self.units[u].unit_id.0) {
             return;
         }
-        let always = units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & INVINCIBLE != 0;
+        let always = units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()]
+            & special_ability::INVINCIBLE
+            != 0;
         let flags = &mut self.units[u].status_flags;
         let set = match a.modifier {
             4 => true,
@@ -506,7 +504,8 @@ impl Game {
     /// passenger, or a unit of the type, matches.
     fn filter_matches(&self, u: Slot, filter: u16, owners: &super::conditions::Members) -> bool {
         let powerup = self.units[u].worker.powerup;
-        if units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & WORKER != 0
+        if units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & special_ability::WORKER
+            != 0
             && powerup.is_some()
             && self.filter_matches(powerup, filter, owners)
         {
@@ -568,7 +567,7 @@ impl Game {
             let owner_kind = self.players.kinds.get(usize::from(v.player)).copied();
             if self.excluded_by_elevation(u, l.flags)
                 || !owners.iter().any(|p| p < 12 && p == u32::from(v.player))
-                || (flags & BUILDING != 0 && matches!(v.order.0, 0x47 | 0x48))
+                || (flags & special_ability::BUILDING != 0 && matches!(v.order.0, 0x47 | 0x48))
                 || v.status_flags & status::CAN_MOVE == 0
                 || matches!(id, 0x0e | 0x49 | 0x55)
                 || matches!(owner_kind, Some(3 | 4))
@@ -623,9 +622,9 @@ impl Game {
             if self.excluded_by_elevation(u, l.flags)
                 || self.removed_or_dying(u)
                 || !owners.iter().any(|p| p < 12 && p == u32::from(v.player))
-                || (flags & BUILDING != 0 && matches!(v.order.0, 0x47 | 0x48))
+                || (flags & special_ability::BUILDING != 0 && matches!(v.order.0, 0x47 | 0x48))
                 || matches!(id, 0x0e | 0xca | 0xb0..=0xb2 | 0xbc | 0xcb..=0xd5)
-                || flags & RESOURCE_CONTAINER != 0
+                || flags & special_ability::RESOURCE_CONTAINER != 0
                 || !matches_trigger_type(a.unit_id, id)
             {
                 continue;
@@ -690,7 +689,7 @@ impl Game {
         }
         let (mut x, mut y) = self.clamp_box_into_map(id, x, y);
         let flags = units::SPECIAL_ABILITY_FLAGS[i];
-        if flags & BUILDING != 0 {
+        if flags & special_ability::BUILDING != 0 {
             let tx;
             let ty;
             (x, y, tx, ty) = self.snap_building(id, x, y);
@@ -717,7 +716,7 @@ impl Game {
         if spreads {
             self.stop_recession(u);
         }
-        if flags & ADDON != 0 {
+        if flags & special_ability::ADDON != 0 {
             self.unit_changing_player(u, NEUTRAL, false);
         }
         if self.units[u].status_flags & status::GROUNDED_BUILDING != 0

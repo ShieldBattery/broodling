@@ -16,6 +16,7 @@ use crate::terrain::flags::bit;
 use crate::unit::status;
 use broodling_rules::UnitId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 /// What a probe says about one candidate centre.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -219,8 +220,6 @@ pub(crate) fn overlord_position(start: Point, map_w: i32, map_h: i32) -> Point {
 
 const HATCHERY: UnitId = UnitId(0x83);
 const LARVA: UnitId = UnitId(0x23);
-/// units.dat flag: a powerup.
-const POWERUP: u32 = 0x800;
 /// Status bit: no collision with units.
 const NO_COLLIDE: u32 = 0x20_0000;
 
@@ -245,9 +244,11 @@ impl Game {
         {
             return false;
         }
-        if units::SPECIAL_ABILITY_FLAGS[p.unit_id.index()] & POWERUP != 0 {
+        if units::SPECIAL_ABILITY_FLAGS[p.unit_id.index()] & special_ability::SINGLE_ENTITY != 0 {
             return c.status_flags & status::GROUNDED_BUILDING != 0
-                || units::SPECIAL_ABILITY_FLAGS[c.unit_id.index()] & POWERUP != 0;
+                || units::SPECIAL_ABILITY_FLAGS[c.unit_id.index()]
+                    & special_ability::SINGLE_ENTITY
+                    != 0;
         }
         if production_blocks(c.unit_id.0, p.unit_id.0) {
             return true;

@@ -11,6 +11,7 @@ use crate::timers::is_disabled;
 use crate::unit::status;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, UnitId};
 
 const PLACE_ADDON: OrderId = OrderId(0x24);
@@ -20,10 +21,6 @@ const LIFTOFF: OrderId = OrderId(0x48);
 const TERRAN_BUILD_SELF: OrderId = OrderId(0x2c);
 const NOTHING: OrderId = OrderId(0x17);
 const NO_UNIT: u16 = 0xe4;
-/// units.dat special ability flags: building, add-on, worker.
-const BUILDING: u32 = 0x1;
-const ADDON: u32 = 0x2;
-const WORKER: u32 = 0x8;
 
 /// `find_matching_unit_for_addon`: the building type an add-on attaches to.
 pub(crate) const fn addon_parent(addon: u16) -> u16 {
@@ -53,9 +50,9 @@ impl Game {
         let u = &self.units[b];
         let flags = units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()];
         let id = u.unit_id.0;
-        if flags & BUILDING != 0 {
+        if flags & special_ability::BUILDING != 0 {
             Some(u.building.addon_type)
-        } else if flags & WORKER != 0 {
+        } else if flags & special_ability::WORKER != 0 {
             Some(u.worker.harvest_target_pos.x as u16)
         } else if super::hangar::is_carrier_family(id) || super::hangar::is_reaver_family(id) {
             u.hangar_outside.is_empty().then_some(0)
@@ -73,7 +70,7 @@ impl Game {
             None => units::SPECIAL_ABILITY_FLAGS[i] as u8,
             Some(k) => *units::TARGET_ACQUISITION_RANGE.get(4 * k)?,
         };
-        Some(u32::from(low) & ADDON != 0)
+        Some(u32::from(low) & special_ability::ADDON != 0)
     }
 
     /// 0x24 Place Add-On (`order_place_addon`), gated. State 0 returns without a
@@ -85,7 +82,8 @@ impl Game {
             let Some(a) = self.place_addon_type(b) else {
                 return self.mark_inexact(Inexact::Unsupported("Place Add-On of an unknown type"));
             };
-            let building = units::SPECIAL_ABILITY_FLAGS[self.units[b].unit_id.index()] & BUILDING;
+            let building = units::SPECIAL_ABILITY_FLAGS[self.units[b].unit_id.index()]
+                & special_ability::BUILDING;
             match Self::reads_as_addon(a) {
                 Some(true) if building != 0 => {}
                 // A worker whose harvest target x is an add-on's id: it would land and queue 0x24.
@@ -220,7 +218,7 @@ impl Game {
         self.finder.border_query(rect, &mut found);
         let hit = found.iter().copied().find(|&a| {
             let u = &self.units[a];
-            if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & ADDON == 0
+            if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::ADDON == 0
                 || u.player != 11
                 || addon_parent(u.unit_id.0) != ty.0
             {

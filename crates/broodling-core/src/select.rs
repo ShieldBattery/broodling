@@ -9,6 +9,7 @@ use crate::list::Slot;
 use crate::sprite::sprite_flags;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 /// Units a selection or group holds.
 pub const SELECTION_SIZE: usize = 12;
@@ -18,9 +19,6 @@ const SELECTING_PLAYERS: usize = 8;
 pub const GROUPS: usize = 18;
 /// The first history group.
 const HISTORY: usize = 10;
-/// units.dat special ability flags `unit_can_be_group_selected` reads.
-const BUILDING: u32 = 0x1;
-const SINGLE_ENTITY: u32 = 0x800;
 /// The Nuclear Missile, which Select skips.
 const NUCLEAR_MISSILE: u16 = 0x0e;
 
@@ -126,7 +124,7 @@ impl Game {
         let u = &self.units[unit];
         let flags = units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()];
         let e = &u.effects;
-        !(flags & (BUILDING | SINGLE_ENTITY) != 0
+        !(flags & (special_ability::BUILDING | special_ability::SINGLE_ENTITY) != 0
             || u.status_flags & status::DISABLED != 0
             || e.lockdown != 0
             || e.stasis != 0

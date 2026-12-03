@@ -6,10 +6,9 @@ use crate::setup::{GameTemplate, player_kind, victory};
 use crate::triggers::program::{self, Program};
 use broodling_rules::UnitId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 pub(super) const MELEE_TRG: &str = "melee.trg";
-/// units.dat special ability flag: worker.
-const WORKER: u32 = 0x8;
 /// The Zerg flag beacon; the Terran and Protoss ones follow it by race.
 const FLAG_BEACON: u16 = 0xc5;
 /// The beacon's search radius around the start location, in tiles.
@@ -90,11 +89,10 @@ impl Game {
     /// worker or no place: no beacon.
     fn create_capture_the_flag_beacon(&mut self, p: u8) {
         let ty = UnitId(FLAG_BEACON + u16::from(self.players.races[usize::from(p)]));
-        let Some(worker) = self
-            .units
-            .player_units(p)
-            .find(|&u| units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & WORKER != 0)
-        else {
+        let Some(worker) = self.units.player_units(p).find(|&u| {
+            units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & special_ability::WORKER
+                != 0
+        }) else {
             return;
         };
         let start = self.start_locations[usize::from(p)];

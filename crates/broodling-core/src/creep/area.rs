@@ -3,6 +3,7 @@
 
 use broodling_rules::UnitId;
 use broodling_rules::generated::units::{PLACEBOX_SIZE, SPECIAL_ABILITY_FLAGS};
+use broodling_rules::special_ability;
 
 /// The cv5 group of creep tiles, as it sits in a tile id (`group << 4`).
 const CREEP_GROUP: u16 = 0x10;
@@ -13,11 +14,6 @@ const CREEP_GROUP: u16 = 0x10;
 pub const fn tile_has_creep(tile_id: u16) -> bool {
     tile_id & 0x7ff0 == CREEP_GROUP
 }
-
-/// units.dat flag: the type must be placed on creep.
-const REQUIRES_CREEP: u32 = 0x0002_0000;
-/// units.dat flag the completion creep tests for the widened rectangle (Hatchery, Lair, Hive).
-const WIDE_COMPLETION_CREEP: u32 = 0x8000_0000;
 
 const HATCHERY: u16 = 0x83;
 const LAIR: u16 = 0x84;
@@ -38,13 +34,13 @@ pub const fn spreads_creep(unit_type: UnitId, completed: bool) -> bool {
 
 /// Whether the type must be placed on creep (units.dat flag 0x20000).
 pub fn requires_creep(unit_type: UnitId) -> bool {
-    SPECIAL_ABILITY_FLAGS[unit_type.index()] & REQUIRES_CREEP != 0
+    SPECIAL_ABILITY_FLAGS[unit_type.index()] & special_ability::REQUIRES_CREEP != 0
 }
 
 /// Whether the type's completion creep covers the widened rectangle (units.dat flag
-/// 0x80000000).
+/// 0x80000000, units.dat's Produces Units bit).
 pub(super) fn wide_completion_creep(unit_type: UnitId) -> bool {
-    SPECIAL_ABILITY_FLAGS[unit_type.index()] & WIDE_COMPLETION_CREEP != 0
+    SPECIAL_ABILITY_FLAGS[unit_type.index()] & special_ability::PRODUCES_UNITS != 0
 }
 
 /// The rules' placement size in pixels, signed as the game divides it.

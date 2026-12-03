@@ -10,6 +10,7 @@ use crate::list::Slot;
 use crate::orders::idle::box_distance;
 use crate::unit::status;
 use broodling_rules::generated::{orders, units};
+use broodling_rules::special_ability;
 
 /// Status 0x80: the target-ignore flag (`computer-ai.md` 4.4).
 pub(crate) const IGNORED: u32 = 0x80;
@@ -17,8 +18,6 @@ const CRITTERS: [u16; 6] = [0x59, 0x5a, 0x5d, 0x5e, 0x5f, 0x60];
 const PATROL: u8 = 0x98;
 const INTERCEPTOR: u16 = 0x49;
 const BUNKER: u16 = 0x7d;
-/// units.dat special flags.
-const MECHANICAL: u32 = 0x4000_0000;
 
 fn critter(id: u16) -> bool {
     CRITTERS.contains(&id)
@@ -236,7 +235,9 @@ impl Game {
             return None;
         }
         if self.units[u].unit_id.0 == 0x08
-            && units::SPECIAL_ABILITY_FLAGS[self.units[c].unit_id.index()] & 0x8000 != 0
+            && units::SPECIAL_ABILITY_FLAGS[self.units[c].unit_id.index()]
+                & special_ability::DETECTOR
+                != 0
         {
             self.ai_unbuilt("a computer Wraith scoring a detector");
         }
@@ -269,7 +270,7 @@ impl Game {
         let x = &self.units[u];
         let id = x.unit_id;
         if crate::command::race_of(id) == 1
-            && units::SPECIAL_ABILITY_FLAGS[id.index()] & MECHANICAL != 0
+            && units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::MECHANICAL != 0
             && x.flingy.hp != self.unit_hit_points(id.index())
         {
             return false;

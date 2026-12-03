@@ -14,6 +14,7 @@ use crate::timers::is_disabled;
 use crate::vision::Elevation;
 use broodling_rules::ImageId;
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 
 /// The patch searches' radii.
 const MINERAL_RADIUS: i16 = 384;
@@ -321,7 +322,7 @@ impl Game {
             || r.is_none()
             || broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS
                 [self.units[r].unit_id.index()]
-                & 0x2000
+                & special_ability::RESOURCE_CONTAINER
                 == 0
             || u.worker.is_harvesting != 0
             || self.units[r].resource.has_awaiting_workers != 0

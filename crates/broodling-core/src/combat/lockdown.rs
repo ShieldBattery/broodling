@@ -6,6 +6,7 @@ use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 use broodling_rules::{ImageId, SpriteId};
 
 /// The lockdown overlays, small to large.
@@ -20,9 +21,6 @@ const MAELSTROM_SPRITE: SpriteId = SpriteId(0x202);
 const MAELSTROM_TIMER: u8 = 0x16;
 /// Half the side of the square the maelstrom covers.
 const MAELSTROM_REACH: i16 = 0x30;
-/// units.dat special ability flags.
-const BUILDING: u32 = 0x1;
-const ORGANIC: u32 = 0x1_0000;
 
 impl Game {
     /// Effect 4: a live target is locked down for 131 status ticks.
@@ -114,8 +112,8 @@ impl Game {
             let rules = units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()];
             if u == b.parent
                 || f & (status::INVINCIBLE | status::BURROWED) != 0
-                || rules & BUILDING != 0
-                || rules & ORGANIC == 0
+                || rules & special_ability::BUILDING != 0
+                || rules & special_ability::ORGANIC_UNIT == 0
             {
                 continue;
             }

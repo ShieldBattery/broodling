@@ -5,11 +5,8 @@ use super::towns::GAS_BUILDING;
 use super::{Context, Request};
 use crate::game::Game;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
-/// units.dat special flags.
-const ADDON: u32 = 0x2;
-const WORKER: u32 = 0x8;
-const TWO_PER_EGG: u32 = 0x400;
 /// The ids whose cost a completed or discarded request does not release.
 const UNRELEASED: [u16; 5] = [0x2c, 0x3e, 0x3f, 0x44, 0x67];
 
@@ -17,9 +14,9 @@ impl Game {
     /// The heap kind of a town's unit request: a worker, an add-on or anything else.
     pub(super) fn unit_request_kind(id: u16) -> u8 {
         let f = units::SPECIAL_ABILITY_FLAGS[usize::from(id)];
-        if f & WORKER != 0 {
+        if f & special_ability::WORKER != 0 {
             4
-        } else if f & ADDON != 0 {
+        } else if f & special_ability::ADDON != 0 {
             7
         } else {
             3
@@ -82,7 +79,7 @@ impl Game {
         }
         let i = usize::from(id).min(227);
         let mut s = units::SUPPLY_REQUIRED[i];
-        if units::SPECIAL_ABILITY_FLAGS[i] & TWO_PER_EGG != 0 {
+        if units::SPECIAL_ABILITY_FLAGS[i] & special_ability::TWO_UNITS_IN_ONE_EGG != 0 {
             s = s.wrapping_mul(2);
         }
         (

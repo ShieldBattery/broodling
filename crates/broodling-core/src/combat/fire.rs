@@ -13,11 +13,9 @@ use crate::iscript::WeaponSlot;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::{orders, units, weapons};
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, WeaponId};
 
-/// units.dat special ability flags read here.
-const BUILDING: u32 = 0x1;
-const WORKER: u32 = 0x8;
 /// The damage factor table `type * 5 + size`, 8.8 fixed.
 const SIZE_FACTOR: [[u32; 5]; 5] = [
     [0, 0, 0, 0, 0],
@@ -457,7 +455,9 @@ impl Game {
         // building kills its live passengers first, each recorded as killed by
         // `player`.
         if self.can_transport_units(t)
-            && units::SPECIAL_ABILITY_FLAGS[self.units[t].unit_id.index()] & BUILDING == 0
+            && units::SPECIAL_ABILITY_FLAGS[self.units[t].unit_id.index()]
+                & special_ability::BUILDING
+                == 0
         {
             for i in 0..8 {
                 let p = self.passenger(t, i);
@@ -518,11 +518,11 @@ impl Game {
             } else if burrowed && vu.effects.irradiate == 0 && vid.0 != 0x67 {
                 // `begin_unburrow`, for a type that can burrow; it acts only on a unit in
                 // Burrow or Burrowed, so a spider mine is left as it is.
-                if flags & 0x10_0000 != 0 {
+                if flags & special_ability::BURROWABLE != 0 {
                     self.begin_unburrow(v);
                 }
-            } else if flags & BUILDING != 0
-                || (flags & WORKER == 0 && self.can_attack_unit(v, src, true))
+            } else if flags & special_ability::BUILDING != 0
+                || (flags & special_ability::WORKER == 0 && self.can_attack_unit(v, src, true))
             {
                 self.set_previous_attacker(v, src);
             } else if !(burrowed && vid.0 == 0x67) {
@@ -545,7 +545,10 @@ impl Game {
     /// its home, and no Dark Swarm cover: Move at once to the reachable point away from the
     /// attacker.
     fn flee(&mut self, v: Slot, a: Slot) {
-        let s = if units::SPECIAL_ABILITY_FLAGS[self.units[v].unit_id.index()] & 0x10 != 0 {
+        let s = if units::SPECIAL_ABILITY_FLAGS[self.units[v].unit_id.index()]
+            & special_ability::SUBUNIT
+            != 0
+        {
             self.units[v].subunit
         } else {
             v
@@ -644,7 +647,7 @@ impl Game {
             if u == v
                 || r.player != vp
                 || matches!(id.0, 0x47 | 0x56)
-                || units::SPECIAL_ABILITY_FLAGS[id.index()] & WORKER != 0
+                || units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::WORKER != 0
                 || r.status_flags & status::BURROWED != 0
                 || !self.has_attack_capability(u)
             {

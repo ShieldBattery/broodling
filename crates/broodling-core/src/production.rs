@@ -7,6 +7,7 @@ use crate::orders::id as order;
 use crate::unit::status;
 use broodling_rules::generated::{self, units};
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 use broodling_rules::{ImageId, OrderId, UnitId};
 
 /// An empty build queue slot.
@@ -28,13 +29,6 @@ const ZERG_BIRTH: OrderId = OrderId(0x29);
 /// The order signal bit a hatch animation sends.
 const HATCHED: u8 = 4;
 
-/// units.dat special ability flags read here.
-mod flag {
-    pub const BUILDING: u32 = 0x1;
-    pub const TWO_PER_EGG: u32 = 0x400;
-    pub const IGNORE_SUPPLY: u32 = 0x0100_0000;
-}
-
 /// A type's race index (`unit_type_race_index`): 0 Zerg, 1 Terran, 2 Protoss.
 fn race(id: UnitId) -> Option<usize> {
     let g = units::STAR_EDIT_GROUP_FLAGS[id.index()];
@@ -46,10 +40,10 @@ fn race(id: UnitId) -> Option<usize> {
 pub(crate) fn supply_allows(id: UnitId, used: i32, provided: i32, max: i32) -> bool {
     let flags = units::SPECIAL_ABILITY_FLAGS[id.index()];
     let mut c = i32::from(units::SUPPLY_REQUIRED[id.index()]);
-    if flags & flag::TWO_PER_EGG != 0 {
+    if flags & special_ability::TWO_UNITS_IN_ONE_EGG != 0 {
         c *= 2;
     }
-    if c == 0 || flags & flag::IGNORE_SUPPLY != 0 {
+    if c == 0 || flags & special_ability::IGNORE_SUPPLY_CHECK != 0 {
         return true;
     }
     if id.0 == 0x67 {
@@ -107,7 +101,7 @@ impl Game {
             return false;
         }
         self.units[unit].build_queue[(current + k) % 5] = id.0;
-        if units::SPECIAL_ABILITY_FLAGS[id.index()] & flag::BUILDING == 0 {
+        if units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::BUILDING == 0 {
             let p = usize::from(player);
             self.players.minerals[p] -= u32::from(self.unit_minerals(id.index()));
             self.players.gas[p] -= u32::from(self.unit_gas(id.index()));
@@ -400,7 +394,7 @@ impl Game {
         let child = u.secondary_order_target.unit;
         if k == 0 && child.is_some() {
             self.cancel_unit(child);
-        } else if units::SPECIAL_ABILITY_FLAGS[usize::from(t)] & flag::BUILDING == 0 {
+        } else if units::SPECIAL_ABILITY_FLAGS[usize::from(t)] & special_ability::BUILDING == 0 {
             let p = usize::from(u.player);
             let t = usize::from(t);
             let (minerals, gas) = (self.unit_minerals(t), self.unit_gas(t));

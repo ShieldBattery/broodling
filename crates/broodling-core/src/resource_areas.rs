@@ -16,12 +16,11 @@ use crate::list::Slot;
 use crate::setup::player_kind;
 use crate::terrain::Terrain;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 use std::sync::Arc;
 
 /// The most areas the game's table holds: 250 records, record 0 unused.
 pub const MAX_AREAS: usize = 249;
-/// units.dat flag 0x2000.
-const RESOURCE_CONTAINER: u32 = 0x2000;
 /// Half the side of the square an area gathers from.
 const REACH: i16 = 0x3c0;
 /// `get_path_distance_tiles` when there is no route.
@@ -161,7 +160,8 @@ impl Build {
         for i in 0..self.active.len() {
             let u = self.active[i];
             let unit = &g.units[u];
-            let container = units::SPECIAL_ABILITY_FLAGS[unit.unit_id.index()] & RESOURCE_CONTAINER;
+            let container = units::SPECIAL_ABILITY_FLAGS[unit.unit_id.index()]
+                & special_ability::RESOURCE_CONTAINER;
             // `unit_is_removed_or_dying`: no sprite, or order 0 (Die).
             if unit.flingy.sprite.is_none() || unit.order.0 == 0 || container == 0 {
                 continue;
@@ -321,7 +321,8 @@ impl Build {
     /// `resource_unit_matches_area`.
     fn matches(&mut self, g: &mut Game, u: Slot, c: Point, b: Rect) -> bool {
         let unit = &g.units[u];
-        if units::SPECIAL_ABILITY_FLAGS[unit.unit_id.index()] & RESOURCE_CONTAINER == 0
+        if units::SPECIAL_ABILITY_FLAGS[unit.unit_id.index()] & special_ability::RESOURCE_CONTAINER
+            == 0
             || unit.resource.resource_area != 0
         {
             return false;
@@ -413,7 +414,8 @@ impl Game {
             }
             let id = unit.unit_id;
             let flags = units::SPECIAL_ABILITY_FLAGS[id.index()];
-            if flags & RESOURCE_CONTAINER != 0 && unit.resource.resource_area != 0 {
+            if flags & special_ability::RESOURCE_CONTAINER != 0 && unit.resource.resource_area != 0
+            {
                 let Some(a) = areas.get_mut(usize::from(unit.resource.resource_area) - 1) else {
                     continue;
                 };

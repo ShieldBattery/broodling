@@ -10,9 +10,8 @@ use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::UnitId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
-/// units.dat special ability flag: add-on.
-const ADDON: u32 = 0x2;
 /// `unit_race` of the Terran.
 const TERRAN: u8 = 1;
 /// The secondary order of a creep spreader.
@@ -83,7 +82,7 @@ impl Game {
             if self.constructing_addon(unit) {
                 self.cancel_addon_construction(unit);
             }
-            if units::SPECIAL_ABILITY_FLAGS[id.index()] & ADDON != 0
+            if units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::ADDON != 0
                 && let Some(parent) = self.find_addon_parent(unit)
             {
                 self.detach_addon(parent);

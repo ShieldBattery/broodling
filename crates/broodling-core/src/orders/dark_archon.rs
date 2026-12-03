@@ -6,6 +6,7 @@ use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 use broodling_rules::{ImageId, SpriteId};
 
 const MIND_CONTROL: u8 = 0x1b;
@@ -16,8 +17,6 @@ const MIND_CONTROL_OVERLAY: u16 = 0x3cd;
 const FEEDBACK_OVERLAY: u16 = 0x3d3;
 /// The lone sprite over a unit Feedback killed, small to large.
 const FEEDBACK_SPRITE: u16 = 0x1f4;
-/// units.dat special ability flag: a spellcaster.
-const SPELLCASTER: u32 = 0x20_0000;
 
 impl Game {
     /// 0xB8 Feedback (`order_feedback`): a non-hallucinated spellcaster in range takes
@@ -28,7 +27,7 @@ impl Game {
         let caster_ok = t.is_some() && {
             let tu = &self.units[t];
             broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()]
-                & SPELLCASTER
+                & special_ability::SPELLCASTER
                 != 0
                 && tu.status_flags & status::HALLUCINATION == 0
         };
@@ -102,7 +101,8 @@ impl Game {
             let worker = self.units.player_units(u.player).find(|&w| {
                 let v = &self.units[w];
                 v.order.0 == 0x53
-                    && units::SPECIAL_ABILITY_FLAGS[v.unit_id.index()] & 0x8 != 0
+                    && units::SPECIAL_ABILITY_FLAGS[v.unit_id.index()] & special_ability::WORKER
+                        != 0
                     && self.unit_hidden(w)
                     && v.order_target.unit == unit
             });

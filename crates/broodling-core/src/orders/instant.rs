@@ -7,11 +7,7 @@ use crate::geom::{Point, xy_direction};
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::units;
-
-/// units.dat special ability flag: a building.
-const BUILDING: u32 = 0x1;
-/// units.dat special ability flag: a spellcaster.
-const SPELLCASTER: u32 = 0x20_0000;
+use broodling_rules::special_ability;
 
 impl Game {
     /// `prepare_targeted_tech_cast`: true when the caster is in range of its order
@@ -64,7 +60,8 @@ impl Game {
         if tu.status_flags & status::INVINCIBLE != 0 || tu.effects.stasis != 0 {
             return false;
         }
-        let building = units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()] & BUILDING != 0;
+        let building =
+            units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()] & special_ability::BUILDING != 0;
         match tech {
             // Matrix, Irradiate, Restoration, Optical Flare: anything but a building.
             0x06 | 0x07 | 0x18 | 0x1e => !building,
@@ -88,7 +85,9 @@ impl Game {
             // Feedback: a non-building, non-hallucinated spellcaster.
             0x1d => {
                 !building
-                    && units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()] & SPELLCASTER != 0
+                    && units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()]
+                        & special_ability::SPELLCASTER
+                        != 0
                     && tu.status_flags & status::HALLUCINATION == 0
             }
             _ => false,

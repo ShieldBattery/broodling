@@ -15,6 +15,7 @@ use crate::orders::NO_FOW;
 use crate::production::NO_UNIT;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, UnitId};
 
 pub(crate) const INTERCEPTOR: u16 = 0x49;
@@ -23,8 +24,6 @@ pub(crate) const SCARAB: u16 = 0x55;
 const TRAIN_FIGHTER: OrderId = OrderId(0x3f);
 /// Unit status flag 0x8.
 const RETALIATING: u32 = 0x8;
-/// units.dat special ability flag 0x40: a hero.
-const HERO: u32 = 0x40;
 /// Carrier Capacity and Reaver Capacity.
 const CARRIER_CAPACITY: u8 = 0x2b;
 const REAVER_CAPACITY: u8 = 0x24;
@@ -77,7 +76,7 @@ impl Game {
     /// `unit_max_hangar_capacity`.
     fn max_hangar_capacity(&self, unit: Slot) -> u8 {
         let u = &self.units[unit];
-        let hero = units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & HERO != 0;
+        let hero = units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::HERO != 0;
         let level = |up: u8| self.players.upgrade_level(u.player, up) != 0;
         if is_carrier_family(u.unit_id.0) {
             if hero || level(CARRIER_CAPACITY) {

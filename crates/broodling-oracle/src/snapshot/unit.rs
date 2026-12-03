@@ -8,12 +8,7 @@ use crate::error::DumpError;
 use crate::pool::Record;
 use crate::view::{UNIT_ID, UNIT_PLAYER, UNIT_SUBUNIT, UNIT_USE_COUNTER};
 use broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS;
-
-/// `units.dat` special ability flags that pick a union view.
-const FLAG_BUILDING: u32 = 0x1;
-const FLAG_WORKER: u32 = 0x8;
-const FLAG_POWERUP: u32 = 0x800;
-const FLAG_RESOURCE_CONTAINER: u32 = 0x2000;
+use broodling_rules::special_ability;
 
 /// Unit types with their own views.
 const VULTURES: [u16; 2] = [0x02, 0x13];
@@ -127,13 +122,14 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
     let when = |cond: bool| cond.then_some(());
     // The unions overlap: a worker uses both halves, a mineral field is a building (first half)
     // and a resource container (second half), a pylon a building with an aura.
-    let worker_fields = when(has(FLAG_WORKER))
+    let worker_fields = when(has(special_ability::WORKER))
         .map(|()| worker(rd, r, &what))
         .transpose()?;
-    let resource_fields = when(has(FLAG_RESOURCE_CONTAINER) && !has(FLAG_WORKER))
-        .map(|()| resource(rd, r, &what))
-        .transpose()?;
-    let building_fields = when(has(FLAG_BUILDING) && !has(FLAG_WORKER))
+    let resource_fields =
+        when(has(special_ability::RESOURCE_CONTAINER) && !has(special_ability::WORKER))
+            .map(|()| resource(rd, r, &what))
+            .transpose()?;
+    let building_fields = when(has(special_ability::BUILDING) && !has(special_ability::WORKER))
         .map(|()| building(rd, r, &what))
         .transpose()?;
     let queue_head = r.u32(l::ORDER_QUEUE_BEGIN);
@@ -254,7 +250,7 @@ pub(super) fn unit(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<UnitSnap
         nydus_exit: when(unit_id == NYDUS_CANAL)
             .map(|()| unit(l::NYDUS_LINKED, "nydus exit"))
             .transpose()?,
-        powerup: when(has(FLAG_POWERUP))
+        powerup: when(has(special_ability::SINGLE_ENTITY))
             .map(|()| -> Result<_, DumpError> {
                 Ok(PowerupSnap {
                     origin: point(r, l::POWERUP_ORIG_POS),

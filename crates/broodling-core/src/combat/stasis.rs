@@ -8,6 +8,7 @@ use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::{orders, units};
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 use broodling_rules::{ImageId, OrderId, SpriteId};
 
 /// The field's lone sprite.
@@ -27,9 +28,6 @@ const STASIS_TIMER: u8 = 0x83;
 /// Half the side of the square the field covers.
 const STASIS_REACH: i16 = 0x30;
 const INTERCEPTOR_RETURN: OrderId = OrderId(0x45);
-/// units.dat special ability flags.
-const BUILDING: u32 = 0x1;
-const TYPE_INVINCIBLE: u32 = 0x2000_0000;
 
 impl Game {
     /// Effect 0xC, `apply_stasis_field_at_position(x, y, caster)`, for a stored
@@ -57,7 +55,8 @@ impl Game {
         self.finder.border_query(rect, &mut found);
         for &u in &found {
             let f = self.units[u].status_flags;
-            let building = units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & BUILDING;
+            let building = units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()]
+                & special_ability::BUILDING;
             if u == b.parent || f & (status::INVINCIBLE | status::BURROWED) != 0 || building != 0 {
                 continue;
             }
@@ -137,7 +136,8 @@ impl Game {
         self.finder.border_query(rect, &mut found);
         for &u in &found {
             let f = self.units[u].status_flags;
-            let building = units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & BUILDING;
+            let building = units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()]
+                & special_ability::BUILDING;
             if u == b.parent || f & (status::INVINCIBLE | status::BURROWED) != 0 || building != 0 {
                 continue;
             }
@@ -239,7 +239,7 @@ impl Game {
         // `unit_clear_temporary_invincibility`: kept for an invincible type.
         let id = self.units[unit].unit_id;
         if id.index() >= units::COUNT
-            || units::SPECIAL_ABILITY_FLAGS[id.index()] & TYPE_INVINCIBLE == 0
+            || units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::INVINCIBLE == 0
         {
             self.units[unit].status_flags &= !status::INVINCIBLE;
         }
@@ -265,7 +265,9 @@ impl Game {
             self.image_set_animation(i, Animation::Death);
         }
         // `unit_is_worker`.
-        if units::SPECIAL_ABILITY_FLAGS[self.units[unit].unit_id.index()] & 0x8 != 0 {
+        if units::SPECIAL_ABILITY_FLAGS[self.units[unit].unit_id.index()] & special_ability::WORKER
+            != 0
+        {
             self.resume_waiting_worker(unit);
         }
         // After the resume, so it overrides whatever that set.

@@ -9,6 +9,7 @@ use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::generated::{orders, units};
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 
 /// The neutral player every unit of a leaving player is given to.
 const NEUTRAL: u8 = 11;
@@ -189,7 +190,9 @@ impl Game {
                 continue;
             }
             let carrier = u.powerup.carrier;
-            if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x800 != 0 && carrier.is_some() {
+            if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::SINGLE_ENTITY != 0
+                && carrier.is_some()
+            {
                 self.remove_cargo_and_carrier_state(carrier);
             } else {
                 self.kill_unit(unit);
@@ -293,7 +296,8 @@ impl Game {
             }
         }
         let u = &self.units[unit];
-        let single = units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & 0x800 != 0;
+        let single =
+            units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::SINGLE_ENTITY != 0;
         if self.constructing_addon(unit)
             || u.status_flags & status::COMPLETED == 0
             || single

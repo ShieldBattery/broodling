@@ -8,9 +8,8 @@ use crate::list::Slot;
 use crate::orders::id as order;
 use crate::unit::{NOT_COMPUTED, status};
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
-/// units.dat special ability flag: the type detects.
-const DETECTOR: u32 = 0x8000;
 /// Half the side of the square searched for detectors.
 const DETECTOR_SEARCH: i16 = 0x160;
 /// A landed building's detection range.
@@ -297,7 +296,7 @@ impl Game {
     /// `unit_is_active_detector`.
     fn active_detector(&self, d: Slot) -> bool {
         let u = &self.units[d];
-        units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & DETECTOR != 0
+        units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::DETECTOR != 0
             && u.status_flags & status::COMPLETED != 0
             && u.status_flags & status::DISABLED == 0
             && u.effects.lockdown == 0

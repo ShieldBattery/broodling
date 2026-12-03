@@ -13,16 +13,11 @@ use crate::geom::approximate_distance;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::{units, weapons};
+use broodling_rules::special_ability;
 
 const PSIONIC_STORM: usize = 0x54;
 const SUBTERRANEAN_SPINES: usize = 0x6d;
 const INTERCEPTOR: u16 = 0x49;
-/// units.dat special ability flags the targeting test reads.
-const BUILDING: u32 = 0x1;
-const ORGANIC: u32 = 0x1_0000;
-/// `unit_is_robotic`; 0x20000 is "requires creep".
-const ROBOTIC: u32 = 0x4000;
-const MECHANICAL: u32 = 0x4000_0000;
 
 /// The lurker hit ring: 32 rows of 16 (lurker, unit) pairs, one row per frame.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -96,11 +91,12 @@ impl Game {
             return false;
         }
         let a = units::SPECIAL_ABILITY_FLAGS[unit.unit_id.index()];
-        !((f & 0x4 != 0 && a & MECHANICAL == 0)
-            || (f & 0x8 != 0 && a & ORGANIC == 0)
-            || (f & 0x10 != 0 && a & BUILDING != 0)
-            || (f & 0x20 != 0 && a & ROBOTIC != 0)
-            || (f & 0x80 != 0 && a & (ORGANIC | MECHANICAL) == 0))
+        !((f & 0x4 != 0 && a & special_ability::MECHANICAL == 0)
+            || (f & 0x8 != 0 && a & special_ability::ORGANIC_UNIT == 0)
+            || (f & 0x10 != 0 && a & special_ability::BUILDING != 0)
+            || (f & 0x20 != 0 && a & special_ability::ROBOTIC_UNIT != 0)
+            || (f & 0x80 != 0
+                && a & (special_ability::ORGANIC_UNIT | special_ability::MECHANICAL) == 0))
     }
 
     /// `bullet_is_within_distance_of_unit`: the gap from the point to the unit's

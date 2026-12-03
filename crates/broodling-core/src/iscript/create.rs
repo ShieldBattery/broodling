@@ -9,6 +9,7 @@ use crate::unit::status;
 use broodling_rules::generated::{images, sprites, units};
 use broodling_rules::iscript::Instr;
 use broodling_rules::lo::LoKind;
+use broodling_rules::special_ability;
 use broodling_rules::{ImageId, SpriteId};
 
 /// Goliath and Alan Schezar, whose missiles' trail becomes [`HALO_TRAIL`].
@@ -17,8 +18,6 @@ const GOLIATH_FAMILY: [u16; 2] = [0x03, 0x11];
 const HALO_TRAIL: SpriteId = SpriteId(0x1f9);
 /// Charon Boosters.
 const CHARON_BOOSTERS: u8 = 0x36;
-/// units.dat special ability flag: hero.
-const HERO: u32 = 0x40;
 /// `CreateGasOverlays`' first smoke image, and the depleted one.
 const GAS_SMOKE: u16 = 0x1ae;
 const GAS_SMOKE_DEPLETED: u16 = 0x1b3;
@@ -219,7 +218,7 @@ impl Game {
         if !GOLIATH_FAMILY.contains(&u.unit_id.0) {
             return false;
         }
-        let hero = units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & HERO != 0;
+        let hero = units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::HERO != 0;
         if hero && self.brood_war {
             return true;
         }

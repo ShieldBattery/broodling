@@ -12,6 +12,7 @@ use crate::setup::player_kind;
 use crate::unit::status;
 use crate::vision::Elevation;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 /// The unit-id groups a condition or action may name.
 const ANY_UNIT: u16 = 229;
@@ -29,8 +30,6 @@ const GROUP_FACTORY: u8 = 0x20;
 const EGG: u16 = 0x24;
 const COCOON: u16 = 0x3b;
 const LURKER_EGG: u16 = 0x61;
-/// units.dat special ability flag: worker.
-const WORKER: u32 = 0x8;
 /// The capture-the-flag beacon's flag.
 const FLAG: u16 = 0xd7;
 const NUCLEAR_SILO: u16 = 0x6c;
@@ -404,7 +403,7 @@ impl Game {
             };
             self.triggers.completed_units_cache[usize::from(fighter)][p] += inside;
         }
-        if units::SPECIAL_ABILITY_FLAGS[usize::from(id)] & WORKER != 0 {
+        if units::SPECIAL_ABILITY_FLAGS[usize::from(id)] & special_ability::WORKER != 0 {
             let carried = self.units[u].worker.powerup;
             if carried.is_some() {
                 let pid = self.units[carried].unit_id.0;

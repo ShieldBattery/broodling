@@ -16,6 +16,7 @@ use crate::unit::status;
 use broodling_rules::SpriteId;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 
 /// Order flag 4: die without the Death animation.
 pub(crate) const NO_DEATH_ANIMATION: u8 = 0x4;
@@ -25,8 +26,6 @@ pub(crate) const SELF_DESTRUCTED: u32 = 0x8000_0000;
 const CREEP_RETRY: u32 = 0x4000;
 /// The hallucination's death sprite.
 const HALLUCINATION_DEATH: SpriteId = SpriteId(0x176);
-/// units.dat special ability flags read here.
-const BUILDING: u32 = 0x1;
 const BUNKER: u16 = 0x7d;
 
 /// Rally-capable types (`unit_can_rally`), whose rally unit is cleared to a point.
@@ -200,7 +199,7 @@ impl Game {
         self.remove_references(unit, true);
         self.ai_remove_unit(unit, true);
         // `request_ai_target_ignore_reset_for_building`.
-        if units::SPECIAL_ABILITY_FLAGS[id.index()] & 0x1 != 0
+        if units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::BUILDING != 0
             && let Some(ai) = self.ai.as_deref_mut()
         {
             ai.counters.ignore_request = 1;
@@ -223,7 +222,7 @@ impl Game {
             self.end_collision_tracking(unit);
         }
         let flags = self.units[unit].status_flags;
-        if rf & BUILDING == 0 {
+        if rf & special_ability::BUILDING == 0 {
             // `unit_clear_invisibility_effects`.
             self.units[unit].invisibility_effects = 0;
             self.leave_invisible_list_if_uncounted(unit);
@@ -260,7 +259,7 @@ impl Game {
         }
         // A building that can lift off, dying mid-landing, gives back the tiles its landing
         // reserved (`unit_is_flying_building_type`).
-        if units::SPECIAL_ABILITY_FLAGS[id.index()] & 0x20 != 0
+        if units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::FLYING_BUILDING != 0
             && self.units[unit].building.is_landing != 0
         {
             let at = self.units[unit].order_target.pos;
@@ -315,7 +314,8 @@ impl Game {
         }
         let w = &self.units[dead].worker;
         let target = w.harvest_target;
-        if units::SPECIAL_ABILITY_FLAGS[self.units[dead].unit_id.index()] & 0x8 != 0
+        if units::SPECIAL_ABILITY_FLAGS[self.units[dead].unit_id.index()] & special_ability::WORKER
+            != 0
             && target.is_some()
         {
             // `remove_worker_from_resource_gathering` (`gathering.md` 2.1).
@@ -353,7 +353,7 @@ impl Game {
             }
         }
         let flags = units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()];
-        if flags & 0x8 != 0 {
+        if flags & special_ability::WORKER != 0 {
             if r.worker.current_harvest_target == dead {
                 r.worker.current_harvest_target = Slot::NONE;
             }

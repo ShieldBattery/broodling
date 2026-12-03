@@ -8,6 +8,7 @@ use crate::sprite::Placement;
 use crate::unit::status;
 use broodling_rules::ImageId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 const DEFENSIVE_MATRIX: u8 = 6;
 /// The front image, top overlay, by size (`+ size index`).
@@ -101,9 +102,9 @@ impl Game {
     /// 0x200_0000 (medium) and 0x400_0000 (large).
     pub(crate) fn overlay_size_index(&self, unit: Slot) -> u16 {
         let flags = units::SPECIAL_ABILITY_FLAGS[self.units[unit].unit_id.index()];
-        if flags & 0x200_0000 != 0 {
+        if flags & special_ability::USE_MEDIUM_OVERLAYS != 0 {
             1
-        } else if flags & 0x400_0000 != 0 {
+        } else if flags & special_ability::USE_LARGE_OVERLAYS != 0 {
             2
         } else {
             0

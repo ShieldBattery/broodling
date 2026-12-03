@@ -12,13 +12,7 @@ use crate::sprite::sprite_flags;
 use crate::unit::{Unit, max_energy, status};
 use broodling_rules::OrderId;
 use broodling_rules::generated::units;
-
-/// units.dat special ability flags read here.
-mod flag {
-    pub const FLYING_BUILDING: u32 = 0x20;
-    pub const REGENERATES: u32 = 0x80;
-    pub const SPELLCASTER: u32 = 0x20_0000;
-}
+use broodling_rules::special_ability;
 
 /// units.dat group flag: Terran.
 const TERRAN: u8 = 0x2;
@@ -92,11 +86,14 @@ impl Game {
         }
         let rf = units::SPECIAL_ABILITY_FLAGS[id];
         let u = &self.units[unit];
-        if rf & flag::REGENERATES != 0 && u.flingy.hp > 0 && u.flingy.hp != self.unit_hit_points(id)
+        if rf & special_ability::REGENERATES_HP != 0
+            && u.flingy.hp > 0
+            && u.flingy.hp != self.unit_hit_points(id)
         {
             self.add_hitpoints(unit, 4);
         }
-        if rf & flag::SPELLCASTER != 0 && self.units[unit].status_flags & status::HALLUCINATION == 0
+        if rf & special_ability::SPELLCASTER != 0
+            && self.units[unit].status_flags & status::HALLUCINATION == 0
         {
             self.step_energy(unit);
         }
@@ -112,8 +109,8 @@ impl Game {
         }
         let u = &self.units[unit];
         let terran = units::STAR_EDIT_GROUP_FLAGS[id] & TERRAN != 0;
-        let building =
-            u.status_flags & status::GROUNDED_BUILDING != 0 || rf & flag::FLYING_BUILDING != 0;
+        let building = u.status_flags & status::GROUNDED_BUILDING != 0
+            || rf & special_ability::FLYING_BUILDING != 0;
         if terran && building && burns(u.flingy.hp, self.unit_hit_points(id)) {
             let player = u.last_attacking_player;
             self.damage_unit(unit, 20, Slot::NONE, player, true);

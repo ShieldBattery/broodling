@@ -9,6 +9,7 @@ use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 const COMPUTER_AI: OrderId = OrderId(0x9c);
 
@@ -170,7 +171,9 @@ impl Game {
         for u in self.units.walk(self.units.active) {
             let r = &self.units[u];
             if self.removed_or_dying(u)
-                || units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & 0x2000 == 0
+                || units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()]
+                    & special_ability::RESOURCE_CONTAINER
+                    == 0
                 || crate::command::is_mineral_field(r.unit_id.0)
                 || r.resource.resource_area != area
             {

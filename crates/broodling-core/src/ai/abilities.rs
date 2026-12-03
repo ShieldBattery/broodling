@@ -14,6 +14,7 @@ use crate::unit::status;
 use crate::unit::strength::{hp_displayed, max_hp_displayed};
 use broodling_rules::OrderId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 const TOWER_GUARD: OrderId = OrderId(0x12);
 const ATTACK_MOVE: OrderId = OrderId(0x0e);
@@ -36,11 +37,6 @@ const SHIELD_BATTERY: u16 = 0xac;
 const SPIDER_MINES: u8 = 0x03;
 const TANK_SIEGE_MODE: u8 = 0x05;
 const BURROWING: u8 = 0x0b;
-/// units.dat special flags.
-const WORKER: u32 = 0x8;
-const CLOAKABLE: u32 = 0x200;
-const BURROWABLE: u32 = 0x10_0000;
-const MECHANICAL: u32 = 0x4000_0000;
 
 impl Game {
     /// `ai_try_special_ability_by_unit_type`: true ends the unit's turn.
@@ -49,7 +45,7 @@ impl Game {
         // A cloaked unit with nothing near decloaks, then goes on to its type; only a cast
         // cloaks a computer's unit, and casts are not built.
         if r.secondary_order.0 == 0x6d
-            && units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & CLOAKABLE != 0
+            && units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & special_ability::CLOAKABLE != 0
         {
             self.ai_unbuilt("a computer unit's cloak");
         }
@@ -280,7 +276,7 @@ impl Game {
         let near = self.finder.nearest(origin, area, pos, |c| {
             let x = &self.units[c];
             if x.player != p
-                || units::SPECIAL_ABILITY_FLAGS[x.unit_id.index()] & WORKER == 0
+                || units::SPECIAL_ABILITY_FLAGS[x.unit_id.index()] & special_ability::WORKER == 0
                 || x.status_flags & status::LOADED != 0
             {
                 return false;
@@ -314,7 +310,10 @@ impl Game {
         }
         let id = self.units[u].unit_id;
         let flags = units::SPECIAL_ABILITY_FLAGS[id.index()];
-        if crate::command::race_of(id) == 1 && flags & MECHANICAL != 0 && self.ai_seeks_repair(u) {
+        if crate::command::race_of(id) == 1
+            && flags & special_ability::MECHANICAL != 0
+            && self.ai_seeks_repair(u)
+        {
             if let Some(t) = self.find_nearest_repair_scv(u) {
                 self.issue_targeting(u, FOLLOW, t);
             }
@@ -323,7 +322,7 @@ impl Game {
         if id.0 == SIEGE_TANK {
             return self.ai_maybe_siege(u);
         }
-        if flags & BURROWABLE != 0 {
+        if flags & special_ability::BURROWABLE != 0 {
             self.ai_try_burrow(u);
         }
     }
@@ -337,7 +336,7 @@ impl Game {
             && r.status_flags & status::CAN_MOVE != 0
             && r.effects.plague == 0
             && r.effects.irradiate == 0
-            && units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & WORKER == 0
+            && units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & special_ability::WORKER == 0
     }
 
     /// Standing at its move target in 0x9C or Guard.

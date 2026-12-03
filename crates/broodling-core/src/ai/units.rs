@@ -8,6 +8,7 @@ use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, UnitId};
 
 const COMPUTER_AI: OrderId = OrderId(0x9c);
@@ -26,9 +27,6 @@ const GEYSER: u16 = 0xbc;
 const COMSAT: u16 = 0x6b;
 const NUCLEAR_SILO: u16 = 0x6c;
 const NUCLEAR_MISSILE: u16 = 0x0e;
-/// units.dat special flags.
-const WORKER: u32 = 0x8;
-const HERO: u32 = 0x40;
 
 impl Game {
     /// Whether a player's slot is a computer.
@@ -63,7 +61,11 @@ impl Game {
         let id = self.units[u].unit_id;
         let next = match self.unit_ai(u) {
             UnitAi::Guard(_) => AI_GUARD,
-            UnitAi::None if units::SPECIAL_ABILITY_FLAGS[id.index()] & HERO != 0 => OrderId(0x03),
+            UnitAi::None
+                if units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::HERO != 0 =>
+            {
+                OrderId(0x03)
+            }
             _ => COMPUTER_AI,
         };
         self.units[u].order = next;
@@ -220,7 +222,8 @@ impl Game {
         let near = self.finder.nearest(origin, area, pos, |f| {
             let r = &self.units[f];
             r.player == p
-                && units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & (WORKER | 0x1) == 0
+                && units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & (special_ability::WORKER | 0x1)
+                    == 0
                 && r.order_target.unit == u
                 && self.same_group_units(f, u)
                 && self.repair_target_ok(f)

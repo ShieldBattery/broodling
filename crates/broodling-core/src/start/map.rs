@@ -10,6 +10,7 @@ use crate::setup::{MapDoodad, MapSetup, MapUnit};
 use crate::unit::status;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, SpriteId, UnitId};
 
 /// `THG2` flag bits.
@@ -17,8 +18,6 @@ const DOODAD_IS_SPRITE: u16 = 0x1000;
 const DOODAD_DISABLED: u16 = 0x8000;
 /// The start location unit.
 const START_LOCATION: u16 = 0xd6;
-/// units.dat flags.
-const RESOURCE_CONTAINER: u32 = 0x2000;
 /// The availability flag of Brood War-only units.
 const BROOD_WAR_ONLY: u16 = 0x200;
 /// The hallucination death timer (`unit_get_default_death_timer`).
@@ -317,7 +316,9 @@ impl Game {
         if elements & 0x8 != 0 {
             self.set_energy_percent(unit, u32::from(e.energy_percent));
         }
-        if elements & 0x10 != 0 && units::SPECIAL_ABILITY_FLAGS[i] & RESOURCE_CONTAINER != 0 {
+        if elements & 0x10 != 0
+            && units::SPECIAL_ABILITY_FLAGS[i] & special_ability::RESOURCE_CONTAINER != 0
+        {
             self.units[unit].resource.amount = e.resources as u16;
             if (0xb0..=0xb2).contains(&id.0) {
                 self.update_mineral_animation(unit);

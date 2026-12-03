@@ -6,7 +6,7 @@
 //! occupant (`unit-creation.md` 7), which keeping the whole record reproduces.
 
 use super::{BuildingFields, ResourceFields, Unit, WorkerFields, status};
-use crate::collision::{extents, is_subunit_type, rules_flag};
+use crate::collision::{extents, is_subunit_type};
 use crate::flingy::Target;
 use crate::game::Game;
 use crate::geom::Point;
@@ -15,17 +15,8 @@ use crate::orders::{NO_FOW, id as order};
 use crate::sprite::{SpriteStep, sprite_flags};
 use broodling_rules::generated::{flingy, sprites, units};
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 use broodling_rules::{FlingyId, ImageId, OrderId, SpriteId, UnitId};
-
-/// units.dat special ability flags read at creation.
-mod flag {
-    pub const FLYER: u32 = 0x4;
-    pub const HERO: u32 = 0x40;
-    pub const TWO_PER_EGG: u32 = 0x400;
-    pub const CAN_MOVE: u32 = 0x0800_0000;
-    pub const CAN_TURN: u32 = 0x1000_0000;
-    pub const INVINCIBLE: u32 = 0x2000_0000;
-}
 
 /// No unit type in a build queue slot.
 pub(crate) const NO_UNIT: u16 = 228;
@@ -38,7 +29,7 @@ pub(crate) fn rules_flags(unit: UnitId) -> u32 {
 /// `unit_max_energy`: 250 for heroes and for a spellcaster whose owner has its
 /// energy upgrade, else 200, in 1/256.
 pub(crate) fn max_energy(unit: UnitId, upgrade_level: impl Fn(u8) -> u8) -> u16 {
-    if rules_flags(unit) & flag::HERO != 0 {
+    if rules_flags(unit) & special_ability::HERO != 0 {
         return 0xfa00;
     }
     let upgrade = match unit.0 {
@@ -343,23 +334,41 @@ impl Game {
         set_bit(
             &mut flags,
             status::GROUNDED_BUILDING,
-            rf & rules_flag::BUILDING != 0,
+            rf & special_ability::BUILDING != 0,
         );
-        set_bit(&mut flags, status::FLYING, rf & flag::FLYER != 0);
-        set_bit(&mut flags, status::CAN_TURN, rf & flag::CAN_TURN != 0);
-        set_bit(&mut flags, status::CAN_MOVE, rf & flag::CAN_MOVE != 0);
-        set_bit(&mut flags, status::GROUND_UNIT, rf & flag::FLYER == 0);
+        set_bit(&mut flags, status::FLYING, rf & special_ability::FLYER != 0);
+        // The game copies units.dat's Full Auto-Attack bit to can-turn and Battle Reactions to
+        // can-move (OpenBW names them can_turn and can_move).
+        set_bit(
+            &mut flags,
+            status::CAN_TURN,
+            rf & special_ability::FULL_AUTO_ATTACK != 0,
+        );
+        set_bit(
+            &mut flags,
+            status::CAN_MOVE,
+            rf & special_ability::BATTLE_REACTIONS != 0,
+        );
+        set_bit(
+            &mut flags,
+            status::GROUND_UNIT,
+            rf & special_ability::FLYER == 0,
+        );
         u.pathing_flags = (u.pathing_flags & 0xfe) | u8::from(elevation < 12);
         if matches!(id.0, 0xc2..=0xc7 | 0xcc) {
             flags |= status::NO_COLLIDE;
         }
-        if rf & rules_flag::BUILDING != 0 {
+        if rf & special_ability::BUILDING != 0 {
             u.building.tech = 0x2c;
             u.building.upgrade = 0x3d;
         }
         u.movement_state = 0;
         u.move_target_update_timer = 0;
-        set_bit(&mut flags, status::INVINCIBLE, rf & flag::INVINCIBLE != 0);
+        set_bit(
+            &mut flags,
+            status::INVINCIBLE,
+            rf & special_ability::INVINCIBLE != 0,
+        );
         u.status_flags = flags;
         let states = self.unit_flame_states(slot);
         let u: &mut Unit = &mut self.units[slot];
@@ -394,7 +403,7 @@ impl Game {
             id = UnitId(queued);
         }
         let mut supply = i32::from(units::SUPPLY_REQUIRED[id.index()]);
-        let two = rules_flags(id) & flag::TWO_PER_EGG != 0;
+        let two = rules_flags(id) & special_ability::TWO_UNITS_IN_ONE_EGG != 0;
         if two && (crate::players::is_egg(u.unit_id) || u.status_flags & status::COMPLETED == 0) {
             supply *= 2;
         }
@@ -460,7 +469,7 @@ impl Game {
     /// only card 0xE4.
     pub(crate) fn set_buttons(&mut self, slot: Slot, card: u16) {
         let u = &mut self.units[slot];
-        let building = rules_flags(u.unit_id) & rules_flag::BUILDING != 0;
+        let building = rules_flags(u.unit_id) & special_ability::BUILDING != 0;
         if !crate::timers::is_disabled(u) || building || card == 0xe4 {
             u.buttons = card;
         }

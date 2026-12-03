@@ -9,6 +9,7 @@ use crate::game::Game;
 use crate::geom::{Point, approximate_distance};
 use crate::list::Slot;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 /// The flood's marks, by region.
 mod mark {
@@ -34,8 +35,6 @@ const RINGS: [u8; 5] = [4, 3, 5, 6, 2];
 /// The tile count a staging region needs to be chosen by distance.
 const STAGING_TILES: u16 = 60;
 const FAR: u32 = 0x5f5_e0ff;
-/// units.dat special ability flag: flyer.
-const FLYER: u32 = 0x4;
 
 impl Game {
     /// `ai_attack_prepare(p, x, y, replace_time, retry_air)`: true when no attack
@@ -60,10 +59,9 @@ impl Game {
         self.ai_attack_flood(p, &mut marks);
         let force = &self.ai().players[usize::from(p)].attack_force;
         let air = force[0] != 0
-            && force
-                .iter()
-                .take_while(|&&v| v != 0)
-                .all(|&v| units::SPECIAL_ABILITY_FLAGS[usize::from(v - 1)] & FLYER != 0);
+            && force.iter().take_while(|&&v| v != 0).all(|&v| {
+                units::SPECIAL_ABILITY_FLAGS[usize::from(v - 1)] & special_ability::FLYER != 0
+            });
         self.ai_mut().players[usize::from(p)].flags |= flag::ATTACK_PREPARED;
         let tries = [(false, air), (true, air), (false, true), (true, true)];
         let n = if retry_air && !air { 4 } else { 2 };

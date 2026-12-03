@@ -14,6 +14,7 @@ use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 
 /// The Healing tech.
 const HEALING: u8 = 0x22;
@@ -29,9 +30,6 @@ const SEARCH: i16 = 0xa0;
 const REACH: i32 = 30;
 /// The most hit points (1/256) one heal restores.
 const MAX_HEAL: u32 = 0xc8;
-/// units.dat special ability flags.
-const BUILDING: u32 = 0x1;
-const ORGANIC: u32 = 0x1_0000;
 
 /// What one heal attempt did (`medic_try_heal_target`).
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -147,8 +145,8 @@ impl Game {
         let (mu, tu) = (&self.units[m], &self.units[t]);
         let flags = units::SPECIAL_ABILITY_FLAGS[tu.unit_id.index()];
         mu.status_flags & status::HALLUCINATION == 0
-            && flags & ORGANIC != 0
-            && flags & BUILDING == 0
+            && flags & special_ability::ORGANIC_UNIT != 0
+            && flags & special_ability::BUILDING == 0
             && tu.status_flags & status::FLYING == 0
             && !self.units_are_enemies(m, t)
             && mu.player < 8

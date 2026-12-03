@@ -9,6 +9,7 @@ use crate::geom::approximate_distance;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 /// The force list's "nothing to train" id, and the mark of an entry a unit fulfilled.
 const NO_UNIT: u16 = 0xe4;
@@ -17,8 +18,6 @@ const SIEGE_MODE: u16 = 0x1e;
 const TANK_MODE: u16 = 5;
 /// Eggs, Cocoons and Lurker Eggs stand for the unit they hatch.
 const EGGS: [u16; 3] = [0x24, 0x3b, 0x61];
-/// units.dat special ability flag: two units from one egg.
-const TWO_PER_EGG: u32 = 0x400;
 /// The neutral structures an attack never targets (0xC2 to 0xC7).
 const IGNORED: std::ops::RangeInclusive<u16> = 0xc2..=0xc7;
 /// The static defences an air force leaves alone: Missile Turret, Bunker, Spore Colony,
@@ -319,7 +318,10 @@ impl Game {
                 }
                 if EGGS.contains(&id) {
                     id = x.build_queue[usize::from(x.current_build_slot) % 5];
-                    if units::SPECIAL_ABILITY_FLAGS[usize::from(id).min(227)] & TWO_PER_EGG != 0 {
+                    if units::SPECIAL_ABILITY_FLAGS[usize::from(id).min(227)]
+                        & special_ability::TWO_UNITS_IN_ONE_EGG
+                        != 0
+                    {
                         times = 2;
                     }
                 }

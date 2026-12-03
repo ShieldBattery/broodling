@@ -8,11 +8,10 @@ use crate::geom::Point;
 use crate::list::Slot;
 use crate::sprite::Placement;
 use broodling_rules::generated::{orders, units};
+use broodling_rules::special_ability;
 use broodling_rules::{ImageId, UnitId};
 
 const VESPENE_GEYSER: u16 = 0xbc;
-/// units.dat special ability flag: a building.
-const BUILDING: u32 = 0x1;
 /// The image a converted geyser gets on top of its new type's.
 const GAS_BUILDING_BASE: ImageId = ImageId(0x159);
 
@@ -53,7 +52,7 @@ impl Game {
             self.restore_cloak_draw(unit, unit, c);
         }
         let u = &mut self.units[unit];
-        if units::SPECIAL_ABILITY_FLAGS[to.index()] & BUILDING != 0
+        if units::SPECIAL_ABILITY_FLAGS[to.index()] & special_ability::BUILDING != 0
             && u.status_flags & status::INVISIBILITY != 0
         {
             self.set_secondary_order(unit, crate::orders::id::NOTHING);

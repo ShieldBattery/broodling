@@ -10,10 +10,9 @@ use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
+use broodling_rules::special_ability;
 
 const CONSTRUCTING: OrderId = OrderId(0x21);
-/// units.dat special ability flag: mechanical.
-const MECHANICAL: u32 = 0x4000_0000;
 /// units.dat group flag: Terran.
 const TERRAN_GROUP: u8 = 0x2;
 /// How close the SCV must stay, box to box.
@@ -91,7 +90,7 @@ impl Game {
         u.flingy.hp < self.unit_hit_points(u.unit_id.index())
             && u.effects.stasis == 0
             && u.status_flags & status::LOADED == 0
-            && units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & MECHANICAL != 0
+            && units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::MECHANICAL != 0
             && u.status_flags & status::COMPLETED != 0
     }
 

@@ -9,14 +9,13 @@ use crate::sprite::{DrawParam, draw, image_flags};
 use crate::terrain::flags::bit;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 use broodling_rules::{ImageId, OrderId, UnitId};
 
 /// The game second a capture-the-flag beacon makes its flag at.
 const CTF_START_SECONDS: u32 = 600;
 /// The beacon's flag, which its own player cannot pick up.
 pub(crate) const FLAG: u16 = 0xd7;
-/// units.dat special ability flag: worker.
-const WORKER: u32 = 0x8;
 /// Gated runs a flag dropped in the field waits before it goes home.
 const FLAG_RETURN_TIME: u16 = 0x151;
 /// The beacon's card once it has made its flag or moved.
@@ -42,7 +41,7 @@ impl Game {
     /// `unit_carried_powerup`: a worker's powerup, if any.
     fn carried_powerup(&self, u: Slot) -> Slot {
         let v = &self.units[u];
-        if units::SPECIAL_ABILITY_FLAGS[v.unit_id.index()] & WORKER != 0 {
+        if units::SPECIAL_ABILITY_FLAGS[v.unit_id.index()] & special_ability::WORKER != 0 {
             v.worker.powerup
         } else {
             Slot::NONE
@@ -58,7 +57,9 @@ impl Game {
     /// `unit_or_transport_carries_flag`: a worker carrying a flag, or a transport
     /// with one aboard.
     pub(crate) fn carries_flag_or_transports_one(&self, u: Slot) -> bool {
-        if units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & WORKER != 0 {
+        if units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()] & special_ability::WORKER
+            != 0
+        {
             return self.carries_flag(u);
         }
         self.can_transport_units(u)
@@ -123,7 +124,7 @@ impl Game {
         let flag_of = (self.units[p].unit_id.0 == FLAG).then_some(self.units[p].player);
         let taker = found.iter().copied().find(|&c| {
             let u = &self.units[c];
-            units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & WORKER != 0
+            units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::WORKER != 0
                 && u.status_flags & status::COMPLETED != 0
                 && u.status_flags & (status::BURROWED | status::HALLUCINATION) == 0
                 && self.carried_powerup(c).is_none()

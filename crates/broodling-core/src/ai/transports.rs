@@ -13,6 +13,7 @@ use crate::unit::status;
 use crate::unit::strength::{hp_displayed, max_hp_displayed};
 use broodling_rules::OrderId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 const ENTER_TRANSPORT: OrderId = OrderId(0x5c);
 const PICK_UP: OrderId = OrderId(0x60);
@@ -106,7 +107,9 @@ impl Game {
         self.prepend_order(u, PICK_UP, pick_up);
         let sub = self.units[u].subunit;
         if sub.is_some()
-            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()] & 0x10 != 0
+            && units::SPECIAL_ABILITY_FLAGS[self.units[sub].unit_id.index()]
+                & special_ability::SUBUNIT
+                != 0
         {
             self.issue_immediate_order_without_target(sub, NOTHING);
         }

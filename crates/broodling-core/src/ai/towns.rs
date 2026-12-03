@@ -8,10 +8,8 @@ use crate::setup::player_kind;
 use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
-/// units.dat special flags.
-const BUILDING: u32 = 0x1;
-const WORKER: u32 = 0x8;
 const LARVA: u16 = 0x23;
 const EGG: u16 = 0x24;
 const OVERLORD: u16 = 0x2a;
@@ -235,7 +233,7 @@ impl Game {
         let id = self.units[u].unit_id;
         let special = units::SPECIAL_ABILITY_FLAGS[id.index()];
         let now = self.triggers.elapsed_seconds;
-        if special & WORKER != 0 {
+        if special & special_ability::WORKER != 0 {
             let ai = self.ai_mut();
             let mut head = ai.towns.rec[usize::from(t)].workers;
             let Some(w) = ai.workers.alloc_front(&mut head) else {
@@ -258,7 +256,7 @@ impl Game {
             town.worker_count = town.worker_count.wrapping_add(1);
             return;
         }
-        let building = special & BUILDING != 0 && id.0 != GEYSER;
+        let building = special & special_ability::BUILDING != 0 && id.0 != GEYSER;
         if !(building || matches!(id.0, LARVA | EGG | OVERLORD)) {
             return;
         }
@@ -374,7 +372,7 @@ impl Game {
     fn build_queue_count(&self, u: Slot, ty: u16) -> u32 {
         let r = &self.units[u];
         let current = r.build_queue[usize::from(r.current_build_slot) % 5];
-        if units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & WORKER != 0 {
+        if units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & special_ability::WORKER != 0 {
             let constructing = (matches!(r.order.0, 0x1e | 0x21 | 0x22)
                 && r.order_target.unit.is_some())
                 || (matches!(r.secondary_order.0, 0x26 | 0x3f)

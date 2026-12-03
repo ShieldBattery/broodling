@@ -10,9 +10,8 @@ use crate::unit::status;
 use crate::vision::Elevation;
 use broodling_rules::WeaponId;
 use broodling_rules::generated::{units, weapons};
+use broodling_rules::special_ability;
 
-/// units.dat special ability flag 0x1: a building.
-const BUILDING: u32 = 0x1;
 /// The Dark Swarm unit.
 const DARK_SWARM: usize = 0xca;
 /// How far a missed bullet is pulled back along the firing direction, in pixels.
@@ -178,7 +177,7 @@ impl Game {
         }
         let building = units::SPECIAL_ABILITY_FLAGS
             .get(u.unit_id.index())
-            .is_some_and(|f| f & BUILDING != 0);
+            .is_some_and(|f| f & special_ability::BUILDING != 0);
         if !building
             && self.players.completed.by_type[DARK_SWARM][11] != 0
             && self.dark_swarm_covers(target)

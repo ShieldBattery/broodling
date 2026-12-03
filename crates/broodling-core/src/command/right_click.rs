@@ -14,6 +14,7 @@ use crate::orders::NO_FOW;
 use crate::unit::status;
 use broodling_rules::OrderId;
 use broodling_rules::generated::{orders, units};
+use broodling_rules::special_ability;
 
 /// The resolvers' "nothing" (skip the unit) and the worker resolver's "not a resource".
 const NOTHING: u8 = 0x17;
@@ -23,15 +24,6 @@ const RALLY_TO_UNIT: u8 = 0x27;
 const RALLY_TO_POINT: u8 = 0x28;
 const QUEEN: u16 = 0x2d;
 const MEDIC: u16 = 0x22;
-
-/// units.dat special ability flags the resolvers read.
-mod flag {
-    pub const BUILDING: u32 = 0x1;
-    pub const ADDON: u32 = 0x2;
-    pub const SINGLE_ENTITY: u32 = 0x800;
-    pub const RESOURCE_DEPOT: u32 = 0x1000;
-    pub const MECHANICAL: u32 = 0x4000_0000;
-}
 
 /// Resume construction (0x21) and Repair (0x22).
 const RESUME_CONSTRUCTION: u8 = 0x21;
@@ -102,7 +94,7 @@ impl Game {
             || (u.unit_id.0 == 0x83 && self.is_morphing_zerg_building(unit));
         counted
             && u.status_flags & status::GROUNDED_BUILDING != 0
-            && rules_flags(u.unit_id) & flag::RESOURCE_DEPOT != 0
+            && rules_flags(u.unit_id) & special_ability::RESOURCE_DEPOT != 0
     }
 
     /// `unit_is_completed_gas_building_for_worker`.
@@ -132,7 +124,7 @@ impl Game {
         }
         if target.is_some() {
             let t = self.units[target].unit_id;
-            if !is_beacon(t.0) && rules_flags(t) & flag::SINGLE_ENTITY == 0 {
+            if !is_beacon(t.0) && rules_flags(t) & special_ability::SINGLE_ENTITY == 0 {
                 if self.units_are_enemies(unit, target) {
                     return 0x08;
                 }
@@ -158,7 +150,7 @@ impl Game {
             return NOT_A_RESOURCE;
         }
         let t = self.units[target].unit_id;
-        if rules_flags(t) & flag::SINGLE_ENTITY != 0 {
+        if rules_flags(t) & special_ability::SINGLE_ENTITY != 0 {
             return 0x06;
         }
         let powerup = self.carries_powerup(unit);
@@ -213,7 +205,7 @@ impl Game {
             let related = t.connected;
             let resumable = t.player == player
                 && race_of(t.unit_id) == 1
-                && rules_flags(t.unit_id) & flag::ADDON == 0
+                && rules_flags(t.unit_id) & special_ability::ADDON == 0
                 && !(related.is_some() && self.units[related].order_target.unit == target);
             return if resumable {
                 RESUME_CONSTRUCTION
@@ -224,7 +216,7 @@ impl Game {
         if self.players.alliances[usize::from(player)][usize::from(t.player)] == 0 {
             return self.resolve_move_attack(unit, target, fow);
         }
-        if rules_flags(t.unit_id) & flag::BUILDING == 0 && self.can_enter(unit, target) {
+        if rules_flags(t.unit_id) & special_ability::BUILDING == 0 && self.can_enter(unit, target) {
             return 0x5c;
         }
         if self.repair_target_ok(target) {
@@ -241,7 +233,7 @@ impl Game {
     pub(crate) fn repair_target_ok(&self, target: Slot) -> bool {
         let t = &self.units[target];
         race_of(t.unit_id) == 1
-            && rules_flags(t.unit_id) & flag::MECHANICAL != 0
+            && rules_flags(t.unit_id) & special_ability::MECHANICAL != 0
             && t.status_flags & status::COMPLETED != 0
             && t.flingy.hp < self.unit_hit_points(t.unit_id.index())
     }
@@ -292,7 +284,7 @@ impl Game {
         if target.is_some() {
             let t = self.units[target].unit_id;
             if !is_beacon(t.0)
-                && rules_flags(t) & flag::SINGLE_ENTITY == 0
+                && rules_flags(t) & special_ability::SINGLE_ENTITY == 0
                 && self.units_are_enemies(unit, target)
             {
                 return 0x08;

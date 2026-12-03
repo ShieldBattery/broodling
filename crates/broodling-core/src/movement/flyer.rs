@@ -3,12 +3,13 @@
 //!`update_unit_repulse_state_after_move`), as read from the binary.
 
 use super::{Next, Step};
-use crate::collision::{REPULSE_CHUNK, rules_flag};
+use crate::collision::REPULSE_CHUNK;
 use crate::game::Game;
 use crate::geom::{DIRECTION_VECTORS, Point, xy_direction};
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::units;
+use broodling_rules::special_ability;
 
 /// `repulse_bias_vectors`, by the high nibble of `repulse_misc`.
 const BIAS: [(i32, i32); 16] = [
@@ -74,7 +75,7 @@ impl Game {
     fn repulse_participant(&self, unit: Slot) -> bool {
         let u = &self.units[unit];
         u.status_flags & status::CAN_MOVE != 0
-            && units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & rules_flag::BUILDING == 0
+            && units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::BUILDING == 0
             && u.unit_id.0 != INTERCEPTOR
     }
 

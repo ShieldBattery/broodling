@@ -10,6 +10,7 @@ use crate::unit::status;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
 use broodling_rules::lo::LoKind;
+use broodling_rules::special_ability;
 use broodling_rules::{OrderId, UnitId};
 
 const UNIT_MORPH: OrderId = OrderId(0x2a);
@@ -26,8 +27,6 @@ const ZERGLING: u16 = 0x25;
 const SCOURGE: u16 = 0x2f;
 /// Tech 0x20, Lurker Aspect: the Hydralisk's morph test.
 const LURKER_ASPECT: u8 = 0x20;
-/// units.dat flag: two units hatch from one egg.
-const TWO_PER_EGG: u32 = 0x400;
 /// The order signal iscript's `sigorder 4` sets when a hatch animation ends.
 const HATCHED: u8 = 4;
 /// units.dat "unknown 0" byte of the types that are born 7 pixels higher (the Drone).
@@ -151,7 +150,8 @@ impl Game {
         u.flingy.order_signal &= !HATCHED;
         let id = u.unit_id;
         let previous = u.previous_unit_id;
-        let two = units::SPECIAL_ABILITY_FLAGS[id.index()] & TWO_PER_EGG != 0;
+        let two =
+            units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::TWO_UNITS_IN_ONE_EGG != 0;
         let second = if two {
             self.create_second_egg_unit(unit)
         } else {

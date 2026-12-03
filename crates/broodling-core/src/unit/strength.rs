@@ -11,9 +11,8 @@
 use super::{Unit, status};
 use crate::game::Game;
 use broodling_rules::generated::{units, weapons};
+use broodling_rules::special_ability;
 
-/// units.dat special ability flag: spellcaster.
-const SPELLCASTER: u32 = 0x20_0000;
 /// The weapon id meaning none.
 const NO_WEAPON: u8 = 0x82;
 /// Larva, Zerg Egg, Cocoon, Lurker Egg: no strength.
@@ -148,7 +147,9 @@ pub(crate) fn strength_wide(g: &Game, u: &Unit, row: usize, used_space: u32) -> 
     } else {
         type_strength(id, row)
     };
-    if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & SPELLCASTER != 0 && !hallucination {
+    if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::SPELLCASTER != 0
+        && !hallucination
+    {
         base = base.wrapping_add(u32::from(u.energy >> 8) >> 1);
     }
     let divisor = if max == 0 { 1 } else { max };
