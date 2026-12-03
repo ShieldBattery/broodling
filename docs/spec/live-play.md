@@ -493,12 +493,14 @@ reason it stays.
 | "a build other than a worker's" | a Build with order 0x20 from a Probe, or 0x24 with a type that is no add-on | built (`commands.md` 4.5, `construction.md` 1.6.1); scenarios `build-0x20`, `build-0x24`. Place Add-On still reports a type the engine cannot know (a hangar unit with a child in flight, a worker's harvest target x of 285 or more), or one that passes on a unit that is no building |
 | "adding to a full last hotkey group" | Hotkey add to group 17 from slot 7 with the group full | built (`commands.md` 3.5): the last group has no next group to take the tag, and the engine leaves the groups as they are; scenario `hotkey-full-last` |
 | NonStock "a Drone or building order with nothing queued" | a targeted Drone Land or Drone Build to a Drone with nothing queued | Drone Land built (`construction.md` 1.5.2); Drone Build stays marked; the real game's behaviour is recorded privately |
-| NonStock "an SCV or Probe at its site with nothing queued" | a targeted build order to an SCV or Probe with nothing queued | stays marked where the cost check passes; where it fails the builder goes to its next order, exact (`construction.rs` `can_afford_queued`); the real game's behaviour is recorded privately |
 | "issuing Cloak" | a targeted order 0x6D (Cloak) to a unit with its cloaking tech, with `LogicFix::OrderQueueLimits` off (every stock game) | built (`orders.md` 1.3 step 5); scenario `cloak-targeted` |
 | None: a silent difference, weapon target flag 0x20 | a targeted order 0x79 (Spawn Broodlings, the one weapon with the flag) at a Probe, Reaver or Warbringer | fixed: the test read units.dat 0x20000 (requires creep) as robotic, so the engine cast what the game refuses; it reads 0x4000 (`spells.md` 1.4, `unit_is_robotic`); scenario `robotic-target` |
 
 **Unsettled** (reachability unknown): the legal-position search off a walled region
-(`movement/pathing.rs`). An animation a script lacks (`iscript/anim.rs`) is reachable in normal
+(`movement/pathing.rs`). An SCV or Probe at its site with nothing queued (NonStock,
+`construction.rs` `can_afford_queued`): no command path is known, since the targeted order
+refuses both build orders and a Build command cannot name no type; the mark stands as an
+assertion. An animation a script lacks (`iscript/anim.rs`) is reachable in normal
 play (an Infested Terran given a plain Attack) and built for every entry of 0 and for
 SpecialState1 past a count (`iscript.md` 6.1); any other slot past a count is still reported.
 
