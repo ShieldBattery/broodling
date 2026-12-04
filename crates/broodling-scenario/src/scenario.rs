@@ -55,6 +55,11 @@ fn player(w: &str) -> Result<u8, String> {
 /// The most units a `grid` line may make: the extended unit limit.
 const MAX_GRID: u32 = 3400;
 
+/// The pools a `limits` line names, in `LMTS` order.
+pub const LIMIT_POOLS: [&str; 7] = [
+    "images", "sprites", "lone", "units", "bullets", "orders", "fog",
+];
+
 /// A parsed scenario.
 #[derive(Clone, Debug, Default)]
 pub struct Scenario {
@@ -62,6 +67,12 @@ pub struct Scenario {
     pub seed: u32,
     /// The game template allows cheat codes (`cheats`).
     pub cheats: bool,
+    /// The replay records no pool limits (`limits legacy`), so the game plays it on the legacy
+    /// pools.
+    pub legacy_limits: bool,
+    /// Pool limits set by `limits <pool>=<n>`, in `LMTS` order (images, sprites, lone sprites,
+    /// units, bullets, orders, fog sprites); a pool without one keeps the extended limit.
+    pub limits: [Option<u32>; 7],
     pub end: u32,
     /// Each human player and its race (0 Zerg, 1 Terran, 2 Protoss).
     pub players: Vec<(u8, u8)>,
@@ -258,6 +269,18 @@ impl Scenario {
             "map" => self.map = line["map".len()..].trim().to_string(),
             "seed" => self.seed = number(arg(1)?)?,
             "cheats" => self.cheats = true,
+            "limits" => {
+                for w in &words[1..] {
+                    let pool = |name: &str| LIMIT_POOLS.iter().position(|&p| p == name);
+                    match w.split_once('=') {
+                        None if *w == "legacy" => self.legacy_limits = true,
+                        Some((name, v)) if pool(name).is_some() => {
+                            self.limits[pool(name).unwrap_or(0)] = Some(number(v)?);
+                        }
+                        _ => return Err(format!("unknown limits field `{w}`")),
+                    }
+                }
+            }
             "shieldbattery" => {
                 let (mut logic, mut disabled) = (3, 0);
                 for w in &words[1..] {

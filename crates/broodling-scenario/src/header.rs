@@ -117,9 +117,14 @@ pub fn names(s: &Scenario) -> Box<[u8; NAMES_SIZE]> {
 
 /// The tagged sections in the order the game writes them: `SKIN`, `LMTS`, `BFIX`, `CCLR`,
 /// `GCFG`, and ShieldBattery's `Sbat` for a `shieldbattery` scenario. `BFIX` 4 and `GCFG`'s
-/// build select the current rules in the version gates.
+/// build select the current rules in the version gates. A `limits legacy` scenario has no `LMTS`,
+/// which gives the legacy pools; `limits <pool>=<n>` changes that pool's limit alone.
 pub fn tagged(s: &Scenario) -> Vec<([u8; 4], Vec<u8>)> {
-    let limits: Vec<u8> = LIMITS.iter().flat_map(|v| v.to_le_bytes()).collect();
+    let limits: Vec<u8> = LIMITS
+        .iter()
+        .zip(&s.limits)
+        .flat_map(|(&v, set)| set.unwrap_or(v).to_le_bytes())
+        .collect();
     let mut gcfg = vec![0u8; 0x19];
     gcfg[0..4].copy_from_slice(&1u32.to_le_bytes());
     gcfg[4..8].copy_from_slice(&BUILD.to_le_bytes());
@@ -131,6 +136,9 @@ pub fn tagged(s: &Scenario) -> Vec<([u8; 4], Vec<u8>)> {
         (*b"CCLR", vec![0; 0xc0]),
         (*b"GCFG", gcfg),
     ];
+    if s.legacy_limits {
+        out.retain(|(tag, _)| tag != b"LMTS");
+    }
     if let Some((logic, disabled)) = s.shieldbattery {
         out.push((*b"Sbat", sbat(s, logic, disabled)));
     }

@@ -219,6 +219,52 @@ mod tests {
     }
 
     #[test]
+    fn limits_legacy_drops_only_the_limits_section() {
+        let text = "map blank\nend 10\nplayer 0 terran\n";
+        let plain = Scenario::parse(text).expect("parses");
+        let legacy = Scenario::parse(&format!("{text}limits legacy\n")).expect("parses");
+        let tags = |s: &Scenario| -> Vec<[u8; 4]> {
+            header::tagged(s).into_iter().map(|(t, _)| t).collect()
+        };
+        assert_eq!(
+            tags(&plain),
+            [*b"SKIN", *b"LMTS", *b"BFIX", *b"CCLR", *b"GCFG"]
+        );
+        assert_eq!(tags(&legacy), [*b"SKIN", *b"BFIX", *b"CCLR", *b"GCFG"]);
+        // Every other section is byte for byte the same, so a scenario without the line writes
+        // what it wrote before.
+        let without: Vec<_> = header::tagged(&plain)
+            .into_iter()
+            .filter(|(t, _)| t != b"LMTS")
+            .collect();
+        assert_eq!(without, header::tagged(&legacy));
+        // The engine reads the replays' limits back: legacy without the section.
+        let chk = chk::build_chk(&plain, &blank_base()).expect("a map");
+        let pools = |s: &Scenario| {
+            let replay = replay_around(s, &chk, &[]);
+            broodling_load::game_setup_from_replay(&replay)
+                .expect("loads")
+                .setup
+                .limits
+        };
+        assert_ne!(pools(&plain), pools(&legacy));
+        // One pool set alone: only that word of the section changes.
+        let low = Scenario::parse(&format!("{text}limits sprites=2600\n")).expect("parses");
+        let lmts = |s: &Scenario| {
+            header::tagged(s)
+                .into_iter()
+                .find(|(t, _)| t == b"LMTS")
+                .expect("LMTS")
+                .1
+        };
+        let (a, b) = (lmts(&plain), lmts(&low));
+        assert_eq!(a[..4], b[..4]);
+        assert_eq!(b[4..8], 2600u32.to_le_bytes());
+        assert_eq!(a[8..], b[8..]);
+        assert_eq!(pools(&low).sprites, 2600);
+    }
+
+    #[test]
     fn the_engine_reads_back_the_sbat_section_it_was_given() {
         let text = "map blank\nend 10\ntemplate 11 subtype=1 value=2 victory=1 resources=1 \
                     units=2 teams=2\nshieldbattery\nplayer 0 terran\nplayer 1 protoss\n\

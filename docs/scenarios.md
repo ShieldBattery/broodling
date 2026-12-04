@@ -75,6 +75,12 @@ byte. A trigger's force fields and owners, and a shared control game's teams, fo
 **Unit property records.** `props <n> <properties>` writes record n (1 to 64) of `UPRP` with a
 `unit` line's property words, for Create Unit with Properties (action 11, `param=<n>`).
 
+**Pool limits.** A line `limits legacy` leaves out the `LMTS` section, so the game plays the
+replay on the legacy pools (2500 sprites, 5000 images, 1700 units); `limits sprites=2600` sets
+one pool's limit (`images`, `sprites`, `lone`, `units`, `bullets`, `orders`, `fog`) and keeps the
+others extended, which the game accepts since it checks each pool's range alone. Without the line
+the tool writes the extended limits as a 13515 game does (2 below).
+
 **Cheats.** A line `cheats` sets the game template's +0x11 to 1, which is all the game needs
 to run a Cheat command (0x12): `recv_cheat` tests only the template, and under stock playback
 the game is not multiplayer, so the word is applied (`cheats.md`). The command is written raw,
