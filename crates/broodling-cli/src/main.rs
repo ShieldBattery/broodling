@@ -185,7 +185,11 @@ fn time_replay(r: &ReplayFile) -> Result<Timing, String> {
         frames = s.game.frame;
         steps.truncate(i);
     }
-    let n = steps.len().max(1);
+    // A replay whose game ends before its first step has nothing to time.
+    if steps.is_empty() {
+        return Err("plays no step; skipped".into());
+    }
+    let n = steps.len();
     let mean_us = steps.iter().map(|&x| f64::from(x)).sum::<f64>() / n as f64 / 1000.0;
     steps.sort_unstable();
     let p99 = steps[(n * 99 / 100).min(n - 1)];
