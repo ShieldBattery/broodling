@@ -50,9 +50,11 @@ impl Game {
             return self.begin_next_queued_or_idle_order(unit);
         }
         match self.units[unit].order_state {
+            // A refused move (a unit with AI) has Pick Up current, left in state 0.
             0 => {
-                self.set_unit_move_target_unit(unit, canal);
-                self.units[unit].order_state = 1;
+                if self.set_unit_move_target_unit(unit, canal) {
+                    self.units[unit].order_state = 1;
+                }
             }
             1 => match self.reached(unit) {
                 0 => {}
@@ -136,5 +138,25 @@ impl Game {
             self.hide_sprite(s);
         }
         self.reset_unit_movement(unit);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testkit::{ACROSS, ai_unit, island_game};
+
+    /// A refused walk to the canal leaves Pick Up current in state 0.
+    #[test]
+    fn a_refused_canal_entry_leaves_pick_up_in_state_0() {
+        let mut g = island_game();
+        let u = ai_unit(&mut g, 0x25, 600, 600);
+        let canal = ai_unit(&mut g, 0x86, ACROSS.x, ACROSS.y);
+        let exit = ai_unit(&mut g, 0x86, ACROSS.x, ACROSS.y + 400);
+        g.units[canal].building.nydus_partner = exit;
+        g.units[exit].building.nydus_partner = canal;
+        g.issue_immediate_order_targeting(u, broodling_rules::OrderId(0x2f), canal);
+        g.order_enter_nydus_canal(u);
+        let x = &g.units[u];
+        assert_eq!((x.order.0, x.order_state), (0x60, 0));
     }
 }
