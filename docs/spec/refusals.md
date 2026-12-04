@@ -1,8 +1,8 @@
 # Refusals
 
 Every reason the loader or the start refuses a replay, in one place: how many replays of the soak's
-corpus (`docs/soak.md`, 5126 replays) each turns away, whether stock data can reach it, and why it
-stays refused or how it was lifted. The owning specs give the detail.
+corpus (`docs/soak.md`) each turns away, whether stock data can reach it, and why it stays refused
+or how it was lifted. The owning specs give the detail.
 
 A refusal stays only where the game that was played cannot be known from the replay: it depends on
 the viewer, on memory the simulation does not model, or on data outside the file; or where the game

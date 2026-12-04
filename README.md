@@ -4,8 +4,8 @@ A headless engine that runs StarCraft: Brood War / Remastered game logic. Player
 exact game state comes out. No rendering and no input handling.
 
 It is built to match StarCraft: Remastered build 13515 exactly, and every piece is checked against
-state captured from the real game. Over a private corpus of about 5,100 replays, every one the
-engine starts (melee or Use Map Settings, with human or computer players) matches the real game
+state captured from the real game. Over a private corpus of several thousand replays, every one
+the engine starts (melee or Use Map Settings, with human or computer players) matches the real game
 at every sampled dump to its last frame (`docs/audit.md`). `AGENTS.md` has the ground rules,
 `docs/subsystems.md` the map of the engine and where it stands, `docs/unbuilt.md` and
 `docs/soak.md` where a run leaves the exact contract, and `docs/unwitnessed.md` what is built but

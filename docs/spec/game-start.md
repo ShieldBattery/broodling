@@ -111,7 +111,7 @@ reading:
 - a game type other than the header's at 0x3C (`Malformed::GameTypeMismatch`), which a lobby
   writes from the same template.
 
-Of the 5119 replays of the corpus `broodrep` reads, six have an all-zero template, all
+Of the corpus's replays that `broodrep` reads, six have an all-zero template, all
 ShieldBattery games whose header says Melee at 0x3C, and none has a template whose game type
 disagrees with 0x3C. Every other template has melee or one-on-one victory, a fixed 50 minerals
 and workers and a center, or is Use Map Settings (game types 10, 16 and 20); all of them allow

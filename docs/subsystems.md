@@ -269,14 +269,14 @@ corpus).
   `cargo xtask gen-rules`.
 - **Built**: every game type the soak's corpus holds, from current and legacy (pre-1.18)
   replays: melee, free for all, one on one, Top vs Bottom, the shared control types, and Use Map
-  Settings (`docs/spec/map-settings.md`), with computer players. Of the 5126 replays in the
-  corpus when `docs/soak.md` was last written (2 December 2026), 38 do not start: 23 Use Map
-  Settings games under stock playback whose triggers give player 0 a Transmission or Center View
-  (it ends on the viewer's clock, `map-settings.md` 5), six malformed files, and nine refused at
-  load (five truncated, two with no map, one with a `UNIS` weapon past the section's, and one
-  whose held command batch outgrows the buffers). Beyond the corpus, Greed, Slaughter, Sudden
-  Death and Capture the Flag games start (`docs/spec/game-start.md` 2.2). Every refusal, with
-  its reason and whether stock data can reach it, is in `docs/spec/refusals.md`.
+  Settings (`docs/spec/map-settings.md`), with computer players. A few of the corpus's replays
+  do not start (`docs/soak.md` has the counts): Use Map Settings games under stock playback
+  whose triggers give player 0 a Transmission or Center View (it ends on the viewer's clock,
+  `map-settings.md` 5), malformed files, and files refused at load (truncated, with no map, with
+  a `UNIS` weapon past the section's, or whose held command batch outgrows the buffers). Beyond
+  the corpus, Greed, Slaughter, Sudden Death and Capture the Flag games start
+  (`docs/spec/game-start.md` 2.2). Every refusal, with its reason and whether stock data can
+  reach it, is in `docs/spec/refusals.md`.
 
 ### 3. Terrain and pathing data
 
@@ -550,9 +550,9 @@ the captures enrolled in each test's table.
   players, a six-player Top vs Bottom, the `tvz`, `tvz2`, `tvt`, `pvz`, `pvt`, `ptz`, `pvp`,
   `mix` and `tvp` games, and `cv-long`, whose Carriers fight, launch, dock and die), Use Map
   Settings and computer games, and every scenario.
-- **Rung 5, the corpus:** `broodling soak` (`docs/soak.md`) plays a private folder of 5127
-  replays with no oracle, with overflow checks on; none panics, and every replay that starts
-  stays exact to its end. Without an oracle, reaching the end is not proof a replay matched the
+- **Rung 5, the corpus:** `broodling soak` (`docs/soak.md`) plays a private folder of replays
+  with no oracle, with overflow checks on; none panics, and every replay that starts stays exact
+  to its end. Without an oracle, reaching the end is not proof a replay matched the
   real game. The audit (`docs/audit.md`) is that proof: every replay was played in the real
   game and captured at `init`, every 500 frames (every 1000 after frame 30000) and its last
   frame. **On the 64-bit client, every corpus replay that starts matches the real game at
