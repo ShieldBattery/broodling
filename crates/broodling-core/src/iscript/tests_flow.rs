@@ -212,6 +212,39 @@ fn no_break_marks_unit_and_sprite_and_end_clears_them() {
     assert_eq!(g.inexact(), None);
 }
 
+/// Cloak issued as a main order inside a no-break section (orders spec 1.3 step 5): the queue
+/// becomes Cloak then the old order and nothing activates; `NoBreakCodeEnd` then activates
+/// Cloak alone, which has no body, so the unit stays on it with the old order queued.
+#[test]
+fn cloak_issued_inside_no_break_sticks_at_its_end() {
+    use crate::orders::{NO_FOW, id};
+    let (mut g, s, _) = unit_game(
+        vec![
+            I::Wait(1),
+            I::Goto(0),
+            I::NoBreakCodeStart,
+            I::Wait(1),
+            I::NoBreakCodeEnd,
+            I::Wait(1),
+            I::Goto(5),
+        ],
+        &[(A::Walking, 2)],
+    );
+    g.image_set_animation(images_of(&g, s)[0], A::Walking);
+    let walk = broodling_rules::OrderId(0x06);
+    g.units[UNIT].order = walk;
+    g.issue_immediate_order(UNIT, id::CLOAK, Default::default(), NO_FOW);
+    assert_eq!(g.units[UNIT].order, walk);
+    assert_eq!(g.first_queued(UNIT), Some(id::CLOAK));
+    g.step_sprite(s);
+    assert_eq!(g.units[UNIT].order, id::CLOAK);
+    assert_eq!(g.first_queued(UNIT), Some(walk));
+    g.step_order(UNIT);
+    assert_eq!(g.units[UNIT].order, id::CLOAK);
+    assert_eq!(g.first_queued(UNIT), Some(walk));
+    assert_eq!(g.inexact(), None);
+}
+
 #[test]
 fn conditions_on_the_unit() {
     let (mut g, s, _) = unit_game(

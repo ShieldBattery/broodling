@@ -98,10 +98,11 @@ them, which is unobservable.
    dispatch table (1.9), so it sticks whenever no second activation follows: a unit in an iscript
    no-break section (flag 0x2000) activates nothing here, and its `NoBreakCodeEnd` (1.4)
    activates Cloak alone, leaving main order 0x6D with the old order queued behind it and the
-   unit running nothing until reordered *(read, not witnessed)*; the same would follow from an
-   `issue_order_*` caller passing 0x6D. A command never queues 0x6D (its `queueable` column is
-   0, so 1.3's command path issues it immediately). The human Cloak command uses the secondary
-   order instead (`unit-modes.md` 1.14).
+   unit running nothing until reordered *(read, not witnessed; built, with a unit test in
+   `iscript/tests_flow.rs`)*; the same would follow from an `issue_order_*` caller passing
+   0x6D. A command never queues 0x6D (its `queueable` column is 0, so 1.3's command path issues
+   it immediately). The human Cloak command uses the secondary order instead (`unit-modes.md`
+   1.14).
 6. Otherwise `append_order` the new order.
 
 **Limit bypass** (`active_order_can_bypass_queue_limits`), tested on the unit's
