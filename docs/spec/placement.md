@@ -164,7 +164,14 @@ hatchery spawns during play (which frames, the count of three and the timers) is
 **Weights.** Each hatchery holds four signed 16-bit side weights at unit offset 0x128: left, top,
 right, bottom, in that order. They are zeroed with the rest of that field range when the unit is
 created. A Lair or Hive morph keeps them: a type change zeroes only unit bytes 0x108..0x127
-(`construction.md` 2.3).
+(`construction.md` 2.3). A Hatchery built from a Drone also keeps the Drone's bytes there, its
+`harvest target` (`gathering.md` 2.1), since nothing on the morph path (`order_drone_build2`,
+`transform_unit`, `initialize_zerg_building_construction`) clears them; they are
+zero by then, so its weights start at 0. A worker holds a harvest target only while mining or
+waiting, and the way out of either clears it before any later order runs: the 0x58 or 0x59 at
+the queue head (`release_resource_gathering_and_wake_waiter` zeroes +0x128; 0x59,
+(unnamed), zeroes +0x128..+0x13F), 0x53's release on exit, or the resource's death
+(`gathering.md` 2.1).
 
 **Test** (`larva_spawn_position_is_walkable`) for a point `p` and an outward offset
 `o`, with unit 0x23 (Larva) for the bounds:
@@ -351,7 +358,5 @@ elsewhere, its row says where.
 
 ## 8. Open questions
 
-- Whether a Hatchery built from a Drone inherits the Drone's bytes at 0x128 (its gather link) as
-  weights, unless something nulls them first.
 - Why `hatchery_update_larva_spawn_side_weights` also has a reference from code Binary Ninja
   attributes to `order_train_fighter`; probably a mis-split function.

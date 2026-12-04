@@ -213,7 +213,9 @@ The web is an ordinary invincible (units.dat flag 0x20000000) player-11 unit of 
   set 0x8000 on it and on its passengers (transport) or its subunit.
 
 Flag 0x8000 is the bit `weapons.md` and `orders.md` call "cannot attack". Only
-`apply_disruption_web_to_unit` sets it, so the flag means "inside a web this frame". What it
+`apply_disruption_web_to_unit` sets it (a scan of the executable for immediate writes of bit
+0x8000 to unit +0x140 finds only its helper `unit_set_under_disruption_web`), so
+the flag means "inside a web this frame". What it
 stops, by its readers (`unit_has_cannot_attack_flag`):
 
 - `do_attack` returns false at once, so no attack starts;
@@ -687,11 +689,3 @@ and animation (1.3), the validity test with every `check_tech_targeting` branch,
 included (1.4), the cast animations (1.5), mid-cast events (1.6), `prepare_targeted_tech_cast` and
 `spell_cast_target_movement` (1.7) and `disable_unit` (1.8). Section 1.1 here restates the last
 two for convenience; `spells.md` is the reference if they ever differ.
-
-## 10. Amendments made elsewhere
-
-- `death.md` 1.3: the archon merge does not set unit flag 0x80000000.
-- `orders.md` 1.5 step 3, 1.6.4, 1.8: the immobile-and-0x8000 test is met only inside a web, so
-  idle buildings do not cycle their order timer. A scan of the executable for immediate writes of
-  bit 0x8000 to unit +0x140 finds only `unit_set_under_disruption_web`.
-- `gathering.md` 1.1 (0x5B), `kernel.md` 3.2 passes 3 and 4.

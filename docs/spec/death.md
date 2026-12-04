@@ -250,7 +250,11 @@ Death, on the dying list. A corpse or remains are what the Death script itself c
 
 In order. `U` is the dying unit.
 
-1. `request_ai_target_ignore_reset_for_building` (computer AI only *(inferred)*).
+1. `request_ai_target_ignore_reset_for_building`: if `U` is a building
+   (`unit_is_building`, special ability flag 1), set the request flag of the
+   computer AI's target-ignore reset (`computer-ai.md` 4.4). It runs for every unit in every
+   game, but only `step_ai_frame` reads the flag and only the AI sets the status bit the reset
+   clears, so it is observable only in a game with a computer player.
 2. **Type links**, exclusive:
    - A hangar user (Carrier and Reaver families): `unit_clear_hangar_children` (1.6).
    - Else a ghost family unit: a nuke dot (+0x128) gets `unit_set_iscript_animation(dot, Death,
@@ -778,5 +782,4 @@ replay playback compensates elsewhere is open (8).
 - `remove_unit_from_transport` with `place_at_transport` true and no related unit only clears the
   flags; when that arises was not traced.
 - Game byte +0xF1 written at departure, and whether anything synced reads it.
-- Whether `ai_remove_unit` and `request_ai_target_ignore_reset_for_building` do anything for a
-  unit with no AI in a human-only game.
+- Whether `ai_remove_unit` does anything for a unit with no AI in a human-only game.

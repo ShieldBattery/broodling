@@ -165,7 +165,8 @@ flag (starts 1). Count ops add to `sum`; test ops either add 1 or end the whole 
 At the end of a group, if `sum == 0` and `fail_if_empty`, the check fails with error 8 and result
 -1. After the last group (the record's 0xFFFF), it passes with result 1. Callers in the
 simulation accept only result 1 (`recv_train` tests `== 1`); -1 versus 0 matters only to the
-button UI. The error code (`dat_requirement_error`) is UI only.
+button UI. The error code (`dat_requirement_error`) is read by the UI and by the
+computer AI, which discards a spending request on some codes (`computer-ai-towns.md` 2.10).
 
 **Ops.** "count" adds to `sum`; "+1" adds 1; "fail e/r" ends the check with error `e`, result
 `r`. `X` is the next word. `U` is the unit asking, `p` its player.
@@ -694,7 +695,8 @@ the research and upgrade bodies, `player_gained_upgrade`'s readable code or the 
   countdown.
 - `secondary_order_state` 1 (supply-blocked) retries every frame; the frames spent blocked are
   observable only through when creation happens.
-- The requirement error codes, messages and observer hooks are UI.
+- The requirement messages and observer hooks are UI. The error codes are UI too, except that
+  the computer AI discards a spending request on some of them (`computer-ai-towns.md` 2.10).
 - A blocked exit is observable as the child vanishing, a full refund and the queue advancing,
   after the source-0x24 draw of `finish_unit_pre`.
 

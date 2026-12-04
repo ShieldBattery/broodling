@@ -90,13 +90,18 @@ them, which is unobservable.
    order does not bypass the limits (below), return. The queue has already been trimmed.
 5. **Cloak.** If the new order is 0x6D (Cloak): put the current order (its id, target and fow
    unit) at the front of the queue, put Cloak (fow 0xE4) in front of that, clear unit flag 0x1000,
-   and activate the next order through `unit_begin_next_queued_or_idle_order` (1.5), which makes
+   and activate the next order through `unit_begin_next_queued_or_idle_order` (1.4), which makes
    Cloak the current order. Called from `issue_immediate_order_*`, the caller's
    `do_next_queued_order` then takes the copy of the old order, so the unit restarts what it was
    doing: nothing cloaks and no energy is spent. Witnessed: scenario `cloak-targeted`, a moving
    Wraith with Cloaking Field given a targeted 0x6D. Main order 0x6D has no body in either
-   dispatch table (1.9); the human Cloak command uses the secondary order instead
-   (`unit-modes.md` 1.14).
+   dispatch table (1.9), so it sticks whenever no second activation follows: a unit in an iscript
+   no-break section (flag 0x2000) activates nothing here, and its `NoBreakCodeEnd` (1.4)
+   activates Cloak alone, leaving main order 0x6D with the old order queued behind it and the
+   unit running nothing until reordered *(read, not witnessed)*; the same would follow from an
+   `issue_order_*` caller passing 0x6D. A command never queues 0x6D (its `queueable` column is
+   0, so 1.3's command path issues it immediately). The human Cloak command uses the secondary
+   order instead (`unit-modes.md` 1.14).
 6. Otherwise `append_order` the new order.
 
 **Limit bypass** (`active_order_can_bypass_queue_limits`), tested on the unit's

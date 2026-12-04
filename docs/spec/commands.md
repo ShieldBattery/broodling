@@ -1190,7 +1190,8 @@ game executes:
 6. **Pass through 0x57 (leave game).** In a replay it eliminates the player (4.13), so it is
    simulation input, not metadata.
 7. **0x37, 0x5d, 0x5f and 0x66.**
-   - `broodrep` gives 0x37 6 data bytes. The game's table gives length 1, but 0x37 is never
+   - `broodrep` gives 0x37 6 data bytes. The game's replay length table (2.1) gives it 1, but
+     the command is 7 bytes in a live turn (`send_sync_command`) and is never
      recorded.
    - `broodrep` does not know 0x5d (5 bytes), 0x5f (2) or 0x66 (4). None can appear in a replay
      this build wrote.

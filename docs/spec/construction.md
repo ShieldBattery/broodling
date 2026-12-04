@@ -891,7 +891,8 @@ Consequences:
   1.5.5). Their larva and creep timers restart at 0 at morph completion.
 - A Refinery, Extractor or Assimilator keeps its geyser's resource amount, and back.
 - A Drone that becomes a Hatchery leaves its 0x128 bytes (`UnitWorker2.harvest_target`, a pointer)
-  as the new Hatchery's larva weights. Whether something always nulls it first is open (8).
+  as the new Hatchery's larva weights. They are always zero by then, because leaving mining or
+  waiting clears the harvest target before any later order runs (`placement.md` 1.7).
 
 ### 2.4 Drone to building
 
@@ -1007,7 +1008,6 @@ beyond the scripts they start.
 
 - What a Terran building's death does to its constructing SCV (the `unit_death_cleanup` worker
   case, `orders.md` 1.6.1) was not read here.
-- Drone → Hatchery larva weights (2.3): is the drone's gather link always null by then?
 - Which units carry flag 0x20000 (can move) while burrowed, which decides whether burrowed units
   block add-on placement.
 - Who issues 0xAE. The engine has no body for it and marks a game that reaches it inexact.

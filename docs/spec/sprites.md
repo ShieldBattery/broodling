@@ -798,7 +798,8 @@ smaller mask (witnessed: `scn-defeat-vision`, where both players' Defeat takes t
 from 0xff to 0xfc; a dump records the mask as `sync_local_visions`, and an import takes it).
 Every elimination runs it: its three callers are `update_trigger_victory_states` (
 a Defeat action, melee's own defeat included, which is a trigger too), `mark_trigger_player_departed`
-(a leave) and `mark_trigger_player_dropped` (a drop).
+(a drop: leave reason 0x40000006) and `mark_trigger_player_dropped` (
+any other leave); the two database names are swapped against what they handle.
 `is_replay_or_local_observer` is `is_replay` or a local unique player id of 0x80
 to 0x83, so stock and ShieldBattery playback both take the branch, and so would a live observer;
 a live player does not. The engine applies it in a replay, the one case with no viewer identity

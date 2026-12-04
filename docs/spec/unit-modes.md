@@ -439,11 +439,12 @@ The tank body is not turned and no building check is made.
   F's secondary step adds the effect; F's pass 11 sets 0x100; upkeep from F + 1. Out of energy at
   frame G: secondary 0x17 in G's timers, the 0x6D body no longer runs, G's pass 11 decloaks.
 - **The main-order issue path** (`orders.md` 1.3 step 5) makes 0x6D the **main** order with the
-  previous order queued behind it. Main 0x6D has no body in either dispatch table, so such a unit
-  runs nothing until it is given another order. A targeted order command with 0x6D reaches this
-  path through `issue_immediate_order_*`, whose `do_next_queued_order` then takes the old order
-  back at once: nothing cloaks and no energy is spent (`orders.md` 1.3 step 5, scenario
-  `cloak-targeted`).
+  previous order queued behind it. A targeted order command with 0x6D reaches this path through
+  `issue_immediate_order_*`, whose `do_next_queued_order` then takes the old order back at once:
+  nothing cloaks and no energy is spent (`orders.md` 1.3 step 5, scenario `cloak-targeted`).
+  Main 0x6D has no body in either dispatch table, so it sticks only when no second activation
+  follows, as for a unit in an iscript no-break section; such a unit runs nothing until it is
+  given another order (`orders.md` 1.3 step 5).
 
 ### 1.15 Arbiter field (secondary 0x83)
 
@@ -545,7 +546,9 @@ one.
 - The slot search in `load_unit_into_transport` and `remove_unit_from_transport` would have no
   defined result if no free or matching slot existed; `unit_can_enter_transport` and the
   in-transport flag keep both unreachable *(inferred)*.
-- A unit whose main order is 0x6D (1.14) runs nothing until reordered.
+- A unit left with main order 0x6D (1.14: the issue path's second activation did not follow, as
+  in an iscript no-break section) runs nothing until reordered; through issue immediate on an
+  interruptible unit the old order resumes at once instead.
 - With the extended unit limit the high slot bits matter; with 1700 units they are never read.
 
 ## 6. Differences from OpenBW (1.16.1)
@@ -598,8 +601,8 @@ one.
 ## 8. Open questions
 
 - Not yet read: the obfuscated span of `load_unit_into_transport` (
-  assumed anti-tamper); the callers of the main-order 0x6D issue path other than the targeted
-  order command (1.14).
+  assumed anti-tamper); whether any non-immediate `issue_order_*` caller (the computer
+  AI's, the trigger Order action's) passes 0x6D (1.14).
 - Whether any tank-mode script leaves order signal bit 1 set before Siege reaches state 3 (1.12).
 - A capture to witness: a failed unload leaving the passenger at the transport's position.
 - Whether hallucinated passengers can actually be ordered into a transport (the command filters may

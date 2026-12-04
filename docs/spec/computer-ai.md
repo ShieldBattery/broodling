@@ -622,7 +622,7 @@ a melee town region spends 45 sweeps in state 6 and then falls to 5 with flags 0
 **Update strength**: the region's military list, skipping units in a bunker, sums
 air and ground strength into `all`, and into `local` those standing in the region (u16
 wrapping). Under flag 0x20 the game also walks the border query 0x100 pixels around the
-region's center (ccumulate_ai_region_friendly_strength): every unit of the player
+region's center (`accumulate_ai_region_friendly_strength`): every unit of the player
 standing in the region and not in a bunker adds its strengths to both, workers and buildings
 included, so the region's military counts a second time (built, `ai_region_friendly_strength`
 in `ai/reinforce.rs`). Then each enemy
