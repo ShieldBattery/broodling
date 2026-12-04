@@ -16,6 +16,7 @@ mod move_building;
 pub mod program;
 mod run;
 mod unit_actions;
+mod unit_moves;
 
 use crate::game::{Game, Inexact};
 use crate::players::PLAYERS;
