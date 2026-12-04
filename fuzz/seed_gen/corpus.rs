@@ -81,7 +81,8 @@ fn main() {
             let mut d = vec![(i % bases) as u8];
             d.extend_from_slice(cmds);
             write(&out.join("play_commands"), &name, &d);
-            // Live turns: each batch's commands as one turn of slot 0, a step per batch.
+            // Live turns: each batch's commands as one turn of slot 0, a step per batch. Kinds
+            // 0 to 3 are records (`live_turns`), so any other kind ends the step.
             let mut l = vec![(i % bases) as u8];
             let mut at = 0;
             while at + 5 <= cmds.len() && l.len() < MAX_STREAM {
@@ -89,7 +90,7 @@ fn main() {
                 let body = &cmds[(at + 5).min(cmds.len())..(at + 5 + size).min(cmds.len())];
                 l.extend_from_slice(&[0, 0, body.len().min(255) as u8]);
                 l.extend_from_slice(&body[..body.len().min(255)]);
-                l.push(3);
+                l.push(4);
                 at += 5 + size;
             }
             write(&out.join("live_turns"), &name, &l);
