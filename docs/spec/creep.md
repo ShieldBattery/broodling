@@ -124,7 +124,7 @@ timers 0.
 **What leaks**: only each list's order and size, the free count and the two timers. Entry identity
 and bucket order are never observable.
 
-**Neighbor count** (`count_neighbouring_tiles_with_flag`): the number of the 8
+**Neighbor count** (`count_neighboring_tiles_with_flag`): the number of the 8
 surrounding in-map tiles with creep by tile id. Out-of-map neighbors count as no creep.
 
 ### 2.3 Per-building timer

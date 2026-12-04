@@ -25,7 +25,7 @@ pub struct PathingLayout {
     pub splits: u32,
     pub regions: u32,
     pub region_size: u32,
-    /// A region's `neighbour_ids` pointer, `center`, `area` and `priority` (then the ignored
+    /// A region's `neighbor_ids` pointer, `center`, `area` and `priority` (then the ignored
     /// neighbor count); the 8 bytes from `walkability` to `all_neighbors` lead it.
     pub region_neighbors: u32,
     pub region_center: u32,

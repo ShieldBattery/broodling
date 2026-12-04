@@ -249,8 +249,8 @@ sits at its center.
 1. The root node has heuristic `0x400000`, cost 0, total `0x400000`, no parent; it is pushed and its
    region's scratch points at it.
 2. Pop `cur`. If its region is the goal, stop: found.
-3. Mark `cur` closed. Its neighbors are the first `ground_neighbour_count` (+0x06) ids of its list
-   if its group is `src_group`, else all `all_neighbour_count` (+0x07) ids, in list order.
+3. Mark `cur` closed. Its neighbors are the first `ground_neighbor_count` (+0x06) ids of its list
+   if its group is `src_group`, else all `all_neighbor_count` (+0x07) ids, in list order.
 The all-neighbor count includes region 0, listed last. The region's
    ignored-neighbor byte (64-bit +0x29, 32-bit +0x21) is not read here, so the region search can
    visit region 0.
@@ -925,7 +925,7 @@ region at the position:
   8) - 1` if that is not larger; point = position + `(vector * length) >> 16` in x, `>> 8 >> 8` in
   y. Outside the mover's group: the position.
 - `r` unwalkable with no walkable neighbors: **draw K** `0 ..= n - 1`, with
-  `n = all_neighbour_count - ignored_neighbour_count`. Region 0, listed last, is the ignored entry,
+  `n = all_neighbor_count - ignored_neighbor_count`. Region 0, listed last, is the ignored entry,
   so it is never chosen. The
   counts are read through (unnamed), which returns `+0x07 - (signed) +0x29` (64-bit; +0x21 in
   32-bit), and this happens only after (unnamed) found the ground count 0. Then go toward that

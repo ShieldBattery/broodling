@@ -581,7 +581,7 @@ unit's sprite position:
    - `y < top` becomes `top`; `y >= H - bottom - 32` becomes `H - bottom - 33`.
 5. **Air units are done.** For a ground pather, `R = region at ref`:
    - If the type fits at `dest` and the region at `dest` is `R` or one of `R`'s ground neighbors
-     (`get_pathing_region_ground_neighbours`), keep `dest`.
+     (`get_pathing_region_ground_neighbors`), keep `dest`.
    - Otherwise walk from `dest` towards `ref`:
      - `d = approximate_distance(dest, ref)`, or 1 if 0;
      - `step = d >= 8 ? d / 4 : d`, then `min(step, 16)`;

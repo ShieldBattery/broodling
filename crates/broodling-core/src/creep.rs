@@ -156,7 +156,7 @@ impl<'a> CreepMap<'a> {
     }
 
     /// How many of the 8 surrounding on-map tiles have creep by tile id
-    /// (`count_neighbouring_tiles_with_flag`).
+    /// (`count_neighboring_tiles_with_flag`).
     pub fn neighbor_count(&self, tx: i32, ty: i32) -> u8 {
         let mut n = 0;
         for dy in -1..=1 {

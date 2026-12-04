@@ -11,7 +11,7 @@ use crate::unit::status;
 
 impl Game {
     /// A region's neighbors the reinforcement search walks: the walkable ones of a walkable
-    /// region, else all but the ignored ones (`get_pathing_region_available_neighbours`).
+    /// region, else all but the ignored ones (`get_pathing_region_available_neighbors`).
     fn reinforcement_neighbors(&self, r: u16, out: &mut [u16; 256]) -> usize {
         let Some(t) = self.world.terrain() else {
             return 0;
