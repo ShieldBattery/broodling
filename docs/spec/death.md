@@ -543,7 +543,8 @@ sets 2 unless it is 3 or 4.
 
 After every player's triggers have run:
 
-1. Outside multiplayer, the result cheats on the local player (slot 0 in stock playback):
+1. Outside multiplayer, the result cheats on the local player (`local_player_id`, the first open
+   slot of the playing client's lobby in stock playback, `sprites.md` 8.3):
    There Is No Cow Level gives it 3, else Game Over Man 2, then Staying Alive takes 2 or more
    back to 0 (`cheats.md` 2).
 2. If any active player's per-run state is 3 or more, every active player still at 0 gets 2; then,

@@ -485,28 +485,39 @@ impl Game {
 
     /// `update_trigger_victory_states`.
     ///
-    /// Outside multiplayer it first applies the result cheats to the local player (slot 0 in
-    /// stock playback): There Is No Cow Level gives it 3, else Game Over Man 2, and Staying Alive
-    /// then takes a 2 or more back to 0. When any active player's state is 3 or more, each
-    /// active player at 0 gets 2, and that forced defeat of the local player sets the
-    /// result-check timer to 45. A Victory in the same run has already set it,
-    /// but a state of 4 from a trigger that ignores Defeat forces the others with no action
-    /// writing the timer. The trigger lists of the players whose state
-    /// is not 0 or 4 are freed only in multiplayer (`is_multiplayer`), which stock playback is
-    /// not: a winner keeps its list there (witnessed: anthem-f14195 frame 14232, fs2v2-f10745
-    /// 10791, polestar-f14495 14542).
+    /// Outside multiplayer it first applies the result cheats to the local player
+    /// (`local_player_id`, [`crate::setup::GameSetup::replay_local_player`]): There Is No Cow
+    /// Level gives it 3, else Game Over Man 2, and Staying Alive then takes a 2 or more back to
+    /// 0. When any active player's state is 3 or more, each active player at 0 gets 2, and that
+    /// forced defeat of the local player sets the result-check timer to 45. A
+    /// Victory in the same run has already set it, but a state of 4 from a trigger that ignores
+    /// Defeat forces the others with no action writing the timer. The trigger lists of the
+    /// players whose state is not 0 or 4 are freed only in multiplayer (`is_multiplayer`), which
+    /// stock playback is not: a winner keeps its list there (witnessed: anthem-f14195 frame
+    /// 14232, fs2v2-f10745 10791, polestar-f14495 14542).
     fn resolve_victory_states(&mut self) {
         let active = self.trigger_players_mask();
         let mut state = self.triggers.victory_states;
         if !self.play.multiplayer {
-            use crate::cheats::{LOCAL_PLAYER, bit};
-            if self.cheat(bit::NO_COW_LEVEL) {
-                state[LOCAL_PLAYER] = 3;
-            } else if self.cheat(bit::GAME_OVER_MAN) {
-                state[LOCAL_PLAYER] = 2;
-            }
-            if self.cheat(bit::STAYING_ALIVE) && state[LOCAL_PLAYER] >= 2 {
-                state[LOCAL_PLAYER] = 0;
+            use crate::cheats::bit;
+            let results = bit::NO_COW_LEVEL | bit::GAME_OVER_MAN | bit::STAYING_ALIVE;
+            match self.play.local_player.map(usize::from) {
+                Some(local) => {
+                    if self.cheat(bit::NO_COW_LEVEL) {
+                        state[local] = 3;
+                    } else if self.cheat(bit::GAME_OVER_MAN) {
+                        state[local] = 2;
+                    }
+                    if self.cheat(bit::STAYING_ALIVE) && state[local] >= 2 {
+                        state[local] = 0;
+                    }
+                }
+                None if self.cheat(results) => {
+                    self.mark_inexact(Inexact::Unsupported(
+                        "a result cheat with the local player unknown",
+                    ));
+                }
+                None => {}
             }
         }
         if (0..8).any(|p| active[p] && state[p] >= 3) {

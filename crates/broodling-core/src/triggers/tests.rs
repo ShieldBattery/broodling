@@ -123,6 +123,22 @@ fn preserve_and_ignore_defeat() {
     assert_eq!(g.triggers.victory_states[..4], [5, 0, 0, 5]);
 }
 
+/// There Is No Cow Level wins for the local player, whichever slot it is, and the others are
+/// defeated; with no local player known the run is inexact.
+#[test]
+fn the_result_cheats_act_on_the_local_player() {
+    let mut g = melee();
+    g.play.local_player = Some(3);
+    g.players.cheat_flags = crate::cheats::bit::NO_COW_LEVEL;
+    run(&mut g);
+    assert_eq!(g.triggers.victory_states[..4], [2, 0, 0, 3]);
+    assert!(g.inexact().is_none());
+    let mut g = melee();
+    g.players.cheat_flags = crate::cheats::bit::NO_COW_LEVEL;
+    run(&mut g);
+    assert!(g.inexact().is_some());
+}
+
 /// One record for player 0 with an Always condition and these actions.
 fn map_game(actions: &[Action]) -> crate::Game {
     let mut g = testkit::game();

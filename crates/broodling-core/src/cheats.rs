@@ -46,10 +46,6 @@ const ONE_SHOT: u32 = bit::SOMETHING_FOR_NOTHING
     | bit::SHOW_ME_THE_MONEY
     | bit::WHATS_MINE_IS_MINE
     | bit::BREATHE_DEEP;
-/// The local player of stock playback (`live-vs-replay.md` 2.3), whose result the result cheats
-/// write.
-pub(crate) const LOCAL_PLAYER: usize = 0;
-
 impl Game {
     /// Whether a bit of the cheat word is set.
     pub(crate) fn cheat(&self, b: u32) -> bool {
