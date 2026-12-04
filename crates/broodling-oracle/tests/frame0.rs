@@ -193,6 +193,7 @@ const ENROLLED: &[&str] = &[
     "aud-4342-f60425",
     "aud-4342-f73515",
     "scn-r5-probe-unload",
+    "scn-r5-gather-refused",
     "aud-5105-f209",
     "scn-ai-script-area",
     "scn-ai-detection",

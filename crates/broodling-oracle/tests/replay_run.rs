@@ -411,6 +411,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     // Probe Build waits on its move target: a Probe unloaded short of an island expansion is
     // refused again, leaving Pick Up in state 0 (seed 3001 f11731). In `assets/ai-staging`.
     ("scn-r5-probe-unload", 11736),
+    ("scn-r5-gather-refused", 14500),
     ("aud-5105-f209", 470),
     ("scn-ai-script-area", 118),
     ("scn-ai-detection", 290),
