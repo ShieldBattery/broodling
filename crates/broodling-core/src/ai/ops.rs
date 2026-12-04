@@ -653,7 +653,7 @@ impl Game {
         }
     }
 
-    /// A guard opcode run by a script of a player past the eighth, which has no defined result.
+    /// A guard opcode run by a script of a player past the eighth: marked.
     fn ai_beyond_players(&mut self) -> Flow {
         self.mark_inexact(Inexact::NonStock(
             "a guard opcode for a player past the eighth",

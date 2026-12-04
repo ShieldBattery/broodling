@@ -115,9 +115,9 @@ impl Game {
         true
     }
 
-    /// `clear_ai_town_repair_worker(unit)`, from `load_unit_into_transport`: an SCV with AI
-    /// boarding stops being its town's repair SCV. Only a worker's or a building's record holds a
-    /// town; any other kind has no defined result.
+    /// `clear_ai_town_repair_worker(unit)`, from `load_unit_into_transport`: an
+    /// SCV with AI boarding stops being its town's repair SCV. Only a worker's or a building's
+    /// record holds a town; any other kind is marked.
     pub(crate) fn ai_clear_town_repair_scv(&mut self, u: Slot) {
         if self.units[u].unit_id.0 != SCV {
             return;

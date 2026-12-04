@@ -170,7 +170,6 @@ impl Game {
                 let aa = air || self.ai().region(pl, t).enemy_air_strength != 0;
                 let credit = self.ai_prepare_region_defense(p, r, t, aa, n - credited);
                 if credit == 0 {
-                    // The game has no defined result here.
                     self.ai_unbuilt("an AI defence pass crediting nothing");
                     break;
                 }

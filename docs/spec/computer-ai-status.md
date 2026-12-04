@@ -261,11 +261,11 @@ name of `computer-ai-scripts.md` 5.4).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard",
   "a trained unit's producer without building AI", "a military request without a region".
 - **Unit AI**: "an SCV with military or guard AI boarding".
-- **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that never
-  waits", "an AI script's error path", "an AI opcode in a game without AI data", "a computer
-  building with guard or military AI hit", "a guard opcode for a player past the eighth", "AI Guard
-  in a game without AI data", "a building-type unit with other AI removed" and "a worker with other
-  AI removed".
+- **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that
+  never waits", "an AI script's error path", "an AI opcode in a game without AI data", "a
+  computer building with guard or military AI hit", "a guard opcode for a player past the
+  eighth", "AI Guard in a game without AI data", "a building-type unit with other AI removed" and
+  "a worker with other AI removed".
 
 **Where the unbuilt opcodes are.** The stock melee scripts `ZMCx`, `TMCx` and `PMCx`, walked
 from their entries through goto, call and return, multirun, the expand and panic spawns and both

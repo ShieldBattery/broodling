@@ -798,4 +798,5 @@ The AI's own building placement is in `computer-ai-placement.md`.
 - Which melee capture first places a building, and so witnesses 4: the depot, barracks, pylon,
   gateway and pool positions, the corridor cross, the two-tile resource margin, the first-cell
   tie order.
-- `get_resource_area_town_hall_position` with area 0 has no defined result; the engine reports it.
+- `get_resource_area_town_hall_position` with area 0: the engine reports it ("a town hall
+  position without a resource area").

@@ -158,7 +158,7 @@ impl Game {
         let b = match self.unit_ai(u) {
             UnitAi::None => return,
             UnitAi::Building(b) => b,
-            // The game has no defined result for a record of another kind.
+            // Any other kind is marked.
             _ => {
                 return self.mark_inexact(Inexact::NonStock(
                     "a cancelled building with other AI reassigned",

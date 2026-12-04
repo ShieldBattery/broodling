@@ -432,8 +432,8 @@ impl Game {
         self.mark_inexact(Inexact::NonStock("an AI script that never waits"));
     }
 
-    /// The interpreter's error path: a position past the file, a bad operand or a missing town.
-    /// The game has no defined result here.
+    /// The interpreter's error path: a position past the file, a bad operand or
+    /// a missing town. Marked.
     fn ai_script_error(&mut self, s: u16, at: u32) {
         let _ = (s, at);
         self.mark_inexact(Inexact::NonStock("an AI script's error path"));

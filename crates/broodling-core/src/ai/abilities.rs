@@ -326,7 +326,7 @@ impl Game {
                     let t = ai.workers.rec[usize::from(wk)].town;
                     ai.towns.rec[usize::from(t)].building_scv == c
                 }
-                // The game has no defined result here: never this unit.
+                // Never this unit, as in the game.
                 UnitAi::Military(_) | UnitAi::None => false,
                 // Unreachable: AI flag 0x2 refuses workers guard AI, and a cancelled Drone
                 // rejoins its town as a worker.

@@ -103,7 +103,6 @@ impl Game {
             UnitAi::Building(b) => self.ai().buildings.rec[usize::from(b)].town,
             UnitAi::Worker(w) => self.ai().workers.rec[usize::from(w)].town,
             _ => {
-                // The game has no defined result here.
                 let why = "a computer building with guard or military AI hit";
                 return self.mark_inexact(Inexact::NonStock(why));
             }
