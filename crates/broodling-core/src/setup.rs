@@ -377,6 +377,10 @@ pub struct Play {
     pub victory: u8,
     pub dispatch: Dispatch,
     pub logic: LogicVersion,
+    /// `local_player_id` in a replay's playback ([`GameSetup::replay_local_player`]), which the
+    /// result cheats and the result-check timer read. `None` live, where each client has its
+    /// own, and in a replay whose local player the engine cannot tell.
+    pub local_player: Option<u8>,
 }
 
 impl Play {
@@ -390,6 +394,7 @@ impl Play {
             victory: setup.template.victory_condition,
             dispatch: setup.dispatch,
             logic: setup.logic,
+            local_player: setup.replay_local_player(),
         }
     }
 

@@ -126,8 +126,12 @@ pub struct Triggers {
     pub results: [u8; 8],
     /// `trigger_current_player` (u32 in the game): 0 until the first run, 8 after every run.
     pub current_player: u8,
-    /// `trigger_result_check_timer`: set to 45 by a Victory, Defeat or Draw action. Only a live
-    /// game counts it down (`step_triggers` skips it in a replay), so in a replay it stays.
+    /// `trigger_result_check_timer`: the client's end-of-game dialog clock. A Victory, Defeat or
+    /// Draw action sets it to 45 (1 while a trigger pauses the game, which the engine marks
+    /// inexact), and so does the local player's forced defeat. Only a live game counts it down
+    /// (`step_triggers` skips it in a replay), reloading 45 at 0 and then opening the victory
+    /// or defeat dialog from the local player's result; nothing synced reads it. In a replay it
+    /// stays as written; live it is each client's own, so the engine does not count it.
     pub result_check_timer: u16,
     /// `player_trigger_victory_states`: the last run's per-player states, cleared when a run
     /// starts and kept until the next.
@@ -417,7 +421,8 @@ impl Game {
     ///the waits, the leaderboard timer, the elapsed-time tick with the
     /// countdown, then the execution timer. A wait or countdown that ends sets the execution
     /// timer to 1, so the lists run on the next frame. The game's result-check countdown at the
-    /// start, which runs only outside a replay, is not counted here.
+    /// start runs only outside a replay and drives only the client's end-of-game dialog
+    /// (`Triggers::result_check_timer`), so it is not counted here.
     pub fn step_triggers(&mut self) {
         let t = &mut self.triggers;
         let dt = t.frame_ms;
@@ -482,10 +487,11 @@ impl Game {
     ///
     /// Outside multiplayer it first applies the result cheats to the local player (slot 0 in
     /// stock playback): There Is No Cow Level gives it 3, else Game Over Man 2, and Staying Alive
-    /// then takes a 2 or more back to 0. Giving the local player 2 also sets the result-check
-    /// timer to 45, which the run has already done: a state of 2 or more comes only from a
-    /// Victory, Defeat or Draw action, or from these cheats, which give the local player 3 or 2
-    /// directly and never through this. The trigger lists of the players whose state
+    /// then takes a 2 or more back to 0. When any active player's state is 3 or more, each
+    /// active player at 0 gets 2, and that forced defeat of the local player sets the
+    /// result-check timer to 45. A Victory in the same run has already set it,
+    /// but a state of 4 from a trigger that ignores Defeat forces the others with no action
+    /// writing the timer. The trigger lists of the players whose state
     /// is not 0 or 4 are freed only in multiplayer (`is_multiplayer`), which stock playback is
     /// not: a winner keeps its list there (witnessed: anthem-f14195 frame 14232, fs2v2-f10745
     /// 10791, polestar-f14495 14542).
@@ -507,6 +513,7 @@ impl Game {
             for p in 0..8 {
                 if active[p] && state[p] == 0 {
                     state[p] = 2;
+                    self.local_forced_defeat(p);
                 }
             }
             // Over the players active at the start: one who has left, at 0, keeps this from 5.
@@ -536,6 +543,23 @@ impl Game {
                     self.triggers.lists[p].clear();
                 }
             }
+        }
+    }
+
+    /// The result-check timer at player `p`'s forced defeat: 45 when `p` is the local player.
+    /// Live, each client writes its own, which no synced state reads. In a replay whose local
+    /// player the engine cannot tell, the run is inexact only if the write could change the
+    /// timer.
+    fn local_forced_defeat(&mut self, p: usize) {
+        let delay = actions::RESULT_CHECK_DELAY;
+        match self.play.local_player {
+            Some(local) if usize::from(local) == p => self.triggers.result_check_timer = delay,
+            None if self.play.replay && self.triggers.result_check_timer != delay => {
+                self.mark_inexact(Inexact::Unsupported(
+                    "a forced defeat with the local player unknown",
+                ));
+            }
+            _ => {}
         }
     }
 }

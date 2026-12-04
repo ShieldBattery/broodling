@@ -149,6 +149,31 @@ fn action(action: u8) -> Action {
     }
 }
 
+/// A running trigger that ignores Defeat holds its player at 4, which defeats every other
+/// active player at 0 with no action setting the result-check timer: only the local player's
+/// forced defeat sets it, to 45.
+#[test]
+fn the_local_players_forced_defeat_sets_the_result_timer() {
+    for (local, timer) in [(Some(1), 45), (Some(0), 0), (Some(2), 0)] {
+        let mut g = map_game(&[action(47)]);
+        g.players.kinds[1] = player_kind::HUMAN;
+        g.triggers.lists[0][0].flags = f::IGNORE_DEFEAT;
+        g.play.replay = true;
+        g.play.local_player = local;
+        run(&mut g);
+        assert_eq!(g.triggers.victory_states[..2], [4, 2], "local {local:?}");
+        assert_eq!(g.triggers.result_check_timer, timer, "local {local:?}");
+        assert!(g.inexact().is_none());
+    }
+    // A replay whose local player is unknown cannot tell, and says so.
+    let mut g = map_game(&[action(47)]);
+    g.players.kinds[1] = player_kind::HUMAN;
+    g.triggers.lists[0][0].flags = f::IGNORE_DEFEAT;
+    g.play.replay = true;
+    run(&mut g);
+    assert!(g.inexact().is_some());
+}
+
 /// A Wait stops its trigger and starts the player's wait; the wait's end sets the execution
 /// timer to 1, so the trigger resumes on the next frame and passes the Wait.
 #[test]

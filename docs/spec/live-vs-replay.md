@@ -88,7 +88,14 @@ witnessed to the end of a four-player Team Melee replay, `team11-long`).
 The pylon aura's hidden flag (`power.md`), the hallucination draw mode, fog sprites (they follow
 the viewer's vision and use the sprite and image pools: counted, not compared), the lone doodad
 mask with "show entire map", the initial camera, and the UI notices keyed on
-`!is_replay && owner == local_player_id`. The `game_frame_count` reads inside simulation code
+`!is_replay && owner == local_player_id`. The result-check timer (`trigger_result_check_timer`)
+is the client's end-of-game dialog clock: Victory, Defeat and Draw set it to 45 (1
+while a trigger pauses the game), and so does `update_trigger_victory_states` when it defeats
+`local_player_id` because another player won. Only outside a replay does `step_triggers` count
+it down, reloading 45 at 0 and opening the victory or defeat dialog from the local player's
+result; nothing synced reads it. A replay's dumps hold it as written, which the engine models
+with the replay's local player; live, each client has its own, and the engine neither counts it
+down nor writes the local player's forced defeat. The `game_frame_count` reads inside simulation code
 are integrity checks and change nothing.
 
 ## 3. ShieldBattery

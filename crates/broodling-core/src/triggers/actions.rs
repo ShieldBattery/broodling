@@ -11,8 +11,9 @@ use crate::scores::row;
 use crate::setup::player_kind;
 
 /// `schedule_trigger_result_check_delayed`: the result-check timer a Victory,
-/// Defeat or Draw sets.
-const RESULT_CHECK_DELAY: u16 = 45;
+/// Defeat or Draw sets, and `update_trigger_victory_states` for the local player's forced
+/// defeat.
+pub(super) const RESULT_CHECK_DELAY: u16 = 45;
 /// The modifiers: set, add, subtract for numbers; set, clear, toggle, randomize for switches.
 const SET_TO: u8 = 7;
 const ADD: u8 = 8;
@@ -235,7 +236,8 @@ impl Game {
         if matches!(self.players.kinds[cur], 1 | 2) {
             self.triggers.victory_states[cur] = state;
         }
-        // The delayed schedule: the immediate one is for a game paused by a trigger.
+        // The delayed schedule: the immediate one (1) is for a game paused by a trigger, which
+        // Pause Game marks inexact.
         self.triggers.result_check_timer = RESULT_CHECK_DELAY;
         true
     }
