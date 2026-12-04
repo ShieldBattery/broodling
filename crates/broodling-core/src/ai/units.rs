@@ -1,5 +1,5 @@
-//! What computer-owned units do (`computer-ai.md` 6): the Computer AI order (0x9C), AI Patrol
-//! (0x9F), the worker AI, and the hooks the order machinery calls for a unit with AI.
+//! What computer-owned units do (`computer-ai-towns.md` 3): the Computer AI order (0x9C), AI
+//! Patrol (0x9F), the worker AI, and the hooks the order machinery calls for a unit with AI.
 
 use super::UnitAi;
 use super::regions::rflag;

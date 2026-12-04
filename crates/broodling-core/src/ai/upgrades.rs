@@ -52,9 +52,10 @@ impl Game {
         u32::from(researched || researching())
     }
 
-    /// Kinds 5 and 6 of `ai_try_progress_spending_request`: the requirement check, failing on a
-    /// discarding code a discard and the producer's retry (whose result is dropped), else the
-    /// affordability and the start. The caller waits 45 frames whatever happens.
+    /// Kinds 5 and 6 of `ai_try_progress_spending_request`: the requirement check, whose
+    /// failure on a discarding error code discards the request and has the producer retry (its
+    /// result dropped); else the affordability and the start. The caller waits 45 frames
+    /// whatever happens.
     pub(super) fn ai_progress_research(&mut self, p: usize, u: Slot, top: Request) {
         let id = top.id as u8;
         let upgrade = top.kind == 5;

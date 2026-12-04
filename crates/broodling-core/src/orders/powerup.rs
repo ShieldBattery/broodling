@@ -1,4 +1,4 @@
-//! Powerups and capture the flag (`special-units.md` 5): a powerup's pickup, its drop and the
+//! Powerups and capture the flag (`special-units.md` 1.13): a powerup's pickup, its drop and the
 //! flag's return timer, and the flag beacon's orders.
 
 use crate::finder::Rect;

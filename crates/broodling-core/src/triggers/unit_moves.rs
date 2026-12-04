@@ -1,5 +1,5 @@
 //! The trigger actions that move things around locations (`map-settings.md` 6): Move Location,
-//! Order and Move Unit, with the unit finder Move Location shares with the unit conditions.
+//! Order and Move Unit, with the unit finder Move Location shares with Set Doodad State.
 
 use super::program::Action;
 use super::unit_actions::{LOCATIONS, matches_trigger_type};

@@ -57,7 +57,7 @@ pub struct Region {
     pub area: Rect,
     /// The computer AI's choke priority: how many distinct groups of unwalkable regions of 4
     /// tiles or more border it, 0 below 2 and at most 5 (`build_pathing_state`'s
-    /// last pass; `computer-ai.md` 5.4).
+    /// last pass; `computer-ai.md` 6.4).
     pub priority: u8,
     neighbors_start: u32,
     neighbor_count: u8,

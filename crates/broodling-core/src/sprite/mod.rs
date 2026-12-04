@@ -4,8 +4,9 @@
 //!
 //! Records keep the simulation fields of sprites spec 9 and the cheap drawing-adjacent ones
 //! (frames, directions, offsets, drawing flags) that reach the simulation through 5.3 or are
-//! compared against real dumps. Screen positions, bounds, selection fields, sprite width and
-//! height and the tile-row lists are dropped: nothing in the simulation reads them.
+//! compared against real dumps. Screen positions, bounds, selection fields and the tile-row lists
+//! are dropped: nothing in the simulation reads them. Sprite width and height are not stored but
+//! derived from the sprite id when read (`created_size`).
 
 mod create;
 mod dangling;

@@ -86,7 +86,8 @@ impl Game {
     /// Each Dark Templar and Zeratul of the player not removed or dying loses any AI it has
     /// and joins, forced, the military of the player's region at the script's center
     /// (`assign_unit_to_ai_region_for_position`).
-    /// The center is looked up for each such unit, as the game does, so with none it is not.
+    /// The game looks the center up for each such unit; here it is looked up at the first, so
+    /// with none it is not.
     pub(super) fn ai_move_dark_templars(&mut self, p: usize, (x, y): (i32, i32)) {
         let mut region = None;
         let mut u = self.units.players[p].head();

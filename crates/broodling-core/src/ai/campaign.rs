@@ -100,7 +100,7 @@ impl Game {
     /// `allies_watch`'s reservation (`reserve_resource_area`): an area from 1 to
     /// 249 already occupied or reserved refuses; otherwise it is reserved. True when reserved.
     /// An id past the map's areas names a slot of the game's table no area uses; the engine
-    /// keeps no such slot, so it reports itself.
+    /// keeps no such slot and marks the run inexact.
     pub(super) fn ai_reserve_resource_area(&mut self, area: u8) -> bool {
         let areas = &mut self.ai_mut().resource_areas.areas;
         let slot = usize::from(area)

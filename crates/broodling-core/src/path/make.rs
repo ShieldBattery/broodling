@@ -18,7 +18,7 @@ pub const FLINGY_HINT_NOT_TARGET: u8 = 0x10;
 pub const FLINGY_HINT_NEAR_END: u8 = 0x40;
 
 /// **Seam**: the unit fields pathfinding reads and writes. The engine copies them out of its unit
-/// and back (or implements them as views) around a call.
+/// and back around a call.
 #[derive(Clone, Copy, Debug)]
 pub struct PathUnit {
     pub position: Point,

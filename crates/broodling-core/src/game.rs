@@ -216,7 +216,7 @@ pub struct Game {
     pub(crate) map_size: (u16, u16),
     pub(crate) tileset: u8,
     pub(crate) brood_war: bool,
-    /// Whether the Alliance command acts ([`crate::setup::GameSetup::alliances_allowed`]).
+    /// Whether the Alliance command acts (`GameTemplate::alliances_allowed`).
     pub(crate) alliances_allowed: bool,
     /// How the game is played: the game's `is_replay` and `is_multiplayer` and what goes with
     /// them (`docs/spec/live-vs-replay.md`).

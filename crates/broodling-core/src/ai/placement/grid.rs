@@ -9,7 +9,7 @@ use crate::geom::Point;
 
 /// The grid's side.
 pub const SIDE: usize = 64;
-/// Cells not on an edge row or column: columns 1 to 62.
+/// A row's cells off its edge columns: columns 1 to 62.
 const INTERIOR: u64 = !1 & !(1 << 63);
 
 /// The placement grid.

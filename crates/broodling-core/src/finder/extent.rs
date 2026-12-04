@@ -24,7 +24,7 @@ mod tests {
         assert_eq!((w, h), (256, 160));
     }
 
-    /// Spec 9: a type with `left = right = 0` would put a unit's `R` entry before its own `L`.
+    /// Spec 6: a type with `left = right = 0` would put a unit's `R` entry before its own `L`.
     #[test]
     fn no_unit_type_has_a_zero_extent() {
         for (i, &[l, t, r, b]) in BOUNDS.iter().enumerate() {

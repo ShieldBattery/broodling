@@ -263,7 +263,7 @@ impl Game {
         }
     }
 
-    /// 0x45 Return (`order_interceptor_return`): to the Carrier, one elevation under
+    /// 0x45 Return (`order_interceptor_return`): to the Carrier, two elevations under
     /// it once within 60, docked within 10.
     pub(super) fn order_interceptor_return(&mut self, unit: Slot) {
         let parent = self.units[unit].hangar_parent;

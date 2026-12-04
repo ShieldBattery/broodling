@@ -44,7 +44,8 @@ impl Game {
                 self.mark_inexact(Inexact::FreedImageWalk);
             }
             if !freed && self.sprites[sprite].images.is_empty() {
-                // later: unlink from the tile-row list (drawing only).
+                // The game also unlinks it from its tile-row list, which is not kept (drawing
+                // only).
                 self.sprites.free(sprite);
                 self.dangling.remove(sprite);
                 freed = true;
@@ -101,8 +102,7 @@ impl Game {
     }
 
     /// `image_step_decloak_transition`. The binary decrements the level even when
-    /// it was 0, so a finished decloak leaves level 0xFF (the spec says the level stops at 0;
-    /// only the parameter byte differs).
+    /// it was 0, so a finished decloak leaves level 0xFF.
     fn step_decloak(&mut self, image: Slot) {
         if self.tick_timer(image) {
             return;

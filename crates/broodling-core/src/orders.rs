@@ -361,9 +361,10 @@ impl Game {
         let Some(head) = u.order_queue.head().get() else {
             return;
         };
-        // A burrowed unit with AI unburrows first for any order but the burrow orders and
-        // Computer AI (a Spider Mine never; a Lurker not for Guard or 0x0B): Unburrow goes in
-        // before the head, at the unit's position, and the clearing call starts it.
+        // A burrowed unit with AI unburrows first for any order but Die, Burrowed, Unburrow
+        // and Computer AI (a Spider Mine never; a Lurker not for Guard or Attack Fixed Range):
+        // Unburrow goes in before the head, at the unit's position, and the clearing call
+        // starts it.
         let next = self.orders.arena[head].order.0;
         if u.held.ai != crate::ai::UnitAi::None
             && u.status_flags & status::BURROWED != 0
@@ -431,7 +432,7 @@ impl Game {
         u.order_fow_unit = target.1;
     }
 
-    /// Step 10: hand the order to a turret through the parent's rules row.
+    /// Spec 1.4 step 10: hand the order to a turret through the parent's rules row.
     fn order_turret(&mut self, unit: Slot, o: QueuedOrder) {
         let u = &self.units[unit];
         let sub = u.subunit;

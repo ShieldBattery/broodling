@@ -130,7 +130,7 @@ impl Game {
         self.issue_immediate_order_without_target(u, UNLOAD);
     }
 
-    /// A Dropship at full hit points or a Shuttle: back to the nearest town region, else
+    /// A Shuttle, or a Dropship not going for repair: back to the nearest town region, else
     /// unload what it carries.
     fn ai_transport_home(&mut self, u: Slot) -> bool {
         self.ai_try_retreat_to_nearest_town_region(u) || self.ai_unload(u)

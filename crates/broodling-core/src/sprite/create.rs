@@ -64,7 +64,8 @@ impl Game {
             self.sprites.free(slot);
             return None;
         }
-        // later: the tile-row list (drawing and the sync checksum only, kernel spec 4).
+        // No tile-row list: only drawing and the order-independent sync checksum read it
+        // (kernel spec 4).
         Some(slot)
     }
 

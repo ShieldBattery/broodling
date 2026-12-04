@@ -34,8 +34,8 @@ use std::sync::Arc;
 /// Why a setup cannot be started.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StartError {
-    /// The template hands the game to the map's settings (`game_uses_map_settings`), which run
-    /// the map's own sections and triggers.
+    /// The template hands the game to the map's settings (`game_uses_map_settings`), but the
+    /// setup carries none.
     MapSettings,
     /// Greed (3) or Slaughter (6) with a target that names no file.
     VictoryCondition(u8),
@@ -161,10 +161,10 @@ impl Game {
         }
         g.play = crate::setup::Play::of(setup);
         g.rules_overrides.clone_from(&setup.rules_overrides);
-        // `cache_initial_player_types_and_races`: the header's races; a team
-        // game's lobby races and main players, which the header does not hold, come with the
-        // setup (ShieldBattery's `Sbat`) and are written where ShieldBattery writes them, before
-        // `init_unit_data` (`live-vs-replay.md` 4.1).
+        // `cache_initial_player_types_and_races`: the header's races; a shared
+        // control game's lobby races and main players, which the header does not hold, come with
+        // the setup (ShieldBattery's `Sbat`) and are written where ShieldBattery writes them,
+        // before `init_unit_data` (`live-vs-replay.md` 4.1).
         for (dst, p) in g
             .shared_control
             .starting_races
@@ -192,7 +192,7 @@ impl Game {
         }
         if g.play.shared_control() {
             match setup.shared_control {
-                // ShieldBattery's team init recomputes the supply maxima (B5).
+                // ShieldBattery's team init recomputes the supply maxima (`live-vs-replay.md` B5).
                 Some(t) => {
                     g.players.supply_max = shared_control::supply_max(
                         template.num_teams,
@@ -281,10 +281,9 @@ impl Game {
     }
 
     /// `create_starting_units`: players 7 down to 0 whose slot is human or
-    /// computer, as the
-    /// template's starting units say: workers, or workers and a center (with an Overlord for
-    /// Zerg), or for map default nothing. A game that uses map settings gives workers and a
-    /// center to the slots whose race the user picks.
+    /// computer, as the template's starting units say: workers, or workers and a center (with an
+    /// Overlord for Zerg), or for map default nothing. A game that uses map settings gives
+    /// workers and a center to the slots whose race the user picks.
     fn create_starting_units(&mut self, template_mode: u8, user_select: Option<[bool; 8]>) {
         for player in (0..8u8).rev() {
             let p = usize::from(player);

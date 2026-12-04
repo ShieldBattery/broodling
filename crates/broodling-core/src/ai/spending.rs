@@ -1,4 +1,4 @@
-//! Spending (`computer-ai.md` 4.3): a player's spending turn, which empties its heap of
+//! Spending (`computer-ai-towns.md` 2): a player's spending turn, which empties its heap of
 //! requests and refills it from its towns, what it can afford, and how a worker acts on the top
 //! request between turns (a producer's turn is in `producers.rs`). Nothing here draws.
 

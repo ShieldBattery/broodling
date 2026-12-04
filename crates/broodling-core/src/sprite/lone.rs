@@ -44,8 +44,8 @@ impl Game {
         let y = i32::from(pos.y) + i32::from(image.offset.1) + dy;
         let sprite = self.create_lone_sprite(id, x, y, 0)?;
         self.sprites[sprite].elevation = elevation;
-        // later: `update_visibility_point` writes the visibility mask (vision); no simulation
-        // code reads a lone sprite's mask.
+        // The game then writes the visibility mask (`update_visibility_point`); that is skipped
+        // here, since no simulation code reads a lone sprite's mask.
         Some(sprite)
     }
 

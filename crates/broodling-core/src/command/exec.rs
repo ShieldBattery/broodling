@@ -23,7 +23,8 @@ fn raw_tags(tags: &[UnitTag], out: &mut [u32; 13]) -> usize {
 impl Game {
     /// The game player slot `slot`'s commands act as: the slot itself, or under ShieldBattery's
     /// dispatch of a shared-control game (Team Melee, Team Free For All, Team Capture the Flag)
-    /// its force's main player (live-vs-replay.md B6) (`process_replay_commands`, `command_game_player`).
+    /// its force's main player (`process_replay_commands`, `command_game_player`;
+    /// `live-vs-replay.md` B6).
     fn command_user_for(&mut self, slot: u8) -> u8 {
         let shared = matches!(self.play.game_type, 0x0b..=0x0d);
         if self.play.dispatch != Dispatch::ShieldBattery || !shared {
@@ -168,8 +169,8 @@ impl Game {
             Command::CancelResearch => self.command_cancel_research(player),
             Command::CancelUpgrade => self.command_cancel_upgrade(player),
             // Commands with no effect on a replay's simulation: keep-alives, chat, pings, speed
-            // and the other ids the game reads and ignores. The game speed's frame delay feeds
-            // only the trigger step's timers, which tick per frame in a replay.
+            // and the other ids the game reads and ignores. A speed reaches only the trigger
+            // step's frame delay, which the setup supplies.
             Command::NoEffect { .. } | Command::GameSpeed { .. } => {}
             Command::Cheat { flags } => self.command_cheat(*flags),
             Command::CancelTrain { slot } => self.command_cancel_train(player, *slot),

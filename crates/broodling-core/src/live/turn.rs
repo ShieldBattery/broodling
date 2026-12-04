@@ -151,15 +151,15 @@ impl LiveGame {
         self.game.command_user = user;
         self.game.unique_command_user = unique;
         match cmd[0] {
-            // Keep-alive, sync (checked between clients), restart and game speed (ignored in
-            // multiplayer), latency, replay speed and seek (replay only), chat, minimap ping,
-            // save and load, and Leave Game, which a live game ignores (a departure comes from
-            // Storm) though it is recorded. Cheats need a template with cheats on, which a
-            // melee game does not have.
+            // Keep-alive, sync (checked between clients), restart, game speed and cheats
+            // (ignored in multiplayer), latency, replay speed and seek (replay only), chat,
+            // minimap ping, save and load, and Leave Game, which a live game ignores (a
+            // departure comes from Storm) though it is recorded.
             0x05 | 0x06 | 0x07 | 0x08 | 0x0f | 0x12 | 0x37 | 0x55 | 0x56 | 0x57 | 0x58 | 0x5c
             | 0x5d => {}
-            // Turn rate and dynamic turn rate change the turn timer (`recompute_turn_durations`),
-            // which is not built; ShieldBattery strips both.
+            // Turn rate and dynamic turn rate recompute the turn durations
+            // (`recompute_turn_durations`), whose rounding is not read, so they are not
+            // modeled; ShieldBattery's relay strips both.
             0x5f | 0x66 => self
                 .game
                 .mark_inexact(Inexact::Unsupported("a turn rate change")),

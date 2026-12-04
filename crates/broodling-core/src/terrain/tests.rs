@@ -13,7 +13,7 @@ const VIEW: u8 = 0x08;
 
 /// Left two columns walkable, right two not.
 const HALF: [u8; 16] = [W, W, 0, 0, W, W, 0, 0, W, W, 0, 0, W, W, 0, 0];
-/// Walkable but for the top-left minitile... and two more: 13 walkable.
+/// Walkable but for the first three minitiles of the top row: 13 walkable.
 const MOSTLY: [u8; 16] = [0, 0, 0, W, W, W, W, W, W, W, W, W, W, W, W, W];
 
 /// Megatile `i` uses pattern `i`; group `g` is megatile `g` in every subtile, so tile id

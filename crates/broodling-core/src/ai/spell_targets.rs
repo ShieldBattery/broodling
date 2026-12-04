@@ -10,7 +10,7 @@ use crate::unit::strength::hp_displayed;
 use broodling_rules::generated::{units, weapons};
 use broodling_rules::special_ability;
 
-/// The radius every search takes when reacting to a hit.
+/// The radius most searches take when reacting to a hit.
 const REACT: u16 = 0x120;
 
 /// Weapons the filters test the candidates against (`check_weapon_targeting_flags`).

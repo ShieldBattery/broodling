@@ -1,6 +1,5 @@
 //! The idle order bodies every game runs from its first frame (orders spec 1.6.2 to 1.6.8):
-//! Stop, Guard, Player Guard, Nothing, Move, the Hatchery's creep and larva orders, Larva and
-//! Pick Up idle.
+//! Stop, Guard, Player Guard, Nothing, Move, the Hatchery's creep and larva orders, and Larva.
 
 use crate::creep::SpreadResult;
 use crate::finder::{FinderBox, Rect};

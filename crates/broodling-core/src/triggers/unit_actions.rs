@@ -1,5 +1,6 @@
-//! The trigger actions that create units or change whose they are (`map-settings.md` 6): Create
-//! Unit and Create Unit with Properties (one handler, `trigger_action_create_unit`).
+//! The trigger actions that create, change or kill units (`map-settings.md` 6): Create Unit and
+//! Create Unit with Properties (one handler, `trigger_action_create_unit`), Give Units to Player
+//! and the Modify Unit actions, Kill and Remove Unit, and Set Invincibility.
 
 use super::program::Action;
 use crate::creep::{requires_creep, spreads_creep};

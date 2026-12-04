@@ -88,7 +88,7 @@ impl Game {
         self.prepend_order(unit, o, Target { pos, unit: target });
     }
 
-    /// The order target unit, if it is a unit of one of `ids`.
+    /// The order target unit, if its type passes `ok`.
     fn target_of_type(&self, unit: Slot, ok: impl Fn(u16) -> bool) -> Slot {
         let t = self.units[unit].order_target.unit;
         if t.is_some() && ok(self.units[t].unit_id.0) {

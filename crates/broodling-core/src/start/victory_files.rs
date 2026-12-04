@@ -65,8 +65,8 @@ impl Game {
 
     /// The beacons: players 7 down to 0 whose slot is human or computer, each
     /// beacon made and completed before the next player's search, so an earlier one can block a
-    /// later one. A shared control game gives one to each team's representative player, which is
-    /// not built.
+    /// later one. A shared control game gives one to each team's representative player; the
+    /// engine does not, and marks the run inexact instead.
     fn create_capture_the_flag_beacons(&mut self) {
         if self.play.shared_control() {
             return self.mark_inexact(Inexact::Unsupported(

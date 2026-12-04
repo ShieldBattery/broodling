@@ -425,7 +425,7 @@ impl Game {
         .unwrap_or(Blocked::Free)
     }
 
-    /// Whether the unit's sprite is hidden, for a blocker.
+    /// Whether the unit has no sprite or its sprite is hidden.
     pub(crate) fn sprite_hidden(&self, unit: Slot) -> bool {
         let s = self.units[unit].flingy.sprite;
         s.is_none() || self.sprites[s].flags & sprite_flags::HIDDEN != 0

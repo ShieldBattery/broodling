@@ -1,4 +1,4 @@
-//! `step_ai_frame` (`computer-ai.md` 2.2): the AI's part of the object step.
+//! `step_ai_frame` (`computer-ai.md` 4.1): the AI's part of the object step.
 
 use super::{PLAYERS, REGION_SLOTS, flag};
 use crate::game::Game;
@@ -162,7 +162,8 @@ impl Game {
     }
 
     /// `ai_target_expansion`: nothing until a script has armed an expansion
-    /// attack (`set_attacks` and `target_expansion`).
+    /// attack (`set_attacks` and `target_expansion`); the armed case is not built and marks
+    /// the run inexact.
     fn ai_target_expansion(&mut self, p: u8) {
         let a = &self.ai().players[usize::from(p)];
         if a.unk_attack != 0 && a.flags & 0x800 != 0 {

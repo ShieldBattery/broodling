@@ -3,7 +3,8 @@
 //! A Use Map Settings map's `UNIx`, `UPGx` and `TECx` sections replace fields of the global dat
 //! tables for the one game (`docs/spec/map-init.md`). The baked tables stay shared; a game whose
 //! map overwrites them carries a full copy of the overwritable fields, and every read of those
-//! fields goes through the accessors here. A game without one reads the baked tables.
+//! fields goes through the accessors here, except the computer AI's strength table, which the
+//! game builds before the map's sections load. A game without one reads the baked tables.
 
 use crate::game::Game;
 use broodling_rules::generated::{techdata, units, upgrades, weapons};

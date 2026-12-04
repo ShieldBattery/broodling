@@ -1,4 +1,4 @@
-//! The spending heap (`computer-ai.md` 4.3): a player's requests, ordered by priority, and
+//! The spending heap (`computer-ai-towns.md` 2.5): a player's requests, ordered by priority, and
 //! the costs they add to the turn's needs.
 
 use super::towns::GAS_BUILDING;
@@ -34,8 +34,8 @@ impl Game {
         self.enqueue_request(p, kind, id, prio, Context::Town(t));
     }
 
-    /// `ai_enqueue_town_unit_spending_request`: dropped within 30 seconds of the
-    /// player's last guard request, unless for gas or urgent.
+    /// `ai_enqueue_town_unit_spending_request`: dropped within 30 seconds of one
+    /// of the player's buildings being hit, unless for gas or urgent.
     pub(super) fn enqueue_town_unit_request(&mut self, p: usize, t: u16, id: u16, prio: u8) {
         let stamp = self.ai().players[p].request_stamp_second;
         let fresh = stamp != 0 && self.triggers.elapsed_seconds.wrapping_sub(stamp) < 30;

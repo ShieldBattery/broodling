@@ -1,4 +1,4 @@
-//! The AI's regions (`computer-ai.md` 5): each player's view of every pathing region, how a
+//! The AI's regions (`computer-ai.md` 6): each player's view of every pathing region, how a
 //! new town activates the regions around it, and `ai_step_region`, the state
 //! machine the region step runs. Nothing here draws.
 

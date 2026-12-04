@@ -2,7 +2,7 @@
 //!
 //! A game holds the script pool always, since a trigger may run a script for any player
 //! (`map-settings.md` 6), and the rest only when a slot is a computer: a game without one pays a
-//! discriminant. Every record lives in a fixed pool ([`pool`]) whose slots are the game's own,
+//! null pointer. Every record lives in a fixed pool ([`pool`]) whose slots are the game's own,
 //! and every reference between records, or from a unit, is a slot.
 
 mod abilities;
@@ -105,7 +105,7 @@ pub struct Request {
 }
 
 /// A player's AI data (`PlayerAiData`, 0x4E8 bytes in the 32-bit build). Fields keep the
-/// game's widths; `unknown` holds the bytes no read has named, at their offsets.
+/// game's widths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PlayerAi {
     pub mineral_need: u32,

@@ -60,7 +60,7 @@ use crate::list::Slot;
 pub struct TestUnits {
     pub boxes: Vec<FinderBox>,
     pub extents: Vec<Extents>,
-    /// Units [`Units::blocks_pathing`] and [`Units::blocks_movement`] reject.
+    /// Units that block nothing: [`Units::blocks_pathing`] rejects them and every query skips them.
     pub passive: Vec<Slot>,
     pub beacons: Vec<Slot>,
     /// Per unit, what [`Units::blocker_state`] answers (default: idle, can move).

@@ -164,7 +164,8 @@ impl Model {
         out
     }
 
-    /// Spec 4.3: every edge of another unit in the swept range, array order, y overlap tested.
+    /// Spec 4.3: every edge of another unit in the swept range, array order, the other axis's
+    /// overlap tested.
     pub fn sweep(&self, mover: Slot, dx: i32, dy: i32) -> Vec<Slot> {
         let Some(b) = self.boxed(mover) else {
             return Vec::new();

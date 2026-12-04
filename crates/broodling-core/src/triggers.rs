@@ -1,7 +1,7 @@
 //! The trigger step (`map-settings.md` 6; melee: `map-init.md` 3.10, `death.md` 1.9 to 1.11):
 //! every 31 frames, or the frame after a wait or the countdown ends, each active player's list
-//! runs, then the victory states are resolved. A melee game's lists hold Melee.trg's two
-//! triggers, a Use Map Settings game's the map's.
+//! runs, then the victory states are resolved. A melee game's lists hold its victory file's
+//! triggers (Melee.trg's two for Melee and One on One), a Use Map Settings game's the map's.
 //!
 //! Every frame also counts down the players' waits, the elapsed-time tick, which counts the
 //! game's seconds at game +0xE608 every 16 frames and with them the countdown timer, and the
@@ -416,8 +416,8 @@ impl Game {
     /// `step_triggers` with `update_trigger_timers_and_leaderboard`:
     ///the waits, the leaderboard timer, the elapsed-time tick with the
     /// countdown, then the execution timer. A wait or countdown that ends sets the execution
-    /// timer to 1, so the lists run on the next frame. The result-check countdown at the start
-    /// runs only outside a replay.
+    /// timer to 1, so the lists run on the next frame. The game's result-check countdown at the
+    /// start, which runs only outside a replay, is not counted here.
     pub fn step_triggers(&mut self) {
         let t = &mut self.triggers;
         let dt = t.frame_ms;

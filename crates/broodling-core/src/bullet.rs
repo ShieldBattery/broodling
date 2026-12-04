@@ -6,8 +6,7 @@
 //! Freed slots go to the second position of the free list, which starts `0, N-1, ..., 1`
 //! (witnessed in the Pole Star captures). The active list's order is the step order.
 //!
-//! Of the bullet states only what the mining spark uses is built: the init state and the dying
-//! state. The others mark the run inexact.
+//! A bullet state outside the seven of `state` marks the run inexact.
 
 use crate::flingy::{Flingy, Target, flags as fflags};
 use crate::game::{FlingyRef, Game, Inexact};
@@ -82,7 +81,7 @@ pub struct Bullet {
     pub bounces_remaining: u8,
     pub previous_bounce_target: Slot,
     pub spread_seed: u8,
-    /// Fields no built bullet behavior writes (`crate::held`).
+    /// Unit-shaped fields that only creation writes (`crate::held`).
     pub held: crate::held::BulletHeld,
 }
 

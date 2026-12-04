@@ -62,8 +62,8 @@ impl Game {
     }
 
     /// Whether `order_place_addon` takes `a` for an add-on: the low byte of units.dat's flags
-    /// has 2. For an id with no entry in the table, the game's value where the engine can know it
-    /// (`construction.md`); `None` where it cannot.
+    /// has 2. For an id with no entry in the table, the value where the engine can know it; `None`
+    /// where it cannot.
     fn reads_as_addon(a: u16) -> Option<bool> {
         let i = usize::from(a);
         let low = match i.checked_sub(units::COUNT) {

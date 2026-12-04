@@ -1,8 +1,8 @@
 //! The computer AI's resource areas (`map-init.md` 3.11): `rebuild_resource_areas`,
 //! the last step of map initialization.
 //!
-//! The areas are read only by the computer AI and saved games, neither of which exists here, so
-//! the table is returned rather than kept. What leaks into the game state is each resource's
+//! The table is read only by the computer AI and saved games, so it is returned, and the game
+//! start keeps it only in a game with a computer player. Every game keeps each resource's
 //! `resource_area` byte: the 1-based index of the area that claimed it. Nothing rewrites the
 //! byte afterwards; a geyser keeps it through becoming a gas building (`transform_unit`).
 //!

@@ -159,7 +159,7 @@ impl Game {
         }
         self.units[unit].flingy.order_signal &= !0x10;
         if ability(self, unit) & special_ability::BUILDING == 0 {
-            // later: `unit_buffed_flingy_speed` for a lifting worker.
+            // The game applies `unit_buffed_flingy_speed` to a lifting worker; not implemented.
             self.mark_inexact(Inexact::Unsupported("a non-building lifting off"));
         }
         let k = self.lift_height(unit) as i8;
@@ -258,7 +258,7 @@ impl Game {
             }
             i.flags |= image_flags::FLIPPED;
             if i.draw_function == 0x11 {
-                // later: the low word of the draw parameter becomes 0x230.
+                // The game sets the draw parameter's low word to 0x230; not implemented.
                 self.mark_inexact(Inexact::Unsupported("flipping a draw function 0x11 image"));
             }
             if self.images[image].flags & image_flags::SPECIAL_OFFSET != 0 {

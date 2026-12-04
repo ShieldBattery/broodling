@@ -1,4 +1,4 @@
-//! Region states 3 and 7 (`computer-ai.md` 5.5): a region that lost its defense asks a quiet
+//! Region states 3 and 7 (`computer-ai.md` 6.6): a region that lost its defense asks a quiet
 //! neighbor for help, and the helper, once strong enough or tired of waiting, hands it over
 //! with its military and the guards standing in the target.
 
@@ -61,8 +61,10 @@ impl Game {
     }
 
     /// State 3 (`step_ai_region_request_reinforcements`): unless a neighbor is
-    /// already on its way, the quiet neighbor reachable safely from the newest town with the
-    /// second largest tile count (else the largest) is sent to state 7 for it.
+    /// already on its way, a quiet neighbor reachable safely from the newest town is sent to
+    /// state 7 for it: the runner-up by tile count, else the largest. A new largest does not
+    /// demote the old one, so the runner-up is the largest of the counts that did not lead
+    /// when seen.
     pub(super) fn ai_region_request_reinforcements(&mut self, p: u8, r: u16) {
         self.ai_region_update_strength(p, r);
         self.ai_region_update_target(p, r);

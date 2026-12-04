@@ -123,8 +123,8 @@ pub enum Axis {
 /// one mover (it knows the mover, the exempt unit and the "include unreached units" flag of spec
 /// 1.6.3, so the predicates take only the other unit).
 ///
-/// The short search walks the finder's sorted arrays directly (unit-finder.md 4.2 note), which
-/// `crate::finder::Finder` does not expose by index yet; the integration adds slice accessors.
+/// The short search walks the finder's sorted arrays directly (unit-finder.md 4.2 note), so the
+/// trait exposes them by index.
 pub trait Units {
     /// Entries in one finder array.
     fn finder_len(&self, axis: Axis) -> usize;

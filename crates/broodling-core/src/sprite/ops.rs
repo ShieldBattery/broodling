@@ -19,8 +19,8 @@ impl Game {
         }
     }
 
-    /// `move_sprite`: write the position. Image offsets are untouched.
-    /// later: the tile-row move and redraw marks (drawing only).
+    /// `move_sprite`: write the position. Image offsets are untouched. The game's tile-row move
+    /// and redraw marks are drawing only and not kept.
     pub fn move_sprite(&mut self, sprite: Slot, pos: Point) {
         self.sprites[sprite].pos = pos;
     }
@@ -108,8 +108,7 @@ impl Game {
             .or_else(|| self.first_image_in(sprite, 0x3be..=0x3bf))
     }
 
-    /// Remove the first image with id `id` from a sprite (status overlays). True if one was
-    /// found. later: the status-overlay callers decide which sprite (unit or subunit).
+    /// Remove the first image with id `id` from a sprite. True if one was found.
     pub fn remove_image_by_id(&mut self, sprite: Slot, id: ImageId) -> bool {
         let found = self
             .sprite_images(sprite)
@@ -213,12 +212,12 @@ impl Game {
         });
     }
 
-    /// `restore_image_draw_flags_after_cloak`: hidden images are shown again.
     /// an unnamed function: images not drawn while cloaked are hidden.
     pub(crate) fn hide_uncloakable_images(&mut self, sprite: Slot) {
         self.for_each_image(sprite, |g, image| g.hide_uncloakable(image, true));
     }
 
+    /// `restore_image_draw_flags_after_cloak`: hidden images are shown again.
     pub(crate) fn show_uncloakable_images(&mut self, sprite: Slot) {
         self.for_each_image(sprite, |g, image| g.hide_uncloakable(image, false));
     }

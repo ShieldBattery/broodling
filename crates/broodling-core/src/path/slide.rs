@@ -171,7 +171,7 @@ mod tests {
         assert_eq!(blocker_side(b(80, 100, 99, 120), m), 3);
         assert_eq!(blocker_side(b(121, 100, 140, 120), m), 1);
         assert_eq!(blocker_side(b(100, 80, 120, 99), m), 0);
-        // Overlapping: right gap |110 - 120| = 10 beats down |118 - 120| = 2? No: down wins.
+        // Overlapping: the down gap |118 - 120| = 2 beats the right gap |110 - 120| = 10.
         assert_eq!(blocker_side(b(110, 118, 130, 140), m), 2);
         // Ties keep the earlier (right before left).
         assert_eq!(blocker_side(b(100, 50, 120, 200), m), 1);

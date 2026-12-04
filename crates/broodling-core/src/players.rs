@@ -86,8 +86,8 @@ pub struct Players {
     pub all: Counters,
     /// Completed units (`player_unit_counters_apply_a`); `supply` is supply provided.
     pub completed: Counters,
-    /// The supply maximum by race, `[race][player]`, in half supply: 400 in melee, a team
-    /// game's per main player (`live-vs-replay.md` B5).
+    /// The supply maximum by race, `[race][player]`, in half supply: 400 in melee, a shared
+    /// control game's per main player (`live-vs-replay.md` B5).
     pub supply_max: [[i32; PLAYERS]; 3],
     /// The score rows and the per-type kills and deaths.
     pub scores: Scores,

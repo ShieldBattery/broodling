@@ -105,8 +105,9 @@ impl Game {
 
     /// Open Door (`order_open_door`), gated: on the Disable animation's signal
     /// bit 1, cleared, the door passes through units, drops to elevation 1, gets its idle order
-    /// and flag 0x400, and goes on. The game also asks the computer AI to reset its ignored
-    /// targets, which only a computer player's units carry.
+    /// and flag 0x400, and goes on. The game also requests the computer AI's ignored-target
+    /// reset (`request_ai_target_ignore_reset`); the engine does not, which matters
+    /// only in a game with a computer player.
     pub(super) fn order_open_door(&mut self, unit: Slot) {
         if !self.take_signal(unit, 1) {
             return;

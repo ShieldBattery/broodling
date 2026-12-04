@@ -165,7 +165,8 @@ impl Game {
                 self.draw_sound_index(count);
             }
             I::DoMissileDamage | I::DoGroundDamage => {
-                // later: whether the game null-checks the bullet was not read.
+                // Whether the game null-checks the bullet here was not read from the binary;
+                // without a context bullet nothing happens.
                 if let Some(bullet) = self.context.bullet.get() {
                     self.do_missile_damage(bullet);
                 }

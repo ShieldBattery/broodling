@@ -152,8 +152,8 @@ impl Game {
         }
     }
 
-    /// `do_missile_damage(bullet)` (`weapons.md` 5.2) for the effects built: none
-    /// and normal.
+    /// `do_missile_damage(bullet)` (`weapons.md` 5.2): the explosion, by the
+    /// weapon's weapons.dat effect.
     pub(crate) fn do_missile_damage(&mut self, bullet: Slot) {
         let b = &self.bullets[bullet];
         let w = b.weapon;
@@ -259,7 +259,8 @@ impl Game {
 
     /// `apply_melee_weapon_damage`, iscript `AttackMelee`: the ground weapon's
     /// damage with its upgrade bonus to the order target, divisor 1, at the attacker's facing.
-    /// An unburrowed Lurker would use weapon 0x82; a hallucination only pretends.
+    /// A hallucination only pretends. An unburrowed Lurker's weapon is 0x82, which has no
+    /// weapons.dat row, so its hit marks the run inexact.
     pub(crate) fn apply_melee_weapon_damage(&mut self, unit: Slot) {
         let u = &self.units[unit];
         let t = u.order_target.unit;
@@ -614,8 +615,6 @@ impl Game {
                 && self.target_in_current_weapon_range(v, src))
     }
 
-    /// Step 8 of `unit_was_hit`: the victim's own nearby armed units take the attacker as their
-    /// previous attacker.
     /// The previous attacker written on a unit and, through its subunit field, on a turret,
     /// which also takes the unit's last attacking player.
     fn set_previous_attacker(&mut self, u: Slot, src: Slot) {
@@ -629,6 +628,8 @@ impl Game {
         }
     }
 
+    /// Step 8 of `unit_was_hit`: the victim's own nearby armed units take the attacker as their
+    /// previous attacker.
     fn alert_neighbors(&mut self, v: Slot, src: Slot) {
         let p = self.unit_pos(v);
         let rect = Rect::new(
@@ -663,7 +664,9 @@ impl Game {
     }
 }
 
-/// The inexact reason of a weapons.dat explosion type with no effect built yet, by name.
+/// The inexact reason for an explosion type with no effect, by name: 0x13 (Mind Control), 0x14
+/// (Feedback), 0x17 and anything above 0x18. The game stops on these with the fatal error
+/// "CBullet: Damage", which the engine does not implement.
 const fn unbuilt_explosion(kind: u8) -> &'static str {
     match kind {
         8 => "explosion 8 (EMP Shockwave)",

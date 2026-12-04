@@ -82,12 +82,9 @@ impl Game {
             && crate::command::race_of(u.unit_id) == 0
     }
 
-    /// `teleport_unit_through_nydus_canal`: the unit leaves the world (but not
-    /// the selections), is moved onto the partner and placed near it; on failure it goes back
-    /// where it was. Both ways it is shown again, at the second position of the active list.
     /// `detach_unit_references_and_reset_movement(unit, 0)`: a shown unit loses every reference
     /// to it, its bullets' and its collision tracking, and its movement is reset, but it stays
-    /// shown and in the active list (Move Unit). True if it was hidden, when nothing is done.
+    /// shown and in the active list (Move Unit). A hidden unit is left as it is.
     pub(crate) fn detach_unit_in_place(&mut self, unit: Slot) {
         if !self.detach_references(unit) {
             self.reset_unit_movement(unit);
@@ -106,6 +103,9 @@ impl Game {
         false
     }
 
+    /// `teleport_unit_through_nydus_canal`: the unit leaves the world (but not
+    /// the selections), is moved onto the partner and placed near it; on failure it goes back
+    /// where it was. Both ways it is shown again, at the second position of the active list.
     fn teleport_through_canal(&mut self, unit: Slot, canal: Slot) {
         let partner = self.units[canal].building.nydus_partner;
         let from = self.unit_pos(unit);

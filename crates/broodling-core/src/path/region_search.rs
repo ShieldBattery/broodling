@@ -8,7 +8,7 @@ use crate::terrain::Regions;
 use crate::terrain::regions::Region;
 
 /// The region graph a search walks: the map's, or one with regions taken out of it for the
-/// computer AI's choke search (`computer-ai.md` 5.4).
+/// computer AI's choke search (`computer-ai.md` 6.4).
 pub trait Graph {
     fn regions(&self) -> &[Region];
     /// A region's neighbors, walkable ones first.
@@ -103,8 +103,8 @@ struct Pass {
 }
 
 impl Pass {
-    /// A node's point (Q2 of the binary reading): the start region gets the start point, the
-    /// pass's end region the end point, any other region its center.
+    /// A node's point: the start region gets the start point, the pass's end region the end point,
+    /// any other region its center.
     fn point<G: Graph>(&self, regions: &G, region: u16) -> (i32, i32) {
         if region == self.start_region {
             self.start

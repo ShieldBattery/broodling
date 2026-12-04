@@ -1,4 +1,4 @@
-//! The opcodes of `step_ai_script` (`computer-ai.md` 3.3), each reading its
+//! The opcodes of `step_ai_script` (`computer-ai-scripts.md` 5.4), each reading its
 //! operands as the game does. Jumps store their target in the position.
 
 use super::regions::rflag;

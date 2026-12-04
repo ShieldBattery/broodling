@@ -27,7 +27,7 @@ const COUNTDOWN_MAX: i32 = 359_999;
 const MEN: u16 = 230;
 const BUILDINGS: u16 = 231;
 const FACTORIES: u16 = 232;
-/// The actions by id, as an unbuilt one reports itself.
+/// The actions by id: the name an action with no arm below marks the run inexact with.
 const ACTION_NAMES: [&str; 60] = [
     "action 0",
     "Victory",

@@ -1,10 +1,5 @@
 //! Death (`death.md` 1.4, 1.5, 1.7, 1.12): the Die order, hiding and destroying a unit, the
 //! death cleanup with its reference walks, and the dying-list pass that frees the slot.
-//!
-//! The type-specific links of the cleanup that no supported game state can reach yet (add-ons,
-//! research, gas buildings turning back into geysers, turrets) mark the run inexact where they
-//! would act. The nuke and nydus links act on the held silo and canal fields, which only an
-//! imported game can fill.
 
 use crate::flingy::Target;
 use crate::game::Game;
@@ -157,7 +152,7 @@ impl Game {
                         b.silo_ready = 0;
                     }
                 }
-                // A silo kills its missile; `has_nuke` is left as it was.
+                // A silo kills its missile; `silo_ready` is left as it was.
                 0x6c => {
                     let nuke = self.units[unit].building.silo_nuke;
                     if nuke.is_some() {

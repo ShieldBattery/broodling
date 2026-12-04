@@ -50,7 +50,7 @@ impl Game {
 
     /// `give_ai(unit)`, for a unit given to a new owner: a computer's unit of a
     /// type with units.dat AI flag 0x2 joins its newest town (a geyser, which can have no town
-    /// AI, joins nothing); any other of its units would take guard AI (not built).
+    /// AI, joins nothing); any other of its units takes guard AI, unless its type takes none.
     pub(crate) fn give_ai(&mut self, u: Slot) {
         let (p, id) = (self.units[u].player, self.units[u].unit_id);
         if self.ai.is_none() || usize::from(p) >= super::PLAYERS || !self.is_computer(p) {
@@ -125,8 +125,8 @@ impl Game {
         (self.unit_is_building(u) && id != 0xbc) || matches!(id, 0x23 | 0x24 | 0x2a)
     }
 
-    /// The self case of the two above: the towns forget the unit as a resource whatever AI it
-    /// has, then its own building AI is freed.
+    /// For a unit that is its own trainer (hatched from its egg): the towns forget the unit as
+    /// a resource whatever AI it has, then its own building AI is freed.
     pub(super) fn drop_own_building_ai(&mut self, u: Slot) {
         self.clear_ai_town_resource_references(u);
         if let UnitAi::Building(b) = self.unit_ai(u) {
@@ -331,7 +331,7 @@ impl Game {
 
     /// The tail of `ai_remove_unit_town`: the town's repair SCV and main building are cleared
     /// if they were the unit; a town left with no building other than Overlords is merged or
-    /// recycled (not built).
+    /// recycled.
     fn forget_town_unit(&mut self, t: u16, u: Slot) {
         let town = &mut self.ai_mut().towns.rec[usize::from(t)];
         if town.building_scv == u {

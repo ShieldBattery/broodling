@@ -70,7 +70,8 @@ impl Game {
         Next::Continue
     }
 
-    /// Turret (`set_target`), Bunker and BldgTurret (`clear_reveal` false): turn only.
+    /// Turret, Bunker and BldgTurret: turn only. Only Turret sets its move target (`set_target`);
+    /// only BldgTurret keeps the reveal flag (`clear_reveal` false).
     pub(super) fn movement_turret(
         &mut self,
         unit: Slot,

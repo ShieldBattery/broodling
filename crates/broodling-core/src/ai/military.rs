@@ -123,9 +123,10 @@ impl Game {
         }
     }
 
-    /// `ai_remove_unit_military` after the region pass: a unit killed outside its
-    /// region, whose region in state 3 to 8 (not 8 or 9) holds no worker or building of the
-    /// player, puts that region in state 3; then the record goes.
+    /// `ai_remove_unit_military` after the region pass: in a region in state 8 the
+    /// unit's type is marked fulfilled in the attack force; else a unit killed outside its
+    /// region, whose region is in state 3 to 7 and holds no worker or building of the player,
+    /// puts that region in state 3. Then the record goes.
     pub(super) fn ai_remove_unit_military(&mut self, u: Slot, m: u16, killed: bool) {
         let (p, r) = self.ai().military.rec[usize::from(m)].region;
         let state = self.ai().region(p, r).state;

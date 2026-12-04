@@ -1,7 +1,8 @@
-//! The spell explosions of `do_missile_damage` built so far (`weapons.md` 5.2) and the status
-//! effects they leave: Irradiate (`spells.md` 2.3, `unit-timers.md` 3.3 to 3.5), Dark Swarm
-//! (`spells.md` 3.1), Plague (`spells.md` 3.2), Consume (`spells.md` 3.4), Restoration
-//! (`spells.md` 2.8) and Optical Flare (`spells.md` 2.9).
+//! Spell explosions of `do_missile_damage` (`weapons.md` 5.2) and the status effects they leave:
+//! Irradiate (`spells.md` 2.3, `unit-timers.md` 3.3 to 3.5), EMP Shockwave, Dark Swarm
+//! (`spells.md` 3.1), Disruption Web, Plague (`spells.md` 3.2), Consume (`spells.md` 3.4),
+//! Parasite, Spawn Broodlings, Restoration (`spells.md` 2.8) and Optical Flare (`spells.md` 2.9);
+//! and Feedback's hit.
 
 use super::fire::Hit;
 use crate::cadence::VisionCountdown;
@@ -200,7 +201,8 @@ impl Game {
 
     /// `irradiate_damage_callback(u, irradiated)`: an organic non-building that is
     /// not a Larva, Egg or Lurker Egg, not burrowed unless it is the irradiated unit, and within
-    /// 32 of it unless that is loaded, takes `(damage << 8) / cooldown` of weapon 0x22, credited as the irradiate was.
+    /// 32 of it unless that is loaded, takes `(damage << 8) / cooldown` of weapon 0x22, credited
+    /// as the irradiate was.
     fn irradiate_damage(&mut self, u: Slot, irradiated: Slot) {
         let t = &self.units[u];
         let flags = units::SPECIAL_ABILITY_FLAGS[t.unit_id.index()];
@@ -227,10 +229,10 @@ impl Game {
     }
 
     /// Effect 8, `apply_emp_shockwave_at_position(x, y, parent)` at the bullet's
-    /// sprite position: the border query of half-size inner splash[0x21], left and
-    /// top clamped to 0 or else right and bottom to the map; every unit but the parent and its
-    /// subunit, a hallucination dying, anything else not in stasis losing its energy and
-    /// shields.
+    /// sprite position: the border query whose half-size is weapon 0x21's inner
+    /// splash radius, left and top clamped to 0 or else right and bottom to the map; every unit
+    /// but the parent and its subunit, a hallucination dying, anything else not in stasis losing
+    /// its energy and shields.
     pub(super) fn emp_effect(&mut self, bullet: Slot) {
         let b = self.bullets[bullet];
         let p = if b.flingy.sprite.is_some() {

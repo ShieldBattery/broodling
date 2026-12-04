@@ -1,6 +1,6 @@
-//! Expansion (`computer-ai.md` 7): the `expand` opcode, the choice of a free resource area and
-//! its reservation, the AI's region reachability flood (whose cache is synced state), and the
-//! worker transfer that staffs a new town.
+//! Expansion (`computer-ai-towns.md` 2.13): the `expand` opcode, the choice of a free resource
+//! area and its reservation, the AI's region reachability flood (whose cache is synced state),
+//! and the worker transfer that staffs a new town.
 
 use super::{AiRegion, NONE, PLAYERS, REGION_SLOTS, flag};
 use crate::game::Game;

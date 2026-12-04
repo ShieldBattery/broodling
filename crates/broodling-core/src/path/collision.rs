@@ -65,8 +65,9 @@ pub struct Mover {
     pub extents: Extents,
     pub move_target: Point,
     pub next_waypoint: Point,
-    /// Has a move-target unit, and `unit_is_within_distance_of_unit(.., 0)` of it.
+    /// Has a move-target unit.
     pub has_target_unit: bool,
+    /// `unit_is_within_distance_of_unit(.., 0)` of the move-target unit.
     pub touches_target_unit: bool,
 }
 

@@ -1,5 +1,5 @@
 //! An Archon or Dark Archon request (`ai_try_start_unit_spending_request` for
-//! ids 0x44 and 0x3F; `computer-ai-military.md` 2): no producer makes it, two of the player's
+//! ids 0x44 and 0x3F; `computer-ai-military.md` 3.3): no producer makes it, two of the player's
 //! templar are ordered to merge.
 
 use super::UnitAi;

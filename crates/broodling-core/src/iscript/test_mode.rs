@@ -140,9 +140,10 @@ impl Game {
     /// recomputed only after a turn; then the speed is what the next test step's `Move`
     /// reports.
     ///
-    /// LEAD(openbw): unverified â€” the turn per frame is OpenBW's modified turn rate and its
+    /// LEAD(openbw): unverified — the turn per frame is OpenBW's modified turn rate and its
     /// signed-byte clamp; whether a frame that is still turning also takes its test step was
-    /// not settled (taken here: it does). Non-iscript movers are not supported yet.
+    /// not settled (taken here: it does). Non-iscript movers are not supported (reported
+    /// inexact).
     pub fn predict_unit_movement(&mut self, unit: Slot, frames_per_point: u32, out: &mut [Point]) {
         let f = self.units[unit].flingy;
         if f.movement_type != 2 {
@@ -200,7 +201,7 @@ impl Game {
     }
 
     /// The turn rate with stim, speed upgrade and ensnare applied.
-    /// LEAD(openbw): unverified â€” OpenBW `get_modified_unit_turn_rate`.
+    /// LEAD(openbw): unverified — OpenBW `get_modified_unit_turn_rate`.
     fn modified_turn_rate(&self, unit: Slot) -> u8 {
         let u = &self.units[unit];
         let rate = u.flingy.turn_rate;

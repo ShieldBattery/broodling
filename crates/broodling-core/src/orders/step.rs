@@ -1,8 +1,9 @@
 //! Running a unit's orders each frame (orders spec 1.5, 1.7, 1.9): `step_order` with its gate,
 //! the secondary orders, and the reduced order step of hidden units.
 //!
-//! An order id the engine has no body for marks the run inexact; ids in neither dispatch table
-//! do nothing, exactly as in the game.
+//! Every id in either dispatch table has a body; ids in neither do nothing, exactly as in the game.
+//! The run is marked inexact for 0xAE Warp In, whose body is not implemented (no issuer of it is
+//! known), and for a hidden unit in 0x96 or 0x97, which the hidden step does not implement.
 
 use crate::game::{Game, Inexact};
 use crate::list::Slot;

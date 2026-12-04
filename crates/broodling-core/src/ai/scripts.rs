@@ -1,10 +1,11 @@
-//! AI scripts (`computer-ai.md` 3): the pool of 100, how a script starts, and
+//! AI scripts (`computer-ai-scripts.md` 5): the pool of 100, how a script starts, and
 //! `step_ai_scripts`, which runs each one whose wait has run out through
 //! `step_ai_script` until an opcode stops it.
 //!
 //! A script's position is a byte offset into its file, kept as the game keeps it, and the
-//! interpreter reads the file's bytes ([`broodling_rules::aiscript`]). Opcodes that need a part
-//! of the AI not built yet report themselves by name and do nothing.
+//! interpreter reads the file's bytes ([`broodling_rules::aiscript`]). An opcode the
+//! interpreter has no body for skips its operands, marks the run inexact by name and does
+//! nothing else.
 
 use super::pool::{NONE, Pool};
 use crate::game::{Game, Inexact};
@@ -439,7 +440,8 @@ impl Game {
         self.mark_inexact(Inexact::NonStock("an AI script's error path"));
     }
 
-    /// An opcode, or a part of one, that needs AI not built yet.
+    /// Marks the run inexact for an AI case named by `what`: one the engine does not
+    /// implement, one held unreachable, or one built but never witnessed in the real game.
     pub(super) fn ai_unbuilt(&mut self, what: &'static str) {
         self.mark_inexact(Inexact::Unsupported(what));
     }

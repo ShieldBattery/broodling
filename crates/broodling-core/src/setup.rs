@@ -314,8 +314,8 @@ impl GameSetup {
     /// (`init_game_network`), and `recv_lobby_player_join` reserves it
     /// the first open slot (`reserve_open_player_slot`): with the map's settings, the
     /// first `OWNR` of 6; otherwise computer and fixed slots (3, 4, 5, 7) are first made open
-    /// (`normalize_standard_map_lobby_slots`). In a team game the team with the most
-    /// open slots is taken, the earlier one on a tie (`choose_team_for_open_player_slot`).
+    /// (`normalize_standard_map_lobby_slots`). In a shared control game the team with
+    /// the most open slots is taken, the earlier one on a tie (`choose_team_for_open_player_slot`).
     ///`None` when not a replay, when the map has no `OWNR`, for Top vs Bottom,
     /// whose team layout is not read, or when no slot is open.
     pub fn replay_local_player(&self) -> Option<u8> {

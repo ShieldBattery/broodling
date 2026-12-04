@@ -79,9 +79,10 @@ pub enum Command {
     SharedVision { mask: u16 },
     /// 0x0e: twelve 2-bit alliance values.
     Alliance { values: u32 },
-    /// 0x0f. Affects the trigger step's frame delay (open question in the spec), so it is kept.
+    /// 0x0f. Changes nothing here: the trigger step's frame delay, the one thing a speed
+    /// reaches, comes from the setup (`trigger_frame_ms`).
     GameSpeed { speed: u8 },
-    /// 0x12. Whether it can act in a replay is an open question, so it is kept.
+    /// 0x12. Acts only in a game whose template allows cheats, outside multiplayer.
     Cheat { flags: u32 },
     /// 0x13.
     Hotkey { action: HotkeyAction, group: u8 },

@@ -156,7 +156,7 @@ fn a_unit_origin_excludes_itself_and_starts_at_its_own_entries() {
 fn nothing_closer_than_the_initial_bound_gives_none() {
     let pos = [(0, 0)];
     let f = world(&pos);
-    // Unit 0 is at the area's top-left corner, but the area excludes everything else.
+    // Unit 0 at (0, 0) is outside the area.
     let got = f.nearest(
         point(50, 50),
         Rect::new(10, 10, 20, 20),

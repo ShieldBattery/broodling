@@ -123,8 +123,9 @@ impl Game {
         }
         if queen.is_some() {
             // Unreached: the Queen needs `can_attack_unit(unit, target, 1)`, whose detection
-            // test is the very one `ai_unit_was_hit` asked for. Only `attack_unit`'s unbuilt
-            // tail for a sieged tank asks with a target the unit may see.
+            // test is the very one `ai_unit_was_hit` asked for. Only `attack_unit`'s tail for
+            // a sieged tank, itself marked inexact, asks with a target the unit
+            // may see.
             self.ai_unbuilt("an AI Queen ensnaring for detection");
             let to = Target {
                 pos: self.unit_pos(t),

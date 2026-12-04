@@ -3,8 +3,9 @@
 //! step for step. Each starts from the workspace's shrunken area as a local copy; `y` and the
 //! area bounds carry from a quadrant's first half to its second.
 //!
-//! In the comments `e'` is an edge with the inner offsets and `e"` with the outer ones. The
-//! spec's `f.from' - 1 >= v` and `f.to' + 1 <= v` are written `f.from > v` and `f.to < v`.
+//! `inner` gives an edge with the inner offsets (the spec's `e'`) and `outer` with the outer ones
+//! (`e"`). The spec's `f.from' - 1 >= v` and `f.to' + 1 <= v` are written `f.from > v` and
+//! `f.to < v`.
 
 use super::expand::Workspace;
 

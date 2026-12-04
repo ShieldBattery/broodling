@@ -188,8 +188,8 @@ impl Game {
                 || (0x7b..=0x81).contains(&x.order.0))
     }
 
-    /// Dark Swarm: an enemy whose target is its player's ground unit without a turret, armed
-    /// with a weapon of behavior 5, and whose own ground weapon (its turret's) flies or
+    /// Dark Swarm: an enemy attacking a ground unit of the caster's side that has no turret and
+    /// a ground weapon of behavior 5, and whose own ground weapon (its turret's) flies or
     /// appears (behaviors 0, 1, 2, 4, 7) and would never miss it.
     pub(super) fn ai_dark_swarm_ok(&self, u: Slot, c: Slot) -> bool {
         if !self.ai_spell_common(u, c) {

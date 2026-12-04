@@ -84,7 +84,8 @@ impl Game {
 
     /// `unit_set_cloaked`: cloaked at once, with no fade, unless it already
     /// is: the Cloak secondary order and its detection to be computed, `update_cloak_state` not
-    /// called. A map unit placed cloaked or burrowed (`map-settings.md` 3).
+    /// called. For a map unit placed cloaked or burrowed (`map-settings.md` 3), and a unit the
+    /// computer AI creates with a cloaking tech its owner may use.
     pub(crate) fn unit_set_cloaked(&mut self, unit: Slot) {
         if self.units[unit].status_flags & status::REQUIRES_DETECTOR != 0 {
             return;

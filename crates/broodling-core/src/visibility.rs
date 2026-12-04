@@ -81,7 +81,8 @@ impl Game {
 
     /// `update_unit_visibility` (vision.md 1.7): the sprite's visibility mask from
     /// the tiles under its placement box, copied to a shown subunit. What follows a lost local
-    /// visibility (selection, fog sprites) is local and not modeled.
+    /// visibility (selection, fog sprites) is local and not modeled, except that a possible fog
+    /// sprite is noted for its effect on the shared pools.
     pub(crate) fn update_unit_visibility(&mut self, unit: Slot) {
         let sprite = self.units[unit].flingy.sprite;
         if sprite.is_none() || self.sprites[sprite].flags & sprite_flags::HIDDEN != 0 {

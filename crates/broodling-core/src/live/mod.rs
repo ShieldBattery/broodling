@@ -8,7 +8,7 @@
 //! before the game's own command walk, as on every ShieldBattery client.
 //!
 //! Nothing allocates while stepping. A snapshot ([`LiveSnapshot`]) is a copy into buffers made
-//! once, so a later version can step turns speculatively and roll back.
+//! once, so a caller can step turns speculatively and roll back without allocating.
 
 mod depart;
 mod record;
@@ -70,7 +70,8 @@ pub enum Netcode {
     /// frame, so turn n (from 0) runs while the frame counter reads n - 1, and turns 0 and 1
     /// both at frame 0.
     Lockstep,
-    /// Empty stand-ins, run by [`LiveGame::start`]: turn n runs while the frame counter reads n.
+    /// An empty turn for every slot, run by [`LiveGame::start`]: turn n runs while the frame
+    /// counter reads n.
     Rollback,
 }
 

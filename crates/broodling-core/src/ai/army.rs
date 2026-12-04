@@ -168,8 +168,8 @@ impl Game {
         hit
     }
 
-    /// `ai_region_update_target`'s orders: with both an air and a ground target,
-    /// each military unit with no order target that can attack either and is not already
+    /// `ai_region_update_target`'s orders: with an air or a ground target, each
+    /// military unit with no order target that can attack either and is not already
     /// attack-moving takes immediate 0x9C; a burrowed one (but a Lurker with a target)
     /// unburrows, with 0x9C queued behind if nothing is.
     pub(super) fn ai_region_order_military(&mut self, p: u8, r: u16) {

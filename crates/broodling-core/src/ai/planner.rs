@@ -1,4 +1,4 @@
-//! The expansion planner (`step_ai_expansion_planner`; `computer-ai.md` 4.4): in
+//! The expansion planner (`step_ai_expansion_planner`; `computer-ai-towns.md` 2.12): in
 //! each spending turn it serves one player's towns, keeping each town's resource area, mineral,
 //! gas and worker limit up to date and sharing its workers between minerals and gas.
 
@@ -230,7 +230,7 @@ impl Game {
             .unwrap_or(Slot::NONE)
     }
 
-    /// Steps 4 to 6 of the saturation: each worker's resource kind for its next visit, and
+    /// The saturation's worker sharing: each worker's resource kind for its next visit, and
     /// the reset of a worker not seen for a minute.
     fn share_town_workers(&mut self, t: u16) {
         let town = self.ai().towns.rec[usize::from(t)];

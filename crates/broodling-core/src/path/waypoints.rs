@@ -56,7 +56,7 @@ pub struct Searcher {
     pub regions: RegionSearch,
     pub short: ShortSearch,
     /// The computer AI's choke queries' edits of the region graph: empty, and with no room,
-    /// until a computer's AI starts (`computer-ai.md` 5.4).
+    /// until a computer's AI starts (`computer-ai.md` 6.4).
     pub chokes: crate::ai::ChokeEdits,
     /// A short search this step had more edges or candidates than its buffers hold; the step
     /// marks the run and clears it.

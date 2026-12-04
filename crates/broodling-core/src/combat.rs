@@ -1,7 +1,5 @@
 //! Combat decisions (`combat-orders.md` 1.1, 1.2): weapons and ranges, who may attack whom, and
 //! target acquisition with its priority buckets. The attack orders are in `combat/attack.rs`.
-//!
-//! Computer-owned paths are not reached (games with computer players are refused at start).
 
 mod acid;
 mod attack;

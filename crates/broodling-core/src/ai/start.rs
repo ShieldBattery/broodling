@@ -1,4 +1,4 @@
-//! The AI at game start (`computer-ai.md` 2.3): `initialize_ai_state`, guard AI
+//! The AI at game start (`computer-ai.md` 3): `initialize_ai_state`, guard AI
 //! for a computer's map units, and the computers' melee scripts
 //! (`initialize_game_victory_triggers`).
 

@@ -1,7 +1,7 @@
-//! A producer at the top of the spending heap (`computer-ai.md` 4.3): what a building's AI does
-//! with the top request between spending turns (`ai_try_progress_spending_request`),
-//! a failed request's discard and retry, an idle or rich producer's own request, and the
-//! Mutalisk or Hydralisk a morph request takes. Nothing here draws.
+//! A producer at the top of the spending heap (`computer-ai-towns.md` 2.8): what a building's
+//! AI does with the top request between spending turns (`ai_try_progress_spending_request`),
+//!a failed request's discard and retry, an idle or rich producer's own request,
+//! and the Mutalisk or Hydralisk a morph request takes. Nothing here draws.
 
 use super::{Context, UnitAi, flag};
 use crate::game::Game;

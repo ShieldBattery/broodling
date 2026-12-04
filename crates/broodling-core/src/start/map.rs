@@ -1,5 +1,6 @@
 //! The map's doodads and units (`map-init.md` 3.5 to 3.8): in melee only the neutral resources
-//! and critters, with map settings every unit the owner filter lets through.
+//! and critters (every unit with map-default starting units), with map settings every unit the
+//! owner filter lets through.
 
 use crate::creep::{requires_creep, spreads_creep};
 use crate::game::{Game, Inexact};
@@ -250,7 +251,7 @@ impl Game {
         for u in active {
             self.update_unit_visibility(u);
         }
-        // The pylon refresh flag only matters once pylons exist.
+        // Map load has already flagged the pylon refresh.
     }
 
     /// `create_chk_unit` (3.7).

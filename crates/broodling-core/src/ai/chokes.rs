@@ -1,4 +1,4 @@
-//! Choke regions (`computer-ai.md` 5.4): `get_choke_point_regions` finds the
+//! Choke regions (`computer-ai.md` 6.4): `get_choke_point_regions` finds the
 //! regions a route from a town to an enemy must pass, by taking the highest-priority region off
 //! the route, removing it from its neighbors' lists and searching again.
 //!

@@ -80,7 +80,7 @@ impl Default for RecedingCreep {
 
 impl RecedingCreep {
     /// The state with these lists, each from the head, and timers (state import). Entries are
-    /// taken in pool order; which entry holds a tile is not observable. False beyond the pool.
+    /// taken in pool order; which entry holds a tile is not observable. `None` beyond the pool.
     pub fn from_lists(
         lists: &[Vec<(u8, u8)>; LISTS],
         recede_timer: i32,

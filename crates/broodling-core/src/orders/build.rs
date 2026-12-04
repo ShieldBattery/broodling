@@ -19,7 +19,8 @@ const HARVEST: OrderId = OrderId(0x4f);
 /// An empty build queue slot.
 const NO_UNIT: u16 = 0xe4;
 const REFINERY: u16 = 0x6e;
-/// RNG sources: the wander point and the turn-to-face timer.
+/// How near the wander point counts as arrived, and how far toward the building the SCV's
+/// order target then moves.
 const WANDER_RANGE: i32 = 20;
 
 /// `unit_position_in_range(unit, r, p)`: the distance from the exact position to

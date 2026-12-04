@@ -81,7 +81,7 @@ impl Game {
     }
 
     /// The computer AI's `find_mineral_field_without_active_gatherer_near_point`
-    /// (`computer-ai.md` 4.3): radius 512 when it avoids fields a computer worker already
+    /// (`computer-ai-towns.md` 3.6): radius 512 when it avoids fields a computer worker already
     /// marked, else 256; the mark is tested only for a computer's worker.
     pub(crate) fn find_ai_mineral_field(
         &mut self,

@@ -1,4 +1,5 @@
-//! Towns (`computer-ai.md` 4): `start_town`, `start_areatown`, a town's members and its request list.
+//! Towns (`computer-ai-towns.md` 1): `start_town`, `start_areatown`, a town's members and its
+//! request list.
 
 use super::{AiState, BuildingAi, NONE, Town, TownRequest, UnitAi, WorkerAi, flag};
 use crate::game::Game;
@@ -479,7 +480,7 @@ impl Game {
 }
 
 impl Town {
-    /// Whether the entry list is empty from `i` on.
+    /// The index of the first empty request entry, or the list's length when none is.
     pub fn request_end(&self) -> usize {
         self.requests
             .iter()
