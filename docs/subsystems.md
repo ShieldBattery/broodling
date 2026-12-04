@@ -461,21 +461,26 @@ corpus).
   unless it has a neutral slot among players 0 to 7, which becomes a computer when one of its
   units is attacked (`spec/death.md` 1.2), so its AI state is kept from the start.
 - **Built**: the data model and the start, with the computers' alliance where the game allows
-  alliances; the first minute of a computer's game: the melee scripts' openings, towns, worker
-  AI and mining, spending and requests, region activation and the region step, and building
-  placement; and the first army: defence training, the military AI and its orders, the AI attack
-  and harass moves, `capt_expand`, the reactions to damage, guard AI with its orders (AI Guard,
-  Computer Return) and opcodes, upgrade, tech, add-on and Observer requests, the 360-second
-  strength update, and attack waves (`computer-ai-attacks.md`: preparation, the force's
-  training, the staging region, the launch, the defending regions and detectors). Not built,
-  and reported by name where a game reaches it: spells and special abilities (burrowing among
-  them), bunkers and turrets, transports. The soak ranks them (`docs/soak.md`).
-- **Open**: the corpus audit (`docs/audit.md`) holds the computer games against the real game.
-  Against the engine of the first-army landing, 1686 of 1815 matched to their end and the rest
-  stopped on a named mark, except 28 that diverged silently; each of those 28 is now fixed or
-  marked at its first wrong write, witnessed by a dense capture (`aud-*`). Two of the causes
-  were outside the AI: the region build's seed (`spec/pathfinding.md` 6) and ShieldBattery's
-  harvest collision restore (`spec/live-vs-replay.md` 3.4).
+  alliances, and the whole course of a computer's game as the Brood War melee scripts run it:
+  openings, towns, worker AI and mining, spending and requests, region activation and the region
+  step, building placement, defence training, the military AI and its orders, the AI attack and
+  harass moves, attack waves (`computer-ai-attacks.md`), expansions and the panic expansion,
+  transports, the reactions to damage, guard AI, upgrade, tech, add-on and Observer requests,
+  spell casts, cloak and burrow, bunkers and turrets, and the 360-second strength update. Also
+  every script opcode held by a stock script that a melee start or a map's Run AI Script can
+  reach, and the scripts the game runs for a human's trigger (`map-settings.md` 6).
+- **Still marked**: one table at the top of `computer-ai-status.md` lists every mark that remains
+  and why: opcodes no stock script holds, the original game's melee scripts (SC:R always plays
+  as Brood War), one sieged-tank path not worth staging, and assertions for states stock play
+  cannot reach.
+- **Evidence**: no mark stops any corpus replay, and every corpus replay with a computer player,
+  1816 of 1816, matches the real game to its last frame on the 64-bit client (`docs/audit.md`).
+  The corpus could not show everything: generated scenarios with computer owners and 240 long
+  melee games on bundled maps (`docs/scenarios.md` 4) found a guard tank's siege, a computer's
+  worker advancing an order after a refused move, and a Lurker budgeted at its full supply, each
+  fixed and witnessed. Two earlier causes were outside the AI: the region build's seed
+  (`spec/pathfinding.md` 6) and ShieldBattery's harvest collision restore
+  (`spec/live-vs-replay.md` 3.4).
 
 ### Not simulation
 
@@ -513,41 +518,47 @@ Each rung is cheaper to debug than the one after it.
 
 **Where the project stands.** Every comparison covers every decoded class of state
 (`broodling-oracle` `compare`) and the draw count since the seed, and a run flagged inexact does
-not count as a match. The tests print the current numbers; these are from 2 December 2026, over
+not count as a match. The tests print the current numbers; these are from 3 December 2026, over
 the captures enrolled in each test's table.
 
 - **Rung 1:** unit tests beside the code, against values read from the binary.
 - **Rung 2:** `tests/frame0.rs` and `tests/early_steps.rs` over the captures enrolled for them
-  (174 and 136), legacy pre-1.18 games, Use Map Settings and computer games among them.
-- **Rung 3:** 35 scenarios (`docs/scenarios.md`), each matching its capture to the end.
+  (367 and 198), legacy pre-1.18 games, Use Map Settings and computer games among them.
+- **Rung 3:** 127 scenarios (`docs/scenarios.md`), each matching its capture to the end.
   Before them, captures of real games, dense windows around one behaviour (the `-fNNNN`
-  captures), served instead, and still do where a corpus replay shows the behaviour.
-- **Rung 4:** `tests/round_trip.rs` imports every dump of every capture and compares it with
-  itself: zero differences (25056 dumps in 290 enrolled captures), so the import and the
-  comparison cover the same state. `tests/step_conformance.rs` steps each pair of consecutive
-  dumps from the imported first: all 15975 enrolled pairs (255 captures) are equal, and
-  `KNOWN_DIFFERENCES` is empty. A capture is held to it once enrolled (`README.md`). Its
-  by-product, **the map of the unbuilt**, is `docs/unbuilt.md`.
+  captures), served instead, and still do where a corpus replay shows the behaviour. About
+  3,300 generated scenarios (`docs/scenarios.md` 4) were played against the real game besides;
+  each finding became a named scenario, and the last 800 found none on the human side.
+- **Rung 4:** `tests/round_trip.rs` imports every dump of every enrolled capture (356) and
+  compares it with itself: zero differences, so the import and the comparison cover the same
+  state. `tests/step_conformance.rs` steps each pair of consecutive dumps from the imported
+  first, over 318 captures: every pair is equal, `KNOWN_DIFFERENCES` is empty, and
+  `IMPORT_LIMITS` holds the two pairs an import cannot reproduce because the dump lacks the
+  state. A capture is held to it once enrolled (`README.md`). Its by-product, **the map of the
+  unbuilt**, is `docs/unbuilt.md`.
 - **Rung 5:** `tests/replay_run.rs` plays each capture's replay from the start and compares it at
-  every dump up to its `FRONTIERS` frame, which only moves forward. Of the 250 enrolled
-  captures, 248 match at every dump to their last, and two first-army computer games
-  (`a2-1666`, `a2-2791`) match to within a few hundred frames of theirs. The 248 hold the long
-  captures of real games (Pole Star TvP, Anthem ZvP, Dragon's Lair ZvP, a Fighting Spirit 2v2
-  Top vs Bottom, free for alls of seven and eight players, a six-player Top vs Bottom, the
-  `tvz`, `tvz2`, `tvt`, `pvz`, `pvt`, `ptz`, `pvp`, `mix` and `tvp` games, and `cv-long`,
-  whose Carriers fight, launch, dock and die), Use Map Settings and computer games, and every
-  scenario.
-- **Rung 5, the corpus:** `broodling soak` (`docs/soak.md`) plays a private folder of 5124
-  replays with no oracle, with overflow checks on; none panics. Without an oracle, reaching the
-  end is not proof a replay matched the real game. The audit (`docs/audit.md`) is that proof
-  for the human-only corpus: every replay was played in the real game and captured at `init`,
-  every 500 frames (every 1000 after frame 30000) and its last frame, and **every human-only
-  replay, 3277 of 3277, matches the real game at every such dump to its last frame**. Being
-  sparse, it shows that no difference survives to a dump, not that none ever existed between
-  two; a difference that heals before the next dump would pass unseen. With computer players,
-  1520 of 1815 match to their end; 168 stop on something the AI does not build yet, and 127
-  diverge while the engine is still exact, nearly all in the AI's state (subsystem 16). These
-  computer numbers are from the engine before the AI fixes now on main; a re-compare is running.
+  every dump up to its `FRONTIERS` frame, which only moves forward: 553 captures, 109 of them
+  taken on the 64-bit client. They hold the long captures of real games (Pole Star TvP, Anthem
+  ZvP, Dragon's Lair ZvP, a Fighting Spirit 2v2 Top vs Bottom, free for alls of seven and eight
+  players, a six-player Top vs Bottom, the `tvz`, `tvz2`, `tvt`, `pvz`, `pvt`, `ptz`, `pvp`,
+  `mix` and `tvp` games, and `cv-long`, whose Carriers fight, launch, dock and die), Use Map
+  Settings and computer games, and every scenario.
+- **Rung 5, the corpus:** `broodling soak` (`docs/soak.md`) plays a private folder of 5127
+  replays with no oracle, with overflow checks on; none panics, and every replay that starts
+  stays exact to its end. Without an oracle, reaching the end is not proof a replay matched the
+  real game. The audit (`docs/audit.md`) is that proof: every replay was played in the real
+  game and captured at `init`, every 500 frames (every 1000 after frame 30000) and its last
+  frame. **On the 64-bit client, every corpus replay that starts matches the real game at
+  every such dump to its last frame: 3279 of 3279 with human players only (six of them
+  malformed, matching as the game plays them) and 1816 of 1816 with a computer player**, 26.2
+  million frames, with the viewer's vision and a cloaked image's draw function compared exactly.
+  The human-only corpus matches on the 32-bit client as well. Being sparse, an audit shows that
+  no difference survives to a dump, not that none ever existed between two: one computer game
+  held such a difference inside two windows no dump fell in, found only when the engine changed
+  and a dense capture was taken. Dense windows and the generated scenarios cover that side.
+- **Fuzzing:** three rounds over command streams, live turns, replay and map loading; no crash
+  since the first round's fixes, and every mark a fuzzed command reaches is a row of
+  `spec/live-play.md` 8.
 - **Rung 6:** not started.
 
 Tests that need no real game run alongside the ladder:
@@ -571,10 +582,17 @@ countdowns.
 
 ## Decisions
 
-- **First scope:** melee games with human players only, now done: the audit matches every one
-  of the corpus (`docs/audit.md`). Use Map Settings games and their triggers followed
-  (`spec/map-settings.md`), and computer games start, with the computer AI built through its
-  first army and in progress beyond it (subsystem 16).
+- **Scope:** melee games with human players came first and are done: the audit matches every one
+  of the corpus (`docs/audit.md`). Computer games followed and are built for everything stock
+  play reaches (subsystem 16). Use Map Settings games and their triggers are built
+  (`spec/map-settings.md`) but are the least proven ground and the lowest priority: such replays
+  are rarely watched and the corpus has few, so fixes there are made as cases turn up. The bar
+  is that the engine is right for the vast majority of games and says so where it cannot be,
+  with further fixes piecemeal.
+- **Client build:** the 64-bit client is the baseline, since it is what players run. The oracle
+  captures from both builds; across about 7,000 dump pairs and the whole corpus the builds
+  differ in one place, a cost the AI counts for an empty build slot, which follows
+  `ruleset::ClientBuild` and ShieldBattery's fix (`computer-ai-towns.md` 2.2).
 - **Rules data:** baked into Rust at build time. Mod support is not a goal; a mod author can
   generate their own tables the same way. If it is ever wanted, the generated crate could become
   a swappable library.
