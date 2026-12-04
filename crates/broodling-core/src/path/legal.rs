@@ -60,8 +60,8 @@ pub enum Legal {
     /// Move to the point (step 5): free the path, set the move target or the next waypoint, a
     /// single-step path, zero the clearance rect, return 1.
     MoveTo(Point),
-    /// A walled-in unwalkable region with no neighbours at all, which has no defined result and is
-    /// not reproduced.
+    /// A walled-in unwalkable region with no neighbours at all, which has no defined result; the
+    /// engine marks it.
     Undefined,
 }
 

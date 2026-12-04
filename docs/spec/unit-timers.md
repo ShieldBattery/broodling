@@ -446,8 +446,8 @@ damaging a completed Zerg building from frame 2581, with Zerg regeneration givin
 through `unit_add_hitpoints`; every dump through frame 2900 matches. Whether a flame image was
 created in that stretch was not checked, so the image placement is not yet witnessed.
 
-Two divisions have no defined result: `step` when `M - third < F + 1`, and the slot draw when `F <
-2`. Stock data reaches neither (every image with a damage overlay has a used slot, tested in
+Two cases have no defined result: `step` when `M - third < F + 1`, and the slot draw when `F < 2`.
+Stock data reaches neither (every image with a damage overlay has a used slot, tested in
 `flames.rs`, and raw hit points are at least 0x100), so both report a non-stock input. A second
 reading of these rules on the Pole Star branch agrees on the state, the placement and the walk.
 
@@ -576,8 +576,8 @@ closed form at the current frame.
   unaffected.
 - The random flame search has no defined result if every usable slot already has a large flame. It
   cannot happen while the state count matches the slots *(inferred)*.
-- A building whose `(M - M/3) / (F + 1)` is 0 has no defined result. No stock type is that small
-  *(inferred)*.
+- A building whose `(M - M/3) / (F + 1)` is 0 has no defined state; the engine reports a
+  non-stock input. No stock type is that small *(inferred)*.
 - Status timers are u8; the death timer u16. Nothing here overflows: every addition is bounded
   by a cap below the field's range.
 
@@ -597,7 +597,7 @@ closed form at the current frame.
 - **Random flame search** wraps at a fixed 22 slots; OpenBW wraps at the table's actual length.
 - **Flame insertion**: SC:R places a new flame by y offset among the large flames (3.8); OpenBW
   puts it at the top of the list.
-- **Flame state step of 0**: OpenBW uses 1; SC:R has no defined result.
+- **Flame state step of 0**: OpenBW uses 1; the engine reports a non-stock input.
 - **Scores and death statistics** are recorded; OpenBW leaves them as TODOs.
 - The status tick, regeneration amounts, energy caps, cloak costs, burning threshold and the
   speed and cooldown arithmetic otherwise match OpenBW.

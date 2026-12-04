@@ -263,16 +263,16 @@ corpus).
   map entries a melee game creates, unit properties, per-player tables and melee victory.
 - **Leads**: `broodmap`, `broodcasc`. The rules tables are baked into `broodling-rules` by
   `cargo xtask gen-rules`.
-- **Built**: every game type the soak's corpus holds, from current and legacy (pre-1.18) replays:
-  melee, free for all, one on one, Top vs Bottom, the shared control types, and Use Map Settings
-  (`docs/spec/map-settings.md`), with computer players. Of the corpus's 5124 replays
+- **Built**: every game type the soak's corpus holds, from current and legacy (pre-1.18)
+  replays: melee, free for all, one on one, Top vs Bottom, the shared control types, and Use Map
+  Settings (`docs/spec/map-settings.md`), with computer players. Of the corpus's 5124 replays
   (`docs/soak.md`, 2 December 2026), 38 do not start: 23 Use Map Settings games under stock
   playback whose triggers give player 0 a Transmission or Center View (it ends on the viewer's
-  clock, `map-settings.md` 5), six malformed files, and nine refused at load (five truncated, two
-  with no map, one with a `UNIS` weapon past the section's, and one whose held command batch
-  outgrows the buffers). Beyond the corpus, Greed, Slaughter, Sudden Death and Capture the Flag
-  games start (`docs/spec/game-start.md` 2.2). Every refusal, with its reason and whether stock
-  data can reach it, is in `docs/spec/refusals.md`.
+  clock, `map-settings.md` 5), six malformed files, and nine refused at load (five truncated,
+  two with no map, one with a `UNIS` weapon past the section's, and one whose held command batch
+  outgrows the buffers). Beyond the corpus, Greed, Slaughter, Sudden Death and Capture
+  the Flag games start (`docs/spec/game-start.md` 2.2). Every refusal, with its reason and
+  whether stock data can reach it, is in `docs/spec/refusals.md`.
 
 ### 3. Terrain and pathing data
 

@@ -163,9 +163,9 @@ impl Game {
         }
     }
 
-    /// `compute_build_cost_basis`: minerals, gas and frames per payment, from the target's price,
-    /// its build hit point gain `G` and three times its maximum hit points `H`. `None` where the
-    /// game has no defined result (a gain of 0).
+    /// `compute_build_cost_basis`: minerals, gas and frames per payment, from the
+    /// target's price, its build hit point gain `G` and three times its maximum hit points `H`.
+    /// `None` for a gain of 0, which has no defined result.
     fn repair_cost_basis(&self, t: Slot) -> Option<(u32, u32, u16)> {
         let id = self.units[t].unit_id.index();
         let (m0, g0) = (

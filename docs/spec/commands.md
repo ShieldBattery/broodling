@@ -77,19 +77,20 @@ The replay command step:
 7. The RNG is enabled for the whole batch and disabled after it. `command_user` is then restored
    to the local player.
 
-**Held batches over 512 bytes.** Each call builds its batch descriptor afresh over static buffers:
-512 bytes of command data and 512 `u32` lengths directly after it, with the user bytes in a table
-of 524 just before. `read_replay_command_data` copies each command's bytes and length there, until
-a record whose size plus the data read so far is 512 or more: before that record the batch moves to
-a heap copy (the data and the length table regrown together), and the rest is written there. The
-heap copy is freed when the call returns. A batch that runs in the call that read it runs whole. A
-**held** batch runs on a later call, from a descriptor over the static buffers again: the commands
-before the moving record are intact, and each later one runs as its own user with whatever length
-an earlier batch left at its index, over whatever bytes earlier batches left at the running offset
-(`process_commands` with length 0 does nothing). Only batches past 512 bytes move, which ordinary
-play never writes: a cheat client spamming one-byte commands does. `broodling-load` keeps this
-model (`commands/stale.rs`) and refuses a replay whose held batch outgrows it, since the engine
-cannot know what the game would run.
+**Held batches over 512 bytes.** Each call builds its batch descriptor afresh over static
+buffers: 512 bytes of command data and 512 `u32` lengths directly
+after it, with the user bytes in a table of 524 just before.
+`read_replay_command_data` copies each command's bytes and length there, until a record whose
+size plus the data read so far is 512 or more: before that record the batch moves to a heap copy
+(the data and the length table regrown together), and the rest is written there. The heap copy
+is freed when the call returns. A batch that runs in the call that read it runs
+whole. A **held** batch runs on a later call, from a descriptor over the static buffers again: the
+commands before the moving record are intact, and each later one runs as its own user with
+whatever length an earlier batch left at its index, over whatever bytes earlier batches left at
+the running offset (`process_commands` with length 0 does nothing). Only batches past 512 bytes
+move, which ordinary play never writes: a cheat client spamming one-byte commands does.
+`broodling-load` keeps this model (`commands/stale.rs`) and refuses a replay whose held batch
+outgrows it, since the engine cannot know what the game would run.
 
 Witnessed by `cancel-f590` (a build-10145 TvZ, soak #4, by a cheat client, every frame 590 to
 620 chained from frame 0): from frame 595, 300 Cancel Morph commands on a Supply Depot under
@@ -185,8 +186,8 @@ paused.
 - 0x63 to 0x65: `2 + 4 * count`, where `count` is byte +1;
 - anything else: the `u32` table. -1 there means no length.
 
-An id with -1 has no defined result. So a replay containing such an id cannot have come from this
-build.
+The replay reader trusts these lengths, and no replay this build writes holds an id with -1, so
+the engine refuses one.
 
 The live dispatcher checks lengths itself:
 
@@ -375,7 +376,8 @@ later slots move down one, order kept. There are no ownership checks.
 ### 3.5 Hotkeys (0x13)
 
 If `group > 18`, nothing happens. Note the bound: **group 18 is accepted** and addresses the next
-player's group 0 *(no client sends it)*.
+player's group 0 *(no client sends it)*. Player 7 has no next player, so the engine marks group 18
+there.
 
 | Operation | Effect |
 |---|---|
@@ -1178,8 +1180,8 @@ game executes:
 
    A select command with `count > 12` is still read at that length; the engine ignores it.
 5. **Refuse ids the game cannot have written.** `broodrep` accepts 0x38 to 0x48, 0x54, 0x5b and
-   others. The game has no replay length for them. Ids with a length but no handler (0x24) must
-   still reach the engine as "skip this command".
+   others. The game has no replay length for them, so no replay it wrote holds one. Ids with a length
+   but no handler (0x24) must still reach the engine as "skip this command".
 6. **Pass through 0x57 (leave game).** In a replay it eliminates the player (4.13), so it is
    simulation input, not metadata.
 7. **0x37, 0x5d, 0x5f and 0x66.**

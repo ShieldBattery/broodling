@@ -39,8 +39,7 @@ pub(crate) fn setup() -> GameSetup {
 
 #[test]
 fn a_start_location_off_the_map_is_refused() {
-    // Found by the `chk_in_replay` fuzz target: a start location past the map's edge has no region
-    // tile.
+    // Found by the `chk_in_replay` fuzz target: the region lookups need tiles the map lacks.
     let mut s = setup();
     s.map.units.push(crate::setup::MapUnit {
         unit_id: 0xd6,

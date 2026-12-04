@@ -40,10 +40,10 @@ pub(crate) fn flame_states(image: ImageId) -> u8 {
     })
 }
 
-/// The state hit points call for (`unit_update_building_overlay_state_from_hitpoints`): with `M`
-/// the rules maximum and `F` the flame states, `(hp - r - M/3 - 1) / step`, at least 0, where
-/// `step = (M - M/3) / (F + 1)` and `r = (M - M/3) % step`. `None` for a step of 0, which has no
-/// defined result (no stock type is that small).
+/// The state hit points call for (`unit_update_building_overlay_state_from_hitpoints`): with
+/// `M` the rules maximum and `F` the flame states, `(hp - r - M/3 - 1) / step`, at least 0,
+/// where `step = (M - M/3) / (F + 1)` and `r = (M - M/3) % step`.
+/// `None` for a step of 0, which has no defined result (no stock type is that small).
 pub(crate) fn target_state(max: i32, states: u8, hp: i32) -> Option<u8> {
     let third = max / 3;
     let span = (max - third) as u32;
@@ -168,7 +168,7 @@ impl Game {
         }
         let half = u32::from(flame_states(main_id) >> 1);
         if half == 0 {
-            // The game draws first; what follows has no defined result.
+            // The game draws, then has no defined slot.
             return self.mark_inexact(Inexact::NonStock("a flame slot drawn from no states"));
         }
         let n = u32::from(self.rng.draw()) % half + 1;

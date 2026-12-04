@@ -673,16 +673,17 @@ the add-on type (+0x110).
 
 - **State 0**: if that type is not an add-on (the low byte of its units.dat flags lacks 0x2),
   return (the order stays). The type is the `u16` at +0x110 (`unit_get_build_addon_unit_id`)
-whatever the unit: a building's add-on type, a worker's harvest target x, the low half of a
-  Carrier's or Reaver's first child in flight, 0 for other units. A type of 0xE4 or more has no row
-  in the flags table: the engine gives the game's answer for the types whose value it can know, and
-  marks the rest, a type it cannot know and a unit that is no building passing the test. Witnessed
-  with types that are no add-on: scenario `build-0x24`. Not landed: issue 0x47 at the target
-  immediately, queue 0x24 (`clear = false`), return. Landed but not at the target
-  (`unit_position_in_range(.., 0, ..)`): issue 0x48 immediately, queue 0x24, return. Otherwise move
-  target = target; on success state 1, **and state 1 runs in the same call** (witnessed: Pole Star
-  frame 6325, `polestar-f6295`: a Machine Shop created, paid for, and the Factory back in its idle
-  order with order wait 0, one frame after the command).
+whatever the unit: a building's add-on type, a worker's harvest target x, the low
+  half of a Carrier's or Reaver's first child in flight, 0 for other units. A type of 0xE4 or more
+  has no row in the flags table: the engine gives the game's answer for the types whose value it
+  can know, and marks the rest, a type it cannot know and a unit that is no building passing the
+  test. Witnessed with types that are no add-on: scenario `build-0x24`.
+  Not landed:
+  issue 0x47 at the target immediately, queue 0x24 (`clear = false`), return. Landed but not at the
+  target (`unit_position_in_range(.., 0, ..)`): issue 0x48 immediately, queue 0x24, return.
+  Otherwise move target = target; on success state 1, **and state 1 runs in the same call**
+  (witnessed: Pole Star frame 6325, `polestar-f6295`: a Machine Shop created, paid for, and the
+  Factory back in its idle order with order wait 0, one frame after the command).
 - **State 1**, at the move target: the order target becomes the add-on's centre,
   `x = target.x - pw_b / 2 + pw_a / 2 + ax`, `y = target.y + ph_a / 2 + ay - ph_b / 2`, with `b`
   the builder, `a` the add-on and `(ax, ay)` units.dat's add-on position for `a`. Then resources and

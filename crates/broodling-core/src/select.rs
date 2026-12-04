@@ -232,7 +232,7 @@ impl Game {
         }
         let index = usize::from(player) * GROUPS + g;
         if index >= self.selections.groups.len() {
-            // Player 7's group 18 has no defined result (`commands.md` 3.5).
+            // Player 7's group 18 has no next player's group to address (`commands.md` 3.5).
             self.mark_inexact(crate::game::Inexact::NonStock(
                 "hotkey group 18 of player 7",
             ));

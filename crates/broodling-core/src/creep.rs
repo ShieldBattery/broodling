@@ -182,9 +182,9 @@ impl<'a> CreepMap<'a> {
     }
 
     /// The tile-change callback's last step (`reveal_creep_tiles_around_position`, creep.md 3.1
-    /// step 5): each receding creep neighbour, in the table's order, moves to the head of the list
-    /// for its new count if the count changed. A receding flag with no entry (only from cv5 flag
-    /// 0x1000 at load) has no defined result; it is skipped here.
+    /// step 5): each receding creep neighbour, in the table's order, moves to the head of the
+    /// list for its new count if the count changed. A receding flag with no entry (only from
+    /// cv5 flag 0x1000 at load) is skipped here; the game's outcome there is not the engine's.
     fn refile_neighbours(&mut self, i: usize) {
         const AROUND: [(i32, i32); 8] = [
             (-1, -1),

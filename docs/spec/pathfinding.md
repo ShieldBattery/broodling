@@ -924,12 +924,13 @@ region at the position:
   `xy_direction(position -> centre) + 16 * I`; length (24.8) = `J << 11`, or `(distance to centre <<
   8) - 1` if that is not larger; point = position + `(vector * length) >> 16` in x, `>> 8 >> 8` in
   y. Outside the mover's group: the position.
-- `r` unwalkable with no walkable neighbours: **draw K** `0 ..= n - 1`, with `n =
-  all_neighbour_count - ignored_neighbour_count`. Region 0, listed last, is the ignored entry, so
-  it is never chosen. The counts are read through (unnamed), which returns `+0x07 - (signed) +0x29`
-  (64-bit; +0x21 in 32-bit), and this happens only after (unnamed) found the ground count 0. Then
-  go toward that neighbour's centre by `min(distance, 64)`. A region with no other neighbours still
-  draws, with range 0, from an empty list, which has no defined result.
+- `r` unwalkable with no walkable neighbours: **draw K** `0 ..= n - 1`, with
+  `n = all_neighbour_count - ignored_neighbour_count`. Region 0, listed last, is the ignored entry,
+  so it is never chosen. The
+  counts are read through (unnamed), which returns `+0x07 - (signed) +0x29` (64-bit; +0x21 in
+  32-bit), and this happens only after (unnamed) found the ground count 0. Then go toward that
+  neighbour's centre by `min(distance, 64)`. A region with no other neighbours still draws, with
+  range 0, from an empty list; the engine marks it.
 - `r` unwalkable with walkable neighbours: the nearest neighbour centre by `approximate_distance`,
   strict `<` from 0x8000, earliest on ties. If the position is more than 32 pixels outside that
   region's area on any side (`x + 32 < left`, `x - 32 >= right`, `y + 32 < top`, `y - 32 >= bottom`),

@@ -369,10 +369,11 @@ then `build_pathing_state`. That is the minitile grid, the tile
 - **Entry layout:** u16 id, u16 x, u16 y, u8 owner, an unread byte, u16 flags.
 - **Order:** entries are handled in file order.
 
-**Sprite entry** (`flags & 0x1000`): `create_lone_sprite(id, x, y, owner)`. No check is made on the
-id. The position is tested before sprites.dat is read (`initialize_sprite_from_dat`), so the
-all-0xFFFF padding entries many maps carry fail quietly (witnessed: `mapspr-zero`); an id past the
-table at a point on the map has no defined result.
+**Sprite entry** (`flags & 0x1000`): `create_lone_sprite(id, x, y, owner)`. No
+check is made on the id. The position is tested before sprites.dat is read
+(`initialize_sprite_from_dat`), so the all-0xFFFF padding entries many maps carry
+fail quietly (witnessed: `mapspr-zero`); the engine marks an id past the table at a point on the
+map.
 
 - **Free list.** It takes the head of the lone-sprite free list. If the list is empty it
   silently does nothing.
