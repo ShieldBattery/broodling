@@ -267,16 +267,16 @@ corpus).
   map entries a melee game creates, unit properties, per-player tables and melee victory.
 - **Leads**: `broodmap`, `broodcasc`. The rules tables are baked into `broodling-rules` by
   `cargo xtask gen-rules`.
-- **Built**: every game type the soak's corpus holds, from current and legacy (pre-1.18)
-  replays: melee, free for all, one on one, Top vs Bottom, the shared control types, and Use Map
-  Settings (`docs/spec/map-settings.md`), with computer players. A few of the corpus's replays
-  do not start (`docs/soak.md` has the counts): Use Map Settings games under stock playback
-  whose triggers give the replay's local player a Transmission or Center View (it ends on the
-  viewer's clock, `map-settings.md` 5), malformed files, and files refused at load (truncated, with no map, with
-  a `UNIS` weapon past the section's, or whose held command batch outgrows the buffers). Beyond
-  the corpus, Greed, Slaughter, Sudden Death and Capture the Flag games start
-  (`docs/spec/game-start.md` 2.2). Every refusal, with its reason and whether stock data can
-  reach it, is in `docs/spec/refusals.md`.
+- **Built**: every game type the soak's corpus holds, from current and legacy (pre-1.18) replays:
+  melee, free for all, one on one, Top vs Bottom, the shared control types, and Use Map Settings
+  (`docs/spec/map-settings.md`), with computer players. A few of the corpus's replays do not start
+  (`docs/soak.md` has the counts): Use Map Settings games under stock playback whose triggers give
+  the replay's local player a Transmission or Center View (it ends on the viewer's clock,
+  `map-settings.md` 5), malformed files, and files refused at load (truncated, with no map, with a
+  `UNIS` weapon past the section's, or whose held command batch outgrows the buffers). Beyond the
+  corpus, Greed, Slaughter, Sudden Death and Capture the Flag games start (`docs/spec/game-start.md`
+  2.2). Every refusal, with its reason and whether stock data can reach it, is in
+  `docs/spec/refusals.md`.
 
 ### 3. Terrain and pathing data
 

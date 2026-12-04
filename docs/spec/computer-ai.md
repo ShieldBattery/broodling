@@ -55,8 +55,8 @@ in its build order (`computer-ai-towns.md` 3.9; every frame of the window in `ai
 `aiaudit-2317` and `2324` witness the computers' alliance (3.4), `aiaudit-4457`'s counters the
 target-ignore request of a dying building (4.4).
 
-**The corpus.** Every computer replay of the owner's corpus that starts (a few are refused at
-start for the local player's Transmission or Center View under stock playback) matches the real game at
+**The corpus.** Every computer replay of the owner's corpus that starts (a few are refused at start
+for the local player's Transmission or Center View under stock playback) matches the real game at
 every dump to its last frame on the 64-bit client, 1816 replays, and none stops at a mark
 (`docs/audit.md`, "The whole corpus on the 64-bit client").
 
