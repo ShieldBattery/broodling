@@ -91,7 +91,7 @@ pub fn generate(assets: &Path) -> Result<(String, String), String> {
     let mut s = schema::header(
         "`triggers/*.trg`",
         "// The victory trigger files, each record's non-empty conditions and actions with their\n\
-         // slots. See `docs/spec/game-start.md` 2.1.\n",
+         // slots. See `docs/spec/game-start.md` 2.2.\n",
     );
     s.push_str("\nuse crate::trg::{TrgAction, TrgCondition, TrgFile, TrgRecord};\n\n");
     s.push_str("pub static FILES: &[TrgFile] = &[\n");

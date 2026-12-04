@@ -2,8 +2,7 @@
 
 Written by `broodling soak <dir>` (`crates/broodling-cli/src/soak.rs`): every replay in a folder
 loaded, started and played to its end with no oracle, in parallel, each guarded so that a panic
-stops only its own replay. It ranks what stops a whole replay from staying exact, which is how
-the remaining build work is ordered. Regenerate with
+stops only its own replay. It ranks what stops a whole replay from staying exact. Regenerate with
 
 ```
 cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir> > docs/soak.md
