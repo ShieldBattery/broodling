@@ -17,7 +17,7 @@ itself refuses the input, so no real replay holds it.
 | The replay ends inside a block ("failed to fill whole buffer") | 5 | The file is truncated. |
 | No embedded map | 2 | The map is outside the replay. |
 | A held command batch that outgrows the batch buffers (`commands.md`) | 1 | The engine cannot know what the game would run. |
-| A `UNIS` unit whose weapon is past the section's (`map-settings.md` 2.3) | 1 | For a weapon of 100 or more the game's values do not come from the map or any file, so the engine cannot know them (`read_chk_unis_section`). |
+| A `UNIS` unit whose weapon is past the section's (`map-settings.md` 2.3) | 1 | For a weapon of 100 or more the game's values do not come from the map or any file, so the engine cannot know them (`read_chk_unis_section`); the detail is recorded privately. |
 
 ## Reached by no corpus replay
 
