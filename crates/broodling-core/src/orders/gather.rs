@@ -98,9 +98,12 @@ impl Game {
         }
     }
 
-    /// Move to a unit and record it as the harvest target (states 0 of 0x4F/0x51/0x55).
+    /// Move to a unit and record it as the harvest target (states 0 of 0x4F/0x51/0x55). Like
+    /// every gather move below, nothing more happens when a unit with AI refuses the move.
     fn move_to_harvest_target(&mut self, unit: Slot, target: Slot, next_state: u8) {
-        self.set_unit_move_target_unit(unit, target);
+        if !self.set_unit_move_target_unit(unit, target) {
+            return;
+        }
         let u = &mut self.units[unit];
         u.order_state = next_state;
         u.worker.harvest_target_pos = u.order_target.pos;
@@ -110,7 +113,9 @@ impl Game {
     /// Retarget to another mineral field: move there, and it becomes the current harvest
     /// target, the order target and the harvest target position.
     fn retarget_mineral(&mut self, unit: Slot, field: Slot) {
-        self.set_unit_move_target_unit(unit, field);
+        if !self.set_unit_move_target_unit(unit, field) {
+            return;
+        }
         let pos = self.unit_pos(field);
         let u = &mut self.units[unit];
         u.worker.current_harvest_target = field;
@@ -345,8 +350,9 @@ impl Game {
                     }
                 }
                 self.units[unit].order_target.unit = d;
-                self.set_unit_move_target_unit(unit, d);
-                self.units[unit].order_state = 1;
+                if self.set_unit_move_target_unit(unit, d) {
+                    self.units[unit].order_state = 1;
+                }
             }
             1 => match self.reached(unit) {
                 0 => {}
