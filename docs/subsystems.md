@@ -438,8 +438,10 @@ corpus).
 - **Built**: melee victory and defeat, with each trigger's run state and a player leaving; Use
   Map Settings triggers: their distribution to the players, the conditions, every action of the
   table (actions 1 to 59), waits, Preserve, switches, countdowns, locations and Run AI Script;
-  and the cheat codes of the Cheat command. Refused at start (`map-settings.md` 5): EUD maps,
-  and under stock playback a Transmission or Center View of player 0, whose wait ends on the
+  and the cheat codes of the Cheat command. Refused at start (`map-settings.md` 5): EUD maps
+  (by intent: the stock game never saves an EUD replay, and the few that exist came from a
+  ShieldBattery bug; a live EUD game is a possible later feature, not planned), and under stock
+  playback a Transmission or Center View of player 0, whose wait ends on the
   viewer's clock. Another player's waits forever, as in the game. Marked inexact by name: Pause
   Game outside multiplayer, and an AI script reaching what the AI does not build yet.
 
