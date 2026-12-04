@@ -99,8 +99,12 @@ impl Game {
                 if t.is_some() {
                     self.update_move_target_unit(unit, t);
                 } else {
+                    // Only the point waits on its move target, refused for a
+                    // Scarab holding AI.
                     let p = self.units[unit].order_target.pos;
-                    self.set_unit_move_target_position(unit, p);
+                    if !self.set_unit_move_target_position(unit, p) {
+                        return;
+                    }
                 }
                 self.units[unit].order_state = 2;
             }
@@ -150,5 +154,29 @@ impl Game {
             self.unit_set_animation(unit, Animation::SpecialState1, true);
             self.units[unit].order_state = 6;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::flingy::Target;
+    use crate::list::Slot;
+    use crate::testkit::{ACROSS, ai_unit, island_game};
+    use broodling_rules::OrderId;
+
+    /// A Scarab's first step at a point waits on its move target: a refused move (here a Scarab
+    /// given AI) leaves Pick Up current in state 0.
+    #[test]
+    fn a_refused_scarab_point_leaves_pick_up_in_state_0() {
+        let mut g = island_game();
+        let s = ai_unit(&mut g, 0x55, 600, 600);
+        let t = Target {
+            pos: ACROSS,
+            unit: Slot::NONE,
+        };
+        g.issue_immediate_order(s, OrderId(0x41), t, crate::orders::NO_FOW);
+        g.order_scarab_attack(s);
+        let x = &g.units[s];
+        assert_eq!((x.order.0, x.order_state), (0x60, 0));
     }
 }

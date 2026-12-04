@@ -224,8 +224,11 @@ impl Game {
             }
             5 => {
                 let mt = self.units[unit].flingy.move_target.pos;
-                if position_in_range(self.units[unit].flingy.exact_position, mt, 50) {
-                    self.set_unit_move_target_position(unit, target);
+                // The game waits on the move target here; an Interceptor flies, so
+                // no refusal reaches it.
+                if position_in_range(self.units[unit].flingy.exact_position, mt, 50)
+                    && self.set_unit_move_target_position(unit, target)
+                {
                     self.units[unit].order_state = 3;
                 }
             }
