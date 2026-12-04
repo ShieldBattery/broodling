@@ -8,7 +8,6 @@ use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
 use broodling_rules::generated::units;
-use broodling_rules::special_ability;
 use broodling_rules::{OrderId, UnitId};
 
 /// The supply unit of each race.
@@ -330,20 +329,17 @@ impl Game {
     }
 
     /// `ai_can_afford_unit_request(p, id)`: the player's resources and supply,
-    /// then this turn's budget.
+    /// then this turn's budget against the same cost, a Lurker's supply less its Hydralisk's.
     pub(super) fn ai_can_afford(&self, p: usize, id: UnitId) -> bool {
         if !self.check_unit_resources_and_supply(p as u8, id, true) {
             return false;
         }
         let i = id.index();
-        let mut s = units::SUPPLY_REQUIRED[i];
-        if units::SPECIAL_ABILITY_FLAGS[i] & special_ability::TWO_UNITS_IN_ONE_EGG != 0 {
-            s = s.wrapping_mul(2);
-        }
+        let s = crate::production::supply_cost(id) as u32;
         let a = &self.ai().players[p];
         a.minerals_available >= u32::from(self.unit_minerals(i))
             && a.gas_available >= u32::from(self.unit_gas(i))
-            && a.supply_available >= u32::from(s)
+            && a.supply_available >= s
     }
 
     /// `unit_matches_requested_race(unit, id)`: a mismatch leaves requirement

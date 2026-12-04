@@ -75,6 +75,22 @@ fn spending_percentages_divide_by_the_needs() {
     assert!(g.inexact().is_some());
 }
 
+/// The budget test charges a Lurker its supply less its Hydralisk's, as the supply check does:
+/// 2 half supply, not 4.
+#[test]
+fn a_lurker_request_budgets_the_supply_it_adds() {
+    use broodling_rules::UnitId;
+    let mut g = ai_game();
+    (g.players.minerals[0], g.players.gas[0]) = (50, 100);
+    g.players.supply_max[0][0] = 400;
+    g.players.completed.supply[0][0] = 2;
+    let a = &mut g.ai_mut().players[0];
+    (a.minerals_available, a.gas_available, a.supply_available) = (50, 100, 2);
+    assert!(g.ai_can_afford(0, UnitId(0x67)));
+    g.ai_mut().players[0].supply_available = 1;
+    assert!(!g.ai_can_afford(0, UnitId(0x67)));
+}
+
 /// A unit of player 11 holding building AI (a stale record's) is marked where the AI would
 /// read its player's data; a new unit in its slot holds no AI.
 #[test]

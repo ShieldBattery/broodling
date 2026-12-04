@@ -36,19 +36,28 @@ fn race(id: UnitId) -> Option<usize> {
     [0x1, 0x2, 0x4].iter().position(|&b| g & b != 0)
 }
 
+/// The supply a type costs in half supply, as `check_unit_resources_and_supply`
+/// leaves it for the AI's budget test: doubled for two units in one egg, and a Lurker less the
+/// Hydralisk it morphs from (no type with that subtraction costs nothing or ignores supply).
+pub(crate) fn supply_cost(id: UnitId) -> i32 {
+    let mut c = i32::from(units::SUPPLY_REQUIRED[id.index()]);
+    if units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::TWO_UNITS_IN_ONE_EGG != 0 {
+        c *= 2;
+    }
+    if id.0 == 0x67 {
+        c -= i32::from(units::SUPPLY_REQUIRED[usize::from(HYDRALISK)]);
+    }
+    c
+}
+
 /// The supply test of `check_unit_supply`: `used`, `provided` and `max` of the
 /// type's race, all in half supply.
 pub(crate) fn supply_allows(id: UnitId, used: i32, provided: i32, max: i32) -> bool {
-    let flags = units::SPECIAL_ABILITY_FLAGS[id.index()];
-    let mut c = i32::from(units::SUPPLY_REQUIRED[id.index()]);
-    if flags & special_ability::TWO_UNITS_IN_ONE_EGG != 0 {
-        c *= 2;
-    }
-    if c == 0 || flags & special_ability::IGNORE_SUPPLY_CHECK != 0 {
+    let c = supply_cost(id);
+    if c == 0
+        || units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::IGNORE_SUPPLY_CHECK != 0
+    {
         return true;
-    }
-    if id.0 == 0x67 {
-        c -= i32::from(units::SUPPLY_REQUIRED[0x26]);
     }
     if used + c > max {
         return false;
