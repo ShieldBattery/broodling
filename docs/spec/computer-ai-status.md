@@ -6,6 +6,54 @@ in `computer-ai-scripts.md`, `computer-ai-towns.md`, `computer-ai-abilities.md`,
 `computer-ai-placement.md`, `computer-ai-military.md`, `computer-ai-attacks.md`,
 `computer-ai-guards.md` and `computer-ai-spells.md`.
 
+## Marks that remain
+
+Every AI mark the engine can still report, one line each; the sections below hold the detail.
+**Unwitnessed**: built and reachable, but not staged. **Unreachable**: built, but no stock game
+gets there. **Not built**: the game is marked inexact there. **Non-stock**: not built, and
+`Inexact::NonStock`: a state no stock game holds, or one whose outcome in the game is recorded
+privately.
+
+| Mark | Status | Why |
+|---|---|---|
+| `wait_finishattack`, `quick_attack` | unreachable | in no stock script; a map brings none |
+| `build_bunkers`, `wait_bunkers` | unreachable | as above; nothing else sets region flag 0x02 |
+| `build_turrets`, `wait_turrets` | unreachable | as above; nothing else sets region flag 0x10 |
+| a computer Siege Tank's detection request | unwitnessed | needs a cyclic target choice |
+| an AI Queen ensnaring for detection | unwitnessed | only through the Siege Tank's request |
+| a worker with guard or building AI as a repair SCV | unreachable | no worker holds either AI |
+| a burrowed loaded AI unit's military order | unreachable | no burrowed unit boards |
+| an AI unit's order insertion past 8 highlighted orders | unwitnessed | contrived; a gift |
+| an SCV with military or guard AI boarding | not built | recorded privately |
+| `fatal_error`, `harass_factor`, `region_size` | not built | in no stock script |
+| `eval_harass`, `wait_upgrades`, `prep_down`, `implode` | not built | in no stock script |
+| `get_oldpeons`, `target_expansion`, `set_attacks` | not built | only `xMCu`, never run in SC:R |
+| `ai_target_expansion` | not built | armed only by `target_expansion` |
+| allies_watch past the resource areas | not built | an area record the engine keeps none of |
+| an AI defence pass crediting nothing | not built | recorded privately |
+| an AI defence list past its end | not built | recorded privately |
+| a morph request without a region | not built | recorded privately |
+| a town hall position without a resource area | not built | no area to place by |
+| an AI choke search past 24 chokes | not built | recorded privately |
+| a guard request without a guard | not built | recorded privately |
+| a trained unit's producer without building AI | not built | recorded privately |
+| a military request without a region | not built | recorded privately |
+| an AI script of a player past 7 | non-stock | recorded privately |
+| AI of a unit of a player past 7 | non-stock | recorded privately |
+| a guard opcode for a player past the eighth | non-stock | recorded privately |
+| an AI script that never waits | non-stock | recorded privately |
+| an AI script's error path | non-stock | recorded privately |
+| an AI script walk onto a freed script | non-stock | recorded privately |
+| an AI script walk longer than the pool | non-stock | recorded privately |
+| an AI opcode in a game without AI data | non-stock | no AI data to read |
+| AI Guard in a game without AI data | non-stock | no AI data to read |
+| a computer building with guard or military AI hit | non-stock | recorded privately |
+| a building-type unit with other AI removed | non-stock | recorded privately |
+| a worker with other AI removed | non-stock | recorded privately |
+| a cancelled building with other AI reassigned | non-stock | recorded privately |
+| an off-map point past the region table | non-stock | recorded privately |
+| AI resource needs whose sum wraps to 0 | non-stock | recorded privately |
+
 ## 1. Built, witnessed, and marked
 
 The table is updated with each landing.
@@ -108,11 +156,11 @@ The table is updated with each landing.
   decision, `attack_unit`'s unsiege and mode-1 retarget) `scn-ai-tank-siege`, `scn-ai-tank-unsiege`,
   `scn-ai-tank-retarget`; tanks with military AI (a sieged tank's military order, unsieging
   with the order queued, and the race tail's siege, `ai_maybe_order_siege_mode`, at the staging
-  region) `scn-ai-tank-military`; a campaign AI's attack region retargeting (state 9: a staging region its
-  force cannot walk to, the Space Madness bottom platform) and AI Harass Move behind a region's
-  slowest unit `scn-ai-state9`; a cloaked computer unit's decloak on its Computer AI turn, alone and
-  after its threat dies `scn-ai-cloak`; a guard Wraith's 1000 for a mobile detector
-  `scn-ai-wraith-detector`.
+  region) `scn-ai-tank-military`; a campaign AI's attack region retargeting (state 9: a staging
+  region its force cannot walk to, the Space Madness bottom platform) and AI Harass Move behind a
+  region's slowest unit `scn-ai-state9`; a cloaked computer unit's decloak on its Computer AI
+  turn, alone and after its threat dies `scn-ai-cloak`; a guard Wraith's 1000 for a mobile
+  detector `scn-ai-wraith-detector`.
 - The trigger utility scripts (`computer-ai-scripts.md` 5.4), each staged for a Use Map Settings
   computer with no other script: `player_ally` and `player_enemy`, a neutral owner included
   `scn-ai-util-alliance`; `switch_rescue` `scn-ai-util-rescue`; `move_dt`
@@ -206,9 +254,10 @@ name of `computer-ai-scripts.md` 5.4).
 - **Scripts**: "allies_watch past the resource areas": an area id of 0, past 249, or past the map's
   areas names no area of the map, and the engine keeps no record for it. The stock ids (ZB6A's 6
   and 9, ZB6B's 8 and 7) are in range on a map with that many areas.
-- **Spending**: "an AI defence pass crediting nothing"; "an AI defence list past its end"; "a morph
-  request without a region"; "a town hall position without a resource area"; "an AI choke search
-  past 24 chokes" (`computer-ai-placement.md` 5).
+- **Spending**: "an AI defence pass crediting nothing"; "an AI defence
+  list past its end"; "a morph request without a region"; "a town hall position without a
+  resource area"; "an AI choke search past 24 chokes"
+  (`computer-ai-placement.md` 5).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard",
   "a trained unit's producer without building AI", "a military request without a region".
 - **Unit AI**: "an SCV with military or guard AI boarding".
@@ -233,12 +282,14 @@ player; a blocking opcode is a gate).
 
 | Opcode | Scripts (frames) | Gates on the shortest path |
 |---|---|---|
-| `nuke_rate` | TB2A (0); THIf, THIx (4); ZB5A (11259); T12N (15005); ZB8A (34020) | TB2A none; THIf `start_town`; ZB5A three `attack_do`; T12N `wait_build` 1 of 115 |
+| `nuke_rate` | TB2A (0); THIf, THIx (4) | TB2A none; THIf `start_town` |
+| | ZB5A (11259); T12N (15005); ZB8A (34020) | ZB5A three `attack_do`; T12N `wait_build` 1 of 115 |
 | `fake_nuke`, `create_nuke` | TB2A (0) | none |
 | `set_randomseed` | TB2A, TB7A to TB7F (0) | none |
 | `create_unit`, `nuke_pos` | TB2A (1489) | none: a `multirun` and six waits |
 | `give_money` | PSUP, PSUx, TSUP, TSUx, ZSUP, ZSUx (4) | `start_town`, a `multirun` |
-| `enemyresources_jump` | ZB3A, ZB3B, ZB3C (4); ZB3E (10008), ZB3D (10012) | `start_town`; ZB3D and E an `enemyowns_jump` taken and two `attack_do` |
+| `enemyresources_jump` | ZB3A, ZB3B, ZB3C (4) | `start_town` |
+| | ZB3E (10008), ZB3D (10012) | `start_town`, an `enemyowns_jump` taken, two `attack_do` |
 | `help_iftrouble` | ZB1F (0); TB8B (30); ZB6E (2705) | ZB1F none; TB8B `start_town` |
 | `allies_watch` | ZB6A, ZB6B (4) | `start_town`, a `multirun` |
 
@@ -249,10 +300,10 @@ takes it, and the rest runs as for a human. None is left.
 **Built, with no mark.** The combat orders' branches for a unit with AI and the computer's
 target-ignore test (`computer-ai-military.md` 5.5); `unit_was_hit` for a victim with AI, on a hit
 or a miss, Parasite's and Spawn Broodlings' hooks, and `ai_focus_disabled`
-(`computer-ai-military.md` 7). The Arbiter whose AI pointer is set attacks
-nothing (`combat.rs`), and a Shield Battery refuses a target with AI in 0x42 or 0x60 or with 0x42 queued
-first (`can_shield_battery_recharge`); both are the game's own tests of the AI
-pointer.
+(`computer-ai-military.md` 7). The Arbiter whose AI pointer is set attacks nothing
+(`combat.rs`), and a Shield Battery refuses a target with AI in 0x42 or 0x60 or
+with 0x42 queued first (`can_shield_battery_recharge`); both are the game's own
+tests of the AI pointer.
 
 ## 3. Cost, measured
 

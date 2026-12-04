@@ -247,7 +247,7 @@ matched only once it did. A failed query leads to the transport fetch
 The choke list is one list for all players, a scratch that persists between its writers
 (`activate_ai_regions_around_town`, `ai_calculate_chokes_for_placement`) and its reader
 (`select_ai_choke_region_needing_defense`). The engine bounds it at 64 ids *(inferred bound)*; the
-reader's arrays hold 24, and more has no defined result (`computer-ai-placement.md` 5).
+reader's arrays hold 24, and more is marked (`computer-ai-placement.md` 5).
 
 ### 2.6 The resource area table
 
