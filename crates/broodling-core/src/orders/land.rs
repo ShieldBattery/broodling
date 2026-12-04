@@ -85,6 +85,9 @@ impl Game {
         let u = &mut self.units[unit];
         u.status_flags =
             (u.status_flags & !(status::CAN_TURN | status::CAN_MOVE)) | status::GROUNDED_BUILDING;
+        // A landing can leave a fog sprite of its own (sprites spec 8.2).
+        let sprite = self.units[unit].flingy.sprite.get().map(|s| s.index());
+        self.fog_reserve.landed(sprite);
         self.reset_unit_movement(unit);
         let sprite = self.units[unit].flingy.sprite;
         self.set_sprite_elevation(sprite, 4);

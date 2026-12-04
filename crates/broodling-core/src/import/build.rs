@@ -96,6 +96,23 @@ impl Game {
             .ok_or(ImportError::RecedingCreep)?;
         let sprites = g.import_sprites(state)?;
         g.import_units(state, &sprites)?;
+        // The dump holds no history: the fog reserve counts the landed buildings, traps and
+        // doors it holds now, each with its sprite's images now as its mark, and the start's
+        // rule for fog frees is read from it as it stands.
+        for &s in &sprites {
+            g.fog_reserve.sprite_created(s.index());
+            for _ in 0..g.sprites[s].images.len(&g.image_links) {
+                g.fog_reserve.image_linked(s.index());
+            }
+        }
+        let fogs: Vec<Slot> = g.units.walk(g.units.active).collect();
+        for u in fogs {
+            if g.may_leave_a_fog_sprite(u) {
+                let sprite = g.units[u].flingy.sprite.get().map(|s| s.index());
+                g.fog_reserve.landed(sprite);
+            }
+        }
+        g.fog_frees_from_start = g.fog_frees_possible_from_start(setup.ums.is_some());
         g.import_bullets(state, &sprites)?;
         let (w, h) = max_extents();
         let f = &state.finder;

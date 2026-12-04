@@ -639,6 +639,88 @@ whoever watched the capture. Witnessed: Pole Star (`polestar-long`) has four fog
 frame 1200, and only the free sprite and image counts differ (by their sprites and images). The
 oracle adds them back before comparing (`kernel.md` 5.1).
 
+**A second source: ShieldBattery's `startingFog` setting** (`game_thread.rs`). It is a local
+setting of each user. At Transparent or ShowResources, in a game without the map's settings,
+ShieldBattery makes a fog sprite for every player-11 landed building (mineral fields, geysers,
+neutral structures) at the start. In a replay it also re-adds one after each `step_game` for any
+such building the shown players do not see. So clients of one game can differ by a fog sprite per
+neutral building from frame 0. A ShieldBattery developer confirmed both points independently, with
+a run at the sprite limit: the setting alone changed the simulation.
+
+**Witnessed at the limit, on both clients** (`assets\x64-staging\fog\`: `test32`, `test64`, and the
+controls `control32`, `control64`; identical numbers on each build).
+- **Setup.** The replay sets the sprite pool to 3021 records, with the other pools extended. On
+  (2)Space Madness it places a Command Center, a Wraith, and 2016 mineral fields stacked under the
+  Wraith, so the simulation holds 2021 sprites.
+- **Fog sprites take every free record.** The Wraith leaves at frame 9. At the vision refresh on
+  frame 99 the viewer gains 1000 fog sprites: the whole extended fog pool, at 1 sprite and 2 images
+  each. Nothing evicts a fog sprite.
+- **The creation fails.** An SCV is ordered at frame 105. At 106 its 50 minerals are taken but no
+  unit is made, and the Command Center stays in Train state 1. Each frame from 106 to 186 retries,
+  fails and makes exactly one random draw, so a failed creation leaves a different random stream
+  as well as a missing unit.
+- **Recovery.** The Wraith returns, the 1000 fog sprites are freed at 187, and the SCV is made at
+  188.
+- **Control.** With nothing scouted, the SCV is made at 106.
+- **The engine.** Without the reserve it made the SCV at 106 in the test and claimed to be exact.
+  With the reserve it reports `PoolExhausted` from frame 0 in all four, since 2021 of 3021 sprite
+  records are in use.
+
+**What the engine does.** It does not simulate fog sprites. It keeps a reserve: the slots a
+client's fog sprites could be holding.
+- **The reserve's sprites.** It counts the landed buildings, traps and doors created or landed
+  so far, capped at the fog pool's size (500 legacy, 1000 extended). They are counted at creation
+  (map placement and morphs included) and at each landing (`sprite/fog_reserve.rs`).
+- **The reserve's images.** Each sprite keeps a mark: the most images it has held since it was
+  created.
+  - Each such creation or landing is a possible fog sprite holding its sprite's mark. The count
+    rises with the mark while the building stays landed and freezes once it lifts or dies, since a
+    frozen copy keeps what it had.
+  - The possible fog sprites are kept as counts by mark. The reserve is the images of as many of
+    the largest as the fog pool has records, read off from the top.
+  - The top sum is recomputed only when a count changes, at a landing or at a rise of a mark,
+    which each sprite has a handful of times at most.
+  - Per image linked or ended there is one counter and one compare.
+- **What a building's sprite holds**, sampled every 500 frames over the corpus:
+  - mineral fields always 2, a geyser at most 5;
+  - most Terran and Zerg buildings 4 to 6;
+  - Protoss buildings the most: a Gateway or Photon Cannon 9, a Pylon 12.
+  - Of 7.6 million samples, 88% held 2 and 11% held 3. Only 31 held more than 6.
+  - So the flat 8 per building first used was unsafe for Pylons, and loose for everything else.
+- **The mark.** The creation that would cross the reserve raises it: the first sprite or image
+  creation that leaves fewer free slots than the reserve. From there the outcome is the viewer's,
+  and the engine says so by reporting `PoolExhausted`, so it never claims a unit the game may not
+  have. The cost is one compare per creation.
+- **Over the corpus**, this bound marks no replay. The 5 legacy-limit replays the flat 8 marked
+  leave the zone: #40, the closest, peaks at 2662 images, and its 500 largest possible fog sprites
+  hold 2146.
+- **Why the bound is safe.** It is reached at or before the game's first possible failure for any
+  viewer, ShieldBattery's starting fog included:
+  - A fog sprite needs a landed building, trap or door losing the viewer's vision, or one of
+    ShieldBattery's neutral ones, which exist from the map's placement.
+  - A building holds at most one fog sprite per landing. While it is visible, its fog sprite is
+    removed in the same step.
+  - A fog sprite outlives its building, so the count is cumulative, never decremented.
+  - No viewer holds more than the fog pool's records.
+  - A fog sprite clones its building's images as they are when it is fogged, except health bars
+    and selection circles, which the engine does not hold. That is at most the sprite's mark at
+    that moment, and a frozen copy keeps it even after the building drops an overlay or dies.
+  - The images a clone briefly takes and frees while it is made last no longer than the creation
+    itself, so they cannot fail a simulation creation.
+  - The count covers every viewer at once rather than the worst single one. One viewer's fog
+    sprites are of what it saw and no longer sees, but ShieldBattery's are of neutral buildings
+    nobody has seen. A building's own owner keeps it in view only while its sight covers its
+    footprint, which a blinded or disabled building may not. No tighter count is safe without
+    following each viewer's vision.
+- **The seam for a fix.** The reserve is read in one place, `Game::fog_reserve`. A game logic fix
+  that keeps fog sprites out of the shared pools, such as the one ShieldBattery plans, would set it
+  to zero there, and the engine would then fail exactly at its own limit.
+
+In a game without the map's settings whose map holds a neutral landed building, fog sprite frees
+are possible from the start, since ShieldBattery's are freed as their buildings are first seen. So
+the dangling-image tracker forgets records behind the free list's head at each fog step from frame
+0, rather than from the first vision loss.
+
 ### 8.3 Local-only draw-function choices
 
 **`local_visions` is not simulation state, and no synced result depends on it.** It is the local

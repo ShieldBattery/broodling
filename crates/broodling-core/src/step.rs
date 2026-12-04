@@ -43,8 +43,9 @@ impl Game {
         // Non-unit flingies are created only by iscript opcode 0x12, which reports itself.
         self.step_lone_sprites();
         // Fog sprites follow the local player's vision and are not simulated (kernel 5.1).
-        // Their step, here, can destroy one and free its images.
-        if self.fog_sprites_possible {
+        // Their step, here, can destroy one and free its images: once one may have been made,
+        // or from the start where ShieldBattery's `startingFog` setting makes them.
+        if self.fog_sprites_possible || self.fog_frees_from_start {
             self.dangling.forget_free(2);
         }
         self.vision_refresh = false;

@@ -9,6 +9,7 @@
 
 mod create;
 mod dangling;
+mod fog_reserve;
 mod frame;
 mod lone;
 mod ops;
@@ -20,6 +21,7 @@ mod tests;
 mod walk_tests;
 
 pub use dangling::{DanglingMains, MainRecord};
+pub use fog_reserve::FogReserve;
 pub use walk::SpriteStep;
 
 use crate::geom::Point;

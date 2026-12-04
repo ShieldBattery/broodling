@@ -602,6 +602,10 @@ countdowns.
   game. Live observing changes that: it needs the replay header while the game is still being
   played, before the game has written one, so the header's players have to be computed outside
   the game (`spec/lobby.md`).
+- **Fog sprites** are not simulated: they are each viewer's, and the official client cannot play a
+  game near a sprite or image limit the same for every viewer either. Near a limit the engine
+  marks (`spec/sprites.md` 8.2). ShieldBattery's planned fix, keeping fog sprites out of the shared
+  pools, would remove the margin.
 - **The seed:** ShieldBattery's server chooses it (from the current Unix time) and hands it to
   the relay, so the relay has it before the game starts.
 - **Licence:** MIT or Apache-2.0 at the user's option, as broodrep and broodmap.

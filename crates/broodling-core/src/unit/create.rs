@@ -372,6 +372,10 @@ impl Game {
             rf & special_ability::INVINCIBLE != 0,
         );
         u.status_flags = flags;
+        if self.may_leave_a_fog_sprite(slot) {
+            let sprite = self.units[slot].flingy.sprite.get().map(Slot::index);
+            self.fog_reserve.landed(sprite);
+        }
         let states = self.unit_flame_states(slot);
         let u: &mut Unit = &mut self.units[slot];
         u.overlay_state = states;

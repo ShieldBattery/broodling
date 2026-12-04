@@ -111,9 +111,19 @@ impl Game {
     /// Whether a unit losing a viewer's vision gets a fog sprite (`update_unit_visibility`):
     ///a landed building or a map trap or door. Whether it is dying or removed is
     /// not tested, which errs towards a fog sprite.
-    fn may_leave_a_fog_sprite(&self, unit: Slot) -> bool {
+    pub(crate) fn may_leave_a_fog_sprite(&self, unit: Slot) -> bool {
         let u = &self.units[unit];
         u.status_flags & status::GROUNDED_BUILDING != 0 || (0xcb..=0xd5).contains(&u.unit_id.0)
+    }
+
+    /// Whether ShieldBattery's `startingFog` setting can give this game fog sprites from frame 0
+    /// (`game_thread.rs`): a game without the map's settings with a neutral landed building. Each
+    /// such sprite is freed when its building is first seen, a vision gain.
+    pub(crate) fn fog_frees_possible_from_start(&self, ums: bool) -> bool {
+        !ums && self.units.walk(self.units.active).any(|u| {
+            self.units[u].player == 11
+                && self.units[u].status_flags & status::GROUNDED_BUILDING != 0
+        })
     }
 
     /// The lone sprite step's mask update (`update_lone_sprite_visibility`, read

@@ -102,6 +102,10 @@ impl Game {
         let u = &mut self.units[unit];
         u.status_flags &= !(status::GROUNDED_BUILDING | status::CAN_MOVE);
         u.status_flags |= status::CAN_TURN;
+        if let Some(s) = self.units[unit].flingy.sprite.get() {
+            self.fog_reserve.lifted(s.index());
+        }
+        let u = &mut self.units[unit];
         if !subunit {
             u.status_flags |= status::CAN_MOVE;
         }

@@ -15,12 +15,18 @@ impl Game {
     /// `create_sprite_from_pool` (sprites spec 3.1): a sprite at `(x, y)` with its main image,
     /// whose Init runs inline. `None` if the pool is full (reported inexact), the position is
     /// off the map (exact: the coordinates are compared as unsigned 16-bit values, so a negative
-    /// one fails), or no image slot is free (reported inexact).
+    /// one fails), or no image slot is free (reported inexact). A creation that leaves fewer free
+    /// slots than a viewer's fog sprites could hold is reported too: a client holding them would
+    /// already be failing (sprites spec 8.2).
     pub fn create_sprite(&mut self, id: SpriteId, x: i32, y: i32, player: u8) -> Option<Slot> {
         let Some(slot) = self.sprites.alloc() else {
             self.mark_inexact(Inexact::PoolExhausted(Pool::Sprites));
             return None;
         };
+        if self.sprites.count().free_count() < self.fog_reserve().0 {
+            self.mark_inexact(Inexact::PoolExhausted(Pool::Sprites));
+        }
+        self.fog_reserve.sprite_created(slot.index());
         // The position is tested before sprites.dat is read (`initialize_sprite_from_dat`),
         //so an id past the table at a point off the map fails quietly: maps
         // pad their THG2 sections with all-0xFFFF sprite entries.
@@ -99,6 +105,9 @@ impl Game {
             self.mark_inexact(Inexact::PoolExhausted(Pool::Images));
             return None;
         };
+        if self.images.count().free_count() < self.fog_reserve().1 {
+            self.mark_inexact(Inexact::PoolExhausted(Pool::Images));
+        }
         self.dangling.on_alloc(image);
         self.link_image(sprite, image, place);
         self.initialize_image(sprite, image, id, offset);
@@ -112,6 +121,7 @@ impl Game {
 
     /// Link a new image per sprites spec 2.4.
     fn link_image(&mut self, sprite: Slot, image: Slot, place: Placement) {
+        self.fog_reserve.image_linked(sprite.index());
         let s = &mut self.sprites[sprite];
         if s.images.is_empty() {
             s.images.push_head(&mut self.image_links, image);
@@ -196,6 +206,7 @@ impl Game {
         let left = self
             .dangling
             .on_free(image, &self.images[image], free_before);
+        self.fog_reserve.image_ended(sprite.index());
         let s = &mut self.sprites[sprite];
         s.images.unlink(&mut self.image_links, image);
         if s.main_image == image {

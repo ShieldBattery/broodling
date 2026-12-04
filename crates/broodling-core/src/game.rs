@@ -256,6 +256,12 @@ pub struct Game {
     /// Set once a landed building or a map trap or door lost a player's vision bit: from then
     /// on some viewer may hold fog sprites, which use image slots unsynced (sprites spec 8.2).
     pub(crate) fog_sprites_possible: bool,
+    /// Set at the start of a game without the map's settings whose map holds a neutral landed
+    /// building: ShieldBattery's `startingFog` setting gives each a fog sprite from frame 0, freed
+    /// when it is first seen, so image frees from fog sprites are possible from the start.
+    pub(crate) fog_frees_from_start: bool,
+    /// The sprite and image slots a viewer's fog sprites could hold (sprites spec 8.2).
+    pub(crate) fog_reserve: crate::sprite::FogReserve,
     /// Each weapon's forward offset: rules data that `AttackShiftProjectiles` overwrites for
     /// the rest of the game (iscript spec 2).
     pub weapon_forward_offset: [u8; weapons::COUNT],
@@ -338,6 +344,8 @@ impl Game {
             lone_active: List::EMPTY,
             dangling: DanglingMains::default(),
             fog_sprites_possible: false,
+            fog_frees_from_start: false,
+            fog_reserve: crate::sprite::FogReserve::new(l.fog_sprites, l.sprites),
             weapon_forward_offset: weapons::FORWARD_OFFSET,
             context: IscriptContext::default(),
             program: Program::STOCK,
@@ -469,6 +477,13 @@ impl Game {
         }
     }
 
+    /// The sprite and image slots held in reserve for a viewer's fog sprites (sprites spec 8.2):
+    /// a creation leaving fewer free is reported. The one place the reserve is read, so that a
+    /// game logic fix keeping fog sprites out of the shared pools can make it zero here.
+    pub fn fog_reserve(&self) -> (u32, u32) {
+        (self.fog_reserve.sprites(), self.fog_reserve.images())
+    }
+
     /// The context unit, if one was ever set.
     pub(crate) fn context_unit(&self) -> Option<Slot> {
         self.context.unit.get()
@@ -587,6 +602,8 @@ impl crate::recopy::Recopy for Game {
             lone_active,
             dangling,
             fog_sprites_possible,
+            fog_frees_from_start,
+            fog_reserve,
             weapon_forward_offset,
             context,
             program,
@@ -649,6 +666,8 @@ impl crate::recopy::Recopy for Game {
         lone_active.clone_from(&src.lone_active);
         dangling.recopy(&src.dangling);
         fog_sprites_possible.clone_from(&src.fog_sprites_possible);
+        fog_frees_from_start.clone_from(&src.fog_frees_from_start);
+        fog_reserve.recopy(&src.fog_reserve);
         weapon_forward_offset.clone_from(&src.weapon_forward_offset);
         context.clone_from(&src.context);
         program.clone_from(&src.program);
