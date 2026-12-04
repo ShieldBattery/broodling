@@ -189,7 +189,7 @@ fn a_stale_tag_is_rejected_after_the_slot_is_reused() {
 
 #[test]
 fn a_freed_but_not_reused_slots_old_tag_still_matches_its_counter() {
-    // Rejecting removed or dying units is a later layer's job; the pool only checks shape and
+    // Rejecting removed or dying units is the caller's job; the pool only checks shape and
     // counter, so a freed slot's tag still resolves until the slot is reinitialized.
     let (mut p, mut links) = pool(4);
     let (slot, tag) = p.allocate(&mut links).unwrap();

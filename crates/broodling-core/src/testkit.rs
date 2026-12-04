@@ -1,5 +1,5 @@
-//! Helpers shared by the sprite and iscript tests: a fresh game, hand-written programs, and
-//! lookups of real rules rows with the properties a test needs.
+//! Helpers shared by the crate's tests: a fresh game, a two-island map, units with AI,
+//! hand-written programs, and lookups of real rules rows with the properties a test needs.
 
 use crate::game::{Game, GameConfig, Program};
 use crate::limits::PoolLimits;

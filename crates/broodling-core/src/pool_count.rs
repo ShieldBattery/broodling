@@ -1,5 +1,5 @@
 //! Pools whose slot identity does not matter (kernel spec section 4): only a used count against
-//! a limit. Sprites, images, bullets, orders, lone sprites and fog sprites need nothing more.
+//! a limit. Each `Arena` (sprites, images, lone sprites, orders) keeps one.
 
 /// How many slots of a pool are in use, against the pool's limit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,10 +46,6 @@ impl PoolCount {
     }
 
     /// True when at most `threshold` slots remain free.
-    ///
-    /// The spec says only that "the low-order-pool check depends on the count alone"; whether
-    /// the game's comparison is inclusive is not recorded, so this takes the literal reading
-    /// "free slots are at or below the threshold".
     pub const fn is_nearly_full(&self, threshold: u32) -> bool {
         self.free_count() <= threshold
     }

@@ -1,5 +1,5 @@
 //! Fixed-capacity storage for pools whose slot identity is not observable (kernel spec 4):
-//! sprites, images, lone sprites and bullets.
+//! sprites, images, lone sprites and orders.
 //!
 //! Which slot a record gets is free, so this does not reproduce the game's free-list order: the
 //! free slots are a stack. What is reproduced is the count against the limit ([`PoolCount`]), so

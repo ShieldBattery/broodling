@@ -157,7 +157,8 @@ impl Default for Countdowns {
     }
 }
 
-/// A team game's state (`docs/spec/live-vs-replay.md` 2.2): read only under `is_team_game`.
+/// A shared control game's state (`docs/spec/live-vs-replay.md` 2.2): read only under
+/// `is_team_game`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SharedControlState {
     /// Each team's main player (game +0xDC), 0xFF for an absent team; zero outside shared
@@ -234,7 +235,7 @@ pub struct Game {
     /// A shared control game's main players (game +0xDC) and the lobby's starting races (game
     /// +0xD0).
     pub shared_control: SharedControlState,
-    /// The frame counter, used only to stamp inexactness reports so far.
+    /// The frame counter, advanced before each object step except the two early ones.
     pub frame: u32,
     pub rng: Rng,
     /// The game's random seed (`game_random_seed`): the seed the game started from,
@@ -287,7 +288,8 @@ pub struct Game {
     pub(crate) pathing_exempt: Slot,
     /// Pylon power needs recomputing (kernel spec 3.2 pass 12); set at map load.
     pub(crate) pylon_refresh: bool,
-    /// State no built subsystem reads yet (`crate::held`).
+    /// Game-wide state kept apart (`crate::held`): the live game's pause state, and fields
+    /// nothing reads.
     pub held: crate::held::Held,
     /// The pylons whose power has started (`construction.md` 1.1.4).
     pub(crate) pylons: crate::power::Pylons,

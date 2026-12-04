@@ -264,9 +264,9 @@ impl Game {
         Point::new(x as i16, y as i16)
     }
 
-    /// `unit_update_move_target_position` (movement.md 7.1). The computer-player
-    /// transport hook does not apply to human players; there is no path to mark. False only
-    /// when a unit with AI refuses the move.
+    /// `unit_update_move_target_position` (movement.md 7.1): a unit with AI may
+    /// refuse the move for a transport; otherwise the unit's path is marked (flag 1) and the
+    /// clamped target set. False only when the move is refused.
     pub(crate) fn update_move_target_position(&mut self, unit: Slot, target: Point) -> bool {
         if self.units[unit].flingy.move_target.pos == target {
             return true;

@@ -1,7 +1,8 @@
 //! The StarCraft: Brood War / Remastered simulation.
 //!
-//! This crate holds the game state and the function that steps it. It does no I/O and knows
-//! nothing about file formats: a replay or a live game is turned into its inputs elsewhere.
+//! This crate holds the game state and the function that steps it. It does no I/O and reads no
+//! file containers: a replay, a map or a live game is turned into its inputs elsewhere. It decodes
+//! only the records it is handed, such as command bytes and trigger records.
 
 pub mod ai;
 pub mod arena;

@@ -152,7 +152,6 @@ impl Ruleset {
 /// makes to how the game plays, each applied when the game's logic version has it and the game
 /// did not turn it off (ShieldBattery's `replay.rs` `LogicFix`, `game_thread.rs`
 /// `logic_fix_active`). Stock games, and stock playback of any replay, have version 0: none.
-/// One of ShieldBattery's fixes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LogicFix {
     /// Die always fits in a unit's order queue; an order issued without queueing is limited to

@@ -139,8 +139,8 @@ fn choose_after_follows_an_element_that_moved_itself_to_another_list() {
 
 #[test]
 fn choose_after_ends_when_the_current_element_is_removed() {
-    // The removed element's links are reset, so there is nothing to follow. The spec does not
-    // say whether the game leaves stale links; see the module report.
+    // The removed element's links are reset, so there is nothing to follow. Whether the game
+    // leaves stale links instead is not known.
     let mut w = World::with_lists(8, &[&[0, 1, 2]]);
     let seen = walk_after(&mut w, |w, n, s| {
         if n == 1 {

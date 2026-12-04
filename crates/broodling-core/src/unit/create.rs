@@ -173,7 +173,8 @@ impl Game {
         u.status_flags = 0;
         u.order_flags = 0;
         u.pathing_flags = 0;
-        // A record left naming the slot may have given its last unit AI after its removal.
+        // The AI pointer is cleared too: a stale AI record may have given the slot AI after its
+        // last unit died.
         u.held.ai = crate::ai::UnitAi::None;
         if !self.initialize_unit_type(slot, id, x, y, player) {
             return false;

@@ -2,8 +2,7 @@
 //!
 //! The record covers every field of the game's unit that the oracle decodes
 //! (`broodling-oracle` `snapshot::UnitSnap` and its worker, resource and building views), with
-//! the same meanings, plus the fields the specs name that the oracle lacks. Nothing here
-//! creates, moves or orders units yet; this stage only defines what the next ones need.
+//! the same meanings, plus the fields the specs name that the oracle lacks.
 //!
 //! Unit slot identity is observable (tags), so units live in a slot-indexed array allocated
 //! through [`UnitPool`]. A freed slot's record is not cleared: `unit-creation.md` 7 lists the
@@ -267,7 +266,8 @@ pub struct Unit {
     /// The computer AI's air and ground strength (+0x1D0, +0x1D2; [`strength`]). Not reset at
     /// creation: a new unit keeps its slot's old values until it completes.
     pub strength: (u16, u16),
-    /// Fields no built subsystem reads yet (`crate::held`).
+    /// Fields kept apart (`crate::held`): the computer AI's unit record and marks, and fields
+    /// nothing reads.
     pub held: crate::held::UnitHeld,
     /// The next 3x3-area bullet's spread table index (unit +0x1C0, low byte; `weapons.md` 1.4
     /// behavior 8).

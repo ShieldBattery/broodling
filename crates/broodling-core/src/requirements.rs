@@ -459,8 +459,8 @@ impl Game {
                     != 0,
             ),
             _ => {
-                // Ops no stock program of this order path reaches: add-ons, hangars, nukes,
-                // spider mines and the right-click tests.
+                // Ops no stock program runs in this interpreter: 0xFF15 (can attack), the level
+                // section markers, and ops this interpreter does not handle.
                 self.mark_inexact(Inexact::Unsupported(unbuilt_op(op, mode)));
                 Step::End(false)
             }
@@ -539,7 +539,7 @@ fn op_error(op: Op) -> u8 {
     }
 }
 
-/// The inexact reason of an op this interpreter does not run yet, by op and interpreter.
+/// The inexact reason of an op this interpreter does not run, by op and interpreter.
 fn unbuilt_op(op: Op, mode: Interpreter) -> &'static str {
     let generic = mode == Interpreter::Generic;
     match (op, generic) {
