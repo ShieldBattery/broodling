@@ -183,6 +183,13 @@ impl Game {
                 "a map whose tile sections do not cover it",
             ));
         }
+        if setup.map.width < 20 || setup.map.height < 12 {
+            // A creep area can hang off both sides of a map this small, which the engine cannot
+            // follow (`creep.md` 1.2).
+            g.mark_inexact(crate::game::Inexact::Unsupported(
+                "a map narrower than a creep area",
+            ));
+        }
         if g.play.shared_control() {
             match setup.shared_control {
                 // ShieldBattery's team init recomputes the supply maxima (B5).

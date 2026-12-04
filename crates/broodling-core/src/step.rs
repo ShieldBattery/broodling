@@ -48,6 +48,13 @@ impl Game {
         if self.fog_sprites_possible || self.fog_frees_from_start {
             self.dangling.forget_free(2);
         }
+        if let Some(s) = self.searcher.as_deref_mut()
+            && core::mem::take(&mut s.overflowed)
+        {
+            self.mark_inexact(crate::game::Inexact::Unsupported(
+                "a short path search with more edges or candidates than its buffers hold",
+            ));
+        }
         self.vision_refresh = false;
     }
 

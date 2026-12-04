@@ -452,8 +452,9 @@ creep only affects the readers in 4.1, most visibly larvae dying and placement f
 - **Candidate buckets**: 240 per neighbour count. The scan rectangle is at most 21 by 14 tiles, so
   a bucket would need over 240 candidates with the same count, which has no defined result; not
   reachable on real maps *(inferred)*.
-- **Area clamp**: when `left < 0`, `right` is not clamped, and when `top < 0`, `bottom` is not.
-  Only maps under about 20 tiles wide or 13 tall reach this; the scan then has no defined result.
+- **Area clamp**: when `left < 0`, `right` is not clamped, and when `top < 0`, `bottom` is not. Only
+  a map under 20 tiles wide or 12 tall can have an area hang off both sides, which the engine
+  cannot follow, so it marks such a map at the start.
 - **Map-placed creep** (a group-1 tile id from `MTXM`, no original): growth treats it as creep;
   recession can register it but the removal changes nothing, so it never recedes and its entry is
   spent with a draw.

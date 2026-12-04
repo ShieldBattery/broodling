@@ -58,6 +58,9 @@ pub struct Searcher {
     /// The computer AI's choke queries' edits of the region graph: empty, and with no room,
     /// until a computer's AI starts (`computer-ai.md` 5.4).
     pub chokes: crate::ai::ChokeEdits,
+    /// A short search this step had more edges or candidates than its buffers hold; the step
+    /// marks the run and clears it.
+    pub overflowed: bool,
 }
 
 impl Searcher {
@@ -67,6 +70,7 @@ impl Searcher {
             regions: RegionSearch::new(n),
             short: ShortSearch::new(n),
             chokes: crate::ai::ChokeEdits::default(),
+            overflowed: false,
         }
     }
 
@@ -183,8 +187,14 @@ impl Searcher {
             extents: mover.extents,
             target_unit,
         };
-        let Ok(path) = self.short.search(terrain, units, &q) else {
-            return false;
+        let path = match self.short.search(terrain, units, &q) {
+            Ok(path) => path,
+            Err(e) => {
+                // The engine stops a search its buffers cannot hold; the game's result there is
+                // not this "no path" (pathfinding.md 5), so the step marks it.
+                self.overflowed |= e == super::short::ShortError::WouldOverflow;
+                return false;
+            }
         };
         s.waypoints[..path.count].copy_from_slice(path.as_slice());
         s.waypoint_count = path.count;

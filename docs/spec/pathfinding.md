@@ -1034,8 +1034,8 @@ the stops are never held.
 | Short search "tired" | 150, 200 nodes | Stops expanding (1.6.1 step 3) |
 | Captured chain | 128 | The far end of a longer chain is cut, see 6 |
 | Waypoints in a search / record | 50 / 23 or `24 - r/2` | 1.3 trim |
-| Edge buffers | 128 per side | More than 128 has no defined result; the engine stops the search and marks the run. Not expected within a 128-pixel window |
-| Candidates | 32 | `add` ignores the 33rd; the target-in-area goal is appended without a check, and a 33rd entry has no defined result. Not expected |
+| Edge buffers | 128 per side | The engine stops the search and marks the run inexact (`Unsupported`), since the game's result there is not "no path". Not expected within a 128-pixel window |
+| Candidates | 32 | `add` ignores the 33rd. The target-in-area goal is appended without a check, and for a 33rd entry the engine stops the search and marks the run, as for the edge buffers. Not expected |
 | Swept areas | 40 | At most 8 per expansion; cannot overflow |
 | Coverage map | 128 columns, 10 intervals per column | The area being added is abandoned part-way (1.6.5) |
 | Path pool | 1024 | Ground: `make_path` fails. Non-ground and CheckIllegal: succeed with no path |
@@ -1058,8 +1058,8 @@ the stops are never held.
 - **Draw K** (1.10): SC:R draws among the unwalkable neighbours minus the ignored entry (region 0);
   OpenBW draws over all of `non_walkable_neighbors`, region 0 included. The draw consumes the same
   number of values but can pick a different neighbour.
-- **The 33rd candidate** (5): OpenBW's fixed-capacity vector would fail; in SC:R it has no defined
-  result.
+- **The 33rd candidate** (5): OpenBW's fixed-capacity vector would fail; SC:R has no room for it
+  either, and the engine marks the run there.
 - **The AI choke query** (1.1) temporarily edits region neighbour lists; OpenBW has no counterpart.
 - **The region build's seed** (1.1): `build_initial_pathing_regions` scans from its
   seed in row order once round the map, taking each unassigned tile as a candidate rectangle and

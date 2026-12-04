@@ -56,6 +56,13 @@ stream; op 0xFF0D on a unit other than a canal; hotkey group 18 of player 7, or 
 when full; an image ended in its own Init or with no script; an overlay offset with no entry; a
 doodad unit id out of range.
 
+## Limits the engine cannot reach
+
+The unit finder's result buffer is shared by nested queries in the game (`unit-finder.md`). The
+engine gives each nested query a buffer of its own that holds every unit, so it never runs out. An
+outer result and a nested one that together exceed the game's shared buffer have no defined result.
+No case is known in play, and the engine does not mark it.
+
 ## ShieldBattery's logic fixes
 
 Built as rules from ShieldBattery's source (`ruleset.rs` `LogicFix`, `live-vs-replay.md` 3.4): the
