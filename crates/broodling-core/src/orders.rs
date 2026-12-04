@@ -196,7 +196,7 @@ impl Game {
         }
         let u = &self.units[unit];
         if u.ai != crate::ai::UnitAi::None && u.order_queue_count > 8 {
-            // Read from the binary; no capture witnesses it yet.
+            // Read from the binary; not confirmed against a dump.
             return self.mark_inexact(Inexact::Unsupported(
                 "an AI unit's order insertion past 8 highlighted orders",
             ));

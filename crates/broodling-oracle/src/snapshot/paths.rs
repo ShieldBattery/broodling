@@ -9,8 +9,8 @@ use crate::error::DumpError;
 /// `broodling_core::path::PathRecord::from_bytes`.
 ///
 /// Slot 0 is never handed out: at game start the free list begins at slot 1 (slot 0's stale
-/// header names slot 1 as its next), and in every dump the free list plus the units' paths cover
-/// exactly slots 1..1024.
+/// header names slot 1 as its next), and the free list plus the units' paths cover exactly slots
+/// 1..1024.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct PathPool {
     /// All 1024 records, by slot.

@@ -530,8 +530,7 @@ mod tests {
         assert!(!g.hangar_has_space(p), "no hangar, no space");
     }
 
-    /// Witnessed on `mix-long` frame 12880: a Reaver with four Scarabs inside and one in flight
-    /// trains a fifth.
+    /// A Reaver with four Scarabs inside and one in flight trains a fifth.
     #[test]
     fn a_reaver_counts_only_the_scarabs_inside() {
         let (mut g, p, kids) = carrier(5);

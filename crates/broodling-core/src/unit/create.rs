@@ -150,8 +150,7 @@ impl Game {
         u.order_queue = crate::list::List::EMPTY;
         u.previous_attacker = Slot::NONE;
         u.connected = Slot::NONE;
-        // +0x170, inside the zeroed 0x160..0x187 (witnessed: a Barracks placed in a reused slot,
-        // legacy 8-player melee frame 17851).
+        // +0x170, inside the zeroed 0x160..0x187 (a Barracks placed in a reused slot, for one).
         u.rally = crate::flingy::Target::default();
         u.order_queue_count = 0;
         u.order_wait = 0;
@@ -530,7 +529,7 @@ mod tests {
                 assert!(lo.per_frame >= 22, "image {i}");
             }
         }
-        // Pole Star frame 3356: a Pylon reads 4.
+        // A Pylon reads 4.
         let sprite = flingy::SPRITE[usize::from(units::FLINGY[0x9c])];
         let pylon = ImageId(sprites::IMAGE[usize::from(sprite)]);
         assert_eq!(crate::flames::flame_states(pylon), 4);

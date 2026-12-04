@@ -62,14 +62,13 @@ pub mod status {
     /// Read by the modified top speed.
     pub const SPEED_UPGRADE: u32 = 0x1000_0000;
     pub const COOLDOWN_UPGRADE: u32 = 0x2000_0000;
-    /// Verified on real dumps (oracle layout `FLAGS`).
     pub const HALLUCINATION: u32 = 0x4000_0000;
 }
 
 /// The worker view of the unit unions (units with the units.dat worker flag).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WorkerFields {
-    /// A carried powerup unit. Oracle: unverified.
+    /// A carried powerup unit.
     pub powerup: Slot,
     pub harvest_target_pos: crate::geom::Point,
     pub current_harvest_target: Slot,
@@ -77,7 +76,7 @@ pub struct WorkerFields {
     pub is_harvesting: u8,
     pub carried_resources: u8,
     pub harvest_target: Slot,
-    /// Links in a resource's queue of waiting workers. Oracle: unverified.
+    /// Links in a resource's queue of waiting workers.
     pub prev_awaiting: Slot,
     pub next_awaiting: Slot,
     /// What the worker carries (binary unit +0x144): 1 gas, 2 minerals, other bits a powerup.

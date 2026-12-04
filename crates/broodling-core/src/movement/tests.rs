@@ -1,4 +1,4 @@
-//! The integration arithmetic on hand-computed cases, the first one witnessed by a real capture.
+//! The integration arithmetic on hand-computed cases.
 
 use super::integrate::stopping_distance;
 use crate::flingy::{Flingy, Target, flags as fl};
@@ -34,8 +34,8 @@ fn at_rest(unit: u16, pos: Point, facing: u8) -> Flingy {
 
 #[test]
 fn a_kakaru_starts_its_first_leg_as_the_real_game_did() {
-    // runA, unit 3205 between early steps 1 and 2: at (2240, 2048) facing 72, its critter body
-    // set the move target to (2122, 2638) with a turn pending.
+    // At (2240, 2048) facing 72, its critter body set the move target to (2122, 2638) with a
+    // turn pending.
     let mut f = at_rest(0x5e, Point::new(2240, 2048), 72);
     f.flags = fl::TURN_PENDING;
     f.move_target.pos = Point::new(2122, 2638);

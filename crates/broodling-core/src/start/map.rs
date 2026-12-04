@@ -206,9 +206,8 @@ impl Game {
             }
             if usize::from(e.unit_id) >= units::COUNT {
                 // For a type with no row in units.dat, `create_unit` draws, then allocating fails
-                // for a position off the map (witnessed: an entry of 0xFF bytes in
-                // `ums-4653-zero`, one draw and no unit). Elsewhere the engine cannot know the
-                // outcome.
+                // for a position off the map (an entry of 0xFF bytes: one draw and no unit).
+                // Elsewhere the engine cannot know the outcome.
                 let (mw, mh) = self.map_size_i32();
                 if i32::from(e.x) >= mw || i32::from(e.y) >= mh {
                     self.rng.draw();
@@ -280,7 +279,7 @@ impl Game {
         // Lockdown, stasis and maelstrom timers are 0 on a new unit.
         self.units[unit].status_flags |= status::DISABLED;
         // The binary forces animation 0x0F, AlmostBuilt in the stock numbering, which is what
-        // the dumps show on the doors' images.
+        // the doors' images then play.
         self.unit_set_animation(unit, Animation::AlmostBuilt, true);
         self.units[unit].status_flags |= status::NO_COLLIDE;
         let id = self.units[unit].unit_id.0;

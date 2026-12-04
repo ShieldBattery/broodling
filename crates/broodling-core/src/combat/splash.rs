@@ -4,8 +4,7 @@
 //!
 //! Read from `do_missile_damage`, `apply_splash_damage_to_unit` (the
 //! body of `splash_full` and `splash_air_secondary`), `splash_lurker` and
-//! `collect_air_splash_target`; the Pole Star branch's independent reading of
-//! effects 2 and 3 agrees with it.
+//! `collect_air_splash_target`.
 
 use crate::finder::Rect;
 use crate::game::Game;

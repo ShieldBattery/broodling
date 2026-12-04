@@ -398,8 +398,8 @@ impl Game {
         else {
             return self.mark_inexact(Inexact::NonStock("a shield overlay with no offset"));
         };
-        // Not negated for a flipped main image (witnessed, Pole Star frame 3845): the LO table
-        // is indexed by the hit direction, which already covers both sides.
+        // Not negated for a flipped main image: the LO table is indexed by the hit direction,
+        // which already covers both sides.
         let head = self.sprites[sprite].images.head();
         self.create_image(
             sprite,

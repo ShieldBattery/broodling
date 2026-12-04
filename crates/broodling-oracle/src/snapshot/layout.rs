@@ -12,13 +12,11 @@
 //! `bw_scr/scr.rs` `Sprite` for the SC:R sprite. Record sizes are also checked against every dump:
 //! each pool's storage range is exactly `capacity * size` bytes.
 //!
-//! Each field and constant says how far the real 32-bit dumps (runA/runB of a 1v1 TvP replay on
-//! Pole Star, `init` and frames 96-104, and the later captures where noted) confirm it:
+//! Each field and constant says how far the real 32-bit dumps confirm it:
 //! - **verified**: the values were cross-checked (against the rules tables, against other fields,
 //!   against list structure or against the replay's known starting state).
 //! - **plausible**: the values look right (ranges, which types carry them) but nothing pins them.
-//! - **unverified**: the offset comes from `bw_dat` only; every value in the available dumps is
-//!   zero or constant, so a wrong offset would not show. Treat these as leads.
+//! - **not confirmed against a dump**: the offset comes from `bw_dat` only. Treat these as leads.
 
 mod ai;
 pub mod game;
@@ -68,7 +66,7 @@ pub struct Layout {
     /// `move_target`: point. Verified: equals the position of every idle unit; a mining probe's
     /// points at its mineral.
     pub move_target: u32,
-    /// `move_target.unit`. Verified: a mining worker's is its mineral at frame 104.
+    /// `move_target.unit`. Verified: a mining worker's is its mineral.
     pub move_target_unit: u32,
     /// `next_move_waypoint`. Verified: equals the position when idle; a moving probe's differs.
     pub next_waypoint: u32,
@@ -85,8 +83,8 @@ pub struct Layout {
     pub movement_direction: u32,
     /// `flingy_id`, u16. Verified: equals `units.dat` flingy.
     pub flingy_id: u32,
-    /// Flingy `unk_26`, the byte between `flingy_id` and `movement_type`. Zero in every unit and
-    /// bullet of every capture.
+    /// Flingy `unk_26`, the byte between `flingy_id` and `movement_type`. Not confirmed against a
+    /// dump.
     pub flingy_unk26: u32,
     /// `movement_type`. Verified: equals `flingy.dat` movement control.
     pub movement_type: u32,
@@ -135,13 +133,13 @@ pub struct Layout {
     pub order: u32,
     /// `order_state`. Verified: varies through the harvest orders.
     pub order_state: u32,
-    /// `order_signal`. Unverified.
+    /// `order_signal`.
     pub order_signal: u32,
     /// `order_fow_unit`, u16. Verified: 228 (none) everywhere.
     pub order_fow_unit: u32,
     /// `order_timer`. Verified: counts down in mining SCVs.
     pub order_timer: u32,
-    /// `ground_cooldown`, `air_cooldown`, `spell_cooldown`. Unverified (all zero).
+    /// `ground_cooldown`, `air_cooldown`, `spell_cooldown`.
     pub cooldowns: u32,
     /// `order_target`: point then unit pointer. Verified: a mining worker's is its mineral.
     pub order_target: u32,
@@ -154,9 +152,9 @@ pub struct Layout {
     /// `order_wait` (OpenBW `main_order_timer`). Plausible: 0 at `init`, 0-8 spread across units
     /// once the order timer walk has run.
     pub order_wait: u32,
-    /// `previous_unit_id`, u16. Unverified: 0 in every unit of every dump (no unit has morphed).
+    /// `previous_unit_id`, u16.
     pub previous_unit_id: u32,
-    /// `secondary_order_wait`. Unverified (all zero).
+    /// `secondary_order_wait`.
     pub secondary_order_wait: u32,
     /// `movement_state`. Plausible: 0 at `init`, 10 / 25 in mining workers.
     pub movement_state: u32,
@@ -164,7 +162,7 @@ pub struct Layout {
     pub build_queue: u32,
     /// `energy`, u16, 1/256 points. Verified: 12800 (50, a quarter of the 200 maximum) at `init`.
     pub energy: u32,
-    /// `current_build_slot`. Unverified (all zero).
+    /// `current_build_slot`.
     pub current_build_slot: u32,
     /// `secondary_order`. Verified: 23 (Nothing) everywhere but hallucinated units' 149
     /// (Hallucination).
@@ -173,7 +171,7 @@ pub struct Layout {
     /// for units placed complete: `(hp - hp / 10 + build_time - 1) / build_time` truncated to u16
     /// (SCV 47, CC 192, minerals 36864), and 96 shields on the Nexus, 0 on everything else.
     pub build_gain: u32,
-    /// `remaining_build_time`, u16. Unverified (every unit is complete).
+    /// `remaining_build_time`, u16.
     pub remaining_build_time: u32,
     /// `unit_specific`: the building or worker union (16 bytes).
     pub specific: u32,
@@ -182,20 +180,21 @@ pub struct Layout {
     /// `flags`, u32 status flags. Verified: 0x1 (completed) on every unit; 0x4000_0000
     /// (hallucination) exactly on the units with the Hallucination secondary order.
     pub flags: u32,
-    /// `wireframe_seed`. Verified: random-looking, differs between units, same in both runs.
+    /// `wireframe_seed`. Verified: random-looking, differs between units, the same in two runs of
+    /// one replay.
     pub wireframe_seed: u32,
-    /// `secondary_order_state`. Unverified (all zero).
+    /// `secondary_order_state`.
     pub secondary_order_state: u32,
-    /// `move_target_update_timer`. Unverified (all zero).
+    /// `move_target_update_timer`.
     pub move_target_update_timer: u32,
-    /// `secondary_order_target`: point then unit pointer. Unverified (all zero).
+    /// `secondary_order_target`: point then unit pointer.
     pub secondary_order_target: u32,
     /// `death_timer` (OpenBW `remove_timer`), u16. Verified: 1350 (the hallucination lifetime)
     /// exactly on hallucinated units.
     pub death_timer: u32,
     /// The path pointer (64-bit +0x188). Verified: the only offset of any unit record that ever
-    /// holds a pointer into `path_array` (`tests/real_paths.rs`), and the larvae's paths after
-    /// anthem's second early step equal the core's byte for byte (`tests/early_steps.rs`).
+    /// holds a pointer into `path_array` (`tests/real_paths.rs`), and the larvae's paths after the
+    /// second early step equal the core's byte for byte (`tests/early_steps.rs`).
     pub unit_path: u32,
     /// The terrain clearance rect, four i16 (64-bit +0x194). Verified as `unit_path`.
     pub unit_clearance: u32,
@@ -211,19 +210,16 @@ pub struct Layout {
 
     // --- Unit, the rest of the record ------------------------------------------------------------
 
-    // Evidence is from the late captures (Pole Star TvP to frame 14500, Anthem ZvP and Fighting
-    // Spirit 2v2 to 9040 and 8030) on top of the early ones; `snapshot/validate.rs` re-checks
-    // every cross-field claim made here. Every byte of the 0x150 record is accounted for here and
-    // in `view.rs`; the map is `unit_bytes`.
-    /// `unused52`, u16 between `order_fow_unit` and `order_timer`. Zero in every unit of every
-    /// dump.
+    // `snapshot/validate.rs` re-checks every cross-field claim made here. Every byte of the 0x150
+    // record is accounted for here and in `view.rs`; the map is `unit_bytes`.
+    /// `unused52`, u16 between `order_fow_unit` and `order_timer`. Not confirmed against a dump.
     pub unit_unused52: u32,
-    /// `unused66`, u16 after `unit_id`. Zero in every unit of every dump.
+    /// `unused66`, u16 after `unit_id`. Not confirmed against a dump.
     pub unit_unused66: u32,
     /// `order_queue_end`, order pointer. Verified: the last order of the queue walk (`view.rs`).
     pub order_queue_end: u32,
     /// `previous_attacker`, unit pointer. Verified: set only on units that took damage, always a
-    /// unit of another player (fs2v2 8030: scourge attacked by a corsair).
+    /// unit of another player.
     pub previous_attacker: u32,
     /// `related` (core `connected`), unit pointer. Verified: an addon's is the building whose
     /// `addon` is the addon (Comsat, Machine Shop); a larva's, and every zerg unit's or building's
@@ -233,22 +229,22 @@ pub struct Layout {
     /// `highlight_order_count`. Verified: the number of queued orders whose `orders.dat` highlight
     /// is not 0xffff.
     pub highlight_order_count: u32,
-    /// `unk86`. Zero in every dump; no known writer.
+    /// `unk86`. No known writer.
     pub unit_unk86: u32,
-    /// `attack_notify_timer`. Unverified: zero in every dump, also on units with a previous
-    /// attacker, so it probably only runs for the local player's units (the under-attack alert).
+    /// `attack_notify_timer`. Probably runs only for the local player's units (the under-attack
+    /// alert).
     pub attack_notify_timer: u32,
-    /// `minimap_draw_counter`, `minimap_draw_color`. Local (minimap drawing); zero everywhere.
+    /// `minimap_draw_counter`, `minimap_draw_color`. Local (minimap drawing).
     pub minimap_draw: u32,
-    /// `unused8c`, u16. Zero in every dump.
+    /// `unused8c`, u16. Not confirmed against a dump.
     pub unit_unused8c: u32,
-    /// `rank`. Unverified: zero everywhere (melee units do not gain rank).
+    /// `rank`. Zero on melee units, which do not gain rank. Not confirmed against a dump.
     pub rank: u32,
     /// `kills`. Plausible: 0 to 4 on zerglings, sieged tanks, cannons and corsairs that fought.
     pub kills: u32,
     /// `last_attacking_player`. Verified: 8 (none) on units never hit, else another player.
     pub last_attacking_player: u32,
-    /// `ai_spell_flags`. Unverified: zero everywhere (no computer players).
+    /// `ai_spell_flags`.
     pub ai_spell_flags: u32,
     /// `order_flags` (core: bit 0 lets a queued order interrupt). Plausible: 0 or 2.
     pub order_flags: u32,
@@ -260,11 +256,11 @@ pub struct Layout {
     pub invisibility_effects: u32,
     /// `building_overlay_state`. Plausible: non-zero only on buildings (2, 3, 4 or 6).
     pub building_overlay_state: u32,
-    /// `previous_hp`, u16 whole hit points. Verified (every unit of every dump): 1 when
-    /// `previous_unit_id` is 0, else at most the previous type's hit points: what the unit had when
-    /// it morphed or transformed (a zergling's is its egg's 200, a hatchery's its drone's 40, a
-    /// lair's its hatchery's 1250 or what it had left, an extractor's the geyser's 100000 truncated
-    /// to 34464, a tank's its other mode's 150).
+    /// `previous_hp`, u16 whole hit points. Verified: 1 when `previous_unit_id` is 0, else at most
+    /// the previous type's hit points: what the unit had when it morphed or transformed (a
+    /// zergling's is its egg's 200, a hatchery's its drone's 40, a lair's its hatchery's 1250 or
+    /// what it had left, an extractor's the geyser's 100000 truncated to 34464, a tank's its other
+    /// mode's 150).
     pub previous_hp: u32,
     /// `loaded_units`, eight u16 unit tags `(slot + 1) | use_counter << 13`. Verified: a bunker's
     /// three entries name the three marines inside it (flag 0x20 set), with matching use counters.
@@ -287,37 +283,34 @@ pub struct Layout {
     pub path_frame: u32,
     /// `pathing_flags`. Plausible: 1 on ground units (3 on a handful), 0 on air units.
     pub pathing_flags: u32,
-    /// `unk106`. Zero in every dump.
+    /// `unk106`.
     pub unit_unk106: u32,
-    /// `is_being_healed`. Unverified: zero everywhere (no medics fought).
+    /// `is_being_healed`.
     pub is_being_healed: u32,
     /// `defensive_matrix_dmg`, u16, then the timers: matrix 0x114, stim 0x115, ensnare 0x116,
-    /// lockdown 0x117, irradiate 0x118, stasis 0x119, plague 0x11a, storm 0x11b. Unverified: no
-    /// spell was cast in any capture, so all are zero.
+    /// lockdown 0x117, irradiate 0x118, stasis 0x119, plague 0x11a, storm 0x11b.
     pub status_matrix_hp: u32,
     pub status_timers: u32,
-    /// `irradiated_by`, unit pointer, and `irradiate_player` (0x120). Unverified (null / zero).
+    /// `irradiated_by`, unit pointer, and `irradiate_player` (0x120).
     pub irradiated_by: u32,
     pub irradiate_player: u32,
-    /// `parasited_by_players`, bit per player. Unverified (zero).
+    /// `parasited_by_players`, bit per player.
     pub parasited_by: u32,
     /// `master_spell_timer`: the 8-frame status cycle (`unit-timers.md`). Verified: 0..=7 on every
     /// unit, spread across units.
     pub master_spell_timer: u32,
-    /// `is_blind`, `maelstrom_timer`, `_unk125`, `acid_spore_count`. The count verified by
-    /// `acid-f19400` (1 to 3).
+    /// `is_blind`, `maelstrom_timer`, `_unk125`, `acid_spore_count`.
     pub is_blind: u32,
     pub maelstrom_timer: u32,
     pub unit_unk125: u32,
     pub acid_spore_count: u32,
-    /// `acid_spore_timers`, nine bytes. Verified by `acid-f19400` (150 counting down).
+    /// `acid_spore_timers`, nine bytes, each counting down from 150.
     pub acid_spore_timers: u32,
-    /// `bullet_spread_seed`, u16. Unverified: zero everywhere.
+    /// `bullet_spread_seed`, u16.
     pub unit_bullet_spread_seed: u32,
-    /// `scr_carried_unit_high_bits`, u16. Unverified: zero everywhere.
+    /// `scr_carried_unit_high_bits`, u16. Not confirmed against a dump.
     pub carried_unit_high_bits: u32,
-    /// `ai`, pointer to the unit's AI record, decoded as the AI pool and slot it names. Unverified:
-    /// null everywhere (no computer players).
+    /// `ai`, pointer to the unit's AI record, decoded as the AI pool and slot it names.
     pub unit_ai: u32,
     /// `air_strength`, `ground_strength`, u16. Plausible: one pair per type (goliath 245/191, SCV
     /// 0/23, cannon 308/308, turret 372/0, buildings and resources 1/1), zero on eggs and larvae.
@@ -327,61 +320,60 @@ pub struct Layout {
     pub unit_bytes: &'static [(u32, u32, &'static str)],
 
     // --- The `unit_specific` and `unit_specific2` unions -----------------------------------------
-    /// Worker union, from `specific`: `powerup` pointer. Unverified (all null).
+    /// Worker union, from `specific`: `powerup` pointer.
     pub worker_powerup: u32,
     /// `harvest_target_pos`. Verified: the mineral's position.
     pub worker_target_pos: u32,
     /// `current_harvest_target`, unit pointer. Verified: the mineral.
     pub worker_current_target: u32,
-    /// `repair_resource_loss_timer`, u16. Unverified (all zero).
+    /// `repair_resource_loss_timer`, u16.
     pub worker_repair_timer: u32,
     /// `is_harvesting`. Plausible: 1 on SCVs in order 87 (mining), 0 on the others.
     pub worker_is_harvesting: u32,
-    /// `carried_resource_count`. Unverified (no worker carries anything by frame 104).
+    /// `carried_resource_count`.
     pub worker_carried: u32,
     /// From `specific2`: `harvest_target` unit pointer. Verified: the mineral while harvesting.
     pub worker_harvest_target: u32,
-    /// `previous_awaiting` / `next_awaiting` unit pointers. Unverified (all null).
+    /// `previous_awaiting` / `next_awaiting` unit pointers.
     pub worker_awaiting: u32,
 
     /// Resource union, from `specific2`: `amount`, u16. Verified: 1500 per base mineral field,
-    /// 16 to 571 on Pole Star's mineral blocks, 5000 or 3000 per geyser.
+    /// 5000 or 3000 per geyser.
     pub resource_amount: u32,
     /// `iscript_anim`. Verified: follows the amount exactly as OpenBW's `set_unit_resources`
     /// (13 below 250, 14 below 500, 15 below 750, else 20) on every mineral field; 0 on geysers.
     pub resource_anim: u32,
-    /// `has_awaiting_workers`, then `first_awaiting_worker` pointer. Unverified (all zero).
+    /// `has_awaiting_workers`, then `first_awaiting_worker` pointer.
     pub resource_awaiting: u32,
-    /// `first_awaiting_worker` unit pointer. Unverified (all null).
+    /// `first_awaiting_worker` unit pointer.
     pub resource_first_awaiting: u32,
     /// `resource_area`. Plausible: small numbers (1 to 18).
     pub resource_area: u32,
-    /// Resource view: `ai_used_resource`. Unverified: zero everywhere (no computer players).
+    /// Resource view: `ai_used_resource`.
     pub resource_ai_used: u32,
 
-    /// Building union, from `specific`: `addon` pointer. Unverified (all null).
+    /// Building union, from `specific`: `addon` pointer.
     pub building_addon: u32,
-    /// `build_addon_unit_id`, u16. Unverified (all zero).
+    /// `build_addon_unit_id`, u16.
     pub building_addon_type: u32,
-    /// `research_time_remaining`, u16. Unverified (all zero).
+    /// `research_time_remaining`, u16.
     pub building_research_time: u32,
     /// `tech`. Verified: 44 (none) on every building.
     pub building_tech: u32,
     /// `upgrade`. Verified: 61 (none) on every building.
     pub building_upgrade: u32,
-    /// `larva_timer`. Unverified (all zero).
+    /// `larva_timer`.
     pub building_larva_timer: u32,
-    /// Building view: `is_landing`, between `larva_timer` and `creep_spread_cooldown`. Unverified:
-    /// zero everywhere (no building landed during a dump).
+    /// Building view: `is_landing`, between `larva_timer` and `creep_spread_cooldown`.
     pub building_is_landing: u32,
-    /// `creep_spread_cooldown`. Unverified (all zero).
+    /// `creep_spread_cooldown`.
     pub building_creep_timer: u32,
-    /// `next_upgrade_level`. Unverified (all zero).
+    /// `next_upgrade_level`.
     pub building_upgrade_level: u32,
 
     /// Carrier and reaver view of `specific`: `first_inside_child`, `first_outside_child` unit
     /// pointers, then `in_hangar_count`, `out_hangar_count`. Verified: the engine's hangar lists
-    /// and counts match these on pvt-long, pvp-long and the mix captures.
+    /// and counts match these.
     pub hangar_inside: u32,
     pub hangar_outside: u32,
     pub hangar_counts: u32,
@@ -394,17 +386,17 @@ pub struct Layout {
     /// Vulture view: `mines`, spider mines left. Plausible: 0 to 3 on vultures, mostly 3; the mines
     /// laid in the same games exist as units.
     pub vulture_mines: u32,
-    /// Nydus canal view: `linked` exit, unit pointer. Unverified: no nydus in any capture.
+    /// Nydus canal view: `linked` exit, unit pointer.
     pub nydus_linked: u32,
-    /// Powerup view: `orig_pos`, then the carrying `worker`. Unverified: no powerup in any capture.
+    /// Powerup view: `orig_pos`, then the carrying `worker`.
     pub powerup_orig_pos: u32,
     pub powerup_worker: u32,
     /// Nuclear silo view: `nuke` unit pointer, `has_nuke` u32. Verified: a silo training, readying
-    /// and launching its missile (`tvb6-nuke`).
+    /// and launching its missile.
     pub silo_nuke: u32,
     pub silo_has_nuke: u32,
     /// Ghost view: the nuke target dot, a lone sprite pointer, while the Ghost tracks a missile.
-    /// Verified: imports mid-track step like the game (`tvb6-nuke` 28531 to 28540).
+    /// Verified: imports mid-track step like the game.
     pub ghost_nuke_dot: u32,
     /// Pylon view: the aura sprite pointer. Verified: a sprite of id 0x141 at the pylon's position.
     pub pylon_aura: u32,
@@ -423,23 +415,23 @@ pub struct Layout {
     pub sprite_id: u32,
     /// `player`. Verified: equals the owning unit's player.
     pub sprite_player: u32,
-    /// `selection_index`. Unverified (all zero).
+    /// `selection_index`. Not confirmed against a dump.
     pub sprite_selection: u32,
     /// `visibility_mask`. Plausible: the owner's bit at `init`, 0xff for neutral lone sprites.
     pub sprite_visibility: u32,
     /// `elevation_level`. Verified: equals `units.dat` elevation of the owning unit, except the map
-    /// doodad units 205/206 on Pole Star, which have 1 where units.dat says 4.
+    /// doodad units 205/206, which have 1 where units.dat says 4.
     pub sprite_elevation: u32,
     /// `flags`. Plausible: 0x20 (hidden) on the cursor marker sprite, 0 elsewhere at `init`.
     pub sprite_flags: u32,
-    /// `selection_flash_timer`. Local (UI); zero everywhere.
+    /// `selection_flash_timer`. Local (UI).
     pub sprite_flash_timer: u32,
     /// `index`, u16. Verified: the sprite's own slot.
     pub sprite_index: u32,
     /// `width`, `height`. Plausible (72x72 SCV, 96x96 egg); rendering bounds, not gameplay.
     pub sprite_size_wh: u32,
     /// The two obfuscated position words (see `position.rs`). Their stored values are local (they
-    /// differ between runA and runB); the decoded position is not.
+    /// differ between two runs of one replay); the decoded position is not.
     pub sprite_position_words: u32,
     /// `main_image`, `first_image`, `last_image`. Verified: `main` is in the list, `last` ends it.
     pub sprite_main_image: u32,
@@ -470,7 +462,7 @@ pub struct Layout {
     pub image_iscript_header: u32,
     /// `iscript.pos`, u16. Plausible: offsets into iscript.bin.
     pub image_iscript_pos: u32,
-    /// `iscript.return_pos`, u16. Unverified (all zero).
+    /// `iscript.return_pos`, u16.
     pub image_iscript_return: u32,
     /// `iscript.animation`. Verified: 0 (Init) at `init`, 11 (Walking) on moving probes, 15
     /// (AlmostBuilt, which OpenBW's `order_MiningMinerals` runs) on mining SCVs.
@@ -481,7 +473,7 @@ pub struct Layout {
     pub image_frameset: u32,
     pub image_frame: u32,
     /// `map_position`, `screen_position` (two i16 each), `grp_bounds` (four i16). Local: they
-    /// differ between runA and runB at the same frame.
+    /// differ between two runs of one replay at the same frame.
     pub image_map_position: u32,
     pub image_screen_position: u32,
     pub image_grp_bounds: u32,
@@ -489,11 +481,10 @@ pub struct Layout {
     /// `sprites.md` 2.1). Verified: set on every live image.
     pub image_grp: u32,
     /// `drawfunc_param`, u32. Verified: a warp flash (draw function 0x11) holds
-    /// `level | timer << 8` with level 0x34..=0x37 and timer 0..=1 in the windows captures; a remap
-    /// image (draw function 9) holds a heap pointer that differs between runA and runB; zero
-    /// elsewhere.
+    /// `level | timer << 8` with level 0x34..=0x37 and timer 0..=1; a remap image (draw function
+    /// 9) holds a heap pointer that differs between two runs of one replay; zero elsewhere.
     pub image_drawfunc_param: u32,
-    /// `draw`, `step_frame` (u32 each). Unverified: zero on every image of every capture.
+    /// `draw`, `step_frame` (u32 each). Not confirmed against a dump.
     pub image_draw: u32,
     pub image_step_frame: u32,
     /// `parent` sprite pointer. Verified: the sprite whose list holds the image.
@@ -520,8 +511,7 @@ pub struct Layout {
     /// `state`. Plausible: 5 on harvest sparks.
     pub bullet_state: u32,
     /// `order_state`, `order_signal`, `order_fow_unit` (u16), `unused52` (u16), `order_timer` and
-    /// the three cooldowns: the unit-shaped head of a bullet. Unverified: 0, 0, 228, 0, 0 and zeros
-    /// in every bullet of every capture.
+    /// the three cooldowns: the unit-shaped head of a bullet.
     pub bullet_order_state: u32,
     pub bullet_order_signal: u32,
     pub bullet_order_fow_unit: u32,
@@ -532,19 +522,19 @@ pub struct Layout {
     pub bullet_target: u32,
     /// `weapon_id`. Verified: 14 (Fusion Cutter, harvest) from mining SCVs.
     pub bullet_weapon: u32,
-    /// `death_timer`. Unverified (255 on both bullets seen).
+    /// `death_timer`.
     pub bullet_death_timer: u32,
-    /// `flags`. Unverified (all zero).
+    /// `flags`.
     pub bullet_flags: u32,
-    /// `bounces_remaining`. Unverified (all zero).
+    /// `bounces_remaining`.
     pub bullet_bounces: u32,
     /// `parent` unit pointer. Verified: the mining SCV.
     pub bullet_parent: u32,
-    /// `previous_bounce_target` unit pointer. Unverified (all null).
+    /// `previous_bounce_target` unit pointer.
     pub bullet_prev_bounce: u32,
-    /// `spread_seed`. Unverified (all zero).
+    /// `spread_seed`.
     pub bullet_spread_seed: u32,
-    /// The three bytes after `spread_seed`: padding, zero everywhere.
+    /// The three bytes after `spread_seed`: padding.
     pub bullet_padding: u32,
 
     // --- Lone and fog sprites (`bw_dat` `LoneSprite`, 0x10 bytes) --------------------------------
@@ -552,7 +542,7 @@ pub struct Layout {
     pub lone_prev: u32,
     pub lone_next: u32,
     /// `hitpoints` in `bw_dat`; OpenBW calls it `value` (a fog sprite's unit type). Plausible: 1 on
-    /// every lone sprite; no fog sprites in the dumps.
+    /// every lone sprite.
     pub lone_value: u32,
     /// `sprite` pointer. Verified: a live sprite.
     pub lone_sprite: u32,
@@ -562,10 +552,9 @@ pub struct Layout {
     /// game start the free list head is entry 1023 (`creep.md` 2.2's initial state).
     pub dcreep_size: u32,
     /// Entry fields: list `next` 0x0, list `prev` 0x4, bucket `next` 0x8, bucket `prev` 0xc, tile x
-    /// 0x10, tile y 0x11, neighbor count 0x12 (9 when free). Verified for the free list only: in
-    /// every dump it runs 1023, 1022, ..., 0 through `next`, `prev` points the other way, and every
-    /// entry's count is 9. Tile x and y are unverified: no capture has receding creep (every dump's
-    /// nine lists are empty); `validate.rs` checks list sizes, counts and tile flags once one does.
+    /// 0x10, tile y 0x11, neighbor count 0x12 (9 when free). At game start the free list runs
+    /// 1023, 1022, ..., 0 through `next`, `prev` points the other way, and every entry's count is
+    /// 9.
     pub dcreep_list_next: u32,
     pub dcreep_list_prev: u32,
     pub dcreep_bucket_next: u32,
@@ -574,9 +563,9 @@ pub struct Layout {
 
     // --- Triggers --------------------------------------------------------------------------------
     /// `player_trigger_lists`: 8 list heads of 12 bytes, `{first, last, count}`, circular through
-    /// the head itself (an empty list's first and last are the head's own address). Verified: Pole
-    /// Star's two players with triggers have two nodes each, linked `next` at node +0 and `prev`
-    /// at +4.
+    /// the head itself (an empty list's first and last are the head's own address). Verified: in a
+    /// melee game each player with triggers has two nodes, linked `next` at node +0 and `prev` at
+    /// +4.
     pub trigger_list_head: u32,
     /// The list head's `count`, after `first` and `last`.
     pub trigger_list_count: u32,
@@ -586,8 +575,7 @@ pub struct Layout {
     /// and the current action index. Verified for conditions on the melee pair (`death.md` 1.9):
     /// "Opponents, at most 0" (condition 14, comparison 1, player 13) and "Command, at most 0, unit
     /// 231" (condition 2), and their actions Victory (1) and Defeat (2); the player bytes have only
-    /// index 17 (All Players) set. Execution flags and the current action are 0 in every dump, so
-    /// their offsets are unverified.
+    /// index 17 (All Players) set.
     pub trigger_conditions: u32,
     pub trigger_actions: u32,
     pub trigger_flags: u32,

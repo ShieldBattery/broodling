@@ -3,8 +3,8 @@
 //!
 //! The free list is the game's: a bullet slot keeps its previous occupant's move target, which
 //! decides flingy flag 0x1 at creation (`initialize_flingy`), so slot choice leaks into state.
-//! Freed slots go to the second position of the free list, which starts `0, N-1, ..., 1`
-//! (witnessed in the Pole Star captures). The active list's order is the step order.
+//! Freed slots go to the second position of the free list, which starts `0, N-1, ..., 1`. The
+//! active list's order is the step order.
 //!
 //! A bullet state outside the seven of `state` marks the run inexact.
 
@@ -208,8 +208,8 @@ impl Game {
         b.death_timer = weapons::REMOVE_AFTER[w.index()];
         b.flags = 0;
         b.bounces_remaining = 0;
-        // The unit-shaped fields read (0, 0, 0xE4, 0, cooldowns 0) on every live bullet of every
-        // capture, whatever the slot held before, so creation writes them.
+        // Creation writes the unit-shaped fields (0, 0, 0xE4, 0, cooldowns 0), whatever the slot
+        // held before.
         b.held = crate::held::BulletHeld::default();
         b.state = state::INIT;
         b.target = Target::default();
@@ -328,7 +328,7 @@ impl Game {
         }
         // Both cleared after the walk. Left stale, the last bullet of
         // the frame would swap the next frame's unit `SpriteOverlay` to the halo trail when a
-        // Goliath fired it (witnessed: `cv-f27400` 27447).
+        // Goliath fired it.
         self.context.flingy = FlingyRef::None;
         self.context.bullet = Slot::NONE;
     }
@@ -422,8 +422,7 @@ mod tests {
     use crate::game::FlingyRef;
     use crate::list::Slot;
 
-    /// Witnessed on `cv-f27400` 27447: a stale Goliath missile would swap the next frame's
-    /// `SpriteOverlay`.
+    /// A stale Goliath missile would swap the next frame's `SpriteOverlay`.
     #[test]
     fn the_bullet_walk_leaves_no_context_bullet() {
         let mut g = crate::testkit::game();

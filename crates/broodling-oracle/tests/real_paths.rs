@@ -27,8 +27,8 @@ use units::{DumpUnits, extents_of};
 // The unit offsets below are the 32-bit client's, found independently of the oracle's layout, so
 // runA and runB (32-bit captures) are all this test reads.
 
-/// Unit +0x100 (32-bit): the path pointer. Found by scanning every unit record for pointers into
-/// `path_array`; only this offset ever holds one (64-bit +0x188).
+/// Unit +0x100 (32-bit): the path pointer, the only unit offset that holds a pointer into
+/// `path_array` (64-bit +0x188).
 const UNIT_PATH: u32 = 0x100;
 /// Unit +0x108: the clearance rect, four i16 (64-bit +0x194).
 const UNIT_CLEARANCE: u32 = 0x108;

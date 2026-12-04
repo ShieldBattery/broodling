@@ -2,23 +2,22 @@
 //! which asserts the sizes at both widths), and the dcreep and trigger records by the same
 //! alignment rules: a word per pointer, aligned to a word.
 //!
-//! Graded against the real 64-bit captures in `assets/oracle/x64` (`aud-22-f18440` and the
-//! enrolled scenarios, each the same replay and frames as its 32-bit capture). `tests/x64_dumps.rs`
-//! decodes every 64-bit state dump and compares the snapshot with the 32-bit dump of the same
-//! frame, directly and through the engine, and the region graph of each static dump pair: all
-//! equal but one real difference between the builds (a computer's available gas, see the test).
-//! `tests/layout_grades.rs` (`LAYOUT_GRADES=1`, here with `LAYOUT_GRADES_PER_CAPTURE=8`) then
-//! moves each offset by a byte either way; one whose move changes a decoded snapshot is
-//! **verified**. That holds for 256 of the 295 offsets and sizes, and for the 11 `pathing`
-//! offsets through the region graph comparison (the snapshot decode does not read them). The
-//! other 28 are **unverified**:
+//! Graded against the real 64-bit captures in `assets/oracle/x64` (each the same replay and
+//! frames as its 32-bit capture). `tests/x64_dumps.rs` decodes every 64-bit state dump and
+//! compares the snapshot with the 32-bit dump of the same frame, directly and through the engine,
+//! and the region graph of each static dump pair: all equal but one real difference between the
+//! builds (a computer's available gas, see the test). `tests/layout_grades.rs`
+//! (`LAYOUT_GRADES=1`, here with `LAYOUT_GRADES_PER_CAPTURE=8`) then moves each offset by a byte
+//! either way; one whose move changes a decoded snapshot is **verified**, and the 11 `pathing`
+//! offsets are verified through the region graph comparison (the snapshot decode does not read
+//! them). These are not confirmed against a dump:
 //! - not read by the snapshot decode, so no dump pins them: `flingy_prev`, `unit_prev_player`,
 //!   `sprite_prev`, `order_prev`, `lone_prev`, `dcreep_list_prev`, `dcreep_bucket_next`,
 //!   `move_target_unit` (the decode reads `move_target` and `target_unit`), `specific` and
 //!   `specific2` (the views carry their own offsets), and `image_grp` (read as present or null);
 //! - local, so equal by design: `minimap_draw`, `sprite_flash_timer`, `sprite_position_words`,
 //!   `image_map_position`, `image_screen_position`, `image_grp_bounds`;
-//! - zero or constant in every capture: `unit_unused8c`, `unit_bullet_spread_seed`,
+//! - no one-byte move changes a decoded snapshot: `unit_unused8c`, `unit_bullet_spread_seed`,
 //!   `carried_unit_high_bits`, `larva_weights`, `image_draw`, `bullet_unused52`,
 //!   `bullet_order_timer`, `bullet_cooldowns`, `bullet_spread_seed`, `bullet_padding`,
 //!   `ai.military_unka`.

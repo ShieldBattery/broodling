@@ -1,7 +1,7 @@
 //! The terrain contours: every boundary between walkable and unwalkable minitiles as axis-aligned
 //! edges, in four arrays by the side of the walkable area they bound, each sorted for binary
 //! search. Collision against terrain is tested against these. Port of OpenBW's
-//! `create_contours`, checked against the game's dumps.
+//! `create_contours`.
 
 use super::walk::WalkGrid;
 
@@ -146,7 +146,8 @@ impl Contours {
     /// Read against the game's `dynamic_pathing_position_is_clear`: per side a
     /// binary search for the first edge at or past the point, then a walk away from it that stops
     /// once an edge is out of the box's reach. The game offsets each edge by the bound of the
-    /// edge's own side byte; for terrain edges that is the array's side. Not yet witnessed.
+    /// edge's own side byte; for terrain edges that is the array's side. Not confirmed against a
+    /// dump.
     pub fn box_is_clear(&self, x: i16, y: i16, extents: [i16; 4]) -> bool {
         let (x, y) = (i32::from(x), i32::from(y));
         let [left, top, right, bottom] = extents.map(i32::from);

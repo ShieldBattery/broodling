@@ -88,8 +88,8 @@ mod tests {
     use super::*;
     use crate::scenario::{Command, Scenario};
 
-    /// Seeds 1401 to 2040, triggers and the game types, are recorded: FNV-1a over every one,
-    /// taken before the shared control seeds moved to ShieldBattery playback.
+    /// Seeds 1401 to 2040, triggers and the game types, are recorded: FNV-1a over every one.
+    /// The shared control seeds are not.
     #[test]
     fn round_4_recorded_seeds_keep_their_text() {
         let mut h = 0xcbf2_9ce4_8422_2325u64;

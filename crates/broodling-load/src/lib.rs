@@ -280,7 +280,7 @@ pub fn game_setup_from_replay_with(
         let parsed = broodmap::Chk::from_bytes(chk.to_vec(), None)?;
         let (mut ums, overrides) = ums::read_ums(&parsed, &chk)?;
         // A replay's user-select slots are the ones its lobby recorded, not the map's `SIDE`:
-        // a replay whose header has none creates no starting units (`notemplate-sb-zero`).
+        // a replay whose header has none creates no starting units.
         let slots = header
             .get(HEADER_USER_SELECT..HEADER_USER_SELECT + 8)
             .ok_or(LoadError::BadReplaySection("header"))?;

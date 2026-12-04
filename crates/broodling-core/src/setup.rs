@@ -441,7 +441,7 @@ mod tests {
 
     #[test]
     fn a_one_on_one_template_decodes() {
-        // Pole Star's header from 0x81.
+        // A one-on-one replay's header from 0x81.
         let mut b = [0u8; GameTemplate::SIZE];
         b[..0x18].copy_from_slice(&[
             4, 0, 1, 0, 0, 0, 0, 0, 7, 1, 1, 2, 2, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0x32,

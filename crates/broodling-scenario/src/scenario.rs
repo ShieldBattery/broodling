@@ -38,8 +38,8 @@
 use crate::chk::{TECHS, UNIT_TYPES, UPGRADES};
 use crate::triggers::{LocationSpec, TriggerSpec, fields};
 
-/// An id the tables have a row for (found by the `scenario_text` fuzz target: a `settings`
-/// unit past the table indexed past `units.dat`).
+/// An id the tables have a row for: a `settings` unit past the table would index past
+/// `units.dat`.
 fn below<T: Into<usize> + Copy>(v: T, n: usize, what: &str) -> Result<(), String> {
     if v.into() < n {
         Ok(())

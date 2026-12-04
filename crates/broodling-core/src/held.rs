@@ -27,7 +27,7 @@ pub struct BulletHeld {
 }
 
 impl Default for BulletHeld {
-    /// A new bullet's: the fog unit type reads 228 (none) in every capture.
+    /// A new bullet's: the fog unit type is 228 (none).
     fn default() -> Self {
         Self {
             order_state: 0,

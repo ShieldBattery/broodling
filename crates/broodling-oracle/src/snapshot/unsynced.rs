@@ -3,8 +3,8 @@
 //! Three mechanisms, one per shape of unsynced state:
 //! - **[`Local`]** wraps every whole field that is viewer-local or rendering state. It is decoded
 //!   and printed, but `==` and `Hash` ignore it, so two snapshots of the same game state compare
-//!   equal whatever the viewer did (the runA/runB test checks exactly that), and a comparison
-//!   that walks the synced fields never sees it.
+//!   equal whatever the viewer did (a test over two runs of one replay checks exactly that), and
+//!   a comparison that walks the synced fields never sees it.
 //! - **Predicates** for values that sit inside synced fields: [`is_local_image`],
 //!   [`synced_tile_flags`], [`synced_tile_id`], [`SPRITE_FLAGS_LOCAL`].
 //! - **Tags** on records that are synced in shape but owned by local vision: `fog` on
@@ -54,8 +54,8 @@ pub const fn is_local_image(image_id: u16) -> bool {
 /// the capturing viewer selects nothing.
 pub const SPRITE_FLAGS_LOCAL: u8 = 0x0f;
 
-/// Image flag bit owned by rendering: 0x1, redraw (`sprites.md` 2.1). It differs between runA
-/// and runB at the same frame.
+/// Image flag bit owned by rendering: 0x1, redraw (`sprites.md` 2.1). It differs between two runs
+/// of one replay at the same frame.
 pub const IMAGE_FLAGS_LOCAL: u16 = 0x1;
 
 /// Tile flag bit owned by local vision: 0x4000_0000, creep as this client draws it (`creep.md`

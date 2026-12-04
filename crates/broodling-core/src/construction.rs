@@ -508,8 +508,8 @@ impl Game {
             return;
         }
         self.issue_immediate_order(unit, order, target, NO_FOW);
-        // `clear_build_queue` also returns the current slot to 0 (witnessed: a Command
-        // Center's Comsat Station, Pole Star frame 9981).
+        // `clear_build_queue` also returns the current slot to 0 (as for a Command Center's
+        // Comsat Station).
         self.clear_build_queue(unit);
         let builder = rules_flags(self.units[unit].unit_id);
         if builder & special_ability::BUILDING == 0

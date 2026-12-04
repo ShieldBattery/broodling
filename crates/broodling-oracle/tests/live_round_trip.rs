@@ -31,7 +31,7 @@ use std::path::PathBuf;
 /// `(capture, frame, class, why)`: from dumps after `frame`, `class` (every class for `*`) of a
 /// ShieldBattery playback is not what the live game reached. Each is a departure the replay
 /// side of `handle_game_player_departure` resolves one way and its live side another
-/// (`live-play.md` 4): what the live game did there is read from the binary, not witnessed.
+/// (`live-play.md` 4): what the live game does there is read from the binary.
 const LIVE_DIFFERS: &[(&str, u32, &str, &str)] = &[
     (
         "ffa7-sb-end",

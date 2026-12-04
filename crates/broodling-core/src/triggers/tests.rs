@@ -52,12 +52,12 @@ fn the_timers_follow_the_captured_cycle() {
         }
     }
     assert_eq!(runs, vec![2, 33, 64, 95]);
-    // Frame 96's end in the capture: execution 29, tick 15, six seconds.
+    // Frame 96's end: execution 29, tick 15, six seconds.
     assert_eq!(g.triggers.execution_timer, 29);
     assert_eq!(g.triggers.tick_timer, 15);
     assert_eq!(g.triggers.leaderboard_timer, 15);
     assert_eq!(g.triggers.elapsed_seconds, 6);
-    // polestar-long: 0 at init, 8 after the first run; nothing else written.
+    // 0 at init, 8 after the first run; nothing else written.
     assert_eq!(g.triggers.current_player, 8);
     assert_eq!(run_states(&g, 0), [FRESH, FRESH]);
     assert_eq!(g.triggers.result_check_timer, 0);
@@ -85,9 +85,9 @@ fn opponents_and_defeat() {
     assert_eq!(run_states(&g, 3), [FIRED, FRESH]);
 }
 
-/// anthem-f14195: player 1 leaves at frame 14226 (its list freed), and at the run of frame
-/// 14231 player 0's Victory fires: flags 9, action 64, states [3, 0, ..], timer 45, and
-/// player 0 keeps its list. The next run (14262) clears the states and writes nothing else.
+/// A player leaves (its list freed), and at the next run player 0's Victory fires: flags 9,
+/// action 64, states [3, 0, ..], timer 45, and player 0 keeps its list. The run after clears
+/// the states and writes nothing else.
 #[test]
 fn a_leave_then_the_victory() {
     let mut g = melee();
@@ -363,8 +363,8 @@ fn center_view_waits_for_good_outside_multiplayer() {
     assert_eq!(g.triggers.lists[1][0].current_action, 0);
 }
 
-/// Unit 228 (None): the values the engine gives (scn-trig-none): kills are the player's Marine
-/// deaths, deaths 0x01010101 with every tech available, the completed count every Marine.
+/// Unit 228 (None): the values the engine gives (scenario `trig-none`): kills are the player's
+/// Marine deaths, deaths 0x01010101 with every tech available, the completed count every Marine.
 #[test]
 fn none_counts() {
     let mut g = map_game(&[]);

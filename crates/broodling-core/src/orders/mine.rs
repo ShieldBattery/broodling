@@ -312,8 +312,8 @@ mod tests {
         assert_eq!(intercept_distance(-60, 100), 124);
     }
 
-    /// Witnessed on `mix-f9495`: a Scarab at (262, 580) intercepting an SCV moving right at
-    /// (171, 338) and then (175, 338), giving times 280 / 32 = 8 and 278 / 16 = 17.
+    /// A Scarab at (262, 580) intercepting an SCV moving right at (171, 338) and then
+    /// (175, 338), giving times 280 / 32 = 8 and 278 / 16 = 17.
     #[test]
     fn a_scarab_intercepts_with_the_same_estimate() {
         assert_eq!(intercept_distance(171 - 262, 338 - 580), 280);

@@ -181,8 +181,8 @@ fn perimeter_search(
 
 /// A jump past a blocker (1.6 step 2): the clearing step s, plus 8 - (landing & 7) when the
 /// landing coordinate is not a multiple of 8. The same correction is applied on every side, so
-/// a jump in the negative direction does not land on a multiple of 8: an Anthem drone at
-/// (3872, 3842) shows it (the right side's step from y 3872 is 23 + 7).
+/// a jump in the negative direction does not land on a multiple of 8: a drone at (3872, 3842)
+/// shows it (the right side's step from y 3872 is 23 + 7).
 fn jump(s: i32, landing: i16) -> i16 {
     let m = landing & 7;
     let s = s as i16;

@@ -101,7 +101,7 @@ impl Game {
     /// The same check for the None unit id (nothing queued): the gas it costs when it passes.
     /// The 64-bit client, and ShieldBattery's `NoneUnitCostMatches64Bit` on either client,
     /// answer free, needing no supply. The 32-bit client answers 360 gas, passing once the
-    /// player holds that much (`aud-22-f18440`); its supply half is assumed to pass.
+    /// player holds that much; its supply half is assumed to pass.
     pub(crate) fn none_unit_cost(&self, player: u8) -> Option<u32> {
         const GAS_32_BIT: u32 = 360;
         if self.ruleset.client == ClientBuild::Bits64
@@ -199,7 +199,7 @@ impl Game {
     /// `production.md` 1.6).
     pub(crate) fn cancel_unit(&mut self, unit: Slot) -> bool {
         // `unit_is_removed_or_dying`: no sprite, or order Die in any state, so a
-        // unit killed earlier in the frame is not refunded (`audit6-f11630` 11640).
+        // unit killed earlier in the frame is not refunded.
         if self.removed_or_dying(unit) {
             return false;
         }
@@ -499,8 +499,8 @@ mod tests {
         assert!(supply_allows(UnitId(0x6a), 30, 0, 400), "no supply cost");
     }
 
-    /// Pole Star f9981 -> f9982: Command Center 3145, its queue empty at current slot 4 after
-    /// trained SCVs, takes the Comsat Build command and is at slot 0 the next frame.
+    /// A Command Center, its queue empty at current slot 4 after trained SCVs, takes the Comsat
+    /// Build command and is at slot 0 the next frame.
     #[test]
     fn clearing_the_queue_refunds_units_and_restarts_at_slot_0() {
         let mut g = crate::testkit::game();

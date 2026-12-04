@@ -141,7 +141,7 @@ mod tests {
 
     #[test]
     fn supply_goes_to_main_players_by_their_team_races() {
-        // sbteam-zero's init: lobby races T P P T | Z T P Z, main players 0 and 3.
+        // Lobby races T P P T | Z T P Z, main players 0 and 3.
         let races = [T, P, P, T, Z, T, P, Z, 0, 0, 0, 0];
         let max = supply_max(2, [0, 3, 0xff, 0xff], races);
         assert_eq!(max[0][..4], [400, 0, 0, 800]);

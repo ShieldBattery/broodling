@@ -178,8 +178,8 @@ fn search_scratch_is_reusable() {
 #[test]
 fn unit_edges_on_one_line_merge_whatever_the_finder_order() {
     // Three boxes with the same right edge, in an order where a per-side cursor would leave the
-    // first two unmerged: the game scans every unit edge from the buffer start (a capture of
-    // three mineral fields, reproduced by `real_paths`).
+    // first two unmerged: the game scans every unit edge from the buffer start (three mineral
+    // fields in a row; oracle test `real_paths`).
     let t = testmap::open(16, 12);
     let e = Extents::new(32, 16, 31, 15);
     let u = TestUnits::at(&[

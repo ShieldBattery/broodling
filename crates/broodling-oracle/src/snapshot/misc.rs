@@ -25,7 +25,7 @@ pub struct ResourceArea {
     pub flags: u8,
     pub total_minerals: u32,
     pub total_gas: u32,
-    /// The remaining 32 bytes, zero in every capture.
+    /// The remaining 32 bytes.
     pub rest: [u8; 32],
 }
 

@@ -194,7 +194,7 @@ pub enum LobbyError {
     /// A shared control game (Team Melee, Team Free For All, Team Capture The Flag) places
     /// teams differently (`lobby.md` 4.4) and is not resolved here.
     SharedControl(u16),
-    /// A game type whose start position setting no capture has shown.
+    /// A game type whose start position setting is not known.
     UnknownGameType(u16),
     /// More players than slots the map lets players start in: the game would overwrite slot 0.
     TooManyPlayers { players: u8, slots: u8 },

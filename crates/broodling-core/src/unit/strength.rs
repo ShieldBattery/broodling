@@ -190,7 +190,7 @@ mod tests {
 
     #[test]
     fn type_table_follows_the_witnesses() {
-        // Pole Star frame 2206: a completed SCV reads air 0, ground 23.
+        // A completed SCV reads air 0, ground 23.
         assert_eq!((type_strength(7, 0), type_strength(7, 1)), (0, 23));
         // No weapon on either side: 1 and 1.
         assert_eq!((type_strength(0xb0, 0), type_strength(0xb0, 1)), (1, 1));

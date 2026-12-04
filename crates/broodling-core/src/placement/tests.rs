@@ -96,14 +96,14 @@ fn jumps_clear_the_blocker_and_correct_by_8_minus_the_remainder() {
     assert_eq!(v, vec![(96, 112), (112, 112)]);
     assert_eq!(p, Some(Point::new(112, 112)));
     // Moving up from y = 3872, the step 23 lands on 3849 (& 7 = 1): the game adds 7, so the
-    // unit lands on 3842, as an Anthem drone does.
+    // unit lands on 3842.
     assert_eq!(3872 - jump(23, 3872 - 23), 3842);
     assert_eq!(jump(16, 32), 16, "an aligned landing is not corrected");
 }
 
 #[test]
 fn start_footprints_snap_to_the_tile_grid() {
-    // Command Center at Pole Star's (3808, 272); Hatchery at Anthem's (3808, 3824).
+    // Command Center at (3808, 272); Hatchery at (3808, 3824).
     let (rect, pos) = start_footprint(128, 96, 3808, 272);
     assert_eq!(pos, Point::new(3808, 272));
     assert_eq!(rect, Rect::new(3744, 224, 3871, 319));

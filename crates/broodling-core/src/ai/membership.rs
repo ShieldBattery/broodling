@@ -149,7 +149,7 @@ impl Game {
     /// `reassign_transformed_building_ai(unit)`, for a canceled Zerg building
     /// turned back into its Drone: a computer's unit gives its building record back to its town
     /// and joins the same town anew. The town keeps the unit as main building or repair SCV
-    /// and is never merged or recycled here (`c4342`, by f58040).
+    /// and is never merged or recycled here.
     pub(crate) fn reassign_transformed_building_ai(&mut self, u: Slot) {
         let p = usize::from(self.units[u].player);
         if self.ai.is_none() || self.players.kinds[p] != player_kind::COMPUTER {
@@ -287,9 +287,8 @@ impl Game {
     /// `ai_remove_unit_town(unit, 0)`: the towns forget the unit as a resource,
     /// then its building or worker record leaves its town. It goes by the unit's type, not its
     /// record's kind: a unit that cannot hold building AI and is no worker leaves its record in
-    /// the town's list (a Hydralisk hatched with its egg's building AI, `c4692` f24189). A
-    /// worker moved between towns comes through here alone, so the regions keep its strength
-    /// (`c4342` f51059).
+    /// the town's list (a Hydralisk hatched with its egg's building AI). A worker moved between
+    /// towns comes through here alone, so the regions keep its strength.
     pub(super) fn ai_remove_unit_town(&mut self, u: Slot) {
         self.clear_ai_town_resource_references(u);
         let ai = self.unit_ai(u);

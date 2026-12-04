@@ -217,7 +217,7 @@ impl Game {
         let loaded = self.units[u].status_flags & status::LOADED != 0;
         if self.units[u].player == NEUTRAL {
             // A passenger waiting in Pick Up keeps it when its transport is given to player
-            // 11 (a loaded unit takes no idle order): `scn-ai-neutral-pickup`.
+            // 11 (a loaded unit takes no idle order) (scenario `ai-neutral-pickup`).
             let idle = if loaded {
                 NOTHING
             } else {
@@ -398,7 +398,7 @@ impl Game {
     /// transport with AI that is not a landed building: of its region's ground neighbors, the
     /// last in AI state 4, 5, 8 or 9, else the last in state 0, else the last of any other,
     /// else its own region; an unwalkable one sends it to the nearest town region instead,
-    /// any other to its center by Move Unload (`c4342` f58969).
+    /// any other to its center by Move Unload.
     pub(crate) fn redirect_ai_transport_after_failed_unload(&mut self, t: Slot) {
         let p = self.units[t].player;
         let own = self.unit_region(t);

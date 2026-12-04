@@ -155,7 +155,7 @@ impl Game {
         g.players = Players::from_setup(&setup.players, template.starting_minerals());
         // `reset_trigger_alliance_matrix`: when alliances are allowed, every
         // computer is allied for victory with every other, whatever their forces, in melee and
-        // Use Map Settings alike; with allies off they stay enemies (`aiaudit-192`).
+        // Use Map Settings alike; with allies off they stay enemies.
         if g.alliances_allowed {
             g.players.ally_computers();
         }

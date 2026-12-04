@@ -113,8 +113,7 @@ impl Game {
             if !self.set_unit_move_target_position(b, target.pos) {
                 return;
             }
-            // State 1 follows in the same call (witnessed: the add-on appears the frame after
-            // the command).
+            // State 1 follows in the same call: the add-on appears the frame after the command.
             self.units[b].order_state = 1;
         }
         if self.units[b].order_state != 1 || !self.at_move_target(b) {

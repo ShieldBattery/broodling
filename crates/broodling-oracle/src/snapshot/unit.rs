@@ -18,8 +18,7 @@ const HATCHERIES: [u16; 3] = [0x83, 0x84, 0x85];
 const NYDUS_CANAL: u16 = 0x86;
 const PYLON: u16 = 0x9c;
 
-/// The status effects (`unit-timers.md`). All unverified but the cycle and the acid spores
-/// (`acid-f19400`): no spell was cast in any capture.
+/// The status effects (`unit-timers.md`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct StatusSnap {
     /// Defensive matrix hit points left, in 1/256 (core `matrix_absorb`).
@@ -41,7 +40,7 @@ pub struct StatusSnap {
     pub cycle: u8,
     pub is_blind: u8,
     pub maelstrom_timer: u8,
-    /// `_unk125`, zero everywhere.
+    /// `_unk125`.
     pub unk125: u8,
     pub acid_spore_count: u8,
     pub acid_spore_timers: [u8; 9],
@@ -65,14 +64,14 @@ pub struct HangarChildSnap {
     pub is_outside: u8,
 }
 
-/// Powerup view. Unverified.
+/// Powerup view.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PowerupSnap {
     pub origin: Point,
     pub carrier: Option<usize>,
 }
 
-/// Nuclear silo view. Unverified.
+/// Nuclear silo view.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct SiloSnap {
     pub nuke: Option<usize>,

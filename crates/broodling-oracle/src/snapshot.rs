@@ -84,26 +84,21 @@ pub struct Flingy {
     pub next_waypoint: Point,
     /// OpenBW's `next_target_waypoint`.
     pub final_waypoint: Point,
-    /// `unk_26`, the byte before `movement_type`: zero everywhere.
+    /// `unk_26`, the byte before `movement_type`.
     pub unk26: u8,
 }
 
 /// The worker half of the unit unions (units with the `units.dat` worker flag).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct WorkerSnap {
-    /// Unverified.
     pub powerup: Option<usize>,
     pub harvest_target_pos: Point,
     pub current_harvest_target: Option<usize>,
-    /// Unverified.
     pub repair_timer: u16,
     pub is_harvesting: u8,
-    /// Unverified.
     pub carried_resources: u8,
     pub harvest_target: Option<usize>,
-    /// Unverified.
     pub prev_awaiting: Option<usize>,
-    /// Unverified.
     pub next_awaiting: Option<usize>,
 }
 
@@ -112,12 +107,9 @@ pub struct WorkerSnap {
 pub struct ResourceSnap {
     pub amount: u16,
     pub iscript_anim: u8,
-    /// Unverified.
     pub has_awaiting_workers: u8,
-    /// Unverified.
     pub first_awaiting_worker: Option<usize>,
     pub resource_area: u8,
-    /// Unverified (no computer players).
     pub ai_used_resource: u8,
 }
 
@@ -126,23 +118,16 @@ pub struct ResourceSnap {
 pub struct BuildingSnap {
     pub tech: u8,
     pub upgrade: u8,
-    /// Unverified.
     pub addon: Option<usize>,
-    /// Unverified.
     pub addon_type: u16,
-    /// Unverified.
     pub research_time: u16,
-    /// Unverified.
     pub larva_timer: u8,
-    /// Unverified.
     pub creep_timer: u8,
-    /// Unverified.
     pub upgrade_level: u8,
-    /// Unverified.
     pub is_landing: u8,
 }
 
-/// One unit. Fields marked unverified have offsets from `bw_dat` that the dumps could not check.
+/// One unit. Fields marked as not confirmed against a dump have offsets from `bw_dat` only.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct UnitSnap {
     pub slot: usize,
@@ -162,7 +147,6 @@ pub struct UnitSnap {
     pub movement_state: u8,
     pub order: u8,
     pub order_state: u8,
-    /// Unverified.
     pub order_signal: u8,
     pub order_fow_unit: u16,
     pub order_timer: u8,
@@ -171,25 +155,18 @@ pub struct UnitSnap {
     /// Order slots, front first.
     pub order_queue: Vec<usize>,
     pub secondary_order: u8,
-    /// Unverified.
     pub secondary_order_state: u8,
-    /// Unverified.
     pub secondary_order_wait: u8,
-    /// Unverified.
     pub secondary_order_target: Target,
-    /// Ground, air and spell cooldowns. Unverified.
+    /// Ground, air and spell cooldowns.
     pub cooldowns: [u8; 3],
     pub build_queue: [u16; 5],
-    /// Unverified.
     pub current_build_slot: u8,
-    /// Unverified.
     pub remaining_build_time: u16,
     /// Hit point and shield gain per frame while building, in 1/256.
     pub build_gain: (u16, u16),
-    /// Unverified.
     pub previous_unit_id: u16,
     pub wireframe_seed: u8,
-    /// Unverified.
     pub move_target_update_timer: u8,
     pub death_timer: u16,
     /// Indices of the left, right, top and bottom entries in the position search arrays; `None`
@@ -210,14 +187,12 @@ pub struct UnitSnap {
     /// Queued orders whose `orders.dat` highlight is not 0xffff.
     pub highlight_order_count: u8,
     pub unk86: u8,
-    /// Unverified.
     pub attack_notify_timer: u8,
-    /// Unverified.
+    /// Not confirmed against a dump.
     pub rank: u8,
     pub kills: u8,
     /// 8 when no one has attacked the unit.
     pub last_attacking_player: u8,
-    /// Unverified.
     pub ai_spell_flags: u8,
     pub order_flags: u8,
     /// The button set: the unit's type, or a cancel set.
@@ -244,20 +219,18 @@ pub struct UnitSnap {
     pub path_frame: u8,
     pub pathing_flags: u8,
     pub unk106: u8,
-    /// Unverified.
     pub is_being_healed: u8,
     /// Terrain clearance rect: left, top, right, bottom.
     pub clearance: [i16; 4],
     pub status: StatusSnap,
-    /// Unverified.
     pub bullet_spread_seed: u16,
-    /// `scr_carried_unit_high_bits`. Unverified.
+    /// `scr_carried_unit_high_bits`. Not confirmed against a dump.
     pub carried_unit_high_bits: u16,
     /// What the unit's AI pointer names.
     pub ai: broodling_core::ai::UnitAi,
     pub air_strength: u16,
     pub ground_strength: u16,
-    /// `unused52`, `unused66`, `unused8c`: zero everywhere, kept so a non-zero one shows.
+    /// `unused52`, `unused66`, `unused8c`, kept so a non-zero one shows.
     pub unused: [u16; 3],
     /// Carriers and reavers (and their heroes).
     pub hangar: Option<HangarSnap>,
@@ -298,7 +271,7 @@ pub struct SpriteSnap {
     pub slot: usize,
     pub sprite_id: u16,
     pub player: u8,
-    /// Unverified.
+    /// Not confirmed against a dump.
     pub selection_index: u8,
     pub visibility_mask: u8,
     pub elevation: u8,
@@ -335,7 +308,6 @@ pub struct IscriptState {
     pub header: u16,
     /// Byte offset of the next instruction.
     pub pos: u16,
-    /// Unverified.
     pub return_pos: u16,
     pub animation: u8,
     pub wait: u8,
@@ -360,7 +332,7 @@ pub struct ImageSnap {
     pub drawfunc_param: u64,
     /// Whether the GRP pointer is set (null once freed).
     pub has_grp: bool,
-    /// `draw` and `step_frame`. Unverified: zero everywhere.
+    /// `draw` and `step_frame`. Not confirmed against a dump.
     pub draw: u32,
     pub step_frame: u32,
     /// Its sprite is a fog sprite's.
@@ -401,23 +373,18 @@ pub struct BulletSnap {
     pub target: Target,
     pub weapon_id: u8,
     pub parent: Option<usize>,
-    /// Unverified.
     pub death_timer: u8,
-    /// Unverified.
     pub flags: u8,
-    /// Unverified.
     pub bounces_remaining: u8,
-    /// Unverified.
     pub previous_bounce_target: Option<usize>,
-    /// Unverified.
     pub spread_seed: u8,
-    /// The unit-shaped head: unverified, always 0, 0, 228, 0 and no cooldowns.
+    /// The unit-shaped head.
     pub order_state: u8,
     pub order_signal: u8,
     pub order_fow_unit: u16,
     pub order_timer: u8,
     pub cooldowns: [u8; 3],
-    /// `unused52` and the three bytes of padding at the end: zero everywhere.
+    /// `unused52` and the three bytes of padding at the end.
     pub unused: (u16, [u8; 3]),
 }
 
@@ -427,7 +394,6 @@ pub struct OrderSnap {
     pub slot: usize,
     pub order_id: u8,
     pub fow_unit: u16,
-    /// Unverified.
     pub target: Target,
 }
 

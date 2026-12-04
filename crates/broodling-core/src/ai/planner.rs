@@ -130,7 +130,7 @@ impl Game {
     }
 
     /// The region of a town's resource is marked as a town unit's is
-    /// (`mark_ai_region_for_town_unit`: state 5, flags 0x41; witnessed by `ai-2906` frame 70).
+    /// (`mark_ai_region_for_town_unit`: state 5, flags 0x41).
     fn mark_ai_resource_region(&mut self, p: u8, u: Slot) {
         self.mark_ai_region_for_town_unit(p, u);
     }

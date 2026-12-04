@@ -37,7 +37,7 @@ impl Game {
         let in_range = position_in_range(u.flingy.exact_position, target, range);
         match u.order_state {
             // A computer's Probe whose move is refused for a transport has Pick Up in front by
-            // then, left in state 0 (seed 3001 f11731).
+            // then, left in state 0.
             0 => {
                 if self.set_unit_move_target_position(probe, target) {
                     self.units[probe].order_state = 1;

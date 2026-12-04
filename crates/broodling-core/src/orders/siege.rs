@@ -274,8 +274,8 @@ impl Game {
         } else if !mode {
             self.ai_update_attack_target_mode(tank, true, true);
         } else {
-            // Built without a witness: reached only when the mode-1 retarget above chose a new
-            // target that is out of range too.
+            // Not confirmed against a dump: reached only when the mode-1 retarget above chose a
+            // new target that is out of range too.
             self.mark_inexact(crate::game::Inexact::Unsupported(
                 "a computer Siege Tank's detection request",
             ));

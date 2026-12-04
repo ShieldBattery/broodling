@@ -75,8 +75,8 @@ const BAD_GROUP_ID: u16 = 0x20;
 /// creep bit 15; mask it off for minitile lookups.
 ///
 /// Read from the binary (`convert_tileset_tiles_to_megatiles_and_flags`, map-init.md 2.3). The
-/// creep bit and the bad-group substitution differ from OpenBW and are not exercised by the
-/// captured maps.
+/// creep bit and the bad-group substitution differ from OpenBW and are not confirmed against a
+/// dump.
 pub(super) fn tile(tileset: &Tileset, tile_id: u16) -> (u16, u16, u32) {
     let mut id = tile_id;
     if usize::from(id >> 4 & 0x7ff) >= tileset.group_flags.len() {

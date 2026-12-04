@@ -213,8 +213,8 @@ impl Players {
         if let Some(race) = race_of(g) {
             c.supply[race][p] += i32::from(units::SUPPLY_PROVIDED[unit.index()]) * count;
         }
-        // No egg rule here (binary (unnamed); witnessed: player 11's eight egg doodads on Pole
-        // Star leave its completed men at 0).
+        // No egg rule here (binary (unnamed): player 11's egg doodads leave its completed men
+        // at 0).
         tally_groups(c, g, false, p, count);
         if score {
             self.scores.completed(player, unit, count);

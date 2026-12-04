@@ -650,8 +650,8 @@ mod tests {
 
     #[test]
     fn a_field_is_surrounded_only_with_its_sides_occupied_too() {
-        // polestar-f250 f258: field 3255 at (96, 304) has fields on the tiles above and below,
-        // and is still found by the free-field search.
+        // A field at (96, 304) with fields on the tiles above and below is still found by the
+        // free-field search.
         let mut g = crate::testkit::game();
         let field = g
             .create_unit(broodling_rules::UnitId(0xb0), 96, 304, 11)

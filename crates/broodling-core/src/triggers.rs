@@ -236,8 +236,7 @@ impl Game {
     /// melee triggers. Also the trigger-active flags of `initialize_trigger_runtime`,
     ///which runs earlier, before `init_unit_data`: in a shared control game its
     /// walk reads the main-player table before ShieldBattery restores it, as the replay's start
-    /// leaves it, all zero, so only player 0 can be flagged (`live-vs-replay.md` 3.2 item 1;
-    /// witnessed in `sbteam-full`).
+    /// leaves it, all zero, so only player 0 can be flagged (`live-vs-replay.md` 3.2 item 1).
     pub(crate) fn initialize_melee_triggers(&mut self) {
         let active = self.trigger_players_mask();
         self.set_started_active(active);
@@ -253,7 +252,7 @@ impl Game {
 
     /// The trigger-active flags alone, for a game that loads no trigger file (map default, High
     /// Score, a victory condition above 7): `initialize_trigger_runtime` sets them whatever the
-    /// victory condition (witnessed: `scn-victory-none`).
+    /// victory condition (scenario `victory-none`).
     pub(crate) fn initialize_trigger_runtime(&mut self) {
         let active = self.trigger_players_mask();
         self.set_started_active(active);
@@ -493,8 +492,7 @@ impl Game {
     /// Victory in the same run has already set it, but a state of 4 from a trigger that ignores
     /// Defeat forces the others with no action writing the timer. The trigger lists of the
     /// players whose state is not 0 or 4 are freed only in multiplayer (`is_multiplayer`), which
-    /// stock playback is not: a winner keeps its list there (witnessed: anthem-f14195 frame
-    /// 14232, fs2v2-f10745 10791, polestar-f14495 14542).
+    /// stock playback is not: a winner keeps its list there.
     fn resolve_victory_states(&mut self) {
         let active = self.trigger_players_mask();
         let mut state = self.triggers.victory_states;
@@ -546,8 +544,7 @@ impl Game {
                 }
             }
         }
-        // Multiplayer only (`live-vs-replay.md` A2; witnessed under ShieldBattery playback:
-        // polestar-sb-f14495 frame 14531, anthem-sb-f14195 14229).
+        // Multiplayer only (`live-vs-replay.md` A2), which ShieldBattery playback is.
         if self.play.multiplayer {
             for (p, &s) in state.iter().enumerate() {
                 if !matches!(s, 0 | 4) {

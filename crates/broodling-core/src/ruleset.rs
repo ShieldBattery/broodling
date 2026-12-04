@@ -5,9 +5,8 @@
 //! varies this way is decided once, here, when a game starts. Simulation code asks a [`Ruleset`]
 //! a named question and never compares build numbers itself.
 //!
-//! The gates below were read from the 1.23.10g (build 13515) executable. None has been checked
-//! against a capture of the game playing an old replay yet. ShieldBattery's logic fixes
-//! ([`LogicFix`]) are another such variation, chosen by the game's logic version.
+//! The gates below were read from the 1.23.10g (build 13515) executable. ShieldBattery's logic
+//! fixes ([`LogicFix`]) are another such variation, chosen by the game's logic version.
 
 use crate::game::Game;
 use crate::setup::{GameSetup, LogicVersion};

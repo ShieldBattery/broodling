@@ -185,8 +185,7 @@ fn check(tally: &mut Tally, rec: &Recorded) {
         .filter(|&i| matches!(rec.records[i].0, 1 | 2))
         .collect();
     if players.len() < 2 {
-        // A lone player is not a lobby this covers; the one such game seen does not reproduce
-        // (`lobby.md` 7).
+        // A lone player is not a lobby this covers (`lobby.md` 7).
         tally.lone += 1;
         return;
     }

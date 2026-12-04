@@ -265,7 +265,7 @@ impl Game {
         let delta = (target.x.wrapping_sub(pos.x), target.y.wrapping_sub(pos.y));
         // `unit_pathing_blocks_movement_delta` itself, not the movement wrapper that sends
         // non-ground units to the map-bounds test: the SCV has lost its ground flag here, yet
-        // its clearance rect is refreshed (witnessed, Pole Star frame 3341).
+        // its clearance rect is refreshed.
         if self.pathing_blocks_delta(scv, delta) {
             let ix0 = w16(px0 + l + 1).max(sx0);
             let ix1 = w16(px1 - r - 1).min(sx1);

@@ -107,9 +107,9 @@ impl Game {
     ///
     /// The player marked is the command user, except in a shared control game, where it is the
     /// command user's force byte: the replay side loads it into the variable the other path then
-    /// overwrites with the player (`live-vs-replay.md` 3.5, witnessed in `sbteam-full`). A
-    /// shared control game marks it only when no connected human remains on that force. Either
-    /// way the selection cleared is the command user's.
+    /// overwrites with the player (`live-vs-replay.md` 3.5). A shared control game marks it only
+    /// when no connected human remains on that force. Either way the selection cleared is the
+    /// command user's.
     pub(crate) fn command_leave_game(&mut self, player: u8, reason: u32) {
         let p = usize::from(player);
         let marked = if self.play.shared_control() {
@@ -132,8 +132,7 @@ impl Game {
             self.mark_inexact(crate::game::Inexact::Unsupported("a live departure"));
         } else if self.play.dispatch == crate::setup::Dispatch::ShieldBattery {
             // ShieldBattery's replay dispatch forces the next trigger pass after a replayed
-            // Leave Game, as the live departure does (witnessed: polestar-sb-f14495 frame
-            // 14528, anthem-sb-f14195 14226).
+            // Leave Game, as the live departure does.
             self.triggers.execution_timer = 1;
         }
     }
@@ -152,7 +151,7 @@ impl Game {
 
     /// `is_active_game_net_player` during playback: the viewer is the only net
     /// player in the game, at Storm id 0, so the slot that had Storm id 0 counts as connected
-    /// (`live-vs-replay.md` 3.5; witnessed in `sbteam2-flags`). Only a shared control game asks.
+    /// (`live-vs-replay.md` 3.5). Only a shared control game asks.
     const fn net_player_in_game(&self, storm_id: u8) -> bool {
         storm_id == 0
     }
@@ -207,7 +206,7 @@ impl Game {
         }
         // In a replay the viewer stops seeing as the player: its bit leaves the
         // local and replay visions, which choose a cloaked unit's draw functions (sprites spec
-        // 8.3). Witnessed: `scn-defeat-vision`.
+        // 8.3; scenario `defeat-vision`).
         if self.play.replay && p < 8 {
             self.local_visions &= !(1u8 << p);
         }

@@ -85,8 +85,8 @@ fn harvest_orders_need_a_worker_and_move_needs_a_right_click_action() {
     );
 }
 
-/// Witness: Pole Star TvP f7193, SCV 3113 constructing (0x21) is in a selection that right
-/// clicks a mineral; the game leaves it building.
+/// An SCV constructing (0x21) is in a selection that right clicks a mineral; the game leaves it
+/// building.
 #[test]
 fn a_constructing_scv_takes_only_stop() {
     let mut g = testkit::game();

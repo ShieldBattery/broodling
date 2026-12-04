@@ -56,8 +56,8 @@ pub(crate) const fn is_mineral_field(id: u16) -> bool {
     matches!(id, 0xb0..=0xb2)
 }
 
-/// Beacons and flag beacons, which the move resolver does not treat as targets.
-/// LEAD(openbw): unverified (`unit_is_beacon`'s range).
+/// Beacons and flag beacons (`unit_is_beacon`), which the move resolver does not
+/// treat as targets.
 const fn is_beacon(id: u16) -> bool {
     matches!(id, 0xc2..=0xc7)
 }

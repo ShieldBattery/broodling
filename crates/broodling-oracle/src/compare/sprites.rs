@@ -149,8 +149,9 @@ fn sprite_sized(
         .main_image
         .and_then(|m| theirs.iter().position(|i| i.slot == m));
     // A main image that has ended leaves the game's pointer dangling, and a later image may
-    // take its record (witnessed: a dying Scourge's Death overlay, TvZ frame 16398). The engine
-    // follows the record (`sprites.md` 3.4), so the pointer is compared unless it lost track.
+    // take its record (a dying Scourge's Death overlay; scenario `cloaked-scourge-death`). The
+    // engine follows the record (`sprites.md` 3.4), so the pointer is compared unless it lost
+    // track.
     let main = match g.ended_main_record(ours) {
         None => Some(o.main_image),
         Some(MainRecord::Taken(image)) => Some(image),

@@ -72,7 +72,7 @@ impl Game {
         self.finder.close_generation_window();
         // The selection history stamp is the network turn counter, which a replay's playback
         // advances once per iteration after the commands: it reads frame + 1 while they run
-        // (witnessed: commands of frames 15 and 51 stamped 16 and 52).
+        // (commands of frames 15 and 51 are stamped 16 and 52).
         let stamp = self.frame.wrapping_add(1) as u16;
         self.processing_commands = true;
         for c in commands {

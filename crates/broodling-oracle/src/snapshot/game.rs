@@ -77,7 +77,7 @@ pub struct GameTables {
     pub tech_level: [[u8; TECHS]; PLAYERS],
     /// Bit t: tech t being researched.
     pub tech_in_progress: [u64; PLAYERS],
-    /// The original game's research bits (techs 0..24), zero in every dump.
+    /// The original game's research bits (techs 0..24).
     pub tech_in_progress_legacy: [[u8; 3]; PLAYERS],
     /// `[player][upgrade]`, both halves joined.
     pub upgrade_limit: [[u8; UPGRADES]; PLAYERS],

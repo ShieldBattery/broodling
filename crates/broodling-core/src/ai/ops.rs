@@ -154,7 +154,7 @@ impl Game {
                 let p8 = rec.player as u8;
                 let done = self.ai_attack_prepare(p8, rec.center, true, false);
                 if op == 0x64 {
-                    // Built, without a witness.
+                    // Built, not confirmed against a dump.
                     self.ai_unbuilt("quick_attack");
                     let now = self.triggers.elapsed_seconds;
                     self.ai_mut().players[p].last_attack_second =
@@ -167,7 +167,7 @@ impl Game {
                 }
             }
             0x63 => {
-                // Built, without a witness.
+                // Built, not confirmed against a dump.
                 self.ai_unbuilt("wait_finishattack");
                 if self.ai_player_has_attack_region(rec.player as u8) {
                     Flow::Block(1)
@@ -189,13 +189,13 @@ impl Game {
                 }
             }
             0x11 | 0x34 => {
-                // build_bunkers, build_turrets: built, without a witness.
+                // build_bunkers, build_turrets: built, not confirmed against a dump.
                 self.ai_unbuilt(OPCODE_NAMES[usize::from(op)]);
                 self.mark_ai_regions_missing(rec.player as u8, op == 0x11);
                 Flow::Next
             }
             0x12 | 0x35 => {
-                // wait_bunkers, wait_turrets: built, without a witness.
+                // wait_bunkers, wait_turrets: built, not confirmed against a dump.
                 self.ai_unbuilt(OPCODE_NAMES[usize::from(op)]);
                 let bit = if op == 0x12 {
                     rflag::BUNKER

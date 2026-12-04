@@ -84,7 +84,7 @@ impl Game {
 
     /// Drone Land (0x46, `order_drone_land`), gated. Each step waits on its move
     /// target being set: a computer's Drone whose move is refused for a transport has Pick Up
-    /// (0x60) in front by then, whose state stays 0 (`c4342` f60436).
+    /// (0x60) in front by then, whose state stays 0.
     pub(crate) fn order_drone_land(&mut self, unit: Slot) {
         self.ai_builder_gathering(unit);
         match self.units[unit].order_state {

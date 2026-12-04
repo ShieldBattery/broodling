@@ -6,7 +6,7 @@ use crate::limits::PoolLimits;
 use crate::testkit::{actors, game, game_with, image_ids, images_of, plain_images, program};
 use broodling_rules::iscript::{Animation as A, Instr as I};
 
-/// From a dump of the real game at frame 0 (runA, `init`): an SCV's sprite.
+/// As the real game holds it at frame 0: an SCV's sprite.
 #[test]
 fn scv_sprite_has_body_then_shadow() {
     let mut g = game();
@@ -24,13 +24,13 @@ fn scv_sprite_has_body_then_shadow() {
     assert_eq!(sh.iscript.wait, 0);
     assert_eq!(g.inexact(), None);
 
-    // Unit creation steps every image once more: the dump shows the body at 123.
+    // Unit creation steps every image once more: the body is at 123.
     g.step_sprite(s);
     assert_eq!(g.image(body).iscript.wait, 123);
     assert_eq!(g.image(shadow).iscript.wait, 0);
 }
 
-/// From the same dump: a map doodad lone sprite.
+/// A map doodad lone sprite.
 #[test]
 fn doodad_lone_sprite_57() {
     let mut g = game();
@@ -51,7 +51,7 @@ fn doodad_lone_sprite_57() {
     assert_eq!(g.lone_sprites().collect::<Vec<_>>(), [s]);
 }
 
-/// From the same dump: sprite 142's images both play frameset 20. The body plays it in Init;
+/// Sprite 142's images both play frameset 20. The body plays it in Init;
 /// the shadow follows it on its next step (unit creation's extra step, `unit-creation.md` 3.2).
 #[test]
 fn sprite_142_plays_frameset_20() {
@@ -68,9 +68,9 @@ fn sprite_142_plays_frameset_20() {
     assert_eq!((ib.draw_function, ib.frameset, ib.frame), (10, 20, 20));
 }
 
-/// From the same dump: the cursor marker, lone sprite 318, with one image 445. The dump shows
-/// its sprite hidden (0x20, visibility 0), but sprites.dat marks 318 visible: whatever creates
-/// the marker at game start hides it afterwards.
+/// The cursor marker, lone sprite 318, with one image 445. At game start its sprite is hidden
+/// (0x20, visibility 0), but sprites.dat marks 318 visible: whatever creates the marker hides it
+/// afterwards.
 #[test]
 fn cursor_marker_has_one_image() {
     let mut g = game();

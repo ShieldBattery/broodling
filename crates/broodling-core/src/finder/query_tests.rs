@@ -173,9 +173,8 @@ fn late_queries_leave_the_marks_clean() {
     assert!(f.marks.iter().all(|m| m.get() == 0));
 }
 
-/// Witnessed on `scratch-r19`: the first border query leaves mark 1, an area query whose y
-/// range but not x range holds the unit turns it into 3, and the third border query, whose
-/// generation is 3, passes over the unit.
+/// The first border query leaves mark 1, an area query whose y range but not x range holds the
+/// unit turns it into 3, and the third border query, whose generation is 3, passes over the unit.
 #[test]
 fn the_third_border_query_misses_a_unit_an_area_query_marked() {
     let mut f = build(&[(0, bx(10, 20, 0, 5)), (1, bx(30, 40, 0, 5))]);

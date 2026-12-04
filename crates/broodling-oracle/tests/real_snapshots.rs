@@ -52,8 +52,8 @@ fn check_units(s: &Snapshot, out: &mut Problems) {
                 sprite.slot, sprite.position, sprite.player
             ));
         }
-        // Map doodad units (205 and 206 on Pole Star) have sprite elevation 1 though units.dat
-        // says 4; only ordinary units are held to the table.
+        // Map doodad units (205 and 206) have sprite elevation 1 though units.dat says 4; only
+        // ordinary units are held to the table.
         let elevation = if u.unit_id < 200 {
             col(&units::ELEVATION_LEVEL, u.unit_id).map(u32::from)
         } else {
@@ -439,9 +439,9 @@ fn unit_pool_offset(csv: &str) -> Option<usize> {
 }
 
 /// A slot whose use counter wrapped: the counter is 5 bits, so a slot's 32nd unit stores 0
-/// (`UnitSnap::held_a_unit`). No capture holds a slot past its 27th unit, so this takes a real
-/// dump and writes 0 over the counter of one freed slot and one live unit, as a 32nd unit would
-/// leave them: both still decode as used, the freed one with its stale fields.
+/// (`UnitSnap::held_a_unit`). This takes a real dump and writes 0 over the counter of one freed
+/// slot and one live unit, as a 32nd unit would leave them: both still decode as used, the freed
+/// one with its stale fields.
 #[test]
 fn a_wrapped_use_counter_still_decodes_as_a_used_slot() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/oracle/polestar-long/dumps");

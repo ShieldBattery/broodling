@@ -125,7 +125,7 @@ impl Game {
         true
     }
 
-    /// Immediate Unload (`aud-4692-f22239` f22312, `aud-22-f26383` f29510).
+    /// Immediate Unload.
     fn ai_transport_unload(&mut self, u: Slot) {
         self.issue_immediate_order_without_target(u, UNLOAD);
     }
@@ -231,7 +231,7 @@ impl Game {
     }
 
     /// The Arbiter: Attack Move to the first unit of its player in the 0x280 box around it
-    /// that has a previous attacker and is not a building (`c4342` f73522).
+    /// that has a previous attacker and is not a building.
     fn ai_arbiter_assist(&mut self, u: Slot) -> bool {
         let at = self.unit_pos(u);
         let p = self.units[u].player;
@@ -386,7 +386,7 @@ impl Game {
     }
 
     /// `ai_maybe_order_siege_mode`: outside a campaign, an idle tank with the
-    /// tech sieges (`scn-ai-tank-military`: tanks with military AI at their staging region).
+    /// tech sieges (scenario `ai-tank-military`: tanks with military AI at their staging region).
     fn ai_maybe_siege(&mut self, u: Slot) {
         let p = self.units[u].player;
         if usize::from(p) >= super::PLAYERS || self.campaign(p) || !self.ai_idle_at_target(u) {

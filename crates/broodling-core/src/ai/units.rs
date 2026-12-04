@@ -42,8 +42,7 @@ impl Game {
 
     /// The head of a worker's build orders (0x1E, 0x1F, 0x46): a worker with AI sets its
     /// gathering flag (0x800000) each time the body runs (`unit_set_gathering_flag`, read in
-    /// `order_scv_build`, `order_probe_build` and `order_drone_land`;
-    ///`aiaudit-2840`, `aiaudit-4457`).
+    /// `order_scv_build`, `order_probe_build` and `order_drone_land`).
     pub(crate) fn ai_builder_gathering(&mut self, u: Slot) {
         if self.unit_ai(u) != UnitAi::None {
             self.units[u].status_flags |= status::GATHERING;

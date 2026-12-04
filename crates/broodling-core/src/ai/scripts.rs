@@ -441,7 +441,7 @@ impl Game {
     }
 
     /// Marks the run inexact for an AI case named by `what`: one the engine does not
-    /// implement, one held unreachable, or one built but never witnessed in the real game.
+    /// implement, one held unreachable, or one built but not confirmed against a dump.
     pub(super) fn ai_unbuilt(&mut self, what: &'static str) {
         self.mark_inexact(Inexact::Unsupported(what));
     }

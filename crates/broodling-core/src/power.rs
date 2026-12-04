@@ -90,9 +90,9 @@ impl Game {
         if !self.pylons.contains(unit) {
             self.pylons.list.push_head(&mut self.pylons.links, unit);
             // `add_pylon_aura`: a plain sprite at the pylon, player 0, elevation 1.
-            // In a replay (and in a live game for another player's pylon) it is hidden with an
-            // empty visibility mask; only the local player's pylons show it, by the UI's choice.
-            // Witnessed: every aura in polestar-f3800 onwards reads flags 0x20, mask 0.
+            // In a replay (and in a live game for another player's pylon) it is hidden (flags
+            // 0x20) with an empty visibility mask; only the local player's pylons show it, by
+            // the UI's choice.
             let pos = self.unit_pos(unit);
             let aura = self.create_sprite(AURA, pos.x.into(), pos.y.into(), 0);
             if let Some(s) = aura {

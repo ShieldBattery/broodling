@@ -557,9 +557,7 @@ impl Game {
     /// `update_ai_air_focus_for_unit`, at every unit's gated step whatever its
     /// owner: a unit under four acid spores or more draws the units with AI around it, and the
     /// first Interceptor of the frame to reach its gate draws them around its Carrier. Only
-    /// units with AI react, so a game without AI data skips it. Witnessed: an Interceptor's
-    /// Carrier with both passes (`aud-4342-f39290` f39298), a Scout under four spores
-    /// (`aud-4342-f39545` f39550).
+    /// units with AI react, so a game without AI data skips it.
     pub(crate) fn update_ai_air_focus(&mut self, u: Slot) {
         if self.ai.is_none() {
             return;

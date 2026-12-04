@@ -283,7 +283,7 @@ impl Game {
         // `A` is read from the unit at each use, and the unit's own issue makes it forget `A`
         // when it has no AI (`do_next_queued_order`), which a neutral unit never has: its turret
         // and every turret of the walk below are then sent to attack no one, and fall back to
-        // their idle order on their next step (witnessed: `scn-neutral-idle`).
+        // their idle order on their next step (scenario `neutral-idle`).
         if self.can_attack_unit(unit, a, true) {
             self.units[unit].order_target.unit = Slot::NONE;
             let sub = self.turret(unit);

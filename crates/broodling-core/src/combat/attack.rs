@@ -668,8 +668,8 @@ mod tests {
     use super::*;
     use broodling_rules::UnitId;
 
-    /// Witnessed on `scn-hangar-attack`: a Reaver on Attack Unit stops at once, its target far
-    /// beyond any range, while a Dragoon at the same distance is still out of range.
+    /// A Reaver on Attack Unit stops at once, its target far beyond any range, while a Dragoon
+    /// at the same distance is still out of range (scenario `hangar-attack`).
     #[test]
     fn no_weapon_for_the_target_is_in_range() {
         let mut g = crate::testkit::game();

@@ -268,7 +268,7 @@ impl Game {
     /// `ai_issue_military_order(unit, order, x, y)`: a complete unit with its own
     /// military record, free to take an order, gets `order` at the point; a reachable point is
     /// jittered first with three draws (source 0x38). A sieged tank unsieges first and takes it
-    /// queued (`scn-ai-tank-military`).
+    /// queued (scenario `ai-tank-military`).
     pub(super) fn ai_issue_military_order(&mut self, u: Slot, order: u8, to: Point) {
         let UnitAi::Military(m) = self.unit_ai(u) else {
             return;

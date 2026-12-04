@@ -70,7 +70,7 @@ pub fn replay_around(s: &Scenario, chk: &[u8], commands: &[u8]) -> Vec<u8> {
 }
 
 /// From a unit's position to a placed one, in 64 bits: a placement's coordinates span all of
-/// `u16`, whose square overflows `i32` (found by the `scenario_text` fuzz target).
+/// `u16`, whose square overflows `i32`.
 fn distance_squared(at: (i16, i16), placed: (u16, u16)) -> i64 {
     let dx = i64::from(at.0) - i64::from(placed.0);
     let dy = i64::from(at.1) - i64::from(placed.1);

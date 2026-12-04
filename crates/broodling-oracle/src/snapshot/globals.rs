@@ -2,14 +2,13 @@
 //! stamps, resources, supply and unit counters, and the trigger step's timers.
 //!
 //! Offsets into the game struct are the 64-bit build's as the specs give them (the struct holds
-//! no pointers, so the 32-bit dumps share them). Each is validated against the Pole Star
-//! captures, which is noted per field:
-//! - minerals (+0x00) read 0 for the Terran after the SCV it trains and 50 elsewhere;
-//!   cumulative minerals (+0x90) 50 everywhere; gas (+0x30, +0x60) 0;
+//! no pointers, so the 32-bit dumps share them). Each is validated against the dumps:
+//! - minerals (+0x00) are the starting 50 less what training spent; cumulative minerals (+0x90)
+//!   stay 50 and gas (+0x30, +0x60) 0 at the start;
 //! - hotkey groups (+0xd70) hold exactly the tags the replay's Select commands name, in the
 //!   history group its stamp picks;
-//! - supply (+0x3054..) gives 10 used and 20 provided for the Terran (five SCVs, one Command
-//!   Center) and 8 and 18 for the Protoss;
+//! - supply (+0x3054..) counts halves: five SCVs and a Command Center give 10 used and 20
+//!   provided;
 //! - the unit counters (+0x3234 all, +0x5cf4 completed) count the starting units by type;
 //! - elapsed seconds (+0xe608) is the one game byte the trigger step changes, every 16 frames.
 

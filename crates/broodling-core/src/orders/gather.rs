@@ -461,7 +461,7 @@ mod tests {
         assert_eq!(direction_offset(0, 20), Point::new(0, -20));
         assert_eq!(direction_offset(64, 20), Point::new(20, 0));
         assert_eq!(direction_offset(128, 20), Point::new(0, 20));
-        // Facing 61 (the capture's SCV 3141 at (3988, 212) mines at (4007, 210)).
+        // Facing 61: an SCV at (3988, 212) mines at (4007, 210).
         assert_eq!(direction_offset(61, 20), Point::new(19, -2));
     }
 }

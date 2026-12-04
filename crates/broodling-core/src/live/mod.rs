@@ -209,7 +209,7 @@ impl LiveGame {
                 net.state[i] = NET_ACTIVE;
             }
         }
-        // Three pauses each (game +0xE628, read as 3 in every slot of every dump).
+        // Three pauses each (game +0xE628, 3 in every slot).
         game.live.pauses_remaining = [3; 8];
         game.live.active_net_players = net.active_count();
         let mut live = Self {

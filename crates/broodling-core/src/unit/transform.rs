@@ -37,7 +37,7 @@ impl Game {
             return self.mark_inexact(Inexact::Unsupported("a type change with no sprite"));
         }
         // Step 8 restores the draw state: the new sprite keeps the old one's visibility mask
-        // (witnessed: a converted geyser seen only by its builder's player, Pole Star 3777).
+        // (a converted geyser seen only by its builder's player, for one).
         let new_sprite = self.units[unit].flingy.sprite;
         if let Some(v) = visibility
             && new_sprite.is_some()
@@ -149,7 +149,7 @@ impl Game {
         let sprite = self.units[unit].flingy.sprite;
         // The new sprite takes the old one's player byte, not the unit's:
         //an Egg given to player 11 by a leave hatches under its first owner's
-        // sprite player (witnessed: fs2v2-f10745 frame 10802).
+        // sprite player.
         let sprite_player = sprite.is_some().then(|| self.sprites[sprite].player);
         if sprite.is_some() {
             self.destroy_sprite(sprite);

@@ -371,7 +371,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("ai-5105", 2),
     ("aud-661-f4600", 7508),
     ("aud-900-f0", 20),
-    // The last script and spending paths: dense windows on each corpus game's first stop.
+    // Script and spending paths, in dense windows.
     ("aud-2478-f14600", 14700),
     ("aud-18-f13150", 13250),
     ("aud-21-f9700", 9800),
@@ -387,40 +387,27 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("aud-185-f0", 40),
     ("aud-4692-f22000", 22500),
     ("aud-4692-f22200", 22225),
-    // Transports fetched, boarded and unloaded; a detection request; the script area orders.
     ("aud-4692-f22239", 22483),
     ("aud-4692-f24000", 24500),
     ("aud-22-f26383", 29511),
     ("aud-277-f17099", 17323),
     ("aud-4342-f19694", 32600),
-    // `update_ai_air_focus_for_unit`: an Interceptor's Carrier, a Scout under acid spores.
     ("aud-4342-f39290", 39500),
     ("aud-4342-f39545", 40500),
-    // An attack prepared by air (f44322), launched, carried on and ended (f47968).
     ("aud-4342-f44310", 49000),
-    // Spawn Broodlings refusing a robotic unit: a computer Queen's search (f49610).
     ("aud-4342-f49000", 50000),
     ("aud-4342-f49600", 49650),
     ("aud-4342-f49605", 49612),
-    // A worker moved between towns keeps its strength in the enemy's needs (f51059).
     ("aud-4342-f51000", 52000),
     ("aud-4342-f51050", 51110),
-    // A computer's canceled building hands its building AI back as a Drone's (by f58040).
     ("aud-4342-f58000", 59000),
-    // A computer transport's failed unload, redirected (f58969).
     ("aud-4342-f58955", 59200),
-    // Drone Land waits on its move target: a refused move leaves Pick Up in state 0 (f60436).
     ("aud-4342-f60000", 61000),
     ("aud-4342-f60425", 61000),
-    // The gather orders wait on their move target: Drones refused at f70250 and f72122.
     ("aud-4342-f70249", 72125),
-    // A computer Arbiter's assist (f73522).
     ("aud-4342-f73515", 74000),
-    // Probe Build waits on its move target: a Probe unloaded short of an island expansion is
-    // refused again, leaving Pick Up in state 0 (seed 3001 f11731).
     ("scn-r5-probe-unload", 11736),
     ("scn-r5-gather-refused", 14500),
-    // A Lurker budgeted at the supply it adds (seed 3052 f11185).
     ("scn-r5-lurker-supply", 11192),
     ("aud-5105-f209", 470),
     ("scn-ai-script-area", 118),
@@ -484,7 +471,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("atk-815", 9001),
     ("aud-4173-f9380", 9500),
     ("aud-815-f8900", 9001),
-    // Spell casts: a corpus game's Psionic Storm; the staged casts of each race.
+    // Spell casts, then the staged casts of each race.
     ("aud-4418-f18960", 19200),
     ("scn-ai-spells-t", 397),
     ("scn-ai-spells-t2", 397),
@@ -500,10 +487,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-ai-spells-m", 297),
     ("scn-ai-spells-s", 297),
     ("scn-ai-spells-r", 297),
-    // Bunkers and turrets: a Bunker placed (6550), Marines entering it and its upkeep's
-    // request (7085 to 7091); bunkered Marines taken for an attack, leaving by their military
-    // order (8371); a bunkered unit's hidden Computer AI (9724); a Missile Turret placed (9679);
-    // an attack launched with its Medics (9484); a computer Medic's heal search (10650).
+    // Bunkers and turrets.
     ("aud-2076-f6540", 7095),
     ("aud-2865-f8365", 8380),
     ("aud-4408-f9720", 9735),

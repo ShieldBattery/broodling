@@ -448,7 +448,7 @@ impl Game {
             BUILDINGS => cat(1),
             FACTORIES => cat(2),
             // The completed count of None is every Marine of the player's in the cache, complete
-            // or not (scn-trig-none). Its count of all units, the "at most" form of
+            // or not (scenario `trig-none`). Its count of all units, the "at most" form of
             // Command and Bring, is marked inexact at the start (`mark_none_at_most`).
             NONE if completed_only => t.all_units_cache[usize::from(MARINE)][p],
             NONE => 0,
@@ -511,7 +511,7 @@ impl Game {
             MEN => r(0),
             BUILDINGS => r(1),
             FACTORIES => r(2),
-            // Kills of None are the player's Marine deaths (scn-trig-none).
+            // Kills of None are the player's Marine deaths (scenario `trig-none`).
             NONE if kills => s.deaths[usize::from(MARINE)][p],
             NONE => self.deaths_of_none(p),
             u if usize::from(u) < units::COUNT => {
@@ -523,7 +523,7 @@ impl Game {
     }
 
     /// The value the engine gives for Deaths of None of player `p` below 12: 0x01010101 for
-    /// every player while the original game's techs are all available (scn-trig-none); the
+    /// every player while the original game's techs are all available (scenario `trig-none`); the
     /// reason for the derivation is recorded privately. Set Deaths of None writes nothing.
     fn deaths_of_none(&self, p: usize) -> u32 {
         let k = 4 * p;
