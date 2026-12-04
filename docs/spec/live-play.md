@@ -475,7 +475,7 @@ reason it stays.
 
 | Mark | Reached by | Status |
 |---|---|---|
-| Order 0x1B (gated): Infestation | a Queen right-clicking a Command Center it can infest | built: Infest, the Queen inside, the Command Center's change and the Infested Terran's sap orders (`spells.md` 3.7); scenarios `infest`, `infested-terran` |
+| Infestation (order 0x1B) | a Queen right-clicking a Command Center it can infest | built: Infest, the Queen inside, the Command Center's change and the Infested Terran's sap orders (`spells.md` 3.7); scenarios `infest`, `infested-terran`. Every id the gated dispatch runs has a body, so it marks nothing (`orders/step.rs`) |
 | "irradiate inside a transport" | Irradiate on a unit that is then loaded | built (`unit-timers.md` 6); scenario `irradiate-loaded` |
 | "a waiting worker leaving a disable" | Stasis, Lockdown or Maelstrom on a worker waiting at a resource | built (`gathering.md` 1.4); scenario `waiting-worker-disabled` |
 | "status effects on a two-unit egg" | a spell on a Zergling or Scourge egg | built (`production.md` 1.4); scenario `egg-twin-effects` |
@@ -494,7 +494,7 @@ reason it stays.
 |---|---|---|
 | Command 0x1D | Order Nothing (one byte, no selection needed) | built (`commands.md` 4.6, `recv_order_nothing`); scenario `order-nothing` |
 | "a turn rate change" | 0x5F, 0x66 | stays: ShieldBattery's relay strips both before the clients see them, so a referee fed what the clients run never sees one |
-| Order 0x67 (gated) | a targeted order 0x67 to a Spore or Sunken Colony | built (`orders.md` 1.9, `order_spread_creep_stop`); scenario `creep-stop` |
+| Spread Creep Stop (order 0x67) | a targeted order 0x67 to a Spore or Sunken Colony | built (`orders.md` 1.9, `order_spread_creep_stop`); scenario `creep-stop` |
 | "requirement op 0xFF10 (no nuke), units interpreter" | training a Nuclear Missile (0x0E) from a unit other than a Silo, or a Build naming it | built (`production.md` 1.2, 0xFF0D and 0xFF10); scenario `nuke-nonsilo` |
 | "requirement op 0xFF19 (single entity), generic interpreter" | a targeted order 0x61 (Powerup) to a unit of one's own | built (`production.md` 1.2, 0xFF19); scenario `powerup-own` |
 | "a build other than a worker's" | a Build with order 0x20 from a Probe, or 0x24 with a type that is no add-on | built (`commands.md` 4.5, `construction.md` 1.6.1); scenarios `build-0x20`, `build-0x24`. Place Add-On still reports a type the engine cannot know (a hangar unit with a child in flight, a worker's harvest target x of 285 or more), or one that passes on a unit that is no building |
