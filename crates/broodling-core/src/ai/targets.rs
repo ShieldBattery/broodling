@@ -96,7 +96,7 @@ impl Game {
             o = Slot::NONE;
         }
         let pa = self.units[u].previous_attacker;
-        if check && pa.is_some() && self.ai_unit_unreachable(u, pa) {
+        if check && pa.is_some() && self.ai_target_unreachable(u, pa) {
             self.units[u].previous_attacker = Slot::NONE;
         }
         let pa = self.units[u].previous_attacker;
@@ -105,7 +105,7 @@ impl Game {
             // The path is checked again only when the attacker is still kept.
             let gone = self.units[pa].unit_id.0 != BUNKER
                 && (pt.is_none() || self.units[pt].player != self.units[u].player);
-            if gone || (check && self.ai_unit_unreachable(u, pa)) {
+            if gone || (check && self.ai_target_unreachable(u, pa)) {
                 self.units[u].previous_attacker = Slot::NONE;
             }
             let pa = self.units[u].previous_attacker;
@@ -130,7 +130,7 @@ impl Game {
             };
             best = self.ai_choose_better_attack_target(u, Slot::NONE, s);
             if best.is_none()
-                || (check && self.ai_unit_unreachable(u, best))
+                || (check && self.ai_target_unreachable(u, best))
                 || !self.can_attack_unit(u, best, true)
                 || (!critters && critter(self.units[best].unit_id.0))
             {
@@ -165,16 +165,9 @@ impl Game {
     /// The candidate test of `ai_update_attack_target`: with `check` the path to it first.
     fn valid_ai_target(&mut self, u: Slot, t: Slot, critters: bool, check: bool) -> bool {
         t.is_some()
-            && !(check && self.ai_unit_unreachable(u, t))
+            && !(check && self.ai_target_unreachable(u, t))
             && self.can_attack_unit(u, t, true)
             && (critters || !critter(self.units[t].unit_id.0))
-    }
-
-    /// `ai_target_is_pathing_unreachable(unit, target)`: the target's position
-    /// by `unit_cannot_reach_position`.
-    fn ai_unit_unreachable(&mut self, u: Slot, t: Slot) -> bool {
-        let at = self.unit_pos(t);
-        self.ai_position_unreachable(u, at)
     }
 
     /// `ai_get_air_target` / `ai_get_ground_target`: a military
@@ -361,12 +354,13 @@ impl Game {
         }
     }
 
-    /// `ai_target_is_pathing_unreachable(unit, t)`: a ground pather whose
-    /// target lies in another ground group, or in a region the AI's reachability query
-    /// rejects.
+    /// `ai_target_is_pathing_unreachable(unit, t)`: `unit_cannot_reach_position`
+    /// at the target's sprite position (`unit_position_x` and `_y` read the sprite): a ground
+    /// pather whose target lies in another ground group, or in a region the AI's reachability
+    /// query rejects.
     pub(crate) fn ai_target_unreachable(&mut self, u: Slot, t: Slot) -> bool {
-        let b = self.units[t].flingy.position;
-        self.ai_position_unreachable(u, b)
+        let at = self.unit_pos(t);
+        self.ai_position_unreachable(u, at)
     }
 
     /// `unit_cannot_reach_position(unit, x, y)`, the test of the target form.

@@ -365,8 +365,8 @@ Every caller passes `check` 0 but Pick Up (0x60, `computer-ai-abilities.md` 4), 
 0x60 checks whatever it is passed. False without AI or attack capability, or with Patrol queued
 first; in 0x60, also with no previous attacker and Attack Unit (0x0A) queued first. With
 `check` each candidate is first tested for a path (`ai_target_is_pathing_unreachable`:
-`unit_cannot_reach_position` at its position, the reachability flood, so it writes
-the cache) before `can_attack_unit`: the AI targets, the order target, the previous attacker
+`unit_cannot_reach_position` at its sprite position, the reachability flood, so it
+writes the cache) before `can_attack_unit`: the AI targets, the order target, the previous attacker
 (first on its own, then again when the Bunker and target-owner test keeps it) and the
 automatic target (`aud-4692-f22200`). Then:
 
