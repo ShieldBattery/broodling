@@ -330,7 +330,7 @@ One step per frame. The building is still incomplete after 0x17 until the SCV fi
 | 2 | `r` as above. 0: nothing. 2: next order. 1: let `R = B.related`; if `R` is null, the SCV itself, or `R`'s order target unit is not `B`: **claim** (`B.related = SCV`, ground flag off, elevation + 1, `issue_order(0x96, clear=false)`, `issue_order(return-to-idle, clear=false)`, move target = `B`'s position, on success state 3). Else next order. No progress. |
 | 3 | When at the move target: state 4. No progress. |
 | 1 | Progress only. |
-| 4 | Wander target (below, **2 or 4 draws**); state 5 when the move target is set; progress. |
+| 4 | Wander target (below, **2 or 4 draws**); when the move target is set, state 5 and progress; else nothing. |
 | 5 | State 6; progress. |
 | 6 | If within 20 (`unit_position_in_range(SCV, 0x14, order target)`): `stop_moving`; facing target = `B`'s position; order target = position + the 20-pixel components of `xy_direction(position → facing target)` (`flingy_direction_speed_components`); state 7. Progress either way. |
 | 7 | Turned when the facing target equals the position, or `min(d, 256 - d) <= attack angle` of the SCV's ground weapon, `d = (facing_direction - xy_direction(position → facing target)) mod 256`. Turned: **order timer = `(rand(source 0xA) & 0x3F) + 30`**, anim 0xF, state 8. Progress either way. |
@@ -421,7 +421,9 @@ No draws.
 
 `d` = 88 when the queued type is 0x9D (Assimilator), else 70.
 
-- **State 0**: move target = order target; on success state 1.
+- **State 0**: move target = order target; on success state 1. A computer's Probe
+  unloaded short of an island expansion is refused again (`computer-ai-towns.md` 3.8): Pick Up
+  (0x60) is current by then and stays in state 0 (seed 3001 f11731).
 - **State 1**: within `d` (`unit_position_in_range`): `stop_moving_and_reset_target_waypoint`,
   state 2. Else, when at the move target, set the move target again.
 - **State 2**: nothing while flingy flag 2 (moving) is set. Out of range: as state 1's else. In

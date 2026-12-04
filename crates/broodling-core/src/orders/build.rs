@@ -45,8 +45,10 @@ impl Game {
                 self.units[scv].order_target.pos = self.unit_pos(t);
             }
             let p = self.units[scv].order_target.pos;
-            self.set_unit_move_target_position(scv, p);
-            self.units[scv].order_state = 1;
+            // Each step of 0x1E and 0x21 waits on its move target being set.
+            if self.set_unit_move_target_position(scv, p) {
+                self.units[scv].order_state = 1;
+            }
             return;
         }
         match self.reached(scv) {
@@ -148,9 +150,10 @@ impl Game {
         }
         match self.units[scv].order_state {
             0 => {
-                self.set_unit_move_target_unit(scv, b);
-                self.units[scv].order_state = 2;
-                self.constructing_claim(scv, b);
+                if self.set_unit_move_target_unit(scv, b) {
+                    self.units[scv].order_state = 2;
+                    self.constructing_claim(scv, b);
+                }
             }
             2 => self.constructing_claim(scv, b),
             3 => {
@@ -222,8 +225,9 @@ impl Game {
                         self.prepare_issue_order(scv, o, Target::default(), NO_FOW, false);
                     }
                     let p = self.unit_pos(b);
-                    self.set_unit_move_target_position(scv, p);
-                    self.units[scv].order_state = 3;
+                    if self.set_unit_move_target_position(scv, p) {
+                        self.units[scv].order_state = 3;
+                    }
                 } else {
                     self.begin_next_queued_or_idle_order(scv);
                 }
@@ -232,7 +236,8 @@ impl Game {
     }
 
     /// The wander point (state 4): a random point over the building's sprite box, or over the
-    /// inner box if the first is blocked for the SCV; two or four draws (source 9).
+    /// inner box if the first is blocked for the SCV; two or four draws (source 9). True when
+    /// the move target is set.
     fn wander(&mut self, scv: Slot, b: Slot) -> bool {
         let bpos = self.unit_pos(b);
         // The building's sprite's width and height bytes (`sprites.md` 2).
@@ -270,8 +275,7 @@ impl Game {
             target = self.clamp_type_to_map(id, Point::new(x as i16, y as i16));
             self.units[scv].order_target.pos = target;
         }
-        self.set_unit_move_target_position(scv, target);
-        true
+        self.set_unit_move_target_position(scv, target)
     }
 
     /// `clamp_unit_type_position_to_map_bounds`: the move-target clamp of the type.
