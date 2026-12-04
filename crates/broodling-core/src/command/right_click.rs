@@ -341,8 +341,10 @@ impl Game {
     pub(crate) fn order_right_click(&mut self, unit: Slot) {
         let p = self.units[unit].order_target.pos;
         if self.units[unit].order_state == 0 {
-            self.set_unit_move_target_position(unit, p);
-            self.units[unit].order_state = 1;
+            // A refused move (a unit with AI) has Pick Up current, left in state 0.
+            if self.set_unit_move_target_position(unit, p) {
+                self.units[unit].order_state = 1;
+            }
             return;
         }
         if self.units[unit].order_state != 1 || !self.tile_visible_to(p, self.units[unit].player) {
@@ -411,10 +413,12 @@ impl Game {
     pub(crate) fn order_obscured_target(&mut self, unit: Slot) {
         let p = self.units[unit].order_target.pos;
         if self.units[unit].order_state == 0 {
-            if self.units[unit].status_flags & status::CAN_MOVE != 0 {
-                self.set_unit_move_target_position(unit, p);
+            // As 0x85: a refused move leaves the state alone.
+            if self.units[unit].status_flags & status::CAN_MOVE == 0
+                || self.set_unit_move_target_position(unit, p)
+            {
+                self.units[unit].order_state = 1;
             }
-            self.units[unit].order_state = 1;
             return;
         }
         if !self.tile_visible_to(p, self.units[unit].player) {
@@ -648,5 +652,27 @@ mod tests {
         let friend = unit(&mut g, 7, 0);
         assert_eq!(g.resolve_move_attack(scv, friend, NO_FOW), 0x31);
         assert_eq!(g.resolve_move_attack(cc, Slot::NONE, NO_FOW), NOTHING);
+    }
+
+    /// Right Click Action (0x85) and the obscured-target orders wait in state 0 on their move
+    /// target: a refused move leaves Pick Up current in state 0.
+    #[test]
+    fn a_refused_walk_to_a_fogged_point_leaves_pick_up_in_state_0() {
+        for order in [0x85, 0x09] {
+            let mut g = testkit::island_game();
+            let u = testkit::ai_unit(&mut g, 0x41, 600, 600);
+            let t = Target {
+                pos: testkit::ACROSS,
+                unit: Slot::NONE,
+            };
+            g.issue_immediate_order(u, OrderId(order), t, NO_FOW);
+            if order == 0x85 {
+                g.order_right_click(u);
+            } else {
+                g.order_obscured_target(u);
+            }
+            let x = &g.units[u];
+            assert_eq!((x.order, x.order_state), (OrderId(0x60), 0), "{order:#x}");
+        }
     }
 }
