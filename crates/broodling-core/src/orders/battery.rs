@@ -90,9 +90,10 @@ impl Game {
         }
         match self.units[unit].order_state {
             0 => {
-                // It fails only for a computer-owned unit.
-                self.set_unit_move_target_unit(unit, b);
-                self.units[unit].order_state = 1;
+                // A refused move (a unit with AI) has Pick Up current, left in state 0.
+                if self.set_unit_move_target_unit(unit, b) {
+                    self.units[unit].order_state = 1;
+                }
                 return;
             }
             1 => {
@@ -217,5 +218,21 @@ mod tests {
         // A battery with less than the cost gives twice what it has.
         assert_eq!(recharge_step(0x5000, 0x100), (0x200, 0x100));
         assert_eq!(recharge_step(0x101, 0x7f), (0xfe, 0x7f));
+    }
+
+    /// A refused walk to the battery leaves Pick Up current in state 0.
+    #[test]
+    fn a_refused_recharge_leaves_pick_up_in_state_0() {
+        use super::RECHARGE_SHIELDS_UNIT;
+        use crate::testkit::{ACROSS, ai_unit, island_game};
+        let mut g = island_game();
+        let u = ai_unit(&mut g, 0x41, 600, 600);
+        let b = ai_unit(&mut g, 0xac, ACROSS.x, ACROSS.y);
+        g.units[b].held.ai = crate::ai::UnitAi::None;
+        g.units[b].energy = 0x1000;
+        g.issue_immediate_order_targeting(u, RECHARGE_SHIELDS_UNIT, b);
+        g.order_recharge_shields_unit(u);
+        let x = &g.units[u];
+        assert_eq!((x.order.0, x.order_state), (0x60, 0));
     }
 }
