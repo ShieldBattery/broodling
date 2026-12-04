@@ -27,8 +27,10 @@ impl Game {
                 return self.append_patrol(unit, here);
             }
             let p = self.units[unit].order_target.pos;
-            // It fails only on the computer AI's path.
-            self.set_unit_move_target_position(unit, p);
+            // A unit with AI refused the move has Pick Up current by then: the step ends there.
+            if !self.set_unit_move_target_position(unit, p) {
+                return;
+            }
             self.units[unit].order_state = 1;
         }
         let p = self.units[unit].previous_attacker;
@@ -102,5 +104,29 @@ impl Game {
                 target,
             },
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testkit::{ACROSS, ai_unit, island_game};
+
+    /// A refused move leaves Pick Up current in state 0 and ends the step.
+    #[test]
+    fn a_refused_patrol_leaves_pick_up_in_state_0() {
+        let mut g = island_game();
+        let u = ai_unit(&mut g, 0x41, 600, 600);
+        let t = Target {
+            pos: ACROSS,
+            unit: Slot::NONE,
+        };
+        g.issue_immediate_order(u, PATROL, t, NO_FOW);
+        g.append_patrol(u, t);
+        g.units[u].order_timer = 0;
+        g.order_patrol(u);
+        let x = &g.units[u];
+        assert_eq!((x.order, x.order_state), (OrderId(0x60), 0));
+        assert_eq!(x.order_timer, 0, "the rest of the body did not run");
     }
 }

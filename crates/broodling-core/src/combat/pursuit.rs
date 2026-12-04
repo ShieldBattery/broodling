@@ -27,9 +27,8 @@ impl Game {
         } else {
             tpos
         };
-        if self.units[unit].move_target_update_timer == 0 {
-            self.update_move_target_position(unit, to);
-        }
-        true
+        // `unit_update_move_target_position_if_ready`'s result, as the game returns it;
+        //both callers drop it.
+        self.units[unit].move_target_update_timer != 0 || self.update_move_target_position(unit, to)
     }
 }

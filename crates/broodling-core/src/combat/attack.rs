@@ -202,9 +202,10 @@ impl Game {
         }
         let inside = self.target_in_current_weapon_range(unit, t);
         if self.units[unit].order_state == 0 {
-            // The first run neither stops nor retargets a unit already in range.
-            if !inside {
-                self.update_move_target_unit(unit, t);
+            // The first run neither stops nor retargets a unit already in range. A unit with
+            // AI refused the move has Pick Up current by then: the step ends.
+            if !inside && !self.update_move_target_unit(unit, t) {
+                return;
             }
             self.units[unit].order_state = 1;
         } else if inside {
@@ -691,5 +692,24 @@ mod tests {
         g.units[t].status_flags |= status::FLYING;
         g.units[a].unit_id = UnitId(0x48);
         assert!(!g.outside_attack_range(a, t), "a Carrier against the air");
+    }
+
+    /// Stay In Range's first step waits on its move target: a refused move leaves Pick Up
+    /// current in state 0.
+    #[test]
+    fn a_refused_stay_in_range_leaves_pick_up_in_state_0() {
+        use crate::testkit::{ACROSS, ai_unit, island_game};
+        let mut g = island_game();
+        let u = ai_unit(&mut g, 0x03, 600, 600);
+        let t = g.create_unit(UnitId(0x41), ACROSS.x, ACROSS.y, 1).unwrap();
+        g.complete_unit_without_placement(t);
+        let target = Target {
+            pos: ACROSS,
+            unit: t,
+        };
+        g.issue_immediate_order(u, OrderId(0x15), target, crate::orders::NO_FOW);
+        g.order_stay_in_range(u);
+        let x = &g.units[u];
+        assert_eq!((x.order, x.order_state), (OrderId(0x60), 0));
     }
 }

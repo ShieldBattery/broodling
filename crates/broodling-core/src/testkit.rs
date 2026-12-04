@@ -23,6 +23,59 @@ pub fn game_with(limits: PoolLimits) -> Game {
     })
 }
 
+/// Tile id `g << 4` is group `g`: group 0 unwalkable, group 1 walkable.
+static ISLAND_PATTERNS: [[u8; 16]; 2] = [[0; 16], [1; 16]];
+static ISLAND_MEGATILE_PATTERN: [u16; 2] = [0, 1];
+static ISLAND_GROUP_MEGATILES: [[u16; 16]; 2] = [[0; 16], [1; 16]];
+static ISLAND_GROUP_FLAGS: [u16; 2] = [0, 0];
+static ISLANDS: broodling_tiles::Tileset = broodling_tiles::Tileset {
+    name: "islands",
+    group_flags: &ISLAND_GROUP_FLAGS,
+    group_megatiles: &ISLAND_GROUP_MEGATILES,
+    megatile_pattern: &ISLAND_MEGATILE_PATTERN,
+    patterns: &ISLAND_PATTERNS,
+};
+
+/// A point on the right island of [`island_game`].
+pub const ACROSS: crate::geom::Point = crate::geom::Point::new(3000, 1000);
+
+/// [`game`] split by an unwalkable column at tile x 64 into two islands, with AI state and a
+/// completed Shuttle of player 0 on the left one: a ground unit of player 0 with AI on the left
+/// has a move to [`ACROSS`] refused (`ai_prepare_moving_to` puts Pick Up, 0x60, in front).
+pub fn island_game() -> Game {
+    use crate::terrain::{MapTiles, Terrain};
+    let mut g = game();
+    let tiles: Vec<u16> = (0..128 * 128)
+        .map(|i| if i % 128 == 64 { 0x00 } else { 0x10 })
+        .collect();
+    let map = MapTiles {
+        width: 128,
+        height: 128,
+        tileset: 0,
+        tiles: &tiles,
+    };
+    let t = Terrain::build_with(&map, &ISLANDS).expect("builds");
+    let regions = t.regions().regions().len() as u16;
+    g.world = crate::world::World::new(std::sync::Arc::new(t));
+    g.ai = Some(Box::new(crate::ai::AiState::new(regions)));
+    let shuttle = g
+        .create_unit(broodling_rules::UnitId(0x45), 300, 300, 0)
+        .expect("created");
+    g.complete_unit_without_placement(shuttle);
+    g.units[shuttle].flingy.hp = g.unit_hit_points(0x45);
+    g
+}
+
+/// A completed unit of player 0 holding military AI, at `(x, y)`.
+pub fn ai_unit(g: &mut Game, id: u16, x: i16, y: i16) -> Slot {
+    let u = g
+        .create_unit(broodling_rules::UnitId(id), x, y, 0)
+        .expect("created");
+    g.complete_unit_without_placement(u);
+    g.units[u].held.ai = crate::ai::UnitAi::Military(0);
+    u
+}
+
 /// The image ids of a sprite, in list order.
 pub fn image_ids(g: &Game, sprite: Slot) -> Vec<u16> {
     g.sprite_images(sprite).map(|i| g.image(i).id.0).collect()
