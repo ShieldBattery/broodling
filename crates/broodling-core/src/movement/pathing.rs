@@ -316,7 +316,6 @@ impl Game {
                 target,
                 motion,
                 frame,
-                |_, _, _| {},
             )
         });
         let Some(ok) = result else {

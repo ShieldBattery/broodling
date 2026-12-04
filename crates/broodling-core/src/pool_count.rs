@@ -44,11 +44,6 @@ impl PoolCount {
         debug_assert!(self.used > 0, "freed a slot of a pool with none in use");
         self.used = self.used.saturating_sub(1);
     }
-
-    /// True when at most `threshold` slots remain free.
-    pub const fn is_nearly_full(&self, threshold: u32) -> bool {
-        self.free_count() <= threshold
-    }
 }
 
 #[cfg(test)]
@@ -78,19 +73,6 @@ mod tests {
     fn zero_limit_pool_never_allocates() {
         let mut p = PoolCount::new(0);
         assert!(!p.try_alloc());
-        assert!(p.is_nearly_full(0));
-    }
-
-    #[test]
-    fn nearly_full_threshold_is_inclusive_of_free_count() {
-        let mut p = PoolCount::new(10);
-        for _ in 0..7 {
-            p.try_alloc();
-        }
-        assert_eq!(p.free_count(), 3);
-        assert!(!p.is_nearly_full(2));
-        assert!(p.is_nearly_full(3));
-        assert!(p.is_nearly_full(4));
     }
 
     #[test]

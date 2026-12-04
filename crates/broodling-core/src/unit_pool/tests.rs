@@ -1,4 +1,5 @@
 use super::*;
+use crate::limits::PoolLimits;
 use proptest::prelude::*;
 
 fn pool(capacity: u32) -> (UnitPool, Vec<Link>) {
@@ -24,7 +25,7 @@ fn initial_order_holds_at_both_real_capacities() {
     for limits in [PoolLimits::LEGACY, PoolLimits::EXTENDED] {
         let n = limits.units as usize;
         let mut links = vec![Link::UNLINKED; n];
-        let p = UnitPool::from_limits(&limits, &mut links);
+        let p = UnitPool::new(limits.units, &mut links);
         let order = free_order(&p, &links);
         assert_eq!(order.len(), n);
         assert_eq!(order[..3], [0, n - 1, n - 2]);

@@ -11,8 +11,6 @@ use crate::terrain::Terrain;
 
 /// Flingy flag 0x01: turn pending.
 pub const FLINGY_TURN_PENDING: u8 = 0x01;
-/// Flingy flag 0x02: moving.
-pub const FLINGY_MOVING: u8 = 0x02;
 /// Flingy flags 0x10 and 0x40: the path-end hints.
 pub const FLINGY_HINT_NOT_TARGET: u8 = 0x10;
 pub const FLINGY_HINT_NEAR_END: u8 = 0x40;
@@ -226,9 +224,8 @@ fn next_from_record(pool: &mut PathPool, u: &mut PathUnit, id: PathId) -> Point 
     next
 }
 
-/// `make_path`. `update_move_target` is movement's `unit_update_move_target_position`
-/// (movement.md 7.1), used for a non-ground unit. Returns the game's result: false only when a
-/// ground unit failed to path.
+/// `make_path` for a ground unit; `Game::make_path` takes the non-ground branch
+/// itself. Returns the game's result: false when the unit failed to path.
 #[allow(clippy::too_many_arguments)] // Each is a distinct input of the game's function.
 pub fn make_path<U: Units + ?Sized>(
     searcher: &mut Searcher,
@@ -239,14 +236,8 @@ pub fn make_path<U: Units + ?Sized>(
     target: Point,
     target_motion: Option<TargetMotion>,
     frame: u32,
-    update_move_target: impl FnOnce(&mut PathUnit, &mut PathPool, Point),
 ) -> bool {
     if can_keep_waypoint(terrain, pool, u) {
-        return true;
-    }
-    if !u.ground {
-        update_move_target(u, pool, target);
-        u.path = pool.single_step(u.path, u.position, target);
         return true;
     }
     let Some(next) = update_waypoint(

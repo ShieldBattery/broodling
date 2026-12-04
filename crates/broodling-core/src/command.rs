@@ -193,7 +193,6 @@ mod group;
 mod right_click;
 mod simple;
 mod targeted;
-mod wire;
 
 pub use decode::{command_length, decode_command, select_tags};
 pub(crate) use right_click::{can_rally, is_mineral_field, race_of};

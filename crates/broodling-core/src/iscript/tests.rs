@@ -160,7 +160,7 @@ fn run_to_idle_result(sprite: Option<SpriteId>, from: A) -> u8 {
         g.images[i].iscript.animation = from as u8;
     }
     g.units[Slot::new(0)].flingy.sprite = s;
-    g.unit_run_to_idle(Slot::new(0));
+    g.reset_unbreakable_iscript(Slot::new(0));
     g.image(images_of(&g, s)[0]).iscript.animation
 }
 

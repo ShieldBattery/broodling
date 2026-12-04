@@ -60,36 +60,6 @@ fn keep_test_rules_in_order() {
 }
 
 #[test]
-fn non_ground_units_take_a_single_step_path() {
-    let t = testmap::open(16, 12);
-    let mut pool = PathPool::new();
-    let mut s = Searcher::new(&t);
-    let mut units = TestUnits::default();
-    let mut u = unit((100, 100));
-    u.ground = false;
-    let mut set = None;
-    assert!(make_path(
-        &mut s,
-        &t,
-        &mut units,
-        &mut pool,
-        &mut u,
-        Point::new(300, 200),
-        None,
-        5,
-        |_, _, p| set = Some(p)
-    ));
-    assert_eq!(set, Some(Point::new(300, 200)));
-    let r = pool.get(u.path.unwrap());
-    assert_eq!(
-        (r.waypoint_count, r.region_count, r.total_regions),
-        (1, 1, 1)
-    );
-    assert_eq!(r.start_frame, 0, "the start frame is not written");
-    assert_eq!(r.next, Point::new(300, 200));
-}
-
-#[test]
 fn ground_paths_are_stored_and_advanced() {
     let t = testmap::open(48, 32);
     let mut pool = PathPool::new();
@@ -107,7 +77,6 @@ fn ground_paths_are_stored_and_advanced() {
         target,
         None,
         77,
-        |_, _, _| unreachable!()
     ));
     let id = u.path.unwrap();
     let r = *pool.get(id);
@@ -146,20 +115,6 @@ fn an_empty_pool_fails_a_ground_path() {
         Point::new(300, 200),
         None,
         0,
-        |_, _, _| ()
-    ));
-    assert_eq!(u.path, None);
-    u.ground = false;
-    assert!(make_path(
-        &mut s,
-        &t,
-        &mut units,
-        &mut pool,
-        &mut u,
-        Point::new(300, 200),
-        None,
-        0,
-        |_, _, _| ()
     ));
     assert_eq!(u.path, None);
 }

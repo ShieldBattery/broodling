@@ -8,7 +8,6 @@
 //! The pool does not know about unit state. Rejecting a tag whose unit is dying or removed is
 //! the caller's job; [`UnitPool::lookup`] only checks the tag's shape and use counter.
 
-use crate::limits::PoolLimits;
 use crate::list::{Link, List, Slot};
 
 #[cfg(test)]
@@ -73,11 +72,6 @@ impl UnitPool {
             },
             counters: vec![0; n].into_boxed_slice(),
         }
-    }
-
-    /// A fresh pool sized by `limits.units`.
-    pub fn from_limits(limits: &PoolLimits, links: &mut [Link]) -> Self {
-        Self::new(limits.units, links)
     }
 
     /// A pool in a given state (state import): the free list over the caller's links, the

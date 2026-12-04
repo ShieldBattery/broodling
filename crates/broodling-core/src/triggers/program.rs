@@ -106,12 +106,6 @@ impl TriggerBody {
 }
 
 impl TriggerBody {
-    /// Whether `other` is the same record, as a copy of either shows it: the conditions,
-    /// actions and players, with each action's flag 1 ("wait started", run state) left out.
-    pub fn same_record(&self, other: &Self) -> bool {
-        self.record_key() == other.record_key()
-    }
-
     /// The record with what a copy changes cleared: the execution flags, the current action
     /// and each action's flag 1. Two bodies are the same record when their keys are equal.
     pub fn record_key(&self) -> Self {

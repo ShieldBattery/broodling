@@ -259,12 +259,12 @@ fn static_claims(label: &str, s: &Snapshot) -> Vec<Claim> {
         coords.claim(format!(
             "finder 1 box equals position and extents [{label}]"
         )),
-        membership(label, s).claim(format!("finder 2.2 membership [{label}]")),
+        membership(s).claim(format!("finder 2.2 membership [{label}]")),
     ]
 }
 
 /// Which units are outside the finder, by list. Hidden units must be out and active ones in.
-fn membership(_label: &str, s: &Snapshot) -> Check {
+fn membership(s: &Snapshot) -> Check {
     let l = &s.unit_lists;
     let list_of = |slot: usize| {
         if l.hidden.contains(&slot) {

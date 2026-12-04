@@ -104,21 +104,10 @@ impl WalkCountdown {
     }
 }
 
-/// Value a unit's order wait is set to when its main order body runs.
+/// The per-unit main order gate (spec 3.7): the wait is read and decremented, and the main order
+/// body runs only if the value read was 0, the wait then set to this. A unit left alone therefore
+/// runs its body every 9 frames.
 pub const ORDER_WAIT_AFTER_RUN: u8 = 8;
-
-/// The per-unit main order gate (spec 3.7): given the unit's current wait, returns the new wait
-/// and whether the main order body runs this frame.
-///
-/// The wait is read and decremented; the body runs only if the value read was 0, in which case
-/// the wait becomes 8. A unit left alone therefore runs its body every 9 frames.
-pub const fn order_gate(wait: u8) -> (u8, bool) {
-    if wait == 0 {
-        (ORDER_WAIT_AFTER_RUN, true)
-    } else {
-        (wait - 1, false)
-    }
-}
 
 #[cfg(test)]
 mod tests {
@@ -188,31 +177,5 @@ mod tests {
         let mut w = WalkCountdown::main_order().with_raw(0);
         assert!(!w.step());
         assert_eq!(w.raw(), u32::MAX);
-    }
-
-    #[test]
-    fn gate_runs_body_every_nine_calls_from_zero() {
-        let mut wait = 0u8;
-        let mut runs = Vec::new();
-        for call in 1..=40u32 {
-            let (next, run) = order_gate(wait);
-            wait = next;
-            if run {
-                runs.push(call);
-            }
-        }
-        assert_eq!(runs, vec![1, 10, 19, 28, 37]);
-    }
-
-    #[test]
-    fn gate_decrements_without_running_while_waiting() {
-        assert_eq!(order_gate(1), (0, false));
-        assert_eq!(order_gate(75), (74, false));
-        assert_eq!(order_gate(255), (254, false));
-    }
-
-    #[test]
-    fn gate_sets_wait_to_eight_when_it_runs() {
-        assert_eq!(order_gate(0), (8, true));
     }
 }

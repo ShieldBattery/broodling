@@ -1,14 +1,12 @@
 //! Test mode (iscript spec 3.1): the interpreter run on a scratch copy of the main image's
-//! state to measure movement, and its two callers. Details from the binary:
-//! `unit_update_speed_iscript` and `predict_unit_movement_positions`.
+//! state to measure movement, and its caller `unit_update_speed_iscript`. The
+//! game's other caller, `predict_unit_movement_positions`, is not implemented.
 //!
 //! In test mode only `Wait`, `Goto`, `Call`, `Return`, `PowerupConditionalJump`, `Move` (which
 //! reports a speed) and `RandomConditionalJump` (which still draws) act. `WaitRandom`, `End` and
 //! `IgnoreRest` do not stop the call; everything else is skipped without drawing.
 
-use crate::flingy::flags as fflags;
 use crate::game::{Game, Inexact};
-use crate::geom::{self, Point};
 use crate::list::Slot;
 use crate::sprite::{IscriptState, NO_RETURN};
 use broodling_rules::iscript::{Animation, Instr};
@@ -128,90 +126,5 @@ impl Game {
             sum = sum.wrapping_add(self.modified_iscript_speed(unit, report));
         }
         self.units[unit].flingy.top_speed = (sum / 32) as u32;
-    }
-
-    /// `predict_unit_movement_positions` for an iscript mover: where the unit would be after
-    /// each of `out.len()` runs of `frames_per_point` frames, walking towards its next waypoint.
-    /// Only the scratch state and the RNG change.
-    ///
-    /// The scratch continues from the main image's state if it is already in Walking; otherwise
-    /// it restarts at Walking and takes one step first. Each frame: turn towards the target
-    /// direction; if facing it and moving at a non-zero speed, advance by the velocity, which is
-    /// recomputed only after a turn; then the speed is what the next test step's `Move`
-    /// reports.
-    ///
-    /// LEAD(openbw): unverified — the turn per frame is OpenBW's modified turn rate and its
-    /// signed-byte clamp; whether a frame that is still turning also takes its test step was
-    /// not settled (taken here: it does). Non-iscript movers are not supported (reported
-    /// inexact).
-    pub fn predict_unit_movement(&mut self, unit: Slot, frames_per_point: u32, out: &mut [Point]) {
-        let f = self.units[unit].flingy;
-        if f.movement_type != 2 {
-            self.mark_inexact(Inexact::Unsupported(
-                "movement prediction for non-iscript movers",
-            ));
-            out.fill(f.position);
-            return;
-        }
-        let Some((main, mut state)) = self.test_scratch(unit) else {
-            return;
-        };
-        let from = self.sprites[f.sprite].pos;
-        let target_dir = geom::xy_direction(
-            i32::from(f.next_waypoint.x) - i32::from(from.x),
-            i32::from(f.next_waypoint.y) - i32::from(from.y),
-        );
-        let max_turn = self.modified_turn_rate(unit);
-        let (mut x, mut y) = f.exact_position;
-        let mut speed = f.next_speed;
-        let mut dir = f.movement_direction;
-        if state.animation != Animation::Walking as u8 {
-            state.animation = Animation::Walking as u8;
-            if let Some(entry) = self.animation_entry(main, Animation::Walking) {
-                state.pos = entry;
-                state.wait = 0;
-                state.return_pos = NO_RETURN;
-            }
-            self.step_test_as(unit, main, &mut state, &mut speed);
-        }
-        let mut turned = true;
-        let mut velocity = (0, 0);
-        for point in out.iter_mut() {
-            for _ in 0..frames_per_point {
-                if dir != target_dir {
-                    let diff = i32::from(target_dir.wrapping_sub(dir) as i8);
-                    let m = i32::from(max_turn);
-                    dir = dir.wrapping_add(diff.clamp(-m, m) as u8);
-                    turned = true;
-                }
-                let moving = f.flags & fflags::MOVING != 0;
-                if dir == target_dir && moving && speed != 0 {
-                    if turned {
-                        velocity = geom::velocity(dir, speed);
-                        turned = false;
-                    }
-                    x = x.wrapping_add(velocity.0);
-                    y = y.wrapping_add(velocity.1);
-                }
-                speed = 0;
-                self.step_test_as(unit, main, &mut state, &mut speed);
-            }
-            *point = Point::new((x >> 8) as i16, (y >> 8) as i16);
-        }
-    }
-
-    /// The turn rate with stim, speed upgrade and ensnare applied.
-    /// LEAD(openbw): unverified — OpenBW `get_modified_unit_turn_rate`.
-    fn modified_turn_rate(&self, unit: Slot) -> u8 {
-        let u = &self.units[unit];
-        let rate = u.flingy.turn_rate;
-        let k = i32::from(u.stim_timer != 0)
-            + i32::from(u.status_flags & crate::unit::status::SPEED_UPGRADE != 0)
-            - i32::from(u.ensnare_timer != 0);
-        match k {
-            k if k > 0 => rate.wrapping_mul(2),
-            k if k < 0 => rate - rate / 4,
-            _ => rate,
-        }
     }
 }

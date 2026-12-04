@@ -1,7 +1,7 @@
 //! Towns (`computer-ai-towns.md` 1): `start_town`, `start_areatown`, a town's members and its
 //! request list.
 
-use super::{AiState, BuildingAi, NONE, Town, TownRequest, UnitAi, WorkerAi, flag};
+use super::{AiState, BuildingAi, NONE, TownRequest, UnitAi, WorkerAi, flag};
 use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
@@ -476,15 +476,5 @@ impl Game {
         }
         mark.fill(false);
         self.ai_mut().visited = mark;
-    }
-}
-
-impl Town {
-    /// The index of the first empty request entry, or the list's length when none is.
-    pub fn request_end(&self) -> usize {
-        self.requests
-            .iter()
-            .position(|e| e.flags_and_count < 8)
-            .unwrap_or(super::TOWN_REQUESTS)
     }
 }

@@ -6,7 +6,6 @@ use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::unit::status;
-use broodling_rules::ImageId;
 use broodling_rules::generated::images;
 
 impl Game {
@@ -106,17 +105,6 @@ impl Game {
     pub(crate) fn carried_image(&self, sprite: Slot) -> Option<Slot> {
         self.first_image_in(sprite, 0x188..=0x194)
             .or_else(|| self.first_image_in(sprite, 0x3be..=0x3bf))
-    }
-
-    /// Remove the first image with id `id` from a sprite. True if one was found.
-    pub fn remove_image_by_id(&mut self, sprite: Slot, id: ImageId) -> bool {
-        let found = self
-            .sprite_images(sprite)
-            .find(|&i| self.images[i].id == id);
-        if let Some(image) = found {
-            self.end_image(image);
-        }
-        found.is_some()
     }
 
     /// `image_set_draw_function`.

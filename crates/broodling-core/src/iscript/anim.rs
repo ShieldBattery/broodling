@@ -143,9 +143,4 @@ impl Game {
         self.units[unit].flingy.flags &= !fflags::NO_WALK_ANIM_OR_ATTACKING;
         (self.context.unit, self.context.flingy) = saved;
     }
-
-    /// Run-to-idle for a unit, as orders do it (`unit_reset_unbreakable_iscript`).
-    pub fn unit_run_to_idle(&mut self, unit: Slot) {
-        self.reset_unbreakable_iscript(unit);
-    }
 }
