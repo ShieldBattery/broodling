@@ -108,7 +108,11 @@ impl Game {
                 self.issue_immediate_order(b, LIFTOFF, at, NO_FOW);
                 return self.prepare_issue_order(b, PLACE_ADDON, at, NO_FOW, false);
             }
-            self.set_unit_move_target_position(b, target.pos);
+            // The game waits on the move target, but a landed building at its
+            // point is never refused (`ai_prepare_moving_to` passes a unit at its target).
+            if !self.set_unit_move_target_position(b, target.pos) {
+                return;
+            }
             // State 1 follows in the same call (witnessed: the add-on appears the frame after
             // the command).
             self.units[b].order_state = 1;
