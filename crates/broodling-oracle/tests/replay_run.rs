@@ -414,6 +414,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     // refused again, leaving Pick Up in state 0 (seed 3001 f11731).
     ("scn-r5-probe-unload", 11736),
     ("scn-r5-gather-refused", 14500),
+    // A Lurker budgeted at the supply it adds (seed 3052 f11185). In `assets/ai-staging`.
+    ("scn-r5-lurker-supply", 11192),
     ("aud-5105-f209", 470),
     ("scn-ai-script-area", 118),
     ("scn-ai-detection", 290),

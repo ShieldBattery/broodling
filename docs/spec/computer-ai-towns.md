@@ -356,7 +356,8 @@ discard never gives the result**: the call that discards returns its own value.
 `check_unit_resources_and_supply(p, id, supply, 1)` on the player's real resources and supply,
 then the cost that check leaves (`ai_reserved_requests_fit_budget`) within this
 turn's budget, all unsigned: supply doubled for two per egg, and a Lurker's supply less the
-Hydralisk's, 2 half supply (seeds 3052 f11185 and 3124 f11916, where the budget held 2).
+Hydralisk's, 2 half supply (seeds 3052 f11185 and 3124 f11916, where the budget held 2;
+`scn-r5-lurker-supply`).
 
 `prepare_ai_build_unit(unit, id, kind, context)`: `prepare_build_unit` (`commands.md`
 4.4: the first empty slot from the current one, supply checked only for the current slot, spent
