@@ -32,7 +32,7 @@ counts). The replay's first 104 frames send four SCVs (from frame 21) and four P
 - the gathering workers walking through each other under the collision rule of 1.2.
 
 **Witnessed further** by `tests/replay_run.rs` on the whole Pole Star replay (`polestar-long`,
-exact through frame 3700, with dense captures `polestar-f250` and `polestar-f1000`): the end of
+exact through frame 14500, with dense captures `polestar-f250` and `polestar-f1000`): the end of
 every mining cycle (GndAttkToIdle, extraction, release and the wake of a waiter, 0x58), the cargo
 images (1.5, from frame 155), the return trip, the depot search, deposit and the credited
 minerals, the next trip, the state-1 search for a free patch (2.3, with the border samples
@@ -606,14 +606,14 @@ calls, and:
 It reads the byte and never writes it. Seen in polestar-long's dumps, not compared: area amounts
 fall in steps as minerals are mined, the field that dies at 3157 (area 18) leaves its area's
 count at a later recount, gas totals hold through a geyser becoming a Refinery, and areas gain
-the occupied bit once a building stands near them. In a game with a computer the engine keeps
-the table and runs the recount in `step_ai_frame`, and it is compared at every dump with the
-rest of the AI state (`computer-ai.md` 2.6; the six melee computer captures match it to their
-end). In a human-only game the engine neither keeps the table nor runs the recount, and a state
-import drops it: only the computer AI, EUD access and saved games read it.
-No gathering function reads `resource area`; its readers are the AI, EUD access and saved games.
-In a human-only game it is written but never read by the simulation. How the areas and the
-byte are built is in `map-init.md` 3.11.
+the occupied bit once a building stands near them. In a game with AI state (a computer, or a
+neutral slot among players 0 to 7: `computer-ai.md` 4.1) the engine keeps the table and runs the
+recount in `step_ai_frame`, and it is compared at every dump with the rest of the AI state
+(`computer-ai.md` 2.6; the six melee computer captures match it to their end). In any other
+game the engine neither keeps the table nor runs the recount, and a state import drops it: only
+the computer AI, EUD access and saved games read it. Every game keeps each resource's `resource
+area` byte. No gathering function reads it; its readers are the AI, EUD access and saved games.
+How the areas and the byte are built is in `map-init.md` 3.11.
 
 ## 3. Ordering and RNG
 
@@ -701,9 +701,9 @@ byte are built is in `map-init.md` 3.11.
 
 ## 7. Design notes
 
-- The waiting list is a per-resource FIFO for the engine's purposes, but waking skips ineligible
-  entries without removing them; a `VecDeque` of unit ids per resource with a skip scan reproduces
-  it, as long as unlinks from 0x59, death and resource death are applied.
+- The waiting list behaves as a per-resource FIFO whose wake skips ineligible entries without
+  removing them. The engine keeps the game's links (2.1) as they are, since captures record them
+  per worker and resource (4).
 - Database names that mislead: `order_harvest_minerals_unknown` (0x59, waiting interrupted),
   `order_harvest_state_machine` (a mis-split of 0x55), `unit_set_is_normal_flag` (flag 0x200000,
   no unit collision), `unit_is_morphing_hatchery` (any of the hatchery family), the database's
@@ -711,19 +711,14 @@ byte are built is in `map-init.md` 3.11.
 - Mining is a pure function of the gate phase: a worker's trip duration depends on its order
   wait, so the wake-frame lever (`kernel.md` 7) applies directly; order timer and wait together
   give the frame of completion.
-- Resource areas can be built and maintained only if a capture comparison needs the `resource
-  area` byte; nothing in a human game reads it.
+- The engine builds the resource areas in every game (`resource_areas.rs`) because each
+  resource's `resource area` byte is compared state, and keeps the table only with AI state (2.5).
 
 ## 8. Open questions
 
-- Witness the 81-frame mining cycle and the one-frame 0x97 between mining and returning with a
-  dense capture of one worker's trips (the stay inside a gas building is witnessed).
 - Whether the worker and mineral animations started here contain random opcodes or `nobreak`
   sections in the stock data (a `nobreak` in GndAttkToIdle would defer the 0x97 activation at the
   end of mining).
-- `step_ai_frame` runs in every game as read; whether its other parts (`step_ai_scripts`,
-  `step_ai_regions`, the military counters) change state or draw in a human-only game belongs to
-  the AI spec.
 - `get_player_unit_count_5cf4`: which of the per-player counters it reads (all units or
   completed); it only gates the searches.
 - The image the cargo chunk's Init creates (a shadow) and its effect on the image pool count.

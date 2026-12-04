@@ -2,16 +2,16 @@
 
 The application side of every Protoss spell, the two archon merges, the shield battery and the
 Arbiter's initialization. It continues `spells.md`: the cast framework (approach, range, facing,
-energy, the `CastSpell` animation, the validity test) is that file's section 1 and is not repeated;
-where this file needs a framework fact that `spells.md` did not yet state when this was written,
-it is listed with its address in section 9 so the two can be reconciled. The per-frame side and
+energy, the `CastSpell` animation, the validity test) is that file's section 1 and is not repeated,
+except the two pieces 1.1 restates; section 9 says where each lives there. The per-frame side and
 the removal of each status effect (status tick, expiry, overlays removed) are `unit-timers.md`;
 the bullet, the explosion dispatch and the damage pipeline are `weapons.md`; this file owns what
 an effect writes when it lands.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)* or *(derived)* (a consequence of read rules, not itself read). Nothing here is
-witnessed yet. Addresses are for that executable; function names are the Binary Ninja database's.
+*(inferred)* or *(derived)* (a consequence of read rules, not itself read). Each subsection names
+the captures and scenarios that witness it. Addresses are for that executable; function names are
+the Binary Ninja database's.
 Order, unit, weapon, image, sprite and tech ids are hex as the game uses them; rules values are
 from `crates/broodling-rules/src/generated/`. "Raw" is the stored 1/256 fixed-point value.
 "Border query" and "area query" are `unit-finder.md` 4.1 and 4.2; their result order is x-array
@@ -52,7 +52,7 @@ the bullet's parent (the caster, or null if it died in flight) and player.
 
 1. No order target unit: error message (UI), `unit_begin_next_queued_or_idle_order`, false.
 2. `check_tech_targeting(unit, tech, target, 0xE4, target position, &error)` fails: the same.
-   *(The targeting rules themselves are not read here; `commands.md` and `spells.md`.)*
+   The targeting rules are `spells.md` 1.4.
 3. `cost = techdata energy[tech] << 8`. Energy below it (and no cheat 0x800): status message,
    begin next, false.
 4. Otherwise `spell_cast_target_movement(unit, range)`: the order target position
@@ -282,8 +282,11 @@ Archon's cast on a Science Vessel with 100 energy, frame by frame. Its energy re
 
 **`give_unit`** (the trigger Give Units path) does nothing, silently, for a hallucination, a
 mineral field or geyser, a hangar child (Interceptor, Scarab), an add-on, or a unit already owned
-by the player; a refusal still costs the energy, shows the overlay and zeroes the caster's shields
-*(whether `check_tech_targeting` already refuses these targets is not read)*. Otherwise, in order:
+by the player; a refusal still costs the energy, shows the overlay and zeroes the caster's shields.
+From Mind Control none of these refusals is reached *(derived)*: `check_tech_targeting` refuses
+buildings (add-ons, resources and gas buildings carry units.dat flag 0x1), Interceptors and
+Scarabs (`spells.md` 1.4), step 1 refuses the caster's own units and step 3 kills a
+hallucination first. Otherwise, in order:
 
 1. A completed gas building gives its hidden worker first (`find_hidden_worker_targeting_unit`).
 2. `set_unit_player(target, q)` (`death.md` 1.8): techs and upgrade levels the target's type uses
@@ -292,8 +295,8 @@ by the player; a refusal still costs the energy, shows the overlay and zeroes th
    and the human idle order is issued immediately unless it is inside a transport.
 3. A unit that can carry units: every passenger gets `set_unit_player` (they keep their orders:
    step 9 of `set_unit_player` stops at unit flag 0x40).
-4. A hangar user: every linked hangar child gets `set_unit_player` (`any_linked_child_matches_predicate`;
-   which of the inside and outside lists it walks is not read).
+4. A hangar user: every linked hangar child gets `set_unit_player` (`any_linked_child_matches_predicate`,
+   the inside list, then the outside list, as above).
 5. A landed building (not reachable by Mind Control in practice): its add-on, its add-on under
    construction and its Nydus partner too.
 
@@ -377,7 +380,7 @@ teleport happens on the third gate after the cast, **27 frames** later for an un
       the unit (it is not counted).
    2. `remove_references(unit, include_hidden = 0)` (active units' order, secondary, move,
       related, previous-attacker and irradiator references to it cleared, their queued orders
-      targeting it removed, worker and rally links; `death.md` 1.4); bullets' references to it
+      targeting it removed, worker and rally links; `death.md` 1.7); bullets' references to it
       cleared (`weapons.md` 2.3); `end_collision_tracking`; `reset_unit_movement`.
    3. Its own order target unit = null; `move_unit` to the found point; a subunit takes its exact
       position.
@@ -530,7 +533,8 @@ target null → state 2; target's order not 0x42 → target = null, state 2. Sta
 animation 0x14 (WorkingToIdle) inline, state 0; else state 1. The battery's order target field
 thus names one unit being recharged, for the animation only.
 
-Built in `orders/battery.rs`. Witnessed, chained from game start and step by step:
+Built in `crates/broodling-core/src/orders/battery.rs`. Witnessed, chained from game start and
+step by step:
 `taucross-f6795` (a 1.16 PvP: 0x43 on the ground at 6807, the area query sending two Dragoons,
 both recharged at once from one battery's energy and finishing at 6815 and 6823, the overlays,
 0x5B and the battery's Working animations) and `nostalgia-f7660` (a 1.18–1.20 PvP: 0x43 with a
@@ -540,7 +544,7 @@ recharge). And `battery-f6570` (a 1.09 PvP: a recharge cut off by the battery ru
 0x5B at 5513). A battery disabled during a recharge, which no corpus replay shows, is witnessed
 by the scenario `battery-disabled` (`docs/scenarios.md`): its Pylon killed mid-recharge, the
 battery loses power, and the Archon it recharged leaves on its next run. Not witnessed: a
-computer-owned target (out of scope).
+computer-owned target.
 
 ### 1.12 Arbiter initialization (0x82)
 
@@ -649,13 +653,15 @@ and 5 bullets make no miss or spin draw.
   ghost-missile link by hand and its `remove_target_references` was not compared. The filter,
   area, placement and draws (0x11, 0x12) match.
 - **Hallucination**: the direction draw has source 0x1E (OpenBW 32; source ids are debug only).
-  OpenBW adds every hallucinated Scarab to the inside list; SC:R uses `add_fighter_to_hangar`
-  (not read). Both give hallucinated Carriers no Interceptors.
+  OpenBW adds every hallucinated Scarab to the inside list; SC:R uses `add_fighter_to_hangar`,
+  which pushes it at the head of the inside list (`special-units.md` 1.5). Both give hallucinated
+  Carriers no Interceptors.
 - **Disruption web pass**: SC:R clears the flag on every ground unit each frame; OpenBW only while
   its count of flagged units is nonzero. Same result *(inferred)*.
 - Stasis, maelstrom, storm splash, the archon bodies (including the Reset Collision ordering),
   the summon and the shield battery arithmetic match OpenBW's structure.
-- **ShieldBattery** `LogicFix`: not looked for.
+- **ShieldBattery**: none of its `LogicFix` rules (`live-vs-replay.md` 3.4) touches these
+  functions.
 
 ## 7. Design notes
 
@@ -668,17 +674,11 @@ and 5 bullets make no miss or spin draw.
 
 ## 8. Open questions
 
-- Not yet read: `check_tech_targeting` (which units each targeted spell accepts);
-  `add_fighter_to_hangar` and `any_linked_child_matches_predicate` (hallucinated scarabs, MC'd
-  hangar children); `cancel_unit_nuclear_strike`; `remove_worker_from_resource_gathering` under
-  `include_hidden = 0`; `decloak_unit` on a fresh Dark Archon; `show_unit` and its draws for
-  hallucinations; the targeting of 0x43 from a right-click (`order_right_click`).
+- Not yet read: the targeting of 0x43 from a right-click (`order_right_click`).
 - Whether Init and Death scripts of the lone sprites and overlays above draw from the RNG (the
   same question as `unit-timers.md` 8).
-- Witnesses wanted: a full storm on an idle unit (8 hits, which one lost by phase); two
-  overlapping storms; stasis and maelstrom durations; a recall's 27-frame delay and placement
-  order; an archon merge's survivor, hp and the Reset Collision frame; hallucination slots and
-  direction draws; a recharge's per-frame shields and energy.
+- Witnesses wanted: a full storm on an idle unit (8 hits, which one lost by phase) and two
+  overlapping storms.
 
 ## 9. Framework
 

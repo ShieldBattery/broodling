@@ -7,8 +7,9 @@ the data, the start, the frame step and the regions are in `computer-ai.md`, who
 conventions and what is not built (`computer-ai-status.md` 2) apply here.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable. Unit-tested against this
-reading (`ai/placement/tests.rs`, `grid_tests.rs`); which capture first places a building was not
-recorded here (`computer-ai-towns.md` 5).
+reading (`ai/placement/tests.rs`, `grid_tests.rs`), and witnessed by every building a computer
+places in the corpus, whose games all match the real game to their end
+(`computer-ai-status.md` 1); dense windows on particular paths are named where they apply.
 
 ## 4. Placement
 
@@ -103,8 +104,8 @@ Turrets, Robotics Facilities, Gateways and Cannons of 2; then for Barracks, Fact
 Facility and Gateway only cells away from the grid's edge whose eight neighbors were all set
 before those margins stay; undone if empty.
 
-The masks, the corridor table and the arithmetic are in `ai/placement/grid.rs`; the per-building
-table of which steps apply is the scratch reading's (r8 5) and follows from the list above.
+The masks, the corridor table and the arithmetic are in `ai/placement/grid.rs`; which steps
+apply to which building follows from the list above.
 
 ## 5. Bunkers and Missile Turrets
 

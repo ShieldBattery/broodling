@@ -12,11 +12,13 @@ mapping) is `orders.md`; this spec extends it.
 captures `polestar-f3700`, `polestar-f3800`, `polestar-f4395`; exact from the Attack Move command
 at frame 3707 through 4562): Attack Move's publish and acquisition, the auto-target pick with its
 priorities and ranges, Attack Unit with its target update and approach, `do_attack` with the
-cooldown draws, firing, the hit reaction and Player Guard's retaliation. Not reached: the
-computer, bunkers, carriers and reavers, cloaked targets. Addresses are for that executable; function names are
-the Binary Ninja database's, corrected in place where they mislead. Order ids, unit ids, flags and
-draw sources are hex as the game uses them. Scope: melee, human players. Paths taken only by
-computer-owned units (`unit->ai` set, or `unit_player_is_computer`) are named, not specified.
+cooldown draws, firing, the hit reaction and Player Guard's retaliation. Later witnesses are
+noted in the sections they cover; the hangar units' are in `special-units.md`. Addresses are for
+that executable; function names are the Binary Ninja database's, corrected in place where they
+mislead. Order ids, unit ids, flags and draw sources are hex as the game uses them. Paths taken
+only by computer-owned units (`unit->ai` set, or `unit_player_is_computer`) are named here and
+specified in `computer-ai-military.md` 4.7 and 5.5; the siege tank's decisions (1.4 step 5,
+Turret Attack in 1.7) are specified here.
 
 Unit fields and flags used throughout:
 
@@ -130,9 +132,8 @@ any failure drops the candidate:
    **Arbiter with an AI** → no: `unit_id(attacker) == 0x47` (the attacker's own id through
    (unnamed), not a family test, so Danimoth 0x56 and a subunit are never refused) and the
    attacker's AI pointer (64-bit unit +0x1C8, `cmp qword [rdi+0x1c8], 0`) not null.
-   The pointer is set only for units a computer player's AI has taken on, so in the human melee
-   games in scope it is always null and the arm never fires; the engine leaves it out until
-   computer players start. Otherwise, with `w` = the subunit if it is a subunit type else the attacker: candidate in
+   The pointer is set only for units an AI has taken on, so in a game without AI the arm never
+   fires. Otherwise, with `w` = the subunit if it is a subunit type else the attacker: candidate in
    the air (unit flag 0x4) → `units.dat air weapon[w] != 0x82`; else
    `unit_ground_weapon_id(w) != 0x82` (0x82 for an unburrowed Lurker, else the raw
    column, no subunit fallback).
@@ -406,8 +407,7 @@ Witnessed: Zerglings chasing Probes (`anthem-long`, from frame 3501, every dump
 through frame 3700), and their `AttackMelee` hits (`apply_melee_weapon_damage`: the
 ground weapon, or 0x82 for an unburrowed Lurker; `(damage + bonus × upgrade level) << 8` as
 `u16` sums, divisor 1, the attacker's facing; a hallucination goes to `hallucination_hit`): the
-Probes' hit points and shields match every dump from 3800 to 5100, where the only difference
-left is the Photon Cannons' order timers (Tower Guard, not built on this branch).
+Probes' hit points and shields match every dump from 3800 to 5100.
 
 ### 1.7 Order bodies
 
@@ -523,12 +523,10 @@ Hold Position's facing write on a true stationary attack is skipped only when th
 subunit-type subunit (`unit_is_subunit`) and the unit itself is not of the Goliath
 family (`unit_is_goliath_family`: 0x03, 0x11).
 
-**Patrol (0x98)**, (unnamed), gated. Witnessed from frame 5714 of `tvz-long` (exact through
-9100): the re-issue with the return leg queued, and the legs swapping at each end. Not witnessed:
-retaliation, acquisition and the Medic's heal search (the engine reports a Medic's Patrol).
-Since witnessed: Patrol retaliation, `tvz-f9110` (frame 9211), frame by frame. The Medic's heal
-search on Patrol, which no corpus replay reaches, is witnessed by the scenario `medic-patrol`
-(`docs/scenarios.md`).
+**Patrol (0x98)**, (unnamed), gated. Witnessed from frame 5714 of `tvz-long`: the re-issue with
+the return leg queued, and the legs swapping at each end. Retaliation is witnessed frame by frame
+by `tvz-f9110` (frame 9211), and the Medic's heal search, which no corpus replay reaches, by the
+scenario `medic-patrol` (`docs/scenarios.md`). Acquisition (step 7) has no witness of its own.
 
 1. State 0 with a queue head that is not 0x98: issue Patrol immediately with the current target,
    then append Patrol at the unit's own position; return. (The re-issued Patrol runs next gate.)
@@ -573,7 +571,7 @@ prepended on it. Found or not, begin next. While the tile is not visible, nothin
 arrival test. Witnessed: Hydralisks attacking a fogged unit, Dragon's Lair frame 9547
 (`dlair-long`).
 
-### 1.8 Later passes (table only)
+### 1.8 Specified elsewhere (table only)
 
 | Order | Function | Address | Summary |
 |---|---|---|---|
@@ -587,8 +585,8 @@ arrival test. Witnessed: Hydralisks attacking a fogged unit, Dragon's Lair frame
 | 0x40, 0x45 | interceptor attack, return | | `special-units.md` 1.10 |
 | 0x41 | `order_scarab_attack` | | every frame; `special-units.md` 1.11 |
 | 0xAF, 0xB0..0xB3 | medic orders |.. | `spells.md` 2.1 |
-| 0x9C..0xA0, 0xA3 | computer AI orders | `orders.md` 1.9 | not melee-human |
-| — | `ai_update_attack_target` | | computer retargeting |
+| 0x9C..0xA0, 0xA3 | computer AI orders | `orders.md` 1.9 | `computer-ai-towns.md` 3.3, 3.7; `computer-ai-military.md` 4.6; `computer-ai-guards.md` 7 |
+| — | `ai_update_attack_target` | | computer retargeting, `computer-ai-military.md` 5.1 |
 
 ## 2. State
 
@@ -709,8 +707,8 @@ melee weapons); the first gate at which `E` is within weapon range stops `U` and
 
 ## 7. Design notes
 
-- `acq[]` belongs in the rules crate as a derived column computed once per game from the loaded
-  tables.
+- The engine derives `acq` on demand from the static units.dat and weapons.dat tables
+  (`acquisition_range`, `orders/idle.rs`) rather than storing `acq[]`.
 - Acquisition is the dominant cost of idle armies. The order timer means a unit scans at most
   every 15 or 18 frames; a coarse per-player occupancy grid can prove a scan empty before the
   finder query (`subsystems.md`). Any shortcut must keep finder order for ties and the
@@ -726,9 +724,6 @@ melee weapons); the first gate at which `E` is within weapon range stops `U` and
   target enemies). As read, a human auto attack keeps a target that becomes allied:
   `can_attack_unit` has no alliance test and `update_attack_target` tests alliance only for
   computer owners.
-- Resolved: the spider mine, place mine, sap, carrier, reaver, interceptor and scarab bodies are
-  `special-units.md`.
-- Resolved: `unit_has_attack_capability`'s hangar counts. A carrier counts inside (+0x118) plus
-  outside (+0x119) children, a `u8` add; a reaver counts inside only (`special-units.md` 1.4).
 - `get_unit_right_click_action`'s building adjustments were not re-read here (`commands.md` 4.2).
-- A capture of an idle Marine engaging (frames `G`, `G + 1`, cooldown draw) would witness 3.3.
+- A dense capture of an idle Marine engaging (frames `G`, `G + 1`, cooldown draw) would witness
+  3.3 step by step.

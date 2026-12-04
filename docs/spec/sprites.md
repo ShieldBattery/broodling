@@ -25,7 +25,9 @@ when created alone in a fresh game, except the cursor marker's hidden flag and v
 For Anthem, whose replay is available, creating the cursor marker and then the `THG2` doodads in
 map order from the replay's seed matches all 63, including the active list's order. This
 witnesses 3.1, 3.3 steps 1 to 3, 2.4 for Init-made underlays, 7.1's creation and list insertion,
-and the Init behavior of every doodad script on those maps. Nothing beyond Init is witnessed.
+and the Init behavior of every doodad script on those maps. Past Init, the scenarios and captures
+cited in each section witness single behaviors, and whole replays compared at every dump
+(`tests/replay_run.rs`) exercise the rest.
 
 ## 1. Contract
 
@@ -340,8 +342,9 @@ all branches until a wait or end):
   map), or a second Death request to a bullet in its death frames *(inferred never to happen)*.
 
 So in melee neither hazard fires, and image and sprite slot identity stays unobservable
-(`kernel.md` 4). An implementation should assert on these two scripts receiving Death, not
-reproduce the free-list walk.
+(`kernel.md` 4). The engine does not reproduce the free-list walk: a request whose inline step
+ends the image with fewer than two images free stops there as the game does, and any other walk
+into a freed image reports the run inexact.
 
 ## 4. Frame and direction arithmetic
 
@@ -526,9 +529,9 @@ Neither function writes anything for a hidden sprite (flag 0x20), and each
      bits, `~(flags >> 8)` as a byte, and 0 when either count is not positive. A replay viewer
      with "show entire map" on gets 0xFF instead; that option is local, so the engine ignores it.
 
-   Witnessed on all three captures after both early steps: every doodad goes from 0xFF (its value
-   since creation) to 0, since at the first refresh nobody has explored the tiles under any of
-   them.
+   Witnessed by the early-steps comparison after both early steps: every doodad goes from 0xFF
+   (its value since creation) to 0, since at the first refresh nobody has explored the tiles
+   under any of them.
 2. If it has a sprite, step it (3.5). If it had none, or the sprite is now empty, the record
    leaves the active list and goes to the second position of the free list.
 
@@ -567,8 +570,9 @@ images. They are freed only by their step (6.5).
 the `THG2` doodads, so it takes lone sprite slot 0 and stays at the head of the active list,
 with every doodad inserted after it (witnessed: it heads the list in both `init` dumps). sprites.dat
 marks 0x13E visible, yet in both dumps its sprite has flag 0x20 and visibility 0 while its one
-image, 0x1BD, is otherwise as created. So whatever creates it hides it afterwards; that creator
-was not read. Its Init (`wait 125` forever) makes no draw.
+image, 0x1BD, is otherwise as created. So it is hidden after creation, by the lone sprite set-up
+that creates it (`init_lone_and_fow_sprite_free_lists`, `map-init.md` 3.2). Its Init
+(`wait 125` forever) makes no draw.
 
 ### 7.2 Fog sprites
 
@@ -828,8 +832,9 @@ flag 0x40, as the viewer's; the choice then belongs to a consumer that draws.
 
 Health bars, selection circles and placement images: not part of the contract. Fog sprites:
 their slots are. Fog sprites matter only when a sprite or image allocation fails. The engine
-should count synced users exactly and treat a failed sprite or image allocation as leaving the
-exact contract unless fog sprites are modeled for a stated vision. Pylon auras, lone sprites,
+counts synced users exactly and, modeling no fog sprites, reports the run inexact
+(`PoolExhausted`) at a failed sprite or image allocation and at the first creation that crosses
+the fog reserve (8.2). Pylon auras, lone sprites,
 shadows and overlays are synced and must be counted.
 
 ## 9. Observability
@@ -873,14 +878,19 @@ shadows and overlays are synced and must be counted.
 
 ## 11. Design notes
 
+The engine runs every image's script in full (`iscript.md` 10) and keeps images in a
+fixed-capacity pool (`arena.rs`), so the reductions in the third and fourth notes are not built:
+every image keeps its frame, frameset, direction and flip, and all six LO tables are baked into
+`broodling-rules`.
+
 - **Image lists stay linked per sprite**, ordered, with the 2.4 placement rules. Slots need no
   identity (3.6), so an image can live inline in its owner's storage, with the pool reduced to a
   counter. The one record that matters after its image ends, a dangling main image's, is
   followed by position from its `End` (3.4), which needs only the order of allocations and
   frees, not slots.
-- **The walk is "save next, step, continue"** over that list, plus the empty-sprite test. Assert
-  that no image is freed except the one being stepped. That assertion is the 3.6 argument and
-  catches non-stock data.
+- **The walk is "save next, step, continue"** over that list, plus the empty-sprite test. An
+  image freed under the walk other than the one being stepped is the 3.6 case; the engine detects
+  it and reports the run inexact.
 - **Keep frame, frameset, direction and flip** only for images whose LO or offsets reach 5.3:
   the egg images, and images that create lone sprites. Images whose scripts only draw can drop
   them, unless the bot layer asks for them.
@@ -889,13 +899,11 @@ shadows and overlays are synced and must be counted.
 - **Draw-function transitions are simulation**: keep the level and timer bytes per transitioning
   image, or per unit, since inherited copies finish together (6.3).
 - **Fog sprites and the local UI pools stay out of the core.** The bot layer can model fog
-  sprites for its player. The core reports a run as inexact if a sprite or image allocation ever
-  fails.
+  sprites for its player. The core reports a run as inexact once a sprite or image allocation
+  fails or could fail for some viewer (8.2).
 
 ## 12. Open questions
 
-- Resolved: a replay's viewer mask through the start (8.3): the local player's bit while the map
-  is placed, then 0xff from the replay UI before the first step.
 - The fog sprite loop inside the lone-sprite step is obfuscated; its order relative to lone
   sprites is inferred.
 - Does activating a queued order from `NoBreakCodeEnd` run anything inline that could request
@@ -907,7 +915,3 @@ shadows and overlays are synced and must be counted.
 - Whether health bars are always removed before a dying unit's last image ends.
 - Whether `add_overlay_iscript`'s direction and flip copy (3.3 step 4) re-applies the draw
   function, restarting a warp flash's parameter as the other direction writers do (4.2).
-- Which function creates the cursor marker at game start, and where it hides it (7.1).
-- Resolved: `update_unit_visibility`'s selection removal touches only the local selection
-  (`remove_unit_from_selection` rebuilds `local_selection` and calls
-  `select_units`; `vision.md` 1.7).

@@ -223,7 +223,7 @@ slots one force and the rest another, and the replay records the result in each 
 The game reads only whether two forces are equal (`map-init.md` 2.8); the 2v2 Fighting Spirit
 capture records 1, 0, 0, 1 for slots 0 to 3.
 
-**Team game** (`is_team_game`): `remap_players_for_team_game`.
+**Shared control** (`is_team_game`): `remap_players_for_team_game`.
 
 1. Slot types are restored from the map (`restore_original_chk_player_types`).
 2. Each team's main player, teams 4 down to 1: `get_team_player_with_lowest_storm_id`
@@ -316,7 +316,7 @@ generator's step (a test checks it against `broodling_core::rng`).
   the draw count.
 - `initial_races(seed, &slots)` is 4.1 alone: ShieldBattery's `starting_races`.
 - Melee, Free For All, One on One and Top vs Bottom are resolved. Use Map Settings, shared control
-  games and game types no replay has shown are refused, as is a lobby with more players than start
-  slots.
+  games and game types no replay has shown are refused (`LobbyError`), as is a lobby with more
+  players than start slots or a color choice past the palette.
 - An inactive final slot is `None`: its record keeps the map's lobby bytes, which this does not
   decide and the engine does not read.

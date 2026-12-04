@@ -2,10 +2,13 @@
 
 The computer players: the AI's state, how a game starts it, its part of the object step and
 each player's view of the map's regions. The script interpreter is in `computer-ai-scripts.md`;
-towns, spending, the orders of computer-owned units and building placement in
-`computer-ai-towns.md`; military records, defense, the army's orders and the strength comparison
-in `computer-ai-military.md`; guard AI in `computer-ai-guards.md`. The trigger engine
-that starts scripts in a Use Map Settings game is `map-settings.md` 6.
+towns, spending and the orders of computer-owned units in `computer-ai-towns.md`; building
+placement in `computer-ai-placement.md`; a unit's own abilities and transports in
+`computer-ai-abilities.md`; military records, defense, the army's orders and the strength
+comparison in `computer-ai-military.md`; attacks in `computer-ai-attacks.md`; guard AI in
+`computer-ai-guards.md`; spell casts in `computer-ai-spells.md`; what is built, witnessed and
+still marked in `computer-ai-status.md`. The trigger engine that starts scripts in a Use Map
+Settings game is `map-settings.md` 6.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. Addresses are that executable's; names are the Binary Ninja database's, corrected
@@ -19,15 +22,15 @@ player record, region, counter and the resource area table, `compare/ai.rs`), by
 
 | Capture | Game | Computers | Playback | Frames matched |
 |---|---|---|---|---|
-| `ai-2906` | melee | Zerg | ShieldBattery | every dump to frame 313 |
-| `ai-4138` | melee | Terran | ShieldBattery | every dump to frame 382 |
-| `ai-3027` | melee | Protoss | ShieldBattery | every dump to frame 440 |
-| `ai-262` | melee | Zerg | stock | every dump to frame 688 |
-| `ai-1536` | Top vs Bottom | Terran | stock | every dump to frame 551 |
-| `ai-2495` | melee | Protoss | stock | every dump to frame 1163 |
+| `ai-2906` | melee | Zerg | ShieldBattery | every dump to frame 312 |
+| `ai-4138` | melee | Terran | ShieldBattery | every dump to frame 381 |
+| `ai-3027` | melee | Protoss | ShieldBattery | every dump to frame 439 |
+| `ai-262` | melee | Zerg | stock | every dump to frame 687 |
+| `ai-1536` | Top vs Bottom | Terran | stock | every dump to frame 550 |
+| `ai-2495` | melee | Protoss | stock | every dump to frame 1162 |
 | `ai-2604` | Use Map Settings | one Terran | stock | every dump to frame 337 |
-| `ai-5105` | Use Map Settings | four | stock | the AI state at frame 0 and the early steps (the map's cloaked units are not built) |
-| `ai-832` | Use Map Settings | one Zerg | ShieldBattery | the AI state at frame 0 and the early steps (the map's Hidden Gun trap is not built) |
+| `ai-5105` | Use Map Settings | four | stock | the AI state at frame 0 and the early steps (to frame 2; `aud-5105-f0` goes on to 60) |
+| `ai-832` | Use Map Settings | one Zerg | ShieldBattery | every dump to frame 80 |
 
 The melee captures are dumped every frame to 30, then every 10, and match at every dump to
 their last. They witness the melee opening: the scripts' first opcodes, `start_town`, region
@@ -42,21 +45,20 @@ request by its error code, a Hatchery polling a Drone request failing with 0x19 
 witnessed here: combat, military, guard AI in play (`computer-ai-guards.md` 9), and anything
 `computer-ai-status.md` 2 lists.
 
-A **sparse audit** of 30 short computer replays (`aiaudit-<n>`: dumps every 100 frames and at the
-last frame; chosen at random from the 1 446 the soak calls exact, all races, stock and
-ShieldBattery playback) witnesses what the soak reaches beyond the openings: expansion, the
-reachability flood, region states 3 and 7, town recycling. 3 failed to capture; **all 27
-compared match the real game at every dump to their last frame**. `aiaudit-2715`, `2716`, `4018`
-and `918` matched only once the move hook (`computer-ai-towns.md` 3.8) flooded the reachability
-cache; `aiaudit-2840` (Protoss) and `aiaudit-4457` (Terran) only once a worker with AI set its
-gathering flag in its build order (`computer-ai-towns.md` 3.9; every frame of the window in
-`ai2840-f1168`).
+A **sparse audit** of short computer replays (`aiaudit-<n>`: dumps every 100 frames and at the
+last frame; chosen at random, all races, stock and ShieldBattery playback) witnesses what the
+games reach beyond the openings: expansion, the reachability flood, region states 3 and 7, town
+recycling. **All 28 match the real game at every dump to their last frame.** `aiaudit-2715`,
+`2716`, `4018` and `918` witness the move hook's reachability flood (`computer-ai-towns.md` 3.8);
+`aiaudit-2840` (Protoss) and `aiaudit-4457` (Terran) a worker with AI setting its gathering flag
+in its build order (`computer-ai-towns.md` 3.9; every frame of the window in `ai2840-f1168`).
 `aiaudit-2317` and `2324` witness the computers' alliance (3.4), `aiaudit-4457`'s counters the
 target-ignore request of a dying building (4.4).
 
-**The soak** of the 1 825 computer replays (1 815 start; 10 are refused for player 0's
-Transmission or Center View under stock playback): 1 684 run exact to their end with no unbuilt
-path.
+**The corpus.** Every computer replay of the owner's corpus that starts (a few are refused at
+start for player 0's Transmission or Center View under stock playback) matches the real game at
+every dump to its last frame on the 64-bit client, 1816 replays, and none stops at a mark
+(`docs/audit.md`, "The whole corpus on the 64-bit client").
 
 ## 1. Contract
 
@@ -73,8 +75,8 @@ discriminant for it and runs none of it. Slot type 5 ("computer controlled") is 
 it and nothing says what else the game does with one. A live game (`LiveGame::start`) refuses a
 computer player by name (`StartError::LiveComputer`).
 
-What the engine does not build yet marks the game inexact with the part's name (`computer-ai-status.md` 2);
-the parts that a stock melee opening reaches are built.
+What the engine does not build marks the game inexact with the part's name
+(`computer-ai-status.md` 2); no replay of the corpus reaches one.
 
 ## 2. Data
 
@@ -159,7 +161,7 @@ rest behind, and the comparison ignores it.
 
 **Flags.** 0x1 set at each spending turn and cleared by a military request without `preserve`
 (`wait_secure` waits on it); 0x2 started (`start_town`); 0x4 no default army from idle
-producers *(name inferred; its setter is not traced)*; 0x8 transports off; 0x10
+producers (set by `defaultbuild_off`, cleared by `default_build`); 0x8 transports off; 0x10
 `farms_notiming`; **0x20 not melee**: set on all eight players when the game starts no melee
 script (3.4), and by `start_campaign` (the engine names it `CAMPAIGN`); 0x40 set by every
 military request made, cleared only by the defense priority's decay, so a request between turns
@@ -209,7 +211,8 @@ Each player has an array of `AiRegion`, one per pathing region (`ai_regions`, ei
 Region flags: 0x01 owned, 0x02 bunker wanted, 0x04 patrolled this cycle (set by the patrol
 choice, cleared at every region step), 0x10 turret wanted (0x02 and 0x10:
 `computer-ai-placement.md` 5), 0x20 unsafe (cleared by every state
-change; its setter is not traced), 0x40 important (needed strengths do not decay).
+change; set by `ai_unit_was_hit`, `computer-ai-military.md` 7.2), 0x40 important (needed
+strengths do not decay).
 
 `reset_ai_regions(false)` allocates 2500 entries per player, each `{id, player}`
 with every other field 0, and `rebuild_ai_pathing_state` cuts each array to the
@@ -225,11 +228,11 @@ otherwise, unless the player's cache is under 10 elapsed seconds old and from th
 it floods from S over ground neighbors, a region with an air or ground target reached but not
 expanded, and answers whether D was reached. **The cache is state**: a query within 10 seconds
 reuses a flood that no longer reflects the targets. `reset_ai_regions` zeroes the bytes and the
-ticks, not the sources. Its callers, both built: the expansion choice
+ticks, not the sources. Its callers: the expansion choice
 (`computer-ai-towns.md` 2.13) and the move hook `ai_prepare_moving_to` for every ground move of a
 unit with AI within its ground group (`computer-ai-towns.md` 3.8; `ai_refuses_move`,
-`ai/transports.rs`). The melee openings never flood; a later move does, and four audit captures
-matched only once it did. A failed query leads to the transport fetch
+`ai/transports.rs`). The melee openings never flood; a later move does (four of the `aiaudit-*`
+captures). A failed query leads to the transport fetch
 (`computer-ai-abilities.md` 4), whose Pick Up, its retargeting and the early unload flood again.
 
 ### 2.5 Counters and cursors
@@ -257,7 +260,7 @@ frames (`gathering.md` 2.5). The AI reads the center, mineral field and geyser c
 amount and the flags byte (+7): bit 0x1 occupied, rewritten by every recount, and bit 0x2
 **reserved** (`ResourceArea::reserved`, compared), set by the expansion choice
 (`computer-ai-towns.md` 2.13) and `allies_watch` on the area they claim and cleared
-only when the claiming town is recycled (the engine does not clear it there yet, section 10); "free" is `(flags & 3) == 0`, and a reservation hides
+only when the claiming town is recycled; "free" is `(flags & 3) == 0`, and a reservation hides
 the area from every computer. No code references bytes +0x10 to +0x2F; they stay 0. The engine
 keeps the table only in a game with a computer (`AreaTable`); each resource's area byte is kept
 in every game.
@@ -349,7 +352,7 @@ list runs from the highest slot down. In a human-only melee game this does nothi
 
 A Use Map Settings game starts no script: a computer runs only what its map's Run AI Script
 triggers start. Flag 0x20 is set on all eight players whatever their type, and turns many AI
-paths to their campaign form; only those a UMS game's first steps reach are built (8).
+paths to their campaign form, which the sections give beside the melee one.
 
 **Alliances.** `reset_trigger_alliance_matrix`, in the start before the map:
 when `alliances_allowed` (the template allows allies and is not a tournament; its
@@ -740,9 +743,11 @@ Every draw the AI makes or causes:
 | the Queen's Parasite choice, source 0x2A, low byte `== 1` | `ai_spell_cast` (`computer-ai-spells.md` 2.3) | a campaign AI's Queen at each spell cast, reacting or not, once its player's spell mark allows |
 | the engine's own | every order the AI gives | movement, iscript and orders draw as for a human |
 
-Nothing else built draws: start-up, the region step and its recount, chokes, towns, spending, the
-heap, the planner, worker AI, placement, the defense training and the other spell casts make no
-draw. Not built, with draws read: the spider mine position (3), attack preparation (1).
+Three more draw: a Vulture's Spider Mine position, three (`computer-ai-abilities.md` 1); a
+campaign AI's choice among attack candidates, one (`computer-ai-attacks.md` 2.2); and each unit
+a `send_suicide` with a non-zero operand sends, one (`computer-ai-military.md` 6.2). Nothing
+else draws: start-up, the region step and its recount, chokes, towns, spending, the heap, the
+planner, worker AI, placement, the defense training and the other spell casts make no draw.
 `set_randomseed` writes the seed the game started from, not the synced LCG state, so it reseeds
 nothing.
 
@@ -750,38 +755,36 @@ nothing.
 
 What is not built, and what is built and witnessed, is in `computer-ai-status.md`.
 
-## 9. Corrections to `docs/scoping-ai-ums.md`
+## 9. Corrections to the first reading
 
-Section 2 of the scoping was written before these readings; its text is corrected in place:
+A survey of the binary made before the AI was built got these wrong; each is a plausible
+misreading, so the correct form is kept here:
 
-- The military pool is **one pool of 1000 shared by every player**, not one per player.
+- The military pool is **one pool of 1000 shared by every player**, not one per player (2.1).
 - The spending turn comes every **8** frames, every **38** once **4500 elapsed seconds** have
   passed: the countdown reloads 7 or 37 and is read before its decrement, and the threshold is
-  game +0xE608, seconds, not frames.
+  game +0xE608, seconds, not frames (4.5).
 - Overlords get **building AI** from their town, not military AI; no Overlord goes through
   `ai_issue_military_order`.
-- The economy **does draw**: every Overlord leg through `choose_ai_patrol_target_position`,
-  `random_jump`, the Guard draw of every computer worker and the larvae's wander. A Zerg computer
-  draws from its first patrol leg.
+- The economy **does draw**: an Overlord's patrol leg through `choose_ai_patrol_target_position`
+  (one draw a leg, not four, when a neighbor is in state 4 or 5), `random_jump`, the Guard draw of
+  every computer worker and the larvae's wander (7). A Zerg computer draws from its first patrol
+  leg.
 - `rebuild_ai_pathing_state` **computes no chokes**: it cuts the region arrays to the map and
-  rebuilds the resource areas. Chokes are found per town at `start_town` and for placement.
-- The Overlord's patrol makes one draw a leg, not four.
+  rebuilds the resource areas. Chokes are found per town at `start_town` and for placement (6.2,
+  6.5; `computer-ai-placement.md` 4.2).
 - `set_randomseed` does not reseed the synced generator (7).
-- An idle military unit does not act "every 3 frames": its 0x9C timer of 3 sits behind the
-  9-frame gate, so it acts every 9 frames while it stays in 0x9C; standing in its region it
-  stops without a draw, outside it draws three and leaves 0x9C (`computer-ai-military.md` 4).
-- `aiscript.bin` and `bwscript.bin` are embedded in `broodling-rules` (generated).
+- An idle military unit does not act every 3 frames: its 0x9C timer of 3 sits behind the 9-frame
+  gate, so it acts every 9 frames while it stays in 0x9C; standing in its region it stops without
+  a draw, outside it takes the military order to its region's center, with three draws when that
+  region is reachable (`computer-ai-military.md` 2, 4.1, 4.3).
 
 ## 10. Open questions
 
 - What the error path and `fatal_error` do after their message is in obfuscated code, unread.
-- The `PlayerAiData` fields no opening writes (the nuke fields, attack grouping, cached Medic,
-  gencmd area) are aise's, decoded but not yet exercised by a capture. (`MilitaryAi`'s 32-bit
-  layout is settled, `computer-ai-military.md` 1.1.)
 - Which game templates carry a restriction byte other than 1 or 3 and so skip the melee scripts
   in a game that does not use map settings.
-- The setter of player flag 0x4 (region flag 0x20's: `computer-ai-military.md` 7.2).
-- `ai_target_expansion` past its first test, `find_enemy_expansion_attack_regions`,
-  `set_ai_attack_region`, and states 1, 2, 8, 9 of the region step.
+- `ai_target_expansion` past its first test and `find_enemy_expansion_attack_regions`, which only
+  the unbuilt `target_expansion` arms.
 - The reachability cache's sources are never reset by a game's start; taken as 0, as in a fresh
   process.

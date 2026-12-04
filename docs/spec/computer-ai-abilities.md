@@ -66,9 +66,10 @@ a transport, with AI, that is its own town's repair SCV (+0x20 of a worker recor
 worker type with guard or building AI reports "a worker with guard or building AI as a repair
 SCV", which no game reaches: units.dat AI flag 0x2, set on every worker, refuses guard AI
 (`add_guard_ai_to_unit`, `give_ai`), a trained worker takes worker AI first, and a
-Drone whose building is canceled rejoins its town as a worker (`construction.md`). The SCV then repairs what follows it (3.5); Repair (0x22) for an SCV with AI stops when its
-target can move and no longer has the SCV as its order target, and stays in state 1 while its
-move is refused.
+Drone whose building is canceled rejoins its town as a worker (`construction.md`). The SCV then
+repairs what follows it (`computer-ai-towns.md` 3.5); Repair (0x22) for an SCV with AI stops
+when its target can move and no longer has the SCV as its order target, and stays in state 1
+while its move is refused.
 
 **Burrowed (0x75) with AI** (`order_burrowed`): past the gate, when the order timer
 is 0 it is reloaded to 7 and `ai_spell_cast(unit, 0)`, else `ai_update_attack_target(unit, 0, 1,

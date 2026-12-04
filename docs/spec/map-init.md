@@ -8,12 +8,14 @@ differently.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. Addresses are for that executable; function names are the Binary Ninja database's.
-**Witnessed** by the frame-0 comparison (`unit-creation.md`, Status) on three captures (Pole Star
-twice, Anthem): the melee filters of 3.5 and 3.6, the THG2 sprites and doodad units, the disabled
-state, the map unit properties actually present (hit points, resources and the mineral animation,
-hallucination), the post-`UNIT` visibility pass, the start locations, and every tile after
-creep. Not exercised: shields and energy properties below 100%, hangar, cloak, burrow and lift
-properties, removal of an unplaceable map unit, and start locations from several `UNIT` sections.
+**Witnessed** by the frame-0 comparison (`unit-creation.md`, Status) on every capture enrolled
+for it, first on Pole Star twice and Anthem: the melee filters of 3.5 and 3.6, the THG2 sprites
+and doodad units, the disabled state, the map unit properties actually present (hit points,
+resources and the mineral animation, hallucination), the post-`UNIT` visibility pass, the start
+locations, and every tile after creep. Use Map Settings scenarios place units with the other
+properties (`scn-hallucinated-hangar`, 3.8; `docs/scenarios.md` 4). Not exercised, as far as the
+scenario list shows: lift properties, removal of an unplaceable map unit, and start locations
+from several `UNIT` sections.
 The resource areas of 3.11 are witnessed on four maps (see there). Unit ids, player types and
 flags are in hex as the game uses
 them. `G` is the game struct. Player records are 0x24
@@ -186,7 +188,7 @@ These run in `init_game` before `init_game_map`, only when no saved game is load
 into 6 (open; test). `finalize_new_game_players` then turns types 6
 and 8 into **0** and 5 into 1, for all 12 slots (to (unnamed)). So in melee
 **player 11 is type 0**, never 7: its units get the human idle order, not 0xA2
-(`unit-creation.md` 4.3), as all three captures show. A Use Map Settings game keeps the map's
+(`unit-creation.md` 4.3), as the melee captures show. A Use Map Settings game keeps the map's
 type 7.
 
 **Resources.** `initialize_player_starting_resources` reads the game template.
@@ -197,8 +199,9 @@ type 7.
 - The template's gas value is never read.
 - The value itself is data from `Templates\templates.lst`, and a replay carries the whole
   template in its header (from 0x81; `game-start.md` 3.1 step 5). `resource_type` (header 0x8A)
-  is 1 and `mineral_value` (header 0x98) is 50 in all five captured replays (melee, one on one
-  and Top vs Bottom).
+  is 1 and `mineral_value` (header 0x98) is 50 in the first five captured replays (melee, one on
+  one and Top vs Bottom), as in every well-formed melee template of the corpus (`game-start.md`
+  2.1).
 
 **Alliances and vision.** `reset_trigger_alliance_matrix`:
 - Alliances are `G+0xE544`, u8[12][12]; vision is `G+0xFC`, u32[12].
@@ -215,9 +218,9 @@ type 7.
   non-zero, `alliance[i][j] = force[i] == force[j] ? 2 : 0` (force is the record's byte +0xA, the
   replay header's team field), and on a match `vision[i] |= 1 << j`. The diagonal of an active
   player therefore becomes 2, enemies become 0 even if step 3 set them, and row and column 11
-  keep 1. The game's sub type and `allies_enabled` are not read here. No draws. Witnessed
-  indirectly: the 2v2 Fighting Spirit capture (forces 1, 0, 0, 1) matches at `init` and after
-  both early steps; the matrix itself is not decoded from dumps yet.
+  keep 1. The game's sub type and `allies_enabled` are not read here. No draws. Witnessed: the
+  2v2 Fighting Spirit capture (forces 1, 0, 0, 1) matches at `init` and after both early steps,
+  the alliance matrix and shared vision included.
 - A human melee game therefore starts with every pair of players unallied and vision self-only.
 
 **Availability, tech and upgrades.** `initialize_map_dat_overrides`, inside
@@ -329,8 +332,8 @@ tile arrays, flags with fog bits set, tileset data and creep arrays.
    set-up (`init_lone_and_fow_sprite_free_lists`, after the image and sprite pools)
    creates the **cursor marker**: lone sprite record 0, sprite 0x13E at (0, 0) for player 0, the
    game's first sprite, then hidden (flag 0x20, visibility 0). It is the head of the lone sprite
-   list, so the map's lone sprites follow it. Its creation makes no draw (the RNG matches on all
-   three captures).
+   list, so the map's lone sprites follow it. Its creation makes no draw (the RNG matches on every
+   frame-0 capture).
 3. With no saved game: team race-slot counts, then the pylon power field mask, then the
    availability tables of 2.8, then units (`init_units`), then the sync hash state.
 4. **Map sections** (pass 2), in the table order of 3.1. A failure aborts with "map failed to
@@ -619,8 +622,9 @@ death.
     (5 to 6 in frame 96's trigger step, so a game second is 16 frames). This is the field
     `commands.md` 4.5 tests against 0x258 (600 seconds).
   - `leaderboard_refresh_timer` (u16): the same cycle and start, with no other effect seen.
-  - Both tick once per frame in a replay played at whatever speed it was captured. Whether the
-    frame delay `step_triggers` is passed changes their step is still open (`subsystems.md`).
+  - Both tick once per frame in a replay played at whatever speed it was captured, so the frame
+    delay `step_triggers` is passed does not change their step; it feeds the trigger waits
+    (`live-vs-replay.md` C4).
 - **The run:**
   1. The per-player victory flags are cleared.
   2. Each active player's list runs (`execute_player_triggers`).
@@ -654,14 +658,15 @@ It is computer-AI data (`gathering.md` 2.5), but it writes each resource's **res
 (unit +0x138), which the captures hold: every mineral field and geyser ends with a nonzero area.
 No draws anywhere in its call tree, and nothing else writes +0x138 before the first object step.
 
-**Witnessed** on every capture with an init dump (Pole Star as runA, runB and polestar-long,
-Anthem, Dragon's Lair, Fighting Spirit 2v2): the byte of every resource container at init (Pole
-Star 142, Anthem 148, Dragon's Lair 120, Fighting Spirit 122) and the whole table (count, centers,
-counts, amounts, start and occupied flags, AI fields zero, the countdown 0) equal
-`crates/broodling-core/src/resource_areas.rs`; the byte then stays equal at
-every later dump compared. Single changes to the implementation show what the captures pin: the
-geyser pass running first, ties in the seed choice going to the earlier candidate, the seed
-weights and the region-center sum of the path distance each change bytes; the occupied flag
+**Witnessed** first on Pole Star (runA, runB and polestar-long), Anthem, Dragon's Lair and
+Fighting Spirit 2v2: the byte of every resource container at init (Pole Star 142, Anthem 148,
+Dragon's Lair 120, Fighting Spirit 122) and the whole table (count, centers, counts, amounts,
+start and occupied flags, AI fields zero, the countdown 0) equal
+`crates/broodling-core/src/resource_areas.rs`. Every capture's comparison holds the byte at
+every dump, and the table at every dump of a game with a computer (`computer-ai.md` 4.3).
+Single changes to the implementation show what the captures pin: the geyser pass running
+first, ties in the seed choice going to the earlier candidate, the seed weights and the
+region-center sum of the path distance each change bytes; the occupied flag
 changes only the table. Not pinned by any capture: the representative (taking the seed instead
 changes nothing on these maps, since the box center and the members come out the same), its tie
 rule, and three-region path sums (treating them as direct changes nothing; routes of four or more
@@ -839,22 +844,18 @@ Values out of range are not checked:
   Parsing can produce exactly that list in file order. Only the draw order of creation must
   follow the game.
 - **Melee victory can be fixed code:** the 31-frame cadence, the two conditions of 3.10, and
-  elimination making units neutral. Both conditions are now read (`death.md` 1.9): no buildings
-  of any completion state means defeat, no opponents means victory.
+  elimination making units neutral. Both conditions are read (`death.md` 1.9): no buildings of
+  any completion state means defeat, no opponents means victory. The engine builds the two
+  triggers in code and tests them equal to the baked `Melee.trg` (`triggers/program.rs`).
 - **The start location is not a player input.** Slot i uses the map's 0xD6 entry with owner i.
 
 ## 8. Open questions
 
-- Resolved: unit id 231 is Buildings and the Opponents condition is read (`death.md` 1.9).
 - The eight bytes of 3 written at `G+0xE628`.
 - Whether `G+0x10350` is always set in SC:R, which would make the Brood War-only skip dead.
-- Whether source 0x1A (creep spread) collides with the id `movement.md` gives ScoutPath.
 - Whether any mineral, geyser or damage-overlay script draws during map initialization.
 - How many fog sprites the post-`UNIT` visibility pass creates, and whether that ever matters.
 - Which caller runs pass 1 for replay playback. Candidates are (unnamed) and
   `load_map_and_start_game`.
 - The obfuscated tail of `init_game` (to (unnamed)), after the victory
   triggers. It is not shown to make no draws.
-- Resolved: the departure leave reasons. 0x40000006 is "was dropped" (its message) and gives
-  state 1, any other reason 2, as OpenBW's dropped and left do; it is the database's
-  `mark_trigger_player_dropped` and `_departed` names that are swapped (`death.md` 1.11).

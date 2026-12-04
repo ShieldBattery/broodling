@@ -1,9 +1,10 @@
 # Live games, stock playback and ShieldBattery playback
 
-The 13515 simulation does not behave the same in a live game and in a replay of that game. Every
-capture this project has is of **stock playback**: brooddump plays the replay in an unmodified
-client. This spec inventories every place the difference reaches synced state, says which of the
-game's own two flags each one reads, and proposes how the engine chooses between them.
+The 13515 simulation does not behave the same in a live game and in a replay of that game. Most
+captures are of **stock playback**: brooddump plays the replay in an unmodified client; the rest
+are of ShieldBattery's playback, which brooddump reproduces (section 4). This spec inventories
+every place the difference reaches synced state, says which of the game's own two flags each one
+reads, and says how the engine chooses between them (section 5).
 
 Marking as elsewhere: **read** means read in the 13515 binary (64-bit addresses), or in
 ShieldBattery's source for section 3; *(inferred)* marks a conclusion; **witnessed** marks a claim
@@ -22,9 +23,9 @@ Three combinations occur in practice:
 
 | Mode | `is_replay` | `is_multiplayer` | Who | Witnessed |
 |---|---|---|---|---|
-| **Stock playback** | 1 | 0 | an unmodified client watching a replay; brooddump; **the engine today** | every capture |
-| **ShieldBattery playback** | 1 | 1 | ShieldBattery watching a replay, with its init and dispatch changes (section 3) | none |
-| **Live** | 0 | 1 | the game as played; the relay | through replays fed as turn streams (`live-play.md` 7): every dump of the ShieldBattery-mode captures but where a departure resolves differently |
+| **Stock playback** | 1 | 0 | an unmodified client watching a replay; brooddump; the engine, for a replay without `Sbat` | every stock capture |
+| **ShieldBattery playback** | 1 | 1 | ShieldBattery watching a replay, with its init and dispatch changes (section 3); brooddump's ShieldBattery mode; the engine, for a replay with `Sbat` | the ShieldBattery-mode captures (section 4) |
+| **Live** | 0 | 1 | the game as played; a relay driving the engine's `LiveGame` | through replays fed as turn streams (`live-play.md` 7): every dump of the ShieldBattery-mode captures but where a departure resolves differently |
 
 The local player, the viewer's vision and the viewer's Battle.net session are a third kind of
 input: they differ between clients and between viewers, and section 2 marks where they reach the
@@ -37,10 +38,10 @@ mode columns follow from it, except where ShieldBattery overrides the stock code
 
 ### 2.1 Every game
 
-| # | Where | Flag | Stock playback (engine today) | Live | ShieldBattery playback | Synced effect | Status |
+| # | Where | Flag | Stock playback | Live | ShieldBattery playback | Synced effect | Status |
 |---|---|---|---|---|---|---|---|
 | A1 | `handle_game_player_departure` (branch) | `is_replay` | Reached only from `recv_leave_game` with net −1: result byte 2, trigger timer untouched | Player `Pu` from the net id (`net_player_to_unique` in shared control, else `net_player_to_game`); net player marked left; trigger timer set to 1 (observers too); a 0x57 recorded under the storm id; reason 0x40000006 gives result 1, any other 2 (whose annotated names are swapped); `+0x2C72[net]` = 1 on a drop; `+0xF1` the Storm player count (`live-play.md` 4) | As stock, except that SB's own dispatcher sets the trigger timer to 1 on a replayed Leave Game (SB) | Trigger phase (so victory and elimination frames); result byte 1 vs 2; `+0xF1` storm player count | Read; witnessed in both playback modes (`polestar-f14495` 14528, `polestar-sb-f14495`, `sbteam-full` 1350 and 1398); the live side matches ShieldBattery playback in every capture with a "left" departure (`live-play.md` 7), and a drop's result 1 is not witnessed (`ffa7-sb-end` plays back 2) |
-| A2 | `update_trigger_victory_states` | `is_multiplayer` | Every trigger list kept | A player whose per-run state is not 0 or 4 loses its list | As live | Trigger lists, so later Defeat runs and unit-count cache copies | Read; stock side witnessed (`death.md` 1.10) |
+| A2 | `update_trigger_victory_states` | `is_multiplayer` | Every trigger list kept | A player whose per-run state is not 0 or 4 loses its list | As live | Trigger lists, so later Defeat runs and unit-count cache copies | Read; witnessed in both playback modes (`death.md` 1.10; the winner's list freed, section 4.2) |
 | A3 | Selection-history stamps (`record_selection_history_snapshot`) read `game_frame_count` | neither: network turns | One turn per frame: the stamp reads frame + 1 | One increment per network turn; turns run during a pause | As stock (SB stamps frame + 1) | Which history group a snapshot overwrites, when two fall in one paused frame *(inferred)* | Read; stock side witnessed (`commands.md` 3.6) |
 | A4 | Shared vision: `can_change_shared_vision_between_players` | `is_replay` | Always accepted | Observer, template, tournament and matchmaker tests; one refusal drops the command | As stock | Vision word `+0xFC`: the command is recorded whether or not it acts (`add_to_replay_data` runs after every handler), so a refused live command plays back as accepted | Read; stock side witnessed (`pvt-long` 10580); live side built, not witnessed |
 | A5 | Alliance: `alliances_allowed` in `recv_alliance` | neither: the **viewer's** matchmaker session | Accepted (the viewer has no session) | Refused in a matchmade game | As stock | Alliances `+0xE544`, only for a matchmade game that recorded an alliance command | Read; stock side witnessed (`ffa7-long` 1237) |
@@ -132,7 +133,8 @@ On top of the flag:
    past slot 7 in every ShieldBattery replay of the corpus (5 have one), so an observer's commands
    are dropped whole: its Leave Game neither runs nor sets the trigger timer. Witnessed: soak #882
    (`sbobs-f0`), whose observer leaves at frame 6 and whose trigger timer then keeps the phase it
-   had. Under stock dispatch the engine runs such a command as the record's slot id, as before.
+   had. Under stock dispatch the engine runs such a command as the record's slot id
+   (`commands.md` 1.1).
 
 ### 3.3 What a ShieldBattery shared control replay gives the engine
 
@@ -149,24 +151,24 @@ section.
 
 ### 3.4 Everything else ShieldBattery changes
 
-- **Logic fixes** (`replay.rs` `LogicFix`, gated by the replay's `game_logic_version` and
-  `disabled_logic_fixes`): order queue limits (from version 1, through its replacement of
-  `prepare_issue_order`), the gas worker's unwalkable exit (3), the None unit's cost (4), the
-  harvest collision restore (5), the stalled-walk restart (6) and the client-only sprite pool (7;
-  `sprites.md` 8.2). Playback uses the replay's
-  version and mask; a live ShieldBattery game uses the current one. The engine builds each from
-  ShieldBattery's source (`ruleset.rs` `LogicFix`). **Two are witnessed, both in computer games**: `broodling fixes <dir>` plays every
-  replay with a logic version twice, with and without its fixes; over the owner's 2253 human
-  replays (versions 1 to 4 and 6) no state digest parts, and computer games, which did not start
-  then, went unmeasured. The order queue limits act in a computer game at version 3: corpus
-  #3404 parts at frame 1499 with them and with the gas worker's exit taken away, and does not
-  part without them (`fix3404-f1470`, every frame 1470 to 1530, all equal). Probed in the human
-  run: the queue limits are reached only by
-  game-inserted 0x97 orders, which the stock limit also exempts; the harvest restore runs about
-  1600 times and never finds a non-harvest order queued behind; the stalled-walk test sees 12
-  candidates, none held by an attack animation; no gas worker leaves from unwalkable ground.
-  The harvest restore has since been witnessed (`aud-4172-f1905`, frames 1910 to 1911: SCVs
-  sent to a bare geyser with attack moves queued behind). ShieldBattery hooks the whole 0x97
+- **Logic fixes** (ShieldBattery's `replay.rs` `LogicFix`, gated by the replay's
+  `game_logic_version` and `disabled_logic_fixes`): order queue limits (from version 1, through
+  its replacement of `prepare_issue_order`), the gas worker's unwalkable exit (3), the None unit's
+  cost (4), the harvest collision restore (5), the stalled-walk restart (6) and the client-only
+  sprite pool (7; `sprites.md` 8.2). Playback uses the replay's version and mask; a live
+  ShieldBattery game uses the current one. The engine builds each from ShieldBattery's source,
+  as its own `LogicFix` (`crates/broodling-core/src/ruleset.rs`). **Two are witnessed, both in
+  computer games**: `broodling fixes <dir>` plays every replay with a logic version twice, with
+  and without its fixes; over the owner's 2253 human replays (versions 1 to 4 and 6) no state
+  digest parts, and that run measured no computer games. The order queue limits act in a
+  computer game at version 3: corpus #3404 parts at frame 1499 with them and with the gas
+  worker's exit taken away, and does not part without them (`fix3404-f1470`, every frame 1470 to
+  1530, all equal). Probed in the human run: the queue limits are reached only by game-inserted
+  0x97 orders, which the stock limit also exempts; the harvest restore runs about 1600 times and
+  never finds a non-harvest order queued behind; the stalled-walk test sees 12 candidates, none
+  held by an attack animation; no gas worker leaves from unwalkable ground. The harvest restore
+  is witnessed by `aud-4172-f1905` (frames 1910 to 1911: SCVs sent to a bare geyser with attack
+  moves queued behind). ShieldBattery hooks the whole 0x97
   body, so the move to the front follows the activation of the head harvest order; moved before
   it, the reset is the order activated, and the worker stays in 0x97 for good.
 - **Command filter**, live and playback: commands with a unit tag outside the pool are dropped.
@@ -273,7 +275,8 @@ replay-only, after the seed is read.
 
 ### 4.2 What the flag changes, witnessed
 
-Captures of the same frames in both modes, compared with `tests/mode_diff.rs`:
+Captures of the same frames in both modes, compared with
+`crates/broodling-oracle/tests/mode_diff.rs`:
 
 | Window | What differs from stock |
 |---|---|
@@ -295,31 +298,33 @@ local only.
 
 ## 5. The engine's modes
 
-The engine mirrors the binary's two tests rather than naming consumers. `GameSetup` gains:
+The engine mirrors the binary's two tests rather than naming consumers. `GameSetup`
+(`crates/broodling-core/src/setup.rs`) carries:
 
-- `replay: bool`, the binary's `is_replay`: true for every game started from a replay.
+- `source: GameSource`: `Replay` for every game started from a replay, which is the binary's
+  `is_replay`, and `Live` otherwise.
 - `multiplayer: bool`, the binary's `is_multiplayer`.
-- `team: Option<TeamInit>`, the main-player table and the starting races, from `Sbat` (or from
-  a live lobby).
+- `shared_control: Option<SharedControl>`, the main-player table and the starting races, from
+  `Sbat` (or from a live lobby).
 - `dispatch: Dispatch`, `Stock` or `ShieldBattery`: whether a replayed command acts as its own
-  slot (stock) or as its team's main player, and whether a replayed Leave Game resets the
-  trigger timer (section 3.2 items 2 and 3).
-- `logic: LogicVersion`, the ShieldBattery logic version and disabled fixes (already a
-  `Ruleset` concern, `subsystems.md` later goals).
+  slot (stock) or as its team's main player, whether a replayed Leave Game resets the trigger
+  timer, and whether an observer's commands are dropped (section 3.2 items 2 to 4).
+- `logic: LogicVersion`, the ShieldBattery logic version and disabled fixes, which the ruleset
+  resolves into the active `LogicFix`es (`subsystems.md`, Later goals).
 
 The three modes are then:
 
-| Mode | `replay` | `multiplayer` | `team` | `dispatch` | `logic` |
+| Mode | `source` | `multiplayer` | `shared_control` | `dispatch` | `logic` |
 |---|---|---|---|---|---|
-| Stock playback | true | false | none | Stock | stock rules |
-| ShieldBattery playback | true | true | from `Sbat` when it has main players | ShieldBattery | the replay's version and mask |
-| Live (relay) | false | true | from the lobby | not used: commands come per net player | the game's version |
+| Stock playback | `Replay` | false | none | Stock | stock rules |
+| ShieldBattery playback | `Replay` | true | from `Sbat` when it has main players | ShieldBattery | the replay's version and mask |
+| Live (relay) | `Live` | true | from the lobby | not used: `LiveGame` takes the command users from its net player tables | the game's version |
 
 `broodling-load` chooses: a replay with an `Sbat` section loads as **ShieldBattery playback**, any
 other as stock playback. That is the faithful result for a ShieldBattery replay, team or not, and
 for a ShieldBattery shared control replay it is the only one that plays the game as it was played.
 The oracle tests take each capture's recorded mode (section 4), and the soak reports the two
 populations in separate columns. A shared control game (`multiplayer` and a team count) plays B4 to
-B9: the shared control start (`start/shared_control.rs`), the main players' supply maxima, the two
-command users (`command/exec.rs`), the main-player trigger walk, the elimination of a whole force
-and the departure of section 3.5.
+B9: the shared control start (`crates/broodling-core/src/start/shared_control.rs`), the main
+players' supply maxima, the two command users (`command/exec.rs`), the main-player trigger walk,
+the elimination of a whole force and the departure of section 3.5.

@@ -21,8 +21,8 @@ in the next object step (state 2, IsWorking, the child hidden with order 0x17 an
 finder); the child's hit points growing by its build gain every frame (5484 at frame 96) and its
 build time counting down (216 at frame 96); the producer's secondary state and target; and the
 resources, the supply provided, used and max of every race and player, and the all and
-completed unit counters by type, at all 36 points. Completion, rally, cancel and every other
-part of this spec are not witnessed yet.
+completed unit counters by type, at all 36 points. Later witnesses (completion, rally, cancels,
+research and upgrades) are noted in the sections they cover.
 
 **Witnessed** for the larva morph (1.4) by `anthem-long` (Anthem ZvP, played from game start,
 every dump to frame 1500): the Unit Morph command on a larva (frame 9 and five more Drones), the
@@ -156,7 +156,8 @@ unencrypted on disk (`.text` is not; it is decrypted at run time): file offset
 `= VA - (unnamed) +`. Read each stream as little-endian `u16` from its file offset and
 walk records until the 0xFFFF id. Word counts and declared Binary Ninja sizes agree (0x1A3, 0x9F,
 0x158, 0x292 words for the last four). Appendix A lists the unit, tech-research and upgrade
-programs decoded; a generator should bake the raw words of all five plus the derived offsets.
+programs decoded. `cargo xtask gen-rules` reads all five this way and bakes them as decoded ops
+(`crates/broodling-rules/src/generated/requirements.rs`).
 
 **Evaluation, common to both interpreters.** A program is a sequence of *groups*: consecutive ops
 joined by 0xFF01 (Or) form one group. Each group keeps a `sum` (starts 0) and a `fail_if_empty`
@@ -230,9 +231,7 @@ Two of the generic tests, read in `check_dat_requirements`:
   0x04 Turret Guard and 0x16 Turret Attack, both `FF1A FF1E`. A right click whose selection holds
   a turret checks 0x16 against the turret itself (`issue_right_click_to_command_selection`).
   Witnessed: `turret-f23760` (legacy, a Goliath turret at 23778) and `turret-f30430` (1.23, a
-  Goliath turret at 30445), each step equal to the game. Neither game is exact from frame 0
-  (both differ from the real game before their windows for reasons not yet found), so neither
-  window is chained from game start.
+  Goliath turret at 30445), each step equal to the game, played from game start.
 
 **0xFF02 in the units interpreter.** State across the program: `pending` (starts 0) and
 `unmatched` (starts 1). For 0xFF02 `X`:
@@ -255,7 +254,7 @@ under both rules. If none matches, `pending` stays set and the result is -1 unde
 reached either through error 8 at the first group (legacy, when `p` has no completed `X` for every
 `X` tested) or error 0x19 at the end (current). So for the stock programs **the gate changes only
 the error code, never whether the check passes**. It would matter only for a program with a
-current-unit op outside the first group. This answers `subsystems.md`'s open question.
+current-unit op outside the first group.
 
 **Units interpreter preconditions** (`check_unit_requirements(T, p, U)`), in order, each failing
 with result 0: `T >= 0xE4` (0x10); `U`'s owner is not `p` (1); `U` incomplete (0x14); disabled
@@ -745,10 +744,11 @@ No ShieldBattery `LogicFix` touching production was looked for.
 
 ## 7. Design notes
 
-- The five requirement streams are small and immutable: bake them raw and interpret, or compile
-  each record to a closure at build time. The version gate only changes an error code for the
-  stock programs, so the engine can ignore `CurrentUnitRequirement` for pass/fail and keep it only
-  if error codes are ever surfaced.
+- The five requirement streams are small and immutable: the engine bakes them as decoded ops
+  (1.2) and interprets them (`requirements.rs`). The version gate only changes an error code for
+  the stock programs, but the computer AI discards a request on some codes and not others
+  (`computer-ai-towns.md` 2.10: 8 discards, 0x19 does not), so the engine keeps
+  `CurrentUnitRequirement`.
 - Training and morph countdowns are linear: a child's hit points and remaining time are a function
   of its creation frame, so they can be computed on read and the producer woken only at
   `creation + bt + 1` (the deadline lever in `subsystems.md`), as long as the supply-blocked
@@ -759,8 +759,8 @@ No ShieldBattery `LogicFix` touching production was looked for.
 ## 8. Open questions
 
 - The hidden spans of `cancel_unit_impl` and `cancel_queued_unit` are assumed to be integrity
-  checks only; a capture of a cancel train and a blocked exit would confirm the queue shift and
-  the refund.
+  checks only. The cancel-train and blocked-exit witnesses (1.6 `dlair-long`, 1.3
+  `noexit-f18490`) agree with that.
 - A cancel of a child in production in the same frame as its timer reaches 0: the producer's body
   runs before the hidden child's `order_die`, so `step_train` may finish a unit already given Die.
 - Whether a Siege Tank or Goliath trained into a blocked exit leaks its turret (the turret is

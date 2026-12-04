@@ -9,11 +9,12 @@ status and conventions of `computer-ai.md` and what is not built (`computer-ai-s
 apply here.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable; the 32-bit `MilitaryAi`
-layout from the 32-bit database's save-game loader. Not yet witnessed by a capture: the A1
-captures never train a military unit, so they witness only that none of this runs in an opening.
-The engine is `ai/military.rs` (records, the order), `ai/defense.rs` (training), `ai/army.rs`
-(turns), `ai/moves.rs` (0x9D, 0x9E), `ai/targets.rs` (targets), `ai/attack.rs` (6) and
-`ai/hit.rs` (7). Witnessed in part: the hit reaction by `a2-3641` and `a2-4325`.
+layout from the 32-bit database's save-game loader. The engine is `ai/military.rs` (records, the
+order), `ai/defense.rs` (training), `ai/army.rs` (turns), `ai/moves.rs` (0x9D, 0x9E),
+`ai/targets.rs` (targets), `ai/attack.rs` (6) and `ai/hit.rs` (7). Witnessed: the defense
+training, the military order and its draws by `a2-535`, `a2-817`, `a2-2820` and the `a2s-*`
+games; the hit reaction by `a2-3641` and `a2-4325`; the rest where each section names it
+(`computer-ai-status.md` 1).
 
 ## 1. Records
 
@@ -59,14 +60,15 @@ record's successor before moving it and stops at the end or once the list is emp
   record to the target region, except a unit in a bunker without flag 0x20.
 - the defense reassignment (3.5).
 - `reassign_guard_ai_unit_to_region` (state 7's guards in the target, `computer-ai-guards.md` 6).
-- not built: states 1, 2 (to the attack target), 8, 9.
+- the attack states 1, 2 (to the attack target), 8 and 9 (`computer-ai-attacks.md` 4, 5).
 
 `ai_remove_unit_military`, the first step of `ai_remove_unit` after its region
 pass (`computer-ai.md` 6.7; `computer-ai-towns.md` 3.10): for a unit with a military record, a
-region in state 8 marks the attack force (not built); else **when the unit was killed** (the
-flag is 1 from `kill_unit` and `unit_death_cleanup`, 0 from a change of owner, the retreat and
-the other callers), the region in state 3 to 7, the unit standing outside it and the player
-having no worker or building in it: the region goes to **state 3**. Then the record is removed.
+region in state 8 marks the attack force (`computer-ai-attacks.md` 5); else **when the unit was
+killed** (the flag is 1 from `kill_unit` and `unit_death_cleanup`, 0 from a change of owner, the
+retreat and the other callers), the region in state 3 to 7, the unit standing outside it and the
+player having no worker or building in it: the region goes to **state 3**. Then the record is
+removed.
 
 ### 1.4 `ai_region_update_slowest_military(region)`
 
@@ -409,7 +411,7 @@ Science Vessel scoring 2, not a Dropship scoring 8, at 17). Strictly greater win
 
 **The score's divisor** (both forms) is `unit_current_health`, hit points displayed plus whole
 shields, at least 1, and a hallucination is dropped when its current health is below its maximum
-(shields included). (Formerly the engine divided by `hp >> 8`.)
+(shields included).
 
 ### 5.4 `ai_should_ignore_target(U, X)`
 
@@ -471,7 +473,7 @@ becomes `elapsed + d − 180` whatever it was).
 
 ### 6.2 `dispatch_ai_attack_force(p, orders_only)`
 
-With `orders_only` (only `send_suicide` with a non-zero operand, `computer-ai-attacks.md` 8):
+With `orders_only` (only `send_suicide` with a non-zero operand, `computer-ai-attacks.md` 1):
 each of the player's units in list order, live, not a turret, not a Nuclear Missile or Larva,
 shown, and not engaged (`ai_can_target_attack_this(unit, 0)` false), runs
 `update_order_target_chase`: a unit that can neither move nor is burrowed does

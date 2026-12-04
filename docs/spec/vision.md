@@ -24,10 +24,13 @@ captures). All match exactly:
 - the air shape with its missing last nine tiles (an Overlord), sight ranges, and the elevation
   of the viewer's minitile.
 
-Wrong variants of each of those rules fail against the same dumps. **Not witnessed:**
-line-of-sight blocking (every ground viewer in these captures stands on middle ground and none
-is near a cliff), parasite, shared vision, blindness, upgrades, revealers, dying and attacked
-units, and sprite visibility (1.7).
+Wrong variants of each of those rules fail against the same dumps. Since then every capture
+compares every tile's flag word, every sprite's visibility mask and every unit's detection status
+at every dump (`crates/broodling-oracle/src/compare`), through whole games that stay exact, so
+the rest of this spec (line of sight, parasite, shared vision, blindness, upgrades, revealers,
+dying and attacked units, sprite visibility) is matched as play reaches it; it was not probed
+rule by rule (`docs/unwitnessed.md`). Parasite and blindness have frame-by-frame witnesses
+(`spells.md` 3.5, 2.9).
 
 **Cloak, witnessed** on `anthem-long` (every 100 frames through 12300) and `anthem-f10895`
 (every frame 10895 to 11000), with the effect count and detection status of every unit compared:
@@ -38,8 +41,8 @@ wait's cadence, and are never on the invisible list. Units created hold a detect
 0xFFFFFFFF until a cloak. **A detector in range** is witnessed on `pvz-f9295` (every frame 9295
 to 9600): a Dark Templar's status goes from its owner's bit to 0x6 at frame 9380 when Zerg detection
 reaches it, on the 30-frame cadence, with every unit's state matching until it dies at 9458.
-**Not witnessed:** reference clearing on lost detection, the invisible list, decloaking, burrow,
-the arbiter field and energy upkeep.
+Also witnessed: reference clearing on lost detection (1.8), Wraith cloaks and decloaks with their
+upkeep (1.9), burrow (`unit-modes.md` 1.9) and the arbiter field (`unit-modes.md` 1.15).
 
 ## 1. Contract
 
@@ -110,7 +113,7 @@ Every reveal goes through `reveal_fog_area(x, y, is_air, mask, range)`, with
 | Revealer completes (`finish_unit_post`) | Immediately, moved to the revealer list first | `reveal_unit_area` |
 | Unit created not hidden (`initialize_unit`, `unit-creation.md` 2) | At creation | `reveal_unit_area` |
 | Hidden unit shown (`show_unit`, `placement.md` 1.10) | At showing, before its visibility update | Same as `reveal_unit_area`, inlined |
-| `unhide_unit_and_activate`, `move_unit_to_unit_position` | When they run | `reveal_unit_area` *(conditions in those functions not read)* |
+| `unhide_unit_and_activate`, `move_unit_to_unit_position` | When they run: every Nydus attempt, failed or not (`unit-modes.md` 1.8), and each recalled unit (`spells-protoss.md` 1.9) | `reveal_unit_area` |
 | Dying unit (`kernel.md` 3.2 pass 5) | Refresh frames, while it still has a sprite | Its position, **range 1**, mask = shared vision of its owner (1.5), its air status; only if the owner's player type (player record + 8) is 2, a human slot |
 | Attacked unit (`unit_was_hit`) | When damage is applied with the reveal flag | **Attacker's** position (before bunker redirection), **range 1**, mask = `1 << victim's owner` only, attacker's air status. Never if the attacker is null or has the victim's owner (the function returns first). Only if the victim's owner is below 8 and the attacker is not invisible to it (1.9). Callers (`weapons.md` 1.7 to 1.10, 5.2): `damage_unit` (after its hp-is-0 return; the reveal flag is off only for weapon 0x22, Irradiate); `do_missile_damage` only for a missed normal hit on a computer-AI target, flag set; `hallucination_hit`, with no damage applied; `plague_area_callback` |
 
@@ -159,8 +162,8 @@ receive p's vision. Bit p is always set.
   `can_change_shared_vision_between_players` (lobby template, tournament mode,
   matchmaking, observer slots), and one refusal drops the whole command.
 - Initial value: `1 << p` for every p (`reset_trigger_alliance_matrix`,
-  `map-init.md`). Only Top vs Bottom adds teammates (its force pass); shared control games
-  (`num_teams`) do not.
+  `map-init.md`), so only words 8..=11 start with bits above 0xFF. Only Top vs Bottom adds
+  teammates (its force pass); shared control games (`num_teams`) do not.
 
 ### 1.6 Reveal shape and line of sight
 
@@ -339,7 +342,7 @@ vision on; since the status always holds the owner's bit, a cloaked unit there i
 - `update_unit_cloak_state_if_invisible` with `force` true, for every active unit
   with flags 0x300, from `refresh_replay_vision` when a replay viewer toggles a
   player's vision. That recomputes off cadence and can clear references, so a capture must not
-  toggle vision.
+  toggle vision. The engine does not model the toggle.
 
 `unit_burrow` and map traps on completion set the status to 0x80000000 and the
 wait to 0, so they are evaluated in the next pass 8.
@@ -447,7 +450,7 @@ first cloak and decloak frame by frame.
 it zeroes byte 2 of each word and ORs in the rest, leaving the vision bits.
 - Melee section lists do not contain `MASK`. Use Map Settings lists do, and
   `read_chk_mask_section` then overwrites each word with the map's mask byte in
-  both bytes. Out of scope.
+  both bytes (`map-settings.md` 2.5; the engine applies it).
 - Every reveal made during map initialization and starting-unit creation (1.3) clears explored
   bits for good and visible bits until the first refresh.
 - The first early object step is a refresh frame (`game-start.md` 4): visible bits reset, then
@@ -464,7 +467,7 @@ it zeroes byte 2 of each word and ORs in the rest, leaving the vision bits.
 | Sprite mask | `unit_update_move_target_unit_if_ready` | follow: the move target tracks the unit only if visible or within 448 |
 | Sprite mask | `detector_reveal_unit_callback` | detection (1.8) |
 | Tile visible bit | `order_obscured_target`, `order_right_click` | when the remembered point becomes visible, look for the remembered unit type within a 0x60 square |
-| Tile visible bit | `issue_right_click_to_command_selection` | right-click command resolution, tested for `command_user` (`commands` spec owns what each branch does) |
+| Tile visible bit | `issue_right_click_to_command_selection` | right-click command resolution, tested for `command_user` (`commands.md` owns what each branch does) |
 | Tile visible and explored bits | `check_building_placement_tiles` | unexplored tiles refuse placement; visibility gates the flag checks |
 | Tile explored bit | `mineral_field_point_filter` | workers' automatic mineral search skips unexplored patches |
 | Detection | `unit_is_invisible_to` callers | `can_attack_unit`, `order_patrol`, `unit_was_hit`, attack-move retaliation, `match_attackable_enemy_in_weapon_range`, building placement collisions, bullet bounce targets, `order_neutral_idle`, AI functions |
@@ -481,7 +484,10 @@ mask are the local or viewer vision (`set_replay_player_vision`). Tile bit
 `update_map_tile_visibility`, misnamed, which writes the synced creep bits 0x450000
 regardless of vision). Fog sprites, selection removal and draw-function choices follow it
 (`sprites.md` 7.2, 8). None of it may feed the simulation, with the exceptions recorded in
-`sprites.md` 8.2 and in 8 below.
+`sprites.md` 8.2 (fog sprites take slots from the shared pools; the engine holds none and
+reports a creation that a viewer's fog sprites could have refused, `sprite/fog_reserve.rs`) and
+in 1.8 (a replay viewer toggling a player's vision recomputes detection off cadence). The engine
+follows a replay viewer's `local_visions` for the draw-function family alone (`sprites.md` 8.3).
 
 ## 2. State
 
@@ -563,7 +569,9 @@ From OpenBW (1.16.1):
 - OpenBW has no local vision, fog sprites, display tiles or selection removal.
 - The shared vision command format and its 0xFF00 preservation were not compared.
 
-ShieldBattery: no `LogicFix` touching vision was looked for; not checked.
+ShieldBattery: none of its `LogicFix` rules (`live-vs-replay.md` 3.4) touches vision. Its
+client-only sprite pool (logic version 7) changes the fog sprites, not the vision state
+(`sprites.md` 8.2).
 
 ## 7. Design notes
 
@@ -573,8 +581,9 @@ ShieldBattery: no `LogicFix` touching vision was looked for; not checked.
 - **Precomputed reveals.** The tiles one reveal touches depend only on the origin tile, the
   origin's elevation class (3 ground classes, or air), the range and static terrain. In melee no
   simulation code writes the height bits after load (xref sweep of `map_tile_flags` writers:
-  map load, footprints, creep), and elevation reads the creep-original tiles. So the tile list
-  can be cached per (tile, class, range), per map, shared across games.
+  map load, footprints, creep), and in Use Map Settings a door's state change touches no tile
+  either (`map-settings.md` 4; scenario `doodad-state`). Elevation reads the creep-original
+  tiles. So the tile list can be cached per (tile, class, range), per map, shared across games.
 - **What invalidates a unit's contribution**: its tile; its minitile elevation class (a move
   inside a tile can change it, though the reveal happens only on refresh frames and tile
   crossings); air status (lift-off, landing); range (completion, morph, upgrades, blindness);
@@ -587,20 +596,5 @@ ShieldBattery: no `LogicFix` touching vision was looked for; not checked.
 
 ## 8. Open questions
 
-- Resolved: the initial shared vision words are `1 << p` (`map-init.md`), so only slots 8..=11
-  start with bits above 0xFF.
-- *(Answered in 1.8.)* The `update_cloak_state(force = true)` callback runs when a replay viewer
-  toggles a player's vision: a replay's outcome can depend on its viewer. Captures leave vision
-  alone.
 - `play_sound_at_unit`, called by `cloak_unit` and `decloak_unit`, is obfuscated in both builds;
   no draw is inferred, and the captures' draw counts agree (Anthem, through frame 12300).
-- *(Answered in `creep.md` 2.5.)* `refresh_creep_borders_around_tile`, called from the local
-  terrain refresh, writes only the creep border array and megatile bit 15, which the simulation
-  never reads. Tile bit 0x40000000 is read by the creep border update through the callback
-  (unnamed) and by UI-only building placement (`also_invisible = 1`); neither is simulation.
-- *(Answered in 1.9.)* `unit_add_invisibility_effect`'s obfuscated middle is an integrity check;
-  the `next`-only test stands, and no stock path reaches a listed tail without 0x100.
-- The conditions under which `unhide_unit_and_activate` and `move_unit_to_unit_position` reveal.
-- Which damage paths pass the reveal flag to `unit_was_hit` (weapons spec).
-- Whether doodad or door state changes can alter the height bits; only Use Map Settings
-  triggers are expected to change doodads.

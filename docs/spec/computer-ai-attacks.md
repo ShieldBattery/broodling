@@ -247,7 +247,7 @@ The retargeting and state 9 (4), with the harass order's slowest-unit helpers (f
 `computer-ai-military.md` 4.6): `scn-ai-state9` (the same computer, its force staged on a
 platform it cannot walk to). `wait_finishattack` and `quick_attack` report themselves but no
 stock script holds them. Not built: `ai_target_expansion` (armed only by the
-unbuilt `target_expansion`), transports and spells.
+unbuilt `target_expansion`).
 
 ## 8. `rush`
 

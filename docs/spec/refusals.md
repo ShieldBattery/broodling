@@ -1,7 +1,7 @@
 # Refusals
 
 Every reason the loader or the start refuses a replay, in one place: how many replays of the soak's
-corpus (`docs/soak.md`, 5124 replays) each turns away, whether stock data can reach it, and why it
+corpus (`docs/soak.md`, 5126 replays) each turns away, whether stock data can reach it, and why it
 stays refused or how it was lifted. The owning specs give the detail.
 
 A refusal stays only where the game that was played cannot be known from the replay: it depends on
@@ -13,10 +13,10 @@ itself refuses the input, so no real replay holds it.
 | Refusal | Replays | Why it stays |
 |---|---:|---|
 | Transmission or Center View of player 0 under stock playback (`map-settings.md` 5) | 23 | Player 0's wait ends on the viewer's clock or keys (`live-vs-replay.md` C3, C4), which no replay holds. |
-| Malformed: an all-zero game template (`game-start.md` 2.1) | 6 | A ShieldBattery bug wrote the file without the game's template and seed. The game's own reading of it is built (`LoadOptions::accept_malformed`) and matches the real game, but it is not the game that was played. |
+| Malformed: an empty game template, game type 0 (`game-start.md` 2.1) | 6 | A ShieldBattery bug wrote the file with an all-zero template and without the game's seed. The game's own reading of it is built (`LoadOptions::accept_malformed`) and matches the real game, but it is not the game that was played. |
 | The replay ends inside a block ("failed to fill whole buffer") | 5 | The file is truncated. |
 | No embedded map | 2 | The map is outside the replay. |
-| A held command batch that outgrows the batch buffers (`commands.md`) | 1 | The engine cannot know what the game would run. |
+| A held command batch that outgrows the batch buffers (`commands.md` 1.1) | 1 | The engine cannot know what the game would run. |
 | A `UNIS` unit whose weapon is past the section's (`map-settings.md` 2.3) | 1 | For a weapon of 100 or more the game's values do not come from the map or any file, so the engine cannot know them (`read_chk_unis_section`); the detail is recorded privately. |
 
 ## Reached by no corpus replay
@@ -37,15 +37,18 @@ itself refuses the input, so no real replay holds it.
 | A start location off the map | a crafted map only | Stays: the resource areas and the starting units look up its region, which has no tile on the map, so the engine cannot know what they find. Found by the `chk_in_replay` fuzz target. |
 | A tileset index of 8 or more | a crafted map only | Not a refusal: `read_chk_era_section` masks the index with 7, as the loader does. It fails tilesets 5 to 7 without the Brood War flag, which in SC:R is the client's own and always set (`live-vs-replay.md` A8), so the check never fires. |
 | A malformed file: the header's player count, a bad replay section, a truncated command stream, a command id the game never writes, stray bytes after the last command | none: the game does not play such a file | Stays. |
-| A computer player in a live game (`live-play.md`) | live games | The live driver does not run the computer AI yet. |
+| Malformed: a template whose game type is not the header's own (0x3C) (`game-start.md` 2.1) | a crafted header only: a lobby writes both from one template | Stays unless the caller opts in (`LoadOptions::accept_malformed`), as for an empty template. |
+| A setup whose template uses the map's settings but carries none (`StartError::MapSettings`) | none: the loader reads the map's settings for every such template | Stays: a check on a hand-built setup, not on a replay. |
+| A computer player in a live game (`live-play.md`) | live games | Stays: the live driver does not run the computer AI (`StartError::LiveComputer`). |
 
 Not a refusal but a mark: Pause Game from a trigger for a human outside multiplayer
-(`live-vs-replay.md` C2, `trigger_action_pause_game`) marks the run inexact, and stays
-marked. In a replay it pauses playback itself (`set_replay_paused`), and the game loop then steps no
-frame until the viewer resumes; no trigger can run the Unpause meanwhile. What follows
-would be simulable (the game runs on, with the leaderboard, the elapsed seconds and the countdown
-held until an Unpause), but whether the game goes on at all is the viewer's, and a capture of the
-real game cannot get past the pause.
+(`live-vs-replay.md` C2, `trigger_action_pause_game`) marks the run inexact, and
+stays marked; the engine marks Unpause Game there too. In a replay Pause Game pauses playback
+itself (`set_replay_paused`), and the game loop then steps no frame until the
+viewer resumes; no trigger can run the Unpause meanwhile. What follows would be simulable (the
+game runs on, with the leaderboard, the elapsed seconds and the countdown held until an Unpause),
+but whether the game goes on at all is the viewer's, and a capture of the real game cannot get
+past the pause.
 
 Also a mark, not a refusal: Order to a destination param past 255, and Move Unit to a non-zero
 multiple of 256 (`map-settings.md` 6). The engine marks the run when such an action runs, for a

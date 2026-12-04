@@ -1,9 +1,8 @@
 # Computer AI: scripts
 
 The script interpreter: the step over every script, one script's step, the state its opcodes
-leak, and each opcode. Moved out of `computer-ai.md`, keeping its section numbers; the status
-and conventions of `computer-ai.md` and what is not built (`computer-ai-status.md` 2) apply
-here.
+leak, and each opcode, numbered as section 5 of `computer-ai.md`, whose status and conventions,
+and what is not built (`computer-ai-status.md` 2), apply here.
 
 ## 5. Scripts
 
@@ -59,8 +58,8 @@ non-stock and stops the script.
 - **One call/return slot for every script**: `call` stores the position after its
   operand there, `return` jumps to it and zeroes it. A nested call overwrites it; a return in
   another script takes it.
-- Slot reuse keeps flag bits 1 and 2 (3.3), so the free list's order and its slots' flags are
-  state (`compare/ai.rs` compares both).
+- Slot reuse keeps flag bits 1 and 2 (`computer-ai.md` 3.3), so the free list's order and its
+  slots' flags are state (`compare/ai.rs` compares both).
 - `random_jump` draws once each time it runs, taken or not.
 - A blocking `train` re-arms the pending unit every 31 frames until it has its count.
 
@@ -116,8 +115,8 @@ The built ones, and those built in part:
 | 31 | time_jump | b j | elapsed seconds ≥ 60·b: jump |
 | 32, 33 | farms_notiming, farms_timing | | flag 0x10 set, cleared |
 | 38 | start_campaign | | flag 0x20 |
-| 39 | race_jump | j j j | town; 6.8 |
-| 3C | groundmap_jump | j | town; 6.8 |
+| 39 | race_jump | j j j | town; `computer-ai.md` 6.8 |
+| 3C | groundmap_jump | j | town; `computer-ai.md` 6.8 |
 | 3D | place_guard | u b | town (tested first); a guard record at the town's position, mineral or gas (`computer-ai-guards.md` 3) |
 | 3E | wait_force | b u | as train, counting completed |
 | 3F | guard_resources | u | a guard record at each free resource area without one near (`computer-ai-guards.md` 3) |
@@ -187,4 +186,4 @@ then `train` and `wait_force` block, `do_morph` continues. The pending unit is t
 idle producer (`computer-ai-towns.md` 2.9).
 
 **`multirun`**: a failed creation does nothing; the new script inherits this one's
-area (its center recomputed), file bit and town, and slot flag bits as 3.3.
+area (its center recomputed), file bit and town, and slot flag bits as `computer-ai.md` 3.3.

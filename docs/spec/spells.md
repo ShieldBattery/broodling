@@ -10,10 +10,11 @@ one subsection per ability. The Protoss spells are `spells-protoss.md` (section 
 it).
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Nothing here is witnessed yet. Addresses are for that executable; function names are
-the Binary Ninja database's. Order, unit, image, weapon, tech and flag ids are hex as the game
-uses them. Raw hit points, shields and energy are 1/256 units. Scope: melee, human players. Paths
-taken only by computer-owned units (`unit->ai` set) are named, not specified. Several functions
+*(inferred)*. Each subsection names the captures and scenarios that witness it. Addresses are for
+that executable; function names are the Binary Ninja database's. Order, unit, image, weapon, tech
+and flag ids are hex as the game uses them. Raw hit points, shields and energy are 1/256 units.
+Scope: melee, human players. Paths taken only by computer-owned units (`unit->ai` set) are named
+here and specified in `computer-ai-spells.md`. Several functions
 here carry `rdtsc`-gated integrity checks (`check_tech_targeting`, `unit_spend_energy`,
 `spell_cast_target_movement`); they touch no simulation state and are left out.
 
@@ -264,9 +265,10 @@ body.
 - **`disable_unit`**, run by every lockdown application: the subunit gets unit flag
   0x400; `stop_moving`; a ghost-family unit cancels its nuke (`cancel_unit_nuclear_strike`); a
   carrier recalls its interceptors; order 0x22 (Repair) or 0x46 (Drone Land) gets order state 0;
-  the order target unit is cleared unless orders.dat "keep target while disabled" is set for the
-  order; run to idle (`unit_reset_unbreakable_iscript`, `orders.md` 1.4 step 9, which can draw).
-  The selection trim and button refresh that follow are local UI.
+  the order target unit is cleared unless orders.dat "keep target while disabled" (column 9,
+  `UNKNOWN_9` in the generated rules; `spells-protoss.md` 1.3) is set for the order; run to idle
+  (`unit_reset_unbreakable_iscript`, `orders.md` 1.4 step 9, which can draw). The selection trim
+  and button refresh that follow are local UI.
 - **Hallucinations** (unit flag 0x40000000). Killed at once by `kill_unit`: EMP, Restoration,
   Optical Flare; Spawn Broodlings and Consume kill any target and skip their benefit for a
   hallucination. Killed on their next secondary-order step by `order_hallucinated`
@@ -278,10 +280,10 @@ body.
 
 ### 2.1 Medic: 0xAF, 0xB0..0xB3
 
-Built from this section. Witnessed on `pvt-long` (exact through 18400): Medics in 0xAF searching
-every gate and finding nothing, and Heal Move (0xB1). Not witnessed: a heal (no Medic's energy
-drops in that stretch), Medic Heal's states, Hold Position and 0xB3. Since witnessed: real heals
-frame by frame, a 13515 seven-player melee from frame 7352 (`ffa7-f7340`).
+Witnessed on `pvt-long` (exact through 18400): Medics in 0xAF searching every gate and finding
+nothing, and Heal Move (0xB1). Heals frame by frame in a 13515 seven-player melee from frame 7352
+(`ffa7-f7340`), and by the scenario `medic-patrol` (a heal found on Patrol's order timer). Not
+witnessed: Hold Position (0xB2).
 
 **Heal target search** (`find_medic_heal_target`): null unless
 `check_tech_use_requirements(0x22, medic's player, medic)`. Then, without AI,
@@ -579,8 +581,8 @@ position**:
 
 Allies are included. Air units are included. No corpus replay the engine plays casts Ensnare;
 witnessed by the scenario `ensnare` (`docs/scenarios.md`): the cast, the explosion, the tick and
-the expiry. Its cast order 0x92 runs `order_cast_spell`, as the table says, which the engine's
-dispatch had missed until that scenario.
+the expiry. Ensnare on several units at once is witnessed by the scenario `ai-spells-q` (a
+computer's Queen on four Hydralisks).
 
 ### 3.4 Consume
 
@@ -712,7 +714,7 @@ every frame to 19600.
 | 0x82 Arbiter, secondary 0x83 | `spells-protoss.md` 1.12; `unit-modes.md` 1.15 |
 | 0x95 hallucinated, hallucination marking | `death.md` 1.3 |
 | 0x84 Place Mine, 0x14 Vulture Mine | `combat-orders.md` 1.8; Spider Mines validity is 1.4 step 2 here |
-| 0x7D..0x81 nukes | `orders.md` 1.9 *(not yet read)* |
+| 0x7D..0x81 nukes | `special-units.md` 1.12 |
 
 The Protoss branches of `spell_order_is_invalid` and `check_tech_targeting` (Hallucination, Mind
 Control, Feedback targeting) are in 1.4 here.
@@ -822,7 +824,8 @@ lone sprite 0x16C have no drawing instruction. Bullet Init scripts draw as `weap
 - Lockdown 131, stasis-free checks, irradiate 75 from weapons.dat, ensnare 75, plague 75, matrix
   168 and 250, swarm 900, stim 37 and 10 hp, consume 50, heal 200 raw for 100 raw energy: all
   match OpenBW.
-- **ShieldBattery**: no `LogicFix` touching these functions was looked for.
+- **ShieldBattery**: none of its `LogicFix` rules (`live-vs-replay.md` 3.4) touches these
+  functions.
 
 ## 10. Design notes
 
@@ -840,8 +843,5 @@ lone sprite 0x16C have no drawing instruction. Bullet Init scripts draw as `weap
   charge only; a caster with no charge overlay is inferred.
 - `find_unit_placement_near_point` for broodlings uses the caster's type and air flag: confirm in
   a capture that a broodling can spawn on an air-free but ground-blocked point.
-- Which column is orders.dat "keep target while disabled" in the generated table (`unknown_9` by
-  position; 0xB0 has it set).
-- Witnesses wanted: a stim timing, an irradiate recast, an ensnare with several units (draw
-  count), a medic on hold position (one draw per frame), a Yamato on a target that dies
-  during the charge, and a broodling spawn against a wall.
+- Witnesses wanted: an irradiate recast, a medic on hold position (one draw per frame), a Yamato
+  on a target that dies during the charge, and a broodling spawn against a wall.

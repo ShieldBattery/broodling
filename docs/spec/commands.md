@@ -31,8 +31,9 @@ the object step and after the trigger step of every frame 96 to 104 (36 points):
 - Train (4.4): the reservation, the immediate spend and secondary order 0x26;
 - the per-player selections, all 144 hotkey groups and the history stamps, at all 36 points.
 
-Nothing else here is witnessed yet: shift select and deselect, recall, the other commands,
-targeted orders, queued commands, and a group point moved to walkable ground.
+Other rules cite their own witnesses where they are stated. Beyond those, the whole-replay
+captures that `crates/broodling-oracle/tests/replay_run.rs` matches to their last dump
+(`polestar-long`, `tvz-long`, `ffa7-long` and the rest) carry the commands of ordinary play.
 
 ## 1. Contract
 
@@ -138,8 +139,9 @@ order is therefore exactly the live execution order.
 - `command_user`: the game player id. Ownership tests and requirement checks use it.
 - `unique_command_user`: indexes the selection and hotkey arrays.
 
-In a melee game the two are equal *(inferred for live games: they come from two different
-storm-id maps)*.
+In a melee game the two are equal. Live, they come from two storm-id maps and differ only in a
+shared control game, where `command_user` is the team's main player (`live-play.md` 1); the live
+round trip (`live-play.md` 7, witness 1) holds the engine to that against real games.
 
 ### 1.2 Live turns and frames
 
@@ -156,8 +158,8 @@ A live game runs network turns on their own clock:
     default, capped at 24. Commands 0x5f and 0x66 change it.
 - At the fastest speed (42 ms per frame) with a turn rate of 24, a turn runs every frame. With
   lower rates a turn runs every `D / 1000` frames, fractions accumulating.
-- If no turn is ready, the accumulator is restored and the game waits. That the frame is not
-  stepped is *(inferred)*.
+- If no turn is ready, the accumulator is restored and the game waits: the iteration ends with no
+  frame stepped (read in the frame loop's disassembly, `live-play.md` 1).
 
 What matters for the engine: **commands delivered by a turn execute in the frame where that turn
 is processed, before that frame's counter increment.** The relay knows which frame that is,
@@ -187,7 +189,7 @@ paused.
 - anything else: the `u32` table. -1 there means no length.
 
 The replay reader trusts these lengths, and no replay this build writes holds an id with -1, so
-the engine refuses one.
+`broodling-load` refuses one (`refusals.md`).
 
 The live dispatcher checks lengths itself:
 
@@ -303,8 +305,9 @@ limit (`kernel.md` 5.3).
 4. It is the unit only if that slot is not removed and not dying (order 0x00 in state 1), and its
    5-bit use counter (unit +0xe9) equals `t >> s`. A tag with bits above the counter set
    therefore never matches.
-5. An index of 0, or above the capacity, names no slot of the pool. The engine should treat it as
-   no unit *(inferred: no valid client sends it)*.
+5. An index of 0, or above the capacity, names no slot of the pool. No valid client sends one, and
+   ShieldBattery drops a live command that holds one (`live-play.md` 2); the engine treats it as no
+   unit.
 
 ## 3. Selection and hotkeys
 
@@ -459,7 +462,8 @@ frame F's replay commands run the counter reads F + 1:
   first iteration. The only candidate found is the tail of the lobby `step_network` call that
   handles the start-game turn; the code around it is obfuscated, so this is not confirmed.
 
-The engine therefore stamps with frame + 1 (open for live games, section 11).
+The engine therefore stamps a replay's commands with frame + 1. A live game (`LiveGame`) stamps
+with its own turn counter, which counts network steps (`live-play.md` 1, 2).
 
 ### 3.7 How units leave a selection
 
@@ -1057,8 +1061,8 @@ grants and every reader of it are `cheats.md`.
 The handler acts only in a replay (`is_replay`). It calls `handle_game_player_departure(-1,
 command_user, reason, false)`, whose branch is chosen by `is_replay` too: the
 replay side takes the player from its argument, the live side from the network id. A live game
-reaches the same function from the network layer *(the live caller was not found)*. For a
-game without shared control:
+reaches the same function from the network layer, through `apply_pending_player_leaves`
+(`live-play.md` 4). For a game without shared control:
 
 1. Clear the player's trigger list.
 2. If the player's game result byte (`game + 0xe610 + p`) is 0:
@@ -1180,8 +1184,9 @@ game executes:
 
    A select command with `count > 12` is still read at that length; the engine ignores it.
 5. **Refuse ids the game cannot have written.** `broodrep` accepts 0x38 to 0x48, 0x54, 0x5b and
-   others. The game has no replay length for them, so no replay it wrote holds one. Ids with a length
-   but no handler (0x24) must still reach the engine as "skip this command".
+   others. The game has no replay length for them, so no replay it wrote holds one. Ids with a
+   length but no handler (0x24) must still reach the engine as "skip this command"
+   (`Command::NoEffect`).
 6. **Pass through 0x57 (leave game).** In a replay it eliminates the player (4.13), so it is
    simulation input, not metadata.
 7. **0x37, 0x5d, 0x5f and 0x66.**
@@ -1192,15 +1197,18 @@ game executes:
    - A reader may treat all four as errors.
 
 The reader may drop commands the table marks "no" before handing a batch to the engine. Dropping
-one changes nothing the simulation sees, as long as per-command skipping is preserved. One caveat:
-the trigger step takes the game speed's frame delay (`subsystems.md`, open question). Until that
-is settled, keep 0x0f.
+one changes nothing the simulation sees, as long as per-command skipping is preserved. That
+includes 0x0f: the trigger step's frame delay, the one thing a speed reaches, is an input of the
+game's setup (`UmsSetup::trigger_frame_ms`, `map-settings.md` 6), not a command.
 
 ## 10. Design notes
 
-- Selections as 8 × 12 slot indices, plus hotkey groups as tags, carried in the snapshot state.
-- Commands are a decoded enum, built once per replay and per relay turn. The step function takes
-  a frame's batch in order, with the player resolved.
+- Selections as 8 × 12 slot indices, plus hotkey groups as tags and the history stamps, in the
+  game state (`crates/broodling-core/src/select.rs`).
+- A replay's commands are decoded once by `broodling-load` into an enum (`Command`), each batch
+  with its player resolved; the step function takes a frame's batch in order. A live turn's bytes
+  are decoded one command at a time as `LiveGame` walks them, the select family without
+  allocating (`live-play.md` 6).
 - The ruleset carries nothing new from this spec. The tag width is a property of the pool limits.
 
 ## 11. Open questions
@@ -1212,8 +1220,3 @@ is settled, keep 0x0f.
   - Whether a long game wraps them differently live and in playback.
 
   A capture of the stamps and groups 10 to 17 after a few selections answers the first two.
-- The live caller of `handle_game_player_departure`, and `cancel_addon_construction_and_make_unit_neutral`.
-- Whether `command_user` and `unique_command_user` can differ in a melee game.
-- Refund amounts in `cancel_unit_impl` and the queue shift in `cancel_queued_unit`.
-- The field at `game + 0xe608` that gates order 0x9b in build commands.
-- The live path's frame stall when no turn is ready (1.2) is inferred, not read.

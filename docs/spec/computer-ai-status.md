@@ -56,10 +56,9 @@ privately.
 
 ## 1. Built, witnessed, and marked
 
-The table is updated with each landing.
-
 **Built and witnessed to the end of a game** (captures under `assets/oracle`, enrolled in
-`crates/broodling-oracle/tests/replay_run.rs`):
+`crates/broodling-oracle/tests/replay_run.rs`; a `c<n>` name is corpus replay n's sparse capture
+under `assets/oracle/corpus-audit`, compared by the audit, `docs/audit.md`):
 
 - The opening (scripts, towns, workers, spending, placement, regions): the `ai-*` and `aiaudit-*`
   captures.
@@ -222,8 +221,8 @@ witnessed).
 - "a worker with guard or building AI as a repair SCV": unreachable (`computer-ai-abilities.md`
   1: AI flag 0x2 refuses a worker guard AI, a canceled Drone rejoins as a worker). The arm is a
   mark alone: it accepts no unit.
-- "an AI Queen ensnaring for detection" (renamed from "an AI requesting detection", whose Comsat
-  branch is witnessed): reachable only through "a computer Siege Tank's detection request"
+- "an AI Queen ensnaring for detection" (the same request's Comsat branch is witnessed):
+  reachable only through "a computer Siege Tank's detection request"
   (`computer-ai-military.md` 7.7), with a Queen of the tank's player able to ensnare; not
   staged, as that is not.
 - "a burrowed loaded AI unit's military order": unreachable. Only Enter Transport and Pick Up
@@ -237,12 +236,12 @@ witnessed).
 - "an SCV with military or guard AI boarding" (not built): guard AI is refused to workers; an SCV
   with military AI is only a hallucination's copy or a dispatched SCV. Left.
 
-**Marks that remain**, by replays of the computer corpus they stop first (1815 started; 546 stock
-and 1268 ShieldBattery games exact to the end): none. The last ones `c4342` reached, "an AI attack
-prepared by air", "a computer transport's failed unload" (f58969) and "a computer Arbiter's assist"
-(f73522), are witnessed; with a transferred worker's strength kept (f51059), a canceled
-building's AI handed back (by f58040) and Drone Land waiting on its move (f60436), every dump of
-`c4342` equals the game's to its end. No spell, bunker or order insertion mark is reached.
+**Marks the corpus reaches**: none. Every computer replay of the corpus that starts, 1816 on the
+64-bit client, matches the real game at every dump to its last frame (`docs/audit.md`, "The whole
+corpus on the 64-bit client"). Among them `c4342` holds an attack prepared by air, a
+computer transport's failed unload (f58969), a computer Arbiter's assist (f73522), a transferred
+worker's strength kept (f51059), a canceled building's AI handed back (by f58040) and Drone Land
+waiting on its move (f60436).
 
 ## 2. Not built
 
@@ -261,11 +260,18 @@ name of `computer-ai-scripts.md` 5.4).
 - **Military** (`computer-ai-military.md`): "a guard request without a guard",
   "a trained unit's producer without building AI", "a military request without a region".
 - **Unit AI**: "an SCV with military or guard AI boarding".
-- **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "an AI script that
-  never waits", "an AI script's error path", "an AI opcode in a game without AI data", "a
-  computer building with guard or military AI hit", "a guard opcode for a player past the
-  eighth", "AI Guard in a game without AI data", "a building-type unit with other AI removed" and
-  "a worker with other AI removed".
+- **Non-stock** (`Inexact::NonStock`): "an AI script of a player past 7", "AI of a unit of a
+  player past 7", "an AI script that never waits", "an AI script's error path", "an AI script
+  walk onto a freed script", "an AI script walk longer than the pool", "an AI opcode in a game
+  without AI data", "a computer building with guard or military AI hit", "a guard opcode for a
+  player past the eighth", "AI Guard in a game without AI data", "a building-type unit with
+  other AI removed", "a worker with other AI removed", "a canceled building with other AI
+  reassigned", "an off-map point past the region table" and "AI resource needs whose sum wraps
+  to 0".
+
+**Not built, and unmarked.** The game's Open Door (`order_open_door`) requests the target-ignore
+reset (`computer-ai.md` 4.4); the engine's does not (`orders/doodad.rs`), so a computer game
+whose map opens a door can differ there without a mark.
 
 **Where the unbuilt opcodes are.** The stock melee scripts `ZMCx`, `TMCx` and `PMCx`, walked
 from their entries through goto, call and return, multirun, the expand and panic spawns and both
@@ -275,7 +281,7 @@ clear, which SC:R never has, so those three stay marked. `fatal_error`, `harass_
 `region_size`, `eval_harass`, `wait_upgrades`, `prep_down` and `implode` are in no stock script
 and stay marked.
 
-**The campaign-only opcodes**, now built, by the same walk from every script id a trigger can
+**The campaign-only opcodes**, built, by the same walk from every script id a trigger can
 start (Run AI Script and Run AI Script at Location take any of them): the scripts holding each and
 the shortest way in, in frames waited and the gates passed (`start_town` needs a unit of the
 player; a blocking opcode is a gate).
@@ -293,17 +299,16 @@ player; a blocking opcode is a gate).
 | `help_iftrouble` | ZB1F (0); TB8B (30); ZB6E (2705) | ZB1F none; TB8B `start_town` |
 | `allies_watch` | ZB6A, ZB6B (4) | `start_town`, a `multirun` |
 
-**Built in part, and reporting.** The branches of the unit code that other specs own, where a
-computer's unit or a unit with AI differs; each marks the game inexact by name when a computer
-takes it, and the rest runs as for a human. None is left.
-
-**Built, with no mark.** The combat orders' branches for a unit with AI and the computer's
-target-ignore test (`computer-ai-military.md` 5.5); `unit_was_hit` for a victim with AI, on a hit
-or a miss, Parasite's and Spawn Broodlings' hooks, and `ai_focus_disabled`
-(`computer-ai-military.md` 7). The Arbiter whose AI pointer is set attacks nothing
-(`combat.rs`), and a Shield Battery refuses a target with AI in 0x42 or 0x60 or
-with 0x42 queued first (`can_shield_battery_recharge`); both are the game's own
-tests of the AI pointer.
+**The unit code's branches for a computer.** Every branch of the unit code that other specs own,
+where a computer's unit or a unit with AI differs, is built, except Open Door's request above.
+Two still report, as unwitnessed: "a computer Siege Tank's detection request" (`orders/siege.rs`)
+and "an AI unit's order insertion past 8 highlighted orders" (`orders.rs`). The rest have no
+mark: the combat orders' branches for a unit with AI and the computer's target-ignore test
+(`computer-ai-military.md` 5.5); `unit_was_hit` for a victim with AI, on a hit or a miss,
+Parasite's and Spawn Broodlings' hooks, and `ai_focus_disabled` (`computer-ai-military.md` 7).
+The Arbiter whose AI pointer is set attacks nothing (`combat.rs`), and a Shield
+Battery refuses a target with AI in 0x42 or 0x60 or with 0x42 queued first
+(`can_shield_battery_recharge`); both are the game's own tests of the AI pointer.
 
 ## 3. Cost, measured
 
@@ -339,17 +344,18 @@ location, units given to or from a computer, players leaving, the pools running 
 **Four defects, fixed** (the engine's own; each marked or handled as the game defines):
 - An off-map point from a trigger or a script (an Order to an off-map location, a guard's home
   there, Run AI Script at an off-map location, `start_areatown`'s fallback) reached
-  `Regions::region_at` and panicked. One lookup now takes any point: the map's region on the map,
-  region 0 off the map within 0 to 8191, `NonStock` beyond it (6.10; `scn-ai-offmap`).
+  `Regions::region_at` and panicked. One lookup (`region_at_point`) takes any point: the map's
+  region on the map, region 0 off the map within 0 to 8191, `NonStock` beyond it
+  (`computer-ai.md` 6.10; `scn-ai-offmap`).
 - The script walk after Switch to Rescuable could hang the frame: the freed town's scripts were
   the walk's next, and the pool's unlink moved its head by a different test from the game's.
-  Freeing now moves the head by identity; a freed script or a walk longer than the pool is
+  Freeing moves the head by identity; a freed script or a walk longer than the pool is
   `NonStock` and stops (`computer-ai-scripts.md` 5.1; unit tests).
-- The spending percentages when the needs' sum can wrap to 0: now `NonStock`, gas 0 %, the result a
+- The spending percentages when the needs' sum can wrap to 0: `NonStock`, gas 0 %, the result a
   byte as the game returns it (`computer-ai-towns.md` 2.6; unit test).
 - AI data indexed for a player 8 to 11 (a stale record's slot later held by another player's unit,
   or a forged header): `NonStock` at each such site, and a new unit clears its AI pointer as
-  `initialize_unit` does (2.7; unit test).
+  `initialize_unit` does (`computer-ai.md` 2.7; unit test).
 
 **Guarded, or cannot happen**, the main invariants: pool indices (fixed pools, LIFO free lists
 read as the game's); player below 8 for every script, town and unit with AI (only

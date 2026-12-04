@@ -15,8 +15,10 @@ for a starting Hatchery on the real map and compares every tile with the game's 
 game start: the 171 creep tiles, their saved originals, and the walkable, unwalkable and
 occupied flags all match, for any seed. The set-up makes 159 draws there (197 ellipse tiles on
 the map, less 12 under the footprint and 26 occupied by minerals and the geyser), which the full
-game-start comparison checks against the real RNG stream. Recession and growth during play are
-not witnessed.
+game-start comparison checks against the real RNG stream. Every capture compares every tile's
+flags, creep tile and original, the dcreep lists and timers and each building's creep timer at
+every dump, so growth and recession during play are matched wherever the captures stay exact;
+3.4 names the windows that witness recession.
 
 ## 1. Contract
 
@@ -240,16 +242,15 @@ Run by:
 - `create_chk_unit`, before finishing (`map-init.md` 3.7; no melee map unit
   qualifies);
 - the trigger create-unit path (area, `create_unit_at_clamped_map_position`), for a
-  type that requires creep but does not spread it. Out of scope for melee.
+  type that requires creep but does not spread it. Melee games never reach it.
 
 **For the starting Hatchery**, the footprint is already occupied (finished) but already has creep
 after step 1, so occupied only matters for other buildings: mineral fields and geysers are
 buildings (units.dat flag 0x1) and occupy their footprints. **Draws = tiles added by growth**:
 every creep-eligible, unoccupied, not-yet-creep tile inside the ellipse that is 8-connected to the
 footprint through such tiles, one draw each; the last step draws nothing. On open ground the
-Hatchery ellipse holds 200 tiles, 12 of them the footprint, so at most 188 draws. neobrood's 162
-is that 188 less tiles under minerals, the geyser and unbuildable terrain *(inferred; count the
-map to confirm)*.
+Hatchery ellipse holds 200 tiles, 12 of them the footprint, so at most 188 draws; on the map of
+the Status witness it is 159.
 
 **Completion** (`order_zerg_build_self`, order state 6 on signal 4): a morph target
 is transformed first; then `complete_unit_without_placement`; then the recession stop (4.3) with
@@ -340,7 +341,7 @@ the two early object steps.
 **Witnessed** on `anthem-long`: a Zerg building canceled at frame 13347 registers its footprint
 (`add_creep_tiles_in_region`, completed 0), and the recession that follows matches at every dump
 through 13900: each list's tiles in order, the sizes, the free count, both timers, the tiles' flags
-and ids and the draws. Since witnessed: a Zerg building's death receding and a neighbor recount
+and ids and the draws. Also witnessed: a Zerg building's death receding and a neighbor recount
 moving a receding entry between lists (`fs2v2-f10745` 10774 and 10779, every frame), and
 stopping recession (3.5) in whole games (`ffa8-long` 14255, `tvb6-long` 17525). The pool
 running out and the retry (4.4), which no corpus replay reaches, are witnessed by the scenario
@@ -517,8 +518,6 @@ and the borders.
 
 ## 8. Open questions
 
-- A witness: the starting Hatchery's creep set and draw count on a known map, and one recession
-  sequence after a Creep Colony dies.
 - The creep timer's value when 0x66 first runs on a drone-built or morphed building.
 - Whether the Installation tileset's empty creep group is reached in practice, and what the game
   shows.

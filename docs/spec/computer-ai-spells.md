@@ -243,10 +243,10 @@ shieldless Reaver attacking a Command Center, by an Arbiter in a safe region
 Missile Turret out of its sight, chosen at 171 (Nuke Paint, the turret marked, the missile
 related to the Ghost, the launch time 10), launched at 227, the Ghost retreating to its town
 as the missile falls (534), the turret killed by the detonation (586, dead at 591)
-(`scn-ai-nuke`). The fixes they found are outside this file: the
-hallucination's and Broodlings' AI (5, `add_broodling_ai`), the generic requirement 0xFF11
-passing a burrowed unit with AI (`production.md`), `spell_order_is_invalid`'s branch for a
-caster with AI (5, `spells.md` 1.4), and Nuke Track's retreat (`special-units.md` 1.12).
+(`scn-ai-nuke`). They also witness the hallucination's and Broodlings' AI (5), the generic
+requirement 0xFF11 passing a burrowed unit with AI (`production.md`), `spell_order_is_invalid`'s
+branch for a caster with AI (5, `spells.md` 1.4), and Nuke Track's retreat (`special-units.md`
+1.12).
 
 Not witnessed, without a mark: the Medic's fallback on a maelstromed unit (the same search as
 the parasited one), the Queen's campaign draw for Parasite, the Arbiter's Recall of a

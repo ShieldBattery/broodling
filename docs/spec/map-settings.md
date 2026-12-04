@@ -12,11 +12,11 @@ and `notemplate-sb-zero`, five stock and two ShieldBattery): forces and the forc
 user-select slots, owned map units with their properties (a lifted building among them), `UNIx`,
 `PUNI`, `UPGx`, `TECx`, the fog mask, an out-of-range unit id, a powerup's idle order, and the
 distribution of the map's triggers to each player. Not exercised: the old sections (`UNIS`,
-`UPGS`, `TECS`, `UPGR`, `PTEC`), rescuable and neutral players. Nydus and add-on pairs from the
-map, a unit placed as a hallucination, and a unit type's own `UNIx` costs are exercised by
-scenario replays (`docs/scenarios.md`). The trigger engine is witnessed by four whole stock replays played to their end
-(`ums-4683-full`, `ums-4666-full`, `ums-4910-full`, `ums-4918-full`; dumps around the trigger
-runs early on, then sparse): Always, Command, Bring, Switch and Elapsed Time; Victory, Defeat,
+`UPGS`, `TECS`, `UPGR`, `PTEC`). Nydus and add-on pairs from the map, a unit placed as a
+hallucination, a unit type's own `UNIx` costs, and rescuable and neutral players (`rescue`,
+`neutral-idle`) are exercised by scenario replays (`docs/scenarios.md`). The trigger engine is
+witnessed by four whole stock replays played to their end (`ums-4683-full`, `ums-4666-full`,
+`ums-4910-full`, `ums-4918-full`; dumps around the trigger runs early on, then sparse): Always, Command, Bring, Switch and Elapsed Time; Victory, Defeat,
 Preserve, Wait with its forced runs, Set Switch, Set Resources, Set Alliance Status, Run AI
 Script with the vision scripts, and the interface-only actions. The unit actions are witnessed by
 seven more replays played to their end (`ums-4223-trap`, `ums-4224-trap`, `ums-4830-run`,
@@ -28,6 +28,17 @@ the traps' orders; and map units placed cloaked and burrowed. Scenario replays w
 (`docs/scenarios.md`): Set Doodad State with the doodad and door orders (`doodad-state`), Move
 Unit of landed buildings (`move-building`), Modify Unit Resource Amount (`resource-amount`), and
 the endless waits of Transmission and Center View for players other than 0 (`viewer-waits`).
+
+The engine implements the sections of section 2, the start of section 3, the orders of section
+4, and the conditions and actions of section 6 (`crates/broodling-core/src/triggers/`), except
+for these cases, each of which marks the run inexact by name:
+
+- Pause Game or Unpause Game run for a human outside multiplayer;
+- the "at most" form of Command or Bring of unit None, marked at the start (section 6);
+- an Order destination past location 255, or a Move Unit destination at a multiple of 256.
+
+The start refuses an EUD map, by intent, and Transmission or Center View of player 0 under stock
+playback (section 5).
 
 ## 1. Contract
 
@@ -259,8 +270,8 @@ A game is refused at start, with its reason, when:
 - **A map version with no table**, or a `UNIS` unit whose weapon is past the section's.
 
 A game with a computer player starts: its computers start no script (flag 0x20, `computer-ai.md`
-3.4), run what the map's triggers start, and keep guard AI for their map units. What the AI does
-not build yet marks the game inexact.
+3.4), run what the map's triggers start, and keep guard AI for their map units. An AI case the
+engine does not implement marks the game inexact.
 
 ## 6. The trigger engine
 
@@ -452,7 +463,8 @@ a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
 
 Set Next Scenario (41) keeps the next campaign map's name, which no step reads. Pause and Unpause
 Game act only outside multiplayer, for a human: they pause the game, the replay with it under
-stock playback, and are not built. No replay in the corpus has an enabled one.
+stock playback. The engine marks the run inexact there (`refusals.md`). No replay in the corpus
+has an enabled one.
 
 **Run AI Script** and **at Location** (location 0 does nothing):
 `start_ai_script_by_id`. The scripts any player may run
@@ -487,23 +499,20 @@ player for Rscu.
 
 ## 7. Corpus
 
-Of the corpus's 183 Use Map Settings replays, 11 are EUD maps and 30 have a computer slot in the
-map; 17 carry ShieldBattery's `Sbat` section and are captured in its mode. With two of other
-game types whose template uses map settings, 141 start: 129 under stock playback and 12 under
-ShieldBattery's. Of the rest, 30 were refused for a computer player when these counts were
-taken (they now start, `computer-ai.md`), 13 for player 0's Transmission or Center View under
-stock playback and one for its `UNIS`; every EUD map is among them. Every stock replay with a
-Transmission or Center View has a computer player or gives one to player 0, so the endless wait
-of another player is built but not witnessed. The six
-zero-template replays are refused as malformed by default. The common pattern is a few
-triggers over user-select slots with force flags 1, 14, 15, 15. No replay has a rescuable
-player; neutral players appear only on two maps refused at start.
+Of the corpus's 183 Use Map Settings replays, 30 have a computer slot in the map, and 17 carry
+ShieldBattery's `Sbat` section and play in its mode. The soak (`docs/soak.md`) refuses 23 for
+player 0's Transmission or Center View under stock playback and one for its `UNIS`; none is an
+EUD map (section 5), and the six zero-template replays are refused as malformed by default. Every
+other one, computer games included, plays to its end with nothing unbuilt reached, played as live
+(the header's speed at 1x). Every stock replay with a Transmission or Center View has a computer
+player or gives one to player 0, so the endless wait of another player is witnessed only by the
+scenario `viewer-waits`. The common pattern is a few triggers over user-select slots with force
+flags 1, 14, 15, 15. No replay has a rescuable player; neutral players appear only on two maps
+refused at start.
 
-With the trigger engine, the AI scripts any player may run and the unit actions, all 141 play
-to their end with nothing unbuilt reached, played as live (the header's speed at 1x); the eight
-that stopped at Create Unit (3), Give Units to Player, Move Unit, the traps' order (2) and cloaked
-or burrowed map units are the witnesses of Status, and every one of them matches its capture to
-the end.
+The eight corpus replays that first reached Create Unit (3), Give Units to Player, Move Unit, the
+traps' order (2) and cloaked or burrowed map units are the witnesses of Status, and every one of
+them matches its capture to the end.
 
 ## 8. Open questions
 

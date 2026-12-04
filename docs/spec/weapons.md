@@ -4,8 +4,8 @@ Everything from "fire this weapon at that target" onward: the bullet a weapon cr
 and dies, what its hit does, the damage pipeline down to hit points and shields, the reaction of
 the unit that was hit, splash, miss chance, and the lurker hit ring. The attack orders that decide
 *when* to fire (range, facing, cooldown) belong to `combat-orders.md`; section 1.1 only summarizes
-what they write so the two specs meet. Spell effects are dispatched here (5.3) and specified in a
-later spells pass.
+what they write so the two specs meet. Spell effects are dispatched here (5.2) and specified in
+`spells.md` and `spells-protoss.md`.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. Addresses are for that executable; function names
@@ -32,7 +32,7 @@ retarget and arrival. **Splash** (5.3): a sieged tank's shell, effect 2, from Po
 10420 (`polestar-long` exact through 10500, `polestar-f10495` every frame through 10592); a
 Corsair's air splash, effect 0x18, from Anthem frame 9030 (`anthem-long`, exact through 9900). A
 second reading of effects 2 and 3 made independently on the Pole Star branch agrees step for step.
-Nothing else here is witnessed yet.
+Other witnesses are named where they apply.
 
 Weapons table columns used (one byte per weapon unless noted; each byte table is 0x90 long, so
 ids 0x82..0x8F read padding *(inferred zero)*):
@@ -205,7 +205,9 @@ parent, bullet player)`.
 No order target unit: nothing. Weapon = ground weapon (0x82 for an unburrowed Lurker). A
 hallucinated attacker: `hallucination_hit`. Otherwise `do_weapon_damage(target, ((u16)(bonus *
 level) + damage) << 8, w, 1, attacker facing, attacker, attacker player)`. No bullet, no miss
-roll, no cover: melee ignores Dark Swarm and high ground.
+roll, no cover: melee ignores Dark Swarm and high ground. Weapon 0x82 has no weapons.dat row; the
+engine marks a hit with it inexact. Stock data never makes one: only `AttackMelee` calls this, and
+the Lurker's script (69) has none (`docs/unwitnessed.md`).
 
 ### 1.7 The damage pipeline (`do_weapon_damage`)
 
@@ -298,7 +300,8 @@ give no kill count here.
 ### 1.10 The hit reaction (`unit_was_hit`)
 
 `combat-orders.md` 1.3 summarizes this for its consumer (Player Guard's retaliation); this is the
-full reading.
+full reading. "Computer-AI" here and in 5.2 means the unit has an AI record (+0x1C8), whatever
+its owner: a human player's unit can hold one (`computer-ai.md` 2.7).
 
 1. Return if the attacker is null or has the victim's player.
 2. Victim's last attacking player (+0xD4) = attacker's player.
@@ -458,7 +461,8 @@ following and hitting a cloaked or burrowed unit.
 | 4 | `AttackMelee` sound | `iscript.md` 5.6 |
 
 Per bullet the order is: Init iscript draws (inline, in sprite creation), spin, miss. With damage
-factor 2 the whole sequence happens twice. Spell effects may draw; not read here.
+factor 2 the whole sequence happens twice. Spell effects' draws are `spells.md` 6.1 and
+`spells-protoss.md` 3.
 
 ## 4. Observability
 
@@ -513,7 +517,10 @@ Pool and the 0x67 cap: 1.4. A refused bullet makes no draw. Fire-twice weapons t
 position" the stored one, refreshed by the last state change (2.2), so a position spell cast on a
 unit lands where that unit was when the bullet died. Only effects 1 and 0x12 read the missed flag;
 every spell effect lands whether or not its bullet missed. The handlers are specified in
-`spells.md` and `spells-protoss.md`.
+`spells.md` and `spells-protoss.md`. The engine does not reproduce the fatal error: a bullet
+with effect 0x13, 0x14, 0x17 or above 0x18 marks the run inexact. In stock data only weapons
+0x69 (Mind Control) and 0x6A (Feedback) carry such an effect, and neither cast fires a bullet
+(`spells-protoss.md` 1.6, 1.7).
 
 ### 5.3 Splash
 
@@ -581,7 +588,8 @@ F + 32. A full row records nothing more that frame, but the hits still land.
 - **Source ids**: spin draws use 0, not the weapon id. They are debug-only.
 - `hide_unit` and the other removal paths clear bullet targets and parents (2.3); OpenBW's
   equivalent not compared.
-- **ShieldBattery**: no `LogicFix` touching this subsystem was looked for yet.
+- **ShieldBattery**: none of its `LogicFix` rules (`live-vs-replay.md` 3.4) touches this
+  subsystem.
 
 ## 7. Design notes
 
@@ -603,19 +611,10 @@ F + 32. A full row records nothing more that frame, but the hits still land.
 
 ## 8. Open questions
 
-- Resolved: the spell handlers in 5.2 and `spell_order_is_invalid` (`spells.md` 1.4, 2, 3;
-  `spells-protoss.md`).
-- Not yet read in full: `ai_unit_can_reach_position` for a computer player. The tail of
-  `increment_unit_kills` (the Interceptor parent credit, 1.9) and `unit_update_strength`
-  (`unit-timers.md` 3.6) are read. (`can_attack_unit`, `units_are_enemies` and `unit_has_attack_capability` are in
-  `combat-orders.md`.)
-- That human players' units never have unit +0x1C8 (AI) set is *(inferred)*; every "computer AI
-  only" branch above rests on it.
 - Weapon ids 0x82..0x8F read table padding, assumed zero (no flingy, factor 0).
 - What draws a failed flingy initialization leaves behind (Init scripts of images created before
   the pool ran out).
 - Whether a new game reloads the weapons table, resetting forward offsets changed by a previous
   game in the same process.
-- Witnesses needed: a uphill miss (draw and 30-pixel offset), a glave wurm's three hits, an air
-  splash pick among two or more candidates (the Corsair's splash at Anthem is witnessed, not
-  whether it drew), a lurker spine ring, a storm's timer, and a plague cast on a moving unit.
+- Witnesses needed: an uphill miss (draw and 30-pixel offset), a lurker spine ring, and a plague
+  cast on a moving unit.

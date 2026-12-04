@@ -22,10 +22,12 @@ against full-state dumps of the real game, and all pass on two games (three capt
   reproduces the next dump's arrays exactly, for every consecutive pair, including moves that
   land on an equal coordinate from below and from above; the opposite tie rule does not.
 
-Not yet exercised: removal, subunits, type changes, dying and burrowed units, and several units
-landing on one coordinate in the same frame, which is what would pin the order units are
-visited in. The queries of section 4 are not witnessed. Addresses are for that executable; function names are
-the Binary Ninja database's. Unit ids are given in hex as the game uses them.
+Since then every capture compares both arrays and every unit's four indices at every dump
+(`crates/broodling-oracle/src/compare/units.rs`), through whole games that stay exact, so removal,
+type changes, dying and burrowed units, and the queries' results through everything they decide,
+are matched as play reaches them; they were not probed case by case (`docs/unwitnessed.md`). The
+generation window of 4.6 has its own witnesses. Addresses are for that executable; function names
+are the Binary Ninja database's. Unit ids are given in hex as the game uses them.
 
 ## 1. Contract
 
@@ -74,9 +76,11 @@ Insertion is `add_to_position_search`, reached only through
 - **A unit passing through a Nydus Canal** leaves the finder and returns on every attempt,
   successful or not (`detach_unit_references_and_reset_movement` then `unhide_unit_and_activate`,
   which re-links it at the second position of the active list; unit-modes.md 1.8).
-- **Dying units stay in the finder** until `unit_death_cleanup` removes them. Many
-  query predicates therefore test for the death state themselves (placement does: placement.md
-  1.3). When cleanup runs relative to the Die order belongs to the death spec.
+- **Dying units stay in the finder** until `unit_death_cleanup` removes them
+  (`death.md` 1.5 step 10). Many query predicates therefore test for the death state themselves
+  (placement does: placement.md 1.3). The Die order runs the cleanup in its first body run for a
+  unit that plays a death animation; its other branches hide the unit at once (`orders.md`
+  1.6.1).
 
 Other sites that start or stop tracking, each pairing an end with a later begin: `transform_unit`
 (type change), `order_liftoff`, `order_building_land`,
@@ -294,8 +298,8 @@ result:
 It visits entries in array order. Each unit edge is merged with every equal-coordinate edge from
 the lower bound on (pathfinding.md 1.6.2). A merged edge is not merged again with its successors,
 so the order of equal coordinates can still change the result, but only where three or more
-ranges chain together. `crates/broodling-core/src/path` takes the arrays through its `Units`
-trait, which `Finder` does not yet back with indexed accessors.
+ranges chain together. `crates/broodling-core/src/path` reads the arrays by index through its
+`Units` trait, which the engine backs with the finder's own arrays (`movement/pathing.rs`).
 
 ### 4.3 Movement sweep
 
@@ -511,5 +515,3 @@ What is witnessed and what is assumed:
 ## 9. Open questions
 
 - The size of the saved-index array (maximum nesting depth).
-- When `unit_death_cleanup` runs in the Die order, which decides how long dying units stay
-  findable.

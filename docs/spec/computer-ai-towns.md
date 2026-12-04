@@ -8,13 +8,13 @@ conventions, and `computer-ai-status.md` 2 (what is not built), apply here.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. Witnessed by the six melee captures of `computer-ai.md` as far as their openings
-reach (313 to 1163 frames): towns, the heap, supply, worker AI, mining with the AI's
+reach (312 to 1162 frames): towns, the heap, supply, worker AI, mining with the AI's
 round trip, larvae and town halls training workers, the planner's resource marking and the
-Overlord's patrol. Placement is unit-tested against this reading (`ai/placement/tests.rs`,
-`grid_tests.rs`); which capture first places a building was not recorded here. The sparse audit of
-`computer-ai.md` (25 of 27 captures exact to their last frame) witnesses what the openings do not
-reach: expansion and its reservation, the worker transfer, the reachability flood from the move
-hook, SCV repair and town recycling. Its two divergences are in `computer-ai.md` 10.
+Overlord's patrol. The sparse audit of `computer-ai.md` (all 28 captures exact to their last
+frame) witnesses what the openings do not reach: expansion and its reservation, the worker
+transfer, the reachability flood from the move hook, SCV repair and town recycling. The
+computer games of the corpus, every one exact to its end, witness the rest; the dense windows
+on particular paths are named where they apply.
 
 ## 1. Towns
 
@@ -452,7 +452,8 @@ requirements (any failure) and affordability must pass. The position:
 - Bunker or Missile Turret: a flagged region's center or the town's position
   (`computer-ai-placement.md` 5);
 - **a Hatchery for a town that has a main building**: the search centered on
-  `get_resource_area_town_hall_position` (`computer-ai-placement.md` 4.3); a town with no resource area: not built;
+  `get_resource_area_town_hall_position` (`computer-ai-placement.md` 4.3); a town with no
+  resource area: not built, and reported (5);
 - **anything else**: the search centered on the town's position, first refreshing the choke list
   for a Creep Colony or Photon Cannon (`ai_calculate_chokes_for_placement(p, region, 4)`,
   `computer-ai-placement.md` 4.2).
@@ -708,19 +709,19 @@ called from both move-target setters for a unit with AI) asks the query for ever
 within the group, with the game's exceptions: a unit whose military region is in state 1 or 2
 (`unit_is_in_ai_attack_region(unit, 1)`, `computer-ai-attacks.md` 5) and an SCV
 repairing a flyer skip the flood, and a reachable Reaver 0x3C0 or more away goes on to the
-transport search. So the cache is written as the game writes it. Witnessed: `aiaudit-2715`,
-`2716`, `4018` and `918` matched only with the flood; `aud-4173-f9380` and `aud-815-f8900` only
-with the attack-region exception; the fetch from `aud-4692-f22200` (f22203).
+transport search. So the cache is written as the game writes it. Witnessed: the flood by
+`aiaudit-2715`, `2716`, `4018` and `918`; the attack-region exception by `aud-4173-f9380` and
+`aud-815-f8900`; the fetch from `aud-4692-f22200` (f22203).
 
 ### 3.9 Training, morph and build hooks
 
 `add_ai_to_trained_unit(trainer, unit)`, for a computer trainer: a Medic is cached;
 a worker joins the trainer's town (`add_trained_worker_ai`, dropping an egg's own
-building AI first); an Overlord gets building AI (`add_building_ai`); a Broodling is not built;
-anything else gets guard or military AI by its producer's slot kind
-(`add_trained_nonworker_ai`, `computer-ai-military.md` 4.5): **Observer, Archon, Dark Archon,
-Lurker, Guardian, Devourer and the Nuclear Missile get none**, a hallucination military AI in
-its own region. Its callers:
+building AI first); an Overlord gets building AI (`add_building_ai`); a Broodling gets
+`add_broodling_ai` (`computer-ai-spells.md` 5); anything else gets guard or military AI by its
+producer's slot kind (`add_trained_nonworker_ai`, `computer-ai-military.md` 4.5): **Observer,
+Archon, Dark Archon, Lurker, Guardian, Devourer and the Nuclear Missile get none**, a
+hallucination military AI in its own region. Its callers:
 
 - `order_train`, a finished child: the child's idle order first (`finish_unit_post`),
   then this hook, the rally, `clear_extended_build_queue_slot`, the slot emptied;
@@ -730,8 +731,7 @@ its own region. Its callers:
   idle order is queued behind the uninterruptible 0x29, so **a hatched Drone gets Guard (a draw,
   then 0x9C) and a hatched Overlord 0x9F**.
 
-`create_hallucination_copy` and `spawn_broodlings` also call it in the game; the engine does not,
-as no computer casts.
+`create_hallucination_copy` and `spawn_broodlings` also call it (`computer-ai-spells.md` 5).
 
 **A worker with AI building.** Each time the body of SCV Build (0x1E, `order_scv_build`),
 Probe Build (0x1F, `order_probe_build`) or Drone Land (0x46,
@@ -784,12 +784,10 @@ town, or one left with neither buildings nor workers, is **recycled**: its scrip
 once (active-list order, no flag change), **every resource container on the map gets AI-used
 0**, its area's reservation is released, and it goes to the town pool's free head with its fields
 as they were (so `in battle` and the worker count carry into the slot's next town). No draw.
-Migration witnessed in `c21`, `c24`, `c28` to their ends (`aud-21-f9700`). Recycling releases
-the area's reservation. The
-soak's frame-2 stops on defense maps reach it
-*(inferred)*: a computer starting without a town hall is defeated at the first trigger run and
-its units go to player 11, each removal changing nothing until the last, which recycles the
-town.
+Migration witnessed in `c21`, `c24`, `c28` to their ends (`aud-21-f9700`). Defense maps reach
+recycling at frame 2 *(inferred)*: a computer starting without a town hall is defeated at the
+first trigger run and its units go to player 11, each removal changing nothing until the last,
+which recycles the town.
 
 ## 4. Placement
 
@@ -798,8 +796,5 @@ The AI's own building placement is in `computer-ai-placement.md`.
 ## 5. Open questions
 
 - `wait_build`'s completed count is inferred (1.4).
-- Which melee capture first places a building, and so witnesses 4: the depot, barracks, pylon,
-  gateway and pool positions, the corridor cross, the two-tile resource margin, the first-cell
-  tie order.
 - `get_resource_area_town_hall_position` with area 0: the engine reports it ("a town hall
   position without a resource area").

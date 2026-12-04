@@ -13,10 +13,12 @@ the Binary Ninja database's.
 **Witnessed** by `crates/broodling-oracle/tests/early_steps.rs` over the two early object steps
 of three captures: the order timer countdown (workers after Guard's draw, the doors' 15 → 14),
 the move-target update timer (larvae and Kakarus, 15 → 14), the death timer of five
-hallucinations (1350 → 1348), and that full shields, hit points and energy do not change. Not
-exercised: regeneration below the maximum, energy gain, the status tick (its phase is not in the
-dumps' decoded fields), burning, cooldowns and every status effect. Unit, image, order, weapon and upgrade ids are hex, as the game uses
-them. "Raw" means the stored fixed-point value: hit points, shields and energy are 1/256 units.
+hallucinations (1350 → 1348), and that full shields, hit points and energy do not change. Every
+later capture compares hit points, shields, energy, the cooldowns, the order, death and
+move-target timers, the status cycle, the flame state and the strengths at every dump; the
+witnesses of particular rules are named where they apply. Unit, image, order, weapon and upgrade
+ids are hex, as the game uses them. "Raw" means the stored fixed-point value: hit points, shields
+and energy are 1/256 units.
 
 Several functions here contain `rdtsc`-gated integrity checks (the frame-count comparison against
 an obfuscated copy). They write nothing the simulation reads and are left out *(inferred: they
@@ -62,7 +64,7 @@ completion and death as section 3.10 lists.
 | being healed | 0x193 | u8 | Cleared every frame (3.2 step 7). |
 | building overlay state | 0xEB | u8 | Damage-flame state (3.8). |
 | last attacking player | 0xD4 | u8 | 8 means none. |
-| flags | 0x140 | u32 | Bits used here: 0x1 completed, 0x2 landed building, 0x4 air, 0x100 and 0x200 invisibility, 0x400 disabled, 0x800 cloak paid for by another unit *(meaning inferred from OpenBW's "passively cloaked")*, 0x8000 under disruption web, 0x0400_0000 invincible, 0x1000_0000 speed upgrade, 0x2000_0000 cooldown upgrade, 0x4000_0000 hallucination. |
+| flags | 0x140 | u32 | Bits used here: 0x1 completed, 0x2 landed building, 0x4 air, 0x100 and 0x200 invisibility, 0x400 disabled, 0x800 cloaked passively, paying no upkeep (`vision.md` 1.9), 0x8000 under disruption web, 0x0400_0000 invincible, 0x1000_0000 speed upgrade, 0x2000_0000 cooldown upgrade, 0x4000_0000 hallucination. |
 
 Initial values (`initialize_unit` zeroes 0x19C..0x1C3 with one block): every status
 field above is 0, including irradiate player (0, not 8) and the status cycle, and so is the
@@ -443,8 +445,9 @@ large one it shrinks. The random walk counts a used slot even when it already ha
 The state is set to the main image's count by `initialize_unit_type` and again at
 the end of every `switch_construction_image`. Exercised on `anthem-long` by Probes
 damaging a completed Zerg building from frame 2581, with Zerg regeneration giving hit points back
-through `unit_add_hitpoints`; every dump through frame 2900 matches. Whether a flame image was
-created in that stretch was not checked, so the image placement is not yet witnessed.
+through `unit_add_hitpoints`; every dump through frame 2900 matches. The flame images themselves
+are compared with every capture's images, a burning Terran building's among them (`polestar-long`
+from frame 12025, 3.2 step 11).
 
 Two cases have no defined result: `step` when `M - third < F + 1`, and the slot draw when `F < 2`.
 Stock data reaches neither (every image with a damage overlay has a used slot, tested in
@@ -462,7 +465,8 @@ reading of these rules on the Pole Star branch agrees on the state, the placemen
   the unit is killed if it has any of matrix absorb, stim, ensnare, lockdown, irradiate, stasis,
   parasite, storm, plague, blind or maelstrom. Acid spores do not count. Its timed life is the
   death timer.
-- **Dark swarm** has no per-unit state; it is tested when attacks resolve (combat spec).
+- **Dark swarm** has no per-unit state; it is tested when attacks resolve (`weapons.md` 1.4,
+  miss chance).
 - **Parasite and blind** have no timer and are not touched here; finishing a building clears
   them (`unit-creation.md` 4.1).
 - **Storm timer**: read by splash damage, which skips units whose timer is nonzero.
@@ -601,8 +605,8 @@ closed form at the current frame.
 - **Scores and death statistics** are recorded; OpenBW leaves them as TODOs.
 - The status tick, regeneration amounts, energy caps, cloak costs, burning threshold and the
   speed and cooldown arithmetic otherwise match OpenBW.
-- **ShieldBattery**: no logic fix found touching these functions *(not checked against
-  ShieldBattery's source)*.
+- **ShieldBattery**: none of its `LogicFix` rules (`live-vs-replay.md` 3.4) touches these
+  functions.
 
 ## 7. Design notes
 
@@ -621,8 +625,4 @@ closed form at the current frame.
 - Whether any flame or Death script of a status overlay draws from the RNG. Partly answered: the
   Init of the ensnare, plague, stasis and acid spore overlays draws (source 3); lockdown, matrix,
   matrix hit, irradiate, restoration and flare Inits do not (`spells.md` 6.1).
-- The exact meaning of unit flag 0x800 (cloak paid elsewhere) and order flag 0x01 set by
-  `kill_unit`.
-- Resolved: the application side of each effect is `spells.md`.
-- The full list of counter adjustments at morph, ownership change and cancellation, for the
-  players spec.
+- The full list of counter adjustments at morph, ownership change and cancellation.

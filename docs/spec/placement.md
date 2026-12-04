@@ -10,9 +10,11 @@ draws, but its result depends on unit finder order (unit-finder.md), on tile fla
 **Witnessed** by the frame-0 comparison (`unit-creation.md`, Status) on three captures: the
 near-point and ring search for every starting worker and the Overlord, the jump of 1.6 on the
 right side, the larva position (1.7), the footprints (1.8), the start-location rectangle (1.9) and
-showing (1.10). Not exercised: blockers other than ground units and buildings, the powerup and
-production-building rules, the region-group test failing, failed placements, and the weights. Unit ids and flags are given in hex as the game uses them. `W` and `H`
-are the map width and height in pixels.
+showing (1.10). Later captures witness the weights (1.7, `anthem-long`), the start-location clear
+(1.9, `ffa7-long`), a failed placement at a Nydus exit (scenario `nydus-no-room`) and powerups
+(scenarios `ctf`, `powerups`), and every capture's exact unit positions exercise the searches as
+play reaches them. Unit ids and flags are given in hex as the game uses them. `W` and `H` are
+the map width and height in pixels.
 
 ## 1. Contract
 
@@ -33,8 +35,8 @@ type's collision extents `left, top, right, bottom` signed 16-bit:
    (`dynamic_pathing_position_is_clear`, after
    `set_pathing_collision_bounds_for_unit_id_or_size`). This is a binary search into
    each of four sorted contour-edge arrays, one per box side, testing the edges that could reach the
-   box. The terrain spec owns the contour data; `docs/spec/pathfinding.md` 1.8.2 has the exact
-   test. The arrays are built at map load (`build_map_pathing_state`, called only from
+   box. `docs/spec/pathfinding.md` owns the contour data (1.1) and has the exact test (1.8.2). The
+   arrays are built at map load (`build_map_pathing_state`, called only from
    the MTXM reader) and nothing writes them afterwards (pathfinding.md 1.1), so this step never
    sees buildings or other units.
 
@@ -161,7 +163,8 @@ hatchery spawns during play (which frames, the count of three and the timers) is
 
 **Weights.** Each hatchery holds four signed 16-bit side weights at unit offset 0x128: left, top,
 right, bottom, in that order. They are zeroed with the rest of that field range when the unit is
-created.
+created. A Lair or Hive morph keeps them: a type change zeroes only unit bytes 0x108..0x127
+(`construction.md` 2.3).
 
 **Test** (`larva_spawn_position_is_walkable`) for a point `p` and an outward offset
 `o`, with unit 0x23 (Larva) for the bounds:
@@ -262,14 +265,16 @@ trap or door (0xCB to 0xD5) before any placement, so those are never placed (`un
 5. `begin_collision_tracking` (unit-finder.md 2.3): finder insert, footprint, collision recheck
    marks, then **the repulse draw (source 0x25)** for an air unit.
 6. `reset_unit_movement` on the unit, then on its subunit (movement.md 7.1).
-7. Unlink from the hidden list, link into the active list at the second position (kernel spec).
+7. Unlink from the hidden list, link into the active list at the second position (`kernel.md`
+   3.4).
 
 `hide_unit` is the reverse: drop references, selections and bullets' targets, end
 collision tracking, reset movement, move from the active to the hidden list, hide the sprites.
 
 ### 1.11 Other placement entry points
 
-Not specified here; each is a starting point for a later pass.
+The callers of the searches above, and the build placement test. Where one is specified
+elsewhere, its row says where.
 
 | Entry | Address | How it differs |
 |---|---|---|
@@ -278,14 +283,14 @@ Not specified here; each is a starting point for a later pass.
 | `find_transport_unload_position` | | Moves the passenger onto the transport, then near-point from there, default bounds, no fallback; specified in `unit-modes.md` 1.4. |
 | `order_unload` | | Also calls near-point directly; specified in `unit-modes.md` 1.5.5. |
 | `find_gas_harvest_exit_position` | | Three near-point call sites for a worker leaving a gas building; specified in `gathering.md` 1.6. |
-| `drop_powerup` | | Near-point for a dropped powerup (powerup blocker rule). |
-| `order_hallucination` | | Near-point for each hallucination. |
-| `move_unit_to_unit_position` | | Near-point after ending and before restarting collision tracking. |
-| `spawn_broodlings` | | Near-point for each broodling. |
-| `order_infest3` | | Near-point for the unit leaving the infested building. |
+| `drop_powerup` | | Near-point for a dropped powerup (powerup blocker rule); specified in `special-units.md` 1.13. |
+| `order_hallucination` | | Near-point for each hallucination; specified in `spells-protoss.md` 1.8. |
+| `move_unit_to_unit_position` | | Near-point after ending and before restarting collision tracking; specified in `spells-protoss.md` 1.9 (Recall). |
+| `spawn_broodlings` | | Near-point for each broodling; specified in `spells.md` 3.6. |
+| `order_infest3` | | Near-point for the unit leaving the infested building; specified in `spells.md` 3.7. |
 | `teleport_unit_through_nydus_canal` | | Near-point at the exit; specified in `unit-modes.md` 1.8. |
-| `trigger_move_unit_callback` | | Trigger Move Unit. |
-| `order_spawning_larva` | | The larva search of 1.7 during play. |
+| `trigger_move_unit_callback` | | Trigger Move Unit; specified in `map-settings.md` 6. |
+| `order_spawning_larva` | | The larva search of 1.7 during play; `orders.md` 1.6.6. |
 | Build command validity | | Specified in `construction.md` 1.1: `update_building_placement_state` is the only synced test, called from the build command through `execute_build_command`, for the building and, for an add-on, again for the builder (`commands.md` 4.5), and from the build, land and add-on orders. The synced callers pass `also_invisible = 0`, so creep tests read flag 0x00400000; `check_building_placement` itself is called only from `initialize_building_placement_special_overlays` (UI) and passes 1, which tests the display-only flag 0x40000000 instead (`creep.md` 4.1). Its parts: tiles (`check_building_placement_tiles`), units (`check_building_placement_unit_collisions`, which uses the **border** query, unit-finder.md 4.1), gas (`check_gas_building_placement`). |
 
 ## 2. State
@@ -346,14 +351,7 @@ Not specified here; each is a starting point for a later pass.
 
 ## 8. Open questions
 
-- Resolved: nothing adds building edges to the contour arrays after map load
-  (`docs/spec/pathfinding.md` 1.1), so terrain fit (1.1) does not see buildings. The
-  neobrood lead `scr-grounded-buildings-live-in-terrain-contours` describes the short search,
-  which copies units' boxes into a scratch edge set per expansion. Not yet witnessed.
-- Resolved: a hatchery's larva weights survive Lair and Hive morphs. A type change zeroes only
-  unit bytes 0x108..0x127, and the weights at 0x128 are kept (`construction.md` 2.3). Still open:
-  a Hatchery built from a Drone inherits the Drone's bytes at 0x128 (its gather link) as weights,
-  unless something nulls them first.
+- Whether a Hatchery built from a Drone inherits the Drone's bytes at 0x128 (its gather link) as
+  weights, unless something nulls them first.
 - Why `hatchery_update_larva_spawn_side_weights` also has a reference from code Binary Ninja
   attributes to `order_train_fighter`; probably a mis-split function.
-- A witness for two starting larvae sharing one position.

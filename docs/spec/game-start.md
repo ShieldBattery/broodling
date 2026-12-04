@@ -5,13 +5,13 @@ starts from. This spec covers the order and the RNG state of each phase. What ea
 internally belongs to that subsystem's own spec.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. The two object steps at frame counter 0 are also witnessed by a capture. Addresses
+*(inferred)*. The two object steps at frame counter 0 are also witnessed (section 4). Addresses
 are for that executable; function names are the Binary Ninja database's. **Witnessed:** the
 state at `init` (section 2 steps 5 to 8) by the frame-0 comparison (`unit-creation.md`, Status) on
-every capture with a replay and an `init` dump (`tests/frame0.rs` finds them): five games, with
-the RNG seed equal after 538 draws from the replay seed on Pole Star, 490 on Anthem (ZvP), 446 on
-Dragon's Lair (ZvP) and 798 on Fighting Spirit (a 2v2 Top vs Bottom), the counters and countdowns
-at their initial values, and no fog sprites.
+every capture with a replay and an `init` dump (`tests/frame0.rs` finds them), with the RNG seed
+equal, for example after 538 draws from the replay seed on Pole Star, 490 on Anthem (ZvP), 446
+on Dragon's Lair (ZvP) and 798 on Fighting Spirit (a 2v2 Top vs Bottom), the counters and
+countdowns at their initial values, and no fog sprites.
 
 ## 1. Contract
 
@@ -310,8 +310,8 @@ What follows from this:
 - **Replay against live game.** Only the seed source, where the players come from, the skipped
   randomizing and the map source differ. None affects the draw sequence after the reseed.
 - **Saved games** skip the counter reset and much of the above. Out of scope.
-- **Use Map Settings** games process more map sections around the four above. Out of scope for
-  the first version.
+- **Use Map Settings** games process more map sections around the four above
+  (`map-settings.md`).
 
 ## 6. Design
 
@@ -327,27 +327,21 @@ What follows from this:
     resolution step runs the game's own randomizing (random races, team slots, start locations)
     from the seed, in the game's order, and hands over the resolved players. It needs the same
     RNG and nothing else from the engine, and its draws are discarded by the reseed exactly as
-    in the game.
+    in the game. That step is the `broodling-lobby` crate.
 
   The core never knows which way a game came in. It is not a mode: the choice is made by which
   constructor the caller uses, and both produce the same resolved input. The one thing that does
   reach the core is the ruleset, which a live game and a replay resolve differently
   (`broodling-core`'s `GameSource`).
 - **A check this gives for free.** A lobby configuration resolved with a game's seed must equal
-  what that game's replay records. Any ShieldBattery game with both on record tests the
-  randomizing.
+  what that game's replay records. `broodling-lobby`'s `tests/shieldbattery.rs` makes this check
+  against ShieldBattery replays, which record the seed and the resolved players but not the
+  lobby, so it searches the lobbies that fit.
 
 ## 7. Open questions
 
-- Resolved: a replay's header gives each slot's final type and race, and slot i starts at the
-  map's start location entry owned by player i (`map-init.md` 2.7). The start location is not
-  a separate input.
-- Resolved: ShieldBattery writes the lobby's player table and lets the game randomize; the seed
-  is its server's, sent in the `0x48` lobby command and recorded in the header (`lobby.md` 1,
-  6).
-- Resolved: which starting-unit function a game uses, and that a shared control game's replay takes
-  the melee one (section 3.1 step 5).
-- Whether the HUD update between the early steps is free of simulation effects.
+- Whether the HUD update between the early steps is free of simulation effects. The early-step
+  comparison finds no effect on the state it covers (section 4).
 
 Lobby resolution is specified in `lobby.md`, and unit creation, including the starting units, in
 `unit-creation.md`.

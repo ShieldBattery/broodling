@@ -13,12 +13,12 @@ transitions are `sprites.md` 6.3 and 6.4; a dying transport or passenger is `dea
 4595 to 4800): three Marines right-clicking a Bunker under construction get Follow (the Bunker
 cannot be entered until completed, 1.2), then entering it once complete: Enter Transport walking to
 the Bunker, the load of 1.3 with the move onto the Bunker, the hidden pass's switch to Bunker Guard
-(1.6), and Bunker Guard's idle timer. Nothing else here is witnessed yet. Addresses are for that
-executable; function names are
-the Binary Ninja database's. Order ids, unit ids, image and sprite ids and flags are hex as the game
-uses them; names follow `crates/broodling-rules/src/generated/orders.rs`, with OpenBW's name in
-parentheses where it helps. Scope: melee games with human players; computer-AI branches are named
-and not specified.
+(1.6), and Bunker Guard's idle timer. Other witnesses are named where they apply. Addresses are
+for that executable; function names are the Binary Ninja database's. Order ids, unit ids, image
+and sprite ids and flags are hex as the game uses them; names follow
+`crates/broodling-rules/src/generated/orders.rs`, with OpenBW's name in parentheses where it
+helps. Scope: melee games with human players; computer-AI branches are named here and specified
+in `computer-ai-abilities.md` 4.
 
 "Begin next" is `unit_begin_next_queued_or_idle_order` (`orders.md` 1.4), "begin next clearing" the
 `_clearing_flag_1000` variant. "Issue immediate X" is `orders.md` 1.3 (order flag 1; tail trim with
@@ -440,8 +440,10 @@ The tank body is not turned and no building check is made.
   frame G: secondary 0x17 in G's timers, the 0x6D body no longer runs, G's pass 11 decloaks.
 - **The main-order issue path** (`orders.md` 1.3 step 5) makes 0x6D the **main** order with the
   previous order queued behind it. Main 0x6D has no body in either dispatch table, so such a unit
-  runs nothing until it is given another order. No human-command caller was found *(callers not
-  enumerated)*.
+  runs nothing until it is given another order. A targeted order command with 0x6D reaches this
+  path through `issue_immediate_order_*`, whose `do_next_queued_order` then takes the old order
+  back at once: nothing cloaks and no energy is spent (`orders.md` 1.3 step 5, scenario
+  `cloak-targeted`).
 
 ### 1.15 Arbiter field (secondary 0x83)
 
@@ -461,7 +463,7 @@ the field has count 2; when it leaves, pass 11 sees count 1 with secondary 0x6D 
 clears 0x800, so upkeep resumes the next frame.
 
 Witnessed: `mix-long` 19467 (two Arbiters warp in, run 0x82 and carry the field over their own
-units) through 23300 matches exactly with both built (`orders/arbiter.rs`).
+units) matches exactly through 23300. Built in `crates/broodling-core/src/orders/arbiter.rs`.
 
 ## 2. State
 
@@ -596,14 +598,9 @@ one.
 ## 8. Open questions
 
 - Not yet read: the obfuscated span of `load_unit_into_transport` (
-  assumed anti-tamper); `order_load_unit_ai` and `redirect_ai_transport_after_failed_unload`
-  (computer); `set_draw_if_cloaked_flag_on_image_chain` and `refresh_cloaked_sprite_draw_flags`
-  (where exactly the cloak and decloak transitions start: `sprites.md`); `damage_defensive_matrix`
-  in the burrow overlay step; `unit_reapply_status_effects`; Lurker attack while burrowed beyond its
-  entry; `remove_references` (`death.md`); the callers of the main-order 0x6D issue path.
+  assumed anti-tamper); the callers of the main-order 0x6D issue path other than the targeted
+  order command (1.14).
 - Whether any tank-mode script leaves order signal bit 1 set before Siege reaches state 3 (1.12).
-- A capture to witness: one-per-18-frames dropship unloads; a failed unload leaving the passenger
-  at the transport's position; the second-position relink after a nydus attempt; the frame a
-  burrowing unit becomes invisible and an unburrowing one visible; upkeep during a decloak.
+- A capture to witness: a failed unload leaving the passenger at the transport's position.
 - Whether hallucinated passengers can actually be ordered into a transport (the command filters may
   stop them before `unit_can_enter_transport`, which does not).

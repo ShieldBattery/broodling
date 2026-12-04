@@ -30,7 +30,7 @@ Star: init, the first steps, frames 96 to 104):
 - each record's region route and waypoints, recomputed from its source, destination and the map:
   144 of 144 exact (4 records in 36 dumps). This holds under two conditions. First, the search
   target is the target unit's position, because the dump shows the move target after 1.3 step
-  5's substitute. Second, unit edges are merged as 1.6.2 now states; the earlier reading failed
+  5's substitute. Second, unit edges are merged as 1.6.2 states; the earlier reading failed
   record 8 in every dump;
 - every unit's clearance rect (1.8.3) is a recomputation at some point: 288 of 288.
 
@@ -59,10 +59,13 @@ the target to (3125, 778) and the short search does not reach it; the game's rec
 810) as the destination and leaves flingy flag 0x40 clear. Storing the nudged endpoint, as the
 engine first did, set 0x40.
 
-Not witnessed: a single allocation or free between two dumps a frame apart, the short search
-under real unit obstacles (the records see only buildings and minerals, because the movers
-gather), the legal-position search and its draws (1.10), the slides (1.9), and FixCollision's
-other responses.
+Later captures witness single behaviors where they are cited: the legal-position search
+(`anthem-f2900`, `movement.md` 4.3), a slide (`polestar-f4395`, `movement.md`), the segment
+test's convex exemption (1.8.3) and a loaded target unit (1.5). Beyond those, dense captures
+stepped dump to dump (`tests/step_conformance.rs`) and whole replays (`tests/replay_run.rs`),
+both comparing every path record and the draw count, exercise the rest: allocations and frees a
+frame apart, the short search among moving units, the legal-position draws and FixCollision's
+responses, though no check isolates each.
 
 **The headline.** Nothing changes the regions or the contours after map load. Buildings and other
 units are obstacles only inside one search, as edges copied into a scratch workspace from the unit
@@ -1104,7 +1107,3 @@ the stops are never held.
 - Where the dodge unit is written outside SlidePrep (movement's FollowPath and Repath states).
 - `dynamic_pathing_target_needs_repath` is a mis-split fragment of the step test.
 - 1.5 step 3's "end region" is taken to be the region at the endpoint; not read.
-- Witnesses still missing (see the status): stale fields across an allocation or free between two
-  dumps a frame apart, the short search with real unit obstacles (non-gathering movers, or the
-  include flag of a repath), and CheckIllegal draw counts against a replay with units pushed into
-  each other.

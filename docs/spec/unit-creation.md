@@ -23,10 +23,13 @@ checks per capture:
 
 That includes the resource-area byte (`map-init.md` 3.11). The comparison covers map
 units, the THG2 doodad units (doors, eggs), five hallucinated air critters, and Terran, Protoss and
-Zerg starting units. It does not exercise: subunits, any creation or placement failure, slot reuse
-(and so section 7), air starting units other than the Overlord, and the paths the engine still
-stubs: removal without a death animation, cloaking, speed upgrades, damage overlays, hangar units,
-and cloaked, burrowed or lifted map units.
+Zerg starting units. It does not exercise subunits, creation or placement failures, slot reuse
+(and so section 7), air starting units other than the Overlord, removal without a death
+animation, cloaking, speed upgrades, damage overlays, hangar units, or cloaked, burrowed or lifted
+map units. All of these are built, and later captures reach most of them: slot reuse
+(`unit-timers.md` 2.1, `tvz-long` frame 10200), removal at a start location (`placement.md` 1.9,
+`ffa7-long`), creation failing on a full pool (scenario `hangar-full-pool`), map units placed
+cloaked and with hangar units (scenarios `query-third-search`, `hallucinated-hangar`).
 
 ## 1. Contract
 
@@ -235,7 +238,8 @@ gets status 0x40000000, the hallucination draw function, death timer 0x546 and s
 ### 5.2 Starting units
 
 `create_starting_units` handles players 7 down to 0 whose type is human or
-computer. The start location is the slot's, as read from the map.
+computer. The start location is the slot's, as read from the map. A live shared control game
+uses `create_team_game_starting_units` instead (`game-start.md` 3.1).
 
 **Main building** (`create_starting_main_building`): Hatchery, Command Center or
 Nexus by race.
@@ -295,6 +299,5 @@ is observable until the unit completes (`unit-timers.md` 3.6).
 
 ## 8. Open questions
 
-- Starting units in shared control games.
 - Whether any Init animation actually reads the unit's type, which decides if the stale type id
   in section 7 can ever matter.

@@ -2,8 +2,8 @@
 
 This is the map of movement: the per-unit pass, the state machine, the integration arithmetic,
 and the boundaries with orders, collision and pathfinding. It is complete in breadth. Collision
-recovery internals, terrain tests and the pathfinder each need their own deeper spec, and
-section 10 lists what was not read.
+recovery internals, terrain tests and the pathfinder are specified in `pathfinding.md`; section
+11 says where.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. Addresses are for that executable. State names are
@@ -11,8 +11,8 @@ OpenBW's, because SC:R uses the same numbering; other names are ours where the d
 mislead (section 9).
 
 **Witnessed** by `crates/broodling-oracle/tests/early_steps.rs`, which compares the engine
-(`crates/broodling-core/src/movement`) with the real game after both early object steps of three
-captures (runA and runB on Pole Star, anthem):
+(`crates/broodling-core/src/movement`) with the real game after both early object steps of
+every capture enrolled for it. On runA and runB (Pole Star) and anthem:
 
 - **Flyers.** Init → Flyer on the Overlord and five Kakarus. Each Kakaru's first leg in step 2:
   target direction, the half-rate movement turn (72 → 79 at turn rate 14), acceleration to 16,
@@ -50,17 +50,18 @@ inside one pass are inferred from their neighbors):
 No slide state (SlidePrep, SlideFree, TerrainSlide), FixTerrain, MoveToLegal, Repath or
 RepathMovers was seen at a frame end. Nothing in the `LEAD(openbw)` states needed correcting.
 
-Later, `polestar-f4395` frame 4415: a returning SCV ran SlidePrep → SlideFree with one chunk. The
+`polestar-f4395` frame 4415: a returning SCV ran SlidePrep → SlideFree with one chunk. The
 re-face straight after SlideFree's turn (missing from OpenBW's handler) shows in the carried ore
 chunk's offset, which a re-face refreshes from the main image's frame before that frame changes;
-the second re-face in the chunk's commit makes it read the new frame. Corrected in 4.3.
+the second re-face in the chunk's commit makes it read the new frame. 4.3 has it.
 
-Not yet exercised: the slide states, MoveToLegal, StartPath's delay roll (movement type 2), the
-turret step, LumpWannabe, the repulse push itself (no chunk held two flyers), and `stop_moving`.
-The states FailedPath, RetryPath, TurnAndStart, FaceTarget, NewMoveTarget, Repath, RepathMovers,
-WaitFree, GetFree, SlidePrep, SlideFree, ForceMoveFree, FixTerrain and TerrainSlide are
-implemented after OpenBW's handlers and remain `LEAD(openbw)` beyond what this spec states;
-WaitFree and FaceTarget now have one witnessed pass each.
+Other single witnesses are cited where they are used: MoveToLegal's step (4.3), the target-unit
+keep rule (7.1), WaitFree with the colliding search (6). Beyond those, whole replays compared at
+every dump (`tests/replay_run.rs`, and the corpus audit of `docs/audit.md`) exercise the rest of
+the machine, though no check isolates each state. The states FailedPath, RetryPath, TurnAndStart,
+FaceTarget, NewMoveTarget, Repath, RepathMovers, WaitFree, GetFree, SlidePrep, SlideFree,
+ForceMoveFree, FixTerrain and TerrainSlide are implemented after OpenBW's handlers, and the code
+marks them `LEAD(openbw)` beyond what this spec states (`movement/follow.rs`).
 
 **The headline.** State by state, SC:R's movement matches OpenBW's 1.16.1 code, with the short
 list of exceptions in section 8. OpenBW's `bwgame.h` is therefore a trustworthy guide to the
@@ -428,8 +429,9 @@ flyers.
 **Set a move target to a point** (`unit_update_move_target_position`), in order:
 
 1. Nothing if the target is unchanged.
-2. A hook for computer players' ground units: if the destination is unreachable it queues a
-   transport request and returns **without setting the target**.
+2. A hook for computer players' ground units (`ai_prepare_moving_to`, `computer-ai-towns.md`
+   3.8): if the destination is unreachable it queues a transport request and returns **without
+   setting the target**.
 3. Mark the path "target changed".
 4. Clamp the point so the unit's extents stay on the map: x to `left..=W - right - 1`, y to
    `top..=H - bottom - 33`.
@@ -560,6 +562,9 @@ AtRest also decays it, and FixCollision and SlideFree increment it on every visi
 
 ## 10. Design
 
+The engine runs every unit's state machine every frame (`crates/broodling-core/src/movement`);
+of the shortcuts below, only skipping ScoutPath is built.
+
 - **Most units are in a state that does nothing.** Lump, Dormant and Hidden have no effect, and
   Dormant's three wake conditions are all written by other code. A unit in one of them can be
   skipped until something sets its move target, its collision flag or its facing target, or
@@ -567,7 +572,7 @@ AtRest also decays it, and FixCollision and SlideFree increment it on every visi
   its area.
 - **ScoutPath can be skipped entirely**, provided the rules generator checks that no Walking
   animation can reach a random conditional jump. That turns the one exception in section 8 into
-  a build-time assertion.
+  a build-time assertion. The engine skips it; the generator check is not built.
 - **Step, test, commit** is the shape to keep: the collision states depend on computing a step
   without applying it.
 - **The unit finder's sweep order is part of the contract** (section 6), so the spatial index
@@ -575,9 +580,8 @@ AtRest also decays it, and FixCollision and SlideFree increment it on every visi
 - **OpenBW is a usable structural reference here.** Implementation can follow its state
   handlers, applying section 8.
 
-## 11. Not yet read
+## 11. Specified in `pathfinding.md`
 
-The items listed here before are now in `docs/spec/pathfinding.md`: the search for a legal
-position and its draws (1.10), the two slide-direction functions (1.9), the terrain step test
-(1.8), path trimming and the rule for keeping the current waypoint (1.2, 1.3), and FixCollision's
-ranking (1.11).
+The search for a legal position and its draws (1.10), the two slide-direction functions (1.9),
+the terrain step test (1.8), path trimming and the rule for keeping the current waypoint (1.2,
+1.3), and FixCollision's ranking (1.11).

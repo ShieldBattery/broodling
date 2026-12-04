@@ -11,8 +11,8 @@ decision; firing, bullets and damage are `weapons.md`'s.
 *(inferred)*. Witnessed only where marked. Addresses are for that executable; function names are
 the Binary Ninja database's, corrected in place where they mislead. Order, unit, image, weapon and
 flag ids are hex as the game uses them; order names follow
-`crates/broodling-rules/src/generated/orders.rs`. Scope: melee, human players; branches taken only
-by computer-owned units (`unit->ai` set) are named, not specified.
+`crates/broodling-rules/src/generated/orders.rs`. Branches taken only by units with AI
+(`unit->ai` set) are named, not specified.
 
 Notation, as in `gathering.md` and `combat-orders.md`: "begin next" is
 `unit_begin_next_queued_or_idle_order`; "issue immediate X" is the `issue_immediate_order_*` path
@@ -71,11 +71,13 @@ That is the whole body.
 **Lifetime.** With `F` the frame of creation (in the Comsat's order step, pass 9 of
 `kernel.md` 3.2): the Init's first wait is stored at creation and stepped once more by
 `initialize_unit` and once in pass 14 of `F`, so the signal is set in S's own iscript step of
-frame `F + 154` *(arithmetic from `iscript.md` 2; not witnessed)*. The gate first fires in pass 14
+frame `F + 154` *(arithmetic from `iscript.md` 2)*. The gate first fires in pass 14
 of `F` (wait 0 from the activation) and then every 9 frames; revealers are on no timer walk
 (`kernel.md` 3.7), so they keep this phase. The first gate after the signal is `F + 162`:
 `kill_unit`. In `F + 163` pass 14, `order_die` finds the sprite hidden: `destroy_unit` with no
 Death animation; `unit_death_cleanup` unlinks it from the revealer list (`death.md` 1.5 step 22).
+Witnessed: sweeps ending in `polestar-f14095` (14148), `tvz-f15530` (15535), `yamato-f46390`
+(46515) and whole games.
 
 **What it does each frame while alive.** Pass 7 on vision refresh frames: `reveal_unit_area`
 (air reveal, sight 10; `vision.md` 1.6). Detection: every detection recomputation includes the
@@ -94,7 +96,7 @@ Pass 14: its full body (timers, 0x8C, iscript). Since passes 7 and 8 of `F + 163
   Return either way (the success test only fails through the computer hook).
 - **State 1**, in order:
   1. `check_tech_use_requirements(3)` fails (researched or hero; **has spider mines**, that is
-     count > 0; Vulture or Jim Raynor; `requirements.rs` ops 24..32): begin next.
+     count > 0; Vulture or Jim Raynor; tech-use ops 24..32 of `generated/requirements.rs`): begin next.
   2. Reached is 2: begin next.
   3. **Exact** within 20 of the order target position:
      stop and reset; `p` = order target position clamped for type 0x0D (extents 7: `x` in
@@ -136,7 +138,8 @@ range 10 contributes 0), so the half-size is 96. The predicate, in order:
 building; units.dat movement flags (`unknown_0`) not 0xC1. The 0xC1 types are Vulture,
 SCV, Spider Mine, Jim Raynor, Drone, Dark Archon, Probe, Archon and Tassadar/Zeratul: **mines never
 trigger on workers, Vultures, archons or other mines**. There is no visibility, detection,
-hallucination or burrow test: a burrowed or cloaked enemy ground unit triggers a mine.
+hallucination or burrow test: a burrowed or cloaked enemy ground unit triggers a mine (burrowed:
+scenario `mine-burrowed`, which no corpus replay shows).
 
 **Intercept** (`set_flingy_move_target_to_intercept`, also used by Sap Unit and the
 Scarab), mover `U`, target `T`:
@@ -242,9 +245,8 @@ Both lists push at the head. A child in production is on neither list but has it
   where `held` is the child count (inside + in flight) for the carrier family but **only the
   inside count** for the reaver family, and 0xFF for any other unit (always fails). So a Scarab
   in flight leaves room for another; an Interceptor in flight does not. Witnessed: `mix-long`
-  frame 12880, a Reaver holding four Scarabs with a fifth in flight accepts Train Fighter
-  (`production.md` 1.2 said child count for both, corrected there). The child in production still occupies its
-  queue slot until it completes.
+  frame 12880, a Reaver holding four Scarabs with a fifth in flight accepts Train Fighter. The
+  child in production still occupies its queue slot until it completes.
 
 ### 1.5 Train Fighter (secondary 0x3F)
 
@@ -391,8 +393,8 @@ carrier never fires; its interceptors do.
   60**. (Computer: 0x9C as for carriers.) So the facing must be exactly `dir` or `dir + 1`; with
   `dir = 255` a facing of 0 does not pass. Witnessed: `tvp-f20160` (build 9411), Scarabs fired at
   20218, 20288 and 20352, and two Reavers dying (20175 with a Scarab inside and one in
-  production, 20382 with one in production), every step exact. No Reaver in the corpus is seen
-  dying with a Scarab in flight.
+  production, 20382 with one in production), every step exact. The facing retry: `mix-f9495`
+  9510, `tvp-f20160` 20215. A Reaver dying with a Scarab in flight: `scarab-f10100`.
 - **0x3B Reaver Attack** (`order_reaver_attack`): as Carrier Attack without the
   retarget, prepending 0x3D.
 - **0x07 Reaver Stop** (`order_reaver_stop`): stop and reset; every outside scarab
@@ -484,10 +486,10 @@ invisible to the owner beyond 0x1C0, with the scarab standing at its move target
 `unit_update_move_target_unit_if_ready` begin next: that is the Scarab's units.dat return-to-idle
 order, **0x41 itself** (not 0x17), activated with no target and state 0. The same call then
 reads the order target unit again and measures the "there" test
-against it with `unit_is_within_distance_of_unit`. With the new 0x41 active the
-target is null, and the engine cannot know the game's outcome there, so it marks it. If the new
-order did not activate (the order was not interruptible), the kept target is measured. The
-engine measures the re-read target and marks only the null case. A target
+against it with `unit_is_within_distance_of_unit`. If the new order did not
+activate (the order was not interruptible), the kept target is measured. With the new 0x41
+active the target is null and the game's outcome is not known: the engine marks that case
+inexact and measures every other. A target
 that dies is cleared, and the scarab detonates when it reaches its last move target.
 
 ### 1.12 Nukes
@@ -723,15 +725,8 @@ weapons fired here (6, 0x36, 0x52, 0x1F) has a miss roll (behavior 5).
 
 - Which command order the attack-move button gives carriers and reavers (0x37 is the candidate;
   `commands.md` 4.3 rewrites 0x08 to the units.dat attack-move column, 0x32 and 0x3A).
-- Resolved: `estimate_unit_path_distance`, the reaver's path limit (1.7).
 - `spell_order_is_invalid` can skip the mine's `CastSpell`: owned by `spells.md`.
 - What unit flag 0x80000000 (OpenBW `lifetime_expired`) changes beyond `order_die`'s
   hallucination test (set by sap, scarab and self-destruct weapons).
 - Whether weapon 6's bullet hits in the detonation frame (its flingy's Init script).
 - The local messages in nuke launch state 1 are assumed UI only.
-- A mine triggering on a burrowed unit, which no corpus replay shows, is witnessed by the scenario
-  `mine-burrowed` (`docs/scenarios.md`).
-  Since witnessed: sweeps ending (`polestar-f14095` 14148, `tvz-f15530` 15535, `yamato-f46390`
-  46515, and whole games); a reaver's facing retry (`mix-f9495` 9510, `tvp-f20160` 20215); a
-  Reaver dying with a Scarab in flight (`scarab-f10100`); Carrier Stop recalling Interceptors
-  (`cstop-f23390`). (The interceptor launch cadence and its 0x0B draws: `cv-f25330`.)

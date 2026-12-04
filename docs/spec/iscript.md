@@ -10,8 +10,9 @@ database's. Instruction names are ours, from `broodling-rules`.
 
 **Witnessed.** The Init animations of every lone sprite in two real games run as described here:
 `broodling-oracle`'s lone-sprite comparison (`sprites.md`, status) matches each image's script
-position, return position, animation, wait, frame and offset at the `init` dump. Nothing past
-Init is witnessed yet.
+position, return position, animation, wait, frame and offset at the `init` dump. Past Init, the
+scenarios and captures cited below witness single behaviors, and whole replays compared at every
+dump with every image's script state (`tests/replay_run.rs`) exercise the rest.
 
 ## 1. Contract
 
@@ -240,7 +241,8 @@ direction, or `32 - direction` if the creator is flipped.
   game's Brood War flag (`G+0x10350`, `map-init.md`) is set.
 - **`GroundSpriteOverlay`** creates its sprite only if `unit_type_can_fit_at_position(0, ...)`
   passes at the sprite's position plus the image offset plus the operands, summed as `i16`.
-- `UnusedFlingyUnstable` (0x12) creates a flingy; no stock script uses it.
+- `UnusedFlingyUnstable` (0x12) creates a flingy; no stock script uses it. The engine does not
+  model it and reports a run that reaches it as inexact.
 
 ### 5.4 Sounds: drawing, except the draws
 
@@ -258,13 +260,13 @@ All of these act on the **context unit** (section 4), and none null-checks it.
 | `Move(d)` | `s = unit_modified_top_speed(unit, d << 8)`. Then `flingy_set_speed`: next speed = `s`; if the current speed differs, current speed = `s` and velocity recomputed from the velocity direction. In test mode `s` is reported instead (3.1). |
 | `SetFlingySpeed(v)` | Top speed = `v`. Nothing else. |
 | `SetFlingyDirection(d)` | `flingy_set_direction(unit, (u8)(d << 3))`, below. |
-| `TurnClockwise(n)`, `TurnCounterClockwise(n)` | `flingy_set_direction(unit, facing Â± (u8)(n << 3))`. |
+| `TurnClockwise(n)`, `TurnCounterClockwise(n)` | `flingy_set_direction(unit, facing ± (u8)(n << 3))`. |
 | `TurnOnceClockwise` | `TurnClockwise(1)`, only if the unit has no order target unit. |
 | `TurnRandom(n)` | One draw (source 6): counter-clockwise if `(r & 3) == 1`, else clockwise. |
 | `SetSpawnFrame(d)` | Facing target = `((dirvec[d << 3] << 12 >> 8) + exact position) >> 8` per axis, signed: the point 16 pixels away. An operand of 32 or more has no entry in the 256-entry table; the engine marks the run inexact. |
 
 **Modified top speed**: `k` = (stim timer not 0) + (unit flag 0x10000000, the
-speed upgrade) âˆ’ (ensnare timer not 0). If `k > 0`: 0x6ab for units 0x46, 0x50 and 0x58 (the
+speed upgrade) − (ensnare timer not 0). If `k > 0`: 0x6ab for units 0x46, 0x50 and 0x58 (the
 Scout and its heroes), else `s + s / 2`, at least 0x355. If `k < 0`: `s / 2`. Otherwise `s`.
 
 **`flingy_set_direction(unit, d)`**: facing, movement direction and velocity direction all
@@ -295,7 +297,7 @@ sprite's position if it differs; then every image is re-faced (`sprites.md` 4.2)
 | `NoBreakCodeEnd` | `unit_end_unbreakable_iscript` (`orders.md` 1.4): null-checks the unit, clears both marks, then runs to idle and activates the queued order under the condition `orders.md` gives. |
 | `IgnoreRest` | With an order target unit: wait 10 and the position stays on this opcode, so it repeats every 11 frames. Without: `unit_reset_unbreakable_iscript` (`orders.md` 1.4 step 9), which clears the not-interruptible marks and runs to idle (6.3), and the call continues. The unit is not null-checked. |
 | `PowerupConditionalJump` | Jumps if this image is not its sprite's main image. |
-| `TriggerTargetRangeConditionalJump(d)` | No jump without an order target unit. Otherwise: the target's collision box (units.dat extents around its sprite position) is inset on each side by a quarter of its width and height (signed shifts); the segment from the inset box's center to the unit's sprite position is clipped to it (Cohenâ€“Sutherland, the center if the clip rejects). Jumps if `approximate_distance` from the unit's exact position to the clipped point, shifted right 8, is at most `d` (unsigned). |
+| `TriggerTargetRangeConditionalJump(d)` | No jump without an order target unit. Otherwise: the target's collision box (units.dat extents around its sprite position) is inset on each side by a quarter of its width and height (signed shifts); the segment from the inset box's center to the unit's sprite position is clipped to it (Cohen–Sutherland, the center if the clip rejects). Jumps if `approximate_distance` from the unit's exact position to the clipped point, shifted right 8, is at most `d` (unsigned). |
 | `TriggerTargetArcConditionalJump(a, b)` | No jump without an order target unit. With `dir` the direction from the unit's sprite to the target's, jumps if the circular distance between `a` and `dir` is **strictly** less than `b`. Only the low byte of `a` is used. |
 | `CurrentDirectionConditionalJump(a, b)` | The same test with the unit's facing. No null check. |
 | `LiftOffConditionalJump` | Jumps if unit flag 0x4 (in the air) is set. No null check. |
@@ -423,7 +425,9 @@ the contents of freed records observable.
 Neither can happen in a melee game. A check over every script and animation shows that only
 scripts 0x160 (the Map Revealer's image) and 0x17e (a bullet's death overlay) end inside an
 animation request, both in Death, and that no script ends inline in the animations run-to-idle
-requests. The implementation asserts on this instead of reproducing the walk.
+requests. The engine does not reproduce the walk: where the game stops at the ended image (a
+request with fewer than two images free, `sprites.md` 3.6) it stops too, and otherwise it
+reports the run inexact.
 
 ## 8. Observability
 
@@ -458,6 +462,10 @@ requests. The implementation asserts on this instead of reproducing the walk.
 
 ## 10. Design
 
+The engine today runs the exact interpreter on every image (`crates/broodling-core/src/iscript/`),
+drawing instructions included, so frames, offsets and draw state can be compared with dumps; the
+reduced form of the first two notes is not built.
+
 - **Precompile scripts by what they can affect.** With section 5's classification the generator
   can strip drawing instructions and merge the waits around them. Many images reduce to "ends
   after N frames" or "never does anything", which is what lets a frame's cost follow what
@@ -481,7 +489,7 @@ requests. The implementation asserts on this instead of reproducing the walk.
   function, which would restart a warp flash's parameter at 0x0230 as the other direction
   writers do.
 - In movement prediction (3.1), whether a frame that is still turning (the direction not yet the
-  target after the turn) also takes its test-mode step, or skips it with the movement.
+  target after the turn) also takes its test-mode step, or skips it with the movement. The
+  engine takes it.
 - `clamped_direction_turn` and the buffed turn speed used by prediction were not
-  read.
-- Resolved: starting an animation the script has no entry for runs from offset 0 (6.1).
+  read; the engine follows OpenBW there.

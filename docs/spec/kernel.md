@@ -19,17 +19,17 @@ Protoss replay (21 dumps, initialization to step 106):
 - the RNG formula: each dump's seed is a whole number of draws after the previous one's (3.5).
 
 The frame-0 comparison (`broodling-oracle` `tests/frame0.rs`, `unit-creation.md` Status) also
-witnesses, on three captures (Pole Star twice, Anthem), creation order and list order at `init`
+witnesses, on every capture enrolled for it, creation order and list order at `init`
 for every list: the free list, the active list (second-position insertion of buildings at
 creation and of units when shown), the hidden, dying and revealer lists, all twelve player lists
 (push at the head), and the lone sprite list, together with the pool use counts.
 
-The early-step comparison (`broodling-oracle` `tests/early_steps.rs`) witnesses, on the same three
-captures, the whole state after each of the two early object steps, with the draw counts equal
-(564 and 564 draws from the seed on Pole Star, 503 and 504 on Anthem): the pass order of 3.1 and
-3.2 as far as these units reach it (vision refresh on step 1 and its reset of every tile, the
-movement pass before the visibility pass before the body pass, then the lone sprites); the order
-gate (3.7) on every unit, including activation's wait of 0 and the wait of 8 after a body; the
+The early-step comparison (`broodling-oracle` `tests/early_steps.rs`) witnesses, on every capture
+enrolled for it, the whole state after each of the two early object steps, with the draw counts
+equal (564 and 564 draws from the seed on Pole Star, 503 and 504 on Anthem): the pass order of
+3.1 and 3.2 as far as these units reach it (vision refresh on step 1 and its reset of every tile,
+the movement pass before the visibility pass before the body pass, then the lone sprites); the
+order gate (3.7) on every unit, including activation's wait of 0 and the wait of 8 after a body; the
 first Guard bodies; and one list change inside a walk: a larva created by its Hatchery's body in
 pass 9 is inserted at the second position of the active list and, the walk having chosen before
 the step, is not visited that frame (its first body runs in step 2).
@@ -43,10 +43,11 @@ timer walk on step 10 (and its effect on every later gate), a unit created in pa
 building's secondary order going to the hidden list and being stepped by pass 10, and the bullet
 pass, including freed bullet slots and their reuse order (5.1).
 
-Not yet exercised: subunits, a freed unit slot (so unit reuse order), the remaining walk rules of
-3.3 (a removal during a walk, a unit moved to another list mid-walk, and every after-the-step
-case) and the secondary walk at step 150. Function names are the Binary Ninja
-database's; where a name there is misleading, the note says so.
+Whole replays played from the start and compared at every dump (`tests/replay_run.rs`,
+`docs/subsystems.md` rung 5) take in what these do not: subunits, freed and reused unit slots, the
+secondary walk at step 150, and walks during which units die or change lists. No check isolates
+each rule of 3.3. Function names are the Binary Ninja database's; where a name there is
+misleading, the note says so.
 
 ## 1. Contract
 
@@ -111,7 +112,12 @@ start, before the frame loop; see `game-start.md`.
    about once every 7 × 301 steps, or sooner on request. Flag 0x80 is read only by
    `ai_should_ignore_target` for computer attackers. Everything else it touches
    (scripts, regions, the resource-area statistics, spending, expansion, strength flags) is AI
-   data or needs a type-1 slot.
+   data or needs a type-1 slot. In every game `step_resource_area_statistics` rewrites the
+   resource-area table every 451 calls, and every cargo deposit adds to the player's AI
+   available-resource counters, human players included (`gathering.md` 2.5, 1.5); nothing a
+   human-only game reaches reads them, and no draw was seen in them. Only the AI sets flag 0x80
+   (`computer-ai.md` 4.4), so the engine runs everything after the scripts only in a game that
+   keeps AI state (`computer-ai.md` 4.1).
 3. Vision refresh countdown (see 3.6). On a refresh frame: refresh visible terrain tiles (local
    display only), then reset tile visibility: the visible byte of every map tile `|= 0xFF`,
    skipped under the single-player vision cheats (`vision.md` 1.2).
@@ -303,7 +309,9 @@ Who reads what, which is what decides where work can be skipped.
   list (5.1). The earlier reading (indexed only by initialization, saving and loading) was
   right about indices and missed the stale record.
 - **Non-unit flingies** (iscript opcode 0x12, `step_flingies`) are *(inferred)* to go through the
-  same `initialize_flingy` and so to leak the same way; their creation path was not read (8). The cursor marker still consumes a sprite slot, so it
+  same `initialize_flingy` and so to leak the same way; their creation path was not read (8).
+  The engine does not model opcode 0x12 and reports a run that reaches it as inexact; no stock
+  script uses it (`iscript.md` 5.3). The cursor marker still consumes a sprite slot, so it
   has to be counted; fog sprites cannot be (5.1). The result also rests on no walk ever stepping
   into a freed image, which holds for melee games (`iscript.md` 7.3). Two limits on this result: the search did not cover pointer
   comparisons used as an ordering, and EUD maps do expose sprite indices and addresses to
@@ -345,7 +353,8 @@ visible. Every pylon's aura takes a sprite and its images, in sync.
 player's vision gets a frozen copy, which takes a sprite slot and image slots from the shared
 pools (`sprites.md` 8.2). How many are free therefore depends on who is watching. It changes
 nothing until a sprite or image allocation fails, so the engine counts synced users only and
-reports a run as inexact if one ever fails. A capture shows them: Pole Star (`polestar-long`)
+reports a run as inexact from the first creation that some viewer's fog sprites could make fail
+(`sprites.md` 8.2). A capture shows them: Pole Star (`polestar-long`)
 has four fog sprites at frame 1200, so the game's free sprite and image counts are below the
 engine's by those four sprites and their images. The oracle adds each fog sprite's sprite and
 images back to the game's free counts before comparing, and does not compare the fog pool.
@@ -395,7 +404,8 @@ A tag is `(use_counter << s) | (slot + 1)`, where `s` is 11 when the unit capaci
 
 ## 7. Design
 
-Kept apart from the contract on purpose. These are intentions, not yet code.
+Kept apart from the contract on purpose: these are the engine's choices, not the game's. All are
+built except the order wait as a wake frame.
 
 - **Lists as index links.** The walk rules in 3.3 are defined in terms of following links during
   mutation. Reproducing them with another structure would mean simulating the links anyway, so
@@ -406,10 +416,11 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
 - **The bullet free list is index links too**, with records that survive a free, because the
   slot a bullet takes decides what `initialize_flingy` finds there (4). The active list's order
   is the step order and is a real list as well.
-- **Every other pool is a counter.** Sprites, images and orders can then be stored however suits
-  their owners, including inline in the object that owns them, with no pool at all. Only the
-  count against the limit has to match.
-- **Order wait as a wake frame**, if the writer list in 3.7 proves complete.
+- **Every other pool is a counter.** Sprites, images, lone sprites and orders can then be stored
+  however suits their owners. The engine keeps each in fixed-capacity storage whose free slots
+  are a plain stack (`arena.rs`); only the count against the limit has to match.
+- **Order wait as a wake frame**, if the writer list in 3.7 proves complete. Not built: the
+  engine stores the game's countdown.
 - **The RNG is one `u32`.** The enable flag is a property of which phase is running, so it does
   not need to be state: nothing outside the three enabled phases should be drawing.
 
@@ -423,17 +434,4 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
 - Does unlinking a unit clear its own links, or leave them pointing at its old neighbors? It
   matters only if a unit can be unlinked during the movement or visibility walk without being
   inserted into another list in the same step. The implementation clears them.
-- Resolved: the unit count is incremented after the slot is initialized, then the slot is
-  unlinked from the free list (`unit-creation.md` 3.1).
-- Does the computer AI step draw from the RNG or change state in a game with only human
-  players? Partly answered (`gathering.md` 2.5, 1.5): `step_ai_frame` runs every frame, and its
-  `step_resource_area_statistics` rewrites the resource-area table every 451 calls; the table and
-  each resource's area byte are built at map initialization; and every cargo deposit adds to the
-  player's AI available-resource counters, human players included. None of these is read by
-  simulation that a human-only game reaches, and no draw was seen in them. The rest of
-  `step_ai_frame` was then read (3.1 step 2): with no computer slot it writes no unit, sprite or
-  RNG state beyond the periodic clear of unit flag 0x80. Still open: whether anything but the AI
-  sets flag 0x80 (its setters were not searched).
 - What does the unsynced C runtime generator feed?
-- Resolved as far as the readable code goes: the writers of the order wait are listed in
-  `orders.md` 3.3.

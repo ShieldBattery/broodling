@@ -6,8 +6,8 @@ What the cheat codes do to synced state. Read from the 64-bit 1.23.10g (build 13
 matching its capture; and by two corpus games against computers, sparsely to their end:
 `cheat-corpus-2000` (Operation CWAL, Show Me the Money, Food for Thought, whose effect on the
 computer's spending it found) and `cheat-corpus-3566` (Medieval Man, Something for Nothing and
-There Is No Cow Level). Of the 63 corpus replays that send a cheat, 33 now play to their end
-with nothing unbuilt reached and 30 go on to stop in the computer AI.
+There Is No Cow Level). Of the corpus, 63 replays send a cheat; like every replay the soak
+starts (`docs/soak.md`), each that starts plays to its end with nothing unbuilt reached.
 
 ## 1. The word
 

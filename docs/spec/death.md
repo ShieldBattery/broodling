@@ -18,7 +18,7 @@ the body the 104 frames reach was not tallied), and the trigger step's cadence w
 buildings: runs on frames 2, 33, 64 and 95, no state change from a run, and the two per-frame
 countdowns with the elapsed game seconds (`map-init.md` 3.10; 1.10 below).
 
-`tests/replay_run.rs` on the whole Pole Star replay (`polestar-long`, exact through frame 3700,
+`tests/replay_run.rs` on the whole Pole Star replay (`polestar-long`, exact through frame 14500,
 dense capture `polestar-f1290`) witnesses **death** in two forms:
 
 - the five Kakarus' timed life (1.3, 3.3): the death timer reaching 0 at frame 1348, `kill_unit`,
@@ -29,8 +29,8 @@ dense capture `polestar-f1290`) witnesses **death** in two forms:
 - a mined-out mineral field at frame 3157 (1.4 step 6 with the Death animation, 1.5 step 2's
   gatherer release, a landed building with nothing to cancel), freed when its Death script ends.
 
-Not witnessed yet: a Defeat or Victory firing, elimination, the other critters, and every type
-link of 1.5 beyond the resource's.
+Later witnesses (victory, defeat and elimination, the type links of 1.5, hangars) are noted in the
+sections they cover. Not witnessed: the critters other than the Kakaru.
 
 **Boundaries.** The killing hit, death statistics, score and the attacker's kill count belong to
 `weapons.md` 1.9. This spec starts at `kill_unit`. Movement, the unit finder, iscript, creep
@@ -254,11 +254,9 @@ In order. `U` is the dying unit.
 2. **Type links**, exclusive:
    - A hangar user (Carrier and Reaver families): `unit_clear_hangar_children` (1.6).
    - Else a ghost family unit: a nuke dot (+0x128) gets `unit_set_iscript_animation(dot, Death,
-     1)` and the link is cleared. Only Nuke Track state 0 sets the dot, so while
-     that order is unbuilt the engine's ghosts never hold one and this arm does nothing. The
+     1)` and the link is cleared. Only Nuke Track state 0 sets the dot. The
      type cases below are a jump table indexed through (unnamed) by
-     `unit_id - 0x0E`. The silo and canal arms act on the held silo and canal fields, which
-     only an imported game can fill.
+     `unit_id - 0x0E`.
    - Else: a mineral field or a **completed** gas building first releases its gatherers
      (`gathering.md` 2.1 "Death of the resource"). Then by type:
      - 0x0E Nuclear Missile: if its related unit is a Nuclear Silo (0x6C), the silo's +0x128
@@ -298,7 +296,8 @@ A transport that dies from damage has already killed its passengers
    3. `transform_unit(U, 0xBC)` (`production.md`): new sprite and images (Init inline), counters
       around the change (incomplete, so only all-units), collision tracking ended and begun again,
       unit-specific block at +0x108 reset. The resource amount at +0x128 is not in that block and
-      carries over *(inferred)*.
+      carries over (the canceled Extractor of `anthem-long` stays exact after it, `orders.md`
+      1.6.1 step 5).
    4. Order set raw to the geyser's human idle order (`unit_set_order_raw`: order
       id, target unit null, target position (0, 0), state 0, fow 0xE4). The order wait, order
       flags and unit flag 0x1000 left by Die are not touched.
@@ -463,7 +462,8 @@ list: it changes owner, and its new idle order is refused because it holds Die.
    pylon refresh flag; `give_ai` (nothing for 11); its subunit, recursively; speed upgrade flags
    re-applied; a carried flag is dropped.
 7. `q` below 8: sprite player bytes. Not for 11, so player 11's units keep the old owner's sprite
-   player, which `units_are_enemies` reads for a player-11 target.
+   player, which `units_are_enemies` reads for a player-11 target. Player 11's own alliance row
+   and column are all 1 in melee (`map-init.md` 2.8).
 8. For each of the **type's** upgrades (the table of step 2) at a non-zero level for `q`:`
    player_gained_upgrade`, which walks all of `q`'s units.
 9. Stop here if the unit is building an add-on, is incomplete, is a single-entity type
@@ -706,8 +706,8 @@ slot is freed in the next unit step's pass 5.
 
 ### 4.1 Live versus replay: the trigger timer at departure
 
-**This differs between a live game and a replay of it, and the engine must model both** (it runs
-from replays and live from a relay).
+**This differs between a live game and a replay of it, and the engine models both**: a live
+departure in `live/depart.rs`, the replayed Leave Game command in `ownership.rs`.
 
 - **Live** (`handle_game_player_departure` with a network player id, not −1): besides the
   elimination of 1.11, `schedule_trigger_execution_immediate` sets the trigger
@@ -771,9 +771,6 @@ replay playback compensates elsewhere is open (8).
 
 ## 8. Open questions
 
-- What player 11's alliance bytes are in melee, which decides whether units given to player 11 by
-  elimination auto-attack (`combat-orders.md` acquisition reads the alliance matrix). Its slot
-  type is 0 (1.2).
 - The live departure path sets the trigger timer to 1 and the replay path does not (4.1). Whether
   replay playback reaches that timer write some other way (the network layer's caller was not
   found) decides when victory and the post-victory eliminations happen in a replay of a game
@@ -781,7 +778,5 @@ replay playback compensates elsewhere is open (8).
 - `remove_unit_from_transport` with `place_at_transport` true and no related unit only clears the
   flags; when that arises was not traced.
 - Game byte +0xF1 written at departure, and whether anything synced reads it.
-- Whether the gas building's resource amount survives `transform_unit` (inferred yes); a capture
-  of a destroyed Refinery's geyser would show it.
 - Whether `ai_remove_unit` and `request_ai_target_ignore_reset_for_building` do anything for a
   unit with no AI in a human-only game.

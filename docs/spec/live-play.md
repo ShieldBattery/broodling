@@ -3,8 +3,8 @@
 How a live game is driven, as opposed to how its state differs (`live-vs-replay.md`): how the
 players' commands reach the simulation turn by turn, how the clients check that they agree, and
 what a relay that drives the engine from the per-player command streams sees and needs. Section 6
-is the engine's API for that consumer, `broodling_core::live::LiveGame`, and section 7 what each
-witness shows.
+is the engine's API for that consumer, `broodling_core::live::LiveGame`, section 7 what each
+witness shows, and section 8 every way a player's commands can make the engine give up.
 
 Read in the SC:R 13515 binary (64-bit addresses unless marked; `step_game_logic` is
 obfuscated and its frame loop was read as raw disassembly around (unnamed); the
@@ -95,9 +95,9 @@ turn it is part of.
 24, latency Low (server `game-loader.ts` 1353-1358), so **one network turn is one frame**. Its
 netcode replaces Storm's transport (`netcode_v2`): every step consumes exactly one turn from every
 slot still in the game, so a slot's k-th in-game turn runs on step k on every client
-(`rollback.md`, `input_table.rs`); storm id equals the relay's slot number; a client's pipe depth
-(the relay's latency buffer) changes only how early its turns are sent. While paused, turns keep
-being consumed and frames do not advance.
+(SB `rollback.md`, `input_table.rs`); storm id equals the relay's slot number; a client's pipe
+depth (the relay's latency buffer) changes only how early its turns are sent. While paused, turns
+keep being consumed and frames do not advance.
 
 **The first turn.** *The owner's statement: turns land on frame + 1, one frame (42 ms) later.*
 What the sources say:
@@ -164,9 +164,9 @@ or more; a record closing empty leaves no trace. So the replay batch tagged F is
 
 While paused the counter does not move, so several steps' commands share one batch. The other
 direction is not unique: empty turns, keep-alives, sync commands and pauses leave no trace, so a
-replay gives the commands at their frames but not the turn stream. In rollback sessions only
-confirmed simulation is recorded (`rollback.md`). **Witnessed**: inverting this rule reproduces
-twelve ShieldBattery replays' command sections byte for byte (section 7).
+replay gives the commands at their frames but not the turn stream. In ShieldBattery's rollback
+sessions only confirmed simulation is recorded (SB `rollback.md`). **Witnessed**: inverting this
+rule reproduces twelve ShieldBattery replays' command sections byte for byte (section 7).
 
 ## 3. Detecting a desync
 
@@ -351,16 +351,15 @@ A slot with no turn in `turns` has nothing run, as a slot Storm gave no turn. Wi
 stepped, whether the game is paused and the first departure from the exact contract
 (`Game::inexact`).
 
-Departures from the proposal:
+Notes on the API:
 
-- `replay_batches()` became `replay_records()` and `replay_open_record()`, raw bytes in the
-  replay's own record format, records handed out as they close. Frame-tagged `FrameCommands`
-  batches own vectors, and a game-long log would grow: this way a step writes only into memory
-  reserved at start, and the consumer owns the replay. Appended in order with the open record at
-  the end they are a client's command section.
+- `replay_records()` and `replay_open_record()` hand out raw bytes in the replay's own record
+  format, each record as it closes, rather than frame-tagged `FrameCommands` batches, which own
+  vectors: a step writes only into memory reserved at start, and the consumer owns the replay.
+  Appended in order with the open record at the end they are a client's command section.
 - `sync_check()` returns the ring slot too: bytes 1 to 3 of the 0x37 (`SyncCheck::command_bytes`).
-- `inject` is new: ShieldBattery runs chat outside the turns; the witness needs it to reproduce
-  a client's replay, and a relay can ignore it (nothing it injects touches the simulation).
+- `inject` runs chat, which ShieldBattery runs outside the turns. The witness needs it to
+  reproduce a client's replay; a relay can ignore it (nothing it injects touches the simulation).
 - `step_turn_with` exists for the witnesses, which compare state between a frame's object step
   and its trigger step.
 - A turn-rate change (0x5F, 0x66) is reported inexact: the turn-duration rounding is not read, and
@@ -371,8 +370,10 @@ buffers made once; each copy destructures its type without `..`, so a field adde
 compile until it is copied. A snapshot also holds the driver's own state (turn timer and counter,
 net player table, sync ring, the open replay record).
 
-**What a speculative, rolling-back relay needs beyond the snapshot.** A relay that limits what
-each player sees would step turns it has not received from everyone, then roll back:
+**What a speculative, rolling-back relay needs beyond the snapshot.** The engine has no rollback
+of its own: it gives snapshot and restore, and witness 2 shows a restored game steps as it did
+the first time. A relay that limits what each player sees would step turns it has not received
+from everyone, then roll back, and would have to build the rest itself:
 
 - a prediction for each missing turn (an empty turn, or the slot's last), and a record of which
   steps used predictions, to find the first step a late turn contradicts;
@@ -451,7 +452,7 @@ each player sees would step turns it has not received from everyone, then roll b
    client already has the hooks (its rollback probe and desync evidence log turns, positions and
    hashes; `rollback/desync_evidence.rs`, `rollback_probe.rs`), so a debug build that also logs
    each dispatched turn's bytes, run as two clients on one machine against a local relay, needs no
-   new reverse engineering; brooddump, which can now run several game instances, could do the
+   new reverse engineering; brooddump, which can run several game instances, could do the
    same by hooking `process_received_game_commands` and `step_network`, but would
    also need a lobby and Storm transport between its instances.
 
@@ -500,7 +501,7 @@ reason it stays.
 | "adding to a full last hotkey group" | Hotkey add to group 17 from slot 7 with the group full | built (`commands.md` 3.5): the last group has no next group to take the tag, and the engine leaves the groups as they are; scenario `hotkey-full-last` |
 | NonStock "a Drone or building order with nothing queued" | a targeted Drone Land or Drone Build to a Drone with nothing queued | Drone Land built (`construction.md` 1.5.2); Drone Build stays marked; the real game's behavior is recorded privately |
 | "issuing Cloak" | a targeted order 0x6D (Cloak) to a unit with its cloaking tech, with `LogicFix::OrderQueueLimits` off (every stock game) | built (`orders.md` 1.3 step 5); scenario `cloak-targeted` |
-| None: a silent difference, weapon target flag 0x20 | a targeted order 0x79 (Spawn Broodlings, the one weapon with the flag) at a Probe, Reaver or Warbringer | fixed: the test read units.dat 0x20000 (requires creep) as robotic, so the engine cast what the game refuses; it reads 0x4000 (`spells.md` 1.4, `unit_is_robotic`); scenario `robotic-target` |
+| None: weapon target flag 0x20, a silent difference rather than a mark | a targeted order 0x79 (Spawn Broodlings, the one weapon with the flag) at a Probe, Reaver or Warbringer | built: the robotic test reads units.dat 0x4000, not 0x20000 (requires creep), so the engine refuses those targets as the game does (`spells.md` 1.4, `unit_is_robotic`); scenario `robotic-target` |
 
 **Unsettled** (reachability unknown): the legal-position search off a walled region
 (`movement/pathing.rs`). An SCV or Probe at its site with nothing queued (NonStock,

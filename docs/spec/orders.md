@@ -4,7 +4,8 @@ Every unit carries a main order, a secondary order and a queue of further orders
 framework around them: the queue, how orders are issued and activated, the per-unit body pass that
 runs them, and the order bodies every game runs from its first frame (death, stop, move, the idle
 orders of workers, combat units, buildings, larvae and overlords). Combat, spell, construction,
-training, gathering and transport bodies are later passes; section 1.9 is their dispatch table.
+training, gathering and transport bodies have specs of their own; section 1.9 is their dispatch
+table and names the family of each.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. Addresses are for that executable; function names are
@@ -13,15 +14,17 @@ are hex as the game uses them; names follow `crates/broodling-rules/src/generate
 (the game's string table), with OpenBW's name in parentheses where the two differ usefully.
 
 **Witnessed** by `crates/broodling-oracle/tests/early_steps.rs`, which compares the engine with
-the real game after both early object steps of three captures (runA and runB, Terran against
-Protoss on Pole Star; anthem, Zerg against Protoss): the gate (1.5 step 5) on every unit;
+the real game after both early object steps of every capture it enrolls, among them runA and runB
+(Terran against Protoss on Pole Star) and anthem (Zerg against Protoss): the gate (1.5 step 5) on
+every unit;
 Guard's draw and its switch to 0x03 for human players and for player 11 (8 workers and 8 neutral
 eggs on Pole Star, 8 workers on anthem); Nothing on every building and resource; the
 `ai_focus_disabled` reload on the disabled door doodads (0xCD) and its absence on idle buildings
 (their order timers stay 0); Critter on the Kakarus (`death.md` 1.1); a Hatchery's 0x65, then
 0x66 and 0x4E in the same body step, spawning a third larva in step 1; and Larva bodies in both
 steps. Player Guard's search does not run within two steps (every Guard gate fires in step 1 and
-the next gate is 9 frames later), so 1.6.3 steps 2 to 5 are not yet witnessed.
+the next gate is 9 frames later); 1.6.3 steps 2 to 5 are witnessed by the whole replays of
+`tests/replay_run.rs` (`combat-orders.md` 1.2).
 
 Two parts of the executable are obfuscated with anti-tamper code that Binary Ninja decodes as
 junk: the middle of `do_next_queued_order` (to (unnamed)) and short stubs in some
@@ -527,8 +530,8 @@ the pylon list, link it at the head, add its power aura and set the pylon-refres
   replay it is created hidden (sprite flag 0x20) with visibility mask 0 (`sprites.md` 7.3).
 - Already linked: no aura and no refresh, but the idle orders are issued the same.
 
-Not witnessed yet: Pole Star's first Pylon is placed at frame 3308 but completes after the
-frontier (frame 3700).
+Witnessed on Pole Star's Pylons (`polestar-long`, and every frame of `polestar-f3800`): each
+aura reads sprite flags 0x20 and visibility mask 0.
 
 #### 1.6.10 Follow (0x31, gated)
 
@@ -723,7 +726,7 @@ Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 | 0x94 Hallucination | `order_hallucination` | | spells |
 | 0x98 Patrol | `order_patrol` | | move family |
 | 0x99, 0x9A CTF COP | `order_ctf_cop_init`, `order_ctf_cop_idle` | | not melee |
-| 0x9C..0xA0, 0xA3 | computer AI orders | | computer AI (0x9D, 0x9E: `computer-ai-military.md` 4.6) |
+| 0x9C..0xA0, 0xA3 | computer AI orders | | computer AI (0x9C, 0x9F: `computer-ai-towns.md` 3.3, 3.7; 0x9D, 0x9E: `computer-ai-military.md` 4.6; 0xA0, 0xA3: `computer-ai-guards.md` 7) |
 | 0xA1 Rescue Passive | `order_rescuable_idle` | | not melee |
 | 0xA2 Neutral | `order_neutral_idle` | | neutral units |
 | 0xA4 Initing Psi Provider | `order_init_pylon_power` | | this spec |
@@ -883,8 +886,8 @@ reads it (1.6.6).
 ## 7. Design notes
 
 - The queue holds at most a handful of orders per unit in practice, but the pool count is
-  observable, so the engine counts allocations against capacity and can store each unit's queue
-  inline in a small ring with an overflow path.
+  observable, so the engine counts allocations against capacity. Which slot an order takes is
+  not observable; `orders.rs` keeps them in an arena of linked slots.
 - The order wait can become a wake frame (`kernel.md` 7) once the writer list in 3.3 is complete;
   the writers are few and each is a plain store or a cap.
 - Idle buildings (Nothing) only count their order timer down to 0 (cycling it from 15 only while
@@ -896,13 +899,8 @@ reads it (1.6.6).
 ## 8. Open questions
 
 - The obfuscated span of `do_next_queued_order` (to (unnamed)) is assumed to hold
-  only anti-tamper code. A capture of any order activation (order wait 0, move-target update timer
-  0, flags) would confirm nothing else happens there.
-- Whether the `kill_unit` refusal at a low pool (5) is reachable in any real replay.
-- Resolved: `remove_references`' exact clear list, read from the disassembly (`death.md` 1.7).
-- Resolved: the `start_unit_dying_removal` call in `unit_death_cleanup` is not a tail call; it
-  is `clear_unit_placement_tile_flag` for a landing building's target footprint, and the
-  function continues (`death.md` 1.5 step 13).
+  only anti-tamper code. Every capture the engine matches activates orders, and none has
+  contradicted that.
 - The hidden gated 0x55 call to `unit_is_standard_worker` may be identical-code folding of a real
   body; it has no effect as read.
 - Which iscript opcodes read the flingy context that a turret's step leaves pointing at the parent

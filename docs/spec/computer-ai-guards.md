@@ -153,21 +153,19 @@ it (`ai_remove_unit(u, 0)`) and joins the target's military, forced
   region and 0xC0 of it, not a damaged Terran machine, no previous attacker, its target out of
   range, no Patrol queued) takes immediate 0xA3 to home. Called by `ai_unit_was_hit` (a
   transport, `computer-ai-military.md` 7), by **Attack Unit (0x0A)** for a computer's unit whose
-  target is not a building (the return ends the turn; `combat/attack.rs`), and by a tank
-  guard's special ability (not built: "a computer unit's special ability").
+  target is not a building (the return ends the turn; `combat/attack.rs`), and by a guard Siege
+  Tank's special ability (`computer-ai-abilities.md` 1).
 
 ## 8. Not built
 
-Bunkers and turrets being placed ("placing
-an AI bunker or turret"); a Siege Tank's or other unit's special ability, a damaged Dropship
-("a damaged computer Dropship"). A transport unloading is built (`computer-ai-abilities.md` 1).
+Nothing of guard AI; `computer-ai-status.md` lists the marks that remain.
 
 ## 9. Witnessed
 
 | Capture | Shows | Matched through |
 |---|---|---|
-| `aud-900-f0` | map units' guards: Guard, 0xA0, 0x9C and the units.dat idle order; a Dropship guard retreating to a town region; a player's guards losing their units to a change of owner (`times_died` 1) | frame 20 (then `send_suicide`) |
-| `aud-5105-f0`, `ai-5105` | map units' guards at frame 0 to 2 | frame 2 (then `start_areatown`) |
+| `aud-900-f0` | map units' guards: Guard, 0xA0, 0x9C and the units.dat idle order; a Dropship guard retreating to a town region; a player's guards losing their units to a change of owner (`times_died` 1) | frame 20 |
+| `aud-5105-f0`, `ai-5105` | map units' guards at frame 0 to 2, then `start_areatown` | 60, 2 |
 | `aud-4152-f5455`, `aud-4151-f5451`, `aud-4151-f5000` | `place_guard` of two Medics at a town | 5455, 5460, 5460 |
 | `aud-4152-f5460` | every spending turn requesting both Medic guards (kind 2 at 0x32), the Barracks' pending Medic expediting them to `previous_update` 1, and the cycle again | 5810 (then an upgrade request) |
 | `aud-661-f4600` | two Lurker guards from `place_guard` (Zerg, ShieldBattery): their requests with the Hydralisk prerequisite every 76 seconds, and (frames 7139, 7140) the morph path finding no Hydralisk and discarding the request | 7508, the whole game |

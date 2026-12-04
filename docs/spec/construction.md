@@ -8,7 +8,7 @@ creating a unit to `unit-creation.md`; creep to `creep.md`.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)*. **Witnessed** by `tests/replay_run.rs` on the whole Pole Star replay
-(`polestar-long`, exact through frame 3700; dense captures `polestar-f1290` and `polestar-f3300`):
+(`polestar-long`, exact through frame 14500; dense captures `polestar-f1290` and `polestar-f3300`):
 the Build command and placement validity with a passing result (1.1, 1.1.6) for a Supply Depot
 (frame 1295) and two Barracks (2032, 2055); the SCV's 0x1E arrival, payment, 0x96 queueing and
 building creation (1.3.1); 0x2C's milestones (1.3.2); the whole 0x21 loop with its wander draws,
@@ -21,8 +21,9 @@ construction (3970, `production.md`), and an Assimilator warping in over its gey
 (4563, 1.7.1), a Factory's Machine Shop (the Build command's add-on path, 0x24, the add-on's
 growth through secondary 0x25 and the link, from frame 6324; `find_matching_addon` finding
 nothing at a Factory's completion, 5141), and the Barracks landing again (touchdown between 5100
-and 5200, 1.7.2). Not reached: power changing anything, repair, Zerg. Addresses are for that executable; function names are
-the Binary Ninja database's, corrected in place where they mislead. Unit ids, order ids and flags
+and 5200, 1.7.2). Power, repair and the Zerg bodies are witnessed in their own sections (1.4.3,
+1.3.4, 1.5). Addresses are for that executable; function names are the Binary Ninja database's,
+corrected in place where they mislead. Unit ids, order ids and flags
 are hex as the game uses them; order names follow `crates/broodling-rules/src/generated/orders.rs`.
 Divisions written `/` are signed and truncate toward zero, as the binary computes them; `>>` on a
 non-negative value is the same. `pw`, `ph` are a type's units.dat placement width and height in
@@ -461,6 +462,11 @@ a no-op for a fresh image at facing 0). The warp anchor 0xD3 runs script 0xBF (`
 wait 2`, then frames 3 to 13 and a loop over 8 to 13), draw function 9, no draws. A Pylon's
 `[0xBD, 0xBF]` becomes `[0xD3]`. Witnessed: the Pylons placed at Pole Star frames 3308 and 3490.
 
+**`switch_construction_image`**: the cloak draw state is saved, the images
+replaced, the draw state restored (and the detected family if the local view detects the unit),
+then **every active status effect is reapplied** before the flame state is reset. An egg
+hatching while irradiated or ensnared therefore keeps its overlays (scenario `egg-twin-effects`).
+
 #### 1.4.2 Build Self, Protoss (0x30, every frame, before the disabled test) — (unnamed)
 
 "**Grow**": `step_remaining_build_time` (decrement if not 0, by 16 floored at 0
@@ -506,7 +512,9 @@ warping; at completion it plays 0x18 (1.4.2).
 **The refresh flag is set by**: a pylon's 0xA4 body (`order_init_pylon_power`); a pylon's death
 cleanup (`cleanup_unit_removal_side_effects`, which also unlinks it); an ownership
 change of a unit that is, at that moment, a Protoss landed building (`unit_changing_player`);
-trigger unit moves, map load, and one site not identified. **Not** by
+trigger unit moves, map load, and the site, which the engine reads
+as the trigger Create Unit path (`create_unit_at_clamped_map_position`, after its `give_ai`;
+`triggers/unit_actions.rs`). **Not** by
 a building's placement or completion: a building placed in power stays enabled until some refresh.
 
 ### 1.5 Zerg
@@ -518,8 +526,8 @@ geyser conversion with the Drone removed, the 0x159 image put back after the con
 and state 1 freeing it), then that Extractor canceled at frame 1921 (1.5.6: 75 % refund, the new
 Drone given the Extractor's `previous_hp`, which is the geyser's and so clamps to the Drone's
 maximum, and the Extractor's death turning
-it back into a geyser, `orders.md` 1.6.1 step 5). Building completion (state 6), morphs and a
-non-Extractor cancel are not witnessed yet.
+it back into a geyser, `orders.md` 1.6.1 step 5). Completion and morphs are witnessed in 1.5.5,
+a non-Extractor cancel in 1.5.6.
 
 #### 1.5.1 Drone Start Build (0x19, gated) — (unnamed)
 
@@ -859,7 +867,7 @@ idle order (no units under the footprint, no add-on).
    time = `bt` (0 → 1), both gains, speed.
 6. Clear the disabled flag. **Hp = `((M_new >> 8) * (old hp >> 8) / (M_old >> 8)) << 8`**
    (signed 32-bit), then 0 → 1 (raw); **`M_old >> 8 == 0` gives 0x100** (a turret's, whose
-   maximum is under one point; corrected from "gives 1", `unit-modes.md` 1.12).
+   maximum is under one point; `unit-modes.md` 1.12).
 7. Unit flag 0x1000 from the saved order's `interruptible` column; 0x2000 cleared. A landed building
    gets `build_queue[current] = 0xE4`. Order, state and target restored.
 8. All-units counters +1, completed counters +1 if completed; selection and draw state restored.
@@ -879,8 +887,8 @@ idle order (no units under the footprint, no add-on).
 
 Consequences:
 
-- **Lair and Hive keep the Hatchery's larva weights** (`placement.md` 8: answered). Their larva and
-  creep timers restart at 0 at morph completion.
+- **Lair and Hive keep the Hatchery's larva weights** (witnessed: the Lair of `anthem-f2700`,
+  1.5.5). Their larva and creep timers restart at 0 at morph completion.
 - A Refinery, Extractor or Assimilator keeps its geyser's resource amount, and back.
 - A Drone that becomes a Hatchery leaves its 0x128 bytes (`UnitWorker2.harvest_target`, a pointer)
   as the new Hatchery's larva weights. Whether something always nulls it first is open (8).
@@ -1000,16 +1008,6 @@ beyond the scripts they start.
 - What a Terran building's death does to its constructing SCV (the `unit_death_cleanup` worker
   case, `orders.md` 1.6.1) was not read here.
 - Drone → Hatchery larva weights (2.3): is the drone's gather link always null by then?
-- Resolved: replacing a sprite's images runs the new image's Init, through
-  `initialize_image_draw_state` (1.4.1).
-- `switch_construction_image`, read: the cloak draw state is saved, the images
-  replaced, the draw state restored (and the detected family if the local view detects the
-  unit), then **every active status effect is reapplied** before the flame state is reset. An
-  egg hatching while irradiated or ensnared therefore keeps its overlays (scenario
-  `egg-twin-effects`).
-- The refresh caller (a mis-split region that also gives a unit to player 11).
 - Which units carry flag 0x20000 (can move) while burrowed, which decides whether burrowed units
   block add-on placement.
-- Who issues 0xAE.
-- A witness for: one SCV build (draws and states), one Protoss warp, one Drone build, a Lair morph
-  with larva weights, a lift-off and landing.
+- Who issues 0xAE. The engine has no body for it and marks a game that reaches it inexact.
