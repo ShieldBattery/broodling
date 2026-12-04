@@ -478,10 +478,20 @@ impl Game {
     }
 
     /// The sprite and image slots held in reserve for a viewer's fog sprites (sprites spec 8.2):
-    /// a creation leaving fewer free is reported. The one place the reserve is read, so that a
-    /// game logic fix keeping fog sprites out of the shared pools can make it zero here.
+    /// a creation leaving fewer free is reported. It is read only here, and ShieldBattery's
+    /// `ClientOnlySpritePool`, which keeps fog sprites out of the shared pools, makes it zero, so
+    /// that the engine then fails exactly at its own limit.
     pub fn fog_reserve(&self) -> (u32, u32) {
+        if self.fog_sprites_private() {
+            return (0, 0);
+        }
         (self.fog_reserve.sprites(), self.fog_reserve.images())
+    }
+
+    /// Whether fog sprites keep to a pool of their own and leave the synced generator alone
+    /// (ShieldBattery's `ClientOnlySpritePool`): then no fog sprite touches the simulation.
+    pub(crate) const fn fog_sprites_private(&self) -> bool {
+        self.logic_fix(crate::ruleset::LogicFix::ClientOnlySpritePool)
     }
 
     /// The context unit, if one was ever set.

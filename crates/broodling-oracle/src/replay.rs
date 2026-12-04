@@ -23,6 +23,9 @@ pub struct Options<'a> {
     pub until: Option<u32>,
     /// `(class, reason)`: classes allowed to differ at every dump.
     pub known_gaps: &'a [(&'a str, &'a str)],
+    /// A logic version to play with in place of the replay's: for a fix the oracle cannot
+    /// capture, checked against a capture whose outcome it should not change.
+    pub logic: Option<broodling_core::setup::LogicVersion>,
 }
 
 /// The first dump that differs.
@@ -129,7 +132,10 @@ pub fn run(
     let batches = loaded
         .commands()
         .map_err(|e| format!("commands decode: {e}"))?;
-    let setup = cap.setup(loaded.setup);
+    let mut setup = cap.setup(loaded.setup);
+    if let Some(logic) = opts.logic {
+        setup.logic = logic;
+    }
     let mut game = match Game::start(&setup) {
         Ok(g) => g,
         Err(e) => {

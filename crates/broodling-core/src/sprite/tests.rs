@@ -231,6 +231,24 @@ fn image_pool_exhaustion_fails_the_image_and_is_reported() {
     assert_eq!(g.pool_use().sprites, 1);
 }
 
+/// The fog reserve is ShieldBattery's to waive: none under `ClientOnlySpritePool` (logic
+/// version 7), unchanged below it.
+#[test]
+fn the_fog_reserve_is_zero_under_the_client_only_sprite_pool() {
+    let mut g = game();
+    let s = g.create_sprite(SpriteId(239), 100, 100, 0).unwrap();
+    g.fog_reserve.landed(Some(s.index()));
+    g.fog_reserve.landed(None);
+    let v = |version| crate::setup::LogicVersion {
+        version,
+        disabled: 0,
+    };
+    g.play.logic = v(6);
+    assert_eq!(g.fog_reserve(), (2, 2));
+    g.play.logic = v(7);
+    assert_eq!(g.fog_reserve(), (0, 0));
+}
+
 #[test]
 fn sprite_pool_exhaustion_is_reported() {
     let mut g = game_with(PoolLimits {

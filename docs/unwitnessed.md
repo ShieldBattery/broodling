@@ -72,6 +72,14 @@ order queue limits (logic version 1), the gas worker's unwalkable exit (3), the 
 of the 2253 replays with a logic version (1 to 4 and 6) with and without its fixes, and no state
 digest parts (rerun for this list).
 
+`ClientOnlySpritePool` (logic version 7) is built from ShieldBattery's source too. The oracle
+cannot capture a version 7 client, because brooddump's ShieldBattery playback has no such fix. The
+stock controls at the sprite limit (`assets/x64-staging/fog/control32` and `control64`, where the
+viewer holds no fog sprites) match at all 50 dumps with the fix forced on, and with no mark
+(`tests/client_sprite_pool.rs`). With fog sprites present, version 7's behavior rests on
+ShieldBattery's own tests: their limit scenarios, which differ at version 6 and match at 7, and 42
+production replays, about 1.1 million frames, identical at both.
+
 ## A computer's refused move
 
 A move a unit with AI has refused (`ai_prepare_moving_to`, `computer-ai-towns.md` 3.8) makes Pick

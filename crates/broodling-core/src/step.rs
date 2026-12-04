@@ -44,8 +44,9 @@ impl Game {
         self.step_lone_sprites();
         // Fog sprites follow the local player's vision and are not simulated (kernel 5.1).
         // Their step, here, can destroy one and free its images: once one may have been made,
-        // or from the start where ShieldBattery's `startingFog` setting makes them.
-        if self.fog_sprites_possible || self.fog_frees_from_start {
+        // or from the start where ShieldBattery's `startingFog` setting makes them. Under
+        // `ClientOnlySpritePool` they keep to a pool of their own, so nothing is forgotten.
+        if (self.fog_sprites_possible || self.fog_frees_from_start) && !self.fog_sprites_private() {
             self.dangling.forget_free(2);
         }
         if let Some(s) = self.searcher.as_deref_mut()

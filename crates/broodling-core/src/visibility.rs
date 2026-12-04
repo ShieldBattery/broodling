@@ -89,7 +89,7 @@ impl Game {
         if let Some(mask) = self.tile_visibility_mask(i32::from(pos.x), i32::from(pos.y), w, h) {
             let lost = self.sprites[sprite].visibility & !mask;
             self.sprites[sprite].visibility = mask;
-            if lost != 0 && self.may_leave_a_fog_sprite(unit) {
+            if lost != 0 && self.may_leave_a_fog_sprite(unit) && !self.fog_sprites_private() {
                 // Some viewer may now create a fog sprite, which takes image slots.
                 self.fog_sprites_possible = true;
                 self.dangling.forget_free(1);
@@ -118,12 +118,14 @@ impl Game {
 
     /// Whether ShieldBattery's `startingFog` setting can give this game fog sprites from frame 0
     /// (`game_thread.rs`): a game without the map's settings with a neutral landed building. Each
-    /// such sprite is freed when its building is first seen, a vision gain.
+    /// such sprite is freed when its building is first seen, a vision gain. Never under
+    /// `ClientOnlySpritePool`, whose fog sprites keep to their own pool.
     pub(crate) fn fog_frees_possible_from_start(&self, ums: bool) -> bool {
-        !ums && self.units.walk(self.units.active).any(|u| {
-            self.units[u].player == 11
-                && self.units[u].status_flags & status::GROUNDED_BUILDING != 0
-        })
+        !ums && !self.fog_sprites_private()
+            && self.units.walk(self.units.active).any(|u| {
+                self.units[u].player == 11
+                    && self.units[u].status_flags & status::GROUNDED_BUILDING != 0
+            })
     }
 
     /// The lone sprite step's mask update (`update_lone_sprite_visibility`, read

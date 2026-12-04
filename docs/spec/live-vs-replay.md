@@ -152,7 +152,8 @@ section.
 - **Logic fixes** (`replay.rs` `LogicFix`, gated by the replay's `game_logic_version` and
   `disabled_logic_fixes`): order queue limits (from version 1, through its replacement of
   `prepare_issue_order`), the gas worker's unwalkable exit (3), the None unit's cost (4), the
-  harvest collision restore (5) and the stalled-walk restart (6). Playback uses the replay's
+  harvest collision restore (5), the stalled-walk restart (6) and the client-only sprite pool (7;
+  `sprites.md` 8.2). Playback uses the replay's
   version and mask; a live ShieldBattery game uses the current one. The engine builds each from
   ShieldBattery's source (`ruleset.rs` `LogicFix`). **Two are witnessed, both in computer games**: `broodling fixes <dir>` plays every
   replay with a logic version twice, with and without its fixes; over the owner's 2253 human

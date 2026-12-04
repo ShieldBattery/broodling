@@ -712,14 +712,33 @@ client's fog sprites could be holding.
     nobody has seen. A building's own owner keeps it in view only while its sight covers its
     footprint, which a blinded or disabled building may not. No tighter count is safe without
     following each viewer's vision.
-- **The seam for a fix.** The reserve is read in one place, `Game::fog_reserve`. A game logic fix
-  that keeps fog sprites out of the shared pools, such as the one ShieldBattery plans, would set it
-  to zero there, and the engine would then fail exactly at its own limit.
+  - A pylon field the owner's UI re-creates for its own pylon in a live game takes shared slots
+    too: a sprite and four images, which can be more than the pylon's mark. It is made only for a
+    pylon whose synced field failed, which needs a full pool, and that failure is already marked
+    `PoolExhausted` (`power.rs`; 7.3). So such a field comes after the mark and needs no reserve.
+- **The pylon's synced field.** `add_pylon_aura` takes a shared sprite record and its images. On an
+  empty pool it fails silently and the pylon has no field; the engine does the same, and marks
+  that failure `PoolExhausted`, as it marks every failed sprite or image creation, so it is behind
+  the mark rather than built as exact.
+- **ShieldBattery's fix.** The reserve is read in one place, `Game::fog_reserve`. From game logic
+  version 7, `ClientOnlySpritePool` (no bit turns it off; `bw_scr/client_sprite_pool.rs`) gives
+  fog sprites, starting-fog sprites and UI-made pylon fields a private pool, and makes them with
+  the synced generator switched off. The simulation's pools then see only simulation allocations,
+  so under the fix the reserve is zero and the engine fails exactly at its own limit. In a game
+  running a map's EUD triggers ShieldBattery does not apply it, and the engine refuses those games
+  anyway. For an engine that does not simulate fog sprites, version 7 means doing nothing for
+  them: no record, no draw, no other effect.
 
 In a game without the map's settings whose map holds a neutral landed building, fog sprite frees
 are possible from the start, since ShieldBattery's are freed as their buildings are first seen. So
 the dangling-image tracker forgets records behind the free list's head at each fog step from frame
 0, rather than from the first vision loss.
+
+Under `ClientOnlySpritePool` no fog sprite takes or frees a simulation image record, so the tracker
+forgets nothing for fog sprites. A dangling main image's record is then followed exactly, the case
+where a fog sprite may have moved it cannot arise, and that case's mark is gone. `DanglingMainImage`
+stays only for a record the engine does not follow: a game imported without the free list, or more
+dying sprites at once than the tracker's table holds.
 
 ### 8.3 Local-only draw-function choices
 

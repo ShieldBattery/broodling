@@ -57,6 +57,7 @@ fn audit() -> Result<bool, String> {
         after_first_diff: stop_after,
         until: None,
         known_gaps: &[],
+        logic: None,
     };
     let mut log = String::new();
     let run = replay::run(&cap, &opts, &mut log, &mut |_, _, _, _| {});

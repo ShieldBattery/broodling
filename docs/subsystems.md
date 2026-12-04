@@ -623,9 +623,10 @@ countdowns.
   played, before the game has written one, so the header's players have to be computed outside
   the game (`spec/lobby.md`).
 - **Fog sprites** are not simulated: they are each viewer's, and the official client cannot play a
-  game near a sprite or image limit the same for every viewer either. Near a limit the engine
-  marks (`spec/sprites.md` 8.2). ShieldBattery's planned fix, keeping fog sprites out of the shared
-  pools, would remove the margin.
+  game near a sprite or image limit the same for every viewer either. Below logic version 7, near
+  a limit, the engine marks (`spec/sprites.md` 8.2). ShieldBattery's `ClientOnlySpritePool` (logic
+  version 7) keeps fog sprites out of the shared pools and the synced generator, so under it the
+  margin is gone and fog sprites are nothing to the engine.
 - **The seed:** ShieldBattery's server chooses it (from the current Unix time) and hands it to
   the relay, so the relay has it before the game starts.
 - **Licence:** MIT or Apache-2.0 at the user's option, as broodrep and broodmap.
@@ -708,6 +709,17 @@ an engine-0 replay changes nothing, and `save_replay` writes the
   overlay, `player_set_tech_researched` (ids >= 0x18) and `player_set_upgrade_level` (ids >= 0x2E),
   the AI's melee scripts, and the map's era and CHK version checks. No other rules data depends on
   the replay. Not yet witnessed with an engine-0 replay.
+
+**ShieldBattery's game logic version** (its `Sbat` section) is the other gate, on its fixes
+(`ruleset.rs` `LogicFix`, `spec/live-vs-replay.md` 3.4):
+- 1: order queue limits.
+- 3: the gas worker's unwalkable exit.
+- 4: the None unit's cost.
+- 5: the harvest collision restore.
+- 6: the stalled walk restart, the only fix with a bit that turns it off.
+- 7: `ClientOnlySpritePool` (`spec/sprites.md` 8.2). With it, fog sprites and UI-made pylon fields
+  take no simulation pool record and make no synced draw, so the engine holds no fog reserve and
+  forgets no dangling-image record for them. A replay at version 6 or below keeps stock behavior.
 
 ## Later goals
 

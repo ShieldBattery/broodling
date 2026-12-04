@@ -671,6 +671,7 @@ fn run(cap: &Capture, log: &mut String) -> Result<Option<Outcome>, String> {
             .ok()
             .and_then(|s| s.parse().ok()),
         known_gaps: KNOWN_GAPS,
+        logic: None,
     };
     let watch: Option<usize> = std::env::var("BROODLING_WATCH")
         .ok()

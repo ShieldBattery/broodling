@@ -168,6 +168,13 @@ pub enum LogicFix {
     HarvestCollisionRestore,
     /// A unit an attack had stalled mid-move starts walking again when given somewhere to go.
     RestartStalledWalk,
+    /// Fog sprites, ShieldBattery's starting-fog sprites and the pylon fields the local UI
+    /// re-creates take their sprite and image records from a pool of their own, and making one
+    /// leaves the synced random number generator alone (`bw_scr::client_sprite_pool`). The
+    /// simulation's pools then hold only what the simulation makes, so no fog slots are held in
+    /// reserve (`Game::fog_reserve`) and no fog sprite moves a freed image record
+    /// (`sprites.md` 8.2).
+    ClientOnlySpritePool,
 }
 
 impl LogicFix {
@@ -179,6 +186,7 @@ impl LogicFix {
             Self::NoneUnitCostMatches64Bit => 4,
             Self::HarvestCollisionRestore => 5,
             Self::RestartStalledWalk => 6,
+            Self::ClientOnlySpritePool => 7,
         }
     }
 
@@ -251,6 +259,9 @@ mod logic_fix_tests {
         assert!(!LogicFix::HarvestCollisionRestore.active(v(3, 0)));
         assert!(LogicFix::RestartStalledWalk.active(v(6, 0)));
         assert!(!LogicFix::RestartStalledWalk.active(v(6, 1)));
+        // ClientOnlySpritePool comes with version 7 and has no bit to turn it off.
+        assert!(!LogicFix::ClientOnlySpritePool.active(v(6, 0)));
+        assert!(LogicFix::ClientOnlySpritePool.active(v(7, 0xffff_ffff)));
     }
 }
 
