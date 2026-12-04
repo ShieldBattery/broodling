@@ -562,7 +562,7 @@ pub struct Layout {
     /// game start the free list head is entry 1023 (`creep.md` 2.2's initial state).
     pub dcreep_size: u32,
     /// Entry fields: list `next` 0x0, list `prev` 0x4, bucket `next` 0x8, bucket `prev` 0xc, tile x
-    /// 0x10, tile y 0x11, neighbour count 0x12 (9 when free). Verified for the free list only: in
+    /// 0x10, tile y 0x11, neighbor count 0x12 (9 when free). Verified for the free list only: in
     /// every dump it runs 1023, 1022, ..., 0 through `next`, `prev` points the other way, and every
     /// entry's count is 9. Tile x and y are unverified: no capture has receding creep (every dump's
     /// nine lists are empty); `validate.rs` checks list sizes, counts and tile flags once one does.
@@ -570,7 +570,7 @@ pub struct Layout {
     pub dcreep_list_prev: u32,
     pub dcreep_bucket_next: u32,
     pub dcreep_tile: u32,
-    pub dcreep_neighbours: u32,
+    pub dcreep_neighbors: u32,
 
     // --- Triggers --------------------------------------------------------------------------------
     /// `player_trigger_lists`: 8 list heads of 12 bytes, `{first, last, count}`, circular through

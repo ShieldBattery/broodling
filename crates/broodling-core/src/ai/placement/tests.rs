@@ -42,7 +42,7 @@ fn placement_failed_gates_and_records_remembered_searches() {
 }
 
 /// An add-on whose spot beside its parent is free is placed where the parent stands: the
-/// result is the parent's tile-aligned centre.
+/// result is the parent's tile-aligned center.
 #[test]
 fn an_addon_in_place_keeps_its_parent_where_it_is() {
     let mut g = ai_game();
@@ -67,8 +67,8 @@ fn area_at(x: i16, y: i16) -> ResourceArea {
     }
 }
 
-/// The town hall point is 192 pixels from the area's farthest resource toward its centre, or
-/// the centre itself when that step would reach past it or the area has no resource.
+/// The town hall point is 192 pixels from the area's farthest resource toward its center, or
+/// the center itself when that step would reach past it or the area has no resource.
 #[test]
 fn town_hall_position_steps_from_the_farthest_resource() {
     let mut g = ai_game();

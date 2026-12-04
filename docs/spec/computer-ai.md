@@ -3,7 +3,7 @@
 The computer players: the AI's state, how a game starts it, its part of the object step and
 each player's view of the map's regions. The script interpreter is in `computer-ai-scripts.md`;
 towns, spending, the orders of computer-owned units and building placement in
-`computer-ai-towns.md`; military records, defence, the army's orders and the strength comparison
+`computer-ai-towns.md`; military records, defense, the army's orders and the strength comparison
 in `computer-ai-military.md`; guard AI in `computer-ai-guards.md`. The trigger engine
 that starts scripts in a Use Map Settings game is `map-settings.md` 6.
 
@@ -102,7 +102,7 @@ Each free head follows its storage. The dumps name the ranges `*_pool_storage`, 
 
 **Script** (`AiScript`): next 0 / 0, prev 4 / 8, pos 8 / 0x10 (u32 byte offset into its file),
 wait 0xC / 0x14, player 0x10 / 0x18, area 0x14 / 0x1C (left, top, right, bottom, i32),
-centre 0x24 / 0x2C (x, y, i32), town 0x2C / 0x38, flags 0x30 / 0x40 (32 / 64). Flags: 1 the
+center 0x24 / 0x2C (x, y, i32), town 0x2C / 0x38, flags 0x30 / 0x40 (32 / 64). Flags: 1 the
 file is `bwscript.bin`, 2 killable, 4 killed, bits 3 and up a resource area.
 
 **Worker AI** (32 / 64): ai_type 8 / 0x10 (= 2), target_resource 9 / 0x11 (1 minerals; 2, 3, 4
@@ -143,13 +143,13 @@ byte tells which pool. The engine holds it as `UnitAi::{Guard, Worker, Building,
 | attack region + 1 (u16) | 0x21E | 0x416 | 0 none; `computer-ai-military.md` 6 |
 | pending unit + 1 (u16) | 0x220 | 0x418 | `train`, `wait_force`, `do_morph` |
 | default min strength (u8) | 0x222 | 0x41A | 100 at start; read only under flag 0x20 |
-| defence priority (u8) | 0x223 | 0x41B | 9 each turn, −1 per decay (`computer-ai-military.md` 3.2) |
+| defense priority (u8) | 0x223 | 0x41B | 9 each turn, −1 per decay (`computer-ai-military.md` 3.2) |
 | request stamp second (u32) | 0x224 | 0x41C | written only by `ai_unit_was_hit` |
 | attack time (u32) | 0x228 | 0x420 | elapsed seconds; `computer-ai-military.md` 6.1 |
 | three countdowns (u8) | 0x22C..0x22E | 0x424..0x426 | decremented each turn: the dispatch cooldown, the spell cast, the attack preparation throttle |
 | difficulty (u8) | 0x22F | 0x427 | always 1 |
 | attack force (u16[63] + 0) | 0x230 | 0x428 | unit + 1 |
-| defence lists (u16[8][20]) | 0x2B0 | 0x4A8 | unit + 1; lists 0..3 build, 4..7 use |
+| defense lists (u16[8][20]) | 0x2B0 | 0x4A8 | unit + 1; lists 0..3 build, 4..7 use |
 | build limits (u8[228]) | 0x3F0 | 0x5E8 | `define_max`: 0 none, 0xFF never |
 | cached Medic | 0x4D4 | 0x6D0 | `computer-ai-military.md` 4.5 |
 | gencmd area (Rect32) | 0x4D8 | 0x6D8 | |
@@ -162,7 +162,7 @@ rest behind, and the comparison ignores it.
 producers *(name inferred; its setter is not traced)*; 0x8 transports off; 0x10
 `farms_notiming`; **0x20 not melee**: set on all eight players when the game starts no melee
 script (3.4), and by `start_campaign` (the engine names it `CAMPAIGN`); 0x40 set by every
-military request made, cleared only by the defence priority's decay, so a request between turns
+military request made, cleared only by the defense priority's decay, so a request between turns
 carries into the next turn (`computer-ai-military.md` 3.2); 0x80 `creep 4`; 0x100 detection wanted; 0x200 an army strength comparison
 (written only after 360 s, and only while no player has flag 0x20); 0x400 set at each town
 step, cleared only for a flag-0x20 player's upgrade or tech request; 0x800 expansion attack
@@ -182,7 +182,7 @@ not set 0x1D / 0x35, in battle 0x1E / 0x36, a byte 0x1F, position 0x20 / 0x38 (i
 building 0x24 / 0x40, repair SCV 0x28 / 0x48, mineral 0x2C / 0x50, gas[3] 0x30 / 0x58, request
 list 0x3C / 0x70: 100 entries of `{u8 count << 3 | kind << 1 | flag, u8 priority, u16 id}`, an
 entry below 8 being empty. Kind 0 unit, 1 upgrade, 2 tech; flag 1 counts the unit player-wide.
-Behaviour: `computer-ai-towns.md` 1.
+Behavior: `computer-ai-towns.md` 1.
 
 ### 2.4 Regions
 
@@ -194,7 +194,7 @@ Each player has an array of `AiRegion`, one per pathing region (`ai_regions`, ei
 | id (u16) | 0x00 | 0x00 | the region's index |
 | target region (u16) | 0x02 | 0x02 | state 7: region to reinforce; 8: attack target |
 | player, state (u8) | 0x04, 0x05 | same | state 0 to 9 |
-| defence priority add (u8) | 0x06 | 0x06 | set by every state change |
+| defense priority add (u8) | 0x06 | 0x06 | set by every state change |
 | state timer (u8) | 0x07 | 0x07 | lowered by every region step |
 | flags (u8) | 0x08 | 0x08 | below |
 | reinforcement wait (u8) | 0x09 | 0x09 | state 7 |
@@ -220,9 +220,9 @@ Next to the arrays, the **reachability cache** of `ai_regions_are_reachable`:
 per player a byte per region slot (8 × 2500), a tick (u32[8]) and
 a source region (u32[8]), dumped as `ai_region_reachability` and compared. Asked whether
 region D is reachable from S, it answers at once for S == D (yes), another group (no), D an
-available neighbour of S (yes) or S's region having an air target with an air weapon (yes);
+available neighbor of S (yes) or S's region having an air target with an air weapon (yes);
 otherwise, unless the player's cache is under 10 elapsed seconds old and from the same source,
-it floods from S over ground neighbours, a region with an air or ground target reached but not
+it floods from S over ground neighbors, a region with an air or ground target reached but not
 expanded, and answers whether D was reached. **The cache is state**: a query within 10 seconds
 reuses a flood that no longer reflects the targets. `reset_ai_regions` zeroes the bytes and the
 ticks, not the sources. Its callers, both built: the expansion choice
@@ -252,8 +252,8 @@ reader's arrays hold 24, and more is marked (`computer-ai-placement.md` 5).
 ### 2.6 The resource area table
 
 `resource_areas` (250 records of 0x30 bytes, record 0 unused) and its recount
-countdown: built at map initialisation (`map-init.md` 3.11) and recounted every 451
-frames (`gathering.md` 2.5). The AI reads the centre, mineral field and geyser counts, mineral
+countdown: built at map initialization (`map-init.md` 3.11) and recounted every 451
+frames (`gathering.md` 2.5). The AI reads the center, mineral field and geyser counts, mineral
 amount and the flags byte (+7): bit 0x1 occupied, rewritten by every recount, and bit 0x2
 **reserved** (`ResourceArea::reserved`, compared), set by the expansion choice
 (`computer-ai-towns.md` 2.13) and `allies_watch` on the area they claim and cleared
@@ -319,7 +319,7 @@ its player's script runs `start_town`.
    nothing.
 3. `create_ai_script(player, pos, area, bwscript)`: the free head (a full pool
    drops the script) is **prepended** to the active list; flag 1 is set from the file, pos,
-   wait 0, the player; the area is copied and the centre is its midpoint, `left + (right -
+   wait 0, the player; the area is copied and the center is its midpoint, `left + (right -
    left) / 2` with signed division truncating toward 0, or all zero without an area; then
    **flags &= 7** and no town. Bits 1 and 2 survive from the slot's last script: a slot freed
    while killable makes the next script killable, and one freed while killed makes the next one
@@ -344,7 +344,7 @@ else:
 `start_custom_level_ai_for_computer_players`: for each slot 0 to 7 in order whose type is 1, the
 race's script, `ZMCx`, `TMCx`, `PMCx` in a Brood War game (`ZMCu`, `TMCu`, `PMCu` otherwise; no
 script for another race), with the area `(x - 1, y - 1, x + 1, y + 1)` around its start location
-(i16). So script k is the k-th computer, its centre exactly the start location, and the active
+(i16). So script k is the k-th computer, its center exactly the start location, and the active
 list runs from the highest slot down. In a human-only melee game this does nothing.
 
 A Use Map Settings game starts no script: a computer runs only what its map's Run AI Script
@@ -463,14 +463,14 @@ Every state write goes through it.
 
 ```
 if region.id == 0: return
-if region.state == 0:                                  // leaving state 0 reinitialises
+if region.state == 0:                                  // leaving state 0 reinitializes
     local and all strengths = 0; targets, slowest, detector = none
     d = flag20(p) ? default_min_strength : 0
     walkable(id) ? (needed_ground, needed_air) = (d, 0) : (0, d)
     enemy strengths = 0
     if s != 7: target_region = 0
 old = flags; flags = old & ~0x20; state = s
-defence priority add =
+defense priority add =
     s 0: 40 if (old & 0x40) and !flag20(p), else 10
     s 1, 2: 160, or 70 under flag 0x20;  s 8, 9: 160, or 50 under flag 0x20
     s 3: 10, and flags = old & ~0x21;  s 4: 40;  s 5: 50
@@ -490,7 +490,7 @@ At `start_town`, after the town's units are added and unless flag 0x20:
 town and 2 otherwise, then `initialize_ai_town_choke_regions` (6.5).
 
 ```
-S = region at (x, y); c = centre of S
+S = region at (x, y); c = center of S
 clear the global choke list
 for i in 0..8 with alliance[p][i] == 0:                 // in slot order
     u = find_nearest_enemy_unit_to_point(p, i, c)
@@ -507,7 +507,7 @@ removed or dying, not a subunit, an enemy of `p`, in a walkable region; the smal
 
 `activate_ai_regions_from_source`, **recursive depth-first pre-order**: region 0,
 a visited region or a depth past `max` returns; otherwise activate the region, mark it visited,
-and unless it is in the choke list recurse into its ground neighbours in list order at depth + 1.
+and unless it is in the choke list recurse into its ground neighbors in list order at depth + 1.
 A region is visited the first time the walk reaches it, at whatever depth, so the result depends
 on the walk's order and must be reproduced as written, not as a breadth-first flood. Chokes are
 activated but not expanded.
@@ -558,13 +558,13 @@ restore every removed region; return n
 ```
 
 `select_choke_region_on_path`: the region search of `pathfinding.md` 1.4 between
-the two regions' centres (`calculate_path`); no route or an incomplete one is 2; a
+the two regions' centers (`calculate_path`); no route or an incomplete one is 2; a
 route of `c` regions (at most 50) with `c < min`, or `hi = min(c - 2, max_index) < min`, is 4;
 otherwise the route region at indices `min..=hi` with the highest non-zero **priority**, the
 later of equals, is the result (0), or none (3).
 
 `temporarily_remove_choke_region(x)`: for each region in `x`'s list in order, `x`
-is deleted from that region's list (later ids shift left) and both its neighbour counts drop by
+is deleted from that region's list (later ids shift left) and both its neighbor counts drop by
 one, the walkable count even when `x` sat past it. The restore undoes them newest first, so the
 graph is unchanged afterwards; only the searches of the one call see the edits. The engine leaves
 the map's shared graph untouched and reads the edited lists through an overlay (`ai/chokes.rs`,
@@ -574,18 +574,18 @@ Region adjacency is symmetric, so the deletion always finds `x`. Orthogonal step
 diagonal is added whenever either region is unwalkable. Between two walkable regions it needs the
 same four 2x2 minitile blocks around the shared corner from either side. Each region in `x`'s list
 therefore names `x` once, so the removal always has an entry to delete. When `S` is walkable every route region is
-walkable and sits in its neighbours' walkable prefix, so the walkable count's decrement is exact.
+walkable and sits in its neighbors' walkable prefix, so the walkable count's decrement is exact.
 
 **Region priority** (PathingRegion +0x20 / +0x28), written at the end of `build_pathing_state`
 (the store) over the finished regions: the number `d` of distinct
-groups among a region's **unwalkable** neighbours (its list after the walkable ones, region 0
+groups among a region's **unwalkable** neighbors (its list after the walkable ones, region 0
 included) with at least 4 tiles; priority `0` if `d < 2`, else `min(d, 5)`. Witnessed against
 the init dumps of 183 captures on 38 maps, 82,240 regions, no mismatch
 (`terrain/regions/build.rs`). Nothing else writes it; only this query reads it.
 
 ### 6.5 `initialize_ai_town_choke_regions(p, x, y)`
 
-The same enemy walk from the town's position itself (not its region's centre, so it may pick
+The same enemy walk from the town's position itself (not its region's center, so it may pick
 other enemy units), with `k` from 2 to 6 until one finds any: each choke region still in state 0
 gets state 4, flags |= 0x41 and, if walkable, needed ground 1000. It writes no global list. It
 reaches only chokes the activation did not.
@@ -619,7 +619,7 @@ a melee town region spends 45 sweeps in state 6 and then falls to 5 with flags 0
 **Update strength**: the region's military list, skipping units in a bunker, sums
 air and ground strength into `all`, and into `local` those standing in the region (u16
 wrapping). Under flag 0x20 the game also walks the border query 0x100 pixels around the
-region's centre (ccumulate_ai_region_friendly_strength): every unit of the player
+region's center (ccumulate_ai_region_friendly_strength): every unit of the player
 standing in the region and not in a bunker adds its strengths to both, workers and buildings
 included, so the region's military counts a second time (built, `ai_region_friendly_strength`
 in `ai/reinforce.rs`). Then each enemy
@@ -653,19 +653,19 @@ scout in a state-6 region with no worker or building of the player's puts it in 
 add 10, flag 0x01 cleared.
 
 **States 3 and 7** (`ai/reinforce.rs`). State 3 (`step_ai_region_request_reinforcements`):
-strength and target; without a target and flag 0x40, decay; unless a neighbour is
-already in state 7 for it, one neighbour (ground ones if walkable, else the available ones) goes
+strength and target; without a target and flag 0x40, decay; unless a neighbor is
+already in state 7 for it, one neighbor (ground ones if walkable, else the available ones) goes
 to state 7 for this region: of those without a target, in state 0, 4 or 5 (not 0 under flag
 0x20) and with a safe route from the newest town's region (`ai_path_between_regions_is_safe`:
 no interior route region in state 3, with a target or unsafe), the runner-up by
 tile count, or the best when there is none (the best is never demoted to runner-up). Its own
 state does not change. State 7 (`step_ai_region_send_reinforcements`): an unsafe
-region (flag 0x20) first tries the abandon rule above; its defence priority add becomes 50 when
+region (flag 0x20) first tries the abandon rule above; its defense priority add becomes 50 when
 neither it nor the target has a target; with a non-critter target, state 6; otherwise it waits up
 to 10 steps unless its local strengths already cover the target's needs; then the target goes to
 state 6 and takes the region's detector if it has none, its military (but units in a bunker
 without flag 0x20; `computer-ai-military.md` 1.3), and every guard-AI unit of the player standing
-in the target within 0x100 of its centre (`reassign_guard_ai_unit_to_region`,
+in the target within 0x100 of its center (`reassign_guard_ai_unit_to_region`,
 `computer-ai-guards.md` 6); the region returns to 5 and the target's timer is 5.
 
 ### 6.7 Removal of a unit from every region
@@ -680,10 +680,10 @@ killed outside its region may put the region in state 3).
 ### 6.8 Script tests on the map
 
 - `groundmap_jump`: `any_enemy_building_can_path_to_position` at the script's
-  centre: an active landed building of an enemy, not removed or dying, that flies (pathing flag
-  1 clear) or stands in the centre's ground group. No path search.
+  center: an active landed building of an enemy, not removed or dying, that flies (pathing flag
+  1 clear) or stands in the center's ground group. No path search.
 - `race_jump`: `find_nearest_enemy_building_to_region`: of the active landed
-  buildings of enemies, the nearest (`approximate_distance`, the first of equals) to the centre
+  buildings of enemies, the nearest (`approximate_distance`, the first of equals) to the center
   of the town position's region; its owner's race (0 Zerg jumps to the second operand, 1 Terran
   the first, 2 Protoss the third, another falls through), Terran when there is none.
 
@@ -694,12 +694,12 @@ every region, the second only over regions of at most 10 tiles (PathingRegion +0
 the marks cleared:
 
 1. Each region 1..n−1 the pass visits, in index order: flag 0x01 cleared (0x40 too under
-   `flag20(p)`); in state 4 to 9, each of its **available** neighbours (the list less the
+   `flag20(p)`); in state 4 to 9, each of its **available** neighbors (the list less the
    ignored count, for every region, no walkable special case) marked.
 2. Then each region 1..n−1, whatever its size: marked and in state 0, `change_ai_region_state(4)`
    and flag 0x01 set (0x40 too under `flag20(p)`).
 
-So the second pass activates the neighbours of small regions, including those the first just
+So the second pass activates the neighbors of small regions, including those the first just
 activated. Pass 1 clears flag 0x01 of **every** region, whatever its state, and only regions
 newly moved from 0 to 4 get it back: a town region in state 5 or 6 keeps it off until
 `mark_ai_region_for_town_unit` (6.3) sets it again. The engine's marks are the activation
@@ -709,8 +709,8 @@ flood's scratch.
 
 The AI looks up the region (`get_region`) of points no unit stands on: the Order
 trigger's destination (a guard's new home, and `ai_prepare_moving_to`, which runs before the move
-target is clamped), a script's centre (`value_area`, `move_dt`, `groundmap_jump`), a town's
-position (`start_town`'s centre, `start_areatown`'s middle of its area), and what is later
+target is clamped), a script's center (`value_area`, `move_dt`, `groundmap_jump`), a town's
+position (`start_town`'s center, `start_areatown`'s middle of its area), and what is later
 derived from them. Such a point may be off the map.
 
 - Off the map but within 0 to 8191 in both axes, the point is in region 0, the unwalkable bottom
@@ -733,7 +733,7 @@ Every draw the AI makes or causes:
 | Draw | Where | When |
 |---|---|---|
 | `random_jump`, source 0x34 | `computer-ai-scripts.md` 5.4 | once per execution, taken or not |
-| the patrol choice, source 0x37, `% size` | `choose_ai_patrol_target_position` (`computer-ai-towns.md` 3.7) | an Overlord's leg in 0x9F state 2, or its 0x9C turn as a building AI, when a neighbour in state 4 or 5 exists |
+| the patrol choice, source 0x37, `% size` | `choose_ai_patrol_target_position` (`computer-ai-towns.md` 3.7) | an Overlord's leg in 0x9F state 2, or its 0x9C turn as a building AI, when a neighbor in state 4 or 5 exists |
 | Guard, source 0x1D | `order_guard` | each computer unit passing through Guard: a finished or hatched worker, or one whose queue a reset order emptied |
 | `order_larva`, source 0x14 | 0x9C for a larva | each time a larva's 0x9C timer lets it act |
 | the military order, source 0x38, three draws, `& 8`, `& 0x7F`, `& 0x7F` | `ai_issue_military_order` (`computer-ai-military.md` 2) | a complete unit with military AI, free to take an order and not loaded, sent to a point its region reaches: joining a region, or its 0x9C turn outside its region |
@@ -741,7 +741,7 @@ Every draw the AI makes or causes:
 | the engine's own | every order the AI gives | movement, iscript and orders draw as for a human |
 
 Nothing else built draws: start-up, the region step and its recount, chokes, towns, spending, the
-heap, the planner, worker AI, placement, the defence training and the other spell casts make no
+heap, the planner, worker AI, placement, the defense training and the other spell casts make no
 draw. Not built, with draws read: the spider mine position (3), attack preparation (1).
 `set_randomseed` writes the seed the game started from, not the synced LCG state, so it reseeds
 nothing.

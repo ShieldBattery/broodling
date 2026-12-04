@@ -356,7 +356,7 @@ impl Game {
     }
 
     /// `update_ai_region_detector_assignment(unit)`: the first region the unit is
-    /// detector of; in a detecting state the unit stops within 0x160 of its centre or moves
+    /// detector of; in a detecting state the unit stops within 0x160 of its center or moves
     /// there, else it leaves the region and stops where it is. False with no such region.
     fn update_ai_region_detector(&mut self, u: Slot) -> bool {
         let p = self.units[u].player;
@@ -376,7 +376,7 @@ impl Game {
             self.set_unit_move_target_position(u, at);
             return false;
         }
-        let c = self.region_centre(r);
+        let c = self.region_center(r);
         if self.position_in_range(u, 0x160, c) {
             self.stop_moving_and_reset_target_waypoint(u);
         } else {
@@ -387,7 +387,7 @@ impl Game {
 
     /// `assign_detector_to_ai_region(unit)`: once the player has prepared an
     /// attack, the first region with military in a detecting state and no detector takes the
-    /// unit, which moves to its centre.
+    /// unit, which moves to its center.
     fn assign_ai_region_detector(&mut self, u: Slot) -> bool {
         let p = self.units[u].player;
         let Some(ai) = self.ai.as_deref() else {
@@ -405,16 +405,16 @@ impl Game {
             return false;
         };
         self.ai_mut().region_mut(p, r).detector = u;
-        let c = self.region_centre(r);
+        let c = self.region_center(r);
         // The result goes unread.
         self.set_unit_move_target_position(u, c);
         true
     }
 
-    /// `choose_ai_patrol_target_position`: a neighbour of the unit's region in
+    /// `choose_ai_patrol_target_position`: a neighbor of the unit's region in
     /// AI state 4 or 5, drawn from the first non-empty of four buckets by the region's flags;
     /// failing that, the nearest region in state 4 or 5. The chosen region is marked patrolled
-    /// and its centre returned.
+    /// and its center returned.
     pub(super) fn choose_ai_patrol_target(&mut self, u: Slot) -> Point {
         let p = self.units[u].player;
         let pos = self.units[u].flingy.position;
@@ -427,8 +427,8 @@ impl Game {
             return pos;
         };
         let regions = terrain.regions();
-        let all = regions.neighbours(r0);
-        let list = &all[..all.len() - usize::from(regions.ignored_neighbours(r0))];
+        let all = regions.neighbors(r0);
+        let list = &all[..all.len() - usize::from(regions.ignored_neighbors(r0))];
         let mut buckets = [[0u16; 16]; 4];
         let mut sizes = [0usize; 4];
         for &n in list {
@@ -462,7 +462,7 @@ impl Game {
                 if !matches!(self.ai().region(p, q).state, 4 | 5) {
                     continue;
                 }
-                let c = self.region_centre(q);
+                let c = self.region_center(q);
                 let d = approximate_distance(c.x as i32 - pos.x as i32, c.y as i32 - pos.y as i32);
                 if d < best.0 {
                     best = (d, Some(q));
@@ -473,7 +473,7 @@ impl Game {
             }
         }
         self.ai_mut().region_mut(p, r).flags |= rflag::PATROLLED;
-        self.region_centre(r)
+        self.region_center(r)
     }
 
     /// `ai_try_progress_spending_request(unit)` for a building's AI: true keeps

@@ -317,7 +317,7 @@ impl Game {
             set_started(t, false);
             return true;
         }
-        if t.flags & f::WAIT_CANCELLED != 0 {
+        if t.flags & f::WAIT_CANCELED != 0 {
             return true;
         }
         self.start_trigger_wait(cur, ms);
@@ -347,7 +347,7 @@ impl Game {
             set_started(t, false);
             return true;
         }
-        if t.flags & f::WAIT_CANCELLED != 0 {
+        if t.flags & f::WAIT_CANCELED != 0 {
             return true;
         }
         let ms = match a.modifier {
@@ -384,7 +384,7 @@ impl Game {
             set_started(t, false);
             return true;
         }
-        if t.flags & f::WAIT_CANCELLED != 0 {
+        if t.flags & f::WAIT_CANCELED != 0 {
             return true;
         }
         if cur == 0 {

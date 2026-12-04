@@ -2,7 +2,7 @@
 # with no computer, staged as `ai-util-web` stages DWHe: at 2 seconds player 0's trigger makes a
 # Corsair at full energy (Create Unit with Properties), still in its first order, Guard (2), and
 # runs PB3F over `web`: that Corsair, not the map's, which has gone on to Player Guard, casts
-# Disruption Web (0xB5) at once at the area's centre.
+# Disruption Web (0xB5) at once at the area's center.
 map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
 seed 0x5eed
 end 200

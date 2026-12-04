@@ -269,7 +269,7 @@ In order. `U` is the dying unit.
        killed.
      - 0x9C Pylon: the aura sprite (+0x128) is destroyed and cleared; the pylon is unlinked from
        the pylon list (`unlink_pylon_from_power_list`); the pylon refresh flag is
-       set (`kernel.md` 3.2 pass 12). Witnessed: a Pylon cancelled under construction,
+       set (`kernel.md` 3.2 pass 12). Witnessed: a Pylon canceled under construction,
        `polestar-long` frame 3971.
 3. **Transport.** If `U` is inside a transport: `remove_unit_from_transport(U, true)`:
 `U` is moved to the transport's position (`move_unit`, still hidden, no sound),
@@ -422,7 +422,7 @@ links (step 2 and 3 of 1.5 handle those); AI records; and hotkey tags.
    `special-units.md` 1.13); any other unit gets `kill_unit`, with its death animation.
 3. Otherwise each unit of `p`'s player list, from the head, the next taken first:
    `cancel_addon_construction_and_make_unit_neutral`:
-   1. An add-on under construction is cancelled (`cancel_addon_construction`).
+   1. An add-on under construction is canceled (`cancel_addon_construction`).
    2. `set_unit_player(unit, 11)`, below.
    3. Unless a hallucination, secondary order 0x17 if not already.
 4. Local vision masks (replay and observer only).

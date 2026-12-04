@@ -5,7 +5,7 @@
 
 // `GlobalAlloc` is an unsafe trait, so implementing it is unsafe code. Safety: every call is
 // passed straight to `System` with the caller's own arguments, so `System`'s contract is the
-// caller's; the counting around it only touches atomics and constant-initialised thread-locals,
+// caller's; the counting around it only touches atomics and constant-initialized thread-locals,
 // which never allocate and never unwind.
 #![allow(unsafe_code)]
 

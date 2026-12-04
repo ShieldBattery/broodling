@@ -165,7 +165,7 @@ impl Game {
 
     /// `find_resource_area_gas_units(area)`: the area's non-mineral resources in
     /// active-list order, a fourth and later replacing the third, then ordered by distance from
-    /// the area's centre (ties keep the order).
+    /// the area's center (ties keep the order).
     fn find_resource_area_gas_units(&self, area: u8) -> [Slot; 3] {
         let mut g = [Slot::NONE; 3];
         for u in self.units.walk(self.units.active) {

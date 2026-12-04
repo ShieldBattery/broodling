@@ -48,7 +48,7 @@ impl Game {
         }
     }
 
-    fn area_centre(&self, a: u8) -> Point {
+    fn area_center(&self, a: u8) -> Point {
         usize::from(a)
             .checked_sub(1)
             .and_then(|i| self.ai().resource_areas.areas.get(i))
@@ -146,7 +146,7 @@ impl Game {
         transport: bool,
         (path, fallback): (&mut (u32, u8), &mut (u32, u8)),
     ) {
-        let (s, c) = (self.area_centre(src), self.area_centre(a));
+        let (s, c) = (self.area_center(src), self.area_center(a));
         let (sr, cr) = (self.region_at_point(s), self.region_at_point(c));
         let mut use_path = self.ai_regions_are_reachable(p as u8, sr, cr);
         if !use_path {
@@ -180,13 +180,13 @@ impl Game {
         })
     }
 
-    /// Whether the route between two regions' centres crosses only safe regions; a route of
+    /// Whether the route between two regions' centers crosses only safe regions; a route of
     /// two regions or none counts as safe.
     fn route_is_safe(&mut self, p: u8, a: u16, b: u16) -> bool {
         let Some(terrain) = self.world.terrain_arc() else {
             return true;
         };
-        let (ca, cb) = (self.region_centre(a), self.region_centre(b));
+        let (ca, cb) = (self.region_center(a), self.region_center(b));
         let Some(searcher) = self.searcher.as_deref_mut() else {
             return true;
         };
@@ -204,7 +204,7 @@ impl Game {
     }
 
     /// `ai_regions_are_reachable(p, s, d)`: the player's flood from `s` over
-    /// walkable neighbours, stopping at regions holding a target, kept for ten elapsed seconds
+    /// walkable neighbors, stopping at regions holding a target, kept for ten elapsed seconds
     /// per source region.
     pub(super) fn ai_regions_are_reachable(&mut self, p: u8, s: u16, d: u16) -> bool {
         if usize::from(p) >= PLAYERS || s == d {
@@ -218,8 +218,8 @@ impl Game {
         if all[usize::from(s)].group != all[usize::from(d)].group {
             return false;
         }
-        let avail = regions.neighbours(s);
-        let avail = &avail[..avail.len() - usize::from(regions.ignored_neighbours(s))];
+        let avail = regions.neighbors(s);
+        let avail = &avail[..avail.len() - usize::from(regions.ignored_neighbors(s))];
         if avail.contains(&d) {
             return true;
         }
@@ -239,7 +239,7 @@ impl Game {
             let n = usize::from(ai.region_count);
             let targets = &ai.regions[i * n..(i + 1) * n];
             let state = &mut ai.reachability[base..base + REGION_SLOTS as usize];
-            reachability_flood(|r| regions.ground_neighbours(r), targets, state, s);
+            reachability_flood(|r| regions.ground_neighbors(r), targets, state, s);
         }
         self.ai().reachability[base + usize::from(d)] == 2
     }
@@ -247,7 +247,7 @@ impl Game {
 
 /// The flood behind `ai_regions_are_reachable`: `state` (one player's slots) is cleared, the
 /// source marked 1, then every region marked 1 is expanded to 2, marking each unmarked ground
-/// neighbour 2 if it holds a target (the flood stops there) and 1 otherwise. Only regions
+/// neighbor 2 if it holds a target (the flood stops there) and 1 otherwise. Only regions
 /// `1..region count` are expanded; a 1 elsewhere stays 1.
 ///
 /// The game rescans the slots in order until a pass marks nothing; a worklist reaches the same
@@ -256,7 +256,7 @@ impl Game {
 /// not on the order regions are expanded in. Each region joins the worklist once at most, and
 /// the regions number fewer than `REGION_SLOTS` (`merge_small`).
 pub(super) fn reachability_flood<'a>(
-    ground_neighbours: impl Fn(u16) -> &'a [u16],
+    ground_neighbors: impl Fn(u16) -> &'a [u16],
     targets: &[AiRegion],
     state: &mut [u8],
     s: u16,
@@ -276,7 +276,7 @@ pub(super) fn reachability_flood<'a>(
         let r = queue[next];
         next += 1;
         state[usize::from(r)] = 2;
-        for &n in ground_neighbours(r) {
+        for &n in ground_neighbors(r) {
             let k = &mut state[usize::from(n)];
             if *k != 0 {
                 continue;
@@ -302,10 +302,10 @@ impl Game {
     }
 
     /// `spawn_ai_script_for_resource_area(s, a, t)`: a script at `t` for the
-    /// area's centre, carrying the area in its flags; the area's region is activated and its
+    /// area's center, carrying the area in its flags; the area's region is activated and its
     /// chokes marked.
     pub(super) fn spawn_ai_script_for_area(&mut self, player: u32, bw: bool, area: u8, t: u16) {
-        let c = self.area_centre(area);
+        let c = self.area_center(area);
         let (x, y) = (i32::from(c.x), i32::from(c.y));
         let Some(n) = self.scripts.pool.alloc_front(&mut self.scripts.head) else {
             return;

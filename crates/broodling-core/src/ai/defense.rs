@@ -1,4 +1,4 @@
-//! Defence (`computer-ai-military.md` 3): `ai_train_military`'s region walk, which reassigns
+//! Defense (`computer-ai-military.md` 3): `ai_train_military`'s region walk, which reassigns
 //! military to the regions that need it and requests the rest, and the two finders it shares
 //! with the attack training.
 
@@ -70,7 +70,7 @@ impl Game {
         }
     }
 
-    /// `decay_ai_defense_priority(p)`: after a request, the defence priority
+    /// `decay_ai_defense_priority(p)`: after a request, the defense priority
     /// drops by one and flag 0x40 clears.
     fn decay_ai_defense_priority(&mut self, p: usize) {
         let a = &mut self.ai_mut().players[p];
@@ -83,7 +83,7 @@ impl Game {
 
     /// `ai_train_military`: every region above state 3 but 8 in index order
     /// serves its own needs (states 4 to 6) or its target's (7, 9), air then ground, then
-    /// decays the defence priority; the tail asks for Observers and transports.
+    /// decays the defense priority; the tail asks for Observers and transports.
     pub(super) fn ai_train_military(&mut self, p: usize) {
         let pl = p as u8;
         // The last region served that defends itself (state 4 or 5), where transports go.
@@ -105,7 +105,7 @@ impl Game {
             } else {
                 self.ai().region(pl, r).target_region
             };
-            self.ai_defence_passes(p, r, t);
+            self.ai_defense_passes(p, r, t);
             self.decay_ai_defense_priority(p);
         }
         let flags = self.ai().players[p].flags;
@@ -145,7 +145,7 @@ impl Game {
 
     /// The air pass, then the ground pass, of region `r` for target `t`: passes repeat while
     /// the target's need (read again each time) exceeds what `r` has plus what was credited.
-    fn ai_defence_passes(&mut self, p: usize, r: u16, t: u16) {
+    fn ai_defense_passes(&mut self, p: usize, r: u16, t: u16) {
         let pl = p as u8;
         for air in [true, false] {
             let need = |g: &Self| {
@@ -182,9 +182,9 @@ impl Game {
         }
     }
 
-    /// One entry of a defence list read as the game reads it: a full list runs on into the
+    /// One entry of a defense list read as the game reads it: a full list runs on into the
     /// next. Past the last list, `None`.
-    pub(super) fn defence_entry(&self, p: usize, list: usize, k: usize) -> Option<u16> {
+    pub(super) fn defense_entry(&self, p: usize, list: usize, k: usize) -> Option<u16> {
         let i = list * 20 + k;
         (i < 160).then(|| self.ai().players[p].defense_units[i / 20][i % 20])
     }
@@ -209,7 +209,7 @@ impl Game {
                 return EMPTY_PASS;
             }
         }
-        if self.defence_entry(p, kind, 0) == Some(0) {
+        if self.defense_entry(p, kind, 0) == Some(0) {
             return EMPTY_PASS;
         }
         let a = &self.ai().players[p];
@@ -219,7 +219,7 @@ impl Game {
         let campaign = a.flags & flag::CAMPAIGN != 0;
         let mut credit = 0u32;
         for k in 0.. {
-            let Some(e) = self.defence_entry(p, kind, k) else {
+            let Some(e) = self.defense_entry(p, kind, k) else {
                 self.ai_unbuilt("an AI defence list past its end");
                 break;
             };
@@ -241,7 +241,7 @@ impl Game {
     fn ai_assign_existing_defenders(&mut self, p: usize, r: u16, list: usize, aa: bool) -> u32 {
         let mut credit = 0u32;
         for k in 0.. {
-            let Some(e) = self.defence_entry(p, list, k) else {
+            let Some(e) = self.defense_entry(p, list, k) else {
                 self.ai_unbuilt("an AI defence list past its end");
                 break;
             };
@@ -267,7 +267,7 @@ impl Game {
         id: u16,
         priority: u32,
     ) -> bool {
-        let c = self.region_centre(r);
+        let c = self.region_center(r);
         let x = self.ai().region(p, r).target_region;
         let Some(pick) = self
             .find_reassignable_military(p, r, id, c, x)

@@ -113,7 +113,7 @@ impl UnitPool {
 
     /// The slot the next allocation would take, or `None` if the unit count has reached the
     /// capacity. Looking does not change anything: a creation that fails after this point
-    /// (collision box out of bounds, flingy or sprite initialisation failing) simply does not
+    /// (collision box out of bounds, flingy or sprite initialization failing) simply does not
     /// call [`commit`](Self::commit), and the slot stays at the head of the free list.
     pub const fn peek_free(&self) -> Option<Slot> {
         if self.count >= self.capacity {
@@ -124,7 +124,7 @@ impl UnitPool {
     }
 
     /// Take `slot`, which must be the slot [`peek_free`](Self::peek_free) returned: unlink it
-    /// from the free list, count it, and advance its use counter (initialisation). Returns the
+    /// from the free list, count it, and advance its use counter (initialization). Returns the
     /// unit's tag. The caller then links the slot onto its main list.
     pub fn commit(&mut self, links: &mut [Link], slot: Slot) -> UnitTag {
         debug_assert_eq!(

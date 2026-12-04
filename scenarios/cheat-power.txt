@@ -1,5 +1,5 @@
 # Power Overwhelming (cheats.md, weapons.md 1.7 and 1.9): damage from a player that is not human,
-# or from none, is cancelled; a human's attack still lands. Four stations of player 0:
+# or from none, is canceled; a human's attack still lands. Four stations of player 0:
 #   (200, 120)  a Defiler plagues a Marine: the plague's ticks, from no player, do nothing
 #   (500, 120)  a Marine stims: the cost in hit points, from no player, is not taken
 #   (800, 120)  a Barracks at 20% burns: its burn comes from its last attacker, none here

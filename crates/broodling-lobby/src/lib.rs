@@ -1,7 +1,7 @@
 //! Lobby resolution (`docs/spec/lobby.md`): from a lobby and its seed to the players the game
 //! starts with.
 //!
-//! A live game makes its random choices (races, colours, start positions) itself, from the seed
+//! A live game makes its random choices (races, colors, start positions) itself, from the seed
 //! the host sends, before it simulates anything. [`resolve`] makes the same choices outside the
 //! game, in the game's order and with the game's draws, so a relay that knows the lobby and the
 //! seed can write the replay header's players before the game has.
@@ -76,7 +76,7 @@ pub struct Slot {
 }
 
 impl Slot {
-    /// An empty slot as ShieldBattery sets one up: random race, random colour.
+    /// An empty slot as ShieldBattery sets one up: random race, random color.
     pub const EMPTY: Self = Self {
         occupant: Occupant::Empty,
         race: RaceChoice::Random,
@@ -128,7 +128,7 @@ pub struct Map {
     /// The `OWNR` bytes of players 0 to 7, as stored. They decide which slots a player can be
     /// moved to.
     pub owners: [u8; SLOTS],
-    /// The tileset, `ERA & 7`. It takes a few colours out of the random pool.
+    /// The tileset, `ERA & 7`. It takes a few colors out of the random pool.
     pub tileset: u8,
 }
 
@@ -141,7 +141,7 @@ pub struct Lobby {
     /// Slots 0 to 7 in lobby order.
     pub slots: [Slot; SLOTS],
     pub map: Map,
-    /// Whether the game randomises colours: true for a multiplayer game outside tournament mode
+    /// Whether the game randomizes colors: true for a multiplayer game outside tournament mode
     /// and without a matchmaker string, which includes ShieldBattery's games.
     pub randomize_colors: bool,
 }
@@ -174,8 +174,8 @@ pub struct Resolution {
     /// records 0 to 7 (an inactive record keeps the map's lobby bytes, which this does not
     /// decide).
     pub players: [Option<Player>; SLOTS],
-    /// Each final slot's colour (the `CCLR` section), or `None` when the game does not
-    /// randomise colours and they stay as the lobby had them.
+    /// Each final slot's color (the `CCLR` section), or `None` when the game does not
+    /// randomize colors and they stay as the lobby had them.
     pub colors: Option<[Color; SLOTS]>,
     /// The races in lobby order right after they are resolved, empty slots included: the
     /// game's initial-race table, which ShieldBattery records as `starting_races`.
@@ -198,7 +198,7 @@ pub enum LobbyError {
     UnknownGameType(u16),
     /// More players than slots the map lets players start in: the game would overwrite slot 0.
     TooManyPlayers { players: u8, slots: u8 },
-    /// A colour index above the palette.
+    /// A color index above the palette.
     Color(u8),
 }
 
@@ -213,14 +213,14 @@ impl std::fmt::Display for LobbyError {
             Self::TooManyPlayers { players, slots } => {
                 write!(f, "{players} players but the map has {slots} start slots")
             }
-            Self::Color(c) => write!(f, "colour {c} is not in the palette"),
+            Self::Color(c) => write!(f, "color {c} is not in the palette"),
         }
     }
 }
 
 impl std::error::Error for LobbyError {}
 
-/// Resolves a lobby: random races, colours, start slots and the start location order, in the
+/// Resolves a lobby: random races, colors, start slots and the start location order, in the
 /// game's order (`lobby.md` 4).
 pub fn resolve(lobby: &Lobby) -> Result<Resolution, LobbyError> {
     let mut rng = rng::Rng::new(lobby.seed);
@@ -249,7 +249,7 @@ pub fn resolve(lobby: &Lobby) -> Result<Resolution, LobbyError> {
             race: initial_races[from],
             force: slot.force,
         });
-        // The colour moves with the player (`randomize_players_across_starting_slots`).
+        // The color moves with the player (`randomize_players_across_starting_slots`).
         if let (Some(out), Some(pre)) = (final_colors.as_mut(), colors) {
             out[usize::from(to)] = pre[from];
         }

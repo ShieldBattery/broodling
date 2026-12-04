@@ -3,7 +3,7 @@
 # Corsair at full energy (Create Unit with Properties), still in its first order, Guard (2), and
 # runs DWHe over `web`: the player's first Corsair with Disruption Web's energy in Guard, Computer
 # AI or AI Guard is that one, not the map's Corsair, which has gone on to Player Guard; it casts
-# Disruption Web (0xB5) at once at the area's centre.
+# Disruption Web (0xB5) at once at the area's center.
 map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
 seed 0x5eed
 end 200

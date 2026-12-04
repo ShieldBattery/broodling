@@ -1,5 +1,5 @@
-//! The per-behaviour part of bullet creation (`weapons.md` 1.4 steps 3 and 6): launch spin, the
-//! miss roll and where each behaviour starts.
+//! The per-behavior part of bullet creation (`weapons.md` 1.4 steps 3 and 6): launch spin, the
+//! miss roll and where each behavior starts.
 
 use super::spread_offset;
 use crate::game::{Game, Inexact};
@@ -65,9 +65,9 @@ impl Game {
         f.facing = f.movement_direction;
     }
 
-    /// The behaviour's creation step (1.4 step 6). `direction` is the creation direction (the
+    /// The behavior's creation step (1.4 step 6). `direction` is the creation direction (the
     /// firing unit's facing, before spin); `firing` the unit that fired.
-    pub(super) fn bullet_behaviour_on_create(
+    pub(super) fn bullet_behavior_on_create(
         &mut self,
         bullet: Slot,
         w: WeaponId,

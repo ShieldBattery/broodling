@@ -35,11 +35,11 @@ fn check_units(s: &Snapshot, out: &mut Problems) {
             ));
         }
         // A live unit can have counter 0: the counter is 5 bits and a slot's 32nd unit wraps it
-        // (`UnitSnap::held_a_unit`). Its record still shows it was initialised.
+        // (`UnitSnap::held_a_unit`). Its record still shows it was initialized.
         // A Barracks with only Marines (id 0) queued has an all-zero queue.
         if !u.held_a_unit() && u.unit_id != 111 {
             out.push(format!(
-                "{at}: in use, but its record was never initialised"
+                "{at}: in use, but its record was never initialized"
             ));
         }
         let Some(sprite) = u.sprite.and_then(|sl| s.sprite(sl)) else {
@@ -119,7 +119,7 @@ fn check_units(s: &Snapshot, out: &mut Problems) {
     }
 }
 
-/// Stats fixed at creation, true of every unit in a freshly initialised game.
+/// Stats fixed at creation, true of every unit in a freshly initialized game.
 fn check_init_units(s: &Snapshot, out: &mut Problems) {
     for u in &s.units {
         let at = format!("unit {} (type {})", u.slot, u.unit_id);

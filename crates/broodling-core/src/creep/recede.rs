@@ -1,24 +1,24 @@
 //! Receding creep's bookkeeping (creep.md 2.2): the dcreep entries, the nine lists that hold them
-//! by creep-neighbour count, and the recede and retry timers.
+//! by creep-neighbor count, and the recede and retry timers.
 //!
 //! What leaks into the game is each list's order and size, the free count and the two timers;
 //! which pool entry holds a tile and the game's lookup buckets never do. So an entry is found by
 //! its tile with a scan of the pool instead of the game's hash buckets: a lookup is needed only
-//! for a receding tile's neighbours when a tile changes, and the pool is small.
+//! for a receding tile's neighbors when a tile changes, and the pool is small.
 
 use crate::list::{Link, List, Slot};
 
 /// Entries in the pool (`dcreep_state_pool`).
 pub const ENTRIES: usize = 1024;
-/// The lists, one per creep-neighbour count 0 to 8.
+/// The lists, one per creep-neighbor count 0 to 8.
 pub const LISTS: usize = 9;
-/// The neighbour count a free entry holds.
+/// The neighbor count a free entry holds.
 const FREE: u8 = 9;
 
 /// The recede step's wait, by the free count before the step `>> 7` (table (unnamed)).
 const RECEDE_WAIT: [i32; 9] = [1, 3, 5, 6, 7, 8, 9, 9, 9];
 
-/// One entry: its tile and its creep-neighbour count ([`FREE`] when free).
+/// One entry: its tile and its creep-neighbor count ([`FREE`] when free).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 struct Entry {
     x: u8,
@@ -29,11 +29,11 @@ struct Entry {
 /// The receding creep of a game (creep.md 2.2).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RecedingCreep {
-    /// Each pool entry's tile and creep-neighbour count; [`ENTRIES`] long.
+    /// Each pool entry's tile and creep-neighbor count; [`ENTRIES`] long.
     entries: Box<[Entry]>,
     /// One link per entry, shared by the nine lists and the free list.
     links: Box<[Link]>,
-    /// The receding tiles by their count of creep neighbours, each newest first
+    /// The receding tiles by their count of creep neighbors, each newest first
     /// (`dcreep_list_begin[0..9]`).
     lists: [List; LISTS],
     /// The free entries (`dcreep_list_begin[9]`); their order is never observable.
@@ -107,7 +107,7 @@ impl RecedingCreep {
         self.free_count
     }
 
-    /// The tiles of list `n` (creep-neighbour count `n`), from the head.
+    /// The tiles of list `n` (creep-neighbor count `n`), from the head.
     pub fn list(&self, n: usize) -> impl Iterator<Item = (u8, u8)> + '_ {
         self.lists[n]
             .iter(&self.links)
@@ -150,7 +150,7 @@ impl RecedingCreep {
         self.sizes[usize::from(count)] -= 1;
     }
 
-    /// A tile change recounted a receding neighbour: a new count moves its entry to the head of
+    /// A tile change recounted a receding neighbor: a new count moves its entry to the head of
     /// that count's list (creep.md 3.1 step 5).
     pub(super) fn refile(&mut self, e: Slot, count: u8) {
         if self.entries[e.index()].count == count {

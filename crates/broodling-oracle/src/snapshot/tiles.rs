@@ -13,15 +13,15 @@ pub struct DcreepEntry {
     pub slot: usize,
     pub x: u8,
     pub y: u8,
-    /// Creep neighbour count, which is also the index of its list.
-    pub neighbours: u8,
+    /// Creep neighbor count, which is also the index of its list.
+    pub neighbors: u8,
 }
 
 /// The receding-creep lists and timers. The lookup buckets are left out: their order is never
 /// observable and they only index the same entries (`creep.md` 2.2).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct DcreepState {
-    /// The nine lists by neighbour count, in list order.
+    /// The nine lists by neighbor count, in list order.
     pub lists: [Vec<DcreepEntry>; 9],
     /// `dcreep_list_size` for the nine lists.
     pub sizes: [u16; 9],
@@ -111,7 +111,7 @@ fn dcreep(d: &Dump, l: &Layout) -> Result<DcreepState, DumpError> {
                 slot,
                 x: e[tile],
                 y: e[tile + 1],
-                neighbours: e[l.dcreep_neighbours as usize],
+                neighbors: e[l.dcreep_neighbors as usize],
             });
         }
     }

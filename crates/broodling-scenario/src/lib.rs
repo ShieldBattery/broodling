@@ -1,6 +1,6 @@
 //! Purpose-built scenario replays (`docs/scenarios.md`): a small text description of a Use Map
 //! Settings game on a map bundled with the game, turned into a replay the real game plays, so
-//! that a behaviour can be captured without waiting for a replay that happens to show it.
+//! that a behavior can be captured without waiting for a replay that happens to show it.
 //!
 //! The engine is used only to build the input: it starts the written game to name the units a
 //! command refers to. What the game then does is judged only against the real game's capture.

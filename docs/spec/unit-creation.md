@@ -30,7 +30,7 @@ and cloaked, burrowed or lifted map units.
 
 ## 1. Contract
 
-Given a unit type, a position and a player, creation either produces an initialised unit (with
+Given a unit type, a position and a player, creation either produces an initialized unit (with
 its subunit, sprite and images) or changes nothing except the RNG. Finishing a unit is a second
 step that completes it, places it and gives it its first order.
 
@@ -65,10 +65,10 @@ random turn (6), random conditional jump (7).
 
 1. The player is clamped to at most 11.
 2. Draw, source 0x0E. The value is passed down and never read.
-3. The parent is allocated and initialised (sections 3.1 and 3.2). A building is inserted into
+3. The parent is allocated and initialized (sections 3.1 and 3.2). A building is inserted into
    the active list, anything else into the hidden list, at the second position.
 4. If the unit type is at most 0x69 and has a subunit in the rules, the subunit is allocated and
-   initialised with no new source-0x0E draw.
+   initialized with no new source-0x0E draw.
    - On failure the parent is destroyed and creation fails.
    - On success the two are linked, and the subunit's main image is offset by the parent main
      image's "special" overlay for frame 0.
@@ -81,12 +81,12 @@ random turn (6), random conditional jump (7).
 - the unit count equals the pool capacity; or
 - the unit's extents leave the map: `x - left < 0`, `x + right >= map width`, `y - top < 0` or
   `y + bottom >= map height`, with extents from the rules as signed 16-bit values; or
-- initialising the head free slot fails (section 3.2).
+- initializing the head free slot fails (section 3.2).
 
 On success the unit count is incremented and the slot is unlinked from the free list, in that
-order, after initialisation.
+order, after initialization.
 
-### 3.2 Initialisation
+### 3.2 Initialization
 
 `initialize_unit`, in order:
 
@@ -97,7 +97,7 @@ order, after initialisation.
    0x19C–0x1C3 (death timer through acid spore timers, `unit-timers.md` 2.1), so irradiate player
    starts at 0, not 8, and the status cycle at 0. Status flags, order flags and pathing flags
    become 0, previous hit points 1.
-2. **Type initialisation** (`initialize_unit_type`):
+2. **Type initialization** (`initialize_unit_type`):
    0. The context unit (`active_iscript_unit`) is saved and set to the new unit
       for steps 2 to 6, then restored to the saved value. The context
       flingy is not touched.
@@ -254,7 +254,7 @@ so **both starting larvae get the same position**: below, if it can walk there. 
 and completed without a placement search.
 
 **Overlord**, Zerg only, after the Hatchery: offset from the start location by the
-Hatchery's full extents plus 1 in each axis, toward the map centre (subtracted if the start is
+Hatchery's full extents plus 1 in each axis, toward the map center (subtracted if the start is
 in the right or bottom half, added otherwise). Created, then finished, so it is placed and makes
 the repulse draw.
 

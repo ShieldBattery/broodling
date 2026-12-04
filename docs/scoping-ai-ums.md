@@ -87,7 +87,7 @@ completes at most one more map.
   - Flow: goto, call, wait, jumps, multirun, stop.
   - Towns and economy: start_town, expand, build, train, upgrade, tech, farms_timing, give_money,
     define_max.
-  - Defence: defensebuild, defenseuse, guard placement.
+  - Defense: defensebuild, defenseuse, guard placement.
   - Attacks: attack_prepare, attack_do, harass, target_expansion.
   - Campaign and cheat opcodes.
   - The decompiler's control-flow graph is broken by anti-disassembly bytes; the cases were
@@ -96,7 +96,7 @@ completes at most one more map.
   - available and reserved resources;
   - a 63-entry max-heap of spending requests;
   - unit limits;
-  - the defence tables;
+  - the defense tables;
   - attack force and timers.
 - **Towns** (`AiTown`, 512 bytes, pool of 100): workers and buildings, gas, a 100-entry
   request list. `step_ai_towns` runs worker transfers, supply and bunkers.
@@ -180,7 +180,7 @@ dumping the AI's ranges (ShieldBattery's `ranges.rs` lists them).
 |---|---|---|---:|
 | A0 | `aiscript.bin` extracted; the AI data model (pools, towns, regions, unit AI, per-player); `initialize_ai_state` and the choke data; the AI ranges dumped, imported and compared; computers no longer refused at start | `init` and the early steps of a computer game | 3 |
 | A1 | The first minute: the interpreter's opening opcodes (likely 40 to 60 of 113, read from the three melee scripts); the spending heap at its exact cadence; towns, worker AI, building AI training through `order_computer_ai`; `ai_place_building` with every filter; `add_ai_to_trained_unit`; the region-step cadence and strength scans even where they decide nothing | the 1480 one-minute replays to their end, and every computer replay to its first combat unit | 10 |
-| A2 | The first army: military AI and `ai_issue_military_order` (RNG); the region state machine; reactions to damage and scouts (`ai_unit_was_hit`, defence reassignment); guard AI; the expansion planner deciding | the 267 replays of 1 to 5 minutes | 8 |
+| A2 | The first army: military AI and `ai_issue_military_order` (RNG); the region state machine; reactions to damage and scouts (`ai_unit_was_hit`, defense reassignment); guard AI; the expansion planner deciding | the 267 replays of 1 to 5 minutes | 8 |
 | A3 | Attacks, harass and expansions; spells and abilities; Terran bunkers and turrets; transports; the rest of the opcodes | the 79 long replays | 12 or more |
 
 About 33 units to finish, of which **13 make 1480 replays (four in five) play to their end**. A1's
@@ -191,7 +191,7 @@ reading `aiscript.bin` settles first.
 
 ### 3.1 Parts
 
-**Trigger dispatch** (`execute_player_triggers`, already modelled for melee):
+**Trigger dispatch** (`execute_player_triggers`, already modeled for melee):
 - **Conditions:** 24 slots, 21 handlers. Most read state the engine has (unit counts, resources,
   kills, scores, deaths, elapsed time). New: switches (256 bits), the countdown, and Bring
   (units in a location).
@@ -230,7 +230,7 @@ with the placement search, `set_unit_player`, `issue_order_at_position`, `apply_
 
 **Per-map rules data.** The UMS section table replaces the melee one:
 - **`UNIx`, `UPGx`, `TECx`** overwrite the **global** rules tables for the game: unit hit points,
-  shields, armour, build time, costs and weapon damage; upgrade and tech costs and times. The
+  shields, armor, build time, costs and weapon damage; upgrade and tech costs and times. The
   engine's rules are generated constants, so these need per-game copies of the overridable
   fields.
 - **`PUNI`, `PUPx`, `PTEx`** set the per-player availability, maximum and starting levels, which
@@ -245,7 +245,7 @@ with the placement search, `set_unit_player`, `issue_order_at_position`, `apply_
 - forces from `FORC`: alliances and shared vision among each force's humans;
 - the map's player types kept: computers, rescuable players (a new idle order), neutrals;
 - pre-placed units owned by players;
-- no starting units except a user-selectable slot's worker and centre;
+- no starting units except a user-selectable slot's worker and center;
 - no `Melee.trg`;
 - the UMS lobby: forces, user-select slots, random start within a force.
 

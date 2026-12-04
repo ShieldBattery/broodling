@@ -1,6 +1,6 @@
 //! The pathing regions: a partition of the map's tiles into small same-class areas, the
-//! neighbour graph between them and its connected groups, plus split entries for partially
-//! walkable tiles. Long paths are searched over this graph, so region ids and neighbour order are
+//! neighbor graph between them and its connected groups, plus split entries for partially
+//! walkable tiles. Long paths are searched over this graph, so region ids and neighbor order are
 //! observable and kept exactly as the game builds them.
 
 mod build;
@@ -50,7 +50,7 @@ pub struct Region {
     /// region 0.
     pub group: u16,
     pub tile_count: u16,
-    /// Centre in 24.8 fixed point pixels: the middle of the tile at the centre of the rectangle
+    /// Center in 24.8 fixed point pixels: the middle of the tile at the center of the rectangle
     /// the region was first created as (before it grew or absorbed others).
     pub center: [u32; 2],
     /// Pixel bounds of the region's tiles.
@@ -59,9 +59,9 @@ pub struct Region {
     /// tiles or more border it, 0 below 2 and at most 5 (`build_pathing_state`'s
     /// last pass; `computer-ai.md` 5.4).
     pub priority: u8,
-    neighbours_start: u32,
-    neighbour_count: u8,
-    ground_neighbour_count: u8,
+    neighbors_start: u32,
+    neighbor_count: u8,
+    ground_neighbor_count: u8,
 }
 
 impl Region {
@@ -86,7 +86,7 @@ pub struct Regions {
     width: usize,
     tiles: Vec<u16>,
     regions: Vec<Region>,
-    neighbours: Vec<u16>,
+    neighbors: Vec<u16>,
     splits: Vec<Split>,
 }
 
@@ -110,24 +110,24 @@ impl Regions {
         self.tiles[tile_y * self.width + tile_x]
     }
 
-    /// A region's neighbours in the game's order: the walkable ones first (see
-    /// [`Self::ground_neighbours`]), then the unwalkable ones.
-    pub fn neighbours(&self, region: u16) -> &[u16] {
+    /// A region's neighbors in the game's order: the walkable ones first (see
+    /// [`Self::ground_neighbors`]), then the unwalkable ones.
+    pub fn neighbors(&self, region: u16) -> &[u16] {
         let r = &self.regions[usize::from(region)];
-        let start = r.neighbours_start as usize;
-        &self.neighbours[start..start + usize::from(r.neighbour_count)]
+        let start = r.neighbors_start as usize;
+        &self.neighbors[start..start + usize::from(r.neighbor_count)]
     }
 
-    /// The leading walkable part of [`Self::neighbours`].
-    pub fn ground_neighbours(&self, region: u16) -> &[u16] {
+    /// The leading walkable part of [`Self::neighbors`].
+    pub fn ground_neighbors(&self, region: u16) -> &[u16] {
         let r = &self.regions[usize::from(region)];
-        &self.neighbours(region)[..usize::from(r.ground_neighbour_count)]
+        &self.neighbors(region)[..usize::from(r.ground_neighbor_count)]
     }
 
-    /// How many trailing entries of [`Self::neighbours`] path searches skip: 1 if the region
+    /// How many trailing entries of [`Self::neighbors`] path searches skip: 1 if the region
     /// borders region 0 (the unreachable bottom row), which is always listed last, else 0.
-    pub fn ignored_neighbours(&self, region: u16) -> u8 {
-        u8::from(self.neighbours(region).last() == Some(&0))
+    pub fn ignored_neighbors(&self, region: u16) -> u8 {
+        u8::from(self.neighbors(region).last() == Some(&0))
     }
 
     /// The region at a pixel position. A split tile resolves by the minitile under the point.

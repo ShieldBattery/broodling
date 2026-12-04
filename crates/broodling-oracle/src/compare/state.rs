@@ -1,4 +1,4 @@
-//! The rest of the modelled state: the unit fields beyond the frame-0 set, the invisible and
+//! The rest of the modeled state: the unit fields beyond the frame-0 set, the invisible and
 //! pylon lists, freed unit and bullet slots, the path pool, the repulse field, the per-player
 //! tables, the trigger step and the small globals.
 

@@ -1,4 +1,4 @@
-//! Claims about the unit pool right after initialisation (kernel spec 5.1 and 5.3).
+//! Claims about the unit pool right after initialization (kernel spec 5.1 and 5.3).
 
 use super::snap::Snap;
 use super::{Claim, Outcome, listed};
@@ -61,7 +61,7 @@ fn free_list(init: &Snap) -> Outcome {
         .zip(&init.free)
         .position(|(e, o)| e != o)
         .unwrap_or(expected.len().min(init.free.len()));
-    // A slot freed during initialisation would have been used (counter != 0) and would sit
+    // A slot freed during initialization would have been used (counter != 0) and would sit
     // second in the list at the moment it was freed.
     let used_but_free: Vec<String> = init
         .free

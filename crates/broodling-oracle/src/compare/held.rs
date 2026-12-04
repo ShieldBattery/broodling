@@ -1,4 +1,4 @@
-//! State the engine holds without modelling (`broodling_core::held`), against the dump.
+//! State the engine holds without modeling (`broodling_core::held`), against the dump.
 //!
 //! A game started from frame 0 holds none of it, so this is compared only for imported games
 //! ([`super::compare_all`]). After a step, a difference here names an unbuilt subsystem that

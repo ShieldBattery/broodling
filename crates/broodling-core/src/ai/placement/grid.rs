@@ -3,7 +3,7 @@
 //! or 1, so here a row is one `u64`, bit `col` set for a non-zero cell.
 //!
 //! Cell `(row, col)` stands for the building's top-left tile `(ctx - 32 + col, cty - 32 + row)`,
-//! where `(ctx, cty)` is the search centre's tile.
+//! where `(ctx, cty)` is the search center's tile.
 
 use crate::geom::Point;
 
@@ -79,20 +79,20 @@ impl Grid {
         }
     }
 
-    /// `clear_ai_placement_grid_for_obstacle(ow, oh, ox, oy, id, grid, centre, m)`:
+    /// `clear_ai_placement_grid_for_obstacle(ow, oh, ox, oy, id, grid, center, m)`:
     /// clears every cell whose footprint of `size` tiles, grown by `m` tiles on each side,
     /// overlaps the obstacle tiles `[ox - ow/2, ox - ow/2 + ow - 1] × [oy - oh/2, ...]`.
-    /// `centre` is the search centre's tile.
+    /// `center` is the search center's tile.
     pub fn clear_obstacle(
         &mut self,
         (ow, oh): (u32, u32),
         (ox, oy): (i32, i32),
         size: (i32, i32),
-        centre: (i32, i32),
+        center: (i32, i32),
         m: i32,
     ) {
         let (bw, bh) = size;
-        let (ctx, cty) = centre;
+        let (ctx, cty) = center;
         // As read: the first column is `ox - ow/2 - bw - m - ctx + 33`, and the span
         // `ow - 1 + 2m + bw` cells; rows likewise.
         let col0 = ox - (ow / 2) as i32 - bw - m - ctx + 33;
@@ -103,7 +103,7 @@ impl Grid {
     }
 
     /// `filter_ai_placement_grid_for_town_corridors`: the corridor lines through
-    /// the centre cleared in table order; if any line leaves the grid empty, the grid goes back
+    /// the center cleared in table order; if any line leaves the grid empty, the grid goes back
     /// to what it was before the first line.
     pub fn clear_corridors(&mut self) {
         let copy = *self;
@@ -120,7 +120,7 @@ impl Grid {
     }
 
     /// The erosion of `filter_ai_placement_grid_for_building_spacing`: a cell
-    /// stays only off the grid's edge rows and columns and with all eight neighbours non-zero
+    /// stays only off the grid's edge rows and columns and with all eight neighbors non-zero
     /// in `copy`.
     pub fn erode(&mut self, copy: &Self) {
         self.0[0] = 0;
@@ -288,20 +288,20 @@ impl Picker {
     }
 }
 
-/// The order position of a building whose top-left tile is `tile`: the footprint's centre,
+/// The order position of a building whose top-left tile is `tile`: the footprint's center,
 /// `tx * 32 + pw / 2` (signed halving), as `construction.md` 1.1 has it.
-pub fn centre_of(tile: (i32, i32), [pw, ph]: [i16; 2]) -> Point {
+pub fn center_of(tile: (i32, i32), [pw, ph]: [i16; 2]) -> Point {
     Point::new(
         (tile.0 * 32 + i32::from(pw) / 2) as i16,
         (tile.1 * 32 + i32::from(ph) / 2) as i16,
     )
 }
 
-/// A cell's sample pixel: inside its top-left tile, at the centre's offset within its tile.
-pub fn sample(centre: Point, row: usize, col: usize) -> Point {
+/// A cell's sample pixel: inside its top-left tile, at the center's offset within its tile.
+pub fn sample(center: Point, row: usize, col: usize) -> Point {
     Point::new(
-        (i32::from(centre.x) - 1024 + 32 * col as i32) as i16,
-        (i32::from(centre.y) - 1024 + 32 * row as i32) as i16,
+        (i32::from(center.x) - 1024 + 32 * col as i32) as i16,
+        (i32::from(center.y) - 1024 + 32 * row as i32) as i16,
     )
 }
 

@@ -23,18 +23,18 @@ is searched for a lobby (where each player sat, what each chose) that gives ever
   The start order is the last eight draws, so it pins the draw count and values of every step
   before it; a wrong lobby matches it about one time in 40320.
 - 57 of them have a human that ShieldBattery records as having picked random.
-- The colour step (4.3) is witnessed only as a draw count: 7 draws in 2043 games, 8 in one, none
-  in one. Colour values are not witnessed (section 7).
+- The color step (4.3) is witnessed only as a draw count: 7 draws in 2043 games, 8 in one, none
+  in one. Color values are not witnessed (section 7).
 - Not reproduced: two games, and one game with a lone player. Not searched: 17 games (section
   7). Shared control games and Use Map Settings are not witnessed.
 
 ## 1. Contract
 
 Input: the seed, the eight player slots as the lobby left them (occupant, race choice, force,
-colour choice), the game type, and the map's `OWNR` bytes and tileset.
+color choice), the game type, and the map's `OWNR` bytes and tileset.
 
 Output: for each final slot, the player in it (which lobby slot it came from, its type, resolved
-race and force), each slot's colour, the race table straight after 4.1, and the start order.
+race and force), each slot's color, the race table straight after 4.1, and the start order.
 
 Every client computes this itself. The host sends one lobby command, `0x48`: the seed and an
 eight-byte player remap (`recv_lobby_game_init`). ShieldBattery always sends no
@@ -48,8 +48,8 @@ The implementation is `broodling_lobby::resolve` (section 8).
 The seed is set from the `0x48` command (`set_game_random_seed`) and the synced
 generator is seeded with it. This procedure then runs, and the generator is seeded again with the
 same value before the map is touched (`game-start.md` 2 step 5). So none of these draws reach the
-simulation, and a replay, which skips the randomising, reaches the same state at map
-initialisation. The witness shows the first race draw is the first draw from the seed.
+simulation, and a replay, which skips the randomizing, reaches the same state at map
+initialization. The witness shows the first race draw is the first draw from the seed.
 
 Within the procedure the draws are sequential, so **every draw must be made even when its result
 is unused**: skipping one shifts all the later ones.
@@ -90,7 +90,7 @@ reaches:
 3. Cache each slot's type and race in the game struct (`cache_initial_player_types_and_races`,
 game +0xC4 and +0xD0). ShieldBattery records the race table as
    `starting_races`. It holds every slot's race after 4.1, empty slots included, and before 4.4.
-4. `finalize_new_game_players`: normalise types (4.2), colours (4.3), slots (4.4),
+4. `finalize_new_game_players`: normalize types (4.2), colors (4.3), slots (4.4),
    start order (4.5).
 5. Seed the generator again.
 
@@ -136,7 +136,7 @@ teammate already past: the races those slots get have no defined result.
 
 All draws in this step use source id 0x90.
 
-### 4.2 Normalise types
+### 4.2 Normalize types
 
 Slots 11 down to 0: type 5 becomes 1; types 6 and 8 become 0 (`finalize_new_game_players`
  to (unnamed)). No draws.
@@ -147,13 +147,13 @@ types 3, 4, 5 and 7 into 6 and every force into 0, and for Top vs Bottom
 `configure_team_or_top_vs_bottom_lobby_slots` then turns every type other than 0
 into 6 and sets the forces. 4.4 restores slots from these records.
 
-### 4.3 Colours
+### 4.3 Colors
 
 `randomize_player_colors`. Runs only for multiplayer, outside tournament mode
-(game template byte, header 0x93) and without a matchmaker string. Colours do not affect the
+(game template byte, header 0x93) and without a matchmaker string. Colors do not affect the
 simulation, but their draws shift everything after. ShieldBattery games run it.
 
-Each slot has a colour choice (game +0x1038A + slot): a palette index 0 to 21, 0x16 random, or
+Each slot has a color choice (game +0x1038A + slot): a palette index 0 to 21, 0x16 random, or
 0x17 the map's own RGB. The map's `CRGB` section (`apply_chk_crgb_colors`) sets
 each slot's starting choice: mode 0 random, mode 1 left to the player, mode 2 the map's RGB (the
 slot is skipped below), and other modes a palette index that does not leave the pool when kept
@@ -165,23 +165,23 @@ The pool is the palette, 0 to 21, kept in index order.
   still in the pool, and then removed from the pool unless the map set it. A choice no longer in
   the pool becomes random.
 - **Pass 2**, slots 0 to 7, skipping map-fixed slots: each slot whose choice is random first
-  removes from the pool a set of colours (`init_hash_map_and_add_player`):
+  removes from the pool a set of colors (`init_hash_map_and_add_player`):
   - 0x0E;
   - by tileset (`ERA & 7`): Space Platform and Ashworld 0x14 and 0x15, Desert 4, Arctic 6,
     Twilight 0x0D;
   - for each slot 0 to 7 of type 1, 2, 5 or 6 (after 4.2: the humans and computers) whose choice
-    is not random, that choice and the colours like it (`build_player_id_vector_for_case`):
+    is not random, that choice and the colors like it (`build_player_id_vector_for_case`):
 {2, 8, 0x0C}, {7, 9, 0x11} and {1, 0x0D, 0x12} are the three groups.
 
   Then it makes one draw over 0..=pool size - 1 (source 0x1C), takes that entry in index order,
   sets its choice to it and removes it from the pool. Empty slots draw too.
 
 So there is one draw per slot left random after pass 1. A ShieldBattery game makes seven in 2043
-of 2045 games *(its own source says the lobby gives slot 0 a colour and leaves the rest random)*.
-The pool cannot run dry: the exclusions and the other seven slots' colours never cover all 22
+of 2045 games *(its own source says the lobby gives slot 0 a color and leaves the rest random)*.
+The pool cannot run dry: the exclusions and the other seven slots' colors never cover all 22
 entries.
 
-The resulting colours go to `rgb_colors`, which the replay's `CCLR` section records.
+The resulting colors go to `rgb_colors`, which the replay's `CCLR` section records.
 
 ### 4.4 Assign slots
 
@@ -197,7 +197,7 @@ comes from data files at run time; the replay header records it (byte 0x8E). In 
 hold 0, and Use Map Settings 1.
 
 1. Gather, in slot order 0 to 7, every slot of an active type (after 4.2, the humans and
-   computers): its player record, its `rgb_colors` entry and its colour choice.
+   computers): its player record, its `rgb_colors` entry and its color choice.
 2. Restore every slot 0 to 7 from the map's lobby record (`restore_lobby_player_slot_from_chk`).
 3. Take the gathered players **last first**. For each: the candidates are the slots, in
    ascending order, whose type (restored, or a player's already placed) is a map slot type. One
@@ -207,7 +207,7 @@ hold 0, and Use Map Settings 1.
    list's first byte is cleared); `resolve` refuses such a lobby.
 4. Slots 0 to 7 whose type is not active become type 0. Their other bytes stay as the map's
    lobby record holds them.
-5. The colour choices are written back **compacted**: slots 0 to count-1 get the gathered
+5. The color choices are written back **compacted**: slots 0 to count-1 get the gathered
    choices in gather order and the rest 0x16, while `rgb_colors` moved with the players. Nothing
    in the simulation reads the choices *(inferred)*.
 
@@ -258,7 +258,7 @@ draws. The result is the u32 array at game +0x12C, which `capture_replay_header_
 
 ## 5. What a replay records
 
-- The header (0x279 bytes), captured after game initialisation: the `0x48` command (seed at
+- The header (0x279 bytes), captured after game initialization: the `0x48` command (seed at
   0x08), the game template from 0x81 (every field in `game-start.md` 2.1), twelve player records of 0x24 bytes from 0xA1 (id, storm id, type, race, force,
   name), and the start order at 0x251. The race byte is copied as is (`copy_replay_players`):
 an empty slot can hold 7 (Pole Star: slots 1 and 2), which broodrep's `Race`
@@ -268,26 +268,26 @@ an empty slot can hold 7 (Pole Star: slots 1 and 2), which broodrep's `Race`
   which players picked random (`random_picks`, by final slot; computers only when all of them
   did).
 
-It does not record the lobby: where each player sat before 4.4, or the colour choices.
+It does not record the lobby: where each player sat before 4.4, or the color choices.
 
 ## 6. Differences
 
 - **Single player** runs 4.1 from its own start screen with the local player's race set first,
-  and no colours (not multiplayer). Not witnessed.
+  and no colors (not multiplayer). Not witnessed.
 - **ShieldBattery** writes the lobby's player table itself (`setup_slots` in its
   `game_state.rs`): lobby slot `i` is its own slot `i` for non-UMS games, empty slots get race 6,
   and it never sends a remap. It then lets the game run all of the above. After game
-  initialisation it calls `randomize_player_colors` a second time with the generator saved and
-  restored around it, over the compacted choices of 4.4 step 5, so its recorded `CCLR` colours
-  are not this procedure's colours.
+  initialization it calls `randomize_player_colors` a second time with the generator saved and
+  restored around it, over the compacted choices of 4.4 step 5, so its recorded `CCLR` colors
+  are not this procedure's colors.
 
 ## 7. Open questions
 
-- **Colour values** are read but not witnessed. ShieldBattery's second colour call (section 6)
-  overwrites them, so a witness needs a game outside ShieldBattery, with its lobby colours known.
+- **Color values** are read but not witnessed. ShieldBattery's second color call (section 6)
+  overwrites them, so a witness needs a game outside ShieldBattery, with its lobby colors known.
 - **Two unreproduced games** (four replays), from one ShieldBattery build within half an hour: no
   slot shuffle ran in them (each empty slot keeps its resolved race instead of the map's), yet
-  the start order matches seven colour draws followed by the eight order draws. The stock path
+  the start order matches seven color draws followed by the eight order draws. The stock path
   cannot produce that for these game types. A lone-player game from the same half hour does not
   reproduce either. Not explained.
 - **17 games** with six or more players and no recorded picks were not searched (too many
@@ -297,7 +297,7 @@ It does not record the lobby: where each player sat before 4.4, or the colour ch
   holds, whose races no implementation can know.
 - **A full witness** needs the lobby recorded with the game. ShieldBattery has it at launch: for
   each of its slots in order, the occupant (user, computer or empty), the race choice, the team,
-  and the colour each slot starts with. Recording those, or keeping the launch setup alongside
+  and the color each slot starts with. Recording those, or keeping the launch setup alongside
   the replay, would turn the search into a direct check, and would cover computers' race choices,
   which `random_picks` reports only when all computers picked random.
 - Resolved: start locations attach to slots through the map alone. Slot i starts at the map's
@@ -310,9 +310,9 @@ the engine and its tables, and changes to the engine do not rebuild it. It repea
 generator's step (a test checks it against `broodling_core::rng`).
 
 - `resolve(&Lobby) -> Result<Resolution, LobbyError>`. A `Lobby` is the seed, the game type, the
-  eight slots (occupant, race choice, force, colour choice) and the map's `OWNR` bytes and
-  tileset, plus whether colours are randomised. A `Resolution` holds each final slot's player
-  (lobby slot, type, race, force), the colours, the race table of step 3, the start order and
+  eight slots (occupant, race choice, force, color choice) and the map's `OWNR` bytes and
+  tileset, plus whether colors are randomized. A `Resolution` holds each final slot's player
+  (lobby slot, type, race, force), the colors, the race table of step 3, the start order and
   the draw count.
 - `initial_races(seed, &slots)` is 4.1 alone: ShieldBattery's `starting_races`.
 - Melee, Free For All, One on One and Top vs Bottom are resolved. Use Map Settings, shared control

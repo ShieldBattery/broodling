@@ -25,10 +25,10 @@ From `orders.dat` (`crates/broodling-rules/src/generated/orders.rs`), `weapons.d
 `techdata.dat`. "WT" is the orders.dat `use_weapon_targeting` column (OpenBW `targets_enemies`):
 when it is 1 the validity test is the weapon's target flags, otherwise the tech's. Energy is the
 techdata cost; the order charges `cost << 8` raw. Range is `weapons.dat` max range in pixels
-(`get_attack_range`, `combat-orders.md` 1.1; no stock bonus applies to these weapons). Behaviour
+(`get_attack_range`, `combat-orders.md` 1.1; no stock bonus applies to these weapons). Behavior
 and effect are `weapons.md` 1.4 and 5.2.
 
-| Order | Body | Tech | Energy | WT | Weapon | Range | Behaviour | Effect | Section |
+| Order | Body | Tech | Energy | WT | Weapon | Range | Behavior | Effect | Section |
 |---|---|---|---|---|---|---|---|---|---|
 | 0x71 Fire Yamato Gun | `order_cast_spell` | 0x08 | 150 | 1 | 0x1E, flags 0x03 | 320 | 0 fly | 0xF yamato | 2.7 |
 | 0x73 Magna Pulse (Lockdown) | `order_cast_spell` | 0x01 | 100 | 1 | 0x20, flags 0x17 | 256 | 1 follow | 4 lockdown | 2.5 |
@@ -104,7 +104,7 @@ change). Nothing else: no validity, energy, range or visibility test in this sta
    target, else **order wait = 0** and false); flingy flag 0x2 (moving) clear; and
    `unit_move_target_reached_state != 0` (position equals move target). Then:
    1. `unit_spend_energy(cost)` (`energy -= cost`, `u16`). **Energy is paid here**,
-      before the animation, so a cast whose bullet is later cancelled is still paid for.
+      before the animation, so a cast whose bullet is later canceled is still paid for.
    2. Spell cooldown = `(u8)(unit_weapon_cooldown(caster, w) + (rand(0x31) & 3) - 1)`.
       `unit_weapon_cooldown` (`unit-timers.md` 3.7) includes acid spores and the
       stim/ensnare/cooldown-upgrade modifier, then clamps to 5..250; so a cooldown-1 spell weapon
@@ -190,7 +190,7 @@ While the no-break is held an immediate order only sets order flag 1 and waits f
 
 The bullet (`weapons.md` 1.4, 2.2): created at the caster with the caster's player, its parent the
 caster, target the caster's order target at that moment. A spell bullet with a target unit and a
-parent makes the miss roll (source 1) for behaviours 0, 1, 2, 4; **no spell effect reads the
+parent makes the miss roll (source 1) for behaviors 0, 1, 2, 4; **no spell effect reads the
 missed flag**, so a "miss" only moves the bullet's aim point. Every state change refreshes the
 bullet's target position from the target unit, so the position spells land where the target unit
 was when the bullet died. The effect handlers (`do_missile_damage`, `weapons.md` 5.2) pass the
@@ -456,7 +456,7 @@ Order 0x71 through 1.3, weapon 0x1E (WT, flags 0x03: any air or ground unit, bui
 not invincible), 150 energy paid when the animation starts. The Battlecruiser's CastSpell adds the
 charge overlay 0x21F, whose script fires the weapon 44 frames later (1.5) and re-tests validity
 then: a target that died, hid or entered stasis during the charge gets no shot, and the energy is
-gone. The bullet (behaviour 0) flies to the target's position at firing (miss roll, source 1) and
+gone. The bullet (behavior 0) flies to the target's position at firing (miss roll, source 1) and
 on arrival effect 0xF calls `hit_unit(target, bullet, 1)` if the target unit is
 still set, **with no miss check** and no test that it is alive: 260 damage, explosive (type 1),
 through the normal pipeline (`weapons.md` 1.7). Two shots landing on one target in a frame both
@@ -508,7 +508,7 @@ witnessed by the scenario `restoration` (`docs/scenarios.md`), one station each.
 3. The vision update counter is set to 1, so vision is recomputed on the next object step
    (`vision.md` has what blindness does to sight).
 
-The weapon is behaviour 1 (follow), target flags 0x02 (ground) and its bullet makes the miss
+The weapon is behavior 1 (follow), target flags 0x02 (ground) and its bullet makes the miss
 roll; validity is the tech's (not a building), so an air target is valid. The mask bit is
 `(1 << (player % 32))` truncated to a byte, as for parasites. Witnessed: six flares in a 13515
 three-player melee from frame 9277, the first frame by frame.
@@ -529,7 +529,7 @@ caster's player)` (all of `unit-creation.md` 2 and 3); on failure the error mess
 
 `create_dark_swarm_at_position(x, y, player, source)`, effect 0xD at the bullet's
 target position (the caster's order target position, refreshed from the target unit if any; the
-bullet appears on the caster, behaviour 5, no miss roll):
+bullet appears on the caster, behavior 5, no miss roll):
 
 1. Clamp to unit 0xCA's move bounds as in 2.10.
 2. `create_unit(0xCA, point, player 11)`; failure: an error message for the caster's player, no
@@ -748,7 +748,7 @@ Per game: the vision update counter (2.9), player 11's 0xCA count (3.1), unit an
 |---|---|---|
 | 0x31 | `order_cast_spell` | every cast start (state 1 → 2), after the energy payment, before the animation |
 | 0x1F | `try_activate_stim` | every stim with `hp > 0xA00` |
-| 1 | `initialize_bullet` (miss roll) | every spell bullet of behaviour 0, 1, 2 or 4 with a target unit and a parent: Yamato, Lockdown, Irradiate, Parasite, Broodlings, Consume, Restoration, Optical Flare; EMP, Ensnare and Plague when cast on a unit. Not Dark Swarm |
+| 1 | `initialize_bullet` (miss roll) | every spell bullet of behavior 0, 1, 2 or 4 with a target unit and a parent: Yamato, Lockdown, Irradiate, Parasite, Broodlings, Consume, Restoration, Optical Flare; EMP, Ensnare and Plague when cast on a unit. Not Dark Swarm |
 | 3 (iscript) | ensnare overlay 0x180..0x182, plague overlay 0x184..0x186, acid spore overlays 0x3DA..0x3E5 | each creation: their Init starts with `WaitRandom(1, 3)` before any wait |
 | 3 (iscript) | medic WalkingToIdle | every 0xB2 frame without a heal; 0xB3 when not moving |
 | creation | broodlings (2 × the unit-creation draws), dark swarm, scanner sweep | `unit-creation.md` 2 |

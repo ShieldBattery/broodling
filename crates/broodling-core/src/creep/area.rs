@@ -113,7 +113,7 @@ pub fn creep_area(
     CreepArea { rect, ellipse }
 }
 
-/// Whether tile `(tx, ty)` is inside the creep ellipse around pixel `(x, y)`: its centre
+/// Whether tile `(tx, ty)` is inside the creep ellipse around pixel `(x, y)`: its center
 /// satisfies `25 dx² + 64 dy² <= 25 * 320²`, computed as the game does in wrapping 32-bit
 /// arithmetic, `(dy² << 8) + dx² * 100 <= 0x9C4000` (the negation of
 /// `point_is_outside_creep_spread_ellipse`).

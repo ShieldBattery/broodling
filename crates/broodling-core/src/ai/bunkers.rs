@@ -58,7 +58,7 @@ impl Game {
     /// The tail of `step_ai_towns` on the oldest town: `ai_maintain_bunkers`,
     /// then `ai_request_missile_turret_if_needed`, whose one request at 0x50 is
     /// made while any region is flagged for a Turret.
-    pub(super) fn ai_town_defences(&mut self, p: usize, t: u16) {
+    pub(super) fn ai_town_defenses(&mut self, p: usize, t: u16) {
         self.ai_maintain_bunkers(p, t);
         if !self.ai_no_region_flagged(p as u8, rflag::TURRET) {
             self.enqueue_town_request(p, t, 0, TURRET, 0x50);
@@ -128,7 +128,7 @@ impl Game {
     /// runs on into the next).
     fn ai_use_gg_lists(&mut self, p: usize, id: u16) -> bool {
         for k in 0.. {
-            match self.defence_entry(p, 4, k) {
+            match self.defense_entry(p, 4, k) {
                 Some(0) => return false,
                 Some(e) if e == id + 1 => return true,
                 Some(_) => {}
@@ -146,12 +146,12 @@ impl Game {
         self.players.completed.by_type[usize::from(id)][p]
     }
 
-    /// `ai_worker_try_start_town_building`'s Bunker and Turret: the centre of
+    /// `ai_worker_try_start_town_building`'s Bunker and Turret: the center of
     /// the first region flagged for one, the flag taken (`take_ai_bunker_region_position`,
     ///`take_ai_turret_region_position`), else the town's position.
     /// A Bunker first refreshes the choke list toward the enemies, one choke each, and a
     /// Bunker placed activates its region as important.
-    pub(super) fn ai_place_town_defence(
+    pub(super) fn ai_place_town_defense(
         &mut self,
         w: Slot,
         id: UnitId,
@@ -166,7 +166,7 @@ impl Game {
         let at = match self.ai_first_flagged_region(p, bit) {
             Some(r) => {
                 self.ai_mut().region_mut(p, r).flags &= !bit;
-                self.region_centre(r)
+                self.region_center(r)
             }
             None => town_at,
         };

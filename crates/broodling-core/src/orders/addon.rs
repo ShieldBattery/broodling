@@ -127,8 +127,8 @@ impl Game {
         let (ax, ay) = addon_position(a);
         let x = i32::from(target.pos.x) - pwb / 2 + pwa / 2 + ax;
         let y = i32::from(target.pos.y) + pha / 2 + ay - phb / 2;
-        let centre = Point::new(x as i16, y as i16);
-        self.units[b].order_target.pos = centre;
+        let center = Point::new(x as i16, y as i16);
+        self.units[b].order_target.pos = center;
         let player = self.units[b].player;
         if !self.can_afford(player, a) {
             return self.begin_next_queued_or_idle_order(b);
@@ -137,7 +137,7 @@ impl Game {
         if self.placement_state(b, player, tx, ty_tile, a, true) != 0 {
             return self.begin_next_queued_or_idle_order(b);
         }
-        let Some(addon) = self.create_unit(a, centre.x, centre.y, player) else {
+        let Some(addon) = self.create_unit(a, center.x, center.y, player) else {
             return;
         };
         self.spend_unit_cost(player, a);

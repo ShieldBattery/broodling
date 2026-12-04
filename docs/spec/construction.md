@@ -2,7 +2,7 @@
 
 Construction is how a building comes to exist and how it changes shape afterwards: the placement
 validity test, each race's build orders, the growth of an incomplete building, completion, repair,
-add-ons, lift-off and landing, Zerg building morphs and cancelling a Zerg building. Training, unit
+add-ons, lift-off and landing, Zerg building morphs and canceling a Zerg building. Training, unit
 morphs, research, the economy counters and the requirement programs belong to `production.md`;
 creating a unit to `unit-creation.md`; creep to `creep.md`.
 
@@ -15,7 +15,7 @@ building creation (1.3.1); 0x2C's milestones (1.3.2); the whole 0x21 loop with i
 turn-to-face timer draws and growth to completion and the done path (1.3.3); the Probe's 0x1F
 through placing two Pylons (frames 3308 and 3490, 1.4.1), the warp anchor, and 0x30 state 0
 (1.4.2). Further, on `polestar-long` and the dense captures `polestar-f3700`, `polestar-f3800` and
-`polestar-f4395`: a Refinery from its geyser (frame 3776, 2.3, 2.5), cancelling a building under
+`polestar-f4395`: a Refinery from its geyser (frame 3776, 2.3, 2.5), canceling a building under
 construction (3970, `production.md`), and an Assimilator warping in over its geyser (4523,
 1.4.1, with the `[0xD3, 0x158, 0x15A]` list and its warp draws), and a Barracks lifting off
 (4563, 1.7.1), a Factory's Machine Shop (the Build command's add-on path, 0x24, the add-on's
@@ -172,7 +172,7 @@ also clears the pylon list head, the refresh flag and the aura-visibility flag.
   the pixel actually tested is **`(cx - 1, cy)` = `(15 + 32 i, 16 + 32 j)`**: opaque gives 1.
 - **Mirroring.** The mask is `2 hw` columns by `2 hh` rows, row-major. Cell `(i, j)` is written to
   columns `hw + i` and `hw - 1 - i` of rows `j` and `2 hh - 1 - j`. So the frame's left edge is the
-  field's centre column and its top row is the field's top row: the frame is the field's top-right
+  field's center column and its top row is the field's top row: the frame is the field's top-right
   quadrant, mirrored left-right and top-bottom.
 - **Lookup**: as above, column `(HW + x - P.x) / 32` and row `(HH + y - P.y) / 32`, both in
   `0..2 hw` and `0..2 hh` once the range test passes; index `column + 2 hw * row`.
@@ -237,7 +237,7 @@ like any ground unit, subject to the invisibility rule.
 | Probe arrival (`try_start_probe_building`) | 0 | 0 | 1 | 0 | likewise |
 | Drone Land (0x46), Drone Build (0x1A) | 0 | 0 | 1 | **1** | likewise (0x1A: the drone's position) |
 | Building Land (0x47) | 0 | 0 | 1 | 0 | likewise, own type |
-| Place Add-On (0x24) | 0 | 0 | 1 | 0 | add-on centre (1.6.1) |
+| Place Add-On (0x24) | 0 | 0 | 1 | 0 | add-on center (1.6.1) |
 | Build command, Nydus exit (`issue_build_order`: immediate 0x2E at the point, no cost) | 1 | 0 | 0 | 0 | command tile |
 | Nydus exit (0x2E, 1.5.7) | 0 | 0 | 1 | 0 | order target − the canal's `pw/2, ph/2`, / 32 (signed, toward zero) |
 
@@ -267,13 +267,13 @@ transforming a unit sets the same (2.4, 4.2).
 
 **Hp writes.** `unit_add_hitpoints(u, g)`: `hp += g` (`i32`), then if `hp > M`
 (signed) `hp = M`. No lower clamp. Damage flames and strength are updated only for a completed unit.
-Armour and damage during construction are the combat spec's; nothing here changes them.
+Armor and damage during construction are the combat spec's; nothing here changes them.
 
 ### 1.3 Terran
 
 #### 1.3.1 SCV Build (0x1E, every frame) — `order_scv_build`
 
-The build command issues 0x1E immediately at the building's centre with the type in the build queue
+The build command issues 0x1E immediately at the building's center with the type in the build queue
 (`commands.md` 4.5).
 
 - **State 0**: with an order target unit, the order target position becomes that unit's position.
@@ -515,7 +515,7 @@ a building's placement or completion: a building placed in power stays enabled u
 Pool from frame 1552 (1.5.1 to 1.5.4 up to state 4, the Drone's placement forced, its transform
 and `M / 10` hit points) and an Extractor from frame 1824 (the Drone stepping onto the geyser, the
 geyser conversion with the Drone removed, the 0x159 image put back after the construction image,
-and state 1 freeing it), then that Extractor cancelled at frame 1921 (1.5.6: 75 % refund, the new
+and state 1 freeing it), then that Extractor canceled at frame 1921 (1.5.6: 75 % refund, the new
 Drone given the Extractor's `previous_hp`, which is the geyser's and so clamps to the Drone's
 maximum, and the Extractor's death turning
 it back into a geyser, `orders.md` 1.6.1 step 5). Building completion (state 6), morphs and a
@@ -615,7 +615,7 @@ image, 0x2D without hit point growth) reaching state 5 at 6713, state 6 at 6714 
 Lair at 6720 with the hit points above, its larva and creep timers restarting and its completion
 creep laid. `anthem-long` is exact through frame 9000 around them.
 
-#### 1.5.6 Cancelling a Zerg building — `cancel_unit_construction`
+#### 1.5.6 Canceling a Zerg building — `cancel_unit_construction`
 
 Reached from `cancel_unit` for an incomplete Zerg landed building (`production.md` 1.6, which also
 covers the Terran and Protoss cancel: 75 % refund, then `kill_unit`). Refunds are
@@ -624,7 +624,7 @@ covers the Terran and Protoss cancel: 75 % refund, then `kill_unit`). Refunds ar
 - **A morph** (incomplete, `Q` a morph result): `refund_unit_cost_to_player(player, Q)`;
   `build_queue[current] = 0xE4`; `h = hp`; completed flag on, completed counters −1, flag off;
   `complete_unit_without_placement` (counters back, finished image, hp to maximum); `hp = h`;
-  anim 0xF. The unit stays its old type. Witnessed: a Lair morph cancelled, Fighting Spirit 2v2 frame
+  anim 0xF. The unit stays its old type. Witnessed: a Lair morph canceled, Fighting Spirit 2v2 frame
   10462 (`fs2v2-long`).
 - **A new building**: `h = previous_hp << 8` (the Drone's integer hp, 2.4);
   `refund_unit_cost_to_player(player, type)`; the score counters undo the Drone's production:
@@ -639,7 +639,7 @@ covers the Terran and Protoss cancel: 75 % refund, then `kill_unit`). Refunds ar
     slot; `reassign_transformed_building_ai` (a computer's building record goes back
     to its town's pool, the town keeping the unit as main building, and the Drone joins the same
     town, `c4342` by f58040); `complete_unit_without_placement` (the Drone stays at the building's
-    centre); shadow image y offset 7 (`sprite_set_shadow_image_y_offset`); issue 0x96
+    center); shadow image y offset 7 (`sprite_set_shadow_image_y_offset`); issue 0x96
     immediately; queue the Drone's units.dat return-to-idle order (`clear` false); `hp = h`; start
     creep recession with the building's type at the Drone's position
     (`add_creep_tiles_in_region(type, x, y, false)`, `creep.md` 3.4). Read;
@@ -647,7 +647,7 @@ covers the Terran and Protoss cancel: 75 % refund, then `kill_unit`). Refunds ar
 
 #### 1.5.7 Build Nydus Exit (0x2E, gated) — `order_build_nydus_exit`
 
-The Build command (`commands.md` 4.5) gives a canal its 0x2E at the exit's centre with no cost
+The Build command (`commands.md` 4.5) gives a canal its 0x2E at the exit's center with no cost
 test (`issue_build_order`: a Nydus Canal with 0x2E is issued at once). The body:
 
 1. Placement (1.1, row 0x2E of 1.1.6) at the order point less half the **canal's** placement box,
@@ -659,7 +659,7 @@ test (`issue_build_order`: a Nydus Canal with 0x2E is issued at once). The body:
    building), buttons 0xE4, `stop_creep_disappearing_at_building` (`creep.md` 3.5).
 4. The two canals' +0x128 point at each other (`unit_set_nydus_partner`), then begin next.
 
-A canal with a partner cannot be cancelled (`production.md` 1.6 step 1), so neither can its exit
+A canal with a partner cannot be canceled (`production.md` 1.6 step 1), so neither can its exit
 under construction, and its 0x2E requirement fails (`production.md`, op 0xFF0D). Witnessed by
 `nydus3-f18445`: an exit placed at frame 18453, completed at 19061, and the units carried through
 it from 22359 (`unit-modes.md` 1.8); and by `nydus-f27150` (an exit placed at 27285).
@@ -668,7 +668,7 @@ it from 22359 (`unit-modes.md` 1.8); and by `nydus-f27150` (an exit placed at 27
 
 #### 1.6.1 Place Add-On (0x24, gated) — `order_place_addon`
 
-The command lands the builder at the builder's centre for the add-on (`commands.md` 4.5) and records
+The command lands the builder at the builder's center for the add-on (`commands.md` 4.5) and records
 the add-on type (+0x110).
 
 - **State 0**: if that type is not an add-on (the low byte of its units.dat flags lacks 0x2),
@@ -684,7 +684,7 @@ whatever the unit: a building's add-on type, a worker's harvest target x, the lo
   Otherwise move target = target; on success state 1, **and state 1 runs in the same call**
   (witnessed: Pole Star frame 6325, `polestar-f6295`: a Machine Shop created, paid for, and the
   Factory back in its idle order with order wait 0, one frame after the command).
-- **State 1**, at the move target: the order target becomes the add-on's centre,
+- **State 1**, at the move target: the order target becomes the add-on's center,
   `x = target.x - pw_b / 2 + pw_a / 2 + ax`, `y = target.y + ph_a / 2 + ay - ph_b / 2`, with `b`
   the builder, `a` the add-on and `(ax, ay)` units.dat's add-on position for `a`. Then resources and
   supply (fail: next order); placement at tile `(x / 32 - pw_a / 64, y / 32 - ph_a / 64)` (1.1.6;
@@ -870,7 +870,7 @@ idle order (no units under the footprint, no add-on).
    10802).
 9. Back in `transform_unit`: an invisible building drops its invisibility (secondary order 0x17);
    the position is clamped to the new type's extents (`move_unit` if it changed);
-   `begin_collision_tracking` if not hidden; the subunit is reinitialised; status overlays
+   `begin_collision_tracking` if not hidden; the subunit is reinitialized; status overlays
    reapplied.
 
 **Kept**: slot, player, position, order and queue, status timers, `unit_specific2`

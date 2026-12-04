@@ -65,7 +65,7 @@ impl Default for Slot {
     }
 }
 
-/// One slot's place in a list: the neighbours on either side.
+/// One slot's place in a list: the neighbors on either side.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Link {
     pub prev: Slot,
@@ -215,7 +215,7 @@ impl List {
         }
     }
 
-    /// Unlink `slot` in place; its neighbours join up. The slot's own links are reset to
+    /// Unlink `slot` in place; its neighbors join up. The slot's own links are reset to
     /// [`Link::UNLINKED`], so a [`ChooseAfter`] walk whose current element removed itself ends.
     ///
     /// `slot` must be on this list.

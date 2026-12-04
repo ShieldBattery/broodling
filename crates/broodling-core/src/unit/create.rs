@@ -1,4 +1,4 @@
-//! Creating a unit (`unit-creation.md` 2, 3): the source-0x0E draw, allocation, initialisation
+//! Creating a unit (`unit-creation.md` 2, 3): the source-0x0E draw, allocation, initialization
 //! with its inline iscript, the wireframe draw, the construction image and the subunit.
 //!
 //! Field writes follow the binary's `initialize_unit` and `initialize_unit_type`
@@ -78,7 +78,7 @@ pub(crate) fn build_shield_gain(max_shields: u16, build_time: u16) -> (i32, u16)
 }
 
 impl Game {
-    /// `create_unit`: draw (source 0x0E), allocate and initialise the unit and,
+    /// `create_unit`: draw (source 0x0E), allocate and initialize the unit and,
     /// for a type with a subunit, the subunit. A building goes to the active list, anything else
     /// to the hidden list, at the second position. `None` if creation failed.
     pub fn create_unit(&mut self, id: UnitId, x: i16, y: i16, player: u8) -> Option<Slot> {
@@ -121,7 +121,7 @@ impl Game {
     }
 
     /// `create_unit_allocate_slot`: the head free slot, if the pool has room and
-    /// the unit's extents are inside the map, and it initialises.
+    /// the unit's extents are inside the map, and it initializes.
     fn allocate_unit(&mut self, id: UnitId, x: i16, y: i16, player: u8) -> Option<Slot> {
         let slot = self.units.pool.peek_free()?;
         let [l, t, r, b] = extents(id).map(i32::from);

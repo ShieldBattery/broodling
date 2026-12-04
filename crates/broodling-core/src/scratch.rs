@@ -3,7 +3,7 @@
 //!
 //! A query's results are often walked while code runs that makes another query: a splash or an
 //! Irradiate tick damages each unit it found, and the hit reaction then looks for the victim's
-//! neighbours. So there is a small stack of buffers rather than one: each query takes one and
+//! neighbors. So there is a small stack of buffers rather than one: each query takes one and
 //! gives it back when its walk is done.
 
 use crate::list::Slot;

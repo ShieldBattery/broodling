@@ -94,7 +94,7 @@ pub struct ShortSearch {
     nodes: Vec<Node>,
     heap: Heap<{ MAX_OPEN + 2 }>,
     coverage: Coverage,
-    /// Per region, the mark of the goal-neighbour regions (the region `search_scratch`).
+    /// Per region, the mark of the goal-neighbor regions (the region `search_scratch`).
     marks: Vec<u16>,
     ws: Box<Workspace>,
 }
@@ -146,7 +146,7 @@ impl ShortSearch {
         let endpoint_region = region_at(q.endpoint);
         let tr = q.target_region;
         let penalize = tr < 2500 && regions.regions()[usize::from(tr)].class != class::UNWALKABLE;
-        let goal_neighbour = if tr == NO_REGION { endpoint_region } else { tr };
+        let goal_neighbor = if tr == NO_REGION { endpoint_region } else { tr };
         let ctx = Ctx {
             target: fp8(q.target),
             target_region: tr,
@@ -155,7 +155,7 @@ impl ShortSearch {
             penalize,
             target_is_endpoint: q.target == q.endpoint,
         };
-        for &n in regions.ground_neighbours(goal_neighbour) {
+        for &n in regions.ground_neighbors(goal_neighbor) {
             if n != start_region {
                 self.marks[usize::from(n)] = 1;
             }
@@ -186,22 +186,22 @@ impl ShortSearch {
         };
         let result = match self.main_loop(terrain, map, units, &ctx, &mut out) {
             Ok(Some(r)) => r,
-            Ok(None) => self.fallback(regions, &ctx, goal_neighbour, &mut out),
+            Ok(None) => self.fallback(regions, &ctx, goal_neighbor, &mut out),
             Err(e) => {
-                self.clear_marks(regions, goal_neighbour, start_region);
+                self.clear_marks(regions, goal_neighbor, start_region);
                 return Err(e);
             }
         };
         self.write(result, &mut out);
-        self.clear_marks(regions, goal_neighbour, start_region);
+        self.clear_marks(regions, goal_neighbor, start_region);
         if out.count == 0 {
             return Err(ShortError::NoWaypoint);
         }
         Ok(out)
     }
 
-    fn clear_marks(&mut self, regions: &crate::terrain::Regions, goal_neighbour: u16, start: u16) {
-        for &n in regions.ground_neighbours(goal_neighbour) {
+    fn clear_marks(&mut self, regions: &crate::terrain::Regions, goal_neighbor: u16, start: u16) {
+        for &n in regions.ground_neighbors(goal_neighbor) {
             if n != start {
                 self.marks[usize::from(n)] = 0;
             }
@@ -378,7 +378,7 @@ impl ShortSearch {
         &mut self,
         regions: &crate::terrain::Regions,
         ctx: &Ctx,
-        goal_neighbour: u16,
+        goal_neighbor: u16,
         out: &mut ShortPath,
     ) -> u16 {
         let mut count = 0i32;
@@ -418,7 +418,7 @@ impl ShortSearch {
         }
         if ctx.target_is_endpoint {
             count = count_end;
-            for &nr in regions.ground_neighbours(goal_neighbour) {
+            for &nr in regions.ground_neighbors(goal_neighbor) {
                 if nr == ctx.start_region {
                     continue;
                 }

@@ -1,5 +1,5 @@
 //! First pass: carve the map into small rectangles of one class and grow each over its
-//! same-class neighbourhood (`build_initial_pathing_regions`; OpenBW's
+//! same-class neighborhood (`build_initial_pathing_regions`; OpenBW's
 //! `regions_create` moves the seed differently, `pathfinding.md` 6).
 
 use super::super::flags::bit;
@@ -230,16 +230,16 @@ impl Builder {
         }
     }
 
-    /// The finished regions with their neighbour lists flattened.
+    /// The finished regions with their neighbor lists flattened.
     pub(super) fn into_regions(self, splits: Vec<Split>) -> Regions {
-        let mut neighbours = Vec::new();
+        let mut neighbors = Vec::new();
         let regions = self
             .regions
             .iter()
             .map(|r| {
-                let start = neighbours.len() as u32;
-                neighbours.extend_from_slice(&r.walkable);
-                neighbours.extend_from_slice(&r.unwalkable);
+                let start = neighbors.len() as u32;
+                neighbors.extend_from_slice(&r.walkable);
+                neighbors.extend_from_slice(&r.unwalkable);
                 let fp = |t: usize| (t as u32 * 32 + 16) << 8;
                 let px = |v: i32| v as i16;
                 Region {
@@ -254,9 +254,9 @@ impl Builder {
                         bottom: px(r.area[3]),
                     },
                     priority: 0,
-                    neighbours_start: start,
-                    neighbour_count: (r.walkable.len() + r.unwalkable.len()) as u8,
-                    ground_neighbour_count: r.walkable.len() as u8,
+                    neighbors_start: start,
+                    neighbor_count: (r.walkable.len() + r.unwalkable.len()) as u8,
+                    ground_neighbor_count: r.walkable.len() as u8,
                 }
             })
             .collect();
@@ -264,7 +264,7 @@ impl Builder {
             width: self.width,
             tiles: self.tiles,
             regions,
-            neighbours,
+            neighbors,
             splits,
         };
         out.set_priorities();
@@ -274,13 +274,13 @@ impl Builder {
 
 impl Regions {
     /// The priority pass over the finished regions: for each, the distinct groups among its
-    /// unwalkable neighbours of at least 4 tiles, counted to 5; fewer than 2 count 0.
+    /// unwalkable neighbors of at least 4 tiles, counted to 5; fewer than 2 count 0.
     fn set_priorities(&mut self) {
         for i in 0..self.regions.len() {
             let r = &self.regions[i];
-            let start = r.neighbours_start as usize;
-            let tail = &self.neighbours[start + usize::from(r.ground_neighbour_count)
-                ..start + usize::from(r.neighbour_count)];
+            let start = r.neighbors_start as usize;
+            let tail = &self.neighbors[start + usize::from(r.ground_neighbor_count)
+                ..start + usize::from(r.neighbor_count)];
             let mut seen = [0u16; 4];
             let mut n = 0usize;
             for &nb in tail {

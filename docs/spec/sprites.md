@@ -25,7 +25,7 @@ when created alone in a fresh game, except the cursor marker's hidden flag and v
 For Anthem, whose replay is available, creating the cursor marker and then the `THG2` doodads in
 map order from the replay's seed matches all 63, including the active list's order. This
 witnesses 3.1, 3.3 steps 1 to 3, 2.4 for Init-made underlays, 7.1's creation and list insertion,
-and the Init behaviour of every doodad script on those maps. Nothing beyond Init is witnessed.
+and the Init behavior of every doodad script on those maps. Nothing beyond Init is witnessed.
 
 ## 1. Contract
 
@@ -228,7 +228,7 @@ unlink the image from its parent's list, null its GRP, and insert it at the seco
 the image free list. Nothing else.
 
 - **Unlinking clears the image's own links** (`unlink_order_from_list`). Insertion
-  then sets them to free-list neighbours: prev is the free list's head and next is its former
+  then sets them to free-list neighbors: prev is the free list's head and next is its former
   second element. If the free list held no image or one image, next stays null.
 - **The main image is never reassigned.** A sprite whose main image ended keeps a dangling
   pointer. Everything that reads the main image then sees a freed record, or a recycled one once
@@ -316,7 +316,7 @@ its free-list successor.
     images that ended normally, or if it is refused by the other rules of `iscript.md` 6.1.
   - Otherwise F restarts its stale script, or with header 0 for never-used images. Animation
     entry 0 executes `iscript.bin` from offset 0, where opcodes above 0x44 are 1-byte no-ops.
-  Reproducing this means modelling free-list order and the stale contents of every free record.
+  Reproducing this means modeling free-list order and the stale contents of every free record.
   With zero or one free image the walk simply stops at the ended image.
 - **The per-frame walk** (next saved before the step). If a step ends the saved next image, the
   walk then steps that freed image: its draw-function update, then its script from the byte
@@ -599,7 +599,7 @@ which takes a sprite slot and creates it from the same sprite id. **This runs
 
 ### 7.3 Pylon auras
 
-Every pylon, when its power is initialised, creates sprite 0x141 at its position, player 0,
+Every pylon, when its power is initialized, creates sprite 0x141 at its position, player 0,
 elevation 1 (`add_pylon_aura`, from `order_init_pylon_power`). This is
 synced and costs a sprite and its images: an ordinary sprite in the tile-row list, not a lone
 sprite, with four images (0x248's Init adds 0x24A, 0x249 and 0x24B, each before its creator;
@@ -829,7 +829,7 @@ flag 0x40, as the viewer's; the choice then belongs to a consumer that draws.
 Health bars, selection circles and placement images: not part of the contract. Fog sprites:
 their slots are. Fog sprites matter only when a sprite or image allocation fails. The engine
 should count synced users exactly and treat a failed sprite or image allocation as leaving the
-exact contract unless fog sprites are modelled for a stated vision. Pylon auras, lone sprites,
+exact contract unless fog sprites are modeled for a stated vision. Pylon auras, lone sprites,
 shadows and overlays are synced and must be counted.
 
 ## 9. Observability
@@ -859,7 +859,7 @@ shadows and overlays are synced and must be counted.
   this, so its walks never visit freed images.
 - **Fog sprites do not exist in OpenBW**. In SC:R they consume shared sprite and image slots by
   local vision (8.2).
-- Health bars and selection circles are not modelled by OpenBW. In SC:R they sit in image lists
+- Health bars and selection circles are not modeled by OpenBW. In SC:R they sit in image lists
   from their own pools.
 - Dust sprites: OpenBW skips an entry if either coordinate is 127; SC:R only if both are, and it
   compares after flip negation.

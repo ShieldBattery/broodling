@@ -641,11 +641,11 @@ impl Game {
         })
     }
 
-    /// `clear_ai_regions_in_rect(p, area)`: each region from 1 whose centre
+    /// `clear_ai_regions_in_rect(p, area)`: each region from 1 whose center
     /// lies in the area (inclusive, signed) goes to state 0, whatever its state.
     fn clear_ai_regions_in_rect(&mut self, p: u8, [l, t, r, b]: [i32; 4]) {
         for reg in 1..self.ai().region_count {
-            let c = self.region_centre(reg);
+            let c = self.region_center(reg);
             let (x, y) = (i32::from(c.x), i32::from(c.y));
             if (l..=r).contains(&x) && (t..=b).contains(&y) {
                 self.change_ai_region_state(p, reg, 0);

@@ -43,7 +43,7 @@ impl<T: Clone + Default> Arena<T> {
 
 impl<T> Arena<T> {
     /// Take a slot, or `None` if the pool is full. The record holds whatever it held before;
-    /// the caller initialises it.
+    /// the caller initializes it.
     pub fn alloc(&mut self) -> Option<Slot> {
         if !self.count.try_alloc() {
             return None;

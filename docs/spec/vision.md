@@ -448,7 +448,7 @@ it zeroes byte 2 of each word and ORs in the rest, leaving the vision bits.
 - Melee section lists do not contain `MASK`. Use Map Settings lists do, and
   `read_chk_mask_section` then overwrites each word with the map's mask byte in
   both bytes. Out of scope.
-- Every reveal made during map initialisation and starting-unit creation (1.3) clears explored
+- Every reveal made during map initialization and starting-unit creation (1.3) clears explored
   bits for good and visible bits until the first refresh.
 - The first early object step is a refresh frame (`game-start.md` 4): visible bits reset, then
   every active unit, revealer and dying unit reveals, then pass 8 computes masks. The second
@@ -534,7 +534,7 @@ each mask entry, the `vision_updated` and `unit_should_reveal_area` globals (wit
 - Air range 0 reveals nothing; dying and hit reveals use range 1.
 - Tile words exist for 256×256 tiles whatever the map size; the refresh only touches
   `width × height` of them.
-- The detector query is a square of half-size 352 around the unit's centre, but the distance
+- The detector query is a square of half-size 352 around the unit's center, but the distance
   test measures box to box. A detector with range 352 (an Observer with Sensor Array) beside a
   large unit can pass the distance test and still be outside the query. The query is part of
   the contract.

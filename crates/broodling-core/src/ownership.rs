@@ -207,7 +207,7 @@ impl Game {
     }
 
     /// `cancel_addon_construction_and_make_unit_neutral`: an add-on under
-    /// construction cancelled, the unit given to player 11, and unless a hallucination its
+    /// construction canceled, the unit given to player 11, and unless a hallucination its
     /// secondary order Nothing.
     pub(crate) fn make_unit_neutral(&mut self, unit: Slot) {
         if self.constructing_addon(unit) {
@@ -231,7 +231,7 @@ impl Game {
     }
 
     /// `cancel_addon_construction`: the add-on being built, if still incomplete,
-    /// is cancelled.
+    /// is canceled.
     pub(crate) fn cancel_addon_construction(&mut self, b: Slot) {
         let a = self.units[b].secondary_order_target.unit;
         if a.is_some() && self.units[a].status_flags & status::COMPLETED == 0 {

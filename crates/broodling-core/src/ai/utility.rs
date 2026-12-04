@@ -30,9 +30,9 @@ const NUKE_PAINT: OrderId = OrderId(0x7e);
 const CAST_RECALL: OrderId = OrderId(0x89);
 const CAST_DISRUPTION_WEB: OrderId = OrderId(0xb5);
 
-/// A script area's centre as the opcodes that recompute it take it: `l + (r - l) / 2`, signed
+/// A script area's center as the opcodes that recompute it take it: `l + (r - l) / 2`, signed
 /// and truncating, cut to 16 bits.
-fn centre([l, t, r, b]: [i32; 4]) -> Point {
+fn center([l, t, r, b]: [i32; 4]) -> Point {
     Point {
         x: l.wrapping_add(r.wrapping_sub(l) / 2) as i16,
         y: t.wrapping_add(b.wrapping_sub(t) / 2) as i16,
@@ -82,11 +82,11 @@ impl Game {
         }
     }
 
-    /// `move_dt`: `assign_player_units_to_ai_region_at_position(p, centre)`.
+    /// `move_dt`: `assign_player_units_to_ai_region_at_position(p, center)`.
     /// Each Dark Templar and Zeratul of the player not removed or dying loses any AI it has
-    /// and joins, forced, the military of the player's region at the script's centre
+    /// and joins, forced, the military of the player's region at the script's center
     /// (`assign_unit_to_ai_region_for_position`).
-    /// The centre is looked up for each such unit, as the game does, so with none it is not.
+    /// The center is looked up for each such unit, as the game does, so with none it is not.
     pub(super) fn ai_move_dark_templars(&mut self, p: usize, (x, y): (i32, i32)) {
         let mut region = None;
         let mut u = self.units.players[p].head();
@@ -106,8 +106,8 @@ impl Game {
         }
     }
 
-    /// `value_area`: `activate_ai_region_at_position(p, centre)`. The player's
-    /// region at the script's centre, in a state below 5, goes to state 5 and then needs at
+    /// `value_area`: `activate_ai_region_at_position(p, center)`. The player's
+    /// region at the script's center, in a state below 5, goes to state 5 and then needs at
     /// least 200 ground and air strength.
     pub(super) fn ai_value_area(&mut self, p: usize, (x, y): (i32, i32)) {
         let p8 = p as u8;
@@ -123,10 +123,10 @@ impl Game {
 
     /// `make_patrol`: `ai_patrol_units_in_area(p, area)`. The owner's units that
     /// can move among those the border query over the script's area finds patrol at once to
-    /// the centre of the area `set_gencmd` last stored (zero until then).
+    /// the center of the area `set_gencmd` last stored (zero until then).
     pub(super) fn ai_make_patrol(&mut self, s: u16) {
         let rec = self.scripts.pool.rec[usize::from(s)];
-        let to = centre(self.ai().players[rec.player as usize].gencmd_area);
+        let to = center(self.ai().players[rec.player as usize].gencmd_area);
         let [l, t, r, b] = rec.area.map(|v| v as i16);
         let mut found = self.query.take();
         self.finder.border_query(Rect::new(l, t, r, b), &mut found);
@@ -159,7 +159,7 @@ impl Game {
     /// `nuke_pos` paints its point. `nuke_location` searches the map from the Ghost
     /// (`find_nearest_unit_with_search_state`) for the nearest enemy whose position
     /// is in the area (inclusive) and whose 0xC0 square scores 800; failing one, it takes the
-    /// last in-area enemy the search tested, and failing that the area's centre, `(l + r) /
+    /// last in-area enemy the search tested, and failing that the area's center, `(l + r) /
     /// 2`. The Ghost takes Nuke Paint (0x7E) at once and the silo's missile is related to it.
     pub(super) fn ai_script_nuke(&mut self, s: u16, at: Option<Point>) {
         let rec = self.scripts.pool.rec[usize::from(s)];
@@ -214,7 +214,7 @@ impl Game {
     }
 
     /// `disruption_web` and `recall_location`: the player's first idle Corsair with Disruption
-    /// Web's energy, or Arbiter with Recall's, casts at once at the script area's centre.
+    /// Web's energy, or Arbiter with Recall's, casts at once at the script area's center.
     pub(super) fn ai_script_cast(&mut self, s: u16, recall: bool) {
         let rec = self.scripts.pool.rec[usize::from(s)];
         let (id, tech, cast) = if recall {
@@ -227,7 +227,7 @@ impl Game {
             return;
         };
         let target = Target {
-            pos: centre(rec.area),
+            pos: center(rec.area),
             unit: Slot::NONE,
         };
         self.issue_immediate_order(u, cast, target, NO_FOW);
@@ -239,10 +239,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn centre_truncates_towards_the_left_edge_as_the_game_does() {
-        assert_eq!(centre([760, 140, 860, 260]), Point { x: 810, y: 200 });
-        assert_eq!(centre([1, 1, 4, 2]), Point { x: 2, y: 1 });
+    fn center_truncates_towards_the_left_edge_as_the_game_does() {
+        assert_eq!(center([760, 140, 860, 260]), Point { x: 810, y: 200 });
+        assert_eq!(center([1, 1, 4, 2]), Point { x: 2, y: 1 });
         // Signed and truncating: (-3 + 0) / 2 is -1, but -3 + (0 + 3) / 2 is -2.
-        assert_eq!(centre([-3, -3, 0, 0]), Point { x: -2, y: -2 });
+        assert_eq!(center([-3, -3, 0, 0]), Point { x: -2, y: -2 });
     }
 }

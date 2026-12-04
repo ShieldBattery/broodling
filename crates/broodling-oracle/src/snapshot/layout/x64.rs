@@ -276,7 +276,7 @@ pub const X64: Layout = Layout {
     dcreep_list_prev: 0x8,
     dcreep_bucket_next: 0x10,
     dcreep_tile: 0x20,
-    dcreep_neighbours: 0x22,
+    dcreep_neighbors: 0x22,
 
     // --- Triggers ---
     trigger_list_head: 24,
@@ -351,7 +351,7 @@ pub const X64: Layout = Layout {
         splits: 0x20018,
         regions: 0x44a08,
         region_size: 0x48,
-        region_neighbours: 0x10,
+        region_neighbors: 0x10,
         region_center: 0x18,
         region_area: 0x20,
         region_priority: 0x28,
@@ -383,7 +383,7 @@ const UNIT_BYTES: &[(u32, u32, &str)] = &[
         0xce,
         "highlight_order_count, order_wait, unk86, attack_notify, prev unit_id",
     ),
-    (0xce, 0xd0, "minimap draw counter and colour (local)"),
+    (0xce, 0xd0, "minimap draw counter and color (local)"),
     (0xd0, 0xd2, "unused8c (zero)"),
     (0xd2, 0xdc, "rank .. movement_state"),
     (0xdc, 0xe8, "build_queue, energy"),

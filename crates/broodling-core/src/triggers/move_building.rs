@@ -40,7 +40,7 @@ impl Game {
         (clamp(x, l, r, mw), clamp(y, t, b, mh))
     }
 
-    /// A building's centre snapped to the tile grid: the placement box's top-left corner,
+    /// A building's center snapped to the tile grid: the placement box's top-left corner,
     /// clamped into the map on 32 bits, rounded down to its tile. With the corner's tile.
     pub(super) fn snap_building(&self, id: UnitId, x: i32, y: i32) -> (i32, i32, i16, i16) {
         let (mw, mh) = self.map_size_i32();

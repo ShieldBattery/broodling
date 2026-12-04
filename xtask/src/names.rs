@@ -107,7 +107,7 @@ impl Names {
 }
 
 /// Reduces a string to printable ASCII: cuts at the first NUL, turns line breaks into spaces and
-/// drops control, colour-code and non-ASCII characters.
+/// drops control, color-code and non-ASCII characters.
 fn clean(raw: &str) -> String {
     let mut s = raw.replace("\\n", " ").replace('\n', " ");
     // The JSON double-escapes NUL separators, leaving a literal `\u0000`.
@@ -121,7 +121,7 @@ fn clean(raw: &str) -> String {
     let mut chars = s.chars().peekable();
     while let Some(c) = chars.next() {
         if c == '\\' && chars.peek() == Some(&'u') {
-            // A literal colour-code escape such as `\u0003`.
+            // A literal color-code escape such as `\u0003`.
             for _ in 0..5 {
                 chars.next();
             }

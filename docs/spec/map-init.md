@@ -1,4 +1,4 @@
-# Map initialisation
+# Map initialization
 
 What `init_game_map` builds from the map for a melee game: terrain, the map's
 neutral units and sprites, start locations, and the per-player tables set around it. The order
@@ -33,7 +33,7 @@ and then the two early object steps start from.
 - Per-player resources, alliances, vision, unit, tech and upgrade tables, and the trigger
   runtime, including the melee victory triggers.
 
-Map initialisation makes RNG draws only by creating units and running iscript (section 3.8).
+Map initialization makes RNG draws only by creating units and running iscript (section 3.8).
 Terrain, pathing and table set-up draw nothing.
 
 ## 2. State
@@ -177,7 +177,7 @@ Bake only these.
 - **Unused slots.** A slot with no 0xD6 entry holds (0, 0). Nothing reads it, because starting
   units are created only for player types 1 and 2.
 
-### 2.8 Per-player state set around map initialisation
+### 2.8 Per-player state set around map initialization
 
 These run in `init_game` before `init_game_map`, only when no saved game is loaded.
 
@@ -317,13 +317,13 @@ table; Use Map Settings uses a longer one.
 | 0xCE | STR, STRx, MTXM, THG2, UNIT, COLR |
 
 - STR and STRx are optional in version 0xCE.
-- COLR must be exactly 8 bytes and sets colours only.
+- COLR must be exactly 8 bytes and sets colors only.
 - Melee never reads MASK, the unit, tech and upgrade settings (`UNIS`, `UPGS`, `TECS`, `PUNI`,
   `UPGR`, `PTEC` and the x variants), UPRP, MRGN or TRIG.
 
 ### 3.2 `init_game_map`
 
-1. Screen messages and the AI state are initialised, then **terrain** (`init_terrain`):
+1. Screen messages and the AI state are initialized, then **terrain** (`init_terrain`):
 tile arrays, flags with fog bits set, tileset data and creep arrays.
 2. **Pools**: images, sprites, lone and fog sprites, flingies, bullets, orders. The lone sprite
    set-up (`init_lone_and_fow_sprite_free_lists`, after the image and sprite pools)
@@ -656,14 +656,14 @@ No draws anywhere in its call tree, and nothing else writes +0x138 before the fi
 
 **Witnessed** on every capture with an init dump (Pole Star as runA, runB and polestar-long,
 Anthem, Dragon's Lair, Fighting Spirit 2v2): the byte of every resource container at init (Pole
-Star 142, Anthem 148, Dragon's Lair 120, Fighting Spirit 122) and the whole table (count, centres,
+Star 142, Anthem 148, Dragon's Lair 120, Fighting Spirit 122) and the whole table (count, centers,
 counts, amounts, start and occupied flags, AI fields zero, the countdown 0) equal
 `crates/broodling-core/src/resource_areas.rs`; the byte then stays equal at
 every later dump compared. Single changes to the implementation show what the captures pin: the
 geyser pass running first, ties in the seed choice going to the earlier candidate, the seed
-weights and the region-centre sum of the path distance each change bytes; the occupied flag
+weights and the region-center sum of the path distance each change bytes; the occupied flag
 changes only the table. Not pinned by any capture: the representative (taking the seed instead
-changes nothing on these maps, since the box centre and the members come out the same), its tie
+changes nothing on these maps, since the box center and the members come out the same), its tie
 rule, and three-region path sums (treating them as direct changes nothing; routes of four or more
 regions are pinned).
 
@@ -684,12 +684,12 @@ through frame 14500. A gas building dying back into a geyser runs the same
 **State.** `resource_areas`, 0x2EE8 bytes: 250 records of 0x30 bytes, then
 `resource_area_count` (u32) and the statistics countdown (u32). All
 three are zeroed first. Index 0 is unused; areas are 1-based, at most 249, and **an area's index
-is exactly the byte written to +0x138**. A record: i16 centre x, i16 centre y (+0), u8 mineral
+is exactly the byte written to +0x138**. A record: i16 center x, i16 center y (+0), u8 mineral
 field count (+4), u8 gas count (+5), u8 is start location (+6), u8 flags, bit 0 occupied (+7), u32
 mineral amount (+8), u32 gas amount (+0xC); +0x10 to +0x2F are AI fields left at 0. Positions are
 sprite positions; the amount is the unit's u16 resource amount (+0x128).
 
-**Tests.** With `C` a centre, `u` a unit and "mineral" meaning unit 0xB0 to 0xB2:
+**Tests.** With `C` a center, `u` a unit and "mineral" meaning unit 0xB0 to 0xB2:
 - `approximate_distance`: `dx`, `dy` absolute, `M` the larger, `m` the smaller; `M`
   if `M >> 2 >= m`, else with `w = m + (m >> 1)`: `(w >> 2) + M + (w >> 7) - (M >> 6) - (M >> 4)`,
   signed 32-bit.
@@ -701,8 +701,8 @@ split tiles by minitile, as `pathfinding.md`), its group the region's u16 at +2.
 - **Path distance in tiles** (`get_path_distance_tiles`) from `p1` to `p2`: same
   region, `approx(p1, p2) / 32`; different groups, 9999; otherwise the region search of
   `pathfinding.md` 1.4 with no unit (fails: 9999; at most 2 regions: `approx(p1, p2) / 32`),
-  else `approx(p1, centre(ids[1])) + Σ approx(centre(ids[k-1]), centre(ids[k]))` for `k` in
-  `2..=n-2`, `+ approx(centre(ids[n-2]), p2)`, all `>> 5` (unsigned). Region centres are the
+  else `approx(p1, center(ids[1])) + Σ approx(center(ids[k-1]), center(ids[k]))` for `k` in
+  `2..=n-2`, `+ approx(center(ids[n-2]), p2)`, all `>> 5` (unsigned). Region centers are the
   24.8 values `>> 8`, as i16.
 - **`matches(u, C, B)`**: resource container (units.dat 0x2000), area byte 0, the
   position inside the rectangle `B` (inclusive, signed), the same group and the same elevation as
@@ -711,7 +711,7 @@ split tiles by minitile, as `pathfinding.md`), its group the region's u16 at +2.
 
 **Algorithm.**
 1. **Start locations.** For slots 0 to 7 in order, every start location (2.7) that is not (0, 0)
-   gets the next area, centred on it, flagged as a start location, and occupied if the slot's
+   gets the next area, centered on it, flagged as a start location, and occupied if the slot's
    type is 1 or 2. (The binary maps an observer id `0x80..=0x83` to slot `id - 0x80 + 0xC`
    first, which slots 0 to 7 never are.) An unplayed slot with a start location still gets one,
    so on a 4-player map areas 1 to 4 are the bases.
@@ -737,11 +737,11 @@ split tiles by minitile, as `pathfinding.md`), its group the region's u16 at +2.
       the centroid `(Σx / n, Σy / n)` (u32 division), at most 20, the **later** one in list order
       on a tie; or `S` if there is none. Its path distance is an inline copy of
       `get_path_distance_tiles` from the centroid with the same result. The representative `R` is
-      the area's centre, with bounds `B' = R ± 0x3C0`. (The game also writes `R` and `B'` back
+      the area's center, with bounds `B' = R ± 0x3C0`. (The game also writes `R` and `B'` back
       into the spent candidate, whose score is already 0, so nothing reads them.)
    3. Every unit with `matches(u, R, B')` and class 1 or 2 becomes class 3 or 4, is added to the
       area's count and amount, gets byte `a`, and widens a bounding box started at `R`. Units of
-      other classes are skipped. The area's centre becomes the box's middle, `(min + max) / 2`
+      other classes are skipped. The area's center becomes the box's middle, `(min + max) / 2`
       per axis with signed division.
 
    So an area can be created with no unit assigned to it (only the centroid pass needs a match),
@@ -849,7 +849,7 @@ Values out of range are not checked:
 - The eight bytes of 3 written at `G+0xE628`.
 - Whether `G+0x10350` is always set in SC:R, which would make the Brood War-only skip dead.
 - Whether source 0x1A (creep spread) collides with the id `movement.md` gives ScoutPath.
-- Whether any mineral, geyser or damage-overlay script draws during map initialisation.
+- Whether any mineral, geyser or damage-overlay script draws during map initialization.
 - How many fog sprites the post-`UNIT` visibility pass creates, and whether that ever matters.
 - Which caller runs pass 1 for replay playback. Candidates are (unnamed) and
   `load_map_and_start_game`.

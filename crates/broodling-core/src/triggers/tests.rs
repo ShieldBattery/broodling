@@ -279,10 +279,10 @@ fn a_destination_past_the_locations_marks_the_run() {
     }
 }
 
-/// The box is clamped on 16 bits and the shift applied to the 32-bit point: a centre outside the
+/// The box is clamped on 16 bits and the shift applied to the 32-bit point: a center outside the
 /// 16-bit range keeps its high bits.
 #[test]
-fn the_map_clamp_keeps_a_far_centres_high_bits() {
+fn the_map_clamp_keeps_a_far_centers_high_bits() {
     let g = testkit::game();
     let (mw, _) = g.map_size_i32();
     let depot = broodling_rules::UnitId(0x6d);

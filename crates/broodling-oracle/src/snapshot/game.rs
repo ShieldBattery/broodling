@@ -5,8 +5,8 @@
 //! here they are joined into one row per player indexed by tech (0..44) or upgrade (0..61) id.
 //!
 //! Left out of the struct as not simulation state: the camera fields (not in the dump), bgm song,
-//! map path and title, campaign and next-scenario fields, colour tables (self alliance, palette,
-//! minimap), force names and objective strings (map text), and the scr colour block at the end.
+//! map path and title, campaign and next-scenario fields, color tables (self alliance, palette,
+//! minimap), force names and objective strings (map text), and the scr color block at the end.
 
 use super::Pools;
 use super::layout::game as g;

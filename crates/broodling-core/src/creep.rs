@@ -9,12 +9,12 @@
 //! - the flag word's walkable, unwalkable and creep bits, recomputed from the new id by the
 //!   terrain's tile-change rule ([`crate::terrain::flags`]).
 //!
-//! Not modelled, because nothing synced reads them: the creep tile's subtile (the game picks it
+//! Not modeled, because nothing synced reads them: the creep tile's subtile (the game picks it
 //! with the unsynced C runtime `rand()`; every creep subtile has the same flags, so this module
 //! writes [`CREEP_TILE_ID`] and every reader here tests the group), megatile bit 15, flag
 //! 0x40000000 and the creep border array (all display state, creep.md 2.5).
 //!
-//! Deciding which tiles of a dying or cancelled building recede needs the unit finder (the
+//! Deciding which tiles of a dying or canceled building recede needs the unit finder (the
 //! sustain test, creep.md 3.4 step 4), so that scan is the game's (`crate::recession`); this
 //! module registers the tiles it picks.
 
@@ -71,7 +71,7 @@ pub struct CreepMap<'a> {
     width: u16,
     height: u16,
     tileset: &'static Tileset,
-    /// The receding tiles, refiled when a neighbour's creep changes.
+    /// The receding tiles, refiled when a neighbor's creep changes.
     receding: &'a mut RecedingCreep,
 }
 
@@ -87,12 +87,12 @@ impl std::fmt::Debug for CreepMap<'_> {
 
 /// How one tile reads to a growth step's scan (creep.md 3.2 step 2).
 enum Candidate {
-    /// Has creep, is not eligible, has no creep neighbour or is outside the ellipse.
+    /// Has creep, is not eligible, has no creep neighbor or is outside the ellipse.
     Skip,
     /// Eligible, no creep, occupied.
     Occupied,
-    /// A candidate with this many creep neighbours (1 to 8).
-    Neighbours(u8),
+    /// A candidate with this many creep neighbors (1 to 8).
+    Neighbors(u8),
 }
 
 impl<'a> CreepMap<'a> {
@@ -157,7 +157,7 @@ impl<'a> CreepMap<'a> {
 
     /// How many of the 8 surrounding on-map tiles have creep by tile id
     /// (`count_neighbouring_tiles_with_flag`).
-    pub fn neighbour_count(&self, tx: i32, ty: i32) -> u8 {
+    pub fn neighbor_count(&self, tx: i32, ty: i32) -> u8 {
         let mut n = 0;
         for dy in -1..=1 {
             for dx in -1..=1 {
@@ -178,14 +178,14 @@ impl<'a> CreepMap<'a> {
         }
         self.tile_ids[i] = CREEP_TILE_ID;
         self.flags[i] = retile(self.flags[i], self.tileset, CREEP_TILE_ID);
-        self.refile_neighbours(i);
+        self.refile_neighbors(i);
     }
 
     /// The tile-change callback's last step (`reveal_creep_tiles_around_position`, creep.md 3.1
-    /// step 5): each receding creep neighbour, in the table's order, moves to the head of the
+    /// step 5): each receding creep neighbor, in the table's order, moves to the head of the
     /// list for its new count if the count changed. A receding flag with no entry (only from
     /// cv5 flag 0x1000 at load) is skipped here; the game's outcome there is not the engine's.
-    fn refile_neighbours(&mut self, i: usize) {
+    fn refile_neighbors(&mut self, i: usize) {
         const AROUND: [(i32, i32); 8] = [
             (-1, -1),
             (0, -1),
@@ -206,7 +206,7 @@ impl<'a> CreepMap<'a> {
             if !tile_has_creep(self.tile_ids[n]) || self.flags[n] & bit::CREEP_RECEDING == 0 {
                 continue;
             }
-            let count = self.neighbour_count(nx, ny);
+            let count = self.neighbor_count(nx, ny);
             if let Some(e) = self.receding.find(nx as u8, ny as u8) {
                 self.receding.refile(e, count);
             }
@@ -214,10 +214,10 @@ impl<'a> CreepMap<'a> {
     }
 
     /// `register_dcreep_entry`: the tile joins the head of the list for its creep
-    /// neighbour count and is flagged receding. False when the pool is full. No draw.
+    /// neighbor count and is flagged receding. False when the pool is full. No draw.
     pub fn register_receding(&mut self, tx: i32, ty: i32) -> bool {
         let i = self.index(tx, ty).expect("registered tiles are on the map");
-        let count = self.neighbour_count(tx, ty);
+        let count = self.neighbor_count(tx, ty);
         if !self.receding.register(tx as u8, ty as u8, count) {
             return false;
         }
@@ -283,18 +283,18 @@ impl<'a> CreepMap<'a> {
         if self.flags[i] & bit::OCCUPIED != 0 {
             return Candidate::Occupied;
         }
-        let n = self.neighbour_count(tx, ty);
+        let n = self.neighbor_count(tx, ty);
         if n == 0 || (area.ellipse && !in_creep_ellipse(tx, ty, x, y)) {
             return Candidate::Skip;
         }
-        Candidate::Neighbours(n)
+        Candidate::Neighbors(n)
     }
 
     /// One growth step (`advance_unit_creep_spread`, creep.md 3.2) for a unit of `unit_type` at
     /// pixel `(x, y)`, with the type's completed area.
     ///
     /// The tiles of the area are scanned in rows, top to bottom and left to right. Of the
-    /// candidates with the most creep neighbours, the one at index `(r >> 4) % count` in scan
+    /// candidates with the most creep neighbors, the one at index `(r >> 4) % count` in scan
     /// order gets creep, `r` being one draw (source 0x1A). With no candidate there is no draw.
     ///
     /// The game collects candidates in eight fixed buckets; this scans twice instead (count, then
@@ -317,8 +317,8 @@ impl<'a> CreepMap<'a> {
             match self.candidate(tx, ty, &area, x, y) {
                 Candidate::Skip => {}
                 Candidate::Occupied => occupied = true,
-                Candidate::Neighbours(n) if n > best => (best, count) = (n, 1),
-                Candidate::Neighbours(n) => count += u32::from(n == best),
+                Candidate::Neighbors(n) if n > best => (best, count) = (n, 1),
+                Candidate::Neighbors(n) => count += u32::from(n == best),
             }
         }
         if count == 0 {
@@ -331,7 +331,7 @@ impl<'a> CreepMap<'a> {
         let pick = (u32::from(rng.draw()) >> 4) % count;
         let chosen = tiles
             .filter(|&(tx, ty)| {
-                matches!(self.candidate(tx, ty, &area, x, y), Candidate::Neighbours(n) if n == best)
+                matches!(self.candidate(tx, ty, &area, x, y), Candidate::Neighbors(n) if n == best)
             })
             .nth(pick as usize);
         let (tx, ty) = chosen.expect("the second scan sees the candidates the first counted");
@@ -439,7 +439,7 @@ impl<'a> CreepMap<'a> {
         self.tile_ids[i] = original;
         self.originals[i] = 0;
         self.flags[i] = retile(self.flags[i], self.tileset, original);
-        self.refile_neighbours(i);
+        self.refile_neighbors(i);
     }
 
     /// `place_unit_creep_area(type, x, y, return_false)`: every creep tile of the

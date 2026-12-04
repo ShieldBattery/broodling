@@ -1,5 +1,5 @@
 //! A literal reference model of the finder, written from the spec's prose with linear scans and
-//! plain `Vec` insert and remove, sharing nothing with the optimised paths.
+//! plain `Vec` insert and remove, sharing nothing with the optimized paths.
 
 use super::{Finder, FinderBox, Rect};
 use crate::list::Slot;

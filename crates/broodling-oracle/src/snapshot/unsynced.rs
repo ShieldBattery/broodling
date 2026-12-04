@@ -100,7 +100,7 @@ pub const UNSYNCED: &[(&str, &str)] = &[
          slots still come from the shared pools",
     ),
     (
-        "UnitSnap.local (minimap draw counter and colour)",
+        "UnitSnap.local (minimap draw counter and color)",
         "minimap drawing; zero in every dump",
     ),
     (

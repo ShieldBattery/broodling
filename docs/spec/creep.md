@@ -62,10 +62,10 @@ whether it is an ellipse area. `x`, `y` are the unit's pixel position (`unit.fli
   `left = x / 32 - (pw / 32) / 2`, `right = left + pw / 32 - 1`, and the same for `y` with `ph`.
   Same clamp. Returns 0.
 
-**Ellipse test** for tile `(tx, ty)` against a centre `(x, y)`: with `dx = tx * 32 + 16 - x` and
+**Ellipse test** for tile `(tx, ty)` against a center `(x, y)`: with `dx = tx * 32 + 16 - x` and
 `dy = ty * 32 + 16 - y` (signed 32-bit), the tile is inside when
 `(dy * dy << 8) + dx * dx * 100 <= 0x9C4000`. That is `25 dx² + 64 dy² <= 25 * 320²`: an ellipse of
-half-axes 320 and 200 pixels through tile centres. `point_is_outside_creep_spread_ellipse`
+half-axes 320 and 200 pixels through tile centers. `point_is_outside_creep_spread_ellipse`
  is its negation.
 
 **Area membership** for receding (`tile_is_in_unit_creep_spread_area`): the type must
@@ -106,7 +106,7 @@ All of it is synced and snapshotted by ShieldBattery's rollback.
 |---|---|---|
 | Entry pool | `dcreep_state_pool` | 1024 entries of 0x28 bytes |
 | Lookup | `dcreep_lookup` | 1024 bucket heads |
-| Lists | `dcreep_list_begin` | 9 heads, index = creep neighbour count 0..8 |
+| Lists | `dcreep_list_begin` | 9 heads, index = creep neighbor count 0..8 |
 | Free list head | | the tenth head |
 | List sizes | `dcreep_list_size` | 9 × `u16` |
 | Free count | | `u16` |
@@ -114,7 +114,7 @@ All of it is synced and snapshotted by ShieldBattery's rollback.
 | Retry timer | `dcreep_unit_next_update` | `i32` |
 
 An entry: `+0x00` list next, `+0x08` list prev, `+0x10` bucket next, `+0x18` bucket prev, `+0x20`
-`u8` tile x, `+0x21` `u8` tile y, `+0x22` `u8` neighbour count (9 when free). Bucket index is
+`u8` tile x, `+0x21` `u8` tile y, `+0x22` `u8` neighbor count (9 when free). Bucket index is
 `(y * 0x11 + x) & 0x3FF`.
 
 **Initial state** (from `init_terrain`): all heads, sizes and buckets zero; the 1024
@@ -124,8 +124,8 @@ timers 0.
 **What leaks**: only each list's order and size, the free count and the two timers. Entry identity
 and bucket order are never observable.
 
-**Neighbour count** (`count_neighbouring_tiles_with_flag`): the number of the 8
-surrounding in-map tiles with creep by tile id. Out-of-map neighbours count as no creep.
+**Neighbor count** (`count_neighbouring_tiles_with_flag`): the number of the 8
+surrounding in-map tiles with creep by tile id. Out-of-map neighbors count as no creep.
 
 ### 2.3 Per-building timer
 
@@ -191,8 +191,8 @@ nothing (no callback). Else restore the id from the original, set the original t
 3. `flags = (flags & ~0x00450000) | (new & 0x00450000)`.
 4. If walkable (0x00010000) is set, clear unwalkable (0x00040000). If none of 0x00450000 is set,
    set unwalkable.
-5. Recount neighbours (`reveal_creep_tiles_around_position`, misnamed): for each of
-   the 8 neighbours in the order (-1,-1), (0,-1), (+1,-1), (-1,0), (+1,0), (-1,+1), (0,+1),
+5. Recount neighbors (`reveal_creep_tiles_around_position`, misnamed): for each of
+   the 8 neighbors in the order (-1,-1), (0,-1), (+1,-1), (-1,0), (+1,0), (-1,+1), (0,+1),
    (+1,+1) (table (unnamed)), if it is in the map, has creep by tile id and has flag 0x10000000:
    find its entry; if its count differs from the new count, unlink it and push it at the **head**
    of the list for the new count.
@@ -214,11 +214,11 @@ placed nothing but saw an occupied candidate, 0 otherwise.
 2. Scan rows `top..=bottom`, and in each row columns `left..=right`. A tile is considered if it has
    **no creep by tile id** and is creep-eligible (1). Then:
    - occupied (0x08000000): note "occupied" (result 2) and skip;
-   - else `n` = its neighbour count; skip if `n == 0`; for an ellipse area skip if outside the
+   - else `n` = its neighbor count; skip if `n == 0`; for an ellipse area skip if outside the
      ellipse around `(x, y)`; else append it to bucket `n - 1`.
-   The occupied test comes before the neighbour count and the ellipse, so any occupied eligible
+   The occupied test comes before the neighbor count and the ellipse, so any occupied eligible
    tile without creep inside the rectangle sets result 2.
-3. Take the **highest** non-empty bucket (most creep neighbours). If none, return the result
+3. Take the **highest** non-empty bucket (most creep neighbors). If none, return the result
    (0 or 2) with **no draw**.
 4. **Draw** `r = rand_synced(0x1A)` (15-bit, `kernel.md` 3.5). Pick candidate
    `((r >> 4) % count)` in scan order, unsigned 32-bit.
@@ -281,7 +281,7 @@ nothing.
 ### 3.4 Recession
 
 **Registering** (`register_dcreep_entry`, tile `(x, y)`): if the free count is 0,
-return 0. Else pop the free head, set x, y and the neighbour count, push it at the **head** of the
+return 0. Else pop the free head, set x, y and the neighbor count, push it at the **head** of the
 list for that count, push it at the head of its bucket, set flag 0x10000000, return 1. No draw.
 
 **Starting recession for a unit** (`update_creep_spread_for_unit`):
@@ -306,9 +306,9 @@ Callers:
   completed area. On 0, unit flag 0x4000 is set (retry, 4.4).
 - **Lift-off of an Infested Command Center** (0x82, `order_liftoff`), after its
   collision tracking ends. Footprint area.
-- **Cancelling a Zerg building under construction** (`cancel_unit_construction`)
+- **Canceling a Zerg building under construction** (`cancel_unit_construction`)
   uses the twin `add_creep_tiles_in_region(type, x, y, completed = 0)` after the
-  unit has turned back into a Drone, so with the building's footprint area. A cancelled Extractor
+  unit has turned back into a Drone, so with the building's footprint area. A canceled Extractor
   instead dies (Drone created, Extractor killed) and goes through the death path.
 
 **Extractor death** never reaches the above: a visible Extractor becomes a Vespene Geyser
@@ -322,11 +322,11 @@ sustain test, no draw. It does not touch flag 0x10000000 or the lists.
 1. If the recede timer is nonzero, decrement it and stop.
 2. Set the timer to `[1, 3, 5, 6, 7, 8, 9, 9, 9][free_count >> 7]`, using the free
    count before this step's removal.
-3. Find the **lowest** non-empty list (fewest creep neighbours). None: stop, no draw.
+3. Find the **lowest** non-empty list (fewest creep neighbors). None: stop, no draw.
 4. **Draw** `i = rand_between_synced(0, size - 1, 0x1B)`, that is `(r * size) >> 15`. Take the
    entry `i` steps from the list head.
 5. Unlink it from its list and its bucket. Clear flag 0x10000000. Remove creep (3.1); if the tile
-   has no original (map-placed creep) nothing changes and no neighbours are recounted. Set its count
+   has no original (map-placed creep) nothing changes and no neighbors are recounted. Set its count
    to 9, increment the free count, push it on the free head.
 
 So one tile recedes per `lut + 1` frames: every 2 frames while 897 or more entries are in use, every
@@ -337,10 +337,10 @@ reads that phase until a tile recedes. Witnessed all the same: the dumps hold th
 globals, and the recede timer's phase matches at every dump of `anthem-long` from frame 0, counting
 the two early object steps.
 
-**Witnessed** on `anthem-long`: a Zerg building cancelled at frame 13347 registers its footprint
+**Witnessed** on `anthem-long`: a Zerg building canceled at frame 13347 registers its footprint
 (`add_creep_tiles_in_region`, completed 0), and the recession that follows matches at every dump
 through 13900: each list's tiles in order, the sizes, the free count, both timers, the tiles' flags
-and ids and the draws. Since witnessed: a Zerg building's death receding and a neighbour recount
+and ids and the draws. Since witnessed: a Zerg building's death receding and a neighbor recount
 moving a receding entry between lists (`fs2v2-f10745` 10774 and 10779, every frame), and
 stopping recession (3.5) in whole games (`ffa8-long` 14255, `tvb6-long` 17525). The pool
 running out and the retry (4.4), which no corpus replay reaches, are witnessed by the scenario
@@ -428,7 +428,7 @@ Placement visibility rules around these tests are `placement.md`'s. The synced c
 ### 4.3 What a step changes
 
 A growth step changes one tile and possibly re-orders dcreep entries around it (3.1 step 5). A
-recede step changes one tile and its neighbours' entries. Nothing re-evaluates sustain after
+recede step changes one tile and its neighbors' entries. Nothing re-evaluates sustain after
 registration: a building completed later stops recession only through 3.5, and only for tiles in
 its own area.
 
@@ -449,8 +449,8 @@ creep only affects the readers in 4.1, most visibly larvae dying and placement f
 ## 5. Limits and failure
 
 - **Pool**: 1024 dcreep entries. A full pool stops a death's registration midway (4.4).
-- **Candidate buckets**: 240 per neighbour count. The scan rectangle is at most 21 by 14 tiles, so
-  a bucket would need over 240 candidates with the same count, which has no defined result; not
+- **Candidate buckets**: 240 per neighbor count. The scan rectangle is at most 21 by 14 tiles, so a
+  bucket would need over 240 candidates with the same count, which has no defined result; not
   reachable on real maps *(inferred)*.
 - **Area clamp**: when `left < 0`, `right` is not clamped, and when `top < 0`, `bottom` is not. Only
   a map under 20 tiles wide or 12 tall can have an area hang off both sides, which the engine
@@ -491,10 +491,10 @@ creep only affects the readers in 4.1, most visibly larvae dying and placement f
    Unobservable.
 10. **Tile subtile choice** with the C runtime `rand()`: SC:R only, unobservable.
 11. **Unchanged**: the eligibility rule, the 320 by 200 ellipse and its arithmetic, the 640 by 400
-    sustain box and its one-sided clamp, the scan order, the bucket-by-neighbour-count choice with
+    sustain box and its one-sided clamp, the scan order, the bucket-by-neighbor-count choice with
     `(r >> 4) % n` and source 0x1A, Hive type for periodic growth, the 16-frame period, the
     0x80000000 rectangle without corners, the recede table `1 3 5 6 7 8 9 9 9`, lowest list first,
-    `rand_between(0, size - 1)` with source 0x1B, head insertion, neighbour re-filing on every
+    `rand_between(0, size - 1)` with source 0x1B, head insertion, neighbor re-filing on every
     change, and the Infested Command Center lift-off.
 
 No ShieldBattery `LogicFix` touches creep; its rollback snapshots the dcreep state, the originals

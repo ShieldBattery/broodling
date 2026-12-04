@@ -483,7 +483,7 @@ Leaving the game clears that player's selection (4.13).
 
 - "The selection" means the walk of 3.7, in slot order.
 - "Single" means the walk yields exactly one unit.
-- The queue flag is honoured only through `unit_issue_or_queue_order_by_target_kind`.
+- The queue flag is honored only through `unit_issue_or_queue_order_by_target_kind`.
 It queues when the flag is set, orders.dat allows queueing for the order, and the
   unit's current order is not one of 0x02, 0x03, 0x17, 0x5d, 0x98, 0xaf. Otherwise the order is
   issued immediately. The queue limits and their version gate (`subsystems.md`, Version gates)
@@ -527,19 +527,19 @@ If `k == 0`, stop. Then:
    magnitudes).
 2. `anchor = adjusted = requested`.
 3. If `ground` and `allow_adjust`:
-   - The centre is `(sx / k, sy / k)` (`u32` division, truncated to `u16`).
+   - The center is `(sx / k, sy / k)` (`u32` division, truncated to `u16`).
    - `k == 1`: `adjust_unit_position_to_walkable_pathing(first unit, &adjusted)`.
      If the unit type fits at `adjusted` (`placement.md` 1.1), nothing changes. Otherwise the
      point is moved, with the unit's **sprite** position as the origin and its units.dat
      collision extents as the box.
-   - `k > 1`: `adjust_sized_position_to_walkable_pathing(centre, &adjusted, size, size)`:
+   - `k > 1`: `adjust_sized_position_to_walkable_pathing(center, &adjusted, size, size)`:
      - If a `size × size` box fits at `adjusted`, nothing changes. To fit:
        - `x - size/2 >= 0` and `x - size/2 + size < W`;
        - the same in y, against `H`, with no 32-pixel margin;
        - the point is walkable;
        - the box is clear of contours with extents `((size-1)/2, (size-1)/2, size - size/2 - 1,
          size - size/2 - 1)`.
-     - Otherwise it is moved, with the centre as the origin and extents `size/2` and
+     - Otherwise it is moved, with the center as the origin and extents `size/2` and
        `size - size/2`.
    - Both end in `adjust_position_to_walkable_pathing(origin, &adjusted, box)`,
      which makes no draw:
@@ -554,7 +554,7 @@ If `k == 0`, stop. Then:
         the point's region if the search returns nothing.
      3. **Always** snap the point into `R` (`initialize_pathing_position_search`,
         `pathfinding.md` 1.7.1): even a walkable point that needed no search lands on its tile's
-        centre `(tx * 32 + 16, ty * 32 + 16)`.
+        center `(tx * 32 + 16, ty * 32 + 16)`.
      4. Nudge it off unwalkable region tiles with the box (`pathfinding.md` 1.7.2), writing the
         point directly: the first passing spiral point, or, if every test fails, the snapped
         point minus (40, 40), where the spiral ends.
@@ -580,14 +580,14 @@ unit's sprite position:
    - `x < left` becomes `left`; `x >= W - right` becomes `W - right - 1`;
    - `y < top` becomes `top`; `y >= H - bottom - 32` becomes `H - bottom - 33`.
 5. **Air units are done.** For a ground pather, `R = region at ref`:
-   - If the type fits at `dest` and the region at `dest` is `R` or one of `R`'s ground neighbours
+   - If the type fits at `dest` and the region at `dest` is `R` or one of `R`'s ground neighbors
      (`get_pathing_region_ground_neighbours`), keep `dest`.
    - Otherwise walk from `dest` towards `ref`:
      - `d = approximate_distance(dest, ref)`, or 1 if 0;
      - `step = d >= 8 ? d / 4 : d`, then `min(step, 16)`;
      - for `t = step, 2*step, ...` while `t <= d`: `probe = dest + (ref - dest) * t / d`, with each
        axis a signed `i32` division truncated to `i16`. The first probe that fits and lies in `R`
-       or a ground neighbour of `R` is the destination.
+       or a ground neighbor of `R` is the destination.
      - If none does, the destination is `ref`.
 
 The per-unit step is used only when the order has no target unit and no fog type. A fog-typed
@@ -630,7 +630,7 @@ point is used as given.
       11). Witnessed: the Nexus rallies of Pole Star frames 581 and 758 (`polestar-long`, rally
       fields decoded from the dumps at 32-bit unit +0xF8 point, +0xFC unit).
    8. 0x08 (attack): if the unit has a subunit, the subunit is first issued its units.dat
-      attack-unit order on the target, honouring the queue flag. **This happens before the
+      attack-unit order on the target, honoring the queue flag. **This happens before the
       parent's requirement check.** Then `order` becomes the parent's attack-unit order. Witnessed:
       Siege Tanks right-clicking an enemy, TvZ frame 15498 (`tvz-long`).
    9. `check_order_requirements(order, command_user, unit)`. On failure, skip.
@@ -794,7 +794,7 @@ gives the subunit no order, unlike step 4.8. Two independent readings of (unname
    5. 0x27: if it can rally, rally to the target. 0x28: rally to `(x, y)`. Set the user action
       flag.
    6. Anything else: issue on the target, or at the point (a fog type with the raw point,
-      otherwise the 4.1 destination). Then the subunit's order, if any, the same way, honouring
+      otherwise the 4.1 destination). Then the subunit's order, if any, the same way, honoring
       the queue flag, and at the **parent's** destination (reuses the context the
       parent's computed): a turret's own position and ground flag do not enter it (witnessed
       `audit4901-f34900` 34906, a Siege Tank's turret). Set the user action flag. Witnessed: sieged tanks given an attack on the
@@ -856,7 +856,7 @@ the placement validation `placement.md` 1.11 names. On success, build at
      `(x_tile * 32 + pw / 2, y_tile * 32 + ph / 2)`.
    - **Add-on**: validate the add-on at the tile. Then validate the builder at the tile minus the
      add-on offset (`units_dat_placement_dimensions[0x7a + type] / 32`). Build at the builder's
-     centre there.
+     center there.
 5. `issue_build_order`. Build orders are never queued.
    - 0x47 (land): immediate order at the point.
    - A drone in order 0x46 that cannot be interrupted, or in 0x1a: nothing.
@@ -886,15 +886,15 @@ Every selected unit, in slot order, passing `check_order_requirements` for the o
 
 | Command | Order | Queue |
 |---|---|---|
-| Stop 0x1a | 0x01 | honoured |
+| Stop 0x1a | 0x01 | honored |
 | Carrier stop 0x1b | 0x34 | immediate |
 | Reaver stop 0x1c | 0x07 | immediate |
 | Order nothing 0x1d | 0x17 (witnessed: scenario `order-nothing`) | immediate |
-| Return cargo 0x1e | 0x5a when carrying minerals, 0x54 when carrying gas; others skipped (witnessed, Pole Star frames 1139 to 3029) | honoured |
-| Hold position 0x2b | by type: carrier family 0x39, reaver family 0x3e, queen family 0x6c, suicide units 0x88, medic 0xb2, else 0x6b | honoured |
-| Siege 0x26 | 0x62, tank family not already in 0x62, tech 5 | honoured |
-| Unsiege 0x25 | 0x63, siege family not already in 0x63, tech 5 | honoured |
-| Unload all 0x28 | 0x6f: the order requirements of 0x6f, whose program is the single op 0xFF18 (`unit_can_transport_units`), then `transport_has_loaded_units` (any of the 8 slots resolves); witnessed, Pole Star frame 11985 | honoured |
+| Return cargo 0x1e | 0x5a when carrying minerals, 0x54 when carrying gas; others skipped (witnessed, Pole Star frames 1139 to 3029) | honored |
+| Hold position 0x2b | by type: carrier family 0x39, reaver family 0x3e, queen family 0x6c, suicide units 0x88, medic 0xb2, else 0x6b | honored |
+| Siege 0x26 | 0x62, tank family not already in 0x62, tech 5 | honored |
+| Unsiege 0x25 | 0x63, siege family not already in 0x63, tech 5 | honored |
+| Unload all 0x28 | 0x6f: the order requirements of 0x6f, whose program is the single op 0xFF18 (`unit_can_transport_units`), then `transport_has_loaded_units` (any of the 8 slots resolves); witnessed, Pole Star frame 11985 | honored |
 
 ### 4.7 Abilities (summary)
 
@@ -909,7 +909,7 @@ Every selected unit, in slot order, passing `check_order_requirements` for the o
 **Decloak (0x22).** The same check, then secondary order 0x6e.
 
 **Burrow (0x2c).** Every burrowable unit (units.dat 0x100000) with tech 0x0b that is not burrowed
-and not already in 0x74: order 0x74, queue honoured.
+and not already in 0x74: order 0x74, queue honored.
 
 **Unburrow (0x2d).** Every burrowable unit with tech 0x0b: `begin_unburrow`. It
 acts only in 0x74 or 0x75 or on a lurker, and issues 0x76 at once. The queue flag is ignored.
@@ -1091,7 +1091,7 @@ after a replayed Leave Game (`live-vs-replay.md` 3.2).
 
 - Commands run with the RNG enabled. The draws on command paths found so far:
   - **stim**: one draw, source 0x1f, per stimmed unit;
-  - whatever the order issue path, unit creation, death and neutralising do inside the calls
+  - whatever the order issue path, unit creation, death and neutralizing do inside the calls
     named above. Those belong to their own specs.
 - Selection, hotkey, right-click resolution, group movement, train, build and cancel validation
   make no draw.
@@ -1150,7 +1150,7 @@ after a replayed Leave Game (`live-vs-replay.md` 3.2).
   - the 192 and 256 spreads;
   - the area square root;
   - the walk step and fallback;
-  - the region and neighbour test.
+  - the region and neighbor test.
 
   Not compared: whether SC:R's `find_last_reachable_pathing_region` equals OpenBW's long-path
   search.

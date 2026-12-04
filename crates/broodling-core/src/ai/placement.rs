@@ -1,14 +1,14 @@
 //! Computer AI building placement: `ai_place_building_near`, its grid search
 //! (`ai_place_building` over `ai_update_building_placement_state`), and
-//! the centres and chokes its callers pick. Nothing here draws.
+//! the centers and chokes its callers pick. Nothing here draws.
 //!
-//! The search fills a 64 × 64 grid of candidate top-left tiles around a centre, runs a fixed
+//! The search fills a 64 × 64 grid of candidate top-left tiles around a center, runs a fixed
 //! series of filters over it (several undone when they would leave nothing), then takes the
 //! candidate nearest a target tile by region path distance.
 
 mod grid;
 
-use self::grid::{FAR, Grid, Picker, SIDE, SPACING_MASKS, centre_of, sample, tile};
+use self::grid::{FAR, Grid, Picker, SIDE, SPACING_MASKS, center_of, sample, tile};
 use super::flag;
 use super::regions::{add_chokes, rflag};
 use crate::finder::{Origin, Rect};
@@ -59,8 +59,8 @@ fn restore_if_empty(g: &mut Grid, copy: Grid) {
 }
 
 impl Game {
-    /// `ai_place_building_near(worker, id, centre, &out, remember, radius)`: the
-    /// order position for a building of type `id` that `worker` would build near `centre`.
+    /// `ai_place_building_near(worker, id, center, &out, remember, radius)`: the
+    /// order position for a building of type `id` that `worker` would build near `center`.
     /// A remembered search fails at once while the player's `placement_failed` is set, and sets
     /// it when it fails (`set_ai_building_placement_failed`). A Missile Turret
     /// searches a radius of 0x28 whatever is asked.
@@ -68,7 +68,7 @@ impl Game {
         &mut self,
         worker: Slot,
         id: UnitId,
-        centre: Point,
+        center: Point,
         remember: bool,
         radius: u32,
     ) -> Option<Point> {
@@ -77,29 +77,29 @@ impl Game {
             return None;
         }
         let radius = if id.0 == TURRET { 0x28 } else { radius };
-        let out = self.ai_place_building(worker, id, centre, radius);
+        let out = self.ai_place_building(worker, id, center, radius);
         if out.is_none() && remember {
             self.ai_mut().players[p].placement_failed = 1;
         }
         out
     }
 
-    /// `ai_place_building(worker, id, centre, &out, radius)`.
+    /// `ai_place_building(worker, id, center, &out, radius)`.
     ///
     /// Town halls skip the corridor filter. A Bunker, and a Creep Colony of a player without
     /// the `creep` flag, aim at the choke region [`Self::select_ai_choke_region_needing_defense`]
-    /// picks, without corridors, when there is one. A Pylon is re-centred on its owner's
-    /// unpowered building nearest the centre, if any, without corridors.
+    /// picks, without corridors, when there is one. A Pylon is re-centered on its owner's
+    /// unpowered building nearest the center, if any, without corridors.
     fn ai_place_building(
         &mut self,
         worker: Slot,
         id: UnitId,
-        centre: Point,
+        center: Point,
         radius: u32,
     ) -> Option<Point> {
         let p = self.units[worker].player;
         let addon = units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::ADDON != 0;
-        if addon && let Some(at) = self.ai_addon_in_place(worker, id, centre) {
+        if addon && let Some(at) = self.ai_addon_in_place(worker, id, center) {
             return Some(at);
         }
         // An add-on whose spot is taken searches for a spot for its parent (the worker, which
@@ -109,7 +109,7 @@ impl Game {
         } else {
             id
         };
-        let mut c = centre;
+        let mut c = center;
         let mut corridors = addon || !is_town_hall(id.0);
         // The creep flag is read for a Creep Colony only.
         let choke = match id.0 {
@@ -137,7 +137,7 @@ impl Game {
         let (ctx, cty) = (tile(c.x), tile(c.y));
         let mut target = match choke {
             Some(r) => {
-                let q = self.region_centre(r);
+                let q = self.region_center(r);
                 (tile(q.x), tile(q.y))
             }
             None => (ctx, cty),
@@ -153,28 +153,28 @@ impl Game {
                 picker.offer(d, t);
             }
             if let Some(t) = picker.pick() {
-                return Some(centre_of(t, units::PLACEBOX_SIZE[id.index()]));
+                return Some(center_of(t, units::PLACEBOX_SIZE[id.index()]));
             }
             // Only an empty grid gets here (every distance is at most 9999), so the second pass,
-            // aimed at the original centre, finds nothing either; it is kept as read. Without
+            // aimed at the original center, finds nothing either; it is kept as read. Without
             // a choke there is no second pass.
             choke?;
-            target = (tile(centre.x), tile(centre.y));
+            target = (tile(center.x), tile(center.y));
         }
         None
     }
 
     /// `ai_place_building`'s add-on branch: the add-on's spot beside a parent
-    /// standing at `centre` (`order_place_addon`'s own arithmetic run backwards). Free, the
-    /// result is the parent's tile-aligned centre: the add-on is built where the parent is.
-    fn ai_addon_in_place(&mut self, parent: Slot, id: UnitId, centre: Point) -> Option<Point> {
+    /// standing at `center` (`order_place_addon`'s own arithmetic run backwards). Free, the
+    /// result is the parent's tile-aligned center: the add-on is built where the parent is.
+    fn ai_addon_in_place(&mut self, parent: Slot, id: UnitId, center: Point) -> Option<Point> {
         let p = self.units[parent].player;
         let [pw, ph] = units::PLACEBOX_SIZE[self.units[parent].unit_id.index()].map(i32::from);
         let i = id.index().wrapping_sub(units::ADDON_SIZE_FIRST);
         let [ax, ay] = units::ADDON_SIZE
             .get(i)
             .map_or([0, 0], |a| a.map(i32::from));
-        let (bx, by) = (tile(centre.x) - pw / 64, tile(centre.y) - ph / 64);
+        let (bx, by) = (tile(center.x) - pw / 64, tile(center.y) - ph / 64);
         let (tx, ty) = ((ax / 32 + bx) as i16, (ay / 32 + by) as i16);
         if self.placement_state(parent, p, tx, ty, id, true) != 0 {
             return None;
@@ -185,7 +185,7 @@ impl Game {
         ))
     }
 
-    /// `ai_update_building_placement_state(id, grid, player, centre, radius)`:
+    /// `ai_update_building_placement_state(id, grid, player, center, radius)`:
     /// the candidate grid, every filter in the game's order.
     fn ai_update_building_placement_state(
         &mut self,
@@ -201,9 +201,9 @@ impl Game {
         let Some(terrain) = self.world.terrain_arc() else {
             return g;
         };
-        // The region group of the centre, which a trigger's or a script's point may put off
+        // The region group of the center, which a trigger's or a script's point may put off
         // the map. A candidate passed the build check, so its sample is on the map unless the
-        // centre was out of the lookup's range, which is marked here.
+        // center was out of the lookup's range, which is marked here.
         let g0 = self.group_at_point(c);
         let regions = terrain.regions();
         let region_at = |q: Point| {
@@ -213,7 +213,7 @@ impl Game {
         g.retain(|row, col| group(sample(c, row, col)) == g0);
         if !matches!(id.0, COMMAND_CENTER | HATCHERY | NEXUS | PYLON) {
             g.retain(|row, col| {
-                self.ai_region_neighbours_are_safe(regions, p, region_at(sample(c, row, col)))
+                self.ai_region_neighbors_are_safe(regions, p, region_at(sample(c, row, col)))
             });
         }
         // `filter_ai_placement_grid_by_path_distance`: nothing is restored.
@@ -297,17 +297,17 @@ impl Game {
         g
     }
 
-    /// `ai_region_neighbors_are_safe(p, r)`: none of the region's neighbours
+    /// `ai_region_neighbors_are_safe(p, r)`: none of the region's neighbors
     /// (less the trailing ones path searches skip) is in state 3, has a target or is flagged
     /// unsafe. The region itself is not looked at. A game with no computer keeps no AI state;
     /// the game's regions are there, zeroed at map init for every player (`reset_ai_regions`),
-    /// so every neighbour is safe (a capture-the-flag beacon's placement).
-    fn ai_region_neighbours_are_safe(&self, regions: &Regions, p: u8, r: u16) -> bool {
+    /// so every neighbor is safe (a capture-the-flag beacon's placement).
+    fn ai_region_neighbors_are_safe(&self, regions: &Regions, p: u8, r: u16) -> bool {
         if self.ai.is_none() {
             return true;
         }
-        let all = regions.neighbours(r);
-        let list = &all[..all.len() - usize::from(regions.ignored_neighbours(r))];
+        let all = regions.neighbors(r);
+        let list = &all[..all.len() - usize::from(regions.ignored_neighbors(r))];
         list.iter().all(|&n| {
             let reg = self.ai().region(p, n);
             reg.state != 3 && !reg.has_target() && reg.flags & rflag::UNSAFE == 0
@@ -334,20 +334,20 @@ impl Game {
         restore_if_empty(g, copy);
     }
 
-    /// `clear_ai_placement_grid_for_unit(u, id, grid, centre, m)`: the unit's
+    /// `clear_ai_placement_grid_for_unit(u, id, grid, center, m)`: the unit's
     /// placement footprint as an obstacle.
-    fn ai_placement_clear_unit(&self, g: &mut Grid, u: Slot, id: u16, centre: (i32, i32), m: i32) {
+    fn ai_placement_clear_unit(&self, g: &mut Grid, u: Slot, id: u16, center: (i32, i32), m: i32) {
         let unit = &self.units[u];
         let (ow, oh) = size_tiles(unit.unit_id.0);
         let q = unit.flingy.position;
         let at = (tile(q.x), tile(q.y));
-        g.clear_obstacle((ow as u32, oh as u32), at, size_tiles(id), centre, m);
+        g.clear_obstacle((ow as u32, oh as u32), at, size_tiles(id), center, m);
     }
 
     /// Two tiles kept clear around the player's active town halls and its own resource
     /// containers (refineries and the like), then, except for a Bunker, around every neutral
     /// resource. Undone if it empties the grid.
-    fn ai_placement_resource_margin(&self, g: &mut Grid, id: u16, p: u8, centre: (i32, i32)) {
+    fn ai_placement_resource_margin(&self, g: &mut Grid, id: u16, p: u8, center: (i32, i32)) {
         let copy = *g;
         let container = |u: Slot| {
             units::SPECIAL_ABILITY_FLAGS[self.units[u].unit_id.index()]
@@ -356,13 +356,13 @@ impl Game {
         };
         for u in self.units.player_units(p) {
             if !self.removed_or_dying(u) && (self.is_active_town_hall(u) || container(u)) {
-                self.ai_placement_clear_unit(g, u, id, centre, 2);
+                self.ai_placement_clear_unit(g, u, id, center, 2);
             }
         }
         if id != BUNKER {
             for u in self.units.player_units(NEUTRAL) {
                 if !self.removed_or_dying(u) && container(u) {
-                    self.ai_placement_clear_unit(g, u, id, centre, 2);
+                    self.ai_placement_clear_unit(g, u, id, center, 2);
                 }
             }
         }
@@ -401,8 +401,8 @@ impl Game {
 
     /// `filter_ai_placement_grid_for_static_defense_spacing`: each of the
     /// player's colonies, and each of its own static defense of the type being placed, stamps
-    /// a disc around itself, the largest of the four that leaves a candidate. Its stamp's
-    /// top-left is the pixel offset from the centre over 32, less half the mask, plus 31.
+    /// a disk around itself, the largest of the four that leaves a candidate. Its stamp's
+    /// top-left is the pixel offset from the center over 32, less half the mask, plus 31.
     fn ai_placement_static_defense(&self, g: &mut Grid, id: u16, p: u8, c: Point) {
         for mask in SPACING_MASKS {
             let copy = *g;
@@ -432,9 +432,9 @@ impl Game {
     /// `filter_ai_placement_grid_for_building_spacing`: a one-tile margin around
     /// the player's Barracks, Bunkers and Creep Colonies and two tiles around its Factories,
     /// Turrets, Robotics Facilities, Gateways and Photon Cannons; then, for the production
-    /// buildings and static defense, only cells whose eight neighbours were all candidates
+    /// buildings and static defense, only cells whose eight neighbors were all candidates
     /// before those margins. Undone if it empties the grid.
-    fn ai_placement_building_spacing(&self, g: &mut Grid, id: u16, p: u8, centre: (i32, i32)) {
+    fn ai_placement_building_spacing(&self, g: &mut Grid, id: u16, p: u8, center: (i32, i32)) {
         let copy = *g;
         for u in self.units.player_units(p) {
             if self.removed_or_dying(u) {
@@ -445,7 +445,7 @@ impl Game {
                 FACTORY | TURRET | ROBOTICS_FACILITY | GATEWAY | PHOTON_CANNON => 2,
                 _ => continue,
             };
-            self.ai_placement_clear_unit(g, u, id, centre, m);
+            self.ai_placement_clear_unit(g, u, id, center, m);
         }
         let erodes = matches!(
             id,
@@ -457,7 +457,7 @@ impl Game {
         restore_if_empty(g, copy);
     }
 
-    /// `find_nearest_owned_disabled_unit(p, centre)`: the player's disabled
+    /// `find_nearest_owned_disabled_unit(p, center)`: the player's disabled
     /// (unpowered) unit nearest the point, by the finder's nearest search over the whole map
     /// *(inferred: `map_search_bounds_pixels` holds the map rectangle)*.
     fn nearest_owned_disabled_unit(&self, p: u8, c: Point) -> Option<Slot> {
@@ -493,13 +493,13 @@ impl Game {
         match n {
             0 => return None,
             1 => return Some(ids[0]),
-            // The game's distance and centre arrays hold 24; more is marked.
+            // The game's distance and center arrays hold 24; more is marked.
             25.. => self.ai_unbuilt("an AI choke search past 24 chokes"),
             _ => {}
         }
-        let mut centres = [Point::default(); 64];
+        let mut centers = [Point::default(); 64];
         for i in 0..n {
-            centres[i] = self.region_centre(ids[i]);
+            centers[i] = self.region_center(ids[i]);
         }
         let mut dist = [FAR; 64];
         let mut defenders = self.query.take();
@@ -513,7 +513,7 @@ impl Game {
         for &u in &defenders {
             let q = self.units[u].flingy.position;
             for i in 0..n {
-                let d = self.path_distance_tiles(q, centres[i]);
+                let d = self.path_distance_tiles(q, centers[i]);
                 if d < dist[i] {
                     dist[i] = d;
                 }
@@ -530,19 +530,19 @@ impl Game {
     }
 
     /// `ai_calculate_chokes_for_placement(p, region, max)`: the global choke list
-    /// rebuilt from the chokes between `region` and each enemy's unit nearest its centre,
+    /// rebuilt from the chokes between `region` and each enemy's unit nearest its center,
     /// taking for each enemy the first route bound with any chokes and no more than `max`.
     pub(super) fn ai_calculate_chokes_for_placement(&mut self, p: u8, region: u16, max: usize) {
-        let c = self.region_centre(region);
+        let c = self.region_center(region);
         self.ai_mut().chokes.clear();
         self.enemy_chokes(p, (region, c), max, add_chokes);
     }
 
     /// `get_resource_area_town_hall_position(area, &x, &y)`: 192 pixels from the
     /// area's farthest resource (the last of equals, over the active list) toward the area's
-    /// centre, or the centre when there is no resource or that would overshoot it. None for an
+    /// center, or the center when there is no resource or that would overshoot it. None for an
     /// area outside 1 to 249, where the game leaves its outputs untouched. An area the table
-    /// does not hold reads a centre of (0, 0) *(inferred: the game's unused records are zero)*.
+    /// does not hold reads a center of (0, 0) *(inferred: the game's unused records are zero)*.
     pub(super) fn resource_area_town_hall_position(&self, area: u8) -> Option<Point> {
         if area == 0 || area > 249 {
             return None;

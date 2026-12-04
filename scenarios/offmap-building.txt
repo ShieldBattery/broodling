@@ -1,13 +1,13 @@
-# Create Unit and Move Unit of a landed building to a location centred outside the 16-bit range
+# Create Unit and Move Unit of a landed building to a location centered outside the 16-bit range
 # (map-settings.md 6, `create_unit_at_clamped_map_position` and
 # `clamp_trigger_moved_unit_position`). The box is clamped on 16 bits but the shift
-# is applied to the 32-bit centre, which keeps its high bits; the snap compares on 32 bits.
-#   far   centre (40000, 112):  a Supply Depot and a Marine created there; the depot's centre
+# is applied to the 32-bit center, which keeps its high bits; the snap compares on 32 bits.
+#   far   center (40000, 112):  a Supply Depot and a Marine created there; the depot's center
 #         is pulled past 65536, snapped to the right edge and refused there, the Marine is off
 #         the map: nothing is made, a draw each
-#   far2  centre (40000, 304):  the Barracks at (704, 240) moved there stays
-#   back  centre (-40704, 112): a Supply Depot created there lands at the left edge, (48, 96)
-#   back2 centre (-40704, 304): the Barracks at (1056, 240) moved there lands at (64, 304)
+#   far2  center (40000, 304):  the Barracks at (704, 240) moved there stays
+#   back  center (-40704, 112): a Supply Depot created there lands at the left edge, (48, 96)
+#   back2 center (-40704, 304): the Barracks at (1056, 240) moved there lands at (64, 304)
 map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
 seed 0x5eed
 end 12

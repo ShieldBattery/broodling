@@ -54,7 +54,7 @@ length from the game's table (select commands `2 + 2n` and `2 + 4n`, sync 0x37 s
 below 5 or above 0x69, an id with no handler (0x16, 0x17, 0x24, 0x38 to 0x54, 0x59, 0x5B, 0x5E,
 0x67 to 0x69) or a command longer than what is left **ends the turn: the rest is dropped**. After
 each handler, whatever it did, the command goes to the replay (`add_to_replay_data`, section 2).
-Live-only behaviour:
+Live-only behavior:
 
 - 0x57 Leave Game does nothing (`cmp is_replay, 0; je ret`) but **is recorded**: a departure
   comes only from Storm (section 4).
@@ -478,7 +478,7 @@ reason it stays.
 | "irradiate inside a transport" | Irradiate on a unit that is then loaded | built (`unit-timers.md` 6); scenario `irradiate-loaded` |
 | "a waiting worker leaving a disable" | Stasis, Lockdown or Maelstrom on a worker waiting at a resource | built (`gathering.md` 1.4); scenario `waiting-worker-disabled` |
 | "status effects on a two-unit egg" | a spell on a Zergling or Scourge egg | built (`production.md` 1.4); scenario `egg-twin-effects` |
-| "cancelling a unit other than a building" | Cancel Train on a Nuclear Silo building a missile | built (`production.md` 1.6); scenario `cancel-nuke-train` |
+| "canceling a unit other than a building" | Cancel Train on a Nuclear Silo building a missile | built (`production.md` 1.6); scenario `cancel-nuke-train` |
 | "a hallucinated Reaver" | Hallucination on a Reaver | built (`spells-protoss.md`); scenario `hallucination-reaver` |
 | "destroying a unit whose subunit failed" | a Goliath or Siege Tank trained with one unit slot left | built (`kernel.md`); scenario `turret-no-slot` |
 | PoolExhausted (sprites, images) | units, buildings and Pylons enough to fill a pool, or to come within what a client's fog sprites could hold | stays: viewer-dependent; each client's fog sprites (its vision, and ShieldBattery's `startingFog` setting) take slots from the same pools, so the engine marks a creation that leaves fewer free slots than they could hold (`sprites.md` 8.2, 8.4). Under ShieldBattery's `ClientOnlySpritePool` (logic version 7) fog sprites keep to a pool of their own: the reserve is zero, and only a truly full pool is marked |
@@ -498,7 +498,7 @@ reason it stays.
 | "requirement op 0xFF19 (single entity), generic interpreter" | a targeted order 0x61 (Powerup) to a unit of one's own | built (`production.md` 1.2, 0xFF19); scenario `powerup-own` |
 | "a build other than a worker's" | a Build with order 0x20 from a Probe, or 0x24 with a type that is no add-on | built (`commands.md` 4.5, `construction.md` 1.6.1); scenarios `build-0x20`, `build-0x24`. Place Add-On still reports a type the engine cannot know (a hangar unit with a child in flight, a worker's harvest target x of 285 or more), or one that passes on a unit that is no building |
 | "adding to a full last hotkey group" | Hotkey add to group 17 from slot 7 with the group full | built (`commands.md` 3.5): the last group has no next group to take the tag, and the engine leaves the groups as they are; scenario `hotkey-full-last` |
-| NonStock "a Drone or building order with nothing queued" | a targeted Drone Land or Drone Build to a Drone with nothing queued | Drone Land built (`construction.md` 1.5.2); Drone Build stays marked; the real game's behaviour is recorded privately |
+| NonStock "a Drone or building order with nothing queued" | a targeted Drone Land or Drone Build to a Drone with nothing queued | Drone Land built (`construction.md` 1.5.2); Drone Build stays marked; the real game's behavior is recorded privately |
 | "issuing Cloak" | a targeted order 0x6D (Cloak) to a unit with its cloaking tech, with `LogicFix::OrderQueueLimits` off (every stock game) | built (`orders.md` 1.3 step 5); scenario `cloak-targeted` |
 | None: a silent difference, weapon target flag 0x20 | a targeted order 0x79 (Spawn Broodlings, the one weapon with the flag) at a Probe, Reaver or Warbringer | fixed: the test read units.dat 0x20000 (requires creep) as robotic, so the engine cast what the game refuses; it reads 0x4000 (`spells.md` 1.4, `unit_is_robotic`); scenario `robotic-target` |
 

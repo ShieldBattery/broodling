@@ -3,7 +3,7 @@
 //!
 //! The binary's secondary-order global is written 0x17 before each resolver and
 //! read after the issue, but no resolver writes it in build 13515, so the secondary issue it
-//! guards never happens and is not modelled.
+//! guards never happens and is not modeled.
 
 use super::group::GroupMove;
 use crate::flingy::Target;
@@ -505,7 +505,7 @@ impl Game {
             let mut order = OrderId(order);
             if order.0 == 0x08 {
                 // The turret is issued its own attack-unit order on the target first, before
-                // the parent's requirement check, queue honoured.
+                // the parent's requirement check, queue honored.
                 let sub = self.units[unit].subunit;
                 if sub.is_some() {
                     let so = OrderId(units::ATTACK_UNIT[self.units[sub].unit_id.index()]);

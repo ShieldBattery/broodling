@@ -1,4 +1,4 @@
-//! State the engine carries without modelling it yet.
+//! State the engine carries without modeling it yet.
 //!
 //! A game imported mid-way (`crate::import`) holds everything the real game had, including state
 //! of subsystems that are not built. Nothing in the step reads these fields except to report that a
@@ -24,7 +24,7 @@ pub struct UnitHeld {
     pub ai_used_resource: u8,
 }
 
-/// A bullet's unit-shaped fields, which no bullet behaviour built so far writes.
+/// A bullet's unit-shaped fields, which no bullet behavior built so far writes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BulletHeld {
     pub order_state: u8,

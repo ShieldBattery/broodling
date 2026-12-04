@@ -1,4 +1,4 @@
-//! Synthetic state dumps for tests: a small model of the unit pool that serialises to the same
+//! Synthetic state dumps for tests: a small model of the unit pool that serializes to the same
 //! csv and bin layout the real 32-bit dumps use.
 
 use crate::dump::Dump;
@@ -31,7 +31,7 @@ pub fn csv_and_bin<A: std::fmt::LowerHex>(
     (csv, bin)
 }
 
-/// A unit pool plus the globals around it, as plain fields to edit before serialising.
+/// A unit pool plus the globals around it, as plain fields to edit before serializing.
 #[derive(Clone, Debug)]
 pub struct Model {
     pub cap: usize,
@@ -66,7 +66,7 @@ fn ptr(slot: Option<usize>) -> u32 {
 }
 
 impl Model {
-    /// A game just initialised with `k` units allocated, exactly as the kernel spec says: slots
+    /// A game just initialized with `k` units allocated, exactly as the kernel spec says: slots
     /// `0, N-1, N-2, ...` in use on the active list, counter 1, the rest free as
     /// `N-k, ..., 1`, units alternately owned by players 0 and 1.
     pub fn fresh(cap: usize, k: usize) -> Self {
@@ -161,7 +161,7 @@ impl Model {
         b
     }
 
-    /// Serialise to a parsed dump.
+    /// Serialize to a parsed dump.
     pub fn build(&self) -> Dump {
         let word = |v: u32| v.to_le_bytes().to_vec();
         let mut header = Vec::new();
@@ -216,7 +216,7 @@ impl Model {
         Dump::parse(&csv, bin).expect("the synthetic dump parses")
     }
 
-    /// The dump labelled for the witness.
+    /// The dump labeled for the witness.
     pub fn loaded(&self, label: &str) -> Loaded {
         Loaded {
             label: label.to_string(),

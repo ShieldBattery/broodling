@@ -150,7 +150,7 @@ units' stored indices.
 
 The binary search compares `2*c - 1 >= 2*e` (so `e < c`) to move right, which is exactly
 `lower_bound`. If a type had `left = right = 0` the `R` entry would land before the unit's own `L`
-entry; no queried behaviour depends on which of a unit's two entries comes first
+entry; no queried behavior depends on which of a unit's two entries comes first
 *(inferred)*.
 
 ### 3.2 Removal
@@ -165,15 +165,15 @@ the finder or both deltas are 0. Otherwise:
 
 1. All four stored coordinates are increased by the delta of their axis.
 2. **X, moving right (`dx > 0`):** first `R`, then `L`. Each bubbles toward higher indices,
-   swapping with its neighbour while the neighbour's coordinate is **strictly less** than its new
-   value. It stops before the first neighbour with an equal or greater coordinate.
+   swapping with its neighbor while the neighbor's coordinate is **strictly less** than its new
+   value. It stops before the first neighbor with an equal or greater coordinate.
 3. **X, moving left (`dx < 0`):** first `L`, then `R`. Each bubbles toward lower indices while the
-   neighbour's coordinate is **strictly greater**, stopping after the first neighbour with an
+   neighbor's coordinate is **strictly greater**, stopping after the first neighbor with an
    equal or smaller coordinate.
 4. **Y:** the same with `B` then `T` for `dy > 0`, and `T` then `B` for `dy < 0`.
 
 **Rule: an edge that moves up past equal coordinates lands before them; an edge that moves down
-lands after them.** An edge whose coordinate did not change does not move, even if its neighbours
+lands after them.** An edge whose coordinate did not change does not move, even if its neighbors
 changed around it. So among entries with equal coordinates, an edge that arrived from below sits
 first, the ones already there keep their order, and an edge that arrived from above sits last.
 
@@ -200,7 +200,7 @@ while walking a result (the starting-building clear does) neither sees nor misse
 of it. `release_unit_query_result` pops the buffer.
 
 Rectangles are `{left, top, right, bottom}` of signed 16-bit values. Callers that build them from a
-centre and radius compute in 16 bits.
+center and radius compute in 16 bits.
 
 ### 4.1 Border query (OpenBW `find_units_noexpand`)
 
@@ -230,7 +230,7 @@ Wrappers, all with this inclusion and order:
 | `find_first_unit_in_rect_matching` | | First unit the predicate accepts. |
 | `find_unit_in_square_with_callback` | | Rect `[x-r, y-r, x+r, y+r]`, first unit the callback accepts. |
 | `find_units_overlapping_rect_for_pathing` | | Pathing obstacles; filters on move-target state, doors and `unit_blocks_movement_of_unit`. |
-| `find_unit_collision_candidates_at_position(mover, x, y)` | | The query rectangle is centred on the point and sized by the **largest unit** (`maxW`, `maxH` of section 5), **not** by the mover's box: `[x - maxW/2 - 1, y - maxH/2 - 1, x + maxW/2 + 1, y + maxH/2 + 1]`. Of the units found, it keeps, in query order, those whose stored box `[L, T, R, B]` grown to `[L - mover.right - 1, T - mover.bottom - 1, R + mover.left + 1, B + mover.top + 1]` contains `(x, y)`, all edges inclusive. A query on the mover's own box at the point misses the Hatchery for a larva beside it: anthem's second early step caught that misreading, since the wrong candidate set changed one larva path's "stuck" result and so its immovable flag. |
+| `find_unit_collision_candidates_at_position(mover, x, y)` | | The query rectangle is centered on the point and sized by the **largest unit** (`maxW`, `maxH` of section 5), **not** by the mover's box: `[x - maxW/2 - 1, y - maxH/2 - 1, x + maxW/2 + 1, y + maxH/2 + 1]`. Of the units found, it keeps, in query order, those whose stored box `[L, T, R, B]` grown to `[L - mover.right - 1, T - mover.bottom - 1, R + mover.left + 1, B + mover.top + 1]` contains `(x, y)`, all edges inclusive. A query on the mover's own box at the point misses the Hatchery for a larva beside it: anthem's second early step caught that misreading, since the wrong candidate set changed one larva path's "stuck" result and so its immovable flag. |
 | `find_units_containing_point_by_position_search` | | Rect `[x, y, x + maxW, y + maxH]`, then keeps `L <= x < R` and `T <= y < B` (right and bottom exclusive). |
 
 Other direct callers include `unit_was_hit` (the ally alert, half-size 96 around the victim,
@@ -287,7 +287,7 @@ units into obstacle edges (`add_blocking_unit_edges_for_expansion`,
 result:
 - It starts each walk at a binary-searched lower bound of a coordinate
   (`find_position_search_coordinate_bound`).
-- It recognises a unit's `B`, `L`, `T` or `R` entry by comparing the walk index with the unit's
+- It recognizes a unit's `B`, `L`, `T` or `R` entry by comparing the walk index with the unit's
   stored index (`[3]`, `[0]`, `[2]`, `[1]` of Unit +0x1d4), not by coordinate.
 - It reads the edge's range from the other array through the unit's other two indices.
 
@@ -438,7 +438,7 @@ What is witnessed and what is assumed:
   (`scn-query-third-search`), and closed by frame 3 (`scn-query-generation`).
 - **Assumed:** that it is already closed at frames 0 to 2, so that the first frame closes it. That
   rests on the cursor's hit test running every frame whatever the cursor does (off the window, the
-  window minimised, a game with no local player); the chain above was read, but not whether it is
+  window minimized, a game with no local player); the chain above was read, but not whether it is
   skipped in those cases.
 - **Confirmed by the project owner, not witnessed by a capture:** ShieldBattery starts a new game
   process for every game, so its games, and a relay validating them, always start with the

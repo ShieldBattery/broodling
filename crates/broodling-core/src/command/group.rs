@@ -91,12 +91,12 @@ impl Game {
             return g;
         }
         let size = isqrt(2 * area);
-        let centre = Point::new((sx as u32 / k) as u16 as i16, (sy as u32 / k) as u16 as i16);
+        let center = Point::new((sx as u32 / k) as u16 as i16, (sy as u32 / k) as u16 as i16);
         let (w, h) = self.map_size_i32();
         if ground && allow_adjust {
             // `adjust_unit_position_to_walkable_pathing` from the unit's own
             // position with its extents, or `adjust_sized_position_to_walkable_pathing`
-            // from the centre with a `size` box.
+            // from the center with a `size` box.
             let (fits, origin, bounds) = if k == 1 {
                 let e = extents(self.units[first].unit_id);
                 let at = self.sprites[self.units[first].flingy.sprite].pos;
@@ -105,7 +105,7 @@ impl Game {
                 let half = (size / 2) as i16;
                 let rest = (size - size / 2) as i16;
                 let e = Extents::new(half, half, rest, rest);
-                (self.sized_box_fits(g.adjusted, size, w, h), centre, e)
+                (self.sized_box_fits(g.adjusted, size, w, h), center, e)
             };
             if !fits {
                 match (self.world.terrain_arc(), self.searcher.as_deref_mut()) {
@@ -134,8 +134,8 @@ impl Game {
                 };
                 if max_x - min_x <= limit && max_y - min_y <= limit {
                     g.offset = Point::new(
-                        requested.x.wrapping_sub(centre.x),
-                        requested.y.wrapping_sub(centre.y),
+                        requested.x.wrapping_sub(center.x),
+                        requested.y.wrapping_sub(center.y),
                     );
                     g.flags |= flag::OFFSET_X | flag::OFFSET_Y;
                 }
@@ -214,7 +214,7 @@ impl Game {
                 return false;
             }
             let region = regions.region_at(q.x as u16, q.y as u16);
-            region == home || regions.ground_neighbours(home).contains(&region)
+            region == home || regions.ground_neighbors(home).contains(&region)
         };
         if accepts(d) {
             return d;

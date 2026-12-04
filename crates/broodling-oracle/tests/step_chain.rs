@@ -7,7 +7,7 @@
 //!
 //! A window stops at its first dump that differs or after a step that leaves the contract. The
 //! count per capture is the dumps matched by chaining, summed over its windows; [`CHAIN_FLOOR`]
-//! holds it as a ratchet that only moves up. `BROODLING_ENROL=1` (release) rewrites the floors,
+//! holds it as a ratchet that only moves up. `BROODLING_ENROLL=1` (release) rewrites the floors,
 //! enrolling every capture on disk; `BROODLING_STEP_CAPTURE=<name>` runs one capture. A debug
 //! build chains at most [`DEBUG_STEPS`] steps per window and skips the floors.
 
@@ -446,10 +446,10 @@ fn chain_capture(capture: &common::Capture, max_steps: usize) -> ChainResult {
 fn windows_step_like_the_real_game_from_one_import() {
     let only = std::env::var("BROODLING_STEP_CAPTURE").ok();
     let debug = cfg!(debug_assertions);
-    let enrol = common::enrolling();
+    let enroll = common::enrolling();
     assert!(
-        !enrol || !debug,
-        "enrol in a release build, every window chained whole"
+        !enroll || !debug,
+        "enroll in a release build, every window chained whole"
     );
     let max_steps = if debug { DEBUG_STEPS } else { usize::MAX };
     let mut captures = common::captures();
@@ -492,7 +492,7 @@ fn windows_step_like_the_real_game_from_one_import() {
             measured.insert(c.name.clone(), r.matched);
         }
     }
-    if enrol && failures.is_empty() {
+    if enroll && failures.is_empty() {
         common::write_floors("step_chain.rs", "CHAIN_FLOOR", &measured);
     }
     if common::oracle_has_captures() && only.is_none() {

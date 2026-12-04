@@ -201,7 +201,7 @@ impl Finder {
     /// Spec 3.3, `update_unit_position_search`: move `unit`'s box by `(dx, dy)`.
     ///
     /// All four stored coordinates change first, then each axis's edges bubble, leading edge
-    /// first, past strictly smaller (moving up) or strictly greater (moving down) neighbours: an
+    /// first, past strictly smaller (moving up) or strictly greater (moving down) neighbors: an
     /// edge moving up lands before equal coordinates, one moving down lands after them.
     pub fn shift(&mut self, unit: Slot, dx: i32, dy: i32) {
         if !self.contains(unit) || (dx == 0 && dy == 0) {

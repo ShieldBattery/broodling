@@ -20,9 +20,9 @@ const TANK_MODE: u16 = 5;
 const EGGS: [u16; 3] = [0x24, 0x3b, 0x61];
 /// The neutral structures an attack never targets (0xC2 to 0xC7).
 const IGNORED: std::ops::RangeInclusive<u16> = 0xc2..=0xc7;
-/// The static defences an air force leaves alone: Missile Turret, Bunker, Spore Colony,
+/// The static defenses an air force leaves alone: Missile Turret, Bunker, Spore Colony,
 /// Photon Cannon.
-const AIR_DEFENCES: [u16; 4] = [0x7c, 0x7d, 0x90, 0xa2];
+const AIR_DEFENSES: [u16; 4] = [0x7c, 0x7d, 0x90, 0xa2];
 const SHUTTLE: usize = 0x45;
 const DROPSHIP: usize = 0x0b;
 const OVERLORD: usize = 0x2a;
@@ -160,14 +160,14 @@ impl Game {
 
     /// `ai_update_region_threat_profile(R, R)` as the region steps call it, with
     /// the region as both arguments: a force with ground units, a player without transports
-    /// and a first unit that cannot path to the region's own centre.
+    /// and a first unit that cannot path to the region's own center.
     fn ai_region_cannot_reach_itself(&mut self, p: u8, r: u16) -> bool {
         let head = self.ai().region(p, r).military;
         if head == NONE || !self.ai_region_weapons(p, r).2 || self.ai_player_has_transport(p) {
             return false;
         }
         let first = self.ai().military.rec[usize::from(head)].parent;
-        let c = self.region_centre(r);
+        let c = self.region_center(r);
         !self.unit_can_path_to(first, c)
     }
 
@@ -181,7 +181,7 @@ impl Game {
     }
 
     /// `ai_region_pick_attack_target(R)`: over the active units, the enemy
-    /// building, else unit, nearest the region's centre that stands in a region of the player
+    /// building, else unit, nearest the region's center that stands in a region of the player
     /// in state 0, that the force can reach and hit; else the last enemy standing in any other
     /// state's region, or the first in a state-0 one, if the force can reach it.
     fn ai_region_pick_attack_target(&mut self, p: u8, r: u16) -> Slot {
@@ -191,7 +191,7 @@ impl Game {
         }
         let (no_ground, no_air, ground) = self.ai_region_weapons(p, r);
         let first = self.ai().military.rec[usize::from(head)].parent;
-        let c = self.region_centre(r);
+        let c = self.region_center(r);
         let mut fallback = Slot::NONE;
         let (mut building, mut unit) = ((FAR, Slot::NONE), (FAR, Slot::NONE));
         let mut u = self.units.active.head();
@@ -219,7 +219,7 @@ impl Game {
                 {
                     continue;
                 }
-            } else if AIR_DEFENCES.contains(&id) {
+            } else if AIR_DEFENSES.contains(&id) {
                 continue;
             }
             if if self.unit_is_air(x) {

@@ -23,7 +23,7 @@ use std::collections::BTreeSet;
 const KNOWN_GAPS: &[(&str, u32, &str, &str)] = &[];
 
 /// The captures this test holds to it. Any other capture with the dumps it needs is run and
-/// printed, a panic included, but cannot fail it; the enrolment run (`BROODLING_ENROL=1`) adds
+/// printed, a panic included, but cannot fail it; the enrollment run (`BROODLING_ENROLL=1`) adds
 /// each one that passes.
 const ENROLLED: &[&str] = &[
     "a2-1666",

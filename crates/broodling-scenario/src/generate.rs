@@ -467,7 +467,7 @@ fn opening(
     }
 }
 
-/// A point near the station's centre `c`.
+/// A point near the station's center `c`.
 fn point(r: &mut Rng, c: (i32, i32)) -> String {
     format!(
         "{} {}",
@@ -477,7 +477,7 @@ fn point(r: &mut Rng, c: (i32, i32)) -> String {
 }
 
 /// A selection of the player's units at `f`, then one command at `f + 1`, around the station's
-/// centre `c`.
+/// center `c`.
 fn command(
     r: &mut Rng,
     units: &[Vec<Placed>; 2],

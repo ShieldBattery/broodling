@@ -18,7 +18,7 @@ use broodling_rules::UnitId;
 use broodling_rules::generated::units;
 use broodling_rules::special_ability;
 
-/// What a probe says about one candidate centre.
+/// What a probe says about one candidate center.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Probe {
     /// The unit goes here.
@@ -93,7 +93,7 @@ pub(crate) fn ring_search(
 }
 
 /// One ring's perimeter (1.6): bottom left to right, right bottom to top, top right to left,
-/// left top to bottom, each candidate a unit centre.
+/// left top to bottom, each candidate a unit center.
 fn perimeter_search(
     (px, py): (i16, i16),
     (w, h): (i16, i16),
@@ -208,7 +208,7 @@ pub(crate) fn start_footprint(pw: i16, ph: i16, sx: i16, sy: i16) -> (Rect, Poin
 }
 
 /// The Zerg starting Overlord's position (`unit-creation.md` 5.2): the start location moved by
-/// the Hatchery's full extents plus 1 toward the map centre on each axis.
+/// the Hatchery's full extents plus 1 toward the map center on each axis.
 pub(crate) fn overlord_position(start: Point, map_w: i32, map_h: i32) -> Point {
     let [l, t, r, b] = extents(HATCHERY).map(i32::from);
     let (ax, ay) = (l + r + 1, t + b + 1);

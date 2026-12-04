@@ -1,4 +1,4 @@
-//! Per-player state set around map initialisation (`map-init.md` 2.8) and the unit counters
+//! Per-player state set around map initialization (`map-init.md` 2.8) and the unit counters
 //! (`unit-timers.md` 3.10).
 //!
 //! Only the tables something in the simulation reads are kept: resources, alliances, shared

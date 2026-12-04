@@ -53,12 +53,12 @@ fn picker_keeps_the_beyond_radius_best_across_passes() {
     assert_eq!(p.pick(), Some((3, 4)));
 }
 
-/// The order position is the footprint centre from the top-left tile.
+/// The order position is the footprint center from the top-left tile.
 #[test]
-fn centre_of_is_top_left_plus_half_the_placement_size() {
-    assert_eq!(centre_of((10, 20), [128, 96]), Point::new(384, 688));
-    assert_eq!(centre_of((0, 0), [64, 64]), Point::new(32, 32));
-    // A sample pixel keeps the centre's offset within its tile.
+fn center_of_is_top_left_plus_half_the_placement_size() {
+    assert_eq!(center_of((10, 20), [128, 96]), Point::new(384, 688));
+    assert_eq!(center_of((0, 0), [64, 64]), Point::new(32, 32));
+    // A sample pixel keeps the center's offset within its tile.
     let c = Point::new(1000, 2000);
     assert_eq!(sample(c, 32, 32), c);
     assert_eq!(sample(c, 0, 1), Point::new(8, 976));
@@ -83,7 +83,7 @@ fn clear_rect_clips_to_the_grid() {
 #[test]
 fn clear_obstacle_grows_the_footprint_by_the_margin() {
     let mut g = full();
-    // Centre tile (100, 100); obstacle at tile (100, 100) = grid cell (32, 32).
+    // Center tile (100, 100); obstacle at tile (100, 100) = grid cell (32, 32).
     g.clear_obstacle((1, 1), (100, 100), (2, 2), (100, 100), 1);
     let cleared: Vec<_> = (0..SIDE)
         .flat_map(|r| (0..SIDE).map(move |c| (r, c)))

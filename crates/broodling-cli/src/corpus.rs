@@ -74,7 +74,7 @@ fn describe(path: &Path) -> String {
 }
 
 /// FNV-1a over the debug form of the map's region table (`Terrain::regions`: every tile's
-/// entry, every region, split and neighbour list), loaded as the game would play the replay,
+/// entry, every region, split and neighbor list), loaded as the game would play the replay,
 /// then the game type and team count.
 fn map_columns(path: &Path) -> String {
     let digest = std::panic::catch_unwind(|| {

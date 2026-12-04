@@ -3,10 +3,10 @@
 //!
 //! `pathing` holds a u16 region count, two pointers, the 256 by 256 u16 tile entries, 25000
 //! split entries of 6 bytes (mask, walkable region, unwalkable region), 5000 regions and the
-//! neighbour overflow buffer. A region: class, group, tile count (u16 each), ground neighbour
-//! count and neighbour count (u8), a scratch pointer, the neighbour id pointer, the centre (two
-//! u32, 24.8), the area (four i16), priority and ignored neighbour count (u8), then inline storage
-//! for up to 10 neighbour ids. `pathing_dynamic_state`: four edge array pointers, then four u16
+//! neighbor overflow buffer. A region: class, group, tile count (u16 each), ground neighbor
+//! count and neighbor count (u8), a scratch pointer, the neighbor id pointer, the center (two
+//! u32, 24.8), the area (four i16), priority and ignored neighbor count (u8), then inline storage
+//! for up to 10 neighbor ids. `pathing_dynamic_state`: four edge array pointers, then four u16
 //! counts and four u16 capacities; an edge is 8 bytes (i16 pos, from, to, u8 side, flags).
 //!
 //! The 32-bit values in [`super::X86`] equal `bw_dat`'s `offset_of!` on i686. Verified: the
@@ -26,8 +26,8 @@ pub struct PathingLayout {
     pub regions: u32,
     pub region_size: u32,
     /// A region's `neighbour_ids` pointer, `center`, `area` and `priority` (then the ignored
-    /// neighbour count); the 8 bytes from `walkability` to `all_neighbours` lead it.
-    pub region_neighbours: u32,
+    /// neighbor count); the 8 bytes from `walkability` to `all_neighbors` lead it.
+    pub region_neighbors: u32,
     pub region_center: u32,
     pub region_area: u32,
     pub region_priority: u32,

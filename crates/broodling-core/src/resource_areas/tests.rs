@@ -98,7 +98,7 @@ fn start_locations_then_geysers_then_minerals() {
     // Slot 1 is empty but has a start location, so it still numbers an area.
     let second = area((1600, 320), (1, 1500), (0, 0), true);
     // The geyser seeds; the field nearest the centroid of what it reaches, (980, 1660), stands
-    // for the area, which then takes all three and centres on their bounding box.
+    // for the area, which then takes all three and centers on their bounding box.
     let third = area((990, 1650), (2, 2500), (1, 5000), false);
     let fourth = area((1800, 1800), (1, 8), (0, 0), false);
     assert_eq!(areas, [first, second, third, fourth]);

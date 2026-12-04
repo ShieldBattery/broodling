@@ -93,7 +93,7 @@ impl Game {
     }
 
     /// The `start_town` opcode: `aiscript_start_town` at the
-    /// script's centre, with the resource area its flags carry. False when the player has no
+    /// script's center, with the resource area its flags carry. False when the player has no
     /// unit, which frees the script.
     pub(super) fn ai_start_town(&mut self, s: u16) -> bool {
         let rec = self.scripts.pool.rec[usize::from(s)];
@@ -151,20 +151,20 @@ impl Game {
             self.allocate_ai_town(p, Point::default(), (rec.flags >> 3) as u8)
         };
         if let Some(t) = town {
-            let mut centre = Slot::NONE;
+            let mut center = Slot::NONE;
             for &u in &found {
                 if self.units[u].held.ai != UnitAi::None {
                     continue;
                 }
                 self.add_town_unit_ai(t, u);
                 match self.units[u].unit_id.0 {
-                    0x07 | 0x29 | 0x40 if centre.is_none() => centre = u,
-                    0x6a | HATCHERY | LAIR | HIVE | 0x9a => centre = u,
+                    0x07 | 0x29 | 0x40 if center.is_none() => center = u,
+                    0x6a | HATCHERY | LAIR | HIVE | 0x9a => center = u,
                     _ => {}
                 }
             }
-            let at = if centre.is_some() {
-                self.units[centre].flingy.position
+            let at = if center.is_some() {
+                self.units[center].flingy.position
             } else {
                 let mid = |a: i32, b: i32| a.wrapping_add(b.wrapping_sub(a) / 2) as i16;
                 Point {
@@ -279,7 +279,7 @@ impl Game {
             self.issue_immediate_order_without_target(u, OrderId(COMPUTER_AI));
             self.set_secondary_order(u, OrderId(SPREAD_CREEP));
         }
-        // A campaign AI marks only a landed building that is not a static defence or a
+        // A campaign AI marks only a landed building that is not a static defense or a
         // Pylon, Creep Colony included. The town's player, then the unit's below.
         let tp = self.ai().towns.rec[usize::from(t)].player;
         let campaign = self.ai().players[usize::from(tp)].flags & flag::CAMPAIGN != 0;
@@ -429,7 +429,7 @@ impl Game {
 
     /// `propagate_ai_town_region_coverage(p, 0)` (`capt_expand`): two rings. Each
     /// pass first clears the owned flag (and 0x40 under flag 0x20) of every region it visits and
-    /// marks the available neighbours of those in state 4 to 9, then activates each marked
+    /// marks the available neighbors of those in state 4 to 9, then activates each marked
     /// region in state 0 (state 4, owned). The first pass visits every region, the second only
     /// those of at most 10 tiles.
     pub(super) fn propagate_ai_town_region_coverage(&mut self, p: u8) {
@@ -457,8 +457,8 @@ impl Game {
                 let reg = self.ai_mut().region_mut(p, r);
                 reg.flags &= !clear;
                 if reg.state > 3 {
-                    let all = regions.neighbours(r);
-                    let avail = &all[..all.len() - usize::from(regions.ignored_neighbours(r))];
+                    let all = regions.neighbors(r);
+                    let avail = &all[..all.len() - usize::from(regions.ignored_neighbors(r))];
                     for &nb in avail {
                         if let Some(m) = mark.get_mut(usize::from(nb)) {
                             *m = true;

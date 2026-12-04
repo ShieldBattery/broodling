@@ -124,7 +124,7 @@ original upgrades, and research past the 24 original techs, only in a Brood War 
   `scn-trigsplit-three`, `scn-trigsplit-control-obj`, `scn-trigsplit-empty-obj`). The size holds
   for each section on its own: two sections each half a record, or one of 2403 bytes, are refused
   (`refusals.md`).
-- `COLR` (8 bytes): player colours, presentation only.
+- `COLR` (8 bytes): player colors, presentation only.
 
 ## 3. Start
 
@@ -188,7 +188,7 @@ In the order `init_game_map` and its caller run them:
 
   Each rescued unit goes through `unit_changing_player(u, q, 1)` (`death.md` 1.8)
   alone, not `set_unit_player`: no tech or upgrade carried over, no queue or research
-  cancelled, and its sprite keeps the rescuable player. Then it is issued Bunker Guard (0x05)
+  canceled, and its sprite keeps the rescuable player. Then it is issued Bunker Guard (0x05)
   in a bunker, and otherwise its units.dat human idle order, a passenger of any other transport
   too. Alliances do not change: a rescuable player is allied both ways with everyone already.
   The sound and selection flash (`handle_local_player_unit_rescue_sound`) return
@@ -371,11 +371,11 @@ is membership of the group; the type filter is a type or any unit, men, building
 by the group flags 8, 0x10, 0x20 (no egg or hallucination rule).
 
 - **Create Unit** (44) and **with Properties** (11) are one handler: `count` times
-  (0 is once), for each member of the group below 8, one unit at the location's centre (mineral
+  (0 is once), for each member of the group below 8, one unit at the location's center (mineral
   fields and the geyser for player 11), through `create_unit_at_clamped_map_position`:
 a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
   the box is clamped into the map, its edges found on 16 bits and the shift applied to the 32-bit
-  centre, so a centre outside the 16-bit range keeps its high bits (x 40000 is pulled to 65536
+  center, so a center outside the 16-bit range keeps its high bits (x 40000 is pulled to 65536
   plus the left extent, and -40704 well past the left edge); the snap below compares on 32 bits,
   and a point still off the map makes nothing, `create_unit`'s draw spent (`scn-offmap-building`:
   at x 40000 a Supply Depot snapped to the right edge and refused, a Marine off the map; at
@@ -402,14 +402,14 @@ a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
   frame 3). The engine takes the remaining tries' draws at once, as a jump of the generator.
 - **Move Unit** (39): up to `count` (0 for 999999) units of the source location that are not dying,
   a building landing or lifting off, a nuclear missile, Dark Swarm, a resource or a trap or door, to
-  the destination's centre (a param of 0 does nothing; otherwise its low byte less 1 is the
+  the destination's center (a param of 0 does nothing; otherwise its low byte less 1 is the
   destination, and for a multiple of 256 the engine marks the run, for a reason recorded privately;
   `scn-destination-256` stays staged): the references to it, its bullets' and its collision tracking
   are dropped and its movement reset, but it stays shown and in place in the active list
   (`detach_unit_references_and_reset_movement(unit, 0)`: the list move and the hiding only happen
   for 1); it is moved, placed near the point or put back, `unhide_unit_and_activate`, and a
   completed unit begins its next order. A landed building takes another path, counted whether it
-  moves or not (`clamp_trigger_moved_unit_position`), given the centre on 32 bits where
+  moves or not (`clamp_trigger_moved_unit_position`), given the center on 32 bits where
   any other unit takes it on 16: an unfinished one stays; the point is clamped and snapped as Create
   Unit's (`scn-offmap-building`: a Barracks sent to x 40000 stays, one sent to -40704 lands at the
   left edge), and the building stays unless `check_unit_type_building_placement`, with no builder,
@@ -432,12 +432,12 @@ a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
   (`unit_remove_cargo_and_carrier_state`, `special-units.md` 1.13).
 - **Set Invincibility** (43): the location's units, and each passenger of a matching owner's
   transport: set (4), cleared unless the type always has it (5) or toggled (6).
-- **Move Location** (38): the location in param centred on the first unit of the source that
+- **Move Location** (38): the location in param centered on the first unit of the source that
   matches (a worker's powerup, or else a member's unit, a transport by a passenger, or the type),
-  else on the source's centre, then pushed back into the map.
+  else on the source's center, then pushed back into the map.
 - **Order** (46): every unit of the source that can move and is not a nuclear missile, a hangar
   child, a building landing or lifting off, or a rescuable or unused player's, gets Move (0), Patrol
-  (1), Attack Move (2) or else Nothing to the destination's centre (the whole param less 1, not its
+  (1), Attack Move (2) or else Nothing to the destination's center (the whole param less 1, not its
   low byte; past 255 the engine marks the run, as for Move Unit): unburrowing and queued for a
   burrowed unit, at once if its requirements allow for any other. A unit with guard AI so given Move
   or Attack Move takes the destination as its home (`computer-ai-abilities.md` 2).
@@ -479,7 +479,7 @@ location (`computer-ai-abilities.md` 4: Enter Transport into the nearest Bunker 
 Move Unload at itself; `aud-5105-f209`; for a human in a game with no computer, EnBk and ExTr
 in `scn-ai-script-area`, EnTr in `scn-ai-human-entr`); `disruption_web` (0x67, DWHe and PB3F)
 has the owner's first idle Corsair (order 2, 0x9C or 0xA0) with the energy cast at the area's
-centre (`scn-ai-util-web`, `scn-ai-human-pb3f`). A human's units leave Guard (2) for Player Guard on their
+center (`scn-ai-util-web`, `scn-ai-human-pb3f`). A human's units leave Guard (2) for Player Guard on their
 first order step, so a human's Corsair is found only on the frame it was made: a trigger that
 creates one and runs DWHe in the same run. The other trigger utility scripts (Enmy, Ally, Rscu,
 MvTe, VluA, StTg, StPt, NuHe, ReHe; `computer-ai-scripts.md` 5.4) need a computer, or a neutral

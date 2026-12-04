@@ -2,7 +2,7 @@ use super::NONE;
 use super::scripts::{Scripts, flag};
 use proptest::prelude::*;
 
-/// A new script heads the active list, its centre at the area's midpoints, and a slot freed by
+/// A new script heads the active list, its center at the area's midpoints, and a slot freed by
 /// a killed script hands its next script the killed flag.
 #[test]
 fn scripts_reuse_slots_newest_first() {
@@ -113,7 +113,7 @@ fn ai_of_a_player_past_7_is_marked() {
     assert_eq!(g.units[v].held.ai, super::UnitAi::None);
 }
 
-/// A defence request clears flag 0x1 and sets 0x40; an Archon brings two High Templar one
+/// A defense request clears flag 0x1 and sets 0x40; an Archon brings two High Templar one
 /// priority lower; under flag 0x200 only a bypassing request is made.
 #[test]
 fn a_military_request_brings_its_prerequisites() {
@@ -339,10 +339,10 @@ fn an_attack_preparation_waits_on_its_staging_region() {
     assert_eq!(g.ai().players[0].flags, 0);
 }
 
-/// A unit leaving a gathering region fulfils the first force entry of its type, a sieged tank
+/// A unit leaving a gathering region fulfills the first force entry of its type, a sieged tank
 /// counting as one in tank mode; the entry reads as id 0xE4 from then on.
 #[test]
-fn a_staging_unit_fulfils_its_force_entry() {
+fn a_staging_unit_fulfills_its_force_entry() {
     let mut g = ai_game();
     g.ai_mut().players[0].attack_force[..3].copy_from_slice(&[0x26, 6, 6]);
     g.mark_ai_attack_force_unit_fulfilled(0, 0x1e);
@@ -360,7 +360,7 @@ fn a_flagged_region_asks_its_town_for_a_turret() {
     g.ai_mut().region_mut(0, 2).flags |= rflag::TURRET;
     assert!(g.ai_no_region_flagged(0, rflag::BUNKER));
     assert!(!g.ai_no_region_flagged(0, rflag::TURRET));
-    g.ai_town_defences(0, 0);
+    g.ai_town_defenses(0, 0);
     let a = &g.ai().players[0];
     assert_eq!(a.request_count, 1);
     let r = a.requests[0];
@@ -369,17 +369,17 @@ fn a_flagged_region_asks_its_town_for_a_turret() {
 
 /// The game's reachability flood: rescans regions `1..count` in order until a pass marks
 /// nothing (`ai_regions_are_reachable`).
-fn rescan_flood(neighbours: &[Vec<u16>], targets: &[bool], state: &mut [u8], s: u16) {
+fn rescan_flood(neighbors: &[Vec<u16>], targets: &[bool], state: &mut [u8], s: u16) {
     state.fill(0);
     state[usize::from(s)] = 1;
     loop {
         let mut found = false;
-        for r in 1..neighbours.len() {
+        for r in 1..neighbors.len() {
             if state[r] != 1 {
                 continue;
             }
             state[r] = 2;
-            for &n in &neighbours[r] {
+            for &n in &neighbors[r] {
                 let k = usize::from(n);
                 if state[k] == 0 {
                     state[k] = if targets[k] { 2 } else { 1 };
@@ -406,8 +406,8 @@ proptest! {
         )),
         junk in prop::collection::vec(0u8..3, 64),
     ) {
-        let (neighbours, targets, s) = graph;
-        let regions: Vec<_> = (0..neighbours.len() as u16)
+        let (neighbors, targets, s) = graph;
+        let regions: Vec<_> = (0..neighbors.len() as u16)
             .map(|r| {
                 let mut x = super::AiRegion::new(0, r);
                 if targets[usize::from(r)] {
@@ -417,9 +417,9 @@ proptest! {
             })
             .collect();
         let mut want = junk.clone();
-        rescan_flood(&neighbours, &targets, &mut want, s);
+        rescan_flood(&neighbors, &targets, &mut want, s);
         let mut got = junk;
-        super::expand::reachability_flood(|r| &neighbours[usize::from(r)], &regions, &mut got, s);
+        super::expand::reachability_flood(|r| &neighbors[usize::from(r)], &regions, &mut got, s);
         prop_assert_eq!(got, want);
     }
 }

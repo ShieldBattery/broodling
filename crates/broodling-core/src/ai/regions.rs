@@ -125,8 +125,8 @@ impl Game {
         })
     }
 
-    /// A region's centre in pixels.
-    pub(super) fn region_centre(&self, r: u16) -> Point {
+    /// A region's center in pixels.
+    pub(super) fn region_center(&self, r: u16) -> Point {
         self.world.terrain().map_or(Point::default(), |t| {
             let c = t.regions().regions()[usize::from(r)].center;
             Point {
@@ -137,7 +137,7 @@ impl Game {
     }
 
     /// `change_ai_region_state`: every state write. Leaving state 0 clears the
-    /// strengths, targets and needed strengths; each state sets its defence priority.
+    /// strengths, targets and needed strengths; each state sets its defense priority.
     pub(super) fn change_ai_region_state(&mut self, p: u8, r: u16, s: u8) {
         if r == 0 {
             return;
@@ -341,9 +341,9 @@ impl Game {
     /// reaches within `depth` (2 when no choke was found), not expanding past a choke.
     pub(super) fn activate_ai_regions_around_town(&mut self, p: u8, x: i16, y: i16, depth: u8) {
         let s = self.region_at_point(Point { x, y });
-        let centre = self.region_centre(s);
+        let center = self.region_center(s);
         self.ai_mut().chokes.clear();
-        self.enemy_chokes(p, (s, centre), usize::MAX, add_chokes);
+        self.enemy_chokes(p, (s, center), usize::MAX, add_chokes);
         let max = if self.ai().chokes.is_empty() {
             2
         } else {
@@ -355,7 +355,7 @@ impl Game {
         self.ai_mut().visited = visited;
     }
 
-    /// `activate_ai_regions_from_source`: recursive, pre-order, neighbours in
+    /// `activate_ai_regions_from_source`: recursive, pre-order, neighbors in
     /// list order.
     fn activate_from(&mut self, p: u8, r: u16, depth: u8, visited: &mut [bool], max: u8) {
         if r == 0 || depth > max || visited.get(usize::from(r)).is_none_or(|&v| v) {
@@ -369,7 +369,7 @@ impl Game {
         let Some(terrain) = self.world.terrain_arc() else {
             return;
         };
-        for &n in terrain.regions().ground_neighbours(r) {
+        for &n in terrain.regions().ground_neighbors(r) {
             self.activate_from(p, n, depth + 1, visited, max);
         }
     }
@@ -514,7 +514,7 @@ impl Game {
         if campaign {
             let mut n = [0u16; 256];
             let len = self.world.terrain().map_or(0, |t| {
-                let g = t.regions().ground_neighbours(r);
+                let g = t.regions().ground_neighbors(r);
                 n[..g.len()].copy_from_slice(g);
                 g.len()
             });
@@ -639,11 +639,11 @@ impl Game {
     }
 
     /// `find_nearest_enemy_building_to_region`, for `race_jump`: the race of the
-    /// owner of the active enemy landed building nearest the centre of the point's region (ties
+    /// owner of the active enemy landed building nearest the center of the point's region (ties
     /// to the first), or Terran when there is none.
     pub(super) fn nearest_enemy_building_race(&mut self, p: u8, at: Point) -> u8 {
         let r = self.region_at_point(at);
-        let c = self.region_centre(r);
+        let c = self.region_center(r);
         let mut best = (99_999_999i32, None);
         for u in self.units.walk(self.units.active) {
             let unit = &self.units[u];

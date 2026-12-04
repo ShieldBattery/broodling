@@ -17,12 +17,12 @@ pub struct GameRegion {
     pub class: u16,
     pub group: u16,
     pub tile_count: u16,
-    pub ground_neighbours: u8,
+    pub ground_neighbors: u8,
     pub center: [u32; 2],
     pub area: Rect,
     pub priority: u8,
-    pub ignored_neighbours: u8,
-    pub neighbours: Vec<u16>,
+    pub ignored_neighbors: u8,
+    pub neighbors: Vec<u16>,
 }
 
 /// A split entry as the game stores it.
@@ -196,8 +196,8 @@ fn decode_region(
 ) -> Result<GameRegion, DumpError> {
     let o = l.regions + l.region_size * i;
     let count = stat.u8_at(p, o + 7)?;
-    let ptr = stat.word_at(p, o + l.region_neighbours)?;
-    let neighbours = if count == 0 {
+    let ptr = stat.word_at(p, o + l.region_neighbors)?;
+    let neighbors = if count == 0 {
         Vec::new()
     } else {
         u16s(&stat.read_abs(ptr, 2 * u32::from(count))?)
@@ -206,7 +206,7 @@ fn decode_region(
         class: stat.u16_at(p, o)?,
         group: stat.u16_at(p, o + 2)?,
         tile_count: stat.u16_at(p, o + 4)?,
-        ground_neighbours: stat.u8_at(p, o + 6)?,
+        ground_neighbors: stat.u8_at(p, o + 6)?,
         center: [
             stat.u32_at(p, o + l.region_center)?,
             stat.u32_at(p, o + l.region_center + 4)?,
@@ -218,7 +218,7 @@ fn decode_region(
             bottom: stat.i16_at(p, o + l.region_area + 6)?,
         },
         priority: stat.u8_at(p, o + l.region_priority)?,
-        ignored_neighbours: stat.u8_at(p, o + l.region_priority + 1)?,
-        neighbours,
+        ignored_neighbors: stat.u8_at(p, o + l.region_priority + 1)?,
+        neighbors,
     })
 }

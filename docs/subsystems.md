@@ -1,7 +1,7 @@
 # Subsystem map
 
 What the BW / SC:R simulation is made of: the subsystems, the synced state each one owns, the
-behaviours that leak across them, and how far each is built. It is the index the per-subsystem
+behaviors that leak across them, and how far each is built. It is the index the per-subsystem
 specs under `docs/spec/` hang off; those are read from the 13515 binary and say, claim by claim,
 what a capture has witnessed. The tags below mark where a line first came from, before the binary
 was read, and a spec that disagrees with a tagged line supersedes it:
@@ -20,7 +20,7 @@ was read, and a spec that disagrees with a tagged line supersedes it:
      limit, and Blizzard fixed and broke things since.
    - neobrood's learnings are leads with evidence attached. neobrood never played a full replay
      correctly and its own reviews call parts of it scene-fitted.
-   - ShieldBattery patches some simulation behaviour (`LogicFix`, versioned per replay in the
+   - ShieldBattery patches some simulation behavior (`LogicFix`, versioned per replay in the
      `Sbat` section). Stock SC:R is the baseline; the fixes are versioned rules on top.
 2. **Specs state contracts, not mechanisms.** We choose our own data structures and algorithms for
    CPU and memory efficiency. A Blizzard mechanism enters a contract only where it leaks into
@@ -99,7 +99,7 @@ The levers below are hypotheses, ranked by expected payoff. None is measured yet
 3. **Inert images reduced to accounting.** Static analysis of iscript can prove a script never
    draws from the RNG and never touches simulation state (shadows, glows). Such an image may need
    only its pool slot and lifetime. Depends on whether image slot identity leaks.
-4. **Per-map memoisation shared across games.** Terrain is static, so sight masks per (tile,
+4. **Per-map memoization shared across games.** Terrain is static, so sight masks per (tile,
    range, height), region-level routes and unit-size fit tables can be cached once per map and
    shared by every game on it. Ladder map pools are small, so this pays off for corpus analysis
    and the relay.
@@ -120,7 +120,7 @@ To keep cleverness from making correctness undebuggable:
 
 - **Build the plain exact engine first**, eager and per-frame, on the flat state. It is validated
   against the real game, which is slow and limited by captures.
-- **Each optimisation is then a refinement of that engine**, validated against it by differential
+- **Each optimization is then a refinement of that engine**, validated against it by differential
   testing over the corpus and random command streams, which is fast and unlimited.
 - **Measure before designing.** A profile of OpenBW on a replay, and ShieldBattery's rollback
   benchmark for the real game's step cost, show where a faithful implementation spends its time.
@@ -146,7 +146,7 @@ and is not simulation state.
      delay between issuing and executing. A replay already contains the result.
    - **Witnessed** in a brooddump capture of a real replay (six commands from two players): each
      command tagged F first shows its order change in the row where the frame counter reads F+1.
-   - neobrood's `+2` was a labelling offset. brooddump numbers rows by counting object steps,
+   - neobrood's `+2` was a labeling offset. brooddump numbers rows by counting object steps,
      and that count runs 2 ahead of the game's frame counter, because two object steps happen
      while the counter still reads 0 (see `docs/spec/kernel.md`). A unit's position then starts
      changing one row after its order does, since order bodies run after movement.
@@ -192,7 +192,7 @@ These constrain the architecture, so they are settled before any subsystem is bu
   after the head. Later units see earlier units' same-frame results.
 - **Slot allocation.** Free-list order decides which slot a new object gets, and slot ids are
   visible in commands and targets `[nb scr-death-and-slot-lifecycle]`.
-- **Pool limits.** Behaviour changes when a pool is full, so capacities are game parameters, not
+- **Pool limits.** Behavior changes when a pool is full, so capacities are game parameters, not
   constants. A replay carries them in its `LMTS` section as seven counts: images, sprites, lone
   sprites, units, bullets, orders and fog sprites. `broodrep` reads it as `GameLimits`, falling
   back to the 1.16 values (5000, 2500, 256, 1700, 100, 2000, 512) when the section is absent.
@@ -259,7 +259,7 @@ corpus).
   larva and the hatchery's 162 creep draws `[nb starting-hatchery-causal-creep-lifecycle]`.
 - **Spec**: `docs/spec/game-start.md`, read from the binary: the order of work from a new game
   to the first counted frame, including two object steps that run before it.
-  `docs/spec/map-init.md` has what each step of map initialisation does: terrain flags, which
+  `docs/spec/map-init.md` has what each step of map initialization does: terrain flags, which
   map entries a melee game creates, unit properties, per-player tables and melee victory.
 - **Leads**: `broodmap`, `broodcasc`. The rules tables are baked into `broodling-rules` by
   `cargo xtask gen-rules`.
@@ -328,7 +328,7 @@ corpus).
 
 - **Owns** `[sb]`: per-unit flingy and movement-state fields, the repulse field (0xab by 0xab),
   the pathing-ignored-unit global.
-- **Leaks**: the largest body of intricate behaviour. neobrood has three consolidated specs
+- **Leaks**: the largest body of intricate behavior. neobrood has three consolidated specs
   (collision recovery, return-cargo movement, gather approach) and about fifty further learnings.
   Its implementation was the part its review called structurally decorative, so the state machine
   needs reading from the binary as a whole.
@@ -383,7 +383,7 @@ corpus).
 - **Read from the binary**: the 0x67 cap is 80% of the bullet capacity (80 legacy, 320
   extended). The spin alternation holds only within one attack: `do_attack` resets the last
   spawner on every call, the stationary attack when it fires. Every miss roll draws, not only
-  uphill ones: behaviours 0, 1, 2, 4 and 7 draw whenever there is a target unit and a parent.
+  uphill ones: behaviors 0, 1, 2, 4 and 7 draw whenever there is a target unit and a parent.
   Unit identity leaks through stored references: a bullet's previous bounce target is never
   cleared, and the lurker ring and last spawner compare units by identity.
 - **Leads**: the single-hit damage pipeline is captured bit-exactly
@@ -463,7 +463,7 @@ corpus).
 - **Built**: the data model and the start, with the computers' alliance where the game allows
   alliances, and the whole course of a computer's game as the Brood War melee scripts run it:
   openings, towns, worker AI and mining, spending and requests, region activation and the region
-  step, building placement, defence training, the military AI and its orders, the AI attack and
+  step, building placement, defense training, the military AI and its orders, the AI attack and
   harass moves, attack waves (`computer-ai-attacks.md`), expansions and the panic expansion,
   transports, the reactions to damage, guard AI, upgrade, tech, add-on and Observer requests,
   spell casts, cloak and burrow, bunkers and turrets, and the 360-second strength update. Also
@@ -525,8 +525,8 @@ the captures enrolled in each test's table.
 - **Rung 2:** `tests/frame0.rs` and `tests/early_steps.rs` over the captures enrolled for them
   (367 and 198), legacy pre-1.18 games, Use Map Settings and computer games among them.
 - **Rung 3:** 127 scenarios (`docs/scenarios.md`), each matching its capture to the end.
-  Before them, captures of real games, dense windows around one behaviour (the `-fNNNN`
-  captures), served instead, and still do where a corpus replay shows the behaviour. About
+  Before them, captures of real games, dense windows around one behavior (the `-fNNNN`
+  captures), served instead, and still do where a corpus replay shows the behavior. About
   3,300 generated scenarios (`docs/scenarios.md` 4) were played against the real game besides;
   each finding became a named scenario, and the last 800 found none on the human side.
 - **Rung 4:** `tests/round_trip.rs` imports every dump of every enrolled capture (356) and
@@ -617,8 +617,8 @@ countdowns.
   (`spec/live-play.md` 7).
 - **Lobby resolution:** built in `broodling-lobby` for the melee family, and it must give the
   game's own results; ShieldBattery replays witness it (`spec/lobby.md`). ShieldBattery
-  today creates a normal game lobby in the background and lets the game randomise races,
-  colours and start positions, so a replay or a relay could take the resolved players from the
+  today creates a normal game lobby in the background and lets the game randomize races,
+  colors and start positions, so a replay or a relay could take the resolved players from the
   game. Live observing changes that: it needs the replay header while the game is still being
   played, before the game has written one, so the header's players have to be computed outside
   the game (`spec/lobby.md`).
@@ -630,7 +630,7 @@ countdowns.
   margin is gone and fog sprites are nothing to the engine.
 - **The seed:** ShieldBattery's server chooses it (from the current Unix time) and hands it to
   the relay, so the relay has it before the game starts.
-- **Licence:** MIT or Apache-2.0 at the user's option, as broodrep and broodmap.
+- **License:** MIT or Apache-2.0 at the user's option, as broodrep and broodmap.
 
 ## Open questions
 
@@ -735,7 +735,7 @@ what SC:R does when it plays that replay today. They can differ, and the first i
 recovers the original game. The spec for an old version is that version's own binary and data
 files; OpenBW is a much better guide for 1.16.1 than it is for SC:R.
 
-What this asks of the first version: **every version-dependent behaviour goes through one
+What this asks of the first version: **every version-dependent behavior goes through one
 ruleset value**, resolved once when a game starts from the replay's version, `BFIX`, `GCFG` and
 ShieldBattery logic version. Simulation code tests a named rule ("harvester may bypass queue
 limit"), never a build number. SC:R's own gates and ShieldBattery's fixes need this anyway, so

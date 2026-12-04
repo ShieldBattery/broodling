@@ -133,7 +133,7 @@ map_search_bounds_pixels)` (`unit-finder.md` 4.4). `react` gives 0x120 to every 
 | Spawn Broodlings | 0x800 | common, weapon 0x39, not a hero; force, health 100 or more, a worker, a Siege Tank (either mode), a Medic, or in orders 0x7B to 0x81 |
 | Ensnare | 0x400 / 0x800 | common, weapon 0x3A, not ensnared, can move, order target friendly, area score |
 | Plague | 0x1000 | common, weapon 0x3C, not plagued, not a hero, area score (hit points only) |
-| Dark Swarm | 0x400 / 0x800 | common; its order target friendly, on the ground with no subunit, its ground weapon of behaviour 5; the candidate's (its turret's) ground weapon of behaviour 0, 1, 2, 4 or 7 with miss chance 0 against it. An air result gives its order target |
+| Dark Swarm | 0x400 / 0x800 | common; its order target friendly, on the ground with no subunit, its ground weapon of behavior 5; the candidate's (its turret's) ground weapon of behavior 0, 1, 2, 4 or 7 with miss chance 0 against it. An air result gives its order target |
 | Disruption Web | 0x800 / 0x1000 | common; its (a loaded Bunker's first passenger's) order target a friendly air unit; can attack (status 0x8000 clear); on the ground within 256 of the caster, or a Missile Turret, Bunker, Spore Colony or Photon Cannon (0x7C, 0x7D, 0x90, 0xA2) |
 | Feedback | 0x400 / 0x800 | common, non-hallucinated spellcaster, not a landed building, not a hero, energy shown at least its health |
 | Mind Control | 0x400 | common, not a hero; a loaded Shuttle or Dropship, one of 16 types (ids 5 + 0, 4, 7, 0x19, 0x1D, 0x22, 0x25, 0x28, 0x29, 0x39, 0x3A, 0x3E, 0x42, 0x43, 0x4E, 0x62), or minerals and gas each at least a Dark Templar's |

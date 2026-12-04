@@ -38,7 +38,7 @@ fn last_reachable_region(
 /// `adjust_position_to_walkable_pathing(origin, &pos, bounds)`: the point's region is the
 /// tile-primary region of its tile if it is walkable and in the origin's group, else the last
 /// region reachable from the origin; the point is snapped into that region (1.7.1, always, so a
-/// point already fine lands on its tile's centre), then nudged off unwalkable tiles with the box
+/// point already fine lands on its tile's center), then nudged off unwalkable tiles with the box
 /// `bounds` (1.7.2). A failed nudge leaves the snapped point minus (40, 40), where the spiral
 /// ended.
 pub fn adjust_to_walkable(

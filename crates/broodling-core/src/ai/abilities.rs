@@ -163,7 +163,7 @@ impl Game {
     }
 
     /// `find_ai_spider_mine_position(vulture)`: of the player's regions in state
-    /// 4 or 5 with flag 0x01 or 0x40, one drawn (source 0x2C), its centre moved by two draws
+    /// 4 or 5 with flag 0x01 or 0x40, one drawn (source 0x2C), its center moved by two draws
     /// (0x2D, 0x2E) of -256..=255 each and clamped to the map; it fails off the Vulture's
     /// ground group, in an unwalkable region, or with one of the player's Spider Mines in the
     /// 0x60 box around it.
@@ -186,7 +186,7 @@ impl Game {
             return None;
         }
         let r = regions[usize::from(self.rng.draw()) % n];
-        let c = self.region_centre(r);
+        let c = self.region_center(r);
         let x = i32::from(c.x) + (i32::from(self.rng.draw()) & 0x1ff) - 0x100;
         let y = i32::from(c.y) + (i32::from(self.rng.draw()) & 0x1ff) - 0x100;
         let (w, h) = self.map_size_i32();
@@ -328,7 +328,7 @@ impl Game {
                 }
                 // Never this unit, as in the game.
                 UnitAi::Military(_) | UnitAi::None => false,
-                // Unreachable: AI flag 0x2 refuses workers guard AI, and a cancelled Drone
+                // Unreachable: AI flag 0x2 refuses workers guard AI, and a canceled Drone
                 // rejoins its town as a worker.
                 _ => {
                     odd = true;

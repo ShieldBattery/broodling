@@ -1,7 +1,7 @@
 # Spells, part 2: Protoss, archons, the shield battery and the Arbiter
 
 The application side of every Protoss spell, the two archon merges, the shield battery and the
-Arbiter's initialisation. It continues `spells.md`: the cast framework (approach, range, facing,
+Arbiter's initialization. It continues `spells.md`: the cast framework (approach, range, facing,
 energy, the `CastSpell` animation, the validity test) is that file's section 1 and is not repeated;
 where this file needs a framework fact that `spells.md` did not yet state when this was written,
 it is listed with its address in section 9 so the two can be reconciled. The per-frame side and
@@ -19,10 +19,10 @@ order and the list is complete before any callback runs.
 
 | Effect | Order (id, handler, class) | How it lands |
 |---|---|---|
-| Psionic Storm | 0x8E, `order_cast_spell`, gated | bullet 0x54, behaviour 3, effect 2 (1.2) |
-| Stasis Field | 0x93, `order_cast_spell`, gated | bullet 0x53, behaviour 5, effect 0xC (1.3) |
-| Maelstrom | 0xBA ("Cast Shockwave"), `order_cast_spell`, gated | bullet 0x6C, behaviour 5, effect 0x16 (1.4) |
-| Disruption Web | 0xB5, `order_cast_spell`, gated | bullet 0x65, behaviour 5, effect 0x11 (1.5) |
+| Psionic Storm | 0x8E, `order_cast_spell`, gated | bullet 0x54, behavior 3, effect 2 (1.2) |
+| Stasis Field | 0x93, `order_cast_spell`, gated | bullet 0x53, behavior 5, effect 0xC (1.3) |
+| Maelstrom | 0xBA ("Cast Shockwave"), `order_cast_spell`, gated | bullet 0x6C, behavior 5, effect 0x16 (1.4) |
+| Disruption Web | 0xB5, `order_cast_spell`, gated | bullet 0x65, behavior 5, effect 0x11 (1.5) |
 | Feedback | 0xB8, `order_feedback`, gated | directly in the body (1.6) |
 | Mind Control | 0xB6, `order_mind_control`, gated | directly in the body (1.7) |
 | Hallucination | 0x94, `order_hallucination`, gated | directly in the body (1.8) |
@@ -36,11 +36,11 @@ order and the list is complete before any callback runs.
 ### 1.1 Shared pieces
 
 **Bullet-borne spells.** Storm, stasis, maelstrom and web are weapons fired by the caster's
-`CastSpell` animation through `attack_with_weapon` (`weapons.md` 1.2). Behaviour 5 (appear on
+`CastSpell` animation through `attack_with_weapon` (`weapons.md` 1.2). Behavior 5 (appear on
 attacker) creates a bullet at the caster with the order target as its target and makes no draw;
-behaviour 3 (storm) moves the bullet to the target position (`weapons.md` 1.4). All four use the
+behavior 3 (storm) moves the bullet to the target position (`weapons.md` 1.4). All four use the
 stock script of `bullet\circle14` (iscript 292: `Wait(1)`, `SignalOrder(1)`) or the storm's own
-(iscript 236: `Wait(5)` before the signal). For behaviour 5 the signal sends the bullet to
+(iscript 236: `Wait(5)` before the signal). For behavior 5 the signal sends the bullet to
 dying, which refreshes its target position from the target unit (`weapons.md` 2.2); its Death
 script then waits 5 ticks before `DoMissileDamage`. So a stasis, maelstrom or web cast on a unit
 lands at **where that unit was when the bullet started dying**, about five frames before the
@@ -81,7 +81,7 @@ unit, buttons). The unit itself is disabled through its timer (`unit_is_disabled
 
 ### 1.2 Psionic Storm
 
-The storm is **a bullet**, weapon 0x54: flingy 157 (`thingy\psiStorm`), behaviour 3 (persist on
+The storm is **a bullet**, weapon 0x54: flingy 157 (`thingy\psiStorm`), behavior 3 (persist on
 target site), death time 60, effect 2 (radial splash), inner = medium = outer = 48, damage 14,
 bonus 1 per level of upgrade 0x3C (nothing researches it in melee *(inferred)*, so the level is
 0), damage type 4 (ignore armor), target flags 0x53 (air, ground, not building, 0x40). Its parent
@@ -128,7 +128,7 @@ The order is 0x8E, `order_cast_spell` (`spells.md` 1.3). Witnessed: nine storms 
 
 ### 1.3 Stasis Field
 
-Weapon 0x53 (behaviour 5, effect 0xC, flingy 172). `do_missile_damage` calls
+Weapon 0x53 (behavior 5, effect 0xC, flingy 172). `do_missile_damage` calls
 `apply_stasis_field_at_position(target position, parent)` only if the stored target
 position is not (0, 0):
 
@@ -165,7 +165,7 @@ Witnessed: `mix-long` 23303 (an Arbiter's stasis) through its expiry, exact to 2
 
 ### 1.4 Maelstrom
 
-Weapon 0x6C (behaviour 5, effect 0x16). `apply_maelstrom_at_position(target position, parent)`,
+Weapon 0x6C (behavior 5, effect 0x16). `apply_maelstrom_at_position(target position, parent)`,
 only for a position other than (0, 0):
 
 1. Lone sprite 0x202 at the position, elevation 0x11, visibility point; a sound at the caster (UI).
@@ -186,7 +186,7 @@ at 20596 (`mael-windows`).
 
 ### 1.5 Disruption Web
 
-Weapon 0x65 (behaviour 5, effect 0x11). `create_disruption_web_at_position(target position,
+Weapon 0x65 (behavior 5, effect 0x11). `create_disruption_web_at_position(target position,
 bullet player, parent)`, with no (0, 0) test:
 
 1. Clamp the point by unit 0x69's extents (60, 40, 59, 39): `x < left` → `left`; `x >= map width -
@@ -542,7 +542,7 @@ by the scenario `battery-disabled` (`docs/scenarios.md`): its Pylon killed mid-r
 battery loses power, and the Archon it recharged leaves on its next run. Not witnessed: a
 computer-owned target (out of scope).
 
-### 1.12 Arbiter initialisation (0x82)
+### 1.12 Arbiter initialization (0x82)
 
 `order_init_arbiter`, every frame, as `unit-modes.md` 1.15: with an empty queue
 issue immediately the Arbiter's return-to-idle order; a non-hallucination gets secondary 0x83
@@ -594,7 +594,7 @@ an ordinary unit.
 | damage | feedback and storm hits through `do_weapon_damage` | shield-hit overlays; flame draws (source 8) cannot occur (no buildings) |
 
 No draw was seen in the stasis, maelstrom or web handlers, `disable_unit` itself, Mind Control's
-own body, `give_unit`, the archon bodies, the battery bodies or `order_init_arbiter`. Behaviour 3
+own body, `give_unit`, the archon bodies, the battery bodies or `order_init_arbiter`. Behavior 3
 and 5 bullets make no miss or spin draw.
 
 **Order within a frame.**

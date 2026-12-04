@@ -109,7 +109,7 @@ impl Game {
 
     /// The sustain test (`clamp_tile_region_to_map_bounds` with
     /// `tile_is_in_any_unit_creep_spread_area`): a landed building found by the
-    /// border query of the box 640 by 400 pixels either side of the tile's centre (each axis
+    /// border query of the box 640 by 400 pixels either side of the tile's center (each axis
     /// clamped low, or else high) whose creep area holds the tile.
     fn creep_sustained(&mut self, tx: i32, ty: i32) -> bool {
         let (cx, cy) = (tx * 32, ty * 32);

@@ -45,7 +45,7 @@ mode columns follow from it, except where ShieldBattery overrides the stock code
 | A4 | Shared vision: `can_change_shared_vision_between_players` | `is_replay` | Always accepted | Observer, template, tournament and matchmaker tests; one refusal drops the command | As stock | Vision word `+0xFC`: the command is recorded whether or not it acts (`add_to_replay_data` runs after every handler), so a refused live command plays back as accepted | Read; stock side witnessed (`pvt-long` 10580); live side built, not witnessed |
 | A5 | Alliance: `alliances_allowed` in `recv_alliance` | neither: the **viewer's** matchmaker session | Accepted (the viewer has no session) | Refused in a matchmade game | As stock | Alliances `+0xE544`, only for a matchmade game that recorded an alliance command | Read; stock side witnessed (`ffa7-long` 1237) |
 | A6 | Version gates: `check_order_supply_available`, `active_order_can_bypass_queue_limits`, `check_unit_requirements` | `is_replay` (a live game has no `BFIX`/`GCFG`) *(inferred)* | The replay's `BFIX`, `GCFG` and build (`subsystems.md`, version gates) | Newest rules | As stock, but SB replaces `prepare_issue_order` and gates its own logic fixes (section 3.4) | Which orders may queue | Read; witnessed on legacy replays (`ffa8-*`) |
-| A7 | Game start (`game_loop`) | `is_replay` | Seed, players, map and pool limits (`LMTS`) from the replay | Lobby: random races, colours, slots, start order; seed from the `0x48` record; default or EUD pool tables | As stock for the header; then the SB init of section 3.2 | None if the reseed holds and `LMTS` matches | Read; stock side witnessed (frame 0 of every capture) |
+| A7 | Game start (`game_loop`) | `is_replay` | Seed, players, map and pool limits (`LMTS`) from the replay | Lobby: random races, colors, slots, start order; seed from the `0x48` record; default or EUD pool tables | As stock for the header; then the SB init of section 3.2 | None if the reseed holds and `LMTS` matches | Read; stock side witnessed (frame 0 of every capture) |
 | A8 | Brood War flag (game +0x10350) | neither: the client's own flag | The viewer's | The creator's | The viewer's | Every Brood War rule | Read; not witnessed |
 | A9 | Command dispatch: `step_replay_commands` vs `process_received_game_commands` | `is_replay` | `command_user` = `unique_command_user` = the record's own slot; one command per call | `command_user` = `game_player_id_for_net_player` (the team's main player in a shared control game); `unique_command_user` = the issuer's slot; a whole turn per call | SB's own `process_replay_commands`: `command_user` = the team's main player for game types 0x0B to 0x0D, else the slot; unique = the slot (SB) | Melee: none. Shared control: who owns and spends | Read |
 | A10 | Pause 0x10/0x11, game speed 0x0F | `is_multiplayer` | Never recorded; 0x0F sets the replay speed | Pause freezes frames; 0x0F ignored | As live | Only A3 | Read |
@@ -171,7 +171,7 @@ section.
   it, the reset is the order activated, and the worker stays in 0x97 for good.
 - **Command filter**, live and playback: commands with a unit tag outside the pool are dropped.
 - **Live only**: team-force games' alliances and vision written directly, alliance changes
-  disabled by the template, base colours randomised (synced draws), the team-remap backup of
+  disabled by the template, base colors randomized (synced draws), the team-remap backup of
   the map's player types.
 
 ### 3.5 A departure in a ShieldBattery shared control replay
@@ -260,7 +260,7 @@ between the seed and `init_unit_data`, in order:
 |---|---|---|
 | `copy_replay_players` then `resolve_random_player_races` (`is_team_game`) | Copies each computer slot's race to its force, but only for a slot whose race is still random (`lobby.md` 4.1 pass 2); a replay header holds resolved races, so nothing changes. Its draws are discarded by the reseed | Same state |
 | `cache_initial_player_types_and_races` | Not flag-dependent; game +0xD0 holds the header's races in both | Overwritten from `Sbat` (item 2) |
-| `finalize_new_game_players` (colours, `remap_players_for_team_game`) | Never runs for a replay, flag or not | Same |
+| `finalize_new_game_players` (colors, `remap_players_for_team_game`) | Never runs for a replay, flag or not | Same |
 | Local player's race, the allied storm-id mask, the chat recipient, skins, network timing | Local or cosmetic | Absent; no synced effect |
 | `count_team_race_slots`, inside `init_game_map` before `init_unit_data` | Team supply maxima from the unrestored table | Overwritten (item 2), as ShieldBattery overwrites it |
 | `initialize_trigger_runtime` (reached through a table, before `init_unit_data`: brooddump's walk saw the flag clear) | `player_trigger_active_flags` from `next_active_player_id`, which in a shared control game walks the main-player table not yet restored, all zero: only player 0 is flagged | Recomputed the same way at item 2, before the restore (item 5) |

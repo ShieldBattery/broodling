@@ -76,10 +76,10 @@ match OpenBW's closely; section 6 lists the differences, three of which change r
 | Data | Writers | When |
 |---|---|---|
 | Contour arrays (`DynamicPathingState`: four edge arrays, counts, growth limits) | `build_dynamic_pathing_edge_arrays`, with `grow_` and `shrink_dynamic_pathing_edge_arrays`, called only from `allocate_and_build_dynamic_pathing_state` ← `build_pathing_state` ← `build_map_pathing_state` | Map load |
-| Tile region table, split table, region records (walkability, group, tile count, neighbours, centre, area) | `build_pathing_regions` and its helpers (`rebuild_pathing_region_neighbors_and_groups`, `flood_fill_pathing_region_group`, `merge_small_pathing_regions`, `compact_pathing_regions_and_remap_ids`, `build_split_pathing_regions`), all under `build_pathing_state` | Map load |
+| Tile region table, split table, region records (walkability, group, tile count, neighbors, center, area) | `build_pathing_regions` and its helpers (`rebuild_pathing_region_neighbors_and_groups`, `flood_fill_pathing_region_group`, `merge_small_pathing_regions`, `compact_pathing_regions_and_remap_ids`, `build_split_pathing_regions`), all under `build_pathing_state` | Map load |
 | Same, from a saved game | `deserialize_pathing_state` | Save load only; replays never reach it |
-| Region `priority` (+0x28; +0x20 in the 32-bit dump layout) | The tail of `build_pathing_state` (the store, relative to a cursor on the ground neighbour count, which the field index misses), after `build_pathing_regions` and the contours: the distinct groups among the region's unwalkable neighbours of at least 4 tiles, 0 under 2, else at most 5 (`computer-ai.md` 6.4) | Map load |
-| Region neighbour lists and both neighbour counts | `temporarily_remove_choke_region`, restored before return by `get_choke_point_regions` | Inside one computer-AI query (callers: `initialize_ai_town_choke_regions`, `ai_calculate_chokes_for_placement`, `activate_ai_regions_around_town`) |
+| Region `priority` (+0x28; +0x20 in the 32-bit dump layout) | The tail of `build_pathing_state` (the store, relative to a cursor on the ground neighbor count, which the field index misses), after `build_pathing_regions` and the contours: the distinct groups among the region's unwalkable neighbors of at least 4 tiles, 0 under 2, else at most 5 (`computer-ai.md` 6.4) | Map load |
+| Region neighbor lists and both neighbor counts | `temporarily_remove_choke_region`, restored before return by `get_choke_point_regions` | Inside one computer-AI query (callers: `initialize_ai_town_choke_regions`, `ai_calculate_chokes_for_placement`, `activate_ai_regions_around_town`) |
 | Region `search_scratch` (+8) | The region search (1.4) and the short search (1.6) | Inside one search; cleared before it returns |
 | `DynamicPathingState.collision_bounds` | `set_pathing_collision_bounds_for_unit_id_or_size` | Before every clearance test; a scratch, not state |
 
@@ -97,8 +97,8 @@ writer, so "no other writer" is strong evidence, not proof.
 - Units, buildings included, block paths only through the short search's per-expansion obstacle
   edges (1.6.3) and the unit tests (`find_blocking_unit_or_terrain_at_position`, 1.8.1). The terrain
   fit of placement.md 1.1 does not see buildings.
-- The AI's choke query mutates the neighbour lists and restores them in one call. The removal
-  decrements **both** the walkable and the all-neighbour counts even when the removed neighbour was
+- The AI's choke query mutates the neighbor lists and restores them in one call. The removal
+  decrements **both** the walkable and the all-neighbor counts even when the removed neighbor was
   not walkable; the restore increments both and copies the saved list back, most recent first, so
   the net effect is nil. Only computer players run it.
 
@@ -237,24 +237,24 @@ so the 350-node limit and the fallback's scan count one pass only.
 
 **Positions**. A node's point is:
 1. the start point (24.8, `x << 8`) if its region is `S`;
-2. else the region's centre (24.8) if its region is not the pass's **end region**;
+2. else the region's center (24.8) if its region is not the pass's **end region**;
 3. else the end point.
 
 The end region is `E` on the first pass and the substitute `G` on the retry. In the backward pass
 the root `E` therefore sits at the end point, and on the retry `G` sits at the end point while `E`
-sits at its centre.
+sits at its center.
 
 **Search** from `root` toward `goal`, heuristic target `T`:
 
 1. The root node has heuristic `0x400000`, cost 0, total `0x400000`, no parent; it is pushed and its
    region's scratch points at it.
 2. Pop `cur`. If its region is the goal, stop: found.
-3. Mark `cur` closed. Its neighbours are the first `ground_neighbour_count` (+0x06) ids of its list
+3. Mark `cur` closed. Its neighbors are the first `ground_neighbour_count` (+0x06) ids of its list
    if its group is `src_group`, else all `all_neighbour_count` (+0x07) ids, in list order.
-The all-neighbour count includes region 0, listed last. The region's
-   ignored-neighbour byte (64-bit +0x29, 32-bit +0x21) is not read here, so the region search can
+The all-neighbor count includes region 0, listed last. The region's
+   ignored-neighbor byte (64-bit +0x29, 32-bit +0x21) is not read here, so the region search can
    visit region 0.
-4. For each neighbour `r`, with `c = approximate_distance(point(cur), point(r))` doubled if `r`'s
+4. For each neighbor `r`, with `c = approximate_distance(point(cur), point(r))` doubled if `r`'s
    group is not `src_group`:
    - **New**: create a node: parent `cur`, `h = approximate_distance(point(r), T)`, `g = g(cur) + c`,
      `total = h + g`, open; push. Then stop expanding `cur` if the heap holds 125 entries
@@ -268,7 +268,7 @@ The all-neighbour count includes region 0, listed last. The region's
    (popped). Otherwise, if the heap is empty go to 6, else go to 2.
 6. **Unreachable fallback**: flag "region path incomplete"; the result is the node with the
    smallest `h`, scanning in creation order with a strict `<`, starting from the root with its `h`
-   recomputed as the distance from **its region's centre** to `T`. Ties go to the earliest node.
+   recomputed as the distance from **its region's center** to `T`. Ties go to the earliest node.
 
 All distances are `approximate_distance` on 24.8 values in signed 32-bit.
 
@@ -301,7 +301,7 @@ group of the unit's region (`get_unit_pathing_region`) equals the group of the p
 
 1. Region cursor + 1. Scan forward from it for the start region (the region at the search's start
    point); fail if absent. The cursor becomes its index `i`.
-2. **Target point.** If `region_count - i <= 3`, use the endpoint ("near"). Otherwise the centre of
+2. **Target point.** If `region_count - i <= 3`, use the endpoint ("near"). Otherwise the center of
    region `i + 2` (`center >> 8`, arithmetic, per axis), not near.
 3. **Target region.** Region `i + 1` if there is one. At the last region: none (0x1FFE), and if the
    start region is not the end region, move the endpoint into the start region (1.7.1), set "stuck"
@@ -333,8 +333,8 @@ the per-node expansion (1.6.2), the obstacle edges (1.6.3) and the coverage map 
 
 #### 1.6.1 Setup and the main loop
 
-- `penalize` = the target region is below 2500 and walkable (not 0x1FFD). The goal-neighbour region
-  is the target region, or the region at the endpoint when there is none. Its ground neighbours,
+- `penalize` = the target region is below 2500 and walkable (not 0x1FFD). The goal-neighbor region
+  is the target region, or the region at the endpoint when there is none. Its ground neighbors,
   except the start region, are marked (region scratch = 1).
 - Up to 250 nodes (`pathfinder_nodes`) and a heap of 150 (`pathfinder_open_set`),
 with the same push, pop and decrease-key rules as 1.4. The root is the start point
@@ -459,12 +459,12 @@ A non-goal at the point of an earlier candidate ANDs its directions into that on
 appended.
 
 **Areas** (`add_pathfinder_destination_candidate_if_in_area`,
-`record_pathfinder_expanded_area`): `area(x1, y1, x2, y2)` normalises the corners; if
+`record_pathfinder_expanded_area`): `area(x1, y1, x2, y2)` normalizes the corners; if
 the target point lies inside (inclusive) it appends a goal candidate at the target with no count
 check and no de-duplication; then the area is recorded for the coverage map (at most 8 per
 expansion, of room for 40).
 
-**Quadrants.** `add` is a candidate, `prev`/`next` the neighbouring edge in the side's buffer (the
+**Quadrants.** `add` is a candidate, `prev`/`next` the neighboring edge in the side's buffer (the
 loop ends at the buffer's end), comparisons signed. `minx, miny, maxx, maxy` are updated where
 shown and carry from a quadrant's first half to its second.
 
@@ -653,7 +653,7 @@ Fallback (also sets a statistics flag):
    in that region), else count it, and count it again as "in the endpoint region" if its region is
    the endpoint's.
 2. If target point == endpoint: the count becomes the endpoint-region count; then for each marked
-   neighbour region in list order: a mark below 2 adds 1 and ends the loop; otherwise subtract
+   neighbor region in list order: a mark below 2 adds 1 and ends the loop; otherwise subtract
    `mark / 2` (truncating) and clamp at 0.
 3. Root `h` = distance from the root to the target point.
 4. **Count 0 and nothing pending in the target region**: result = the node with the smallest `h`
@@ -710,10 +710,10 @@ columns, 10 intervals) and the split-before-empty-check order.
 Each side tests `w` points, stepping after each, then steps back once, so ring
    corners are tested twice. After a ring, step (-1,-1).
 4. The first tile inside the map (`tx <u width`, `ty <u height`, in tiles) whose primary region is
-   the region wins: endpoint = tile centre `(tx * 32 + 16, ty * 32 + 16)`. The primary region
+   the region wins: endpoint = tile center `(tx * 32 + 16, ty * 32 + 16)`. The primary region
    (`get_tile_primary_pathing_region`) of a split tile is the split's first region,
    the one for minitiles whose mask bit is clear.
-5. None found: the region's centre.
+5. None found: the region's center.
 
 Either way set "stuck".
 
@@ -920,21 +920,21 @@ blocker" = it can move and (is not at its move target, or its movement state is 
 **Terrain does not fit** (`find_nearby_legal_position_in_pathing_regions`), with `r` the
 region at the position:
 
-- `r` walkable: target = `r`'s centre; **draw I** `-2..=2`, then **draw J** `2..=4`; direction =
-  `xy_direction(position -> centre) + 16 * I`; length (24.8) = `J << 11`, or `(distance to centre <<
+- `r` walkable: target = `r`'s center; **draw I** `-2..=2`, then **draw J** `2..=4`; direction =
+  `xy_direction(position -> center) + 16 * I`; length (24.8) = `J << 11`, or `(distance to center <<
   8) - 1` if that is not larger; point = position + `(vector * length) >> 16` in x, `>> 8 >> 8` in
   y. Outside the mover's group: the position.
-- `r` unwalkable with no walkable neighbours: **draw K** `0 ..= n - 1`, with
+- `r` unwalkable with no walkable neighbors: **draw K** `0 ..= n - 1`, with
   `n = all_neighbour_count - ignored_neighbour_count`. Region 0, listed last, is the ignored entry,
   so it is never chosen. The
   counts are read through (unnamed), which returns `+0x07 - (signed) +0x29` (64-bit; +0x21 in
   32-bit), and this happens only after (unnamed) found the ground count 0. Then go toward that
-  neighbour's centre by `min(distance, 64)`. A region with no other neighbours still draws, with
+  neighbor's center by `min(distance, 64)`. A region with no other neighbors still draws, with
   range 0, from an empty list; the engine marks it.
-- `r` unwalkable with walkable neighbours: the nearest neighbour centre by `approximate_distance`,
+- `r` unwalkable with walkable neighbors: the nearest neighbor center by `approximate_distance`,
   strict `<` from 0x8000, earliest on ties. If the position is more than 32 pixels outside that
   region's area on any side (`x + 32 < left`, `x - 32 >= right`, `y + 32 < top`, `y - 32 >= bottom`),
-  step 64 pixels toward the **last** neighbour's centre in list order (not the chosen one). Else
+  step 64 pixels toward the **last** neighbor's center in list order (not the chosen one). Else
   move into the region (1.7.1 from the position); if that returns the position itself, step 64
   pixels in direction 0 (straight up).
 
@@ -1009,7 +1009,7 @@ the stops are never held.
   draws.
 - Region search, short search, terrain tests, slides and FixCollision make no draws.
 - Order-sensitive inputs: unit finder order (1.6.3, 1.8.1's area query, the border query of 1.10),
-  region neighbour list order (1.4, 1.10), creation order of search nodes (all tie-breaks).
+  region neighbor list order (1.4, 1.10), creation order of search nodes (all tie-breaks).
 
 ## 4. Observability
 
@@ -1045,7 +1045,7 @@ the stops are never held.
 - **Region retry** (1.4): after an unsuccessful backward search SC:R always searches **forward**
   from the start to the substitute region; OpenBW searches backward when the substitute's group
   differs from the start's. SC:R also places the substitute region's node at the **original end
-  point** and aims the heuristic there; OpenBW uses the substitute's centre for both. Either can
+  point** and aims the heuristic there; OpenBW uses the substitute's center for both. Either can
   change the route to an unreachable destination.
 - **Captured chain over 128 nodes** (1.6.4): SC:R treats the 128th captured node as the root and
   drops it; OpenBW keeps 128 non-root nodes. The written waypoints are shifted by one node.
@@ -1055,12 +1055,12 @@ the stops are never held.
   retry the 350-node limit and the unreachable fallback's scan see that pass's nodes only.
   OpenBW's `all_nodes` list is not cleared between the backward pass and the retry: the limit
   counts both passes' nodes, and its fallback scans from the first pass's root.
-- **Draw K** (1.10): SC:R draws among the unwalkable neighbours minus the ignored entry (region 0);
+- **Draw K** (1.10): SC:R draws among the unwalkable neighbors minus the ignored entry (region 0);
   OpenBW draws over all of `non_walkable_neighbors`, region 0 included. The draw consumes the same
-  number of values but can pick a different neighbour.
+  number of values but can pick a different neighbor.
 - **The 33rd candidate** (5): OpenBW's fixed-capacity vector would fail; SC:R has no room for it
   either, and the engine marks the run there.
-- **The AI choke query** (1.1) temporarily edits region neighbour lists; OpenBW has no counterpart.
+- **The AI choke query** (1.1) temporarily edits region neighbor lists; OpenBW has no counterpart.
 - **The region build's seed** (1.1): `build_initial_pathing_regions` scans from its
   seed in row order once round the map, taking each unassigned tile as a candidate rectangle and
   going on from that rectangle's right edge; it stops at the 26th candidate or once the best (the
@@ -1071,7 +1071,7 @@ the stops are never held.
   differently on some maps (`aud-2603-f500`: the two halves of a ring of middle ground swap ids,
   so routes, path records and the computer's region records hold the other id).
 - Everything else compared matches: the keep test, advance and extend conditions, trim arithmetic,
-  single-step paths and their stale fields, the region heap and tie rules, neighbour sets and cost
+  single-step paths and their stale fields, the region heap and tie rules, neighbor sets and cost
   doubling, the unreachable fallback, reversed output, waypoint targets and endpoint adjustments,
   target-unit goal test, the short search's main loop, limits, pending counts, fallback scoring and
   path truncation to 49 + 1, the whole expansion (area, terrain copy bounds, nearest-edge finders,
@@ -1080,7 +1080,7 @@ the stops are never held.
   (each unit edge scans from the lower bound of its coordinate, as `pf_add_local_edge` does;
   1.6.3 records how a capture corrected an earlier reading), the clearance rect, the segment test,
   both slide functions, the legal-position search including its interrupt test (status 0x1000 or
-  0x2000, as OpenBW's two tests), its draw ranges other than K and the "last neighbour" quirk, and
+  0x2000, as OpenBW's two tests), its draw ranges other than K and the "last neighbor" quirk, and
   FixCollision's ranking and hold-back. Terrain edges are merged from a per-side cursor where
   OpenBW pushes them back; they arrive sorted, so the two agree *(inferred: equal for disjoint
   sorted ranges)*.
@@ -1091,7 +1091,7 @@ the stops are never held.
   invalidating. `unit_can_path_to_position` is a group comparison.
 - A route depends on the start and end points exactly (they are node positions), the mover's
   extents, its move-target unit, the exempt unit and flag, and every nearby unit's box and
-  at-target state. Memoising whole paths is not worthwhile; the region search alone is a pure
+  at-target state. Memoizing whole paths is not worthwhile; the region search alone is a pure
   function of (start point, end point) and is cheap at 350 nodes.
 - Carry the path pool as raw records with a LIFO free list, so stale dodge units and region words
   behave as in the game.

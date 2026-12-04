@@ -204,7 +204,7 @@ impl Game {
         }
     }
 
-    /// `guard_resources`: a guard request at the centre of each resource area neither occupied
+    /// `guard_resources`: a guard request at the center of each resource area neither occupied
     /// nor reserved, in area order, unless a guard of the player's (assigned or not, those just
     /// added included) has its home within 0x120 of it.
     pub(super) fn guard_resources(&mut self, p: usize, id: u16) {
@@ -295,10 +295,10 @@ impl Game {
 
     /// The `reassign_guard_ai_unit_to_region` walk of a region sending its
     /// military: each of the player's guards out of a bunker standing in the target, among
-    /// what the square of 0x100 around the target's centre finds, joins the target's
+    /// what the square of 0x100 around the target's center finds, joins the target's
     /// military, its record left unassigned.
     pub(super) fn reassign_guards_to_region(&mut self, p: u8, target: u16) {
-        let c = self.region_centre(target);
+        let c = self.region_center(target);
         let mut found = self.query.take();
         self.finder
             .border_query(super::reinforce::square(c, 0x100), &mut found);

@@ -104,10 +104,10 @@ The built ones, and those built in part:
 | 23, 36 | defaultbuild_off, default_build | | flag 0x4 set, cleared: an idle producer's default army (`computer-ai-towns.md` 2.9) |
 | 24 | stop | | stop |
 | 25 | switch_rescue | | `remove_player_units_from_ai_lists`: the owner becomes rescuable (type 3) and allied (1) both ways with every player, itself included; then each of its units not removed or dying loses its AI (`ai_remove_unit(u, 0)`, the type already written, so the player no longer counts as a computer) and takes Rescuable Idle (0xA1) at once. Runs without AI data (a neutral player's Rscu) |
-| 26 | move_dt | | each Dark Templar (0x3D) and Zeratul (0x4A) of the owner not removed or dying loses any AI and joins, forced, the military of the owner's region at the centre (`assign_unit_to_ai_region_for_position`) |
+| 26 | move_dt | | each Dark Templar (0x3D) and Zeratul (0x4A) of the owner not removed or dying loses any AI and joins, forced, the military of the owner's region at the center (`assign_unit_to_ai_region_for_position`) |
 | 27 | debug | j s | the string is UI only; jump |
 | 29, 55, 56 | enter_bunker, enter_transport, exit_transport | | the owner's units (or transports) in the area each take Enter Transport into the nearest Bunker or transport, or Move Unload at themselves (`computer-ai-abilities.md` 4) |
-| 2A | value_area | | the owner's region at the centre, in a state below 5, goes to state 5 and then needs at least 200 ground and air strength (`activate_ai_region_at_position`) |
+| 2A | value_area | | the owner's region at the center, in a state below 5, goes to state 5 and then needs at least 200 ground and air strength (`activate_ai_region_at_position`) |
 | 2B, 2C | transports_off, check_transports | | flag 0x8 set, cleared |
 | 2D | nuke_rate | b | player below 8: the minutes between a Ghost's own nukes, PlayerAi +0x40A |
 | 2E | max_force | w | the max region strength need (`set_ai_region_strength_limit`) |
@@ -133,7 +133,7 @@ The built ones, and those built in part:
 | 4C | train | b u | all count (siege pair together) < b: pending unit = u + 1, block (4) |
 | 4E | wait_train | b u | completed (pair together) < b: block (4) |
 | 50 | set_gencmd | | the area becomes the player's patrol area (`set_ai_patrol_target_area`); zero until set |
-| 51 | make_patrol | | the owner's units that can move (status 0x20000) among those the border query over the area finds take Patrol (0x98) at once to the patrol area's centre (`ai_patrol_units_in_area`) |
+| 51 | make_patrol | | the owner's units that can move (status 0x20000) among those the border query over the area finds take Patrol (0x98) at once to the patrol area's center (`ai_patrol_units_in_area`) |
 | 52 | give_money | | `grant_ai_emergency_resources`: minerals below 500 (signed) gain 2000, then gas the same |
 | 54 | resources_jump | w w j | minerals ≥ w1 and gas ≥ w2 (signed): jump |
 | 57, 58 | sharedvision_on, _off | b | b < 12; the owner's bit in player b's vision word |
@@ -150,7 +150,7 @@ The built ones, and those built in part:
 | 64 | quick_attack | | attack prepare, attack time `elapsed + 5 - 180`; in no stock script, reports itself |
 | 65 | junkyard_dog | | the owner's units the border query over the area finds take Junk Yard Dog (0xBB, `orders.md`) at once (`order_player_units_in_rect`) |
 | 66 | fake_nuke | | player below 8: the last launch time (+0x40C) = elapsed seconds + 1 (`start_ai_nuke_cooldown`) |
-| 67, 68 | disruption_web, recall_location | | the owner's first Corsair (Arbiter) with Disruption Web's (Recall's) energy shown, in Guard, Computer AI or AI Guard, casts Disruption Web (0xB5) or Recall (0x89) at once at the area's centre |
+| 67, 68 | disruption_web, recall_location | | the owner's first Corsair (Arbiter) with Disruption Web's (Recall's) energy shown, in Guard, Computer AI or AI Guard, casts Disruption Web (0xB5) or Recall (0x89) at once at the area's center |
 | 69 | set_randomseed | d | `game_random_seed` = d, **not** the synced LCG state. In play only ShieldBattery's state hash reads it (and the Create Unit trigger, which saves and restores it around 123456789); the dumps hold it as the RNG range's second word |
 | 6A | if_owned | u j | all count non-zero: jump |
 | 6B | create_nuke | | the player's first Nuclear Silo, in player list order, whose ready flag (+0x130, `unit_nuclear_silo_has_nuke`) is 0, one still training a missile included: a Nuclear Missile created at its position, `complete_unit_without_placement`, `hide_unit`, `unit_attach_nuke` (the silo's missile and ready flag, the missile's related unit) and `add_ai_to_trained_unit(silo, missile)` |
@@ -160,11 +160,11 @@ The built ones, and those built in part:
 | 70 | try_townpoint | b j | town count == b: jump |
 | 71+ | | | free the script |
 
-The utility scripts' opcodes take the script's area as left, top, right, bottom; "the centre"
+The utility scripts' opcodes take the script's area as left, top, right, bottom; "the center"
 is `l + (r - l) / 2`, `t + (b - t) / 2`, signed and truncating, which `create_ai_script` also
 stores, cut to 16 bits for an order.
 
-**Not built**, with the game's behaviour as read: 28 `fatal_error` (obfuscated); 37
+**Not built**, with the game's behavior as read: 28 `fatal_error` (obfuscated); 37
 `harass_factor` w; 3A `region_size` b j (town); 3B `get_oldpeons` b (town;
 `ai_town_transfer_workers`); 42 `eval_harass` j; 47 `wait_upgrades` (flag 0x400 clear: block
 (1)); 4D `target_expansion` (flag 0x800); 4F `set_attacks` b (the attack count); 53
@@ -187,4 +187,4 @@ then `train` and `wait_force` block, `do_morph` continues. The pending unit is t
 idle producer (`computer-ai-towns.md` 2.9).
 
 **`multirun`**: a failed creation does nothing; the new script inherits this one's
-area (its centre recomputed), file bit and town, and slot flag bits as 3.3.
+area (its center recomputed), file bit and town, and slot flag bits as 3.3.

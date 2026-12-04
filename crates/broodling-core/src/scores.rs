@@ -91,7 +91,7 @@ impl Scores {
         }
     }
 
-    /// A Zerg building cancelled back to its Drone (`cancel_unit_construction`):
+    /// A Zerg building canceled back to its Drone (`cancel_unit_construction`):
     /// one man produced and the Drone's build score come off, for any player, before the Drone
     /// that comes back is scored again as it completes.
     pub(crate) fn drone_returned(&mut self, player: u8) {
@@ -178,7 +178,7 @@ mod tests {
     }
 
     #[test]
-    fn a_cancelled_zerg_building_nets_out_its_returned_drone() {
+    fn a_canceled_zerg_building_nets_out_its_returned_drone() {
         let mut s = Scores::default();
         s.completed(2, UnitId(0x29), 1);
         s.drone_returned(2);

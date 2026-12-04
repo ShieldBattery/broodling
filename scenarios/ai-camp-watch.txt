@@ -2,7 +2,7 @@
 # Settings Zerg computer, started over `base` at the first trigger run. Each slot's start
 # location makes a resource area, in slot order, occupied for the two playing slots: area 6 is
 # slot 5's, free. Four frames on ZB6A multiruns into `allies_watch 6`: area 6 is reserved and a
-# script for it starts at its centre (its area in the script's flags); the next frame that script
+# script for it starts at its center (its area in the script's flags); the next frame that script
 # starts a town there and asks for a Hatchery.
 map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
 seed 0x5eed

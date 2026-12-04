@@ -85,7 +85,7 @@ impl Game {
         Some(image)
     }
 
-    /// Steps 1 to 3 of image creation (sprites spec 3.3): take a slot, link it, initialise it
+    /// Steps 1 to 3 of image creation (sprites spec 3.3): take a slot, link it, initialize it
     /// and run Init inline. Every creation path starts here; `CreateGasOverlays` stops here.
     ///
     /// Returns the image even if its Init ended it (never with stock data, reported inexact),

@@ -102,7 +102,7 @@ impl Game {
     }
 
     /// The turret part of `transform_unit`: the subunit becomes the new type's subunit through
-    /// the bare reinitialisation (no counters, collision, clamp or visibility restore), its sprite
+    /// the bare reinitialization (no counters, collision, clamp or visibility restore), its sprite
     /// is marked a turret, its image offset is the parent's special overlay entry 0, and it takes
     /// the parent sprite's visibility mask.
     fn transform_turret(&mut self, parent: Slot) {

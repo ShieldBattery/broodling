@@ -1,7 +1,7 @@
 # Computer AI: military
 
 A computer's army: the military records and the regions' lists of them, the AI a trained unit
-gets, the defence training of `ai_train_military`, the orders a military unit gets and its 0x9C
+gets, the defense training of `ai_train_military`, the orders a military unit gets and its 0x9C
 turn, how a unit with AI picks what to attack, and the strength comparison that may start an
 attack. The data, the regions and their states are in
 `computer-ai.md`, the spending turn, the heap and the producers in `computer-ai-towns.md`; the
@@ -11,7 +11,7 @@ apply here.
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable; the 32-bit `MilitaryAi`
 layout from the 32-bit database's save-game loader. Not yet witnessed by a capture: the A1
 captures never train a military unit, so they witness only that none of this runs in an opening.
-The engine is `ai/military.rs` (records, the order), `ai/defence.rs` (training), `ai/army.rs`
+The engine is `ai/military.rs` (records, the order), `ai/defense.rs` (training), `ai/army.rs`
 (turns), `ai/moves.rs` (0x9D, 0x9E), `ai/targets.rs` (targets), `ai/attack.rs` (6) and
 `ai/hit.rs` (7). Witnessed in part: the hit reaction by `a2-3641` and `a2-4325`.
 
@@ -22,7 +22,7 @@ The engine is `ai/military.rs` (records, the order), `ai/defence.rs` (training),
 One pool of 1000 shared by every player (`computer-ai.md` 2.1), 0x14 / 0x28 bytes (32 / 64):
 next 0 / 0, prev 4 / 8, ai_type 8 / 0x10 (= 4), a byte 9 / 0x11 and a u16 0xA / 0x12 that nothing
 writes (0 from the pool's start), parent 0xC / 0x18, region 0x10 / 0x20 (a pointer into a
-player's region array; serialised as `player * 2500 + index + 1`). 32-bit storage (unnamed), free
+player's region array; serialized as `player * 2500 + index + 1`). 32-bit storage (unnamed), free
 head (unnamed) (storage + 0x4E20); 64-bit free head storage + 0x9C40. **A freed record is not
 cleared**: only its links change, so a free record keeps its parent and region. The dumps'
 free records are stale and not compared; the free list's order is (`compare/ai.rs`).
@@ -38,7 +38,7 @@ every removal, in every state; states 1 and 2 read it (`>= 20`).
 2. The pool's free head is taken (none: nothing, no order) and put at the **head** of the
    region's list; type 4, parent, region written; the ground count +1 for a ground unit; the
    unit's AI pointer = the record.
-3. `ai_issue_military_order(unit, Medic ? 0xB1 : 0x9D, the region's centre)` (2).
+3. `ai_issue_military_order(unit, Medic ? 0xB1 : 0x9D, the region's center)` (2).
 4. A region in state 1, 2, 8 or 9: `ai_region_update_slowest_military` (1.4).
 
 ### 1.3 Removal and moving
@@ -57,7 +57,7 @@ record's successor before moving it and stops at the end or once the list is emp
   list comes out reversed.
 - `step_ai_region_send_reinforcements` (state 7), after the detector handoff: every
   record to the target region, except a unit in a bunker without flag 0x20.
-- the defence reassignment (3.5).
+- the defense reassignment (3.5).
 - `reassign_guard_ai_unit_to_region` (state 7's guards in the target, `computer-ai-guards.md` 6).
 - not built: states 1, 2 (to the attack target), 8, 9.
 
@@ -101,7 +101,7 @@ Callers: `add_military_ai` (0x9D, a Medic 0xB1) and `unit_ai_military` (0x0E).
    0x9C only with no order target, so a unit waiting in Pick Up, whose target is its transport,
    is left alone (`aud-4692-f22239` f22395, `aud-22-f26383` f29003).
 6. **The jitter.** If `ai_regions_are_reachable(player, the unit's region, the point's region)`
-   (`computer-ai.md` 2.4; it writes the cache), from `c` = the centre of the **unit's** region:
+   (`computer-ai.md` 2.4; it writes the cache), from `c` = the center of the **unit's** region:
    `d = xy_direction(c → point)`; draw `r1` (source 0x38): `d += r1 & 8 ? 0x40 : 0xC0`
    (`(~(r1 << 4) & 0x80) | 0x40`, wrapping at 0x100); draw `r2 & 0x7F`; `o = point +
    velocity(d, r2)`; `d2 = xy_direction(c → o)`, `dist = approximate_distance(o − c)`; draw `r3 &
@@ -115,7 +115,7 @@ Callers: `add_military_ai` (0x9D, a Medic 0xB1) and `unit_ai_military` (0x0E).
    `unit_begin_next_queued_or_idle_order`, which leaves Tank Mode running (it cannot be
    interrupted); with a queue, no order at all.
 
-## 3. Defence
+## 3. Defense
 
 ### 3.1 `ai_request_unit(p, context, id, priority, preserve, bypass)`
 
@@ -124,18 +124,18 @@ preserved, **flag 0x40 set**, the cost added (two-per-egg doubled), the request 
 `computer-ai-towns.md` 2.5, which may drop it), then `ai_enqueue_unit_prerequisites`:
 Guardian and Devourer one Mutalisk, Archon two High Templar, Dark Archon two Dark
 Templar, Lurker one Hydralisk, each its cost then a kind-1 request with the same context at
-`priority − 1` (u8). Callers: the defence passes (preserve 0, bypass 0), the idle producer
+`priority − 1` (u8). Callers: the defense passes (preserve 0, bypass 0), the idle producer
 (`computer-ai-towns.md` 2.9; 1, 1), the attack training and the transports (1, 1; 3.3).
 
 ### 3.2 `decay_ai_defense_priority(p)`
 
-With flag 0x40: the defence priority (+0x223 / +0x41B) −1 unless 0, flag 0x40 cleared. Nothing
+With flag 0x40: the defense priority (+0x223 / +0x41B) −1 unless 0, flag 0x40 cleared. Nothing
 else clears 0x40: a request made between turns (the idle producer's) carries into the next
-turn's first defence region.
+turn's first defense region.
 
 ### 3.3 `ai_train_military(p)`
 
-From `ai_spend_money` after 10 elapsed seconds (`computer-ai-towns.md` 2.1), the defence
+From `ai_spend_money` after 10 elapsed seconds (`computer-ai-towns.md` 2.1), the defense
 priority just set to 9. Regions 1 and up in index order:
 
 - state 3 or below: skipped;
@@ -177,7 +177,7 @@ whose types have no strength on that side), and the engine cannot know the outco
 1. `T` not in state 4: `got` = reassignment from use list `4 + k` (3.5); non-zero: return it.
    `T` in state 4 with fewer than 16 tiles: return 999.
 2. Build list `k` empty: return 999.
-3. `pri = defence priority + R's priority add` (u8). For each entry until a 0, **not bounded at
+3. `pri = defense priority + R's priority add` (u8). For each entry until a 0, **not bounded at
    20** (a full list runs on into the next; past list 7 the engine reports it): `ai_request_unit
    (p, R, id, pri, 0, 0)` and `credit +=` the type's base air (aa) or ground strength
    (`type_strength`); under flag 0x20 stop once `credit >= remaining`. **A melee AI asks for the
@@ -188,7 +188,7 @@ Every request's context is `R`, the iterated region, also for a state-7 region.
 ### 3.5 Reassignment: `ai_assign_existing_defenders(R, _, list, aa)`
 
 For each entry until a 0: `ai_add_military_to_region(R, id, R's priority add)` (
-which the attack training shares): `c` = `R`'s centre, `X` = `R`'s target region (stale outside
+which the attack training shares): `c` = `R`'s center, `X` = `R`'s target region (stale outside
 state 7); the first finder, else the second. A guard (type 1): its unit's pointer cleared,
 `add_military_ai(R, unit, 1)`, the guard's parent cleared (the record stays in its list), the
 strength of the region the unit stands in updated. A military record: moved to `R` (1.3); in a
@@ -217,7 +217,7 @@ available with bunkered allowed, the nearest that qualifies: a guard if flag 0x2
 state 7, or without flag 0x20 when `R` is in 8 or 9; a military record whose region `D` is not
 `R`, not in state 1 or 2 without flag 0x20, not bunkered when the priority is 0x14 or (without
 flag 0x20) when `R` is not in 8 or 9, not `X` when `R` is in 7 to 9, and with `D`'s priority add
-**below** the priority. No strength test. So a melee defence never takes a guard, and takes
+**below** the priority. No strength test. So a melee defense never takes a guard, and takes
 military only from regions of lower priority add.
 
 ## 4. Turns
@@ -234,10 +234,10 @@ acts every 9 frames.
 ### 4.2 `ai_try_retreat_to_nearest_town_region(unit)`
 
 No AI: false. Its region in state 4 or 5 with a worker or building of its player: false. Else the
-nearest (strictly, centre distance, regions in index order) such region; none: false. A military
+nearest (strictly, center distance, regions in index order) such region; none: false. A military
 record: `ai_remove_unit(unit, 0)` (which renews the Medic cache) and `add_military_ai(that region,
 unit, 1)`. Then immediate 0xB1 for a Medic, else 0x06, or 0x70 for a unit in 0x6F or 0x70, to its
-centre; true.
+center; true.
 
 ### 4.3 `unit_ai_military(unit)`
 
@@ -253,7 +253,7 @@ centre; true.
 5. The destination is its region; in state 1 (with the slowest unit found, 1.4) the slowest
    unit's region while any unit of the list is incomplete or in 0x6A / 0x96.
 6. Standing in it: `stop_moving_and_reset_target_waypoint`, no draw. Else
-   `ai_issue_military_order(unit, 0x0E, its centre)`.
+   `ai_issue_military_order(unit, 0x0E, its center)`.
 
 ### 4.4 The region's orders: `ai_region_update_target`
 
@@ -298,7 +298,7 @@ acquisition. No draw. `region(U)` is the unit's region, `region(P)` the order po
 **0x9D**: publish (5.5; `false` ends the step); the timer 0 else return, set to 15; then
 1. `region(U) == region(P)`: `stop_moving_and_reset_target_waypoint`, begin the next order (0x9C),
    no acquisition. The unit stops the first timer turn after it **enters the point's region**,
-   which for a jittered point (2) may be a neighbour of the record's region.
+   which for a jittered point (2) may be a neighbor of the record's region.
 2. Reached (≠ 0) and not exactly on the point: `set_unit_move_target_position(P)`
    (the path re-requested every timer turn); its refusal (AI only, A3): stop if
    `unit_cannot_reach_position`, and return without acquisition.
@@ -314,7 +314,7 @@ acquisition. No draw. `region(U)` is the unit's region, `region(P)` the order po
    **May advance** (unit `U`, its own record's region `R`, `S` = R's slowest; no own record:
    yes): yes when `S` is none or loaded (status 0x40), is `U`, R is in state 2, `S`'s region has
    under 60 tiles, `ai_regions_are_reachable(U's player, region(U), region(S))` fails, or `S` is
-   within 0x80 of `U`; else whether `U` is within 0x180 of R's centre (`approximate_distance`,
+   within 0x80 of `U`; else whether `U` is within 0x180 of R's center (`approximate_distance`,
    unsigned).
 
    **Should wait** (`S` itself; no own record or R in state 2: no): over R's military list,
@@ -326,7 +326,7 @@ acquisition. No draw. `region(U)` is the unit's region, `region(P)` the order po
    its records' units is in 0x60 outside a transport (status 0x40). Either test true: stop and
    return.
 3. `return_ai_unit_to_assigned_region`: own record, reached, outside the record's
-   region (`AiRegion.id`): immediate 0x9E (a Medic 0xB1) to the region's exact centre, no jitter.
+   region (`AiRegion.id`): immediate 0x9E (a Medic 0xB1) to the region's exact center, no jitter.
 4. Not reached: acquisition, return.
 5. With the order target as it now is: in the point's region and exactly on the point or more
    than 0x60 from it (`approximate_distance`, signed): begin the next order, **then acquisition
@@ -388,7 +388,7 @@ automatic target (`aud-4692-f22200`). Then:
 
 ### 5.2 `ai_choose_better_attack_target(U, F, S)`
 
-Each normalised (`ai_normalize_attack_target`: an Interceptor stands for its Carrier
+Each normalized (`ai_normalize_attack_target`: an Interceptor stands for its Carrier
 when `U` can move or has the Carrier in range) and dropped if ignored (5.4) or not attackable.
 One missing: the other. `S` unarmed (no attack capability, not a loaded Bunker) and `F` armed:
 `F`. `F` unarmed and not a loaded Bunker, `S` armed: `S`. `F` not engaging `U`
@@ -463,7 +463,7 @@ removed or dying, of a player `s` < 8, with `g` its cached ground strength (+0x1
 3. `C[i] += g` for each `i` with `alliance[i][s] == 0` or `alliance[s][i] == 0`.
 
 Then `D[i]` = the largest `B[j]` over `j` with `alliance[j][i] == 0` (unsigned). For each
-computer `p` (slot type 1), in order: flag 0x200 = `A[p] > D[p]` (set or cleared; the defence
+computer `p` (slot type 1), in order: flag 0x200 = `A[p] > D[p]` (set or cleared; the defense
 requests read it, 3.1); then if `(B[p] ≥ 6000 or elapsed ≥ 2700)`, `C[p] ≠ 0` and `B[p] > 2·C[p]`
 (32-bit): the dispatch (6.2), then `schedule_ai_attack_region_timeout(p, 0)`: an
 attack time of 0 becomes `elapsed + 20 − 180`, wrapping (with a non-zero delay `d`, the time
@@ -537,7 +537,7 @@ No draw of its own. Nothing unless `V`'s player is a computer below 8.
    1). Reacting to a non-worker `A`, incomplete, not dying, with current health (displayed hit
    points plus shields) below a quarter of its maximum (signed, truncated): `cancel_unit` and
    return.
-2. The threat `T` = `A` normalised (5.2); in a bunker, the bunker (none: return); passively cloaked
+2. The threat `T` = `A` normalized (5.2); in a bunker, the bunker (none: return); passively cloaked
    (status 0x800, not burrowed): the whole map's nearest enemy Arbiter to `V` (the finder's point
    search, `unit-finder.md` 4.4; none: return).
 3. Reacting: not needing detection (0x100), a cloaking tech `V` may use: `start_cloaking`. An
@@ -652,4 +652,4 @@ which `computer-ai-status.md` 1 works through).
 - Whether a dying cached Medic is still first in its player's list at `kill_unit` (it would
   re-cache itself); the engine follows its list.
 - The writers of `MilitaryAi` bytes 9 and 0xA (none found; 0 expected).
-- The 0x40 decay after an idle-producer request: no capture yet shows a defence priority of 8.
+- The 0x40 decay after an idle-producer request: no capture yet shows a defense priority of 8.

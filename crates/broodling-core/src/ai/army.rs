@@ -39,7 +39,7 @@ impl Game {
 
     /// `ai_try_retreat_to_nearest_town_region(unit)`: a unit outside a town
     /// region (state 4 or 5 holding a worker or building of its player) goes to the nearest
-    /// one's centre, its military record moving there.
+    /// one's center, its military record moving there.
     pub(crate) fn ai_try_retreat_to_nearest_town_region(&mut self, u: Slot) -> bool {
         let ai = self.unit_ai(u);
         if ai == UnitAi::None {
@@ -59,7 +59,7 @@ impl Game {
             if !town(self, r) {
                 continue;
             }
-            let c = self.region_centre(r);
+            let c = self.region_center(r);
             let d = approximate_distance(
                 i32::from(c.x) - i32::from(pos.x),
                 i32::from(c.y) - i32::from(pos.y),
@@ -133,7 +133,7 @@ impl Game {
         if self.unit_region(u) == dest {
             self.stop_moving_and_reset_target_waypoint(u);
         } else {
-            let c = self.region_centre(dest);
+            let c = self.region_center(dest);
             self.ai_issue_military_order(u, 0x0e, c);
         }
     }

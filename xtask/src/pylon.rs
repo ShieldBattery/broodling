@@ -93,7 +93,7 @@ pub fn generate(assets: &Path) -> Result<(String, String), String> {
         "`unit/thingy/juice01.grp` (image 0x248), frame 0",
         "// The pylon power field: `MASK[row][col]`, `2 * HW / 32` columns by `2 * HH / 32` rows, the\n\
          // top-right quadrant of the frame mirrored both ways. Cell `(col, row)` covers the offsets\n\
-         // `dx` in `col * 32 - HW ..= col * 32 - HW + 31` (likewise `dy`) from the pylon's centre.\n\
+         // `dx` in `col * 32 - HW ..= col * 32 - HW + 31` (likewise `dy`) from the pylon's center.\n\
          // `#` marks a powered cell. See `docs/spec/construction.md` 1.1.4.\n",
     );
     let _ = writeln!(s, "\n/// Frame 0's width and height in pixels.");

@@ -80,7 +80,7 @@ impl Scripts {
     }
 
     /// `create_ai_script`: the free head, prepended to the active list, at `pos`
-    /// with wait 0, the area's centre at its midpoints (signed, truncating), no town, and the
+    /// with wait 0, the area's center at its midpoints (signed, truncating), no town, and the
     /// flags bits 1 and 2 its slot's last script left. `None` when the pool is full.
     pub fn create(
         &mut self,

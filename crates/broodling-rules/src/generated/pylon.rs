@@ -2,7 +2,7 @@
 //
 // The pylon power field: `MASK[row][col]`, `2 * HW / 32` columns by `2 * HH / 32` rows, the
 // top-right quadrant of the frame mirrored both ways. Cell `(col, row)` covers the offsets
-// `dx` in `col * 32 - HW ..= col * 32 - HW + 31` (likewise `dy`) from the pylon's centre.
+// `dx` in `col * 32 - HW ..= col * 32 - HW + 31` (likewise `dy`) from the pylon's center.
 // `#` marks a powered cell. See `docs/spec/construction.md` 1.1.4.
 
 /// Frame 0's width and height in pixels.

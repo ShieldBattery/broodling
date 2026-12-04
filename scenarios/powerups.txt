@@ -30,6 +30,6 @@ at 8 0 select scv0
 at 10 0 rightclick field                  # mine
 at 125 0 order 0x06 200 100               # onto the crystal with the minerals
 at 8 1 select drone1
-at 40 1 raw 0c 19 16 00 02 00 83 00       # Build a Hatchery at tile (22, 2): centre (768, 112)
+at 40 1 raw 0c 19 16 00 02 00 83 00       # Build a Hatchery at tile (22, 2): center (768, 112)
 at 8 3 select beacon3
-at 10 3 raw 0c 9b 1c 00 08 00 c6 00       # move the beacon to tile (28, 8): centre (944, 288)
+at 10 3 raw 0c 9b 1c 00 08 00 c6 00       # move the beacon to tile (28, 8): center (944, 288)

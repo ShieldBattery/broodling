@@ -3,7 +3,7 @@
 # `train 8 marine`; its map Marines are guards. Three Wraiths kill the guard at (128, 500), far
 # enough from the buildings that none is stamped as hit; its record loses the unit and counts a
 # death. The next turn asks for a Marine (kind 2, the record as context); the Firebats the
-# defence asks for above it cost gas the town lacks, so a Barracks discards them and trains it.
+# defense asks for above it cost gas the town lacks, so a Barracks discards them and trains it.
 # The trained Marine fills the record and walks home by Computer Return (0xA3).
 # Three SCVs meet the gas-only area's worker limit, so the town asks for no worker; the Refinery
 # is empty, so the gas they bring stays below a Firebat's. Player 0's depot shares the computer's

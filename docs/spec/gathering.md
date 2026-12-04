@@ -548,8 +548,8 @@ cursor order, strictly smaller `approximate_distance` from `p` to the candidate'
    elevation is below 12), so: different region group, 0x7FFF; same region, approximate
    distance; otherwise a region path is computed (`calculate_path`): failure 0x7FFE; two regions
    or fewer, approximate distance; more, the sum of approximate distances between consecutive
-   region centres along the path. 768 or 512 pixels for the two searches. Read:
-   the centres are `get_pathing_region_center_point` (the stored centre `>> 8` as
+   region centers along the path. 768 or 512 pixels for the two searches. Read:
+   the centers are `get_pathing_region_center_point` (the stored center `>> 8` as
    `i16`), summed from the path's first region to its last; the two-region and same-region
    cases measure from the unit's position. Witnessed for a three-region search on `anthem-long`
    at frame 6395 (exact through 9000).
@@ -585,7 +585,7 @@ Nearest by `approximate_distance` between positions, first found on ties.
 ### 2.5 Resource areas
 
 `resource_areas` (0x2EE8 bytes, `resource_area_count`) is computer-AI data. It is built at map
-initialisation (`rebuild_resource_areas`, from `rebuild_ai_pathing_state`, which
+initialization (`rebuild_resource_areas`, from `rebuild_ai_pathing_state`, which
 `init_game_map` calls; `map-init.md` 3.2 step 7): one area per start location, flagged by the slot's
 player type, then every resource container clustered into areas, writing each resource's
 `resource area` byte. `step_ai_frame` (pass 2 of `kernel.md` 3.2) calls
@@ -595,12 +595,12 @@ first call already recounts) it reloads the countdown with 450, so the recount r
 calls, and:
 
 1. For every area: clear the occupied bit, both counts (word +4) and both amounts (qword +8);
-   the start-location byte and the centre are kept (to (unnamed)).
+   the start-location byte and the center are kept (to (unnamed)).
 2. Over the active list in order, skipping units with no sprite or order 0:
    - a resource container with a nonzero byte adds its amount and 1 to that area's mineral or
      gas totals (by `unit_is_mineral_field`);
    - otherwise a building marks the **first** area, in index order, that is not yet occupied,
-     is in the building's region group, and has its centre within `approximate_distance` 384
+     is in the building's region group, and has its center within `approximate_distance` 384
      and `get_path_distance_tiles` 12 of the building. One building marks at most one area.
 
 It reads the byte and never writes it. Seen in polestar-long's dumps, not compared: area amounts

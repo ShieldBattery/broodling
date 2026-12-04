@@ -1,16 +1,16 @@
-//! Second pass: neighbour lists, groups, merging small regions into a neighbour and compacting
+//! Second pass: neighbor lists, groups, merging small regions into a neighbor and compacting
 //! the ids. Port of OpenBW's `refresh_regions` and the merge loop of `regions_create`.
 
 use super::super::walk::WalkGrid;
 use super::build::Builder;
 use super::{BOTTOM_GROUP, MAX_REGIONS};
 
-/// Marks "no tile" for a neighbour off the map edge, and the class of a region merged away.
+/// Marks "no tile" for a neighbor off the map edge, and the class of a region merged away.
 const NONE: u16 = 0x1fff;
 
-/// The region entries of the eight neighbours of a tile: up, left, right, down, up-left,
+/// The region entries of the eight neighbors of a tile: up, left, right, down, up-left,
 /// up-right, down-left, down-right. Off the map is [`NONE`].
-pub(super) fn tile_neighbours(b: &Builder, x: usize, y: usize) -> [u16; 8] {
+pub(super) fn tile_neighbors(b: &Builder, x: usize, y: usize) -> [u16; 8] {
     let (w, h) = (b.width, b.height);
     let at = |ok: bool, dx: isize, dy: isize| {
         if ok {
@@ -33,7 +33,7 @@ pub(super) fn tile_neighbours(b: &Builder, x: usize, y: usize) -> [u16; 8] {
 }
 
 /// Whether two walkable regions meeting diagonally at tile `(x, y)`'s corner `i` (4 up-left, 5
-/// up-right, 6 down-left, 7 down-right) are neighbours: a unit-sized gap must lead through.
+/// up-right, 6 down-left, 7 down-right) are neighbors: a unit-sized gap must lead through.
 fn diagonal_passable(walk: &WalkGrid, x: usize, y: usize, i: usize) -> bool {
     let (wx, wy) = (x * 4, y * 4);
     let ok = |x, y| walk.walkable_2x2(x, y);
@@ -45,7 +45,7 @@ fn diagonal_passable(walk: &WalkGrid, x: usize, y: usize, i: usize) -> bool {
     }
 }
 
-/// Recount tiles and bounds, rebuild every neighbour list, reset centres and regroup.
+/// Recount tiles and bounds, rebuild every neighbor list, reset centers and regroup.
 fn refresh(b: &mut Builder, walk: &WalkGrid) {
     for r in &mut b.regions {
         r.area = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
@@ -86,7 +86,7 @@ fn refresh(b: &mut Builder, walk: &WalkGrid) {
                 if usize::from(b.tiles[y * b.width + x]) != id {
                     continue;
                 }
-                for (i, &n) in tile_neighbours(b, x, y).iter().enumerate() {
+                for (i, &n) in tile_neighbors(b, x, y).iter().enumerate() {
                     if n == NONE || usize::from(n) == id {
                         continue;
                     }
@@ -148,9 +148,9 @@ fn refresh(b: &mut Builder, walk: &WalkGrid) {
     }
 }
 
-/// Merge regions smaller than `n` tiles into their smallest same-class neighbour, raising `n`
-/// until fewer than 2500 regions are left. Neighbour lists are not refreshed in between, so a
-/// region only sees the neighbours it had before the merging started.
+/// Merge regions smaller than `n` tiles into their smallest same-class neighbor, raising `n`
+/// until fewer than 2500 regions are left. Neighbor lists are not refreshed in between, so a
+/// region only sees the neighbors it had before the merging started.
 fn merge_small(b: &mut Builder) {
     let mut n = 6;
     loop {

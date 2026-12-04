@@ -12,7 +12,7 @@ pub const MASK_COLS: usize = COLS;
 /// Mask rows (`2 * HALF_HEIGHT / 32`).
 pub const MASK_ROWS: usize = ROWS;
 
-/// Whether a pylon powers a building whose centre is `(dx, dy)` pixels from the pylon's
+/// Whether a pylon powers a building whose center is `(dx, dy)` pixels from the pylon's
 /// (building minus pylon). Ownership and the pylon's own state are the caller's business.
 pub fn powered(dx: i32, dy: i32) -> bool {
     if dx.abs() >= HW || dy.abs() >= HH {
@@ -88,7 +88,7 @@ mod tests {
         assert!(!powered(0, 160) && !powered(0, -160));
         // The corners are cut off.
         assert!(!powered(255, 159) && !powered(-255, -159));
-        // The bottom row is powered only near the centre.
+        // The bottom row is powered only near the center.
         assert!(powered(95, 159) && !powered(96, 159));
         assert!(powered(-96, -159) && !powered(-97, -159));
     }

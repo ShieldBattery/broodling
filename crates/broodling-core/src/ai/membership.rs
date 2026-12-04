@@ -146,7 +146,7 @@ impl Game {
         }
     }
 
-    /// `reassign_transformed_building_ai(unit)`, for a cancelled Zerg building
+    /// `reassign_transformed_building_ai(unit)`, for a canceled Zerg building
     /// turned back into its Drone: a computer's unit gives its building record back to its town
     /// and joins the same town anew. The town keeps the unit as main building or repair SCV
     /// and is never merged or recycled here (`c4342`, by f58040).

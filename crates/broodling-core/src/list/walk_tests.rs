@@ -1,4 +1,4 @@
-//! The consequences listed in kernel spec 3.3, each as a named test, plus a randomised check of
+//! The consequences listed in kernel spec 3.3, each as a named test, plus a randomized check of
 //! both walk disciplines against a model of the semantics.
 
 use super::model::World;
@@ -172,7 +172,7 @@ fn both_walks_can_start_from_a_slot() {
     assert_eq!(a.advance(&w.links), None);
 }
 
-// ---- Randomised: both disciplines against a model of the semantics. ----
+// ---- Randomized: both disciplines against a model of the semantics. ----
 
 #[derive(Clone, Copy, Debug)]
 enum Who {

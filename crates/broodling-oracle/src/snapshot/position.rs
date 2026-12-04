@@ -79,7 +79,7 @@ fn parse_err(text: &str, at: usize, what: &str) -> DumpError {
     DumpError::SpritePosition(format!("{what} at byte {at} (`{rest}`)"))
 }
 
-/// Recursive-descent parser over the expression with spaces removed. scarf parenthesises every
+/// Recursive-descent parser over the expression with spaces removed. scarf parenthesizes every
 /// binary operation except the outermost one inside `Mem[...]`, so a chain is read left to right
 /// without precedence.
 struct Parser<'t> {

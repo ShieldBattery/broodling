@@ -3,7 +3,7 @@
 Everything from "fire this weapon at that target" onward: the bullet a weapon creates, how it flies
 and dies, what its hit does, the damage pipeline down to hit points and shields, the reaction of
 the unit that was hit, splash, miss chance, and the lurker hit ring. The attack orders that decide
-*when* to fire (range, facing, cooldown) belong to `combat-orders.md`; section 1.1 only summarises
+*when* to fire (range, facing, cooldown) belong to `combat-orders.md`; section 1.1 only summarizes
 what they write so the two specs meet. Spell effects are dispatched here (5.3) and specified in a
 later spells pass.
 
@@ -15,14 +15,14 @@ checks, a 10% `rdtsc`-gated integrity check inside `damage_unit`); none of it to
 state and it is ignored below.
 
 **Witnessed** by `crates/broodling-oracle/tests/opening.rs` (Pole Star, runA and runB, frames 96
-to 104, both boundaries of each frame) for the SCV's harvest spark, weapon 0x0E (behaviour 5,
+to 104, both boundaries of each frame) for the SCV's harvest spark, weapon 0x0E (behavior 5,
 effect 0) fired by `UseWeapon` from the mining animation: creation at the order target position
 with the firing unit's player and facing (1.2, 1.4), parent, target unit and position, sprite
 elevation, death time 255 and flags; state 0 to state 5 with Death at the first signal (2.2),
 the effect-0 `DoMissileDamage` doing nothing (5.2); removal once the sprite has gone; the active
 list's order and the free list's order (second-position insertion for both, `kernel.md` 5.1); and
 the stale-slot flingy flag 0x1 (1.4 step 1). The draw counts stay equal through frame 104, so no
-step of the spark's path draws. **The Probe's spark**, weapon 0x3F (behaviour 2, effect 0), is
+step of the spark's path draws. **The Probe's spark**, weapon 0x3F (behavior 2, effect 0), is
 witnessed by `tests/replay_run.rs` on the whole Pole Star replay (`polestar-long`): its creation
 makes the one miss-roll draw of 1.4 (the first at frame 112), with a mineral field as the target
 and the Probe as the parent, and both sparks stay exact through frame 3700. **Moving bullets** (2.2 states 1 and 2): a Photon
@@ -42,7 +42,7 @@ ids 0x82..0x8F read padding *(inferred zero)*):
 | flingy (u32) | | inner splash (u16) | |
 | max range (u32) | | medium splash (u16) | |
 | damage type | | outer splash (u16) | |
-| behaviour | | damage (u16) | |
+| behavior | | damage (u16) | |
 | death time | | damage factor | |
 | effect (explosion) | | launch spin | |
 | forward offset | | upward offset | |
@@ -89,17 +89,17 @@ GndAttkInit/Rpt, offsets 24, 52 and 80).
 
 ### 1.3 Spawn position (`fire_weapon`)
 
-By behaviour:
+By behavior:
 
 - **2, appear on target unit:** no order target unit, no bullet. Else take the target's
   collision box (`unit_collision_rect`: units.dat extents around its sprite position, 16-bit),
   inset each side by a quarter of the width and height (`(right - left) >> 2`, arithmetic). The
-  inset box's centre is `left + (w / 2)` with `w = right - left` divided toward zero, likewise y.
-  Clip the segment from that centre to the firing unit's sprite position against the inset box
+  inset box's center is `left + (w / 2)` with `w = right - left` divided toward zero, likewise y.
+  Clip the segment from that center to the firing unit's sprite position against the inset box
   (`clip_line_to_rect`, the same clip as `iscript.md` 5.7): the clipped end if the clip succeeds,
-  else the centre.
+  else the center.
 - **4, appear on target site:** the order target position.
-- **every other behaviour:** `(dx, dy) = (dirvec[facing] * forward) >> 8` per axis (signed,
+- **every other behavior:** `(dx, dy) = (dirvec[facing] * forward) >> 8` per axis (signed,
   `flingy_direction_speed_components`), `x = sprite x + dx`,
   `y = sprite y - upward + dy`. Forward and upward are unsigned bytes. The facing is the firing
   unit's facing direction.
@@ -122,18 +122,18 @@ Refusals, in order, each with no draw and no state change:
    320 for the extended pool of 400.
 3. The parent has unit flag 0x8000 (cannot attack) and the weapon is not one of 0x06, 0x20,
    0x21, 0x22, 0x32, 0x33, 0x36, 0x38 to 0x3D, 0x44, 0x45, 0x52, 0x53, 0x54, 0x66, 0x69 to 0x6C.
-4. Flingy initialisation fails (sprite or image pool; the slot stays at the head of the free
+4. Flingy initialization fails (sprite or image pool; the slot stays at the head of the free
    list). The sprite's Init animation has run inline by then.
 
 On success the slot moves to the **second position** of the active bullet list (`kernel.md`
-3.4) and the active count increments. Initialisation, in order:
+3.4) and the active count increments. Initialization, in order:
 
 1. Flingy and sprite from the weapon's flingy at `(x, y)`, with the given direction and player.
    The flingy step zeroes the order signal, so the `step_initializing_bullet_frame` call that
    follows is a no-op. The slot is not cleared first: `initialize_flingy` zeroes
    the flingy flags and then, only if `(x, y)` differs from the slot's stale move target, sets
    the move target and next waypoint to `(x, y)`, clears the move target unit and sets flingy
-   flag 0x1. Behaviours 2 to 6 never rewrite the move target after
+   flag 0x1. Behaviors 2 to 6 never rewrite the move target after
    that (1.4 step 6), so the previous occupant decides flag 0x1 and the move target of every
    appear-type bullet: **bullet slot identity is observable** (`kernel.md` 4). Witnessed: the
    three harvest sparks at frame 96 on Pole Star carry flags 0x09, 0x09 and 0x08.
@@ -151,10 +151,10 @@ the side is the opposite of the last side; otherwise the side is
 5. **Target**, from the firing unit's order target: with a target unit, sprite elevation =
    target's + 1, target = (unit, its sprite position). Otherwise elevation = firing unit's + 1,
    target = (null, firing unit's order target position).
-6. **Behaviour** (table; a value above 9 fails creation, leaking the sprite; not
+6. **Behavior** (table; a value above 9 fails creation, leaking the sprite; not
    in stock data):
 
-| Behaviour | Creation |
+| Behavior | Creation |
 |---|---|
 | 0 fly, don't follow; 1 fly and follow; 7 bounce | Bounce sets bounces = 3. With a target unit and a non-null parent: **one draw** `rand(1)`; if `(r & 0xFF) <= miss_chance(parent, target)` (unsigned), flag 0x1 and the target position moves by `-(dirvec[d] * 30) >> 8` per axis, `d` the direction argument (the firing unit's facing, before spin). Move target = target position (16-bit, `set_flingy_move_target`: next waypoint too, facing target untouched). |
 | 2 appear on target unit; 4 appear on target site | The same draw and test (one branch for both): only with the bullet's target unit (the firing unit's order target unit) and its parent both non-null. Since the test is `<=`, a chance of 0 still misses on a low byte of 0. On a miss, flag 0x1 and the **bullet** moves to its current sprite position minus that offset (`flingy_set_position`: exact position `(x << 8, y << 8)`, pixel position, then `move_sprite`, unconditionally and nothing else). The target position is not changed. |
@@ -297,7 +297,7 @@ give no kill count here.
 
 ### 1.10 The hit reaction (`unit_was_hit`)
 
-`combat-orders.md` 1.3 summarises this for its consumer (Player Guard's retaliation); this is the
+`combat-orders.md` 1.3 summarizes this for its consumer (Player Guard's retaliation); this is the
 full reading.
 
 1. Return if the attacker is null or has the victim's player.
@@ -361,7 +361,7 @@ accepted point becomes the home of a victim with guard AI (`set_guard_ai_home`).
 | bounces remaining | 0x8B | u8 |
 | parent | 0x90 | 1.4 step 4 |
 | previous bounce target | 0x98 | unit |
-| spread index | 0xA0 | behaviour 8 |
+| spread index | 0xA0 | behavior 8 |
 
 The unit-shaped fields order state (0x6A), order signal (0x6B), fog unit type (0x6C), order timer
 and the three cooldowns (0x70..0x73) read 0, 0, 0xE4, 0 and 0 on every live bullet of every
@@ -378,7 +378,7 @@ animation (1) forced (`unit_set_iscript_animation`, stepped once inline).
 
 | State | Step |
 |---|---|
-| 0 init (`step_initializing_bullet_frame`) | Nothing until signal bit 0x1. Then clear it and: behaviours 0, 9 → state 1, anim GndAttkInit (2); 1 → 2, GndAttkInit; 7 → 3, GndAttkInit; 8 → 6, GndAttkInit; 3 → 4, SpecialState2 (0xE); 2, 4, 5, 6 → 5, Death. The animation is forced and stepped inline, then the new state's step runs **in the same call**. |
+| 0 init (`step_initializing_bullet_frame`) | Nothing until signal bit 0x1. Then clear it and: behaviors 0, 9 → state 1, anim GndAttkInit (2); 1 → 2, GndAttkInit; 7 → 3, GndAttkInit; 8 → 6, GndAttkInit; 3 → 4, SpecialState2 (0xE); 2, 4, 5, 6 → 5, Death. The animation is forced and stepped inline, then the new state's step runs **in the same call**. |
 | 1 move (`step_moving_bullet_frame`) | Flingy step (`step_flingy_and_commit`, `movement.md` 5). If the pixel position is outside `[0, map width) x [0, map height)`, death timer = 0. Clamp to the map (`flingy_clamp_position_to_map`: an out-of-range axis is set to 0 or size - 1 and the exact position of both axes is rebuilt from the pixel position). `t` = timer; timer = `t - 1` (u8). Dies if `t == 0` or the position equals the move target. |
 | 2 follow | No target unit: state 1. Missed (flag 0x1): state 1 (with the unit, so the position refreshes). Otherwise move target, next waypoint and facing target = the target's sprite position (`set_flingy_move_target_and_waypoints`, writing only what differs; a changed move target goes through `set_flingy_move_target`, so turn pending is set and the bullet turns, which the cumulative turn-rate increase of `movement.md` 5.6 shows: witnessed, Dragon's Lair frame 9100, `dlair-long`). Then the state-1 step. |
 | 6 hit near target | As 2, except the point is the target's sprite position minus spread[index], each axis clamped to `[0, size - 1]`. |
@@ -452,7 +452,7 @@ following and hitting a cloaked or burrowed unit.
 | Source | Where | Condition |
 |---|---|---|
 | 0 | launch spin, `initialize_bullet` | spin not 0 and parent is not the last spawner |
-| 1 | miss roll / | behaviours 0, 1, 2, 4, 7, with a target unit and a non-null parent |
+| 1 | miss roll / | behaviors 0, 1, 2, 4, 7, with a target unit and a non-null parent |
 | 0x3A | air splash pick, `do_missile_damage` | effect 0x18 with 2 or more candidates |
 | 0x0C, 0x0D | cooldown jitter, `do_attack_main` / `unit_try_stationary_attack` | when an attack starts (`combat-orders.md` 1.5), before any bullet of it |
 | 4 | `AttackMelee` sound | `iscript.md` 5.6 |
@@ -488,7 +488,7 @@ Pool and the 0x67 cap: 1.4. A refused bullet makes no draw. Fire-twice weapons t
 | Effect | Name | Action | Handler |
 |---|---|---|---|
 | 0 | none | nothing | |
-| 1 | normal | Target null: nothing. Missed: if the target has computer AI and the parent is not null, `unit_was_hit(target, parent, 1)`. Else `hit_unit(target, bullet, 3^(2 - bounces))` for behaviour 7, divisor 1 otherwise. | |
+| 1 | normal | Target null: nothing. Missed: if the target has computer AI and the parent is not null, `unit_was_hit(target, parent, 1)`. Else `hit_unit(target, bullet, 3^(2 - bounces))` for behavior 7, divisor 1 otherwise. | |
 | 2, 3, 5 | radial splash, enemy splash, nuclear | 5.3 | `splash_full` / `splash_lurker` |
 | 4 | lockdown | target alive: `apply_lockdown(target, 0x83)` | |
 | 6 | parasite | target alive: sound, `unit_add_parasiting_player(target, bullet player)`, `ai_unit_was_hit(target, parent, 0, 0)` if parent | |
@@ -585,7 +585,7 @@ F + 32. A full row records nothing more that frame, but the hits still land.
 
 ## 7. Design notes
 
-- **Instantaneous bullets.** Behaviours 2, 4, 5 and 6 never move and go straight to dying; with
+- **Instantaneous bullets.** Behaviors 2, 4, 5 and 6 never move and go straight to dying; with
   a `Wait(1)` Init and an immediate `DoMissileDamage` Death they resolve in the frame they are
   fired, and only their sprite's Death animation keeps the slot (3.1 lists the exceptions). They still need
   the pool count, the draws and the ordering, but not a flight state.
@@ -593,7 +593,7 @@ F + 32. A full row records nothing more that frame, but the hits still land.
   map size, its flingy rules, the RNG only at creation, and unit references cleared at death or
   hide. Nothing about it is read by units until it hits, so a flying bullet is a pure function of
   its state and its target's path.
-- **Weapon forward offsets** are per-game state initialised from the rules (`iscript.md` 10).
+- **Weapon forward offsets** are per-game state initialized from the rules (`iscript.md` 10).
 - **Damage** is one pure function of (target state, amount, weapon, divisor) plus the reaction;
   test it exhaustively against the table in 1.7.
 - **Splash keeps its own query buffer.** A hit's reaction can run its own area query
@@ -612,7 +612,7 @@ F + 32. A full row records nothing more that frame, but the hits still land.
 - That human players' units never have unit +0x1C8 (AI) set is *(inferred)*; every "computer AI
   only" branch above rests on it.
 - Weapon ids 0x82..0x8F read table padding, assumed zero (no flingy, factor 0).
-- What draws a failed flingy initialisation leaves behind (Init scripts of images created before
+- What draws a failed flingy initialization leaves behind (Init scripts of images created before
   the pool ran out).
 - Whether a new game reloads the weapons table, resetting forward offsets changed by a previous
   game in the same process.

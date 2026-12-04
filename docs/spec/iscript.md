@@ -295,7 +295,7 @@ sprite's position if it differs; then every image is re-faced (`sprites.md` 4.2)
 | `NoBreakCodeEnd` | `unit_end_unbreakable_iscript` (`orders.md` 1.4): null-checks the unit, clears both marks, then runs to idle and activates the queued order under the condition `orders.md` gives. |
 | `IgnoreRest` | With an order target unit: wait 10 and the position stays on this opcode, so it repeats every 11 frames. Without: `unit_reset_unbreakable_iscript` (`orders.md` 1.4 step 9), which clears the not-interruptible marks and runs to idle (6.3), and the call continues. The unit is not null-checked. |
 | `PowerupConditionalJump` | Jumps if this image is not its sprite's main image. |
-| `TriggerTargetRangeConditionalJump(d)` | No jump without an order target unit. Otherwise: the target's collision box (units.dat extents around its sprite position) is inset on each side by a quarter of its width and height (signed shifts); the segment from the inset box's centre to the unit's sprite position is clipped to it (Cohenâ€“Sutherland, the centre if the clip rejects). Jumps if `approximate_distance` from the unit's exact position to the clipped point, shifted right 8, is at most `d` (unsigned). |
+| `TriggerTargetRangeConditionalJump(d)` | No jump without an order target unit. Otherwise: the target's collision box (units.dat extents around its sprite position) is inset on each side by a quarter of its width and height (signed shifts); the segment from the inset box's center to the unit's sprite position is clipped to it (Cohenâ€“Sutherland, the center if the clip rejects). Jumps if `approximate_distance` from the unit's exact position to the clipped point, shifted right 8, is at most `d` (unsigned). |
 | `TriggerTargetArcConditionalJump(a, b)` | No jump without an order target unit. With `dir` the direction from the unit's sprite to the target's, jumps if the circular distance between `a` and `dir` is **strictly** less than `b`. Only the low byte of `a` is used. |
 | `CurrentDirectionConditionalJump(a, b)` | The same test with the unit's facing. No null check. |
 | `LiftOffConditionalJump` | Jumps if unit flag 0x4 (in the air) is set. No null check. |
@@ -462,9 +462,9 @@ requests. The implementation asserts on this instead of reproducing the walk.
   can strip drawing instructions and merge the waits around them. Many images reduce to "ends
   after N frames" or "never does anything", which is what lets a frame's cost follow what
   changes.
-- **Keep an exact interpreter as the reference.** The reduced form is an optimisation checked
+- **Keep an exact interpreter as the reference.** The reduced form is an optimization checked
   against it, and the bot layer needs the unreduced one.
-- **Weapon forward offsets live in game state**, initialised from the rules.
+- **Weapon forward offsets live in game state**, initialized from the rules.
 - **Instruction indices skip unreachable bytes.** `broodling-rules` decodes only the instructions
   reachable from animation entry points, so "the next instruction" is the next reachable one in
   file order, not the next byte. That is the game's fall-through everywhere a script can continue,

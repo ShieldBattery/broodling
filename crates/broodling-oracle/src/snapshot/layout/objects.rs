@@ -11,7 +11,7 @@ pub const PATH_COUNT: usize = 1024;
 
 /// `dcreep_state_pool` entries.
 pub const DCREEP_COUNT: usize = 1024;
-/// `dcreep_list_begin`: ten head pointers, the nine lists by neighbour count then the free list.
+/// `dcreep_list_begin`: ten head pointers, the nine lists by neighbor count then the free list.
 /// `dcreep_list_size`: ten u16, the nine sizes then the free count. Verified: the free count is
 /// 1024 and equals the free list's walked length.
 pub const DCREEP_LISTS: usize = 10;

@@ -1,7 +1,7 @@
 //! The AI's fixed pools (`computer-ai.md` 2.1): records in a fixed array, each live record on
 //! one doubly linked list whose head its owner keeps, and the free records on a LIFO free list.
 //!
-//! The game's pools are exactly this, and two things about them leak into behaviour: every
+//! The game's pools are exactly this, and two things about them leak into behavior: every
 //! list is walked from its head and every insert is at the head, so a list runs newest first;
 //! and a freed record is handed out again first. Slot indices are the game's own (its free
 //! lists start in index order), which keeps a dump's records and the engine's slot for slot.

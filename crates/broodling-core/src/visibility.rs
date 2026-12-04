@@ -81,7 +81,7 @@ impl Game {
 
     /// `update_unit_visibility` (vision.md 1.7): the sprite's visibility mask from
     /// the tiles under its placement box, copied to a shown subunit. What follows a lost local
-    /// visibility (selection, fog sprites) is local and not modelled.
+    /// visibility (selection, fog sprites) is local and not modeled.
     pub(crate) fn update_unit_visibility(&mut self, unit: Slot) {
         let sprite = self.units[unit].flingy.sprite;
         if sprite.is_none() || self.sprites[sprite].flags & sprite_flags::HIDDEN != 0 {
@@ -157,7 +157,7 @@ impl Game {
     /// most 255 (`initialize_sprite_from_dat`). Unit-like ids take the visible bits under that
     /// box; doodad ids (`compute_sprite_cell_bounds_32px`) the **explored** bits,
     /// and 0 when the box samples no tile. Nothing is written for a hidden sprite. The replay
-    /// viewer's "entire map" option, which forces doodads to 0xFF, is local and not modelled.
+    /// viewer's "entire map" option, which forces doodads to 0xFF, is local and not modeled.
     pub(crate) fn update_lone_sprite_visibility(&mut self, sprite: Slot) {
         let s = &self.sprites[sprite];
         if s.flags & sprite_flags::HIDDEN != 0 {
@@ -209,7 +209,7 @@ impl Game {
     }
 
     /// `compute_unit_sprite_visibility` steps 2 to 4: the OR of the visible bits of the tiles a
-    /// `w` by `h` box centred on `(x, y)` samples, or `None` when it samples no tile.
+    /// `w` by `h` box centered on `(x, y)` samples, or `None` when it samples no tile.
     fn tile_visibility_mask(&self, x: i32, y: i32, w: i32, h: i32) -> Option<u8> {
         let (mw, mh) = (
             i32::from(self.world.width()),

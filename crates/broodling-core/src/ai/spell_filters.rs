@@ -189,8 +189,8 @@ impl Game {
     }
 
     /// Dark Swarm: an enemy whose target is its player's ground unit without a turret, armed
-    /// with a weapon of behaviour 5, and whose own ground weapon (its turret's) flies or
-    /// appears (behaviours 0, 1, 2, 4, 7) and would never miss it.
+    /// with a weapon of behavior 5, and whose own ground weapon (its turret's) flies or
+    /// appears (behaviors 0, 1, 2, 4, 7) and would never miss it.
     pub(super) fn ai_dark_swarm_ok(&self, u: Slot, c: Slot) -> bool {
         if !self.ai_spell_common(u, c) {
             return false;
@@ -263,7 +263,7 @@ impl Game {
 
     /// Disruption Web: an enemy attacking an air unit of the caster's side (a Bunker: its
     /// first passenger's target), that can attack, within 256 of the caster on the ground or
-    /// a static defence (ids 0x7C, 0x7D, 0x90, 0xA2).
+    /// a static defense (ids 0x7C, 0x7D, 0x90, 0xA2).
     pub(super) fn ai_web_ok(&self, u: Slot, c: Slot) -> bool {
         if !self.ai_spell_common(u, c) {
             return false;

@@ -22,7 +22,7 @@ const FOLLOW: OrderId = OrderId(0x31);
 const EGG: u16 = 0x24;
 const COCOON: u16 = 0x3b;
 const LURKER_EGG: u16 = 0x61;
-/// What a cancelled Cocoon and Lurker Egg go back to.
+/// What a canceled Cocoon and Lurker Egg go back to.
 const MUTALISK: u16 = 0x2b;
 const HYDRALISK: u16 = 0x26;
 const NYDUS_CANAL: u16 = 0x86;
@@ -204,7 +204,7 @@ impl Game {
             return false;
         }
         let u = &self.units[unit];
-        // A Nydus Canal with a partner (an exit, or the canal of an exit) is never cancelled.
+        // A Nydus Canal with a partner (an exit, or the canal of an exit) is never canceled.
         let linked = u.unit_id.0 == NYDUS_CANAL && u.building.nydus_partner.is_some();
         if linked
             || u.status_flags & status::COMPLETED != 0
@@ -321,7 +321,7 @@ impl Game {
                 u.current_build_slot = (u.current_build_slot + 1) % 5;
                 self.end_training_step(unit);
             }
-            // No room to exit: the child is cancelled with a full refund and the queue moves
+            // No room to exit: the child is canceled with a full refund and the queue moves
             // on; a blocked exit is not retried.
             None => {
                 self.cancel_queued_unit(unit, 0);
@@ -406,7 +406,7 @@ impl Game {
         self.cancel_queued_unit(unit, k);
     }
 
-    /// `cancel_queued_unit(unit, k)`: the child in production is cancelled for
+    /// `cancel_queued_unit(unit, k)`: the child in production is canceled for
     /// slot 0, else a non-building type is refunded in full; then the queue closes up.
     pub(crate) fn cancel_queued_unit(&mut self, unit: Slot, k: usize) {
         let u = &self.units[unit];
@@ -426,7 +426,7 @@ impl Game {
             pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(minerals));
             pl.gas[p] = pl.gas[p].wrapping_add(u32::from(gas));
         }
-        // The shift: close up from the cancelled slot, at most 4 - k times. A
+        // The shift: close up from the canceled slot, at most 4 - k times. A
         // computer producer's per-slot AI metadata moves with its entries.
         let mut i = k;
         while i < 4 && self.units[unit].build_queue[(cur + i) % 5] != NO_UNIT {
@@ -521,9 +521,9 @@ mod tests {
         assert_eq!(g.units[cc].current_build_slot, 0);
     }
 
-    /// A cancelled slot is refunded and the slots behind it close up, wrapping the ring.
+    /// A canceled slot is refunded and the slots behind it close up, wrapping the ring.
     #[test]
-    fn cancelling_a_queued_unit_closes_up_the_queue() {
+    fn canceling_a_queued_unit_closes_up_the_queue() {
         let mut g = crate::testkit::game();
         let cc = g.create_unit(UnitId(0x6a), 500, 500, 0).expect("created");
         g.players.minerals[0] = 0;

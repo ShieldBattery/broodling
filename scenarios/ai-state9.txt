@@ -2,7 +2,7 @@
 # computer (flag 0x20) runs Ter3, which at 750 frames adds two Zerglings to its attack force and
 # prepares an attack. Its only target is player 0's Supply Depot on the bottom platform, a ground
 # group of its own, so the staging region is there too: the staging search walks ground
-# neighbours from the target. The town region keeps five of the seven Zerglings; the other two,
+# neighbors from the target. The town region keeps five of the seven Zerglings; the other two,
 # still guards, join the staging region (763) under AI Harass Move, one of them the region's
 # slowest unit (computer-ai-military.md 4.6), but cannot walk there, so the region retargets
 # (787): the nearest enemy they can reach, a Medic on their own platform (no weapon, so the flood

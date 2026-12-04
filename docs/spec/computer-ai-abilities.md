@@ -22,7 +22,7 @@ leave a computer's unit in 0x6D. Then by type:
 
 - **Vulture**, with Spider Mines usable: `find_ai_spider_mine_position`: of the
   player's regions in state 4 or 5 with flag 0x01 or 0x40 (index order), one drawn (`rand(0x2C) %
-  n`), its centre moved by `(rand(0x2D) & 0x1FF) - 0x100` and `(rand(0x2E) & 0x1FF) - 0x100`,
+  n`), its center moved by `(rand(0x2D) & 0x1FF) - 0x100` and `(rand(0x2E) & 0x1FF) - 0x100`,
   clamped to the map; refused off the Vulture's ground group, in an unwalkable region, or with a
   Spider Mine of the player in the 0x60 border box around it. Found: immediate Place Mine (0x84)
   there; true. Place Mine for a unit with AI waits in state 0 while the move is refused, and ends
@@ -66,7 +66,7 @@ a transport, with AI, that is its own town's repair SCV (+0x20 of a worker recor
 worker type with guard or building AI reports "a worker with guard or building AI as a repair
 SCV", which no game reaches: units.dat AI flag 0x2, set on every worker, refuses guard AI
 (`add_guard_ai_to_unit`, `give_ai`), a trained worker takes worker AI first, and a
-Drone whose building is cancelled rejoins its town as a worker (`construction.md`). The SCV then repairs what follows it (3.5); Repair (0x22) for an SCV with AI stops when its
+Drone whose building is canceled rejoins its town as a worker (`construction.md`). The SCV then repairs what follows it (3.5); Repair (0x22) for an SCV with AI stops when its
 target can move and no longer has the SCV as its order target, and stays in state 1 while its
 move is refused.
 
@@ -170,10 +170,10 @@ moves each passenger it tries onto the transport, every one before the first tha
 (0x6F) is prepended and activated.
 
 **Unload (0x6F)** that fails for a transport with AI, not a landed building:
-`redirect_ai_transport_after_failed_unload`: of the ground neighbours of its region,
+`redirect_ai_transport_after_failed_unload`: of the ground neighbors of its region,
 the last in AI state 4, 5, 8 or 9, else the last in state 0, else the last of any other state,
 else its own region; an unwalkable one sends it to the nearest town region
-(`ai_try_retreat_to_nearest_town_region`), any other gets immediate Move Unload to its centre
+(`ai_try_retreat_to_nearest_town_region`), any other gets immediate Move Unload to its center
 (witnessed, `c4342` f58969, `aud-4342-f58955`).
 
 **The script area orders** (`computer-ai-scripts.md` 5.4), each of the owner's units the border

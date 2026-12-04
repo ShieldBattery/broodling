@@ -112,7 +112,7 @@ impl Game {
     /// Whether unit `u` of region `(p, r)` need not wait for the region's slowest unit `s`:
     /// the shared tail of `ai_harass_unit_may_advance` and `ai_harass_should_wait_for_group`.
     /// No `s`, one loaded, `u` itself, a region in state 2, `s` in a region under 60 tiles or
-    /// out of `u`'s reach, `s` within 0x80, or `u` within 0x180 of the region's centre.
+    /// out of `u`'s reach, `s` within 0x80, or `u` within 0x180 of the region's center.
     fn harass_may_advance(&mut self, u: Slot, p: u8, r: u16) -> bool {
         let reg = *self.ai().region(p, r);
         let s = reg.slowest_military;
@@ -135,7 +135,7 @@ impl Game {
             return true;
         }
         let at = self.unit_pos(u);
-        let c = self.region_centre(reg.id);
+        let c = self.region_center(reg.id);
         approximate_distance(
             i32::from(at.x) - i32::from(c.x),
             i32::from(at.y) - i32::from(c.y),
@@ -217,7 +217,7 @@ impl Game {
     }
 
     /// `return_ai_unit_to_assigned_region(unit)`: a stopped military unit outside
-    /// its record's region is ordered to the exact centre (0x9E, Heal Move for a Medic); no
+    /// its record's region is ordered to the exact center (0x9E, Heal Move for a Medic); no
     /// jitter, no draw.
     fn return_ai_unit_to_assigned_region(&mut self, u: Slot) {
         let Some(m) = self.own_military(u) else {
@@ -234,7 +234,7 @@ impl Game {
             AI_HARASS_MOVE
         };
         let target = Target {
-            pos: self.region_centre(id),
+            pos: self.region_center(id),
             unit: Slot::NONE,
         };
         self.issue_immediate_order(u, OrderId(order), target, crate::orders::NO_FOW);

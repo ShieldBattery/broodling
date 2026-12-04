@@ -136,7 +136,7 @@ impl Game {
         }
         if let Some(&last) = towns[..n].last() {
             self.ai_maintain_supply(p, last);
-            self.ai_town_defences(p, last);
+            self.ai_town_defenses(p, last);
         }
     }
 
@@ -399,9 +399,9 @@ impl Game {
                 None => return false,
             }
         } else if matches!(top.id, 0x7c | 0x7d) {
-            self.ai_place_town_defence(w, id, town.position)
+            self.ai_place_town_defense(w, id, town.position)
         } else {
-            let centre = if top.id == 0x83 && town.main_building.is_some() {
+            let center = if top.id == 0x83 && town.main_building.is_some() {
                 match self.resource_area_town_hall_position(town.resource_area) {
                     Some(c) => c,
                     None => {
@@ -413,10 +413,10 @@ impl Game {
                 town.position
             };
             if matches!(top.id, 0x8f | 0xa2) {
-                let r = self.region_at_point(centre);
+                let r = self.region_at_point(center);
                 self.ai_calculate_chokes_for_placement(p as u8, r, 4);
             }
-            self.ai_place_building_near(w, id, centre, true, 0x40)
+            self.ai_place_building_near(w, id, center, true, 0x40)
         };
         let Some(out) = out else {
             // `discard_ai_worker_building_request`: its retry,
@@ -457,7 +457,7 @@ impl Game {
         0
     }
 
-    /// `copy_extended_build_queue_slot(unit, dest, src)`, as a cancelled queue
+    /// `copy_extended_build_queue_slot(unit, dest, src)`, as a canceled queue
     /// closes up.
     pub(crate) fn copy_extended_build_queue_slot(&mut self, u: Slot, dest: usize, src: usize) {
         if let UnitAi::Building(b) = self.unit_ai(u) {

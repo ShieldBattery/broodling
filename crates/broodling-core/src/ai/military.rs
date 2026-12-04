@@ -38,7 +38,7 @@ impl Game {
 
     /// `add_military_ai(region, unit, force)`: a region in state 3 hands the unit
     /// to the region it stands in unless forced; the record is the pool's free head, put at
-    /// the head of the region's list; then the unit is sent to the region's centre.
+    /// the head of the region's list; then the unit is sent to the region's center.
     pub(super) fn add_military_ai(&mut self, (p, r): (u8, u16), u: Slot, force: bool) {
         let (p, r) = if self.ai().region(p, r).state == 3 && !force {
             self.unit_ai_region(u)
@@ -69,7 +69,7 @@ impl Game {
         } else {
             AI_ATTACK_MOVE
         };
-        let c = self.region_centre(r);
+        let c = self.region_center(r);
         self.ai_issue_military_order(u, order, c);
         if matches!(self.ai().region(p, r).state, 1 | 2 | 8 | 9) {
             self.ai_region_update_slowest_military(p, r);
@@ -349,7 +349,7 @@ impl Game {
 
     /// The military order's point: for a destination region the unit's region reaches, a
     /// sideways step of up to 127 pixels at a right angle (draws 1 and 2), re-projected from
-    /// the unit's region's centre with the radius jittered by -64 to 63 (draw 3); kept if on
+    /// the unit's region's center with the radius jittered by -64 to 63 (draw 3); kept if on
     /// the map and in the destination's ground group.
     fn military_order_point(&mut self, u: Slot, to: Point) -> Point {
         let (x, y) = (i32::from(to.x), i32::from(to.y));
@@ -358,7 +358,7 @@ impl Game {
         if !self.ai_regions_are_reachable(self.units[u].player, src, dest) {
             return to;
         }
-        let c = self.region_centre(src);
+        let c = self.region_center(src);
         let (cx, cy) = (i32::from(c.x), i32::from(c.y));
         let r1 = self.rng.draw();
         let side = ((!(u32::from(r1) << 4)) & 0x80 | 0x40) as u8;

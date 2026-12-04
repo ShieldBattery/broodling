@@ -10,10 +10,10 @@ use crate::movement::Step;
 use broodling_rules::iscript::Animation;
 
 impl Game {
-    /// The init state's exit by behaviour (`step_initializing_bullet_frame`): the
+    /// The init state's exit by behavior (`step_initializing_bullet_frame`): the
     /// new state and its animation; the new state's step then runs in the same call.
-    pub(super) fn bullet_leaves_init(&mut self, b: Slot, behaviour: u8) {
-        let (s, anim) = match behaviour {
+    pub(super) fn bullet_leaves_init(&mut self, b: Slot, behavior: u8) {
+        let (s, anim) = match behavior {
             0 | 9 => (state::MOVE, Animation::GndAttkInit),
             1 => (state::FOLLOW, Animation::GndAttkInit),
             3 => (state::PERSIST, Animation::SpecialState2),
@@ -79,7 +79,7 @@ impl Game {
         self.bullet_move(b);
     }
 
-    /// State 6, behaviour 8: as Follow, toward the target's position less the
+    /// State 6, behavior 8: as Follow, toward the target's position less the
     /// bullet's spread offset, clamped to the map.
     pub(super) fn bullet_near_target(&mut self, b: Slot) {
         let r = &self.bullets[b];
@@ -97,7 +97,7 @@ impl Game {
         self.bullet_move(b);
     }
 
-    /// State 3, behaviour 7: fly at the target; at it, bounce to an enemy near
+    /// State 3, behavior 7: fly at the target; at it, bounce to an enemy near
     /// the bullet until three hits are spent.
     pub(super) fn bullet_bounce(&mut self, b: Slot) {
         let r = &self.bullets[b];

@@ -537,7 +537,7 @@ fn check_game(c: &mut Checks, s: &Snapshot, label: &str) {
             let tile = usize::from(e.y) * usize::from(s.tiles.width) + usize::from(e.x);
             let flags = s.tiles.flags.get(tile).copied().unwrap_or(0);
             c.claim(
-                usize::from(e.neighbours) == n && flags & 0x1000_0000 != 0,
+                usize::from(e.neighbors) == n && flags & 0x1000_0000 != 0,
                 || format!("{label}: dcreep entry {e:?} on list {n}, flags {flags:#x}"),
             );
         }

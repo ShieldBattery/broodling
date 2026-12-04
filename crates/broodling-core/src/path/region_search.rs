@@ -11,10 +11,10 @@ use crate::terrain::regions::Region;
 /// computer AI's choke search (`computer-ai.md` 5.4).
 pub trait Graph {
     fn regions(&self) -> &[Region];
-    /// A region's neighbours, walkable ones first.
-    fn neighbours(&self, region: u16) -> &[u16];
-    /// The walkable prefix of [`Graph::neighbours`].
-    fn ground_neighbours(&self, region: u16) -> &[u16];
+    /// A region's neighbors, walkable ones first.
+    fn neighbors(&self, region: u16) -> &[u16];
+    /// The walkable prefix of [`Graph::neighbors`].
+    fn ground_neighbors(&self, region: u16) -> &[u16];
 }
 
 impl Graph for Regions {
@@ -22,12 +22,12 @@ impl Graph for Regions {
         Regions::regions(self)
     }
 
-    fn neighbours(&self, region: u16) -> &[u16] {
-        Regions::neighbours(self, region)
+    fn neighbors(&self, region: u16) -> &[u16] {
+        Regions::neighbors(self, region)
     }
 
-    fn ground_neighbours(&self, region: u16) -> &[u16] {
-        Regions::ground_neighbours(self, region)
+    fn ground_neighbors(&self, region: u16) -> &[u16] {
+        Regions::ground_neighbors(self, region)
     }
 }
 
@@ -104,7 +104,7 @@ struct Pass {
 
 impl Pass {
     /// A node's point (Q2 of the binary reading): the start region gets the start point, the
-    /// pass's end region the end point, any other region its centre.
+    /// pass's end region the end point, any other region its center.
     fn point<G: Graph>(&self, regions: &G, region: u16) -> (i32, i32) {
         if region == self.start_region {
             self.start
@@ -239,9 +239,9 @@ impl RegionSearch {
             self.nodes[ci].closed = true;
             let cur_point = p.point(regions, cur_region);
             let list = if all[usize::from(cur_region)].group == p.src_group {
-                regions.ground_neighbours(cur_region)
+                regions.ground_neighbors(cur_region)
             } else {
-                regions.neighbours(cur_region)
+                regions.neighbors(cur_region)
             };
             for &r in list {
                 let r_group = all[usize::from(r)].group;
@@ -304,7 +304,7 @@ impl RegionSearch {
     }
 
     /// The unreachable fallback: the node with the smallest `h`, the root's recomputed from its
-    /// region's centre, ties to the earliest.
+    /// region's center, ties to the earliest.
     fn fallback<G: Graph>(
         &mut self,
         regions: &G,

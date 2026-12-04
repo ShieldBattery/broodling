@@ -164,7 +164,7 @@ intercepting an SCV moving right at (171, 338) then (175, 338) measures `D` = 28
 give 259 and 257, aiming at 255 the second time).
 
 **Detonation.** SpecialState1 of iscript 87 is `CastSpell; SignalOrder(1)`: `attack_with_weapon`
-with the orders.dat weapon of 0x14, weapon 6 (Spider Mines: behaviour 5 appear on attacker, effect
+with the orders.dat weapon of 0x14, weapon 6 (Spider Mines: behavior 5 appear on attacker, effect
 2 radial splash 50/75/100, 125 explosive, target flags 0x12 ground and not building). The order
 target unit was cleared first, so the bullet has no target unit and sits at the mine's position
 (`weapons.md` 1.3, 1.4). The signal is set inline, so state 6 kills the mine in the same gated call.
@@ -208,7 +208,7 @@ Infested Terran (0x32): attack-unit order 0x86, attack-move order 0x87, hold pos
 5. State 2: signal bit 1 → unit flag 0x80000000, `kill_unit`.
 
 Iscript 6 SpecialState1 is `AttackWith(1); SpriteOverlay(136); SignalOrder(1)`: weapon 0x36
-(Suicide: behaviour 5, radial splash 20/40/60, 500 explosive, ground), fired with the unit as its
+(Suicide: behavior 5, radial splash 20/40/60, 500 explosive, ground), fired with the unit as its
 own target, and the kill follows inline.
 
 **0x87** (`order_sap_location`), gated: state 0 move to the order target position
@@ -344,7 +344,7 @@ turned around too.
 the ground pathing flag (+0x191 bit 0, `unit_has_primary_pathing_flag`) measures the
 straight `approximate_distance` from its position; a ground pather uses the region estimate of
 `gathering.md` 2.3 (other group 0x7FFF, failed route 0x7FFE, two regions or fewer straight, else
-the sum of centre-to-centre steps). Both comparisons are signed, `L > estimate`.
+the sum of center-to-center steps). Both comparisons are signed, `L > estimate`.
 
 Witnessed: a Reaver with an empty hangar (`pvt-long`, its first gated body at frame 18471 and
 every frame to 26400). With no target the step reaches 3 at once: stop, begin next, which
@@ -474,7 +474,7 @@ lives (unlinked from the outside list). All exact.
 
 Iscript 160 SpecialState1: `UseWeapon(0x52); SignalOrder(1)`. The bullet appears at the order
 target position (the scarab's own), keeps `T` as its target unit, and has the **Reaver** as parent
-(`weapons.md` 1.4 step 4; none if the reaver died). Weapon 0x52: behaviour 5, effect 3 enemy splash
+(`weapons.md` 1.4 step 4; none if the reaver died). Weapon 0x52: behavior 5, effect 3 enemy splash
 20/40/60, 100 + 25 per level of upgrade 0x23, ground only. The signal is set in this frame's call;
 the kill happens in the next frame's body (the state 6 test is not reached in the same call).
 
@@ -573,7 +573,7 @@ carrier is +0x130. A worker's +0x144 holds 4 while it carries one, its +0x108 th
   images go and +0x144 is 0, its resource count left as it was. Then the powerup is hidden and
   gets 0x17, its carrier is the worker, and the worker's sprite gets the carried image above its
   main image at (0, 0), direction index 0: 0x3BE and 0x3BF for the crystals, else the powerup's
-  id + 0xB1 (0x188 for the Flag). A player-colour image (draw function 0xE) takes the powerup's
+  id + 0xB1 (0x188 for the Flag). A player-color image (draw function 0xE) takes the powerup's
   player as its parameter; then image flag 0x80 and the special overlay offset. Worker +0x144 |=
   4, +0x108 = the powerup. No draw.
 - **0x11** runs the pickup, then, whatever it did: order state 0 → 1 with
@@ -606,7 +606,7 @@ carrier is +0x130. A worker's +0x144 holds 4 while it carries one, its +0x108 th
   others. The beacon makes no new flag. Then order wait 15. The capture messages and sounds are
   local.
 - **0x9B**: the Build command accepts it while elapsed seconds are at most 0x258, from a flag
-  beacon, checks the placement at the tile as for a landing, and issues it at the tile's centre.
+  beacon, checks the placement at the tile as for a landing, and issues it at the tile's center.
   The order checks again, invisible units included; if the spot takes the beacon it moves there
   (collision tracking ended and begun around `move_unit`) and takes card 0xE4. Either way 0x99.
 - **Vision**: a unit carrying a Flag, a transport with one aboard, and a Flag on 0x11 reveal to
@@ -648,7 +648,7 @@ Per game: none beyond the revealer list (`kernel.md`). The acquisition search bu
 No draw in: Place Scanner and Scanner apart from creation, Place Mine apart from creation, the mine
 body, its target search and intercept, Sap Unit and Location, Train Fighter apart from creation,
 launching, the hangar step apart from 0x13, Return, the scarab body, any nuke body. None of the
-weapons fired here (6, 0x36, 0x52, 0x1F) has a miss roll (behaviour 5).
+weapons fired here (6, 0x36, 0x52, 0x1F) has a miss roll (behavior 5).
 
 ### 3.2 Order within a frame
 

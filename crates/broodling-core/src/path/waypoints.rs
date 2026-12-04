@@ -256,8 +256,8 @@ fn spiral(
     None
 }
 
-/// Spec 1.7.1: move a point into `region`, to the centre of the nearest tile on the spiral whose
-/// primary region it is, or to the region's centre.
+/// Spec 1.7.1: move a point into `region`, to the center of the nearest tile on the spiral whose
+/// primary region it is, or to the region's center.
 pub fn into_region(terrain: &Terrain, region: u16, p: Point) -> Point {
     let regions = terrain.regions();
     let r = &regions.regions()[usize::from(region)];

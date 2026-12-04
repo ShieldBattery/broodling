@@ -296,7 +296,7 @@ order is already Die, `prepare_issue_order` does nothing. `kill_unit_without_dea
    counters drop if it was completed; completed flag off; the transform; the raw order (no
    target, state 0, fow 0xE4); hit points to the geyser's maximum; `unit_changing_player(unit,
    11)`; the sprite's player set to 11 (`apply_to_unit_and_subunit_chain`); completed flag on and
-   the completed counters (with score) up. Witnessed for a cancelled Extractor (`anthem-long`,
+   the completed counters (with score) up. Witnessed for a canceled Extractor (`anthem-long`,
    frame 1921 onward).
 6. Otherwise: `stop_moving`; **`end_collision_tracking` (it leaves the unit finder here)** unless
    hidden; invisibility cleared and a cloaked unit decloaked; a landed building cancels add-on,
@@ -470,7 +470,7 @@ gate (1.5), its gated body runs in the same frame.
 
 1. If `H` exists and the larva is not within 10 pixels of it, set the move target to `H`
    (`set_unit_move_target_unit`). "Within" is `unit_is_within_distance_of_unit(larva, 10, H)`:
-the collision-box gap of `combat-orders.md` 1.1, not a centre distance.
+the collision-box gap of `combat-orders.md` 1.1, not a center distance.
 2. If the larva is not at its move target, continue only if the move target has a unit, the
    stored move-target point differs from that unit's position, and the point's tile has no creep.
    Otherwise return. Every creep test here is tile flag 0x00400000 at `(x / 32, y / 32)`, signed

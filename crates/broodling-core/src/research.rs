@@ -1,5 +1,5 @@
 //! Research and upgrades (`production.md` 1.5; `commands.md` 4.8, 4.9): the commands, starting
-//! and cancelling, and the orders 0x4B and 0x4C that count down and complete them.
+//! and canceling, and the orders 0x4B and 0x4C that count down and complete them.
 
 use crate::game::Game;
 use crate::list::Slot;
@@ -157,7 +157,7 @@ impl Game {
         self.research_tail(unit);
     }
 
-    /// The end of 0x4B, and of a cancelled research's order.
+    /// The end of 0x4B, and of a canceled research's order.
     fn research_tail(&mut self, unit: Slot) {
         self.unit_set_animation(unit, Animation::WorkingToIdle, true);
         let p = usize::from(self.units[unit].player);

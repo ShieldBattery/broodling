@@ -113,7 +113,7 @@ impl Game {
         tech < 0x2c && !self.check_tech_targeting(unit, tech, target.unit, target.pos)
     }
 
-    /// `fire_weapon`: the spawn point by behaviour, then the bullet.
+    /// `fire_weapon`: the spawn point by behavior, then the bullet.
     fn fire_weapon(&mut self, unit: Slot, w: WeaponId) {
         let u = &self.units[unit];
         let (player, facing) = (u.player, u.flingy.facing);
@@ -126,13 +126,13 @@ impl Game {
                 let b = self.unit_box(t);
                 let (iw, ih) = ((b.right - b.left) >> 2, (b.bottom - b.top) >> 2);
                 let (l, tp, r, bt) = (b.left + iw, b.top + ih, b.right - iw, b.bottom - ih);
-                let centre = (l + (r - l) / 2, tp + (bt - tp) / 2);
+                let center = (l + (r - l) / 2, tp + (bt - tp) / 2);
                 let me = self.unit_pos(unit);
-                let seg = [centre.0 as i16, centre.1 as i16, me.x, me.y];
+                let seg = [center.0 as i16, center.1 as i16, me.x, me.y];
                 let rect = Rect::new(l as i16, tp as i16, r as i16, bt as i16);
                 match crate::path::legal::clip(seg, rect) {
                     Some(s) => Point::new(s[2], s[3]),
-                    None => Point::new(centre.0 as i16, centre.1 as i16),
+                    None => Point::new(center.0 as i16, center.1 as i16),
                 }
             }
             4 => u.order_target.pos,
@@ -537,7 +537,7 @@ impl Game {
         if self.unit_ai(v) != crate::ai::UnitAi::None {
             return;
         }
-        self.alert_neighbours(v, src);
+        self.alert_neighbors(v, src);
     }
 
     /// The flee of `unit_was_hit`: an order whose orders.dat column 11 is set
@@ -629,7 +629,7 @@ impl Game {
         }
     }
 
-    fn alert_neighbours(&mut self, v: Slot, src: Slot) {
+    fn alert_neighbors(&mut self, v: Slot, src: Slot) {
         let p = self.unit_pos(v);
         let rect = Rect::new(
             p.x.wrapping_sub(96),

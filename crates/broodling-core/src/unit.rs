@@ -223,7 +223,7 @@ pub struct Unit {
     /// Hit point and shield gain per frame while building, in 1/256.
     pub build_gain: (u16, u16),
     pub previous_unit_id: u16,
-    /// Integer hit points before the last type change, 0 made 1 (+0xF2): a cancelled Zerg
+    /// Integer hit points before the last type change, 0 made 1 (+0xF2): a canceled Zerg
     /// building gives them back to its Drone (`construction.md` 1.5.6).
     pub previous_hp: u16,
     /// The damage flame state (+0xEB, `unit-timers.md` 3.8): the main image's flame states
@@ -270,7 +270,7 @@ pub struct Unit {
     /// Fields no built subsystem reads yet (`crate::held`).
     pub held: crate::held::UnitHeld,
     /// The next 3x3-area bullet's spread table index (unit +0x1C0, low byte; `weapons.md` 1.4
-    /// behaviour 8).
+    /// behavior 8).
     pub spread_index: u8,
     /// A rally-capable building's rally point and unit (+0x170, +0x178; `production.md` 1.5).
     pub rally: Target,

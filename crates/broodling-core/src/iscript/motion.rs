@@ -250,13 +250,13 @@ impl Game {
     }
 
     /// `TriggerTargetRangeConditionalJump`'s test (binary 0x3a handler): the order target's
-    /// collision box inset by a quarter of its size on each side, the segment from its centre
+    /// collision box inset by a quarter of its size on each side, the segment from its center
     /// to the unit's sprite position clipped to it, and the approximate distance from the unit's
     /// exact position to the clipped end, in pixels, at most `distance`.
     ///
     /// LEAD(openbw): unverified — the box and clip arithmetic follow OpenBW's
     /// `get_bullet_appear_at_target_pos` and `get_unique_sided_positions_within_bounds`, which
-    /// the binary's structure matches (Cohen–Sutherland, centre on reject).
+    /// the binary's structure matches (Cohen–Sutherland, center on reject).
     fn target_within_range(&mut self, distance: u32) -> bool {
         let Some(unit) = self.unit_or_mark("TriggerTargetRangeConditionalJump") else {
             return false;
@@ -272,9 +272,9 @@ impl Game {
         let (mut x0, mut y0, mut x1, mut y1) = (px - l, py - u, px + r, py + d);
         let (mw, mh) = ((x1 - x0) / 4, (y1 - y0) / 4);
         (x0, y0, x1, y1) = (x0 + mw, y0 + mh, x1 - mw, y1 - mh);
-        let centre = (x0 + (x1 - x0) / 2, y0 + (y1 - y0) / 2);
+        let center = (x0 + (x1 - x0) / 2, y0 + (y1 - y0) / 2);
         let me = self.sprites[self.units[unit].flingy.sprite].pos;
-        let end = clip_to_box(centre, (i32::from(me.x), i32::from(me.y)), (x0, y0, x1, y1));
+        let end = clip_to_box(center, (i32::from(me.x), i32::from(me.y)), (x0, y0, x1, y1));
         let exact = self.units[unit].flingy.exact_position;
         let dist = geom::approximate_distance((end.0 << 8) - exact.0, (end.1 << 8) - exact.1) >> 8;
         dist as u32 <= distance
@@ -301,7 +301,7 @@ impl Game {
 }
 
 /// Clip the segment `from -> to` to the box: the end that lies outside is moved onto the box
-/// edge. If the segment misses the box, `from` (the centre) is returned.
+/// edge. If the segment misses the box, `from` (the center) is returned.
 fn clip_to_box(from: (i32, i32), to: (i32, i32), b: (i32, i32, i32, i32)) -> (i32, i32) {
     let (x0, y0, x1, y1) = b;
     let code = |(x, y): (i32, i32)| {

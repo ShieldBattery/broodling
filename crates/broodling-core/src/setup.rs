@@ -200,7 +200,7 @@ impl GameTemplate {
     pub const SIZE: usize = 32;
 
     /// A melee template as a lobby makes it: the game type and its team count, melee victory,
-    /// 50 minerals, workers and a centre, allies allowed.
+    /// 50 minerals, workers and a center, allies allowed.
     pub const fn melee(game_type: u16, num_teams: u8) -> Self {
         Self {
             game_type,

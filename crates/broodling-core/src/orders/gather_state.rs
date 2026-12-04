@@ -261,16 +261,16 @@ impl Game {
         if path.len() <= 2 {
             return direct;
         }
-        // Three regions or more: the sum of the steps between consecutive region centres, each
-        // `get_pathing_region_center_point` (the stored centre `>> 8`), in route
+        // Three regions or more: the sum of the steps between consecutive region centers, each
+        // `get_pathing_region_center_point` (the stored center `>> 8`), in route
         // order (`estimate_unit_path_distance`).
-        let centre = |r: u16| {
+        let center = |r: u16| {
             let c = regions.regions()[usize::from(r)].center;
             ((c[0] >> 8) as i32, (c[1] >> 8) as i32)
         };
         path.windows(2)
             .map(|w| {
-                let (a, b) = (centre(w[0]), centre(w[1]));
+                let (a, b) = (center(w[0]), center(w[1]));
                 approximate_distance(b.0 - a.0, b.1 - a.1)
             })
             .sum()

@@ -1,4 +1,4 @@
-//! Zerg-only behaviour: unit morphs through eggs (`production.md` 1.4), the hatchery's larva
+//! Zerg-only behavior: unit morphs through eggs (`production.md` 1.4), the hatchery's larva
 //! side weights (`placement.md` 1.7) and Drone construction (`construction.md` 1.5).
 
 mod build;

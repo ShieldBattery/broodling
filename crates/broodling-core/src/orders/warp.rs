@@ -136,7 +136,7 @@ impl Game {
 
     /// 0x30 Build Self, Protoss, every frame before the disabled test.
     pub(crate) fn order_protoss_build_self(&mut self, b: Slot) {
-        let signalled = self.units[b].flingy.order_signal & 1 != 0;
+        let signaled = self.units[b].flingy.order_signal & 1 != 0;
         match self.units[b].order_state {
             0 => {
                 if self.units[b].remaining_build_time == 0 {
@@ -145,7 +145,7 @@ impl Game {
                 }
                 self.warp_grow(b);
             }
-            1 if signalled => {
+            1 if signaled => {
                 self.units[b].flingy.order_signal &= !1;
                 let sprite = self.units[b].flingy.sprite;
                 let own = ImageId(sprites::IMAGE[self.sprites[sprite].id.index()]);
@@ -153,7 +153,7 @@ impl Game {
                 self.run_warp_texture(sprite);
                 self.units[b].order_state = 2;
             }
-            2 if signalled => {
+            2 if signaled => {
                 self.units[b].flingy.order_signal &= !1;
                 let sprite = self.units[b].flingy.sprite;
                 let own = ImageId(sprites::IMAGE[self.sprites[sprite].id.index()]);
@@ -161,7 +161,7 @@ impl Game {
                 self.unit_set_animation(b, Animation::WarpIn, true);
                 self.units[b].order_state = 3;
             }
-            3 if signalled => {
+            3 if signaled => {
                 self.units[b].flingy.order_signal &= !1;
                 self.complete_unit_without_placement(b);
                 self.mark_overlapping_units(b);

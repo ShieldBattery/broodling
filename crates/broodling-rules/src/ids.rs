@@ -1,5 +1,5 @@
 //! Typed indices into the rules tables. They carry no meaning beyond the index; higher layers
-//! add names and behaviour.
+//! add names and behavior.
 
 macro_rules! id_type {
     ($(#[$doc:meta])* $name:ident($raw:ty)) => {

@@ -278,7 +278,7 @@ impl Game {
     }
 
     /// `check_gas_building_placement` (1.1.3): the geyser's footprint, explored, and a geyser
-    /// at its centre unless no tile of it is visible.
+    /// at its center unless no tile of it is visible.
     fn gas_placement(&mut self, tx: i32, ty: i32, nv: u32, ne: u32) -> u8 {
         let [pw, ph] = units::PLACEBOX_SIZE[usize::from(VESPENE_GEYSER)].map(i32::from);
         let mw = i32::from(self.world.width());
@@ -463,7 +463,7 @@ impl Game {
         }
         // `execute_build_command`, whatever the order: placement at the tile, or
         // for an add-on type the builder's own placement at the tile less the add-on position;
-        // the order goes to the centre of what was placed.
+        // the order goes to the center of what was placed.
         let owner = self.units[unit].player;
         if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
             return;

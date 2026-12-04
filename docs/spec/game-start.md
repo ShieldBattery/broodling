@@ -32,18 +32,18 @@ All of this runs inside `game_loop`. The RNG is enabled for the whole of
    from the host's `0x48` lobby command (`lobby.md` 1); a replay takes the value in its header.
    The RNG is seeded.
 4. **Player set-up**, which draws: random races are resolved, and a new live game also
-   randomises colours, start slots and the start location order, in that order (`lobby.md` 4,
+   randomizes colors, start slots and the start location order, in that order (`lobby.md` 4,
    witnessed by ShieldBattery replays from the first draw after the seed to the last). A replay
-   copies its players from the header and skips the randomising.
+   copies its players from the header and skips the randomizing.
 5. **The RNG is seeded again with the same seed.** Every draw so far is discarded. That no path
    skips this is *(inferred)*; one block before it is obfuscated. The reseed (`reset_synced_rng`)
 has no static caller and `init_game` is reached through obfuscated code, so its
    place relative to `init_game_map` was not read. The captures settle it for a replay: the draws
-   from the replay seed to the `init` state are exactly those of map initialisation (section 3.2),
+   from the replay seed to the `init` state are exactly those of map initialization (section 3.2),
    so nothing between the reseed and `THG2` draws.
 6. Starting resources (from the game template, 2.1), hotkeys and the alliance matrix are reset;
-   trigger runtime and the lurker hit ring are initialised. These do not draw *(inferred)*.
-7. **Map initialisation** (`init_game_map`), section 3.
+   trigger runtime and the lurker hit ring are initialized. These do not draw *(inferred)*.
+7. **Map initialization** (`init_game_map`), section 3.
 8. The victory condition's triggers are loaded (2.1), and AI is started for computer players.
 9. The RNG is disabled.
 10. **The vision countdown is set to 1**, then **two object steps run** (section 4).
@@ -55,7 +55,7 @@ The game type and its settings reach the simulation only through the **game temp
 (`GameTemplate`, 32 bytes, packed) in the game data at +0x6D. A replay's header holds it from 0x81,
 and `restore_game_data_from_replay_header` copies it back. The header's own game
 type at 0x3C (game data +0x28) is read by no simulation code: its readers are the UI, the lobby,
-the replay browser, saving and player colours. `game_loop` backfills it from the template when it
+the replay browser, saving and player colors. `game_loop` backfills it from the template when it
 is 0, only while recording (skips this in playback).
 
 | Header | Template | Field | Read by the simulation |
@@ -87,7 +87,7 @@ The values, from the database's enums:
   `initialize_player_starting_resources` gives all twelve players
   `mineral_value` as minerals and cumulative minerals for a fixed value, and 0 for anything else.
   Gas always starts at 0: `gas_value` is never read.
-- **Starting units:** 0 map default, 1 workers only, 2 workers and a centre (3.1 step 5).
+- **Starting units:** 0 map default, 1 workers only, 2 workers and a center (3.1 step 5).
 - **`game_uses_map_settings`**: victory condition 0, starting units 0 and tournament
   mode 0. Such a game is Use Map Settings whatever its game type: `UNIT` places every eligible
   unit of the map, `THG2` places every unit doodad, the map's rules sections, `MASK`, `MRGN`,
@@ -114,7 +114,7 @@ reading:
 Of the 5119 replays of the corpus `broodrep` reads, six have an all-zero template, all
 ShieldBattery games whose header says Melee at 0x3C, and none has a template whose game type
 disagrees with 0x3C. Every other template has melee or one-on-one victory, a fixed 50 minerals
-and workers and a centre, or is Use Map Settings (game types 10, 16 and 20); all of them allow
+and workers and a center, or is Use Map Settings (game types 10, 16 and 20); all of them allow
 cheats, and four Top vs Bottom games are tournaments. Witnessed: `notemplate-sb-zero`
 (`map-settings.md`) and `corpus-audit/c3686`, two-player melee games with an all-zero template,
 which start in the real game with only player 11's units and every player's minerals 0.
@@ -155,7 +155,7 @@ holding the target in both ore and gas; Slaughter's set the countdown to the min
 leaderboard and, when it runs out, give the victory to the player with the most kills; each also
 has melee's defeat (no buildings) and victory (no opponents). Sudden Death's kill every unit of a
 player who has lost a Hatchery, Lair, Hive, Command Center or Nexus (Deaths at least 1; a
-cancelled building is no death) and give that player the defeat, and the victory to one with no
+canceled building is no death) and give that player the defeat, and the victory to one with no
 opponents; its other part is in `eliminate_defeated_player`, whose units die instead of going to
 player 11 (`death.md` 1.8). Capture the Flag's set the countdown to 600 seconds and, past 601
 seconds, kill every unit of a player who commands no Flag and give it the defeat; beside melee's
@@ -178,13 +178,13 @@ orders are in `special-units.md` 1.13.
 
 Witnessed by the scenarios `greed`, `slaughter`, `sudden-death` and `ctf-game` (`scenarios.md`).
 
-## 3. Map initialisation
+## 3. Map initialization
 
 ### 3.1 Order
 
-1. Terrain is initialised. Every tile starts hidden and unexplored for every player
+1. Terrain is initialized. Every tile starts hidden and unexplored for every player
    (`vision.md` 1.10).
-2. Pools are initialised: images, sprites, lone and fog sprites, flingies, bullets, orders, then
+2. Pools are initialized: images, sprites, lone and fog sprites, flingies, bullets, orders, then
    units. See the kernel spec for the free lists this produces.
 3. **Map sections are processed in a fixed order set by the game, not by the file.** For a game
    that does not use the map's settings (2.1; `map-init.md` has each step in full):
@@ -208,10 +208,10 @@ Witnessed by the scenarios `greed`, `slaughter`, `sudden-death` and `ctf-game` (
       11's unit doodads, and the alliances are melee's. Each created unit has its properties applied.
       Afterwards nydus canals and add-ons are paired, visibility is updated for every active
       unit, and the pylon refresh is flagged.
-   5. Colours, in newer map versions. No simulation effect.
+   5. Colors, in newer map versions. No simulation effect.
 4. Tile and foliage state is rebuilt.
 5. **Starting units** (`create_starting_units`), for players **7 down to 0** whose
-   slot is human or computer, by the template's starting units (2.1). With workers and a centre
+   slot is human or computer, by the template's starting units (2.1). With workers and a center
    (2) each player gets, in order:
    1. The main building: any unit in its footprint is killed, the building is created and
       finished, its creep is set up, and a starting larva is attempted twice.
@@ -219,7 +219,7 @@ Witnessed by the scenarios `greed`, `slaughter`, `sudden-death` and `ctf-game` (
    3. Four workers.
 
    Workers only (1) creates just the four workers; map default (0) creates nothing, except, in a
-   game that uses the map's settings, workers and a centre for a slot the map lets its player
+   game that uses the map's settings, workers and a center for a slot the map lets its player
    choose the race of (`is_ums_user_select_slot`). **Shared control games** use another function:
    `initialize_starting_units_and_camera` calls `create_team_game_starting_units`
     when `is_team_game` (the binary's name for a shared control game)
@@ -248,7 +248,7 @@ Melee.trg goes to every active slot (`next_active_player_id` walks
    (`process_received_game_commands`) but select into the teammate's own selection;
    only main players get triggers and are counted, and a leave eliminates the team only when no
    connected human remains on it. The team function reads the template's starting units as the
-   melee one does: the building and the Overlord need workers and a centre, the workers need
+   melee one does: the building and the Overlord need workers and a center, the workers need
    either.
 6. AI pathing state is rebuilt. No draws.
 
@@ -257,11 +257,11 @@ through the same section handlers.
 
 ### 3.2 Draws
 
-Because of the reseed in step 5 of section 2, the draw sequence starts at map initialisation and
+Because of the reseed in step 5 of section 2, the draw sequence starts at map initialization and
 is identical for a live game and its replay.
 
 - Pool, terrain and pathing set-up make no draws.
-- **Every unit creation draws**: once before allocation, once when the slot is initialised, and
+- **Every unit creation draws**: once before allocation, once when the slot is initialized, and
   once more on finishing if the unit's direction is the "random" value 32.
 - Creating an image runs its iscript, which can draw *(inferred)*.
 - So doodad units, map units, starting units and larvae all draw, in creation order.
@@ -308,7 +308,7 @@ What follows from this:
 ## 5. Differences
 
 - **Replay against live game.** Only the seed source, where the players come from, the skipped
-  randomising and the map source differ. None affects the draw sequence after the reseed.
+  randomizing and the map source differ. None affects the draw sequence after the reseed.
 - **Saved games** skip the counter reset and much of the above. Out of scope.
 - **Use Map Settings** games process more map sections around the four above. Out of scope for
   the first version.
@@ -317,14 +317,14 @@ What follows from this:
 
 - Constructing a game runs everything up to and including the two early steps, so the state a
   caller first sees is the one frame 0's commands apply to.
-- The engine keeps one counter, the frame counter. The step-counted timers are initialised so
+- The engine keeps one counter, the frame counter. The step-counted timers are initialized so
   that they land on the frames given in section 4.
-- **Two ways in.** Everything from map initialisation on takes resolved players as its input:
-  each slot's race, colour and start location.
+- **Two ways in.** Everything from map initialization on takes resolved players as its input:
+  each slot's race, color and start location.
   - A **replay** supplies them already resolved, so the draws before the reseed are never
     simulated.
   - A **lobby configuration**, which is what a relay has, supplies unresolved choices. A separate
-    resolution step runs the game's own randomising (random races, team slots, start locations)
+    resolution step runs the game's own randomizing (random races, team slots, start locations)
     from the seed, in the game's order, and hands over the resolved players. It needs the same
     RNG and nothing else from the engine, and its draws are discarded by the reseed exactly as
     in the game.
@@ -335,14 +335,14 @@ What follows from this:
   (`broodling-core`'s `GameSource`).
 - **A check this gives for free.** A lobby configuration resolved with a game's seed must equal
   what that game's replay records. Any ShieldBattery game with both on record tests the
-  randomising.
+  randomizing.
 
 ## 7. Open questions
 
 - Resolved: a replay's header gives each slot's final type and race, and slot i starts at the
   map's start location entry owned by player i (`map-init.md` 2.7). The start location is not
   a separate input.
-- Resolved: ShieldBattery writes the lobby's player table and lets the game randomise; the seed
+- Resolved: ShieldBattery writes the lobby's player table and lets the game randomize; the seed
   is its server's, sent in the `0x48` lobby command and recorded in the header (`lobby.md` 1,
   6).
 - Resolved: which starting-unit function a game uses, and that a shared control game's replay takes

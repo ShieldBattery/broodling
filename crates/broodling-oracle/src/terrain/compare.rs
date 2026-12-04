@@ -169,7 +169,7 @@ impl std::fmt::Debug for Hex {
     }
 }
 
-/// Compare the region graph: count, every region field, neighbour lists, the tile map and the
+/// Compare the region graph: count, every region field, neighbor lists, the tile map and the
 /// split entries.
 pub fn regions(ours: &Terrain, game: &GameTerrain, out: &mut Mismatches) {
     let r = ours.regions();
@@ -219,23 +219,23 @@ pub fn regions(ours: &Terrain, game: &GameTerrain, out: &mut Mismatches) {
         theirs(|g| format!("{:#x}", g.group)),
     );
     let (n, f) = diff(
-        (0..ro.len().min(rg.len())).map(|i| r.neighbours(i as u16).to_vec()),
-        rg.iter().map(|g| g.neighbours.clone()),
+        (0..ro.len().min(rg.len())).map(|i| r.neighbors(i as u16).to_vec()),
+        rg.iter().map(|g| g.neighbors.clone()),
         at,
     );
-    out.check("region neighbours (ordered)", n, f);
+    out.check("region neighbors (ordered)", n, f);
     let (n, f) = diff(
-        (0..ro.len().min(rg.len())).map(|i| r.ground_neighbours(i as u16).len()),
-        rg.iter().map(|g| usize::from(g.ground_neighbours)),
+        (0..ro.len().min(rg.len())).map(|i| r.ground_neighbors(i as u16).len()),
+        rg.iter().map(|g| usize::from(g.ground_neighbors)),
         at,
     );
-    out.check("region ground neighbour count", n, f);
+    out.check("region ground neighbor count", n, f);
     let (n, f) = diff(
-        (0..ro.len().min(rg.len())).map(|i| r.ignored_neighbours(i as u16)),
-        rg.iter().map(|g| g.ignored_neighbours),
+        (0..ro.len().min(rg.len())).map(|i| r.ignored_neighbors(i as u16)),
+        rg.iter().map(|g| g.ignored_neighbors),
         at,
     );
-    out.check("region ignored neighbour count", n, f);
+    out.check("region ignored neighbor count", n, f);
 
     let w = game.width;
     let (n, f) = diff(

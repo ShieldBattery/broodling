@@ -1,11 +1,11 @@
-//! The `rush` opcode (0x49): an attack is prepared from the script's centre and,
+//! The `rush` opcode (0x49): an attack is prepared from the script's center and,
 //! when one is staged, the enemy nearest its target is sized up by the rush kind's thresholds
 //! (`ai_attack_find_nearest_enemy_building`).
 
 use crate::game::Game;
 use crate::geom::approximate_distance;
 
-/// Within this of the target's centre, a building of the player already nearest ends the
+/// Within this of the target's center, a building of the player already nearest ends the
 /// search.
 const NEAR: u32 = 0x140;
 
@@ -20,7 +20,7 @@ impl Game {
         }
         let staged = self.ai().players[p].attack_grouping_region.wrapping_sub(1);
         let target = self.ai().region(p as u8, staged).target_region;
-        let c = self.region_centre(target);
+        let c = self.region_center(target);
         let mut enemy = None;
         let mut best = 99_999_999u32;
         for u in self.units.walk(self.units.active) {

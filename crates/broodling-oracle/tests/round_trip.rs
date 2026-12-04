@@ -5,7 +5,7 @@
 //! disk, but fails if captures are on disk and none loads, or if a capture holds fewer dumps than
 //! its [`DUMP_FLOOR`] (a truncated folder). Only the captures with a floor are held to it: any
 //! other is run and its result printed, a panic included, but it cannot fail the test, and the
-//! enrolment run (`BROODLING_ENROL=1`) enrols it only if it passes. Captures run in parallel
+//! enrollment run (`BROODLING_ENROLL=1`) enrolls it only if it passes. Captures run in parallel
 //! (`BROODLING_TEST_THREADS` sets the workers). A release build checks every dump; a debug build
 //! checks every tenth.
 //! `BROODLING_ROUND_TRIP_STRIDE=n` checks every nth dump.
@@ -382,7 +382,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
 /// What one capture gave: its dumps checked, classes with counts, failures, and its log.
 struct CaptureResult {
     dumps: usize,
-    /// The dumps on disk, for enrolment.
+    /// The dumps on disk, for enrollment.
     on_disk: usize,
     totals: BTreeMap<String, usize>,
     failures: Vec<String>,
@@ -460,10 +460,10 @@ fn every_dump_survives_import_and_comparison() {
         .and_then(|s| s.parse().ok())
         .unwrap_or(if cfg!(debug_assertions) { 10 } else { 1 })
         .max(1);
-    let enrol = common::enrolling();
+    let enroll = common::enrolling();
     assert!(
-        !enrol || stride == 1,
-        "enrol in a release build, every dump checked"
+        !enroll || stride == 1,
+        "enroll in a release build, every dump checked"
     );
     let captures = common::captures();
     let results = common::par_map(
@@ -509,7 +509,7 @@ fn every_dump_survives_import_and_comparison() {
     for f in failures.iter().take(20) {
         println!("{f}");
     }
-    if enrol && failures.is_empty() {
+    if enroll && failures.is_empty() {
         common::write_floors("round_trip.rs", "DUMP_FLOOR", &passing);
     }
     if common::oracle_has_captures() {

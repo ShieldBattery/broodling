@@ -6,7 +6,7 @@
 //! (`Game::inexact`) is not held to the rule, nor is anything after it. The test prints per
 //! replay the frames checked and where checking stopped, and for each replay that allocated, the
 //! first frame that did with the backtrace of its first call (found by playing it again; build
-//! with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only` to symbolise it). `BROODLING_REPLAY=<name>`
+//! with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only` to symbolize it). `BROODLING_REPLAY=<name>`
 //! checks one replay. A replay this tree does not load or start is printed as skipped, not
 //! failed. A debug build plays the first 2000 frames of each (`check_frames`).
 

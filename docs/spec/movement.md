@@ -30,7 +30,7 @@ captures (runA and runB on Pole Star, anthem):
 runB; the whole state equal at both boundaries of frames 96 to 104, draw counts equal), with four
 SCVs and four Probes walking to mineral fields and the Kakarus wandering. The workers' states at
 the end of each frame (sampled once per frame by the engine's trace, so states entered and left
-inside one pass are inferred from their neighbours):
+inside one pass are inferred from their neighbors):
 
 - Dormant → (StartPath, FollowPath) → ScoutPath on the frame a move order wakes the unit, then
   FollowPath and ScoutPath alternating while walking: FollowPath's step with its collision tests,
@@ -451,7 +451,7 @@ flyers.
 
    Kept if `x` is `XL` or `XR` and `YT <= y <= YB`, or `y` is `YT` or `YB` and `XL <= x <= XR`
    (signed 16-bit, inclusive). So a point on the true lower or right border of the target is not
-   kept and is replaced by the target's centre. Witnessed: `polestar-f1000` frame 1009 to 1010,
+   kept and is replaced by the target's center. Witnessed: `polestar-f1000` frame 1009 to 1010,
    SCV 3136, heading for (3956, 203), is clicked again on field 3259 at (4000, 176): the game
    re-targets (4000, 176), with the timer at 15 and flingy flag 1.
 2. Otherwise the computer-player hook (`ai_prepare_moving_to`, which can refuse), the path's

@@ -18,8 +18,8 @@ use broodling_rules::special_ability;
 const DESTINATION_PAST_LOCATIONS: &str = "a trigger destination past location 255";
 
 impl Game {
-    /// Move Location (38): the location in param (1 to 255) is centred on the
-    /// first unit of the source location matching the filter, or on the source's centre, then
+    /// Move Location (38): the location in param (1 to 255) is centered on the
+    /// first unit of the source location matching the filter, or on the source's center, then
     /// pushed back inside the map. Completes, and marks the unit-count cache stale.
     pub(super) fn trigger_move_location(&mut self, a: &Action, cur: usize) {
         let Some(src) = (a.location as u8).checked_sub(1) else {
@@ -123,7 +123,7 @@ impl Game {
     /// whose owner is in the group and whose type matches, that can move, is not a building
     /// landing or lifting off, a nuclear missile or a hangar child, and whose owner is not a
     /// rescuable or unused slot, gets Move (0), Patrol (1), Attack Move (2) or else Nothing to
-    /// the destination's centre: a burrowed unit unburrows and gets it queued, any other gets
+    /// the destination's center: a burrowed unit unburrows and gets it queued, any other gets
     /// it at once if its requirements allow. Completes; the cache is left as it is.
     pub(super) fn trigger_order(&mut self, a: &Action, cur: usize) {
         let (Some(src), Some(dst)) = ((a.location as u8).checked_sub(1), a.param.checked_sub(1))
@@ -184,7 +184,7 @@ impl Game {
     }
 
     /// Move Unit (39): up to `count` (0 for 999999) units in the source location,
-    /// in query order, to the centre of the destination location (param). A unit counts once it
+    /// in query order, to the center of the destination location (param). A unit counts once it
     /// passes the tests, moved or not. Completes, and marks the unit-count cache stale.
     pub(super) fn trigger_move_unit(&mut self, a: &Action, cur: usize) {
         let Some(src) = (a.location as u8).checked_sub(1) else {
@@ -201,12 +201,12 @@ impl Game {
         }
         let l = self.location(src);
         let d = self.location(dst);
-        // A landed building takes the centre on 32 bits, any other unit on 16.
+        // A landed building takes the center on 32 bits, any other unit on 16.
         let (cx, cy) = (
             (d.left as i32).wrapping_add(d.right as i32) / 2,
             (d.top as i32).wrapping_add(d.bottom as i32) / 2,
         );
-        let centre = Point::new(cx as i16, cy as i16);
+        let center = Point::new(cx as i16, cy as i16);
         let mut remaining: u32 = if a.modifier == 0 {
             999_999
         } else {
@@ -233,7 +233,7 @@ impl Game {
             if self.units[u].status_flags & status::GROUNDED_BUILDING != 0 {
                 self.trigger_move_building(u, cx, cy);
             } else {
-                self.trigger_move_one_unit(u, centre);
+                self.trigger_move_one_unit(u, center);
             }
             remaining -= 1;
             if remaining == 0 {

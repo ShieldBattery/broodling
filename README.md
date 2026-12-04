@@ -83,13 +83,13 @@ another branch recorded for a kind of game this tree does not load yet, is still
 result printed, marked as not enrolled, but it cannot fail a test. Enrolling is one command:
 
 ```
-BROODLING_ENROL=1 cargo test --release -p broodling-oracle --test frame0 --test early_steps --test round_trip --test step_conformance -- --nocapture
+BROODLING_ENROLL=1 cargo test --release -p broodling-oracle --test frame0 --test early_steps --test round_trip --test step_conformance -- --nocapture
 ```
 
 It adds each capture that passes to the lists and floors (raising no floor below what it had)
 and leaves out, with its errors printed, each one that does not. For `step_conformance` it also
 prints, ready to paste, each differing exact pair of a capture not yet enrolled: each is fixed or
-added to `KNOWN_DIFFERENCES` with what is known, after which the capture enrols. Do it in the same
+added to `KNOWN_DIFFERENCES` with what is known, after which the capture enrolls. Do it in the same
 commit as the capture's `FRONTIERS` row in `tests/replay_run.rs`. A test whose enrolled captures
 fail writes nothing.
 

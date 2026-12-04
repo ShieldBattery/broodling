@@ -140,11 +140,11 @@ fn races_match(rec: &Recorded, players: &[usize], seats: &[Seat]) -> bool {
     races.iter().map(|r| r.id()).eq(rec.initial_races)
 }
 
-/// Kept colours to try, ShieldBattery's usual one first. Which slots keep theirs does not
+/// Kept colors to try, ShieldBattery's usual one first. Which slots keep theirs does not
 /// change any recorded value, only how many draw.
 const KEPT_COLORS: [usize; 9] = [1, 0, 2, 3, 4, 5, 6, 7, 8];
 
-/// Whether this lobby, with `kept` slots keeping their colour, gives every recorded value.
+/// Whether this lobby, with `kept` slots keeping their color, gives every recorded value.
 fn reproduces(rec: &Recorded, players: &[usize], seats: &[Seat], kept: usize) -> bool {
     let mut slots = lobby_slots(rec, players, seats);
     for (i, s) in slots.iter_mut().enumerate().take(kept) {
@@ -266,7 +266,7 @@ fn run(dir: &Path) -> Option<Tally> {
     }
     eprintln!(
         "{} games reproduced of {} ({:?} by type), {} not because no shuffle ran; {} with a human known to have picked \
-         random; kept colours {:?}; skipped {} lone-player and {} unsearched",
+         random; kept colors {:?}; skipped {} lone-player and {} unsearched",
         tally.reproduced,
         tally.games,
         tally.by_type,

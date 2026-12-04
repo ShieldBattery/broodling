@@ -1,6 +1,6 @@
 //! Choke regions (`computer-ai.md` 5.4): `get_choke_point_regions` finds the
 //! regions a route from a town to an enemy must pass, by taking the highest-priority region off
-//! the route, removing it from its neighbours' lists and searching again.
+//! the route, removing it from its neighbors' lists and searching again.
 //!
 //! The game edits the region graph in place and restores it before returning, so the edit is
 //! seen only by the searches of one call. Here the map's graph stays shared and immutable; the
@@ -21,7 +21,7 @@ struct Edit {
     ground: u8,
 }
 
-/// The neighbour lists one choke query has edited, newest last. A copy keeps the reserves.
+/// The neighbor lists one choke query has edited, newest last. A copy keeps the reserves.
 #[derive(Debug, Default)]
 pub struct ChokeEdits {
     edits: Vec<Edit>,
@@ -44,15 +44,15 @@ impl ChokeEdits {
         let worst = (0..n)
             .map(|x| {
                 regions
-                    .neighbours(x)
+                    .neighbors(x)
                     .iter()
-                    .map(|&m| regions.neighbours(m).len())
+                    .map(|&m| regions.neighbors(m).len())
                     .sum::<usize>()
             })
             .max()
             .unwrap_or(0);
         let max_list = (0..n)
-            .map(|x| regions.neighbours(x).len())
+            .map(|x| regions.neighbors(x).len())
             .max()
             .unwrap_or(0);
         self.edits.reserve(3 * max_list);
@@ -82,20 +82,20 @@ impl Graph for ChokeGraph<'_> {
         self.base.regions()
     }
 
-    fn neighbours(&self, region: u16) -> &[u16] {
+    fn neighbors(&self, region: u16) -> &[u16] {
         match self.edit(region) {
             Some(e) => &self.edits.lists[e.start as usize..e.start as usize + usize::from(e.all)],
-            None => self.base.neighbours(region),
+            None => self.base.neighbors(region),
         }
     }
 
-    fn ground_neighbours(&self, region: u16) -> &[u16] {
+    fn ground_neighbors(&self, region: u16) -> &[u16] {
         match self.edit(region) {
             Some(e) => {
-                let l = self.neighbours(region);
+                let l = self.neighbors(region);
                 &l[..usize::from(e.ground).min(l.len())]
             }
-            None => self.base.ground_neighbours(region),
+            None => self.base.ground_neighbors(region),
         }
     }
 }
@@ -107,19 +107,19 @@ fn remove(base: &Regions, edits: &mut ChokeEdits, x: u16) {
     let mut own = [0u16; 256];
     let n = {
         let g = ChokeGraph { base, edits };
-        let l = g.neighbours(x);
+        let l = g.neighbors(x);
         own[..l.len()].copy_from_slice(l);
         l.len()
     };
     for &m in &own[..n] {
         let (mut list, len, ground) = {
             let g = ChokeGraph { base, edits };
-            let l = g.neighbours(m);
+            let l = g.neighbors(m);
             let mut buf = [0u16; 256];
             buf[..l.len()].copy_from_slice(l);
             let ground = g
                 .edit(m)
-                .map_or_else(|| base.ground_neighbours(m).len() as u8, |e| e.ground);
+                .map_or_else(|| base.ground_neighbors(m).len() as u8, |e| e.ground);
             (buf, l.len(), ground)
         };
         let mut len = len;
@@ -144,8 +144,8 @@ pub struct Chokes {
     pub count: usize,
 }
 
-/// A region's centre in pixels.
-fn centre(base: &Regions, r: u16) -> Point {
+/// A region's center in pixels.
+fn center(base: &Regions, r: u16) -> Point {
     let c = base.regions()[usize::from(r)].center;
     Point {
         x: ((c[0] as i32) >> 8) as i16,
@@ -155,7 +155,7 @@ fn centre(base: &Regions, r: u16) -> Point {
 
 /// `select_choke_region_on_path`: status 0 with the highest-priority region of
 /// the route at indices `min..=min(count - 2, max_index)` (ties to the later), 2 without a
-/// route, 3 without a prioritised region, 4 for a route too short; and the route's length.
+/// route, 3 without a prioritized region, 4 for a route too short; and the route's length.
 fn select(
     search: &mut RegionSearch,
     g: &ChokeGraph<'_>,
@@ -163,7 +163,7 @@ fn select(
     max_index: usize,
     min: usize,
 ) -> (u8, u16, usize) {
-    let route = search.search_between(g, s, e, centre(g.base, s), centre(g.base, e));
+    let route = search.search_between(g, s, e, center(g.base, s), center(g.base, e));
     let Some(route) = route.filter(|r| !r.incomplete) else {
         return (2, 0, 0);
     };

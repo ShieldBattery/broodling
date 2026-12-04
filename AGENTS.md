@@ -19,7 +19,7 @@ Start with `docs/subsystems.md`: the subsystem map, the validation ladder and th
 - A capture from the real game outranks a reading of the decompilation.
 - OpenBW is 1.16.1: a guide for finding things, never proof. It only knows the legacy unit limit.
 - neobrood never played a full replay correctly. Its learnings are leads.
-- ShieldBattery patches some simulation behaviour (`LogicFix`). Stock SC:R is the baseline.
+- ShieldBattery patches some simulation behavior (`LogicFix`). Stock SC:R is the baseline.
 - brooddump code is never copied into this repo. broodling only consumes its output.
 
 ## Design freedom
@@ -52,7 +52,7 @@ into observable state, and each such leak is written down in the owning subsyste
 ## Testing
 
 - Unit tests live beside the code they test.
-- Scenario tests: purpose-built replays that each exercise one behaviour, with the expected state
+- Scenario tests: purpose-built replays that each exercise one behavior, with the expected state
   captured from real SC:R.
 - Soak tests: whole replays over a corpus.
 - Fuzzing: `cargo fuzz` targets in a detached `fuzz/` workspace, run under WSL.

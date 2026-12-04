@@ -149,7 +149,7 @@ pub struct StateImage {
     pub ai: Option<crate::ai::AiState>,
     /// The repulse field, 171 by 171, row-major.
     pub repulse: Vec<u8>,
-    /// The receding-creep lists by neighbour count, each from the head, and the recede and retry
+    /// The receding-creep lists by neighbor count, each from the head, and the recede and retry
     /// timers (`creep.md` 2.2).
     pub receding: ([Vec<(u8, u8)>; 9], i32, i32),
     /// The lurker hit ring: rows, current row, fill.

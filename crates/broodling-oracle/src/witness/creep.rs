@@ -397,7 +397,7 @@ fn draws(world: &World, setup: CreepSetup) -> String {
     let mut view = world.view(&mut t);
     let last = view.advance_unit_creep_spread(&mut Rng::new(0), HATCHERY, x, y);
     // Where the ellipse's tiles went. Only tiles of the scan rectangle are tested, as the game
-    // does: the ellipse arithmetic wraps far from the centre. Eligibility does not change with
+    // does: the ellipse arithmetic wraps far from the center. Eligibility does not change with
     // creep, so the final map answers for the start.
     let r = creep_area(HATCHERY, x, y, true, world.w, world.h).rect;
     let (mut inside, mut creep, mut occupied, mut ineligible, mut cut_off) = (0, 0, 0, 0, 0);

@@ -1,7 +1,7 @@
 # Unit modes: transports, bunkers, nydus, burrow, siege, cloak
 
 The orders and state that move a unit into and out of a mode: loaded into a transport or bunker,
-travelling through a Nydus Canal, burrowed, sieged, cloaked, cloaked by an Arbiter. It extends
+traveling through a Nydus Canal, burrowed, sieged, cloaked, cloaked by an Arbiter. It extends
 `orders.md`: the queue, activation, the gate (a gated body runs once every 9 frames for a unit
 left alone), the hidden pass and the dispatch tables are that spec's and are not repeated. The
 command side (unload, burrow, siege, cloak, stim) is `commands.md` 4.6, 4.7 and 4.10; detection,
@@ -340,7 +340,7 @@ next frame pass 8 zeroes the count and 0x6D restores it to 1 each frame.
   interruptible 0x2A, appends 0x76, refused by flag 0x1000), append 0x2A after the head
   (`append_order_without_target(unit, 0x2A, queue head)`, fog unit 0xE4), begin next clearing:
   0x76 runs, then 0x2A. Witnessed: `lurkmorph-f48690` (a burrowed Hydralisk told to morph at
-  frame 48700, unburrowing and becoming a Lurker Egg, which is then cancelled back).
+  frame 48700, unburrowing and becoming a Lurker Egg, which is then canceled back).
 - Anyone else, human-owned: nothing. (Computer: order timer 7 cadence, `ai_spell_cast`, retarget.)
 
 A burrowed human unit thus sits in 0x75 with flag 0x1000. `check_order_requirements` refuses

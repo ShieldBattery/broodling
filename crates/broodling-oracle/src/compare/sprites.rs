@@ -180,7 +180,7 @@ fn sprite_sized(
                 cloak_family(m.draw_function),
             );
         }
-        // A remap image's parameter is a pointer to a local colour table.
+        // A remap image's parameter is a pointer to a local color table.
         if t.drawfunc != DRAWFUNC_REMAP {
             c.check(
                 "image.draw parameter",

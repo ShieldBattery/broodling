@@ -88,7 +88,7 @@ const LARVA: UnitId = UnitId(0x23);
 /// The start location entry of `UNIT`.
 const START_LOCATION: u16 = 0xd6;
 impl Game {
-    /// Run `game-start.md` 2 from the reseed through map initialisation and the starting units,
+    /// Run `game-start.md` 2 from the reseed through map initialization and the starting units,
     /// ending where the real game's "init" state is taken.
     pub fn start(setup: &GameSetup) -> Result<Self, StartError> {
         let template = &setup.template;
@@ -282,9 +282,9 @@ impl Game {
 
     /// `create_starting_units`: players 7 down to 0 whose slot is human or
     /// computer, as the
-    /// template's starting units say: workers, or workers and a centre (with an Overlord for
+    /// template's starting units say: workers, or workers and a center (with an Overlord for
     /// Zerg), or for map default nothing. A game that uses map settings gives workers and a
-    /// centre to the slots whose race the user picks.
+    /// center to the slots whose race the user picks.
     fn create_starting_units(&mut self, template_mode: u8, user_select: Option<[bool; 8]>) {
         for player in (0..8u8).rev() {
             let p = usize::from(player);

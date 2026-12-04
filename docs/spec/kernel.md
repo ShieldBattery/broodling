@@ -8,7 +8,7 @@ marked *(inferred)* were reasoned from partial evidence. Addresses are for that 
 
 **Witnessed.** `cargo run -p broodling-oracle --bin witness-kernel -- <dump dir>` checks these
 against full-state dumps of the real game, and all pass on a capture of one Terran against
-Protoss replay (21 dumps, initialisation to step 106):
+Protoss replay (21 dumps, initialization to step 106):
 
 - the free list's initial order and allocation from its head (5.1), by replaying the
   allocations through `broodling-core`'s unit pool;
@@ -218,9 +218,9 @@ empty list the new element becomes the head. Otherwise it becomes the **second**
 | Revealers | second position | a scanner sweep or map revealer completes |
 | Dying | second position | a unit dies; a dying subunit is inserted directly |
 | Pool free lists | second position | a slot is freed |
-| Per-player | head | a unit is initialised |
+| Per-player | head | a unit is initialized |
 | Invisible | head | a unit gains its first invisibility effect |
-| Pylons | head | a pylon's power is initialised |
+| Pylons | head | a pylon's power is initialized |
 
 Removal is an in-place unlink. A unit that dies is unlinked from whichever of revealers, active
 or hidden it is on. That transport loading goes through hide is *(inferred)*.
@@ -283,7 +283,7 @@ Who reads what, which is what decides where work can be skipped.
   - Sprite slot indices are used only as keys for drawing and skins, as a drawing tie-break, and
     in saving and loading.
   - Images are indexed directly only by drawing, the placement preview and saving.
-  - Orders are indexed only by initialisation, saving and loading. The low-order-pool check
+  - Orders are indexed only by initialization, saving and loading. The low-order-pool check
     depends on the count alone.
 
   So these pools need only a free count. One image record does leak, through a pointer rather
@@ -300,7 +300,7 @@ Who reads what, which is what decides where work can be skipped.
   previous occupant of the slot. Witnessed: on Pole Star at frame 96 (runA and runB) the three
   harvest sparks show flingy flags 0x09, 0x09 and 0x08 (0x8 from `initialize_bullet`), and the
   engine reproduces them only with the game's slots. Bullets therefore keep the game's free
-  list (5.1). The earlier reading (indexed only by initialisation, saving and loading) was
+  list (5.1). The earlier reading (indexed only by initialization, saving and loading) was
   right about indices and missed the stale record.
 - **Non-unit flingies** (iscript opcode 0x12, `step_flingies`) are *(inferred)* to go through the
   same `initialize_flingy` and so to leak the same way; their creation path was not read (8). The cursor marker still consumes a sprite slot, so it
@@ -322,7 +322,7 @@ Who reads what, which is what decides where work can be skipped.
 
 ### 5.1 Free lists
 
-Every pool initialises its free list the same way: slot 0 first, then each further slot inserted
+Every pool initializes its free list the same way: slot 0 first, then each further slot inserted
 after the head in index order. The list is therefore `0, N-1, N-2, ..., 1`.
 
 - Allocation takes the head.
@@ -359,7 +359,7 @@ No pool has a reserve and none evicts. Allocation from an empty pool yields noth
 1. One draw (source 14) happens **before** allocation, so a failed creation still advances the
    RNG. That its value becomes the initial direction is *(inferred)*.
 2. Creation fails if the unit count equals capacity, or the collision box is out of bounds, or
-   initialising the slot's flingy or sprite fails. In the last case the slot stays at the head
+   initializing the slot's flingy or sprite fails. In the last case the slot stays at the head
    of the free list.
 3. On success, a second draw (source 15) sets the wireframe seed.
 4. If the unit needs a subunit and that allocation fails, the parent is destroyed at once
@@ -373,7 +373,7 @@ No pool has a reserve and none evicts. Allocation from an empty pool yields noth
 **Bullets** (`create_bullet`; `weapons.md` 1.4): refused, in this order, on an
 empty free list; for weapon 0x67 (Halo Rockets) when the active count is not below
 `trunc(capacity * 0.8f)`, which is 80 for the legacy pool and 320 for the extended one; when the
-parent cannot attack and the weapon is not a spell; or when flingy initialisation fails, leaving
+parent cannot attack and the weapon is not a spell; or when flingy initialization fails, leaving
 the slot at the head of the free list. No refusal draws from the RNG.
 
 ### 5.3 Unit tags
@@ -382,7 +382,7 @@ A tag is `(use_counter << s) | (slot + 1)`, where `s` is 11 when the unit capaci
 1700 and 13 otherwise (`unit_unique_id`).
 
 - The use counter is per slot, 5 bits, and becomes `(counter + 1) & 0x1F` on every successful
-  initialisation of that slot. It is zeroed only at game start, so a slot's first unit has 1.
+  initialization of that slot. It is zeroed only at game start, so a slot's first unit has 1.
 - Looking a tag up rejects a slot whose unit is removed or dying, or whose counter differs.
 - With the larger capacity a tag no longer fits in 16 bits.
 
@@ -417,18 +417,18 @@ Kept apart from the contract on purpose. These are intentions, not yet code.
 
 - Is any pointer comparison used as an ordering in simulation code? This is the gap left in the
   slot identity result.
-- Do non-unit flingies (iscript opcode 0x12) and any other pool whose records are initialised in
+- Do non-unit flingies (iscript opcode 0x12) and any other pool whose records are initialized in
   place rather than cleared make their slots observable the way bullets do (4)? The flingy pool's
   creation path was not read; sprites and images were traced and do not.
-- Does unlinking a unit clear its own links, or leave them pointing at its old neighbours? It
+- Does unlinking a unit clear its own links, or leave them pointing at its old neighbors? It
   matters only if a unit can be unlinked during the movement or visibility walk without being
   inserted into another list in the same step. The implementation clears them.
-- Resolved: the unit count is incremented after the slot is initialised, then the slot is
+- Resolved: the unit count is incremented after the slot is initialized, then the slot is
   unlinked from the free list (`unit-creation.md` 3.1).
 - Does the computer AI step draw from the RNG or change state in a game with only human
   players? Partly answered (`gathering.md` 2.5, 1.5): `step_ai_frame` runs every frame, and its
   `step_resource_area_statistics` rewrites the resource-area table every 451 calls; the table and
-  each resource's area byte are built at map initialisation; and every cargo deposit adds to the
+  each resource's area byte are built at map initialization; and every cargo deposit adds to the
   player's AI available-resource counters, human players included. None of these is read by
   simulation that a human-only game reaches, and no draw was seen in them. The rest of
   `step_ai_frame` was then read (3.1 step 2): with no computer slot it writes no unit, sprite or

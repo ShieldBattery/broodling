@@ -261,7 +261,7 @@ mod tests {
         assert_eq!(c.mask(10, 10, 0xff), 0x19 | 0x8c);
         // Uncovered column: unchanged.
         assert_eq!(c.mask(100, 15, 0xa5), 0xa5);
-        // A neighbouring covered column drops the directions into it.
+        // A neighboring covered column drops the directions into it.
         c.add(21, 5, 30, 25);
         assert_eq!(c.mask(20, 15, 0xff), 0x23 & !0x20 & !0x01 & !0x02);
     }

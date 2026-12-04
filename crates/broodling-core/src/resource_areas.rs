@@ -1,5 +1,5 @@
 //! The computer AI's resource areas (`map-init.md` 3.11): `rebuild_resource_areas`,
-//! the last step of map initialisation.
+//! the last step of map initialization.
 //!
 //! The areas are read only by the computer AI and saved games, neither of which exists here, so
 //! the table is returned rather than kept. What leaks into the game state is each resource's
@@ -253,8 +253,8 @@ impl Build {
         }
     }
 
-    /// A new area centred on the representative at `rp`: every unassigned resource that
-    /// matches joins it, and its centre moves to the middle of their bounding box.
+    /// A new area centered on the representative at `rp`: every unassigned resource that
+    /// matches joins it, and its center moves to the middle of their bounding box.
     fn gather(&mut self, g: &mut Game, rp: Point, bounds: Rect) {
         let a = self.areas.len();
         self.areas.push(ResourceArea {
@@ -375,15 +375,15 @@ impl Game {
         if ids.len() <= 2 {
             return direct;
         }
-        // Region centres are 24.8; the game shifts and keeps the low 16 bits.
-        let centre = |r: u16| {
+        // Region centers are 24.8; the game shifts and keeps the low 16 bits.
+        let center = |r: u16| {
             let c = all[usize::from(r)].center;
             Point::new((c[0] as i32 >> 8) as i16, (c[1] as i32 >> 8) as i16)
         };
-        let mut at = centre(ids[1]);
+        let mut at = center(ids[1]);
         let mut sum = distance(a, at) as u32;
         for &r in &ids[2..ids.len() - 1] {
-            let next = centre(r);
+            let next = center(r);
             sum = sum.wrapping_add(distance(at, next) as u32);
             at = next;
         }

@@ -29,7 +29,7 @@ type's collision extents `left, top, right, bottom` signed 16-bit:
    - else partially walkable (0x20000000): the walkable bit (bit 0) of the minitile
      `((x / 8) & 3, (y / 8) & 3)` of the tile's megatile;
    - else the walkable flag (0x00010000).
-3. **Clearance.** The type's box centred at `(x, y)` must not cross a terrain contour
+3. **Clearance.** The type's box centered at `(x, y)` must not cross a terrain contour
    (`dynamic_pathing_position_is_clear`, after
    `set_pathing_collision_bounds_for_unit_id_or_size`). This is a binary search into
    each of four sorted contour-edge arrays, one per box side, testing the edges that could reach the
@@ -92,7 +92,7 @@ On failure the game sets the "exit blocked" error message for the UI and returns
 **Starting half-sizes.** `rx = ry = 8`. With an origin blocker `b` and the placed unit `u`,
 `rx = b.right + u.left + 2` and `ry = b.bottom + u.top + 2` from the rules' extents, each used only
 if it is greater than 8. These are extents, not the blocker's position: the first ring is sized as
-if the blocker were centred on the origin.
+if the blocker were centered on the origin.
 
 **Rings.** Repeat:
 
@@ -115,7 +115,7 @@ three bits:
 - `By = min((py + h + 7) & ~7, bounds.bottom)`
 - The bottom side starts at `Bx = Lx + ((cw + 7) & ~7)` if `w > 2 * cw`, else at `Bx = Lx`.
 
-The candidates are unit **centres**, visited in this order:
+The candidates are unit **centers**, visited in this order:
 
 | Side | Fixed | Moving | From | To (inclusive) | Direction |
 |---|---|---|---|---|---|
@@ -274,7 +274,7 @@ Not specified here; each is a starting point for a later pass.
 | Entry | Address | How it differs |
 |---|---|---|
 | `finish_unit` | | Only if the unit is still hidden after `finish_unit_pre` (traps and doors are not): near-point from the unit's own position, default bounds, no fallback; then `move_unit` and the subunit is counted, completed, given its type's hit points (units.dat, which a map's `UNIx` may raise; a turret otherwise keeps the 1/256 it was created with) and moved too. |
-| `step_train` | | A trained unit finishes through `finish_unit`; its origin is its own position, the producer's sprite position where `order_train` created it. A failed placement is not retried: the unit is cancelled with a full refund (`production.md` 1.3). |
+| `step_train` | | A trained unit finishes through `finish_unit`; its origin is its own position, the producer's sprite position where `order_train` created it. A failed placement is not retried: the unit is canceled with a full refund (`production.md` 1.3). |
 | `find_transport_unload_position` | | Moves the passenger onto the transport, then near-point from there, default bounds, no fallback; specified in `unit-modes.md` 1.4. |
 | `order_unload` | | Also calls near-point directly; specified in `unit-modes.md` 1.5.5. |
 | `find_gas_harvest_exit_position` | | Three near-point call sites for a worker leaving a gas building; specified in `gathering.md` 1.6. |

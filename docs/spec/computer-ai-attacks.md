@@ -18,7 +18,7 @@ No draw anywhere here but the campaign AI's random region choice (2.2) and the t
 
 ## 1. The opcodes
 
-The script's centre `(cx, cy)` is the point each passes (`computer-ai-scripts.md` 5.4).
+The script's center `(cx, cy)` is the point each passes (`computer-ai-scripts.md` 5.4).
 
 | Op | Name | Effect |
 |---|---|---|
@@ -27,7 +27,7 @@ The script's centre `(cx, cy)` is the point each passes (`computer-ai-scripts.md
 | 63 | wait_finishattack | `ai_player_has_attack_region(p)` (a region in state 1, 2, 8 or 9): block (1) |
 | 64 | quick_attack | the same preparation, then `schedule_ai_attack_region_timeout(p, 5)`: the attack time becomes `elapsed + 5 - 180` |
 | 1F | send_suicide b | `ai_attack_clear(p, 1)`, `dispatch_ai_attack_force(p, b)` (`computer-ai-military.md` 6.2), the attack time `elapsed + 5 − 180`; continue |
-| 2F | clear_combatdata | `clear_ai_regions_in_rect(p, area)`: each region 1.. whose centre lies in the script's area (inclusive, signed) goes to state 0 (`change_ai_region_state`), whatever its state |
+| 2F | clear_combatdata | `clear_ai_regions_in_rect(p, area)`: each region 1.. whose center lies in the script's area (inclusive, signed) goes to state 0 (`change_ai_region_state`), whatever its state |
 | 49 | rush b j | 8 below; no rush: jump to `j` |
 
 So `attack_do` waits, 31 frames at a time, until the force has left its staging region, and
@@ -63,9 +63,9 @@ A byte per region slot (2500), 0 to start:
 2. Each active unit, not removed or dying, with attack capability or a building, not cloaked
    from `p` (status 0x300 without `p`'s detection bit) and an enemy of `p`, marks its region 1.
 3. Rounds until a round grows nothing: over a copy of the marks, every region marked 5 or more
-   turns each available neighbour (all but the ignored trailing one) marked 1 into 2 and marked 0
+   turns each available neighbor (all but the ignored trailing one) marked 1 into 2 and marked 0
    into 6, writing the live marks; then over a new copy, every region marked 2 becomes 3 (a
-   target) and turns its live-0 available neighbours into 4 (a closed border).
+   target) and turns its live-0 available neighbors into 4 (a closed border).
 
 Own and reached empty regions spread; an enemy region the flood touches becomes a target and
 fences itself with border regions the flood cannot cross.
@@ -79,7 +79,7 @@ candidate (target, staging). None: 0. One: it. Several: a campaign AI (flag 0x20
 ```
 home = the player's town list head's position (none: index 0)
 best_d = best_s = 99999999; best = 0
-for each candidate i in order, c = its target's centre:
+for each candidate i in order, c = its target's center:
     d = approximate distance home..c; if d > best_d + 0x280: next
     s = max(air sum, ground sum) of the cached strengths of p's enemies the finder returns in
         the square of 0x200 around c (i16 wrapping)
@@ -96,13 +96,13 @@ cleared it).
 ```
 ring[t] = 1
 for k in 1..=5: for r in 1..n with ring[r] == k:
-    for nb in (air ? available neighbours : ground neighbours of r):
+    for nb in (air ? available neighbors : ground neighbors of r):
         if region(p, nb).state in {0, 4, 5} and ring[nb] == 0 and marks[nb] == 6: ring[nb] = k + 1
 largest = none; near = (99999999, none)
 for k in [4, 3, 5, 6, 2], only k >= 4 unless second:
     for r in 1..n with ring[r] == k and region flag 0x20 clear:
         the largest tile count so far (strictly) is remembered
-        tile count >= 60 and approximate distance (x, y)..centre(r) < near: near = r
+        tile count >= 60 and approximate distance (x, y)..center(r) < near: near = r
     near found: return it
 return flag20(p) ? largest : none
 ```
@@ -151,13 +151,13 @@ bunkered units as above) moves to it; R: state 0
 ```
 
 Each move is `remove_military_ai_from_region`, the AI pointer cleared and `add_military_ai(new,
-unit, 1)`, so the unit gets AI Harass Move (0x9E) to the new region's centre, jittered with three
+unit, 1)`, so the unit gets AI Harass Move (0x9E) to the new region's center, jittered with three
 draws (`computer-ai-military.md` 1.3, 2). The walk takes each record's successor first and stops
 when the old list empties.
 
 The retargeting branch through the threat test, and so state 9, is witnessed in `scn-ai-state9`:
 Ter3's only target stands on the Space Madness bottom platform, a ground group of its own, so
-the staging search (which walks ground neighbours from the target) stages there too (758,
+the staging search (which walks ground neighbors from the target) stages there too (758,
 region 52). Two guard Zerglings join it (763) and, unable to walk there, retarget at 787: the
 nearest reachable enemy, a Medic on their platform that the flood never marked (no weapon, not
 a building), puts region 3 in state 9 and takes them. With the force complete and no target
@@ -168,14 +168,14 @@ region, region 3 goes back to 0 (907). The unwalkable-region arm is not staged.
 Only called with the region as both arguments, where it reduces to: the military holds a ground
 unit, the player has no transport (`ai_player_has_transport`: a completed Shuttle or
 Dropship, or Ventral Sacs and a completed Overlord), and the first record's unit cannot path to
-the region's own centre (`unit_can_path_to_position`: a ground pather in another ground group).
+the region's own center (`unit_can_path_to_position`: a ground pather in another ground group).
 Its other arms (an enemy in region B that the force cannot hit) need two different regions.
 
 ### 4.2 `ai_region_pick_attack_target(R)`
 
 No military: none. Over the force: `no_ground` (no unit has a ground weapon, `unit_ground_weapon_id`
 with no subunit), `no_air` (none an air weapon, the subunit's when the type has none), `ground`
-(some unit is not a flyer). Over the active units, `c` the region's centre:
+(some unit is not a flyer). Over the active units, `c` the region's center:
 
 ```
 skip removed or dying, or not an enemy of p
@@ -233,11 +233,11 @@ AI Patrol (0x9F), the Overlord's computer idle order, every 15 frames:
   (`computer-ai.md`).
 
 `update_ai_region_detector_assignment`: the first region 1.. whose detector is the
-unit (none: 0). Its state in 1, 2, 7, 8, 9: within 0x160 of the centre, stop; else move there; 1.
+unit (none: 0). Its state in 1, 2, 7, 8, 9: within 0x160 of the center, stop; else move there; 1.
 Any other state: the region forgets its detector, the unit's move target becomes its own
 position; 0. `assign_detector_to_ai_region`: with flag 0x100, the first region 1..
 with military, in state 1, 2, 7, 8 or 9 and no detector takes the unit, which moves to its
-centre; 1.
+center; 1.
 
 ## 7. Marks
 
@@ -251,7 +251,7 @@ unbuilt `target_expansion`), transports and spells.
 
 ## 8. `rush`
 
-`ai_attack_prepare(p, cx, cy, 0, 0)`; nothing staged: no rush. From the centre of the staging
+`ai_attack_prepare(p, cx, cy, 0, 0)`; nothing staged: no rush. From the center of the staging
 region's target region, over the active units: live enemy buildings by `approximate_distance`;
 the nearest's owner (ties to the later), except that one within 0x140 of the player already
 nearest ends the search. None: no rush. Else `ai_attack_clear(p, 1)`, then kind `b` sizes the

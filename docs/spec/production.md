@@ -322,7 +322,7 @@ order state (+0x146) is the phase.
       `finish_unit_post`. If placement fails, report failure. A finished landed building of race
       Terran links a matching add-on (`construction.md` 1.6.3).
    - On failure: `cancel_queued_unit(producer, 0)` (1.6), state 0, target cleared. **A blocked
-     exit is not retried**: the child is cancelled with a full refund and the queue moves on.
+     exit is not retried**: the child is canceled with a full refund and the queue moves on.
      Witnessed, chained from game start: `noexit-f18490` (a PvT, a unit with no room to
      leave its producer at 18516, exact to 18640).
    - On success with the child completed: if the child is a Nuclear Missile (0x0E) hide it;
@@ -390,7 +390,7 @@ spent its cost, and issues 0x2A immediately. Both orders run every frame (`order
 **`transform_unit`** keeps the unit's slot, owner, position (clamped into the map,
 below), order, order state, order target, related unit, build queue and status timers, and the
 completed flag. In order: end collision tracking unless hidden; adjust counters around the change
-(`apply_b` -1 old, `apply_a` -1 if completed, re-initialise, `apply_b` +1, `apply_a` +1 if
+(`apply_b` -1 old, `apply_a` -1 if completed, re-initialize, `apply_b` +1, `apply_a` +1 if
 completed) inside `transform_unit_preserving_sprite_state`, which also carries a
 cloak over: with `m = (flags >> 8) & 3` not 0, the old main image's draw level and timer are saved,
 and after the counters `set_unit_images_draw_function(new sprite, m, level, timer)` runs (1
@@ -400,10 +400,10 @@ parent's detection status; a building with invisibility gets secondary 0x17 and 
 selection fix-ups (UI); clamp the position to `left <= x < map_width - right`, `top <= y <
 map_height - bottom - 32` by the new type's collision extents (`x` below `left` becomes `left`,
 at or past the limit becomes `map_width - right - 1`; `y` likewise with `- 33`) and `move_unit`
-if it changed; begin collision tracking unless hidden; the subunit is re-initialised the same
+if it changed; begin collision tracking unless hidden; the subunit is re-initialized the same
 way; status effects re-applied.
 
-The re-initialisation (`transform_unit_reinitialize`):
+The re-initialization (`transform_unit_reinitialize`):
 
 1. `previous_unit_id` (+0xCC) = old type; `previous_hp` (+0xF2) = `hp >> 8`, 0 becomes 1.
 2. The sprite is destroyed and the path freed; `initialize_unit_type` (`unit-creation.md` 3.2
@@ -572,7 +572,7 @@ from that frame, with their Walking-measured top speeds, and nothing else differ
 1. Nothing if `k > 4` or the slot is empty.
 2. `k == 0` with a child in production: `cancel_unit(child)`. Otherwise, if the slot's type is
    not a building (units.dat flag 0x1), refund it in full.
-3. Shift: from the cancelled slot, while the slot being filled is not already 0xE4 and at most
+3. Shift: from the canceled slot, while the slot being filled is not already 0xE4 and at most
    `4 - k` times, copy the next slot (circularly) into it (and move the AI's per-slot record);
 then write 0xE4 to the last slot reached. Return 1.
 
@@ -590,7 +590,7 @@ completed, or a Guardian (0x2C), Lurker (0x67) or Devourer (0x3E). The body
 (`cancel_unit_impl`; readable code):
 
 1. Refused if `U` is a Nydus Canal (0x86) with a partner (+0x128: a canal's exit, or an exit's
-   canal, so an exit under construction cannot be cancelled), or a Mutalisk (0x2B) or Hydralisk
+   canal, so an exit under construction cannot be canceled), or a Mutalisk (0x2B) or Hydralisk
    (0x26).
 2. A landed building: a Zerg one goes to `cancel_unit_construction` (
    `construction.md` 1.5.6) and returns 1. Any other refunds 75 % of its own type and continues
@@ -600,14 +600,14 @@ completed, or a Guardian (0x2C), Lurker (0x67) or Devourer (0x3E). The body
    if `check_order_supply_available(U, 0)` fails (the order pool full or
    8 highlighted orders; `subsystems.md` gate 1). An egg (0x24, 0x3B, 0x61) refunds 100 % of its
    queue's current type, anything else 100 % of its own type. Witnessed: a Zealot in production
-   cancelled from its Gateway's queue (Cancel Train, slot 0), Dragon's Lair frame 10477
+   canceled from its Gateway's queue (Cancel Train, slot 0), Dragon's Lair frame 10477
    (`dlair-long`).
 4. A Cocoon or Lurker Egg reverts: `transform_unit` to 0x2B or 0x26, `remaining_build_time = 0`,
    `queue[current] = 0xE4`, the sprite's images replaced by the egg type's image
    (`previous_unit_id`'s flingy, sprite, image), order signal bit 4 cleared,
    animation 0x0E (SpecialState2) inline, immediate Zerg Birth (0x29). Birth then completes the
    reverted unit (no offset after a Cocoon, the Hydralisk gets none as a ground unit), with no
-   rally. Returns 1. Witnessed: a Lurker Egg cancelled at frame 14645 of `cocoon-f14630`, the
+   rally. Returns 1. Witnessed: a Lurker Egg canceled at frame 14645 of `cocoon-f14630`, the
    Hydralisk reverting, hatching through Zerg Birth, walking off and morphing again by 14800.
 5. A Nuclear Missile: its related silo's +0x128 and order state are cleared. Then, and for
    everything else, `kill_unit(U)`. Returns 1. Witnessed for the missile by the scenario
@@ -619,7 +619,7 @@ Protoss building (the Cancel Construction command on a warping Pylon, `polestar-
 
 **Refund summary.**
 
-| What is cancelled | Refund | Unit |
+| What is canceled | Refund | Unit |
 |---|---|---|
 | queued, not started (cancel train, `clear_build_queue`, producer death) | 100 % of the type; buildings in a queue nothing | |
 | unit in production (cancel train slot 0, blocked exit, producer death) | 100 % via `cancel_unit` | killed (it is hidden, so it is destroyed without a death animation, `orders.md` 1.6.1) |
@@ -632,7 +632,7 @@ Protoss building (the Cancel Construction command on a warping Pylon, `polestar-
 | upgrade, command | 100 % of the current level's cost | |
 | upgrade, producer dies | 75 % of it | |
 
-**Cancelling research or an upgrade by command** does not change the order. The building's next
+**Canceling research or an upgrade by command** does not change the order. The building's next
 body (the same frame) sees tech 0x2C or upgrade 0x3D, plays 0x14 a second time and goes idle.
 
 **Producer death** (`cancel_building_activities_on_death`, from `unit_death_cleanup`), for a
@@ -665,7 +665,7 @@ offset tables (baked), units.dat costs, times, supply and flags.
 | Source | Where | When |
 |---|---|---|
 | creation (0x0E, Init iscript, step, 0x0F, per `unit-creation.md` 2) | `order_train` state 0 or 1; `create_second_egg_unit` | each unit created, including the subunit of a Goliath or Siege Tank |
-| iscript | animations 0x13 and 0x14 on the producer; 0x0D on eggs; 0x0E on a cancelled cocoon; Init of every image `transform_unit` and `switch_construction_image` create | inline, when started |
+| iscript | animations 0x13 and 0x14 on the producer; 0x0D on eggs; 0x0E on a canceled cocoon; Init of every image `transform_unit` and `switch_construction_image` create | inline, when started |
 | 0x24 | `finish_unit_pre` | a turning unit with rules direction 32 (every Terran and Protoss trained unit that turns); no Zerg unit, whose directions are fixed |
 | 0x25 | `finish_unit_post` | an air unit shown for the first time in its slot (`unit-creation.md` 7); the second Zergling or Scourge before the first |
 | 0x1D | Guard body | a produced unit left without a rally |

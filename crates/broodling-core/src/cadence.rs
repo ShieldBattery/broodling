@@ -1,7 +1,7 @@
 //! The step-counted countdowns of kernel spec 3.6 and 3.7.
 //!
 //! All of these count *object steps*, not frames (spec 3.1): the game makes two object steps
-//! before the frame counter starts, so a caller that wants frame-based timing initialises the
+//! before the frame counter starts, so a caller that wants frame-based timing initializes the
 //! countdowns to match (see game-start spec section 6).
 
 /// The vision refresh countdown (spec 3.6).

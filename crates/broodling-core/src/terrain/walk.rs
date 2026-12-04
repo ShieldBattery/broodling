@@ -6,7 +6,7 @@
 //! or the map edge. Unwalkable cells never carry side bits.
 //!
 //! The game's grid is 1024 cells wide whatever the map size. Nothing here depends on that: the
-//! diagonal neighbour checks only run where the neighbour tile exists, and contour tracing never
+//! diagonal neighbor checks only run where the neighbor tile exists, and contour tracing never
 //! steps across a side marked as the map edge, so no read leaves the map. Reads outside it would
 //! see an empty cell (walkable, no sides), like the zeroed padding of the game's array.
 

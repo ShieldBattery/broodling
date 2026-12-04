@@ -19,7 +19,7 @@ static TEST: Tileset = Tileset {
     patterns: &PATTERNS,
 };
 
-/// Walkable, buildable ground; subtile 3 so a stored original is recognisably the map's.
+/// Walkable, buildable ground; subtile 3 so a stored original is recognizably the map's.
 const GROUND: u16 = 0x23;
 const UNBUILDABLE: u16 = 0x30;
 const PARTIAL: u16 = 0x40;
@@ -97,8 +97,8 @@ impl Map {
     }
 }
 
-/// Pixel centre of a tile.
-const fn centre(tx: i32, ty: i32) -> (i32, i32) {
+/// Pixel center of a tile.
+const fn center(tx: i32, ty: i32) -> (i32, i32) {
     (tx * 32 + 16, ty * 32 + 16)
 }
 
@@ -177,7 +177,7 @@ fn area_clamps_the_low_edge_first() {
     // (300 - 320) / 32 truncates to 0, not -1, so the right edge is clamped; at 280 it is -1.
     assert_eq!(rect(HIVE, 300, 1000, 15, 64).right, 14);
     assert_eq!(rect(HIVE, 280, 1000, 15, 64).right, 18);
-    // Not spreading: the placement footprint (Spawning Pool 96 by 64, centred on tile 11, 6 at
+    // Not spreading: the placement footprint (Spawning Pool 96 by 64, centered on tile 11, 6 at
     // `x / 32 - (96 / 32) / 2`), no ellipse.
     let a = creep_area(SPAWNING_POOL, 11 * 32 + 16, 6 * 32, true, 64, 64);
     assert_eq!((a.rect, a.ellipse), (r(10, 5, 12, 6), false));
@@ -232,7 +232,7 @@ fn eligibility() {
             ((4, 1), CLIFF),
         ],
     );
-    // The bottom strip: last row and its neighbours are unbuildable. Make one bottom-row tile
+    // The bottom strip: last row and its neighbors are unbuildable. Make one bottom-row tile
     // buildable to see that the tile below is not tested there.
     let i = m.i(7, 9);
     m.flags[i] &= !bit::UNBUILDABLE;
@@ -263,14 +263,14 @@ fn candidate_conditions_in_their_order() {
         ],
     );
     m.set_flag(11, 11, bit::OCCUPIED);
-    // Occupied with no creep neighbour and outside the ellipse still counts as occupied.
+    // Occupied with no creep neighbor and outside the ellipse still counts as occupied.
     m.set_flag(1, 5, bit::OCCUPIED);
-    let (x, y) = centre(10, 10);
+    let (x, y) = center(10, 10);
     let area = creep_area(HIVE, x, y, true, 32, 24);
     let c = |m: &mut Map, tx, ty, area: &CreepArea| match m.view().candidate(tx, ty, area, x, y) {
         Candidate::Skip => -1,
         Candidate::Occupied => -2,
-        Candidate::Neighbours(n) => i32::from(n),
+        Candidate::Neighbors(n) => i32::from(n),
     };
     assert!(!in_creep_ellipse(1, 5, x, y));
     assert_eq!(c(&mut m, 11, 10, &area), -1, "has creep");
@@ -281,12 +281,12 @@ fn candidate_conditions_in_their_order() {
     assert_eq!(
         c(&mut m, 1, 5, &area),
         -2,
-        "occupied, no neighbours, outside the ellipse"
+        "occupied, no neighbors, outside the ellipse"
     );
     assert_eq!(c(&mut m, 9, 10, &area), 1);
     assert_eq!(c(&mut m, 11, 9, &area), 2);
-    assert_eq!(c(&mut m, 13, 13, &area), -1, "no creep neighbour");
-    // Outside the ellipse: a creep tile at its edge, a neighbour beyond.
+    assert_eq!(c(&mut m, 13, 13, &area), -1, "no creep neighbor");
+    // Outside the ellipse: a creep tile at its edge, a neighbor beyond.
     let i = m.i(20, 10);
     m.ids[i] = CREEP_TILE_ID;
     assert!(in_creep_ellipse(20, 10, x, y) && !in_creep_ellipse(21, 10, x, y));
@@ -299,7 +299,7 @@ fn candidate_conditions_in_their_order() {
     assert_eq!(c(&mut m, 21, 10, &foot), 1);
 }
 
-/// The 8 neighbours of a lone creep tile, in scan order, are the candidates; the pick is
+/// The 8 neighbors of a lone creep tile, in scan order, are the candidates; the pick is
 /// `(r >> 4) % 8`.
 #[test]
 fn pick_is_r_shifted_mod_count_in_scan_order() {
@@ -319,7 +319,7 @@ fn pick_is_r_shifted_mod_count_in_scan_order() {
         let mut rng = Rng::new(seed);
         let r = u32::from(rng.clone().draw());
         assert_eq!(
-            grow(&mut m, &mut rng, HIVE, centre(10, 10)),
+            grow(&mut m, &mut rng, HIVE, center(10, 10)),
             SpreadResult::Placed
         );
         let k = ((r >> 4) % 8) as usize;
@@ -339,7 +339,7 @@ fn sorted(tiles: &[(i32, i32)]) -> Vec<(i32, i32)> {
 }
 
 #[test]
-fn most_creep_neighbours_wins() {
+fn most_creep_neighbors_wins() {
     // (11, 9), (11, 10) and (11, 11) each touch both creep tiles.
     let both = [(11, 9), (11, 10), (11, 11)];
     for seed in 0..32 {
@@ -350,7 +350,7 @@ fn most_creep_neighbours_wins() {
         );
         let mut rng = Rng::new(seed);
         let r = u32::from(rng.clone().draw());
-        grow(&mut m, &mut rng, HIVE, centre(11, 10));
+        grow(&mut m, &mut rng, HIVE, center(11, 10));
         let k = ((r >> 4) % 3) as usize;
         assert_eq!(
             m.creep(),
@@ -362,7 +362,7 @@ fn most_creep_neighbours_wins() {
 
 #[test]
 fn results_and_no_draw_without_a_placement() {
-    let pos = centre(10, 10);
+    let pos = center(10, 10);
     // Nothing with creep at all: 0, no draw.
     let mut m = Map::new(32, 24, &[]);
     let mut rng = Rng::new(7);
@@ -376,7 +376,7 @@ fn results_and_no_draw_without_a_placement() {
     let mut m = Map::new(32, 24, &[((1, 5), CREEP_TILE_ID), ((2, 5), PARTIAL)]);
     m.set_flag(1, 5, bit::OCCUPIED);
     m.set_flag(2, 5, bit::OCCUPIED);
-    // (1, 5) has creep: its neighbours outside the ellipse are no candidates either.
+    // (1, 5) has creep: its neighbors outside the ellipse are no candidates either.
     assert!(!in_creep_ellipse(0, 4, pos.0, pos.1));
     assert_eq!(grow(&mut m, &mut rng, HIVE, pos), SpreadResult::Exhausted);
     assert_eq!(rng, Rng::new(7));

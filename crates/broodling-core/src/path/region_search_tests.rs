@@ -12,8 +12,8 @@ fn assert_connected(t: &crate::terrain::Terrain, rt: &RegionRoute) {
     let r = t.regions();
     for w in rt.as_slice().windows(2) {
         assert!(
-            r.neighbours(w[0]).contains(&w[1]),
-            "{} -> {} not neighbours in {:?}",
+            r.neighbors(w[0]).contains(&w[1]),
+            "{} -> {} not neighbors in {:?}",
             w[0],
             w[1],
             rt.as_slice()
@@ -105,7 +105,7 @@ fn reversed_output_stops_at_the_first_foreign_group() {
 }
 
 #[test]
-fn fallback_prefers_the_earliest_smallest_h_with_the_root_from_its_centre() {
+fn fallback_prefers_the_earliest_smallest_h_with_the_root_from_its_center() {
     let t = testmap::open(16, 12);
     let r = t.regions();
     let mut s = RegionSearch::new(r.regions().len());
@@ -120,7 +120,7 @@ fn fallback_prefers_the_earliest_smallest_h_with_the_root_from_its_centre() {
         let _ = i;
     }
     let mut inc = false;
-    // The root's h becomes 0 (its centre is the target): strict < keeps it.
+    // The root's h becomes 0 (its center is the target): strict < keeps it.
     assert_eq!(s.fallback(r, target, &mut inc), 0);
     assert!(inc);
     s.nodes[0].region = 2;
@@ -154,7 +154,7 @@ proptest! {
         if let Some(rt) = route(&t, (ax, ay), (bx, by)) {
             prop_assert_eq!(rt.as_slice()[0], r.region_at(ax as u16, ay as u16));
             for w in rt.as_slice().windows(2) {
-                prop_assert!(r.neighbours(w[0]).contains(&w[1]));
+                prop_assert!(r.neighbors(w[0]).contains(&w[1]));
             }
             let gs = r.group_at(ax as u16, ay as u16);
             if gs == r.group_at(bx as u16, by as u16) && !rt.incomplete && rt.count < 50 {

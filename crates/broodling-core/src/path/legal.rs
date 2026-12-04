@@ -60,7 +60,7 @@ pub enum Legal {
     /// Move to the point (step 5): free the path, set the move target or the next waypoint, a
     /// single-step path, zero the clearance rect, return 1.
     MoveTo(Point),
-    /// A walled-in unwalkable region with no neighbours at all, which has no defined result; the
+    /// A walled-in unwalkable region with no neighbors at all, which has no defined result; the
     /// engine marks it.
     Undefined,
 }
@@ -299,12 +299,12 @@ fn around_blocker<U: Units + ?Sized>(
 }
 
 /// `find_nearby_legal_position_in_pathing_regions`, for a position the type does not
-/// fit. `None` for the walled-in region with no neighbours (see [`Legal::Undefined`]).
+/// fit. `None` for the walled-in region with no neighbors (see [`Legal::Undefined`]).
 fn in_regions(terrain: &Terrain, rng: &mut Rng, p: Point) -> Option<Point> {
     let regions = terrain.regions();
     let id = regions.region_at(p.x as u16, p.y as u16);
     let r = &regions.regions()[usize::from(id)];
-    let centre = |n: u16| {
+    let center = |n: u16| {
         let c = regions.regions()[usize::from(n)].center;
         Point::new((c[0] >> 8) as i16, (c[1] >> 8) as i16)
     };
@@ -315,7 +315,7 @@ fn in_regions(terrain: &Terrain, rng: &mut Rng, p: Point) -> Option<Point> {
         )
     };
     if r.is_walkable() {
-        let c = centre(id);
+        let c = center(id);
         let i = draw(rng, -2, 2);
         let j = draw(rng, 2, 4);
         let dir = dir_to(c).wrapping_add((16 * i) as u8);
@@ -328,22 +328,22 @@ fn in_regions(terrain: &Terrain, rng: &mut Rng, p: Point) -> Option<Point> {
             p
         });
     }
-    let ground = regions.ground_neighbours(id);
+    let ground = regions.ground_neighbors(id);
     if ground.is_empty() {
-        // Binary reading: the range is the neighbour count minus the ignored count (region 0,
+        // Binary reading: the range is the neighbor count minus the ignored count (region 0,
         // listed last), so region 0 is never chosen.
-        let all = regions.neighbours(id);
-        let n = all.len() - usize::from(regions.ignored_neighbours(id));
+        let all = regions.neighbors(id);
+        let n = all.len() - usize::from(regions.ignored_neighbors(id));
         let k = draw(rng, 0, n as i32 - 1);
         let &target = all[..n].get(k as usize)?;
-        let c = centre(target);
+        let c = center(target);
         let len = distance(p, c).min(64);
         return Some(step(p, dir_to(c), len));
     }
     let mut best = None;
     let mut best_d = 0x8000;
     for &n in ground {
-        let d = distance(p, centre(n));
+        let d = distance(p, center(n));
         if d < best_d {
             best_d = d;
             best = Some(n);
@@ -358,7 +358,7 @@ fn in_regions(terrain: &Terrain, rng: &mut Rng, p: Point) -> Option<Point> {
         || y - 32 >= i32::from(a.bottom);
     if outside {
         let last = *ground.last()?;
-        return Some(step(p, dir_to(centre(last)), 64));
+        return Some(step(p, dir_to(center(last)), 64));
     }
     let q = into_region(terrain, best, p);
     Some(if q == p { step(p, 0, 64) } else { q })

@@ -78,8 +78,8 @@ impl Game {
 
     /// The flood: the player's buildings' regions (or, with none, every unit's) are its own;
     /// the regions of enemy attackers and buildings it sees are the enemy's. Own and reached
-    /// empty regions spread to empty and enemy neighbours, round after round; the enemy regions
-    /// reached in a round become targets, closing their empty neighbours.
+    /// empty regions spread to empty and enemy neighbors, round after round; the enemy regions
+    /// reached in a round become targets, closing their empty neighbors.
     fn ai_attack_flood(&mut self, p: u8, marks: &mut [u8; SLOTS]) {
         let mut set = |g: &Self, u: Slot, v: u8| {
             if let Some(m) = marks.get_mut(usize::from(g.unit_region(u))) {
@@ -121,8 +121,8 @@ impl Game {
         let regions = terrain.regions();
         let n = usize::from(self.ai().region_count).min(SLOTS);
         let avail = |r: usize| {
-            let all = regions.neighbours(r as u16);
-            &all[..all.len() - usize::from(regions.ignored_neighbours(r as u16))]
+            let all = regions.neighbors(r as u16);
+            &all[..all.len() - usize::from(regions.ignored_neighbors(r as u16))]
         };
         loop {
             let before = *marks;
@@ -201,7 +201,7 @@ impl Game {
     }
 
     /// `rebuild_pathing_region_adjacency(p, t, marks, x, y, second, air)`: the
-    /// reached empty regions within five steps of target `t` (by ground neighbours, or all
+    /// reached empty regions within five steps of target `t` (by ground neighbors, or all
     /// available ones by air) through regions in state 0, 4 or 5, by ring; in ring order 4, 3,
     /// 5, 6, 2 (only 4 to 6 in the first pass), the safe region of 60 tiles or more nearest the
     /// point. A campaign AI falls back to the largest region seen.
@@ -223,11 +223,11 @@ impl Game {
                 if ring[r] != k {
                     continue;
                 }
-                let all = regions.neighbours(r as u16);
+                let all = regions.neighbors(r as u16);
                 let list = if air {
-                    &all[..all.len() - usize::from(regions.ignored_neighbours(r as u16))]
+                    &all[..all.len() - usize::from(regions.ignored_neighbors(r as u16))]
                 } else {
-                    regions.ground_neighbours(r as u16)
+                    regions.ground_neighbors(r as u16)
                 };
                 for &nb in list {
                     let i = usize::from(nb);
@@ -255,7 +255,7 @@ impl Game {
                     largest = Some(id);
                 }
                 if tc >= STAGING_TILES {
-                    let c = self.region_centre(id);
+                    let c = self.region_center(id);
                     let d =
                         approximate_distance(at.0 - i32::from(c.x), at.1 - i32::from(c.y)) as u32;
                     if d < near.0 {
@@ -274,7 +274,7 @@ impl Game {
     }
 
     /// `choose_ai_attack_region_candidate_index(p, n, targets)`: from the
-    /// player's newest town, the target whose square of 0x200 around its centre holds the least
+    /// player's newest town, the target whose square of 0x200 around its center holds the least
     /// enemy strength (the larger of air and ground), among those not 0x280 farther than the
     /// best so far; a target 0x280 nearer than the best always wins.
     fn ai_attack_choose_candidate(&mut self, p: u8, targets: &[u16]) -> usize {
@@ -285,7 +285,7 @@ impl Game {
         let home = self.ai().towns.rec[usize::from(town)].position;
         let (mut best_d, mut best_s, mut best) = (FAR, FAR, 0);
         for (i, &t) in targets.iter().enumerate() {
-            let c = self.region_centre(t);
+            let c = self.region_center(t);
             let d = distance(home, c);
             if d > best_d.wrapping_add(0x280) {
                 continue;

@@ -2,7 +2,7 @@
 # computer-ai-scripts.md 5.4) for a Use Map Settings computer with no other script. At the first
 # trigger run StTg stores `target` as the player's patrol area; at 3 seconds StPt (a wait of one
 # frame, then make_patrol) sends the computer's units in `group` that can move, two guard
-# Marines, on Patrol (0x98) to the patrol area's centre at once; its Supply Depot there cannot
+# Marines, on Patrol (0x98) to the patrol area's center at once; its Supply Depot there cannot
 # move.
 map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
 seed 0x5eed

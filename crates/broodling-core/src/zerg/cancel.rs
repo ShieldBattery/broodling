@@ -1,4 +1,4 @@
-//! Cancelling a Zerg building (`cancel_unit_construction`; `construction.md`
+//! Canceling a Zerg building (`cancel_unit_construction`; `construction.md`
 //! 1.5.6): a morph goes back to its old type, an Extractor gives back a Drone beside the geyser,
 //! any other building turns back into its Drone.
 
@@ -10,7 +10,7 @@ use broodling_rules::iscript::Animation;
 use broodling_rules::{OrderId, SpriteId, UnitId};
 
 const DRONE: UnitId = UnitId(0x29);
-/// The lone sprite a cancelled building leaves.
+/// The lone sprite a canceled building leaves.
 const CANCEL_SPRITE: SpriteId = SpriteId(0xb6);
 const EXTRACTOR: u16 = 0x95;
 
@@ -35,7 +35,7 @@ impl Game {
         }
     }
 
-    /// A cancelled building other than an Extractor turns back into its Drone in the same slot
+    /// A canceled building other than an Extractor turns back into its Drone in the same slot
     /// (`cancel_unit_construction`..): a lone sprite 0xB6 above it, the transform,
     /// a computer's building AI handed back to its town as the Drone's (`ai`),
     /// completion where it stands, shadow offset 7, Reset Collision at once with the idle order
@@ -61,7 +61,7 @@ impl Game {
         self.start_recession(building, p.x.into(), p.y.into(), false);
     }
 
-    /// A cancelled morph (`construction.md` 1.5.6): 3/4 of the morph's cost back, the queue
+    /// A canceled morph (`construction.md` 1.5.6): 3/4 of the morph's cost back, the queue
     /// slot emptied, and the building completed again as its old type with its hit points kept.
     fn cancel_building_morph(&mut self, unit: Slot, morph: UnitId) {
         let player = self.units[unit].player;

@@ -404,7 +404,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     // A worker moved between towns keeps its strength in the enemy's needs (f51059).
     ("aud-4342-f51000", 52000),
     ("aud-4342-f51050", 51110),
-    // A computer's cancelled building hands its building AI back as a Drone's (by f58040).
+    // A computer's canceled building hands its building AI back as a Drone's (by f58040).
     ("aud-4342-f58000", 59000),
     // A computer transport's failed unload, redirected (f58969).
     ("aud-4342-f58955", 59200),

@@ -134,10 +134,10 @@ pub fn terrain(setup: &GameSetup) -> Arc<Terrain> {
     Arc::new(Terrain::build(&MapTiles::from(&setup.map)).expect("terrain builds"))
 }
 
-/// Whether this run enrols the captures on disk (`BROODLING_ENROL=1`): the floor tables are
+/// Whether this run enrolls the captures on disk (`BROODLING_ENROLL=1`): the floor tables are
 /// rewritten from what the run measured instead of checked.
 pub fn enrolling() -> bool {
-    std::env::var_os("BROODLING_ENROL").is_some()
+    std::env::var_os("BROODLING_ENROLL").is_some()
 }
 
 /// Rewrites the table `const NAME: &[(&str, usize)] = &[ .. ];` in the test source `file`: one

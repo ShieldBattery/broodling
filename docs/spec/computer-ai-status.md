@@ -63,7 +63,7 @@ The table is updated with each landing.
 
 - The opening (scripts, towns, workers, spending, placement, regions): the `ai-*` and `aiaudit-*`
   captures.
-- Defence training and military AI, its orders and three draws: `a2-535`, `a2-817`, `a2-2820` and
+- Defense training and military AI, its orders and three draws: `a2-535`, `a2-817`, `a2-2820` and
   the 32 `a2s-*` random-sample games.
 - AI Attack Move and AI Harass Move (orders 0x9D, 0x9E): `a2-296`, `a2-603`, `a2-535`, `a2-817`
   and the `a2s-*` games.
@@ -220,7 +220,7 @@ witnessed).
   then, and a guard's `a` is its best-scoring candidate, which the Reaver would be unless it
   stands away from the guard's home. Not staged.
 - "a worker with guard or building AI as a repair SCV": unreachable (`computer-ai-abilities.md`
-  1: AI flag 0x2 refuses a worker guard AI, a cancelled Drone rejoins as a worker). The arm is a
+  1: AI flag 0x2 refuses a worker guard AI, a canceled Drone rejoins as a worker). The arm is a
   mark alone: it accepts no unit.
 - "an AI Queen ensnaring for detection" (renamed from "an AI requesting detection", whose Comsat
   branch is witnessed): reachable only through "a computer Siege Tank's detection request"
@@ -240,7 +240,7 @@ witnessed).
 **Marks that remain**, by replays of the computer corpus they stop first (1815 started; 546 stock
 and 1268 ShieldBattery games exact to the end): none. The last ones `c4342` reached, "an AI attack
 prepared by air", "a computer transport's failed unload" (f58969) and "a computer Arbiter's assist"
-(f73522), are witnessed; with a transferred worker's strength kept (f51059), a cancelled
+(f73522), are witnessed; with a transferred worker's strength kept (f51059), a canceled
 building's AI handed back (by f58040) and Drone Land waiting on its move (f60436), every dump of
 `c4342` equals the game's to its end. No spell, bunker or order insertion mark is reached.
 
@@ -354,8 +354,8 @@ location, units given to or from a computer, players leaving, the pools running 
 **Guarded, or cannot happen**, the main invariants: pool indices (fixed pools, LIFO free lists
 read as the game's); player below 8 for every script, town and unit with AI (only
 `unit_changing_player` changes an owner, and it calls `ai_remove_unit` first; rescue clears AI);
-region ids (fewer than 2500 regions, which the region build's merging keeps); the neighbour
-buffers (a `u8` count); chokes (at most 21: three per enemy, seven enemies); the defence pass
+region ids (fewer than 2500 regions, which the region build's merging keeps); the neighbor
+buffers (a `u8` count); chokes (at most 21: three per enemy, seven enemies); the defense pass
 (each pass credits at least 1, or it is marked); the discard-and-retry recursion (each level
 pops a request: at most 63 deep); `move_region_military` onto its own region (the successor is
 taken first and the LIFO pool gives the same slot back); the military and guard walks (each

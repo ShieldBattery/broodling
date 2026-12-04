@@ -1,5 +1,5 @@
 # Cancel Nuke (commands.md 4.9, recv_cancel_nuke): a Ghost calls down a nuke from
-# a Nuclear Silo of its own, and the strike is cancelled while the missile climbs, which kills
+# a Nuclear Silo of its own, and the strike is canceled while the missile climbs, which kills
 # the missile (frame 88) and sends the Ghost back to idle (81). The missile is made at no cost in
 # one frame (the map's own settings for it); the launch is at 42 and the cancel at 80.
 map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)

@@ -46,7 +46,7 @@ pub(super) fn scenario(seed: u64) -> String {
 
 /// A base at `origin`, the middle of its mineral line. Its footprint, from (x - 224, y - 16) to
 /// (x + 224, y + 368), is walkable (`super::sites`): minerals in a row at y, workers 64 px
-/// below, the main building's centre 160 px below and the gas building beside it, the other
+/// below, the main building's center 160 px below and the gas building beside it, the other
 /// player's units 352 px below.
 fn base(r: &mut Rng, g: &mut Gen, s: usize, (bx, by): Point) {
     let p = r.below(2) as usize;
@@ -150,7 +150,7 @@ fn base(r: &mut Rng, g: &mut Gen, s: usize, (bx, by): Point) {
     }
 
     // The opening: each worker sent to the gas (the first few) or a mineral field, alone or with
-    // a neighbour or two; the main building trains a worker.
+    // a neighbor or two; the main building trains a worker.
     let gas_n = (r.below(4) as usize).min(workers.len());
     let mut f = 8;
     let mut k = 0;

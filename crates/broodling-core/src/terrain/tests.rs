@@ -158,7 +158,7 @@ fn errors() {
 }
 
 /// Every tile belongs to exactly one live region, counts and bounds agree with the tile map,
-/// and neighbour lists are symmetric, walkable first, without duplicates.
+/// and neighbor lists are symmetric, walkable first, without duplicates.
 fn check_invariants(t: &Terrain) {
     let r = t.regions();
     let (w, h) = (usize::from(t.width()), usize::from(t.height()));
@@ -195,8 +195,8 @@ fn check_invariants(t: &Terrain) {
     for (id, reg) in r.regions().iter().enumerate() {
         let id = id as u16;
         assert!(reg.tile_count > 0, "region {id} is empty");
-        let n = r.neighbours(id);
-        let ground = r.ground_neighbours(id).len();
+        let n = r.neighbors(id);
+        let ground = r.ground_neighbors(id).len();
         for (i, &nb) in n.iter().enumerate() {
             assert_ne!(nb, id);
             assert_eq!(n.iter().filter(|&&x| x == nb).count(), 1, "duplicate {nb}");
@@ -204,10 +204,10 @@ fn check_invariants(t: &Terrain) {
             assert_eq!(
                 walkable,
                 i < ground,
-                "region {id} neighbour {nb} out of place"
+                "region {id} neighbor {nb} out of place"
             );
         }
-        if r.ignored_neighbours(id) == 1 {
+        if r.ignored_neighbors(id) == 1 {
             assert_eq!(n.last(), Some(&0));
         }
     }
@@ -265,8 +265,8 @@ fn a_wall_separates_groups() {
     // listed last and ignored.
     assert_ne!(r.regions()[usize::from(wall)].group, BOTTOM_GROUP);
     let foot = r.region_at(10 * 32 + 16, 10 * 32 + 16);
-    assert_eq!(r.neighbours(foot).last(), Some(&0));
-    assert_eq!(r.ignored_neighbours(foot), 1);
+    assert_eq!(r.neighbors(foot).last(), Some(&0));
+    assert_eq!(r.ignored_neighbors(foot), 1);
 }
 
 #[test]

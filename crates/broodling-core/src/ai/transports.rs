@@ -395,10 +395,10 @@ impl Game {
     }
 
     /// `redirect_ai_transport_after_failed_unload(transport)`, from Unload for a
-    /// transport with AI that is not a landed building: of its region's ground neighbours, the
+    /// transport with AI that is not a landed building: of its region's ground neighbors, the
     /// last in AI state 4, 5, 8 or 9, else the last in state 0, else the last of any other,
     /// else its own region; an unwalkable one sends it to the nearest town region instead,
-    /// any other to its centre by Move Unload (`c4342` f58969).
+    /// any other to its center by Move Unload (`c4342` f58969).
     pub(crate) fn redirect_ai_transport_after_failed_unload(&mut self, t: Slot) {
         let p = self.units[t].player;
         let own = self.unit_region(t);
@@ -407,7 +407,7 @@ impl Game {
         };
         let regions = terrain.regions();
         let (mut held, mut empty, mut other) = (None, None, None);
-        for &n in regions.ground_neighbours(own) {
+        for &n in regions.ground_neighbors(own) {
             match self.ai().region(p, n).state {
                 0 => empty = Some(n),
                 4 | 5 | 8 | 9 => held = Some(n),
@@ -420,7 +420,7 @@ impl Game {
             return;
         }
         let to = Target {
-            pos: self.region_centre(r),
+            pos: self.region_center(r),
             unit: Slot::NONE,
         };
         self.issue_immediate_order(t, MOVE_UNLOAD, to, NO_FOW);

@@ -21,7 +21,7 @@ hook, SCV repair and town recycling. Its two divergences are in `computer-ai.md`
 ### 1.1 `start_town`
 
 The opcode (handler (unnamed)) calls `aiscript_start_town` with the script's
-player, centre and the resource area in its flags (`flags >> 3`, 0 for a melee script):
+player, center and the resource area in its flags (`flags >> 3`, 0 for a melee script):
 
 1. A player with no unit: none; the script stops.
 2. If the player has no town yet: `remove_unassigned_guard_ai` (`computer-ai-guards.md` 5).
@@ -145,7 +145,7 @@ For the player the cursor serves (`computer-ai.md` 4.5), a computer with flag 0x
 3. Available minerals and gas = the player's, less what is committed (2.2); available supply =
    the race's supply provided (capped at its maximum) less used, in half units, for the race's
    worker type (`get_player_unit_type_supply_available`).
-4. Defence priority 9; `step_guard_ai` (`computer-ai-guards.md` 2).
+4. Defense priority 9; `step_guard_ai` (`computer-ai-guards.md` 2).
 5. From 10 elapsed seconds, `ai_train_military` (2.3).
 6. `step_ai_towns` (2.4).
 
@@ -170,12 +170,12 @@ from frame 160).
 ### 2.3 `ai_train_military`
 
 Built: `computer-ai-military.md` 3. Over the player's regions 1 and up in states above 3, each
-defence region reassigns units of its use lists or requests its build lists until its need is
-covered, at the defence priority plus the region's priority add, then decays the defence
+defense region reassigns units of its use lists or requests its build lists until its need is
+covered, at the defense priority plus the region's priority add, then decays the defense
 priority (one less after each region whose requests set flag 0x40). A pass over an empty list
-credits 999, so with every defence list empty it requests nothing, which is the melee opening
+credits 999, so with every defense list empty it requests nothing, which is the melee opening
 (the scripts fill the lists only after it) — **but it still writes**: with flag 0x40 set on
-entry (a request between turns, as the idle producer's) the first defence region's decay leaves
+entry (a request between turns, as the idle producer's) the first defense region's decay leaves
 the priority at 8 and clears the flag. Then, unless flag 0x8 (`transports_off`, run by every
 melee script at once), the tail, by the race byte:
 
@@ -449,15 +449,15 @@ requirements (any failure) and affordability must pass. The position:
 
 - **the race's gas building**: the first raw geyser among the town's gas slots, at its position,
   with no search; none: nothing;
-- Bunker or Missile Turret: a flagged region's centre or the town's position
+- Bunker or Missile Turret: a flagged region's center or the town's position
   (`computer-ai-placement.md` 5);
-- **a Hatchery for a town that has a main building**: the search centred on
+- **a Hatchery for a town that has a main building**: the search centered on
   `get_resource_area_town_hall_position` (`computer-ai-placement.md` 4.3); a town with no resource area: not built;
-- **anything else**: the search centred on the town's position, first refreshing the choke list
+- **anything else**: the search centered on the town's position, first refreshing the choke list
   for a Creep Colony or Photon Cannon (`ai_calculate_chokes_for_placement(p, region, 4)`,
   `computer-ai-placement.md` 4.2).
 
-The search is `ai_place_building_near(worker, id, centre, remember, 0x40)`
+The search is `ai_place_building_near(worker, id, center, remember, 0x40)`
 (`computer-ai-placement.md` 4.1). Failing, the
 request is discarded (`discard_ai_worker_building_request`) and its retry,
 `ai_try_progress_spending_request(worker)`, does nothing for a worker: **one request is
@@ -492,7 +492,7 @@ does not trigger. Witnessed in `c2478` and `c2493` to their ends (`aud-2478-f146
    0x20 from the town over all; the least `approximate_distance`, the later of equals); the gas
    units of the area (`find_resource_area_gas_units`: non-mineral resources of the
    area in active-list order, a fourth or later replacing the third, then ordered by distance
-   from the area's centre, equals keeping their order) into the three slots; `not set` = 0; each
+   from the area's center, equals keeping their order) into the three slots; `not set` = 0; each
    one's region **marked as a town unit's** (`computer-ai.md` 6.3; witnessed at `ai-2906` frame
    70).
 2. No mineral: `find_resource_area_mineral_field`, the first live mineral field of
@@ -531,10 +531,10 @@ of 0 to 7 by its last recount: with more than 1000 gas, 0, 3 or 5 for more than 
 some or none; else with a geyser, 1, 4 or 7; else 2 or 6, an area with neither only in 8.
 `consider_ai_expansion_resource_area`: reachable from the source area
 (`ai_positions_are_reachable`, which asks `ai_regions_are_reachable`, the cache of
-`computer-ai.md` 2.4, between the two centres' regions) by a route whose interior regions are all
+`computer-ai.md` 2.4, between the two centers' regions) by a route whose interior regions are all
 safe, or by an unsafe one when the player has no transport (a completed Shuttle or Dropship, or
 an Overlord with Ventral Sacs): the area competes on `get_path_distance_tiles` from the source's
-centre; otherwise, with a transport, on straight distance; unreachable without a transport, not at
+center; otherwise, with a transport, on straight distance; unreachable without a transport, not at
 all. Each category keeps its least of each kind, the later id of equals. Then a row of the
 priority table: row 0 (8, 0, 1, 3, 2, 5, 4, 6) for mode 1; row 1 (0, 3, 5, 1, 2,
 4, 7, 6) when minerals exceed gas by more than 500; else row 2 (0 to 7). The first category in
@@ -543,7 +543,7 @@ the row with a path winner, else a straight winner, gives the area, which is **r
 **The new script** (`spawn_ai_script_for_resource_area`): no free script slot, nothing (the
 reservation leaks); else the free head is prepended at position t, wait 0, the player, the file
 bit, flags `old & 6 | area << 3`, the area `(x − 1, y − 1, x + 1, y + 1)` around the area's
-centre and the centre itself, no town. Then `activate_ai_region_for_player` on the centre's
+center and the center itself, no town. Then `activate_ai_region_for_player` on the center's
 region (not important) and, unless flag 0x20, `initialize_ai_town_choke_regions` there. The
 stock blocks it runs start with `start_town` (the town gets the area and `resource units not
 set` = 1, depth 2), ask for the town hall, and wait for it: the new town has no units until a
@@ -661,14 +661,14 @@ Gated, then the order timer as 0x9C (reload 15):
 A finished Overlord's 0x9F has no target: its first turn goes to state 2 without moving, its
 second (18 frames later) finds it at its own position and picks a leg.
 
-**`choose_ai_patrol_target_position`**: the unit's region's neighbours less the
+**`choose_ai_patrol_target_position`**: the unit's region's neighbors less the
 trailing ones path searches skip, in list order, each whose AI state is **4 or 5** sorted into
 four buckets of up to 16 by its region flags: owned and not patrolled, owned and patrolled,
 neither, patrolled only. From the first non-empty bucket, `bucket[rand(0x37) % size]`; all empty:
 **no draw**, the unit's own region. If that region is not in state 4 or 5, the nearest region
-(centre distance, strictly less, lowest id first) that is replaces it. That region gets flag
-0x04, and its centre is the target. Before `start_town` every state is 0 and an Overlord drifts
-to its own region's centre without drawing.
+(center distance, strictly less, lowest id first) that is replaces it. That region gets flag
+0x04, and its center is the target. Before `start_town` every state is 0 and an Overlord drifts
+to its own region's center without drawing.
 
 ### 3.8 Hooks in the order machinery
 
@@ -700,7 +700,7 @@ flyer, a subunit, a move to its own position, a unit that cannot move, an SCV re
 unit, an unwalkable target region. Within the same ground group, false when the unit is in an AI
 attack region or `ai_unit_can_reach_position` holds (a Reaver 960 pixels or more away excepted).
 That test asks `ai_regions_are_reachable` *(inferred from two readings)*, whose flood writes the
-reachability cache (`computer-ai.md` 2.4) for a destination past the region's neighbours.
+reachability cache (`computer-ai.md` 2.4) for a destination past the region's neighbors.
 Otherwise the game looks for a transport (`find_available_transport_for_unit`); with one it
 queues the order behind Pick Up (0x60) to the point and refuses, without one it lets the move
 through (`computer-ai-abilities.md` 4). The engine (`ai_refuses_move`, `ai/transports.rs`,
@@ -786,7 +786,7 @@ once (active-list order, no flag change), **every resource container on the map 
 as they were (so `in battle` and the worker count carry into the slot's next town). No draw.
 Migration witnessed in `c21`, `c24`, `c28` to their ends (`aud-21-f9700`). Recycling releases
 the area's reservation. The
-soak's frame-2 stops on defence maps reach it
+soak's frame-2 stops on defense maps reach it
 *(inferred)*: a computer starting without a town hall is defeated at the first trigger run and
 its units go to player 11, each removal changing nothing until the last, which recycles the
 town.

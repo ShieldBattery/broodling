@@ -115,7 +115,7 @@ fn start_footprints_snap_to_the_tile_grid() {
 }
 
 #[test]
-fn the_overlord_moves_toward_the_map_centre() {
+fn the_overlord_moves_toward_the_map_center() {
     // Hatchery extents 49 + 49 + 1 by 32 + 32 + 1.
     let p = overlord_position(Point::new(3808, 3824), 4096, 4096);
     assert_eq!(p, Point::new(3709, 3759));

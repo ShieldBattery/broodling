@@ -12,7 +12,7 @@ mod attack;
 mod bunkers;
 mod campaign;
 mod chokes;
-mod defence;
+mod defense;
 mod detection;
 mod expand;
 mod frame;
@@ -188,7 +188,7 @@ pub mod flag {
     pub const FARMS_NOTIMING: u16 = 0x10;
     /// Not a melee AI: set for every player of a game whose computers start no melee script.
     pub const CAMPAIGN: u16 = 0x20;
-    /// A military request was made since the defence priority last decayed.
+    /// A military request was made since the defense priority last decayed.
     pub const REQUESTED: u16 = 0x40;
     pub const CREEP: u16 = 0x80;
     /// An attack preparation got past its gates (`set_ai_player_flag_0x100`).

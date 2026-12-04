@@ -1,12 +1,12 @@
 //! Last pass: every partially walkable tile becomes a split entry pairing the region its tile is
-//! in with the neighbouring region of the other walkability that shares the most of its border.
+//! in with the neighboring region of the other walkability that shares the most of its border.
 //! Port of the split loop in OpenBW's `regions_create`.
 
 use super::super::flags::CREEP_ID_BIT;
 use super::super::flags::bit;
 use super::super::walk::WalkGrid;
 use super::build::Builder;
-use super::graph::tile_neighbours;
+use super::graph::tile_neighbors;
 use super::{MAX_REGIONS, SPLIT_BASE, Split};
 use broodling_tiles::{Tileset, minitile};
 
@@ -24,7 +24,7 @@ pub(super) fn create(
             if tile_flags[index] & bit::PARTIALLY_WALKABLE == 0 {
                 continue;
             }
-            let neighbours = tile_neighbours(b, x, y);
+            let neighbors = tile_neighbors(b, x, y);
             let id = b.tiles[index];
             let r_walkable = b.regions[usize::from(id)].is_walkable();
             let mut mask = 0u16;
@@ -58,7 +58,7 @@ pub(super) fn create(
                     walk.walkable_row(wx, wy + 3),
                 ]
             };
-            // Whether the far side of a split neighbour has some of the other walkability.
+            // Whether the far side of a split neighbor has some of the other walkability.
             let split_side = |i: usize| -> bool {
                 let (row_up, col_left) = (wy.wrapping_sub(1), wx.wrapping_sub(1));
                 if r_walkable {
@@ -88,7 +88,7 @@ pub(super) fn create(
                 if n <= best.map_or(0, |b| b.0) {
                     continue;
                 }
-                let nid = neighbours[i];
+                let nid = neighbors[i];
                 if nid == id {
                     continue;
                 }

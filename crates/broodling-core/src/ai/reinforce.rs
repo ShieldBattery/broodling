@@ -1,5 +1,5 @@
-//! Region states 3 and 7 (`computer-ai.md` 5.5): a region that lost its defence asks a quiet
-//! neighbour for help, and the helper, once strong enough or tired of waiting, hands it over
+//! Region states 3 and 7 (`computer-ai.md` 5.5): a region that lost its defense asks a quiet
+//! neighbor for help, and the helper, once strong enough or tired of waiting, hands it over
 //! with its military and the guards standing in the target.
 
 use super::NONE;
@@ -10,18 +10,18 @@ use crate::geom::Point;
 use crate::unit::status;
 
 impl Game {
-    /// A region's neighbours the reinforcement search walks: the walkable ones of a walkable
+    /// A region's neighbors the reinforcement search walks: the walkable ones of a walkable
     /// region, else all but the ignored ones (`get_pathing_region_available_neighbours`).
-    fn reinforcement_neighbours(&self, r: u16, out: &mut [u16; 256]) -> usize {
+    fn reinforcement_neighbors(&self, r: u16, out: &mut [u16; 256]) -> usize {
         let Some(t) = self.world.terrain() else {
             return 0;
         };
         let regions = t.regions();
         let list = if self.walkable_region(r) {
-            regions.ground_neighbours(r)
+            regions.ground_neighbors(r)
         } else {
-            let all = regions.neighbours(r);
-            &all[..all.len() - usize::from(regions.ignored_neighbours(r))]
+            let all = regions.neighbors(r);
+            &all[..all.len() - usize::from(regions.ignored_neighbors(r))]
         };
         out[..list.len()].copy_from_slice(list);
         list.len()
@@ -34,7 +34,7 @@ impl Game {
     }
 
     /// `ai_path_between_regions_is_safe(p, a, b)`: the route between the two
-    /// regions' centres crosses no unsafe region between its ends.
+    /// regions' centers crosses no unsafe region between its ends.
     fn ai_path_is_safe(&mut self, p: u8, a: u16, b: u16) -> bool {
         let Some(terrain) = self.world.terrain_arc() else {
             return true;
@@ -44,7 +44,7 @@ impl Game {
         if a == b || all[usize::from(a)].group != all[usize::from(b)].group {
             return true;
         }
-        let (ca, cb) = (self.region_centre(a), self.region_centre(b));
+        let (ca, cb) = (self.region_center(a), self.region_center(b));
         let Some(searcher) = self.searcher.as_deref_mut() else {
             return true;
         };
@@ -60,8 +60,8 @@ impl Game {
             .all(|&r| self.ai_region_is_safe(p, r))
     }
 
-    /// State 3 (`step_ai_region_request_reinforcements`): unless a neighbour is
-    /// already on its way, the quiet neighbour reachable safely from the newest town with the
+    /// State 3 (`step_ai_region_request_reinforcements`): unless a neighbor is
+    /// already on its way, the quiet neighbor reachable safely from the newest town with the
     /// second largest tile count (else the largest) is sent to state 7 for it.
     pub(super) fn ai_region_request_reinforcements(&mut self, p: u8, r: u16) {
         self.ai_region_update_strength(p, r);
@@ -70,7 +70,7 @@ impl Game {
             self.ai_region_decay(p, r);
         }
         let mut n = [0u16; 256];
-        let len = self.reinforcement_neighbours(r, &mut n);
+        let len = self.reinforcement_neighbors(r, &mut n);
         let coming = n[..len].iter().any(|&q| {
             let c = self.ai().region(p, q);
             c.state == 7 && c.target_region == r
@@ -162,9 +162,9 @@ impl Game {
 
     /// A campaign AI's friendly strength (`accumulate_ai_region_friendly_strength`):
     ///every unit of the player standing in the region, out of a bunker, among
-    /// those the square of 0x100 around its centre finds, adds its strengths to both sums.
+    /// those the square of 0x100 around its center finds, adds its strengths to both sums.
     pub(super) fn ai_region_friendly_strength(&mut self, p: u8, r: u16) -> (u16, u16) {
-        let c = self.region_centre(r);
+        let c = self.region_center(r);
         let mut found = self.query.take();
         self.finder.border_query(square(c, 0x100), &mut found);
         let (mut air, mut ground) = (0u16, 0u16);

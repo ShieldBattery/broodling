@@ -74,7 +74,7 @@ const MOVERS: [&[u16]; 3] = [
 /// Supply Depot; a Pylon.
 const NARROWING: [&[u16]; 3] = [&[0x8f], &[0x7c, 0x6d], &[0x9c]];
 
-/// Stations' sites are this far apart, centre to centre, to play independently.
+/// Stations' sites are this far apart, center to center, to play independently.
 const APART: i64 = 704;
 
 /// The scenario text for a seed of a round 3 kind: a round 3 seed's own, or one the round 4
@@ -314,9 +314,9 @@ impl Gen {
         (x.clamp(64, self.width - 64), y.clamp(64, self.height - 64))
     }
 
-    /// A station's centre for its script, kept far enough inside the map that every point and
+    /// A station's center for its script, kept far enough inside the map that every point and
     /// position `super::command` draws around it is on the map.
-    pub fn centre(&self, (x, y): Point) -> Point {
+    pub fn center(&self, (x, y): Point) -> Point {
         (
             x.clamp(170, self.width - 171),
             y.clamp(160, self.height - 161),
@@ -326,7 +326,7 @@ impl Gen {
     /// The station's script: `n` commands from `super::command` around `c`, every third one
     /// after frame 150, the rest from frame 30, all ending by `end - 20`.
     pub fn script(&mut self, r: &mut Rng, units: &[Vec<Placed>; 2], c: Point, n: u32) {
-        let c = self.centre(c);
+        let c = self.center(c);
         for i in 0..n {
             let p = if self.computer {
                 0
@@ -420,7 +420,7 @@ fn slot(end: Point, dir: Point, k: u32) -> Point {
     )
 }
 
-/// The centre of a building `w` by `h` tiles whose footprint starts at tile `(tx, ty)`.
+/// The center of a building `w` by `h` tiles whose footprint starts at tile `(tx, ty)`.
 fn footprint(spot: Point, w: i32, h: i32) -> Point {
     (spot.0 * 32 + w * 16, spot.1 * 32 + h * 16)
 }

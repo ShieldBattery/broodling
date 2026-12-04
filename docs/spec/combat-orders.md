@@ -54,7 +54,7 @@ sprite position and units.dat extents `l, t, r, b`, signed 16-bit).
 - **Box to point** (`unit_collision_rect_distance_to_point`), with the same box
   choice: `gx = L - px`; if negative, `gx = max(0, px - (R + 1))`. So a point at `R + 1` is at
   distance 0 but a point at `L - 1` is at distance 1.
-- **Centre to centre**: `approximate_distance` between sprite positions. Used only to rank
+- **Center to center**: `approximate_distance` between sprite positions. Used only to rank
   acquisition candidates (1.2).
 - **Moving lead** (`unit_target_in_range`, unit `U`, target `T`, distance `d`):
   if `U`'s flingy flag 0x2 is set and either `T`'s is clear or
@@ -109,7 +109,7 @@ Siege Tank 8 → 8; sieged tank (0x1E) → 12; SCV 1; Probe and Drone 0 → 1. T
    border query of `unit-finder.md` 4.1 over the square of that half-size around the sprite
    position. The callback never accepts, so every result is visited **in x-array order**.
 5. Take the first bucket 0..5 with a candidate. None: no target. One candidate: it. Otherwise the
-   candidate with the smallest centre-to-centre distance to the unit, scanning in bucket order and
+   candidate with the smallest center-to-center distance to the unit, scanning in bucket order and
    replacing only on **strictly** less, so ties go to the earliest found. (Scourge with AI,
    0x2F, instead take the highest `unit_current_health`, strictly greater.)
 
@@ -640,7 +640,7 @@ box to box and visible.
 |---|---|
 | before `G` | Gates every 9 frames; at each, Player Guard returns while the order timer is not 0. The last scan was at `G − 18` (or `E` was not yet in range then). |
 | `G` timers | Cooldowns and order timer decrement (`orders.md` 1.5). |
-| `G` gate | Wait read 0 → 8. Player Guard: no previous attacker; timer 0 → 15; `pick_auto_target`: border query of half-size 192, filter, priority 0 for an armed `E` that can hit `U`, nearest centre. `attack_unit(U, E, true)`: activation of 0x0A (wait 0, update timer 0, flags 0x8 and 0x08000000 cleared, state 0, target `E` and its position, previous attacker cleared, run to idle); flag 0x08000000 set. |
+| `G` gate | Wait read 0 → 8. Player Guard: no previous attacker; timer 0 → 15; `pick_auto_target`: border query of half-size 192, filter, priority 0 for an armed `E` that can hit `U`, nearest center. `attack_unit(U, E, true)`: activation of 0x0A (wait 0, update timer 0, flags 0x8 and 0x08000000 cleared, state 0, target `E` and its position, previous attacker cleared, run to idle); flag 0x08000000 set. |
 | `G` iscript | Unchanged (idle). |
 | `G + 1` gate | Wait 0 → 8. Attack Unit: `update_attack_target` keeps `E` (priority 0, in range) or rescans. Movement state 0: target position and facing target = `E`; in range → state 1, attempt. `do_attack`: cooldown 0, flag 8 clear, range and pathing pass. Arc: facing within the weapon's angle of `E` → **fire at `G + 1`**: flag 8, draw 0x0C, both cooldowns `c'`, GndAttkRpt → GndAttkInit started inline. Outside the arc: wait = 0, and the test repeats every frame `G + 2, …` while movement turns `U` toward its facing target; it fires on the first frame within the arc. |
 | after firing | Wait is capped to `c' − 1` at that gate, so the next gate is the frame the cooldown reaches 0. In between, the iscript's attack opcode fires the weapon (`weapons.md`) and `GotoRepeatAttack` clears flag 8. At each gate: state 1, `is_outside_attack_range` false → `stop_moving`, `do_attack`. |

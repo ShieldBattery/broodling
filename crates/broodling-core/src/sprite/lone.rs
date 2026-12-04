@@ -2,7 +2,7 @@
 //! doodads, the cursor marker and the sprites iscript creates.
 //!
 //! Their pool is synced and separate from the fog sprites', so running out of lone sprite
-//! records is exact behaviour (creation silently fails), unlike sprite and image exhaustion.
+//! records is exact behavior (creation silently fails), unlike sprite and image exhaustion.
 //! The active list's order is observable (it is the step order, and scripts draw), so it is a
 //! real list; record slots are free.
 

@@ -254,7 +254,7 @@ Only the six malformed captures are kept; every match's capture was deleted.
 ## What the comparison covers
 
 The audit compares, at every dump from `init` on, `compare::compare` (units, sprites and images,
-tiles, bullets, globals, the rest of the modelled state, the computer AI), the path pool
+tiles, bullets, globals, the rest of the modeled state, the computer AI), the path pool
 (`compare::paths`), the draw counts, and the map's terrain against the `init` and static dumps
 (`terrain::check_terrain`: tile flags, the region table, contours). `replay_run` makes the same
 comparison without the terrain. Classes that joined it:
@@ -265,7 +265,7 @@ comparison without the terrain. Classes that joined it:
 | a match needs the terrain check (`noterrain`, `error`) | dab2aad | A capture without the init or static dump, or a check that failed, was still recorded as a match. |
 | the run's own terrain | 2ab2876 | The check built a second terrain through another map reader; it now checks the tables the started game holds. A game the engine does not start gets a standalone build, and the output says so. |
 | `game.main players` | 6ce3d3e | Read by commands, triggers and the shared control start and departure; compared only after an import before. Zero outside shared control. |
-| `game.starting races`, in shared control games | 46d8a7c | Read only by the shared control start. `cache_initial_player_types_and_races` writes them in every game, from lobby state a replay does not hold (an open or random slot's race), and nothing reads them outside shared control, so they are not modelled there. |
+| `game.starting races`, in shared control games | 46d8a7c | Read only by the shared control start. `cache_initial_player_types_and_races` writes them in every game, from lobby state a replay does not hold (an open or random slot's race), and nothing reads them outside shared control, so they are not modeled there. |
 | `bullet.active count` | c1823dc | The game's counter, read by the Halo Rockets refusal; only the list length was compared. |
 | `viewer.local visions`; `image.draw function` exact where the dump records the viewer's mask | this batch | The viewer's mask (`sync_local_visions`) was not compared and a cloaked image's draw function was folded into its family everywhere, which hid two wrong rules for the replay viewer's mask (`sprites.md` 8.3). |
 | `sprite.size` | 8692313, rule bbf73b2 | The width and height bytes. The comparison first derived them from the current sprite id and differed on burrowed units; the game writes them once from the id the sprite is created with (`sprites.md` 2 step 5). |
@@ -281,7 +281,7 @@ that the hidden part is not simulation state, or a statement of what goes unchec
 | `compare/sprites.rs` `cloak_family` | A cloaked image's draw functions 5 to 7 folded into 2 to 4 | Only where the dump does not record the viewer's mask (`sync_local_visions`, absent from older captures) or the engine holds another, which `viewer.local visions` then reports. Where the mask is recorded and equal the draw function is compared exactly. The fold hid two wrong rules before it was narrowed: a defeat's clearing of the viewer's bit (92 corpus replays) and the placement mask of a replay's local player (7 kept captures). |
 | `compare/sprites.rs`, `import/objects.rs` | `sprite.flags & !0x0f` | Sound: selection display bits, zero in every dump (`unsynced.rs`). |
 | `snapshot/read.rs` | `image.flags & !0x1` and the render bits | Sound: redraw and render bits, which differ between two runs of one replay (runA, runB). |
-| `compare/sprites.rs` | A remap image's (draw function 9) parameter not compared | Sound: a heap pointer to a colour table. |
+| `compare/sprites.rs` | A remap image's (draw function 9) parameter not compared | Sound: a heap pointer to a color table. |
 | `compare/sprites.rs`, `pool.rs` | Images 0x230 to 0x244 left out of image lists; the pool free counts corrected for fog sprites and their images | Sound for the lists (own pools, never read). The fog correction holds below the pool limits, and is why PoolExhausted stays marked (`sprites.md` 8.2, 8.4). |
 | `compare/tiles.rs` | `tile.flags & !0x40000000`; a creep tile's id compared by its group (`& 0x7ff0`) | Sound: creep as the local client draws it, and the subtile from the unsynced C runtime generator (`creep.md` 2.5, 2.6). |
 | `terrain/compare.rs` | Tiles creep spread rewrote at the start: flags, id and megatile not compared, the original id is; the occupied bit not compared | Sound: the creep comparison covers those tiles at every dump, and the unit comparison the placement the occupied bit follows. |
@@ -305,9 +305,9 @@ binary (64-bit database) for whether the simulation reads it:
   count and the edge arrays' capacities.
 - **Region record bytes 0x22 to 0x2b** (64-bit +0x2a): zeroed at map build and read only by
   whole-record copies (`compact_pathing_regions_and_remap_ids`, the save game's
-  `pack_pathing_state_v14`, `deserialize_pathing_state`). **Neighbour slots past the count**: set
-  to 0x1fff by `collect_pathing_region_neighbors`; every simulation reader goes through the
-  neighbour pointer and stops at the count. One edge is open: `get_choke_point_regions` with
+  `pack_pathing_state_v14`, `deserialize_pathing_state`). **Neighbor slots past the count**: set to
+  0x1fff by `collect_pathing_region_neighbors`; every simulation reader goes through the neighbor
+  pointer and stops at the count. One edge is open: `get_choke_point_regions` with
   `temporarily_remove_choke_region` would have no defined result if region adjacency were ever
   asymmetric.
 - **`starting_player_types`** (Game +0xc4): written by `cache_initial_player_types_and_races`;
@@ -317,7 +317,7 @@ read only by the saved game lobby (`rebuild_saved_game_team_or_ums_lobby_slots`)
 - **The Game struct's undecoded ranges**: +0xe8 and +0xea, chat masks (network and chat code);
   +0xf2, the local player's race, read by simulation functions only to choose a local sound;
   +0xf3, the custom single player flag; +0x150, written by saves only; +0x154, the campaign
-  mission, read by local wav paths and by single player trigger wait cancelling; +0x156, the
+  mission, read by local wav paths and by single player trigger wait canceling; +0x156, the
   next scenario, which a trigger writes and only the game's end reads; +0x176, single player
   race picks; +0xc44 and +0xc48, the view; +0xc4c, the map path; +0xd50, the map title;
   +0xe3e8, the legacy upgrade table, read only when loading an old save; +0xe4cc, force names

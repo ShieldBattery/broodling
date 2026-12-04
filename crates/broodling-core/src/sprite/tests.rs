@@ -1,4 +1,4 @@
-//! Creation, placement and pool behaviour, pinned to real values where a dump gives them.
+//! Creation, placement and pool behavior, pinned to real values where a dump gives them.
 
 use super::*;
 use crate::game::{Inexact, Pool};
@@ -297,7 +297,7 @@ fn sprite_pool_exhaustion_is_reported() {
     );
 }
 
-/// The lone sprite pool is synced: running out of records is exact behaviour.
+/// The lone sprite pool is synced: running out of records is exact behavior.
 #[test]
 fn lone_sprite_pool_exhaustion_is_silent() {
     let mut g = game_with(PoolLimits {

@@ -1,17 +1,17 @@
-//! Player colours: `randomize_player_colors`, `lobby.md` 4.3.
+//! Player colors: `randomize_player_colors`, `lobby.md` 4.3.
 //!
-//! Colours never reach the simulation, but each random colour is a draw, and the start slots are
-//! drawn after them. Kept colours go first, in slot order; then each slot left random draws from
-//! the palette entries still free, less a set of colours too like the terrain or like a colour
+//! Colors never reach the simulation, but each random color is a draw, and the start slots are
+//! drawn after them. Kept colors go first, in slot order; then each slot left random draws from
+//! the palette entries still free, less a set of colors too like the terrain or like a color
 //! an active player already has.
 
 use crate::rng::Rng;
 use crate::{LobbyError, Occupant, SLOTS, Slot};
 
-/// The palette the game picks player colours from, indexes 0 to 21.
+/// The palette the game picks player colors from, indexes 0 to 21.
 pub const PALETTE_SIZE: u8 = 22;
 
-/// A slot's colour as the lobby left it.
+/// A slot's color as the lobby left it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ColorChoice {
     /// The game picks one.
@@ -22,23 +22,23 @@ pub enum ColorChoice {
     /// A palette index the map sets (`CRGB` mode 3). It is kept if no earlier slot kept it, but
     /// stays available to later slots.
     MapPreset(u8),
-    /// A colour the map gives as RGB (`CRGB` mode 2). The slot takes no part.
+    /// A color the map gives as RGB (`CRGB` mode 2). The slot takes no part.
     MapRgb,
 }
 
-/// A slot's colour after resolution.
+/// A slot's color after resolution.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Color {
     /// A palette index, 0 to 21.
     Palette(u8),
-    /// The map's own RGB colour.
+    /// The map's own RGB color.
     MapRgb,
 }
 
-/// The game's "random" colour choice.
+/// The game's "random" color choice.
 const RANDOM: u8 = 0x16;
 
-/// Checks the palette indexes of a lobby whose colours are not randomised.
+/// Checks the palette indexes of a lobby whose colors are not randomized.
 pub(crate) fn validate(slots: &[Slot; SLOTS]) -> Result<(), LobbyError> {
     for slot in slots {
         if let ColorChoice::Chosen(c) | ColorChoice::MapPreset(c) = slot.color
@@ -50,7 +50,7 @@ pub(crate) fn validate(slots: &[Slot; SLOTS]) -> Result<(), LobbyError> {
     Ok(())
 }
 
-/// The colour of every slot, in lobby order.
+/// The color of every slot, in lobby order.
 pub(crate) fn randomize(
     rng: &mut Rng,
     slots: &[Slot; SLOTS],
@@ -83,7 +83,7 @@ pub(crate) fn randomize(
         }
         pool &= !excluded(slots, &choice, tileset);
         let index = rng.below_or_eq(pool.count_ones().wrapping_sub(1));
-        // The pool cannot be empty: the exclusions and seven other colours never cover 22 entries.
+        // The pool cannot be empty: the exclusions and seven other colors never cover 22 entries.
         let c = nth_set_bit(pool, index).unwrap_or(0);
         choice[i] = c;
         out[i] = Color::Palette(c);
@@ -92,9 +92,9 @@ pub(crate) fn randomize(
     Ok(out)
 }
 
-/// The colours a random slot may not take (`init_hash_map_and_add_player`, as
+/// The colors a random slot may not take (`init_hash_map_and_add_player`, as
 /// `randomize_player_colors` calls it): light blue, the ones too like the tileset, and each
-/// active player's colour with the colours like it.
+/// active player's color with the colors like it.
 fn excluded(slots: &[Slot; SLOTS], choice: &[u8; SLOTS], tileset: u8) -> u32 {
     let mut set = 1 << 0x0e;
     set |= match tileset & 7 {
@@ -105,7 +105,7 @@ fn excluded(slots: &[Slot; SLOTS], choice: &[u8; SLOTS], tileset: u8) -> u32 {
         _ => 0,
     };
     for (slot, &c) in slots.iter().zip(choice) {
-        // Player types 1, 2, 5 and 6; after the type normalisation only humans and computers.
+        // Player types 1, 2, 5 and 6; after the type normalization only humans and computers.
         if slot.occupant != Occupant::Empty && c != RANDOM {
             set |= (1 << c) | similar(c);
         }
@@ -113,7 +113,7 @@ fn excluded(slots: &[Slot; SLOTS], choice: &[u8; SLOTS], tileset: u8) -> u32 {
     set
 }
 
-/// `build_player_id_vector_for_case`: three groups of colours that look alike.
+/// `build_player_id_vector_for_case`: three groups of colors that look alike.
 fn similar(c: u8) -> u32 {
     const GREENS: u32 = (1 << 2) | (1 << 8) | (1 << 0x0c);
     const YELLOWS: u32 = (1 << 7) | (1 << 9) | (1 << 0x11);
@@ -194,7 +194,7 @@ mod tests {
     }
 
     #[test]
-    fn colours_outside_the_palette_are_refused() {
+    fn colors_outside_the_palette_are_refused() {
         let mut colors = [ColorChoice::Random; SLOTS];
         colors[2] = ColorChoice::Chosen(22);
         let mut rng = Rng::new(0);

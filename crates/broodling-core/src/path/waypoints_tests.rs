@@ -45,7 +45,7 @@ fn nudge_leaves_an_unwalkable_tile() {
     let t = testmap::map(&[
         "........", "........", "...#....", "........", "........", "########",
     ]);
-    // Centre of the blocked tile (3, 2).
+    // Center of the blocked tile (3, 2).
     let p = nudge(&t, SCV, Point::new(112, 80)).unwrap();
     assert_ne!(p, Point::new(112, 80));
     let b = SCV.box_at(p);

@@ -310,7 +310,7 @@ impl Game {
             if i == v || self.units[i].player != p {
                 continue;
             }
-            // The defence lists are never empty (`ai_defenseuse_lists_are_empty` tests their
+            // The defense lists are never empty (`ai_defenseuse_lists_are_empty` tests their
             // addresses), so a worker joins only against a worker.
             if self.unit_is_worker(i) && !worker_threat {
                 continue;

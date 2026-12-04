@@ -71,7 +71,7 @@ pub mod state {
 pub struct Bullet {
     pub flingy: Flingy,
     pub player: u8,
-    /// Behaviour state (OpenBW `bullet_state`).
+    /// Behavior state (OpenBW `bullet_state`).
     pub state: u8,
     pub target: Target,
     pub weapon: WeaponId,
@@ -82,7 +82,7 @@ pub struct Bullet {
     pub bounces_remaining: u8,
     pub previous_bounce_target: Slot,
     pub spread_seed: u8,
-    /// Fields no built bullet behaviour writes (`crate::held`).
+    /// Fields no built bullet behavior writes (`crate::held`).
     pub held: crate::held::BulletHeld,
 }
 
@@ -255,7 +255,7 @@ impl Game {
         self.bullets[slot].target = target;
         let base = self.sprites[self.units[elevation_of].flingy.sprite].elevation;
         self.set_sprite_elevation(sprite, base.wrapping_add(1));
-        self.bullet_behaviour_on_create(slot, w, direction, firing);
+        self.bullet_behavior_on_create(slot, w, direction, firing);
         Some(slot)
     }
 
@@ -357,8 +357,8 @@ impl Game {
                     return;
                 }
                 self.bullets[b].flingy.order_signal &= !1;
-                let behaviour = weapons::BULLET_TYPE[self.bullets[b].weapon.index()];
-                self.bullet_leaves_init(b, behaviour);
+                let behavior = weapons::BULLET_TYPE[self.bullets[b].weapon.index()];
+                self.bullet_leaves_init(b, behavior);
             }
             state::MOVE => self.bullet_move(b),
             state::FOLLOW => self.bullet_follow(b),

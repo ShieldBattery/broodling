@@ -31,7 +31,7 @@ same): a hallucination's record (2) and a request's record freed before its unit
 
 ## 2. `step_guard_ai(p)`
 
-From `ai_spend_money` after defence priority 9, before the military training: each spending
+From `ai_spend_money` after defense priority 9, before the military training: each spending
 turn of a started computer. Each record from the head, its successor taken first, stopping
 once the list is empty:
 
@@ -68,7 +68,7 @@ home = `other_home` = the point.
   else in state 2 (none: nothing). No duplicate test.
 - **`guard_resources`** (0x3F, unit): for each resource area 1 to the count whose flags hold
   neither occupied nor reserved (an area past 249 counts as free, at 0, 0), a record at its
-  centre unless one of the player's records (any, those just added included) has its **home**
+  center unless one of the player's records (any, those just added included) has its **home**
   within 0x120 (`approximate_distance`, inclusive).
 - **`guard_all`** (0x5C): no records; `mark_ai_region_for_town_unit` for every unit of the
   player in player-list order, dying ones included.
@@ -130,7 +130,7 @@ given priority for the producer's region, preserving flag 0x1, **not** bypassing
 
 `ai_remove_unit` (death or a change of owner): parent cleared, `times_died` + 1 up to 100; the
 record stays. State 7 handing its military to its target (`computer-ai.md` 6.6) then walks the
-square of 0x100 around the target's centre (`find_unit_in_square_with_callback`, finder order):
+square of 0x100 around the target's center (`find_unit_in_square_with_callback`, finder order):
 each unit with guard AI out of a bunker, of the region's player, standing in the target, leaves
 it (`ai_remove_unit(u, 0)`) and joins the target's military, forced
 (`reassign_guard_ai_unit_to_region`).
@@ -171,7 +171,7 @@ an AI bunker or turret"); a Siege Tank's or other unit's special ability, a dama
 | `aud-4152-f5455`, `aud-4151-f5451`, `aud-4151-f5000` | `place_guard` of two Medics at a town | 5455, 5460, 5460 |
 | `aud-4152-f5460` | every spending turn requesting both Medic guards (kind 2 at 0x32), the Barracks' pending Medic expediting them to `previous_update` 1, and the cycle again | 5810 (then an upgrade request) |
 | `aud-661-f4600` | two Lurker guards from `place_guard` (Zerg, ShieldBattery): their requests with the Hydralisk prerequisite every 76 seconds, and (frames 7139, 7140) the morph path finding no Hydralisk and discarding the request | 7508, the whole game |
-| `scn-ai-guard-replace` | a melee Terran's map Marine guard killed by Wraiths (397: parent cleared, `times_died` 1); the next turn (443) asks for a Marine, kind 2 at 0x32 with the record, `previous_update` 27, beneath the unaffordable Firebat defence requests; a Barracks discards those and starts it (490); a pending Marine then expedites the record to 1 (491); trained (851), the Marine fills the record (parent, home = `other_home`) and keeps its Guard, 0xA0 (852), Computer Return to home (861), arrives (974: Guard, home written, the same point) | 1098, the whole game |
+| `scn-ai-guard-replace` | a melee Terran's map Marine guard killed by Wraiths (397: parent cleared, `times_died` 1); the next turn (443) asks for a Marine, kind 2 at 0x32 with the record, `previous_update` 27, beneath the unaffordable Firebat defense requests; a Barracks discards those and starts it (490); a pending Marine then expedites the record to 1 (491); trained (851), the Marine fills the record (parent, home = `other_home`) and keeps its Guard, 0xA0 (852), Computer Return to home (861), arrives (974: Guard, home written, the same point) | 1098, the whole game |
 | `scn-ai-guard-return` | a Use Map Settings computer's map Marine attacking a Vulture in its home region (37); hit (81: previous attacker), the attacker forgotten as it runs (113); chased 210 pixels out of its home's region, Attack Unit sends it home (176: immediate 0xA3 to home); arrives (240: Guard, home written, the same point), 0xA0 (241) | 300, the whole game |
 
 Both returns arrive exactly at home, so no capture yet shows home moved to a different stopping

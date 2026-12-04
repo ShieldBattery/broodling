@@ -48,8 +48,8 @@ pub mod trigger_flags {
     pub const PRESERVE: u32 = 0x4;
     /// Done, skipped by every later run.
     pub const DISABLED: u32 = 0x8;
-    /// A single-player skip cancelled its wait; no replay sets it.
-    pub const WAIT_CANCELLED: u32 = 0x10;
+    /// A single-player skip canceled its wait; no replay sets it.
+    pub const WAIT_CANCELED: u32 = 0x10;
     /// What rearming clears: running, and the wait and ignore-once bits 0x10 and 0x40.
     pub const REARM_CLEARS: u32 = 0x51;
 }

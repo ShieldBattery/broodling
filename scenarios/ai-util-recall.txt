@@ -1,6 +1,6 @@
 # Recall Here (ReHe: recall_location, computer-ai-scripts.md 5.4) for a Use Map Settings Protoss
 # computer with Recall and no other script, at 2 seconds over `dest`: its first idle Arbiter with
-# Recall's energy (a map guard at full energy) casts Recall (0x89) at once at the area's centre,
+# Recall's energy (a map guard at full energy) casts Recall (0x89) at once at the area's center,
 # and the computer's two Zealots there are taken to it. No enemy is near for a cast of its own.
 map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
 seed 0x5eed
