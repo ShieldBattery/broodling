@@ -72,7 +72,8 @@ Up (0x60) current in state 0 before the setter returns false. Where the order bo
 result it returns and Pick Up stays in state 0; where it does not, the body's later writes land on
 Pick Up. Read from the binary, built, and shown by no capture; a scenario needs a computer's unit
 given the order toward another island while it has a transport. Probe Build and the gather orders
-are witnessed (seed 3001, `scn-r5-probe-unload` and its gather window).
+are witnessed (seed 3001, `scn-r5-probe-unload` and its gather window; the gather orders also in
+`c4342`, `aud-4342-f70249` f70250 and f72122).
 
 | Order | The game's test | Status |
 |---|---|---|

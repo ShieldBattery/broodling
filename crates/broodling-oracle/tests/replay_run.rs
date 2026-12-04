@@ -406,10 +406,12 @@ const FRONTIERS: &[(&str, u32)] = &[
     // Drone Land waits on its move target: a refused move leaves Pick Up in state 0 (f60436).
     ("aud-4342-f60000", 61000),
     ("aud-4342-f60425", 61000),
+    // The gather orders wait on their move target: Drones refused at f70250 and f72122.
+    ("aud-4342-f70249", 72125),
     // A computer Arbiter's assist (f73522).
     ("aud-4342-f73515", 74000),
     // Probe Build waits on its move target: a Probe unloaded short of an island expansion is
-    // refused again, leaving Pick Up in state 0 (seed 3001 f11731). In `assets/ai-staging`.
+    // refused again, leaving Pick Up in state 0 (seed 3001 f11731).
     ("scn-r5-probe-unload", 11736),
     ("scn-r5-gather-refused", 14500),
     ("aud-5105-f209", 470),
