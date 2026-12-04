@@ -215,6 +215,11 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-resource-amount", 4),
     ("scn-trig-eud-cmp12", 4),
     ("scn-trig-none", 96),
+    // Several TRIG sections, read in file order into one list.
+    ("scn-trigsplit-control-obj", 10),
+    ("scn-trigsplit-empty-obj", 10),
+    ("scn-trigsplit-three", 10),
+    ("scn-trigsplit-two-obj", 10),
     ("scn-trig-extreme-locations", 4),
     ("scn-cancel-nuke", 90),
     ("scn-restoration", 100),

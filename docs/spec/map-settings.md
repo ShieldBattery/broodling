@@ -119,7 +119,11 @@ original upgrades, and research past the 24 original techs, only in a Brood War 
   pass reads it.
 - `UPRP` (0x500): 64 property records of 20 bytes, for Create Unit with Properties.
 - `MRGN`: 255 (or 64) locations of 20 bytes: left, top, right, bottom, string, flags.
-- `TRIG`: a multiple of 2400 bytes; distributed as section 3 step 5 says.
+- `TRIG`: a multiple of 2400 bytes; distributed as section 3 step 5 says. Several `TRIG`
+  sections are read in file order into one list, one of 0 bytes included (`scn-trigsplit-two-obj`,
+  `scn-trigsplit-three`, `scn-trigsplit-control-obj`, `scn-trigsplit-empty-obj`). The size holds
+  for each section on its own: two sections each half a record, or one of 2403 bytes, are refused
+  (`refusals.md`).
 - `COLR` (8 bytes): player colours, presentation only.
 
 ## 3. Start
