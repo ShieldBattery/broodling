@@ -429,8 +429,9 @@ for each active unit: status &= ~0x80
 
 A tick every 301 frames from the 16th call; the clear on every seventh tick, or the first tick
 after a request. `R` is set by `request_ai_target_ignore_reset` (from
-`order_open_door`) and `..._for_building`, which the death of a building requests
-(`death.rs`; witnessed by `aiaudit-4457`'s counters). Only the AI sets
+`order_open_door`, whatever the door's owner; the scenario `door-ai-reset`) and
+`..._for_building`, which the death of a building requests (`death.rs`; witnessed
+by `aiaudit-4457`'s counters). Only the AI sets
 status 0x80, so the engine runs the reset only with AI state.
 
 ### 4.5 The spending turn

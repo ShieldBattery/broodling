@@ -269,9 +269,9 @@ name of `computer-ai-scripts.md` 5.4).
   reassigned", "an off-map point past the region table" and "AI resource needs whose sum wraps
   to 0".
 
-**Not built, and unmarked.** The game's Open Door (`order_open_door`) requests the target-ignore
-reset (`computer-ai.md` 4.4); the engine's does not (`orders/doodad.rs`), so a computer game
-whose map opens a door can differ there without a mark.
+**The target-ignore reset's requests**, built: Open Door (`order_open_door`, `orders/doodad.rs`)
+and a building's death (`death.rs`) both set the request flag (`computer-ai.md` 4.4); the
+scenario `door-ai-reset` witnesses the door's.
 
 **Where the unbuilt opcodes are.** The stock melee scripts `ZMCx`, `TMCx` and `PMCx`, walked
 from their entries through goto, call and return, multirun, the expand and panic spawns and both
@@ -300,7 +300,7 @@ player; a blocking opcode is a gate).
 | `allies_watch` | ZB6A, ZB6B (4) | `start_town`, a `multirun` |
 
 **The unit code's branches for a computer.** Every branch of the unit code that other specs own,
-where a computer's unit or a unit with AI differs, is built, except Open Door's request above.
+where a computer's unit or a unit with AI differs, is built.
 Two still report, as unwitnessed: "a computer Siege Tank's detection request" (`orders/siege.rs`)
 and "an AI unit's order insertion past 8 highlighted orders" (`orders.rs`). The rest have no
 mark: the combat orders' branches for a unit with AI and the computer's target-ignore test

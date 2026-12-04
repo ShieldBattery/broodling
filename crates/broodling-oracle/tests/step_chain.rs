@@ -301,6 +301,7 @@ const CHAIN_FLOOR: &[(&str, usize)] = &[
     ("scn-viewer-waits", 6),
     ("scn-move-building", 11),
     ("scn-doodad-state", 19),
+    ("scn-door-ai-reset", 18),
     ("scn-resource-amount", 6),
     ("scn-cancel-nuke", 24),
     ("scn-restoration", 25),

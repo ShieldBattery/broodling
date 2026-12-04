@@ -254,7 +254,8 @@ In order. `U` is the dying unit.
    (`unit_is_building`, special ability flag 1), set the request flag of the
    computer AI's target-ignore reset (`computer-ai.md` 4.4). It runs for every unit in every
    game, but only `step_ai_frame` reads the flag and only the AI sets the status bit the reset
-   clears, so it is observable only in a game with a computer player.
+   clears, so it is observable only in a game with AI state (a computer or neutral slot at the
+   start, `computer-ai.md` 4.4).
 2. **Type links**, exclusive:
    - A hangar user (Carrier and Reaver families): `unit_clear_hangar_children` (1.6).
    - Else a ghost family unit: a nuke dot (+0x128) gets `unit_set_iscript_animation(dot, Death,

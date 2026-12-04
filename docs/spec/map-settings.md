@@ -238,8 +238,9 @@ gated, which Set Doodad State issues to any unit. On a disabled unit (0x400 or a
   elevation 1, gets its idle order and 0x400. Close: it collides again at its type's elevation,
   gets its idle order, and the units it overlaps are marked for the collision recheck
   (`mark_overlapping_units_for_collision_recheck`). Neither touches tiles, regions or pathing,
-  and pathing ignores doors in every state. Open also asks the computer AI to reset its ignored
-  targets (`request_ai_target_ignore_reset`), which only a computer player's units carry.
+  and pathing ignores doors in every state. Open then requests the computer AI's
+  target-ignore reset (`request_ai_target_ignore_reset`, `computer-ai.md` 4.4), whatever the
+  door's owner: the scenario `door-ai-reset`.
 - **CTF COP Init** (0x99, a beacon's) and the other capture-the-flag orders: `special-units.md`
   1.13.
 

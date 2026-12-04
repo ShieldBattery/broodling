@@ -356,6 +356,7 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("scn-viewer-waits", 9),
     ("scn-move-building", 14),
     ("scn-doodad-state", 23),
+    ("scn-door-ai-reset", 21),
     ("scn-resource-amount", 7),
     ("scn-cancel-nuke", 28),
     ("scn-restoration", 28),

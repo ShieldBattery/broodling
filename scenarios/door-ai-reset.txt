@@ -1,0 +1,15 @@
+# Open Door requests the computer AI's target-ignore reset (computer-ai.md 4.4): the request flag
+# is set when the door opens (26) and taken at the next reset tick (315), which reloads the
+# seventh-tick count to 6 rather than counting it down. Player 1, a computer with no units, is
+# there only so the game keeps AI state, whose counters every dump compares.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 330
+player 0 terran
+player 1 zerg computer
+unit door 0xcd 11 300 200                 # Left Upper Level Door
+location door 236 136 364 264
+trigger 0
+if 22                                     # Always
+do 42 location=door player=11 unit=0xcd mod=5
+end

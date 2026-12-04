@@ -212,6 +212,7 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-hangar-full-pool", 6),
     ("scn-offmap-building", 6),
     ("scn-doodad-state", 86),
+    ("scn-door-ai-reset", 320),
     ("scn-resource-amount", 4),
     ("scn-trig-eud-cmp12", 4),
     ("scn-trig-none", 96),

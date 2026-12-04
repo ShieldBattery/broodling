@@ -105,9 +105,9 @@ impl Game {
 
     /// Open Door (`order_open_door`), gated: on the Disable animation's signal
     /// bit 1, cleared, the door passes through units, drops to elevation 1, gets its idle order
-    /// and flag 0x400, and goes on. The game also requests the computer AI's ignored-target
-    /// reset (`request_ai_target_ignore_reset`); the engine does not, which matters
-    /// only in a game with a computer player.
+    /// and flag 0x400, and goes on. Then it requests the computer AI's target-ignore reset
+    /// (`request_ai_target_ignore_reset`, `computer-ai.md` 4.4), whatever the door's
+    /// owner; only `step_ai_frame` reads the flag, so it is kept only with AI state.
     pub(super) fn order_open_door(&mut self, unit: Slot) {
         if !self.take_signal(unit, 1) {
             return;
@@ -117,6 +117,9 @@ impl Game {
         self.issue_idle(unit);
         self.units[unit].status_flags |= status::DISABLED;
         self.begin_next_clearing(unit);
+        if let Some(ai) = self.ai.as_deref_mut() {
+            ai.counters.ignore_request = 1;
+        }
     }
 
     /// Close Door (`order_close_door`), gated: on the Enable animation's signal,
