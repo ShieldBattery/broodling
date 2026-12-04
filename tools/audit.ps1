@@ -29,8 +29,8 @@
 # starting captures once the kept captures of divergences pass -KeepLimitGB.
 #
 # Outcomes: `matched`, `diverged` (a dump differs while the engine is still exact), `unbuilt`
-# (the engine reached a path it does not build yet before any difference), `malformed` (a
-# replay the loader finds malformed, compared as the game plays it and counted apart),
+# (the run was marked inexact before any dump differed), `malformed` (a replay the loader
+# finds malformed, compared as the game plays it and counted apart),
 # `noterrain` (every dump equal but no init and static dump to check the terrain against),
 # `capfail`, `error`, `panic` and `empty`. Only a match deletes its capture.
 #
@@ -362,7 +362,7 @@ if ($Limit -gt 0) { $todo = @($todo | Select-Object -First $Limit) }
 "$($todo.Count) to audit ($($done.Count) recorded, $($skip.Count) indices named by the driver), engine $engine"
 
 # The kept captures of replays that diverged (or failed to compare): an unbuilt or malformed
-# replay's capture is kept for when its path is built, and does not count.
+# replay's capture is kept too, but does not count.
 function Get-KeptGB {
     $sum = 0
     foreach ($d in @(Get-ChildItem -LiteralPath $Root -Directory | Where-Object { $_.Name -match '^c(\d+)$' -and $diverged[[int]$Matches[1]] })) {

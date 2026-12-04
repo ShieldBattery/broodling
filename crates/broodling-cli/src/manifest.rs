@@ -1,15 +1,15 @@
-//! Stable replay indices. A replay of a corpus folder is named by an index, never by its file;
-//! the index was once its position in the sorted listing, which a replay added to the folder
-//! shifts for every replay after it. The manifest fixes each replay's index the first time it is
-//! seen, by content, so an index never changes once given: a new replay takes the next index
-//! after the highest, and a removed one leaves its index unused.
+//! Stable replay indices. A replay of a corpus folder is named by an index, never by its file. A
+//! position in the sorted listing would shift for every replay after one added to the folder, so
+//! the manifest fixes each replay's index the first time it is seen, by content, and an index
+//! never changes once given: a new replay takes the next index after the highest, and a removed
+//! one leaves its index unused.
 //!
 //! A folder's manifest is `<manifests>/<folder key>.tsv`, one `index<TAB>content key` line per
 //! replay, where `<manifests>` is `BROODLING_REPLAY_MANIFESTS` or the repository's
 //! `assets/replay-manifests`, and the folder key a hash of the folder's absolute path. A content
 //! key is FNV-1a over the file's bytes, its length, and which copy it is among files with the
 //! same bytes (in sorted path order). Nothing in it names a file or a player. A folder seen for
-//! the first time gets its sorted order, as before the manifest.
+//! the first time is indexed in sorted path order.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;

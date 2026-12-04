@@ -4,8 +4,8 @@
 //! is exported and imported into a fresh game halfway, so the import restores everything the
 //! rest of the game depends on. The first two must also end with the same whole `Game`, every
 //! field formatted (`Debug`) and hashed, scratch and engine-only state included.
-//! `BROODLING_REPLAY=<name>` checks one replay. A replay this tree does not load or start (one
-//! recorded for a kind of game another branch is building) is printed as skipped, not failed. A debug build plays the first 2000 frames of each
+//! `BROODLING_REPLAY=<name>` checks one replay. A replay this tree does not load or start is
+//! printed as skipped, not failed. A debug build plays the first 2000 frames of each
 //! (`check_frames`).
 
 use broodling_cli::{ReplayFile, Session, check_frames, oracle_replays};

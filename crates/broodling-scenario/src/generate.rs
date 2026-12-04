@@ -556,7 +556,7 @@ mod tests {
     use crate::scenario::Scenario;
 
     /// Seeds 1 to 600 have recorded results, so their text must never change: FNV-1a over
-    /// every one, taken before round 3 was added.
+    /// every one.
     #[test]
     fn recorded_seeds_keep_their_text() {
         let mut h = 0xcbf2_9ce4_8422_2325u64;
@@ -568,8 +568,7 @@ mod tests {
         assert_eq!(h, 0x8a5d_efa5_59b9_d1da, "{h:#018x}");
     }
 
-    /// Seeds 1 to 1400, rounds 1 to 3, are recorded too: FNV-1a over every one, taken before
-    /// round 4 was added.
+    /// Seeds 1 to 1400, rounds 1 to 3, are recorded too: FNV-1a over every one.
     #[test]
     fn round_3_seeds_keep_their_text() {
         let mut h = 0xcbf2_9ce4_8422_2325u64;

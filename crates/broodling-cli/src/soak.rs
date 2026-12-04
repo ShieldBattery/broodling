@@ -16,8 +16,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 /// The refusal stage of a replay the loader finds malformed (`broodling_load::Malformed`): it
-/// cannot hold the game that was played, so it is not counted with the replays the engine cannot
-/// play yet.
+/// cannot hold the game that was played, so it is counted apart from the replays the engine
+/// refuses.
 const MALFORMED: &str = "malformed";
 
 /// How one replay went.

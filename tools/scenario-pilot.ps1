@@ -12,9 +12,9 @@
 # outcome keeps its scenario, replay and audit log. One line per seed is appended to
 # <Root>\results.tsv (seed, outcome, matched through, first difference, inexact, seconds, MB,
 # kind, playback, and `cpu` for a scenario with a computer player, else `-`), and a seed already
-# there is skipped, so a run resumes. The kind is the
-# scenario's `# Kind:` line (terrain, workers, computer), or `v2` for seeds to 600, which have
-# none. A scenario with a `shieldbattery` line is captured under ShieldBattery playback
+# there is skipped, so a run resumes. The kind is the scenario's `# Kind:` line (`terrain`,
+# `triggers`, `melee` and the like), or `v2` for seeds to 600, which have none. A scenario
+# with a `shieldbattery` line is captured under ShieldBattery playback
 # (`capture.ps1 -SbPlayback`) and its playback recorded as `sb`, any other as `stock`. The
 # binaries are built once from the tree (-Jobs cargo jobs) and copied to <Root>\bin.
 param(

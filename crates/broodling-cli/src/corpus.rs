@@ -8,8 +8,8 @@
 //! or `stock`, the format, the build (0 for none), the frames, the path, a digest of the map's
 //! region table as the engine builds it (`-` if the map does not build), for telling which maps
 //! a change to the region build reaches, and the template's game type and team count (shared
-//! control is a game type with teams, under ShieldBattery playback). The path is the only private field; the runner
-//! keeps the listing beside its captures, out of the repository.
+//! control is a game type with teams, under ShieldBattery playback). The path is the only
+//! private field; the runner keeps the listing beside its captures, out of the repository.
 
 use crate::soak::{index_of, open, replays_under};
 use std::fmt::Write as _;

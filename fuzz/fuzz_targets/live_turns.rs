@@ -3,9 +3,9 @@
 //! ShieldBattery replay started live and stepped on its own turns to a point), then records:
 //! `0 slot len bytes` adds a turn, `1 slot reason` a leave, `2 slot len bytes` injects commands,
 //! `3 slot ...` adds a well-formed command to the slot's turn (`common::orders`, so it reaches
-//! the simulation through ShieldBattery's filter), anything else ends the network step. At most `MAX_STEPS` steps. Allowed: commands ignored,
-//! the run marked inexact. Not allowed: a panic, an allocation in a step that stays exact, or a
-//! step slower than `common::SLOW` (logged).
+//! the simulation through ShieldBattery's filter), anything else ends the network step. At most
+//! `MAX_STEPS` steps. Allowed: commands ignored, the run marked inexact. Not allowed: a panic, an
+//! allocation in a step that stays exact, or a step slower than `common::SLOW` (logged).
 
 #[path = "common/mod.rs"]
 mod common;

@@ -10,12 +10,13 @@
 //! (`image_set_iscript_animation` has no bound check), so a script asked for an
 //! animation it lacks runs whatever bytes that offset names, with opcodes the game does not know
 //! taken as one-byte no-ops (`step_iscript`). Set Doodad State asks any unit for
-//! Disable and Enable, so those two slots past the count are decoded too, leniently, where the
-//! path they start fits the program without overlapping it. A path that would overlap it (a run
-//! through the same bytes at another alignment) is kept when, up to the first instruction the
-//! program holds, it only plays frames and skips bytes, which waits nowhere: it becomes a
-//! synthetic `PlayFrame` of the last frame set it played and a `Goto` to that instruction,
-//! appended after the file's instructions. The rest stay absent.
+//! Disable and Enable, and an Infested Terran's detonation asks every image of its sprite for
+//! SpecialState1, so those slots past the count are decoded too, as are entries of 0, leniently,
+//! where the path they start fits the program without overlapping it. A path that would overlap
+//! it (a run through the same bytes at another alignment) is kept when, up to the first
+//! instruction the program holds, it only plays frames and skips bytes, which waits nowhere: it
+//! becomes a synthetic `PlayFrame` of the last frame set it played and a `Goto` to that
+//! instruction, appended after the file's instructions. The rest stay absent.
 
 mod ops;
 

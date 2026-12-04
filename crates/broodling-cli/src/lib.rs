@@ -131,7 +131,7 @@ impl Session {
         self.game.step_frame(commands);
     }
 
-    /// [`Self::step`] in its two halves, timed: the commands run, the object step and the
+    /// [`Self::step`] in its two halves, timed: the commands and the object step, then the
     /// trigger step. Returns the number of commands and the two durations in nanoseconds.
     pub fn step_timed(&mut self) -> (usize, u64, u64) {
         let commands = self

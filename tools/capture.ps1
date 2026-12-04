@@ -9,16 +9,16 @@
 #
 # -Client 64 plays it on the 64-bit client, under brooddump's x86_64 build
 # (`target\x86_64-pc-windows-msvc\debug`), and writes an `arch` file holding `64`, which is how the
-# oracle tells the capture's client (`captures.rs`). The default, 32, writes no `arch` file, as
-# every capture before the switch.
+# oracle tells the capture's client (`captures.rs`). The default, 32, writes no `arch` file: a
+# capture without one is 32-bit.
 #
 # Captures run side by side, up to -MaxParallel games at once across the whole machine; start as
 # many as you like and the rest wait their turn. -TimeoutSec counts only the game's own run.
 #
 # The game runs in the background (no focus, no cursor capture, muted) at -ReplayMultiplier times
-# replay speed, 16 by default, with the client's speed setting at Fastest. Trigger waits count down by
-# that speed (`docs/spec/map-settings.md` 6), so the capture's `speed` file records it: the speed
-# setting and the multiplier, which the oracle plays the replay at. Dumps land in
+# replay speed, 16 by default, with the client's speed setting at Fastest. Trigger waits count
+# down by that speed (`docs/spec/map-settings.md` 6), so the capture's `speed` file records it:
+# the speed setting and the multiplier, which the oracle plays the replay at. Dumps land in
 # <OutDir>\dumps; see brooddump's full_dump config for the meaning of the options. Nothing from
 # brooddump is copied here: this only launches it.
 param(

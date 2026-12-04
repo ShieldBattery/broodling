@@ -1,8 +1,8 @@
 //! Turns files into the plain-data inputs of a game (`broodling_core::setup`).
 //!
-//! Only replays so far. The rules for each mapping are in `docs/spec/game-start.md` and
-//! `docs/spec/map-init.md`; this crate decodes and never interprets: the engine applies the melee
-//! filters to the map entries.
+//! It reads replays only; a game's map is the copy its replay embeds. The rules for each mapping
+//! are in `docs/spec/game-start.md` and `docs/spec/map-init.md`. Map entries are decoded, never
+//! filtered: the engine applies the melee filters to them.
 
 mod commands;
 mod map;

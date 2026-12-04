@@ -83,7 +83,7 @@ pub struct Scenario {
     /// Raw `CHK` sections written after the tool's own, in order (`section`).
     pub sections: Vec<([u8; 4], Vec<u8>)>,
     pub end: u32,
-    /// Each human player and its race (0 Zerg, 1 Terran, 2 Protoss).
+    /// Each player and its race (0 Zerg, 1 Terran, 2 Protoss).
     pub players: Vec<(u8, u8)>,
     /// The players among them that are computers.
     pub computers: Vec<u8>,

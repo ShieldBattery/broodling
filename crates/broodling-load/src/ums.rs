@@ -155,7 +155,8 @@ fn unit_settings(
                 continue;
             }
             if w >= weapons {
-                // A weapon past the section's arrays (UNIS's 100) has no defined result.
+                // A weapon past the section's arrays (UNIS's 100) has values no file holds, so the
+                // engine cannot know them.
                 return Err(LoadError::Refused(
                     "a UNIS unit whose weapon is past the section's",
                 ));

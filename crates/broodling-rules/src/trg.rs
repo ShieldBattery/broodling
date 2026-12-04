@@ -1,5 +1,5 @@
 //! The victory trigger files (`triggers/*.trg`): `TRIG` records the start gives every player
-//! for a melee-family victory condition (`docs/spec/game-start.md` 2.1). The generated data keeps
+//! for a melee-family victory condition (`docs/spec/game-start.md` 2.2). The generated data keeps
 //! each record's non-empty conditions and actions with their slots; the rest are zero.
 
 /// One condition of a record, at slot `index` (the 20-byte `TRIG` layout).

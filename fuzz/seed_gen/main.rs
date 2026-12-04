@@ -2,8 +2,8 @@
 //!
 //! Seeds come from small replays in `../../broodrep/broodrep/testdata`, fixtures broodrep itself
 //! commits. Anything over `MAX_SEED_SIZE` is skipped. Other replays can be dropped into a seed
-//! directory locally; only `.seed` files are tracked. `load_replay` and `start_game` get the whole replay,
-//! `decode_commands` the raw command section and `read_map` the embedded CHK.
+//! directory locally; only `.seed` files are tracked. `load_replay` and `start_game` get the
+//! whole replay, `decode_commands` the raw command section and `read_map` the embedded CHK.
 //!
 //! Seed files use a `.seed` extension, as in broodrep, so they stay plain git files.
 //!

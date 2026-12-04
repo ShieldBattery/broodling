@@ -2,7 +2,7 @@
 //! is started (allocation allowed) and then played to its end with a counting allocator armed
 //! around each `step_frame`. Any allocation, reallocation or free fails the test.
 //!
-//! A replay is checked while the game is exact: a step that reaches a subsystem not built yet
+//! A replay is checked while the game is exact: a step that marks the run inexact
 //! (`Game::inexact`) is not held to the rule, nor is anything after it. The test prints per
 //! replay the frames checked and where checking stopped, and for each replay that allocated, the
 //! first frame that did with the backtrace of its first call (found by playing it again; build

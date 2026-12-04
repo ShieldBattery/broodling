@@ -1,7 +1,7 @@
 //! The replay header (0x279 bytes), the player names block and the tagged sections, as a
-//! 13515 client writes them for a Use Map Settings game. The loader checks only that +0x46 is
-//! non-zero, clamps the turn rate at +0x40 and needs the Brood War flag; the rest is copied
-//! into the game as it is.
+//! 13515 client writes them for a Use Map Settings game or the scenario's own template. The
+//! loader checks only that +0x46 is non-zero, clamps the turn rate at +0x40 and needs the Brood
+//! War flag; the rest is copied into the game as it is.
 
 use crate::container::{HEADER_SIZE, NAMES_SIZE};
 use crate::scenario::Scenario;
@@ -145,11 +145,12 @@ pub fn tagged(s: &Scenario) -> Vec<([u8; 4], Vec<u8>)> {
     out
 }
 
-/// ShieldBattery's `Sbat` section, format 2 (`add_shieldbattery_data`; `docs/spec/live-vs-replay.md`
-/// 5): the client build, a version string, a team game's main players, the lobby slots' starting
-/// races, a game id, user ids, the logic version and the fixes turned off. A team's main player is
-/// its first human; its lobby slots (`players_per_team` from the template's team count) take its
-/// humans' races in turn, which the start's workers cycle over.
+/// ShieldBattery's `Sbat` section, format 2 (`add_shieldbattery_data`;
+/// `docs/spec/live-vs-replay.md` 3.1): the client build, a version string, a shared control
+/// game's main players, the lobby slots' starting races, a game id, user ids, the logic version
+/// and the fixes turned off. A team's main player is its first human; its lobby slots
+/// (`players_per_team` from the template's team count) take its humans' races in turn, which the
+/// start's workers cycle over.
 fn sbat(s: &Scenario, logic: u16, disabled: u32) -> Vec<u8> {
     let mut d = vec![0u8; 0x5c];
     d[0..2].copy_from_slice(&2u16.to_le_bytes());
