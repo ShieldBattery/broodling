@@ -27,13 +27,17 @@ pub(super) fn refusal(ums: &UmsSetup) -> Option<StartError> {
 impl Game {
     /// Outside multiplayer, a human's Transmission or Center View waits with no end, and only
     /// the local player's is ended, by the viewer's portrait timer or screen scroll
-    /// (`live-vs-replay.md` 2.3); in stock playback the local player is slot 0. So a game is
-    /// refused when player 0's distributed triggers hold an enabled one with a location.
-    pub(crate) fn viewer_wait_refusal(&self, multiplayer: bool) -> Option<StartError> {
-        if multiplayer {
+    /// (`live-vs-replay.md` 2.3). So a game is refused when the replay's local player
+    /// (`Play::local_player`) holds an enabled one with a location among its distributed
+    /// triggers. With the local player unknown nothing is refused here, and the action marks the
+    /// run inexact when a human's runs.
+    pub(crate) fn viewer_wait_refusal(&self) -> Option<StartError> {
+        if self.play.multiplayer {
             return None;
         }
-        let waits = self.triggers.lists[0].iter().any(|c| {
+        let local = usize::from(self.play.local_player?);
+        let list = self.triggers.lists.get(local)?;
+        let waits = list.iter().any(|c| {
             self.triggers.program[usize::from(c.body)]
                 .actions
                 .iter()
@@ -44,7 +48,7 @@ impl Game {
                 })
         });
         waits.then_some(StartError::Refused(
-            "Transmission or Center View of player 0 under stock playback",
+            "Transmission or Center View of the local player under stock playback",
         ))
     }
 

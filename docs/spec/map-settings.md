@@ -37,8 +37,8 @@ for these cases, each of which marks the run inexact by name:
 - the "at most" form of Command or Bring of unit None, marked at the start (section 6);
 - an Order destination past location 255, or a Move Unit destination at a multiple of 256.
 
-The start refuses an EUD map, by intent, and Transmission or Center View of player 0 under stock
-playback (section 5).
+The start refuses an EUD map, by intent, and Transmission or Center View of the replay's local
+player under stock playback (section 5).
 
 ## 1. Contract
 
@@ -257,16 +257,23 @@ A game is refused at start, with its reason, when:
   memory outside the death table, so its effect is the game's memory layout, not its rules.
   Lifting it needs a model of the 32-bit layout the EUD emulation in SC:R maps those addresses
   onto, one mapped address at a time.
-- **Transmission or Center View of player 0 under stock playback**: an enabled action 7 or 10
-  with a location among player 0's distributed triggers, checked once they are distributed.
+- **Transmission or Center View of the local player under stock playback**: an enabled action 7
+  or 10 with a location among the distributed triggers of the replay's local player, checked
+  once they are distributed.
   Outside multiplayer either starts a wait with no end for its human player (0xFFFFFFFF, which
   the timers skip), and only the local player's is ever ended: by the portrait's timer
   (`ctrl_set_timer`, wall-clock milliseconds) or the smooth scroll's arrival (stepped at most
   every 11 ms of wall clock, and only while the window has focus), each through
   `complete_local_player_trigger_wait`, or by the viewer's keys
-  (`cancel_current_trigger_wait`). In stock playback the local player is slot 0 (it is 0 in the
-  init dump of every capture). So another player's wait never ends, which the engine models, and
-  player 0's ends on the viewer's clock, which no replay holds. Under ShieldBattery playback,
+  (`cancel_current_trigger_wait`). Both actions test the trigger's player against
+  `local_player_id`: only for it does the portrait or the scroll
+  start. In stock playback that is the first open slot of the lobby the playing client joins
+  (`GameSetup::replay_local_player`, `sprites.md` 8.3): with the map's settings the first
+  `OWNR` of 6, so slot 0 only when no computer or other fixed slot comes first (scenario
+  `replay-local-player`). So another player's wait never ends, which the engine models, and the
+  local player's ends on the viewer's clock, which no replay holds. Where the engine cannot tell
+  the local player (no `OWNR`, or no open slot) the start refuses nothing, and a human's
+  Transmission or Center View marks the run inexact when it starts its wait. Under ShieldBattery playback,
   and live, the game is multiplayer: Transmission waits its own time and Center View completes.
 - **A map version with no table**, or a `UNIS` unit whose weapon is past the section's.
 
@@ -502,9 +509,9 @@ player for Rscu.
 
 Of the corpus's 183 Use Map Settings replays, 30 have a computer slot in the map, and 17 carry
 ShieldBattery's `Sbat` section and play in its mode. The soak (`docs/soak.md`) refuses 23 for
-player 0's Transmission or Center View under stock playback and one for its `UNIS`; none is an
-EUD map (section 5), and the six zero-template replays are refused as malformed by default. Every
-other one, computer games included, plays to its end with nothing unbuilt reached, played as live
+the local player's Transmission or Center View under stock playback (counted when the refusal
+read slot 0 as the local player) and one for its `UNIS`; none is an EUD map (section 5), and
+the six zero-template replays are refused as malformed by default. Every other one, computer games included, plays to its end with nothing unbuilt reached, played as live
 (the header's speed at 1x). Every stock replay with a Transmission or Center View has a computer
 player or gives one to player 0, so the endless wait of another player is witnessed only by the
 scenario `viewer-waits`. The common pattern is a few triggers over user-select slots with force

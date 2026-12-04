@@ -269,9 +269,9 @@ impl Game {
 
     /// Transmission: a wait of the action's time adjusted by its modifier, in
     /// multiplayer. Outside it the wait has no end but the local player's portrait timer, a
-    /// wall clock, so another player's never ends and the start refuses a game where player 0,
-    /// the local player of stock playback, has one. The portrait, text and unit flash are the
-    /// viewer's.
+    /// wall clock (the portrait runs only when the trigger's player is `local_player_id`), so
+    /// another player's never ends and the start refuses a game where the replay's local player
+    /// has one. The portrait, text and unit flash are the viewer's.
     fn trigger_transmission(&mut self, a: &Action, cur: usize, t: &mut TriggerCopy) -> bool {
         if a.location as u8 == 0 || self.computer_controlled(cur) {
             return true;
@@ -296,9 +296,7 @@ impl Game {
         let ms = if self.play.multiplayer {
             ms
         } else {
-            if cur == 0 {
-                self.mark_inexact(Inexact::Unsupported("Transmission of the local player"));
-            }
+            self.mark_viewer_wait(cur, "Transmission of the local player");
             super::ENDLESS_WAIT
         };
         self.start_trigger_wait(cur, ms);
@@ -307,8 +305,8 @@ impl Game {
 
     /// Center View: in multiplayer it moves the viewer's screen and completes.
     /// Outside it, it waits as Transmission does, with no end: only the local player's screen
-    /// arriving ends it, and the start refuses a game where that is player 0, the local player
-    /// of stock playback. A game paused by a trigger also completes it.
+    /// scroll starts, and its arrival ends the wait, so the start refuses a game where the
+    /// replay's local player has one. A game paused by a trigger also completes it.
     fn trigger_center_view(&mut self, a: &Action, cur: usize, t: &mut TriggerCopy) -> bool {
         if a.location as u8 == 0 || self.computer_controlled(cur) || self.play.multiplayer {
             return true;
@@ -323,12 +321,19 @@ impl Game {
         if t.flags & f::WAIT_CANCELED != 0 {
             return true;
         }
-        if cur == 0 {
-            self.mark_inexact(Inexact::Unsupported("Center View of the local player"));
-        }
+        self.mark_viewer_wait(cur, "Center View of the local player");
         set_started(t, true);
         self.start_trigger_wait(cur, super::ENDLESS_WAIT);
         false
+    }
+
+    /// A human's endless wait outside multiplayer, which only the viewer ends for the local
+    /// player: inexact for the replay's local player, or for any human when the engine cannot
+    /// tell which slot that is.
+    fn mark_viewer_wait(&mut self, cur: usize, what: &'static str) {
+        if self.play.local_player.is_none_or(|l| usize::from(l) == cur) {
+            self.mark_inexact(Inexact::Unsupported(what));
+        }
     }
 
     /// `player_type_is_computer_controlled` of the player's slot type: computer,

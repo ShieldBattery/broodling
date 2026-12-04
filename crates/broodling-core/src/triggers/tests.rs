@@ -337,8 +337,8 @@ fn the_map_clamp_keeps_a_far_centers_high_bits() {
     assert_eq!(g.clamp_box_into_map(depot, mw + 5, 100).0, mw - 1 - r);
 }
 
-/// Outside multiplayer a human's Center View waits with no end; only player 0's, the local
-/// player of stock playback, would be ended by the viewer, so the start refuses that.
+/// Outside multiplayer a human's Center View waits with no end; only the replay's local
+/// player's would be ended by the viewer, so the start refuses that, whichever slot it is.
 #[test]
 fn center_view_waits_for_good_outside_multiplayer() {
     let view = Action {
@@ -346,12 +346,22 @@ fn center_view_waits_for_good_outside_multiplayer() {
         ..action(10)
     };
     let mut g = map_game(&[view, action(47)]);
-    assert!(g.viewer_wait_refusal(false).is_some());
-    assert!(g.viewer_wait_refusal(true).is_none());
+    g.play.local_player = Some(0);
+    assert!(g.viewer_wait_refusal().is_some());
+    g.play.multiplayer = true;
+    assert!(g.viewer_wait_refusal().is_none());
+    g.play.multiplayer = false;
+    // Unknown, the start cannot tell; the action marks the run when it starts the wait.
+    g.play.local_player = None;
+    assert!(g.viewer_wait_refusal().is_none());
     g.players.kinds[1] = player_kind::HUMAN;
     g.triggers.lists.swap(0, 1);
-    assert!(g.viewer_wait_refusal(false).is_none());
+    g.play.local_player = Some(1);
+    assert!(g.viewer_wait_refusal().is_some());
+    g.play.local_player = Some(0);
+    assert!(g.viewer_wait_refusal().is_none());
     run(&mut g);
+    assert!(g.inexact().is_none());
     let t = g.triggers.lists[1][0];
     assert_eq!((t.flags, t.current_action, t.started), (f::RUNNING, 0, 1));
     assert!(g.triggers.wait_active[1]);
@@ -361,6 +371,23 @@ fn center_view_waits_for_good_outside_multiplayer() {
     }
     assert!(g.triggers.wait_active[1]);
     assert_eq!(g.triggers.lists[1][0].current_action, 0);
+}
+
+/// A human's endless wait marks the run when that human is the replay's local player, or may
+/// be because the local player is unknown.
+#[test]
+fn a_viewer_wait_marks_the_local_player_only() {
+    let view = Action {
+        location: 1,
+        ..action(10)
+    };
+    for (local, marked) in [(Some(0), true), (Some(1), false), (None, true)] {
+        let mut g = map_game(&[view, action(47)]);
+        g.play.local_player = local;
+        run(&mut g);
+        assert!(g.triggers.wait_active[0]);
+        assert_eq!(g.inexact().is_some(), marked, "local {local:?}");
+    }
 }
 
 /// Unit 228 (None): the values the engine gives (scenario `trig-none`): kills are the player's

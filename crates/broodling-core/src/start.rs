@@ -226,7 +226,7 @@ impl Game {
         match &setup.ums {
             Some(u) => {
                 g.distribute_map_triggers(u);
-                if let Some(e) = g.viewer_wait_refusal(setup.multiplayer) {
+                if let Some(e) = g.viewer_wait_refusal() {
                     return Err(e);
                 }
             }
