@@ -286,8 +286,9 @@ pub struct Game {
     pub(crate) pathing_exempt: Slot,
     /// Pylon power needs recomputing (kernel spec 3.2 pass 12); set at map load.
     pub(crate) pylon_refresh: bool,
-    /// Game-wide state kept apart (`crate::held`): the live game's pause state, and fields
-    /// nothing reads.
+    /// The live game's pause state and net player count (`crate::live`).
+    pub live: crate::live::LiveState,
+    /// Game-wide fields the real game keeps that nothing in the step reads (`crate::held`).
     pub held: crate::held::Held,
     /// The pylons whose power has started (`construction.md` 1.1.4).
     pub(crate) pylons: crate::power::Pylons,
@@ -360,6 +361,7 @@ impl Game {
             reveal_flag: false,
             pathing_exempt: Slot::NONE,
             pylon_refresh: false,
+            live: crate::live::LiveState::default(),
             held: crate::held::Held::default(),
             pylons: crate::power::Pylons::new(l.units as usize),
             requirement_error: 0,
@@ -629,6 +631,7 @@ impl crate::recopy::Recopy for Game {
             reveal_flag,
             pathing_exempt,
             pylon_refresh,
+            live,
             held,
             pylons,
             requirement_error,
@@ -691,6 +694,7 @@ impl crate::recopy::Recopy for Game {
         reveal_flag.clone_from(&src.reveal_flag);
         pathing_exempt.clone_from(&src.pathing_exempt);
         pylon_refresh.clone_from(&src.pylon_refresh);
+        live.clone_from(&src.live);
         held.recopy(&src.held);
         pylons.recopy(&src.pylons);
         *requirement_error = src.requirement_error;

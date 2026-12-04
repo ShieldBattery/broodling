@@ -63,7 +63,7 @@ impl Game {
         if !air {
             reg.ground_unit_count = reg.ground_unit_count.wrapping_add(1);
         }
-        self.units[u].held.ai = UnitAi::Military(m);
+        self.units[u].ai = UnitAi::Military(m);
         let order = if self.units[u].unit_id.0 == MEDIC {
             HEAL_MOVE
         } else {
@@ -97,7 +97,7 @@ impl Game {
     pub(super) fn move_military(&mut self, m: u16, to: (u8, u16)) {
         let u = self.ai().military.rec[usize::from(m)].parent;
         self.remove_military_ai_from_region(m);
-        self.units[u].held.ai = UnitAi::None;
+        self.units[u].ai = UnitAi::None;
         self.add_military_ai(to, u, true);
     }
 

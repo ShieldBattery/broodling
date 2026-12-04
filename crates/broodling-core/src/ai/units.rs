@@ -52,7 +52,7 @@ impl Game {
 
     /// The unit's AI record, if it has one.
     pub(crate) fn unit_ai(&self, u: Slot) -> UnitAi {
-        self.units[u].held.ai
+        self.units[u].ai
     }
 
     /// The order an idle unit with AI takes in place of its return-to-idle order
@@ -149,7 +149,7 @@ impl Game {
                 (current, Slot::NONE)
             } else {
                 let mut cand = town.mineral;
-                if cand.is_none() || self.units[cand].held.ai_used_resource != 0 {
+                if cand.is_none() || self.units[cand].ai_used_resource != 0 {
                     let origin = self.units[u].flingy.position;
                     cand = self
                         .find_ai_mineral_field(u, origin, town.worker_count <= 12)
@@ -290,7 +290,7 @@ impl Game {
         let r = if usable(self, pref) { pref } else { fallback };
         if usable(self, r) {
             self.issue_immediate_order_targeting(u, HARVEST, r);
-            self.units[r].held.ai_used_resource = 1;
+            self.units[r].ai_used_resource = 1;
         }
     }
 

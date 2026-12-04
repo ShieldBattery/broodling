@@ -134,7 +134,7 @@ impl Game {
             // infest.
             0x2d | 0x31 => can_be_infested(self, &self.units[t]),
             // An Arbiter (0x47 only) whose AI pointer is set attacks nothing.
-            0x47 if self.units[a].held.ai != crate::ai::UnitAi::None => false,
+            0x47 if self.units[a].ai != crate::ai::UnitAi::None => false,
             _ => {
                 let w = self.weapon_holder(a);
                 if self.units[t].status_flags & status::FLYING != 0 {
@@ -284,7 +284,7 @@ impl Game {
     pub(crate) fn pick_auto_target(&mut self, unit: Slot) -> Option<Slot> {
         let mut max = u32::from(self.acquisition_range_of(unit));
         let id = self.units[unit].unit_id;
-        let ai = self.units[unit].held.ai != crate::ai::UnitAi::None;
+        let ai = self.units[unit].ai != crate::ai::UnitAi::None;
         if self.units[unit].status_flags & status::IN_BUNKER != 0 {
             max += 2;
         } else if ai {

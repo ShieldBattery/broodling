@@ -390,7 +390,7 @@ impl Game {
             // a burrowed unit with AI, so a computer's burrowed Defiler can cast.
             Op::NotBurrowed => test(
                 u.status_flags & status::BURROWED == 0
-                    || (generic && u.held.ai != crate::ai::UnitAi::None),
+                    || (generic && u.ai != crate::ai::UnitAi::None),
             ),
             Op::NoAddon if !generic => test(u.building.addon.is_none()),
             // 0xFF10: the +0x128 link set fails 3/0. The one stock program first

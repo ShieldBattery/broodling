@@ -27,7 +27,7 @@ impl Game {
             return self.begin_next_queued_or_idle_order(unit);
         }
         // A unit with AI follows (an SCV, to be repaired) only while damaged.
-        if self.units[unit].held.ai != crate::ai::UnitAi::None {
+        if self.units[unit].ai != crate::ai::UnitAi::None {
             let u = &self.units[unit];
             if hp_displayed(u) == max_hp_displayed(self, u) {
                 return self.begin_next_queued_or_idle_order(unit);

@@ -130,7 +130,7 @@ impl Game {
             && self.players.kinds[usize::from(self.units[worker].player)]
                 == crate::setup::player_kind::COMPUTER;
         accepted.retain(|&c| {
-            (!avoid || self.units[c].held.ai_used_resource == 0)
+            (!avoid || self.units[c].ai_used_resource == 0)
                 && self.mineral_filter(c, worker, origin, i32::from(r), free_only)
         });
         let pos = |u: Slot| {

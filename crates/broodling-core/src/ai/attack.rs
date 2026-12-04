@@ -240,7 +240,7 @@ impl Game {
                 // The guard record stays in its list, empty.
                 let parent = self.ai().guards.rec[usize::from(g)].parent;
                 if parent.is_some() {
-                    self.units[parent].held.ai = UnitAi::None;
+                    self.units[parent].ai = UnitAi::None;
                     self.add_military_ai((p as u8, here), parent, true);
                 }
                 self.ai_mut().guards.rec[usize::from(g)].parent = Slot::NONE;

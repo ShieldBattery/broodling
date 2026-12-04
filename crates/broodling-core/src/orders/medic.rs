@@ -49,7 +49,7 @@ impl Game {
         if !self.check_tech_use_requirements(HEALING, player, m) {
             return None;
         }
-        if self.units[m].held.ai != UnitAi::None {
+        if self.units[m].ai != UnitAi::None {
             return self.ai_medic_heal_target(m);
         }
         let p = self.unit_pos(m);
@@ -201,7 +201,7 @@ impl Game {
     /// Medic with AI first tries a spell, and with no target goes back to Computer AI, or, as a
     /// guard away from home, returns there (0xA3).
     pub(crate) fn order_medic_idle(&mut self, m: Slot) {
-        let ai = self.units[m].held.ai;
+        let ai = self.units[m].ai;
         if ai != UnitAi::None && self.ai_spell_cast(m, false) {
             return;
         }

@@ -76,7 +76,7 @@ impl Game {
             if !self.removed_or_dying(x) {
                 self.ai_remove_unit(x, false);
                 self.issue_immediate_order_without_target(x, order::RESCUABLE);
-                self.units[x].held.ai = UnitAi::None;
+                self.units[x].ai = UnitAi::None;
             }
             u = crate::list::next_of(&self.units.player_links, x);
         }
@@ -98,7 +98,7 @@ impl Game {
                     Some(r) => r,
                     None => *region.insert(self.ai_region_at(x, y)),
                 };
-                if self.units[t].held.ai != UnitAi::None {
+                if self.units[t].ai != UnitAi::None {
                     self.ai_remove_unit(t, false);
                 }
                 self.add_military_ai((p as u8, r), t, true);

@@ -132,6 +132,19 @@ pub(crate) fn net_index(storm: u8) -> Option<usize> {
     }
 }
 
+/// The pause state and the net player count, which the real game keeps in its game record and
+/// globals, kept on the game ([`Game::live`]) so that a game imported mid-way holds them.
+/// [`LiveGame`] writes them, and its pause commands and its loop read them; no frame step does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LiveState {
+    /// Pauses each player has left (game +0xE628): three each when a live game starts.
+    pub pauses_remaining: [u8; 8],
+    /// `is_paused`: the game is paused while its low byte is not 0 (`game_is_paused`).
+    pub is_paused: u32,
+    /// Storm's count of players still in the game (game +0xF1).
+    pub active_net_players: u8,
+}
+
 /// Everything of a live game outside [`Game`], all plain values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Driver {
@@ -197,8 +210,8 @@ impl LiveGame {
             }
         }
         // Three pauses each (game +0xE628, read as 3 in every slot of every dump).
-        game.held.pauses_remaining = [3; 8];
-        game.held.active_net_players = net.active_count();
+        game.live.pauses_remaining = [3; 8];
+        game.live.active_net_players = net.active_count();
         let mut live = Self {
             game,
             driver: Driver {
@@ -291,7 +304,7 @@ impl LiveGame {
 
     /// Whether the game is paused (`game_is_paused`).
     pub fn paused(&self) -> bool {
-        self.game.held.is_paused & 0xff != 0
+        self.game.live.is_paused & 0xff != 0
     }
 
     /// The game.

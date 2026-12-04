@@ -273,7 +273,7 @@ that the hidden part is not simulation state, or a statement of what goes unchec
 | `terrain/compare.rs` | Tiles creep spread rewrote at the start: flags, id and megatile not compared, the original id is; the occupied bit not compared | Sound: the creep comparison covers those tiles at every dump, and the unit comparison the placement the occupied bit follows. |
 | `snapshot::Local` fields (`unsynced.rs` `UNSYNCED`) | Decoded, ignored by `==` and `Hash` | Sound by the list's evidence (runA/runB and the binary). |
 | `compare/ai.rs` | AI pool records off every list not compared, except a free script's flag bits 1 and 2 | Sound: stale records no list reaches; reuse rewrites a record. |
-| `held` fields (below) | Compared after an import only, not in `replay_run` | Partly: a write between two enrolled dumps shows; one between sparse corpus dumps does not. |
+| `held` fields, the AI's unit marks and the live state (below) | Compared after an import only, not in `replay_run` | Partly: a write between two enrolled dumps shows; one between sparse corpus dumps does not. |
 | `step_conformance` `KNOWN_DIFFERENCES` | Pairs set aside | Empty. |
 | `step_conformance` `IMPORT_LIMITS` | Two frame-0 pairs (`scn-query-third-search`, `scn-cloaked-scourge-death`) | Sound: the border-query generation and marks no dump holds (`unit-finder.md` 4.6); `replay_run` checks those games whole. |
 | `snapshot/layout/x64.rs` notes | `minimap_draw`, `sprite_flash_timer`, `sprite_position_words`, image map and screen positions and GRP bounds, "equal by design" | Sound: local drawing state, the same set as `Local`. |
@@ -320,10 +320,11 @@ read only by the saved game lobby (`rebuild_saved_game_team_or_ums_lobby_slots`)
   area byte, which the engine keeps in every game, is compared at every dump. In a game with a
   computer the table is compared as `ai.resource areas`. The table built at the start is held
   to the game in every game by `frame0`'s `area_table_differences`.
-- **Unit fields the engine keeps at zero** (`held`: `unk86`, `attack_notify_timer`,
-  `ai_spell_flags`, `unk106`, `unk125`, `spread_high`, `ai_used_resource`) and the other `held`
-  state: compared after an import (`round_trip`, `step_conformance`, `step_chain`), where a
-  write between two dumps of an enrolled pair would show.
+- **Unit fields the engine keeps at zero** (`held`: `unk86`, `attack_notify_timer`, `unk106`,
+  `unk125`, `spread_high`), the other `held` state, the computer AI's marks (`ai_spell_flags`,
+  `ai_used_resource`) and the live game's pause state and net player count (`Game::live`):
+  compared after an import (`round_trip`, `step_conformance`, `step_chain`), where a write
+  between two dumps of an enrolled pair would show.
 
 ## Checking an engine change against the corpus
 

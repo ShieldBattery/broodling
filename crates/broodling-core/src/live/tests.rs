@@ -104,13 +104,13 @@ fn a_pause_stops_frames_not_turns_and_anyone_resumes() {
     let r = g.step_turn(&[], &[turn(0, &[0x10])]);
     assert!(r.paused);
     assert_eq!(r.frames, 0);
-    assert_eq!(g.game().held.pauses_remaining[0], 2);
+    assert_eq!(g.game().live.pauses_remaining[0], 2);
     let (frame, turns) = (g.game().frame, g.turn_count());
     assert_eq!(g.step_turn(&[], &[]).frames, 0);
     assert_eq!((g.game().frame, g.turn_count()), (frame, turns + 1));
     // A pause while paused is refused and costs nothing.
     g.step_turn(&[], &[turn(1, &[0x10])]);
-    assert_eq!(g.game().held.pauses_remaining[1], 3);
+    assert_eq!(g.game().live.pauses_remaining[1], 3);
     let r = g.step_turn(&[], &[turn(1, &[0x11])]);
     assert!(!r.paused);
     assert_eq!(r.frames, 1);
@@ -119,7 +119,7 @@ fn a_pause_stops_frames_not_turns_and_anyone_resumes() {
 #[test]
 fn a_player_with_no_pause_left_cannot_pause() {
     let mut g = sb();
-    g.game.held.pauses_remaining[0] = 0;
+    g.game.live.pauses_remaining[0] = 0;
     assert!(!g.step_turn(&[], &[turn(0, &[0x10])]).paused);
     // Nor can a slot that is not a human player's (here an empty one, storm id 2).
     let mut s = setup(3);
@@ -181,7 +181,7 @@ fn a_drop_records_its_reason_and_writes_result_1() {
     assert_eq!(r.frames, 1);
     assert!(g.has_left(1));
     assert_eq!(g.game().triggers.results[1], 1);
-    assert_eq!(g.game().held.active_net_players, 1);
+    assert_eq!(g.game().live.active_net_players, 1);
     assert_eq!(
         section(g.replay_records(), &g),
         [0, 0, 0, 0, 6, 1, 0x57, 6, 0, 0x1a, 0]

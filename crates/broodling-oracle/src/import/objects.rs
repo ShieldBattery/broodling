@@ -319,6 +319,9 @@ fn unit(r: &UnitSnap, sprites: &Sprites, stale: bool) -> Result<Unit, ConvertErr
         overlay_state: r.building_overlay_state,
         previous_hp: r.previous_hp,
         strength: (r.air_strength, r.ground_strength),
+        ai: r.ai,
+        ai_spell_flags: r.ai_spell_flags,
+        ai_used_resource: r.resource.map_or(0, |x| x.ai_used_resource),
         held: held(r),
         spread_index: r.bullet_spread_seed as u8,
         rally: r.rally.map(target).unwrap_or_default(),
@@ -350,12 +353,9 @@ fn held(r: &UnitSnap) -> UnitHeld {
     UnitHeld {
         unk86: r.unk86,
         attack_notify_timer: r.attack_notify_timer,
-        ai_spell_flags: r.ai_spell_flags,
         unk106: r.unk106,
         unk125: r.status.unk125,
         spread_high: (r.bullet_spread_seed >> 8) as u8,
-        ai: r.ai,
-        ai_used_resource: r.resource.map_or(0, |x| x.ai_used_resource),
     }
 }
 

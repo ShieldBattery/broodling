@@ -279,7 +279,7 @@ impl Game {
         match pick {
             Pick::Guard(g) => {
                 let u = self.ai().guards.rec[usize::from(g)].parent;
-                self.units[u].held.ai = UnitAi::None;
+                self.units[u].ai = UnitAi::None;
                 self.add_military_ai((p, r), u, true);
                 self.ai_mut().guards.rec[usize::from(g)].parent = Slot::NONE;
                 let here = self.unit_region(u);
@@ -304,7 +304,7 @@ impl Game {
         let t = x.unit_id.0;
         if self.removed_or_dying(u)
             || crate::collision::is_subunit_type(x.unit_id)
-            || x.held.ai == UnitAi::None
+            || x.ai == UnitAi::None
             || (t != id && !(id == 5 && t == 0x1e))
             || x.status_flags & status::COMPLETED == 0
             || matches!(x.order.0, 0x6a | 0x96)

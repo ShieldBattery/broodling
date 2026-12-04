@@ -211,7 +211,7 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
         (t, o) => c.check("ai.state", "game", t.is_some(), o.is_some()),
     }
     for r in &s.units {
-        let ours = g.units[Slot::new(r.slot)].held.ai;
+        let ours = g.units[Slot::new(r.slot)].ai;
         c.check(
             "unit.ai",
             &format!("unit {} (type {:#x})", r.slot, r.unit_id),

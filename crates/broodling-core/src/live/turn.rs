@@ -167,7 +167,7 @@ impl LiveGame {
             0x11 => {
                 // `recv_resume_game`: anyone may resume.
                 if self.paused() {
-                    self.game.held.is_paused = 0;
+                    self.game.live.is_paused = 0;
                 }
             }
             0x09..=0x0b | 0x63..=0x65 => {
@@ -204,7 +204,7 @@ impl LiveGame {
     /// and the player's pauses left drop by one.
     fn pause(&mut self, unique: u8) {
         let u = usize::from(unique);
-        let h = &mut self.game.held;
+        let h = &mut self.game.live;
         let may =
             u < 8 && self.game.players.kinds[u] == player_kind::HUMAN && h.pauses_remaining[u] > 0;
         if h.is_paused & 0xff != 0 || !may {

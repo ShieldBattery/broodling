@@ -132,7 +132,7 @@ impl Game {
         u.order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
         self.update_ai_air_focus(unit);
         // The AI's spell target marks last until the unit's next gated step.
-        self.units[unit].held.ai_spell_flags = 0;
+        self.units[unit].ai_spell_flags = 0;
         let o = self.units[unit].order.0;
         self.gated_body(unit, o);
     }

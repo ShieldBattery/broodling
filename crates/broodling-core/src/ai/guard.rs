@@ -130,7 +130,7 @@ impl Game {
             let r = &mut self.ai_mut().guards.rec[usize::from(g)];
             r.home = r.other_home;
             r.parent = u;
-            self.units[u].held.ai = UnitAi::Guard(g);
+            self.units[u].ai = UnitAi::Guard(g);
             self.issue_immediate_order_without_target(u, COMPUTER_AI);
         } else {
             self.ai_request_guard_unit(p, g);
@@ -290,7 +290,7 @@ impl Game {
         let r = &mut self.ai_mut().guards.rec[usize::from(g)];
         r.home = r.other_home;
         r.parent = u;
-        self.units[u].held.ai = UnitAi::Guard(g);
+        self.units[u].ai = UnitAi::Guard(g);
     }
 
     /// The `reassign_guard_ai_unit_to_region` walk of a region sending its
@@ -304,7 +304,7 @@ impl Game {
             .border_query(super::reinforce::square(c, 0x100), &mut found);
         for &u in found.iter() {
             let x = &self.units[u];
-            if matches!(x.held.ai, UnitAi::Guard(_))
+            if matches!(x.ai, UnitAi::Guard(_))
                 && x.status_flags & status::IN_BUNKER == 0
                 && x.player == p
                 && self.unit_region(u) == target

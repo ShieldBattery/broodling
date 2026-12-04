@@ -84,7 +84,7 @@ impl Game {
         r.home = home;
         r.other_home = home;
         r.times_died = 0;
-        self.units[u].held.ai = UnitAi::Guard(g);
+        self.units[u].ai = UnitAi::Guard(g);
     }
 
     /// The AI part of `initialize_game_victory_triggers`: a melee lobby (player types 1 or 3)

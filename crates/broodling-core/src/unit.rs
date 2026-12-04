@@ -274,8 +274,13 @@ pub struct Unit {
     /// The computer AI's air and ground strength (+0x1D0, +0x1D2; [`strength`]). Not reset at
     /// creation: a new unit keeps its slot's old values until it completes.
     pub strength: (u16, u16),
-    /// Fields kept apart (`crate::held`): the computer AI's unit record and marks, and fields
-    /// nothing reads.
+    /// What the unit's AI pointer (+0x1C8) names (`computer-ai.md` 2.1); creation clears it.
+    pub ai: crate::ai::UnitAi,
+    /// The computer AI's spell target marks, cleared at the unit's next gated order step.
+    pub ai_spell_flags: u8,
+    /// A resource's computer AI use mark (resource view).
+    pub ai_used_resource: u8,
+    /// Fields the real game keeps that nothing in the step reads (`crate::held`).
     pub held: crate::held::UnitHeld,
     /// The next 3x3-area bullet's spread table index (unit +0x1C0, low byte; `weapons.md` 1.4
     /// behavior 8).
@@ -361,6 +366,9 @@ impl Default for Unit {
             kills: 0,
             rank: 0,
             strength: (0, 0),
+            ai: crate::ai::UnitAi::None,
+            ai_spell_flags: 0,
+            ai_used_resource: 0,
             held: crate::held::UnitHeld::default(),
             spread_index: 0,
             rally: Target::default(),

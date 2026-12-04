@@ -167,7 +167,7 @@ impl Game {
                 if b.flags & 0x1 != 0 {
                     // Missed: only a target with AI reacts, as to a hit with reveal.
                     let parent = b.parent;
-                    if self.units[t].held.ai != crate::ai::UnitAi::None && parent.is_some() {
+                    if self.units[t].ai != crate::ai::UnitAi::None && parent.is_some() {
                         self.unit_was_hit(t, parent, true);
                     }
                     return;

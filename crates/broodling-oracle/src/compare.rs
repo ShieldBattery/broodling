@@ -193,8 +193,9 @@ pub fn compare(game: &Game, snap: &Snapshot, tiles: &DumpTiles) -> Comparison {
     c
 }
 
-/// Everything: [`compare`] with the dump's own tiles, plus the fields of `broodling_core::held`.
-/// For imported games: a game started from frame 0 does not hold most of those.
+/// Everything: [`compare`] with the dump's own tiles, plus the fields of `broodling_core::held`,
+/// the computer AI's unit fields and the live game's pause and net state. For imported games: a
+/// game started from frame 0 does not hold most of those.
 pub fn compare_all(game: &Game, snap: &Snapshot) -> Comparison {
     let d = &snap.tiles.dcreep;
     let tiles = DumpTiles {

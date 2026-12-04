@@ -90,7 +90,7 @@ impl Game {
             self.selections.units[usize::from(p)] = [Slot::NONE; crate::select::SELECTION_SIZE];
         }
         // `game +0xF1`: Storm's count of players still in the game.
-        self.held.active_net_players = net.active_count();
+        self.live.active_net_players = net.active_count();
         Departure { record }
     }
 

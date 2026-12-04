@@ -167,6 +167,8 @@ pub struct StateImage {
     pub context: IscriptContext,
     /// A shared control game's main players and starting races.
     pub shared_control: crate::game::SharedControlState,
+    /// The live game's pause state and net player count.
+    pub live: crate::live::LiveState,
     pub held: Held,
 }
 

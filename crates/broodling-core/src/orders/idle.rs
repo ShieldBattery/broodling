@@ -171,7 +171,7 @@ impl Game {
             }
             1 if self.at_move_target(unit) => {
                 self.begin_next_queued_or_idle_order(unit);
-                if self.units[unit].held.ai != crate::ai::UnitAi::None {
+                if self.units[unit].ai != crate::ai::UnitAi::None {
                     self.units[unit].previous_attacker = Slot::NONE;
                 }
             }
@@ -213,7 +213,7 @@ impl Game {
             self.units[unit].status_flags &= !crate::unit::status::IMMOVABLE;
             return true;
         }
-        if self.units[unit].held.ai != crate::ai::UnitAi::None
+        if self.units[unit].ai != crate::ai::UnitAi::None
             && self.units[unit].order.0 != 0x60
             && self.ai_refuses_move(unit, tpos)
         {
@@ -311,7 +311,7 @@ impl Game {
         };
         self.complete_unit_without_placement(larva);
         self.units[larva].connected = unit;
-        if self.units[unit].held.ai != crate::ai::UnitAi::None {
+        if self.units[unit].ai != crate::ai::UnitAi::None {
             self.add_building_ai(unit, larva);
         }
         let b = self.unit_box(unit);

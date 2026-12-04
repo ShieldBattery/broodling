@@ -98,19 +98,19 @@ fn ai_of_a_player_past_7_is_marked() {
     use broodling_rules::UnitId;
     let mut g = ai_game();
     let u = g.create_unit(UnitId(0x6d), 320, 320, 11).expect("created");
-    g.units[u].held.ai = super::UnitAi::Building(0);
+    g.units[u].ai = super::UnitAi::Building(0);
     assert!(g.ai_progress_request(u));
     assert!(g.inexact().is_some());
     let mut g = ai_game();
     let u = g.create_unit(UnitId(0x00), 320, 320, 11).expect("created");
-    g.units[u].held.ai = super::UnitAi::Military(0);
+    g.units[u].ai = super::UnitAi::Military(0);
     assert_eq!(g.choose_ai_patrol_target(u), g.units[u].flingy.position);
     assert!(g.inexact().is_some());
     let free = g.units.pool.peek_free().expect("a free slot");
-    g.units[free].held.ai = super::UnitAi::Military(0);
+    g.units[free].ai = super::UnitAi::Military(0);
     let v = g.create_unit(UnitId(0x00), 320, 320, 0).expect("created");
     assert_eq!(v, free);
-    assert_eq!(g.units[v].held.ai, super::UnitAi::None);
+    assert_eq!(g.units[v].ai, super::UnitAi::None);
 }
 
 /// A defense request clears flag 0x1 and sets 0x40; an Archon brings two High Templar one
@@ -191,7 +191,7 @@ fn a_hit_building_stamps_its_town() {
     let mut head = NONE;
     let b = ai.buildings.alloc_front(&mut head).unwrap();
     ai.buildings.rec[usize::from(b)].town = t;
-    g.units[v].held.ai = super::UnitAi::Building(b);
+    g.units[v].ai = super::UnitAi::Building(b);
     g.ai_unit_was_hit(v, a, true, false);
     let ai = g.ai();
     assert_eq!(ai.players[0].request_stamp_second, 77);
@@ -299,7 +299,7 @@ fn unassigned_guards_go_and_a_freed_one_is_still_filled() {
     assert_eq!(ai.guards.free_list().take(3).collect::<Vec<_>>(), [1, 2, 3]);
     g.attach_guard_ai_to_unit(1, Slot::new(7));
     assert_eq!(g.ai().guards.rec[1].parent, Slot::new(7));
-    assert_eq!(g.units[Slot::new(7)].held.ai, super::UnitAi::Guard(1));
+    assert_eq!(g.units[Slot::new(7)].ai, super::UnitAi::Guard(1));
 }
 
 /// A pending unit matching an unassigned guard exactly brings forward every unassigned guard

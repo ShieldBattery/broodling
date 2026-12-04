@@ -212,20 +212,14 @@ impl Recopy for crate::held::Held {
         let Self {
             player_forces,
             force_flags,
-            pauses_remaining,
-            active_net_players,
             player_randomization,
             player_records,
-            is_paused,
             draw_cursor_marker,
         } = self;
         player_forces.clone_from(&src.player_forces);
         force_flags.clone_from(&src.force_flags);
-        pauses_remaining.clone_from(&src.pauses_remaining);
-        active_net_players.clone_from(&src.active_net_players);
         player_randomization.clone_from(&src.player_randomization);
         player_records.recopy(&src.player_records);
-        is_paused.clone_from(&src.is_paused);
         draw_cursor_marker.clone_from(&src.draw_cursor_marker);
     }
 

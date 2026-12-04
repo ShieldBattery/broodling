@@ -271,8 +271,7 @@ impl Game {
         if self.units[unit].flingy.move_target.pos == target {
             return true;
         }
-        if self.units[unit].held.ai != crate::ai::UnitAi::None && self.ai_refuses_move(unit, target)
-        {
+        if self.units[unit].ai != crate::ai::UnitAi::None && self.ai_refuses_move(unit, target) {
             return false;
         }
         if let Some(p) = self.units[unit].path {

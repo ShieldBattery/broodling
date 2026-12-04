@@ -118,6 +118,11 @@ pub fn state_image(snap: &Snapshot) -> Result<StateImage, ConvertError> {
             main_players: snap.game.team_game_main_player,
             starting_races: snap.game.starting_races,
         },
+        live: broodling_core::live::LiveState {
+            pauses_remaining: snap.game.pauses_remaining,
+            is_paused: snap.misc.is_paused,
+            active_net_players: snap.game.active_net_players,
+        },
         held: tables::held(snap),
         sprites: sprites.images,
     })

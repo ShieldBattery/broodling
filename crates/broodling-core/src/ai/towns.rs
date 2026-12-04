@@ -114,7 +114,7 @@ impl Game {
         members.extend(self.units.player_units(p));
         for &u in &members {
             let r = &self.units[u];
-            if r.held.ai != UnitAi::None || self.removed_or_dying(u) {
+            if r.ai != UnitAi::None || self.removed_or_dying(u) {
                 continue;
             }
             if self.ai_assignment_blocked(u) {
@@ -154,7 +154,7 @@ impl Game {
         if let Some(t) = town {
             let mut center = Slot::NONE;
             for &u in &found {
-                if self.units[u].held.ai != UnitAi::None {
+                if self.units[u].ai != UnitAi::None {
                     continue;
                 }
                 self.add_town_unit_ai(t, u);
@@ -252,7 +252,7 @@ impl Game {
             };
             // `unit_clear_current_harvest_target`.
             self.units[u].worker.current_harvest_target = Slot::NONE;
-            self.units[u].held.ai = UnitAi::Worker(w);
+            self.units[u].ai = UnitAi::Worker(w);
             let town = &mut self.ai_mut().towns.rec[usize::from(t)];
             town.worker_count = town.worker_count.wrapping_add(1);
             return;
@@ -273,7 +273,7 @@ impl Game {
             town: t,
             ..BuildingAi::default()
         };
-        self.units[u].held.ai = UnitAi::Building(b);
+        self.units[u].ai = UnitAi::Building(b);
         if matches!(id.0, HATCHERY | LAIR | HIVE)
             && self.units[u].status_flags & status::COMPLETED != 0
         {

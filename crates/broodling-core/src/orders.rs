@@ -195,7 +195,7 @@ impl Game {
             return self.append_order(unit, o);
         }
         let u = &self.units[unit];
-        if u.held.ai != crate::ai::UnitAi::None && u.order_queue_count > 8 {
+        if u.ai != crate::ai::UnitAi::None && u.order_queue_count > 8 {
             // Read from the binary; no capture witnesses it yet.
             return self.mark_inexact(Inexact::Unsupported(
                 "an AI unit's order insertion past 8 highlighted orders",
@@ -365,7 +365,7 @@ impl Game {
         // Unburrow goes in before the head, at the unit's position, and the clearing call
         // starts it.
         let next = self.orders.arena[head].order.0;
-        if u.held.ai != crate::ai::UnitAi::None
+        if u.ai != crate::ai::UnitAi::None
             && u.status_flags & status::BURROWED != 0
             && !matches!(next, 0 | 0x75 | 0x76 | 0x9c)
             && u.unit_id.0 != 0x0d
@@ -397,7 +397,7 @@ impl Game {
         u.move_target_update_timer = 0;
         self.set_order(unit, o);
         // A unit with no AI forgets its previous attacker.
-        if self.units[unit].held.ai == crate::ai::UnitAi::None {
+        if self.units[unit].ai == crate::ai::UnitAi::None {
             self.units[unit].previous_attacker = Slot::NONE;
         }
         self.reset_unbreakable_iscript(unit);

@@ -175,7 +175,7 @@ impl Game {
         u.pathing_flags = 0;
         // The AI pointer is cleared too: a stale AI record may have given the slot AI after its
         // last unit died.
-        u.held.ai = crate::ai::UnitAi::None;
+        u.ai = crate::ai::UnitAi::None;
         if !self.initialize_unit_type(slot, id, x, y, player) {
             return false;
         }

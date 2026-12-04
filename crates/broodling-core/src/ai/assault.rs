@@ -328,7 +328,7 @@ impl Game {
                 continue;
             }
             if finished {
-                let UnitAi::Military(m) = x.held.ai else {
+                let UnitAi::Military(m) = x.ai else {
                     continue;
                 };
                 if self.ai().military.rec[usize::from(m)].region != (p, r) {

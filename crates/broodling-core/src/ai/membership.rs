@@ -142,7 +142,7 @@ impl Game {
             if town.main_building == u {
                 town.main_building = Slot::NONE;
             }
-            self.units[u].held.ai = UnitAi::None;
+            self.units[u].ai = UnitAi::None;
         }
     }
 
@@ -170,7 +170,7 @@ impl Game {
         let mut head = ai.towns.rec[usize::from(t)].buildings;
         ai.buildings.release(&mut head, b);
         ai.towns.rec[usize::from(t)].buildings = head;
-        self.units[u].held.ai = UnitAi::None;
+        self.units[u].ai = UnitAi::None;
         self.add_town_unit_ai(t, u);
     }
 
@@ -221,7 +221,7 @@ impl Game {
         let town = &mut ai.towns.rec[usize::from(t)];
         town.workers = head;
         town.worker_count = town.worker_count.wrapping_sub(1);
-        self.units[u].held.ai = UnitAi::None;
+        self.units[u].ai = UnitAi::None;
         self.add_town_unit_ai(t, u);
     }
 
@@ -281,7 +281,7 @@ impl Game {
             rec.times_died = rec.times_died.saturating_add(1).min(100);
         }
         self.refresh_ai_medic_cache(u);
-        self.units[u].held.ai = UnitAi::None;
+        self.units[u].ai = UnitAi::None;
     }
 
     /// `ai_remove_unit_town(unit, 0)`: the towns forget the unit as a resource,
@@ -305,7 +305,7 @@ impl Game {
                     ai.buildings.release(&mut head, b);
                     ai.towns.rec[usize::from(t)].buildings = head;
                     self.forget_town_unit(t, u);
-                    self.units[u].held.ai = UnitAi::None;
+                    self.units[u].ai = UnitAi::None;
                 }
                 _ => self.mark_inexact(Inexact::NonStock(
                     "a building-type unit with other AI removed",
@@ -322,7 +322,7 @@ impl Game {
                     town.workers = head;
                     town.worker_count = town.worker_count.wrapping_sub(1);
                     self.forget_town_unit(t, u);
-                    self.units[u].held.ai = UnitAi::None;
+                    self.units[u].ai = UnitAi::None;
                 }
                 _ => self.mark_inexact(Inexact::NonStock("a worker with other AI removed")),
             }
@@ -423,7 +423,7 @@ impl Game {
                     & special_ability::RESOURCE_CONTAINER
                     != 0
             {
-                self.units[u].held.ai_used_resource = 0;
+                self.units[u].ai_used_resource = 0;
             }
         }
         // `release_resource_area_reservation`.

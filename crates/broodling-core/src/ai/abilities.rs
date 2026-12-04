@@ -320,7 +320,7 @@ impl Game {
             {
                 return false;
             }
-            match x.held.ai {
+            match x.ai {
                 UnitAi::Worker(wk) => {
                     let ai = self.ai();
                     let t = ai.workers.rec[usize::from(wk)].town;

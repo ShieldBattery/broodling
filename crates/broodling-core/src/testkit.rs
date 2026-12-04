@@ -72,7 +72,7 @@ pub fn ai_unit(g: &mut Game, id: u16, x: i16, y: i16) -> Slot {
         .create_unit(broodling_rules::UnitId(id), x, y, 0)
         .expect("created");
     g.complete_unit_without_placement(u);
-    g.units[u].held.ai = crate::ai::UnitAi::Military(0);
+    g.units[u].ai = crate::ai::UnitAi::Military(0);
     u
 }
 

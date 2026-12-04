@@ -229,6 +229,7 @@ impl Game {
             pathing_exempt: self.pathing_exempt,
             context: self.context,
             shared_control: self.shared_control,
+            live: self.live,
             held: self.held.clone(),
         }
     }

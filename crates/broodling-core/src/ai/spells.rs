@@ -197,9 +197,9 @@ impl Game {
             let p = usize::from(self.units[u].player);
             if self.ai().players[p].free_medic == u && self.units[u].order.0 != RESTORATION.order {
                 let t = self.ai_restoration_fallback(u, react);
-                if t.is_some() && self.units[t].held.ai_spell_flags & 1 == 0 {
+                if t.is_some() && self.units[t].ai_spell_flags & 1 == 0 {
                     self.issue_immediate_order_targeting(u, OrderId(RESTORATION.order), t);
-                    self.units[t].held.ai_spell_flags |= 1;
+                    self.units[t].ai_spell_flags |= 1;
                     return true;
                 }
             }
@@ -347,12 +347,12 @@ impl Game {
     /// `mask` this period, fails; a unit not yet in the order takes it at once and the target
     /// is marked. A unit already in the order (at another target) keeps it and succeeds.
     fn ai_issue_target_order_and_mark(&mut self, u: Slot, order: u8, t: Slot, mask: u8) -> bool {
-        if t.is_none() || self.units[t].held.ai_spell_flags & mask != 0 {
+        if t.is_none() || self.units[t].ai_spell_flags & mask != 0 {
             return false;
         }
         if self.units[u].order.0 != order {
             self.issue_immediate_order_targeting(u, OrderId(order), t);
-            self.units[t].held.ai_spell_flags |= mask;
+            self.units[t].ai_spell_flags |= mask;
         }
         true
     }

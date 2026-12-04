@@ -181,7 +181,7 @@ impl Game {
         }
         self.units[b].building.addon_type = NO_UNIT;
         // A builder with AI goes back to the computer idle order.
-        if self.units[b].held.ai != crate::ai::UnitAi::None {
+        if self.units[b].ai != crate::ai::UnitAi::None {
             let idle = OrderId(units::COMPUTER_AI_IDLE[self.units[b].unit_id.index()]);
             self.issue_immediate_order_without_target(b, idle);
         }

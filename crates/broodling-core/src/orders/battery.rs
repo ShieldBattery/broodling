@@ -28,7 +28,7 @@ impl Game {
     /// while in 0x42 or 0x60, or with 0x42 queued first.
     pub(crate) fn can_shield_battery_recharge(&self, t: Slot, battery: Slot) -> bool {
         let u = &self.units[t];
-        if u.held.ai != crate::ai::UnitAi::None
+        if u.ai != crate::ai::UnitAi::None
             && (matches!(u.order.0, 0x42 | 0x60)
                 || self
                     .order_queue(t)
@@ -228,7 +228,7 @@ mod tests {
         let mut g = island_game();
         let u = ai_unit(&mut g, 0x41, 600, 600);
         let b = ai_unit(&mut g, 0xac, ACROSS.x, ACROSS.y);
-        g.units[b].held.ai = crate::ai::UnitAi::None;
+        g.units[b].ai = crate::ai::UnitAi::None;
         g.units[b].energy = 0x1000;
         g.issue_immediate_order_targeting(u, RECHARGE_SHIELDS_UNIT, b);
         g.order_recharge_shields_unit(u);

@@ -73,7 +73,7 @@ impl Game {
             return;
         };
         // The load sound is local; an SCV with AI leaves its town's repair duty.
-        if self.units[p].held.ai != crate::ai::UnitAi::None {
+        if self.units[p].ai != crate::ai::UnitAi::None {
             self.ai_clear_town_repair_scv(p);
         }
         self.units[p].connected = t;
@@ -134,8 +134,7 @@ impl Game {
     pub(super) fn order_load_unit_transport(&mut self, t: Slot) {
         let p = self.units[t].order_target.unit;
         if p.is_none()
-            || (self.units[p].held.ai != crate::ai::UnitAi::None
-                && self.units[p].order != PICKUP_AI)
+            || (self.units[p].ai != crate::ai::UnitAi::None && self.units[p].order != PICKUP_AI)
         {
             return self.begin_next_queued_or_idle_order(t);
         }
@@ -161,7 +160,7 @@ impl Game {
             };
             self.issue_immediate_order(p, ENTER_TRANSPORT, target, super::NO_FOW);
         }
-        if self.units[t].held.ai != crate::ai::UnitAi::None {
+        if self.units[t].ai != crate::ai::UnitAi::None {
             self.units[t].order_state = 1;
             return;
         }
@@ -323,7 +322,7 @@ impl Game {
             return;
         }
         // A transport with AI whose unload failed is redirected instead.
-        if seen && !ok && !landed && self.units[t].held.ai != crate::ai::UnitAi::None {
+        if seen && !ok && !landed && self.units[t].ai != crate::ai::UnitAi::None {
             return self.redirect_ai_transport_after_failed_unload(t);
         }
         self.begin_next_queued_or_idle_order(t);
@@ -349,7 +348,7 @@ impl Game {
             return;
         }
         self.set_unit_move_target_position(t, p);
-        if self.units[t].held.ai != crate::ai::UnitAi::None {
+        if self.units[t].ai != crate::ai::UnitAi::None {
             self.ai_move_unload_early(t);
         }
     }

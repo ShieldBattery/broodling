@@ -84,6 +84,7 @@ impl Game {
         g.fog_sprites_possible = state.fog_sprites_possible;
         g.pathing_exempt = state.pathing_exempt;
         g.context = state.context;
+        g.live = state.live;
         g.held = state.held.clone();
         g.paths = state.paths.clone();
         let (rows, row, fill) = state.lurker_ring;

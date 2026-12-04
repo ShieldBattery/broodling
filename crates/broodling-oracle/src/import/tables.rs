@@ -273,15 +273,12 @@ pub(super) fn held(s: &Snapshot) -> Held {
     Held {
         player_forces: g.player_forces,
         force_flags: g.force_flags,
-        pauses_remaining: g.pauses_remaining,
-        active_net_players: g.active_net_players,
         player_randomization: g.player_randomization,
         player_records: g
             .players
             .iter()
             .map(|p| (p.id, p.storm_id, p.team))
             .collect(),
-        is_paused: m.is_paused,
         draw_cursor_marker: m.draw_cursor_marker,
     }
 }

@@ -333,7 +333,7 @@ impl Game {
             0 => {
                 if d.is_none() {
                     match self.find_depot(unit) {
-                        None if self.units[unit].held.ai != crate::ai::UnitAi::None => {
+                        None if self.units[unit].ai != crate::ai::UnitAi::None => {
                             let ai = OrderId(0x9c);
                             self.issue_immediate_order_without_target(unit, ai);
                             return;
@@ -358,7 +358,7 @@ impl Game {
                     u.order_state = 0;
                 }
                 _ => {
-                    let next = if self.units[unit].held.ai != crate::ai::UnitAi::None {
+                    let next = if self.units[unit].ai != crate::ai::UnitAi::None {
                         OrderId(0x9c)
                     } else if c & 0x1 != 0 {
                         gid::HARVEST_GAS_MOVE
