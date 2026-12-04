@@ -669,9 +669,6 @@ impl Game {
 /// "CBullet: Damage", which the engine does not implement.
 const fn unbuilt_explosion(kind: u8) -> &'static str {
     match kind {
-        8 => "explosion 8 (EMP Shockwave)",
-        0xc => "explosion 12 (Stasis Field)",
-        0x12 => "explosion 18 (Corrosive Acid)",
         0x13 => "explosion 19 (Mind Control)",
         0x14 => "explosion 20 (Feedback)",
         _ => "an explosion type with no effect",

@@ -6,9 +6,8 @@
 //! by frequency, each with one example.
 //!
 //! It is a ratchet, and fails on a regression:
-//! - a pair the engine did not mark inexact ("exact") may differ only in the classes of
-//!   [`EXACT_CLASSES_ALLOWED`], except the open bugs of [`KNOWN_DIFFERENCES`] and the pairs an
-//!   import cannot reproduce of [`IMPORT_LIMITS`];
+//! - a pair the engine did not mark inexact ("exact") may not differ, except the open bugs of
+//!   [`KNOWN_DIFFERENCES`] and the pairs an import cannot reproduce of [`IMPORT_LIMITS`];
 //! - each capture on disk must have at least its [`EQUAL_FLOOR`] of equal pairs. The floors only
 //!   move up: raise one when more of its pairs come out equal.
 //!
@@ -31,10 +30,6 @@ mod common;
 
 use broodling_oracle::conformance::{Point, Tally, Transition, step_and_compare};
 use broodling_oracle::{Dump, Snapshot};
-
-/// Difference classes a pair that stayed exact may still show, each with its reason. Anything
-/// else in an exact pair is a regression.
-const EXACT_CLASSES_ALLOWED: &[(&str, &str)] = &[];
 
 /// Exact pairs known to differ, by capture and first frame, each with what is known. They are
 /// open bugs, listed so the ratchet guards every other pair; fix and remove.
@@ -488,10 +483,8 @@ fn check_capture(capture: &common::Capture, sampled: bool, trace: bool) -> Captu
                         ));
                     }
                     for class in classes.keys().filter(|_| enrolled) {
-                        if !EXACT_CLASSES_ALLOWED.iter().any(|(c, _)| c == class) {
-                            out.failures
-                                .push(format!("{at}: {class} differs in an exact pair"));
-                        }
+                        out.failures
+                            .push(format!("{at}: {class} differs in an exact pair"));
                     }
                     if r.comparison.diffs.is_empty() {
                         equal += 1;

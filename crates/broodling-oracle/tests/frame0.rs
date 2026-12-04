@@ -3,9 +3,8 @@
 //! the whole engine state. Every capture under `assets/oracle` with a replay and an `init` dump
 //! is run. Prints a summary by difference class; run with `--nocapture`.
 //!
-//! Classes listed in [`KNOWN_GAPS`] may differ (each with its reason); every other class must
-//! match exactly. Captures the engine does not start are listed in [`OUT_OF_SCOPE`] by name.
-//! Only the [`ENROLLED`] captures can fail the test; see that list.
+//! Every class must match exactly. Only the [`ENROLLED`] captures can fail the test; see that
+//! list.
 
 #[macro_use]
 mod common;
@@ -16,9 +15,6 @@ use broodling_oracle::captures::{Capture, discover, oracle_dir};
 use broodling_oracle::compare::{DumpTiles, compare, draws_between, paths};
 use broodling_oracle::snapshot::Snapshot;
 use std::collections::BTreeSet;
-
-/// Difference classes that are allowed to differ on a run, with the reason.
-const KNOWN_GAPS: &[(&str, &str, &str)] = &[];
 
 /// The captures this test holds to it. Any other capture with the dumps it needs is run and
 /// printed, a panic included, but cannot fail it; the enrollment run (`BROODLING_ENROLL=1`) adds
@@ -393,9 +389,6 @@ const ENROLLED: &[&str] = &[
     "ums-4938-run",
 ];
 
-/// `(capture, reason)`: captures `Game::start` refuses on purpose.
-const OUT_OF_SCOPE: &[(&str, &str)] = &[];
-
 /// The game's resource-area table (`map-init.md` 3.11) against the engine's rebuild of it. The
 /// engine keeps the table only in a game with computer AI (only the AI reads it), so it is rebuilt
 /// here on a copy of the started game, which reproduces the one `Game::start` built. The dump's
@@ -494,12 +487,7 @@ fn run(cap: &Capture) -> Vec<String> {
     }
     print!("{}", c.summary(4));
     for (class, diffs) in c.by_class() {
-        let allowed = KNOWN_GAPS
-            .iter()
-            .any(|&(run, cl, _)| (run == name || run == "*") && cl == class);
-        if !allowed {
-            unexpected.push(format!("{name}: {class}: {} differences", diffs.len()));
-        }
+        unexpected.push(format!("{name}: {class}: {} differences", diffs.len()));
     }
     let areas = area_table_differences(&game, &dump);
     println!("resource area table: {} differences", areas.len());
@@ -520,10 +508,6 @@ fn frame_0_equals_the_real_game() {
     let mut unexpected = Vec::new();
     let mut passing = BTreeSet::new();
     for cap in &captures {
-        if let Some((_, why)) = OUT_OF_SCOPE.iter().find(|(n, _)| *n == cap.name) {
-            println!("{}: out of scope: {why}", cap.name);
-            continue;
-        }
         if !has_init(cap) {
             continue;
         }

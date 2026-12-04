@@ -14,15 +14,13 @@ use std::fmt::Write as _;
 
 /// How a run goes.
 #[derive(Clone, Copy, Debug)]
-pub struct Options<'a> {
+pub struct Options {
     /// Also compare the `init` dump and the two early steps' dumps.
     pub early: bool,
     /// Dumps compared after the first differing one; `None` compares every dump.
     pub after_first_diff: Option<usize>,
     /// No dump past this frame is compared.
     pub until: Option<u32>,
-    /// `(class, reason)`: classes allowed to differ at every dump.
-    pub known_gaps: &'a [(&'a str, &'a str)],
     /// A logic version to play with in place of the replay's: for a fix the oracle cannot
     /// capture, checked against a capture whose outcome it should not change.
     pub logic: Option<broodling_core::setup::LogicVersion>,
@@ -192,15 +190,12 @@ pub fn run(
             .map_err(|e| format!("{} paths decode: {e}", d.stem))?;
         let gd = game_draws.advance(snap.rng_seed);
         let od = our_draws.advance(game.rng.seed());
-        let gap = |class: &str| opts.known_gaps.iter().any(|&(cl, _)| cl == class);
         let mut failing = Vec::new();
         if gd.is_none() || gd != od {
             failing.push("draws".to_string());
         }
         for (class, diffs) in c.by_class() {
-            if !gap(class) {
-                failing.push(format!("{class} ({})", diffs.len()));
-            }
+            failing.push(format!("{class} ({})", diffs.len()));
         }
         watch(log, &game, &snap, d.frame);
         let inexact = game.inexact();
@@ -241,9 +236,6 @@ pub fn run(
         out.differing += 1;
         let mut examples = Vec::new();
         for (class, diffs) in c.by_class() {
-            if gap(class) {
-                continue;
-            }
             for x in diffs.iter().take(4) {
                 // `BROODLING_WIDE=1` prints each value whole.
                 let wide = std::env::var_os("BROODLING_WIDE").is_some();

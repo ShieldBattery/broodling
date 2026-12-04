@@ -623,9 +623,6 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("x64/scn-waiting-worker-disabled", 1126),
 ];
 
-/// `(class, reason)`: classes allowed to differ at every dump.
-const KNOWN_GAPS: &[(&str, &str)] = &[];
-
 /// Dumps compared after the first differing one, unless `BROODLING_ALL` is set.
 const AFTER_FIRST_DIFF: usize = 2;
 
@@ -669,7 +666,6 @@ fn run(cap: &Capture, log: &mut String) -> Result<Option<Outcome>, String> {
         until: std::env::var("BROODLING_UNTIL")
             .ok()
             .and_then(|s| s.parse().ok()),
-        known_gaps: KNOWN_GAPS,
         logic: None,
     };
     let watch: Option<usize> = std::env::var("BROODLING_WATCH")

@@ -5,8 +5,7 @@
 //! and the draw counts; run with `--nocapture`. `BROODLING_TRACE=1` also prints the workers'
 //! orders and positions every frame.
 //!
-//! Classes listed in [`KNOWN_GAPS`] may differ (each with its reason); every other class must
-//! match exactly, and the run must stay exact. Skipped when the dumps or the replay are missing.
+//! Every class must match exactly, and the run must stay exact. Skipped when the dumps or the replay are missing.
 
 use broodling_core::Game;
 use broodling_core::frame::ReplayCursor;
@@ -19,9 +18,6 @@ use std::path::{Path, PathBuf};
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
-
-/// `(class, reason)`: classes allowed to differ at every compared point.
-const KNOWN_GAPS: &[(&str, &str)] = &[];
 
 const FIRST: u32 = 96;
 const LAST: u32 = 104;
@@ -77,9 +73,7 @@ fn report(
                 cut(&d.actual)
             );
         }
-        if !KNOWN_GAPS.iter().any(|&(cl, _)| cl == class) {
-            unexpected.push(format!("{name} {at}: {class}: {} differences", diffs.len()));
-        }
+        unexpected.push(format!("{name} {at}: {class}: {} differences", diffs.len()));
     }
     println!(
         "pass: {} classes, {} checks",

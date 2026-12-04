@@ -54,25 +54,13 @@ pub struct Played {
     pub shieldbattery: bool,
 }
 
-/// A reason in words specific enough to act on: an order or a command by id and name.
+/// A reason in words specific enough to act on: an order by id and name.
 pub fn reason(r: Inexact) -> String {
-    let order = |o: u8| {
-        let name = names::ORDER.get(usize::from(o)).copied().unwrap_or("?");
-        format!("{o:#04x} {name}")
-    };
-    let command = |id: u8| {
-        let name = names::COMMAND
-            .iter()
-            .find(|(c, _)| *c == id)
-            .map_or("?", |(_, n)| n);
-        format!("{id:#04x} {name}")
-    };
     match r {
         Inexact::Unsupported(s) => s.to_string(),
-        Inexact::Order { site, order: o } => format!("order {} ({site})", order(o)),
-        Inexact::Command { id, order: None } => format!("command {}", command(id)),
-        Inexact::Command { id, order: Some(o) } => {
-            format!("command {} ordering {}", command(id), order(o))
+        Inexact::Order { site, order: o } => {
+            let name = names::ORDER.get(usize::from(o)).copied().unwrap_or("?");
+            format!("order {o:#04x} {name} ({site})")
         }
         Inexact::PoolExhausted(p) => format!("{p:?} pool exhausted"),
         Inexact::NonStock(s) => format!("non-stock data: {s}"),
@@ -466,18 +454,13 @@ mod tests {
     #[test]
     fn reasons_name_their_orders() {
         let r = reason(Inexact::Order {
-            site: "gated",
-            order: 0x3a,
+            site: "hidden",
+            order: 0x96,
         });
         assert!(
-            r.starts_with("order 0x3a ") && r.ends_with(" (gated)"),
+            r.starts_with("order 0x96 ") && r.ends_with(" (hidden)"),
             "{r}"
         );
-        let c = reason(Inexact::Command {
-            id: 0x27,
-            order: None,
-        });
-        assert!(c.starts_with("command 0x27 "), "{c}");
     }
 
     #[test]

@@ -58,7 +58,6 @@ fn audit() -> Result<bool, String> {
         early: true,
         after_first_diff: stop_after,
         until: None,
-        known_gaps: &[],
         logic: None,
     };
     let mut log = String::new();

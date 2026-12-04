@@ -4,9 +4,8 @@
 //! `assets/oracle` with a replay and those dumps is run. Prints a summary by difference class
 //! and the draw counts; run with `--nocapture`.
 //!
-//! Classes listed in [`KNOWN_GAPS`] may differ (each with its reason); every other class must
-//! match exactly. Captures the engine does not start are listed in `OUT_OF_SCOPE`.
-//! Only the [`ENROLLED`] captures can fail the test; see that list.
+//! Every class must match exactly. Only the [`ENROLLED`] captures can fail the test; see that
+//! list.
 
 #[macro_use]
 mod common;
@@ -17,10 +16,6 @@ use broodling_oracle::captures::{Capture, discover, oracle_dir};
 use broodling_oracle::compare::{DumpTiles, compare, draws_between, paths};
 use broodling_oracle::snapshot::Snapshot;
 use std::collections::BTreeSet;
-
-/// `(run, step, class, reason)`: differences allowed on a run ("*" for all) at a step (0 for
-/// both).
-const KNOWN_GAPS: &[(&str, u32, &str, &str)] = &[];
 
 /// The captures this test holds to it. Any other capture with the dumps it needs is run and
 /// printed, a panic included, but cannot fail it; the enrollment run (`BROODLING_ENROLL=1`) adds
@@ -226,9 +221,6 @@ const ENROLLED: &[&str] = &[
     "ums-4938-run",
 ];
 
-/// Kept equal to `frame0.rs`'s list.
-const OUT_OF_SCOPE: &[&str] = &[];
-
 /// Whether the capture has a dump of an early step.
 fn has_early(cap: &Capture) -> bool {
     (1..=2).any(|step| cap.find(step, "objects").is_some())
@@ -283,15 +275,10 @@ fn run(cap: &Capture) -> Vec<String> {
                     cut(&d.actual)
                 );
             }
-            let allowed = KNOWN_GAPS.iter().any(|&(r, s, cl, _)| {
-                (r == name || r == "*") && (s == 0 || s == step) && cl == class
-            });
-            if !allowed {
-                unexpected.push(format!(
-                    "{name} step {step}: {class}: {} differences",
-                    diffs.len()
-                ));
-            }
+            unexpected.push(format!(
+                "{name} step {step}: {class}: {} differences",
+                diffs.len()
+            ));
         }
         let passing: Vec<String> = c
             .passing()
@@ -312,10 +299,6 @@ fn the_early_steps_equal_the_real_game() {
     let mut unexpected = Vec::new();
     let mut passing = BTreeSet::new();
     for cap in &captures {
-        if OUT_OF_SCOPE.contains(&cap.name.as_str()) {
-            println!("{}: out of scope (see frame0.rs)", cap.name);
-            continue;
-        }
         if !has_early(cap) {
             continue;
         }

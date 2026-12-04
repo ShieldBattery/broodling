@@ -41,11 +41,9 @@ pub enum Pool {
 pub enum Inexact {
     /// A case the engine does not implement, by name.
     Unsupported(&'static str),
-    /// An order the engine has no body for was stepped: where (every frame, gated, secondary,
-    /// hidden) and the order id.
+    /// An order the engine has no body for was stepped: where (every frame, hidden) and the
+    /// order id.
     Order { site: &'static str, order: u8 },
-    /// A command the engine has no handler for: its wire id and the order it names.
-    Command { id: u8, order: Option<u8> },
     /// A sprite, image or lone sprite allocation failed. The game's own pool use includes fog
     /// sprites, which depend on the local player's vision, so failing here is not proof the
     /// game failed too (sprites spec 8.4).

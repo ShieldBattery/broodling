@@ -91,8 +91,6 @@ pub fn reason_name(r: Inexact) -> String {
     match r {
         Inexact::Unsupported(s) => s.to_string(),
         Inexact::Order { site, order } => format!("order {order:#04x} ({site})"),
-        Inexact::Command { id, order: None } => format!("command {id:#04x}"),
-        Inexact::Command { id, order: Some(o) } => format!("command {id:#04x} with order {o:#04x}"),
         other => format!("{other:?}"),
     }
 }

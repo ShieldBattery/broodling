@@ -14,7 +14,9 @@ use broodling_rules::OrderId;
 /// Unit status 0x8000: the disruption web flag, which `step_order` reads as "cannot attack".
 pub(crate) const UNDER_WEB: u32 = 0x8000;
 
-/// The gated dispatch table's ids (orders spec 1.9, second table).
+/// The gated dispatch table's ids (orders spec 1.9, second table). `gated_body` runs for every
+/// order, so this is only checked against the other table.
+#[cfg(test)]
 const fn gated(o: u8) -> bool {
     matches!(
         o,
@@ -177,10 +179,8 @@ impl Game {
             0x96 => self.order_reset_collision(unit),
             0x9b => self.order_ctf_cop_move(unit),
             0x97 => self.order_reset_harvest_collision(unit),
-            _ => self.mark_inexact(Inexact::Order {
-                site: "every frame",
-                order: o,
-            }),
+            // Only ids in `every_frame` reach here, and each has an arm above.
+            _ => {}
         }
     }
 
@@ -300,10 +300,7 @@ impl Game {
                 self.order_nothing(unit);
             }
             0x09 | 0x1c | 0x23 | 0x36 | 0x3c | 0x50 | 0x72 => self.order_obscured_target(unit),
-            o if gated(o) => self.mark_inexact(Inexact::Order {
-                site: "gated",
-                order: o,
-            }),
+            // Every id in `gated` has an arm above; the rest do nothing here.
             _ => {}
         }
     }

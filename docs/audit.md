@@ -274,7 +274,7 @@ that the hidden part is not simulation state, or a statement of what goes unchec
 | `snapshot::Local` fields (`unsynced.rs` `UNSYNCED`) | Decoded, ignored by `==` and `Hash` | Sound by the list's evidence (runA/runB and the binary). |
 | `compare/ai.rs` | AI pool records off every list not compared, except a free script's flag bits 1 and 2 | Sound: stale records no list reaches; reuse rewrites a record. |
 | `held` fields (below) | Compared after an import only, not in `replay_run` | Partly: a write between two enrolled dumps shows; one between sparse corpus dumps does not. |
-| `step_conformance` `EXACT_CLASSES_ALLOWED`, `KNOWN_DIFFERENCES` | Classes and pairs set aside | Both empty. |
+| `step_conformance` `KNOWN_DIFFERENCES` | Pairs set aside | Empty. |
 | `step_conformance` `IMPORT_LIMITS` | Two frame-0 pairs (`scn-query-third-search`, `scn-cloaked-scourge-death`) | Sound: the border-query generation and marks no dump holds (`unit-finder.md` 4.6); `replay_run` checks those games whole. |
 | `snapshot/layout/x64.rs` notes | `minimap_draw`, `sprite_flash_timer`, `sprite_position_words`, image map and screen positions and GRP bounds, "equal by design" | Sound: local drawing state, the same set as `Local`. |
 

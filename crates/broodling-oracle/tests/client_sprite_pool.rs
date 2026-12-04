@@ -21,7 +21,6 @@ fn the_controls_match_with_the_fix_forced_on() {
             early: true,
             after_first_diff: None,
             until: None,
-            known_gaps: &[],
             logic: Some(LogicVersion {
                 version: 7,
                 disabled: 0,
