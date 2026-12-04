@@ -65,6 +65,38 @@ order queue limits (logic version 1), the gas worker's unwalkable exit (3), the 
 of the 2253 replays with a logic version (1 to 4 and 6) with and without its fixes, and no state
 digest parts (rerun for this list).
 
+## A computer's refused move
+
+A move a unit with AI has refused (`ai_prepare_moving_to`, `computer-ai-towns.md` 3.8) makes Pick
+Up (0x60) current in state 0 before the setter returns false. Where the order body tests the
+result it returns and Pick Up stays in state 0; where it does not, the body's later writes land on
+Pick Up. Read from the binary, built, and shown by no capture; a scenario needs a computer's unit
+given the order toward another island while it has a transport. Probe Build and the gather orders
+are witnessed (seed 3001, `scn-r5-probe-unload` and its gather window).
+
+| Order | The game's test | Status |
+|---|---|---|
+| Patrol (0x98), state 0 |: returns before state 1 and the rest of the body | Unit test |
+| Stay In Range (0x15), state 0 out of range |: returns before state 1 | Unit test |
+| Right Click Action (0x85) and `order_obscured_target`, state 0 | | Unit test |
+| Recharge Shields (0x42), state 0 | | Unit test |
+| Enter Nydus Canal (0x2F), state 0 | | Unit test |
+| Scarab Strafe Unit (0x41), state 0 at a point | (the target-unit branch does not test) | Unit test, with a Scarab given AI |
+| Place Add-On (0x24), state 0 | | Unreachable: a landed building at its point is never refused |
+| Interceptor Strafe Unit (0x40), state 5 | | Unreachable: an Interceptor flies |
+| Land (0x47) states 0 and 1, Lifting Off (0x4A) | None: state 1 or 2 lands on Pick Up | Unreachable: a flying building is never refused |
+| Cast spell, states 0 and on | None: Pick Up takes state 1, and reached state 2 drops it | Not staged |
+| Heal Move (0xB1), the heal search | None: Pick Up's order target becomes the heal target | Not staged |
+| Enter Transport (0x5C) | None: within 1 the unit still boards | Not staged |
+| Larva (0x4D) | None: the body runs on with Pick Up current | Not staged |
+
+The two unreachable gates are read, not witnessed: the hook's own tests rule a refusal out.
+
+- Place Add-On calls the setter only on a landed building, and the hook returns false
+  without the can-move flag, which no building is created with (none has Battle
+  Reactions) and landing clears.
+- The hook returns false for a unit in the air (`unit_is_air`), as an Interceptor
+  always is.
 
 ## Found witnessed by this search
 
