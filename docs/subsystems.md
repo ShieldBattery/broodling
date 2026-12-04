@@ -75,10 +75,10 @@ The measure is exact frames per second per core, with memory per game second. Th
 principle: **the cost of a frame should track what changes in it, not what exists.** SC:R steps
 every unit, image and timer every frame. Most of them are counting down or doing nothing.
 
-The baseline to beat is the game itself. ShieldBattery's rollback notes put one SC:R logic step
-at about 0.25 to 0.45 ms (`shieldbattery/docs/rollback.md`), measured inside the live game; the
-game sizes behind that figure are not recorded there. At that rate a 20-minute game, about 28,600
-frames, takes 7 to 13 seconds.
+The baseline to beat is the game itself. ShieldBattery's rollback notes (in the ShieldBattery
+repository, `docs/rollback.md`) put one SC:R logic step at about 0.25 to 0.45 ms, measured
+inside the live game; the game sizes behind that figure are not recorded there. At that rate a
+20-minute game, about 28,600 frames, takes 7 to 13 seconds.
 
 **Measured** (`broodling bench`, release, each step's least time over three plays): the twelve
 games that stay exact to their end average 16 to 85 µs per step for the 1v1s, 69 for a 2v2 and
@@ -118,8 +118,8 @@ for: a spec that records observability is what licenses skipping work.
 
 To keep cleverness from making correctness undebuggable:
 
-- **Build the plain exact engine first**, eager and per-frame, on the flat state. It is validated
-  against the real game, which is slow and limited by captures.
+- **The plain exact engine comes first**, eager and per-frame, on the flat state. It is the one
+  built, validated against the real game, which is slow and limited by captures.
 - **Each optimization is then a refinement of that engine**, validated against it by differential
   testing over the corpus and random command streams, which is fast and unlimited.
 - **Measure before designing.** A profile of OpenBW on a replay, and ShieldBattery's rollback
@@ -171,7 +171,10 @@ and is not simulation state.
    pass, melee victory check `[obw]` `[sb]`. It runs even when paused, returning early unless a
    trigger did the pausing.
    - It is passed the game speed's frame delay in milliseconds, so trigger timers depend on the
-     game speed. Open: what value playback uses.
+     game speed. In playback that is the viewer's speed setting's frame time divided by the
+     replay speed multiplier (`spec/live-vs-replay.md` C4; witnessed at 16x, 2 ms), so a trigger
+     wait in playback depends on the viewer, and player 0's Transmission and Center View are
+     refused under stock playback for it (`spec/map-settings.md` 5).
 
 Network turns are separate from frames. In a live game `step_network` runs once per turn, which
 may span several frames, executes the turn's commands and records the native sync checksum slot.
@@ -182,7 +185,7 @@ next frame `[nb AGENTS.md]`.
 
 ## Cross-cutting contracts
 
-These constrain the architecture, so they are settled before any subsystem is built.
+These constrain the architecture of every subsystem.
 
 - **One RNG.** Gameplay and iscript share a single LCG (`x*22695477 + 1`), with about 75 call
   sites in OpenBW, each with a source id `[obw]`. Draw order is the contract. "Visual" iscript
@@ -227,7 +230,7 @@ These constrain the architecture, so they are settled before any subsystem is bu
   functions, so they can be tested exhaustively against the real game.
 - **Creation is a transaction.** One compatibility draw before allocation, then Init iscript,
   wireframe and heading draws interleaved per unit `[nb scr-transactional-unit-creation]`
-  `[nb pre-frame-1-rng-drift-tvp]`.
+  `[nb pre-frame-1-rng-drift-tvp]`. Read from the binary in `docs/spec/unit-creation.md`.
 
 ## Subsystems
 
@@ -247,7 +250,8 @@ corpus).
   `[nb scr-order-process-gate-and-restagger]`.
 - **Spec**: `docs/spec/kernel.md`, read from the binary. It confirms the neobrood claims above
   (second-position insertion, the gate cadence, the draw before unit allocation).
-- **Built**: all of it except pausing, which a replay never records.
+- **Built**: all of it. Pausing, which a replay never records, is built in the live driver
+  (`spec/live-play.md` 6).
 
 ### 2. Rules data and map load
 
@@ -265,14 +269,14 @@ corpus).
   `cargo xtask gen-rules`.
 - **Built**: every game type the soak's corpus holds, from current and legacy (pre-1.18)
   replays: melee, free for all, one on one, Top vs Bottom, the shared control types, and Use Map
-  Settings (`docs/spec/map-settings.md`), with computer players. Of the corpus's 5124 replays
-  (`docs/soak.md`, 2 December 2026), 38 do not start: 23 Use Map Settings games under stock
-  playback whose triggers give player 0 a Transmission or Center View (it ends on the viewer's
-  clock, `map-settings.md` 5), six malformed files, and nine refused at load (five truncated,
-  two with no map, one with a `UNIS` weapon past the section's, and one whose held command batch
-  outgrows the buffers). Beyond the corpus, Greed, Slaughter, Sudden Death and Capture
-  the Flag games start (`docs/spec/game-start.md` 2.2). Every refusal, with its reason and
-  whether stock data can reach it, is in `docs/spec/refusals.md`.
+  Settings (`docs/spec/map-settings.md`), with computer players. Of the 5126 replays in the
+  corpus when `docs/soak.md` was last written (2 December 2026), 38 do not start: 23 Use Map
+  Settings games under stock playback whose triggers give player 0 a Transmission or Center View
+  (it ends on the viewer's clock, `map-settings.md` 5), six malformed files, and nine refused at
+  load (five truncated, two with no map, one with a `UNIS` weapon past the section's, and one
+  whose held command batch outgrows the buffers). Beyond the corpus, Greed, Slaughter, Sudden
+  Death and Capture the Flag games start (`docs/spec/game-start.md` 2.2). Every refusal, with
+  its reason and whether stock data can reach it, is in `docs/spec/refusals.md`.
 
 ### 3. Terrain and pathing data
 
@@ -331,7 +335,8 @@ corpus).
 - **Leaks**: the largest body of intricate behavior. neobrood has three consolidated specs
   (collision recovery, return-cargo movement, gather approach) and about fifty further learnings.
   Its implementation was the part its review called structurally decorative, so the state machine
-  needs reading from the binary as a whole.
+  was read from the binary as a whole.
+- **Spec**: `docs/spec/movement.md`.
 - **Built**: all of it, including collision recovery and the repulse field.
 
 ### 7. Pathfinding
@@ -366,11 +371,11 @@ corpus).
 - **Leads**: neobrood has learnings for most families, strongest for gathering and construction,
   with dated coverage audits for combat, spellcasting and Zerg production.
 - **Spec**: `docs/spec/orders.md`, `gathering.md`, `construction.md`, `combat-orders.md`,
-  `death.md`, `special-units.md`, `spells.md` and `spells-protoss.md`.
-- **Built**: family by family in the order replays need them; most of every family is built.
-  An order still missing is reported by its id and name when a run reaches it; the only ones
-  the soak's corpus reaches are computer units' (`docs/soak.md`: Guard Post, a computer
-  Reaver's and Carrier's idle orders).
+  `unit-modes.md` (transports, bunkers, Nydus, burrow, siege, cloak), `death.md`,
+  `special-units.md`, `spells.md` and `spells-protoss.md`.
+- **Built**: every family. An order with no body is marked inexact by its id when a run steps
+  it; the only ones left are Warp In (0xAE) and the two reset-collision orders (0x96, 0x97) on
+  a hidden unit, and no corpus replay reaches them (`docs/soak.md`).
 
 ### 10. Weapons, bullets and damage
 
@@ -452,8 +457,10 @@ corpus).
 - **Spec**: `docs/spec/computer-ai.md` (the data, the start, the frame step, regions),
   `computer-ai-scripts.md` (the script interpreter), `computer-ai-towns.md` (towns, spending,
   computer units' orders), `computer-ai-placement.md` (building placement),
-  `computer-ai-military.md` (the army), `computer-ai-guards.md` (guard AI) and
-  `computer-ai-status.md` (what is built and witnessed, and what is not built).
+  `computer-ai-military.md` (the army), `computer-ai-attacks.md` (attack waves),
+  `computer-ai-guards.md` (guard AI), `computer-ai-abilities.md` (a unit's own abilities),
+  `computer-ai-spells.md` (spell casts) and `computer-ai-status.md` (what is built and
+  witnessed, and what is still marked).
 - **In a game with only human players**: the resource-area table and each resource's area byte
   are built at map init and recounted every 451 frames, and every cargo deposit adds to the
   player's AI available-resource counters (`gathering.md` 2.5, 1.5); a trigger may run an AI
@@ -464,7 +471,7 @@ corpus).
   alliances, and the whole course of a computer's game as the Brood War melee scripts run it:
   openings, towns, worker AI and mining, spending and requests, region activation and the region
   step, building placement, defense training, the military AI and its orders, the AI attack and
-  harass moves, attack waves (`computer-ai-attacks.md`), expansions and the panic expansion,
+  harass moves, attack waves, expansions and the panic expansion,
   transports, the reactions to damage, guard AI, upgrade, tech, add-on and Observer requests,
   spell casts, cloak and burrow, bunkers and turrets, and the 360-second strength update. Also
   every script opcode held by a stock script that a melee start or a map's Run AI Script can
@@ -524,11 +531,11 @@ the captures enrolled in each test's table.
 - **Rung 1:** unit tests beside the code, against values read from the binary.
 - **Rung 2:** `tests/frame0.rs` and `tests/early_steps.rs` over the captures enrolled for them
   (367 and 198), legacy pre-1.18 games, Use Map Settings and computer games among them.
-- **Rung 3:** 127 scenarios (`docs/scenarios.md`), each matching its capture to the end.
-  Before them, captures of real games, dense windows around one behavior (the `-fNNNN`
-  captures), served instead, and still do where a corpus replay shows the behavior. About
-  3,300 generated scenarios (`docs/scenarios.md` 4) were played against the real game besides;
-  each finding became a named scenario, and the last 800 found none on the human side.
+- **Rung 3:** 127 scenarios (`docs/scenarios.md`), each matching its capture to the end. Dense
+  windows of real games around one behavior (the `-fNNNN` captures) serve the same purpose where
+  a corpus replay shows the behavior. About 3,300 generated scenarios (`docs/scenarios.md` 4)
+  were played against the real game besides; each finding became a named scenario, and the last
+  800 found none on the human side.
 - **Rung 4:** `tests/round_trip.rs` imports every dump of every enrolled capture (356) and
   compares it with itself: zero differences, so the import and the comparison cover the same
   state. `tests/step_conformance.rs` steps each pair of consecutive dumps from the imported
@@ -559,7 +566,10 @@ the captures enrolled in each test's table.
 - **Fuzzing:** three rounds over command streams, live turns, replay and map loading; no crash
   since the first round's fixes, and every mark a fuzzed command reaches is a row of
   `spec/live-play.md` 8.
-- **Rung 6:** not started.
+- **Rung 6:** the live driver's ShieldBattery `StateHash` and native sync hash equal the ones
+  brooddump computes inside the real game, at every dump of the captures that record them
+  (`tests/live_hashes.rs`, `spec/live-play.md` 6). Agreement with clients in a live session is
+  not tested.
 
 Tests that need no real game run alongside the ladder:
 
@@ -602,11 +612,10 @@ countdowns.
   (`is_multiplayer` set, its main-player table, its command dispatch and its logic fixes), since
   that is how the game was played; any other replay plays as stock playback. The mode is the two
   flags the binary tests plus the two ShieldBattery-only fields (`spec/live-vs-replay.md` 5). Every
-  logic fix is built as a named rule (`ruleset.rs` `LogicFix`). One is witnessed acting: the
-  harvest collision restore, by `aud-4172-f1905` (a computer game). `broodling fixes` measures
-  only replays that start, and computer games started only from the computer AI's first stage,
-  so its earlier report that no fix acts covered human games alone; it now counts the replays it
-  could not measure.
+  logic fix is built as a named rule (`ruleset.rs` `LogicFix`). Two are witnessed acting, both
+  in computer games: the order queue limits (`fix3404-f1470`) and the harvest collision restore
+  (`aud-4172-f1905`). In human games `broodling fixes`, which plays each replay with and without
+  its fixes, finds none acting (`spec/live-vs-replay.md` 3.4).
 - **Live play** (the relay's mode, `replay` clear and `multiplayer` set): built as
   `broodling_core::live::LiveGame` (`spec/live-play.md` 6): one network step per call (leaves,
   turns through ShieldBattery's filter, the turn counter, the native sync record), the turn timer,
@@ -639,13 +648,6 @@ countdowns.
   found in the 13515 binary. Either it is somewhere the scan missed or the fix takes another
   form.
 
-Answered since: the game-speed value the trigger step is given during playback is the viewer's
-speed setting's frame time divided by the replay speed multiplier (`spec/live-vs-replay.md` C4;
-witnessed at 16x, 2 ms), so a trigger wait in playback depends on the viewer, and player 0's
-Transmission and Center View are refused under stock playback for it (`spec/map-settings.md` 5).
-A game with only human players touches nothing of the computer AI beyond the resource areas, the
-deposit counters and the scripts a trigger runs (subsystem 16).
-
 ## Version gates
 
 The 13515 binary plays old replays by their own rules, so "support 13515" means running its
@@ -656,7 +658,8 @@ logic including these gates. Two replay sections are engine inputs alongside `LM
 - `GCFG`: the build the game was recorded on at offset 4, and a byte at offset 0x10 that a
   current game writes as 5. No other field is read by the simulation.
 
-A missing section reads as zeros. `broodrep` does not decode either section's fields yet.
+A missing section reads as zeros. `broodrep` hands both sections over raw; `broodling-load`
+reads their fields.
 
 A scan of the whole binary found three simulation readers:
 
@@ -724,7 +727,7 @@ an engine-0 replay changes nothing, and `save_replay` writes the
 
 ## Later goals
 
-Not for the first version, but they shape one decision now.
+Not built, but they shape one decision already taken.
 
 - **1.16 replays.** Open and simulate them.
 - **Older BW versions**, long term: implement the logic changes each needs, as far as is
@@ -735,8 +738,9 @@ what SC:R does when it plays that replay today. They can differ, and the first i
 recovers the original game. The spec for an old version is that version's own binary and data
 files; OpenBW is a much better guide for 1.16.1 than it is for SC:R.
 
-What this asks of the first version: **every version-dependent behavior goes through one
-ruleset value**, resolved once when a game starts from the replay's version, `BFIX`, `GCFG` and
-ShieldBattery logic version. Simulation code tests a named rule ("harvester may bypass queue
-limit"), never a build number. SC:R's own gates and ShieldBattery's fixes need this anyway, so
-older versions become more entries in the same table, plus a rules-data set per version.
+The decision: **every version-dependent behavior goes through one ruleset value**
+(`crates/broodling-core/src/ruleset.rs`), resolved once when a game starts from the replay's
+version, `BFIX`, `GCFG` and ShieldBattery logic version. Simulation code tests a named rule
+("harvester may bypass queue limit"), never a build number. SC:R's own gates and ShieldBattery's
+fixes need this anyway, so older versions become more entries in the same table, plus a
+rules-data set per version.

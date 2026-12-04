@@ -1,7 +1,7 @@
 # The exactness audit
 
 The soak (`docs/soak.md`) plays every replay of a private corpus to its end with no oracle. "Exact to
-the end" there means only that no unbuilt code path was reached; it cannot see a built path that is
+the end" there means only that the run was never marked inexact; it cannot see a built path that is
 wrong. This audit measures that: replays the soak calls exact are played in the real game under
 brooddump, captured sparsely, and compared state for state from frame 0 to their last frame.
 
@@ -53,13 +53,13 @@ The three known desync replays:
 | Replay | Frames | Result |
 |---|---:|---|
 | #38 (legacy, 7 players) | 29194 | Matches to its last frame since the hotkey fix (1a861a8). |
-| #756 (build 9411 TvT) | 69943 | Matches to 57000; the engine then reports an unbuilt order (0x71, Fire Yamato Gun, being built) at 57264, so the sparse dumps show no silent desync before it. |
-| #746 (build 9411 ZvT) | 19780 | Matches every frame from 16000 to 16043 (`audit746-f16000`). The engine then reached the Nydus exit, unbuilt at the time and since landed (6016a3f); the window's earlier difference is no longer reproduced. |
+| #756 (build 9411 TvT) | 69943 | Matched to 57000, where the engine then reached Fire Yamato Gun (0x71), not built at the time; it matches to its last frame in the whole-corpus audits below. |
+| #746 (build 9411 ZvT) | 19780 | Matches every frame from 16000 to 16043 (`audit746-f16000`). The engine then reached the Nydus exit, not built at the time (built in 6016a3f); the window's earlier difference is no longer reproduced, and #746 matches to its last frame (second batch). |
 
 ## Second batch
 
 Captured concurrently (`tools/capture.ps1`, eight games at a time). 59 more of the soak's exact
-replays, 1,068,695 frames, plus #746 again now that the Nydus exit has landed. ShieldBattery
+replays, 1,068,695 frames, plus #746 again with the Nydus exit built. ShieldBattery
 replays were captured in ShieldBattery playback (`-SbPlayback`), as the engine plays them.
 
 | Stratum | Replays |
@@ -93,11 +93,11 @@ Settings (`map-settings.md`), as `notemplate-sb-zero` does.
 ## Whole-corpus runner, first results
 
 Of the first 332 replays the runner (`tools/audit.ps1`) compared, six diverged. One is #3686, a
-malformed replay (above). The other five all match the real game to their last frame with the
-engine of this commit; the runner's engine was built from a branch without 82a25eb's fix to
-right-clicks on enemies. Four (#4982, #4961, #5071 and #280) differ only at their last dump, after
-a player left: the leave makes the leaver's units player 11's, and in #4982 and #280 the remaining
-player right-clicks them. Bisected on #4982: its runner capture differs at 8371 with 82a25eb's
+malformed replay (above). The other five match the real game to their last frame with 82a25eb's
+fix to right-clicks on enemies, which the runner's engine, built from a branch, lacked. Four
+(#4982, #4961, #5071 and #280) differ only at their last dump, after a player left: the leave
+makes the leaver's units player 11's, and in #4982 and #280 the remaining player right-clicks
+them. Bisected on #4982: its runner capture differs at 8371 with 82a25eb's
 parent and matches with 82a25eb. #5024 differs from 28000, before its leave, and was not bisected.
 
 With the runner rebuilt from main, 1399 of 1403 replays match to their last frame; two are
@@ -113,7 +113,7 @@ end.
 ## Use Map Settings, first runner results
 
 Of the 57 Use Map Settings captures the runner compared first, 53 matched to their end and four
-stopped at actions not yet built (#4851, #4932 Create Unit; #4830 Move Unit; #4227 cloaked or
+stopped at actions not built then (#4851, #4932 Create Unit; #4830 Move Unit; #4227 cloaked or
 burrowed map units). With the unit actions, the traps' orders and map units placed cloaked or
 burrowed, those four and the soak's other four stops (#4223, #4224, #4931, #4938) all match the
 real game to their end (`map-settings.md`, Status). Two silent differences were found on the way:
@@ -150,29 +150,15 @@ commands under ShieldBattery playback (#882), a placed unit's subunit hit points
 Use Map Settings actions the corpus uses).
 
 **With computer players, at engine e5ce3a5: 1709 of 1815 match, 106 stop at a mark of something
-not yet built before any dump differs, and none diverges** (2.37 million frames). The marks: an
-AI town's upgrade or tech request 40, a computer unit's special ability 36, `attack_prepare` 19,
-an AI upgrade, tech, add-on or special request 5, `send_suicide` 2, and one each of
-`start_areatown`, an AI's supply with a disabled unit, an AI's spell cast and an AI town's units
-migrating.
+not built then before any dump differs, and none diverges** (2.37 million frames). The marks were
+all AI paths built since, and on the 64-bit client every one of these replays matches to its last
+frame ("The whole corpus on the 64-bit client" below).
 
 The first pass, at e66c838, matched 1520, stopped 168 at marks and found 127 silent divergences,
-nearly all in the computer AI's state; the AI work since took them to the numbers above. By the
-first differing sparse dump they were:
-
-| Group | Replays | First differing dump | What differs |
-|---|---:|---|---|
-| A | 70 | 715 to 3000 | `ai.player` and its flags (some with budget and heap), often `unit.order timer`; 52 go on to stop on `ai_train_military` or `add_trained_nonworker_ai` within a few hundred frames |
-| B | 32 | 910 to 1000 | `ai.free head`, `ai.player`, its budget and heap, `ai.town` and `ai.worker list` (2 each), `unit.ai`, `worker.current target` |
-| B2 | 5 | 500 to 1000 | `ai.town` and the worker list without the player fields: #2109, #3895, #3955, #4153, #4154 |
-| D | 5 | 1000 to 2500 | `unit.order timer` alone: #2850, #3947, #4146, #4158, #4306 |
-| F | 7 | 0, an early step | the AI's town and worker lists (#2180, #2181, #2183); `unit.order` (#900, #4225, #4226, #5105) |
-| C | 3 | 1000 | unit movement only: #399, #416, #2910 |
-| E | 2 | 0, `init` | `player.alliances`, player 0 allied with player 2 in the engine only: #192, #4342 |
-| G | 2 | 47 | `ai.state`: #2600, #2608 |
-| H | 1 | 500 | `ai.region` and `path.record`: #2603 |
-
-Their captures are kept under `assets/oracle/corpus-audit` for the computer AI's work. The results
+nearly all in the computer AI's state (`ai.player` and its budget and heap, the towns and worker
+lists, `unit.order timer`); two (#192, #4342) differed at `init` in `player.alliances`, and one
+(#2603) in `ai.region` and `path.record`, from the region build's seed. The AI work since took
+them to the numbers above. Their captures are kept under `assets/oracle/corpus-audit`. The results
 file there (`results.tsv`, one row per soak index) is not committed: it is rewritten by
 `-Recompare` and has 5092 rows.
 
@@ -190,7 +176,7 @@ whole" below).
 **Terrain.** Before 8613f5e the audit did not compare the map's terrain beyond tile flags and ids:
 the state comparison holds no region table, split table or contours, so a wrong region table was
 seen only where something read region ids (a computer's AI regions, a path record), and a
-human-only game could match on one. The `audit` command now also runs `terrain::check` (tile
+human-only game could match on one. The `audit` command also runs `terrain::check` (tile
 flags, the region table, contours) against the `init` and static dumps, and a difference there is
 a difference at frame 0. The corpus holds 178 distinct region tables (by `broodling corpus`'s
 digest); all 178 now match the game, 82 through the kept audit captures and 96 through an `init`
@@ -219,8 +205,8 @@ discovered as `x64/<name>` and are played by the engine under the 64-bit client'
 
 - **Enrolled**: `aud-22-f18440`'s window and 108 scenarios, each with the same replay, frames,
   boundaries and playback mode as its 32-bit capture. All 109 match the engine to their last dump
-  (`replay_run`'s frontiers). One scenario is not captured on the 64-bit client; the reason is
-  recorded privately.
+  (`replay_run`'s frontiers). Twenty other scenario captures are enrolled on the 32-bit client
+  only; for one the reason is recorded privately.
 - **The two builds against each other** (`tests/x64_dumps.rs`): every 64-bit state dump against
   the 32-bit dump of the same frame, directly and through the engine, and each region graph:
   3602 dump pairs over the 109 captures, all equal but one known difference. With nothing queued
@@ -267,7 +253,7 @@ comparison without the terrain. Classes that joined it:
 | `game.main players` | 6ce3d3e | Read by commands, triggers and the shared control start and departure; compared only after an import before. Zero outside shared control. |
 | `game.starting races`, in shared control games | 46d8a7c | Read only by the shared control start. `cache_initial_player_types_and_races` writes them in every game, from lobby state a replay does not hold (an open or random slot's race), and nothing reads them outside shared control, so they are not modeled there. |
 | `bullet.active count` | c1823dc | The game's counter, read by the Halo Rockets refusal; only the list length was compared. |
-| `viewer.local visions`; `image.draw function` exact where the dump records the viewer's mask | this batch | The viewer's mask (`sync_local_visions`) was not compared and a cloaked image's draw function was folded into its family everywhere, which hid two wrong rules for the replay viewer's mask (`sprites.md` 8.3). |
+| `viewer.local visions`; `image.draw function` exact where the dump records the viewer's mask | b6f64b5 | The viewer's mask (`sync_local_visions`) was not compared and a cloaked image's draw function was folded into its family everywhere, which hid two wrong rules for the replay viewer's mask (`sprites.md` 8.3). |
 | `sprite.size` | 8692313, rule bbf73b2 | The width and height bytes. The comparison first derived them from the current sprite id and differed on burrowed units; the game writes them once from the id the sprite is created with (`sprites.md` 2 step 5). |
 
 ### Where the comparison is relaxed
@@ -376,7 +362,7 @@ and 19 at 5847949.
 
 Every corpus replay is named by an index, never by its file. A position in the sorted listing of
 the folder renumbers every later replay when one joins, which made a cached digest listing compare
-against a shifted one, so the index now comes from a manifest kept under `assets\replay-manifests`
+against a shifted one, so the index comes from a manifest kept under `assets\replay-manifests`
 (untracked), one per folder. A replay keeps the index it was first seen with, by content (a hash
 of its bytes, its length and which copy it is among identical files); a new replay takes the next
 index after the highest, and a retired index is never reused. `broodling soak`, `corpus`,

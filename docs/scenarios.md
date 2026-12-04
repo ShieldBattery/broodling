@@ -20,10 +20,10 @@ A third argument to the tool names the folder the base maps are read from; the d
 standard install's `Maps`. Only the bundled maps are used, by file name, so a scenario names no
 file of anyone's.
 
-**Old replays.** The thirteen scenarios captured before `settings` existed wrote `UNIx`'s weapon
-columns as 0; the tool now writes weapons.dat's values there, which no type with its default
-settings reads. Their captured replays (kept in each capture's folder) differ from what the tool
-writes today in those bytes only.
+**Old replays.** The thirteen scenarios captured first wrote `UNIx`'s weapon columns as 0; the
+tool writes weapons.dat's values there, which no type with its default settings reads. Their
+captured replays (kept in each capture's folder) differ from what the tool writes today in those
+bytes only.
 
 **Captures.** A dump of frame F is taken at step F + 2, so `-ExitFrame` must be at least the last
 frame wanted plus 2.
@@ -198,7 +198,7 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 | `trig-none` | Conditions of unit 228, None: Deaths of player 0 exactly 0x01010101 (2); Kills of player 0 at least 1 once its Marine is shot (33); Command of player 1 at least 2 with one Marine finished and one in training (33) | `scn-trig-none` (86 MB): 1 to 4, 8 to 12, 30 to 36, 40, 50, 60 to 66, 80, 96; matches, once the values were built |
 | `trigsplit-two`, `trigsplit-control` | Two triggers in two `TRIG` sections (`trigsplit 1`), and in one as a control: both run in file order at the first run (2), deaths 6, switches 1 and 2, a Marine then a Firebat | `scn-trigsplit-two-obj`, `scn-trigsplit-control-obj` (38 MB each): init, 0 to 10; match |
 | `trigsplit-empty`, `trigsplit-three` | The same after a first `TRIG` section of 0 bytes; and three sections, the third raw (`section TRIG`) adding 100 and a Ghost: deaths 106, switches 0x7, Marine, Firebat, Ghost | `scn-trigsplit-empty-obj`, `scn-trigsplit-three` (38 MB each): init, 0 to 10; match |
-| `trigsplit-halves`, `trigsplit-odd` | Raw `TRIG` sections each half a record, and one of 2403 bytes | refused: the game loaded no game from either, and the tool now refuses them (`refusals.md`) |
+| `trigsplit-halves`, `trigsplit-odd` | Raw `TRIG` sections each half a record, and one of 2403 bytes | refused: the game loaded no game from either, and the engine and the tool refuse them (`refusals.md`) |
 | `trig-eud-cmp12` | A Deaths condition and a Set Deaths of player 27 with comparison and modifier 12, beside a Victory: not an EUD map, the game plays it, the switch stays clear and player 0 wins (2) | `scn-trig-eud-cmp12` (21 MB): 1 to 4; matches, once the classification took the comparison and modifier |
 | `doodad-state` | Set Doodad State on a door of player 11 (opens at 26, closes at 84) and a Floor Missile Trap (disabled at 3, enabled at 64) | `scn-doodad-state` (65 MB): 1 to 4, 24 to 28, 62 to 67, 82 to 86; matches |
 | `doodad-turret` | Set Doodad State on a Missile Turret, whose script has no Disable animation: the bytes its slot past the count names, the sprite they make, the turns, and the frameset growing every second frame past its 16-bit wrap (`iscript.md` 6.1) | `scn-doodad-turret` (93 MB): 1 to 5, 32 to 36, 64 to 70, 1000, 10000, 23080 to 23090; matches, once built |
@@ -412,10 +412,14 @@ The Use Map Settings kinds are dumped every 10 frames to 100, then every 250 (`r
 50 of 50, and are not run further while Use Map Settings is low priority. Of the melee 10, 7
 matched; 3002 and 3007, on Gladiator 1.1, differed at frame 0 until the tool wrote a map's tiles
 whole (that map's last `MTXM` is short); and 3001 diverged at frame 11731 on a computer's Probe
-just unloaded with a build order, which is with the computer AI's owner.
+just unloaded with a build order.
 
 **Melee, in full.** All 240 seeds ran: 227 matched to their last dump, at about 35 seconds and 90
-MB a capture, and 13 diverged, all on the computer's side. In 11 of the 13, a computer's worker (a
-Probe, SCV or Drone) went to order state 1 in the engine while the game kept it at 0. All 11 are on
-Island Hop, Archipelago or Triumvirate, as 3001 is. The other two are a Zerg computer's own state
-(3052 on Boxer, 3124 on Lost Civilization). The computer AI's owner holds all 13.
+MB a capture, and 13 diverged, all on the computer's side. In 11 of the 13, 3001 among them, a
+computer's worker (a Probe, SCV or Drone) went to order state 1 in the engine while the game kept
+it at 0: the engine advanced an order after a refused move, which the game leaves in state 0
+(`unwitnessed.md`, A computer's refused move). All 11 are on Island Hop, Archipelago or
+Triumvirate. The other two are a Zerg computer's own state (3052 on Boxer, 3124 on Lost
+Civilization); 3052's was a Lurker request budgeted at its full supply. With both fixed, all 13
+match to their last dump, and `scn-r5-probe-unload`, `scn-r5-gather-refused` and
+`scn-r5-lurker-supply` are enrolled as witnesses.

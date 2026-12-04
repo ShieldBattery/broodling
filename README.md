@@ -3,12 +3,13 @@
 A headless engine that runs StarCraft: Brood War / Remastered game logic. Player commands go in,
 exact game state comes out. No rendering and no input handling.
 
-It is being built to match StarCraft: Remastered build 13515 exactly, and every piece is checked
-against state captured from the real game. Melee games with human players are in scope so far,
-and thirteen whole recorded games match the real game to their last frame. `AGENTS.md` has the
-ground rules, `docs/subsystems.md` the map of the work and where it stands, `docs/unbuilt.md`
-and `docs/soak.md` what still stops a run, and `docs/unwitnessed.md` what is built but shown by no
-capture yet.
+It is built to match StarCraft: Remastered build 13515 exactly, and every piece is checked against
+state captured from the real game. Over a private corpus of about 5,100 replays, every one the
+engine starts (melee or Use Map Settings, with human or computer players) matches the real game
+at every sampled dump to its last frame (`docs/audit.md`). `AGENTS.md` has the ground rules,
+`docs/subsystems.md` the map of the engine and where it stands, `docs/unbuilt.md` and
+`docs/soak.md` where a run leaves the exact contract, and `docs/unwitnessed.md` what is built but
+shown by no capture.
 
 ## Layout
 
@@ -21,9 +22,11 @@ capture yet.
 | `crates/broodling-load` | Builds the engine's input from a replay: the game setup and the commands. |
 | `crates/broodling-lobby` | Resolves a lobby and its seed into the players a game starts with, as the game does. |
 | `crates/broodling-oracle` | Reads full-state dumps of the real game and compares the engine against them. |
-| `crates/broodling-cli` | Plays replays headless: the `broodling` timing tool and the no-allocation and determinism checks. |
+| `crates/broodling-cli` | Plays replays headless: the `broodling` tool (timing, the corpus soak, state digests, ShieldBattery's fixes) and the no-allocation, determinism and live-driver checks. |
+| `crates/broodling-scenario` | Writes scenario replays from the descriptions in `scenarios/`, and generates random ones (`docs/scenarios.md`). |
 | `xtask` | Generators for the baked data. |
 | `tools/capture.ps1` | Captures state dumps by playing a replay in the real game under brooddump. |
+| `tools/audit.ps1`, `tools/digests.ps1`, `tools/scenario-pilot.ps1` | Audit a corpus against the real game, compare two commits' digests over it, and capture and compare generated scenarios. |
 | `fuzz/` | `cargo fuzz` targets, in a workspace of their own. |
 
 ## Running things
@@ -63,7 +66,7 @@ orders in the game and the engine at each dump.
 result with the same dump: there must be no difference at all, and a capture with fewer dumps than
 its floor fails. `BROODLING_ROUND_TRIP_STRIDE=<n>` checks every nth dump. `step_conformance`
 imports each dump, runs the work to the next one (the trigger step, that frame's commands, the
-object step) and compares: a step that reports no unbuilt subsystem must give the real state
+object step) and compares: a step the engine does not mark inexact must give the real state
 exactly, and each capture keeps a floor of equal steps that only rises. It prints the map of the
 unbuilt (see `docs/unbuilt.md`); `BROODLING_STEP_CAPTURE=<folder>` runs one capture,
 `BROODLING_STEP_REPORT=<file>` writes the map, `BROODLING_STEP_TRACE=1` names each step as it runs
@@ -110,6 +113,7 @@ cargo run --release -p broodling-cli --bin broodling -- sizes <replay>       # r
 cargo run --release -p broodling-cli --bin broodling -- profile <replay>     # where one game's time goes
 cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir>      # a corpus, ranked (docs/soak.md)
 cargo run --profile soak -p broodling-cli --bin broodling -- fixes <dir>     # where ShieldBattery's logic fixes act
+cargo run --profile soak -p broodling-cli --bin broodling -- digests <dir>   # digests to compare commits (docs/audit.md)
 ```
 
 To look at a capture directly, or compare one capture with the engine from its start (`init`

@@ -1,13 +1,20 @@
 # Scoping: computer players and Use Map Settings
 
-What the two remaining refusals cost. Of the owner's 5124 replays, the soak refuses 1795 at start
-for a computer player and 185 for a game type that is not melee (183 Use Map Settings). This is a
-reading, not a spec: the binary (SC:R 13515, 64-bit database, read by two Opus subagents),
-ShieldBattery's `rollback/ranges.rs` (its inventory of synced AI ranges), and aggregates over the
-owner's folder (a scratch tool reading each replay's header and its map's `TRIG`; counts only).
+A scoping written when the soak refused, of the owner's 5124 replays, 1795 at start for a
+computer player and 185 for a game type that is not melee (183 Use Map Settings). Both are built
+since: the computer AI in `crates/broodling-core/src/ai/` (`spec/computer-ai.md` and the
+`computer-ai-*.md` specs), Use Map Settings and its triggers in
+`crates/broodling-core/src/triggers/` (`spec/map-settings.md`), and every such replay that
+starts matches the real game to its last frame (`audit.md`). What this document still holds that
+the specs do not is the profile of the corpus (1, 2.4, 3.3) and the size of each part in the
+binary (2.2, 3.2). Its readings of the binary came before the specs, which supersede them
+(`spec/computer-ai.md` 9 lists the corrections).
 
-Effort is given in **units**: what one agent has taken for a subsystem the size of the hangar
-family, including its witnesses, about a few hours.
+It was a reading, not a spec: the binary (SC:R 13515, 64-bit database, read by two Opus
+subagents), ShieldBattery's `rollback/ranges.rs` (its inventory of synced AI ranges), and
+aggregates over the owner's folder (a scratch tool reading each replay's header and its map's
+`TRIG`; counts only). Effort was given in **units**: what one agent had taken for a subsystem the
+size of the hangar family, including its witnesses, about a few hours.
 
 ## 1. The corpus
 
@@ -81,7 +88,7 @@ completes at most one more map.
   `start_custom_level_ai_for_computer_players` starts, for each computer slot, the
   race's melee script (`ZMCx`, `TMCx`, `PMCx` in Brood War) in a box around its start location.
   Scripts come from `aiscript.bin` (and `bwscript.bin` for the campaign); maps name a script, they
-  never carry one. Both files are now embedded in `broodling-rules` (generated).
+  never carry one. Both files are embedded in `broodling-rules` (generated).
 - **The script interpreter.** `step_ai_scripts` steps every script whose wait has
   run out; `step_ai_script` has **113 opcodes** in one function of about 10 KB.
   - Flow: goto, call, wait, jumps, multirun, stop.
@@ -120,7 +127,7 @@ completes at most one more map.
     37 and is read before its decrement, and the threshold is game seconds, not frames), the
     spending of **one** player in turn (towns, guards, military training), the expansion
     planner and the attack waves.
-- **Hooks in what the engine has:**
+- **Where the AI enters the rest of the game:**
   - the computer idle order (`order_computer_ai`) and six other AI orders;
   - damage (`ai_unit_was_hit`);
   - acquisition (`ai_update_attack_target`, `ai_should_ignore_target`);
@@ -171,30 +178,23 @@ The owner's folder has 1826 replays with computers:
   minutes, into attacks.
 - **Mode:** 1269 play as ShieldBattery playback.
 
-Captures work as for any melee game; nothing about computers needs new brooddump support beyond
-dumping the AI's ranges (ShieldBattery's `ranges.rs` lists them).
+Captures work as for any melee game: brooddump dumps the AI's ranges (ShieldBattery's `ranges.rs`
+lists them), and the oracle imports and compares them (`broodling-oracle` `compare/ai.rs`).
 
 ### 2.5 Staged plan
 
-| Stage | What | Witness | Units |
-|---|---|---|---:|
-| A0 | `aiscript.bin` extracted; the AI data model (pools, towns, regions, unit AI, per-player); `initialize_ai_state` and the choke data; the AI ranges dumped, imported and compared; computers no longer refused at start | `init` and the early steps of a computer game | 3 |
-| A1 | The first minute: the interpreter's opening opcodes (likely 40 to 60 of 113, read from the three melee scripts); the spending heap at its exact cadence; towns, worker AI, building AI training through `order_computer_ai`; `ai_place_building` with every filter; `add_ai_to_trained_unit`; the region-step cadence and strength scans even where they decide nothing | the 1480 one-minute replays to their end, and every computer replay to its first combat unit | 10 |
-| A2 | The first army: military AI and `ai_issue_military_order` (RNG); the region state machine; reactions to damage and scouts (`ai_unit_was_hit`, defense reassignment); guard AI; the expansion planner deciding | the 267 replays of 1 to 5 minutes | 8 |
-| A3 | Attacks, harass and expansions; spells and abilities; Terran bunkers and turrets; transports; the rest of the opcodes | the 79 long replays | 12 or more |
-
-About 33 units to finish, of which **13 make 1480 replays (four in five) play to their end**. A1's
-size rests mostly on the placement search and on how many opcodes the melee scripts use, which
-reading `aiscript.bin` settles first.
+The plan's four stages are built: the data model and start (A0), the first minute (A1), the
+first army (A2), and attacks, spells and the remaining opcodes (A3). What is built and witnessed
+is in `spec/computer-ai-status.md`.
 
 ## 3. Use Map Settings
 
 ### 3.1 Parts
 
 **Trigger dispatch** (`execute_player_triggers`, already modeled for melee):
-- **Conditions:** 24 slots, 21 handlers. Most read state the engine has (unit counts, resources,
-  kills, scores, deaths, elapsed time). New: switches (256 bits), the countdown, and Bring
-  (units in a location).
+- **Conditions:** 24 slots, 21 handlers. Most read state melee games already have (unit counts,
+  resources, kills, scores, deaths, elapsed time). Use Map Settings adds switches (256 bits), the
+  countdown, and Bring (units in a location).
 - **Actions:** 60 slots, 47 handlers, about 30 of which touch synced state:
   - create, kill, remove, move and give units, and order them;
   - modify hit points, energy, shields, resources and hangar;
@@ -209,7 +209,7 @@ reading `aiscript.bin` settles first.
   picks;
 - the unit-count caches.
 
-The handlers mostly call engine functions that exist: `create_unit`, `kill_unit`, `move_unit`
+The handlers mostly call functions melee games use too: `create_unit`, `kill_unit`, `move_unit`
 with the placement search, `set_unit_player`, `issue_order_at_position`, `apply_unit_properties`.
 
 **Waits and cadence:**
@@ -217,8 +217,10 @@ with the placement search, `set_unit_player`, `issue_order_at_position`, `apply_
   frame's duration every frame, and **a wait ending, or the countdown reaching zero, forces the
   next trigger run**.
 - So UMS trigger runs are not the melee 31-frame cycle. Wait(0) ("hyper triggers") gives a run
-  every few frames; the exact cadence needs a capture.
-- *(open)* What duration stock playback passes for a frame.
+  every few frames; the cadence is in `spec/map-settings.md` 6, and Wait with its forced runs is
+  witnessed there.
+- The duration playback passes for a frame is the viewer's speed setting's frame time divided by
+  the replay speed multiplier (`spec/live-vs-replay.md` C4).
 
 **Live versus replay** (`live-vs-replay.md` 2.3):
 - Outside multiplayer, Transmission and Center View start a wait that **only the viewer's own UI
@@ -231,15 +233,15 @@ with the placement search, `set_unit_player`, `issue_order_at_position`, `apply_
 **Per-map rules data.** The UMS section table replaces the melee one:
 - **`UNIx`, `UPGx`, `TECx`** overwrite the **global** rules tables for the game: unit hit points,
   shields, armor, build time, costs and weapon damage; upgrade and tech costs and times. The
-  engine's rules are generated constants, so these need per-game copies of the overridable
-  fields.
+  engine's rules are generated constants, so it keeps per-game copies of the overridable fields
+  (`crates/broodling-core/src/rules_overrides.rs`).
 - **`PUNI`, `PUPx`, `PTEx`** set the per-player availability, maximum and starting levels, which
   the engine already holds per player.
 - **Other sections:** `MRGN` (255 locations), `UPRP` (64 unit property sets for Create Unit with
   Properties) and `TRIG` (copied to each player, group or force it names).
-- **`TRIG` itself:** its main handler is obfuscated, so the loader's own reading must be
-  witnessed. Its first pass flags EUD maps, which run on SC:R's EUD emulator and should stay
-  refused.
+- **`TRIG` itself:** its main handler is obfuscated, so the loader's own reading is taken from
+  captures (the distribution is witnessed, `spec/map-settings.md`). Its first pass flags EUD
+  maps, which run on SC:R's EUD emulator; the engine refuses them (`spec/refusals.md`).
 
 **Start of a game:**
 - forces from `FORC`: alliances and shared vision among each force's humans;
@@ -252,8 +254,8 @@ with the placement search, `set_unit_player`, `issue_order_at_position`, `apply_
 The briefing runs before the game, with no synced effect *(inferred)*. No command is UMS-only.
 
 **AI scripts.** Run AI Script on a human player runs only 21 whitelisted scripts: shared vision
-on or off, enter and exit a transport, enter a bunker, and two more. These need the script
-interpreter, with a handful of opcodes, but no computer AI.
+on or off, enter and exit a transport, enter a bunker, and two more. These run through the
+script interpreter, with a handful of opcodes, but no computer AI.
 
 ### 3.2 Size
 
@@ -277,38 +279,18 @@ interpreter, with a handful of opcodes, but no computer AI.
 
 The 183 maps include 153 without a computer and 172 without EUD. Only 17 have `Sbat`, so most
 witnesses are stock playback, where the 32 maps with Transmission or Center View are suspect; the
-other 141 or so are not affected by it. Captures work as for melee: dumps of the trigger state
-(switches, locations, waits, deaths) need adding to brooddump's inventory where they are not
-already in the game struct.
+other 141 or so are not affected by it. Captures work as for melee: brooddump dumps the trigger
+state (switches, locations, waits, deaths), and the oracle compares it
+(`broodling-oracle` `snapshot/triggers.rs`).
 
 ### 3.4 Staged plan
 
-| Stage | What | Witness | Units |
-|---|---|---|---:|
-| U0 | Start a UMS game: the UMS lobby path and forces; the UMS section table with per-game rules overrides; `PUNI`/`PUPx`/`PTEx`; owned pre-placed units and `UPRP`; `MRGN`; the `TRIG` distribution; start conditions; rescuable and neutral players. Refuse computers, EUD, and stock replays using Transmission or Center View | `init` and the early steps of UMS captures | 6 |
-| U1 | The trigger engine: the group iterators, all 21 conditions, switches, countdown, deaths, waits with the forced runs and their cadence, Preserve, Draw | the trigger state at every dump of a few UMS captures | 4 |
-| U2 | The 141-map slice: Set Resources, Set Doodad State, Set Alliance, and Run AI Script with the interpreter's vision and transport opcodes | the 141 maps whose triggers it covers, played to their end | 4 |
-| U3 | The remaining actions: create, kill, remove, move, give, order and modify units; locations; leaderboards; invincibility; score | the rest of the 172 non-EUD maps (computers aside) | 6 |
-
-About 20 units in all; **14 make about 141 UMS replays play**, most of them to their end.
+The plan's four stages are built: starting a UMS game (U0), the trigger engine (U1), the
+141-map slice of Set Resources, Set Doodad State, Set Alliance and Run AI Script (U2), and the
+remaining actions (U3). The refusals that remain at start (EUD maps, and under stock playback a
+Transmission or Center View of player 0) are in `spec/map-settings.md` 5.
 
 ## 4. Recommendation
 
-**Use Map Settings first, through U2; then the computer AI's A0 and A1.**
-
-- **Bounded cost, mostly reuse.** UMS is about 14 units to its useful point and builds largely
-  on what exists: unit creation, kills, orders, placement, the trigger state machine. The AI is
-  more than twice the code, with its own data model, a 113-opcode interpreter and a placement
-  search, and its later stages are the largest open item in the project.
-- **Full games, not openings.** UMS's slice plays its games to their end. The AI's cheapest
-  slice (A0 and A1, about 13 units) plays 1480 replays to their end too, but those are one-minute
-  games: they witness the opening economy and little else.
-- **UMS leads into the AI.** U2 needs the AI script interpreter, for the vision and transport
-  scripts; that is A1's first piece, built and witnessed on small scripts. U0's per-game rules
-  overrides and owned pre-placed units are also needed by computer games on UMS maps.
-- **Both have open points to settle early.** For UMS: the cadence of hyper triggers, and what
-  stock playback does with a viewer-dependent wait. For the AI: extracting `aiscript.bin` and
-  reading the three melee scripts, which fixes A1's opcode count before anything is built.
-
-If the owner values the replay count over game length, A0 and A1 first is the better trade: 13
-units for four in five of the refused replays. The two orders converge after about 27 units.
+Use Map Settings through U2 was recommended first, for its bounded cost and its reuse of what
+melee games already had, then the computer AI. Both are built.

@@ -8,22 +8,23 @@ the corpus** needs someone else's replay, or a scenario written to show it
 
 How it was searched (2026-12): a temporary probe at each site, counted only while the engine was
 still exact, over every capture on disk (`replay_run` and `step_conformance`) and over the soak
-corpus (5124 replays, of which the engine plays the 3136 human melee games). Where a corpus
-replay reached a site, an every-frame window around it was captured and enrolled; where a capture
-already reached it inside an every-frame window, or inside a whole game that stays exact, it
-counts as witnessed. Unbuilt hooks and non-stock data report themselves instead: the soak's
-"every reason" table names each one a corpus replay reaches. To refresh an entry, add the probe
-again, run the soak and the captures, and capture a window where it fires.
+corpus as it then was (5124 replays, of which the engine then played the 3136 human melee games;
+computer and Use Map Settings games were not yet built). Where a corpus replay reached a site, an
+every-frame window around it was captured and enrolled; where a capture already reached it inside
+an every-frame window, or inside a whole game that stays exact, it counts as witnessed. Unbuilt
+paths and non-stock data are marked inexact instead, and the soak's "every reason" table names
+each one a corpus replay reaches. To refresh an entry, add the probe again, run the soak and the
+captures, and capture a window where it fires.
 
 ## No replay in the corpus
 
-Every row this table held is now witnessed by a scenario replay (`scenarios.md`), the powerup
-paths built since (`special-units.md` 1.13) among them: `ctf`, `powerups` and
+Every behavior the search found in no corpus replay is witnessed by a scenario replay
+(`scenarios.md`), the powerup paths (`special-units.md` 1.13) among them: `ctf`, `powerups` and
 `powerup-triggers`.
 
-Cancel Nuke (command 0x2E), once not built, is built and witnessed by the scenario `cancel-nuke`.
-An unburrowed Lurker's melee hit (`apply_melee_weapon_damage` reading weapon 0x82) is not built
-and cannot be reached with the stock data: only iscript's `AttackMelee` calls it, and the
+Cancel Nuke (command 0x2E) is witnessed by the scenario `cancel-nuke`. An unburrowed Lurker's
+melee hit (`apply_melee_weapon_damage` reading weapon 0x82) is not built and cannot be reached
+with the stock data: only iscript's `AttackMelee` calls it, and the
 Lurker's script (69) has none (the scripts that do are 4, 20, 29, 31, 163 and 372). Neither a
 map nor a replay can change the scripts, so no scenario can stage it.
 
@@ -68,9 +69,12 @@ No case is known in play, and the engine does not mark it.
 Built as rules from ShieldBattery's source (`ruleset.rs` `LogicFix`, `live-vs-replay.md` 3.4): the
 order queue limits (logic version 1), the gas worker's unwalkable exit (3), the None unit's cost
 (4, asked only by the AI), the harvest collision restore (5) and the stalled-walk restart (6).
-**None is witnessed, and no replay in the corpus shows one acting**: `broodling fixes` plays each
-of the 2253 replays with a logic version (1 to 4 and 6) with and without its fixes, and no state
-digest parts (rerun for this list).
+Two are witnessed acting, both in computer games (`live-vs-replay.md` 3.4): the order queue
+limits at version 3 (`fix3404-f1470`) and the harvest collision restore (`aud-4172-f1905`).
+**The gas worker's exit, the None unit's cost and the stalled-walk restart are witnessed by no
+capture**, and no human game shows any fix acting: `broodling fixes` plays each of the owner's
+2253 human replays with a logic version (1 to 4 and 6) with and without its fixes, and no state
+digest parts.
 
 `ClientOnlySpritePool` (logic version 7) is built from ShieldBattery's source too. The oracle
 cannot capture a version 7 client, because brooddump's ShieldBattery playback has no such fix. The
@@ -106,13 +110,14 @@ are witnessed (seed 3001, `scn-r5-probe-unload` and its gather window; the gathe
 | Enter Transport (0x5C) | None: within 1 the unit still boards | Not staged |
 | Larva (0x4D) | None: the body runs on with Pick Up current | Not staged |
 
-The two unreachable gates are read, not witnessed: the hook's own tests rule a refusal out.
+The two unreachable gates are read, not witnessed: `ai_prepare_moving_to`'s own tests rule a
+refusal out.
 
-- Place Add-On calls the setter only on a landed building, and the hook returns false
-  without the can-move flag, which no building is created with (none has Battle
-  Reactions) and landing clears.
-- The hook returns false for a unit in the air (`unit_is_air`), as an Interceptor
-  always is.
+- Place Add-On calls the setter only on a landed building, and
+  `ai_prepare_moving_to` returns false without the can-move flag, which no building
+  is created with (none has Battle Reactions) and landing clears.
+- `ai_prepare_moving_to` returns false for a unit in the air (`unit_is_air`), as an
+  Interceptor always is.
 
 ## Found witnessed by this search
 
