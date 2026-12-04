@@ -1,4 +1,4 @@
-//! The unit finder spec against the dumps checked in under `assets/oracle`: static consistency
+//! The unit finder spec against the dumps under `assets/oracle`: static consistency
 //! of every dump, insertion order at `init` and moves between consecutive steps. A directory
 //! that is not present is skipped. Run with `--nocapture` for the per-claim counts.
 

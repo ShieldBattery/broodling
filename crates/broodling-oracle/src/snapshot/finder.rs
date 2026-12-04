@@ -14,11 +14,12 @@ pub struct FinderArrays {
 /// Read both arrays.
 ///
 /// **A 32-bit dump's range names are swapped.** brooddump labels the range holding the x entries
-/// (each unit's left and right edges, indices 0 and 1 of `position_search`) `unit_position_search_y`
-/// and the range holding the y entries `unit_position_search_x` in a 32-bit dump, and names them
-/// as they are in a 64-bit one: the layout's `finder_ranges` says which is which, so nothing past
-/// this function sees the swap. Entries are `(unit slot + 1: u32, coordinate: i32)`;
-/// `unit_position_search_entry_count` is the length of each array.
+/// (each unit's left and right edges, indices 0 and 1 of `position_search`)
+/// `unit_position_search_y` and the range holding the y entries `unit_position_search_x` in a
+/// 32-bit dump, and names them as they are in a 64-bit one: the layout's `finder_ranges` says
+/// which is which, so nothing past this function sees the swap. Entries are
+/// `(unit slot + 1: u32, coordinate: i32)`; `unit_position_search_entry_count` is the length of
+/// each array.
 pub(super) fn read(p: &Pools<'_>) -> Result<FinderArrays, DumpError> {
     let count = p
         .dump

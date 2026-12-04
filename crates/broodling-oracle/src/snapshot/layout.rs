@@ -2,10 +2,10 @@
 //!
 //! The offsets that depend on the dumped process's word size are the fields of a [`Layout`], one
 //! per [`Arch`]: [`X86`] for the 32-bit client, [`X64`] for the 64-bit one. [`Layout::of`] picks a
-//! dump's once, where its pools are located, and the decoders read every offset through it. What is the same at both widths
-//! stays a constant: the game struct ([`game`], which holds no pointers; its names are not
-//! re-exported since they would collide), the player, path and resource area records, the CHK
-//! trigger records, and the counts.
+//! dump's once, where its pools are located, and the decoders read every offset through it. What
+//! is the same at both widths stays a constant: the game struct ([`game`], which holds no
+//! pointers; its names are not re-exported since they would collide), the player, path and
+//! resource area records, the CHK trigger records, and the counts.
 //!
 //! Source for every offset is `bw_dat` `structs.rs` (aise rev `da4fed6`, the revision
 //! ShieldBattery pins, which asserts the 32-bit sizes and several offsets), with ShieldBattery's
@@ -316,8 +316,8 @@ pub struct Layout {
     pub unit_bullet_spread_seed: u32,
     /// `scr_carried_unit_high_bits`, u16. Unverified: zero everywhere.
     pub carried_unit_high_bits: u32,
-    /// `ai`, pointer to the unit's AI record. Decoded as presence only. Unverified: null everywhere
-    /// (no computer players).
+    /// `ai`, pointer to the unit's AI record, decoded as the AI pool and slot it names. Unverified:
+    /// null everywhere (no computer players).
     pub unit_ai: u32,
     /// `air_strength`, `ground_strength`, u16. Plausible: one pair per type (goliath 245/191, SCV
     /// 0/23, cannon 308/308, turret 372/0, buildings and resources 1/1), zero on eggs and larvae.

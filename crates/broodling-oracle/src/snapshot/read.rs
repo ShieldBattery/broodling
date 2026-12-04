@@ -294,8 +294,8 @@ pub(super) fn bullet(p: &Pools<'_>, slot: usize, lenient: bool) -> Result<Bullet
     })
 }
 
-/// A lone or fog sprite; `pool` says which. Their sprites are resolved against the sprite pool
-/// by the caller through `sprite`.
+/// A lone or fog sprite; `pool` says which. Its sprite pointer becomes a sprite slot here; the
+/// sprite record itself is decoded with the others.
 pub(super) fn lone(
     p: &Pools<'_>,
     pool: &Pool<'_>,

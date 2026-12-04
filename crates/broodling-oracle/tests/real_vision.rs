@@ -1,4 +1,4 @@
-//! The vision spec's tile rules against the dumps checked in under `assets/oracle`: every vision
+//! The vision spec's tile rules against the dumps under `assets/oracle`: every vision
 //! bit of every tile at init, after each early step and across frames 96 to 104. A run whose
 //! dumps or replay are not on disk is skipped. Run with `--nocapture` for the per-claim counts.
 

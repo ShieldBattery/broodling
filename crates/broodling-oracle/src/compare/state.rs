@@ -1,4 +1,4 @@
-//! The rest of the modeled state: the unit fields beyond the frame-0 set, the invisible and
+//! The rest of the modeled state: the unit fields `units` does not cover, the invisible and
 //! pylon lists, freed unit and bullet slots, the path pool, the repulse field, the per-player
 //! tables, the trigger step and the small globals.
 
@@ -363,9 +363,8 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot) {
     );
 }
 
-/// The trigger step's state: the per-run states and timers, and each list's triggers as which
-/// melee trigger each is (`None` for any other) with what running it wrote. Waits never run in
-/// a melee game, so the engine holds none.
+/// The trigger step's state: the per-run states and timers, the map state triggers write, the
+/// locations, and each list's trigger copies as their record and the run state each holds.
 fn triggers(c: &mut Comparison, g: &Game, s: &Snapshot) {
     let (t, d) = (&g.triggers, &s.triggers);
     c.check(

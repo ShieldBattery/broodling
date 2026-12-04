@@ -1,4 +1,4 @@
-//! The creep spec's growth and placement against the checked-in Zerg-vs-Protoss init dump: the
+//! The creep spec's growth and placement against the Zerg-vs-Protoss init dump: the
 //! starting Hatchery's creep on every tile, and the draw count of its set-up. Skipped when the
 //! dump or replay is not on disk. Run with `--nocapture` for the counts.
 

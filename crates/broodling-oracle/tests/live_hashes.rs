@@ -1,4 +1,4 @@
-//! The live driver's hashes against the real game's own (`live-play.md` 6, witnesses 2 and 3).
+//! The live driver's hashes against the real game's own (`live-play.md` 7, witness 3).
 //!
 //! brooddump writes into each dump of a capture (keys of the dump's csv): ShieldBattery's
 //! `StateHash` computed over the game's memory by a port of ShieldBattery's own code
@@ -12,8 +12,9 @@
 //! Two of the six RNG words the state hash reads are not simulation state and are taken from the
 //! dump: the game's random seed (a live game holds the lobby's seed there, the single-player path
 //! brooddump plays a replay on the time of day) and the enable flag (1 at a `frame_end` dump,
-//! taken inside the trigger step; 0 after a whole step, where ShieldBattery takes the hash). The native hash's local vision
-//! term is computed from the dump's globals; in a live game it is the same for every client.
+//! taken inside the trigger step; 0 after a whole step, where ShieldBattery takes the hash). The
+//! native hash's local vision term is computed from the dump's globals; in a live game it is the
+//! same for every client.
 //! `BROODLING_CAPTURE=<name>` runs one capture.
 
 #[macro_use]
@@ -131,8 +132,8 @@ fn run(cap: &Capture, log: &mut String) -> Option<(usize, Vec<String>)> {
         return None;
     }
     setup.source = GameSource::Live;
-    // A start the engine refuses by name is not this test's to judge: a capture of something
-    // unbuilt lands in the shared folder before the tree that builds it does.
+    // A start the engine refuses with a reason (a computer player, which the live driver does
+    // not run; a game it does not start) is not this test's to judge.
     let mut live = match LiveGame::start(&setup, TurnTiming::SHIELDBATTERY, Netcode::Rollback) {
         Ok(live) => live,
         Err(LiveStartError::Start(e)) => {

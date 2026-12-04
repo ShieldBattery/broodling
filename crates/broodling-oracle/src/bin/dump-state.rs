@@ -2,7 +2,8 @@
 //! dump into a snapshot and print it, one line per object (see `snapshot::report`).
 //!
 //! Given a directory, the first state dump in name order is used (the `init` one when present),
-//! or the first at `--boundary` (`init`, `early1`, `early2`, `objects`, `frame_end`).
+//! or the first at `--boundary` (`init`, `objects` or `frame_end`, the end of the file name; the
+//! two early steps' dumps end in `objects`).
 
 use broodling_oracle::{Dump, Snapshot};
 use std::ffi::OsString;

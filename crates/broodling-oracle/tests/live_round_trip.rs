@@ -1,4 +1,4 @@
-//! The live driver against real games, through their replays (`live-play.md` 6, witness 1).
+//! The live driver against real games, through their replays (`live-play.md` 7, witness 1).
 //!
 //! A ShieldBattery replay's command section is the commands its recording client ran, each
 //! batch tagged with the frame it ran on: first the departures applied at that network step,

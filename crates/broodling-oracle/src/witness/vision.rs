@@ -13,7 +13,7 @@
 //!
 //! Every comparison covers all 16 vision bits of every map tile. Assumptions the dumps cannot
 //! show (no parasites, no blindness, no sight upgrades, no flag carriers; true for the opening of
-//! a melee game) are stated in the claims.
+//! a melee game) are stated where the model makes them.
 //!
 //! A last claim runs deliberately wrong versions of the rules over the same comparisons and
 //! reports how many tiles each gets wrong, which says what these dumps can tell apart.

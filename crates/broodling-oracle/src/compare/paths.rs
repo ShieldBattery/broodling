@@ -1,5 +1,5 @@
 //! The path pool and each unit's path and clearance rect (pathfinding spec 1.2, 1.8.3), read
-//! from the dump's raw records: the snapshot does not decode them.
+//! from the dump's raw records rather than through the snapshot.
 //!
 //! Path slot identity and every byte of every record are compared, free records included,
 //! because stale fields are observable (pathfinding spec 1.2) and the pool is LIFO.

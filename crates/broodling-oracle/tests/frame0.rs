@@ -397,9 +397,10 @@ const ENROLLED: &[&str] = &[
 const OUT_OF_SCOPE: &[(&str, &str)] = &[];
 
 /// The game's resource-area table (`map-init.md` 3.11) against the engine's rebuild of it. The
-/// engine does not keep the table (only the AI reads it), so it is rebuilt here on a copy of the
-/// started game, which reproduces the one `Game::start` built. The dump's range is the same in
-/// both builds: 250 records of 0x30 bytes, the count, then the statistics countdown.
+/// engine keeps the table only in a game with computer AI (only the AI reads it), so it is rebuilt
+/// here on a copy of the started game, which reproduces the one `Game::start` built. The dump's
+/// range is the same in both builds: 250 records of 0x30 bytes, the count, then the statistics
+/// countdown.
 fn area_table_differences(game: &Game, dump: &Dump) -> Vec<String> {
     const RECORD: usize = 0x30;
     let range = dump

@@ -194,8 +194,8 @@ pub fn compare(game: &Game, snap: &Snapshot, tiles: &DumpTiles) -> Comparison {
     c
 }
 
-/// Everything: [`compare`] with the dump's own tiles, plus the state the engine only holds
-/// (`broodling_core::held`). For imported games; a game started from frame 0 holds none of it.
+/// Everything: [`compare`] with the dump's own tiles, plus the fields of `broodling_core::held`.
+/// For imported games: a game started from frame 0 does not hold most of those.
 pub fn compare_all(game: &Game, snap: &Snapshot) -> Comparison {
     let d = &snap.tiles.dcreep;
     let tiles = DumpTiles {

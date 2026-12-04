@@ -1,7 +1,7 @@
 use super::*;
 use crate::testkit::{Model, csv_and_bin};
 
-/// Countdowns after `step` object steps, written out by hand from spec 3.6 and 3.7.
+/// Countdowns after `step` object steps, written out by hand from kernel spec 3.6 and 3.7.
 fn at_step(mut m: Model, step: u32) -> Model {
     let (vision, order, secondary) = match step {
         0 => (1, 10, 150),
@@ -220,7 +220,7 @@ fn unit_count_must_match_the_lists_plus_unlisted_subunits() {
 #[test]
 fn player_lists_are_checked_against_owners_and_the_in_use_set() {
     let mut m = Model::fresh(10, 4);
-    m.player[9] = 1; // listed under player 1 in the model? 9 is odd so already 1
+    m.player[9] = 1; // already 1: odd slots are player 1's
     m.player[8] = 1; // 8 is on player 0's list
     let claims = witness_kernel(&[m.loaded("init")]);
     assert_fail(

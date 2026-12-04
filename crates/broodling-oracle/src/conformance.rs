@@ -86,7 +86,7 @@ pub struct StepResult {
     pub reasons: Vec<Inexact>,
 }
 
-/// A reason as the map of the unbuilt names it.
+/// A reason as the tally's tables name it.
 pub fn reason_name(r: Inexact) -> String {
     match r {
         Inexact::Unsupported(s) => s.to_string(),
@@ -148,7 +148,7 @@ pub struct Example {
     pub detail: String,
 }
 
-/// The map of the unbuilt: inexact reasons and difference classes by frequency.
+/// Over many pairs of dumps: the inexact reasons and the difference classes, by frequency.
 #[derive(Clone, Debug, Default)]
 pub struct Tally {
     pub pairs: usize,

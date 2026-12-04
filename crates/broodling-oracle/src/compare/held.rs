@@ -1,8 +1,10 @@
-//! State the engine holds without modeling (`broodling_core::held`), against the dump.
+//! The fields of `broodling_core::held` against the dump.
 //!
-//! A game started from frame 0 holds none of it, so this is compared only for imported games
-//! ([`super::compare_all`]). After a step, a difference here names an unbuilt subsystem that
-//! would have written the field.
+//! Most of them are only carried through import, so a game started from frame 0 does not hold
+//! them, and this is compared only for imported games ([`super::compare_all`]). The computer AI
+//! writes the unit fields `ai`, `ai_spell_flags` and `ai_used_resource`, and live play the pause
+//! state and `active_net_players`; the rest are at most zeroed at unit creation, so after a step
+//! a difference there means the game wrote a field the engine only carries.
 
 use super::Comparison;
 use crate::snapshot::Snapshot;
@@ -79,6 +81,6 @@ fn game(c: &mut Comparison, g: &Game, s: &Snapshot) {
         records,
         h.player_records.clone(),
     );
-    // The resource-area table and its recount are computer-AI data (`gathering.md` 2.5): read
-    // only by the AI, EUD and saved games, never by a human-only game's simulation. Not kept.
+    // The resource-area table and its recount are computer-AI data (`gathering.md` 2.5), kept
+    // and compared with the rest of the AI's state.
 }

@@ -5,7 +5,7 @@
 //! and the draw counts; run with `--nocapture`.
 //!
 //! Classes listed in [`KNOWN_GAPS`] may differ (each with its reason); every other class must
-//! match exactly. Captures the engine does not start are listed in `frame0.rs`'s `OUT_OF_SCOPE`.
+//! match exactly. Captures the engine does not start are listed in `OUT_OF_SCOPE`.
 //! Only the [`ENROLLED`] captures can fail the test; see that list.
 
 #[macro_use]

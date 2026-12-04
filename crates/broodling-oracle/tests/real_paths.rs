@@ -1,4 +1,4 @@
-//! The pathfinding spec against the dumps checked in under `assets/oracle` (runA and runB, a TvP
+//! The pathfinding spec against the dumps under `assets/oracle` (runA and runB, a TvP
 //! replay on Pole Star, init and frames 96 to 104): the path pool's layout and free list, the
 //! stale bytes freeing leaves, every live path recomputed from its record and the map, and each
 //! unit's clearance-rect cache. A run whose dumps or replay are not on disk is skipped. Run with

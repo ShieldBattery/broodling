@@ -2,15 +2,15 @@
 //! first, run the work between them, compare with the second (`broodling_oracle::conformance`).
 //!
 //! Prints, per window of consecutive pairs, how many were equal, inexact (with the most common
-//! reason) or differing, then the map of the unbuilt over all windows: inexact reasons and
-//! difference classes by frequency, each with one example.
+//! reason) or differing, then a report over all windows: inexact reasons and difference classes
+//! by frequency, each with one example.
 //!
-//! It is a ratchet, and fails when built code regresses:
-//! - a pair in which no unbuilt-subsystem hook fired ("exact") may differ only in the classes of
+//! It is a ratchet, and fails on a regression:
+//! - a pair the engine did not mark inexact ("exact") may differ only in the classes of
 //!   [`EXACT_CLASSES_ALLOWED`], except the open bugs of [`KNOWN_DIFFERENCES`] and the pairs an
 //!   import cannot reproduce of [`IMPORT_LIMITS`];
 //! - each capture on disk must have at least its [`EQUAL_FLOOR`] of equal pairs. The floors only
-//!   move up: raise one when a subsystem is built.
+//!   move up: raise one when more of its pairs come out equal.
 //!
 //! Both apply to the captures with a floor. A capture without one (newly recorded) is stepped and
 //! reported only (errors and panics included), its differing exact pairs printed as
@@ -21,7 +21,7 @@
 //! Run with `--release -- --nocapture`. A debug build checks every tenth pair only and skips the
 //! floors, so `cargo test --workspace` stays usable; `BROODLING_STEP_ALL=1` checks every pair in
 //! any build. `BROODLING_STEP_CAPTURE=<name>` limits the run to one capture,
-//! `BROODLING_STEP_REPORT=<file>` writes the map there, `BROODLING_STEP_TRACE=1` prints each
+//! `BROODLING_STEP_REPORT=<file>` writes the report there, `BROODLING_STEP_TRACE=1` prints each
 //! pair before it runs, `BROODLING_STEP_DETAIL=1` the differences of each differing exact pair.
 //! Captures run in parallel, each printed whole in name order (`BROODLING_TEST_THREADS` sets the
 //! workers).
@@ -33,11 +33,11 @@ use broodling_oracle::conformance::{Point, Tally, Transition, step_and_compare};
 use broodling_oracle::{Dump, Snapshot};
 
 /// Difference classes a pair that stayed exact may still show, each with its reason. Anything
-/// else in an exact pair is a regression in a built subsystem.
+/// else in an exact pair is a regression.
 const EXACT_CLASSES_ALLOWED: &[(&str, &str)] = &[];
 
 /// Exact pairs known to differ, by capture and first frame, each with what is known. They are
-/// open bugs in built code, listed so the ratchet guards every other pair; fix and remove.
+/// open bugs, listed so the ratchet guards every other pair; fix and remove.
 const KNOWN_DIFFERENCES: &[(&str, u32, &str)] = &[];
 
 /// Exact pairs an import cannot reproduce, by capture and first frame, each with the state the

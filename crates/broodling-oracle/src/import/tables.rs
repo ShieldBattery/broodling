@@ -238,7 +238,6 @@ pub(super) fn triggers(s: &Snapshot) -> Result<Triggers, ConvertError> {
             .collect(),
         // Not dumped: the map's, which the import sets from the setup.
         unit_properties: Box::default(),
-        // Not dumped: a script lives from its trigger's run to the next object step.
     })
 }
 

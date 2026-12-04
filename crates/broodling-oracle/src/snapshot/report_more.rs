@@ -1,11 +1,11 @@
-//! The text form of everything beyond the frame-0 set: the rest of each unit, then one section
+//! The rest of the text form: the end of each unit line, the stale free records, then one section
 //! line per game-wide table. Only non-default status effects and the views a unit has are shown.
 
 use super::report::{Opt, Slots};
 use super::{Snapshot, UnitSnap};
 use std::fmt::{self, Display, Formatter};
 
-/// The part of a unit line after the frame-0 fields.
+/// The end of a unit line, after the worker, resource and building views.
 pub(super) struct UnitRest<'a>(pub &'a UnitSnap);
 
 impl Display for UnitRest<'_> {

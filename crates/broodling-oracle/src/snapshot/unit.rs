@@ -18,8 +18,8 @@ const HATCHERIES: [u16; 3] = [0x83, 0x84, 0x85];
 const NYDUS_CANAL: u16 = 0x86;
 const PYLON: u16 = 0x9c;
 
-/// The status effects (`unit-timers.md`). All unverified but the cycle: no spell was cast in any
-/// capture.
+/// The status effects (`unit-timers.md`). All unverified but the cycle and the acid spores
+/// (`acid-f19400`): no spell was cast in any capture.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct StatusSnap {
     /// Defensive matrix hit points left, in 1/256 (core `matrix_absorb`).

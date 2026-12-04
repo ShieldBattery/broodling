@@ -8,7 +8,8 @@
 //! A window stops at its first dump that differs or after a step that leaves the contract. The
 //! count per capture is the dumps matched by chaining, summed over its windows; [`CHAIN_FLOOR`]
 //! holds it as a ratchet that only moves up. `BROODLING_ENROLL=1` (release) rewrites the floors,
-//! enrolling every capture on disk; `BROODLING_STEP_CAPTURE=<name>` runs one capture. A debug
+//! enrolling every capture on disk that chains a dump without an error;
+//! `BROODLING_STEP_CAPTURE=<name>` runs one capture. A debug
 //! build chains at most [`DEBUG_STEPS`] steps per window and skips the floors.
 
 #[macro_use]

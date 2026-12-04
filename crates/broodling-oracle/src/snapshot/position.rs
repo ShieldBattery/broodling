@@ -367,8 +367,8 @@ mod tests {
 
     #[test]
     fn a_64_bit_decoder_reads_mem64_and_wraps_at_64_bits() {
-        // x = (stored ^ Mem64[Mem64[gs:60] + 110]) >> 0x20: the key is 40 bits wide, and the
-        // shift keeps the high half; y = stored - 1 in 64 bits (wrapping below zero).
+        // x = (stored ^ Mem64[Mem64[gs:60] + 110]) >> 0x20: the key's address is 40 bits wide,
+        // and the shift keeps the high half; y = stored - 1 in 64 bits (wrapping below zero).
         let meta = [
             ("exe_base", "7ff6b9ba0000"),
             ("arch", "64"),
