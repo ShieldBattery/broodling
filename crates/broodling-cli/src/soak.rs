@@ -309,7 +309,7 @@ pub fn report(results: &[Played], wall: f64, workers: usize) -> String {
     }
     let _ = writeln!(
         s,
-        "{n} replays\n\n| outcome | stock playback | ShieldBattery playback |\n|---|---:|---:|"
+        "{n} replays.\n\n| outcome | stock playback | ShieldBattery playback |\n|---|---:|---:|"
     );
     for (k, [stock, sb]) in &by_outcome {
         let _ = writeln!(s, "| {k} | {stock} | {sb} |");
@@ -499,7 +499,7 @@ mod tests {
         ];
         let s = report(&results, 1.0, 1);
         assert!(s.starts_with("# The corpus soak\n"), "{s}");
-        assert!(s.contains("a private folder of 2 replays\n"), "{s}");
+        assert!(s.contains("a private folder of 2 replays.\n"), "{s}");
         assert!(s.contains("| exact to the end | 1 | 0 |"), "{s}");
         assert!(s.contains("| left the contract | 0 | 1 |"), "{s}");
         assert!(s.contains("| x | 1 | 5 | 15 |"), "{s}");

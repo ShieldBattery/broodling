@@ -10,7 +10,7 @@ cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir> > docs/s
 
 `BROODLING_SOAK_WHERE=<text>` also prints to stderr, for each replay whose first departure
 contains the text, its position and frame. The `soak` profile is release with overflow checks,
-so an overflow is caught as a panic. The corpus below is a private folder of 5126 replays
+so an overflow is caught as a panic. The corpus below is a private folder of 5126 replays.
 
 | outcome | stock playback | ShieldBattery playback |
 |---|---:|---:|

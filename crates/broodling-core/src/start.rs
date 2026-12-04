@@ -39,9 +39,10 @@ pub enum StartError {
     MapSettings,
     /// Greed (3) or Slaughter (6) with a target that names no file.
     VictoryCondition(u8),
-    /// A slot of type 5 ("computer controlled"), which nothing here models.
+    /// A slot of type 5 ("computer controlled"), whose supply, alliances and start location are
+    /// unread (`refusals.md`).
     ComputerPlayer(u8),
-    /// A computer player in a live game: the live driver does not run the computer AI yet.
+    /// A computer player in a live game, which `LiveGame::start` refuses (`refusals.md`).
     LiveComputer(u8),
     /// A human slot whose race is not Zerg, Terran or Protoss (random must be resolved first).
     Race {
@@ -57,13 +58,12 @@ impl std::fmt::Display for StartError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::MapSettings => write!(f, "the game template uses the map's settings"),
-            Self::VictoryCondition(v) => write!(f, "victory condition {v} is not built"),
+            Self::VictoryCondition(v) => {
+                write!(f, "victory condition {v} with a target that names no file")
+            }
             Self::ComputerPlayer(p) => write!(f, "player {p} is a computer-controlled slot"),
             Self::LiveComputer(p) => {
-                write!(
-                    f,
-                    "player {p} is a computer, which a live game does not run yet"
-                )
+                write!(f, "player {p} is a computer, which a live game refuses")
             }
             Self::Race { player, race } => write!(f, "player {player} has unresolved race {race}"),
             Self::Terrain(e) => write!(f, "map terrain: {e}"),
