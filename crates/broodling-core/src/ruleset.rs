@@ -218,8 +218,7 @@ impl Game {
     /// somewhere it is not, under iscript-controlled movement, held still by one of its attack
     /// animations, has the moving flag cleared so its next movement starts the walk.
     pub(crate) fn restart_stalled_walk(&mut self, unit: crate::list::Slot) {
-        const MOVING: u8 = 0x2;
-        const ATTACK_ANIMATION: u8 = 0x8;
+        use crate::flingy::flags::{MOVING, NO_WALK_ANIM_OR_ATTACKING};
         const ISCRIPT_CONTROLLED: u8 = 2;
         if !self.logic_fix(LogicFix::RestartStalledWalk)
             || self.units[unit].order == crate::orders::id::DIE
@@ -228,7 +227,7 @@ impl Game {
         }
         let f = &self.units[unit].flingy;
         if f.movement_type != ISCRIPT_CONTROLLED
-            || f.flags & (MOVING | ATTACK_ANIMATION) != MOVING
+            || f.flags & (MOVING | NO_WALK_ANIM_OR_ATTACKING) != MOVING
             || f.move_target.pos == f.position
         {
             return;

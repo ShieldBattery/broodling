@@ -13,8 +13,6 @@ use crate::unit::strength::{hp_displayed, max_hp_displayed};
 use broodling_rules::generated::{units, weapons};
 use broodling_rules::special_ability;
 
-/// Unit status 0x8000: cannot attack (under Disruption Web).
-const CANNOT_ATTACK: u32 = 0x8000;
 const NO_WEAPON: u8 = 0x82;
 const BUNKER: u16 = 0x7d;
 const DARK_SWARM: u16 = 0xca;
@@ -286,7 +284,7 @@ impl Game {
         if !(self.ai_target_is_friend(u, t) && self.units[t].status_flags & status::FLYING != 0) {
             return false;
         }
-        if x.status_flags & CANNOT_ATTACK != 0 {
+        if x.status_flags & status::CANNOT_ATTACK != 0 {
             return false;
         }
         if x.status_flags & status::FLYING == 0 && self.units_within(u, c, 0x100) {

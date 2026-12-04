@@ -1,7 +1,7 @@
 //! The attack orders (`combat-orders.md` 1.3 to 1.7): retargeting, issuing an attack, Attack
 //! Move's acquisition, closing in and the attack decision.
 
-use super::{CANNOT_ATTACK, NO_WEAPON, circular_distance};
+use super::{NO_WEAPON, circular_distance};
 use crate::flingy::{Target, flags as fl};
 use crate::game::Game;
 use crate::geom::xy_direction;
@@ -14,8 +14,6 @@ use broodling_rules::iscript::Animation;
 
 /// Unit flag 0x08000000: the attack came from the unit itself.
 pub(crate) const AUTO_ATTACK: u32 = 0x0800_0000;
-/// Unit flag 0x8: retaliating.
-const RETALIATING: u32 = 0x8;
 /// Pathing flag 0x2: the path is not settled.
 const PATH_UNSETTLED: u8 = 0x2;
 const MOVE: OrderId = OrderId(0x06);
@@ -236,7 +234,7 @@ impl Game {
         }
         if self.units_are_enemies(unit, p) && self.can_attack_unit(unit, p, true) {
             self.attack_unit(unit, p, true);
-            self.units[unit].status_flags |= RETALIATING;
+            self.units[unit].status_flags |= status::RETALIATING;
             return true;
         }
         self.units[unit].previous_attacker = Slot::NONE;
@@ -533,7 +531,7 @@ impl Game {
             stuck
         } else {
             (u.status_flags & AUTO_ATTACK != 0
-                && u.status_flags & RETALIATING == 0
+                && u.status_flags & status::RETALIATING == 0
                 && !air(u.status_flags)
                 && air(self.units[t].status_flags))
                 || self.reached(unit) == 2
@@ -576,7 +574,7 @@ impl Game {
     /// `do_attack(unit, 5)` and `do_attack_main`.
     pub(crate) fn do_attack(&mut self, unit: Slot) {
         self.bullets.last_spawner = Slot::NONE;
-        if self.units[unit].status_flags & CANNOT_ATTACK != 0 {
+        if self.units[unit].status_flags & status::CANNOT_ATTACK != 0 {
             return;
         }
         let t = self.units[unit].order_target.unit;

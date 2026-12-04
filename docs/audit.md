@@ -240,8 +240,8 @@ Only the six malformed captures are kept; every match's capture was deleted.
 ## What the comparison covers
 
 The audit compares, at every dump from `init` on, `compare::compare` (units, sprites and images,
-tiles, bullets, globals, the rest of the modeled state, the computer AI), the path pool
-(`compare::paths`), the draw counts, and the map's terrain against the `init` and static dumps
+tiles, bullets, globals, the rest of the modeled state with the path pool, the computer AI), the
+draw counts, and the map's terrain against the `init` and static dumps
 (`terrain::check_terrain`: tile flags, the region table, contours). `replay_run` makes the same
 comparison without the terrain. Classes that joined it:
 

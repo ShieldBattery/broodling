@@ -510,14 +510,10 @@ impl Game {
     /// then the first cargo image (0x188..=0x194, else 0x3BE..=0x3BF), each freed.
     pub(super) fn remove_cargo_overlays(&mut self, w: Slot) {
         let sprite = self.units[w].flingy.sprite;
-        let find = |g: &Self, lo: u16, hi: u16| {
-            g.sprite_images(sprite)
-                .find(|&i| (lo..=hi).contains(&g.images[i].id.0))
-        };
-        if let Some(shadow) = find(self, 0x195, 0x1a2) {
+        if let Some(shadow) = self.first_image_in_range(sprite, 0x195, 0x1a2) {
             self.end_image(shadow);
         }
-        if let Some(cargo) = find(self, 0x188, 0x194).or_else(|| find(self, 0x3be, 0x3bf)) {
+        if let Some(cargo) = self.carried_image(sprite) {
             self.end_image(cargo);
         }
     }

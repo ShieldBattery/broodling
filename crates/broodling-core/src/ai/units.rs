@@ -12,8 +12,6 @@ use broodling_rules::special_ability;
 use broodling_rules::{OrderId, UnitId};
 
 const COMPUTER_AI: OrderId = OrderId(0x9c);
-/// Unit status flag 0x800000: gathering (`gathering.md` 1.2).
-const GATHERING: u32 = 0x80_0000;
 const AI_GUARD: OrderId = OrderId(0xa0);
 const HARVEST: OrderId = OrderId(0x4f);
 const RETURN_GAS: OrderId = OrderId(0x54);
@@ -48,7 +46,7 @@ impl Game {
     ///`aiaudit-2840`, `aiaudit-4457`).
     pub(crate) fn ai_builder_gathering(&mut self, u: Slot) {
         if self.unit_ai(u) != UnitAi::None {
-            self.units[u].status_flags |= GATHERING;
+            self.units[u].status_flags |= status::GATHERING;
         }
     }
 
@@ -230,7 +228,8 @@ impl Game {
         let near = self.finder.nearest(origin, area, pos, |f| {
             let r = &self.units[f];
             r.player == p
-                && units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & (special_ability::WORKER | 0x1)
+                && units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()]
+                    & (special_ability::WORKER | special_ability::BUILDING)
                     == 0
                 && r.order_target.unit == u
                 && self.same_group_units(f, u)
@@ -265,26 +264,9 @@ impl Game {
         let town = &self.ai().towns.rec[usize::from(t)];
         town.gas_buildings
             .iter()
-            .filter(|&&g| self.gas_state(g, town.player) == state)
+            .filter(|&&g| self.gas_state_of(g, town.player) == state)
             .nth(usize::from(n) - 1)
             .copied()
-    }
-
-    /// `get_ai_gas_resource_state`: 0 none, 1 a geyser, 3 the race's gas
-    /// building with gas left, 2 one run dry.
-    fn gas_state(&self, g: Slot, player: u8) -> u8 {
-        if g.is_none() || self.removed_or_dying(g) {
-            return 0;
-        }
-        let r = &self.units[g];
-        if r.unit_id.0 == GEYSER {
-            return 1;
-        }
-        let race = usize::from(self.players.races[usize::from(player)]);
-        if super::towns::GAS_BUILDING.get(race) == Some(&r.unit_id.0) {
-            return if r.resource.amount != 0 { 3 } else { 2 };
-        }
-        0
     }
 
     /// `ai_worker_gather_from_resource`: cargo goes home first; otherwise Harvest

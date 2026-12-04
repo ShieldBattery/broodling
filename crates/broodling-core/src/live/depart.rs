@@ -77,14 +77,7 @@ impl Game {
             game_player
         };
         if let Some(p) = marked.filter(|&p| p < 8) {
-            // `mark_trigger_player_departed` (reason 0x40000006, result 1) or `_dropped`
-            // (result 2): the list is freed whatever the result.
-            let i = usize::from(p);
-            self.triggers.lists[i].clear();
-            if self.triggers.results[i] == 0 {
-                self.triggers.results[i] = if reason == DROPPED { 1 } else { 2 };
-                self.eliminate_defeated_player(p);
-            }
+            self.mark_trigger_player_departed(p, reason);
         }
         if reason == DROPPED
             && (!team || connected(self) == 0)

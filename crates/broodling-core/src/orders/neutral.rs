@@ -43,8 +43,6 @@ pub(crate) fn clamp_critter_target(p: (i32, i32), e: [i32; 4], w: i32, h: i32) -
 
 /// Junk Yard Dog, the order `junkyard_dog` gives a computer's units.
 const JUNK_YARD_DOG: OrderId = OrderId(0xbb);
-/// Unit flag 0x04000000.
-const INVINCIBLE: u32 = 0x0400_0000;
 
 impl Game {
     /// Junk Yard Dog (0xBB, `order_junk_yard_dog`), gated. State 0 wanders as a
@@ -114,7 +112,7 @@ impl Game {
             .is_some_and(|&v| v != 0);
         !allied
             && !self.unit_hidden(pa)
-            && a.status_flags & INVINCIBLE == 0
+            && a.status_flags & status::INVINCIBLE == 0
             && (a.status_flags & status::INVISIBILITY == 0
                 || a.detection_status >> (u32::from(me) % 32) & 1 != 0)
     }

@@ -29,6 +29,9 @@ pub mod status {
     pub const GROUNDED_BUILDING: u32 = 0x2;
     /// In the air (`LiftOffConditionalJump`, binary: `flags & 4`).
     pub const FLYING: u32 = 0x4;
+    /// Retaliating: set when a unit attacks its previous attacker
+    /// (`retaliate_against_previous_attacker`).
+    pub const RETALIATING: u32 = 0x8;
     pub const BURROWED: u32 = 0x10;
     pub const IN_BUNKER: u32 = 0x20;
     pub const LOADED: u32 = 0x40;
@@ -42,6 +45,9 @@ pub mod status {
     pub const ORDER_NOT_INTERRUPTIBLE: u32 = 0x1000;
     /// Set by `NoBreakCodeStart` with sprite flag 0x80 (sprites spec 6.6).
     pub const NO_BREAK: u32 = 0x2000;
+    /// Set by Disruption Web; the order step and the attack code read it as "cannot attack"
+    /// (`orders.md` 1.5).
+    pub const CANNOT_ATTACK: u32 = 0x8000;
     pub const CAN_TURN: u32 = 0x10000;
     pub const CAN_MOVE: u32 = 0x20000;
     /// `movement.md` 2.
@@ -49,6 +55,8 @@ pub mod status {
     pub const IMMOVABLE: u32 = 0x80000;
     pub const GROUND_UNIT: u32 = 0x100000;
     pub const NO_COLLIDE: u32 = 0x200000;
+    /// A harvester gathering (`gathering.md` 1.2, `movement.md` 6).
+    pub const GATHERING: u32 = 0x800000;
     /// From units.dat flag 0x20000000, or a map unit's invincible property.
     pub const INVINCIBLE: u32 = 0x0400_0000;
     /// Read by the modified top speed.

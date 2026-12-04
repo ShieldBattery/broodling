@@ -69,14 +69,7 @@ fn ground_paths_are_stored_and_advanced() {
     u.move_target = Point::new(1400, 900);
     let target = u.move_target;
     assert!(make_path(
-        &mut s,
-        &t,
-        &mut units,
-        &mut pool,
-        &mut u,
-        target,
-        None,
-        77,
+        &mut s, &t, &mut units, &mut pool, &mut u, target, None, 77,
     ));
     let id = u.path.unwrap();
     let r = *pool.get(id);
@@ -89,8 +82,8 @@ fn ground_paths_are_stored_and_advanced() {
     assert!(r.waypoint_count >= 1 && r.region_count > 1);
     assert_eq!(u.next_waypoint, r.waypoint(0));
     assert_eq!(r.next, r.waypoint(0));
-    assert_ne!(u.flingy_flags & FLINGY_TURN_PENDING, 0);
-    assert_ne!(u.flingy_flags & FLINGY_HINT_NOT_TARGET, 0);
+    assert_ne!(u.flingy_flags & fl::TURN_PENDING, 0);
+    assert_ne!(u.flingy_flags & fl::PATH_END_A, 0);
     if r.waypoint_count > 1 {
         let next = update_waypoint(&mut s, &t, &mut units, &mut pool, &mut u, target, None, 78);
         assert_eq!(next, Some(r.waypoint(1)));

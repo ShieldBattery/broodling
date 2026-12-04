@@ -23,7 +23,7 @@ use broodling_core::ruleset::GameSource;
 use broodling_load::turns::{ReplayStep, replay_turns};
 use broodling_oracle::Dump;
 use broodling_oracle::captures::{Capture, DumpName, PlaybackMode, discover, oracle_dir};
-use broodling_oracle::compare::{DumpTiles, compare, paths};
+use broodling_oracle::compare::{DumpTiles, compare};
 use broodling_oracle::snapshot::Snapshot;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -151,8 +151,7 @@ fn run(replay: &PathBuf, caps: &[&Capture], log: &mut String) -> Vec<String> {
                 let snap = Snapshot::read(&dump).expect("dump decodes");
                 let tiles =
                     DumpTiles::read(&dump, setup.map.width, setup.map.height).expect("tiles");
-                let mut c = compare(game, &snap, &tiles);
-                paths::compare(&mut c, game, &snap, &dump).expect("paths decode");
+                let c = compare(game, &snap, &tiles);
                 let known = |class: &str| {
                     LIVE_DIFFERS
                         .iter()

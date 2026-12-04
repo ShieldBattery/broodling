@@ -62,7 +62,7 @@ impl Game {
         let rich = !expand
             && (2000..=4999).contains(&self.players.minerals[p])
             && (1000..=2999).contains(&self.players.gas[p])
-            && self.ai().players[p].flags & 0x200 != 0
+            && self.ai().players[p].flags & flag::ARMY_COMPARED != 0
             && self.ai_player_mineral_fields(p) < 24;
         if (expand || rich) && n > 0 {
             self.start_ai_expansion_script_for_town(p, towns[0]);

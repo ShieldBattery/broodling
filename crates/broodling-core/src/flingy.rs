@@ -27,11 +27,12 @@ pub mod flags {
     /// No walk animation; also the flag the attack code reads to refuse a new attack, cleared
     /// by `GotoRepeatAttack` and run-to-idle (binary: `flingy_flags &= 0xf7`).
     pub const NO_WALK_ANIM_OR_ATTACKING: u8 = 0x08;
-    /// Path-end hint.
+    /// Path-end hint: set when the path's waypoint is updated, cleared when the next waypoint is
+    /// the move target.
     pub const PATH_END_A: u8 = 0x10;
     /// A queued order follows.
     pub const QUEUED_ORDER_FOLLOWS: u8 = 0x20;
-    /// Path-end hint.
+    /// Path-end hint: the next waypoint is within 16 of the path's destination.
     pub const PATH_END_B: u8 = 0x40;
 }
 

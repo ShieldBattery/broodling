@@ -12,8 +12,6 @@ use crate::unit::strength::{current_health, max_health};
 use broodling_rules::generated::units;
 use broodling_rules::special_ability;
 
-const HALLUCINATION: u32 = 0x4000_0000;
-
 impl Game {
     /// `ai_region_update_target`: the best air and ground targets among the
     /// units standing in the region, then the region's military ordered at them.
@@ -81,7 +79,7 @@ impl Game {
         if unit.status_flags & status::INVINCIBLE != 0 || self.invisible_to(u, p) {
             return None;
         }
-        let hallucination = unit.status_flags & HALLUCINATION != 0;
+        let hallucination = unit.status_flags & status::HALLUCINATION != 0;
         if hallucination && (current_health(unit) as i32) < (max_health(self, unit) as i32) {
             return None;
         }

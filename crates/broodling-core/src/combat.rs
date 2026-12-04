@@ -45,8 +45,6 @@ pub(crate) fn can_be_infested(g: &Game, u: &crate::unit::Unit) -> bool {
     }
     displayed.wrapping_mul(100).wrapping_div(max) < 50
 }
-/// Unit flag 0x8000: cannot attack.
-pub(crate) const CANNOT_ATTACK: u32 = 0x8000;
 const LURKER: u16 = 0x67;
 const SCOURGE: u16 = 0x2f;
 /// The buckets and their capacity.
@@ -251,7 +249,7 @@ impl Game {
         if self.units[s].status_flags & status::COMPLETED == 0 || s != c {
             p += 1;
         }
-        if p == 0 && self.units[s].status_flags & CANNOT_ATTACK != 0 {
+        if p == 0 && self.units[s].status_flags & status::CANNOT_ATTACK != 0 {
             p = 1;
         }
         p

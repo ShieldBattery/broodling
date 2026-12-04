@@ -20,8 +20,6 @@ use broodling_rules::{FlingyId, SpriteId, WeaponId};
 mod create;
 mod motion;
 
-/// Unit status 0x8000, "cannot attack" (the disruption web flag).
-const CANNOT_ATTACK: u32 = 0x8000;
 /// Weapons a unit under a disruption web still fires (`create_bullet`).
 const WEB_EXEMPT: [u8; 23] = [
     0x06, 0x20, 0x21, 0x22, 0x32, 0x33, 0x36, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x44, 0x45, 0x52,
@@ -191,7 +189,7 @@ impl Game {
             return None;
         }
         if firing.is_some()
-            && self.units[firing].status_flags & CANNOT_ATTACK != 0
+            && self.units[firing].status_flags & crate::unit::status::CANNOT_ATTACK != 0
             && !WEB_EXEMPT.contains(&w.0)
         {
             return None;

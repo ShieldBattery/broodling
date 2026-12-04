@@ -43,9 +43,6 @@ pub(crate) fn race_of(id: broodling_rules::UnitId) -> u8 {
     }
 }
 
-/// Orders a queued command cannot be queued behind (`unit_issue_or_queue_order_by_target_kind`).
-const UNQUEUEABLE_CURRENT: [u8; 6] = [0x02, 0x03, 0x17, 0x5d, 0x98, 0xaf];
-
 /// `unit_can_rally`.
 pub(crate) const fn can_rally(id: u16) -> bool {
     matches!(
@@ -580,11 +577,7 @@ impl Game {
                 NO_FOW,
             )
         };
-        let current = self.units[unit].order.0;
-        let queue = queued
-            && orders::QUEUEABLE[order.index()] == 1
-            && !UNQUEUEABLE_CURRENT.contains(&current);
-        if !queue {
+        if !self.queues(unit, order, queued) {
             self.issue_immediate_order(unit, order, target, fow);
         } else if !self.orders.is_low() && self.units[unit].order_queue_count < 8 {
             self.append_queued_order(unit, order, target, fow);

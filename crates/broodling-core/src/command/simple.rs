@@ -32,6 +32,14 @@ const fn cloaking_tech(unit: u16) -> u8 {
 const NUCLEAR_MISSILE: u16 = 0x0e;
 
 impl Game {
+    /// The queue rule of `unit_issue_or_queue_order_by_target_kind`: a queued command queues
+    /// `order` when the order is queueable and the unit's current order can be queued behind.
+    pub(super) fn queues(&self, unit: crate::list::Slot, order: OrderId, queued: bool) -> bool {
+        queued
+            && orders::QUEUEABLE[order.index()] == 1
+            && !UNQUEUEABLE_CURRENT.contains(&self.units[unit].order.0)
+    }
+
     /// Issue `order` with no target, queued when `queued` and the queue rule allows it.
     pub(crate) fn issue_or_queue_without_target(
         &mut self,
@@ -39,11 +47,7 @@ impl Game {
         order: OrderId,
         queued: bool,
     ) {
-        let current = self.units[unit].order.0;
-        let queue = queued
-            && orders::QUEUEABLE[order.index()] == 1
-            && !UNQUEUEABLE_CURRENT.contains(&current);
-        if !queue {
+        if !self.queues(unit, order, queued) {
             self.issue_immediate_order_without_target(unit, order);
         } else if !self.orders.is_low() && self.units[unit].order_queue_count < 8 {
             self.append_queued_order(unit, order, Target::default(), NO_FOW);

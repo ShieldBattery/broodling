@@ -83,8 +83,9 @@ pub(crate) mod pathing_flag {
     pub const STOP_REQUESTED: u8 = 0x4;
 }
 
-/// Status 0x2000000: a turret snaps to its parent's facing.
-const TURRET_SNAP: u32 = 0x0200_0000;
+/// Status 0x2000000: a turret snaps to its parent's facing, and its movement state steps only
+/// the start and end flags.
+pub(super) const TURRET_SNAP: u32 = 0x0200_0000;
 /// Status 0x1000000: a turret mirrors its parent's walk.
 const TURRET_WALKING: u32 = 0x0100_0000;
 

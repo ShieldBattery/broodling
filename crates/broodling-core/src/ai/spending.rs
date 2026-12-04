@@ -441,7 +441,8 @@ impl Game {
         true
     }
 
-    /// `get_ai_gas_resource_state` for a town of `player`.
+    /// `get_ai_gas_resource_state` for a town of `player`: 0 none, 1 a geyser, 3
+    /// the race's gas building with gas left, 2 one run dry.
     pub(super) fn gas_state_of(&self, g: Slot, player: u8) -> u8 {
         if g.is_none() || self.removed_or_dying(g) {
             return 0;

@@ -5,15 +5,10 @@ use super::record::{PathId, PathPool, PathRecord};
 use super::slide::direction_distance;
 use super::waypoints::{Mover, RouteSearch, Searcher};
 use super::{Extents, Units, distance};
+use crate::flingy::flags as fl;
 use crate::geom::{DIRECTION_VECTORS, Point};
 use crate::list::Slot;
 use crate::terrain::Terrain;
-
-/// Flingy flag 0x01: turn pending.
-pub const FLINGY_TURN_PENDING: u8 = 0x01;
-/// Flingy flags 0x10 and 0x40: the path-end hints.
-pub const FLINGY_HINT_NOT_TARGET: u8 = 0x10;
-pub const FLINGY_HINT_NEAR_END: u8 = 0x40;
 
 /// **Seam**: the unit fields pathfinding reads and writes. The engine copies them out of its unit
 /// and back around a call.
@@ -110,7 +105,7 @@ fn apply_substitute(
     if u.move_target != to {
         u.move_target = to;
         u.next_waypoint = to;
-        u.flingy_flags = (u.flingy_flags & !0x04) | FLINGY_TURN_PENDING;
+        u.flingy_flags = (u.flingy_flags & !fl::COASTING) | fl::TURN_PENDING;
     }
 }
 
@@ -127,8 +122,8 @@ pub fn update_waypoint<U: Units + ?Sized>(
     target_motion: Option<TargetMotion>,
     frame: u32,
 ) -> Option<Point> {
-    u.flingy_flags &= !FLINGY_HINT_NEAR_END;
-    u.flingy_flags |= FLINGY_HINT_NOT_TARGET;
+    u.flingy_flags &= !fl::PATH_END_B;
+    u.flingy_flags |= fl::PATH_END_A;
     let mover = Mover {
         extents: u.extents,
         move_target_unit: u.move_target_unit,
@@ -217,9 +212,9 @@ fn next_from_record(pool: &mut PathPool, u: &mut PathUnit, id: PathId) -> Point 
     let next = r.waypoint(usize::from(r.waypoint_cursor));
     r.next = next;
     if next == u.move_target {
-        u.flingy_flags &= !FLINGY_HINT_NOT_TARGET;
+        u.flingy_flags &= !fl::PATH_END_A;
     } else if distance(next, r.destination) < 16 {
-        u.flingy_flags |= FLINGY_HINT_NEAR_END;
+        u.flingy_flags |= fl::PATH_END_B;
     }
     next
 }
@@ -256,7 +251,7 @@ pub fn make_path<U: Units + ?Sized>(
     u.facing_target = next;
     if u.next_waypoint != next {
         u.next_waypoint = next;
-        u.flingy_flags |= FLINGY_TURN_PENDING;
+        u.flingy_flags |= fl::TURN_PENDING;
     }
     true
 }

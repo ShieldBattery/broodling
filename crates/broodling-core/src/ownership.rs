@@ -3,6 +3,7 @@
 
 use crate::game::Game;
 use crate::list::Slot;
+use crate::live::DROPPED;
 use crate::orders::id as order;
 use crate::setup::{player_kind, victory};
 use crate::unit::status;
@@ -13,8 +14,6 @@ use broodling_rules::special_ability;
 
 /// The neutral player every unit of a leaving player is given to.
 const NEUTRAL: u8 = 11;
-/// The departure reason "was dropped" (result byte 1); any other gives 2.
-const DROPPED: u32 = 0x4000_0006;
 /// The slot types of a player who has left: human, computer.
 const LEFT_HUMAN: u8 = 0x0a;
 const LEFT_COMPUTER: u8 = 0x0b;
@@ -90,6 +89,19 @@ fn uses(table: &'static [(u16, &'static [u8])], ty: u16) -> impl Iterator<Item =
 }
 
 impl Game {
+    /// `mark_trigger_player_departed` and `mark_trigger_player_dropped`
+    /// for a player below 8: its trigger list is freed (`clear_player_trigger_list`),
+    ///and a player with no result yet gets 1 for reason [`DROPPED`], 2 for any
+    /// other, and is eliminated.
+    pub(crate) fn mark_trigger_player_departed(&mut self, player: u8, reason: u32) {
+        let i = usize::from(player);
+        self.triggers.lists[i].clear();
+        if self.triggers.results[i] == 0 {
+            self.triggers.results[i] = if reason == DROPPED { 1 } else { 2 };
+            self.eliminate_defeated_player(player);
+        }
+    }
+
     /// Leave Game (0x57) in a replay: `handle_game_player_departure(-1, command_user, reason)`,
     ///replay side.
     ///
@@ -107,14 +119,7 @@ impl Game {
             Some(player)
         };
         if let Some(m) = marked.filter(|&m| m < 8) {
-            // `mark_trigger_player_departed` / `_dropped`: the list is
-            // freed (`clear_player_trigger_list`).
-            let i = usize::from(m);
-            self.triggers.lists[i].clear();
-            if self.triggers.results[i] == 0 {
-                self.triggers.results[i] = if reason == DROPPED { 1 } else { 2 };
-                self.eliminate_defeated_player(m);
-            }
+            self.mark_trigger_player_departed(m, reason);
         }
         if p < 8 {
             // `clear_player_selection`.

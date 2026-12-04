@@ -1,7 +1,7 @@
 //! The movement states that do not walk a path (`movement.md` 4.2, 4.3): classification, rest,
 //! the legal-position states, turrets and the path (re)building states.
 
-use super::{Next, pathing_flag, state};
+use super::{Next, TURRET_SNAP, pathing_flag, state};
 use crate::finder::Rect;
 use crate::flingy::flags as fl;
 use crate::game::Game;
@@ -9,9 +9,6 @@ use crate::geom::xy_direction;
 use crate::list::Slot;
 use crate::sprite::sprite_flags;
 use crate::unit::status;
-
-/// Status 0x2000000 on a turret: only the start/end flags are stepped.
-const TURRET_SNAP: u32 = 0x0200_0000;
 
 impl Game {
     /// Init (`movement.md` 4.3;).

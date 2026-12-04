@@ -4,7 +4,6 @@
 
 use super::carrier::SCARAB_INTERVAL;
 use super::hangar::SCARAB;
-use crate::combat::CANNOT_ATTACK;
 use crate::death::SELF_DESTRUCTED;
 use crate::flingy::flags as fl;
 use crate::game::{Game, Inexact};
@@ -44,7 +43,7 @@ impl Game {
             self.units[unit].order_wait = 0;
             return true;
         }
-        if self.units[unit].status_flags & CANNOT_ATTACK != 0
+        if self.units[unit].status_flags & status::CANNOT_ATTACK != 0
             || !self.units[unit].hangar_outside.is_empty()
         {
             return true;

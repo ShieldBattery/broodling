@@ -3,6 +3,7 @@
 
 use crate::finder::Rect;
 use crate::flingy::Target;
+use crate::flingy::flags::MOVING;
 use crate::game::Game;
 use crate::geom::{DIRECTION_VECTORS, Point, xy_direction};
 use crate::list::Slot;
@@ -25,8 +26,6 @@ const SIEGE_TURRET: usize = 0x1f;
 const TANK_SIEGE_MODE_TECH: u8 = 0x05;
 /// `unit_is_critter`.
 const CRITTERS: [u16; 6] = [0x59, 0x5a, 0x5d, 0x5e, 0x5f, 0x60];
-/// Flingy flag 0x2: moving.
-const MOVING: u8 = 0x2;
 
 impl Game {
     /// `flingy_set_facing_target_toward_direction32`: a point about 16 pixels out

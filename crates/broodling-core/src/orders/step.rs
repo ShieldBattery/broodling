@@ -11,9 +11,6 @@ use crate::timers::is_disabled;
 use crate::unit::status;
 use broodling_rules::OrderId;
 
-/// Unit status 0x8000: the disruption web flag, which `step_order` reads as "cannot attack".
-pub(crate) const UNDER_WEB: u32 = 0x8000;
-
 /// The gated dispatch table's ids (orders spec 1.9, second table). `gated_body` runs for every
 /// order, so this is only checked against the other table.
 #[cfg(test)]
@@ -119,7 +116,7 @@ impl Game {
         if is_disabled(u) {
             return self.ai_focus_disabled(unit);
         }
-        if u.status_flags & status::CAN_MOVE == 0 && u.status_flags & UNDER_WEB != 0 {
+        if u.status_flags & status::CAN_MOVE == 0 && u.status_flags & status::CANNOT_ATTACK != 0 {
             self.ai_focus_disabled(unit);
         }
         let o = self.units[unit].order.0;
@@ -338,8 +335,9 @@ impl Game {
             return;
         }
         u.order_timer = 15;
-        let held =
-            u.effects.lockdown != 0 || u.effects.maelstrom != 0 || u.status_flags & UNDER_WEB != 0;
+        let held = u.effects.lockdown != 0
+            || u.effects.maelstrom != 0
+            || u.status_flags & status::CANNOT_ATTACK != 0;
         if self.ai.is_none() || !held {
             return;
         }

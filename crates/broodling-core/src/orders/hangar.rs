@@ -22,8 +22,6 @@ pub(crate) const INTERCEPTOR: u16 = 0x49;
 pub(crate) const SCARAB: u16 = 0x55;
 /// Secondary order Train Fighter.
 const TRAIN_FIGHTER: OrderId = OrderId(0x3f);
-/// Unit status flag 0x8.
-const RETALIATING: u32 = 0x8;
 /// Carrier Capacity and Reaver Capacity.
 const CARRIER_CAPACITY: u8 = 0x2b;
 const REAVER_CAPACITY: u8 = 0x24;
@@ -412,7 +410,7 @@ impl Game {
                     // A computer's unit sent after a target out of its range (the AI's
                     // retargeting sets flag 0x8) follows it instead.
                     && !(self.is_computer(self.units[unit].player)
-                        && self.units[unit].status_flags & RETALIATING != 0)
+                        && self.units[unit].status_flags & status::RETALIATING != 0)
                 {
                     self.drop_hangar_target(unit);
                     return false;

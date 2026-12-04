@@ -90,21 +90,21 @@ impl Game {
         }
     }
 
-    /// `unit_has_image_type_in_range`: the first image, from the head, with id in `range`.
-    pub(crate) fn first_image_in(
-        &self,
-        sprite: Slot,
-        range: core::ops::RangeInclusive<u16>,
-    ) -> Option<Slot> {
+    /// `unit_has_image_type_in_range`: the first image of the sprite, from its head, with an id
+    /// in `lo..=hi`; none for no sprite.
+    pub(crate) fn first_image_in_range(&self, sprite: Slot, lo: u16, hi: u16) -> Option<Slot> {
+        if sprite.is_none() {
+            return None;
+        }
         self.sprite_images(sprite)
-            .find(|&i| range.contains(&self.images[i].id.0))
+            .find(|&i| (lo..=hi).contains(&self.images[i].id.0))
     }
 
     /// The carried-object image: the first in 0x188..=0x194 (cargo, powerups), else the first
     /// in 0x3be..=0x3bf.
     pub(crate) fn carried_image(&self, sprite: Slot) -> Option<Slot> {
-        self.first_image_in(sprite, 0x188..=0x194)
-            .or_else(|| self.first_image_in(sprite, 0x3be..=0x3bf))
+        self.first_image_in_range(sprite, 0x188, 0x194)
+            .or_else(|| self.first_image_in_range(sprite, 0x3be, 0x3bf))
     }
 
     /// `image_set_draw_function`.

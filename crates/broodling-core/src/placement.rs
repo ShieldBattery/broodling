@@ -220,8 +220,6 @@ pub(crate) fn overlord_position(start: Point, map_w: i32, map_h: i32) -> Point {
 
 const HATCHERY: UnitId = UnitId(0x83);
 const LARVA: UnitId = UnitId(0x23);
-/// Status bit: no collision with units.
-const NO_COLLIDE: u32 = 0x20_0000;
 
 /// Production buildings and the air units they make, which they block (1.3).
 fn production_blocks(building: u16, placed: u16) -> bool {
@@ -240,7 +238,7 @@ impl Game {
         let p = &self.units[placed];
         if c.flingy.sprite.is_none()
             || (c.order == crate::orders::id::DIE && c.order_state == 1)
-            || (c.status_flags | p.status_flags) & NO_COLLIDE != 0
+            || (c.status_flags | p.status_flags) & status::NO_COLLIDE != 0
         {
             return false;
         }

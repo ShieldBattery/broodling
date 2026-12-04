@@ -12,10 +12,6 @@ use broodling_rules::OrderId;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
 
-/// The harvester flags (`gathering.md` 1.2).
-pub(crate) const GATHERING: u32 = 0x80_0000;
-pub(crate) const NO_UNIT_COLLISION: u32 = 0x20_0000;
-
 /// Gathering order ids.
 pub(crate) mod gid {
     use broodling_rules::OrderId;
@@ -48,8 +44,8 @@ pub(crate) fn direction_offset(direction: u8, speed: i32) -> Point {
 impl Game {
     /// The entry step: set the gathering flag and put the harvester reset at the queue head.
     pub(super) fn gather_entry(&mut self, unit: Slot) {
-        if self.units[unit].status_flags & GATHERING == 0 {
-            self.units[unit].status_flags |= GATHERING;
+        if self.units[unit].status_flags & status::GATHERING == 0 {
+            self.units[unit].status_flags |= status::GATHERING;
             self.prepend_order(unit, order::RESET_HARVEST_COLLISION, Target::default());
         }
     }
@@ -394,7 +390,7 @@ impl Game {
             }
             return;
         }
-        self.units[unit].status_flags &= !(NO_UNIT_COLLISION | GATHERING);
+        self.units[unit].status_flags &= !(status::NO_COLLIDE | status::GATHERING);
         self.mark_overlapping_units(unit);
         if self.units[unit].order_queue.is_empty() {
             let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
@@ -436,7 +432,7 @@ impl Game {
         }
         let u = &mut self.units[unit];
         u.status_flags |= status::GROUND_UNIT;
-        u.status_flags &= !(NO_UNIT_COLLISION | GATHERING);
+        u.status_flags &= !(status::NO_COLLIDE | status::GATHERING);
         self.mark_overlapping_units(unit);
         self.reset_unit_movement(unit);
         if self.units[unit].order_queue.is_empty() {

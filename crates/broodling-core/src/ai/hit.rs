@@ -32,8 +32,6 @@ const AI_PATROL: u8 = 0x9f;
 const COMPUTER_RETURN: OrderId = OrderId(0xa3);
 /// The spell orders a unit hit without reacting keeps casting.
 const SPELLS: [u8; 10] = [0x71, 0x73, 0x77, 0x79, 0x7a, 0x8e, 0x8f, 0x90, 0x92, 0x93];
-/// The disruption web's status bit (`orders.md` 1.5).
-const UNDER_WEB: u32 = 0x8000;
 
 impl Game {
     /// `ai_unit_was_hit(victim, attacker, react, skip_group)`: a computer's unit
@@ -599,7 +597,7 @@ impl Game {
             at.x.wrapping_add(half),
             at.y.wrapping_add(half),
         );
-        let webbed = self.units[f].status_flags & UNDER_WEB != 0;
+        let webbed = self.units[f].status_flags & status::CANNOT_ATTACK != 0;
         let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         for &c in found.iter() {

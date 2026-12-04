@@ -5,7 +5,6 @@
 //! and Feedback's hit.
 
 use super::fire::Hit;
-use crate::cadence::VisionCountdown;
 use crate::finder::Rect;
 use crate::game::Game;
 use crate::geom::Point;
@@ -85,7 +84,7 @@ impl Game {
         self.units[t].blind |= (1u32 << (u32::from(b.player) % 32)) as u8;
         let s = self.overlay_size_index(t);
         self.add_top_overlay_to_subunit_or_self(t, ImageId(OPTICAL_FLARE_OVERLAY + s));
-        self.countdowns.vision = VisionCountdown::from_raw(1);
+        self.countdowns.vision.force_refresh();
     }
 
     /// Effect 6 when the target is alive: `unit_add_parasiting_player`, the

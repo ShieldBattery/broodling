@@ -1,12 +1,12 @@
 //! A capture's replay played in the engine from `Game::start` with the replay's commands and
 //! compared with the real game at every dump in order: after the object step for `objects`,
 //! after the trigger step for `frame_end`, and optionally the `init` dump and the two early
-//! steps' before the frame loop. The comparison is [`crate::compare::compare`] with the paths and
-//! the draw counts from the seed, the one `tests/replay_run.rs` and the `audit` binary share.
+//! steps' before the frame loop. The comparison is [`crate::compare::compare`] with the draw
+//! counts from the seed, the one `tests/replay_run.rs` and the `audit` binary share.
 
 use crate::Dump;
 use crate::captures::Capture;
-use crate::compare::{Diff, DumpTiles, compare, draws_between, paths};
+use crate::compare::{Diff, DumpTiles, compare, draws_between};
 use crate::snapshot::Snapshot;
 use broodling_core::Game;
 use broodling_core::frame::ReplayCursor;
@@ -185,9 +185,7 @@ pub fn run(
         let snap = Snapshot::read(&dump).map_err(|e| format!("{} decodes: {e}", d.stem))?;
         let tiles = DumpTiles::read(&dump, setup.map.width, setup.map.height)
             .map_err(|e| format!("{} tiles: {e}", d.stem))?;
-        let mut c = compare(&game, &snap, &tiles);
-        paths::compare(&mut c, &game, &snap, &dump)
-            .map_err(|e| format!("{} paths decode: {e}", d.stem))?;
+        let c = compare(&game, &snap, &tiles);
         let gd = game_draws.advance(snap.rng_seed);
         let od = our_draws.advance(game.rng.seed());
         let mut failing = Vec::new();

@@ -250,11 +250,7 @@ impl Game {
     /// `clear_burrow_image_flag`: image flag 0x40 off the first image with an id in
     /// 0x188..=0x194, else in 0x3be..=0x3bf.
     fn clear_burrow_image_flag(&mut self, sprite: Slot) {
-        let in_range = |g: &Game, lo: u16, hi: u16| {
-            g.sprite_images(sprite)
-                .find(|&i| (lo..=hi).contains(&g.images[i].id.0))
-        };
-        let Some(i) = in_range(self, 0x188, 0x194).or_else(|| in_range(self, 0x3be, 0x3bf)) else {
+        let Some(i) = self.carried_image(sprite) else {
             return;
         };
         self.images[i].flags &= !image_flags::HIDDEN;

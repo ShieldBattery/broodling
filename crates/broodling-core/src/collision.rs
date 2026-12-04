@@ -12,8 +12,6 @@ use broodling_rules::UnitId;
 use broodling_rules::generated::units;
 use broodling_rules::special_ability;
 
-/// Unit status bit: gathering (movement spec 6).
-const GATHERING: u32 = 0x80_0000;
 /// The Interceptor never joins the repulse field.
 const INTERCEPTOR: u16 = 0x49;
 
@@ -166,7 +164,8 @@ impl Game {
             let cf = self.units[c].status_flags;
             if cf & status::GROUNDED_BUILDING != 0 {
                 self.units[unit].status_flags |= status::COLLISION;
-            } else if cf & status::FLYING != 0 || (cf & GATHERING != 0 && !unit_is_building) {
+            } else if cf & status::FLYING != 0 || (cf & status::GATHERING != 0 && !unit_is_building)
+            {
             } else if let (Some(a), Some(o)) = (self.finder.stored_box(c), own)
                 && boxes_overlap(a, o)
             {

@@ -135,13 +135,4 @@ impl Game {
             self.end_image(i);
         }
     }
-
-    /// The first image of the sprite, from its head, with an id in `lo..=hi`.
-    pub(crate) fn first_image_in_range(&self, sprite: Slot, lo: u16, hi: u16) -> Option<Slot> {
-        if sprite.is_none() {
-            return None;
-        }
-        self.sprite_images(sprite)
-            .find(|&i| (lo..=hi).contains(&self.images[i].id.0))
-    }
 }

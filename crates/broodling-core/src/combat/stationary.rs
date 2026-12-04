@@ -2,7 +2,7 @@
 //! and Bunker Guard, the order of a unit inside a bunker.
 
 use super::attack::AUTO_ATTACK;
-use super::{CANNOT_ATTACK, NO_WEAPON, circular_distance};
+use super::{NO_WEAPON, circular_distance};
 use crate::flingy::{Target, flags as fl};
 use crate::game::Game;
 use crate::geom::xy_direction;
@@ -182,7 +182,7 @@ impl Game {
             }
             return false;
         }
-        if self.units[unit].status_flags & CANNOT_ATTACK != 0 {
+        if self.units[unit].status_flags & status::CANNOT_ATTACK != 0 {
             return false;
         }
         if self.units[unit].status_flags & status::IN_BUNKER != 0 {

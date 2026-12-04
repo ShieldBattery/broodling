@@ -17,8 +17,6 @@ const MOVE: OrderId = OrderId(0x06);
 const NOTHING: OrderId = OrderId(0x17);
 const INTERCEPTOR_ATTACK: OrderId = OrderId(0x40);
 const INTERCEPTOR_RETURN: OrderId = OrderId(0x45);
-/// Unit flag 0x8: retaliating, restored with 0x08000000 around a hangar attack's activation.
-const RETALIATING: u32 = 0x8;
 /// The Carrier waits this long after each launch.
 const LAUNCH_INTERVAL: u8 = 7;
 /// The Reaver waits this long after each launch.
@@ -105,7 +103,7 @@ impl Game {
         let target = crate::flingy::Target { pos, unit: t };
         self.prepend_order(unit, OrderId(fight), target);
         self.do_next_queued_order(unit);
-        let keep = RETALIATING | AUTO_ATTACK;
+        let keep = status::RETALIATING | AUTO_ATTACK;
         let u = &mut self.units[unit];
         u.status_flags = (u.status_flags & !keep) | (saved & keep);
     }

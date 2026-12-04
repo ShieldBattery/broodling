@@ -143,12 +143,10 @@ impl Game {
         let mut walk = ChooseAfter::new(&self.units.active);
         while let Some(u) = walk.advance(&self.units.links) {
             let r = &mut self.units[u];
-            if r.status_flags & status::FLYING != 0
-                && r.status_flags & crate::orders::UNDER_WEB == 0
-            {
+            if r.status_flags & status::FLYING != 0 && r.status_flags & status::CANNOT_ATTACK == 0 {
                 continue;
             }
-            r.status_flags &= !crate::orders::UNDER_WEB;
+            r.status_flags &= !status::CANNOT_ATTACK;
             self.set_web_flag_on_carried(u, false);
         }
     }
@@ -158,9 +156,9 @@ impl Game {
         let set = |g: &mut Self, s: Slot| {
             let f = &mut g.units[s].status_flags;
             if on {
-                *f |= crate::orders::UNDER_WEB;
+                *f |= status::CANNOT_ATTACK;
             } else {
-                *f &= !crate::orders::UNDER_WEB;
+                *f &= !status::CANNOT_ATTACK;
             }
         };
         if self.can_transport_units(u) {
@@ -205,7 +203,7 @@ impl Game {
                 if self.units[u].status_flags & status::FLYING != 0 {
                     continue;
                 }
-                self.units[u].status_flags |= crate::orders::UNDER_WEB;
+                self.units[u].status_flags |= status::CANNOT_ATTACK;
                 self.set_web_flag_on_carried(u, true);
             }
             found.clear();

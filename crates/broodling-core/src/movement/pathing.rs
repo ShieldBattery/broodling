@@ -18,8 +18,6 @@ use crate::unit::{Units as UnitSlots, status};
 use broodling_rules::generated::units;
 
 const LARVA: u16 = 0x23;
-/// Unit status: gathering (`movement.md` 6).
-const GATHERING: u32 = 0x80_0000;
 /// Unit status 0x400000: not blocking enemies (`movement.md` 6).
 const PASSABLE_BY_ENEMIES: u32 = 0x40_0000;
 /// Harvest Gas (in a gas building) and Return Gas.
@@ -53,11 +51,11 @@ fn blocks(units: &UnitSlots, players: &Players, candidate: Slot, mover: Slot) ->
     if c.unit_id.0 == LARVA {
         return false;
     }
-    if m.status_flags & GATHERING == 0 {
+    if m.status_flags & status::GATHERING == 0 {
         return true;
     }
     c.status_flags & status::GROUNDED_BUILDING != 0
-        || (c.status_flags & GATHERING != 0
+        || (c.status_flags & status::GATHERING != 0
             && c.order.0 == HARVEST_GAS_INSIDE
             && m.order.0 != RETURN_GAS)
 }

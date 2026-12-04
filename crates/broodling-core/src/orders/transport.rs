@@ -63,22 +63,7 @@ impl Game {
     /// generation matches and the unit is neither removed nor in Die state 1).
     pub(crate) fn passenger(&self, t: Slot, i: usize) -> Slot {
         let tag = self.units[t].passengers.get(i).copied().unwrap_or(0);
-        if tag == 0 {
-            return Slot::NONE;
-        }
-        let shift = crate::command::tag_shift(self.units.pool.capacity());
-        let index = (tag & ((1 << shift) - 1)) as usize;
-        if index == 0 || index > self.units.records.len() {
-            return Slot::NONE;
-        }
-        let slot = Slot::new(index - 1);
-        let u = &self.units[slot];
-        let removed = u.flingy.sprite.is_none();
-        let dying = u.order.0 == 0 && u.order_state == 1;
-        if removed || dying || u32::from(self.units.pool.counter(slot)) != tag >> shift {
-            return Slot::NONE;
-        }
-        slot
+        self.unit_from_tag(tag)
     }
 
     /// `load_unit_into_transport(p, t)`.

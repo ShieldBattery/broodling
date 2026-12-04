@@ -11,7 +11,7 @@ use broodling_core::Game;
 use broodling_core::frame::ReplayCursor;
 use broodling_oracle::Dump;
 use broodling_oracle::captures::PlaybackMode;
-use broodling_oracle::compare::{Comparison, DumpTiles, compare, draws_between, paths};
+use broodling_oracle::compare::{Comparison, DumpTiles, compare, draws_between};
 use broodling_oracle::snapshot::Snapshot;
 use std::path::{Path, PathBuf};
 
@@ -113,8 +113,7 @@ fn run(name: &str, dir: &Path, replay: &Path) -> Vec<String> {
                 let snap = Snapshot::read(&dump).expect("dump decodes");
                 let tiles =
                     DumpTiles::read(&dump, setup.map.width, setup.map.height).expect("tiles");
-                let mut c = compare(&game, &snap, &tiles);
-                paths::compare(&mut c, &game, &snap, &dump).expect("paths decode");
+                let c = compare(&game, &snap, &tiles);
                 unexpected.extend(report(
                     name,
                     &format!("f{f} {boundary}"),

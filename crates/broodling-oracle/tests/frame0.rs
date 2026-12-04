@@ -12,7 +12,7 @@ mod common;
 use broodling_core::Game;
 use broodling_oracle::Dump;
 use broodling_oracle::captures::{Capture, discover, oracle_dir};
-use broodling_oracle::compare::{DumpTiles, compare, draws_between, paths};
+use broodling_oracle::compare::{DumpTiles, compare, draws_between};
 use broodling_oracle::snapshot::Snapshot;
 use std::collections::BTreeSet;
 
@@ -468,8 +468,7 @@ fn run(cap: &Capture) -> Vec<String> {
     let dump = Dump::load(&cap.stem(&init)).expect("dump loads");
     let snap = Snapshot::read(&dump).expect("dump decodes");
     let tiles = DumpTiles::read(&dump, setup.map.width, setup.map.height).expect("tiles read");
-    let mut c = compare(&game, &snap, &tiles);
-    paths::compare(&mut c, &game, &snap, &dump).expect("paths decode");
+    let c = compare(&game, &snap, &tiles);
     println!("== {name}");
     let game_draws = draws_between(setup.seed, snap.rng_seed, 200_000);
     let our_draws = draws_between(setup.seed, game.rng.seed(), 200_000);

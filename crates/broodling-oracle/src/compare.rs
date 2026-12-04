@@ -12,7 +12,6 @@ mod ai;
 mod bullets;
 mod globals;
 mod held;
-pub mod paths;
 mod sprites;
 mod state;
 mod tiles;

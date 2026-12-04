@@ -1,7 +1,6 @@
 //! Spider mines (`special-units.md` 1.2): the Vulture's Place Mine and the mine's own order up
 //! to its burrow.
 
-use crate::combat::CANNOT_ATTACK;
 use crate::finder::{Origin, Rect};
 use crate::flingy::{Target, flags as fl};
 use crate::game::Game;
@@ -209,7 +208,7 @@ impl Game {
     /// `find_spider_mine_target`: the nearest valid enemy within the mine's
     /// acquisition range (`find_nearest_unit_around_unit`, `unit-finder.md` 4.4).
     fn find_spider_mine_target(&mut self, mine: Slot) -> Option<Slot> {
-        if self.units[mine].status_flags & CANNOT_ATTACK != 0 {
+        if self.units[mine].status_flags & crate::unit::status::CANNOT_ATTACK != 0 {
             return None;
         }
         let acq = units::TARGET_ACQUISITION_RANGE[self.units[mine].unit_id.index()];
