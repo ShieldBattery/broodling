@@ -1,9 +1,5 @@
 //! `step_unit_timers` (`unit-timers.md` 3.2): countdowns, regeneration, the
 //! status tick and the death timer, in the game's order.
-//!
-//! Status effects are applied only by spells, which do not exist yet, so every effect timer is 0
-//! in a game this engine runs. Their countdowns are kept exactly; each expiry and each tick of
-//! damage is a hook that marks the run inexact.
 
 use crate::game::Game;
 use crate::list::Slot;

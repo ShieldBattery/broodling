@@ -160,7 +160,7 @@ impl Game {
             }
             I::AttackMelee(count) => {
                 if let Some(unit) = self.unit_or_mark("AttackMelee") {
-                    self.hook_melee_damage(unit);
+                    self.apply_melee_weapon_damage(unit);
                 }
                 self.draw_sound_index(count);
             }

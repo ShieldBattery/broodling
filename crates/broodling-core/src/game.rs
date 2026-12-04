@@ -4,10 +4,11 @@
 //! by reference, so nested operations (an instruction creating an image whose Init runs inline,
 //! which creates another image, ...) all work through `&mut self`.
 //!
-//! The engine keeps a record of the first time it left the exact contract ([`Inexact`]). That
-//! happens on purpose in a few places the specs call out (pool exhaustion, which the real game
-//! reaches with unsynced fog sprites taken into account; dangling main images; freed-image
-//! walks) and wherever a subsystem that does not exist yet would have acted (`hooks`).
+//! The engine keeps a record of the first time it left the exact contract ([`Inexact`]): the
+//! game reached a state whose outcome the engine cannot reproduce. Either the outcome depends on
+//! something outside the simulation (pool exhaustion, which the real game reaches with unsynced
+//! fog sprites taken into account; reads of freed memory), or the data is something the stock
+//! rules never produce, or the engine does not implement that case.
 
 use crate::arena::Arena;
 use crate::bullet::Bullets;
@@ -38,12 +39,12 @@ pub enum Pool {
 /// Why a run stopped being exact.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Inexact {
-    /// A subsystem that does not exist yet would have acted here.
+    /// A case the engine does not implement, by name.
     Unsupported(&'static str),
-    /// An order body that does not exist yet would have run: where (every frame, gated,
-    /// secondary, hidden) and the order id.
+    /// An order the engine has no body for was stepped: where (every frame, gated, secondary,
+    /// hidden) and the order id.
     Order { site: &'static str, order: u8 },
-    /// A command whose handler does not exist yet: its wire id and the order it names.
+    /// A command the engine has no handler for: its wire id and the order it names.
     Command { id: u8, order: Option<u8> },
     /// A sprite, image or lone sprite allocation failed. The game's own pool use includes fog
     /// sprites, which depend on the local player's vision, so failing here is not proof the

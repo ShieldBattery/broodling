@@ -1,8 +1,8 @@
 //! Running a unit's orders each frame (orders spec 1.5, 1.7, 1.9): `step_order` with its gate,
 //! the secondary orders, and the reduced order step of hidden units.
 //!
-//! Bodies that belong to subsystems not built yet are hooks that mark the run inexact; ids in
-//! neither dispatch table do nothing, exactly as in the game.
+//! An order id the engine has no body for marks the run inexact; ids in neither dispatch table
+//! do nothing, exactly as in the game.
 
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
