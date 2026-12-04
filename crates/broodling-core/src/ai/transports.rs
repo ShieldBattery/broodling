@@ -270,6 +270,7 @@ impl Game {
         let at = self.unit_pos(t);
         if self.ai_unit_can_reach(u, at) {
             self.set_facing_target(u, at);
+            // A tail call; in 0x60 the move hook is not asked.
             self.update_move_target_unit_if_ready(u, t);
         }
     }

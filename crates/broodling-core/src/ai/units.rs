@@ -326,6 +326,7 @@ impl Game {
                 if t.is_some() {
                     let pos = self.unit_pos(t);
                     self.units[u].order_target.pos = pos;
+                    // The game reads neither setter's result.
                     self.set_unit_move_target_position(u, pos);
                     return;
                 }
@@ -371,6 +372,7 @@ impl Game {
         if !Self::detector_state(ai.region(p, r).state) {
             self.ai_mut().region_mut(p, r).detector = Slot::NONE;
             let at = self.unit_pos(u);
+            // Neither setter's result is read.
             self.set_unit_move_target_position(u, at);
             return false;
         }
@@ -404,6 +406,7 @@ impl Game {
         };
         self.ai_mut().region_mut(p, r).detector = u;
         let c = self.region_centre(r);
+        // The result goes unread.
         self.set_unit_move_target_position(u, c);
         true
     }
@@ -480,6 +483,7 @@ impl Game {
         if id == OVERLORD {
             if self.at_move_target(u) {
                 let to = self.choose_ai_patrol_target(u);
+                // The result goes unread.
                 self.set_unit_move_target_position(u, to);
             }
         } else if id == COMSAT {
