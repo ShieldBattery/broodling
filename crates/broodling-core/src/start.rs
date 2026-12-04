@@ -235,6 +235,11 @@ impl Game {
         g.local_visions = 0xff;
         g.viewer_start_unknown = false;
         g.fog_frees_from_start = g.fog_frees_possible_from_start(setup.ums.is_some());
+        if g.starting_fog_draws(setup.ums.is_some()) {
+            g.mark_inexact(crate::game::Inexact::Unsupported(
+                "a viewer's fog sprite drawing from the synced generator",
+            ));
+        }
         Ok(g)
     }
 

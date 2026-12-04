@@ -586,6 +586,12 @@ which takes a sprite slot and creates it from the same sprite id. **This runs
   flip. Health bars and selection circles are skipped (draw functions 0xb and 0xd). The clones
   get an iscript header but no animation and are never stepped. Failure at any point frees what
   was taken.
+- **The inline Init draws from the synced generator for one sprite**: 195, the Scout placeholder
+  that 17 unused or marker unit types use (119, 121, 145, 153, 158, 161, 179 to 183, 185 to 187,
+  191 to 193). Its Init reaches `waitrand`. So in stock SC:R, each fog sprite of one advances the
+  synced random stream on the client that lost sight of it. Every one of the 17 is a building,
+  so it can leave a fog sprite. No other unit type that can leave one has a drawing Init (unit
+  test `fog_eligible_types_whose_sprite_init_draws`).
 - **Stepped** by `step_fow_sprite`: selection flash (UI). Then, if the building's
   placement box, rounded out to 32-pixel cells, is **not fully fogged for the local player**,
   its selection circle is removed, the sprite destroyed and the record freed.
@@ -632,9 +638,13 @@ not a function of synced state alone. In a live game a client near the sprite or
 fail a creation another client makes, which is a desync. In replay playback the outcome depends
 on the viewer's vision setting.
 
-Their Init (7.2) makes no RNG draw and creates only images for stock buildings, resources and
-traps. Below the pool limits the only lasting difference is the fog sprite's own slots, plus
-whatever free-list reordering that causes. The engine cannot reproduce them, since they follow
+Their Init (7.2) creates only images, and makes no RNG draw except for the Scout placeholder's
+(sprite 195; 7.2). Below the pool limits, the only lasting difference is then the fog sprite's own
+slots, plus whatever free-list reordering that causes. For a Scout placeholder there is also the
+viewer's draw. Wherever one may get a fog sprite below logic version 7, the engine marks the run
+(`Unsupported`, "a viewer's fog sprite drawing from the synced generator"). That is when such a
+landed unit loses any player's vision, or at the start for a neutral one in a game without the
+map's settings, which ShieldBattery's starting fog covers. The engine cannot reproduce them, since they follow
 whoever watched the capture. Witnessed: Pole Star (`polestar-long`) has four fog sprites at
 frame 1200, and only the free sprite and image counts differ (by their sprites and images). The
 oracle adds them back before comparing (`kernel.md` 5.1).

@@ -231,6 +231,41 @@ fn image_pool_exhaustion_fails_the_image_and_is_reported() {
     assert_eq!(g.pool_use().sprites, 1);
 }
 
+/// The unit types that can leave a fog sprite (a building, a trap or a door) and whose sprite's
+/// Init, which a fog sprite runs, draws from the synced random number generator.
+#[test]
+fn fog_eligible_types_whose_sprite_init_draws() {
+    use broodling_rules::generated::{flingy, units};
+    let mut drawing = Vec::new();
+    for t in 0..units::FLINGY.len() {
+        let building =
+            units::SPECIAL_ABILITY_FLAGS[t] & broodling_rules::special_ability::BUILDING != 0;
+        if !building && !(0xcb..=0xd5).contains(&t) {
+            continue;
+        }
+        let sprite = flingy::SPRITE[usize::from(units::FLINGY[t])];
+        let mut g = game();
+        let before = g.rng.draws();
+        let _ = g.create_sprite(SpriteId(sprite), 100, 100, 11);
+        if g.rng.draws() != before {
+            drawing.push((t, sprite));
+        }
+    }
+    // The 17 unused or marker types ShieldBattery names, every one the Scout placeholder.
+    let types: Vec<usize> = drawing.iter().map(|d| d.0).collect();
+    assert_eq!(
+        types,
+        [
+            119, 121, 145, 153, 158, 161, 179, 180, 181, 182, 183, 185, 186, 187, 191, 192, 193
+        ]
+    );
+    assert!(
+        drawing
+            .iter()
+            .all(|d| SpriteId(d.1) == crate::visibility::SCOUT_PLACEHOLDER)
+    );
+}
+
 /// The fog reserve is ShieldBattery's to waive: none under `ClientOnlySpritePool` (logic
 /// version 7), unchanged below it.
 #[test]

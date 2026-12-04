@@ -9,7 +9,11 @@ use crate::vision::{
     Elevation, SightState, TileVision, Viewer, reveal_mask, sight_range, sight_upgrade,
 };
 use broodling_rules::generated::units;
-use broodling_rules::special_ability;
+use broodling_rules::{SpriteId, special_ability};
+
+/// Sprite 195, the Scout placeholder of 17 unused or marker unit types, whose Init draws from the
+/// synced generator (`sprites.md` 7.2; the `fog_eligible_types_whose_sprite_init_draws` test).
+pub(crate) const SCOUT_PLACEHOLDER: SpriteId = SpriteId(195);
 
 impl Game {
     /// `get_sight_range` (vision.md 1.4) for a reveal, which never ignores blindness.
@@ -90,9 +94,15 @@ impl Game {
             let lost = self.sprites[sprite].visibility & !mask;
             self.sprites[sprite].visibility = mask;
             if lost != 0 && self.may_leave_a_fog_sprite(unit) && !self.fog_sprites_private() {
-                // Some viewer may now create a fog sprite, which takes image slots.
+                // Some viewer may now create a fog sprite, which takes image slots, and a Scout
+                // placeholder's (sprite 195) runs an Init that draws from the synced generator.
                 self.fog_sprites_possible = true;
                 self.dangling.forget_free(1);
+                if self.sprites[sprite].id == SCOUT_PLACEHOLDER {
+                    self.mark_inexact(Inexact::Unsupported(
+                        "a viewer's fog sprite drawing from the synced generator",
+                    ));
+                }
             }
         }
         let sub = self.units[unit].subunit;
@@ -125,6 +135,20 @@ impl Game {
             && self.units.walk(self.units.active).any(|u| {
                 self.units[u].player == 11
                     && self.units[u].status_flags & status::GROUNDED_BUILDING != 0
+            })
+    }
+
+    /// Whether ShieldBattery's starting fog can give a Scout placeholder (sprite 195) a fog
+    /// sprite at the start, whose Init draws from the synced generator on that client: a
+    /// neutral one landed in a game without the map's settings, without `ClientOnlySpritePool`.
+    pub(crate) fn starting_fog_draws(&self, ums: bool) -> bool {
+        !ums && !self.fog_sprites_private()
+            && self.units.walk(self.units.active).any(|u| {
+                let s = self.units[u].flingy.sprite;
+                self.units[u].player == 11
+                    && self.units[u].status_flags & status::GROUNDED_BUILDING != 0
+                    && s.is_some()
+                    && self.sprites[s].id == SCOUT_PLACEHOLDER
             })
     }
 

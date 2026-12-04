@@ -624,7 +624,8 @@ countdowns.
   the game (`spec/lobby.md`).
 - **Fog sprites** are not simulated: they are each viewer's, and the official client cannot play a
   game near a sprite or image limit the same for every viewer either. Below logic version 7, near
-  a limit, the engine marks (`spec/sprites.md` 8.2). ShieldBattery's `ClientOnlySpritePool` (logic
+  a limit, the engine marks (`spec/sprites.md` 8.2). It also marks wherever a Scout placeholder's
+  fog sprite would draw from the synced generator. ShieldBattery's `ClientOnlySpritePool` (logic
   version 7) keeps fog sprites out of the shared pools and the synced generator, so under it the
   margin is gone and fog sprites are nothing to the engine.
 - **The seed:** ShieldBattery's server chooses it (from the current Unix time) and hands it to
