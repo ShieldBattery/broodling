@@ -81,11 +81,11 @@ Brackets mark optional tags. Version 0x3B reads 64 locations, the others 255.
 ### 2.3 Rules fields
 
 `UNIx` (0x1048 bytes) and `UNIS` (0xFD0): for each unit type in **descending** id order whose
-use-default byte is 0, hit points (u32 at 0xE4), shields (u16 at 0x474), armor (u8 at 0x63C), build
-time (0x720), minerals (0x8E8) and gas (0xAB0) are overwritten. Its weapons are those of its first
-subunit, or its own when it has none (0xE4): ground and air, skipping 0x82. Each takes damage (u16
-array at 0xE40) and bonus (0xF44 in `UNIx`, 0xF08 in `UNIS`). `UNIS` has 100 weapon entries; a unit
-whose weapon is past them has no defined result, so it is refused.
+use-default byte is 0, hit points (u32 at 0xE4), shields (u16 at 0x474), armor (u8 at 0x63C),
+build time (0x720), minerals (0x8E8) and gas (0xAB0) are overwritten. Its weapons are those of
+its first subunit, or its own when it has none (0xE4): ground and air, skipping 0x82. Each takes
+damage (u16 array at 0xE40) and bonus (0xF44 in `UNIx`, 0xF08 in `UNIS`). `UNIS` has 100 weapon
+entries; a unit whose weapon is past them has values the engine cannot know, so it is refused.
 
 `UPGx` (0x31A) and `UPGS` (0x256): for each upgrade whose use-default byte is 0, six u16
 arrays after the flags (at 0x3E and 0x2E, each a column of the upgrade count): mineral base and
