@@ -133,7 +133,7 @@ impl Game {
                 Some(e) if e == id + 1 => return true,
                 Some(_) => {}
                 None => {
-                    self.ai_unbuilt("an AI defence list past its end");
+                    self.ai_unbuilt("an AI defense list past its end");
                     return false;
                 }
             }

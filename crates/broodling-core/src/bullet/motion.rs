@@ -21,7 +21,7 @@ impl Game {
             8 => (state::NEAR_TARGET, Animation::GndAttkInit),
             2 | 4 | 5 | 6 => (state::DYING, Animation::Death),
             _ => {
-                return self.mark_inexact(Inexact::NonStock("a bullet behaviour above 9"));
+                return self.mark_inexact(Inexact::NonStock("a bullet behavior above 9"));
             }
         };
         self.set_bullet_state(b, s);

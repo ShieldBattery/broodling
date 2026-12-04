@@ -30,8 +30,8 @@ privately.
 | `get_oldpeons`, `target_expansion`, `set_attacks` | not built | only `xMCu`, never run in SC:R |
 | `ai_target_expansion` | not built | armed only by `target_expansion` |
 | allies_watch past the resource areas | not built | an area record the engine keeps none of |
-| an AI defence pass crediting nothing | not built | recorded privately |
-| an AI defence list past its end | not built | recorded privately |
+| an AI defense pass crediting nothing | not built | recorded privately |
+| an AI defense list past its end | not built | recorded privately |
 | a morph request without a region | not built | recorded privately |
 | a town hall position without a resource area | not built | no area to place by |
 | an AI choke search past 24 chokes | not built | recorded privately |
@@ -50,7 +50,7 @@ privately.
 | a computer building with guard or military AI hit | non-stock | recorded privately |
 | a building-type unit with other AI removed | non-stock | recorded privately |
 | a worker with other AI removed | non-stock | recorded privately |
-| a cancelled building with other AI reassigned | non-stock | recorded privately |
+| a canceled building with other AI reassigned | non-stock | recorded privately |
 | an off-map point past the region table | non-stock | recorded privately |
 | AI resource needs whose sum wraps to 0 | non-stock | recorded privately |
 
@@ -254,7 +254,7 @@ name of `computer-ai-scripts.md` 5.4).
 - **Scripts**: "allies_watch past the resource areas": an area id of 0, past 249, or past the map's
   areas names no area of the map, and the engine keeps no record for it. The stock ids (ZB6A's 6
   and 9, ZB6B's 8 and 7) are in range on a map with that many areas.
-- **Spending**: "an AI defence pass crediting nothing"; "an AI defence
+- **Spending**: "an AI defense pass crediting nothing"; "an AI defense
   list past its end"; "a morph request without a region"; "a town hall position without a
   resource area"; "an AI choke search past 24 chokes"
   (`computer-ai-placement.md` 5).

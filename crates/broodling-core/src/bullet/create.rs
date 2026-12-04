@@ -138,7 +138,7 @@ impl Game {
                 r.target.pos = p;
                 r.flingy.set_move_target(p);
             }
-            _ => self.mark_inexact(Inexact::NonStock("a bullet behaviour above 9")),
+            _ => self.mark_inexact(Inexact::NonStock("a bullet behavior above 9")),
         }
     }
 

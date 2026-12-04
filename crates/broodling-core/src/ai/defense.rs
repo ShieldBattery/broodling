@@ -170,7 +170,7 @@ impl Game {
                 let aa = air || self.ai().region(pl, t).enemy_air_strength != 0;
                 let credit = self.ai_prepare_region_defense(p, r, t, aa, n - credited);
                 if credit == 0 {
-                    self.ai_unbuilt("an AI defence pass crediting nothing");
+                    self.ai_unbuilt("an AI defense pass crediting nothing");
                     break;
                 }
                 n = need(self);
@@ -220,7 +220,7 @@ impl Game {
         let mut credit = 0u32;
         for k in 0.. {
             let Some(e) = self.defense_entry(p, kind, k) else {
-                self.ai_unbuilt("an AI defence list past its end");
+                self.ai_unbuilt("an AI defense list past its end");
                 break;
             };
             if e == 0 {
@@ -242,7 +242,7 @@ impl Game {
         let mut credit = 0u32;
         for k in 0.. {
             let Some(e) = self.defense_entry(p, list, k) else {
-                self.ai_unbuilt("an AI defence list past its end");
+                self.ai_unbuilt("an AI defense list past its end");
                 break;
             };
             if e == 0 {

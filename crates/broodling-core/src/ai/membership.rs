@@ -161,7 +161,7 @@ impl Game {
             // Any other kind is marked.
             _ => {
                 return self.mark_inexact(Inexact::NonStock(
-                    "a cancelled building with other AI reassigned",
+                    "a canceled building with other AI reassigned",
                 ));
             }
         };

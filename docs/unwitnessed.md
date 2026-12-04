@@ -45,7 +45,7 @@ Built from `unit-finder.md` 4.6; two of its claims are not witnessed.
 ## Non-stock data
 
 Each of these marks data the stock rules never produce, so only a modified game reaches it. No
-corpus replay reaches any (the soak reports each one by name). A bullet behaviour above 9; a weapon
+corpus replay reaches any (the soak reports each one by name). A bullet behavior above 9; a weapon
 past the table; a shield overlay with no offset; a flame step of zero; a flame slot drawn from no
 states; a sprite or image id out of range; a script running past its last instruction or without
 stopping (and the same in test mode); Return without Call; PlaySoundBetween or WaitRandom with an

@@ -168,7 +168,7 @@ T, aa, need − credited)` while `T`'s need (read again) exceeds `credited` (u32
 `aa` = 1; **the ground pass has `aa` = `T`'s enemy air strength ≠ 0**, so a target with enemy air
 is defended from the anti-air lists, credited with air strength. A pass can credit nothing (a list
 whose types have no strength on that side), and the engine cannot know the outcome; it reports it
-("an AI defence pass crediting nothing") and stops.
+("an AI defense pass crediting nothing") and stops.
 
 ### 3.4 `ai_prepare_region_defense(R, T, aa, remaining)`
 
