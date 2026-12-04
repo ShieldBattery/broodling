@@ -1,4 +1,4 @@
-//! A computer unit's own abilities on its Computer AI turn (`computer-ai-towns.md` 3.4):
+//! A computer unit's own abilities on its Computer AI turn (`computer-ai-abilities.md` 1):
 //! `ai_try_special_ability_by_unit_type` before the AI kind's branch, and the race
 //! tails after it; and the Burrowed order's turn for a unit with AI.
 

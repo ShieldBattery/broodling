@@ -1,10 +1,10 @@
 //! The requirement interpreters (`production.md` 1.2): `check_unit_requirements` for the unit
 //! stream and the generic `check_dat_requirements` for orders, with each caller's preconditions.
 //!
-//! Only the pass or fail result is kept, with the error code: the computer AI discards a request on
-//! some codes (`computer-ai.md` 4.3), so the one version gate (`CurrentUnitRequirement`), which
-//! changes only the error code for every stock program, is observable in a computer game. Result
-//! -1 against 0 is read by the button UI alone.
+//! Only the pass or fail result is kept, with the error code: the computer AI discards a request
+//! on some codes (`computer-ai-towns.md` 2.10), so the one version gate
+//! (`CurrentUnitRequirement`), which changes only the error code for every stock program, is
+//! observable in a computer game. Result -1 against 0 is read by the button UI alone.
 
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
@@ -49,7 +49,7 @@ impl Game {
         let u = &self.units[unit];
         let p = usize::from(player);
         let slot4 = u.build_queue[(usize::from(u.current_build_slot) + 4) % 5];
-        // The error codes are the computer AI's (`computer-ai.md` 4.3); their order among
+        // The error codes are the computer AI's (`computer-ai-towns.md` 2.10); their order among
         // these tests is inferred.
         let refused = if t.0 >= NONE_TYPE {
             Some(0x10)
