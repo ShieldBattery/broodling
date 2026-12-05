@@ -12,7 +12,7 @@ itself refuses the input, so no real replay holds it.
 
 | Refusal | Replays | Why it stays |
 |---|---:|---|
-| Transmission or Center View of the local player under stock playback (`map-settings.md` 5) | 23 | The replay's local player's wait ends on the viewer's clock or keys (`live-vs-replay.md` C3, C4), which no replay holds. The count is from when the refusal read slot 0 as the local player (`docs/soak.md`). |
+| Transmission or Center View of the local player under stock playback (`map-settings.md` 5) | 23 | The replay's local player's wait ends on the viewer's clock or keys (`live-vs-replay.md` C3, C4), which no replay holds. |
 | Malformed: an empty game template, game type 0 (`game-start.md` 2.1) | 6 | A ShieldBattery bug wrote the file with an all-zero template and without the game's seed. The game's own reading of it is built (`LoadOptions::accept_malformed`) and matches the real game, but it is not the game that was played. |
 | The replay ends inside a block ("failed to fill whole buffer") | 5 | The file is truncated. |
 | No embedded map | 2 | The map is outside the replay. |

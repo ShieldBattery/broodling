@@ -508,14 +508,14 @@ player for Rscu.
 
 Of the corpus's 183 Use Map Settings replays, 30 have a computer slot in the map, and 17 carry
 ShieldBattery's `Sbat` section and play in its mode. The soak (`docs/soak.md`) refuses 23 for the
-local player's Transmission or Center View under stock playback (counted when the refusal read slot
-0 as the local player) and one for its `UNIS`; none is an EUD map (section 5), and the six
-zero-template replays are refused as malformed by default. Every other one, computer games included,
-plays to its end with nothing unbuilt reached, played as live (the header's speed at 1x). Every
-stock replay with a Transmission or Center View has a computer player or gives one to player 0, so
-the endless wait of another player is witnessed only by the scenario `viewer-waits`. The common
-pattern is a few triggers over user-select slots with force flags 1, 14, 15, 15. No replay has a
-rescuable player; neutral players appear only on two maps refused at start.
+local player's Transmission or Center View under stock playback and one for its `UNIS`; none is an
+EUD map (section 5), and the six zero-template replays are refused as malformed by default. Every
+other one, computer games included, plays to its end with nothing unbuilt reached, played as live
+(the header's speed at 1x). Every stock replay with a Transmission or Center View has a computer
+player or gives one to player 0, so the endless wait of another player is witnessed only by the
+scenario `viewer-waits`. The common pattern is a few triggers over user-select slots with force
+flags 1, 14, 15, 15. No replay has a rescuable player; neutral players appear only on two maps
+refused at start.
 
 The eight corpus replays that first reached Create Unit (3), Give Units to Player, Move Unit, the
 traps' order (2) and cloaked or burrowed map units are the witnesses of Status, and every one of

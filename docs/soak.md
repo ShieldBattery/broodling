@@ -10,15 +10,15 @@ cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir> > docs/s
 
 `BROODLING_SOAK_WHERE=<text>` also prints to stderr, for each replay whose first departure
 contains the text, its position and frame. The `soak` profile is release with overflow checks,
-so an overflow is caught as a panic. The corpus below is a private folder of 5126 replays.
+so an overflow is caught as a panic. The corpus below is a private folder of 5129 replays.
 
 | outcome | stock playback | ShieldBattery playback |
 |---|---:|---:|
-| exact to the end | 1465 | 3623 |
+| exact to the end | 1465 | 3626 |
 | refused | 32 | 0 |
 | refused as malformed | 6 | 0 |
 
-First departure, by replays it stops first (5088 started):
+First departure, by replays it stops first (5091 started):
 
 | reason | replays stopped | median frame | frames after it |
 |---|---:|---:|---:|
@@ -32,7 +32,7 @@ Refusals:
 
 | stage: reason | replays |
 |---|---:|
-| start: refused: Transmission or Center View of player 0 under stock playback | 23 |
+| start: refused: Transmission or Center View of the local player under stock playback | 23 |
 | malformed: the header's game template is empty (game type 0), so the replay does not hold the game that was played; a ShieldBattery bug wrote such files | 6 |
 | load: replay: failed to fill whole buffer | 5 |
 | load: the replay has no embedded map | 2 |
@@ -43,4 +43,4 @@ Panics:
 
 none
 
-26094531 frames in 290.4 s on 4 threads: 89866 frames/s in all, 22466 per thread
+26128925 frames in 56.7 s on 28 threads: 461180 frames/s in all, 16471 per thread
