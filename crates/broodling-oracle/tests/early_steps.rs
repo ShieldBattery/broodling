@@ -15,11 +15,12 @@ use broodling_oracle::Dump;
 use broodling_oracle::captures::{Capture, discover, oracle_dir};
 use broodling_oracle::compare::{DumpTiles, compare, draws_between};
 use broodling_oracle::snapshot::Snapshot;
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 /// The captures this test holds to it. Any other capture with the dumps it needs is run and
-/// printed, a panic included, but cannot fail it; the enrollment run (`BROODLING_ENROLL=1`) adds
-/// each one that passes.
+/// printed, a panic included, but cannot fail it, and the run lists those that pass. An
+/// enrollment run (`BROODLING_ENROLL=<name>[,<name>...]`, `README.md`) adds each named capture
+/// that passes.
 const ENROLLED: &[&str] = &[
     "a2-1666",
     "a2-1666-f900",
@@ -297,7 +298,7 @@ fn the_early_steps_equal_the_real_game() {
         println!("no captures on disk; skipping");
     }
     let mut unexpected = Vec::new();
-    let mut passing = BTreeSet::new();
+    let mut passing = BTreeMap::new();
     for cap in &captures {
         if !has_early(cap) {
             continue;
@@ -305,7 +306,7 @@ fn the_early_steps_equal_the_real_game() {
         let found =
             common::guarded(|| run(cap)).unwrap_or_else(|e| vec![format!("{}: {e}", cap.name)]);
         if found.is_empty() {
-            passing.insert(cap.name.clone());
+            passing.insert(cap.name.clone(), 0);
         } else if ENROLLED.contains(&cap.name.as_str()) {
             unexpected.extend(found);
         } else {
@@ -316,8 +317,11 @@ fn the_early_steps_equal_the_real_game() {
             );
         }
     }
-    if common::enrolling() && unexpected.is_empty() {
-        common::write_names("early_steps.rs", "ENROLLED", &passing);
-    }
+    common::enroll(
+        "early_steps.rs",
+        "ENROLLED",
+        &passing,
+        unexpected.is_empty(),
+    );
     assert!(unexpected.is_empty(), "{}", unexpected.join("\n"));
 }

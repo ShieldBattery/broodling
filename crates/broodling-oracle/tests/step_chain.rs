@@ -7,10 +7,11 @@
 //!
 //! A window stops at its first dump that differs or after a step that leaves the contract. The
 //! count per capture is the dumps matched by chaining, summed over its windows; [`CHAIN_FLOOR`]
-//! holds it as a ratchet that only moves up. `BROODLING_ENROLL=1` (release) rewrites the floors,
-//! enrolling every capture on disk that chains a dump without an error;
-//! `BROODLING_STEP_CAPTURE=<name>` runs one capture. A debug
-//! build chains at most [`DEBUG_STEPS`] steps per window and skips the floors.
+//! holds it as a ratchet that only moves up. The run lists the captures without a floor that
+//! chain a dump without an error and the floors below what it measured;
+//! `BROODLING_ENROLL=<name>[,<name>...]` (release, `README.md`) enrolls the named ones or raises
+//! their floors. `BROODLING_STEP_CAPTURE=<name>` runs one capture. A debug build chains at most
+//! [`DEBUG_STEPS`] steps per window and skips the floors.
 
 #[macro_use]
 mod common;
@@ -448,9 +449,8 @@ fn chain_capture(capture: &common::Capture, max_steps: usize) -> ChainResult {
 fn windows_step_like_the_real_game_from_one_import() {
     let only = std::env::var("BROODLING_STEP_CAPTURE").ok();
     let debug = cfg!(debug_assertions);
-    let enroll = common::enrolling();
     assert!(
-        !enroll || !debug,
+        common::enroll_names().is_empty() || !debug,
         "enroll in a release build, every window chained whole"
     );
     let max_steps = if debug { DEBUG_STEPS } else { usize::MAX };
@@ -494,9 +494,12 @@ fn windows_step_like_the_real_game_from_one_import() {
             measured.insert(c.name.clone(), r.matched);
         }
     }
-    if enroll && failures.is_empty() {
-        common::write_floors("step_chain.rs", "CHAIN_FLOOR", &measured);
-    }
+    common::enroll(
+        "step_chain.rs",
+        "CHAIN_FLOOR",
+        &measured,
+        failures.is_empty(),
+    );
     if common::oracle_has_captures() && only.is_none() {
         assert!(!captures.is_empty(), "captures are on disk but none loaded");
     }

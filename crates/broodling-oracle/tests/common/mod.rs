@@ -134,77 +134,165 @@ pub fn terrain(setup: &GameSetup) -> Arc<Terrain> {
     Arc::new(Terrain::build(&MapTiles::from(&setup.map)).expect("terrain builds"))
 }
 
-/// Whether this run enrolls the captures on disk (`BROODLING_ENROLL=1`): the floor tables are
-/// rewritten from what the run measured instead of checked.
-pub fn enrolling() -> bool {
-    std::env::var_os("BROODLING_ENROLL").is_some()
-}
-
-/// Rewrites the table `const NAME: &[(&str, usize)] = &[ .. ];` in the test source `file`: one
-/// row per capture, by name, each the higher of its old floor and `measured`. A capture not
-/// measured (not on this disk) keeps its row.
-pub fn write_floors(file: &str, name: &str, measured: &BTreeMap<String, usize>) {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join(file);
-    let src = std::fs::read_to_string(&path).expect("test source reads");
-    let start = src
-        .find(&format!("const {name}: &[(&str, usize)] = &["))
-        .expect("the table is in the file");
-    let end = start + src[start..].find("];").expect("the table ends") + 2;
-    let mut rows: BTreeMap<String, usize> = src[start..end]
-        .lines()
-        .filter_map(|l| {
-            let (n, v) = l.trim().strip_prefix("(\"")?.split_once("\", ")?;
-            Some((n.to_string(), v.strip_suffix("),")?.parse().ok()?))
-        })
-        .collect();
-    for (n, &v) in measured {
-        let row = rows.entry(n.clone()).or_default();
-        *row = (*row).max(v);
-    }
-    let mut table = format!("const {name}: &[(&str, usize)] = &[\n");
-    for (n, v) in &rows {
-        table.push_str(&format!("    (\"{n}\", {v}),\n"));
-    }
-    table.push_str("];");
-    let out = format!("{}{table}{}", &src[..start], &src[end..]);
-    std::fs::write(&path, out).expect("test source writes");
-    println!(
-        "enrolled: {name} in tests/{file} rewritten, {} rows",
-        rows.len()
-    );
-}
-
-/// Rewrites the list `const NAME: &[&str] = &[ .. ];` in the test source `file` with its names
-/// and `add`, by name.
-pub fn write_names(file: &str, name: &str, add: &BTreeSet<String>) {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join(file);
-    let src = std::fs::read_to_string(&path).expect("test source reads");
-    let start = src
-        .find(&format!("const {name}: &[&str] = &["))
-        .expect("the list is in the file");
-    let end = start + src[start..].find("];").expect("the list ends") + 2;
-    let mut names: BTreeSet<String> = src[start..end]
-        .split('"')
-        .skip(1)
-        .step_by(2)
+/// The captures this run enrolls, named by `BROODLING_ENROLL=<name>[,<name>...]` (a 64-bit
+/// capture as `x64/<name>`); empty when the variable is unset. Panics on a name that is not a
+/// capture on disk, so that a typo or a bare `1` enrolls nothing.
+pub fn enroll_names() -> BTreeSet<String> {
+    let Some(value) = std::env::var_os("BROODLING_ENROLL") else {
+        return BTreeSet::new();
+    };
+    let value = value.to_string_lossy();
+    let names: BTreeSet<String> = value
+        .split(',')
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
         .map(str::to_string)
         .collect();
-    names.extend(add.iter().cloned());
-    let mut list = format!("const {name}: &[&str] = &[\n");
-    for n in &names {
-        list.push_str(&format!("    \"{n}\",\n"));
-    }
-    list.push_str("];");
-    let out = format!("{}{list}{}", &src[..start], &src[end..]);
-    std::fs::write(&path, out).expect("test source writes");
-    println!(
-        "enrolled: {name} in tests/{file} rewritten, {} names",
-        names.len()
+    let on_disk: BTreeSet<String> =
+        broodling_oracle::captures::discover(&broodling_oracle::captures::oracle_dir())
+            .into_iter()
+            .map(|c| c.name)
+            .collect();
+    let unknown: Vec<&String> = names.iter().filter(|n| !on_disk.contains(*n)).collect();
+    assert!(
+        !names.is_empty() && unknown.is_empty(),
+        "BROODLING_ENROLL names the captures to enroll, comma-separated, each a folder under \
+         assets/oracle (x64/<name> for a 64-bit one); not captures on disk: {unknown:?}"
     );
+    names
+}
+
+/// Ends a test's run against its table `const TABLE` in the test source `file`, a list of names
+/// (`&[&str]`) or of floors (`&[(&str, usize)]`). `passing` holds every capture that passed this
+/// run, with its measured floor (ignored for a list); `sound` is whether every enrolled capture
+/// held.
+///
+/// Prints the passing captures the table does not hold and the floors below what was measured.
+/// When the run enrolls ([`enroll_names`]) and is sound, writes the named captures that passed
+/// into the table: a new row at its place by name, an enrolled row's floor raised to what was
+/// measured. Every other line of the file stays as it is. A named capture that did not pass is
+/// printed and left out.
+pub fn enroll(file: &str, table: &str, passing: &BTreeMap<String, usize>, sound: bool) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join(file);
+    let src = std::fs::read_to_string(&path).expect("test source reads");
+    let mut lines: Vec<&str> = src.split('\n').collect();
+    let start = lines
+        .iter()
+        .position(|l| l.starts_with(&format!("const {table}: &[")))
+        .expect("the table is in the file");
+    let floors = lines[start].contains("(&str, usize)");
+    let end = table_end(&lines, start);
+    let rows: BTreeMap<String, Option<usize>> = lines[start + 1..end]
+        .iter()
+        .filter_map(|l| parse_row(l))
+        .map(|(n, v)| (n.to_string(), v))
+        .collect();
+    let unenrolled: Vec<&str> = passing
+        .keys()
+        .filter(|n| !rows.contains_key(*n))
+        .map(String::as_str)
+        .collect();
+    if !unenrolled.is_empty() {
+        println!(
+            "{table}: {} captures pass but are not enrolled (BROODLING_ENROLL=<name> enrolls \
+             one): {}",
+            unenrolled.len(),
+            unenrolled.join(", ")
+        );
+    }
+    let below: Vec<String> = passing
+        .iter()
+        .filter_map(|(n, &v)| match rows.get(n) {
+            Some(&Some(floor)) if floor < v => Some(format!("{n} ({floor} to {v})")),
+            _ => None,
+        })
+        .collect();
+    if !below.is_empty() {
+        println!(
+            "{table}: {} floors below this run (BROODLING_ENROLL=<name> raises one): {}",
+            below.len(),
+            below.join(", ")
+        );
+    }
+    let names = enroll_names();
+    if names.is_empty() {
+        return;
+    }
+    if !sound {
+        println!("{table}: not written, since enrolled captures fail");
+        return;
+    }
+    let mut new_lines: Vec<String> = Vec::new();
+    let mut changed = Vec::new();
+    for name in &names {
+        let Some(&value) = passing.get(name) else {
+            println!(
+                "{table}: {name} not enrolled: it did not pass, or has no dumps this test reads"
+            );
+            continue;
+        };
+        let row = if floors {
+            format!("    (\"{name}\", {value}),")
+        } else {
+            format!("    \"{name}\",")
+        };
+        match rows.get(name) {
+            Some(old) if old.is_none_or(|f| f >= value) => {}
+            Some(_) => {
+                changed.push(format!("{name} raised to {value}"));
+                new_lines.push(row);
+            }
+            None => {
+                changed.push(format!("{name} added"));
+                new_lines.push(row);
+            }
+        }
+    }
+    for row in &new_lines {
+        let name = parse_row(row).expect("a row").0;
+        let end = table_end(&lines, start);
+        // The first row at or after the name: the row itself, or the one to insert before.
+        let at = (start + 1..end)
+            .find(|&i| parse_row(lines[i]).is_some_and(|(n, _)| n >= name))
+            .unwrap_or(end);
+        if parse_row(lines[at]).is_some_and(|(n, _)| n == name) {
+            lines[at] = row.as_str();
+        } else {
+            lines.insert(at, row.as_str());
+        }
+    }
+    if !changed.is_empty() {
+        std::fs::write(&path, lines.join("\n")).expect("test source writes");
+    }
+    println!(
+        "{table} in tests/{file}: {}",
+        if changed.is_empty() {
+            "unchanged".to_string()
+        } else {
+            changed.join(", ")
+        }
+    );
+}
+
+/// The line that closes the table opened at line `start`.
+fn table_end(lines: &[&str], start: usize) -> usize {
+    start
+        + lines[start..]
+            .iter()
+            .position(|l| *l == "];")
+            .expect("the table ends")
+}
+
+/// A table row's capture name and floor: `    "name",` or `    ("name", 12),`.
+fn parse_row(line: &str) -> Option<(&str, Option<usize>)> {
+    let t = line.trim();
+    if let Some(name) = t.strip_prefix('"') {
+        return Some((name.strip_suffix("\",")?, None));
+    }
+    let (name, floor) = t.strip_prefix("(\"")?.split_once("\", ")?;
+    Some((name, Some(floor.strip_suffix("),")?.parse().ok()?)))
 }
 
 /// Runs `f`, turning a panic into its message, so that one capture's crash is that capture's

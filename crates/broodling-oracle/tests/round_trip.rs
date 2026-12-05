@@ -4,10 +4,10 @@
 //! Prints the classes checked with their counts (`--nocapture`). Skipped when no capture is on
 //! disk, but fails if captures are on disk and none loads, or if a capture holds fewer dumps than
 //! its [`DUMP_FLOOR`] (a truncated folder). Only the captures with a floor are held to it: any
-//! other is run and its result printed, a panic included, but it cannot fail the test, and the
-//! enrollment run (`BROODLING_ENROLL=1`) enrolls it only if it passes. Captures run in parallel
-//! (`BROODLING_TEST_THREADS` sets the workers). A release build checks every dump; a debug build
-//! checks every tenth.
+//! other is run and its result printed, a panic included, but it cannot fail the test, and an
+//! enrollment run (`BROODLING_ENROLL=<name>[,<name>...]`, `README.md`) enrolls a named capture
+//! only if it passes. Captures run in parallel (`BROODLING_TEST_THREADS` sets the workers). A
+//! release build checks every dump; a debug build checks every tenth.
 //! `BROODLING_ROUND_TRIP_STRIDE=n` checks every nth dump.
 
 #[macro_use]
@@ -461,9 +461,8 @@ fn every_dump_survives_import_and_comparison() {
         .and_then(|s| s.parse().ok())
         .unwrap_or(if cfg!(debug_assertions) { 10 } else { 1 })
         .max(1);
-    let enroll = common::enrolling();
     assert!(
-        !enroll || stride == 1,
+        common::enroll_names().is_empty() || stride == 1,
         "enroll in a release build, every dump checked"
     );
     let captures = common::captures();
@@ -510,9 +509,7 @@ fn every_dump_survives_import_and_comparison() {
     for f in failures.iter().take(20) {
         println!("{f}");
     }
-    if enroll && failures.is_empty() {
-        common::write_floors("round_trip.rs", "DUMP_FLOOR", &passing);
-    }
+    common::enroll("round_trip.rs", "DUMP_FLOOR", &passing, failures.is_empty());
     if common::oracle_has_captures() {
         assert!(dumps > 0, "captures are on disk but no dump was checked");
     }

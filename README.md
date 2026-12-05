@@ -80,21 +80,25 @@ release suite takes about three and a half minutes. In a debug build (plain
 skip the floors; `BROODLING_STEP_ALL=1` makes the step test check every step anyway.
 
 A capture is held to a test only once this tree has **enrolled** it there: a row in
-`ENROLLED` (`frame0`, `early_steps`), `DUMP_FLOOR` (`round_trip`), `EQUAL_FLOOR`
-(`step_conformance`) or `FRONTIERS` (`replay_run`). Any other capture on disk, such as one
-another branch recorded for a kind of game this tree does not load yet, is still run and its
-result printed, marked as not enrolled, but it cannot fail a test. Enrolling is one command:
+`ENROLLED` (`frame0`, `early_steps`), `DUMP_FLOOR` (`round_trip`), `CHAIN_FLOOR` (`step_chain`),
+`EQUAL_FLOOR` (`step_conformance`) or `FRONTIERS` (`replay_run`). Any other capture on disk, such
+as one another branch recorded for a kind of game this tree does not load yet, is still run and
+its result printed, marked as not enrolled, but it cannot fail a test; each test ends by listing
+the ones that pass, and the floors below what the run measured. Enrolling names the captures,
+comma-separated (`x64/<name>` for a 64-bit capture):
 
 ```
-BROODLING_ENROLL=1 cargo test --release -p broodling-oracle --test frame0 --test early_steps --test round_trip --test step_conformance -- --nocapture
+BROODLING_ENROLL=scn-lockdown cargo test --release -p broodling-oracle --test frame0 --test early_steps --test round_trip --test step_chain --test step_conformance -- --nocapture
 ```
 
-It adds each capture that passes to the lists and floors (raising no floor below what it had)
-and leaves out, with its errors printed, each one that does not. For `step_conformance` it also
+Each test adds a row for each named capture that passes it, at its place by name, and raises a
+named capture's floor to what the run measured, never lowering one. It changes no other line, so
+the diff is the named captures' rows, and it prints, with its errors, each named capture that
+does not pass. A name that is not a capture on disk stops the run. For `step_conformance` it also
 prints, ready to paste, each differing exact pair of a capture not yet enrolled: each is fixed or
-added to `KNOWN_DIFFERENCES` with what is known, after which the capture enrolls. Do it in the same
-commit as the capture's `FRONTIERS` row in `tests/replay_run.rs`. A test whose enrolled captures
-fail writes nothing.
+added to `KNOWN_DIFFERENCES` with what is known, after which the capture enrolls. Add the
+capture's `FRONTIERS` row in `tests/replay_run.rs` by hand in the same commit. A test whose
+enrolled captures fail writes nothing.
 
 Two checks hold the whole engine to its standing rules, over every distinct replay under
 `assets/oracle` (to its end in release, the first 2000 frames in debug):

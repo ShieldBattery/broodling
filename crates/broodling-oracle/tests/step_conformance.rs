@@ -13,9 +13,9 @@
 //!
 //! Both apply to the captures with a floor. A capture without one (newly recorded) is stepped and
 //! reported only (errors and panics included), its differing exact pairs printed as
-//! `KNOWN_DIFFERENCES` rows to add; the enrollment run enrolls it only once it passes.
-//! `BROODLING_ENROLL=1` (release) rewrites [`EQUAL_FLOOR`] from the run, enrolling every capture
-//! on disk that passes; see `README.md`.
+//! `KNOWN_DIFFERENCES` rows to add, and the run lists those that pass.
+//! `BROODLING_ENROLL=<name>[,<name>...]` (release, `README.md`) enrolls each named capture that
+//! passes, and raises a named enrolled capture's floor to the run's count.
 //!
 //! Run with `--release -- --nocapture`. A debug build checks every tenth pair only and skips the
 //! floors, so `cargo test --workspace` stays usable; `BROODLING_STEP_ALL=1` checks every pair in
@@ -529,9 +529,8 @@ fn every_consecutive_pair_steps_like_the_real_game() {
         |c| c.dump_files().len(),
         |c| common::guarded(|| check_capture(c, sampled, trace)),
     );
-    let enroll = common::enrolling();
     assert!(
-        !enroll || !sampled,
+        common::enroll_names().is_empty() || !sampled,
         "enroll in a release build, every pair checked"
     );
     let mut total = Tally::default();
@@ -592,9 +591,12 @@ fn every_consecutive_pair_steps_like_the_real_game() {
             unlisted.join("\n")
         );
     }
-    if enroll && failures.is_empty() {
-        common::write_floors("step_conformance.rs", "EQUAL_FLOOR", &equal);
-    }
+    common::enroll(
+        "step_conformance.rs",
+        "EQUAL_FLOOR",
+        &equal,
+        failures.is_empty(),
+    );
     if common::oracle_has_captures() && only.is_none() {
         assert!(!captures.is_empty(), "captures are on disk but none loaded");
     }

@@ -28,6 +28,11 @@ bytes only.
 **Captures.** A dump of frame F is taken at step F + 2, so `-ExitFrame` must be at least the last
 frame wanted plus 2.
 
+**Enrolling.** The oracle tests hold a capture only once it is enrolled, and enrollment takes the
+capture by name: `BROODLING_ENROLL=scn-lockdown` on the release run of `frame0`, `early_steps`,
+`round_trip`, `step_chain` and `step_conformance` adds its rows to their tables and nothing else
+(`README.md` has the command). Its `FRONTIERS` row in `tests/replay_run.rs` is written by hand.
+
 **Budget.** A dump is about 2.9 MB on a 64 by 64 map, so a capture is held to about 150 MB: every
 frame only around the events, a sparse frame or two across a long timer, a map no larger than 64
 by 64, and `end` no later than the behavior needs. One behavior a scenario: rows that share a
