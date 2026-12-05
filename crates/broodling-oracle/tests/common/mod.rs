@@ -167,7 +167,8 @@ pub fn enroll_names() -> BTreeSet<String> {
 /// run, with its measured floor (ignored for a list); `sound` is whether every enrolled capture
 /// held.
 ///
-/// Prints the passing captures the table does not hold and the floors below what was measured.
+/// Prints the passing captures the table does not hold and this run does not name, and the
+/// floors below what was measured.
 /// When the run enrolls ([`enroll_names`]) and is sound, writes the named captures that passed
 /// into the table: a new row at its place by name, an enrolled row's floor raised to what was
 /// measured. Every other line of the file stays as it is. A named capture that did not pass is
@@ -189,9 +190,10 @@ pub fn enroll(file: &str, table: &str, passing: &BTreeMap<String, usize>, sound:
         .filter_map(|l| parse_row(l))
         .map(|(n, v)| (n.to_string(), v))
         .collect();
+    let names = enroll_names();
     let unenrolled: Vec<&str> = passing
         .keys()
-        .filter(|n| !rows.contains_key(*n))
+        .filter(|n| !rows.contains_key(*n) && !names.contains(*n))
         .map(String::as_str)
         .collect();
     if !unenrolled.is_empty() {
@@ -216,7 +218,6 @@ pub fn enroll(file: &str, table: &str, passing: &BTreeMap<String, usize>, sound:
             below.join(", ")
         );
     }
-    let names = enroll_names();
     if names.is_empty() {
         return;
     }
@@ -228,9 +229,7 @@ pub fn enroll(file: &str, table: &str, passing: &BTreeMap<String, usize>, sound:
     let mut changed = Vec::new();
     for name in &names {
         let Some(&value) = passing.get(name) else {
-            println!(
-                "{table}: {name} not enrolled: it did not pass, or has no dumps this test reads"
-            );
+            println!("{table}: nothing written for {name}: it failed, or has no dumps this reads");
             continue;
         };
         let row = if floors {
