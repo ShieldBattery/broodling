@@ -199,8 +199,7 @@ impl Game {
         Next::Continue
     }
 
-    /// MoveToLegal: walk the one-step path out. LEAD(openbw): unverified beyond the spec's
-    /// transitions.
+    /// MoveToLegal: walk the one-step path out (`step_unit_movement`, state 0x0D).
     pub(super) fn movement_move_to_legal(&mut self, unit: Slot) -> Next {
         let Some(path) = self.units[unit].path else {
             self.units[unit].movement_state = state::CHECK_ILLEGAL;
@@ -367,8 +366,9 @@ impl Game {
         Next::Done
     }
 
-    /// TurnAndStart. LEAD(openbw): unverified that the exempt unit survives in the global when
-    /// the unit is already at its target (OpenBW's `consider_collision_with_unit_bug`).
+    /// TurnAndStart (`step_unit_movement`, state 0x13): the old path's dodge unit
+    /// goes into the global exempt unit, which survives when the unit is already at its target
+    /// and is cleared only once a path is made.
     pub(super) fn movement_turn_and_start(&mut self, unit: Slot) -> Next {
         let mut exempt = self.pathing_exempt;
         if let Some(p) = self.units[unit].path {

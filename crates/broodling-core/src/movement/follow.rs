@@ -2,8 +2,13 @@
 //! FollowPath, FixCollision, WaitFree, SlidePrep, SlideFree, ForceMoveFree, FixTerrain,
 //! TerrainSlide, GetFree).
 //!
-//! FollowPath and FixCollision were read from the binary; the others follow OpenBW's handlers,
-//! which the spec says match state by state (LEAD(openbw): unverified in detail).
+//! FollowPath, FixCollision and SlideFree are functions of their own in the binary; the other
+//! states are cases of `step_unit_movement`. Each handler here matches the
+//! binary's except for three places, LEAD(openbw): GetFree (see its comment); SlidePrep and the
+//! end of SlideFree, which refresh the velocity only when the speed or direction changes where
+//! the binary always does (`flingy_update_speed_components`), so a velocity left
+//! stale by SlideFree's iscript-mover speed survives; and the stall animation (`stall_walk`),
+//! which the binary plays with `force` set, past a sprite's no-break flag.
 
 use super::{Next, Step, state};
 use crate::flingy::flags as fl;
@@ -287,6 +292,10 @@ impl Game {
     }
 
     /// GetFree: unreachable in the game (`movement.md` 4.2); kept as OpenBW has it.
+    /// LEAD(openbw): the binary's case (state 0x1E) differs once blocked: it stalls, turns if
+    /// not facing the waypoint, and otherwise frees the path and asks
+    /// `slide_free_direction_for_blocking_unit` for a direction: RepathMovers if
+    /// there is none, else SlidePrep, with the dodge unit and direction written to the path.
     pub(super) fn movement_get_free(&mut self, unit: Slot) -> Next {
         self.bump_collision_counter(unit);
         if self.path_movement_state(unit, true) {

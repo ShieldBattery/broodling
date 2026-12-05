@@ -255,9 +255,9 @@ impl Game {
     /// to the unit's sprite position clipped to it, and the approximate distance from the unit's
     /// exact position to the clipped end, in pixels, at most `distance`.
     ///
-    /// LEAD(openbw): unverified — the box and clip arithmetic follow OpenBW's
-    /// `get_bullet_appear_at_target_pos` and `get_unique_sided_positions_within_bounds`, which
-    /// the binary's structure matches (Cohen–Sutherland, center on reject).
+    /// The box and center are `distance_to_order_target_inset_rect`, the clip is
+    /// `clip_line_to_rect` (Cohen–Sutherland, the center on reject) and the test is
+    /// `unit_position_in_range`.
     fn target_within_range(&mut self, distance: u32) -> bool {
         let Some(unit) = self.unit_or_mark("TriggerTargetRangeConditionalJump") else {
             return false;

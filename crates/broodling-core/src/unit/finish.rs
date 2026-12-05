@@ -116,7 +116,7 @@ impl Game {
             self.show_unit(unit);
         }
         if matches!(id.0, 0xcb | 0xd1..=0xd5) {
-            // LEAD(openbw): unverified which types are traps.
+            // Map traps: 0xCB and 0xD1 to 0xD5 (`unit_is_map_trap`).
             let u = &mut self.units[unit];
             u.status_flags |= status::INVISIBILITY;
             u.detection_status = 0x8000_0000;
@@ -290,8 +290,9 @@ impl Game {
         let u = &mut self.units[unit];
         u.move_target_update_timer = 15;
         u.status_flags &= !status::IMMOVABLE;
-        // LEAD(openbw): unverified. The flag follows a queued head order whose rules column 7
-        // is 0.
+        // Set when the queue's head order has rules column 7 at 0, else cleared (both setters
+        // inline it: `unit_update_move_target_position` and
+        // `unit_update_move_target_unit`).
         let follows = queued.is_some_and(|o| orders::UNKNOWN_7[o.index()] == 0);
         let q = crate::flingy::flags::QUEUED_ORDER_FOLLOWS;
         u.flingy.flags = if follows {

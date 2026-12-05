@@ -9,8 +9,8 @@
 //! Scratch (node arrays, heaps, edge buffers, the coverage map, region marks) lives in
 //! [`Searcher`], allocated once per map; a search allocates nothing.
 //!
-//! Places where the spec is silent and OpenBW (1.16.1) was followed are marked
-//! `LEAD(openbw): unverified`.
+//! Places where the code does otherwise than the binary, most of them as OpenBW (1.16.1) does,
+//! are marked `LEAD(openbw)`.
 
 pub mod adjust;
 pub mod collision;

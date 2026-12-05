@@ -42,13 +42,13 @@ inside one pass are inferred from their neighbors):
 - FollowPath → Init → CheckIllegal → FollowPath for an SCV whose movement was reset by a new
   order (frames 45 to 47);
 - **one collision**: a Probe in FollowPath ends frame 65 in **WaitFree** (so FixCollision ran in
-  that pass), frame 66 in **FaceTarget**, and frame 67 back in ScoutPath. WaitFree and FaceTarget
-  are among the `LEAD(openbw)` states below, and the real state matched through frame 104;
+  that pass), frame 66 in **FaceTarget**, and frame 67 back in ScoutPath; the real state matched
+  through frame 104;
 - gathering workers passing through each other with the gathering flag (`gathering.md` 1.2): no
   collision state appears between them.
 
 No slide state (SlidePrep, SlideFree, TerrainSlide), FixTerrain, MoveToLegal, Repath or
-RepathMovers was seen at a frame end. Nothing in the `LEAD(openbw)` states needed correcting.
+RepathMovers was seen at a frame end.
 
 `polestar-f4395` frame 4415: a returning SCV ran SlidePrep → SlideFree with one chunk. The
 re-face straight after SlideFree's turn (missing from OpenBW's handler) shows in the carried ore
@@ -59,9 +59,11 @@ Other single witnesses are cited where they are used: MoveToLegal's step (4.3), 
 keep rule (7.1), WaitFree with the colliding search (6). Beyond those, whole replays compared at
 every dump (`tests/replay_run.rs`, and the corpus audit of `docs/audit.md`) exercise the rest of
 the machine, though no check isolates each state. The states FailedPath, RetryPath, TurnAndStart,
-FaceTarget, NewMoveTarget, Repath, RepathMovers, WaitFree, GetFree, SlidePrep, SlideFree,
-ForceMoveFree, FixTerrain and TerrainSlide are implemented after OpenBW's handlers, and the code
-marks them `LEAD(openbw)` beyond what this spec states (`movement/follow.rs`).
+FaceTarget, NewMoveTarget, Repath, RepathMovers, WaitFree, SlidePrep, SlideFree, ForceMoveFree,
+FixTerrain and TerrainSlide match the binary's handlers (`step_unit_movement`,
+`step_unit_movement_slide_free`) except for the places the code marks
+`LEAD(openbw)` (`movement/follow.rs`): GetFree, the velocity refresh of SlidePrep and SlideFree,
+and the `force` flag of the stall animation.
 
 **The headline.** State by state, SC:R's movement matches OpenBW's 1.16.1 code, with the short
 list of exceptions in section 8. OpenBW's `bwgame.h` is therefore a trustworthy guide to the

@@ -259,7 +259,8 @@ impl Game {
             return None;
         }
         let u = self.create_unit(id, x, y, owner)?;
-        // LEAD(openbw): unverified that "spreads creep on creation" is the completed rule.
+        // Creep as for a completed unit: `unit_spreads_creep_on_creation` is
+        // asked with `completed` true.
         if spreads_creep(id, true) || requires_creep(id) {
             self.initialize_unit_creep(u);
         }

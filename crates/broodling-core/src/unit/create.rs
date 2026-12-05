@@ -104,8 +104,9 @@ impl Game {
         };
         self.units[unit].subunit = sub;
         self.units[sub].subunit = unit;
-        // LEAD(openbw): unverified. The parent main image's special overlay entry 0 at its
-        // current frame.
+        // The subunit's main image takes the offset of entry 0 of the special overlay of the
+        // parent's main image at its current frame (`get_image_overlay_offset`,
+        // kind 2, then `image_set_offsets`).
         let (ps, ss) = (
             self.units[unit].flingy.sprite,
             self.units[sub].flingy.sprite,
@@ -440,8 +441,9 @@ impl Game {
     /// `switch_construction_image`: free every image and create the construction
     /// image (when `animated` and the rules have one) or the sprite's own image, Init inline,
     /// facing the unit's direction; a cloaked unit is drawn as it was, and every active status
-    /// effect is reapplied, overlays and all. LEAD(openbw): unverified for the context unit and
-    /// the facing.
+    /// effect is reapplied, overlays and all. The unit is the context unit only while the image
+    /// is replaced. The binary reads the facing before Init runs; reading it after
+    /// is the same, since no image created here sets a direction in Init before its first wait.
     pub(crate) fn switch_construction_image(&mut self, slot: Slot, animated: bool) {
         let sprite = self.units[slot].flingy.sprite;
         if sprite.is_none() {
