@@ -342,6 +342,7 @@ const ENROLLED: &[&str] = &[
     "scn-powerups",
     "scn-query-generation",
     "scn-query-third-search",
+    "scn-r3-ai-tank-siege",
     "scn-r5-gather-refused",
     "scn-r5-lurker-supply",
     "scn-r5-probe-unload",
