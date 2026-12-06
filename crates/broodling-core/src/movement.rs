@@ -94,15 +94,16 @@ impl Game {
     /// its reveal, and its turret.
     ///
     /// Most units on the active list are in a state whose handler writes nothing but the reveal
-    /// flag (Lump, FakeFlyer, Hidden) and have no turret; those are settled here without
-    /// entering the state machine.
-    #[inline]
+    /// flag (Lump, FakeFlyer, Hidden, and Dormant while nothing wakes it) and have no turret;
+    /// those are settled here without entering the state machine.
+    #[inline(always)]
     pub(crate) fn step_active_unit_frame(&mut self, unit: Slot) {
         let u = &self.units[unit];
         if u.subunit.is_none() {
             let reveal = match u.movement_state {
                 state::LUMP | state::FAKE_FLYER => self.vision_refresh,
                 state::HIDDEN => false,
+                state::DORMANT if !self.dormant_wakes(unit) => self.vision_refresh,
                 _ => return self.step_active_unit_frame_full(unit),
             };
             self.reveal_flag = reveal;

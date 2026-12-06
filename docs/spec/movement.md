@@ -572,8 +572,9 @@ apart from the shortcut for inert states below.
   resets its movement. The exception is a vision refresh frame, when every stepped unit reveals
   its area. Built for Lump, FakeFlyer and Hidden: `step_active_unit_frame` settles a unit in one
   of them with no turret by writing the reveal flag (the refresh flag; false for Hidden) and
-  revealing on a refresh frame, without entering the state machine. Nothing is cached, so there
-  is nothing to invalidate.
+  revealing on a refresh frame, without entering the state machine. Dormant is settled the same
+  way once its three wake conditions are tested and none holds. Nothing is cached, so there is
+  nothing to invalidate.
 - **The keep test comes first.** `Game::make_path` answers `can_keep_waypoint`, which writes
   nothing, before it gathers the halt distance, the target's motion and the search view.
 - **ScoutPath can be skipped entirely**, provided the rules generator checks that no Walking

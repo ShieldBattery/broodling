@@ -154,15 +154,19 @@ impl Game {
 
     /// Dormant: wake on collision, a new move target or a new facing target.
     pub(super) fn movement_dormant(&mut self, unit: Slot) -> Next {
-        let f = &self.units[unit].flingy;
-        if self.ground_collision(unit)
-            || !self.at_move_target(unit)
-            || f.facing_target != f.position
-        {
+        if self.dormant_wakes(unit) {
             self.units[unit].movement_state = state::AT_REST;
             return Next::Continue;
         }
         Next::Done
+    }
+
+    /// Dormant's three wake conditions: collision on a ground unit, off the move target, or a
+    /// facing target that is not the position.
+    #[inline(always)]
+    pub(super) fn dormant_wakes(&self, unit: Slot) -> bool {
+        let f = &self.units[unit].flingy;
+        self.ground_collision(unit) || !self.at_move_target(unit) || f.facing_target != f.position
     }
 
     /// AtMoveTarget.
