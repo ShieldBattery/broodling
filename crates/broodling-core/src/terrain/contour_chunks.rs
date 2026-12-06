@@ -17,14 +17,21 @@ const CHUNK: i32 = 128;
 /// either side of its point.
 pub const WINDOW: i32 = 128;
 
+/// A contour in a chunk list: its `pos`, for the band's binary search, and its array index.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ChunkEntry {
+    pub pos: i16,
+    pub index: u16,
+}
+
 /// The chunk lists of the four sides.
 #[derive(Clone, Debug, Default)]
 pub struct ContourChunks {
     /// Per side, chunk `c`'s list is `items[starts[c]..starts[c + 1]]`.
     starts: [Vec<u32>; 4],
-    /// Per side, indices into the side's contour array, ascending within each chunk. A side of
+    /// Per side, entries of the side's contour array, ascending within each chunk. A side of
     /// more contours than a `u16` can index has no lists.
-    items: [Vec<u16>; 4],
+    items: [Vec<ChunkEntry>; 4],
     /// Per offset slot, the smallest and largest offset over all unit types (`o = [top, -right,
     /// -bottom, left]`, pathfinding.md 1.6.2).
     reach: [(i32, i32); 4],
@@ -67,7 +74,7 @@ impl ContourChunks {
             } else {
                 (top / CHUNK + 1) as usize
             };
-            let mut lists: Vec<Vec<u16>> = vec![Vec::new(); n];
+            let mut lists: Vec<Vec<ChunkEntry>> = vec![Vec::new(); n];
             for (i, c) in side.iter().enumerate() {
                 let (lo, hi) = reach_of(c);
                 if hi < 0 {
@@ -78,7 +85,10 @@ impl ContourChunks {
                     ((lo - CHUNK + 1 - WINDOW).max(0) as u32).div_ceil(CHUNK as u32) as usize;
                 let last = (hi / CHUNK) as usize;
                 for list in lists.iter_mut().take(last + 1).skip(first) {
-                    list.push(i as u16);
+                    list.push(ChunkEntry {
+                        pos: c.pos,
+                        index: i as u16,
+                    });
                 }
             }
             out.starts[s].push(0);
@@ -90,10 +100,10 @@ impl ContourChunks {
         out
     }
 
-    /// The indices, ascending, of the contours on `side` whose range offset by `o` can meet a
+    /// The entries, ascending, of the contours on `side` whose range offset by `o` can meet a
     /// window `lo..=hi`: every one that does is among them. `None` when the index does not cover
     /// the window or the offsets, and the caller must walk the whole side.
-    pub fn near(&self, side: usize, lo: i32, hi: i32, o: &[i32; 4]) -> Option<&[u16]> {
+    pub fn near(&self, side: usize, lo: i32, hi: i32, o: &[i32; 4]) -> Option<&[ChunkEntry]> {
         let starts = &self.starts[side];
         let covered = !starts.is_empty()
             && lo >= 0
@@ -144,12 +154,13 @@ mod tests {
                 let [l, t, r, b] = BOUNDS[unit].map(i32::from);
                 let o = [t, -r, -b, l];
                 let list = chunks.near(1, lo, lo + width, &o).expect("covered");
-                prop_assert!(list.windows(2).all(|w| w[0] < w[1]));
+                prop_assert!(list.windows(2).all(|w| w[0].index < w[1].index));
+                prop_assert!(list.iter().all(|e| e.pos == sides[1][usize::from(e.index)].pos));
                 for (i, c) in sides[1].iter().enumerate() {
                     let from = i32::from(c.from) + o[usize::from(c.flags & 3)];
                     let to = i32::from(c.to) + o[usize::from((c.flags >> 2) & 3)];
                     if from <= lo + width && to >= lo {
-                        prop_assert!(list.contains(&(i as u16)), "contour {i} missing");
+                        prop_assert!(list.iter().any(|e| usize::from(e.index) == i), "contour {i} missing");
                     }
                 }
             }
@@ -161,7 +172,10 @@ mod tests {
         let sides: [Vec<Contour>; 4] = std::array::from_fn(|_| vec![contour(0, 0, 10, 0)]);
         let chunks = ContourChunks::build(&sides);
         let o = [8, -8, -8, 8];
-        assert_eq!(chunks.near(0, 0, 10, &o), Some(&[0u16][..]));
+        assert_eq!(
+            chunks.near(0, 0, 10, &o),
+            Some(&[ChunkEntry { pos: 0, index: 0 }][..])
+        );
         assert_eq!(chunks.near(0, 4000, 4010, &o), Some(&[][..]));
         assert_eq!(chunks.near(0, -1, 10, &o), None);
         assert_eq!(chunks.near(0, 0, WINDOW + 1, &o), None);
