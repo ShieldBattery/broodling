@@ -91,6 +91,7 @@ pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands
         if batches.last().is_none_or(|b| b.frame != frame) {
             if let Some(last) = batches.last_mut() {
                 buffers.finish(&read, last, users)?;
+                last.commands.shrink_to_fit();
             }
             read = buffers.begin(frame);
             batches.push(FrameCommands {
@@ -135,6 +136,10 @@ pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands
     }
     if let Some(last) = batches.last_mut() {
         buffers.finish(&read, last, users)?;
+        last.commands.shrink_to_fit();
     }
+    // Most batches hold one command, which growth would give room for four: a replay's
+    // commands are held for the whole game, so each vector is cut to its length.
+    batches.shrink_to_fit();
     Ok(batches)
 }
