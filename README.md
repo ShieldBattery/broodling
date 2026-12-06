@@ -161,6 +161,22 @@ cargo run --release -p broodling-oracle --bin audit -- <capture folder>
 `tools/audit.ps1` runs that audit over a whole replay corpus: it captures each replay the soak
 starts sparsely in the real game and compares it (`docs/audit.md`).
 
+## A profile-guided build
+
+`tools/pgo.ps1` builds `broodling` with profile-guided optimization: an instrumented build plays a
+training set, the counts are merged (`rustup component add llvm-tools` provides `llvm-profdata`),
+and the release build is made again with them. It plays the same states, faster, and takes a few
+minutes, so it is not the default `cargo build`.
+
+```
+tools\pgo.ps1                                          # trains on the checked-in scenarios
+tools\pgo.ps1 -Train replays -Replays a.rep,b.rep,c.rep  # trains on replays of your own
+```
+
+The result is `target\pgo\release\broodling.exe`. The scenarios need only the game's bundled maps
+(`BROODLING_MAPS`, a standard install's by default). The profile is tied to the source it was
+measured on and is not committed: run the script again after the code changes.
+
 ## Regenerating baked data
 
 The generators read files extracted from a StarCraft: Remastered install into
