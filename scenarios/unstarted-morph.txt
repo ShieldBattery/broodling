@@ -1,0 +1,38 @@
+# ShieldBattery's UnstartedMorphRefusesOrders (logic version 8), three stations. A unit is charged
+# for a morph at the command and is an egg only once its Unit Morph order (0x2A) first runs; from
+# version 8 it passes no order or tech use requirement check in between.
+# - A larva takes Unit Morph (Drone) and Stop in one turn (11): the Stop is refused and the larva
+#   is an egg.
+# - A Hydralisk in its attack animation takes Unit Morph (Lurker) twice (14, 15): the order waits
+#   in its queue, and the second command, refused by the tech use check, is not charged.
+# - Another takes Unit Morph, queued the same way (17), then Move (18): the Move is refused, and
+#   the Hydralisk is an egg when its attack animation ends (22).
+# 150 minerals and 200 gas are spent in all. `unstarted-morph-control` is the same game at
+# version 7.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 60
+shieldbattery logic=8
+player 0 zerg
+player 1 terran
+tech 0 0x20                               # Lurker Aspect
+unit hatch  0x83 0 288 240
+unit lord   0x2a 0 600 100
+unit larva  0x23 0 288 300
+unit hydra1 0x26 0 700 200
+unit depot1 0x6d 1 800 200
+unit hydra2 0x26 0 700 340
+unit depot2 0x6d 1 800 340
+trigger 0
+if 22                                     # Always
+do 26 player=0 param=1000 unit=2 mod=7    # Set Resources: 1000 of each
+end
+at 8  0 select larva
+at 10 0 raw 23 29 00                      # Unit Morph: Drone
+at 10 0 raw 1a 00                         # Stop
+at 11 0 select hydra2
+at 13 0 raw 23 67 00                      # Unit Morph: Lurker
+at 14 0 raw 23 67 00
+at 15 0 select hydra1
+at 16 0 raw 23 67 00
+at 17 0 order 0x06 700 260                # Move

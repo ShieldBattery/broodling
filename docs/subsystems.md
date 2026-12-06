@@ -623,7 +623,8 @@ countdowns.
   flags the binary tests plus the two ShieldBattery-only fields (`spec/live-vs-replay.md` 5). Every
   logic fix is built as a named rule (`ruleset.rs` `LogicFix`). Two are witnessed acting, both
   in computer games: the order queue limits (`fix3404-f1470`) and the harvest collision restore
-  (`aud-4172-f1905`). In human games `broodling fixes`, which plays each replay with and without
+  (`aud-4172-f1905`); a third, the unstarted morph's refusal of orders, by a scenario
+  (`unstarted-morph`). In human games `broodling fixes`, which plays each replay with and without
   its fixes, finds none acting (`spec/live-vs-replay.md` 3.4).
 - **Live play** (the relay's mode, `replay` clear and `multiplayer` set): built as
   `broodling_core::live::LiveGame` (`spec/live-play.md` 6): one network step per call (leaves,
@@ -733,6 +734,9 @@ an engine-0 replay changes nothing, and `save_replay` writes the
 - 7: `ClientOnlySpritePool` (`spec/sprites.md` 8.2). With it, fog sprites and UI-made pylon fields
   take no simulation pool record and make no synced draw, so the engine holds no fog reserve and
   forgets no dangling-image record for them. A replay at version 6 or below keeps stock behavior.
+- 8: `UnstartedMorphRefusesOrders` (`spec/production.md` 1.4). A Larva, Hydralisk or Mutalisk
+  charged for a morph that has not started fails the order and tech use requirement checks, so
+  no order takes the morph's place.
 
 ## Later goals
 

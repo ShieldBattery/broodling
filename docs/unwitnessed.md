@@ -76,6 +76,11 @@ capture**, and no human game shows any fix acting: `broodling fixes` plays each 
 2253 human replays with a logic version (1 to 4 and 6) with and without its fixes, and no state
 digest parts.
 
+The unstarted morph's refusal of orders (8) is witnessed by the scenarios `unstarted-morph` and
+`unstarted-morph-control` (`docs/scenarios.md`), the same commands at versions 8 and 7, through
+the player commands Stop, Move and Unit Morph. As with every fix here, the capture is of the
+stock client under brooddump's copy of ShieldBattery's hook, not of a ShieldBattery client.
+
 `ClientOnlySpritePool` (logic version 7) is built from ShieldBattery's source too. The oracle
 cannot capture a version 7 client, because brooddump's ShieldBattery playback has no such fix. The
 stock controls at the sprite limit (`assets/x64-staging/fog/control32` and `control64`, where the

@@ -1,0 +1,37 @@
+# The control of `unstarted-morph`: the same game at ShieldBattery logic version 7, where the game's
+# own rule stands and a unit charged for a morph still takes orders until its Unit Morph order
+# (0x2A) first runs.
+# - The larva's Stop replaces its Unit Morph order (11): it stays a larva, the Drone's 50 minerals
+#   gone and the Drone left in its build queue.
+# - The second Unit Morph command to the Hydralisk in its attack animation is charged again (15):
+#   two Lurkers in its build queue, one egg.
+# - The other Hydralisk's Move clears the queued Unit Morph (18): it walks off, the Lurker's cost
+#   gone.
+# 200 minerals and 300 gas are spent in all.
+map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
+seed 0x5eed
+end 60
+shieldbattery logic=7
+player 0 zerg
+player 1 terran
+tech 0 0x20                               # Lurker Aspect
+unit hatch  0x83 0 288 240
+unit lord   0x2a 0 600 100
+unit larva  0x23 0 288 300
+unit hydra1 0x26 0 700 200
+unit depot1 0x6d 1 800 200
+unit hydra2 0x26 0 700 340
+unit depot2 0x6d 1 800 340
+trigger 0
+if 22                                     # Always
+do 26 player=0 param=1000 unit=2 mod=7    # Set Resources: 1000 of each
+end
+at 8  0 select larva
+at 10 0 raw 23 29 00                      # Unit Morph: Drone
+at 10 0 raw 1a 00                         # Stop
+at 11 0 select hydra2
+at 13 0 raw 23 67 00                      # Unit Morph: Lurker
+at 14 0 raw 23 67 00
+at 15 0 select hydra1
+at 16 0 raw 23 67 00
+at 17 0 order 0x06 700 260                # Move

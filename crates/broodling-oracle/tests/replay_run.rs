@@ -160,6 +160,8 @@ const FRONTIERS: &[(&str, u32)] = &[
     ("scn-shared-control", 300),
     ("scn-neutral-idle", 296),
     ("scn-rescue", 118),
+    ("scn-unstarted-morph", 55),
+    ("scn-unstarted-morph-control", 55),
     ("scn-cloaked-scourge-death", 55),
     ("scn-robotic-target", 60),
     ("scn-hallucinated-hangar", 1353),

@@ -365,6 +365,8 @@ const ENROLLED: &[&str] = &[
     "scn-trigsplit-three",
     "scn-trigsplit-two-obj",
     "scn-turret-no-slot",
+    "scn-unstarted-morph",
+    "scn-unstarted-morph-control",
     "scn-victory-none",
     "scn-viewer-waits",
     "scn-waiting-worker-disabled",

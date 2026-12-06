@@ -138,3 +138,85 @@ fn research_and_upgrade_refusals_leave_their_codes() {
     assert!(!g.check_tech_research_requirements(0, 0, academy));
     assert_eq!(code(&g), 2);
 }
+
+const LARVA: UnitId = UnitId(0x23);
+const HYDRALISK: UnitId = UnitId(0x26);
+const DRONE: UnitId = UnitId(0x29);
+const LURKER: UnitId = UnitId(0x67);
+const MOVE: OrderId = OrderId(0x06);
+const UNIT_MORPH: OrderId = OrderId(0x2a);
+const LURKER_ASPECT: u8 = 0x20;
+
+fn queue(g: &mut Game, unit: Slot, order: OrderId) {
+    let queued = crate::orders::QueuedOrder {
+        order,
+        ..Default::default()
+    };
+    g.append_order(unit, queued);
+}
+
+/// ShieldBattery's `UnstartedMorphRefusesOrders`: a Hydralisk whose paid Lurker morph waits in
+/// its order queue, or is current and yet to run, passes neither check from logic version 8.
+#[test]
+fn a_paid_unstarted_morph_refuses_orders_and_tech_use_from_logic_version_8() {
+    let mut g = testkit::game();
+    g.players.tech_researched[0][usize::from(LURKER_ASPECT)] = 1;
+    let hydralisk = unit(&mut g, HYDRALISK);
+    let takes = |g: &mut Game| {
+        let order = g.check_order_requirements(MOVE, 0, hydralisk);
+        let tech = g.check_tech_use_requirements(LURKER_ASPECT, 0, hydralisk);
+        assert_eq!(order, tech);
+        order
+    };
+    g.units[hydralisk].build_queue[0] = LURKER.0;
+    queue(&mut g, hydralisk, MOVE);
+    queue(&mut g, hydralisk, UNIT_MORPH);
+    g.play.logic.version = 7;
+    assert!(takes(&mut g), "the game's own rule");
+    g.play.logic.version = 8;
+    assert!(!takes(&mut g), "the morph waits in the queue");
+
+    g.clear_order_queue(hydralisk);
+    assert!(takes(&mut g), "a build queue entry with no morph order");
+    g.units[hydralisk].order = UNIT_MORPH;
+    assert!(!takes(&mut g), "the morph order has yet to run");
+    g.units[hydralisk].order_state = 1;
+    queue(&mut g, hydralisk, UNIT_MORPH);
+    assert!(takes(&mut g), "a current morph order hides a queued one");
+    g.units[hydralisk].order_state = 0;
+    g.units[hydralisk].current_build_slot = 1;
+    assert!(takes(&mut g), "the entry is not the current slot's");
+    g.units[hydralisk].current_build_slot = 0;
+    g.units[hydralisk].status_flags &= !status::COMPLETED;
+    assert!(
+        !takes(&mut g),
+        "the checks' own refusal of an incomplete unit"
+    );
+
+    // Another type in the same state is not held.
+    let drone = unit(&mut g, DRONE);
+    g.units[drone].build_queue[0] = DRONE.0;
+    g.units[drone].order = UNIT_MORPH;
+    assert!(g.check_order_requirements(MOVE, 0, drone));
+}
+
+/// A Stop in the same turn as a larva's morph command: the game replaces the Unit Morph order
+/// and keeps the Drone's cost; from logic version 8 the larva refuses the Stop and morphs.
+#[test]
+fn a_stop_behind_the_morph_command_loses_the_morph_before_logic_version_8() {
+    for (version, kept) in [(0, false), (7, false), (8, true)] {
+        let mut g = testkit::game();
+        g.play.logic.version = version;
+        let larva = unit(&mut g, LARVA);
+        g.players.minerals[0] = 50;
+        g.players.completed.supply[0][0] = 2;
+        g.selections.units[0][0] = larva;
+        g.unique_command_user = 0;
+        g.command_unit_morph(0, DRONE);
+        assert_eq!(g.units[larva].order, UNIT_MORPH);
+        assert_eq!(g.players.minerals[0], 0);
+        g.command_stop(0, false);
+        assert_eq!(g.units[larva].order == UNIT_MORPH, kept, "{version}");
+        assert_eq!(g.players.minerals[0], 0, "no refund either way");
+    }
+}

@@ -387,6 +387,26 @@ spent its cost, and issues 0x2A immediately. Both orders run every frame (`order
   (the hatchery). Otherwise, the Zerg case for every Zerg unit type, switch to the construction
   image, animation 0x0D inline, and issue Zerg Birth (0x29) immediately.
 
+**Paid, not started.** Between the command and state 0's first run the unit is still a completed
+Larva, Hydralisk or Mutalisk with `T` in its build queue, and it takes orders like any other. The
+two can be frames apart: the command issues 0x2A immediately, but a unit that cannot be
+interrupted (a Hydralisk in its attack animation) only queues it. An order that takes 0x2A's
+place in that window ends the morph with nothing refunded and `T` left in the queue: a Stop
+handled in the same turn as the morph command, or any order that is not queued while 0x2A waits
+in the queue, which clears the queue. A second Lurker morph command while the first waits is
+charged again, for one egg, since the command only tests that the current order is not 0x2A.
+
+ShieldBattery's `UnstartedMorphRefusesOrders` (game logic version 8) closes the window: for a
+Larva, Hydralisk or Mutalisk with the completed flag set, `queue[current]` not 0xE4, and 0x2A
+either current in state 0 or anywhere in the order queue (looked at only when 0x2A is not
+current), `check_order_requirements` and `check_tech_use_requirements` return 0 where they would
+have returned 1. It is a hook around the two functions, so it holds for every caller, and the
+requirement error is left as the passing check set it. The unit then takes no order and uses no
+tech until it is an egg, which both checks refuse as incomplete. `check_unit_requirements` is not
+hooked: a Larva or Mutalisk told to morph again is stopped by the command's own 0x2A test, or by
+its queue slot. Witnessed by the scenarios `unstarted-morph` (version 8) and
+`unstarted-morph-control` (version 7), each window once (`docs/scenarios.md`).
+
 **`transform_unit`** keeps the unit's slot, owner, position (clamped into the map,
 below), order, order state, order target, related unit, build queue and status timers, and the
 completed flag. In order: end collision tracking unless hidden; adjust counters around the change
@@ -742,7 +762,8 @@ the research and upgrade bodies, `player_gained_upgrade`'s readable code or the 
   birth offsets (-7 for class 0xC1, -42 for air), the landing-dust positions, cancel refunds and
   the cocoon revert.
 
-No ShieldBattery `LogicFix` touching production was looked for.
+ShieldBattery: `UnstartedMorphRefusesOrders` (game logic version 8) holds a unit with a paid
+morph not yet started to it (1.4). No other `LogicFix` touching production was looked for.
 
 ## 7. Design notes
 

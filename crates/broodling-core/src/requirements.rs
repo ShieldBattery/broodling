@@ -8,7 +8,7 @@
 
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
-use crate::ruleset::CurrentUnitRequirement;
+use crate::ruleset::{CurrentUnitRequirement, LogicFix};
 use crate::timers::is_disabled;
 use crate::unit::status;
 use broodling_rules::generated::requirements::{ORDERS, TECH_RESEARCH, TECH_USE, UNITS, UPGRADES};
@@ -76,7 +76,8 @@ impl Game {
         self.run_program(&UNITS, t.index(), Interpreter::Units, player, unit)
     }
 
-    /// `check_order_requirements(order, player, unit)`.
+    /// `check_order_requirements(order, player, unit)`, with ShieldBattery's
+    /// `UnstartedMorphRefusesOrders` on a check that passed.
     pub(crate) fn check_order_requirements(
         &mut self,
         order: OrderId,
@@ -103,11 +104,13 @@ impl Game {
             return false;
         }
         self.run_program(&ORDERS, order.index(), Interpreter::Generic, player, unit)
+            && !self.unstarted_morph_refuses(unit)
     }
 
     /// `check_tech_use_requirements(tech, player, unit)`: owner, completed, not
     /// disabled, not a hallucination, the tech available to the player (any tech under Medieval
-    /// Man), then the techdata use program.
+    /// Man), then the techdata use program, with ShieldBattery's `UnstartedMorphRefusesOrders`
+    /// on a check that passed.
     pub(crate) fn check_tech_use_requirements(&mut self, tech: u8, player: u8, unit: Slot) -> bool {
         let u = &self.units[unit];
         let available = self
@@ -131,7 +134,15 @@ impl Game {
             Interpreter::Generic,
             player,
             unit,
-        )
+        ) && !self.unstarted_morph_refuses(unit)
+    }
+
+    /// ShieldBattery's `UnstartedMorphRefusesOrders` (`game_thread.rs`
+    /// `check_command_requirements`): a hook around both checks that turns a pass into a refusal
+    /// for a unit with a paid morph not yet started, for every caller. The check has run by
+    /// then, so the requirement error is what the passing check left.
+    fn unstarted_morph_refuses(&self, unit: Slot) -> bool {
+        self.logic_fix(LogicFix::UnstartedMorphRefusesOrders) && self.has_paid_unstarted_morph(unit)
     }
 
     /// `check_tech_research_requirements(tech, player, unit)`: bound (error 0x11),

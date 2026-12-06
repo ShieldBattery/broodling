@@ -951,6 +951,8 @@ A unit already above 37 still takes the damage and the draw.
 - Anything else is refused.
 - If the current order is not 0x2a and `prepare_build_unit` succeeds, which spends minerals and
   gas now: immediate 0x2a.
+- Until 0x2a first runs the unit takes other orders, which lose the morph and its cost; under
+  ShieldBattery's game logic version 8 it takes none (`production.md` 1.4).
 
 **Building morph (0x35).** The selection must be single; unit and target both in 0x82..=0x98, and
 `check_unit_requirements(target)`.

@@ -420,6 +420,8 @@ const CHAIN_FLOOR: &[(&str, usize)] = &[
     ("scn-trigsplit-three", 12),
     ("scn-trigsplit-two-obj", 12),
     ("scn-turret-no-slot", 20),
+    ("scn-unstarted-morph", 27),
+    ("scn-unstarted-morph-control", 27),
     ("scn-victory-none", 8),
     ("scn-viewer-waits", 6),
     ("scn-waiting-worker-disabled", 48),

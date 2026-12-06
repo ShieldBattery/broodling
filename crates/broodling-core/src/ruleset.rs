@@ -173,6 +173,11 @@ pub enum LogicFix {
     /// reserve (`Game::fog_reserve`) and no fog sprite moves a freed image record
     /// (`sprites.md` 8.2).
     ClientOnlySpritePool,
+    /// A Larva, Hydralisk or Mutalisk charged for a morph that has not started fails the order
+    /// and tech use requirement checks, as its egg will (`Game::has_paid_unstarted_morph`).
+    /// Without the fix an order given in that window replaces the Unit Morph order, and the
+    /// morph is lost with its cost.
+    UnstartedMorphRefusesOrders,
 }
 
 impl LogicFix {
@@ -185,6 +190,7 @@ impl LogicFix {
             Self::HarvestCollisionRestore => 5,
             Self::RestartStalledWalk => 6,
             Self::ClientOnlySpritePool => 7,
+            Self::UnstartedMorphRefusesOrders => 8,
         }
     }
 
@@ -259,6 +265,9 @@ mod logic_fix_tests {
         // ClientOnlySpritePool comes with version 7 and has no bit to turn it off.
         assert!(!LogicFix::ClientOnlySpritePool.active(v(6, 0)));
         assert!(LogicFix::ClientOnlySpritePool.active(v(7, 0xffff_ffff)));
+        // So does UnstartedMorphRefusesOrders, with version 8.
+        assert!(!LogicFix::UnstartedMorphRefusesOrders.active(v(7, 0)));
+        assert!(LogicFix::UnstartedMorphRefusesOrders.active(v(8, 0xffff_ffff)));
     }
 }
 

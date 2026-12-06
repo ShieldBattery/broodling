@@ -452,6 +452,8 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("scn-trigsplit-three", 13),
     ("scn-trigsplit-two-obj", 13),
     ("scn-turret-no-slot", 23),
+    ("scn-unstarted-morph", 31),
+    ("scn-unstarted-morph-control", 31),
     ("scn-victory-none", 10),
     ("scn-viewer-waits", 9),
     ("scn-waiting-worker-disabled", 52),

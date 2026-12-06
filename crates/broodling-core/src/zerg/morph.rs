@@ -61,6 +61,33 @@ impl Game {
         }
     }
 
+    /// Whether `unit` is a completed Larva, Hydralisk or Mutalisk that has reserved a morph, and
+    /// so paid for it, whose Unit Morph order has not started: the order is current in state 0,
+    /// or waits in the order queue. Until that order's first run makes the unit an egg, any
+    /// order that takes its place loses the morph and what it cost. The order is what tells
+    /// this apart from a unit left holding the build queue entry of a morph it already lost.
+    ///
+    /// ShieldBattery's `has_paid_unstarted_morph` (`game_thread.rs`), which takes a current
+    /// slot past the queue's five as nothing paid and, with Unit Morph current, never looks at
+    /// the order queue.
+    pub(crate) fn has_paid_unstarted_morph(&self, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        if egg_of(u.unit_id.0).is_none() || u.status_flags & status::COMPLETED == 0 {
+            return false;
+        }
+        let paid = u
+            .build_queue
+            .get(usize::from(u.current_build_slot))
+            .is_some_and(|&t| t != NO_UNIT);
+        if !paid {
+            return false;
+        }
+        if u.order == UNIT_MORPH {
+            return u.order_state == 0;
+        }
+        self.order_queue(unit).any(|o| o.order == UNIT_MORPH)
+    }
+
     /// The type in the current build queue slot (`unit_current_build_queue_id`).
     fn queued_type(&self, unit: Slot) -> UnitId {
         let u = &self.units[unit];
