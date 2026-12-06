@@ -6,6 +6,14 @@
 //! occupied bit. So a reach set computed once stays exact for the whole game, and units that
 //! reveal from the same tile on every refresh frame, as buildings do, walk the table once.
 //!
+//! A slot also remembers which players it revealed to since the last write that may have set
+//! vision bits (one that may cover the whole map, [`VisionStamps::touch_all`]). Between such
+//! writes vision bits are only cleared, so a reveal of the same set to players it already
+//! revealed to changes nothing and is skipped: a worker walking the same tiles between its
+//! depot and its mineral field reveals each of them once per refresh.
+//!
+//! Air reveals, whose set is the table's, share the slots under a fourth class.
+//!
 //! Direct mapped: a slot holds the last key that hashed to it. The memo is not game state; a
 //! copy of a game starts it empty.
 
@@ -18,11 +26,13 @@ const SLOTS: usize = 2048;
 /// The key of an empty slot: no key has all bits set (its range field would be 15).
 const EMPTY: u32 = u32::MAX;
 
-/// Ground reach sets by origin tile, height class and range.
+/// Reach sets by origin tile, viewer class and range.
 #[derive(Clone, Debug)]
 pub struct SightMemo {
     keys: Box<[u32]>,
     rows: Box<[Rows]>,
+    /// The players each slot's set was revealed to, and the change number current then.
+    done: Box<[(u32, u64)]>,
 }
 
 impl Default for SightMemo {
@@ -37,6 +47,7 @@ impl SightMemo {
         Self {
             keys: vec![EMPTY; SLOTS].into_boxed_slice(),
             rows: vec![[0; super::tables::MAX_SIDE]; SLOTS].into_boxed_slice(),
+            done: vec![(0, 0); SLOTS].into_boxed_slice(),
         }
     }
 
@@ -62,32 +73,38 @@ impl TileVision<'_> {
             return false;
         }
         let (tx, ty) = (x / 32, y / 32);
-        let elevation = match viewer {
-            Viewer::Air => {
-                let rows = super::SIGHT_TABLES[range as usize].air();
-                return self.clear_rows(rows, tx, ty, range, mask, Some(stamps));
-            }
-            Viewer::Ground(e) => e,
-        };
         // An origin off the map, which units never have, is walked and not kept.
         let on_map = (tx as u32) < u32::from(self.width) && (ty as u32) < u32::from(self.height);
-        let rows = if on_map {
-            let class = match elevation {
-                Elevation::Low => 0,
-                Elevation::Middle => 1,
-                Elevation::High => 2,
-            };
-            // Tile coordinates are below 256, the range below 16.
-            let key = ((ty as u32) << 8 | tx as u32) << 6 | class << 4 | range;
-            let slot = (key.wrapping_mul(0x9e37_79b1) >> (32 - SLOTS.trailing_zeros())) as usize;
-            if memo.keys[slot] != key {
-                memo.rows[slot] = self.line_of_sight(tx, ty, range, elevation);
-                memo.keys[slot] = key;
-            }
-            memo.rows[slot]
-        } else {
-            self.line_of_sight(tx, ty, range, elevation)
+        if !on_map {
+            return self.reveal(x, y, range, viewer, mask);
+        }
+        let class = match viewer {
+            Viewer::Ground(Elevation::Low) => 0,
+            Viewer::Ground(Elevation::Middle) => 1,
+            Viewer::Ground(Elevation::High) => 2,
+            Viewer::Air => 3,
         };
-        self.clear_rows(&rows, tx, ty, range, mask, Some(stamps))
+        // Tile coordinates are below 256, the range below 16.
+        let key = ((ty as u32) << 8 | tx as u32) << 6 | class << 4 | range;
+        let slot = (key.wrapping_mul(0x9e37_79b1) >> (32 - SLOTS.trailing_zeros())) as usize;
+        if memo.keys[slot] != key {
+            memo.rows[slot] = match viewer {
+                Viewer::Air => *super::SIGHT_TABLES[range as usize].air(),
+                Viewer::Ground(e) => self.line_of_sight(tx, ty, range, e),
+            };
+            memo.keys[slot] = key;
+            memo.done[slot] = (0, 0);
+        }
+        let (players, at) = &mut memo.done[slot];
+        if stamps.unchanged_since_whole(*at) {
+            if mask & !*players == 0 {
+                return false;
+            }
+            *players |= mask;
+        } else {
+            *players = mask;
+        }
+        *at = stamps.now();
+        self.clear_rows(&memo.rows[slot], tx, ty, range, mask, Some(stamps))
     }
 }

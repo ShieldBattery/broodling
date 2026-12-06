@@ -591,7 +591,11 @@ client-only sprite pool (logic version 7) changes the fog sprites, not the visio
   the next key that hashes to it, never invalidated, since the line-of-sight bits it read are
   written only at map load (the engine's runtime writers of tile words: creep retiles the
   walkability and creep bits, footprints the occupied bit, vision the low half). A copy of a
-  game starts with it empty. An origin off the map is walked and not kept.
+  game starts with it empty. An origin off the map is walked and not kept. Each slot also
+  holds the players its set was revealed to since the last write that may set vision bits (a
+  whole-map change number, `vision/stamps.rs`); between such writes bits are only cleared, so a
+  repeat of a reveal to players already in that set is skipped. Air sets share the slots as a
+  fourth class.
 - **What invalidates a unit's contribution**: its tile; its minitile elevation class (a move
   inside a tile can change it, though the reveal happens only on refresh frames and tile
   crossings); air status (lift-off, landing); range (completion, morph, upgrades, blindness);

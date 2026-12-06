@@ -534,12 +534,24 @@ proptest::proptest! {
         let mut memo = SightMemo::new();
         let mut stamps = VisionStamps::new();
         for (ox, oy) in [(x, y), (y, x), (x, y)] {
+            // Fresh tiles: a write that may set vision bits anywhere.
+            stamps.touch_all();
             let mut out = flags.clone();
             let mut v = TileVision::new(&mut out, w, h);
             let c = v.reveal_with(&mut memo, &mut stamps, (ox, oy), range, viewer, mask);
             if (ox, oy) == (x, y) {
                 proptest::prop_assert_eq!(c, changed);
                 proptest::prop_assert_eq!(&out, &model);
+                // Again on the revealed tiles: nothing changes, then a wider mask is applied.
+                let mut v = TileVision::new(&mut out, w, h);
+                proptest::prop_assert!(!v.reveal_with(&mut memo, &mut stamps, (ox, oy), range, viewer, mask));
+                proptest::prop_assert_eq!(&out, &model);
+                let wider = mask | 0x80;
+                let mut again = model.clone();
+                reference_reveal(&mut again, (i32::from(w), i32::from(h)), (x, y), range, viewer, wider);
+                let mut v = TileVision::new(&mut out, w, h);
+                v.reveal_with(&mut memo, &mut stamps, (ox, oy), range, viewer, wider);
+                proptest::prop_assert_eq!(&out, &again);
             }
         }
     }

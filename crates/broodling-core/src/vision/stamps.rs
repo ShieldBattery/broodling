@@ -54,6 +54,16 @@ impl VisionStamps {
         self.whole = self.now;
     }
 
+    /// The number of the last change.
+    pub const fn now(&self) -> u64 {
+        self.now
+    }
+
+    /// Whether no write that may cover the whole map came after change `since`.
+    pub const fn unchanged_since_whole(&self, since: u64) -> bool {
+        since >= self.whole
+    }
+
     /// Start a reveal: its changes share one number, taken on its first change.
     pub(super) const fn begin(&mut self) {
         self.open = 0;
