@@ -228,6 +228,13 @@ pub fn assert_same(f: &Finder, m: &Model) {
         for (i, e) in f.axes[axis].iter().enumerate() {
             let slot = axis * 2 + usize::from(e.high);
             assert_eq!(f.pos[e.unit.index()][slot] as usize, i, "back-index");
+            let b = m.boxed(e.unit).unwrap();
+            let across = if axis == 0 {
+                [b.top, b.bottom]
+            } else {
+                [b.left, b.right]
+            };
+            assert_eq!(e.across, across, "other-axis copy");
         }
     }
     let present = f.axes[0].len() / 2;

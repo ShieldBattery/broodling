@@ -104,8 +104,19 @@ impl Finder {
                         // Every entry is claimed: there are half as many units as entries and
                         // each claimed two distinct entries per array.
                         high: c.unwrap_or(false),
+                        across: [0; 2],
                     }),
             );
+        }
+        for &(_, [l, r, t, b]) in indices {
+            let xs = [x[l as usize].1, x[r as usize].1];
+            let ys = [y[t as usize].1, y[b as usize].1];
+            for at in [l, r] {
+                f.axes[X][at as usize].across = ys;
+            }
+            for at in [t, b] {
+                f.axes[Y][at as usize].across = xs;
+            }
         }
         Ok(f)
     }

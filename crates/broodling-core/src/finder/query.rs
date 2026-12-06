@@ -12,6 +12,9 @@ impl Finder {
     pub fn border_query(&mut self, rect: Rect, out: &mut Vec<Slot>) {
         out.clear();
         let g = self.next_generation();
+        if g == LATE {
+            return self.border_late(rect, |u| out.push(u));
+        }
         let Some((x_begin, x_end, y_begin, y_end)) = self.border_ranges(rect) else {
             return;
         };
@@ -26,7 +29,6 @@ impl Finder {
                 out.push(e.unit);
             }
         }
-        self.settle_marks(g, x_begin, x_end);
     }
 
     /// [`Self::border_query`] without a buffer: the same units in the same order, each handed to
@@ -36,8 +38,9 @@ impl Finder {
     /// scoring inside its nearest-target search).
     pub fn border_each(&self, rect: Rect, mut f: impl FnMut(Slot)) {
         let g = self.next_generation();
-        // Once the window is closed no mark can equal the generation: no mark is read.
-        let open = g < LATE;
+        if g == LATE {
+            return self.border_late(rect, f);
+        }
         let Some((x_begin, x_end, y_begin, y_end)) = self.border_ranges(rect) else {
             return;
         };
@@ -46,16 +49,40 @@ impl Finder {
             let p = self.pos[u];
             let left = p[0] as usize;
             if (i == left || left < x_begin)
-                && !(open && self.marks[u].get() == g)
+                && self.marks[u].get() != g
                 && p[3] as usize >= y_begin
                 && (p[2] as usize) < y_end
             {
                 f(e.unit);
             }
         }
-        if open {
-            for e in &self.axes[X][x_begin..x_end] {
-                self.marks[e.unit.index()].set(g);
+        for e in &self.axes[X][x_begin..x_end] {
+            self.marks[e.unit.index()].set(g);
+        }
+    }
+
+    /// A border query once the generation window is closed (spec 4.6): no mark can equal the
+    /// generation, so none is read or written. The x walk tests the y range on each entry's own
+    /// copy of `T` and `B`, which is the same test as on indices: an index at or past
+    /// `lower_bound_y(top)` holds a coordinate at or past `top`, and one before the first index
+    /// at or past `bottom` a coordinate below `bottom`. A unit's second x edge in the range is
+    /// skipped by index: its first is its left one unless that lies before the range.
+    fn border_late(&self, rect: Rect, mut f: impl FnMut(Slot)) {
+        let [xs, ys] = &self.axes;
+        let (top, bottom) = (i32::from(rect.top), i32::from(rect.bottom));
+        // Empty unless some y entry lies in `top..bottom` (spec 4.1).
+        let y_begin = lower_bound(ys, top);
+        if ys.get(y_begin).is_none_or(|e| e.coord >= bottom) {
+            return;
+        }
+        let x_begin = lower_bound(xs, rect.left.into());
+        let right = i32::from(rect.right);
+        for e in xs[x_begin..].iter().take_while(|e| e.coord < right) {
+            if e.across[1] >= top
+                && e.across[0] < bottom
+                && (!e.high || (self.pos[e.unit.index()][0] as usize) < x_begin)
+            {
+                f(e.unit);
             }
         }
     }
@@ -94,17 +121,6 @@ impl Finder {
     /// closed, a border query's result depends only on the arrays and the rectangle.
     pub fn generation_window_open(&self) -> bool {
         self.generation.get() < LATE
-    }
-
-    /// After a border query: from the fourth on, the marks it wrote go back to 0, which no later
-    /// query tells from the game's ever-new generation; the first three stay as the game leaves
-    /// them.
-    fn settle_marks(&self, g: u8, x_begin: usize, x_end: usize) {
-        if g == LATE {
-            for e in &self.axes[X][x_begin..x_end] {
-                self.marks[e.unit.index()].set(0);
-            }
-        }
     }
 
     /// Spec 4.2, `find_units_intersecting_rect`: units whose box intersects `rect`, both rectangle

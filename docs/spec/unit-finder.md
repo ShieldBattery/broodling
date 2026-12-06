@@ -509,8 +509,18 @@ What is witnessed and what is assumed:
   first x edge in the range is its left one unless that lies before the range, so its second is
   skipped by index alone. The AI's spell scores run it inside a nearest search's predicate
   (`computer-ai-spells.md` 3.1), so the marks and the generation are cells.
-- The marks are `u8`: the generation is kept as 1, 2, 3, then 4 for every later query, whose
-  marks go back to 0 after the walk. No later query tells 0 from the game's ever-new generation.
+- The marks are `u8`: the generation is kept as 1, 2, 3, then 4 for every later query. Once the
+  window is closed (4.6) the border queries neither read nor write marks: no mark can equal the
+  generation, and a unit's second x edge in the range is skipped by index as in `border_each`.
+  Stale marks left from the window are then read by nothing: the area query's output depends
+  only on the marks its own first pass writes.
+- Each array entry carries a copy of its unit's two coordinates on the other axis (`T` and `B` in
+  an x entry, `L` and `R` in a y entry), so a walk along one array tests the other axis without
+  an indirection. The copies are written wherever a coordinate is: insertion, a move (both
+  copies of the moved axis's coordinates take the same delta) and import. The border query's
+  y test on these coordinates is the game's test on indices, since the arrays are sorted: an
+  index at or past `lower_bound_y(top)` holds a coordinate at or past `top`, and an index before
+  the first one at or past `bottom` a coordinate below `bottom`.
 
 ## 9. Open questions
 

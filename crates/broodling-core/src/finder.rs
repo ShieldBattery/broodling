@@ -66,11 +66,17 @@ pub struct FinderBox {
 }
 
 /// One sorted-array entry. `high` says whether it is the unit's `R`/`B` edge rather than `L`/`T`.
+///
+/// `across` repeats the unit's two stored coordinates on the other axis (`T` and `B` in an x
+/// entry, `L` and `R` in a y entry), so that a walk along one array tests the other axis without
+/// leaving it. Every write of a stored coordinate writes its copies too: insertion, [`Finder::shift`]
+/// and import set them, and nothing else changes a coordinate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Entry {
     coord: i32,
     unit: Slot,
     high: bool,
+    across: [i32; 2],
 }
 
 /// Indices of the x and y arrays in [`Finder::axes`].
@@ -161,11 +167,16 @@ impl Finder {
 
     /// The four stored coordinates of `unit`, or `None` if it is not in the finder.
     pub fn stored_box(&self, unit: Slot) -> Option<FinderBox> {
-        self.contains(unit).then(|| FinderBox {
-            left: self.coord(unit, 0),
-            right: self.coord(unit, 1),
-            top: self.coord(unit, 2),
-            bottom: self.coord(unit, 3),
+        let p = self.pos[unit.index()];
+        if p[0] == NOT_IN {
+            return None;
+        }
+        let l = self.axes[X][p[0] as usize];
+        Some(FinderBox {
+            left: l.coord,
+            right: self.axes[X][p[1] as usize].coord,
+            top: l.across[0],
+            bottom: l.across[1],
         })
     }
 
@@ -180,10 +191,11 @@ impl Finder {
     /// The unit must not already be in the finder.
     pub fn insert(&mut self, unit: Slot, b: FinderBox) {
         debug_assert!(!self.contains(unit), "unit is already in the finder");
-        self.insert_entry(X, b.left, unit, false);
-        self.insert_entry(Y, b.top, unit, false);
-        self.insert_entry(X, b.right, unit, true);
-        self.insert_entry(Y, b.bottom, unit, true);
+        let (xs, ys) = ([b.left, b.right], [b.top, b.bottom]);
+        self.insert_entry(X, unit, false, b.left, ys);
+        self.insert_entry(Y, unit, false, b.top, xs);
+        self.insert_entry(X, unit, true, b.right, ys);
+        self.insert_entry(Y, unit, true, b.bottom, xs);
     }
 
     /// Spec 3.2: erase `R` and `B`, then `L` and `T`. Does nothing for a unit not in the finder.
@@ -209,9 +221,10 @@ impl Finder {
         }
         let p = self.pos[unit.index()];
         for (slot, &at) in p.iter().enumerate() {
-            let d = if slot < 2 { dx } else { dy };
+            let (d, cross) = if slot < 2 { (dx, dy) } else { (dy, dx) };
             let e = &mut self.axes[slot / 2][at as usize];
             e.coord = e.coord.wrapping_add(d);
+            e.across = e.across.map(|c| c.wrapping_add(cross));
         }
         for (axis, d) in [(X, dx), (Y, dy)] {
             if d > 0 {
@@ -225,9 +238,15 @@ impl Finder {
     }
 
     /// Insert at `lower_bound(coord)` and renumber the entries pushed up.
-    fn insert_entry(&mut self, axis: usize, coord: i32, unit: Slot, high: bool) {
+    fn insert_entry(&mut self, axis: usize, unit: Slot, high: bool, coord: i32, across: [i32; 2]) {
         let at = lower_bound(&self.axes[axis], coord);
-        self.axes[axis].insert(at, Entry { coord, unit, high });
+        let e = Entry {
+            coord,
+            unit,
+            high,
+            across,
+        };
+        self.axes[axis].insert(at, e);
         self.renumber(axis, at);
     }
 
