@@ -253,6 +253,8 @@ impl Recopy for crate::unit::Units {
             invisible_links,
             hangar_links,
             depot_types,
+            type_slots,
+            max_extent,
         } = self;
         if records.len() == src.records.len() {
             // Slot 0 and the run from `written_from` up; below it the source holds fresh
@@ -289,5 +291,7 @@ impl Recopy for crate::unit::Units {
         invisible_links.recopy(&src.invisible_links);
         hangar_links.recopy(&src.hangar_links);
         depot_types.recopy(&src.depot_types);
+        type_slots.recopy(&src.type_slots);
+        max_extent.clone_from(&src.max_extent);
     }
 }

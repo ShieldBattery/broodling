@@ -550,9 +550,12 @@ What is witnessed and what is assumed:
   and the replay takes those entries in (round, cursor) order with the same best, tie and shrink
   rules. A kill is ruled out by a bound: every entry a forward cursor passes before `j` has a
   coordinate at most `coord_j`, so its unit's position is at most `coord_j` plus the largest
-  low-side extent of any type; when that is inside the current area, the cursor arrives. An
+  low-side extent of any unit; when that is inside the current area, the cursor arrives. An
   entry that could improve the best but fails the bound sends the search to the walk. The depot
-  search and the patch searches (`gathering.md` 2.3, 2.4) use it.
+  search and the patch searches (`gathering.md` 2.3, 2.4) use it. The extent bound is taken over
+  the unit types some slot holds (`Units::max_extent`, kept by `Units::set_unit_id` with a count
+  per type and rebuilt by an import), not over every type: the temples and other wide special
+  buildings would otherwise double it for every melee game.
 
 ## 9. Open questions
 

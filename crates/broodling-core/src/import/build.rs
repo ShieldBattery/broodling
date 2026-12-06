@@ -274,7 +274,7 @@ impl Game {
         for unit in &state.units {
             u.pool.note_written(unit.slot);
         }
-        u.rebuild_depot_types();
+        u.rebuild_type_index();
         Ok(())
     }
 

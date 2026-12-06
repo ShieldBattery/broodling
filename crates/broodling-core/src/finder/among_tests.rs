@@ -70,12 +70,17 @@ proptest! {
         area in (any::<u16>(), any::<u16>(), any::<u16>(), any::<u16>()),
         point in (any::<u16>(), any::<u16>()),
         from_unit in prop::option::of(0..24usize),
+        bound in extents(),
     ) {
         let n = raw.len();
         // Units crowd around (500, 500); the area's sides are up to 400 away from it on each
         // side, so most areas leave room for the widest units and the replay decides.
         let m = |v: u16| 500 - span / 2 + (v % (span as u16)) as i16;
-        let units: Vec<Unit> = raw.iter().map(|&((x, y), e)| ((m(x), m(y)), e)).collect();
+        // Every extent within the bound the replay is given.
+        let units: Vec<Unit> = raw
+            .iter()
+            .map(|&((x, y), e)| ((m(x), m(y)), [0, 1, 2, 3].map(|s| e[s].min(bound[s]))))
+            .collect();
         let (f, pos) = world(&units, &present, &shifts);
         let unit = from_unit.filter(|&u| u < n);
         let (ox, oy) = unit.map_or((m(point.0), m(point.1)), |u| pos[u]);
@@ -91,7 +96,7 @@ proptest! {
             .collect();
         let at = |u: Slot| pos[u.index()];
         let walked = f.nearest(origin, area, at, pred);
-        let replayed = f.nearest_among(origin, area, at, listed, pred);
+        let replayed = f.nearest_among(origin, area, at, listed, bound, pred);
         prop_assert_eq!(replayed, walked);
     }
 }
@@ -112,7 +117,7 @@ fn a_nearer_candidate_reached_later_wins() {
     let walked = f.nearest(origin, area, at, |_| true);
     assert_eq!(walked, Some(s(1)));
     assert_eq!(
-        f.nearest_among(origin, area, at, [s(0), s(1)], |_| true),
+        f.nearest_among(origin, area, at, [s(0), s(1)], MAX_EXTENT, |_| true),
         walked
     );
 }
@@ -134,7 +139,36 @@ fn a_tie_goes_to_the_candidate_reached_first() {
     let walked = f.nearest(origin, area, at, |_| true);
     assert_eq!(walked, Some(s(1)));
     assert_eq!(
-        f.nearest_among(origin, area, at, [s(0), s(1)], |_| true),
+        f.nearest_among(origin, area, at, [s(0), s(1)], MAX_EXTENT, |_| true),
         walked
+    );
+}
+
+#[test]
+fn a_cursor_killed_exactly_at_the_bound_is_not_taken_as_arriving() {
+    // The search from (500, 500) over [400, 600) can reach unit 0 only along x forward, and unit
+    // 1, whose left edge 582 sits before unit 0's equal one and whose position is the area's
+    // right side, kills that cursor first. With a left bound of 18, unit 0's edge plus the bound
+    // is exactly 600: arrival is not proven, and the walk finds nothing. Units 2 and 3 kill the
+    // two y cursors before they reach unit 0.
+    let units: [Unit; 4] = [
+        ((590, 500), [8, 8, 8, 8]),
+        ((600, 300), [18, 8, 8, 8]),
+        ((100, 399), [8, 8, 8, 95]),
+        ((100, 600), [8, 95, 8, 8]),
+    ];
+    let (f, pos) = world(&units, &[true; 4], &[]);
+    let origin = Origin {
+        x: 500,
+        y: 500,
+        unit: None,
+    };
+    let area = Rect::new(400, 400, 600, 600);
+    let at = |u: Slot| pos[u.index()];
+    let only = |u: Slot| u == s(0);
+    assert_eq!(f.nearest(origin, area, at, only), None);
+    assert_eq!(
+        f.nearest_among(origin, area, at, [s(0)], [18, 95, 8, 95], only),
+        None
     );
 }

@@ -138,9 +138,10 @@ impl Game {
             (p.x, p.y)
         };
         let accept = |c: Slot| accepted.contains(&c);
-        let best = self
-            .finder
-            .nearest_among(o, area, pos, accepted.iter().copied(), accept);
+        let extent = self.units.max_extent();
+        let best =
+            self.finder
+                .nearest_among(o, area, pos, accepted.iter().copied(), extent, accept);
         debug_assert_eq!(best, self.finder.nearest(o, area, pos, accept));
         self.query.give(accepted);
         best
@@ -316,10 +317,11 @@ impl Game {
         };
         // An active town hall has a resource depot type, so the depot-type slots hold every
         // unit the filter can accept.
-        debug_assert!(self.units.depot_types_agree());
-        let found = self
-            .finder
-            .nearest_among(o, area, pos, self.units.depot_type_slots(), accept);
+        debug_assert!(self.units.type_index_agrees());
+        let extent = self.units.max_extent();
+        let found =
+            self.finder
+                .nearest_among(o, area, pos, self.units.depot_type_slots(), extent, accept);
         debug_assert_eq!(found, self.finder.nearest(o, area, pos, accept));
         found
     }
