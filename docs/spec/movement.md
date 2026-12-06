@@ -583,7 +583,9 @@ apart from the shortcut for inert states below.
   a control kind whose speed step keeps it at zero (`Flingy::is_parked`), its sprite at its
   position and inside the clamp, takes a step that stays put and a commit that changes nothing;
   unless its repulse chunk holds another unit, only the repulse marker's reset, the re-face and
-  the chunk test are left. The flingy ids whose turn rate grows on every turn are excluded.
+  the chunk test are left. The flingy ids whose turn rate grows on every turn are excluded, and
+  so is a turn rate of 128 or more: the turn reads it as a signed byte, and a negative rate turns
+  the facing by the rate even at a zero difference.
   Debug builds replay the skipped arithmetic on a copy and assert it changed nothing.
 - **The keep test comes first.** `Game::make_path` answers `can_keep_waypoint`, which writes
   nothing, before it gathers the halt distance, the target's motion and the search view.

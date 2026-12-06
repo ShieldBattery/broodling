@@ -271,7 +271,9 @@ impl Flingy {
     /// Settled in place: at its move target, next waypoint and facing target, neither moving,
     /// coasting nor turning, with the movement, velocity and target directions all at the
     /// facing. The target direction is then the facing, so updating it, the start and end
-    /// flags and a turn all write back what they read, unless the turn rate grows on each turn.
+    /// flags and a turn all write back what they read. The two exceptions are excluded: a turn
+    /// rate that grows on each turn, and one that reads as negative, which turns the facing by
+    /// the rate even when the difference is zero.
     pub(crate) fn is_settled(&self) -> bool {
         let p = self.position;
         p == self.move_target.pos
@@ -282,6 +284,7 @@ impl Flingy {
             && self.movement_direction == self.facing
             && self.new_direction == self.facing
             && !turn_rate_grows(self.flingy_id.0)
+            && self.turn_rate < 0x80
     }
 
     /// Settled with no speed, in a control kind whose speed step at the target leaves a zero
