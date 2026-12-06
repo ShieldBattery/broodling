@@ -252,7 +252,7 @@ impl Recopy for crate::unit::Units {
             invisible,
             invisible_links,
             hangar_links,
-            depot_types,
+            kind_bits,
             type_slots,
             max_extent,
         } = self;
@@ -290,7 +290,9 @@ impl Recopy for crate::unit::Units {
         invisible.clone_from(&src.invisible);
         invisible_links.recopy(&src.invisible_links);
         hangar_links.recopy(&src.hangar_links);
-        depot_types.recopy(&src.depot_types);
+        for (b, s) in kind_bits.iter_mut().zip(&src.kind_bits) {
+            b.recopy(s);
+        }
         type_slots.recopy(&src.type_slots);
         max_extent.clone_from(&src.max_extent);
     }

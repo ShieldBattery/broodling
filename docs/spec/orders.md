@@ -901,6 +901,12 @@ reads it (1.6.6).
   a command, an attack, a web or a queued order reaches them.
 - The every-frame versus gated split is a property of the order id; a table indexed by id with a
   "before the disabled test", "every frame" or "gated" class reproduces both switches.
+- Spawning Larva's count (1.6.6 step 2) needs only how many larvae the square holds, up to 3,
+  not their order. Once the finder's generation window is closed (`unit-finder.md` 4.6) a border
+  query's result depends on the arrays alone, so the engine tests the slots whose type is Larva
+  (`Units::kind_bits`, kept by `Units::set_unit_id` and rebuilt by an import) one by one against
+  the query's inclusion rule (`Finder::border_query_holds`) instead of querying. While the
+  window is open it runs the query, whose marks and generation are then state.
 
 ## 8. Open questions
 

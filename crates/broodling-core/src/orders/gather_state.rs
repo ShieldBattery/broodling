@@ -319,9 +319,14 @@ impl Game {
         // unit the filter can accept.
         debug_assert!(self.units.type_index_agrees());
         let extent = self.units.max_extent();
-        let found =
-            self.finder
-                .nearest_among(o, area, pos, self.units.depot_type_slots(), extent, accept);
+        let found = self.finder.nearest_among(
+            o,
+            area,
+            pos,
+            self.units.kind_slots(crate::unit::TypeKind::Depot),
+            extent,
+            accept,
+        );
         debug_assert_eq!(found, self.finder.nearest(o, area, pos, accept));
         found
     }

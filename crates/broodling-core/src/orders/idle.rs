@@ -329,6 +329,30 @@ impl Game {
             p.x.wrapping_add(0x100),
             p.y.wrapping_add(0x100),
         );
+        if !self.finder.generation_window_open() {
+            // With the window closed the query's result is a function of the arrays alone
+            // (unit-finder spec 4.6), and a counted unit has a Larva type, so testing the
+            // Larva-type slots against it finds the same larvae. Only the count is used.
+            let n = self
+                .units
+                .kind_slots(crate::unit::TypeKind::Larva)
+                .filter(|&c| {
+                    let u = &self.units[c];
+                    u.unit_id == LARVA
+                        && u.connected == hatchery
+                        && !self.unit_hidden(c)
+                        && self.finder.border_query_holds(rect, c)
+                })
+                .take(3)
+                .count() as u32;
+            debug_assert_eq!(n, self.count_larvae_by_query(hatchery, rect));
+            return n;
+        }
+        self.count_larvae_by_query(hatchery, rect)
+    }
+
+    /// [`Self::count_larvae`] through the border query itself.
+    fn count_larvae_by_query(&mut self, hatchery: Slot, rect: Rect) -> u32 {
         let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         let mut n = 0;

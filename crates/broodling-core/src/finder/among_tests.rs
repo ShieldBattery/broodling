@@ -172,3 +172,26 @@ fn a_cursor_killed_exactly_at_the_bound_is_not_taken_as_arriving() {
         None
     );
 }
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(4000))]
+
+    /// With the generation window closed, a unit is in a border query's result exactly when
+    /// the single-unit test says so.
+    #[test]
+    fn border_membership_matches_the_query(
+        raw in prop::collection::vec(((0..300i16, 0..300i16), extents()), 1..24),
+        present in prop::collection::vec(prop::bool::weighted(0.9), 24),
+        shifts in prop::collection::vec((-6..=6i16, -6..=6i16), 24),
+        rect in (-50..350i16, -50..350i16, -50..350i16, -50..350i16),
+    ) {
+        let (mut f, _) = world(&raw, &present, &shifts);
+        f.close_generation_window();
+        let rect = Rect::new(rect.0, rect.1, rect.2, rect.3);
+        let mut found = Vec::with_capacity(raw.len() + 1);
+        f.border_query(rect, &mut found);
+        for i in 0..raw.len() {
+            prop_assert_eq!(f.border_query_holds(rect, s(i)), found.contains(&s(i)), "unit {}", i);
+        }
+    }
+}

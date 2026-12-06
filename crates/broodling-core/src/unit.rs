@@ -418,10 +418,10 @@ pub struct Units {
     /// One link per slot for a hangar child's place on its parent's inside or outside list
     /// (child +0x110 next, +0x118 previous).
     pub hangar_links: Box<[Link]>,
-    /// One bit per slot: the slot's unit type is a resource depot (units.dat special ability
-    /// flag 0x1000), free slots included. The depot search takes its candidates from it
-    /// (`gathering.md` 7).
-    pub depot_types: Box<[u64]>,
+    /// Per [`TypeKind`], one bit per slot: the slot's unit type is of that kind, free slots
+    /// included. The depot search and the hatchery's larva count take their candidates from
+    /// them (`gathering.md` 7, `orders.md` 7).
+    pub kind_bits: [Box<[u64]>; 2],
     /// Per unit type, how many slots hold it, free slots included.
     pub type_slots: Box<[u16]>,
     /// The largest collision extent on each side, `[left, top, right, bottom]`, over the types
@@ -431,11 +431,28 @@ pub struct Units {
     // goes through `Units::set_unit_id`, and an import calls `Units::rebuild_type_index`.
 }
 
-/// Whether a unit type is a resource depot type.
-fn is_depot_type(id: UnitId) -> bool {
-    broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[id.index()]
-        & broodling_rules::special_ability::RESOURCE_DEPOT
-        != 0
+/// The kinds of unit type [`Units::kind_bits`] tracks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TypeKind {
+    /// A resource depot type (units.dat special ability flag 0x1000).
+    Depot = 0,
+    /// Larva (0x23).
+    Larva = 1,
+}
+
+impl TypeKind {
+    const ALL: [Self; 2] = [Self::Depot, Self::Larva];
+
+    fn holds(self, id: UnitId) -> bool {
+        match self {
+            Self::Depot => {
+                broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[id.index()]
+                    & broodling_rules::special_ability::RESOURCE_DEPOT
+                    != 0
+            }
+            Self::Larva => id.0 == 0x23,
+        }
+    }
 }
 
 impl Units {
@@ -456,7 +473,7 @@ impl Units {
             invisible: List::EMPTY,
             invisible_links: vec![Link::UNLINKED; n].into_boxed_slice(),
             hangar_links: vec![Link::UNLINKED; n].into_boxed_slice(),
-            depot_types: vec![0; n.div_ceil(64)].into_boxed_slice(),
+            kind_bits: TypeKind::ALL.map(|_| vec![0; n.div_ceil(64)].into_boxed_slice()),
             type_slots: {
                 let mut t = vec![0; BOUNDS.len()];
                 t[0] = n as u16;
@@ -466,14 +483,17 @@ impl Units {
         }
     }
 
-    /// Set a slot's unit type, keeping the depot bits, the type counts and the extent bound.
+    /// Set a slot's unit type, keeping the kind bits, the type counts and the extent bound.
     pub fn set_unit_id(&mut self, slot: Slot, id: UnitId) {
         let old = core::mem::replace(&mut self.records[slot.index()].unit_id, id);
         let (word, bit) = (slot.index() / 64, 1u64 << (slot.index() % 64));
-        if is_depot_type(id) {
-            self.depot_types[word] |= bit;
-        } else {
-            self.depot_types[word] &= !bit;
+        for kind in TypeKind::ALL {
+            let bits = &mut self.kind_bits[kind as usize][word];
+            if kind.holds(id) {
+                *bits |= bit;
+            } else {
+                *bits &= !bit;
+            }
         }
         if old != id {
             self.type_slots[old.index()] -= 1;
@@ -506,20 +526,20 @@ impl Units {
         self.max_extent.map(i32::from)
     }
 
-    /// Recompute the depot bits, the type counts and the extent bound from the records.
+    /// Recompute the kind bits, the type counts and the extent bound from the records.
     pub fn rebuild_type_index(&mut self) {
-        self.depot_types.fill(0);
+        self.kind_bits.iter_mut().for_each(|b| b.fill(0));
         self.type_slots.fill(0);
         for (i, r) in self.records.iter().enumerate() {
-            if is_depot_type(r.unit_id) {
-                self.depot_types[i / 64] |= 1 << (i % 64);
+            for kind in TypeKind::ALL.into_iter().filter(|k| k.holds(r.unit_id)) {
+                self.kind_bits[kind as usize][i / 64] |= 1 << (i % 64);
             }
             self.type_slots[r.unit_id.index()] += 1;
         }
         self.max_extent = self.present_extent();
     }
 
-    /// Whether the depot bits, the type counts and the extent bound agree with the records.
+    /// Whether the kind bits, the type counts and the extent bound agree with the records.
     pub fn type_index_agrees(&self) -> bool {
         let mut counts = vec![0u16; BOUNDS.len()];
         for r in &self.records {
@@ -528,22 +548,19 @@ impl Units {
         *counts == *self.type_slots
             && self.max_extent == self.present_extent()
             && self.records.iter().enumerate().all(|(i, r)| {
-                (self.depot_types[i / 64] >> (i % 64) & 1 != 0) == is_depot_type(r.unit_id)
+                TypeKind::ALL.into_iter().all(|k| {
+                    (self.kind_bits[k as usize][i / 64] >> (i % 64) & 1 != 0) == k.holds(r.unit_id)
+                })
             })
     }
 
-    /// The slots whose unit type is a resource depot type, live or not, in slot order.
-    pub fn depot_type_slots(&self) -> impl Iterator<Item = Slot> + '_ {
-        self.depot_types.iter().enumerate().flat_map(|(w, &bits)| {
-            let mut b = bits;
-            core::iter::from_fn(move || {
-                (b != 0).then(|| {
-                    let i = b.trailing_zeros() as usize;
-                    b &= b - 1;
-                    Slot::new(w * 64 + i)
-                })
-            })
-        })
+    /// The slots whose unit type is of `kind`, live or not, in slot order.
+    pub fn kind_slots(&self, kind: TypeKind) -> SetBits<'_> {
+        SetBits {
+            words: &self.kind_bits[kind as usize],
+            word: 0,
+            bits: 0,
+        }
     }
 
     /// A list's units in order.
@@ -554,6 +571,29 @@ impl Units {
     /// A player's units in order.
     pub fn player_units(&self, player: u8) -> impl Iterator<Item = Slot> + '_ {
         self.players[usize::from(player)].iter(&self.player_links)
+    }
+}
+
+/// The slots of a bit set, in slot order.
+pub struct SetBits<'a> {
+    words: &'a [u64],
+    /// The index of the word after the one `bits` came from.
+    word: usize,
+    /// What is left of the current word.
+    bits: u64,
+}
+
+impl Iterator for SetBits<'_> {
+    type Item = Slot;
+
+    fn next(&mut self) -> Option<Slot> {
+        while self.bits == 0 {
+            self.bits = *self.words.get(self.word)?;
+            self.word += 1;
+        }
+        let i = self.bits.trailing_zeros() as usize;
+        self.bits &= self.bits - 1;
+        Some(Slot::new((self.word - 1) * 64 + i))
     }
 }
 
@@ -575,13 +615,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn depot_types_follow_each_type_write() {
+    fn kind_bits_follow_each_type_write() {
         let mut u = Units::new(130);
         for (slot, id) in [(3, 0x6a), (64, 0x83), (129, 0x9a), (5, 0x07)] {
             u.set_unit_id(Slot::new(slot), UnitId(id));
         }
-        let listed = |u: &Units| u.depot_type_slots().map(Slot::index).collect::<Vec<_>>();
+        let listed = |u: &Units| {
+            u.kind_slots(TypeKind::Depot)
+                .map(Slot::index)
+                .collect::<Vec<_>>()
+        };
         assert_eq!(listed(&u), [3, 64, 129]);
+        u.set_unit_id(Slot::new(9), UnitId(0x23));
+        assert_eq!(
+            u.kind_slots(TypeKind::Larva)
+                .map(Slot::index)
+                .collect::<Vec<_>>(),
+            [9]
+        );
         // A Hatchery becoming a Lair stays; a Command Center infested leaves.
         u.set_unit_id(Slot::new(64), UnitId(0x84));
         u.set_unit_id(Slot::new(3), UnitId(0x82));

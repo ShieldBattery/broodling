@@ -12,6 +12,7 @@
 mod among;
 mod extent;
 mod import;
+mod member;
 mod nearest;
 mod occupancy;
 mod query;

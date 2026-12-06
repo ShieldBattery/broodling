@@ -716,7 +716,7 @@ How the areas and the byte are built is in `map-init.md` 3.11.
 - The depot and patch searches (2.3, 2.4) are answered from candidate lists by the finder's
   replay of the nearest search (`unit-finder.md` 8), which gives the walk's unit or runs the walk.
   The patch searches list the units their filter accepted; the depot search lists every slot
-  whose unit type is a resource depot type (`Units::depot_types`, one bit per slot). That set
+  whose unit type is a resource depot type (`Units::kind_bits`, one bit per slot). That set
   is a function of the slots' unit types alone: every type write goes through
   `Units::set_unit_id` (creation and transformation through `initialize_unit_type`, and
   infestation), and an import rebuilds it. A stale bit on a free slot is harmless, since the
