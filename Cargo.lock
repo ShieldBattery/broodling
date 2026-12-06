@@ -167,8 +167,8 @@ dependencies = [
 
 [[package]]
 name = "broodrep"
-version = "0.6.0"
-source = "git+https://github.com/ShieldBattery/broodrep.git?rev=f2846fc2ca6aa99f518f86eeb1a9a542a2f959a2#f2846fc2ca6aa99f518f86eeb1a9a542a2f959a2"
+version = "0.7.0"
+source = "git+https://github.com/ShieldBattery/broodrep.git?rev=705693f02e204860c6ff7b8f97ac8b7f10ad9a17#705693f02e204860c6ff7b8f97ac8b7f10ad9a17"
 dependencies = [
  "byteorder",
  "chrono",
