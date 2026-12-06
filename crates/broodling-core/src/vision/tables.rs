@@ -19,6 +19,10 @@ pub const MAX_SIDE: usize = 2 * (RANGES - 1) + 3;
 /// bit and row `r + 1`. The largest mask has [`MAX_SIDE`] rows of as many bits.
 pub type Rows = [u32; MAX_SIDE];
 
+/// A subset of one range's tiles packed: each row's run of the shape's bits, row after row,
+/// from bit 0 of word 0 (the largest shape has 489 tiles).
+pub type Packed = [u64; 8];
+
 /// No predecessor.
 pub const NO_PREDECESSOR: u16 = u16::MAX;
 
@@ -62,6 +66,8 @@ pub struct SightTable {
     links: [Link; MAX_ENTRIES],
     air: Rows,
     shape: Rows,
+    /// Per row: where its run starts in [`Packed`], its lowest bit and its width.
+    layout: [(u16, u8, u8); MAX_SIDE],
 }
 
 impl SightTable {
@@ -77,6 +83,40 @@ impl SightTable {
     /// Every tile of the table, as [`Rows`]. The shape is the same transposed.
     pub const fn shape(&self) -> &Rows {
         &self.shape
+    }
+
+    /// Pack a subset of the shape's tiles.
+    pub fn pack(&self, rows: &Rows) -> Packed {
+        let mut p = [0; 8];
+        for (&row, &(off, lo, len)) in rows.iter().zip(&self.layout) {
+            if len == 0 {
+                continue;
+            }
+            let v = u64::from(row >> lo);
+            let (w, s) = (usize::from(off) / 64, usize::from(off) % 64);
+            p[w] |= v << s;
+            if s + usize::from(len) > 64 {
+                p[w + 1] |= v >> (64 - s);
+            }
+        }
+        p
+    }
+
+    /// The rows of a subset [`Self::pack`] packed.
+    pub fn unpack(&self, p: &Packed) -> Rows {
+        let mut rows = [0; MAX_SIDE];
+        for (row, &(off, lo, len)) in rows.iter_mut().zip(&self.layout) {
+            if len == 0 {
+                continue;
+            }
+            let (w, s) = (usize::from(off) / 64, usize::from(off) % 64);
+            let mut v = p[w] >> s;
+            if s + usize::from(len) > 64 {
+                v |= p[w + 1] << (64 - s);
+            }
+            *row = ((v & ((1 << len) - 1)) as u32) << lo;
+        }
+        rows
     }
 
     /// The tiles an air reveal covers, all but the last [`CORE`] entries, as [`Rows`].
@@ -169,6 +209,7 @@ const fn build(r: usize) -> SightTable {
         links: [NO_LINK; MAX_ENTRIES],
         air: [0; MAX_SIDE],
         shape: [0; MAX_SIDE],
+        layout: [(0, 0, 0); MAX_SIDE],
     };
     push(&mut t, &g, &mut index, h, 0, 0);
     let mut k = 1;
@@ -210,6 +251,20 @@ const fn build(r: usize) -> SightTable {
         );
         e += 1;
     }
+    let mut row = 0;
+    let mut off = 0;
+    while row < MAX_SIDE {
+        let bits = t.shape[row];
+        if bits != 0 {
+            let (lo, len) = (bits.trailing_zeros(), bits.count_ones());
+            // Each row of the shape is one run.
+            assert!(bits >> lo == (1 << len) - 1);
+            t.layout[row] = (off, lo as u8, len as u8);
+            off += len as u16;
+        }
+        row += 1;
+    }
+    assert!(off as usize <= 64 * 8);
     t
 }
 
@@ -273,6 +328,7 @@ const fn build_all() -> [SightTable; RANGES] {
             links: [NO_LINK; MAX_ENTRIES],
             air: [0; MAX_SIDE],
             shape: [0; MAX_SIDE],
+            layout: [(0, 0, 0); MAX_SIDE],
         }
     }; RANGES];
     let mut r = 0;

@@ -574,3 +574,12 @@ proptest::proptest! {
         }
     }
 }
+
+/// Every shape, and so every subset of one, packs and unpacks to itself.
+#[test]
+fn packing_round_trips_every_shape() {
+    for (r, t) in SIGHT_TABLES.iter().enumerate() {
+        let s = *t.shape();
+        assert_eq!(t.unpack(&t.pack(&s)), s, "range {r}");
+    }
+}

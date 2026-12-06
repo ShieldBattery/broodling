@@ -586,16 +586,18 @@ client-only sprite pool (logic version 7) changes the fog sprites, not the visio
   tiles. So the tile list can be cached per (tile, class, range), per map, shared across games.
 - **Reach-set memo** (`vision/memo.rs`, as built). A reveal is a reach set and a clear: the
   ground walk yields the set as one bit row per `dy`, and the clear walks each row's runs of
-  set bits (air reveals use the table's static rows, clipped to the map). A direct-mapped memo
-  per game, keyed by (origin tile, class, range), keeps ground sets; a slot is overwritten by
-  the next key that hashes to it, never invalidated, since the line-of-sight bits it read are
-  written only at map load (the engine's runtime writers of tile words: creep retiles the
-  walkability and creep bits, footprints the occupied bit, vision the low half). A copy of a
-  game starts with it empty. An origin off the map is walked and not kept. Each slot also
-  holds the players its set was revealed to since the last write that may set vision bits (a
-  whole-map change number of either half, `vision/stamps.rs`); between such writes bits are
-  only cleared, so a repeat of a reveal to players already in that set is skipped. Air sets share the slots as a
-  fourth class.
+  set bits (air reveals use the table's static rows, clipped to the map). A four-way set
+  associative memo per game, keyed by (origin tile, class, range), keeps ground sets packed (each
+  row's run of the shape, row after row, in 64 bytes); a new key takes its set's least recently
+  used slot, and a slot is never invalidated, since the line-of-sight bits it read are written
+  only at map load (the engine's runtime writers of tile words: creep retiles the walkability
+  and creep bits, footprints the occupied bit, vision the low half). A copy of a game starts
+  with it empty. An origin off the map is walked and not kept. Each slot also holds the players
+  its set was revealed to since the last write that may set vision bits (a whole-map change
+  number of either half, `vision/stamps.rs`); between such writes bits are only cleared, so a
+  repeat of a reveal to players already in that set is skipped. Air keys share the slots as a
+  fourth class for that skip and keep no set. Debug builds compare each kept set with a fresh
+  walk.
 - **Line of sight by rings** (`vision.rs`, as built). Every predecessor of a ring `k` entry
   is in ring `k - 1` (1.6): above and below the diagonals it is the tile one row nearer the
   origin and the one beside that toward column 0, left and right of them the same with the
