@@ -565,6 +565,13 @@ What is witnessed and what is assumed:
   over every type: the temples and other wide special buildings would otherwise double it for
   every melee game. A box moves with its unit, so the bound holds for every unit in the finder;
   debug builds check that before each replay.
+- A search whose predicate has no cheap candidate list can take one from the area instead
+  (`Finder::nearest_candidates`, used by the spider mine's target search): the walk accepts a
+  unit only at a position inside the area across its cursor's axis and short of the far side
+  along it, and the cursor passes only edges at or beyond its start (the searching unit's own
+  edge or the point), so the unit's box meets the rectangle bounding the area and the four
+  starts. A border query walk over that rectangle lists every such box once no unit has been
+  as wide or as tall as it (the occupancy's `W` and `H`); otherwise the search walks.
 
 ## 9. Open questions
 

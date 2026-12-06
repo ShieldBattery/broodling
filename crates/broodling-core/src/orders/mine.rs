@@ -223,12 +223,32 @@ impl Game {
             y: p.y,
             unit: Some(mine),
         };
+        // The walk crosses every unit in a strip of the map; the few near the mine are listed
+        // and the walk replayed over them.
+        let mut near = self.query.take();
         let pos = |u: Slot| {
             let q = self.unit_pos(u);
             (q.x, q.y)
         };
-        self.finder
-            .nearest(origin, area, pos, |c| self.valid_mine_target(mine, c))
+        let accept = |c: Slot| self.valid_mine_target(mine, c);
+        let extent = self.finder.extent();
+        let listed = !self.finder.generation_window_open()
+            && self
+                .finder
+                .nearest_candidates(origin, area, |u| near.push(u));
+        let found = if listed {
+            debug_assert!(self.finder_extent_holds());
+            let found =
+                self.finder
+                    .nearest_among(origin, area, pos, near.iter().copied(), extent, accept);
+            debug_assert_eq!(found, self.finder.nearest(origin, area, pos, accept));
+            found
+        } else {
+            self.finder.nearest(origin, area, pos, accept)
+        };
+        near.clear();
+        self.query.give(near);
+        found
     }
 
     /// `is_valid_spider_mine_target`: an enemy ground unit, not invincible, not a

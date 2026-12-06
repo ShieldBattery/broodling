@@ -28,9 +28,9 @@ pub(crate) struct Occupancy {
     /// Per cell, the keys whose count is not zero.
     present: Vec<u16>,
     /// The least and greatest `R - L` of any box ever counted, zero included.
-    widths: (i32, i32),
+    pub(super) widths: (i32, i32),
     /// The greatest `B - T` of any box ever counted, zero included.
-    height: i32,
+    pub(super) height: i32,
 }
 
 fn cell_axis(c: i32) -> usize {

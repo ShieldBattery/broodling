@@ -67,7 +67,7 @@ impl Finder {
     /// `lower_bound_y(top)` holds a coordinate at or past `top`, and one before the first index
     /// at or past `bottom` a coordinate below `bottom`. A unit's second x edge in the range is
     /// skipped by index: its first is its left one unless that lies before the range.
-    fn border_late(&self, rect: Rect, mut f: impl FnMut(Slot)) {
+    pub(super) fn border_late(&self, rect: Rect, mut f: impl FnMut(Slot)) {
         let [xs, ys] = &self.axes;
         let (top, bottom) = (i32::from(rect.top), i32::from(rect.bottom));
         // Empty unless some y entry lies in `top..bottom` (spec 4.1).

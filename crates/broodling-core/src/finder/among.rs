@@ -43,8 +43,51 @@ struct Event {
 }
 
 impl Finder {
-    /// [`nearest`](Self::nearest), given a list holding every unit `predicate` can accept (it
-    /// may hold others, and repeats). `predicate` must be pure, and every unit's position must
+    /// Every unit the nearest search (spec 4.4) from `origin` over `area` can accept, and perhaps
+    /// others, handed to `f` in x-array order: a list [`Self::nearest_among`] takes. False, with
+    /// nothing handed over, when the units cannot be listed this way. Only once the generation
+    /// window is closed (spec 4.6).
+    ///
+    /// A unit is accepted only at a position inside the area on the axis across its cursor and
+    /// short of the area's far side along it, so its box meets the area there. Along the
+    /// cursor's axis its box also reaches where the cursor starts: a forward x cursor starts
+    /// past the searching unit's `L` (at a point's `x`) and passes only edges at or past that
+    /// coordinate; likewise the other three. So the box of every unit the search can accept
+    /// meets the rectangle bounding the area and those starts, and the walk of a border query
+    /// (spec 4.1) lists every such unit when none is as wide or as tall as the rectangle.
+    pub fn nearest_candidates(&self, origin: Origin, area: Rect, f: impl FnMut(Slot)) -> bool {
+        debug_assert!(!self.generation_window_open());
+        let o = [i32::from(origin.x), i32::from(origin.y)];
+        // Per axis, the least coordinate a forward cursor's edges have and the greatest a
+        // backward cursor's do.
+        let (low, high) = match origin.unit.and_then(|u| self.stored_box(u)) {
+            Some(b) => ([b.left, b.top], [b.right, b.bottom]),
+            None => (o, o),
+        };
+        let lo = [i32::from(area.left), i32::from(area.top)];
+        let hi = [i32::from(area.right), i32::from(area.bottom)];
+        let mut rect = [0; 4];
+        for axis in [X, Y] {
+            rect[axis] = lo[axis].min(low[axis]);
+            rect[axis + 2] = hi[axis].max(high[axis] + 1);
+        }
+        let [left, top, right, bottom] = rect.map(|v| i16::try_from(v).ok());
+        let (Some(left), Some(top), Some(right), Some(bottom)) = (left, top, right, bottom) else {
+            return false;
+        };
+        let o = &self.occupancy;
+        if o.widths.1 >= i32::from(right) - i32::from(left)
+            || o.height >= i32::from(bottom) - i32::from(top)
+        {
+            return false;
+        }
+        self.border_late(Rect::new(left, top, right, bottom), f);
+        true
+    }
+
+    /// [`nearest`](Self::nearest), given a list holding every unit the walk can accept (every
+    /// unit `predicate` can accept, or the units [`Self::nearest_candidates`] lists; it may hold
+    /// others, and repeats). `predicate` must be pure, and every unit's position must
     /// lie within its type's extents of its stored edges (spec 1), each extent at most the
     /// matching side of `extent` (`[left, top, right, bottom]`).
     ///

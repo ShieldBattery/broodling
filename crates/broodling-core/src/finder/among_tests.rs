@@ -99,6 +99,44 @@ proptest! {
         let replayed = f.nearest_among(origin, area, at, listed, bound, pred);
         prop_assert_eq!(replayed, walked);
     }
+
+    /// Replayed over the units `nearest_candidates` lists, the search gives the walk's unit.
+    #[test]
+    fn the_listed_candidates_give_the_walks_answer(
+        span in prop_oneof![Just(16i16), Just(64), Just(256), Just(800)],
+        raw in prop::collection::vec(((any::<u16>(), any::<u16>()), extents()), 1..24),
+        present in prop::collection::vec(prop::bool::weighted(0.9), 24),
+        shifts in prop::collection::vec((-6..=6i16, -6..=6i16), 24),
+        accept in prop::collection::vec(prop::bool::weighted(0.5), 24),
+        area in (any::<u16>(), any::<u16>(), any::<u16>(), any::<u16>()),
+        point in (any::<u16>(), any::<u16>()),
+        from_unit in prop::option::of(0..24usize),
+        bound in extents(),
+    ) {
+        let n = raw.len();
+        let m = |v: u16| 500 - span / 2 + (v % (span as u16)) as i16;
+        let units: Vec<Unit> = raw
+            .iter()
+            .map(|&((x, y), e)| ((m(x), m(y)), [0, 1, 2, 3].map(|s| e[s].min(bound[s]))))
+            .collect();
+        let (mut f, pos) = world(&units, &present, &shifts);
+        f.close_generation_window();
+        let unit = from_unit.filter(|&u| u < n);
+        let (ox, oy) = unit.map_or((m(point.0), m(point.1)), |u| pos[u]);
+        let origin = Origin { x: ox, y: oy, unit: unit.map(s) };
+        let side = |v: u16| (v % 400) as i16;
+        let area = Rect::new(500 - side(area.0), 500 - side(area.1), 500 + side(area.2), 500 + side(area.3));
+        let pred = |u: Slot| accept[u.index()];
+        let mut listed = Vec::new();
+        let at = |u: Slot| pos[u.index()];
+        let walked = f.nearest(origin, area, at, pred);
+        if f.nearest_candidates(origin, area, |u| listed.push(u)) {
+            let replayed = f.nearest_among(origin, area, at, listed, bound, pred);
+            prop_assert_eq!(replayed, walked);
+        } else {
+            prop_assert!(listed.is_empty());
+        }
+    }
 }
 
 #[test]
