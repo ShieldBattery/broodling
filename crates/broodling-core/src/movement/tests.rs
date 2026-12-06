@@ -211,3 +211,23 @@ fn slide_free_ends_with_the_velocity_recomputed() {
     assert_eq!(f.velocity, (0, 0));
     assert_eq!(g.units[u].movement_state, super::state::FOLLOW_PATH);
 }
+
+#[test]
+fn get_free_facing_a_blocker_frees_the_path_and_picks_a_slide() {
+    let mut g = crate::testkit::game();
+    let u = walking_marine(&mut g, 0x100);
+    let b = g
+        .create_unit(broodling_rules::UnitId(0), 117, 100, 0)
+        .expect("created");
+    g.complete_unit_without_placement(b);
+    g.units[u].flingy.flags |= fl::MOVING;
+    g.units[u].movement_state = super::state::GET_FREE;
+    g.movement_get_free(u);
+    assert_eq!(g.units[u].path, None);
+    assert_eq!(g.units[u].movement_state, super::state::SLIDE_PREP);
+    assert!(
+        g.inexact_reasons()
+            .any(|r| matches!(r, crate::game::Inexact::NullContext(_))),
+        "a GetFree with the path just freed is marked"
+    );
+}

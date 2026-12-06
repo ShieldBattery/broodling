@@ -3,12 +3,11 @@
 //! TerrainSlide, GetFree).
 //!
 //! FollowPath, FixCollision and SlideFree are functions of their own in the binary; the other
-//! states are cases of `step_unit_movement`. Each handler here matches the
-//! binary's except GetFree, LEAD(openbw) (see its comment).
+//! states are cases of `step_unit_movement`.
 
 use super::{Next, Step, state};
 use crate::flingy::flags as fl;
-use crate::game::Game;
+use crate::game::{Game, Inexact};
 use crate::geom::{Point, xy_direction};
 use crate::list::Slot;
 use crate::path::collision::{Dodge, Mover, Response, held_back, rank, within_zero};
@@ -200,18 +199,7 @@ impl Game {
             movement_state: bu.movement_state,
             at_move_target: self.at_move_target(b),
         };
-        let slide = BlockerSlide {
-            blocker_hidden: self.sprite_hidden(b),
-            movement_direction: self.units[unit].flingy.new_direction,
-            position: pos,
-            next_waypoint: m.next_waypoint,
-            blocker: d.collision_box,
-            mover: mbox,
-            extents: ext,
-        };
-        let response = rank(&m, &d, || {
-            blocker_slide(&slide, |p| self.point_blocked(unit, p) == Blocked::Free)
-        });
+        let response = rank(&m, &d, || self.slide_around(unit, b));
         if held_back(response, self.frame, self.path_start_frame(unit)) {
             self.stall_walk(unit);
             return Next::Done;
@@ -287,11 +275,27 @@ impl Game {
         }
     }
 
-    /// GetFree: unreachable in the game (`movement.md` 4.2); kept as OpenBW has it.
-    /// LEAD(openbw): the binary's case (state 0x1E) differs once blocked: it stalls, turns if
-    /// not facing the waypoint, and otherwise frees the path and asks
-    /// `slide_free_direction_for_blocking_unit` for a direction: RepathMovers if
-    /// there is none, else SlidePrep, with the dodge unit and direction written to the path.
+    /// `slide_free_direction_for_blocking_unit`: the direction to slide around
+    /// `b`, `None` for -1.
+    fn slide_around(&mut self, unit: Slot, b: Slot) -> Option<u8> {
+        let ext = super::pathing::extents_of(self.units[unit].unit_id);
+        let pos = self.unit_pos(unit);
+        let f = &self.units[unit].flingy;
+        let slide = BlockerSlide {
+            blocker_hidden: self.sprite_hidden(b),
+            movement_direction: f.new_direction,
+            position: pos,
+            next_waypoint: f.next_waypoint,
+            blocker: self.unit_box(b),
+            mover: ext.box_at(pos),
+            extents: ext,
+        };
+        blocker_slide(&slide, |p| self.point_blocked(unit, p) == Blocked::Free)
+    }
+
+    /// GetFree (state 0x1E), unreachable in the game (`movement.md` 4.2). Blocked, it stalls and
+    /// turns toward the waypoint; once facing it, the path is freed and a slide direction around
+    /// the blocker chosen: none goes to RepathMovers, one to SlidePrep.
     pub(super) fn movement_get_free(&mut self, unit: Slot) -> Next {
         self.bump_collision_counter(unit);
         if self.path_movement_state(unit, true) {
@@ -300,16 +304,31 @@ impl Game {
         let speed = self.saved_speed(unit);
         self.units[unit].flingy.set_speed(speed);
         let step = self.calculate_step(unit);
-        if self.colliding_unit(unit, &step).is_some() {
-            if self.facing_waypoint(unit) {
-                self.free_unit_path(unit);
+        let Some(b) = self.colliding_unit(unit, &step) else {
+            if self.step_hits_terrain(unit, &step) {
+                self.units[unit].movement_state = state::REPATH;
+            } else {
+                self.apply_step(unit, &step);
+                self.units[unit].movement_state = state::FOLLOW_PATH;
             }
-        } else if self.step_hits_terrain(unit, &step) {
-            self.units[unit].movement_state = state::REPATH;
-        } else {
-            self.apply_step(unit, &step);
-            self.units[unit].movement_state = state::FOLLOW_PATH;
+            return Next::Done;
+        };
+        self.stall_walk(unit);
+        if !self.facing_waypoint(unit) {
+            self.turn_after_step(unit);
+            return Next::Done;
         }
+        self.free_unit_path(unit);
+        if self.slide_around(unit, b).is_none() {
+            self.units[unit].movement_state = state::REPATH_MOVERS;
+            return Next::Done;
+        }
+        // The game then stores the dodge unit and the direction through the unit's path, which
+        // freeing the path has just cleared, so the engine cannot know the outcome.
+        self.mark_inexact(Inexact::NullContext(
+            "GetFree with the path just freed",
+        ));
+        self.units[unit].movement_state = state::SLIDE_PREP;
         Next::Done
     }
 
