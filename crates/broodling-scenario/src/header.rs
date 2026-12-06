@@ -150,7 +150,8 @@ pub fn tagged(s: &Scenario) -> Vec<([u8; 4], Vec<u8>)> {
 /// game's main players, the lobby slots' starting races, a game id, user ids, the logic version
 /// and the fixes turned off. A team's main player is its first human; its lobby slots
 /// (`players_per_team` from the template's team count) take its humans' races in turn, which the
-/// start's workers cycle over.
+/// start's workers cycle over. A game without teams has no main players: four zeros, the table
+/// ShieldBattery saves from such a game and takes as "not shared control".
 fn sbat(s: &Scenario, logic: u16, disabled: u32) -> Vec<u8> {
     let mut d = vec![0u8; 0x5c];
     d[0..2].copy_from_slice(&2u16.to_le_bytes());
@@ -164,7 +165,7 @@ fn sbat(s: &Scenario, logic: u16, disabled: u32) -> Vec<u8> {
         _ => 0,
     };
     let force = |p: u8| s.forces.iter().find(|f| f.0 == p).map_or(1, |f| f.1);
-    let mut main = [0xffu8; 4];
+    let mut main = if teams == 0 { [0; 4] } else { [0xffu8; 4] };
     for (team, main) in main.iter_mut().enumerate().take(usize::from(teams)) {
         let humans: Vec<&(u8, u8)> = s
             .players

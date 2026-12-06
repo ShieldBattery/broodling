@@ -204,6 +204,12 @@ impl Game {
                     "a shared control game without its main players",
                 )),
             }
+        } else if setup.shared_control.is_some() {
+            // ShieldBattery goes by the main players alone: with any saved, it writes them to
+            // the game and recomputes the supply maxima for the template's teams, none here.
+            g.mark_inexact(crate::game::Inexact::NonStock(
+                "main players in a game without teams",
+            ));
         }
         if let Some(u) = &setup.ums {
             g.apply_ums_player_tables(u);

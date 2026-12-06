@@ -320,6 +320,18 @@ mod tests {
         let replay = replay_around(&plain, &chk, &[]);
         let loaded = broodling_load::game_setup_from_replay(&replay).expect("loads");
         assert!(loaded.setup.shared_control.is_none());
+        // Without teams the section holds no main players, and the game is not shared control.
+        let no_teams = "map blank
+end 10
+shieldbattery logic=8
+player 0 zerg
+";
+        let s = Scenario::parse(no_teams).expect("parses");
+        let chk = chk::build_chk(&s, &blank_base()).expect("a map");
+        let loaded =
+            broodling_load::game_setup_from_replay(&replay_around(&s, &chk, &[])).expect("loads");
+        assert!(loaded.setup.shared_control.is_none());
+        assert_eq!(loaded.setup.logic.version, 8);
     }
 
     #[test]

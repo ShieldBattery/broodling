@@ -134,7 +134,8 @@ several `TRIG` sections, a duplicated section, an odd size.
 `Sbat` section (format 2, raw rather than in a block, as ShieldBattery writes it): the client
 build, the game logic version and the fixes turned off, and for a template with teams each
 team's main player (its first human) and its lobby slots' starting races (its humans' races in
-turn, which the start's workers cycle over). Such a replay plays as ShieldBattery plays it, a
+turn, which the start's workers cycle over); a template without teams has no main players, four
+zeros, as ShieldBattery saves from such a game. Such a replay plays as ShieldBattery plays it, a
 template with teams as shared control, and is captured with `tools\capture.ps1 -SbPlayback`; a
 team's units then belong to its main player, so `unit` lines name them as that player's.
 

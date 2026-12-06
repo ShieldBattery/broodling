@@ -243,8 +243,10 @@ with no lobby, `init_game_network(0)`), so `is_multiplayer` stays 0. With
 capture's `mode` file) it plays a replay as ShieldBattery does:
 
 1. `is_multiplayer` is set on entry to `init_unit_data`, and stays set.
-2. There, when `Sbat` has main players, game +0xDC, game +0xD0 and the supply maxima are written
-   as section 3.2 item 1 does.
+2. There, when `Sbat` has main players (any of the four not 0, whatever the template's teams),
+   game +0xDC, game +0xD0 and the supply maxima are written as section 3.2 item 1 does. With no
+   teams in the template every maximum becomes 0; ShieldBattery saves four zeros from such a
+   game, and the engine marks a replay that has main players and no teams.
 3. A replayed command of a shared-control game runs as its team's main player; a replayed Leave
    Game sets the trigger timer to 1; a replayed command runs with the turn count at frame + 1
    (section 3.2).
