@@ -122,6 +122,23 @@ impl Program {
         }
         table
     }
+
+    /// One bit per instruction, set where a script stopped with wait 0 re-runs a follow loop:
+    /// `Wait 1` before it, `FollowMainGraphic` at it, a `Goto` back to the wait after it
+    /// (`sprite/sleep.rs`). Built once per game.
+    fn follow_loop_table(&self) -> Box<[u64]> {
+        let instrs = self.instrs;
+        let mut table = vec![0u64; instrs.len().div_ceil(64)].into_boxed_slice();
+        for pos in 1..instrs.len().saturating_sub(1) {
+            if matches!(instrs[pos - 1], Instr::Wait(1))
+                && matches!(instrs[pos], Instr::FollowMainGraphic)
+                && matches!(instrs[pos + 1], Instr::Goto(t) if usize::from(t) + 1 == pos)
+            {
+                table[pos / 64] |= 1 << (pos % 64);
+            }
+        }
+        table
+    }
 }
 
 /// What a game is constructed from.
@@ -275,6 +292,8 @@ pub struct Game {
     pub(crate) program: Program,
     /// `program.script_table()`.
     script_by_id: Box<[u16]>,
+    /// `program.follow_loop_table()`.
+    pub(crate) follow_loops: Box<[u64]>,
     inexact: Option<InexactEvent>,
     inexact_count: u32,
     /// The first distinct reasons, in order (fixed size: stepping does not allocate).
@@ -367,6 +386,7 @@ impl Game {
             context: IscriptContext::default(),
             program: Program::STOCK,
             script_by_id: Program::STOCK.script_table(),
+            follow_loops: Program::STOCK.follow_loop_table(),
             inexact: None,
             inexact_count: 0,
             inexact_reasons: [None; INEXACT_REASONS],
@@ -390,6 +410,7 @@ impl Game {
     pub fn with_program(mut self, program: Program) -> Self {
         self.program = program;
         self.script_by_id = program.script_table();
+        self.follow_loops = program.follow_loop_table();
         self
     }
 
@@ -643,6 +664,7 @@ impl crate::recopy::Recopy for Game {
             context,
             program,
             script_by_id,
+            follow_loops,
             inexact,
             inexact_count,
             inexact_reasons,
@@ -713,6 +735,7 @@ impl crate::recopy::Recopy for Game {
         context.clone_from(&src.context);
         program.clone_from(&src.program);
         script_by_id.recopy(&src.script_by_id);
+        follow_loops.recopy(&src.follow_loops);
         inexact.clone_from(&src.inexact);
         inexact_count.clone_from(&src.inexact_count);
         inexact_reasons.clone_from(&src.inexact_reasons);

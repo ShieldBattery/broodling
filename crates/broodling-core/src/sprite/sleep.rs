@@ -17,7 +17,6 @@
 use super::draw;
 use crate::game::Game;
 use crate::list::Slot;
-use broodling_rules::iscript::Instr;
 
 /// One sprite slot's sleep. Derived: an import starts every sprite awake with nothing slept.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -165,10 +164,10 @@ impl Game {
     fn settled_follower(&self, sprite: Slot, image: Slot) -> bool {
         let i = &self.images[image];
         let pos = usize::from(i.iscript.pos);
-        let instrs = self.program.instrs;
-        let follow_loop = matches!(instrs.get(pos), Some(Instr::FollowMainGraphic))
-            && matches!(instrs.get(pos + 1), Some(&Instr::Goto(t)) if usize::from(t) + 1 == pos)
-            && matches!(instrs[pos - 1], Instr::Wait(1));
+        let follow_loop = self
+            .follow_loops
+            .get(pos / 64)
+            .is_some_and(|bits| bits >> (pos % 64) & 1 != 0);
         if !follow_loop {
             return false;
         }
