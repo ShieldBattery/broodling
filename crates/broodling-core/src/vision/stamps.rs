@@ -84,6 +84,9 @@ impl VisionStamps {
     /// Whether no vision bit in `blocks` changed after change `since`.
     #[inline]
     fn unchanged_since(&self, since: u64, blocks: [u16; 4]) -> bool {
+        if since >= self.now {
+            return true;
+        }
         let at = |b: u16| self.blocks[usize::from(b) % BLOCKS];
         let last = at(blocks[0])
             .max(at(blocks[1]))
