@@ -80,36 +80,45 @@ repository, `docs/rollback.md`) put one SC:R logic step at about 0.25 to 0.45 ms
 inside the live game; the game sizes behind that figure are not recorded there. At that rate a
 20-minute game, about 28,600 frames, takes 7 to 13 seconds.
 
-**Measured** (`broodling bench`, release, each step's least time over three plays): the twelve
-games that stay exact to their end average 16 to 85 µs per step for the 1v1s, 69 for a 2v2 and
-91 for a seven-player FFA: 3 to 28 times under the game's own step. The worst 1% of steps run
-50 to 750 µs and the worst single step about 2 ms. A started game holds 2.3 MiB of heap at the
-extended limits (1.3 at the legacy ones) plus its map's terrain (0.26 MiB for 128x128), and
-stepping allocates nothing (`crates/broodling-cli/tests/no_alloc.rs`). Over a corpus the soak
-plays about 430,000 frames a second on 28 threads. A timed function-level profile is still to be
-taken.
+**Measured** (`broodling bench`, release, each step's least time over three plays): the 1v1s
+that stay exact to their end average 6 to 32 µs per step, a 2v2 37, a seven-player FFA 60 and
+an eight-player one 116: 2 to 80 times under the game's own step. The worst 1% of steps run 20
+to 460 µs and the worst single step about 1.2 ms. A started game holds 2.9 MiB of heap at the
+extended limits (1.8 at the legacy ones) plus its map's terrain (0.39 MiB for 128x128, which
+games on one map can share: `Game::start_on`), and stepping allocates nothing
+(`crates/broodling-cli/tests/no_alloc.rs`). Over a corpus the soak plays about 710,000 frames a
+second on 28 threads. A profile-guided build (`tools/pgo.ps1`) takes a further 2 to 3% off the
+mean step.
 
-The levers below are hypotheses, ranked by expected payoff. None is measured yet.
+Where the time goes, by sampled profile over 1v1, 2v2 and FFA games: the short path search
+about a quarter, then sprites and scripts, the vision refresh and the finder's upkeep and
+queries near a tenth each, and the unit timers 6%.
 
-1. **Deadlines instead of countdowns.** Iscript waits, order timers, cooldowns, status timers and
-   build timers become absolute wake frames. An object that is only waiting costs one comparison
-   per frame. Objects still wake in list order, so RNG order is unchanged.
-2. **Closed-form accumulation.** Energy, shield and HP regeneration and construction HP ramps are
-   linear with a cap, so they can be computed on read.
-3. **Inert images reduced to accounting.** Static analysis of iscript can prove a script never
-   draws from the RNG and never touches simulation state (shadows, glows). Such an image may need
-   only its pool slot and lifetime. Depends on whether image slot identity leaks.
-4. **Per-map memoization shared across games.** Terrain is static, so sight masks per (tile,
-   range, height), region-level routes and unit-size fit tables can be cached once per map and
-   shared by every game on it. Ladder map pools are small, so this pays off for corpus analysis
-   and the relay.
-5. **Broad-phase rejection.** A coarse per-player occupancy grid can prove an acquisition scan or
-   collision query empty without running it, where an empty result costs no RNG draw.
-6. **Storage by kind.** SC:R gives a mineral patch, a building and a marine the same unit struct.
-   Storing each kind with only the fields it can use shrinks state and lets special cases take
-   short paths.
-7. **Layout.** Hot fields in dense arrays, cold fields apart, whole state small enough to stay in
-   cache. Second-order next to not doing the work at all.
+The levers, with what is built of each:
+
+1. **Deadlines instead of countdowns.** Built for sprites as a lazy count: a sprite whose coming
+   walks only count waits down, or re-run a follow loop that copies nothing, is not walked, and
+   its waits are brought up to date when something touches it (`sprites.md` 11). A unit's
+   timer step and status tick are skipped by class and when nothing runs (`timers.rs`); order
+   timers and cooldowns still count down every frame.
+2. **Closed-form accumulation.** Not built. Energy, shield and HP regeneration and construction
+   HP ramps are linear with a cap, so they could be computed on read.
+3. **Inert images reduced to accounting.** Covered in time by the sleeping sprites above; the
+   image records themselves are still kept.
+4. **Per-map memoization shared across games.** Built per game for sight: a reveal's reach set
+   is kept by origin tile, height class and range, and a repeated reveal or tile sample is
+   skipped while no vision bit changed under it (`vision.md` 7). Terrain, with an index of its
+   contours for the short search, is shared between games. Region routes and reach sets shared
+   across games are not built.
+5. **Broad-phase rejection.** Built for target acquisition: the finder counts its units by owner
+   in 256-pixel cells, and a scan that no enemy owner's unit can be in is not run
+   (`unit-finder.md` 8). The depot and mineral patch searches replay the nearest-unit walk over
+   their few candidates. A grid that answers the short search's unit pass and the mine's target
+   search is the next step here.
+6. **Storage by kind.** Not built. Slots of depot and larva type are indexed for the searches
+   that want only those.
+7. **Layout.** Finder entries carry their unit's other-axis range, so walks along one array
+   need no second lookup. The unit record is not split.
 
 Movement, collision and pathing are per-frame by nature and are the likely floor.
 
@@ -122,6 +131,10 @@ To keep cleverness from making correctness undebuggable:
   built, validated against the real game, which is slow and limited by captures.
 - **Each optimization is then a refinement of that engine**, validated against it by differential
   testing over the corpus and random command streams, which is fast and unlimited.
+  An optimization that keeps derived state or skips work carries a debug-build check against
+  the plain computation. `CARGO_PROFILE_SOAK_DEBUG_ASSERTIONS=true cargo build --profile soak
+  -p broodling-cli --target-dir <dir>` then `broodling digests <corpus>` plays a corpus with
+  those checks on, and its listing must equal a plain build's (`docs/audit.md`).
 - **Measure before designing.** A profile of OpenBW on a replay, and ShieldBattery's rollback
   benchmark for the real game's step cost, show where a faithful implementation spends its time.
 
