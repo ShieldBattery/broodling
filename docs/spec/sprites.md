@@ -891,7 +891,11 @@ every image keeps its frame, frameset, direction and flip, and all six LO tables
   frees, not slots.
 - **The walk is "save next, step, continue"** over that list, plus the empty-sprite test. An
   image freed under the walk other than the one being stepped is the 3.6 case; the engine detects
-  it and reports the run inexact.
+  it and reports the run inexact. Most steps are quiet and skip those checks: an image with no
+  draw-function transition (6.3) that is waiting only counts down, and one stopped in a follow
+  loop (`Wait 1`, `FollowMainGraphic`, `Goto` back to the wait: the shadows' script) whose frame
+  and flip already equal the live main image's would copy nothing and stop where it started.
+  Neither can end, create or touch another image.
 - **Keep frame, frameset, direction and flip** only for images whose LO or offsets reach 5.3:
   the egg images, and images that create lone sprites. Images whose scripts only draw can drop
   them, unless the bot layer asks for them.

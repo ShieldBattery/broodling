@@ -31,38 +31,93 @@ impl Game {
         if cur.is_none() {
             return SpriteStep::Empty;
         }
-        let mut freed = false;
         while let Some(image) = cur.get() {
             let next = self.image_links[image.index()].next;
-            let next_generation = next.get().map(|n| self.images.generation(n));
-            let generation = self.images.generation(image);
-            self.update_draw_function(image);
-            if self.images.generation(image) == generation {
-                self.step_iscript(image);
-            } else {
-                // The update ended the image, and the game now steps the freed record.
-                self.mark_inexact(Inexact::FreedImageWalk);
-            }
-            if !freed && self.sprites[sprite].images.is_empty() {
-                // The game also unlinks it from its tile-row list, which is not kept (drawing
-                // only).
-                self.sprites.free(sprite);
-                self.dangling.remove(sprite);
-                freed = true;
-            }
-            if let (Some(n), Some(g)) = (next.get(), next_generation)
-                && self.images.generation(n) != g
+            if !self.step_is_quiet(sprite, image)
+                && let Some(end) = self.step_image_full(sprite, image, next)
             {
-                self.mark_inexact(Inexact::FreedImageWalk);
-                break;
+                return end;
             }
             cur = next;
         }
-        if freed {
-            SpriteStep::Freed
+        SpriteStep::Alive
+    }
+
+    /// One image's draw-function update and script step with the walk's checks, given the next
+    /// image the walk saved. `Some` ends the walk with that result.
+    ///
+    /// Once the list empties every image in it has ended, so the saved next is either none or
+    /// freed, and the walk ends here either way.
+    #[inline(never)]
+    fn step_image_full(&mut self, sprite: Slot, image: Slot, next: Slot) -> Option<SpriteStep> {
+        let next_generation = next.get().map(|n| self.images.generation(n));
+        let generation = self.images.generation(image);
+        self.update_draw_function(image);
+        if self.images.generation(image) == generation {
+            self.step_iscript(image);
         } else {
-            SpriteStep::Alive
+            // The update ended the image, and the game now steps the freed record.
+            self.mark_inexact(Inexact::FreedImageWalk);
         }
+        let freed = self.sprites[sprite].images.is_empty();
+        if freed {
+            // The game also unlinks it from its tile-row list, which is not kept (drawing
+            // only).
+            self.sprites.free(sprite);
+            self.dangling.remove(sprite);
+        }
+        let next_freed = next_generation.is_some_and(|g| self.images.generation(next) != g);
+        if next_freed {
+            self.mark_inexact(Inexact::FreedImageWalk);
+        }
+        if freed {
+            Some(SpriteStep::Freed)
+        } else if next_freed {
+            Some(SpriteStep::Alive)
+        } else {
+            None
+        }
+    }
+
+    /// Take one walk step of `image` if it can change nothing but its own wait, and say whether
+    /// it did. That is the case when its draw function has no transition (6.3) and its script
+    /// either is waiting, so the step only counts the wait down, or sits in a follow loop (`Wait
+    /// 1`, `FollowMainGraphic`, `Goto` back to the wait) with its frame and flip already equal to
+    /// the main image's, so the follow copies nothing and the script stops where it started.
+    /// Any other step goes the full way, with the walk's freed-image checks.
+    #[inline]
+    fn step_is_quiet(&mut self, sprite: Slot, image: Slot) -> bool {
+        use broodling_rules::iscript::Instr;
+        let i = &self.images[image];
+        if matches!(
+            i.draw_function,
+            draw::CLOAKING
+                | draw::CLOAKING_LOCAL
+                | draw::DECLOAKING
+                | draw::DECLOAKING_LOCAL
+                | draw::WARP_FLASH
+        ) {
+            return false;
+        }
+        if i.iscript.wait != 0 {
+            self.images[image].iscript.wait -= 1;
+            return true;
+        }
+        let pos = usize::from(i.iscript.pos);
+        let instrs = self.program.instrs;
+        let follow_loop = matches!(instrs.get(pos), Some(Instr::FollowMainGraphic))
+            && matches!(instrs.get(pos + 1), Some(&Instr::Goto(t)) if usize::from(t) + 1 == pos)
+            && matches!(instrs[pos - 1], Instr::Wait(1));
+        if !follow_loop {
+            return false;
+        }
+        // The main image the follow reads, while it is the live record (sprites spec 3.4).
+        let s = &self.sprites[sprite];
+        let Some(main) = s.main_image.get().filter(|_| !s.main_image_ended) else {
+            return false;
+        };
+        let m = &self.images[main];
+        m.frame == i.frame && m.flipped() == i.flipped()
     }
 
     /// The draw-function update of one image (sprites spec 6.3). Each counts on the parameter's
