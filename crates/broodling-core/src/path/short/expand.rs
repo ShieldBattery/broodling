@@ -128,6 +128,7 @@ impl Workspace {
     /// Insert or merge (`insert_or_merge_pathfinder_obstacle_edge`), from the side's
     /// cursor, which then points at the inserted or merged edge. The terrain copy sets the cursor
     /// to the buffer start once per side; the unit pass sets it there before every edge.
+    #[inline]
     fn insert(&mut self, s: usize, e: Edge) {
         let new = self.shift(s, e, &self.o);
         let mut i = self.cursor[s];
@@ -159,7 +160,9 @@ impl Workspace {
             return;
         }
         let n = self.counts[s];
-        self.edges[s].copy_within(i..n, i + 1);
+        if i < n {
+            self.edges[s].copy_within(i..n, i + 1);
+        }
         self.edges[s][i] = e;
         self.counts[s] += 1;
         self.cursor[s] = i;
@@ -167,6 +170,7 @@ impl Workspace {
 
     /// `find_{south,west,east,north}_pathfinder_obstacle_edge`: the nearest edge on side `s`
     /// from `v` toward `limit` whose inner range meets `a..=b`.
+    #[inline]
     pub fn find(&self, s: usize, v: i32, a: i32, b: i32, limit: i32) -> Option<usize> {
         let edges = self.side(s);
         let meets = |i: usize| {
