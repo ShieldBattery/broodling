@@ -89,6 +89,14 @@ viewer holds no fog sprites) match at all 50 dumps with the fix forced on, and w
 ShieldBattery's own tests: their limit scenarios, which differ at version 6 and match at 7, and 42
 production replays, about 1.1 million frames, identical at both.
 
+## A tech use check of -1 in an order body
+
+Heal's two tests and Place Mine's take a tech use result of -1 as a pass (`production.md` 1.2).
+Read from the binary and built. With the stock programs only Place Mine can see -1, from a
+Vulture whose player has not researched Spider Mines, and no command gives such a Vulture the
+order. Shown by no capture; a scenario needs a Vulture already walking to lay a mine to change to
+a player without the research.
+
 ## A computer's refused move
 
 A move a unit with AI has refused (`ai_prepare_moving_to`, `computer-ai-towns.md` 3.8) makes Pick

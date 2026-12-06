@@ -95,8 +95,9 @@ Pass 14: its full body (timers, 0x8C, iscript). Since passes 7 and 8 of `F + 163
   = that unit's position, state 1. Without, move to the order target position; on success state 1.
   Return either way (the success test only fails through the computer hook).
 - **State 1**, in order:
-  1. `check_tech_use_requirements(3)` fails (researched or hero; **has spider mines**, that is
-     count > 0; Vulture or Jim Raynor; tech-use ops 24..32 of `generated/requirements.rs`): begin next.
+  1. `check_tech_use_requirements(3)` is 0 (researched or hero; **has spider mines**, that is
+     count > 0; Vulture or Jim Raynor; tech-use ops 24..32 of `generated/requirements.rs`): begin
+     next. Not researched is -1, which goes on (`production.md` 1.2).
   2. Reached is 2: begin next.
   3. **Exact** within 20 of the order target position:
      stop and reset; `p` = order target position clamped for type 0x0D (extents 7: `x` in

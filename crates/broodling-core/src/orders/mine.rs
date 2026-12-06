@@ -41,9 +41,7 @@ impl Game {
             return;
         }
         let player = self.units[unit].player;
-        if !self.check_tech_use_requirements(SPIDER_MINES_TECH, player, unit)
-            || self.reached(unit) == 2
-        {
+        if !self.tech_use_not_refused(SPIDER_MINES_TECH, player, unit) || self.reached(unit) == 2 {
             return self.begin_next_queued_or_idle_order(unit);
         }
         let target = self.units[unit].order_target.pos;

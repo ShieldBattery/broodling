@@ -46,7 +46,7 @@ impl Game {
     /// for one with AI, [`Self::ai_medic_heal_target`].
     pub(crate) fn find_medic_heal_target(&mut self, m: Slot) -> Option<Slot> {
         let player = self.units[m].player;
-        if !self.check_tech_use_requirements(HEALING, player, m) {
+        if !self.tech_use_not_refused(HEALING, player, m) {
             return None;
         }
         if self.units[m].ai != UnitAi::None {
@@ -159,7 +159,7 @@ impl Game {
     /// a new search's; then within reach, up to 200 (1/256) hit points for half that in energy.
     fn medic_try_heal(&mut self, m: Slot, t: Slot) -> Heal {
         let player = self.units[m].player;
-        if !self.check_tech_use_requirements(HEALING, player, m) || !self.medic_can_heal(m, t) {
+        if !self.tech_use_not_refused(HEALING, player, m) || !self.medic_can_heal(m, t) {
             return Heal::Failed;
         }
         let mut t = t;

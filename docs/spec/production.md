@@ -164,8 +164,15 @@ joined by 0xFF01 (Or) form one group. Each group keeps a `sum` (starts 0) and a 
 flag (starts 1). Count ops add to `sum`; test ops either add 1 or end the whole check at once.
 At the end of a group, if `sum == 0` and `fail_if_empty`, the check fails with error 8 and result
 -1. After the last group (the record's 0xFFFF), it passes with result 1. Callers in the
-simulation accept only result 1 (`recv_train` tests `== 1`); -1 versus 0 matters only to the
-button UI. The error code (`dat_requirement_error`) is read by the UI and by the
+simulation accept only result 1 (`recv_train` tests `== 1`), but for three order bodies that
+test `check_tech_use_requirements` `!= 0` and so take -1 as well: `find_medic_heal_target`,
+`medic_try_heal_target` and `order_place_mine`.
+Elsewhere -1 versus 0 matters only to the button UI. The generic interpreter returns -1 from an
+empty group and from 0xFF22 alone; its other failures, a pending mismatch (0x19) and the
+hallucination refusal (0x16) included, return 0, as do the wrappers' own tests. So a Vulture
+without Spider Mines researched (the first group of tech 3 counts nothing) still lays a mine
+once it runs Place Mine; no command gives it the order, since those test `== 1`. Healing's
+program is one current-unit test, which never returns -1. The error code (`dat_requirement_error`) is read by the UI and by the
 computer AI, which discards a spending request on some codes (`computer-ai-towns.md` 2.10).
 
 **Ops.** "count" adds to `sum`; "+1" adds 1; "fail e/r" ends the check with error `e`, result

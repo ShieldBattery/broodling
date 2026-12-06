@@ -1,10 +1,11 @@
 //! The requirement interpreters (`production.md` 1.2): `check_unit_requirements` for the unit
 //! stream and the generic `check_dat_requirements` for orders, with each caller's preconditions.
 //!
-//! Only the pass or fail result is kept, with the error code: the computer AI discards a request
+//! Most callers keep only pass or fail, with the error code: the computer AI discards a request
 //! on some codes (`computer-ai-towns.md` 2.10), so the one version gate
 //! (`CurrentUnitRequirement`), which changes only the error code for every stock program, is
-//! observable in a computer game. Result -1 against 0 is read by the button UI alone.
+//! observable in a computer game. Result -1 against 0 is read by the button UI and, for tech
+//! use, by the Heal and Place Mine order bodies, which take both -1 and 1.
 
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
@@ -30,6 +31,17 @@ const NO_UPGRADE: u8 = 0x3d;
 enum Interpreter {
     Units,
     Generic,
+}
+
+/// A check's result, as the game returns it: 1, 0 or -1. Most callers take only 1; a few order
+/// bodies take anything but 0.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Checked {
+    Allowed,
+    Refused,
+    /// -1: a group that counted nothing, or one of the few ops that end the check with it. The
+    /// button UI shows it as a requirement not yet met.
+    Unmet,
 }
 
 /// What one op did.
@@ -112,6 +124,17 @@ impl Game {
     /// Man), then the techdata use program, with ShieldBattery's `UnstartedMorphRefusesOrders`
     /// on a check that passed.
     pub(crate) fn check_tech_use_requirements(&mut self, tech: u8, player: u8, unit: Slot) -> bool {
+        self.tech_use_result(tech, player, unit) == Checked::Allowed
+    }
+
+    /// `check_tech_use_requirements` as the Heal and Place Mine order bodies test it
+    /// (`find_medic_heal_target`, `medic_try_heal_target`,
+    /// `order_place_mine`): any result but 0, so -1 passes too.
+    pub(crate) fn tech_use_not_refused(&mut self, tech: u8, player: u8, unit: Slot) -> bool {
+        self.tech_use_result(tech, player, unit) != Checked::Refused
+    }
+
+    fn tech_use_result(&mut self, tech: u8, player: u8, unit: Slot) -> Checked {
         let u = &self.units[unit];
         let available = self
             .players
@@ -126,21 +149,20 @@ impl Game {
             || u.status_flags & status::HALLUCINATION != 0
             || !available
         {
-            return false;
+            return Checked::Refused;
         }
-        self.run_program(
-            &TECH_USE,
-            usize::from(tech),
-            Interpreter::Generic,
-            player,
-            unit,
-        ) && !self.unstarted_morph_refuses(unit)
+        let t = usize::from(tech);
+        match self.run_program_result(&TECH_USE, t, Interpreter::Generic, player, unit) {
+            Checked::Allowed if self.unstarted_morph_refuses(unit) => Checked::Refused,
+            result => result,
+        }
     }
 
     /// ShieldBattery's `UnstartedMorphRefusesOrders` (`game_thread.rs`
     /// `check_command_requirements`): a hook around both checks that turns a pass into a refusal
     /// for a unit with a paid morph not yet started, for every caller. The check has run by
-    /// then, so the requirement error is what the passing check left.
+    /// then, so the requirement error is what the passing check left. Only a result of 1 is
+    /// turned; -1 stays.
     fn unstarted_morph_refuses(&self, unit: Slot) -> bool {
         self.logic_fix(LogicFix::UnstartedMorphRefusesOrders) && self.has_paid_unstarted_morph(unit)
     }
@@ -222,9 +244,7 @@ impl Game {
         }
     }
 
-    /// Run one program. An id with no record fails. The generic interpreter
-    /// (`check_dat_requirements`) then fails a hallucination (0x16) unless the
-    /// program ran 0xFF1E.
+    /// Whether a program passes: [`Self::run_program_result`] of 1.
     fn run_program(
         &mut self,
         programs: &Programs,
@@ -233,9 +253,23 @@ impl Game {
         player: u8,
         unit: Slot,
     ) -> bool {
+        self.run_program_result(programs, id, mode, player, unit) == Checked::Allowed
+    }
+
+    /// Run one program. An id with no record fails. The generic interpreter
+    /// (`check_dat_requirements`) then fails a hallucination (0x16) unless the
+    /// program ran 0xFF1E.
+    fn run_program_result(
+        &mut self,
+        programs: &Programs,
+        id: usize,
+        mode: Interpreter,
+        player: u8,
+        unit: Slot,
+    ) -> Checked {
         let Some(start) = programs.start(id) else {
             self.requirement_error = 0x17;
-            return false;
+            return Checked::Refused;
         };
         let ops = programs.ops();
         let current_rule = self.ruleset.current_unit_requirement == CurrentUnitRequirement::Current;
@@ -248,7 +282,7 @@ impl Game {
         loop {
             let Some(&op) = ops.get(i) else {
                 self.mark_inexact(Inexact::NonStock("a requirement program past its stream"));
-                return false;
+                return Checked::Refused;
             };
             i += 1;
             let step = match op {
@@ -257,7 +291,7 @@ impl Game {
                 Op::End => {
                     if pending {
                         self.requirement_error = 0x19;
-                        return false;
+                        return Checked::Unmet;
                     }
                     return self.run_program_end(mode, allow_hallucination, unit);
                 }
@@ -323,7 +357,11 @@ impl Game {
                     if passed {
                         return self.run_program_end(mode, allow_hallucination, unit);
                     }
-                    return false;
+                    return if ends_unmet(mode, op) {
+                        Checked::Unmet
+                    } else {
+                        Checked::Refused
+                    };
                 }
                 Step::Add(n) => sum += n,
             }
@@ -336,11 +374,13 @@ impl Game {
                 // Either interpreter fails an empty group with 8, whatever op left it empty;
                 // the units one even with a mismatch pending: under the legacy
                 // rule the computer AI discards on it.
-                self.requirement_error = match mode {
-                    Interpreter::Generic if pending => 0x19,
-                    _ => 8,
+                // The generic interpreter's pending mismatch returns 0; an empty group -1.
+                let (error, result) = match mode {
+                    Interpreter::Generic if pending => (0x19, Checked::Refused),
+                    _ => (8, Checked::Unmet),
                 };
-                return false;
+                self.requirement_error = error;
+                return result;
             }
             sum = 0;
             fail_if_empty = true;
@@ -354,15 +394,15 @@ impl Game {
         mode: Interpreter,
         allow_hallucination: bool,
         unit: Slot,
-    ) -> bool {
+    ) -> Checked {
         if mode == Interpreter::Generic
             && !allow_hallucination
             && self.units[unit].status_flags & status::HALLUCINATION != 0
         {
             self.requirement_error = 0x16;
-            return false;
+            return Checked::Refused;
         }
-        true
+        Checked::Allowed
     }
 
     /// One op other than the group structure, Current Unit Is and the level jump.
@@ -514,6 +554,17 @@ impl Game {
         u.build_queue[usize::from(u.current_build_slot) % 5] != NONE_TYPE
             || u.building.tech != NO_TECH
             || u.building.upgrade != NO_UPGRADE
+    }
+}
+
+/// Whether a failing op ends the check with -1 and not 0: 0xFF22 in both interpreters, and in
+/// the units one a missing add-on (0xFF04), an unresearched tech (0xFF25) and a unit not
+/// burrowed (0xFF26).
+fn ends_unmet(mode: Interpreter, op: Op) -> bool {
+    match op {
+        Op::AlwaysFail => true,
+        Op::HasAddon(_) | Op::TechResearched(_) | Op::Burrowed => mode == Interpreter::Units,
+        _ => false,
     }
 }
 

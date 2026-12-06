@@ -286,7 +286,8 @@ nothing, and Heal Move (0xB1). Heals frame by frame in a 13515 seven-player mele
 witnessed: Hold Position (0xB2).
 
 **Heal target search** (`find_medic_heal_target`): null unless
-`check_tech_use_requirements(0x22, medic's player, medic)`. Then, without AI,
+`check_tech_use_requirements(0x22, medic's player, medic)` is not 0 (`production.md` 1.2). Then,
+without AI,
 `find_nearest_unit_around_unit(medic, 0xA0, is_valid_medic_autoheal_target, medic)`: the nearest
 unit to the medic's position in the square of half-size 160, ties to the first found in the
 cursor order of `unit-finder.md` 4.4, accepting `c` when `c` is not being healed (+0x193 zero), not
@@ -304,7 +305,7 @@ units.dat hp (signed); `t` not disabled.
 **`medic_try_heal_target(m, t)`**, result 0 fail, 1 healed, 2 no energy, 3 out of
 range:
 
-1. 0 unless the Healing requirement passes and `medic_can_heal_target(m, t)`.
+1. 0 unless the Healing requirement is not 0 and `medic_can_heal_target(m, t)`.
 2. If `t` is being healed: `t = find_medic_heal_target(m)`; none → 0; else order target = `t`
    (`set_unit_order_target`, position too) and `unit_update_move_target_unit(t)`.
 3. Not within 30 box to box (`unit_is_within_distance_of_unit`) → 3.

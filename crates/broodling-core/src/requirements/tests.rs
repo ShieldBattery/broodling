@@ -220,3 +220,42 @@ fn a_stop_behind_the_morph_command_loses_the_morph_before_logic_version_8() {
         assert_eq!(g.players.minerals[0], 0, "no refund either way");
     }
 }
+
+/// The Heal and Place Mine order bodies take any result but 0. A group that counts nothing ends
+/// the check with -1, an op that fails it with 0.
+#[test]
+fn an_unmet_group_is_not_a_refusal() {
+    const SPIDER_MINES: u8 = 3;
+    let mut g = testkit::game();
+    let vulture = unit(&mut g, UnitId(2));
+    g.units[vulture].mine_count = 3;
+    assert!(!g.check_tech_use_requirements(SPIDER_MINES, 0, vulture));
+    assert!(
+        g.tech_use_not_refused(SPIDER_MINES, 0, vulture),
+        "not researched: -1"
+    );
+    assert_eq!(g.requirement_error, 8);
+    g.players.tech_researched[0][usize::from(SPIDER_MINES)] = 1;
+    assert!(g.check_tech_use_requirements(SPIDER_MINES, 0, vulture));
+    g.units[vulture].mine_count = 0;
+    assert!(
+        !g.tech_use_not_refused(SPIDER_MINES, 0, vulture),
+        "no mines: 0"
+    );
+    let marine = unit(&mut g, UnitId(0));
+    g.units[marine].mine_count = 3;
+    assert!(
+        !g.tech_use_not_refused(SPIDER_MINES, 0, marine),
+        "a pending mismatch: 0"
+    );
+    assert_eq!(g.requirement_error, 0x19);
+
+    // ShieldBattery's hook turns only a result of 1.
+    let hydralisk = unit(&mut g, HYDRALISK);
+    g.units[hydralisk].build_queue[0] = LURKER.0;
+    g.units[hydralisk].order = UNIT_MORPH;
+    g.play.logic.version = 8;
+    assert!(g.tech_use_not_refused(LURKER_ASPECT, 0, hydralisk));
+    g.players.tech_researched[0][usize::from(LURKER_ASPECT)] = 1;
+    assert!(!g.tech_use_not_refused(LURKER_ASPECT, 0, hydralisk));
+}
