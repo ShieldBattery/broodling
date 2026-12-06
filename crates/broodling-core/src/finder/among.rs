@@ -1,7 +1,7 @@
 //! The nearest-unit search (spec 4.4) replayed from a known candidate list instead of a walk,
 //! where that provably gives the walk's answer.
 
-use super::{Finder, Origin, Rect, X, Y, lower_bound};
+use super::{Finder, Origin, Rect, X, Y};
 use crate::geom::approximate_distance;
 use crate::list::Slot;
 #[cfg(test)]
@@ -81,7 +81,7 @@ impl Finder {
                     )
                 }
                 None => {
-                    let at = lower_bound(&self.axes[axis], o[axis]);
+                    let at = self.lower_bound(axis, o[axis]);
                     (at.checked_sub(1), at)
                 }
             };

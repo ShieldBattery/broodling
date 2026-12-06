@@ -108,6 +108,9 @@ impl Finder {
                     }),
             );
         }
+        for axis in [X, Y] {
+            f.bands[axis].rebuild(&f.axes[axis]);
+        }
         for &(unit, [l, r, t, b]) in indices {
             let xs = [x[l as usize].1, x[r as usize].1];
             let ys = [y[t as usize].1, y[b as usize].1];

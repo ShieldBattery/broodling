@@ -524,6 +524,13 @@ What is witnessed and what is assumed:
   y test on these coordinates is the game's test on indices, since the arrays are sorted: an
   index at or past `lower_bound_y(top)` holds a coordinate at or past `top`, and an index before
   the first one at or past `bottom` a coordinate below `bottom`.
+- **Band table** (`finder/bands.rs`): per array, for each 16-pixel band of coordinates, the
+  index of the band's first entry, so a lower bound (the queries' starts and ends, insertion,
+  the short search's unit pass) is a lookup and a search over one band's entries. The table
+  depends only on which coordinates are present, not on how equal ones are arranged, so it
+  changes exactly where a coordinate does: insertion, removal, a move whose edge crosses a band
+  edge, and import, which recounts it. Debug builds check every lookup against a search over
+  the whole array.
 - The movement sweep (4.3) finds its start from the mover's own entry instead of a binary search:
   every entry before the mover's `R` is at most `R`, so `lower_bound_x(R)` is reached by stepping
   back over the entries equal to it, and likewise `upper_bound_x(L)` forward from `L`. Its one

@@ -1,7 +1,7 @@
 //! Whether one unit is in a border query's result (spec 4.1), for callers that test a known
 //! candidate list instead of querying.
 
-use super::{Finder, Rect, Y, lower_bound};
+use super::{Finder, Rect, Y};
 use crate::list::Slot;
 
 impl Finder {
@@ -24,8 +24,7 @@ impl Finder {
         if !(x_in(b.left) || x_in(b.right)) || b.top >= bo || b.bottom < t {
             return false;
         }
-        let ys = &self.axes[Y];
-        let y_begin = lower_bound(ys, t);
-        ys.get(y_begin).is_some_and(|e| e.coord < bo)
+        let y_begin = self.lower_bound(Y, t);
+        self.axes[Y].get(y_begin).is_some_and(|e| e.coord < bo)
     }
 }

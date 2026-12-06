@@ -443,19 +443,6 @@ impl Workspace {
     fn copy_units<U: Units + ?Sized>(&mut self, units: &U) {
         let [minx, miny, maxx, maxy] = self.area;
         let (x, y, o) = (self.x, self.y, self.o);
-        // The first index from `from` whose coordinate is at least `k`.
-        let lower = |axis: Axis, from: usize, k: i32| {
-            let (mut lo, mut hi) = (from, units.finder_len(axis));
-            while lo < hi {
-                let mid = (lo + hi) / 2;
-                if units.finder_entry(axis, mid).1 < k {
-                    lo = mid + 1;
-                } else {
-                    hi = mid;
-                }
-            }
-            lo
-        };
         // Side, array, start key, inclusive end, whether the unit's high edge (`B` or `R`) is
         // the one kept, and the flags.
         let sides = [
@@ -480,8 +467,10 @@ impl Workspace {
             };
             // The band's entries a stretch at a time: the tests make a mask without a branch per
             // entry (few entries pass), then the passing ones are taken in array order.
-            let mut i = lower(axis, 0, key);
-            let band_end = lower(axis, i, last.saturating_add(1));
+            let mut i = units.finder_lower_bound(axis, key);
+            let band_end = units
+                .finder_lower_bound(axis, last.saturating_add(1))
+                .max(i);
             while i < band_end {
                 let end = band_end.min(i + STRETCH);
                 let mut hits = 0u64;

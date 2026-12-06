@@ -1,6 +1,6 @@
 //! The nearest-unit search (spec 4.4, `find_nearest_unit_from_search_cursors`).
 
-use super::{Finder, Rect, lower_bound};
+use super::{Finder, Rect};
 use crate::geom::approximate_distance;
 use crate::list::Slot;
 
@@ -49,7 +49,7 @@ impl Finder {
                     )
                 }
                 None => {
-                    let at = lower_bound(a, o[axis]);
+                    let at = self.lower_bound(axis, o[axis]);
                     (at.checked_sub(1), Some(at))
                 }
             };

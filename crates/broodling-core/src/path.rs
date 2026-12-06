@@ -128,7 +128,20 @@ pub trait Units {
     /// Entry `index` of a finder array: the unit, its stored coordinate, and whether it is the
     /// unit's high edge (`R` or `B`), that is, whether the unit's `R` or `B` index names it.
     fn finder_entry(&self, axis: Axis, index: usize) -> (Slot, i32, bool);
-    /// The unit's array indices of its `L`, `R`, `T`, `B` entries (unit +0x1d4 in 64-bit).
+    /// The first index of a finder array whose coordinate is at least `coord`
+    /// (`find_position_search_coordinate_bound`).
+    fn finder_lower_bound(&self, axis: Axis, coord: i32) -> usize {
+        let (mut lo, mut hi) = (0, self.finder_len(axis));
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            if self.finder_entry(axis, mid).1 < coord {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        lo
+    }
     /// The other array's stored coordinates of entry `index`'s unit: its `T` and `B` for an x
     /// entry, its `L` and `R` for a y entry (read in the game through the unit's array indices,
     /// unit +0x1d4 in 64-bit).

@@ -237,6 +237,7 @@ pub fn assert_same(f: &Finder, m: &Model) {
             assert_eq!(e.across, across, "other-axis copy");
         }
     }
+    f.assert_bands();
     let present = f.axes[0].len() / 2;
     let indexed = f.pos.iter().filter(|p| p[0] != super::NOT_IN).count();
     assert_eq!(present, indexed);

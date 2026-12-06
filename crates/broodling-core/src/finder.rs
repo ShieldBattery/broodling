@@ -10,6 +10,7 @@
 //! and may need up to four entries per unit.
 
 mod among;
+mod bands;
 mod extent;
 mod import;
 mod member;
@@ -120,6 +121,8 @@ impl Clone for Mark {
 pub struct Finder {
     /// The x array (`L`, `R` entries) and the y array (`T`, `B` entries), sorted ascending.
     axes: [Vec<Entry>; 2],
+    /// Per array, where each band of coordinates begins: a lower bound without a full search.
+    bands: [bands::Bands; 2],
     /// Per unit, the array positions of its `L`, `R`, `T`, `B` entries, or [`NOT_IN`].
     pos: Vec<[u32; 4]>,
     /// Per unit, the queries' shared scratch mark (spec 4.5): zero between queries but for the
@@ -146,6 +149,7 @@ impl Finder {
                 Vec::with_capacity(2 * unit_capacity),
                 Vec::with_capacity(2 * unit_capacity),
             ],
+            bands: [bands::Bands::new(), bands::Bands::new()],
             pos: vec![[NOT_IN; 4]; unit_capacity],
             marks: vec![Mark::new(0); unit_capacity],
             generation: Mark::new(0),
@@ -251,8 +255,10 @@ impl Finder {
         for (slot, &at) in p.iter().enumerate() {
             let (d, cross) = if slot < 2 { (dx, dy) } else { (dy, dx) };
             let e = &mut self.axes[slot / 2][at as usize];
+            let old = e.coord;
             e.coord = e.coord.wrapping_add(d);
             e.across = e.across.map(|c| c.wrapping_add(cross));
+            self.bands[slot / 2].moved(old, e.coord);
         }
         // The `L` entry holds the corner `(L, T)`.
         let l = self.axes[X][p[0] as usize];
@@ -274,8 +280,10 @@ impl Finder {
     /// (which lands before the low edge if they are equal), with one shift of the entries
     /// after and one renumbering.
     fn insert_pair(&mut self, axis: usize, unit: Slot, [low, high]: [i32; 2], across: [i32; 2]) {
+        let (i, j) = (self.lower_bound(axis, low), self.lower_bound(axis, high));
+        self.bands[axis].inserted(low);
+        self.bands[axis].inserted(high);
         let a = &mut self.axes[axis];
-        let (i, j) = (lower_bound(a, low), lower_bound(a, high));
         let entry = |coord, high| Entry {
             coord,
             unit,
@@ -303,6 +311,9 @@ impl Finder {
         let (lo, hi) = (p[0].min(p[1]) as usize, p[0].max(p[1]) as usize);
         p.fill(NOT_IN);
         let a = &mut self.axes[axis];
+        for at in [lo, hi] {
+            self.bands[axis].removed(a[at].coord);
+        }
         let n = a.len();
         a.copy_within(lo + 1..hi, lo);
         a.copy_within(hi + 1..n, hi - 1);
@@ -351,15 +362,11 @@ impl Finder {
     }
 }
 
-/// The first index whose coordinate is `>= coord`.
-fn lower_bound(a: &[Entry], coord: i32) -> usize {
-    a.partition_point(|e| e.coord < coord)
-}
-
 impl crate::recopy::Recopy for Finder {
     fn recopy(&mut self, src: &Self) {
         let Self {
             axes,
+            bands,
             pos,
             marks,
             generation,
@@ -370,6 +377,9 @@ impl crate::recopy::Recopy for Finder {
         } = self;
         for (a, s) in axes.iter_mut().zip(&src.axes) {
             a.recopy(s);
+        }
+        for (b, s) in bands.iter_mut().zip(&src.bands) {
+            b.recopy(s);
         }
         pos.recopy(&src.pos);
         marks.recopy(&src.marks);

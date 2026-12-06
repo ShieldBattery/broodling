@@ -100,6 +100,10 @@ impl Units for View<'_> {
         self.finder.axis_across(axis as usize, index)
     }
 
+    fn finder_lower_bound(&self, axis: Axis, coord: i32) -> usize {
+        self.finder.lower_bound(axis as usize, coord)
+    }
+
     fn finder_box(&self, unit: Slot) -> FinderBox {
         self.finder.stored_box(unit).unwrap_or(FinderBox {
             left: 0,

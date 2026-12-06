@@ -1,6 +1,6 @@
 //! The border query, the area query and the movement sweep (spec 4.1 to 4.3).
 
-use super::{Entry, Finder, LATE, NOT_IN, Rect, X, Y, lower_bound};
+use super::{Entry, Finder, LATE, NOT_IN, Rect, X, Y};
 use crate::list::Slot;
 
 impl Finder {
@@ -71,12 +71,12 @@ impl Finder {
         let [xs, ys] = &self.axes;
         let (top, bottom) = (i32::from(rect.top), i32::from(rect.bottom));
         // Empty unless some y entry lies in `top..bottom` (spec 4.1).
-        let y_begin = lower_bound(ys, top);
+        let y_begin = self.lower_bound(Y, top);
         if ys.get(y_begin).is_none_or(|e| e.coord >= bottom) {
             return;
         }
-        let x_begin = lower_bound(xs, rect.left.into());
-        let x_end = x_begin + lower_bound(&xs[x_begin..], rect.right.into());
+        let x_begin = self.lower_bound(X, rect.left.into());
+        let x_end = self.lower_bound(X, rect.right.into()).max(x_begin);
         let in_y = |e: &Entry| (e.across[1] >= top) & (e.across[0] < bottom);
         for_each_passing(&xs[x_begin..x_end], in_y, |e| {
             if !e.high || (self.pos[e.unit.index()][0] as usize) < x_begin {
@@ -88,14 +88,13 @@ impl Finder {
     /// The x range `x_begin..x_end` a border query walks and the y range `y_begin..y_end` a
     /// unit's entries must reach, or `None` when it walks nothing.
     fn border_ranges(&self, rect: Rect) -> Option<(usize, usize, usize, usize)> {
-        let [xs, ys] = &self.axes;
-        let y_begin = lower_bound(ys, rect.top.into());
-        let y_end = y_begin + ys[y_begin..].partition_point(|e| e.coord < i32::from(rect.bottom));
-        let x_begin = lower_bound(xs, rect.left.into());
-        if y_end == y_begin || x_begin >= xs.len() {
+        let y_begin = self.lower_bound(Y, rect.top.into());
+        let y_end = self.lower_bound(Y, rect.bottom.into()).max(y_begin);
+        let x_begin = self.lower_bound(X, rect.left.into());
+        if y_end == y_begin || x_begin >= self.axes[X].len() {
             return None;
         }
-        let x_end = x_begin + xs[x_begin..].partition_point(|e| e.coord < i32::from(rect.right));
+        let x_end = self.lower_bound(X, rect.right.into()).max(x_begin);
         Some((x_begin, x_end, y_begin, y_end))
     }
 
@@ -134,11 +133,11 @@ impl Finder {
         if !self.generation_window_open() {
             return self.area_late(rect, (x_end, x_limit), (y_end, y_limit), out);
         }
+        let x_begin = self.lower_bound(X, rect.left.into());
+        let x_stop = self.lower_bound(X, x_end);
+        let y_begin = self.lower_bound(Y, rect.top.into());
+        let y_stop = self.lower_bound(Y, y_end);
         let [xs, ys] = &self.axes;
-        let x_begin = lower_bound(xs, rect.left.into());
-        let x_stop = lower_bound(xs, x_end);
-        let y_begin = lower_bound(ys, rect.top.into());
-        let y_stop = lower_bound(ys, y_end);
         if x_begin >= x_stop || y_begin >= y_stop {
             return;
         }
@@ -181,8 +180,8 @@ impl Finder {
         let xs = &self.axes[X];
         let top = i32::from(rect.top);
         let y_limit = y_limit.unwrap_or(i32::MAX);
-        let x_begin = lower_bound(xs, rect.left.into());
-        let x_end = x_begin + lower_bound(&xs[x_begin..], x_end);
+        let x_begin = self.lower_bound(X, rect.left.into());
+        let x_end = self.lower_bound(X, x_end).max(x_begin);
         let in_y = |c: i32| (top <= c) & (c < y_end);
         let passes_y =
             |e: &Entry| (in_y(e.across[0]) | in_y(e.across[1])) & (e.across[0] <= y_limit);
