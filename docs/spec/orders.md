@@ -897,7 +897,7 @@ reads it (1.6.6).
 - The order wait can become a wake frame (`kernel.md` 7) once the writer list in 3.3 is complete;
   the writers are few and each is a plain store or a cap.
 - Idle buildings (Nothing) only count their order timer down to 0 (cycling it from 15 only while
-  disabled or webbed). Built as dormant units (`unit-timers.md` 7): a unit at rest with a gated
+  disabled or webbed). Built as body-dormant units (`unit-timers.md` 7): a unit at rest with a gated
   order, or disabled by the flag alone, takes a short body step of countdowns and the gate (or
   the disabled reload); the gated body and the secondary order step run only when the gate
   opens, and not at all for Nothing with an empty queue. Any order, queued order or secondary

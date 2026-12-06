@@ -1,5 +1,6 @@
-//! Dormant units (`unit-timers.md` 7): a unit whose timers have nothing to do but count down
-//! takes a short body step that does only that and the order gate.
+//! Body-dormant units (`unit-timers.md` 7; not the Dormant movement state): a unit whose
+//! timers have nothing to do but count down takes a short body step that does only that and
+//! the order gate.
 //!
 //! The timers of a completed unit at rest (no weapon cooldown, death timer, status effect or
 //! heal mark, nothing to regenerate, drain or burn) count the order timer and the move-target
