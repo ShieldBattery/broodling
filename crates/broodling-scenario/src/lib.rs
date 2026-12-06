@@ -17,6 +17,42 @@ use broodling_core::Game;
 use broodling_core::command::tag_shift;
 use container::{ReplayParts, write_replay};
 use scenario::{Command, Scenario, Target};
+use std::path::Path;
+
+/// The base maps folder of a standard install.
+pub const DEFAULT_MAPS: &str = r"C:\Program Files (x86)\StarCraft\Maps";
+
+/// Why [`build_from_text`] wrote no replay.
+#[derive(Debug)]
+pub enum BuildError {
+    /// The base map could not be read: the folder is not an install's maps, or lacks the map.
+    Map(String),
+    /// The scenario itself: its text does not parse, or the tool refuses what it describes.
+    Scenario(String),
+}
+
+impl std::fmt::Display for BuildError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Map(e) | Self::Scenario(e) => f.write_str(e),
+        }
+    }
+}
+
+/// The replay for a scenario's text, its base map read from the `maps` folder by the file name
+/// the text gives.
+pub fn build_from_text(text: &str, maps: &Path) -> Result<Vec<u8>, BuildError> {
+    let scenario = Scenario::parse(text).map_err(|e| BuildError::Scenario(e.to_string()))?;
+    let map_path = maps.join(&scenario.map);
+    let at = |e: &dyn std::fmt::Display| BuildError::Map(format!("{}: {e}", map_path.display()));
+    let map = std::fs::read(&map_path).map_err(|e| at(&e))?;
+    let mut raw = Vec::new();
+    broodmap::extract_chk_from_map_with(&map, None, None, &Default::default(), |b| {
+        raw.extend_from_slice(b)
+    })
+    .map_err(|e| at(&e))?;
+    build(&scenario, &raw).map_err(BuildError::Scenario)
+}
 
 /// The replay for a scenario, on the base map's raw `CHK`.
 pub fn build(s: &Scenario, base_chk: &[u8]) -> Result<Vec<u8>, String> {
