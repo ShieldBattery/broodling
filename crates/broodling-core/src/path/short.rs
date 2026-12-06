@@ -88,10 +88,17 @@ struct Node {
     in_marked: bool,
 }
 
+/// A point as one word, for comparing node points.
+fn pack(p: Point) -> u32 {
+    u32::from(p.x as u16) | u32::from(p.y as u16) << 16
+}
+
 /// Short search scratch, sized once for a map. A copy keeps the reserves.
 #[derive(Debug)]
 pub struct ShortSearch {
     nodes: Vec<Node>,
+    /// Each node's point packed by [`pack`], beside `nodes`, for the lookup by point.
+    keys: [u32; MAX_NODES],
     heap: Heap<{ MAX_OPEN + 2 }>,
     coverage: Coverage,
     /// Per region, the mark of the goal-neighbor regions (the region `search_scratch`).
@@ -113,6 +120,7 @@ impl Clone for ShortSearch {
     fn clone(&self) -> Self {
         Self {
             nodes: crate::recopy::clone_keeping_capacity(&self.nodes),
+            keys: self.keys,
             heap: self.heap.clone(),
             coverage: self.coverage.clone(),
             marks: self.marks.clone(),
@@ -125,6 +133,7 @@ impl ShortSearch {
     pub fn new(region_count: usize) -> Self {
         Self {
             nodes: Vec::with_capacity(MAX_NODES),
+            keys: [0; MAX_NODES],
             heap: Heap::new(),
             coverage: Coverage::new(),
             marks: vec![0; region_count],
@@ -167,6 +176,7 @@ impl ShortSearch {
         self.coverage.reset(map.width);
         self.nodes.clear();
         self.heap.clear();
+        self.keys[0] = pack(q.start);
         self.nodes.push(Node {
             pos: q.start,
             parent: NO_NODE,
@@ -206,6 +216,25 @@ impl ShortSearch {
                 self.marks[usize::from(n)] = 0;
             }
         }
+    }
+
+    /// The first node after the root at `pos`, in creation order (binary: the scan begins at
+    /// node 1, so the root is never matched).
+    fn find_node(&self, pos: Point) -> Option<u16> {
+        const LANES: usize = 16;
+        let key = pack(pos);
+        let mut base = 1;
+        for chunk in self.keys[1..self.nodes.len()].chunks(LANES) {
+            let hits = chunk
+                .iter()
+                .enumerate()
+                .fold(0u32, |m, (k, &p)| m | u32::from(p == key) << k);
+            if hits != 0 {
+                return Some((base + hits.trailing_zeros() as usize) as u16);
+            }
+            base += LANES;
+        }
+        None
     }
 
     fn push(&mut self, n: u16) {
@@ -303,9 +332,7 @@ impl ShortSearch {
                     cost *= 2;
                 }
                 let g = self.nodes[ci].g + cost;
-                // The lookup starts after the root (binary: the scan begins at node 1).
-                let existing = self.nodes.iter().skip(1).position(|n| n.pos == pos);
-                match existing {
+                match self.find_node(pos) {
                     None => {
                         let h = distance_fp8(fp8(pos), ctx.target);
                         let n = Node {
@@ -322,6 +349,7 @@ impl ShortSearch {
                             in_marked: self.marks[usize::from(region)] != 0,
                         };
                         let id = self.nodes.len() as u16;
+                        self.keys[usize::from(id)] = pack(pos);
                         self.nodes.push(n);
                         if !n.closed {
                             self.push(id);
@@ -332,8 +360,7 @@ impl ShortSearch {
                             break;
                         }
                     }
-                    Some(j) => {
-                        let id = j as u16 + 1;
+                    Some(id) => {
                         if self.nodes[ci].parent == id {
                             continue;
                         }
