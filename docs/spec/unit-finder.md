@@ -513,7 +513,10 @@ What is witnessed and what is assumed:
   window is closed (4.6) the border queries neither read nor write marks: no mark can equal the
   generation, and a unit's second x edge in the range is skipped by index as in `border_each`.
   Stale marks left from the window are then read by nothing: the area query's output depends
-  only on the marks its own first pass writes.
+  only on the marks its own first pass writes. So once the window is closed the area query
+  writes no marks either, and decides in one pass over its x range what its three passes
+  would: a unit is kept at its first x edge in the range if its `L` passes the widened x test,
+  its `T` or `B` lies in the y scan range and its `T` passes the widened y test.
 - Each array entry carries a copy of its unit's two coordinates on the other axis (`T` and `B` in
   an x entry, `L` and `R` in a y entry), so a walk along one array tests the other axis without
   an indirection. The copies are written wherever a coordinate is: insertion, a move (both

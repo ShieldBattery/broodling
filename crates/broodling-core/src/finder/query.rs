@@ -133,6 +133,9 @@ impl Finder {
         out.clear();
         let (x_end, x_limit) = scan_end(rect.left, rect.right, self.max_width);
         let (y_end, y_limit) = scan_end(rect.top, rect.bottom, self.max_height);
+        if !self.generation_window_open() {
+            return self.area_late(rect, (x_end, x_limit), (y_end, y_limit), out);
+        }
         let [xs, ys] = &self.axes;
         let x_begin = lower_bound(xs, rect.left.into());
         let x_stop = lower_bound(xs, x_end);
@@ -162,6 +165,43 @@ impl Finder {
                 out.push(e.unit);
             }
             self.marks[u].set(0);
+        }
+    }
+
+    /// [`Self::area_query`] once the generation window is closed (spec 4.6), in one pass over the
+    /// x range without marks: a stale mark can then change no query, and what the three passes
+    /// decide is a test on each unit's coordinates. A unit is kept at its first x edge in the
+    /// range if the widened x test passes on its `L`, one of its `T` and `B` (the entry's copies)
+    /// lies in the y scan range, and the widened y test passes on its `T`.
+    fn area_late(
+        &self,
+        rect: Rect,
+        (x_end, x_limit): (i32, Option<i32>),
+        (y_end, y_limit): (i32, Option<i32>),
+        out: &mut Vec<Slot>,
+    ) {
+        let xs = &self.axes[X];
+        let top = i32::from(rect.top);
+        let x_begin = lower_bound(xs, rect.left.into());
+        let in_y = |c: i32| top <= c && c < y_end;
+        for e in xs[x_begin..].iter().take_while(|e| e.coord < x_end) {
+            let [t, b] = e.across;
+            if !(in_y(t) || in_y(b)) || y_limit.is_some_and(|lim| t > lim) {
+                continue;
+            }
+            let low = if e.high {
+                let l = self.pos[e.unit.index()][0] as usize;
+                if l >= x_begin {
+                    // Its `L` entry came first.
+                    continue;
+                }
+                xs[l].coord
+            } else {
+                e.coord
+            };
+            if x_limit.is_none_or(|lim| low <= lim) {
+                out.push(e.unit);
+            }
         }
     }
 

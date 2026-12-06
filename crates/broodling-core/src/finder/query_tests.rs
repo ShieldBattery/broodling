@@ -269,6 +269,11 @@ fn queries_agree(f: &mut Finder, m: &Model, r: Rect, mover: usize, dx: i32, dy: 
     f.border_each(r, |u| each.push(u.index()));
     assert_eq!(each, ids(&m.border(r)), "border_each {r:?}");
     assert_eq!(area(f, r), ids(&m.area(r, max)), "area {r:?}");
+    // The same queries past the generation window, which take the markless paths.
+    let mut late = f.clone();
+    late.close_generation_window();
+    assert_eq!(border(&mut late, r), ids(&m.border(r)), "late border {r:?}");
+    assert_eq!(area(&mut late, r), ids(&m.area(r, max)), "late area {r:?}");
     assert_eq!(
         sweep(f, mover, dx, dy),
         ids(&m.sweep(s(mover), dx, dy)),
@@ -327,6 +332,9 @@ proptest! {
         }
         let rect = Rect::new(r.0, r.1, r.0 + r.2, r.1 + r.3);
         let got = area(&mut f, rect);
+        let mut late = f.clone();
+        late.close_generation_window();
+        prop_assert_eq!(&area(&mut late, rect), &got, "markless area");
         let mut sorted = got.clone();
         sorted.sort_unstable();
         sorted.dedup();
