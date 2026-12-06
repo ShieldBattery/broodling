@@ -217,7 +217,7 @@ impl Game {
         include_unreached: bool,
         f: impl FnOnce(&crate::terrain::Terrain, &mut View<'_>, &mut PathCtx<'_>) -> R,
     ) -> Option<R> {
-        let terrain = self.world.terrain_arc()?;
+        let terrain = self.world.terrain()?;
         let searcher = self.searcher.as_deref_mut()?;
         let mut view = View {
             finder: &mut self.finder,
@@ -234,7 +234,7 @@ impl Game {
             pool: &mut self.paths,
             rng: &mut self.rng,
         };
-        Some(f(&terrain, &mut view, &mut ctx))
+        Some(f(terrain, &mut view, &mut ctx))
     }
 
     /// The unit's fields pathfinding reads, with the halt distance left 0: only a route search
@@ -388,34 +388,34 @@ impl Game {
     /// the clearance rect and the segment test.
     pub(crate) fn pathing_blocks_delta(&mut self, unit: Slot, d: (i16, i16)) -> bool {
         let pos = self.unit_pos(unit);
-        let e = extents_of(self.units[unit].unit_id);
-        let Some(terrain) = self.world.terrain_arc() else {
+        let Some(terrain) = self.world.terrain() else {
             self.mark_inexact(Inexact::Unsupported("terrain test on a game with no map"));
             return false;
         };
-        let mut clearance = self.units[unit].clearance;
-        let blocked = step_blocked(terrain.contours(), e, &mut clearance, pos, d);
-        self.units[unit].clearance = clearance;
-        blocked
+        let u = &mut self.units[unit];
+        step_blocked(
+            terrain.contours(),
+            extents_of(u.unit_id),
+            &mut u.clearance,
+            pos,
+            d,
+        )
     }
 
     /// `unit_movement_is_blocked_by_terrain`: the step test for a ground unit,
     /// the map bounds for any other.
     pub(crate) fn step_blocked_by_terrain(&mut self, unit: Slot, d: (i16, i16)) -> bool {
         let pos = self.unit_pos(unit);
-        let u = &self.units[unit];
-        let e = extents_of(u.unit_id);
-        let Some(terrain) = self.world.terrain_arc() else {
+        let Some(terrain) = self.world.terrain() else {
             self.mark_inexact(Inexact::Unsupported("terrain test on a game with no map"));
             return false;
         };
+        let u = &mut self.units[unit];
+        let e = extents_of(u.unit_id);
         if u.status_flags & status::GROUND_UNIT == 0 {
-            return step_blocked_air(MapSize::of(&terrain), e, pos, d);
+            return step_blocked_air(MapSize::of(terrain), e, pos, d);
         }
-        let mut clearance = u.clearance;
-        let blocked = step_blocked(terrain.contours(), e, &mut clearance, pos, d);
-        self.units[unit].clearance = clearance;
-        blocked
+        step_blocked(terrain.contours(), e, &mut u.clearance, pos, d)
     }
 
     /// `find_blocking_unit_or_terrain_at_position` (pathfinding.md 1.8.1) for the mover at `p`.
