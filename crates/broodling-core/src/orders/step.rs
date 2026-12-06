@@ -459,6 +459,7 @@ impl Game {
 
     /// `flingy_step_sprite_and_clear_if_empty`: one iscript step of the unit's
     /// sprite; a sprite left with no images is dropped.
+    #[inline]
     pub(crate) fn step_unit_sprite(&mut self, unit: Slot) {
         let sprite = self.units[unit].flingy.sprite;
         if sprite.is_none() {
