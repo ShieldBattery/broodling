@@ -330,9 +330,18 @@ impl Finder {
 
     /// Move the unit's edge toward higher indices past every following entry strictly smaller
     /// than it: the game's adjacent swaps, with each passed entry moved and renumbered once.
+    #[inline]
     fn bubble_up(&mut self, axis: usize, unit: Slot, high: bool) {
         let slot = axis * 2 + usize::from(high);
-        let mut i = self.pos[unit.index()][slot] as usize;
+        let i = self.pos[unit.index()][slot] as usize;
+        let a = &self.axes[axis];
+        // Most moves pass no neighbor.
+        if a.get(i + 1).is_some_and(|n| n.coord < a[i].coord) {
+            self.bubble_up_from(axis, slot, i);
+        }
+    }
+
+    fn bubble_up_from(&mut self, axis: usize, slot: usize, mut i: usize) {
         let a = &mut self.axes[axis];
         let e = a[i];
         while let Some(&n) = a.get(i + 1).filter(|n| n.coord < e.coord) {
@@ -341,14 +350,22 @@ impl Finder {
             i += 1;
         }
         a[i] = e;
-        self.pos[unit.index()][slot] = i as u32;
+        self.pos[e.unit.index()][slot] = i as u32;
     }
 
     /// Move the unit's edge toward lower indices past every preceding entry strictly greater
     /// than it, each passed entry moved and renumbered once.
+    #[inline]
     fn bubble_down(&mut self, axis: usize, unit: Slot, high: bool) {
         let slot = axis * 2 + usize::from(high);
-        let mut i = self.pos[unit.index()][slot] as usize;
+        let i = self.pos[unit.index()][slot] as usize;
+        let a = &self.axes[axis];
+        if i > 0 && a[i - 1].coord > a[i].coord {
+            self.bubble_down_from(axis, slot, i);
+        }
+    }
+
+    fn bubble_down_from(&mut self, axis: usize, slot: usize, mut i: usize) {
         let a = &mut self.axes[axis];
         let e = a[i];
         while i > 0 && a[i - 1].coord > e.coord {
@@ -358,7 +375,7 @@ impl Finder {
             i -= 1;
         }
         a[i] = e;
-        self.pos[unit.index()][slot] = i as u32;
+        self.pos[e.unit.index()][slot] = i as u32;
     }
 }
 
