@@ -81,6 +81,9 @@ impl Game {
 
     /// The Flyer state.
     pub(super) fn movement_flyer(&mut self, unit: Slot) -> Next {
+        if self.parked_flyer_frame(unit) {
+            return Next::Done;
+        }
         let pos = self.unit_pos(unit);
         let [l, t, r, b] = units::BOUNDS[self.units[unit].unit_id.index()].map(i32::from);
         let (mw, mh) = self.map_size_i32();
@@ -115,15 +118,8 @@ impl Game {
         if !self.repulse_participant(unit) {
             return Next::Done;
         }
+        self.refresh_repulse_chunk(unit);
         let pos = self.unit_pos(unit);
-        let chunk = (
-            (i32::from(pos.x) / REPULSE_CHUNK) as u8,
-            (i32::from(pos.y) / REPULSE_CHUNK) as u8,
-        );
-        if chunk != self.units[unit].repulse_chunk {
-            self.unregister_repulse(unit);
-            self.register_repulse(unit);
-        }
         let target = self.units[unit].flingy.move_target.pos;
         if repulsed
             && (i32::from(target.x) - i32::from(pos.x)).abs() < 24
@@ -134,6 +130,68 @@ impl Game {
             f.next_waypoint = pos;
         }
         Next::Done
+    }
+
+    /// Leave the old repulse chunk and join the new one if the unit's position has changed chunk.
+    fn refresh_repulse_chunk(&mut self, unit: Slot) {
+        let pos = self.unit_pos(unit);
+        let chunk = (
+            (i32::from(pos.x) / REPULSE_CHUNK) as u8,
+            (i32::from(pos.y) / REPULSE_CHUNK) as u8,
+        );
+        if chunk != self.units[unit].repulse_chunk {
+            self.unregister_repulse(unit);
+            self.register_repulse(unit);
+        }
+    }
+
+    /// The Flyer state for a parked flyer ([`Flingy::is_parked`](crate::flingy::Flingy::is_parked))
+    /// whose sprite is where its flingy is, inside the position clamp, and that no repulse push
+    /// moves: its step and commit write back what they read, so what is left is the repulse
+    /// marker's reset, the re-face and the chunk test. False, having changed nothing, for any
+    /// other flyer.
+    fn parked_flyer_frame(&mut self, unit: Slot) -> bool {
+        let u = &self.units[unit];
+        let f = &u.flingy;
+        if !f.is_parked() || self.unit_pos(unit) != f.position {
+            return false;
+        }
+        let [l, t, r, b] = units::BOUNDS[u.unit_id.index()].map(i32::from);
+        let (mw, mh) = self.map_size_i32();
+        let (x, y) = (i32::from(f.position.x), i32::from(f.position.y));
+        if x < l || x + r >= mw || y < t || y + b >= mh {
+            return false;
+        }
+        let participant = self.repulse_participant(unit);
+        let repulsed = participant
+            && u.status_flags & (status::ORDER_NOT_INTERRUPTIBLE | status::NO_BREAK) == 0;
+        if repulsed {
+            let (cx, cy) = u.repulse_chunk;
+            if self.repulse.count(cx, cy) > 1 {
+                return false;
+            }
+        }
+        #[cfg(debug_assertions)]
+        {
+            let mut g = *f;
+            let step = g.calculate_step();
+            g.movement_direction = g.new_direction;
+            g.flags = step.flags;
+            g.next_speed = g.current_speed;
+            g.position = step.position;
+            g.exact_position = step.exact;
+            g.step_turning();
+            debug_assert_eq!(&g, f, "a parked flyer's step changed it");
+            debug_assert!(!step.start_walk && !step.end_walk);
+        }
+        if repulsed {
+            self.units[unit].repulse.0 &= 0xf8;
+        }
+        self.reface(unit);
+        if participant {
+            self.refresh_repulse_chunk(unit);
+        }
+        true
     }
 
     /// `apply_unit_repulsion`: push the step's exact position. True if it did.

@@ -26,6 +26,11 @@ pub(crate) struct Step {
     pub exact: (i32, i32),
 }
 
+/// Flingy ids whose stored turn rate grows by 1 on every turn that runs (`movement.md` 5.6).
+const fn turn_rate_grows(id: u8) -> bool {
+    matches!(id, 0x8d..=0xab | 0xc9..=0xce)
+}
+
 /// `|(a - b) as i8|` with -128 as 128 (`movement.md` 5.3).
 const fn byte_abs(d: u8) -> i32 {
     (d as i8 as i32).abs()
@@ -263,6 +268,34 @@ impl Flingy {
         }
     }
 
+    /// Settled in place: at its move target, next waypoint and facing target, neither moving,
+    /// coasting nor turning, with the movement, velocity and target directions all at the
+    /// facing. The target direction is then the facing, so updating it, the start and end
+    /// flags and a turn all write back what they read, unless the turn rate grows on each turn.
+    pub(crate) fn is_settled(&self) -> bool {
+        let p = self.position;
+        p == self.move_target.pos
+            && p == self.next_waypoint
+            && p == self.facing_target
+            && self.flags & (fl::MOVING | fl::COASTING | fl::TURN_PENDING) == 0
+            && self.target_direction == self.facing
+            && self.movement_direction == self.facing
+            && self.new_direction == self.facing
+            && !turn_rate_grows(self.flingy_id.0)
+    }
+
+    /// Settled with no speed, in a control kind whose speed step at the target leaves a zero
+    /// speed at zero: a computed step then stays where it is and its commit writes back what it
+    /// read.
+    pub(crate) fn is_parked(&self) -> bool {
+        let still = match self.movement_type {
+            0 => self.flags & (fl::PATH_END_A | fl::QUEUED_ORDER_FOLLOWS) == 0,
+            1 | 2 => true,
+            _ => false,
+        };
+        still && self.current_speed == 0 && self.next_speed == 0 && self.is_settled()
+    }
+
     /// `step_flingy_turning`: the facing turns toward the target direction.
     pub(crate) fn step_turning(&mut self) {
         if self.flags & fl::MOVING != 0 && self.flags & fl::TURN_PENDING == 0 {
@@ -278,7 +311,7 @@ impl Flingy {
             rate.wrapping_neg()
         };
         self.facing = self.facing.wrapping_add(by as u8);
-        if matches!(self.flingy_id.0, 0x8d..=0xab | 0xc9..=0xce) {
+        if turn_rate_grows(self.flingy_id.0) {
             // A permanent +1 on every executed turn, wrapping as a byte.
             self.turn_rate = self.turn_rate.wrapping_add(1);
         }

@@ -78,6 +78,14 @@ impl Game {
         if clear_reveal {
             self.reveal_flag = false;
         }
+        if self.turret_settled(unit, set_target) {
+            // Every write below would store the value already there: only the re-face is left,
+            // which a snapping Turret does not reach.
+            if !(set_target && self.units[unit].status_flags & TURRET_SNAP != 0) {
+                self.reface(unit);
+            }
+            return Next::Done;
+        }
         if set_target {
             let pos = self.unit_pos(unit);
             self.update_move_target_position(unit, pos);
@@ -101,6 +109,23 @@ impl Game {
             self.sprite_set_facing_direction(sprite, facing);
         }
         Next::Done
+    }
+
+    /// A settled turret ([`Flingy::is_settled`](crate::flingy::Flingy::is_settled)), whose
+    /// sprite is where its flingy is when it sets its move target to the sprite's position.
+    fn turret_settled(&self, unit: Slot, set_target: bool) -> bool {
+        let f = &self.units[unit].flingy;
+        let settled = f.is_settled() && (!set_target || self.unit_pos(unit) == f.position);
+        #[cfg(debug_assertions)]
+        if settled {
+            let mut g = *f;
+            g.update_target_direction();
+            g.step_start_end();
+            g.movement_direction = g.new_direction;
+            g.step_turning();
+            debug_assert_eq!(&g, f, "a settled turret's turn changed it");
+        }
+        settled
     }
 
     /// AtRest.

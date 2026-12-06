@@ -575,6 +575,16 @@ apart from the shortcut for inert states below.
   revealing on a refresh frame, without entering the state machine. Dormant is settled the same
   way once its three wake conditions are tested and none holds. Nothing is cached, so there is
   nothing to invalidate.
+- **Settled turrets and parked flyers skip the arithmetic.** A unit at its move target, next
+  waypoint and facing target, not moving, coasting or turning, with its movement, velocity and
+  target directions at its facing (`Flingy::is_settled`), computes the facing as its target
+  direction, so the Turret, Bunker and BldgTurret handlers' target update, start and end flags
+  and turn write back what they read; only the re-face is left. A Flyer settled with no speed in
+  a control kind whose speed step keeps it at zero (`Flingy::is_parked`), its sprite at its
+  position and inside the clamp, takes a step that stays put and a commit that changes nothing;
+  unless its repulse chunk holds another unit, only the repulse marker's reset, the re-face and
+  the chunk test are left. The flingy ids whose turn rate grows on every turn are excluded.
+  Debug builds replay the skipped arithmetic on a copy and assert it changed nothing.
 - **The keep test comes first.** `Game::make_path` answers `can_keep_waypoint`, which writes
   nothing, before it gathers the halt distance, the target's motion and the search view.
 - **ScoutPath can be skipped entirely**, provided the rules generator checks that no Walking
