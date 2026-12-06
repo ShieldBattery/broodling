@@ -10,13 +10,15 @@
 //! The game owns that array; this module works on a borrowed slice of it ([`TileVision`]). A
 //! reveal reads the height bits of the same words for line of sight.
 
+mod memo;
 mod rules;
 pub mod tables;
 #[cfg(test)]
 mod tests;
 
+pub use memo::SightMemo;
 pub use rules::{SightState, reveal_mask, sight_range, sight_upgrade};
-pub use tables::{CORE, Entry, NO_PREDECESSOR, RANGES, SIGHT_TABLES, SightTable};
+pub use tables::{CORE, Entry, NO_PREDECESSOR, RANGES, Rows, SIGHT_TABLES, SightTable};
 
 use crate::terrain::flags::{CREEP_ID_BIT, bit};
 use broodling_tiles::{Tileset, minitile};
@@ -105,47 +107,78 @@ impl<'a> TileVision<'a> {
     }
 
     /// `reveal_fog_area` (1.6): reveal the tiles around pixel `(x, y)` to the players in `mask`.
-    /// Does nothing for a `range` of 12 or more or a `mask` above 0xff.
-    pub fn reveal(&mut self, x: i32, y: i32, range: u32, viewer: Viewer, mask: u32) {
+    /// Does nothing for a `range` of 12 or more or a `mask` above 0xff. Returns whether any
+    /// vision bit changed.
+    pub fn reveal(&mut self, x: i32, y: i32, range: u32, viewer: Viewer, mask: u32) -> bool {
         if mask > 0xff || range as usize >= RANGES {
-            return;
+            return false;
         }
-        let entries = SIGHT_TABLES[range as usize].entries();
-        let clear = !(mask | mask << 8);
         let (tx, ty) = (x / 32, y / 32);
-        match viewer {
-            Viewer::Air => {
-                for e in &entries[..entries.len() - CORE] {
-                    if let Some(i) = self.index(tx + i32::from(e.dx), ty + i32::from(e.dy)) {
-                        self.flags[i] &= clear;
-                    }
-                }
-            }
-            Viewer::Ground(elevation) => {
-                let blocking = elevation.blocking();
-                // Whether each entry was revealed in this call and lets sight through.
-                let mut open = [false; tables::MAX_ENTRIES];
-                for (k, e) in entries.iter().enumerate() {
-                    let reached = k < CORE
-                        || e.pred
-                            .iter()
-                            .any(|&p| p != NO_PREDECESSOR && open[usize::from(p)]);
-                    if !reached {
-                        continue;
-                    }
-                    if let Some(i) = self.index(tx + i32::from(e.dx), ty + i32::from(e.dy)) {
-                        let f = &mut self.flags[i];
-                        *f &= clear;
-                        open[k] = *f & blocking == 0;
-                    }
-                }
-            }
-        }
+        let rows = match viewer {
+            Viewer::Air => *SIGHT_TABLES[range as usize].air(),
+            Viewer::Ground(elevation) => self.line_of_sight(tx, ty, range, elevation),
+        };
+        self.clear_rows(&rows, tx, ty, range, mask)
     }
 
-    fn index(&self, x: i32, y: i32) -> Option<usize> {
-        let inside =
-            (0..i32::from(self.width)).contains(&x) && (0..i32::from(self.height)).contains(&y);
-        inside.then(|| y as usize * usize::from(self.width) + x as usize)
+    /// The tiles a ground reveal of `range` from tile `(tx, ty)` reaches, as [`Rows`]: walk the
+    /// entries in order; a core entry is reached, a later one when a predecessor was reached and
+    /// has none of the `elevation`'s blocking bits; a tile off the map is never reached.
+    fn line_of_sight(&self, tx: i32, ty: i32, range: u32, elevation: Elevation) -> Rows {
+        let links = SIGHT_TABLES[range as usize].links();
+        let reach = range as i32 + 1;
+        let blocking = elevation.blocking();
+        let (w, h) = (u32::from(self.width), u32::from(self.height));
+        // Slot k + 1: entry k was reached and lets sight through. Slot 0, which the core
+        // entries name, is always open.
+        let mut open = [false; tables::MAX_ENTRIES + 1];
+        open[0] = true;
+        let mut rows = [0; tables::MAX_SIDE];
+        for (k, l) in links.iter().enumerate() {
+            let (dx, dy) = (i32::from(l.dx), i32::from(l.dy));
+            let (x, y) = ((tx + dx) as u32, (ty + dy) as u32);
+            let on_map = x < w && y < h;
+            let reached = on_map & (open[usize::from(l.via[0])] | open[usize::from(l.via[1])]);
+            rows[(dy + reach) as usize] |= u32::from(reached) << (dx + reach);
+            // Off the map the read goes to tile 0, and is not used.
+            let f = self.flags[if on_map { (y * w + x) as usize } else { 0 }];
+            open[k + 1] = reached & (f & blocking == 0);
+        }
+        rows
+    }
+
+    /// Reveal the in-map tiles of `rows`, placed for `range` around tile `(tx, ty)`, to the
+    /// players in `mask` (at most 0xff): clear `mask` and `mask << 8` in each. Returns whether
+    /// any bit changed.
+    fn clear_rows(&mut self, rows: &Rows, tx: i32, ty: i32, range: u32, mask: u32) -> bool {
+        let reach = range as i32 + 1;
+        let (w, h) = (i32::from(self.width), i32::from(self.height));
+        // The columns the map holds, as row bits.
+        let (left, right) = ((tx - reach).max(0), (tx + reach).min(w - 1));
+        if left > right {
+            return false;
+        }
+        let columns = (u32::MAX >> (31 - (right - left))) << (left - (tx - reach));
+        let bits = mask | mask << 8;
+        let mut seen = 0;
+        for (r, &row) in rows.iter().enumerate().take(2 * reach as usize + 1) {
+            let y = ty - reach + r as i32;
+            let mut m = row & columns;
+            if m == 0 || !(0..h).contains(&y) {
+                continue;
+            }
+            let start = y * w + tx - reach;
+            while m != 0 {
+                let lo = m.trailing_zeros();
+                let run = (!(m >> lo)).trailing_zeros();
+                let from = (start + lo as i32) as usize;
+                for f in &mut self.flags[from..from + run as usize] {
+                    seen |= *f;
+                    *f &= !bits;
+                }
+                m &= !((u32::MAX >> (32 - run)) << lo);
+            }
+        }
+        seen & bits != 0
     }
 }

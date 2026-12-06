@@ -440,3 +440,106 @@ fn reveal_mask_rules() {
     shared[1] |= 0x100;
     assert_eq!(reveal_mask(scv, idle, 1, 0, &shared, false), Some(0x102));
 }
+
+/// `reveal_fog_area` read straight off the spec (1.6): every entry in walk order, each bounds
+/// tested, reached through the predecessor indices. The model the fast walk is checked against.
+fn reference_reveal(
+    flags: &mut [u32],
+    (w, h): (i32, i32),
+    (x, y): (i32, i32),
+    range: u32,
+    viewer: Viewer,
+    mask: u32,
+) {
+    if mask > 0xff || range as usize >= RANGES {
+        return;
+    }
+    let entries = SIGHT_TABLES[range as usize].entries();
+    let clear = !(mask | mask << 8);
+    let (tx, ty) = (x / 32, y / 32);
+    let index = |dx: i8, dy: i8| {
+        let (x, y) = (tx + i32::from(dx), ty + i32::from(dy));
+        ((0..w).contains(&x) && (0..h).contains(&y)).then(|| (y * w + x) as usize)
+    };
+    let (count, blocking) = match viewer {
+        Viewer::Air => (entries.len() - CORE, None),
+        Viewer::Ground(e) => (entries.len(), Some(e.blocking())),
+    };
+    let mut open = [false; tables::MAX_ENTRIES];
+    for (k, e) in entries[..count].iter().enumerate() {
+        let reached = blocking.is_none()
+            || k < CORE
+            || e.pred
+                .iter()
+                .any(|&p| p != NO_PREDECESSOR && open[usize::from(p)]);
+        if !reached {
+            continue;
+        }
+        if let Some(i) = index(e.dx, e.dy) {
+            flags[i] &= clear;
+            open[k] = blocking.is_some_and(|b| flags[i] & b == 0);
+        }
+    }
+}
+
+proptest::proptest! {
+    #![proptest_config(proptest::prelude::ProptestConfig::with_cases(3000))]
+
+    /// The fast walk matches the model anywhere on a map of random terrain, edges included.
+    #[test]
+    fn reveal_matches_the_reference(
+        seed in proptest::prelude::any::<u64>(),
+        density in 0u32..4,
+        x in -80i32..31 * 32 + 80,
+        y in -80i32..23 * 32 + 80,
+        range in 0u32..13,
+        viewer in 0usize..4,
+        mask in proptest::prelude::prop_oneof![0u32..0x100, 0u32..0x400],
+    ) {
+        use crate::terrain::flags::bit;
+        let (w, h) = (31u16, 23u16);
+        let mut rng = seed | 1;
+        let mut next = || {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            rng
+        };
+        let flags: Vec<u32> = (0..usize::from(w) * usize::from(h))
+            .map(|_| {
+                let r = next();
+                let mut f = (r as u32) & VISION_BITS;
+                for (i, b) in [bit::BLOCKS_VIEW, bit::HIGH, bit::MIDDLE].into_iter().enumerate() {
+                    if (r >> (32 + 8 * i)) as u32 % 8 < density {
+                        f |= b;
+                    }
+                }
+                f
+            })
+            .collect();
+        let viewer = [
+            Viewer::Air,
+            Viewer::Ground(Elevation::Low),
+            Viewer::Ground(Elevation::Middle),
+            Viewer::Ground(Elevation::High),
+        ][viewer];
+        let mut model = flags.clone();
+        reference_reveal(&mut model, (i32::from(w), i32::from(h)), (x, y), range, viewer, mask);
+        let changed = model != flags;
+        let mut fast = flags.clone();
+        proptest::prop_assert_eq!(TileVision::new(&mut fast, w, h).reveal(x, y, range, viewer, mask), changed);
+        proptest::prop_assert_eq!(&fast, &model);
+        // Through the memo: once to fill it, after a reveal elsewhere that may share a slot,
+        // and again from the filled slot.
+        let mut memo = SightMemo::new();
+        for (ox, oy) in [(x, y), (y, x), (x, y)] {
+            let mut out = flags.clone();
+            let mut v = TileVision::new(&mut out, w, h);
+            let c = v.reveal_with(&mut memo, ox, oy, range, viewer, mask);
+            if (ox, oy) == (x, y) {
+                proptest::prop_assert_eq!(c, changed);
+                proptest::prop_assert_eq!(&out, &model);
+            }
+        }
+    }
+}

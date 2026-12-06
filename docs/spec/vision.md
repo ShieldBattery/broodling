@@ -584,6 +584,14 @@ client-only sprite pool (logic version 7) changes the fog sprites, not the visio
   map load, footprints, creep), and in Use Map Settings a door's state change touches no tile
   either (`map-settings.md` 4; scenario `doodad-state`). Elevation reads the creep-original
   tiles. So the tile list can be cached per (tile, class, range), per map, shared across games.
+- **Reach-set memo** (`vision/memo.rs`, as built). A reveal is a reach set and a clear: the
+  ground walk yields the set as one bit row per `dy`, and the clear walks each row's runs of
+  set bits (air reveals use the table's static rows, clipped to the map). A direct-mapped memo
+  per game, keyed by (origin tile, class, range), keeps ground sets; a slot is overwritten by
+  the next key that hashes to it, never invalidated, since the line-of-sight bits it read are
+  written only at map load (the engine's runtime writers of tile words: creep retiles the
+  walkability and creep bits, footprints the occupied bit, vision the low half). A copy of a
+  game starts with it empty. An origin off the map is walked and not kept.
 - **What invalidates a unit's contribution**: its tile; its minitile elevation class (a move
   inside a tile can change it, though the reveal happens only on refresh frames and tile
   crossings); air status (lift-off, landing); range (completion, morph, upgrades, blindness);

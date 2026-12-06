@@ -13,7 +13,11 @@ pub const CORE: usize = 9;
 pub const MAX_ENTRIES: usize = 489;
 
 /// The side of the largest mask (range 11).
-const MAX_SIDE: usize = 2 * (RANGES - 1) + 3;
+pub const MAX_SIDE: usize = 2 * (RANGES - 1) + 3;
+
+/// A reveal's tiles as rows: row `dy + r + 1`, bit `dx + r + 1` for range `r`, so the origin is
+/// bit and row `r + 1`. The largest mask has [`MAX_SIDE`] rows of as many bits.
+pub type Rows = [u32; MAX_SIDE];
 
 /// No predecessor.
 pub const NO_PREDECESSOR: u16 = u16::MAX;
@@ -34,16 +38,44 @@ const EMPTY: Entry = Entry {
     pred: [NO_PREDECESSOR; 2],
 };
 
+/// An entry in the form a reveal walks: its offset and two slots of a reach array whose slot 0
+/// is always open and whose slot `k + 1` holds entry `k`. A core entry names slot 0 twice, an
+/// entry with one predecessor names it twice, so "reached" is one OR with no special case.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Link {
+    pub dx: i8,
+    pub dy: i8,
+    pub via: [u16; 2],
+}
+
+const NO_LINK: Link = Link {
+    dx: 0,
+    dy: 0,
+    via: [0; 2],
+};
+
 /// The entries of one range, in walk order.
 #[derive(Clone, Debug)]
 pub struct SightTable {
     len: usize,
     entries: [Entry; MAX_ENTRIES],
+    links: [Link; MAX_ENTRIES],
+    air: Rows,
 }
 
 impl SightTable {
     pub fn entries(&self) -> &[Entry] {
         &self.entries[..self.len]
+    }
+
+    /// The entries as [`Link`]s, same order.
+    pub fn links(&self) -> &[Link] {
+        &self.links[..self.len]
+    }
+
+    /// The tiles an air reveal covers, all but the last [`CORE`] entries, as [`Rows`].
+    pub const fn air(&self) -> &Rows {
+        &self.air
     }
 }
 
@@ -128,6 +160,8 @@ const fn build(r: usize) -> SightTable {
     let mut t = SightTable {
         len: 0,
         entries: [EMPTY; MAX_ENTRIES],
+        links: [NO_LINK; MAX_ENTRIES],
+        air: [0; MAX_SIDE],
     };
     push(&mut t, &g, &mut index, h, 0, 0);
     let mut k = 1;
@@ -154,6 +188,12 @@ const fn build(r: usize) -> SightTable {
             y -= 1;
         }
         k += 1;
+    }
+    let mut e = 0;
+    while e < t.len - CORE {
+        let Entry { dx, dy, .. } = t.entries[e];
+        t.air[(dy as i32 + h) as usize] |= 1 << (dx as i32 + h);
+        e += 1;
     }
     t
 }
@@ -192,6 +232,21 @@ const fn push(
         dy: y as i8,
         pred,
     };
+    let first = if pred[0] == NO_PREDECESSOR {
+        0
+    } else {
+        pred[0] + 1
+    };
+    let second = if pred[1] == NO_PREDECESSOR {
+        first
+    } else {
+        pred[1] + 1
+    };
+    t.links[t.len] = Link {
+        dx: x as i8,
+        dy: y as i8,
+        via: [first, second],
+    };
     t.len += 1;
 }
 
@@ -200,6 +255,8 @@ const fn build_all() -> [SightTable; RANGES] {
         SightTable {
             len: 0,
             entries: [EMPTY; MAX_ENTRIES],
+            links: [NO_LINK; MAX_ENTRIES],
+            air: [0; MAX_SIDE],
         }
     }; RANGES];
     let mut r = 0;

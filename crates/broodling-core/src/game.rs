@@ -281,6 +281,8 @@ pub struct Game {
     pub(crate) vision_refresh: bool,
     /// `unit_should_reveal_area`: the unit being moved reveals its area after its step.
     pub(crate) reveal_flag: bool,
+    /// Ground reveal reach sets of this map (`crate::vision::SightMemo`); not state.
+    pub(crate) sight_memo: crate::vision::SightMemo,
     /// The unit a repath exempts, carried between calls as the game's global is (OpenBW
     /// `consider_collision_with_unit_bug`).
     pub(crate) pathing_exempt: Slot,
@@ -359,6 +361,7 @@ impl Game {
             searcher: None,
             vision_refresh: false,
             reveal_flag: false,
+            sight_memo: crate::vision::SightMemo::new(),
             pathing_exempt: Slot::NONE,
             pylon_refresh: false,
             live: crate::live::LiveState::default(),
@@ -629,6 +632,7 @@ impl crate::recopy::Recopy for Game {
             rules_overrides: _,
             vision_refresh,
             reveal_flag,
+            sight_memo,
             pathing_exempt,
             pylon_refresh,
             live,
@@ -692,6 +696,8 @@ impl crate::recopy::Recopy for Game {
         paths.recopy(&src.paths);
         vision_refresh.clone_from(&src.vision_refresh);
         reveal_flag.clone_from(&src.reveal_flag);
+        // The source may be on another map.
+        sight_memo.clear();
         pathing_exempt.clone_from(&src.pathing_exempt);
         pylon_refresh.clone_from(&src.pylon_refresh);
         live.clone_from(&src.live);

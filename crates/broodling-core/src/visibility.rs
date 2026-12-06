@@ -76,7 +76,14 @@ impl Game {
             Viewer::Ground(Elevation::at(terrain.tileset(), m, x, y))
         };
         let (w, h) = (self.world.width(), self.world.height());
-        TileVision::new(&mut self.world.flags, w, h).reveal(x, y, range, viewer, mask);
+        TileVision::new(&mut self.world.flags, w, h).reveal_with(
+            &mut self.sight_memo,
+            x,
+            y,
+            range,
+            viewer,
+            mask,
+        );
     }
 
     /// `update_unit_visibility` (vision.md 1.7): the sprite's visibility mask from
