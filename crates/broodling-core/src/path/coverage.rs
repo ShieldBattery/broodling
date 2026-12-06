@@ -3,80 +3,124 @@
 //!
 //! Limits as the game's: 128 columns and 10 intervals per column; hitting either abandons the
 //! rest of the area being added.
+//!
+//! The columns' starts are kept apart from their interval lists, in column order and padded past
+//! the last column, so finding a column is a fixed-depth search over one small array. A column's
+//! intervals live in a pool slot that never moves: a split shifts only the starts and the slot
+//! numbers, and copies the one list it divides. Every coordinate the search produces fits 16 bits
+//! (node points are 16-bit and edges offset them by a unit's extents).
 
 const MAX_COLUMNS: usize = 128;
 const MAX_INTERVALS: usize = 10;
+/// The pool slot of the sentinel column, which never holds an interval.
+const SENTINEL_SLOT: u8 = MAX_COLUMNS as u8;
+/// Starts past the sentinel's, so the search never moves onto them.
+const PAD: i16 = i16::MAX;
 
+/// One column's intervals: `(top, bottom)`, inclusive, sorted and disjoint (non-touching).
 #[derive(Clone, Copy, Debug, Default)]
-struct Column {
-    start: i32,
+struct Intervals {
     len: u8,
-    /// `(top, bottom)`, inclusive, sorted and disjoint (non-touching).
-    iv: [(i32, i32); MAX_INTERVALS],
+    iv: [(i16, i16); MAX_INTERVALS],
 }
 
-impl Column {
-    fn intervals(&self) -> &[(i32, i32)] {
+impl Intervals {
+    fn as_slice(&self) -> &[(i16, i16)] {
         &self.iv[..usize::from(self.len)]
     }
 
     /// The first interval with `y <= bottom`.
     fn first_reaching(&self, y: i32) -> Option<(i32, i32)> {
-        self.intervals().iter().copied().find(|&(_, b)| y <= b)
+        self.as_slice()
+            .iter()
+            .find(|&&(_, b)| y <= i32::from(b))
+            .map(|&(t, b)| (i32::from(t), i32::from(b)))
     }
 }
 
 #[derive(Clone, Debug)]
 pub(super) struct Coverage {
-    /// Real columns, then the sentinel column starting at `W`.
-    cols: [Column; MAX_COLUMNS + 1],
+    /// Column `i` starts at `starts[i]`; `starts[n]` is the sentinel's start, `W`, and every
+    /// entry after it is [`PAD`].
+    starts: [i16; MAX_COLUMNS + 1],
+    /// Column `i`'s intervals are `pool[slot[i] as usize]`.
+    slot: [u8; MAX_COLUMNS + 1],
+    /// Slot `k < n` belongs to the `k`-th column made since the reset; the last slot is the
+    /// sentinel's, always empty.
+    pool: [Intervals; MAX_COLUMNS + 1],
     n: usize,
 }
 
 impl Coverage {
     pub fn new() -> Self {
-        Self {
-            cols: [Column::default(); MAX_COLUMNS + 1],
+        let mut c = Self {
+            starts: [PAD; MAX_COLUMNS + 1],
+            slot: [SENTINEL_SLOT; MAX_COLUMNS + 1],
+            pool: [Intervals::default(); MAX_COLUMNS + 1],
             n: 1,
-        }
+        };
+        c.reset(0);
+        c
     }
 
     /// One column `[0, W)` with no intervals (`reset_pathfinder_search_bounds`).
     pub fn reset(&mut self, width: i32) {
-        self.cols[0] = Column::default();
-        self.cols[1] = Column {
-            start: width,
-            ..Column::default()
-        };
+        self.starts[2..=self.n].fill(PAD);
+        self.starts[0] = 0;
+        self.starts[1] = width as i16;
+        self.slot[0] = 0;
+        self.slot[1] = SENTINEL_SLOT;
+        self.pool[0].len = 0;
         self.n = 1;
     }
 
     /// The column containing `x`: the last whose start is `<= x` (column 0 if none). Starts
-    /// strictly increase, since a split starts its new column inside the old one.
+    /// strictly increase, since a split starts its new column inside the old one, and column 0
+    /// starts at 0. The search runs over all 128 entries, the padding included; a point at or
+    /// past `W` lands on the sentinel, which belongs to the last column.
     fn column_of(&self, x: i32) -> usize {
-        self.cols[..self.n]
-            .partition_point(|c| c.start <= x)
-            .saturating_sub(1)
+        let mut base = 0;
+        let mut half = MAX_COLUMNS / 2;
+        while half > 0 {
+            if i32::from(self.starts[base + half]) <= x {
+                base += half;
+            }
+            half /= 2;
+        }
+        base.min(self.n - 1)
+    }
+
+    fn intervals(&self, column: usize) -> &Intervals {
+        &self.pool[usize::from(self.slot[column])]
     }
 
     /// Split column `i` at `x`, both halves keeping its intervals. False at the column limit.
     fn split(&mut self, i: usize, x: i32) -> bool {
-        if self.n == MAX_COLUMNS {
+        let n = self.n;
+        if n == MAX_COLUMNS {
             return false;
         }
-        self.cols.copy_within(i + 1..=self.n, i + 2);
-        self.cols[i + 1] = Column {
-            start: x,
-            ..self.cols[i]
-        };
-        self.n += 1;
+        self.starts.copy_within(i + 1..=n, i + 2);
+        self.slot.copy_within(i + 1..=n, i + 2);
+        self.starts[i + 1] = x as i16;
+        self.pool[n] = *self.intervals(i);
+        self.slot[i + 1] = n as u8;
+        self.n = n + 1;
         true
     }
 
     /// Add the area `left..=right` by `top..=bottom` (`add_pathfinder_area_to_coverage_map`).
+    /// One corner of every area is the expanded node's point, on the map, so `left < W`: no
+    /// column starts at or past the sentinel, and the starts stay increasing through it.
     pub fn add(&mut self, left: i32, top: i32, right: i32, bottom: i32) {
+        debug_assert!(left < i32::from(self.starts[self.n]));
+        debug_assert!(
+            [left, top, right + 1, bottom]
+                .iter()
+                .all(|&v| i32::from(v as i16) == v)
+        );
         let mut i = self.column_of(left);
-        if self.cols[i].start < left {
+        if i32::from(self.starts[i]) < left {
             if !self.split(i, left) {
                 return;
             }
@@ -85,11 +129,12 @@ impl Coverage {
         if left > right {
             return;
         }
-        while i < self.n && self.cols[i].start <= right {
-            if self.cols[i + 1].start - 1 > right && !self.split(i, right + 1) {
+        while i < self.n && i32::from(self.starts[i]) <= right {
+            if i32::from(self.starts[i + 1]) - 1 > right && !self.split(i, right + 1) {
                 return;
             }
-            if !add_interval(&mut self.cols[i], top, bottom) {
+            let slot = usize::from(self.slot[i]);
+            if !add_interval(&mut self.pool[slot], top as i16, bottom as i16) {
                 return;
             }
             i += 1;
@@ -99,8 +144,7 @@ impl Coverage {
     /// `directions & keep` for a node at `(x, y)` (`mask_pathfinder_node_directions_by_coverage`).
     pub fn mask(&self, x: i32, y: i32, dirs: u8) -> u8 {
         let i = self.column_of(x);
-        let c = &self.cols[i];
-        let Some((top, bottom)) = c.first_reaching(y) else {
+        let Some((top, bottom)) = self.intervals(i).first_reaching(y) else {
             return dirs;
         };
         let mut keep = 0u8;
@@ -110,10 +154,10 @@ impl Coverage {
         if y >= bottom {
             keep |= 0x46;
         }
-        if x == c.start {
+        if x == i32::from(self.starts[i]) {
             keep |= 0x8c;
             if i > 0
-                && let Some((t, b)) = self.cols[i - 1].first_reaching(y)
+                && let Some((t, b)) = self.intervals(i - 1).first_reaching(y)
                 && t <= y
             {
                 keep &= !0x80;
@@ -125,9 +169,9 @@ impl Coverage {
                 }
             }
         }
-        if x == self.cols[i + 1].start - 1 {
+        if x == i32::from(self.starts[i + 1]) - 1 {
             keep |= 0x23;
-            if let Some((t, b)) = self.cols[i + 1].first_reaching(y)
+            if let Some((t, b)) = self.intervals(i + 1).first_reaching(y)
                 && t <= y
             {
                 keep &= !0x20;
@@ -145,22 +189,29 @@ impl Coverage {
     /// The columns as `(start, intervals)`, for tests.
     #[cfg(test)]
     pub fn columns(&self) -> Vec<(i32, Vec<(i32, i32)>)> {
-        self.cols[..self.n]
-            .iter()
-            .map(|c| (c.start, c.intervals().to_vec()))
+        (0..self.n)
+            .map(|i| {
+                let iv = self.intervals(i).as_slice();
+                let iv = iv.iter().map(|&(t, b)| (i32::from(t), i32::from(b)));
+                (i32::from(self.starts[i]), iv.collect())
+            })
             .collect()
     }
 }
 
 /// Merge `[top, bottom]` into a column's intervals. False if a full list refused it.
-fn add_interval(c: &mut Column, top: i32, bottom: i32) -> bool {
+fn add_interval(c: &mut Intervals, top: i16, bottom: i16) -> bool {
     let len = usize::from(c.len);
-    let at = c.intervals().iter().position(|&(_, b)| top <= b + 1);
+    let (top32, bottom32) = (i32::from(top), i32::from(bottom));
+    let at = c
+        .as_slice()
+        .iter()
+        .position(|&(_, b)| top32 <= i32::from(b) + 1);
     let insert_at = match at {
         None => Some(len),
         Some(j) => {
             let (t, b) = c.iv[j];
-            (bottom < t - 1 || top > b + 1).then_some(j)
+            (bottom32 < i32::from(t) - 1 || top32 > i32::from(b) + 1).then_some(j)
         }
     };
     if let Some(j) = insert_at {
@@ -179,7 +230,7 @@ fn add_interval(c: &mut Column, top: i32, bottom: i32) -> bool {
     let mut t = 0;
     let mut n = 1;
     while n < usize::from(c.len) {
-        if c.iv[n].0 - 1 <= c.iv[t].1 {
+        if i32::from(c.iv[n].0) - 1 <= i32::from(c.iv[t].1) {
             c.iv[t].1 = c.iv[t].1.max(c.iv[n].1);
             c.iv.copy_within(n + 1..usize::from(c.len), n);
             c.len -= 1;
@@ -192,77 +243,5 @@ fn add_interval(c: &mut Column, top: i32, bottom: i32) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn areas_split_columns_and_merge_intervals() {
-        let mut c = Coverage::new();
-        c.reset(256);
-        c.add(10, 10, 20, 20);
-        assert_eq!(
-            c.columns(),
-            vec![(0, vec![]), (10, vec![(10, 20)]), (21, vec![])]
-        );
-        c.add(15, 21, 30, 40);
-        assert_eq!(
-            c.columns(),
-            vec![
-                (0, vec![]),
-                (10, vec![(10, 20)]),
-                (15, vec![(10, 40)]),
-                (21, vec![(21, 40)]),
-                (31, vec![]),
-            ]
-        );
-    }
-
-    #[test]
-    fn split_happens_before_the_empty_check() {
-        let mut c = Coverage::new();
-        c.reset(256);
-        c.add(50, 0, 40, 10);
-        assert_eq!(c.columns(), vec![(0, vec![]), (50, vec![])]);
-    }
-
-    #[test]
-    fn full_interval_list_abandons_the_rest() {
-        let mut c = Coverage::new();
-        c.reset(256);
-        for k in 0..10 {
-            c.add(0, k * 10, 5, k * 10 + 2);
-        }
-        c.add(0, 200, 10, 210);
-        // Column 0..=5 is full and refused it, so the column 6..=10 was never reached.
-        assert_eq!(c.columns()[0].1.len(), 10);
-        assert_eq!(c.columns()[1], (6, vec![]));
-    }
-
-    #[test]
-    fn column_limit_abandons_the_area() {
-        let mut c = Coverage::new();
-        c.reset(1024);
-        for k in 0..200 {
-            c.add(k * 2, 0, k * 2, 0);
-        }
-        assert_eq!(c.columns().len(), MAX_COLUMNS);
-    }
-
-    #[test]
-    fn mask_keeps_only_directions_out_of_the_covered_area() {
-        let mut c = Coverage::new();
-        c.reset(256);
-        c.add(10, 10, 20, 20);
-        // Inside: nothing kept.
-        assert_eq!(c.mask(15, 15, 0xff), 0);
-        // Top edge, interior x: up directions kept.
-        assert_eq!(c.mask(15, 10, 0xff), 0x19);
-        // Top-left corner: up and left kept.
-        assert_eq!(c.mask(10, 10, 0xff), 0x19 | 0x8c);
-        // Uncovered column: unchanged.
-        assert_eq!(c.mask(100, 15, 0xa5), 0xa5);
-        // A neighboring covered column drops the directions into it.
-        c.add(21, 5, 30, 25);
-        assert_eq!(c.mask(20, 15, 0xff), 0x23 & !0x20 & !0x01 & !0x02);
-    }
-}
+#[path = "coverage_tests.rs"]
+mod tests;

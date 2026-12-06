@@ -1112,6 +1112,12 @@ the stops are never held.
   reaches a window starting in the chunk and at most 128 wide; lists keep array order. Contours
   are immutable, so the lists never change. A window outside that (negative, wider, or offsets
   beyond every type's) walks the whole side.
+- The coverage map (1.6.5) keeps its column starts in one array, apart from the interval lists,
+  which sit in pool slots that never move: a split shifts the starts and slot numbers and copies
+  the one list it divides. Values are 16-bit. Every area has the expanded node's point, which is
+  on the map, as a corner, so no column starts at or past `W` and the starts increase through the
+  sentinel; the column search relies on it. A unit test checks the map against a literal model of
+  1.6.5, limits included.
 
 ## 8. Open questions and not yet read
 
