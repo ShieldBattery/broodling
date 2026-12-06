@@ -163,6 +163,23 @@ impl Finder {
         );
         near & keys != 0
     }
+
+    /// The units of [`Self::border_query`] over `rect` whose key is in `keys`, in its order,
+    /// into `out` (cleared first). Only once the generation window is closed (spec 4.6), when
+    /// the query reads and writes no marks.
+    pub fn border_query_keyed(&self, rect: Rect, keys: u16, out: &mut Vec<Slot>) {
+        debug_assert!(!self.generation_window_open());
+        out.clear();
+        if !self.may_hold(rect, keys) {
+            return;
+        }
+        let o = &self.occupancy;
+        self.border_late(rect, |u| {
+            if keys >> o.key(u) & 1 != 0 {
+                out.push(u);
+            }
+        });
+    }
 }
 
 impl crate::recopy::Recopy for Occupancy {

@@ -550,7 +550,8 @@ What is witnessed and what is assumed:
   player, and on import. A sprite that goes away turns a key 12
   unit's judged player into 11 without a refresh, which only makes the counts more cautious;
   debug builds check every frame that each key is right or so cautious. Nothing in the game
-  reads the counts; target acquisition uses them to skip queries (`combat-orders.md` 7).
+  reads the counts; target acquisition uses them to skip queries and the keys to drop allied
+  units from a query's result before looking at them (`combat-orders.md` 7).
 - A nearest search whose caller can list a superset of what its pure predicate accepts
   (`Finder::nearest_among`) replays 4.4 over the listed units' entries alone instead of walking.
   Cursor `k` reaches entry `j` at round `|j - start_k|` unless something killed it on the way,

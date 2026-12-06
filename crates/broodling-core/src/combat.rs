@@ -372,20 +372,34 @@ impl Game {
         let mut buckets = [[Slot::NONE; BUCKET_SIZE]; BUCKETS];
         let mut counts = [0usize; BUCKETS];
         // Every candidate that is not an enemy is dropped, and the tests up to that one have no
-        // effects, so when no unit of an enemy owner can be in the query's result there is
-        // nothing to find. A unit of player 11 is an enemy by its sprite's owner: keyed 11 when
-        // that is player 11, else always looked for. Past the generation window the query
-        // itself changes nothing.
+        // effects, so only the query's units of an enemy owner need be looked at. A unit of
+        // player 11 is an enemy by its sprite's owner: keyed 11 when that is player 11, else
+        // always looked at. Past the generation window the query itself changes nothing.
         let row = &self.players.alliances[usize::from(self.units[unit].player)];
         let enemies = (0..16u8).fold(0u16, |m, q| {
             let enemy = q > 11 || row.get(usize::from(q)).is_none_or(|&a| a == 0);
             m | u16::from(enemy) << q
         });
-        if !self.finder.generation_window_open() && !self.finder.may_hold(rect, enemies) {
-            return (buckets, counts);
-        }
         let mut found = self.query.take();
-        self.finder.border_query(rect, &mut found);
+        if self.finder.generation_window_open() {
+            self.finder.border_query(rect, &mut found);
+        } else {
+            self.finder.border_query_keyed(rect, enemies, &mut found);
+            #[cfg(debug_assertions)]
+            {
+                let mut all = Vec::new();
+                self.finder.border_query(rect, &mut all);
+                let mut kept = found.iter();
+                for &c in &all {
+                    if kept.as_slice().first() == Some(&c) {
+                        kept.next();
+                    } else {
+                        assert!(c == unit || !self.units_are_enemies(unit, c));
+                    }
+                }
+                assert!(kept.as_slice().is_empty());
+            }
+        }
         for &c in &found {
             if let Some(p) = self.acquisition_candidate(unit, c, min, max) {
                 let n = &mut counts[usize::from(p)];

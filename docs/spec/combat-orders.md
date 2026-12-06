@@ -719,7 +719,9 @@ melee weapons); the first gate at which `E` is within weapon range stops `U` and
   effects (the Lurker's facing write comes after it), the query makes no draws, and past the
   generation window it changes nothing either. The enemy keys are the players not allied to
   the searcher, plus key 12 (a player-11 unit judged by another player's sprite) always;
-  inside the window the query always runs.
+  inside the window the query always runs. For the same reason, past the window the query
+  hands over only its units of an enemy key (`Finder::border_query_keyed`), in its order;
+  debug builds check that every unit it leaves out is the searcher or not its enemy.
 - The arc retry and the cooldown cap make the wait the natural wake frame for an attacking unit.
 
 ## 8. Open questions
