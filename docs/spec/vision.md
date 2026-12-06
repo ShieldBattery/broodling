@@ -593,8 +593,8 @@ client-only sprite pool (logic version 7) changes the fog sprites, not the visio
   walkability and creep bits, footprints the occupied bit, vision the low half). A copy of a
   game starts with it empty. An origin off the map is walked and not kept. Each slot also
   holds the players its set was revealed to since the last write that may set vision bits (a
-  whole-map change number, `vision/stamps.rs`); between such writes bits are only cleared, so a
-  repeat of a reveal to players already in that set is skipped. Air sets share the slots as a
+  whole-map change number of either half, `vision/stamps.rs`); between such writes bits are
+  only cleared, so a repeat of a reveal to players already in that set is skipped. Air sets share the slots as a
   fourth class.
 - **What invalidates a unit's contribution**: its tile; its minitile elevation class (a move
   inside a tile can change it, though the reveal happens only on refresh frames and tile
@@ -605,15 +605,24 @@ client-only sprite pool (logic version 7) changes the fog sprites, not the visio
   can be recomputed only for units whose sampled tiles changed. Detection runs per invisible
   unit every 30 frames.
 - **Sampled-mask memo** (`vision/stamps.rs`, as built). Every change to the vision half of the
-  tile words gets a number: a reveal that clears a bit stamps each 8x8-tile block its changed
-  runs touch; a write that may cover the map (the refresh reset, the vision cheats, the map's
-  `MASK`, an import of the tiles, a copy of the game) stamps all of it. Each sprite slot keeps
-  its last sampled mask (unit placement box or lone sprite box, visible or explored bits) with
-  its box and the number current when it read the tiles; it is reused while the box is the same
-  and no block under it has a later stamp. A box spans at most two blocks each way, so four
-  block reads decide it. The mask writes and their side effects (fog sprite notice, subunit
-  copy) still run on every call; only the tile reads are skipped. Boxes that overhang the map
-  edge are read every time.
+  tile words gets a number, recorded for the visible and the explored bits apart: a reveal that
+  clears a bit stamps each 8x8-tile block its changed runs touch, in the half or halves whose
+  bits it cleared; a write that may cover the map stamps all of it, in both halves (the vision
+  cheats, the map's `MASK`, an import of the tiles, a copy of the game) or in the visible half
+  alone (the refresh reset, which sets no explored bit). Each sprite slot keeps its last sampled
+  mask (unit placement box or lone sprite box, visible or explored bits) with the sprite's
+  position and shape (unit type, or the lone sprite's id, which decide the box and the half),
+  the tiles it read, and a number up to which it is known exact. It is reused while no block
+  under those tiles has a later stamp in its half, at the same position or at a new one whose
+  box reads the same tiles; a check that finds the blocks unchanged raises the number to the
+  latest, so while nothing changes the check is one comparison. A box spans at most two blocks
+  each way, so four block reads decide it. Boxes that overhang the map edge are read every
+  time. The pass-8 and lone sprite updates settle a sprite with the memo alone when the
+  sample is exact and already its mask (and a unit has no subunit to copy it to): the write
+  would change nothing, and a hidden sprite is not written at all. Debug builds check each
+  reused mask against the tiles. The numbers are `u32`; a step makes far fewer changes than
+  the margin kept below the top, and when they near it at the start of a step they restart,
+  with every sample and the reach-set memo's revealed-to sets forgotten.
 - **The reported view** is the core state itself; no opt-in mode is needed for vision.
 
 ## 8. Open questions

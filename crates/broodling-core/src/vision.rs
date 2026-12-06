@@ -194,7 +194,13 @@ impl<'a> TileVision<'a> {
                     && let Some(s) = stamps.as_deref_mut()
                 {
                     let x = tx - reach + lo as i32;
-                    s.touch_run(y, x, x + run as i32 - 1);
+                    let x1 = x + run as i32 - 1;
+                    if run_seen & mask != 0 {
+                        s.touch_run(Sampled::Visible, y, x, x1);
+                    }
+                    if run_seen & (mask << 8) != 0 {
+                        s.touch_run(Sampled::Explored, y, x, x1);
+                    }
                 }
                 seen |= run_seen;
                 m &= !((u32::MAX >> (32 - run)) << lo);

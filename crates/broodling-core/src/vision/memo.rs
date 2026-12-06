@@ -32,7 +32,7 @@ pub struct SightMemo {
     keys: Box<[u32]>,
     rows: Box<[Rows]>,
     /// The players each slot's set was revealed to, and the change number current then.
-    done: Box<[(u32, u64)]>,
+    done: Box<[(u8, u32)]>,
 }
 
 impl Default for SightMemo {
@@ -54,6 +54,11 @@ impl SightMemo {
     /// Forget every reach set, as when the memo's map changes.
     pub fn clear(&mut self) {
         self.keys.fill(EMPTY);
+    }
+
+    /// Forget which players each set was revealed to, as when the change numbers restart.
+    pub fn forget_reveals(&mut self) {
+        self.done.fill((0, 0));
     }
 }
 
@@ -101,13 +106,15 @@ impl TileVision<'_> {
             memo.done[slot] = (0, 0);
         }
         let (players, at) = &mut memo.done[slot];
+        // The mask is at most 0xff.
+        let mask8 = mask as u8;
         if stamps.unchanged_since_whole(*at) {
-            if mask & !*players == 0 {
+            if mask8 & !*players == 0 {
                 return false;
             }
-            *players |= mask;
+            *players |= mask8;
         } else {
-            *players = mask;
+            *players = mask8;
         }
         *at = stamps.now();
         self.clear_rows(&memo.rows[slot], tx, ty, range, mask, Some(stamps))

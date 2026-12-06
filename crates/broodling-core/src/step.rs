@@ -33,11 +33,12 @@ impl Game {
         // Under Black Sheep Wall or War Aint the reset is skipped (vision.md 1.2), so a tile
         // seen stays visible.
         let vision_cheat = crate::cheats::bit::BLACK_SHEEP_WALL | crate::cheats::bit::WAR_AINT;
+        self.restart_vision_numbers_if_due();
         if self.vision_refresh && !self.cheat(vision_cheat) {
             // `refresh_visible_terrain_tiles` is local display only.
             let (w, h) = (self.world.width(), self.world.height());
             TileVision::new(&mut self.world.flags, w, h).reset_visibility();
-            self.vision_stamps.touch_all();
+            self.vision_stamps.touch_all_visible();
         }
         self.step_units();
         self.step_bullets();
