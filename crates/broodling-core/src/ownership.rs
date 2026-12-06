@@ -348,6 +348,7 @@ impl Game {
         let old = usize::from(self.units[unit].player);
         self.units.players[old].unlink(&mut self.units.player_links, unit);
         self.units[unit].player = q;
+        self.finder.set_key(unit, q);
         let lists = &mut self.units;
         lists.players[usize::from(q)].push_head(&mut lists.player_links, unit);
         self.count_unit(unit, 1);

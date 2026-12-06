@@ -526,7 +526,16 @@ What is witnessed and what is assumed:
   the first one at or past `bottom` a coordinate below `bottom`.
 - The movement sweep (4.3) finds its start from the mover's own entry instead of a binary search:
   every entry before the mover's `R` is at most `R`, so `lower_bound_x(R)` is reached by stepping
-  back over the entries equal to it, and likewise `upper_bound_x(L)` forward from `L`. Its one
+  back over the entries equal to it, and likewise `upper_bound_x(L)` forward from `L`.
+- **Occupancy counts** (`finder/occupancy.rs`): per 256-pixel cell, a count of the units in the
+  finder by key, the key being the unit's owner, each unit counted in the cell of its stored
+  `(L, T)`. `may_hold(rect, keys)` is false only when no unit of those keys can be in a border
+  query's result: such a unit has `L` in `left - maxW..right` and `T` in `top - maxH..bottom`.
+  The counts change wherever the corner or the key does: insertion, removal, a move crossing a
+  cell edge, an owner change of a unit in the finder (`unit_changing_player` calls `set_key`;
+  collision tracking sets the key before every insertion) and import, which keys every unit
+  from its owner. Nothing in the game reads them; target acquisition uses them to skip
+  queries (`combat-orders.md` 7). Its one
   caller takes the first acceptable entry with a pure test, so `sweep_find` stops there instead
   of building the list.
 

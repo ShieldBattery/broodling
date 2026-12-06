@@ -12,6 +12,7 @@
 mod extent;
 mod import;
 mod nearest;
+mod occupancy;
 mod query;
 
 #[cfg(test)]
@@ -125,6 +126,8 @@ pub struct Finder {
     generation: Mark,
     max_width: i16,
     max_height: i16,
+    /// The units counted by key and area, to rule out border queries without a walk.
+    occupancy: occupancy::Occupancy,
 }
 
 impl Finder {
@@ -141,6 +144,7 @@ impl Finder {
             generation: Mark::new(0),
             max_width,
             max_height,
+            occupancy: occupancy::Occupancy::new(unit_capacity),
         }
     }
 
@@ -191,14 +195,16 @@ impl Finder {
         self.insert_entry(Y, unit, false, b.top, xs);
         self.insert_entry(X, unit, true, b.right, ys);
         self.insert_entry(Y, unit, true, b.bottom, xs);
+        self.occupancy.inserted(unit, b.left, b.top);
     }
 
     /// Spec 3.2: erase `R` and `B`, then `L` and `T`. Does nothing for a unit not in the finder.
     /// The relative order of the remaining entries never changes.
     pub fn remove(&mut self, unit: Slot) {
-        if !self.contains(unit) {
+        let Some((l, t)) = self.corner(unit) else {
             return;
-        }
+        };
+        self.occupancy.removed(unit, l, t);
         self.remove_entry(X, unit, true);
         self.remove_entry(Y, unit, true);
         self.remove_entry(X, unit, false);
@@ -221,6 +227,11 @@ impl Finder {
             e.coord = e.coord.wrapping_add(d);
             e.across = e.across.map(|c| c.wrapping_add(cross));
         }
+        // The `L` entry holds the corner `(L, T)`.
+        let l = self.axes[X][p[0] as usize];
+        let new = (l.coord, l.across[0]);
+        let old = (new.0.wrapping_sub(dx), new.1.wrapping_sub(dy));
+        self.occupancy.moved(unit, old, new);
         for (axis, d) in [(X, dx), (Y, dy)] {
             if d > 0 {
                 self.bubble_up(axis, unit, true);
@@ -309,6 +320,7 @@ impl crate::recopy::Recopy for Finder {
             generation,
             max_width,
             max_height,
+            occupancy,
         } = self;
         for (a, s) in axes.iter_mut().zip(&src.axes) {
             a.recopy(s);
@@ -318,6 +330,7 @@ impl crate::recopy::Recopy for Finder {
         generation.clone_from(&src.generation);
         max_width.clone_from(&src.max_width);
         max_height.clone_from(&src.max_height);
+        occupancy.recopy(&src.occupancy);
     }
 
     fn reserve_like(&mut self, src: &Self) {

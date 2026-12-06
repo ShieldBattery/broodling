@@ -713,6 +713,13 @@ melee weapons); the first gate at which `E` is within weapon range stops `U` and
   every 15 or 18 frames; a coarse per-player occupancy grid can prove a scan empty before the
   finder query (`subsystems.md`). Any shortcut must keep finder order for ties and the
   16-per-bucket cap.
+- `acquisition_buckets` skips the border query when the finder's occupancy counts
+  (`unit-finder.md` 8) show no unit of an enemy owner near its rectangle. That is exact: a
+  candidate that is not an enemy is always dropped, every test made before that one is free of
+  effects (the Lurker's facing write comes after it), the query makes no draws, and past the
+  generation window it changes nothing either. Player 11's units are enemies or not by their
+  sprite's owner, which the counts do not track, so owner 11 always counts as an enemy there;
+  inside the window the query always runs.
 - The arc retry and the cooldown cap make the wait the natural wake frame for an attacking unit.
 
 ## 8. Open questions

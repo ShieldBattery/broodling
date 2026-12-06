@@ -108,7 +108,7 @@ impl Finder {
                     }),
             );
         }
-        for &(_, [l, r, t, b]) in indices {
+        for &(unit, [l, r, t, b]) in indices {
             let xs = [x[l as usize].1, x[r as usize].1];
             let ys = [y[t as usize].1, y[b as usize].1];
             for at in [l, r] {
@@ -117,6 +117,7 @@ impl Finder {
             for at in [t, b] {
                 f.axes[Y][at as usize].across = xs;
             }
+            f.occupancy.inserted(unit, xs[0], ys[0]);
         }
         Ok(f)
     }

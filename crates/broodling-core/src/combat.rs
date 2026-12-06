@@ -333,10 +333,22 @@ impl Game {
             pos.x.wrapping_add(half),
             pos.y.wrapping_add(half),
         );
-        let mut found = self.query.take();
-        self.finder.border_query(rect, &mut found);
         let mut buckets = [[Slot::NONE; BUCKET_SIZE]; BUCKETS];
         let mut counts = [0usize; BUCKETS];
+        // Every candidate that is not an enemy is dropped, and the tests up to that one have no
+        // effects, so when no unit of an enemy owner can be in the query's result there is
+        // nothing to find. Player 11's units are enemies by their sprite's owner, so they are
+        // always looked for. Past the generation window the query itself changes nothing.
+        let row = &self.players.alliances[usize::from(self.units[unit].player)];
+        let enemies = (0..16u8).fold(0u16, |m, q| {
+            let enemy = q >= 11 || row.get(usize::from(q)).is_none_or(|&a| a == 0);
+            m | u16::from(enemy) << q
+        });
+        if !self.finder.generation_window_open() && !self.finder.may_hold(rect, enemies) {
+            return (buckets, counts);
+        }
+        let mut found = self.query.take();
+        self.finder.border_query(rect, &mut found);
         for &c in &found {
             if let Some(p) = self.acquisition_candidate(unit, c, min, max) {
                 let n = &mut counts[usize::from(p)];

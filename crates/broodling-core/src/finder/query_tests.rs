@@ -286,6 +286,18 @@ fn queries_agree(f: &mut Finder, m: &Model, r: Rect, mover: usize, dx: i32, dy: 
         m.sweep(s(mover), dx, dy).into_iter().find(|&u| picky(u)),
         "sweep_find"
     );
+    may_hold_is_sound(f, r);
+}
+
+/// `may_hold` is false for no key of a unit the border query returns.
+fn may_hold_is_sound(f: &Finder, r: Rect) {
+    f.assert_occupancy();
+    let mut late = f.clone();
+    late.close_generation_window();
+    for u in border(&mut late, r) {
+        let k = late.occupancy.key(s(u));
+        assert!(f.may_hold(r, 1 << k), "unit {u} key {k} in {r:?}");
+    }
 }
 
 /// A rectangle's low edge and extent: mostly over the units, sometimes far left of them and wide,
@@ -310,8 +322,12 @@ proptest! {
         // Unit extents are at most 3 wide (< 16), so the widening rule reduces to intersection.
         let mut f = Finder::new(8, 16, 16);
         let mut m = Model::default();
-        for op in &ops {
+        for u in 0..8 {
+            f.set_key(s(u), (u % 3) as u8);
+        }
+        for (i, op) in ops.iter().enumerate() {
             apply(&mut f, &mut m, op);
+            f.set_key(s(i % 8), (i % 5) as u8);
         }
         assert_same(&f, &m);
         let rect = Rect::new(r.0, r.1, r.0 + r.2, r.1 + r.3);
@@ -353,42 +369,55 @@ proptest! {
     }
 }
 
-/// Many units, so that walks span several of the border query's chunks, against the model.
+/// Many units, so that walks span several of the border query's chunks, against the model;
+/// then spread over several occupancy cells, with large boxes, moves of many pixels and owner
+/// changes.
 #[test]
 fn crowded_queries_match_the_model() {
+    for (spread, size, step) in [(400, 12, 4), (3000, 250, 300)] {
+        crowded(spread, size, step);
+    }
+}
+
+fn crowded(spread: u32, size: u32, step: u32) {
     let mut seed = 0x1234_5678u32;
     let mut next = |n: u32| {
         seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345);
         ((seed >> 16) % n) as i32
     };
-    let mut f = Finder::new(300, 16, 16);
+    let mut f = Finder::new(300, 256, 256);
     let mut m = Model::default();
     for u in 0..300 {
-        let (x, y) = (next(400), next(400));
-        let b = bx(x, x + 1 + next(12), y, y + 1 + next(12));
+        let (x, y) = (next(spread) - 300, next(spread) - 300);
+        let b = bx(x, x + 1 + next(size), y, y + 1 + next(size));
         f.insert(s(u), b);
         m.insert(s(u), b);
     }
     for _ in 0..600 {
         let u = s(next(300) as usize);
-        let (dx, dy) = (next(9) - 4, next(9) - 4);
+        let (dx, dy) = (
+            next(2 * step + 1) - step as i32,
+            next(2 * step + 1) - step as i32,
+        );
         f.shift(u, dx, dy);
         m.shift(u, dx, dy);
+        f.set_key(u, next(16) as u8);
     }
     assert_same(&f, &m);
     f.close_generation_window();
     for _ in 0..200 {
-        let (l, t) = (next(440) - 20, next(440) - 20);
+        let (l, t) = (next(spread + 40) - 320, next(spread + 40) - 320);
         let r = Rect::new(
             l as i16,
             t as i16,
-            (l + next(200)) as i16,
-            (t + next(200)) as i16,
+            (l + next(spread / 2)) as i16,
+            (t + next(spread / 2)) as i16,
         );
         let mut out = Vec::with_capacity(301);
         f.border_query(r, &mut out);
         assert_eq!(ids(&out), ids(&m.border(r)), "border {r:?}");
         f.area_query(r, &mut out);
-        assert_eq!(ids(&out), ids(&m.area(r, (16, 16))), "area {r:?}");
+        assert_eq!(ids(&out), ids(&m.area(r, (256, 256))), "area {r:?}");
+        may_hold_is_sound(&f, r);
     }
 }
