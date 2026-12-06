@@ -139,8 +139,12 @@ impl Game {
     }
 
     /// Pass 3: clear the disruption web flag on every active ground unit and every unit that has
-    /// it, and on a transport's passengers or else its subunit.
+    /// it, and on a transport's passengers or else its subunit. Skipped while no unit can have
+    /// the flag (`Game::web_flags_possible`): the walk would then write nothing.
     fn clear_web_flags(&mut self) {
+        if !self.web_flags_possible {
+            return;
+        }
         let mut walk = ChooseAfter::new(&self.units.active);
         while let Some(u) = walk.advance(&self.units.links) {
             let r = &mut self.units[u];
@@ -184,6 +188,7 @@ impl Game {
         if self.players.completed.by_type[usize::from(DISRUPTION_WEB)][11] == 0 {
             return;
         }
+        self.web_flags_possible = true;
         let mut webs = self.query.take();
         webs.extend(
             self.units

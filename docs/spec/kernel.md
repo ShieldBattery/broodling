@@ -421,6 +421,11 @@ built except the order wait as a wake frame.
   are a plain stack (`arena.rs`); only the count against the limit has to match.
 - **Order wait as a wake frame**, if the writer list in 3.7 proves complete. Not built: the
   engine stores the game's countdown.
+- **Pass 3 is skipped until a web can have flagged anything.** Pass 4 is the only source of
+  flag 0x8000 (3.2), so while no unit has it, pass 3 writes nothing. `web_flags_possible` is set
+  when pass 4 finds a completed web and by an import holding a flagged unit, and is never
+  cleared; a flag left on a hidden passenger of an air transport stays readable after the webs
+  are gone, so the pass runs from then on.
 - **The RNG is one `u32`.** The enable flag is a property of which phase is running, so it does
   not need to be state: nothing outside the three enabled phases should be drawing.
 

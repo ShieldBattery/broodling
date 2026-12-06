@@ -97,6 +97,11 @@ impl Game {
             .ok_or(ImportError::RecedingCreep)?;
         let sprites = g.import_sprites(state)?;
         g.import_units(state, &sprites)?;
+        g.web_flags_possible = g
+            .units
+            .records
+            .iter()
+            .any(|u| u.status_flags & crate::unit::status::CANNOT_ATTACK != 0);
         // The dump holds no history: the fog reserve counts the landed buildings, traps and
         // doors it holds now, each with its sprite's images now as its mark, and the start's
         // rule for fog frees is read from it as it stands.

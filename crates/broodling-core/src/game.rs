@@ -256,6 +256,10 @@ pub struct Game {
     /// Set once a landed building or a map trap or door lost a player's vision bit: from then
     /// on some viewer may hold fog sprites, which use image slots unsynced (sprites spec 8.2).
     pub(crate) fog_sprites_possible: bool,
+    /// Set once some unit may carry the disruption web flag: when pass 4 finds a completed web,
+    /// or by an import that holds a flagged unit. Never cleared. Only pass 4 sets the flag, so
+    /// while this is false no unit has it and pass 3 has nothing to clear (`kernel.md` 7).
+    pub(crate) web_flags_possible: bool,
     /// Set at the start of a game without the map's settings whose map holds a neutral landed
     /// building: ShieldBattery's `startingFog` setting gives each a fog sprite from frame 0, freed
     /// when it is first seen, so image frees from fog sprites are possible from the start.
@@ -353,6 +357,7 @@ impl Game {
             lone_active: List::EMPTY,
             dangling: DanglingMains::default(),
             fog_sprites_possible: false,
+            web_flags_possible: false,
             fog_frees_from_start: false,
             fog_reserve: crate::sprite::FogReserve::new(l.fog_sprites, l.sprites),
             weapon_forward_offset: weapons::FORWARD_OFFSET,
@@ -625,6 +630,7 @@ impl crate::recopy::Recopy for Game {
             lone_active,
             dangling,
             fog_sprites_possible,
+            web_flags_possible,
             fog_frees_from_start,
             fog_reserve,
             weapon_forward_offset,
@@ -693,6 +699,7 @@ impl crate::recopy::Recopy for Game {
         lone_active.clone_from(&src.lone_active);
         dangling.recopy(&src.dangling);
         fog_sprites_possible.clone_from(&src.fog_sprites_possible);
+        web_flags_possible.clone_from(&src.web_flags_possible);
         fog_frees_from_start.clone_from(&src.fog_frees_from_start);
         fog_reserve.recopy(&src.fog_reserve);
         weapon_forward_offset.clone_from(&src.weapon_forward_offset);
