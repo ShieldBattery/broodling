@@ -251,10 +251,62 @@ impl Game {
     /// A digest of the whole exported state ([`Self::export`]) and the frame: equal games give
     /// equal digests, and it depends on nothing but the state (no addresses, no hash seeds).
     /// Costs an export and its formatting, so it is for checks, not for every step.
+    ///
+    /// It hashes the export's derived `Debug` text, which holds only field and type names and
+    /// integers in decimal, so it is the same on every platform: no byte order, pointer width or
+    /// layout reaches it. It changes with a field's name or order, and would with std's struct,
+    /// list and `Option` forms, which the test below pins along with that character set (no
+    /// float, string or pointer, whose formatting std does not fix).
     pub fn digest(&self) -> u64 {
         use core::fmt::Write as _;
         let mut h = Fnv(0xcbf2_9ce4_8422_2325);
         let _ = write!(h, "{} {:?}", self.frame, self.export());
         h.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Fnv;
+    use core::fmt::Write as _;
+
+    #[test]
+    fn the_digest_hashes_only_names_and_integers_in_fixed_forms() {
+        let mut g = crate::testkit::island_game();
+        crate::testkit::ai_unit(&mut g, 0x00, 400, 400);
+        for _ in 0..30 {
+            g.step_frame(&[]);
+        }
+        let text = format!("{:?}", g.export());
+        let odd: String = text
+            .chars()
+            .filter(|c| !c.is_ascii_alphanumeric() && !" (),-:[]_{}".contains(*c))
+            .collect();
+        assert!(odd.is_empty(), "the export's text holds {odd:?}");
+
+        // The forms the text is made of: tuple and named structs, unit and struct variants,
+        // `Option`, arrays, lists, tuples, signed integers and `bool`.
+        use crate::import::EndedMain;
+        use crate::list::Slot;
+        let forms = (
+            -1i8,
+            Slot::new(3),
+            None::<u16>,
+            [crate::geom::Point::new(-6, 7)],
+            vec![(true, EndedMain::Unknown)],
+            Some(EndedMain::Taken {
+                sprite: 1,
+                image: 2,
+            }),
+        );
+        assert_eq!(
+            format!("{forms:?}"),
+            "(-1, Slot(3), None, [Point { x: -6, y: 7 }], [(true, Unknown)], \
+             Some(Taken { sprite: 1, image: 2 }))"
+        );
+        // FNV-1a's published 64-bit value for "a".
+        let mut h = Fnv(0xcbf2_9ce4_8422_2325);
+        let _ = write!(h, "a");
+        assert_eq!(h.0, 0xaf63_dc4c_8601_ec8c);
     }
 }
