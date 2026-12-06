@@ -221,10 +221,9 @@ impl Finder {
     pub fn insert(&mut self, unit: Slot, b: FinderBox) {
         debug_assert!(!self.contains(unit), "unit is already in the finder");
         let (xs, ys) = ([b.left, b.right], [b.top, b.bottom]);
-        self.insert_entry(X, unit, false, b.left, ys);
-        self.insert_entry(Y, unit, false, b.top, xs);
-        self.insert_entry(X, unit, true, b.right, ys);
-        self.insert_entry(Y, unit, true, b.bottom, xs);
+        // The two arrays are independent, so each takes its pair in one pass.
+        self.insert_pair(X, unit, xs, ys);
+        self.insert_pair(Y, unit, ys, xs);
         self.occupancy.inserted(unit, b);
     }
 
@@ -235,10 +234,8 @@ impl Finder {
             return;
         };
         self.occupancy.removed(unit, l, t);
-        self.remove_entry(X, unit, true);
-        self.remove_entry(Y, unit, true);
-        self.remove_entry(X, unit, false);
-        self.remove_entry(Y, unit, false);
+        self.remove_pair(X, unit);
+        self.remove_pair(Y, unit);
     }
 
     /// Spec 3.3, `update_unit_position_search`: move `unit`'s box by `(dx, dy)`.
@@ -273,26 +270,44 @@ impl Finder {
         }
     }
 
-    /// Insert at `lower_bound(coord)` and renumber the entries pushed up.
-    fn insert_entry(&mut self, axis: usize, unit: Slot, high: bool, coord: i32, across: [i32; 2]) {
-        let at = lower_bound(&self.axes[axis], coord);
-        let e = Entry {
+    /// Insert the low edge at `lower_bound(low)`, then the high edge at `lower_bound(high)`
+    /// (which lands before the low edge if they are equal), with one shift of the entries
+    /// after and one renumbering.
+    fn insert_pair(&mut self, axis: usize, unit: Slot, [low, high]: [i32; 2], across: [i32; 2]) {
+        let a = &mut self.axes[axis];
+        let (i, j) = (lower_bound(a, low), lower_bound(a, high));
+        let entry = |coord, high| Entry {
             coord,
             unit,
             high,
             across,
         };
-        self.axes[axis].insert(at, e);
-        self.renumber(axis, at);
+        let (first, second) = if low < high {
+            ((i, entry(low, false)), (j + 1, entry(high, true)))
+        } else {
+            ((j, entry(high, true)), (i + 1, entry(low, false)))
+        };
+        let n = a.len();
+        a.extend([first.1, second.1]);
+        a.copy_within(second.0 - 1..n, second.0 + 1);
+        a.copy_within(first.0..second.0 - 1, first.0 + 1);
+        a[first.0] = first.1;
+        a[second.0] = second.1;
+        self.renumber(axis, first.0);
     }
 
-    /// Erase the unit's low or high entry on `axis` and renumber the entries moved down.
-    fn remove_entry(&mut self, axis: usize, unit: Slot, high: bool) {
-        let slot = axis * 2 + usize::from(high);
-        let at = self.pos[unit.index()][slot] as usize;
-        self.axes[axis].remove(at);
-        self.pos[unit.index()][slot] = NOT_IN;
-        self.renumber(axis, at);
+    /// Erase both of the unit's entries on `axis`, keeping the order of the rest, with one shift
+    /// and one renumbering of the entries moved down.
+    fn remove_pair(&mut self, axis: usize, unit: Slot) {
+        let p = &mut self.pos[unit.index()][axis * 2..axis * 2 + 2];
+        let (lo, hi) = (p[0].min(p[1]) as usize, p[0].max(p[1]) as usize);
+        p.fill(NOT_IN);
+        let a = &mut self.axes[axis];
+        let n = a.len();
+        a.copy_within(lo + 1..hi, lo);
+        a.copy_within(hi + 1..n, hi - 1);
+        a.truncate(n - 2);
+        self.renumber(axis, lo);
     }
 
     /// Point the back-indices of every entry from `from` on at their current positions.
