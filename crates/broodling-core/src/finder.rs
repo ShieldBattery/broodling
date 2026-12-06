@@ -261,36 +261,37 @@ impl Finder {
         }
     }
 
-    /// Swap entries `i` and `i + 1` of an array and fix both back-indices.
-    fn swap_adjacent(&mut self, axis: usize, i: usize) {
-        self.axes[axis].swap(i, i + 1);
-        self.renumber_one(axis, i);
-        self.renumber_one(axis, i + 1);
-    }
-
-    fn renumber_one(&mut self, axis: usize, i: usize) {
-        let e = self.axes[axis][i];
-        self.pos[e.unit.index()][axis * 2 + usize::from(e.high)] = i as u32;
-    }
-
-    /// Move the unit's edge toward higher indices while the next entry is strictly smaller.
+    /// Move the unit's edge toward higher indices past every following entry strictly smaller
+    /// than it: the game's adjacent swaps, with each passed entry moved and renumbered once.
     fn bubble_up(&mut self, axis: usize, unit: Slot, high: bool) {
-        let mut i = self.pos[unit.index()][axis * 2 + usize::from(high)] as usize;
-        while i + 1 < self.axes[axis].len()
-            && self.axes[axis][i + 1].coord < self.axes[axis][i].coord
-        {
-            self.swap_adjacent(axis, i);
+        let slot = axis * 2 + usize::from(high);
+        let mut i = self.pos[unit.index()][slot] as usize;
+        let a = &mut self.axes[axis];
+        let e = a[i];
+        while let Some(&n) = a.get(i + 1).filter(|n| n.coord < e.coord) {
+            a[i] = n;
+            self.pos[n.unit.index()][axis * 2 + usize::from(n.high)] = i as u32;
             i += 1;
         }
+        a[i] = e;
+        self.pos[unit.index()][slot] = i as u32;
     }
 
-    /// Move the unit's edge toward lower indices while the previous entry is strictly greater.
+    /// Move the unit's edge toward lower indices past every preceding entry strictly greater
+    /// than it, each passed entry moved and renumbered once.
     fn bubble_down(&mut self, axis: usize, unit: Slot, high: bool) {
-        let mut i = self.pos[unit.index()][axis * 2 + usize::from(high)] as usize;
-        while i > 0 && self.axes[axis][i - 1].coord > self.axes[axis][i].coord {
-            self.swap_adjacent(axis, i - 1);
+        let slot = axis * 2 + usize::from(high);
+        let mut i = self.pos[unit.index()][slot] as usize;
+        let a = &mut self.axes[axis];
+        let e = a[i];
+        while i > 0 && a[i - 1].coord > e.coord {
+            let n = a[i - 1];
+            a[i] = n;
+            self.pos[n.unit.index()][axis * 2 + usize::from(n.high)] = i as u32;
             i -= 1;
         }
+        a[i] = e;
+        self.pos[unit.index()][slot] = i as u32;
     }
 }
 
