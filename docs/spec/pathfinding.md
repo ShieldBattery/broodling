@@ -1111,7 +1111,10 @@ the stops are never held.
   range, moved by the smallest start offset and largest end offset any unit type's extents give,
   reaches a window starting in the chunk and at most 128 wide; lists keep array order. Contours
   are immutable, so the lists never change. A window outside that (negative, wider, or offsets
-  beyond every type's) walks the whole side.
+  beyond every type's) walks the whole side. Each list also records where each 128-pixel band of
+  `pos` begins in it (band 0 at the list's start, since a contour on the map's edge can lie
+  before 0), so the walk starts at its band and steps over the few entries before its first `pos`
+  instead of searching the list.
 - The coverage map (1.6.5) keeps its column starts in one array, apart from the interval lists,
   which sit in pool slots that never move: a split shifts the starts and slot numbers and copies
   the one list it divides. Values are 16-bit. Every area has the expanded node's point, which is

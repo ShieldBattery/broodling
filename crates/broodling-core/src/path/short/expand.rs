@@ -394,20 +394,17 @@ impl Workspace {
                 (miny, maxy)
             };
             let side = contours.side(s);
-            let before = |pos: i16| {
-                let p = i32::from(pos);
-                if inclusive { p < key } else { p <= key }
-            };
+            // The first `pos` walked.
+            let first = if inclusive { key } else { key + 1 };
             // The contours that can meet the window, in array order; the rest are never kept.
-            match contours.chunks().near(s, lo, hi, &o) {
+            match contours.chunks().near_from(s, lo, hi, &o, first) {
                 Some(list) => {
-                    let start = list.partition_point(|e| before(e.pos));
-                    let walk = list[start..].iter().map(|e| &side[usize::from(e.index)]);
+                    let walk = list.iter().map(|e| &side[usize::from(e.index)]);
                     self.copy_contours(s, (lo, hi), last, walk);
                 }
                 None => {
-                    let walk = side[side.partition_point(|c| before(c.pos))..].iter();
-                    self.copy_contours(s, (lo, hi), last, walk);
+                    let start = side.partition_point(|c| i32::from(c.pos) < first);
+                    self.copy_contours(s, (lo, hi), last, side[start..].iter());
                 }
             }
         }

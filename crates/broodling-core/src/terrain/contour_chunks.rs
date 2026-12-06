@@ -7,6 +7,9 @@
 //! whose range cannot reach any window starting in a chunk is left out of that chunk's list. Each
 //! list keeps array order, and the copy acts only on contours it keeps, so walking a chunk's list
 //! instead of the whole side changes nothing.
+//!
+//! Each list is also indexed by band of `pos`, so the copy starts its walk at the band's first
+//! entry instead of searching the list for it.
 
 use super::contours::Contour;
 use broodling_rules::generated::units::BOUNDS;
@@ -16,8 +19,10 @@ const CHUNK: i32 = 128;
 /// The widest window `hi - lo` the lists allow for: an expansion's area spans at most 64 pixels
 /// either side of its point.
 pub const WINDOW: i32 = 128;
+/// Band height along `pos`, in pixels.
+const BAND: i32 = 128;
 
-/// A contour in a chunk list: its `pos`, for the band's binary search, and its array index.
+/// A contour in a chunk list: its `pos`, for finding where the walk starts, and its array index.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChunkEntry {
     pub pos: i16,
@@ -32,6 +37,12 @@ pub struct ContourChunks {
     /// Per side, entries of the side's contour array, ascending within each chunk. A side of
     /// more contours than a `u16` can index has no lists.
     items: [Vec<ChunkEntry>; 4],
+    /// Per side, bands per chunk: one more than the band of the side's largest `pos`.
+    bands: [usize; 4],
+    /// Per side, chunk `c`'s band `b` begins at `band_starts[c * bands + b]` in its list: the
+    /// first entry with `pos >= b * BAND`, and for band 0 the list's start (a contour on the
+    /// map's edge can lie before 0).
+    band_starts: [Vec<u16>; 4],
     /// Per offset slot, the smallest and largest offset over all unit types (`o = [top, -right,
     /// -bottom, left]`, pathfinding.md 1.6.2).
     reach: [(i32, i32); 4],
@@ -57,7 +68,7 @@ impl ContourChunks {
             ..Self::default()
         };
         for (s, side) in sides.iter().enumerate() {
-            if side.len() > usize::from(u16::MAX) + 1 {
+            if side.len() > usize::from(u16::MAX) {
                 continue;
             }
             // Contour `i` can be kept for a window starting in chunk `c` only if its lowest
@@ -92,9 +103,17 @@ impl ContourChunks {
                 }
             }
             out.starts[s].push(0);
+            let top_pos = side.iter().map(|c| i32::from(c.pos)).max().unwrap_or(0);
+            let bands = (top_pos.max(0) / BAND + 1) as usize;
+            out.bands[s] = bands;
             for list in &lists {
                 out.items[s].extend_from_slice(list);
                 out.starts[s].push(out.items[s].len() as u32);
+                out.band_starts[s].push(0);
+                for b in 1..bands {
+                    let first = list.partition_point(|e| i32::from(e.pos) < b as i32 * BAND);
+                    out.band_starts[s].push(first as u16);
+                }
             }
         }
         out
@@ -104,6 +123,37 @@ impl ContourChunks {
     /// window `lo..=hi`: every one that does is among them. `None` when the index does not cover
     /// the window or the offsets, and the caller must walk the whole side.
     pub fn near(&self, side: usize, lo: i32, hi: i32, o: &[i32; 4]) -> Option<&[ChunkEntry]> {
+        self.chunk(side, lo, hi, o).map(|(_, list)| list)
+    }
+
+    /// As [`Self::near`], from the first entry with `pos >= from`.
+    pub fn near_from(
+        &self,
+        side: usize,
+        lo: i32,
+        hi: i32,
+        o: &[i32; 4],
+        from: i32,
+    ) -> Option<&[ChunkEntry]> {
+        let (c, list) = self.chunk(side, lo, hi, o)?;
+        let bands = self.bands[side];
+        if list.is_empty() {
+            return Some(list);
+        }
+        let b = (from.max(0) / BAND) as usize;
+        if b >= bands {
+            // Every entry's `pos` is in an earlier band.
+            return Some(&[]);
+        }
+        let mut i = usize::from(self.band_starts[side][c * bands + b]);
+        while i < list.len() && i32::from(list[i].pos) < from {
+            i += 1;
+        }
+        Some(&list[i..])
+    }
+
+    /// The chunk of `lo` and its list, if the index covers the window and offsets.
+    fn chunk(&self, side: usize, lo: i32, hi: i32, o: &[i32; 4]) -> Option<(usize, &[ChunkEntry])> {
         let starts = &self.starts[side];
         let covered = !starts.is_empty()
             && lo >= 0
@@ -116,9 +166,12 @@ impl ContourChunks {
         }
         let c = (lo / CHUNK) as usize;
         if c + 1 >= starts.len() {
-            return Some(&[]);
+            return Some((0, &[]));
         }
-        Some(&self.items[side][starts[c] as usize..starts[c + 1] as usize])
+        Some((
+            c,
+            &self.items[side][starts[c] as usize..starts[c + 1] as usize],
+        ))
     }
 }
 
@@ -142,7 +195,7 @@ mod tests {
         /// the list keeps array order.
         #[test]
         fn lists_hold_every_contour_a_window_can_keep(
-            raw in prop::collection::vec((0i16..64, 0i16..2048, 0i16..300, 0u8..16), 1..200),
+            raw in prop::collection::vec((-2i16..64, 0i16..2048, 0i16..300, 0u8..16), 1..200),
             queries in prop::collection::vec((0i32..2300, 0i32..=WINDOW, 0usize..228), 1..40),
         ) {
             let mut side: Vec<Contour> =
@@ -154,6 +207,13 @@ mod tests {
                 let [l, t, r, b] = BOUNDS[unit].map(i32::from);
                 let o = [t, -r, -b, l];
                 let list = chunks.near(1, lo, lo + width, &o).expect("covered");
+                for from in [-20, -16, -5, 0, 1, 63, 127, 128, 129, 200, 300, 511, 512, 600] {
+                    let start = list.partition_point(|e| i32::from(e.pos) < from);
+                    prop_assert_eq!(
+                        chunks.near_from(1, lo, lo + width, &o, from).expect("covered"),
+                        &list[start..]
+                    );
+                }
                 prop_assert!(list.windows(2).all(|w| w[0].index < w[1].index));
                 prop_assert!(list.iter().all(|e| e.pos == sides[1][usize::from(e.index)].pos));
                 for (i, c) in sides[1].iter().enumerate() {
