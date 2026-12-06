@@ -116,11 +116,19 @@ impl Game {
         }
     }
 
-    /// Every image of a sprite takes the facing (`sprite_set_images_facing_direction`).
+    /// Every image of a sprite takes the facing (`sprite_set_images_facing_direction`), each as
+    /// by [`Self::image_set_facing_direction`], with the facing folded once.
     pub fn sprite_set_facing_direction(&mut self, sprite: Slot, facing: u8) {
+        let (direction, flipped) = fold_direction(facing_index(facing));
         let mut cur = self.sprites[sprite].images.head();
         while let Some(image) = cur.get() {
-            self.image_set_facing_direction(image, facing);
+            let flags = self.images[image].flags;
+            if flags & image_flags::SPECIAL_OFFSET != 0 {
+                self.update_special_offset(image);
+            }
+            if flags & image_flags::DIRECTIONAL != 0 {
+                self.set_folded_direction(image, direction, flipped);
+            }
             cur = self.image_links[image.index()].next;
         }
     }
