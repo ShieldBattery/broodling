@@ -66,6 +66,10 @@ pub(super) struct Workspace {
     pub target_box: Option<[i32; 4]>,
     pub target_unit: Option<Slot>,
     pub cands: [Cand; CAND_CAP],
+    /// Each candidate's point beside `cands`, for comparing all of them at once; entries from
+    /// `ncand` on are stale.
+    cand_x: [i32; CAND_CAP],
+    cand_y: [i32; CAND_CAP],
     pub ncand: usize,
     pub goal_added: bool,
     pub areas: [[i32; 4]; AREA_CAP],
@@ -89,6 +93,8 @@ impl Workspace {
             target_box: None,
             target_unit: None,
             cands: [Cand::default(); CAND_CAP],
+            cand_x: [0; CAND_CAP],
+            cand_y: [0; CAND_CAP],
             ncand: 0,
             goal_added: false,
             areas: [[0; 4]; AREA_CAP],
@@ -211,15 +217,25 @@ impl Workspace {
         if self.ncand == CAND_CAP {
             return;
         }
-        if !goal
-            && let Some(c) = self.cands[..self.ncand]
-                .iter_mut()
-                .find(|c| (c.x, c.y) == (x, y))
-        {
-            c.dirs &= dirs;
-            return;
+        if !goal {
+            // The first earlier candidate at the point, every one compared without a branch.
+            let mut same = 0u32;
+            for (k, (&cx, &cy)) in self.cand_x.iter().zip(&self.cand_y).enumerate() {
+                same |= u32::from((cx == x) & (cy == y)) << k;
+            }
+            same &= (1u32 << self.ncand) - 1;
+            if same != 0 {
+                self.cands[same.trailing_zeros() as usize].dirs &= dirs;
+                return;
+            }
         }
-        self.cands[self.ncand] = Cand { x, y, dirs, goal };
+        self.push_cand(Cand { x, y, dirs, goal });
+    }
+
+    fn push_cand(&mut self, c: Cand) {
+        self.cands[self.ncand] = c;
+        self.cand_x[self.ncand] = c.x;
+        self.cand_y[self.ncand] = c.y;
         self.ncand += 1;
     }
 
@@ -233,13 +249,12 @@ impl Workspace {
             if self.ncand == CAND_CAP {
                 self.overflow = true;
             } else {
-                self.cands[self.ncand] = Cand {
+                self.push_cand(Cand {
                     x: tx,
                     y: ty,
                     dirs: 0xff,
                     goal: true,
-                };
-                self.ncand += 1;
+                });
             }
             self.goal_added = true;
         }
