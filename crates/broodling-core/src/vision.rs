@@ -261,8 +261,9 @@ impl<'a> TileVision<'a> {
     }
 
     /// Reveal the in-map tiles of `rows`, placed for `range` around tile `(tx, ty)`, to the
-    /// players in `mask` (at most 0xff): clear `mask` and `mask << 8` in each. Each run of a row
-    /// that changed is reported to `stamps`. Returns whether any bit changed.
+    /// players in `mask` (at most 0xff): clear `mask` and `mask << 8` in each. Each row that
+    /// changed is reported to `stamps` from its first tile to its last. Returns whether any bit
+    /// changed.
     fn clear_rows(
         &mut self,
         rows: &Rows,
@@ -277,45 +278,50 @@ impl<'a> TileVision<'a> {
         }
         let reach = range as i32 + 1;
         let (w, h) = (i32::from(self.width), i32::from(self.height));
-        // The columns the map holds, as row bits.
+        // The columns and rows the map holds.
         let (left, right) = ((tx - reach).max(0), (tx + reach).min(w - 1));
-        if left > right {
+        let (top, bottom) = ((ty - reach).max(0), (ty + reach).min(h - 1));
+        if left > right || top > bottom {
             return false;
         }
         let columns = (u32::MAX >> (31 - (right - left))) << (left - (tx - reach));
         let bits = mask | mask << 8;
         let mut seen = 0;
-        for (r, &row) in rows.iter().enumerate().take(2 * reach as usize + 1) {
-            let y = ty - reach + r as i32;
-            let mut m = row & columns;
-            if m == 0 || !(0..h).contains(&y) {
+        for y in top..=bottom {
+            let m = rows[(y - ty + reach) as usize] & columns;
+            if m == 0 {
                 continue;
             }
-            let start = y * w + tx - reach;
-            while m != 0 {
-                let lo = m.trailing_zeros();
-                let run = (!(m >> lo)).trailing_zeros();
-                let from = (start + lo as i32) as usize;
-                let mut run_seen = 0;
-                for f in &mut self.flags[from..from + run as usize] {
-                    run_seen |= *f;
+            let (lo, hi) = (m.trailing_zeros(), 31 - m.leading_zeros());
+            let from = (y * w + tx - reach + lo as i32) as usize;
+            let tiles = &mut self.flags[from..=from + (hi - lo) as usize];
+            let mut row_seen = 0;
+            if m >> lo == u32::MAX >> (31 - (hi - lo)) {
+                for f in tiles {
+                    row_seen |= *f;
                     *f &= !bits;
                 }
-                if run_seen & bits != 0
-                    && let Some(s) = stamps.as_deref_mut()
-                {
-                    let x = tx - reach + lo as i32;
-                    let x1 = x + run as i32 - 1;
-                    if run_seen & mask != 0 {
-                        s.touch_run(Sampled::Visible, y, x, x1);
-                    }
-                    if run_seen & (mask << 8) != 0 {
-                        s.touch_run(Sampled::Explored, y, x, x1);
-                    }
+            } else {
+                for (i, f) in tiles.iter_mut().enumerate() {
+                    // All of `bits` for a tile of the set, none for one in a gap.
+                    let clear = bits & ((m >> (lo as usize + i)) & 1).wrapping_neg();
+                    row_seen |= *f & clear;
+                    *f &= !clear;
                 }
-                seen |= run_seen;
-                m &= !((u32::MAX >> (32 - run)) << lo);
             }
+            if row_seen & bits != 0
+                && let Some(s) = stamps.as_deref_mut()
+            {
+                let x = tx - reach + lo as i32;
+                let x1 = tx - reach + hi as i32;
+                if row_seen & mask != 0 {
+                    s.touch_run(Sampled::Visible, y, x, x1);
+                }
+                if row_seen & (mask << 8) != 0 {
+                    s.touch_run(Sampled::Explored, y, x, x1);
+                }
+            }
+            seen |= row_seen;
         }
         seen & bits != 0
     }

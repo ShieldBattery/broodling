@@ -615,8 +615,8 @@ client-only sprite pool (logic version 7) changes the fog sprites, not the visio
   unit every 30 frames.
 - **Sampled-mask memo** (`vision/stamps.rs`, as built). Every change to the vision half of the
   tile words gets a number, recorded for the visible and the explored bits apart: a reveal that
-  clears a bit stamps each 8x8-tile block its changed runs touch, in the half or halves whose
-  bits it cleared; a write that may cover the map stamps all of it, in both halves (the vision
+  clears a bit stamps each 8x8-tile block under the first to last tile of each row it changed,
+  in the half or halves whose bits it cleared; a write that may cover the map stamps all of it, in both halves (the vision
   cheats, the map's `MASK`, an import of the tiles, a copy of the game) or in the visible half
   alone (the refresh reset, which sets no explored bit). Each sprite slot keeps its last sampled
   mask (unit placement box or lone sprite box, visible or explored bits) with the sprite's
