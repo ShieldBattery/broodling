@@ -14,6 +14,6 @@ workspace = true
 broodling-core = { path = "../broodling-core" }
 broodling-load = { path = "../broodling-load" }
 broodling-rules = { path = "../broodling-rules" }
-broodmap = { path = "../../../broodmap/broodmap" }
+broodmap = { workspace = true }
 crc32fast = "1"
 flate2 = "1.1"

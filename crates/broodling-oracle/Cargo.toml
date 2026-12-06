@@ -14,6 +14,6 @@ broodling-core = { path = "../broodling-core" }
 broodling-load = { path = "../broodling-load" }
 broodling-rules = { path = "../broodling-rules" }
 broodling-tiles = { path = "../broodling-tiles" }
-broodmap = { path = "../../../broodmap/broodmap" }
-broodrep = { path = "../../../broodrep/broodrep" }
+broodmap = { workspace = true }
+broodrep = { workspace = true }
 thiserror = "2"

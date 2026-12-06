@@ -12,6 +12,6 @@ workspace = true
 [dependencies]
 broodling-core = { path = "../broodling-core" }
 broodling-rules = { path = "../broodling-rules" }
-broodmap = { path = "../../../broodmap/broodmap" }
-broodrep = { path = "../../../broodrep/broodrep" }
+broodmap = { workspace = true }
+broodrep = { workspace = true }
 thiserror = "2"

@@ -7,6 +7,11 @@ edition = "2024"
 publish = false
 license = "MIT OR Apache-2.0"
 
+# The ShieldBattery map and replay readers, each pinned to a commit.
+[workspace.dependencies]
+broodmap = { git = "https://github.com/ShieldBattery/broodmap.git", rev = "69aa4b6cd7f143e9e5e853489db3f6a876f4638a" }
+broodrep = { git = "https://github.com/ShieldBattery/broodrep.git", rev = "f2846fc2ca6aa99f518f86eeb1a9a542a2f959a2" }
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 

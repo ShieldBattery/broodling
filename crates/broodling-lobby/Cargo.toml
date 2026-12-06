@@ -11,6 +11,6 @@ workspace = true
 
 [dev-dependencies]
 broodling-core = { path = "../broodling-core" }
-broodmap = { path = "../../../broodmap/broodmap" }
-broodrep = { path = "../../../broodrep/broodrep" }
+broodmap = { workspace = true }
+broodrep = { workspace = true }
 proptest = "1"

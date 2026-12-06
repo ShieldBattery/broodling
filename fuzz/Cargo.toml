@@ -28,7 +28,8 @@ path = "../crates/broodling-scenario"
 path = "../crates/broodling-cli"
 
 [dependencies.broodrep]
-path = "../../broodrep/broodrep"
+git = "https://github.com/ShieldBattery/broodrep.git"
+rev = "f2846fc2ca6aa99f518f86eeb1a9a542a2f959a2"
 
 [[bin]]
 name = "load_replay"

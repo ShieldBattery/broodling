@@ -105,6 +105,7 @@ version = "0.1.0"
 [[package]]
 name = "broodmap"
 version = "0.3.0"
+source = "git+https://github.com/ShieldBattery/broodmap.git?rev=69aa4b6cd7f143e9e5e853489db3f6a876f4638a#69aa4b6cd7f143e9e5e853489db3f6a876f4638a"
 dependencies = [
  "bitflags",
  "bzip2",
@@ -118,7 +119,8 @@ dependencies = [
 
 [[package]]
 name = "broodrep"
-version = "0.7.0"
+version = "0.6.0"
+source = "git+https://github.com/ShieldBattery/broodrep.git?rev=f2846fc2ca6aa99f518f86eeb1a9a542a2f959a2#f2846fc2ca6aa99f518f86eeb1a9a542a2f959a2"
 dependencies = [
  "byteorder",
  "chrono",
