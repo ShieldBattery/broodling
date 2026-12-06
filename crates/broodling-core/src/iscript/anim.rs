@@ -71,6 +71,7 @@ impl Game {
             .or_else(|| self.zero_entry(image, anim));
         let sprite = self.images[image].parent;
         self.wake_sprite(sprite);
+        self.assert_caught_up(image);
         let state = &mut self.images[image].iscript;
         state.animation = anim as u8;
         state.wait = 0;

@@ -1,18 +1,20 @@
-//! Sleeping sprites (sprites spec 11): a sprite whose coming walks are known to be quiet is not
-//! walked at all, and its images' waits are counted down lazily.
+//! Sleeping sprites (sprites spec 11): a sprite whose coming walks are known to only count
+//! waits down or make drawing runs is not walked at all; its images catch up when something
+//! reads or writes them (`defer.rs`).
 //!
-//! A walk step of an image is quiet when it can change nothing but the image's own wait: its
-//! draw function has no transition (6.3), and its script either is waiting, so the step only
-//! counts the wait down, or is stopped in a follow loop (`Wait 1`, `FollowMainGraphic`, `Goto`
-//! back to the wait) with its frame and flip equal to the live main image's, so the follow copies
-//! nothing and the script stops where it started. A full walk records how many of the sprite's
-//! coming walks are quiet for every image; until something changes what that rests on, those
-//! walks are skipped and only counted.
+//! A full walk records how many of the sprite's coming walks are drawing walks for every image:
+//! its wait plus the drawing walks from its script position, none at all for an image in a
+//! draw-function transition, and only its wait while the main image has ended (whose record the
+//! runs would read). Until something changes what that rests on, those walks are skipped and
+//! counted.
 //!
-//! What a quiet walk rests on is the images' waits, script positions, draw functions, frames and
-//! flips, the sprite's list and its main image. Every writer of a wait or a script position wakes
-//! the sprite first ([`Game::wake_sprite`]), and every other writer touches it
-//! ([`Game::touch_sprite`]). A debug build checks each skipped walk against the images.
+//! What the count rests on is each image's script position, wait and draw function, the
+//! sprite's list and its main image. Every writer of a wait or a script position wakes the
+//! sprite first ([`Game::wake_sprite`]), and every writer of a draw function, the list or the
+//! main image touches it ([`Game::touch_sprite`]); both catch the skipped walks up before the
+//! write and make the next walk a full one. A writer of what drawing runs read or write
+//! otherwise (a direction, a flip, a frame) only catches up ([`Game::catch_up`]): the count
+//! still holds. A reader of those catches up or reads [`Game::materialized`].
 
 use super::draw;
 use crate::game::Game;
@@ -21,16 +23,15 @@ use crate::list::Slot;
 /// One sprite slot's sleep. Derived: an import starts every sprite awake with nothing slept.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Sleep {
-    /// How many of the sprite's coming walks are known to be quiet. Touching the sprite zeroes it.
-    left: u8,
-    /// Walks skipped since the stored waits were last brought up to date. An image's wait is its
-    /// stored wait less this: never below 0 for a waiting image, since `left` never exceeded its
-    /// wait, and a follow loop's stored 0 stays 0.
-    slept: u8,
+    /// How many of the sprite's coming walks are known to be drawing walks. Waking or touching
+    /// the sprite zeroes it.
+    left: u16,
+    /// Walks skipped since the images were last caught up. Never more than `left` was.
+    slept: u16,
 }
 
 /// A draw function whose per-walk update (sprites spec 6.3) acts.
-const fn transitioning(draw_function: u8) -> bool {
+pub(crate) const fn transitioning(draw_function: u8) -> bool {
     matches!(
         draw_function,
         draw::CLOAKING
@@ -42,18 +43,31 @@ const fn transitioning(draw_function: u8) -> bool {
 }
 
 impl Game {
-    /// An image's wait as the game holds it: the stored wait less the walks its sprite slept.
+    /// An image's wait as the game holds it.
     pub fn image_wait(&self, image: Slot) -> u8 {
-        let i = &self.images[image];
-        i.iscript
-            .wait
-            .saturating_sub(self.sleep[i.parent.index()].slept)
+        self.materialized(image).iscript.wait
     }
 
-    /// The walks the sprite skipped since its waits were last brought up to date.
-    #[cfg(test)]
-    pub(crate) fn walks_slept(&self, sprite: Slot) -> u8 {
+    /// The walks the sprite skipped since its images were last caught up.
+    pub(crate) fn sleep_slept(&self, sprite: Slot) -> u16 {
         self.sleep[sprite.index()].slept
+    }
+
+    /// Debug check before a raw read or write of a field drawing runs own (frameset, frame,
+    /// direction, flip, script position, wait): the image's sprite has no skipped walks left to
+    /// replay, so the record is the game's.
+    #[inline]
+    pub(crate) fn assert_caught_up(&self, image: Slot) {
+        debug_assert_eq!(
+            self.sleep_slept(self.images[image].parent),
+            0,
+            "image {image:?} used with its sprite's walks not caught up"
+        );
+    }
+
+    /// Zero the walks the sprite skipped, returning them, for the catch-up that takes them.
+    pub(crate) fn take_slept(&mut self, sprite: Slot) -> u16 {
+        core::mem::take(&mut self.sleep[sprite.index()].slept)
     }
 
     /// A new sprite in `sprite`'s slot: awake, nothing slept.
@@ -61,10 +75,10 @@ impl Game {
         self.sleep[sprite.index()] = Sleep::default();
     }
 
-    /// Something a quiet walk rests on changed (a frame, a flip, a draw function, the list or the
-    /// main image): the sprite's next walk is a full one.
+    /// The sprite's draw functions, list or main image are about to change: catch up, and make
+    /// the next walk a full one.
     pub(crate) fn touch_sprite(&mut self, sprite: Slot) {
-        self.sleep[sprite.index()].left = 0;
+        self.wake_sprite(sprite);
     }
 
     /// [`Self::touch_sprite`] for the image's sprite.
@@ -73,136 +87,108 @@ impl Game {
         self.touch_sprite(sprite);
     }
 
-    /// Bring the sprite's stored waits up to date and make its next walk a full one. Every write
-    /// of an image's wait or script position, and every move of an image between sprites, comes
-    /// after this.
+    /// Catch the sprite up and make its next walk a full one. Every write of an image's wait or
+    /// script position, and every move of an image between sprites, comes after this.
     #[inline]
     pub(crate) fn wake_sprite(&mut self, sprite: Slot) {
-        let z = &mut self.sleep[sprite.index()];
-        z.left = 0;
-        let slept = core::mem::take(&mut z.slept);
-        if slept != 0 {
-            self.count_waits_down(sprite, slept);
-        }
+        self.catch_up(sprite);
+        self.sleep[sprite.index()].left = 0;
     }
 
-    /// Take the walks the sprite slept off its images' stored waits.
-    #[inline(never)]
-    fn count_waits_down(&mut self, sprite: Slot, slept: u8) {
-        let mut cur = self.sprites[sprite].images.head();
-        while let Some(image) = cur.get() {
-            let wait = &mut self.images[image].iscript.wait;
-            *wait = wait.saturating_sub(slept);
-            cur = self.image_links[image.index()].next;
-        }
-    }
-
-    /// Whether the sprite's next walk is known to be quiet, so that [`Self::step_sprite`] skips
-    /// it.
+    /// Whether the sprite's next walk is known to be a drawing walk, so that
+    /// [`Self::step_sprite`] skips it. A skipped walk, and the replay that later takes it, writes
+    /// only fields of the sprite's own images: no unit, list, pool or random number.
     #[inline]
     pub(crate) fn walk_will_be_skipped(&self, sprite: Slot) -> bool {
         self.sleep[sprite.index()].left != 0
     }
 
-    /// Skip the sprite's walk if it is known to be quiet. True if it was skipped.
+    /// Skip the sprite's walk if it is known to be a drawing walk. True if it was skipped.
     #[inline]
     pub(crate) fn skip_quiet_walk(&mut self, sprite: Slot) -> bool {
-        if self.sleep[sprite.index()].left == 0 {
+        let z = &mut self.sleep[sprite.index()];
+        if z.left == 0 {
             return false;
         }
-        debug_assert!(
-            self.walk_is_quiet(sprite),
-            "sprite {sprite:?} slept through a change"
-        );
-        let z = &mut self.sleep[sprite.index()];
         z.left -= 1;
         z.slept += 1;
         true
     }
 
-    /// Start a full walk: waits up to date, and every image yet to say how long it stays quiet.
+    /// Start a full walk: images caught up, and the count to be decided by the walk.
     #[inline]
     pub(crate) fn begin_full_walk(&mut self, sprite: Slot) {
-        self.wake_sprite(sprite);
-        self.sleep[sprite.index()].left = u8::MAX;
+        self.catch_up(sprite);
+        self.sleep[sprite.index()].left = u16::MAX;
     }
 
-    /// After an image's step in a full walk: the sprite stays quiet no longer than `walks`.
+    /// End a full walk in which each image, after its step, said its sprite's coming drawing
+    /// walks are at most `walks`. A wake or touch during the walk (an image created or ended, an
+    /// animation started, a draw function changed) may have undone what an image stepped before
+    /// it said, so then the images' state after the walk decides.
     #[inline]
-    pub(crate) fn note_quiet_walks(&mut self, sprite: Slot, walks: u8) {
-        let z = &mut self.sleep[sprite.index()];
-        z.left = z.left.min(walks);
+    pub(crate) fn end_full_walk(&mut self, sprite: Slot, walks: u16) {
+        let woken = self.sleep[sprite.index()].left == 0;
+        let left = if woken && walks != 0 {
+            let main = self.drawing_main(sprite);
+            self.sprite_images(sprite)
+                .map(|image| self.drawing_walks(image, main))
+                .min()
+                .unwrap_or(0)
+        } else {
+            walks
+        };
+        self.sleep[sprite.index()].left = left;
     }
 
-    /// Take the image's walk step if it is quiet, returning how many of its following walks are
-    /// quiet; `None` if the step must go the full way. The sprite's waits are up to date.
+    /// Take the image's walk step without the interpreter if it only counts its wait down or
+    /// re-runs a follow loop that copies nothing, returning its coming drawing walks; `None` if
+    /// the step must go the full way. The sprite is caught up.
     #[inline]
-    pub(crate) fn step_quiet(&mut self, sprite: Slot, image: Slot) -> Option<u8> {
+    pub(crate) fn step_quiet(&mut self, sprite: Slot, image: Slot) -> Option<u16> {
+        self.assert_caught_up(image);
         let i = &self.images[image];
         if transitioning(i.draw_function) {
             return None;
         }
+        let main = self.drawing_main(sprite);
         if i.iscript.wait != 0 {
-            let wait = &mut self.images[image].iscript.wait;
-            *wait -= 1;
-            return Some(*wait);
+            self.images[image].iscript.wait -= 1;
+            return Some(self.drawing_walks(image, main));
         }
-        self.settled_follower(sprite, image).then_some(u8::MAX)
+        self.settled_follower(main, image)
+            .then(|| self.drawing_walks(image, main))
     }
 
-    /// How many of the image's coming walks are quiet, after a full step. The sprite's waits are
-    /// up to date.
-    pub(crate) fn quiet_walks(&self, sprite: Slot, image: Slot) -> u8 {
+    /// How many of the image's coming walks are drawing walks, its sprite's drawing main image
+    /// being `main`. The sprite is caught up.
+    #[inline]
+    pub(crate) fn drawing_walks(&self, image: Slot, main: Option<Slot>) -> u16 {
+        self.assert_caught_up(image);
         let i = &self.images[image];
+        let wait = u16::from(i.iscript.wait);
         if transitioning(i.draw_function) {
             0
-        } else if i.iscript.wait != 0 {
-            i.iscript.wait
-        } else if self.settled_follower(sprite, image) {
-            u8::MAX
+        } else if main.is_none() {
+            wait
         } else {
-            0
+            wait.saturating_add(self.draw_runs.walks(i.iscript.pos))
         }
     }
 
     /// The image is stopped in a follow loop with its frame and flip equal to those of the
-    /// sprite's main image, which is the live record. Its stored wait is 0.
+    /// live main image `main`, so its step copies nothing. Its stored wait is 0.
     #[inline]
-    fn settled_follower(&self, sprite: Slot, image: Slot) -> bool {
+    fn settled_follower(&self, main: Option<Slot>, image: Slot) -> bool {
         let i = &self.images[image];
-        let pos = usize::from(i.iscript.pos);
-        let follow_loop = self
-            .follow_loops
-            .get(pos / 64)
-            .is_some_and(|bits| bits >> (pos % 64) & 1 != 0);
-        if !follow_loop {
+        if !self.draw_runs.follow_loop(i.iscript.pos) {
             return false;
         }
-        let s = &self.sprites[sprite];
-        let Some(main) = s.main_image.get().filter(|_| !s.main_image_ended) else {
+        let Some(main) = main else {
             return false;
         };
+        self.assert_caught_up(main);
         let m = &self.images[main];
         m.frame == i.frame && m.flipped() == i.flipped()
-    }
-
-    /// Every image's next walk step would be quiet: the check behind each skipped walk.
-    fn walk_is_quiet(&self, sprite: Slot) -> bool {
-        let slept = self.sleep[sprite.index()].slept;
-        let mut any = false;
-        for image in self.sprite_images(sprite) {
-            any = true;
-            let i = &self.images[image];
-            let quiet = !transitioning(i.draw_function)
-                && if i.iscript.wait == 0 {
-                    self.settled_follower(sprite, image)
-                } else {
-                    i.iscript.wait > slept
-                };
-            if !quiet || self.images[image].parent != sprite {
-                return false;
-            }
-        }
-        any
     }
 }

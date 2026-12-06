@@ -57,6 +57,7 @@ impl Game {
 
     /// [`Self::step_iscript`] in a sprite whose waits are up to date.
     pub(crate) fn step_iscript_now(&mut self, image: Slot) -> bool {
+        self.assert_caught_up(image);
         let state = &mut self.images[image].iscript;
         if state.wait != 0 {
             state.wait -= 1;
@@ -229,8 +230,8 @@ impl Game {
         if u8::from(self.images[image].flipped()) == b {
             return;
         }
+        self.catch_up(self.images[image].parent);
         self.reapply_draw_function(image);
-        self.touch_image(image);
         let i = &mut self.images[image];
         i.flags = (i.flags & !image_flags::FLIPPED) | (u16::from(b & 1) << 1);
         if i.flags & image_flags::SPECIAL_OFFSET != 0 {

@@ -896,16 +896,26 @@ every image keeps its frame, frameset, direction and flip, and all six LO tables
   loop (`Wait 1`, `FollowMainGraphic`, `Goto` back to the wait: the shadows' script) whose frame
   and flip already equal the live main image's would copy nothing and stop where it started.
   Neither can end, create or touch another image.
-- **A sprite whose coming walks are all quiet sleeps** (`sprite/sleep.rs`). A full walk records,
-  per sprite, how many coming walks are quiet for every image: the least wait, no limit from a
-  settled follower, none at all for a draw-function transition. Those walks are then only
-  counted, and an image's wait as the game holds it is its stored wait less the walks its sprite
-  skipped (`Game::image_wait`, which `Game::image`, the export and the digest read). What that
-  rests on is each image's wait, script position, draw function, frame and flip, and the
-  sprite's list and main image. Every writer of a wait or a position first brings the sprite's
-  waits up to date and ends its sleep (`wake_sprite`: animation starts, image creation, an image
-  moving between sprites); every writer of the rest ends it (`touch_sprite`). The counts are
-  derived: an import starts every sprite awake, and a debug build checks every skipped walk.
+- **A sprite whose coming walks only draw sleeps** (`sprite/sleep.rs`, `sprite/defer.rs`). A
+  drawing run is a script run of `PlayFrame`, `PlayFrameTile`, `FollowMainGraphic`,
+  `EngineFrame`, `EngineSet` and `Goto` up to a `Wait`: it writes only its image's frameset,
+  frame, direction, flip, position and wait, and reads only those, the live main image's and
+  constant data (5.3 and 6.1: no draw, no unit, no pool). Whether a position's run draws is
+  static, so per instruction the program holds how many consecutive walks from it are drawing
+  walks. A full walk records, per sprite, the least over its images of wait plus that count
+  (none for a draw-function transition; the wait alone once the main image has ended, whose
+  record the runs would read). Those walks are then only counted, and replayed when something
+  reads or writes what they touch: the main image's runs read only itself, any other image's
+  read the main image as it stands at its step, so each replays alone or beside a copy of the
+  main image, and cycles of runs are skipped whole. `Game::image`, which the export and the
+  digest read, replays without writing. Every writer of a wait or a position, a draw function,
+  the list or the main image catches the sprite up and ends its sleep (`wake_sprite`,
+  `touch_sprite`); a writer of a direction or flip and a reader of a frame (the LO lookups, the
+  shield offset, test mode through `main_image_for_read`) only catch up, since the count rests on
+  positions and waits alone. Re-facing to the direction every image already holds is a no-op
+  judged without catching up: a slept run copies a direction only from the main image. The
+  counts are derived: an import starts every sprite awake. A debug build checks each drawing run
+  the interpreter makes against the replay's, and every replayed run is a drawing run.
 - **Keep frame, frameset, direction and flip** only for images whose LO or offsets reach 5.3:
   the egg images, and images that create lone sprites. Images whose scripts only draw can drop
   them, unless the bot layer asks for them.

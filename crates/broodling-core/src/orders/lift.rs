@@ -253,6 +253,7 @@ impl Game {
         let mut cur = self.sprites[sprite].images.head();
         while let Some(image) = cur.get() {
             cur = self.image_links[image.index()].next;
+            self.assert_caught_up(image);
             let i = &mut self.images[image];
             if i.flipped() {
                 continue;

@@ -392,6 +392,7 @@ impl Game {
             return;
         };
         let index = (facing.wrapping_sub(0x7c) >> 3) & 0x1f;
+        self.assert_caught_up(main);
         let m = self.images[main];
         // The shield table is read at the main image's direction field, not its frame
         // (`sprites.md` 5.1; they differ on an animated building).

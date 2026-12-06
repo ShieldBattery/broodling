@@ -288,8 +288,8 @@ fn direction_change_restarts_a_warp_flash() {
     assert_eq!(g.image(image).direction, 5);
 }
 
-/// A sleeping sprite reports at every step the waits an eager walk would hold, and a change to
-/// what its sleep rests on wakes it.
+/// A sleeping sprite reports at every step the waits an eager walk would hold, and a new facing
+/// catches it up without waking it.
 #[test]
 fn a_sleeping_sprite_reports_the_waits_it_would_hold() {
     let mut g = game();
@@ -303,16 +303,83 @@ fn a_sleeping_sprite_reports_the_waits_it_would_hold() {
         assert_eq!(g.image(body).iscript.wait, want);
         assert_eq!(g.image(shadow).iscript.wait, 0);
     }
-    assert_eq!(g.walks_slept(s), 23);
+    assert_eq!(g.sleep_slept(s), 23);
     let exported = g.export();
     assert_eq!(exported.sprites[0].images[0].iscript.wait, 100);
 
-    // A new facing changes both frames: the next walk is a full one.
+    // A new facing changes both frames and keeps the sleep.
     g.sprite_set_facing_direction(s, 0x40);
+    assert_eq!(g.sleep_slept(s), 0);
     g.step_sprite(s);
-    assert_eq!(g.walks_slept(s), 0);
+    assert_eq!(g.sleep_slept(s), 1);
     assert_eq!(g.image(body).iscript.wait, 99);
     assert_eq!(g.image(shadow).frame, g.image(body).frame);
-    g.step_sprite(s);
-    assert_eq!((g.walks_slept(s), g.image(body).iscript.wait), (1, 98));
+}
+
+/// Walks that only play frames are slept and replayed when read: every image reads at every step
+/// as it does in a twin walked in full each frame, through frame cycles, followers before and
+/// after the main image and facings set in between.
+#[test]
+fn slept_drawing_walks_read_as_full_walks() {
+    let [a] = actors(1, &[])[..] else {
+        unreachable!()
+    };
+    let imgs = plain_images(2, &[a.script]);
+    let (over, under) = (imgs[0], imgs[1]);
+    let p = program(
+        vec![
+            // 0: the actor's Init: an engine overlay and a follower underlay.
+            I::ImageOverlay {
+                image: over.0,
+                x: 0,
+                y: 0,
+            },
+            I::ImageUnderlay {
+                image: under.0,
+                x: 0,
+                y: 0,
+            },
+            // 2: a frame cycle, with a long rest the overlay cycles through.
+            I::PlayFrame(17),
+            I::Wait(2),
+            I::PlayFrame(34),
+            I::Wait(90),
+            I::Goto(2),
+            // 7: the overlay: alternate engine framesets every frame.
+            I::EngineSet(0),
+            I::Wait(1),
+            I::EngineSet(1),
+            I::Wait(1),
+            I::Goto(7),
+            // 12: the underlay: a follow loop.
+            I::Wait(1),
+            I::FollowMainGraphic,
+            I::Goto(12),
+        ],
+        &[
+            (a.script, &[(A::Init, 0)]),
+            (over.1, &[(A::Init, 7)]),
+            (under.1, &[(A::Init, 12)]),
+        ],
+    );
+    let mut g = game().with_program(p);
+    let s = g.create_sprite(a.sprite, 50, 50, 0).unwrap();
+    let mut eager = g.clone();
+    let images = images_of(&g, s);
+    assert_eq!(images.len(), 3);
+    for step in 0..400u32 {
+        if step % 137 == 5 {
+            let facing = (step * 29) as u8;
+            g.sprite_set_facing_direction(s, facing);
+            eager.sprite_set_facing_direction(s, facing);
+        }
+        g.step_sprite(s);
+        eager.wake_sprite(s);
+        eager.step_sprite(s);
+        for &i in &images {
+            assert_eq!(g.image(i), eager.image(i), "image {i:?} at step {step}");
+        }
+    }
+    assert!(g.sleep_slept(s) > 0);
+    assert_eq!(g.inexact(), None);
 }

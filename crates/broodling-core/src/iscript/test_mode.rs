@@ -95,6 +95,7 @@ impl Game {
             return None;
         }
         let main = self.main_image_for_read(sprite)?;
+        self.assert_caught_up(main);
         let mut state = self.images[main].iscript;
         state.wait = self.image_wait(main);
         Some((main, state))

@@ -159,6 +159,7 @@ impl Game {
         if self.images[new].flags & image_flags::DIRECTIONAL != 0 {
             // Whether the game's copy re-applies a warp flash's parameter was not read from the
             // binary; it is not re-applied here.
+            self.assert_caught_up(creator);
             let (direction, flipped) = (
                 self.images[creator].direction,
                 self.images[creator].flipped(),

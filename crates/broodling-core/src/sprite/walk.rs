@@ -36,7 +36,7 @@ impl Game {
         self.walk_sprite(sprite)
     }
 
-    /// The full walk, which also records how many of the coming walks are quiet.
+    /// The full walk, which also records how many of the coming walks are drawing walks.
     #[inline(never)]
     fn walk_sprite(&mut self, sprite: Slot) -> SpriteStep {
         let mut cur = self.sprites[sprite].images.head();
@@ -44,11 +44,14 @@ impl Game {
             return SpriteStep::Empty;
         }
         self.begin_full_walk(sprite);
+        let mut drawing = u16::MAX;
         while let Some(image) = cur.get() {
             let next = self.image_links[image.index()].next;
-            let quiet = match self.step_quiet(sprite, image) {
+            let walks = match self.step_quiet(sprite, image) {
                 Some(walks) => walks,
                 None => {
+                    #[cfg(debug_assertions)]
+                    let expected = self.expected_drawing_run(sprite, image);
                     let generation = self.images.generation(image);
                     if let Some(end) = self.step_image_full(sprite, image, next) {
                         if end == SpriteStep::Alive {
@@ -58,16 +61,22 @@ impl Game {
                         return end;
                     }
                     if self.images.generation(image) == generation {
-                        self.quiet_walks(sprite, image)
+                        #[cfg(debug_assertions)]
+                        if let Some(expected) = expected {
+                            self.check_drawing_run(sprite, image, &expected);
+                        }
+                        let main = self.drawing_main(sprite);
+                        self.drawing_walks(image, main)
                     } else {
                         // It ended, which touched the sprite.
-                        u8::MAX
+                        u16::MAX
                     }
                 }
             };
-            self.note_quiet_walks(sprite, quiet);
+            drawing = drawing.min(walks);
             cur = next;
         }
+        self.end_full_walk(sprite, drawing);
         SpriteStep::Alive
     }
 

@@ -466,7 +466,8 @@ The engine today runs the exact interpreter on every image (`crates/broodling-co
 drawing instructions included, so frames, offsets and draw state can be compared with dumps; the
 reduced form of the first two notes is not built. What is built is cheaper: a step that only
 counts a wait down or re-runs a settled follow loop is taken without the interpreter, and a
-sprite whose every image would do only that sleeps, its waits counted down lazily
+sprite whose every image would only do that or make a drawing run (frames, follows and engine
+frames up to a wait) sleeps, its walks replayed when something reads or writes what they touch
 (`sprites.md` 11).
 
 - **Precompile scripts by what they can affect.** With section 5's classification the generator

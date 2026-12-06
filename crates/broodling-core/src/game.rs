@@ -122,23 +122,6 @@ impl Program {
         }
         table
     }
-
-    /// One bit per instruction, set where a script stopped with wait 0 re-runs a follow loop:
-    /// `Wait 1` before it, `FollowMainGraphic` at it, a `Goto` back to the wait after it
-    /// (`sprite/sleep.rs`). Built once per game.
-    fn follow_loop_table(&self) -> Box<[u64]> {
-        let instrs = self.instrs;
-        let mut table = vec![0u64; instrs.len().div_ceil(64)].into_boxed_slice();
-        for pos in 1..instrs.len().saturating_sub(1) {
-            if matches!(instrs[pos - 1], Instr::Wait(1))
-                && matches!(instrs[pos], Instr::FollowMainGraphic)
-                && matches!(instrs[pos + 1], Instr::Goto(t) if usize::from(t) + 1 == pos)
-            {
-                table[pos / 64] |= 1 << (pos % 64);
-            }
-        }
-        table
-    }
 }
 
 /// What a game is constructed from.
@@ -270,7 +253,7 @@ pub struct Game {
     pub(crate) lone_active: List,
     /// Where each ended main image's record went (sprites spec 3.4).
     pub(crate) dangling: DanglingMains,
-    /// One per sprite slot: the walks known to be quiet and the walks skipped (`sprite/sleep.rs`).
+    /// One per sprite slot: the drawing walks to come and the walks skipped (`sprite/sleep.rs`).
     pub(crate) sleep: Box<[crate::sprite::Sleep]>,
     /// Set once a landed building or a map trap or door lost a player's vision bit: from then
     /// on some viewer may hold fog sprites, which use image slots unsynced (sprites spec 8.2).
@@ -292,8 +275,8 @@ pub struct Game {
     pub(crate) program: Program,
     /// `program.script_table()`.
     script_by_id: Box<[u16]>,
-    /// `program.follow_loop_table()`.
-    pub(crate) follow_loops: Box<[u64]>,
+    /// The program's drawing runs (`sprite/defer.rs`).
+    pub(crate) draw_runs: crate::sprite::DrawRuns,
     inexact: Option<InexactEvent>,
     inexact_count: u32,
     /// The first distinct reasons, in order (fixed size: stepping does not allocate).
@@ -386,7 +369,7 @@ impl Game {
             context: IscriptContext::default(),
             program: Program::STOCK,
             script_by_id: Program::STOCK.script_table(),
-            follow_loops: Program::STOCK.follow_loop_table(),
+            draw_runs: crate::sprite::DrawRuns::build(Program::STOCK.instrs),
             inexact: None,
             inexact_count: 0,
             inexact_reasons: [None; INEXACT_REASONS],
@@ -410,7 +393,7 @@ impl Game {
     pub fn with_program(mut self, program: Program) -> Self {
         self.program = program;
         self.script_by_id = program.script_table();
-        self.follow_loops = program.follow_loop_table();
+        self.draw_runs = crate::sprite::DrawRuns::build(program.instrs);
         self
     }
 
@@ -481,11 +464,10 @@ impl Game {
         &self.sprites[slot]
     }
 
-    /// An image record, with its wait as the game holds it ([`Self::image_wait`]).
+    /// An image record as the game holds it: with what the walks its sprite skipped leave it
+    /// (`sprite/defer.rs`).
     pub fn image(&self, slot: Slot) -> Image {
-        let mut image = self.images[slot];
-        image.iscript.wait = self.image_wait(slot);
-        image
+        self.materialized(slot)
     }
 
     /// Where a sprite's ended main image's record is, if its main image ended: unknown when it
@@ -666,7 +648,7 @@ impl crate::recopy::Recopy for Game {
             context,
             program,
             script_by_id,
-            follow_loops,
+            draw_runs,
             inexact,
             inexact_count,
             inexact_reasons,
@@ -737,7 +719,7 @@ impl crate::recopy::Recopy for Game {
         context.clone_from(&src.context);
         program.clone_from(&src.program);
         script_by_id.recopy(&src.script_by_id);
-        follow_loops.recopy(&src.follow_loops);
+        draw_runs.recopy(&src.draw_runs);
         inexact.clone_from(&src.inexact);
         inexact_count.clone_from(&src.inexact_count);
         inexact_reasons.clone_from(&src.inexact_reasons);

@@ -200,6 +200,7 @@ impl Game {
         let Some(c1) = self.script_index(WARP_TEXTURE_SCRIPT) else {
             return self.mark_inexact(Inexact::NonStock("no warp texture script"));
         };
+        self.touch_image(main);
         let own = self.images[main].iscript.script;
         self.images[main].iscript.script = c1;
         self.image_set_animation(main, Animation::Init);

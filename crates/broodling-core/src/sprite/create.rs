@@ -205,12 +205,12 @@ impl Game {
     /// reference now dangles, and where the record goes is followed from here.
     pub(crate) fn end_image(&mut self, image: Slot) {
         let sprite = self.images[image].parent;
+        self.touch_sprite(sprite);
         let free_before = self.images.count().free_count();
         let left = self
             .dangling
             .on_free(image, &self.images[image], free_before);
         self.fog_reserve.image_ended(sprite.index());
-        self.touch_sprite(sprite);
         let s = &mut self.sprites[sprite];
         s.images.unlink(&mut self.image_links, image);
         if s.main_image == image {
@@ -235,6 +235,7 @@ impl Game {
     /// unknown: both are reported, and the first image stands in for it (what OpenBW's repair
     /// would give), or `None` for an empty sprite.
     pub(crate) fn main_image_for_read(&mut self, sprite: Slot) -> Option<Slot> {
+        self.catch_up(sprite);
         let s = &self.sprites[sprite];
         if !s.main_image_ended {
             return s.main_image.get();

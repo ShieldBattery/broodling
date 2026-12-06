@@ -39,11 +39,12 @@ impl Game {
         images::GRP_FRAMES[id.index()] & 0x7fff
     }
 
-    /// `frame = frameset + direction` (16-bit), if different (sprites spec 4.1).
+    /// `frame = frameset + direction` (16-bit), if different (sprites spec 4.1). The image's
+    /// sprite is caught up (`sleep.rs`).
     pub(crate) fn refresh_frame(&mut self, image: Slot) {
+        self.assert_caught_up(image);
         let i = &mut self.images[image];
         i.frame = i.frameset.wrapping_add(u16::from(i.direction));
-        self.touch_image(image);
     }
 
     /// `PlayFrame(f)`: if the frameset differs, set it and recompute the frame.
@@ -65,8 +66,9 @@ impl Game {
     }
 
     /// Set direction and flip, recompute the frame and re-apply the draw function, if either
-    /// changes. True if something changed.
+    /// changes. True if something changed. The image's sprite is caught up.
     fn set_folded_direction(&mut self, image: Slot, direction: u8, flipped: bool) -> bool {
+        self.assert_caught_up(image);
         let i = &self.images[image];
         if i.direction == direction && i.flipped() == flipped {
             return false;
@@ -83,6 +85,7 @@ impl Game {
     /// `image_set_direction_index` (sprites spec 4.2): no effect without directional frames.
     /// The special offset is refreshed after a change.
     pub fn image_set_direction_index(&mut self, image: Slot, index: u8) {
+        self.catch_up(self.images[image].parent);
         if self.images[image].flags & image_flags::DIRECTIONAL == 0 {
             return;
         }
@@ -97,6 +100,7 @@ impl Game {
     /// `image_set_facing_direction` (sprites spec 4.2): the special offset is refreshed first,
     /// then the direction from an 8-bit facing.
     pub fn image_set_facing_direction(&mut self, image: Slot, facing: u8) {
+        self.catch_up(self.images[image].parent);
         if self.images[image].flags & image_flags::SPECIAL_OFFSET != 0 {
             self.update_special_offset(image);
         }
@@ -109,6 +113,7 @@ impl Game {
 
     /// Every image of a sprite takes the direction index (`sprite_set_images_direction_index`).
     pub fn sprite_set_direction_index(&mut self, sprite: Slot, index: u8) {
+        self.catch_up(sprite);
         let mut cur = self.sprites[sprite].images.head();
         while let Some(image) = cur.get() {
             self.image_set_direction_index(image, index);
@@ -120,6 +125,10 @@ impl Game {
     /// by [`Self::image_set_facing_direction`], with the facing folded once.
     pub fn sprite_set_facing_direction(&mut self, sprite: Slot, facing: u8) {
         let (direction, flipped) = fold_direction(facing_index(facing));
+        if self.facing_held(sprite, direction, flipped) {
+            return;
+        }
+        self.catch_up(sprite);
         let mut cur = self.sprites[sprite].images.head();
         while let Some(image) = cur.get() {
             let flags = self.images[image].flags;
@@ -135,7 +144,10 @@ impl Game {
 
     /// Copy frameset, direction and flip from another image and recompute the frame, as
     /// `FollowMainGraphic`, `EngineFrame` and `EngineSet` do (frameset given by the caller).
+    /// The image's sprite is caught up.
     pub(crate) fn copy_direction_from(&mut self, image: Slot, from: Slot, frameset: u16) {
+        self.assert_caught_up(image);
+        self.assert_caught_up(from);
         let (direction, flipped) = (self.images[from].direction, self.images[from].flipped());
         let i = &mut self.images[image];
         i.frameset = frameset;
@@ -150,6 +162,7 @@ impl Game {
     /// current frame, x negated if it is flipped. A missing table or an out-of-range frame or
     /// index has no defined result; that is reported and gives `None`.
     pub(crate) fn overlay_offset(&mut self, image: Slot, kind: u8, index: i8) -> Option<(i8, i8)> {
+        self.catch_up(self.images[image].parent);
         let i = &self.images[image];
         let found = match (lo_kind(kind), u8::try_from(index)) {
             (Some(kind), Ok(index)) => lo::overlay_offset(i.id, kind, i.frame, index),

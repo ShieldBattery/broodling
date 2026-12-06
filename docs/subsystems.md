@@ -97,15 +97,16 @@ queries near a tenth each, and the unit timers 6%.
 The levers, with what is built of each:
 
 1. **Deadlines instead of countdowns.** Built for sprites as a lazy count: a sprite whose coming
-   walks only count waits down, or re-run a follow loop that copies nothing, is not walked, and
-   its waits are brought up to date when something touches it (`sprites.md` 11). A unit's
-   timer step and status tick are skipped by class and when nothing runs (`timers.rs`), and a
-   unit at rest takes a short body step of countdowns and the order gate (`unit-timers.md` 7,
-   body-dormant units); the countdowns themselves are still eager.
+   walks only count waits down or play frames is not walked, and its images are brought up to
+   date when something reads or writes them (`sprites.md` 11). A unit's timer step and status
+   tick are skipped by class and when nothing runs (`timers.rs`), and a unit at rest takes a
+   short body step of countdowns and the order gate (`unit-timers.md` 7, body-dormant units);
+   the countdowns themselves are still eager.
 2. **Closed-form accumulation.** Not built. Energy, shield and HP regeneration and construction
    HP ramps are linear with a cap, so they could be computed on read.
-3. **Inert images reduced to accounting.** Covered in time by the sleeping sprites above; the
-   image records themselves are still kept.
+3. **Inert images reduced to accounting.** Covered in time by the sleeping sprites above, whose
+   skipped frame animations are replayed only when read; the image records themselves are
+   still kept.
 4. **Per-map memoization shared across games.** Built per game for sight: a reveal's reach set
    is kept by origin tile, height class and range, and a repeated reveal or tile sample is
    skipped while no vision bit changed under it (`vision.md` 7). Terrain, with an index of its
