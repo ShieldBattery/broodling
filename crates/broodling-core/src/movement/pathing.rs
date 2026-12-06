@@ -237,7 +237,8 @@ impl Game {
         Some(f(&terrain, &mut view, &mut ctx))
     }
 
-    /// The unit's fields pathfinding reads.
+    /// The unit's fields pathfinding reads, with the halt distance left 0: only a route search
+    /// reads it, so [`Game::make_path`] fills it in once the keep test has refused.
     pub(crate) fn path_unit(&self, unit: Slot) -> PathUnit {
         let u = &self.units[unit];
         let f = &u.flingy;
@@ -255,7 +256,7 @@ impl Game {
             movement_direction: f.movement_direction,
             target_direction: f.target_direction,
             immovable: u.status_flags & status::IMMOVABLE != 0,
-            halt_distance: super::integrate::stopping_distance(f),
+            halt_distance: 0,
         }
     }
 
@@ -280,15 +281,19 @@ impl Game {
     /// (RepathMovers). False only when a ground unit failed to path.
     pub(crate) fn make_path(&mut self, unit: Slot, exempt: Slot, include_unreached: bool) -> bool {
         let mut p = self.path_unit(unit);
+        // Both branches begin with the keep test, which writes nothing; FollowPath asks every
+        // frame, so the common answer is settled before anything else is gathered.
+        let Some(terrain) = self.world.terrain() else {
+            self.mark_inexact(Inexact::Unsupported("pathing on a game with no map"));
+            return true;
+        };
+        // (A ground unit's search also needs the searcher; without one it is reported below.)
+        if (!p.ground || self.searcher.is_some()) && can_keep_waypoint(terrain, &self.paths, &p) {
+            return true;
+        }
+        p.halt_distance = super::integrate::stopping_distance(&self.units[unit].flingy);
         let target = p.move_target;
         if !p.ground {
-            let Some(terrain) = self.world.terrain_arc() else {
-                self.mark_inexact(Inexact::Unsupported("pathing on a game with no map"));
-                return true;
-            };
-            if can_keep_waypoint(&terrain, &self.paths, &p) {
-                return true;
-            }
             self.update_move_target_position(unit, target);
             let pos = self.unit_pos(unit);
             let current = self.units[unit].path;

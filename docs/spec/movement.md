@@ -574,6 +574,8 @@ apart from the shortcut for inert states below.
   of them with no turret by writing the reveal flag (the refresh flag; false for Hidden) and
   revealing on a refresh frame, without entering the state machine. Nothing is cached, so there
   is nothing to invalidate.
+- **The keep test comes first.** `Game::make_path` answers `can_keep_waypoint`, which writes
+  nothing, before it gathers the halt distance, the target's motion and the search view.
 - **ScoutPath can be skipped entirely**, provided the rules generator checks that no Walking
   animation can reach a random conditional jump. That turns the one exception in section 8 into
   a build-time assertion. The engine skips it; the generator check is not built.
