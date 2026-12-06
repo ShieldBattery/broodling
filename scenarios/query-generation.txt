@@ -1,6 +1,6 @@
-# The border query's generation (unit-finder.md 4.6) with a searcher no map placed. The layout
-# of scratch-r19 without its Carrier: the Observer's detection query at its placement is the
-# process's first border query and marks the Devourer 1, the Observer's own collision query,
+# The border query's generation (unit-finder.md 4.6) with a searcher no map placed. The
+# Observer's detection query at its placement is the process's first border query and marks the
+# Devourer 1, the Observer's own collision query,
 # level with the Devourer but clear of it in x, turns that into 3, and the Dark Templar's
 # detection query is the second. A Carrier the first trigger run creates and gives four
 # Interceptors makes the simulation's third border query at its first order step (frame 3). The

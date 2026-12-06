@@ -252,9 +252,8 @@ capture's `mode` file) it plays a replay as ShieldBattery does:
    the replay-playback part of its command filter (section 3.4). Which were active is written
    to `dumps/sb-playback.txt` in the capture.
 5. In a shared control game the trigger-active flags are rewritten as the walk with the flag set
-   gives them (section 4.1). Captures before this item (`sbteam-zero`, `sbteam-long`,
-   `sbteam-viewer`, `sbteam2-leave`) have the slots' flags instead ({0, 1, 3} in `sbteam`, where
-   ShieldBattery has {0}); nothing else in them differs, and they are not enrolled.
+   gives them (section 4.1). Without the rewrite a capture has the slots' flags instead ({0, 1,
+   3} in `sbteam`, where ShieldBattery has {0}).
 
 ### 4.1 Why the flag is set at `init_unit_data`
 
