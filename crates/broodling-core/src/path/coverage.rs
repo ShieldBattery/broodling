@@ -5,7 +5,7 @@
 //! rest of the area being added.
 //!
 //! The columns' starts are kept apart from their interval lists, in column order and padded past
-//! the last column, so finding a column is a fixed-depth search over one small array. A column's
+//! the last column, so finding a column is a count over one small array. A column's
 //! intervals live in a pool slot that never moves: a split shifts only the starts and the slot
 //! numbers, and copies the one list it divides. Every coordinate the search produces fits 16 bits
 //! (node points are 16-bit and edges offset them by a unit's extents).
@@ -76,18 +76,21 @@ impl Coverage {
 
     /// The column containing `x`: the last whose start is `<= x` (column 0 if none). Starts
     /// strictly increase, since a split starts its new column inside the old one, and column 0
-    /// starts at 0. The search runs over all 128 entries, the padding included; a point at or
-    /// past `W` lands on the sentinel, which belongs to the last column.
+    /// starts at 0, so the column's index is the count of later starts at or before `x`. The
+    /// count runs over whole groups of 16 entries, without a branch per entry; the sentinel and
+    /// padding it may take in lie past every real start, so they count only for a point at or
+    /// past `W`, which the clamp gives the last column.
     fn column_of(&self, x: i32) -> usize {
-        let mut base = 0;
-        let mut half = MAX_COLUMNS / 2;
-        while half > 0 {
-            if i32::from(self.starts[base + half]) <= x {
-                base += half;
+        const LANES: usize = 16;
+        let x = x.clamp(i16::MIN.into(), i16::MAX.into()) as i16;
+        let mut acc = [0u16; LANES];
+        let groups = self.starts[1..].as_chunks::<LANES>().0;
+        for chunk in groups.iter().take(self.n.div_ceil(LANES)) {
+            for (a, &s) in acc.iter_mut().zip(chunk) {
+                *a += u16::from(s <= x);
             }
-            half /= 2;
         }
-        base.min(self.n - 1)
+        usize::from(acc.iter().sum::<u16>()).min(self.n - 1)
     }
 
     fn intervals(&self, column: usize) -> &Intervals {
