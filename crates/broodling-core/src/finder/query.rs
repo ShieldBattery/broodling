@@ -76,15 +76,13 @@ impl Finder {
             return;
         }
         let x_begin = lower_bound(xs, rect.left.into());
-        let right = i32::from(rect.right);
-        for e in xs[x_begin..].iter().take_while(|e| e.coord < right) {
-            if e.across[1] >= top
-                && e.across[0] < bottom
-                && (!e.high || (self.pos[e.unit.index()][0] as usize) < x_begin)
-            {
+        let x_end = x_begin + lower_bound(&xs[x_begin..], rect.right.into());
+        let in_y = |e: &Entry| (e.across[1] >= top) & (e.across[0] < bottom);
+        for_each_passing(&xs[x_begin..x_end], in_y, |e| {
+            if !e.high || (self.pos[e.unit.index()][0] as usize) < x_begin {
                 f(e.unit);
             }
-        }
+        });
     }
 
     /// The x range `x_begin..x_end` a border query walks and the y range `y_begin..y_end` a
@@ -182,27 +180,27 @@ impl Finder {
     ) {
         let xs = &self.axes[X];
         let top = i32::from(rect.top);
+        let y_limit = y_limit.unwrap_or(i32::MAX);
         let x_begin = lower_bound(xs, rect.left.into());
-        let in_y = |c: i32| top <= c && c < y_end;
-        for e in xs[x_begin..].iter().take_while(|e| e.coord < x_end) {
-            let [t, b] = e.across;
-            if !(in_y(t) || in_y(b)) || y_limit.is_some_and(|lim| t > lim) {
-                continue;
-            }
-            let low = if e.high {
+        let x_end = x_begin + lower_bound(&xs[x_begin..], x_end);
+        let in_y = |c: i32| (top <= c) & (c < y_end);
+        let passes_y =
+            |e: &Entry| (in_y(e.across[0]) | in_y(e.across[1])) & (e.across[0] <= y_limit);
+        for_each_passing(&xs[x_begin..x_end], passes_y, |e| {
+            let low = if !e.high {
+                e.coord
+            } else {
                 let l = self.pos[e.unit.index()][0] as usize;
                 if l >= x_begin {
                     // Its `L` entry came first.
-                    continue;
+                    return;
                 }
                 xs[l].coord
-            } else {
-                e.coord
             };
             if x_limit.is_none_or(|lim| low <= lim) {
                 out.push(e.unit);
             }
-        }
+        });
     }
 
     /// Spec 4.3, `query_units_for_movement_delta`: every edge of another unit inside the range
@@ -270,6 +268,21 @@ impl Finder {
             }
         }
         None
+    }
+}
+
+/// Hand `f` each entry that `test` passes, in order. `test` is evaluated on a chunk of entries
+/// at a time without branching, since the walks it serves keep few of the entries they cross.
+fn for_each_passing(entries: &[Entry], test: impl Fn(&Entry) -> bool, mut f: impl FnMut(&Entry)) {
+    for chunk in entries.chunks(32) {
+        let mut hits = chunk
+            .iter()
+            .enumerate()
+            .fold(0u32, |m, (k, e)| m | u32::from(test(e)) << k);
+        while hits != 0 {
+            f(&chunk[hits.trailing_zeros() as usize]);
+            hits &= hits - 1;
+        }
     }
 }
 

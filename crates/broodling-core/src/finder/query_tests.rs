@@ -352,3 +352,43 @@ proptest! {
         prop_assert_eq!(sorted, expect);
     }
 }
+
+/// Many units, so that walks span several of the border query's chunks, against the model.
+#[test]
+fn crowded_queries_match_the_model() {
+    let mut seed = 0x1234_5678u32;
+    let mut next = |n: u32| {
+        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345);
+        ((seed >> 16) % n) as i32
+    };
+    let mut f = Finder::new(300, 16, 16);
+    let mut m = Model::default();
+    for u in 0..300 {
+        let (x, y) = (next(400), next(400));
+        let b = bx(x, x + 1 + next(12), y, y + 1 + next(12));
+        f.insert(s(u), b);
+        m.insert(s(u), b);
+    }
+    for _ in 0..600 {
+        let u = s(next(300) as usize);
+        let (dx, dy) = (next(9) - 4, next(9) - 4);
+        f.shift(u, dx, dy);
+        m.shift(u, dx, dy);
+    }
+    assert_same(&f, &m);
+    f.close_generation_window();
+    for _ in 0..200 {
+        let (l, t) = (next(440) - 20, next(440) - 20);
+        let r = Rect::new(
+            l as i16,
+            t as i16,
+            (l + next(200)) as i16,
+            (t + next(200)) as i16,
+        );
+        let mut out = Vec::with_capacity(301);
+        f.border_query(r, &mut out);
+        assert_eq!(ids(&out), ids(&m.border(r)), "border {r:?}");
+        f.area_query(r, &mut out);
+        assert_eq!(ids(&out), ids(&m.area(r, (16, 16))), "area {r:?}");
+    }
+}
