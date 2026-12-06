@@ -200,13 +200,11 @@ impl Game {
         };
         let (x0, nx) = axis(x, w, mw);
         let (y0, ny) = axis(y, h, mh);
-        let mut mask = 0u8;
-        for ty in y0..y0 + ny.max(0) {
-            for tx in x0..x0 + nx.max(0) {
-                mask |= !((self.world.flags[(ty * mw + tx) as usize] >> 8) as u8);
-            }
+        if nx <= 0 || ny <= 0 {
+            return 0;
         }
-        mask
+        // The OR of the inverted bits is the inverse of the AND of the words.
+        !(self.and_of_tiles(x0, y0, nx, ny) >> 8) as u8
     }
 
     /// `compute_unit_sprite_visibility` steps 2 to 4: the OR of the visible bits of the tiles a
@@ -228,12 +226,23 @@ impl Game {
         };
         let (x0, nx) = axis(x, w, mw)?;
         let (y0, ny) = axis(y, h, mh)?;
-        let mut mask = 0u8;
-        for ty in y0..y0 + ny {
-            for tx in x0..x0 + nx {
-                mask |= !(self.world.flags[(ty * mw + tx) as usize] as u8);
-            }
+        Some(!self.and_of_tiles(x0, y0, nx, ny) as u8)
+    }
+
+    /// The AND of the tile words of `ny` rows of `nx` words from tile `(x0, y0)`, each row
+    /// starting a map width after the last (a run that overhangs a row reads on into the next,
+    /// as the game's index does). The counts are positive and the origin is not negative.
+    fn and_of_tiles(&self, x0: i32, y0: i32, nx: i32, ny: i32) -> u32 {
+        let mw = usize::from(self.world.width());
+        let nx = nx as usize;
+        let mut start = y0 as usize * mw + x0 as usize;
+        let mut all = u32::MAX;
+        for _ in 0..ny {
+            all = self.world.flags[start..start + nx]
+                .iter()
+                .fold(all, |a, &f| a & f);
+            start += mw;
         }
-        Some(mask)
+        all
     }
 }
