@@ -92,7 +92,30 @@ const TURRET_WALKING: u32 = 0x0100_0000;
 impl Game {
     /// `step_active_unit_frame` (spec 3): the movement pass for one active unit,
     /// its reveal, and its turret.
+    ///
+    /// Most units on the active list are in a state whose handler writes nothing but the reveal
+    /// flag (Lump, FakeFlyer, Hidden) and have no turret; those are settled here without
+    /// entering the state machine.
+    #[inline]
     pub(crate) fn step_active_unit_frame(&mut self, unit: Slot) {
+        let u = &self.units[unit];
+        if u.subunit.is_none() {
+            let reveal = match u.movement_state {
+                state::LUMP | state::FAKE_FLYER => self.vision_refresh,
+                state::HIDDEN => false,
+                _ => return self.step_active_unit_frame_full(unit),
+            };
+            self.reveal_flag = reveal;
+            if reveal {
+                self.reveal_unit_area(unit);
+            }
+            return;
+        }
+        self.step_active_unit_frame_full(unit);
+    }
+
+    /// The whole of `step_active_unit_frame`.
+    fn step_active_unit_frame_full(&mut self, unit: Slot) {
         let previous = self.units[unit].flingy.movement_direction;
         self.step_unit_movement(unit);
         if self.reveal_flag {

@@ -563,14 +563,17 @@ AtRest also decays it, and FixCollision and SlideFree increment it on every visi
 
 ## 10. Design
 
-The engine runs every unit's state machine every frame (`crates/broodling-core/src/movement`);
-of the shortcuts below, only skipping ScoutPath is built.
+The engine runs every unit's state machine every frame (`crates/broodling-core/src/movement`),
+apart from the shortcut for inert states below.
 
 - **Most units are in a state that does nothing.** Lump, Dormant and Hidden have no effect, and
   Dormant's three wake conditions are all written by other code. A unit in one of them can be
   skipped until something sets its move target, its collision flag or its facing target, or
   resets its movement. The exception is a vision refresh frame, when every stepped unit reveals
-  its area.
+  its area. Built for Lump, FakeFlyer and Hidden: `step_active_unit_frame` settles a unit in one
+  of them with no turret by writing the reveal flag (the refresh flag; false for Hidden) and
+  revealing on a refresh frame, without entering the state machine. Nothing is cached, so there
+  is nothing to invalidate.
 - **ScoutPath can be skipped entirely**, provided the rules generator checks that no Walking
   animation can reach a random conditional jump. That turns the one exception in section 8 into
   a build-time assertion. The engine skips it; the generator check is not built.
