@@ -253,7 +253,21 @@ impl Recopy for crate::unit::Units {
             invisible_links,
             hangar_links,
         } = self;
-        records.recopy(&src.records);
+        if records.len() == src.records.len() {
+            // Slot 0 and the run from `written_from` up; below it the source holds fresh
+            // records, so only what this copy wrote there is reset.
+            let (theirs, ours) = (src.pool.written_from(), pool.written_from());
+            let zero = records.len().min(1);
+            records[..zero].clone_from_slice(&src.records[..zero]);
+            if theirs < records.len() {
+                records[theirs..].clone_from_slice(&src.records[theirs..]);
+            }
+            if ours < theirs {
+                records[ours.max(zero)..theirs].fill(crate::unit::Unit::default());
+            }
+        } else {
+            records.recopy(&src.records);
+        }
         links.recopy(&src.links);
         pool.recopy(&src.pool);
         active.clone_from(&src.active);

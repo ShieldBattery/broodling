@@ -44,6 +44,9 @@ pub struct UnitPool {
     capacity: u32,
     shift: u32,
     counters: Box<[u8]>,
+    /// The lowest slot other than 0 ever handed out or imported; the capacity for none
+    /// ([`Self::written_from`]).
+    low: u32,
 }
 
 impl UnitPool {
@@ -71,6 +74,7 @@ impl UnitPool {
                 SHIFT_EXTENDED
             },
             counters: vec![0; n].into_boxed_slice(),
+            low: capacity,
         }
     }
 
@@ -87,7 +91,37 @@ impl UnitPool {
                 SHIFT_EXTENDED
             },
             counters,
+            low: capacity,
         }
+    }
+
+    /// Record that an import wrote `slot`'s unit.
+    pub(crate) fn note_written(&mut self, slot: Slot) {
+        if slot.index() != 0 {
+            self.low = self.low.min(slot.index() as u32);
+        }
+    }
+
+    /// Slot 0 and every slot from this one up are the only unit records a game can have
+    /// written; every other still holds a fresh pool's record.
+    ///
+    /// A unit slot is named only by the pool (the slot it hands out, or the free list's head,
+    /// which a creation writes before it commits and leaves there if it fails), by a stored
+    /// reference to a unit it handed out, by an import, or by a tag, and a tag naming a slot never
+    /// handed out finds no sprite there and is refused (`unit_from_tag`,
+    /// `unit_from_command_tag`). A fresh pool hands out slot 0 and then the last slot downward
+    /// (`kernel.md` 5.1), so this is the lowest slot other than 0 handed out, or the head if
+    /// lower.
+    pub fn written_from(&self) -> usize {
+        let head = self
+            .free
+            .head()
+            .get()
+            .map_or(usize::MAX, |s| match s.index() {
+                0 => usize::MAX,
+                i => i,
+            });
+        (self.low as usize).min(head)
     }
 
     /// Units currently allocated.
@@ -128,6 +162,9 @@ impl UnitPool {
         );
         self.free.unlink(links, slot);
         self.count += 1;
+        if slot.index() != 0 {
+            self.low = self.low.min(slot.index() as u32);
+        }
         let counter = &mut self.counters[slot.index()];
         *counter = counter.wrapping_add(1) & COUNTER_MASK;
         self.tag_of(slot)
@@ -184,11 +221,13 @@ impl crate::recopy::Recopy for UnitPool {
             capacity,
             shift,
             counters,
+            low,
         } = self;
         free.clone_from(&src.free);
         count.clone_from(&src.count);
         capacity.clone_from(&src.capacity);
         shift.clone_from(&src.shift);
         counters.recopy(&src.counters);
+        low.clone_from(&src.low);
     }
 }

@@ -419,6 +419,18 @@ built except the order wait as a wake frame.
 - **Every other pool is a counter.** Sprites, images, lone sprites and orders can then be stored
   however suits their owners. The engine keeps each in fixed-capacity storage whose free slots
   are a plain stack (`arena.rs`); only the count against the limit has to match.
+- **A copy moves only the slots a game has used.** A fresh pool hands its slots out in a fixed
+  order (5.1 for units; the counter pools take freed slots first and then unused ones in index
+  order), and a slot is only named once the pool has handed it out, so every record past the
+  slots handed out still holds what a fresh pool holds there. Each pool keeps that mark (the
+  counter pools' `fresh`; for units the lowest slot other than 0 handed out, or the free list's
+  head, which a creation writes before it commits), and a snapshot, restore or fork
+  (`recopy.rs`) copies the records up to it and resets only what the destination itself had used
+  beyond it. A tag naming a slot never handed out finds no sprite there and is refused, so no
+  command reaches past the mark either. The records stay full-size and slot-indexed: storing
+  only the used prefix would make the memory in use follow the game too, but every read would
+  pay a test (and every unit read a remapping of its slot, since units are handed out from the
+  top), which costs more step time than the memory is worth.
 - **Order wait as a wake frame**, if the writer list in 3.7 proves complete. Not built: the
   engine stores the game's countdown.
 - **Pass 3 is skipped until a web can have flagged anything.** Pass 4 is the only source of

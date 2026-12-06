@@ -271,6 +271,9 @@ impl Game {
         u.invisible = List::from_slots(&mut u.invisible_links, &l.invisible);
         let count = cap - l.free.len() as u32;
         u.pool = UnitPool::from_parts(cap, free, count, counters);
+        for unit in &state.units {
+            u.pool.note_written(unit.slot);
+        }
         Ok(())
     }
 
