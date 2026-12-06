@@ -297,11 +297,14 @@ impl Game {
 
     /// `remove_references(U, include_hidden)`: every active unit (and with
     /// `include_hidden` every hidden one) forgets `dead` (1.7).
+    ///
+    /// Nearly every unit walked holds no reference, so each is first tested without writing,
+    /// and only one that does is cleared.
     pub(crate) fn remove_references(&mut self, dead: Slot, include_hidden: bool) {
         let mut cur = self.units.active.head();
         while let Some(u) = cur.get() {
             cur = self.units.links[u.index()].next;
-            self.clear_references_to(u, dead);
+            self.clear_references_if_any(u, dead);
         }
         if !include_hidden {
             return;
@@ -309,7 +312,7 @@ impl Game {
         let mut cur = self.units.hidden.head();
         while let Some(u) = cur.get() {
             cur = self.units.links[u.index()].next;
-            self.clear_references_to(u, dead);
+            self.clear_references_if_any(u, dead);
         }
         let w = &self.units[dead].worker;
         let target = w.harvest_target;
@@ -333,6 +336,66 @@ impl Game {
         while let Some(w) = self.units[r].resource.first_awaiting_worker.get() {
             self.unlink_waiter(r, w);
         }
+    }
+
+    /// [`Self::clear_references_to`] on a unit [`Self::refers_to`] finds a reference in. Debug
+    /// builds clear the others too and check that nothing changed.
+    #[inline]
+    fn clear_references_if_any(&mut self, u: Slot, dead: Slot) {
+        if self.refers_to(u, dead) {
+            self.clear_references_to(u, dead);
+            return;
+        }
+        #[cfg(debug_assertions)]
+        {
+            let sub = self.units[u].subunit;
+            let records = |g: &Self| (g.units[u].clone(), sub.get().map(|s| g.units[s].clone()));
+            let before = records(self);
+            self.clear_references_to(u, dead);
+            debug_assert!(records(self) == before, "a reference refers_to missed");
+        }
+    }
+
+    /// Whether [`Self::clear_references_to`] would change anything: one of the fields it clears,
+    /// on the unit or its subunit, or a queued order of either, names `dead`.
+    #[inline]
+    fn refers_to(&self, u: Slot, dead: Slot) -> bool {
+        if self.fields_refer_to(u, dead) {
+            return true;
+        }
+        let sub = self.units[u].subunit;
+        let sub = sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id);
+        sub && self.fields_refer_to(self.units[u].subunit, dead)
+    }
+
+    /// The unit's own part of [`Self::refers_to`].
+    #[inline]
+    fn fields_refer_to(&self, u: Slot, dead: Slot) -> bool {
+        let r = &self.units[u];
+        // Non-short-circuit tests: the fields share a few cache lines and are all read anyway.
+        let mut hit = (r.secondary_order_target.unit == dead)
+            | (r.order_target.unit == dead)
+            | (r.flingy.move_target.unit == dead)
+            | (r.previous_attacker == dead)
+            | (r.connected == dead)
+            | (r.effects.irradiated_by == dead);
+        if units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & special_ability::WORKER != 0 {
+            hit |= (r.worker.current_harvest_target == dead)
+                | (r.worker.is_harvesting != 0 && r.worker.harvest_target == dead);
+        } else if r.status_flags & status::GROUNDED_BUILDING != 0 {
+            hit |= r.building.addon == dead;
+        }
+        hit |= can_rally(r.unit_id.0) && r.rally.unit == dead;
+        let queue = || r.order_queue.iter(&self.orders.links);
+        let targets = self.units.queued_unit_targets[u.index()];
+        debug_assert_eq!(
+            usize::from(targets),
+            queue()
+                .filter(|&o| self.orders.arena[o].target.unit.is_some())
+                .count(),
+            "queued unit-target count"
+        );
+        hit || (targets != 0 && queue().any(|o| self.orders.arena[o].target.unit == dead))
     }
 
     /// `clear_unit_references_to_unit` on one unit and its subunit.

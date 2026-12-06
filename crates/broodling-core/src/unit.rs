@@ -424,6 +424,12 @@ pub struct Units {
     /// Derived from the records' unit types: every write of a type goes through
     /// [`Units::set_unit_id`], and an import calls [`Units::rebuild_type_index`].
     pub kind_bits: [Box<[u64]>; 2],
+    /// Per slot, the queued orders whose target names a unit. While it is 0 the reference walk
+    /// on a death or hide need not read the slot's queue (`death.md` 7).
+    ///
+    /// Derived from the queues: kept by the queue's inserts and its removal, reset with the
+    /// queue when a slot is initialized, and counted afresh on import.
+    pub queued_unit_targets: Box<[u16]>,
 }
 
 /// The kinds of unit type [`Units::kind_bits`] tracks.
@@ -469,6 +475,7 @@ impl Units {
             invisible_links: vec![Link::UNLINKED; n].into_boxed_slice(),
             hangar_links: vec![Link::UNLINKED; n].into_boxed_slice(),
             kind_bits: TypeKind::ALL.map(|_| vec![0; n.div_ceil(64)].into_boxed_slice()),
+            queued_unit_targets: vec![0; n].into_boxed_slice(),
         }
     }
 

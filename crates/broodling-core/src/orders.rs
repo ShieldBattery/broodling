@@ -160,6 +160,7 @@ impl Game {
             u.order_queue
                 .insert_after(&mut self.orders.links, after, slot);
         }
+        self.units.queued_unit_targets[unit.index()] += u16::from(o.target.unit.is_some());
     }
 
     /// A command's queued order (`append_order_targeting_unit` and friends): appended at the
@@ -211,6 +212,7 @@ impl Game {
         }
         u.order_queue
             .insert_before(&mut self.orders.links, head, slot);
+        self.units.queued_unit_targets[unit.index()] += u16::from(o.target.unit.is_some());
     }
 
     /// `remove_first_queued_order_by_id`: the first match from the head.
@@ -254,6 +256,7 @@ impl Game {
             }
         }
         self.orders.arena.free(slot);
+        self.units.queued_unit_targets[unit.index()] -= u16::from(o.target.unit.is_some());
         o
     }
 

@@ -222,6 +222,7 @@ impl Game {
         let cap = self.limits().units;
         let mut counters = vec![0u8; cap as usize].into_boxed_slice();
         let mut queue = Vec::new();
+        self.units.queued_unit_targets.fill(0);
         for u in &state.units {
             check(u.slot, cap, "unit")?;
             let mut record = u.unit.clone();
@@ -239,6 +240,8 @@ impl Game {
                 queue.push(slot);
             }
             record.order_queue = List::from_slots(&mut self.orders.links, &queue);
+            self.units.queued_unit_targets[u.slot.index()] =
+                u.queue.iter().filter(|o| o.target.unit.is_some()).count() as u16;
             let (inside, outside) = &u.hangar;
             for &s in inside.iter().chain(outside) {
                 check(s, cap, "hangar child")?;

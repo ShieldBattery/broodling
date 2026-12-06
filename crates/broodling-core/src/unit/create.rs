@@ -149,6 +149,8 @@ impl Game {
         u.nuke_dot = Slot::NONE;
         u.larva_weights = [0; 4];
         u.order_queue = crate::list::List::EMPTY;
+        self.units.queued_unit_targets[slot.index()] = 0;
+        let u = &mut self.units[slot];
         u.previous_attacker = Slot::NONE;
         u.connected = Slot::NONE;
         // +0x170, inside the zeroed 0x160..0x187 (a Barracks placed in a reused slot, for one).

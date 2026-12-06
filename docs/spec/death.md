@@ -774,6 +774,14 @@ replay playback compensates elsewhere is open (8).
 - Melee victory is fixed code: per player, buildings (all units) = 0 → defeat; opponent count = 0
   → victory; resolution in index order with elimination as the only state change that matters to
   the simulation. The trigger timer phase is state.
+- The reference walk of 1.7 (`remove_references`) runs on every hide, so on every gas trip, and
+  nearly every unit it visits names nothing. Each unit is tested first without writing
+  (`refers_to`) and cleared only on a hit; a miss writes nothing in the game either, so the walk
+  order of the writes is unchanged. Beside the unit records, each slot counts its queued orders
+  that target a unit (`Units::queued_unit_targets`, kept by the queue's two inserts and its
+  removal, reset when a slot is initialized and counted again on import; outside the records
+  because the digest prints every field of one), so a queue with none is not read. Debug builds clear every unit the test passes over
+  and assert that nothing changed, and check the count against the queue.
 
 ## 8. Open questions
 
