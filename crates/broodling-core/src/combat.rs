@@ -371,7 +371,9 @@ impl Game {
     /// `None` when it is dropped (a computer's ground unit also drops an ignored target out of
     /// its range, `ai_should_ignore_target`).
     fn acquisition_candidate(&mut self, unit: Slot, c: Slot, min: u32, max: u32) -> Option<u8> {
-        if c == unit {
+        // The tests up to the distance have no effects, so the one that rejects most nearby
+        // units, the unit's own and its allies', goes first.
+        if c == unit || !self.units_are_enemies(unit, c) {
             return None;
         }
         let owner = self.units[unit].player;
@@ -379,7 +381,7 @@ impl Game {
         if sprite.is_none() || u32::from(self.sprites[sprite].visibility) & (1 << owner) == 0 {
             return None;
         }
-        if !self.can_attack_unit(unit, c, true) || !self.units_are_enemies(unit, c) {
+        if !self.can_attack_unit(unit, c, true) {
             return None;
         }
         // Box to box, a turret measured from its base (`unit_collision_rect_distance`).
