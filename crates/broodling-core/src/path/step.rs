@@ -5,7 +5,7 @@ use super::{Extents, MapSize, Units};
 use crate::finder::Rect;
 use crate::geom::Point;
 use crate::list::Slot;
-use crate::terrain::{Contour, Contours, Terrain};
+use crate::terrain::{ChunkEntry, Contour, Contours, Terrain};
 
 /// What blocks a point (spec 1.8.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,9 +68,12 @@ pub fn blocked_at<U: Units + ?Sized>(
     }
 }
 
+/// An expanded edge's `pos`, `from` and `to`.
+type Expanded = (i32, i32, i32);
+
 /// An edge with the mover's inner offsets: `pos + o[side]`, `from + o[flags & 3]`,
 /// `to + o[(flags >> 2) & 3]`.
-fn expanded(o: &[i32; 4], side: usize, c: &Contour) -> (i32, i32, i32) {
+fn expanded(o: &[i32; 4], side: usize, c: &Contour) -> Expanded {
     (
         i32::from(c.pos) + o[side],
         i32::from(c.from) + o[usize::from(c.flags & 3)],
@@ -94,6 +97,10 @@ pub fn rect_contains(r: Rect, p: Point) -> bool {
 /// scanned ahead to its next edge that meets the box as it stands, and those edges are handled in
 /// the game's order, round then side, each tested again against the box at its turn: the same
 /// box as walking every edge.
+///
+/// The scan ahead visits only edges that can meet the starting box ([`SideWalk`]); any other
+/// edge it would pass is either one that never meets or one beyond the box, after which every
+/// later edge is beyond it too.
 pub fn clearance_rect(contours: &Contours, extents: Extents, p: Point) -> Rect {
     let o = extents.inner();
     let (x, y) = (i32::from(p.x), i32::from(p.y));
@@ -105,26 +112,21 @@ pub fn clearance_rect(contours: &Contours, extents: Extents, p: Point) -> Rect {
         contours.side(2),
         contours.side(3),
     ];
-    // Where each side's walk starts: sides 0 and 3 walk down (index start - round), 1 and 2 up.
+    // The first `pos` each side walks from: sides 0 and 3 walk down from the last edge at or
+    // below it, 1 and 2 up from the first at or above it.
+    let keys = [y - o[0], x - o[1], y - o[2], x - o[3]];
     let start: [Option<usize>; 4] = [
         sides[0]
-            .partition_point(|c| i32::from(c.pos) <= y - o[0])
+            .partition_point(|c| i32::from(c.pos) <= keys[0])
             .checked_sub(1),
-        Some(sides[1].partition_point(|c| i32::from(c.pos) < x - o[1])),
-        Some(sides[2].partition_point(|c| i32::from(c.pos) < y - o[2])),
+        Some(sides[1].partition_point(|c| i32::from(c.pos) < keys[1])),
+        Some(sides[2].partition_point(|c| i32::from(c.pos) < keys[2])),
         sides[3]
-            .partition_point(|c| i32::from(c.pos) <= x - o[3])
+            .partition_point(|c| i32::from(c.pos) <= keys[3])
             .checked_sub(1),
     ];
-    let edge = |s: usize, round: usize| -> Option<(i32, i32, i32)> {
-        let i = start[s]?;
-        let i = if s == 0 || s == 3 {
-            i.checked_sub(round)?
-        } else {
-            i + round
-        };
-        sides[s].get(i).map(|c| expanded(&o, s, c))
-    };
+    let mut walks: [SideWalk; 4] =
+        std::array::from_fn(|s| SideWalk::new(contours, s, &o, b, keys[s], start[s]));
     let past = |s: usize, pos: i32, b: &[i32; 4]| match s {
         0 => pos < b[1],
         1 => pos > b[2],
@@ -138,34 +140,38 @@ pub fn clearance_rect(contours: &Contours, extents: Extents, p: Point) -> Rect {
             from <= b[3] && to >= b[1]
         }
     };
-    // The round of a side's next edge that meets the box, from `round` on.
-    let next = |s: usize, mut round: usize, b: &[i32; 4]| -> Option<usize> {
+    // A side's next edge that meets the box: its round (offset from the side's first edge) and
+    // its expanded `pos`, `from`, `to`; `None` once the side is past the box.
+    let mut next = |s: usize, b: &[i32; 4]| -> Option<(usize, Expanded)> {
+        let first = start[s]?;
         loop {
-            let (pos, from, to) = edge(s, round)?;
-            if past(s, pos, b) {
+            let i = walks[s].next()?;
+            let e = expanded(&o, s, &sides[s][i]);
+            if past(s, e.0, b) {
                 return None;
             }
-            if meets(s, from, to, b) {
-                return Some(round);
+            if meets(s, e.1, e.2, b) {
+                return Some((first.abs_diff(i), e));
             }
-            round += 1;
         }
     };
-    let mut due: [Option<usize>; 4] = [0, 1, 2, 3].map(|s| next(s, 0, &b));
+    let mut due: [Option<(usize, Expanded)>; 4] = [None; 4];
+    for (s, d) in due.iter_mut().enumerate() {
+        *d = next(s, &b);
+    }
     loop {
         // The earliest due edge, round first, then side.
         let mut pick: Option<(usize, usize)> = None;
         for (s, d) in due.iter().enumerate() {
-            if let Some(r) = *d
+            if let Some((r, _)) = *d
                 && pick.is_none_or(|(pr, _)| r < pr)
             {
                 pick = Some((r, s));
             }
         }
-        let Some((round, s)) = pick else { break };
-        let Some((pos, from, to)) = edge(s, round) else {
-            due[s] = None;
-            continue;
+        let Some((_, s)) = pick else { break };
+        let Some((_, (pos, from, to))) = due[s] else {
+            break;
         };
         if past(s, pos, &b) {
             due[s] = None;
@@ -212,9 +218,100 @@ pub fn clearance_rect(contours: &Contours, extents: Extents, p: Point) -> Rect {
                 }
             }
         }
-        due[s] = next(s, round + 1, &b);
+        due[s] = next(s, &b);
     }
     Rect::new(b[0] as i16, b[1] as i16, b[2] as i16, b[3] as i16)
+}
+
+/// One side's edges for the clearance rect's walk, as array indices in walk order from its first
+/// edge: every edge, or only those that can meet the starting box on the other axis. Those are
+/// the union of the contour chunk lists (pathfinding.md 7) of the two 128-wide windows that make
+/// up the box's 257-pixel span, each list in array order.
+enum SideWalk<'a> {
+    /// The next index, and the walk's direction.
+    All {
+        next: Option<usize>,
+        len: usize,
+        up: bool,
+    },
+    /// Two lists cut to the walk's part, with how many of each are taken; a down walk takes
+    /// from the lists' ends.
+    Lists {
+        lists: [&'a [ChunkEntry]; 2],
+        taken: [usize; 2],
+        up: bool,
+    },
+}
+
+impl<'a> SideWalk<'a> {
+    fn new(
+        contours: &'a Contours,
+        s: usize,
+        o: &[i32; 4],
+        b: [i32; 4],
+        key: i32,
+        start: Option<usize>,
+    ) -> Self {
+        let up = s == 1 || s == 2;
+        let len = contours.side(s).len();
+        let all = Self::All {
+            next: start,
+            len,
+            up,
+        };
+        let lo = if s.is_multiple_of(2) { b[0] } else { b[1] };
+        let chunks = contours.chunks();
+        let mut lists = [&[][..]; 2];
+        for (k, list) in lists.iter_mut().enumerate() {
+            let w = lo + 128 * k as i32;
+            // Up walks take the entries at or above `key`, down walks those at or below.
+            let Some((whole, at)) = chunks.near_split(s, w, w + 128, o, key + i32::from(!up))
+            else {
+                return all;
+            };
+            *list = if up { &whole[at..] } else { &whole[..at] };
+        }
+        Self::Lists {
+            lists,
+            taken: [0; 2],
+            up,
+        }
+    }
+
+    fn next(&mut self) -> Option<usize> {
+        match self {
+            Self::All { next, len, up } => {
+                let i = (*next).filter(|&i| i < *len)?;
+                *next = if *up { Some(i + 1) } else { i.checked_sub(1) };
+                Some(i)
+            }
+            Self::Lists { lists, taken, up } => {
+                let up = *up;
+                let peek = |l: &[ChunkEntry], t: usize| {
+                    (t < l.len()).then(|| l[if up { t } else { l.len() - 1 - t }].index)
+                };
+                let heads = [peek(lists[0], taken[0]), peek(lists[1], taken[1])];
+                let i = match (heads[0], heads[1]) {
+                    (None, None) => return None,
+                    (Some(a), None) => a,
+                    (None, Some(c)) => c,
+                    (Some(a), Some(c)) => {
+                        if up {
+                            a.min(c)
+                        } else {
+                            a.max(c)
+                        }
+                    }
+                };
+                for (t, h) in taken.iter_mut().zip(heads) {
+                    if h == Some(i) {
+                        *t += 1;
+                    }
+                }
+                Some(usize::from(i))
+            }
+        }
+    }
 }
 
 /// `dynamic_pathing_segment_is_clear`: whether the mover can go from `p` to `e`

@@ -126,7 +126,9 @@ impl ContourChunks {
         self.chunk(side, lo, hi, o).map(|(_, list)| list)
     }
 
-    /// As [`Self::near`], from the first entry with `pos >= from`.
+    /// As [`Self::near`], from the first entry with `pos >= from`, found by stepping from the
+    /// start of its band.
+    #[inline]
     pub fn near_from(
         &self,
         side: usize,
@@ -152,7 +154,35 @@ impl ContourChunks {
         Some(&list[i..])
     }
 
+    /// As [`Self::near`], with the index in the list of its first entry with `pos >= from`,
+    /// found by a binary search of its band.
+    pub fn near_split(
+        &self,
+        side: usize,
+        lo: i32,
+        hi: i32,
+        o: &[i32; 4],
+        from: i32,
+    ) -> Option<(&[ChunkEntry], usize)> {
+        let (c, list) = self.chunk(side, lo, hi, o)?;
+        let bands = self.bands[side];
+        if list.is_empty() {
+            return Some((list, 0));
+        }
+        let b = (from.max(0) / BAND) as usize;
+        if b >= bands {
+            // Every entry's `pos` is in an earlier band.
+            return Some((list, list.len()));
+        }
+        let starts = &self.band_starts[side][c * bands..(c + 1) * bands];
+        let first = usize::from(starts[b]);
+        let end = starts.get(b + 1).map_or(list.len(), |&e| usize::from(e));
+        let i = first + list[first..end].partition_point(|e| i32::from(e.pos) < from);
+        Some((list, i))
+    }
+
     /// The chunk of `lo` and its list, if the index covers the window and offsets.
+    #[inline]
     fn chunk(&self, side: usize, lo: i32, hi: i32, o: &[i32; 4]) -> Option<(usize, &[ChunkEntry])> {
         let starts = &self.starts[side];
         let covered = !starts.is_empty()
@@ -212,6 +242,10 @@ mod tests {
                     prop_assert_eq!(
                         chunks.near_from(1, lo, lo + width, &o, from).expect("covered"),
                         &list[start..]
+                    );
+                    prop_assert_eq!(
+                        chunks.near_split(1, lo, lo + width, &o, from).expect("covered"),
+                        (list, start)
                     );
                 }
                 prop_assert!(list.windows(2).all(|w| w[0].index < w[1].index));

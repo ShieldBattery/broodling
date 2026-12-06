@@ -172,6 +172,25 @@ proptest! {
             }
         }
     }
+
+    /// With unit types' own extents, which the contour chunk lists cover, on a wider map so the
+    /// box's span lies inside it.
+    #[test]
+    fn clearance_rect_matches_the_walk_for_unit_types(
+        cells in proptest::collection::vec(0u8..5, 40 * 24),
+        unit in 0usize..broodling_rules::generated::units::BOUNDS.len(),
+    ) {
+        let tm = random_map(40, &cells);
+        let c = tm.contours();
+        let [l, t, r, b] = broodling_rules::generated::units::BOUNDS[unit];
+        let e = Extents::new(l, t, r, b);
+        for y in (-40i16..24 * 32 + 40).step_by(9) {
+            for x in (-40i16..40 * 32 + 40).step_by(7) {
+                let p = Point::new(x, y);
+                prop_assert_eq!(clearance_rect(c, e, p), clearance_rect_walk(c, e, p), "{:?}", p);
+            }
+        }
+    }
 }
 
 proptest! {

@@ -1104,8 +1104,12 @@ the stops are never held.
   box when the walk reaches it never will, and a side's first edge beyond the box is followed only
   by edges further out. `path::step::clearance_rect` therefore scans each side ahead to its next
   overlapping edge and handles those edges in the walk's order (round, then side), testing each
-  again against the box at its turn. A unit test checks it against the edge-by-edge walk on
-  random maps.
+  again against the box at its turn. The scan ahead visits only the contours of the two contour
+  chunk lists (below) whose 128-wide windows make up the box's span on the other axis, in array
+  order: the others never meet the box, and passing one beyond the box means every later edge of
+  that side is beyond it too, so skipping them changes nothing. A box partly off the map, or a
+  mover with extents beyond every type's, walks every edge. A unit test checks it against the
+  edge-by-edge walk on random maps.
 - The terrain copy of an expansion (1.6.2 step 2) walks a per-side list of contours by 128-pixel
   chunk of the other axis instead of the whole band. A chunk's list holds every contour whose
   range, moved by the smallest start offset and largest end offset any unit type's extents give,

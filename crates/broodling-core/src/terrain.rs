@@ -11,6 +11,7 @@ mod walk;
 #[cfg(test)]
 mod tests;
 
+pub use contour_chunks::ChunkEntry;
 pub use contours::{Contour, Contours};
 pub use regions::{Rect, Region, Regions, Split};
 
