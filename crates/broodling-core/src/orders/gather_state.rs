@@ -137,7 +137,11 @@ impl Game {
             let p = self.unit_pos(u);
             (p.x, p.y)
         };
-        let best = self.finder.nearest(o, area, pos, |c| accepted.contains(&c));
+        let accept = |c: Slot| accepted.contains(&c);
+        let best = self
+            .finder
+            .nearest_among(o, area, pos, accepted.iter().copied(), accept);
+        debug_assert_eq!(best, self.finder.nearest(o, area, pos, accept));
         self.query.give(accepted);
         best
     }

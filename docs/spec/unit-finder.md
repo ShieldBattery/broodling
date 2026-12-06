@@ -544,6 +544,15 @@ What is witnessed and what is assumed:
   unit's judged player into 11 without a refresh, which only makes the counts more cautious;
   debug builds check every frame that each key is right or so cautious. Nothing in the game
   reads the counts; target acquisition uses them to skip queries (`combat-orders.md` 7).
+- A nearest search whose caller can list a superset of what its pure predicate accepts
+  (`Finder::nearest_among`) replays 4.4 over the listed units' entries alone instead of walking.
+  Cursor `k` reaches entry `j` at round `|j - start_k|` unless something killed it on the way,
+  and the replay takes those entries in (round, cursor) order with the same best, tie and shrink
+  rules. A kill is ruled out by a bound: every entry a forward cursor passes before `j` has a
+  coordinate at most `coord_j`, so its unit's position is at most `coord_j` plus the largest
+  low-side extent of any type; when that is inside the current area, the cursor arrives. An
+  entry that could improve the best but fails the bound sends the search to the walk. The patch
+  searches (`gathering.md` 2.3) use it.
 
 ## 9. Open questions
 

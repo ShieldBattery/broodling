@@ -9,12 +9,15 @@
 //! queries never grow it beyond that, except the movement sweep, which keeps duplicates (spec 4.3)
 //! and may need up to four entries per unit.
 
+mod among;
 mod extent;
 mod import;
 mod nearest;
 mod occupancy;
 mod query;
 
+#[cfg(test)]
+mod among_tests;
 #[cfg(test)]
 mod model;
 #[cfg(test)]
