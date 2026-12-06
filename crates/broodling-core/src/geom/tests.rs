@@ -152,3 +152,14 @@ proptest! {
         prop_assert!((127..=129).contains(&diff), "{a} {b}");
     }
 }
+
+#[test]
+fn slope_index_is_the_table_search() {
+    let search = |mag: u32| SLOPE_TABLE.partition_point(|&e| e < mag).min(63) as i32;
+    for mag in 0..=1 << 20 {
+        assert_eq!(slope_index(mag), search(mag), "{mag}");
+    }
+    for mag in [u32::MAX, u32::MAX - 1, 1 << 31, (1 << 31) - 1, 1 << 24] {
+        assert_eq!(slope_index(mag), search(mag), "{mag}");
+    }
+}

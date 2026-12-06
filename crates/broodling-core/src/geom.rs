@@ -103,13 +103,36 @@ pub fn xy_direction(dx: i32, dy: i32) -> u8 {
         return if dy <= 0 { 0 } else { 128 };
     }
     let t = (dy << 8).wrapping_div(dx);
-    let mag = t.unsigned_abs();
-    // The last entry is u32::MAX, so a match always exists.
-    let idx = SLOPE_TABLE.partition_point(|&e| e < mag).min(63) as i32;
+    let idx = slope_index(t.unsigned_abs());
     let a = if t < 0 { -idx } else { idx };
     let r = if dx > 0 { a + 64 } else { a + 192 };
     (r & 255) as u8
 }
+
+/// The index of the first [`SLOPE_TABLE`] entry not below `mag`, at most 63.
+fn slope_index(mag: u32) -> i32 {
+    if mag < 1024 {
+        i32::from(SMALL_SLOPE_INDEX[mag as usize])
+    } else {
+        // Entries 0 to 53 are all below 1024. The last entry is u32::MAX, so a match exists.
+        54 + SLOPE_TABLE[54..].partition_point(|&e| e < mag).min(9) as i32
+    }
+}
+
+/// [`slope_index`] for every magnitude below 1024, which the first 54 entries of
+/// [`SLOPE_TABLE`] cover: one load instead of a search for the common slopes.
+const SMALL_SLOPE_INDEX: [u8; 1024] = {
+    let mut t = [0u8; 1024];
+    let (mut m, mut i) = (0, 0);
+    while m < 1024 {
+        while SLOPE_TABLE[i] < m as u32 {
+            i += 1;
+        }
+        t[m] = i as u8;
+        m += 1;
+    }
+    t
+};
 
 /// The approximate distance for the vector `(dx, dy)`.
 ///
