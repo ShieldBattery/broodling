@@ -1121,6 +1121,10 @@ the stops are never held.
   on the map, as a corner, so no column starts at or past `W` and the starts increase through the
   sentinel; the column search relies on it. A unit test checks the map against a literal model of
   1.6.5, limits included.
+- The short search finds an existing node by point (1.6.1) through a hash of point to node. A node
+  is made only when no node after the root has its point, so those points are distinct and the
+  scan's first match is the only one; the root is never entered. Entries carry the search's stamp,
+  so a new search clears nothing. Debug builds compare every lookup with the scan.
 
 ## 8. Open questions and not yet read
 
