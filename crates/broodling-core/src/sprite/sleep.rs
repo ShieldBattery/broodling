@@ -77,13 +77,19 @@ impl Game {
     /// Bring the sprite's stored waits up to date and make its next walk a full one. Every write
     /// of an image's wait or script position, and every move of an image between sprites, comes
     /// after this.
+    #[inline]
     pub(crate) fn wake_sprite(&mut self, sprite: Slot) {
         let z = &mut self.sleep[sprite.index()];
         z.left = 0;
         let slept = core::mem::take(&mut z.slept);
-        if slept == 0 {
-            return;
+        if slept != 0 {
+            self.count_waits_down(sprite, slept);
         }
+    }
+
+    /// Take the walks the sprite slept off its images' stored waits.
+    #[inline(never)]
+    fn count_waits_down(&mut self, sprite: Slot, slept: u8) {
         let mut cur = self.sprites[sprite].images.head();
         while let Some(image) = cur.get() {
             let wait = &mut self.images[image].iscript.wait;
@@ -109,12 +115,14 @@ impl Game {
     }
 
     /// Start a full walk: waits up to date, and every image yet to say how long it stays quiet.
+    #[inline]
     pub(crate) fn begin_full_walk(&mut self, sprite: Slot) {
         self.wake_sprite(sprite);
         self.sleep[sprite.index()].left = u8::MAX;
     }
 
     /// After an image's step in a full walk: the sprite stays quiet no longer than `walks`.
+    #[inline]
     pub(crate) fn note_quiet_walks(&mut self, sprite: Slot, walks: u8) {
         let z = &mut self.sleep[sprite.index()];
         z.left = z.left.min(walks);
@@ -153,6 +161,7 @@ impl Game {
 
     /// The image is stopped in a follow loop with its frame and flip equal to those of the
     /// sprite's main image, which is the live record. Its stored wait is 0.
+    #[inline]
     fn settled_follower(&self, sprite: Slot, image: Slot) -> bool {
         let i = &self.images[image];
         let pos = usize::from(i.iscript.pos);
