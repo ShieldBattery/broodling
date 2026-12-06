@@ -465,6 +465,13 @@ only (`UNVERIFIED` in `crates/broodling-cli/src/scenario_digests.rs`):
 - `trigsplit-halves`, `trigsplit-odd`: the real game loads no game from either, so there is no
   capture; the tool refuses them too, and the line records `refused:build`.
 
+A scenario is marked `verified` unless it is on that list, and `replay_run`'s
+`the_scenario_digests_mark_verified_the_scenarios_with_a_frontier` holds the marks to
+`FRONTIERS`, with no capture or map needed: it fails when a `verified` scenario's capture has no
+frontier, when an `unverified` one's has, and when a scenario with a frontier has no line. So a
+new scenario goes on the list until its capture is enrolled. Its `SCENARIO_CAPTURES` names the
+captures not called `scn-<scenario>`.
+
 **When a digest changes.** A changed line means the engine reaches another state in that
 scenario. Before the file is regenerated, the change is verified against the real game: the
 oracle tests (`replay_run`, `step_conformance`) pass over that scenario's capture. Regenerating

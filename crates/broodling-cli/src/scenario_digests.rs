@@ -23,7 +23,8 @@ pub const EVERY: u32 = 25;
 pub const MAPS_VAR: &str = "BROODLING_MAPS";
 
 /// The scenarios whose digests no capture of the real game backs, and why. Every other
-/// scenario's capture is enrolled in the oracle tests and matches at every dump.
+/// scenario's capture is enrolled in the oracle tests and matches at every dump, which the oracle
+/// crate's `replay_run` holds the checked-in file to against its `FRONTIERS`.
 pub const UNVERIFIED: &[(&str, &str)] = &[
     (
         "destination-256",
