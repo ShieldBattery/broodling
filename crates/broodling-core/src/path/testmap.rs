@@ -67,7 +67,6 @@ pub struct TestUnits {
     pub states: Vec<crate::path::legal::BlockerState>,
     x: Vec<(Slot, i32, bool)>,
     y: Vec<(Slot, i32, bool)>,
-    idx: Vec<[u32; 4]>,
 }
 
 impl TestUnits {
@@ -84,7 +83,6 @@ impl TestUnits {
     }
 
     pub fn rebuild(&mut self) {
-        let n = self.boxes.len();
         let mut x: Vec<(i32, usize, usize)> = Vec::new();
         let mut y: Vec<(i32, usize, usize)> = Vec::new();
         for (i, b) in self.boxes.iter().enumerate() {
@@ -95,13 +93,6 @@ impl TestUnits {
         }
         x.sort_by_key(|&(c, i, k)| (c, i, k));
         y.sort_by_key(|&(c, i, k)| (c, i, k));
-        self.idx = vec![[0; 4]; n];
-        for (j, &(_, i, k)) in x.iter().enumerate() {
-            self.idx[i][k] = j as u32;
-        }
-        for (j, &(_, i, k)) in y.iter().enumerate() {
-            self.idx[i][k] = j as u32;
-        }
         self.x = x
             .iter()
             .map(|&(c, i, k)| (Slot::new(i), c, k % 2 == 1))
@@ -130,8 +121,13 @@ impl Units for TestUnits {
             Axis::Y => self.y[index],
         }
     }
-    fn finder_indices(&self, unit: Slot) -> [u32; 4] {
-        self.idx[unit.index()]
+    fn finder_across(&self, axis: Axis, index: usize) -> [i32; 2] {
+        let (unit, _, _) = self.finder_entry(axis, index);
+        let b = self.boxes[unit.index()];
+        match axis {
+            Axis::X => [b.top, b.bottom],
+            Axis::Y => [b.left, b.right],
+        }
     }
     fn finder_box(&self, unit: Slot) -> FinderBox {
         self.boxes[unit.index()]

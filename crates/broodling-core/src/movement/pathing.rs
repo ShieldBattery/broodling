@@ -96,8 +96,8 @@ impl Units for View<'_> {
         self.finder.axis_entry(axis as usize, index)
     }
 
-    fn finder_indices(&self, unit: Slot) -> [u32; 4] {
-        self.finder.edge_indices(unit).unwrap_or([u32::MAX; 4])
+    fn finder_across(&self, axis: Axis, index: usize) -> [i32; 2] {
+        self.finder.axis_across(axis as usize, index)
     }
 
     fn finder_box(&self, unit: Slot) -> FinderBox {

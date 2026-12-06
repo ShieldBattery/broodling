@@ -188,6 +188,12 @@ impl Finder {
         (e.unit, e.coord, e.high)
     }
 
+    /// The other array's stored coordinates of entry `index`'s unit: its `T` and `B` for an x
+    /// entry, its `L` and `R` for a y entry.
+    pub fn axis_across(&self, axis: usize, index: usize) -> [i32; 2] {
+        self.axes[axis][index].across
+    }
+
     /// Whether `unit` is in the finder.
     pub fn contains(&self, unit: Slot) -> bool {
         self.pos[unit.index()][0] != NOT_IN

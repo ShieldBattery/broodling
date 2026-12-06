@@ -129,7 +129,10 @@ pub trait Units {
     /// unit's high edge (`R` or `B`), that is, whether the unit's `R` or `B` index names it.
     fn finder_entry(&self, axis: Axis, index: usize) -> (Slot, i32, bool);
     /// The unit's array indices of its `L`, `R`, `T`, `B` entries (unit +0x1d4 in 64-bit).
-    fn finder_indices(&self, unit: Slot) -> [u32; 4];
+    /// The other array's stored coordinates of entry `index`'s unit: its `T` and `B` for an x
+    /// entry, its `L` and `R` for a y entry (read in the game through the unit's array indices,
+    /// unit +0x1d4 in 64-bit).
+    fn finder_across(&self, axis: Axis, index: usize) -> [i32; 2];
     /// The unit's stored finder box.
     fn finder_box(&self, unit: Slot) -> FinderBox;
     /// `unit_collision_rect`: the unit's position less and plus its type's

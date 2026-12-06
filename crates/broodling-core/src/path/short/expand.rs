@@ -12,8 +12,8 @@ pub(super) const EDGE_CAP: usize = 128;
 pub(super) const CAND_CAP: usize = 32;
 /// Areas one expansion records.
 const AREA_CAP: usize = 8;
-/// Finder entries the unit pass scans before testing the ones it picked.
-const PICK_CHUNK: usize = 64;
+/// Finder entries the unit pass tests together (at most 64, the mask's width).
+const STRETCH: usize = 64;
 
 /// A local edge: raw `pos`, `from`, `to` and the corner flags; the side is the buffer's.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -443,8 +443,9 @@ impl Workspace {
     fn copy_units<U: Units + ?Sized>(&mut self, units: &U) {
         let [minx, miny, maxx, maxy] = self.area;
         let (x, y, o) = (self.x, self.y, self.o);
-        let lower = |axis: Axis, k: i32| {
-            let (mut lo, mut hi) = (0, units.finder_len(axis));
+        // The first index from `from` whose coordinate is at least `k`.
+        let lower = |axis: Axis, from: usize, k: i32| {
+            let (mut lo, mut hi) = (from, units.finder_len(axis));
             while lo < hi {
                 let mid = (lo + hi) / 2;
                 if units.finder_entry(axis, mid).1 < k {
@@ -455,102 +456,61 @@ impl Workspace {
             }
             lo
         };
+        // Side, array, start key, inclusive end, whether the unit's high edge (`B` or `R`) is
+        // the one kept, and the flags.
         let sides = [
-            UnitSide::new(0, Axis::Y, miny - o[0] - 1, y - o[0] - 1, 3, 0x3d),
-            UnitSide::new(1, Axis::X, x - o[1], maxx - o[1] + 1, 0, 0x32),
-            UnitSide::new(2, Axis::Y, y - o[2], maxy - o[2] + 1, 2, 0x3d),
-            UnitSide::new(3, Axis::X, minx - o[3] - 1, x - o[3] - 1, 1, 0x32),
+            (0, Axis::Y, miny - o[0] - 1, y - o[0] - 1, true, 0x3d),
+            (1, Axis::X, x - o[1], maxx - o[1] + 1, false, 0x32),
+            (2, Axis::Y, y - o[2], maxy - o[2] + 1, false, 0x3d),
+            (3, Axis::X, minx - o[3] - 1, x - o[3] - 1, true, 0x32),
         ];
-        let mut picked = [0u32; PICK_CHUNK];
-        for UnitSide {
-            side: s,
-            axis,
-            key,
-            last,
-            mark,
-            other,
-            range,
-            flags,
-        } in sides
-        {
-            // An entry is the unit's `mark` edge exactly when its high flag matches the mark's
-            // (the finder's back-indices name each unit's own entries), so the walk first picks
-            // the matching entries of a stretch without a branch per entry, then tests those.
-            let want_high = mark % 2 == 1;
-            let (len, mut i) = (units.finder_len(axis), lower(axis, key));
-            let mut more = true;
-            while more {
-                let end = len.min(i + PICK_CHUNK);
-                let mut n = 0;
-                more = end < len;
-                while i < end {
-                    let (_, coord, high) = units.finder_entry(axis, i);
-                    if coord > last {
-                        more = false;
-                        break;
-                    }
-                    picked[n] = i as u32;
-                    n += usize::from(high == want_high);
-                    i += 1;
+        for (s, axis, key, last, want_high, flags) in sides {
+            // The game keeps an entry when the unit's stored index for the side's edge names it,
+            // which is when the entry's high flag is the edge's. The range is the unit's two
+            // stored coordinates on the other axis, which the entry carries.
+            let (lo, hi) = if s % 2 == 0 {
+                (minx, maxx)
+            } else {
+                (miny, maxy)
+            };
+            let (from_off, to_off) = (o[usize::from(flags & 3)], o[usize::from((flags >> 2) & 3)]);
+            let meets = |across: [i32; 2]| {
+                (i32::from(across[0] as i16) + from_off <= hi)
+                    & (i32::from(across[1] as i16) + to_off >= lo)
+            };
+            // The band's entries a stretch at a time: the tests make a mask without a branch per
+            // entry (few entries pass), then the passing ones are taken in array order.
+            let mut i = lower(axis, 0, key);
+            let band_end = lower(axis, i, last.saturating_add(1));
+            while i < band_end {
+                let end = band_end.min(i + STRETCH);
+                let mut hits = 0u64;
+                for k in i..end {
+                    let (_, _, high) = units.finder_entry(axis, k);
+                    let m = (high == want_high) & meets(units.finder_across(axis, k));
+                    hits |= u64::from(m) << (k - i);
                 }
-                for &at in &picked[..n] {
-                    let (unit, coord, _) = units.finder_entry(axis, at as usize);
-                    let idx = units.finder_indices(unit);
-                    debug_assert_eq!(idx[mark], at);
-                    let lo = units.finder_entry(other, idx[range[0]] as usize).1;
-                    let hi = units.finder_entry(other, idx[range[1]] as usize).1;
-                    let e = Edge {
-                        pos: coord as i16,
-                        from: lo as i16,
-                        to: hi as i16,
-                        flags,
-                    };
-                    let sh = self.shift(s, e, &self.o);
-                    let ok = if s % 2 == 0 {
-                        sh.from <= maxx && sh.to >= minx
-                    } else {
-                        sh.from <= maxy && sh.to >= miny
-                    };
-                    if ok && (Some(unit) == self.target_unit || units.blocks_pathing(unit)) {
-                        // Each unit edge scans from the buffer's start (binary: the caller resets
-                        // the cursor before every call), so it merges with any equal-pos edge.
+                while hits != 0 {
+                    let k = i + hits.trailing_zeros() as usize;
+                    hits &= hits - 1;
+                    let (unit, coord, _) = units.finder_entry(axis, k);
+                    if Some(unit) == self.target_unit || units.blocks_pathing(unit) {
+                        let across = units.finder_across(axis, k);
+                        let e = Edge {
+                            pos: coord as i16,
+                            from: across[0] as i16,
+                            to: across[1] as i16,
+                            flags,
+                        };
+                        // Each unit edge scans from the buffer's start (binary: the caller
+                        // resets the cursor before every call), so it merges with any equal-pos
+                        // edge.
                         self.cursor[s] = 0;
                         self.insert(s, e);
                     }
                 }
+                i = end;
             }
-        }
-    }
-}
-
-/// One side's walk of the unit pass: the array, its start key and inclusive end, which stored
-/// index marks a qualifying entry, the other array's indices giving the range, and the flags.
-struct UnitSide {
-    side: usize,
-    axis: Axis,
-    key: i32,
-    last: i32,
-    mark: usize,
-    other: Axis,
-    range: [usize; 2],
-    flags: u8,
-}
-
-impl UnitSide {
-    fn new(side: usize, axis: Axis, key: i32, last: i32, mark: usize, flags: u8) -> Self {
-        let (other, range) = match axis {
-            Axis::Y => (Axis::X, [0, 1]),
-            Axis::X => (Axis::Y, [2, 3]),
-        };
-        Self {
-            side,
-            axis,
-            key,
-            last,
-            mark,
-            other,
-            range,
-            flags,
         }
     }
 }

@@ -134,16 +134,21 @@ impl Units for DumpUnits<'_> {
         };
         let unit = Slot::new(s);
         // The high edge is the entry the unit's `R` or `B` index names.
-        let high = self.finder_indices(unit)[axis as usize * 2 + 1] as usize == index;
+        let high = self.idx[unit.index()][axis as usize * 2 + 1] as usize == index;
         (unit, c, high)
     }
 
-    fn finder_indices(&self, unit: Slot) -> [u32; 4] {
-        self.idx[unit.index()]
+    fn finder_across(&self, axis: Axis, index: usize) -> [i32; 2] {
+        let (unit, _, _) = self.finder_entry(axis, index);
+        let b = self.finder_box(unit);
+        match axis {
+            Axis::X => [b.top, b.bottom],
+            Axis::Y => [b.left, b.right],
+        }
     }
 
     fn finder_box(&self, unit: Slot) -> FinderBox {
-        let i = self.finder_indices(unit).map(|v| v as usize);
+        let i = self.idx[unit.index()].map(|v| v as usize);
         FinderBox {
             left: self.x[i[0]].1,
             right: self.x[i[1]].1,
