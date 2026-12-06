@@ -180,11 +180,6 @@ impl Finder {
         })
     }
 
-    /// The stored coordinate of edge `slot` (0 = L, 1 = R, 2 = T, 3 = B) of a unit in the finder.
-    fn coord(&self, unit: Slot, slot: usize) -> i32 {
-        self.axes[slot / 2][self.pos[unit.index()][slot] as usize].coord
-    }
-
     /// Spec 3.1, `add_to_position_search`: `L` into x, `T` into y, then `R` into x and `B` into
     /// y, each at `lower_bound` so a new edge lands before every equal one.
     ///
@@ -302,11 +297,6 @@ impl Finder {
 /// The first index whose coordinate is `>= coord`.
 fn lower_bound(a: &[Entry], coord: i32) -> usize {
     a.partition_point(|e| e.coord < coord)
-}
-
-/// The first index whose coordinate is `> coord`.
-fn upper_bound(a: &[Entry], coord: i32) -> usize {
-    a.partition_point(|e| e.coord <= coord)
 }
 
 impl crate::recopy::Recopy for Finder {

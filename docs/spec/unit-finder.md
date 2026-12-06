@@ -521,6 +521,11 @@ What is witnessed and what is assumed:
   y test on these coordinates is the game's test on indices, since the arrays are sorted: an
   index at or past `lower_bound_y(top)` holds a coordinate at or past `top`, and an index before
   the first one at or past `bottom` a coordinate below `bottom`.
+- The movement sweep (4.3) finds its start from the mover's own entry instead of a binary search:
+  every entry before the mover's `R` is at most `R`, so `lower_bound_x(R)` is reached by stepping
+  back over the entries equal to it, and likewise `upper_bound_x(L)` forward from `L`. Its one
+  caller takes the first acceptable entry with a pure test, so `sweep_find` stops there instead
+  of building the list.
 
 ## 9. Open questions
 

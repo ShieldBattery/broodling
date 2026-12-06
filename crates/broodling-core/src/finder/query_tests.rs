@@ -274,6 +274,13 @@ fn queries_agree(f: &mut Finder, m: &Model, r: Rect, mover: usize, dx: i32, dy: 
         ids(&m.sweep(s(mover), dx, dy)),
         "sweep"
     );
+    // The first accepted entry, for an acceptance that skips some units.
+    let picky = |u: Slot| !u.index().is_multiple_of(3);
+    assert_eq!(
+        f.sweep_find(s(mover), dx, dy, picky),
+        m.sweep(s(mover), dx, dy).into_iter().find(|&u| picky(u)),
+        "sweep_find"
+    );
 }
 
 /// A rectangle's low edge and extent: mostly over the units, sometimes far left of them and wide,

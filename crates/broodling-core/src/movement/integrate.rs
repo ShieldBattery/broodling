@@ -399,14 +399,9 @@ impl Game {
         if dx == 0 && dy == 0 {
             return None;
         }
-        let mut found = self.query.take();
-        self.finder.movement_sweep(unit, dx, dy, &mut found);
-        let blocker = found.iter().copied().find(|&c| {
+        self.finder.sweep_find(unit, dx, dy, |c| {
             self.units[c].status_flags & status::GROUND_UNIT != 0 && self.blocks_movement(c, unit)
-        });
-        found.clear();
-        self.query.give(found);
-        blocker
+        })
     }
 
     /// `unit_movement_is_blocked_by_terrain`: the step test for a ground unit

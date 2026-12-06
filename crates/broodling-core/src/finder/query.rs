@@ -1,6 +1,6 @@
 //! The border query, the area query and the movement sweep (spec 4.1 to 4.3).
 
-use super::{Finder, LATE, Rect, X, Y, lower_bound, upper_bound};
+use super::{Entry, Finder, LATE, NOT_IN, Rect, X, Y, lower_bound};
 use crate::list::Slot;
 
 impl Finder {
@@ -172,55 +172,70 @@ impl Finder {
     /// A mover not in the finder (hidden) gets an empty result.
     pub fn movement_sweep(&self, mover: Slot, dx: i32, dy: i32, out: &mut Vec<Slot>) {
         out.clear();
-        let Some(b) = self.stored_box(mover) else {
-            return;
-        };
-        let lo = [b.left, b.top];
-        let hi = [b.right, b.bottom];
-        self.sweep_axis(X, mover, dx, [dx, dy], lo, hi, out);
-        self.sweep_axis(Y, mover, dy, [dx, dy], lo, hi, out);
+        self.sweep_find(mover, dx, dy, |u| {
+            out.push(u);
+            false
+        });
     }
 
-    /// One axis of the sweep. `d` is the delta along `axis`, `delta` both deltas, `lo`/`hi` the
-    /// mover's box. All comparisons are of 16-bit values (spec 4.3).
-    #[allow(clippy::too_many_arguments)] // one call shape shared by the two axes
-    fn sweep_axis(
+    /// The first entry of [`Self::movement_sweep`]'s list that `accept` takes, without building
+    /// the list: `accept` sees the same entries in the same order, up to the one it takes.
+    pub fn sweep_find(
         &self,
-        axis: usize,
         mover: Slot,
-        d: i32,
-        delta: [i32; 2],
-        lo: [i32; 2],
-        hi: [i32; 2],
-        out: &mut Vec<Slot>,
-    ) {
-        let other = 1 - axis;
-        let a = &self.axes[axis];
-        let h = |v: i32| v as i16;
-        // The other-axis overlap a unit must have with the box swept along `other` by its delta.
-        let overlaps = |u: Slot| {
-            let u_hi = self.coord(u, other * 2 + 1);
-            let u_lo = self.coord(u, other * 2);
-            h(u_hi) >= h(lo[other] + delta[other]) && h(u_lo) <= h(hi[other] + delta[other])
-        };
-        if d > 0 {
-            let limit = h(hi[axis] + d);
-            let start = lower_bound(a, hi[axis]);
-            for e in a[start..].iter().take_while(|e| h(e.coord) <= limit) {
-                if e.unit != mover && overlaps(e.unit) {
-                    out.push(e.unit);
+        dx: i32,
+        dy: i32,
+        mut accept: impl FnMut(Slot) -> bool,
+    ) -> Option<Slot> {
+        let p = self.pos[mover.index()];
+        if p[0] == NOT_IN {
+            return None;
+        }
+        let delta = [dx, dy];
+        for axis in [X, Y] {
+            let a = &self.axes[axis];
+            let (low, high) = (a[p[axis * 2] as usize], a[p[axis * 2 + 1] as usize]);
+            // The other-axis range of the mover's box, swept along that axis by its delta.
+            let d_across = delta[1 - axis];
+            let (o_lo, o_hi) = (h(low.across[0] + d_across), h(low.across[1] + d_across));
+            let mut take = |e: &Entry| {
+                e.unit != mover
+                    && h(e.across[1]) >= o_lo
+                    && h(e.across[0]) <= o_hi
+                    && accept(e.unit)
+            };
+            let d = delta[axis];
+            if d > 0 {
+                // `lower_bound(R)`: back from the mover's `R` entry over the equal ones.
+                let mut start = p[axis * 2 + 1] as usize;
+                while start > 0 && a[start - 1].coord == high.coord {
+                    start -= 1;
                 }
-            }
-        } else if d < 0 {
-            let limit = h(lo[axis] + d);
-            let start = upper_bound(a, lo[axis]);
-            for e in a[..start].iter().rev().take_while(|e| h(e.coord) >= limit) {
-                if e.unit != mover && overlaps(e.unit) {
-                    out.push(e.unit);
+                let limit = h(high.coord + d);
+                let mut walk = a[start..].iter().take_while(|e| h(e.coord) <= limit);
+                if let Some(e) = walk.find(|e| take(e)) {
+                    return Some(e.unit);
+                }
+            } else if d < 0 {
+                // `upper_bound(L)`: on from the mover's `L` entry over the equal ones.
+                let mut end = p[axis * 2] as usize + 1;
+                while end < a.len() && a[end].coord == low.coord {
+                    end += 1;
+                }
+                let limit = h(low.coord + d);
+                let mut walk = a[..end].iter().rev().take_while(|e| h(e.coord) >= limit);
+                if let Some(e) = walk.find(|e| take(e)) {
+                    return Some(e.unit);
                 }
             }
         }
+        None
     }
+}
+
+/// The sweep compares 16-bit values (spec 4.3).
+fn h(v: i32) -> i16 {
+    v as i16
 }
 
 /// The scan end and the widened test limit for one axis of the area query (spec 4.2).
