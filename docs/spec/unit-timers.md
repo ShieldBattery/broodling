@@ -610,6 +610,10 @@ closed form at the current frame.
 
 ## 7. Design notes
 
+- **Built:** the status tick runs only when one of its timers or the spore count is nonzero.
+  Every row of 3.3 does nothing at a timer of 0 (the acid spore row needs the count and all
+  nine timers at 0), so a tick with all of them at 0 changes nothing; the status cycle itself
+  still counts every eligible frame.
 - Each pure countdown becomes an expiry tick. The death timer and the status phase need no
   per-frame work at all.
 - The status tick can be one bucketed schedule per phase (8 buckets), visiting only units with a

@@ -51,6 +51,26 @@ pub(crate) const fn cloak_upkeep(unit: u16) -> u16 {
     }
 }
 
+/// Whether every status tick row would find its timer at 0, so that the tick changes nothing.
+/// The acid spore row also finds nothing only with the count and all nine timers at 0.
+fn status_idle(u: &Unit) -> bool {
+    let e = &u.effects;
+    let mut any = u.stim_timer
+        | u.ensnare_timer
+        | e.matrix
+        | e.lockdown
+        | e.irradiate
+        | e.stasis
+        | e.plague
+        | e.storm
+        | e.maelstrom
+        | e.acid_spore_count;
+    for &t in &e.acid_spores {
+        any |= t;
+    }
+    any == 0
+}
+
 impl Game {
     /// `step_unit_timers` for one unit.
     pub(crate) fn step_unit_timers(&mut self, unit: Slot) {
@@ -72,9 +92,12 @@ impl Game {
         let completed = u.status_flags & status::COMPLETED != 0;
         if completed || !hidden {
             u.effects.cycle = u.effects.cycle.wrapping_add(1);
+            // The tick's rows each do nothing at a timer of 0.
             if u.effects.cycle >= 8 {
                 u.effects.cycle = 0;
-                self.status_tick(unit);
+                if !status_idle(u) {
+                    self.status_tick(unit);
+                }
             }
         }
         if !completed {
@@ -163,6 +186,7 @@ impl Game {
     }
 
     /// `step_unit_status_effect_timers` (`unit-timers.md` 3.3).
+    #[inline(never)]
     fn status_tick(&mut self, unit: Slot) {
         self.stasis_tick(unit);
         let u = &mut self.units[unit];
