@@ -112,9 +112,12 @@ The levers, with what is built of each:
    across games are not built.
 5. **Broad-phase rejection.** Built for target acquisition: the finder counts its units by owner
    in 256-pixel cells, and a scan that no enemy owner's unit can be in is not run
-   (`unit-finder.md` 8). The depot and mineral patch searches replay the nearest-unit walk over
-   their few candidates. A grid that answers the short search's unit pass and the mine's target
-   search is the next step here.
+   (`unit-finder.md` 8), and hands acquisition only the enemy-keyed units of a query. The depot,
+   mineral patch and spider mine searches replay the nearest-unit walk over their few
+   candidates. A table of 16-pixel coordinate bands turns the finder's lower bounds (queries,
+   the short search's unit pass) into lookups. A two-dimensional grid was weighed for the unit pass
+   and the border and area queries and not built: their walks are sequential and cheap per
+   entry, while a grid's candidates are scattered and must still be ordered by array index.
 6. **Storage by kind.** Not built. Slots of depot and larva type are indexed for the searches
    that want only those.
 7. **Layout.** Finder entries carry their unit's other-axis range, so walks along one array
