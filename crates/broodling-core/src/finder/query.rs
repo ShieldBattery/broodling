@@ -181,22 +181,38 @@ impl Finder {
         let top = i32::from(rect.top);
         let y_limit = y_limit.unwrap_or(i32::MAX);
         let x_begin = self.lower_bound(X, rect.left.into());
-        let x_end = self.lower_bound(X, x_end).max(x_begin);
+        let full_end = self.lower_bound(X, x_end).max(x_begin);
+        // A unit kept has its `L` at most `right`; when that lies before the range, its `R`, at
+        // most the widest box counted past `L`, is its first edge in it. No later entry is one.
+        let x_end = x_limit.map_or(full_end, |right| {
+            let widest = i32::from(rect.left) + self.occupancy.widths.1;
+            self.lower_bound(X, x_end.min((right + 1).max(widest)))
+                .max(x_begin)
+        });
         let in_y = |c: i32| (top <= c) & (c < y_end);
         let passes_y =
             |e: &Entry| (in_y(e.across[0]) | in_y(e.across[1])) & (e.across[0] <= y_limit);
-        for_each_passing(&xs[x_begin..x_end], passes_y, |e| {
+        // Whether a unit is kept at entry `e`, given that it passes the y tests.
+        let kept = |e: &Entry| {
             let low = if !e.high {
                 e.coord
             } else {
                 let l = self.pos[e.unit.index()][0] as usize;
                 if l >= x_begin {
                     // Its `L` entry came first.
-                    return;
+                    return false;
                 }
                 xs[l].coord
             };
-            if x_limit.is_none_or(|lim| low <= lim) {
+            x_limit.is_none_or(|lim| low <= lim)
+        };
+        debug_assert!(
+            xs[x_end..full_end]
+                .iter()
+                .all(|e| !(passes_y(e) && kept(e)))
+        );
+        for_each_passing(&xs[x_begin..x_end], passes_y, |e| {
+            if kept(e) {
                 out.push(e.unit);
             }
         });
