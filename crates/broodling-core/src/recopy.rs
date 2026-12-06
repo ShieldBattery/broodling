@@ -258,6 +258,14 @@ impl Recopy for crate::unit::Units {
             // records, so only what this copy wrote there is reset.
             let (theirs, ours) = (src.pool.written_from(), pool.written_from());
             let zero = records.len().min(1);
+            debug_assert!(
+                {
+                    let fresh = crate::unit::Unit::default();
+                    let end = theirs.min(records.len());
+                    src.records[zero.min(end)..end].iter().all(|u| *u == fresh)
+                },
+                "a unit slot never handed out was written"
+            );
             records[..zero].clone_from_slice(&src.records[..zero]);
             if theirs < records.len() {
                 records[theirs..].clone_from_slice(&src.records[theirs..]);

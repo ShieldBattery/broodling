@@ -129,7 +129,7 @@ impl<T: Clone> Clone for Arena<T> {
     }
 }
 
-impl<T: Clone + Default> crate::recopy::Recopy for Arena<T> {
+impl<T: Clone + Default + PartialEq> crate::recopy::Recopy for Arena<T> {
     fn recopy(&mut self, src: &Self) {
         let Self {
             records,
@@ -146,6 +146,12 @@ impl<T: Clone + Default> crate::recopy::Recopy for Arena<T> {
         // Slots from the source's `fresh` up hold a fresh pool's contents there; only those
         // this copy handed out need resetting.
         let (theirs, ours) = (src.fresh as usize, *fresh as usize);
+        debug_assert!(
+            src.records[theirs..].iter().all(|r| *r == T::default())
+                && !src.live[theirs..].contains(&true)
+                && src.generation[theirs..].iter().all(|&g| g == 0),
+            "a slot never handed out was written"
+        );
         records[..theirs].clone_from_slice(&src.records[..theirs]);
         live[..theirs].copy_from_slice(&src.live[..theirs]);
         generation[..theirs].copy_from_slice(&src.generation[..theirs]);
