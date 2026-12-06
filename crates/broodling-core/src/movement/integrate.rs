@@ -394,6 +394,11 @@ impl Game {
             i32::from(step.position.x) - i32::from(p.x),
             i32::from(step.position.y) - i32::from(p.y),
         );
+        // Each axis of the sweep covers only the span its delta crosses: a step that does not
+        // move finds nothing.
+        if dx == 0 && dy == 0 {
+            return None;
+        }
         let mut found = self.query.take();
         self.finder.movement_sweep(unit, dx, dy, &mut found);
         let blocker = found.iter().copied().find(|&c| {
