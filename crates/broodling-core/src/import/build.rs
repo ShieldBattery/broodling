@@ -125,7 +125,7 @@ impl Game {
         g.finder = Finder::from_arrays(g.limits().units as usize, w, h, &f.x, &f.y, &f.indices)
             .map_err(ImportError::Finder)?;
         for &(unit, _) in &f.indices {
-            g.finder.set_key(unit, g.units[unit].player);
+            g.refresh_finder_key(unit);
         }
         Ok(g)
     }

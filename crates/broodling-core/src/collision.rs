@@ -92,7 +92,7 @@ impl Game {
         let id = self.units[unit].unit_id;
         if !is_subunit_type(id) {
             let b = self.unit_box(unit);
-            self.finder.set_key(unit, self.units[unit].player);
+            self.refresh_finder_key(unit);
             self.finder.insert(unit, b);
         }
         let flags = self.units[unit].status_flags;

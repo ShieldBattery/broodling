@@ -114,6 +114,14 @@ impl Finder {
         self.occupancy.rekey(unit, key, corner);
     }
 
+    /// Each unit in the finder with its key.
+    pub fn keys(&self) -> impl Iterator<Item = (Slot, u8)> + '_ {
+        (0..self.pos.len())
+            .map(Slot::new)
+            .filter(|&u| self.contains(u))
+            .map(|u| (u, self.occupancy.key(u)))
+    }
+
     /// The stored `(L, T)` of a unit in the finder.
     pub(super) fn corner(&self, unit: Slot) -> Option<(i32, i32)> {
         let p = self.pos[unit.index()][0];

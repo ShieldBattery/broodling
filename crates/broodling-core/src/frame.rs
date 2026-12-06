@@ -63,6 +63,8 @@ impl Game {
     pub fn step_frame(&mut self, commands: &[PlayerCommand]) {
         self.step_frame_objects(commands);
         self.step_triggers();
+        #[cfg(debug_assertions)]
+        self.assert_finder_keys();
     }
 
     /// The first half of [`Self::step_frame`]: the commands, the counter and the object step.

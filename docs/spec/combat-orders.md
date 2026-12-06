@@ -717,8 +717,8 @@ melee weapons); the first gate at which `E` is within weapon range stops `U` and
   (`unit-finder.md` 8) show no unit of an enemy owner near its rectangle. That is exact: a
   candidate that is not an enemy is always dropped, every test made before that one is free of
   effects (the Lurker's facing write comes after it), the query makes no draws, and past the
-  generation window it changes nothing either. Player 11's units are enemies or not by their
-  sprite's owner, which the counts do not track, so owner 11 always counts as an enemy there;
+  generation window it changes nothing either. The enemy keys are the players not allied to
+  the searcher, plus key 12 (a player-11 unit judged by another player's sprite) always;
   inside the window the query always runs.
 - The arc retry and the cooldown cap make the wait the natural wake frame for an attacking unit.
 

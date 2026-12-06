@@ -46,6 +46,8 @@ pub(crate) fn can_be_infested(g: &Game, u: &crate::unit::Unit) -> bool {
     displayed.wrapping_mul(100).wrapping_div(max) < 50
 }
 const LURKER: u16 = 0x67;
+/// The finder key of a player-11 unit whose sprite has another owner.
+const FOREIGN_SPRITE: u8 = 12;
 const SCOURGE: u16 = 0x2f;
 /// The buckets and their capacity.
 const BUCKETS: usize = 6;
@@ -90,6 +92,40 @@ impl Game {
             sub
         } else {
             unit
+        }
+    }
+
+    /// The key the finder counts `c` under (`unit-finder.md` 8): its player, but for a unit of
+    /// player 11 whose sprite belongs to another player, [`FOREIGN_SPRITE`]. A player-11 unit
+    /// keyed 11 is one [`Self::units_are_enemies`] judges by player 11's alliance.
+    pub(crate) fn finder_key(&self, c: Slot) -> u8 {
+        let cu = &self.units[c];
+        let sprite = cu.flingy.sprite;
+        if cu.player == 11 && sprite.is_some() && self.sprites[sprite].player != 11 {
+            FOREIGN_SPRITE
+        } else {
+            cu.player
+        }
+    }
+
+    /// Give the finder `c`'s current [`Self::finder_key`]. Wherever `c`'s player or its sprite's
+    /// player changes while `c` is in the finder. A sprite that goes away leaves a key of
+    /// [`FOREIGN_SPRITE`] standing for player 11, which only makes acquisition look more often.
+    pub(crate) fn refresh_finder_key(&mut self, c: Slot) {
+        let k = self.finder_key(c);
+        self.finder.set_key(c, k);
+    }
+
+    /// Every unit in the finder is counted under its [`Self::finder_key`], or under
+    /// [`FOREIGN_SPRITE`] for one of player 11 whose foreign sprite has gone.
+    #[cfg(debug_assertions)]
+    pub(crate) fn assert_finder_keys(&self) {
+        for (u, k) in self.finder.keys() {
+            let want = self.finder_key(u);
+            assert!(
+                k == want || (k == FOREIGN_SPRITE && want == 11),
+                "unit {u:?} keyed {k}, should be {want}"
+            );
         }
     }
 
@@ -337,11 +373,12 @@ impl Game {
         let mut counts = [0usize; BUCKETS];
         // Every candidate that is not an enemy is dropped, and the tests up to that one have no
         // effects, so when no unit of an enemy owner can be in the query's result there is
-        // nothing to find. Player 11's units are enemies by their sprite's owner, so they are
-        // always looked for. Past the generation window the query itself changes nothing.
+        // nothing to find. A unit of player 11 is an enemy by its sprite's owner: keyed 11 when
+        // that is player 11, else always looked for. Past the generation window the query
+        // itself changes nothing.
         let row = &self.players.alliances[usize::from(self.units[unit].player)];
         let enemies = (0..16u8).fold(0u16, |m, q| {
-            let enemy = q >= 11 || row.get(usize::from(q)).is_none_or(|&a| a == 0);
+            let enemy = q > 11 || row.get(usize::from(q)).is_none_or(|&a| a == 0);
             m | u16::from(enemy) << q
         });
         if !self.finder.generation_window_open() && !self.finder.may_hold(rect, enemies) {

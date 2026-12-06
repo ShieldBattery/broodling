@@ -526,18 +526,23 @@ What is witnessed and what is assumed:
   the first one at or past `bottom` a coordinate below `bottom`.
 - The movement sweep (4.3) finds its start from the mover's own entry instead of a binary search:
   every entry before the mover's `R` is at most `R`, so `lower_bound_x(R)` is reached by stepping
-  back over the entries equal to it, and likewise `upper_bound_x(L)` forward from `L`.
-- **Occupancy counts** (`finder/occupancy.rs`): per 256-pixel cell, a count of the units in the
-  finder by key, the key being the unit's owner, each unit counted in the cell of its stored
-  `(L, T)`. `may_hold(rect, keys)` is false only when no unit of those keys can be in a border
-  query's result: such a unit has `L` in `left - maxW..right` and `T` in `top - maxH..bottom`.
-  The counts change wherever the corner or the key does: insertion, removal, a move crossing a
-  cell edge, an owner change of a unit in the finder (`unit_changing_player` calls `set_key`;
-  collision tracking sets the key before every insertion) and import, which keys every unit
-  from its owner. Nothing in the game reads them; target acquisition uses them to skip
-  queries (`combat-orders.md` 7). Its one
+  back over the entries equal to it, and likewise `upper_bound_x(L)` forward from `L`. Its one
   caller takes the first acceptable entry with a pure test, so `sweep_find` stops there instead
   of building the list.
+- **Occupancy counts** (`finder/occupancy.rs`): per 256-pixel cell, a count of the units in the
+  finder by key, each unit counted in the cell of its stored `(L, T)`. `may_hold(rect, keys)` is
+  false only when no unit of those keys can be in a border query's result: such a unit has `L`
+  in `left - maxW..right` and `T` in `top - maxH..bottom`. The key is the unit's player, except
+  that a unit of player 11 whose sprite belongs to another player is keyed 12
+  (`Game::finder_key`), since `units_are_enemies` judges it by the sprite's player. The counts
+  change wherever the corner or the key does: insertion, removal, a move crossing a cell edge,
+  and a key change of a unit in the finder. Keys are refreshed before every insertion, when a
+  unit changes player (`unit_changing_player`), when its sprite's player is set
+  (`apply_to_unit_and_subunit_chain`) and on import; a new sprite only comes with a type
+  change, which takes the unit out of the finder first. A sprite that goes away turns a key 12
+  unit's judged player into 11 without a refresh, which only makes the counts more cautious;
+  debug builds check every frame that each key is right or so cautious. Nothing in the game
+  reads the counts; target acquisition uses them to skip queries (`combat-orders.md` 7).
 
 ## 9. Open questions
 

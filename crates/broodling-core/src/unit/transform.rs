@@ -229,9 +229,10 @@ impl Game {
             }
             cur = self.units[cur].subunit;
             if cur.is_none() || !is_subunit_type(self.units[cur].unit_id) {
-                return;
+                break;
             }
         }
+        self.refresh_finder_key(unit);
     }
 
     /// `build_refinery(builder, type)` (inline in the SCV's Build): the geyser at
