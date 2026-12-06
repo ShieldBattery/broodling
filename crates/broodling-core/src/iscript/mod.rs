@@ -50,6 +50,13 @@ impl Game {
     /// `step_iscript`, once per image per frame: count the wait down, or run
     /// instructions until one stops the call. True if the image is still alive.
     pub fn step_iscript(&mut self, image: Slot) -> bool {
+        let sprite = self.images[image].parent;
+        self.wake_sprite(sprite);
+        self.step_iscript_now(image)
+    }
+
+    /// [`Self::step_iscript`] in a sprite whose waits are up to date.
+    pub(crate) fn step_iscript_now(&mut self, image: Slot) -> bool {
         let state = &mut self.images[image].iscript;
         if state.wait != 0 {
             state.wait -= 1;
@@ -223,6 +230,7 @@ impl Game {
             return;
         }
         self.reapply_draw_function(image);
+        self.touch_image(image);
         let i = &mut self.images[image];
         i.flags = (i.flags & !image_flags::FLIPPED) | (u16::from(b & 1) << 1);
         if i.flags & image_flags::SPECIAL_OFFSET != 0 {

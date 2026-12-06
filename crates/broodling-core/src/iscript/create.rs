@@ -182,6 +182,7 @@ impl Game {
     /// local player owns the hallucination, observes, or plays back a replay; the engine always
     /// gives it (replay playback), and it is drawing only.
     fn overlay_fixups(&mut self, unit: Slot, sprite: Slot, new: Slot) {
+        self.touch_sprite(sprite);
         let flags = self.units[unit].status_flags;
         if flags & status::HALLUCINATION != 0 && self.images[new].draw_function == draw::NORMAL {
             let i = &mut self.images[new];

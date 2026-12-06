@@ -207,6 +207,7 @@ impl Game {
             return;
         }
         self.images[main].iscript.script = own;
+        self.touch_image(main);
         self.images[main].draw_function = WARP_TEXTURE;
         self.step_iscript(main);
     }

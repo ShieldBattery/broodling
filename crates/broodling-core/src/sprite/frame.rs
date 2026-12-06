@@ -43,6 +43,7 @@ impl Game {
     pub(crate) fn refresh_frame(&mut self, image: Slot) {
         let i = &mut self.images[image];
         i.frame = i.frameset.wrapping_add(u16::from(i.direction));
+        self.touch_image(image);
     }
 
     /// `PlayFrame(f)`: if the frameset differs, set it and recompute the frame.

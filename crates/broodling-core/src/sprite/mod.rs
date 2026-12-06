@@ -14,6 +14,7 @@ mod fog_reserve;
 mod frame;
 mod lone;
 mod ops;
+mod sleep;
 mod walk;
 
 #[cfg(test)]
@@ -23,6 +24,7 @@ mod walk_tests;
 
 pub use dangling::{DanglingMains, MainRecord};
 pub use fog_reserve::FogReserve;
+pub use sleep::Sleep;
 pub use walk::SpriteStep;
 
 use crate::geom::Point;

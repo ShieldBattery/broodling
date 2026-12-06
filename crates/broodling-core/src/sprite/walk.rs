@@ -26,18 +26,46 @@ impl Game {
     /// The game frees the sprite as soon as its list empties and keeps walking from the saved
     /// next image, which if it was freed meanwhile leads into the image free list (sprites
     /// spec 3.6). That case is reported inexact and the walk stops.
+    ///
+    /// A walk known to be quiet for every image is skipped (`sleep.rs`).
+    #[inline]
     pub fn step_sprite(&mut self, sprite: Slot) -> SpriteStep {
+        if self.skip_quiet_walk(sprite) {
+            return SpriteStep::Alive;
+        }
+        self.walk_sprite(sprite)
+    }
+
+    /// The full walk, which also records how many of the coming walks are quiet.
+    #[inline(never)]
+    fn walk_sprite(&mut self, sprite: Slot) -> SpriteStep {
         let mut cur = self.sprites[sprite].images.head();
         if cur.is_none() {
             return SpriteStep::Empty;
         }
+        self.begin_full_walk(sprite);
         while let Some(image) = cur.get() {
             let next = self.image_links[image.index()].next;
-            if !self.step_is_quiet(sprite, image)
-                && let Some(end) = self.step_image_full(sprite, image, next)
-            {
-                return end;
-            }
+            let quiet = match self.step_quiet(sprite, image) {
+                Some(walks) => walks,
+                None => {
+                    let generation = self.images.generation(image);
+                    if let Some(end) = self.step_image_full(sprite, image, next) {
+                        if end == SpriteStep::Alive {
+                            // Cut short: the images not reached said nothing.
+                            self.touch_sprite(sprite);
+                        }
+                        return end;
+                    }
+                    if self.images.generation(image) == generation {
+                        self.quiet_walks(sprite, image)
+                    } else {
+                        // It ended, which touched the sprite.
+                        u8::MAX
+                    }
+                }
+            };
+            self.note_quiet_walks(sprite, quiet);
             cur = next;
         }
         SpriteStep::Alive
@@ -54,7 +82,7 @@ impl Game {
         let generation = self.images.generation(image);
         self.update_draw_function(image);
         if self.images.generation(image) == generation {
-            self.step_iscript(image);
+            self.step_iscript_now(image);
         } else {
             // The update ended the image, and the game now steps the freed record.
             self.mark_inexact(Inexact::FreedImageWalk);
@@ -77,47 +105,6 @@ impl Game {
         } else {
             None
         }
-    }
-
-    /// Take one walk step of `image` if it can change nothing but its own wait, and say whether
-    /// it did. That is the case when its draw function has no transition (6.3) and its script
-    /// either is waiting, so the step only counts the wait down, or sits in a follow loop (`Wait
-    /// 1`, `FollowMainGraphic`, `Goto` back to the wait) with its frame and flip already equal to
-    /// the main image's, so the follow copies nothing and the script stops where it started.
-    /// Any other step goes the full way, with the walk's freed-image checks.
-    #[inline]
-    fn step_is_quiet(&mut self, sprite: Slot, image: Slot) -> bool {
-        use broodling_rules::iscript::Instr;
-        let i = &self.images[image];
-        if matches!(
-            i.draw_function,
-            draw::CLOAKING
-                | draw::CLOAKING_LOCAL
-                | draw::DECLOAKING
-                | draw::DECLOAKING_LOCAL
-                | draw::WARP_FLASH
-        ) {
-            return false;
-        }
-        if i.iscript.wait != 0 {
-            self.images[image].iscript.wait -= 1;
-            return true;
-        }
-        let pos = usize::from(i.iscript.pos);
-        let instrs = self.program.instrs;
-        let follow_loop = matches!(instrs.get(pos), Some(Instr::FollowMainGraphic))
-            && matches!(instrs.get(pos + 1), Some(&Instr::Goto(t)) if usize::from(t) + 1 == pos)
-            && matches!(instrs[pos - 1], Instr::Wait(1));
-        if !follow_loop {
-            return false;
-        }
-        // The main image the follow reads, while it is the live record (sprites spec 3.4).
-        let s = &self.sprites[sprite];
-        let Some(main) = s.main_image.get().filter(|_| !s.main_image_ended) else {
-            return false;
-        };
-        let m = &self.images[main];
-        m.frame == i.frame && m.flipped() == i.flipped()
     }
 
     /// The draw-function update of one image (sprites spec 6.3). Each counts on the parameter's

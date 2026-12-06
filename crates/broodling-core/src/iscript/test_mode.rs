@@ -95,7 +95,9 @@ impl Game {
             return None;
         }
         let main = self.main_image_for_read(sprite)?;
-        Some((main, self.images[main].iscript))
+        let mut state = self.images[main].iscript;
+        state.wait = self.image_wait(main);
+        Some((main, state))
     }
 
     /// `unit_update_speed_iscript`: for an iscript mover (movement type 2), run the Walking

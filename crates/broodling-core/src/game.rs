@@ -253,6 +253,8 @@ pub struct Game {
     pub(crate) lone_active: List,
     /// Where each ended main image's record went (sprites spec 3.4).
     pub(crate) dangling: DanglingMains,
+    /// One per sprite slot: the walks known to be quiet and the walks skipped (`sprite/sleep.rs`).
+    pub(crate) sleep: Box<[crate::sprite::Sleep]>,
     /// Set once a landed building or a map trap or door lost a player's vision bit: from then
     /// on some viewer may hold fog sprites, which use image slots unsynced (sprites spec 8.2).
     pub(crate) fog_sprites_possible: bool,
@@ -356,6 +358,7 @@ impl Game {
             lone_links: vec![Link::UNLINKED; l.lone_sprites as usize].into_boxed_slice(),
             lone_active: List::EMPTY,
             dangling: DanglingMains::default(),
+            sleep: vec![crate::sprite::Sleep::default(); l.sprites as usize].into_boxed_slice(),
             fog_sprites_possible: false,
             web_flags_possible: false,
             fog_frees_from_start: false,
@@ -455,9 +458,11 @@ impl Game {
         &self.sprites[slot]
     }
 
-    /// An image record.
-    pub fn image(&self, slot: Slot) -> &Image {
-        &self.images[slot]
+    /// An image record, with its wait as the game holds it ([`Self::image_wait`]).
+    pub fn image(&self, slot: Slot) -> Image {
+        let mut image = self.images[slot];
+        image.iscript.wait = self.image_wait(slot);
+        image
     }
 
     /// Where a sprite's ended main image's record is, if its main image ended: unknown when it
@@ -629,6 +634,7 @@ impl crate::recopy::Recopy for Game {
             lone_links,
             lone_active,
             dangling,
+            sleep,
             fog_sprites_possible,
             web_flags_possible,
             fog_frees_from_start,
@@ -698,6 +704,7 @@ impl crate::recopy::Recopy for Game {
         lone_links.recopy(&src.lone_links);
         lone_active.clone_from(&src.lone_active);
         dangling.recopy(&src.dangling);
+        sleep.recopy(&src.sleep);
         fog_sprites_possible.clone_from(&src.fog_sprites_possible);
         web_flags_possible.clone_from(&src.web_flags_possible);
         fog_frees_from_start.clone_from(&src.fog_frees_from_start);

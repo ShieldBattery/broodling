@@ -464,7 +464,10 @@ reports the run inexact.
 
 The engine today runs the exact interpreter on every image (`crates/broodling-core/src/iscript/`),
 drawing instructions included, so frames, offsets and draw state can be compared with dumps; the
-reduced form of the first two notes is not built.
+reduced form of the first two notes is not built. What is built is cheaper: a step that only
+counts a wait down or re-runs a settled follow loop is taken without the interpreter, and a
+sprite whose every image would do only that sleeps, its waits counted down lazily
+(`sprites.md` 11).
 
 - **Precompile scripts by what they can affect.** With section 5's classification the generator
   can strip drawing instructions and merge the waits around them. Many images reduce to "ends

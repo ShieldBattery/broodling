@@ -109,6 +109,7 @@ impl Game {
 
     /// `image_set_draw_function`.
     pub fn set_draw_function(&mut self, image: Slot, function: u8) {
+        self.touch_image(image);
         self.images[image].draw_function = function;
         self.reapply_draw_function(image);
     }
@@ -172,6 +173,7 @@ impl Game {
     /// drawn while cloaked are hidden, and draw functions 0, 4 and 7 start the cloak at level 0,
     /// timer 3 (a running decloak restarts).
     pub(crate) fn start_cloak_images(&mut self, sprite: Slot) {
+        self.touch_sprite(sprite);
         self.for_each_image(sprite, |g, image| {
             g.hide_uncloakable(image, true);
             let i = &mut g.images[image];
@@ -185,6 +187,7 @@ impl Game {
     /// `refresh_cloaked_sprite_draw_flags`, a decloak starting: draw functions 2
     /// and 3 become 4, 5 and 6 become 7, at level 8, timer 3; hidden images are shown again.
     pub(crate) fn start_decloak_images(&mut self, sprite: Slot) {
+        self.touch_sprite(sprite);
         self.for_each_image(sprite, |g, image| {
             let i = &mut g.images[image];
             let to = match i.draw_function {

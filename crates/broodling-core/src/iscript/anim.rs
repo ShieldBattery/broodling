@@ -69,6 +69,8 @@ impl Game {
         let entry = self
             .animation_entry(image, anim)
             .or_else(|| self.zero_entry(image, anim));
+        let sprite = self.images[image].parent;
+        self.wake_sprite(sprite);
         let state = &mut self.images[image].iscript;
         state.animation = anim as u8;
         state.wait = 0;
@@ -80,7 +82,7 @@ impl Game {
             return true;
         };
         self.images[image].iscript.pos = pos;
-        self.step_iscript(image)
+        self.step_iscript_now(image)
     }
 
     /// `sprite_set_iscript_animation` (iscript spec 6.2): request `anim` on every

@@ -27,6 +27,7 @@ impl Game {
             self.mark_inexact(Inexact::PoolExhausted(Pool::Sprites));
         }
         self.fog_reserve.sprite_created(slot.index());
+        self.reset_sleep(slot);
         // The position is tested before sprites.dat is read (`initialize_sprite_from_dat`),
         //so an id past the table at a point off the map fails quietly: maps
         // pad their THG2 sections with all-0xFFFF sprite entries.
@@ -122,6 +123,7 @@ impl Game {
 
     /// Link a new image per sprites spec 2.4.
     fn link_image(&mut self, sprite: Slot, image: Slot, place: Placement) {
+        self.wake_sprite(sprite);
         self.fog_reserve.image_linked(sprite.index());
         let s = &mut self.sprites[sprite];
         if s.images.is_empty() {
@@ -208,6 +210,7 @@ impl Game {
             .dangling
             .on_free(image, &self.images[image], free_before);
         self.fog_reserve.image_ended(sprite.index());
+        self.touch_sprite(sprite);
         let s = &mut self.sprites[sprite];
         s.images.unlink(&mut self.image_links, image);
         if s.main_image == image {

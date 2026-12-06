@@ -249,6 +249,7 @@ impl Game {
     /// `sprite_set_all_images_horizontal_flip(sprite, 1)`: every image not yet
     /// flipped is, with its special offset refreshed; the frame is not recomputed.
     fn flip_all_images(&mut self, sprite: Slot) {
+        self.touch_sprite(sprite);
         let mut cur = self.sprites[sprite].images.head();
         while let Some(image) = cur.get() {
             cur = self.image_links[image.index()].next;

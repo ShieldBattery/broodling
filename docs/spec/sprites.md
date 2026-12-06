@@ -896,6 +896,16 @@ every image keeps its frame, frameset, direction and flip, and all six LO tables
   loop (`Wait 1`, `FollowMainGraphic`, `Goto` back to the wait: the shadows' script) whose frame
   and flip already equal the live main image's would copy nothing and stop where it started.
   Neither can end, create or touch another image.
+- **A sprite whose coming walks are all quiet sleeps** (`sprite/sleep.rs`). A full walk records,
+  per sprite, how many coming walks are quiet for every image: the least wait, no limit from a
+  settled follower, none at all for a draw-function transition. Those walks are then only
+  counted, and an image's wait as the game holds it is its stored wait less the walks its sprite
+  skipped (`Game::image_wait`, which `Game::image`, the export and the digest read). What that
+  rests on is each image's wait, script position, draw function, frame and flip, and the
+  sprite's list and main image. Every writer of a wait or a position first brings the sprite's
+  waits up to date and ends its sleep (`wake_sprite`: animation starts, image creation, an image
+  moving between sprites); every writer of the rest ends it (`touch_sprite`). The counts are
+  derived: an import starts every sprite awake, and a debug build checks every skipped walk.
 - **Keep frame, frameset, direction and flip** only for images whose LO or offsets reach 5.3:
   the egg images, and images that create lone sprites. Images whose scripts only draw can drop
   them, unless the bot layer asks for them.

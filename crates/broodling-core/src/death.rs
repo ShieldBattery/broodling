@@ -46,6 +46,8 @@ impl Game {
                 && ps.is_some()
                 && let Some(img) = self.sprites[ss].main_image.get()
             {
+                self.wake_sprite(ss);
+                self.wake_sprite(ps);
                 self.sprites[ss].images.unlink(&mut self.image_links, img);
                 self.fog_reserve.image_ended(ss.index());
                 self.fog_reserve.image_linked(ps.index());

@@ -287,3 +287,32 @@ fn direction_change_restarts_a_warp_flash() {
     assert_eq!(g.image(image).draw_param, draw::WARP_FLASH_PARAM);
     assert_eq!(g.image(image).direction, 5);
 }
+
+/// A sleeping sprite reports at every step the waits an eager walk would hold, and a change to
+/// what its sleep rests on wakes it.
+#[test]
+fn a_sleeping_sprite_reports_the_waits_it_would_hold() {
+    let mut g = game();
+    // An SCV: the body waits 124 in Init; the shadow follows it in a loop.
+    let s = g.create_sprite(SpriteId(239), 3832, 328, 0).unwrap();
+    let [body, shadow] = images_of(&g, s)[..] else {
+        unreachable!()
+    };
+    for want in (100..124).rev() {
+        g.step_sprite(s);
+        assert_eq!(g.image(body).iscript.wait, want);
+        assert_eq!(g.image(shadow).iscript.wait, 0);
+    }
+    assert_eq!(g.walks_slept(s), 23);
+    let exported = g.export();
+    assert_eq!(exported.sprites[0].images[0].iscript.wait, 100);
+
+    // A new facing changes both frames: the next walk is a full one.
+    g.sprite_set_facing_direction(s, 0x40);
+    g.step_sprite(s);
+    assert_eq!(g.walks_slept(s), 0);
+    assert_eq!(g.image(body).iscript.wait, 99);
+    assert_eq!(g.image(shadow).frame, g.image(body).frame);
+    g.step_sprite(s);
+    assert_eq!((g.walks_slept(s), g.image(body).iscript.wait), (1, 98));
+}

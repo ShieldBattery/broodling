@@ -142,7 +142,7 @@ impl Game {
                     images: images
                         .iter()
                         .map(|&i| {
-                            let mut image = self.images[i];
+                            let mut image = self.image(i);
                             image.parent = Slot::NONE;
                             image
                         })
