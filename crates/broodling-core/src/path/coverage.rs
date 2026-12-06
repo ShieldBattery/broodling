@@ -51,12 +51,12 @@ impl Coverage {
         self.n = 1;
     }
 
-    /// The column containing `x`: the last whose start is `<= x`.
+    /// The column containing `x`: the last whose start is `<= x` (column 0 if none). Starts
+    /// strictly increase, since a split starts its new column inside the old one.
     fn column_of(&self, x: i32) -> usize {
         self.cols[..self.n]
-            .iter()
-            .rposition(|c| c.start <= x)
-            .unwrap_or(0)
+            .partition_point(|c| c.start <= x)
+            .saturating_sub(1)
     }
 
     /// Split column `i` at `x`, both halves keeping its intervals. False at the column limit.
