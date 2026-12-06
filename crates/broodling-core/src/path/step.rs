@@ -85,18 +85,28 @@ pub fn rect_contains(r: Rect, p: Point) -> bool {
 
 /// `calculate_dynamic_pathing_clearance_rect` (spec 1.8.3): the box around `p` the
 /// mover can step anywhere in without crossing a contour.
+///
+/// The game walks the four sides in rounds, one edge of each side per round in side order, from
+/// the edges nearest `p` outward. An edge that overlaps the box (`meets`) shrinks it; a side ends
+/// at its first edge beyond the box (`past`). Only edges that meet change anything, and since the
+/// box only ever shrinks, an edge that does not meet the box when it is reached never will, and
+/// one beyond it stays beyond (edges further along a side lie further out). So each side is
+/// scanned ahead to its next edge that meets the box as it stands, and those edges are handled in
+/// the game's order, round then side, each tested again against the box at its turn: the same
+/// box as walking every edge.
 pub fn clearance_rect(contours: &Contours, extents: Extents, p: Point) -> Rect {
     let o = extents.inner();
     let (x, y) = (i32::from(p.x), i32::from(p.y));
-    let (mut left, mut top, mut right, mut bottom) = (x - 128, y - 128, x + 128, y + 128);
+    // left, top, right, bottom.
+    let mut b = [x - 128, y - 128, x + 128, y + 128];
     let sides = [
         contours.side(0),
         contours.side(1),
         contours.side(2),
         contours.side(3),
     ];
-    // Cursors: sides 0 and 3 walk down (next index is cursor - 1), 1 and 2 walk up.
-    let mut cur: [Option<usize>; 4] = [
+    // Where each side's walk starts: sides 0 and 3 walk down (index start - round), 1 and 2 up.
+    let start: [Option<usize>; 4] = [
         sides[0]
             .partition_point(|c| i32::from(c.pos) <= y - o[0])
             .checked_sub(1),
@@ -106,83 +116,105 @@ pub fn clearance_rect(contours: &Contours, extents: Extents, p: Point) -> Rect {
             .partition_point(|c| i32::from(c.pos) <= x - o[3])
             .checked_sub(1),
     ];
+    let edge = |s: usize, round: usize| -> Option<(i32, i32, i32)> {
+        let i = start[s]?;
+        let i = if s == 0 || s == 3 {
+            i.checked_sub(round)?
+        } else {
+            i + round
+        };
+        sides[s].get(i).map(|c| expanded(&o, s, c))
+    };
+    let past = |s: usize, pos: i32, b: &[i32; 4]| match s {
+        0 => pos < b[1],
+        1 => pos > b[2],
+        2 => pos > b[3],
+        _ => pos < b[0],
+    };
+    let meets = |s: usize, from: i32, to: i32, b: &[i32; 4]| {
+        if s == 0 || s == 2 {
+            from <= b[2] && to >= b[0]
+        } else {
+            from <= b[3] && to >= b[1]
+        }
+    };
+    // The round of a side's next edge that meets the box, from `round` on.
+    let next = |s: usize, mut round: usize, b: &[i32; 4]| -> Option<usize> {
+        loop {
+            let (pos, from, to) = edge(s, round)?;
+            if past(s, pos, b) {
+                return None;
+            }
+            if meets(s, from, to, b) {
+                return Some(round);
+            }
+            round += 1;
+        }
+    };
+    let mut due: [Option<usize>; 4] = [0, 1, 2, 3].map(|s| next(s, 0, &b));
     loop {
-        let mut live = false;
-        for s in 0..4 {
-            let Some(i) = cur[s] else { continue };
-            let Some(c) = sides[s].get(i) else {
-                cur[s] = None;
-                continue;
-            };
-            let (pos, from, to) = expanded(&o, s, c);
-            let past = match s {
-                0 => pos < top,
-                1 => pos > right,
-                2 => pos > bottom,
-                _ => pos < left,
-            };
-            if past {
-                cur[s] = None;
-                continue;
+        // The earliest due edge, round first, then side.
+        let mut pick: Option<(usize, usize)> = None;
+        for (s, d) in due.iter().enumerate() {
+            if let Some(r) = *d
+                && pick.is_none_or(|(pr, _)| r < pr)
+            {
+                pick = Some((r, s));
             }
-            live = true;
-            cur[s] = if s == 0 || s == 3 {
-                i.checked_sub(1)
-            } else {
-                Some(i + 1)
-            };
-            let meets = if s % 2 == 0 {
-                from <= right && to >= left
-            } else {
-                from <= bottom && to >= top
-            };
-            if !meets {
-                continue;
-            }
+        }
+        let Some((round, s)) = pick else { break };
+        let Some((pos, from, to)) = edge(s, round) else {
+            due[s] = None;
+            continue;
+        };
+        if past(s, pos, &b) {
+            due[s] = None;
+            continue;
+        }
+        if meets(s, from, to, &b) {
+            let [left, top, right, bottom] = &mut b;
             match s {
                 0 => {
                     if x < from && y - pos < from - x {
-                        right = from - 1;
+                        *right = from - 1;
                     } else if x > to && y - pos < x - to {
-                        left = to + 1;
+                        *left = to + 1;
                     } else {
-                        top = pos + 1;
+                        *top = pos + 1;
                     }
                 }
                 1 => {
                     if y < from && pos - x < from - y {
-                        bottom = from - 1;
+                        *bottom = from - 1;
                     } else if y > to && pos - x < y - to {
-                        top = to + 1;
+                        *top = to + 1;
                     } else {
-                        right = pos - 1;
+                        *right = pos - 1;
                     }
                 }
                 2 => {
                     if x < from && pos - y < from - x {
-                        right = from - 1;
+                        *right = from - 1;
                     } else if x > to && pos - y < x - to {
-                        left = to + 1;
+                        *left = to + 1;
                     } else {
-                        bottom = pos - 1;
+                        *bottom = pos - 1;
                     }
                 }
                 _ => {
                     if y < from && x - pos < from - y {
-                        bottom = from - 1;
+                        *bottom = from - 1;
                     } else if y > to && x - pos < y - to {
-                        top = to + 1;
+                        *top = to + 1;
                     } else {
-                        left = pos + 1;
+                        *left = pos + 1;
                     }
                 }
             }
         }
-        if !live {
-            break;
-        }
+        due[s] = next(s, round + 1, &b);
     }
-    Rect::new(left as i16, top as i16, right as i16, bottom as i16)
+    Rect::new(b[0] as i16, b[1] as i16, b[2] as i16, b[3] as i16)
 }
 
 /// `dynamic_pathing_segment_is_clear`: whether the mover can go from `p` to `e`

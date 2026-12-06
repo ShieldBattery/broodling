@@ -39,6 +39,141 @@ fn box_clear_literal(c: &Contours, x: i32, y: i32, e: Extents) -> bool {
         || hit(3, l, x - 1, t, b))
 }
 
+/// The game's walk for the clearance rect written out edge by edge, every edge of each side in
+/// turn, against which [`clearance_rect`] is checked.
+fn clearance_rect_walk(contours: &Contours, extents: Extents, p: Point) -> Rect {
+    let o = extents.inner();
+    let (x, y) = (i32::from(p.x), i32::from(p.y));
+    let (mut left, mut top, mut right, mut bottom) = (x - 128, y - 128, x + 128, y + 128);
+    let sides = [
+        contours.side(0),
+        contours.side(1),
+        contours.side(2),
+        contours.side(3),
+    ];
+    // Cursors: sides 0 and 3 walk down (next index is cursor - 1), 1 and 2 walk up.
+    let mut cur: [Option<usize>; 4] = [
+        sides[0]
+            .partition_point(|c| i32::from(c.pos) <= y - o[0])
+            .checked_sub(1),
+        Some(sides[1].partition_point(|c| i32::from(c.pos) < x - o[1])),
+        Some(sides[2].partition_point(|c| i32::from(c.pos) < y - o[2])),
+        sides[3]
+            .partition_point(|c| i32::from(c.pos) <= x - o[3])
+            .checked_sub(1),
+    ];
+    loop {
+        let mut live = false;
+        for s in 0..4 {
+            let Some(i) = cur[s] else { continue };
+            let Some(c) = sides[s].get(i) else {
+                cur[s] = None;
+                continue;
+            };
+            let (pos, from, to) = expanded(&o, s, c);
+            let past = match s {
+                0 => pos < top,
+                1 => pos > right,
+                2 => pos > bottom,
+                _ => pos < left,
+            };
+            if past {
+                cur[s] = None;
+                continue;
+            }
+            live = true;
+            cur[s] = if s == 0 || s == 3 {
+                i.checked_sub(1)
+            } else {
+                Some(i + 1)
+            };
+            let meets = if s % 2 == 0 {
+                from <= right && to >= left
+            } else {
+                from <= bottom && to >= top
+            };
+            if !meets {
+                continue;
+            }
+            match s {
+                0 => {
+                    if x < from && y - pos < from - x {
+                        right = from - 1;
+                    } else if x > to && y - pos < x - to {
+                        left = to + 1;
+                    } else {
+                        top = pos + 1;
+                    }
+                }
+                1 => {
+                    if y < from && pos - x < from - y {
+                        bottom = from - 1;
+                    } else if y > to && pos - x < y - to {
+                        top = to + 1;
+                    } else {
+                        right = pos - 1;
+                    }
+                }
+                2 => {
+                    if x < from && pos - y < from - x {
+                        right = from - 1;
+                    } else if x > to && pos - y < x - to {
+                        left = to + 1;
+                    } else {
+                        bottom = pos - 1;
+                    }
+                }
+                _ => {
+                    if y < from && x - pos < from - y {
+                        bottom = from - 1;
+                    } else if y > to && x - pos < y - to {
+                        top = to + 1;
+                    } else {
+                        left = pos + 1;
+                    }
+                }
+            }
+        }
+        if !live {
+            break;
+        }
+    }
+    Rect::new(left as i16, top as i16, right as i16, bottom as i16)
+}
+
+/// A random map of `w` x `h` tiles, each low, high, unwalkable or half walkable.
+fn random_map(w: usize, cells: &[u8]) -> Terrain {
+    let rows: Vec<String> = cells
+        .chunks(w)
+        .map(|r| {
+            r.iter()
+                .map(|&c| ['.', '.', '^', '#', 'h'][usize::from(c % 5)])
+                .collect()
+        })
+        .collect();
+    let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+    testmap::map(&rows)
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
+    #[test]
+    fn clearance_rect_matches_the_walk(
+        cells in proptest::collection::vec(0u8..5, 24 * 16),
+        l in 0i16..48, t in 0i16..48, r in 0i16..48, b in 0i16..48,
+    ) {
+        let tm = random_map(24, &cells);
+        let c = tm.contours();
+        let e = Extents::new(l, t, r, b);
+        for y in (-40i16..16 * 32 + 40).step_by(7) {
+            for x in (-40i16..24 * 32 + 40).step_by(5) {
+                let p = Point::new(x, y);
+                prop_assert_eq!(clearance_rect(c, e, p), clearance_rect_walk(c, e, p), "{:?}", p);
+            }
+        }
+    }
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(512))]
     #[test]

@@ -1099,6 +1099,13 @@ the stops are never held.
 - Carry the path pool as raw records with a LIFO free list, so stale dodge units and region words
   behave as in the game.
 - Carry the clearance rect per unit; it is a cache that is observable at the margins (section 4).
+- The clearance rect's walk (1.8.3) touches every edge within 128 pixels in turn, but only the
+  few that overlap the box change it, and the box only shrinks: an edge that does not overlap the
+  box when the walk reaches it never will, and a side's first edge beyond the box is followed only
+  by edges further out. `path::step::clearance_rect` therefore scans each side ahead to its next
+  overlapping edge and handles those edges in the walk's order (round, then side), testing each
+  again against the box at its turn. A unit test checks it against the edge-by-edge walk on
+  random maps.
 
 ## 8. Open questions and not yet read
 
