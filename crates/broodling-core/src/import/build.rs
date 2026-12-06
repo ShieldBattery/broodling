@@ -129,6 +129,7 @@ impl Game {
             return Err(ImportError::TileCount);
         }
         self.world.flags = t.flags.clone().into_boxed_slice();
+        self.vision_stamps.touch_all();
         self.world.tile_ids = t.tile_ids.clone().into_boxed_slice();
         self.world.creep_originals = t.creep_originals.clone().into_boxed_slice();
         Ok(())

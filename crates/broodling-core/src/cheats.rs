@@ -123,6 +123,7 @@ impl Game {
         for f in self.world.flags.iter_mut() {
             *f &= mask;
         }
+        self.vision_stamps.touch_all();
     }
 
     /// Power Overwhelming's test in `do_weapon_damage` and `damage_unit`: whether an attack

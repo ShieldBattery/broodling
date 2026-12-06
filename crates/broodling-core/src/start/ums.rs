@@ -137,5 +137,6 @@ impl Game {
             let m = u32::from(m);
             *flags = (*flags & 0xffff_0000) | m | (m << 8);
         }
+        self.vision_stamps.touch_all();
     }
 }

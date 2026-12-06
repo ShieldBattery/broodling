@@ -12,12 +12,14 @@
 
 mod memo;
 mod rules;
+mod stamps;
 pub mod tables;
 #[cfg(test)]
 mod tests;
 
 pub use memo::SightMemo;
 pub use rules::{SightState, reveal_mask, sight_range, sight_upgrade};
+pub use stamps::{Sampled, TileSamples, VisionStamps};
 pub use tables::{CORE, Entry, NO_PREDECESSOR, RANGES, Rows, SIGHT_TABLES, SightTable};
 
 use crate::terrain::flags::{CREEP_ID_BIT, bit};
@@ -118,7 +120,7 @@ impl<'a> TileVision<'a> {
             Viewer::Air => *SIGHT_TABLES[range as usize].air(),
             Viewer::Ground(elevation) => self.line_of_sight(tx, ty, range, elevation),
         };
-        self.clear_rows(&rows, tx, ty, range, mask)
+        self.clear_rows(&rows, tx, ty, range, mask, None)
     }
 
     /// The tiles a ground reveal of `range` from tile `(tx, ty)` reaches, as [`Rows`]: walk the
@@ -148,9 +150,20 @@ impl<'a> TileVision<'a> {
     }
 
     /// Reveal the in-map tiles of `rows`, placed for `range` around tile `(tx, ty)`, to the
-    /// players in `mask` (at most 0xff): clear `mask` and `mask << 8` in each. Returns whether
-    /// any bit changed.
-    fn clear_rows(&mut self, rows: &Rows, tx: i32, ty: i32, range: u32, mask: u32) -> bool {
+    /// players in `mask` (at most 0xff): clear `mask` and `mask << 8` in each. Each run of a row
+    /// that changed is reported to `stamps`. Returns whether any bit changed.
+    fn clear_rows(
+        &mut self,
+        rows: &Rows,
+        tx: i32,
+        ty: i32,
+        range: u32,
+        mask: u32,
+        mut stamps: Option<&mut VisionStamps>,
+    ) -> bool {
+        if let Some(s) = stamps.as_deref_mut() {
+            s.begin();
+        }
         let reach = range as i32 + 1;
         let (w, h) = (i32::from(self.width), i32::from(self.height));
         // The columns the map holds, as row bits.
@@ -172,10 +185,18 @@ impl<'a> TileVision<'a> {
                 let lo = m.trailing_zeros();
                 let run = (!(m >> lo)).trailing_zeros();
                 let from = (start + lo as i32) as usize;
+                let mut run_seen = 0;
                 for f in &mut self.flags[from..from + run as usize] {
-                    seen |= *f;
+                    run_seen |= *f;
                     *f &= !bits;
                 }
+                if run_seen & bits != 0
+                    && let Some(s) = stamps.as_deref_mut()
+                {
+                    let x = tx - reach + lo as i32;
+                    s.touch_run(y, x, x + run as i32 - 1);
+                }
+                seen |= run_seen;
                 m &= !((u32::MAX >> (32 - run)) << lo);
             }
         }

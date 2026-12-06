@@ -37,6 +37,7 @@ impl Game {
             // `refresh_visible_terrain_tiles` is local display only.
             let (w, h) = (self.world.width(), self.world.height());
             TileVision::new(&mut self.world.flags, w, h).reset_visibility();
+            self.vision_stamps.touch_all();
         }
         self.step_units();
         self.step_bullets();

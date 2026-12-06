@@ -600,6 +600,16 @@ client-only sprite pool (logic version 7) changes the fog sprites, not the visio
 - **Work tracks change.** Between refreshes only tile crossings and events reveal. Sprite masks
   can be recomputed only for units whose sampled tiles changed. Detection runs per invisible
   unit every 30 frames.
+- **Sampled-mask memo** (`vision/stamps.rs`, as built). Every change to the vision half of the
+  tile words gets a number: a reveal that clears a bit stamps each 8x8-tile block its changed
+  runs touch; a write that may cover the map (the refresh reset, the vision cheats, the map's
+  `MASK`, an import of the tiles, a copy of the game) stamps all of it. Each sprite slot keeps
+  its last sampled mask (unit placement box or lone sprite box, visible or explored bits) with
+  its box and the number current when it read the tiles; it is reused while the box is the same
+  and no block under it has a later stamp. A box spans at most two blocks each way, so four
+  block reads decide it. The mask writes and their side effects (fog sprite notice, subunit
+  copy) still run on every call; only the tile reads are skipped. Boxes that overhang the map
+  edge are read every time.
 - **The reported view** is the core state itself; no opt-in mode is needed for vision.
 
 ## 8. Open questions

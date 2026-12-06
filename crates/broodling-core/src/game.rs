@@ -283,6 +283,11 @@ pub struct Game {
     pub(crate) reveal_flag: bool,
     /// Ground reveal reach sets of this map (`crate::vision::SightMemo`); not state.
     pub(crate) sight_memo: crate::vision::SightMemo,
+    /// Numbered changes to the tile vision bits; every writer of them reports here.
+    pub(crate) vision_stamps: crate::vision::VisionStamps,
+    /// Each sprite slot's last sampled tile mask, exact while `vision_stamps` shows its tiles
+    /// unchanged; not state.
+    pub(crate) tile_samples: crate::vision::TileSamples,
     /// The unit a repath exempts, carried between calls as the game's global is (OpenBW
     /// `consider_collision_with_unit_bug`).
     pub(crate) pathing_exempt: Slot,
@@ -362,6 +367,8 @@ impl Game {
             vision_refresh: false,
             reveal_flag: false,
             sight_memo: crate::vision::SightMemo::new(),
+            vision_stamps: crate::vision::VisionStamps::new(),
+            tile_samples: crate::vision::TileSamples::new(l.sprites as usize),
             pathing_exempt: Slot::NONE,
             pylon_refresh: false,
             live: crate::live::LiveState::default(),
@@ -633,6 +640,8 @@ impl crate::recopy::Recopy for Game {
             vision_refresh,
             reveal_flag,
             sight_memo,
+            vision_stamps,
+            tile_samples: _,
             pathing_exempt,
             pylon_refresh,
             live,
@@ -698,6 +707,8 @@ impl crate::recopy::Recopy for Game {
         reveal_flag.clone_from(&src.reveal_flag);
         // The source may be on another map.
         sight_memo.clear();
+        // The tiles change wholesale, which leaves no sample exact.
+        vision_stamps.touch_all();
         pathing_exempt.clone_from(&src.pathing_exempt);
         pylon_refresh.clone_from(&src.pylon_refresh);
         live.clone_from(&src.live);

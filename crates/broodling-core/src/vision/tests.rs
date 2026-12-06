@@ -532,10 +532,11 @@ proptest::proptest! {
         // Through the memo: once to fill it, after a reveal elsewhere that may share a slot,
         // and again from the filled slot.
         let mut memo = SightMemo::new();
+        let mut stamps = VisionStamps::new();
         for (ox, oy) in [(x, y), (y, x), (x, y)] {
             let mut out = flags.clone();
             let mut v = TileVision::new(&mut out, w, h);
-            let c = v.reveal_with(&mut memo, ox, oy, range, viewer, mask);
+            let c = v.reveal_with(&mut memo, &mut stamps, (ox, oy), range, viewer, mask);
             if (ox, oy) == (x, y) {
                 proptest::prop_assert_eq!(c, changed);
                 proptest::prop_assert_eq!(&out, &model);

@@ -10,7 +10,7 @@
 //! copy of a game starts it empty.
 
 use super::tables::{RANGES, Rows};
-use super::{Elevation, TileVision, Viewer};
+use super::{Elevation, TileVision, Viewer, VisionStamps};
 
 /// Slots. A power of two.
 const SLOTS: usize = 2048;
@@ -48,23 +48,27 @@ impl SightMemo {
 
 impl TileVision<'_> {
     /// [`Self::reveal`], with ground reach sets kept in `memo` for later reveals on the same
-    /// map. Returns whether any vision bit changed.
+    /// map and the changed tiles reported to `stamps`. Returns whether any vision bit changed.
     pub fn reveal_with(
         &mut self,
         memo: &mut SightMemo,
-        x: i32,
-        y: i32,
+        stamps: &mut VisionStamps,
+        (x, y): (i32, i32),
         range: u32,
         viewer: Viewer,
         mask: u32,
     ) -> bool {
-        let Viewer::Ground(elevation) = viewer else {
-            return self.reveal(x, y, range, viewer, mask);
-        };
         if mask > 0xff || range as usize >= RANGES {
             return false;
         }
         let (tx, ty) = (x / 32, y / 32);
+        let elevation = match viewer {
+            Viewer::Air => {
+                let rows = super::SIGHT_TABLES[range as usize].air();
+                return self.clear_rows(rows, tx, ty, range, mask, Some(stamps));
+            }
+            Viewer::Ground(e) => e,
+        };
         // An origin off the map, which units never have, is walked and not kept.
         let on_map = (tx as u32) < u32::from(self.width) && (ty as u32) < u32::from(self.height);
         let rows = if on_map {
@@ -84,6 +88,6 @@ impl TileVision<'_> {
         } else {
             self.line_of_sight(tx, ty, range, elevation)
         };
-        self.clear_rows(&rows, tx, ty, range, mask)
+        self.clear_rows(&rows, tx, ty, range, mask, Some(stamps))
     }
 }

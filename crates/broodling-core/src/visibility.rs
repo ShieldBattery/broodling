@@ -6,7 +6,8 @@ use crate::list::Slot;
 use crate::sprite::sprite_flags;
 use crate::unit::status;
 use crate::vision::{
-    Elevation, SightState, TileVision, Viewer, reveal_mask, sight_range, sight_upgrade,
+    Elevation, Sampled, SightState, TileSamples, TileVision, Viewer, reveal_mask, sight_range,
+    sight_upgrade,
 };
 use broodling_rules::generated::units;
 use broodling_rules::{SpriteId, special_ability};
@@ -78,8 +79,8 @@ impl Game {
         let (w, h) = (self.world.width(), self.world.height());
         TileVision::new(&mut self.world.flags, w, h).reveal_with(
             &mut self.sight_memo,
-            x,
-            y,
+            &mut self.vision_stamps,
+            (x, y),
             range,
             viewer,
             mask,
@@ -97,8 +98,8 @@ impl Game {
         }
         let id = self.units[unit].unit_id;
         let pos = self.sprites[sprite].pos;
-        let [w, h] = units::PLACEBOX_SIZE[id.index()].map(i32::from);
-        if let Some(mask) = self.tile_visibility_mask(i32::from(pos.x), i32::from(pos.y), w, h) {
+        let [w, h] = units::PLACEBOX_SIZE[id.index()];
+        if let Some(mask) = self.sample_tiles(sprite, (pos.x, pos.y), (w, h), Sampled::Visible) {
             let lost = self.sprites[sprite].visibility & !mask;
             self.sprites[sprite].visibility = mask;
             if lost != 0 && self.may_leave_a_fog_sprite(unit) && !self.fog_sprites_private() {
@@ -174,66 +175,92 @@ impl Game {
         let id = s.id.0;
         // A lone sprite keeps the id it was created with (`sprites.md` 2).
         let (w, h) = crate::sprite::created_size(s.id);
-        let (w, h) = (i32::from(w), i32::from(h));
-        let (x, y) = (i32::from(s.pos.x), i32::from(s.pos.y));
-        let mask = if (0x82..=0x181).contains(&id) || id >= 0x1e1 {
-            match self.tile_visibility_mask(x, y, w, h) {
-                Some(m) => m,
-                None => return,
-            }
+        let what = if (0x82..=0x181).contains(&id) || id >= 0x1e1 {
+            Sampled::Visible
         } else {
-            self.explored_mask(x, y, w, h)
+            Sampled::Explored
         };
-        self.sprites[sprite].visibility = mask;
+        let pos = (s.pos.x, s.pos.y);
+        if let Some(mask) = self.sample_tiles(sprite, pos, (i16::from(w), i16::from(h)), what) {
+            self.sprites[sprite].visibility = mask;
+        }
     }
 
-    /// `compute_sprite_cell_bounds_32px`'s mask: the OR of the explored bits of the tiles the
-    /// box samples, with its own clamp (`x0 < 0` shortens, else an overhang is cut).
-    fn explored_mask(&self, x: i32, y: i32, w: i32, h: i32) -> u8 {
+    /// The mask of a `w` by `h` box centered on `pos`, for sprite slot `sprite`: the OR of the
+    /// `what` bits of the tiles it samples. For the visible bits (`compute_unit_sprite_visibility`
+    /// steps 2 to 4), `None` when it samples no tile; for the explored bits
+    /// (`compute_sprite_cell_bounds_32px`, whose clamp differs: `x0 < 0` shortens, else an
+    /// overhang is cut), 0 then. Kept per slot in [`TileSamples`] while the sampled tiles'
+    /// vision bits are unchanged.
+    #[inline]
+    fn sample_tiles(
+        &mut self,
+        sprite: Slot,
+        (x, y): (i16, i16),
+        (w, h): (i16, i16),
+        what: Sampled,
+    ) -> Option<u8> {
+        let key = TileSamples::key(x, y, w, h, what);
+        if let Some(k) = key
+            && let Some(m) = self
+                .tile_samples
+                .get(&self.vision_stamps, sprite.index(), k)
+        {
+            return Some(m);
+        }
+        self.sample_tiles_anew(sprite, (x, y), (w, h), what, key)
+    }
+
+    /// [`Self::sample_tiles`] when the memo has no exact entry: read the tiles, and keep the
+    /// mask under `key` when the box lies on the map.
+    #[inline(never)]
+    fn sample_tiles_anew(
+        &mut self,
+        sprite: Slot,
+        (x, y): (i16, i16),
+        (w, h): (i16, i16),
+        what: Sampled,
+        key: Option<u64>,
+    ) -> Option<u8> {
         let (mw, mh) = (
             i32::from(self.world.width()),
             i32::from(self.world.height()),
         );
-        let axis = |c: i32, size: i32, limit: i32| {
+        let explored = what == Sampled::Explored;
+        let axis = |c: i16, size: i16, limit: i32| {
+            let (c, size) = (i32::from(c), i32::from(size));
             let mut start = (c - size / 2) / 32;
             let mut n = (size + 31) >> 5;
             if start < 0 {
                 n += start;
                 start = 0;
-            } else if start + n > limit {
-                n = limit - start;
+                if !explored {
+                    n = n.min(limit);
+                }
+            } else {
+                n = n.min(limit - start);
             }
             (start, n)
         };
-        let (x0, nx) = axis(x, w, mw);
-        let (y0, ny) = axis(y, h, mh);
+        let ((x0, nx), (y0, ny)) = (axis(x, w, mw), axis(y, h, mh));
         if nx <= 0 || ny <= 0 {
-            return 0;
+            return explored.then_some(0);
         }
         // The OR of the inverted bits is the inverse of the AND of the words.
-        !(self.and_of_tiles(x0, y0, nx, ny) >> 8) as u8
-    }
-
-    /// `compute_unit_sprite_visibility` steps 2 to 4: the OR of the visible bits of the tiles a
-    /// `w` by `h` box centered on `(x, y)` samples, or `None` when it samples no tile.
-    fn tile_visibility_mask(&self, x: i32, y: i32, w: i32, h: i32) -> Option<u8> {
-        let (mw, mh) = (
-            i32::from(self.world.width()),
-            i32::from(self.world.height()),
-        );
-        let axis = |c: i32, size: i32, limit: i32| {
-            let mut start = (c - size / 2) / 32;
-            let mut n = (size + 31) >> 5;
-            if start < 0 {
-                n += start;
-                start = 0;
-            }
-            n = n.min(limit - start);
-            (n > 0).then_some((start, n))
-        };
-        let (x0, nx) = axis(x, w, mw)?;
-        let (y0, ny) = axis(y, h, mh)?;
-        Some(!self.and_of_tiles(x0, y0, nx, ny) as u8)
+        let all = self.and_of_tiles(x0, y0, nx, ny);
+        let mask = if explored { all >> 8 } else { all };
+        let mask = !mask as u8;
+        let rect = [x0, y0, x0 + nx - 1, y0 + ny - 1].map(u8::try_from);
+        if let (Some(k), [Ok(x0), Ok(y0), Ok(x1), Ok(y1)]) = (key, rect)
+            && i32::from(x1) < mw
+            && i32::from(y1) < mh
+        {
+            let slot = sprite.index();
+            let stamps = &self.vision_stamps;
+            self.tile_samples
+                .put(stamps, slot, k, [x0, y0, x1, y1], mask);
+        }
+        Some(mask)
     }
 
     /// The AND of the tile words of `ny` rows of `nx` words from tile `(x0, y0)`, each row
