@@ -122,8 +122,11 @@ impl Game {
         let id = u.unit_id.index();
         let class = TIMER_CLASS[id];
         u.order_timer = countdown(u.order_timer);
-        for c in &mut u.cooldowns {
-            *c = countdown(*c);
+        // Weapon cooldowns are almost always all 0 between attacks.
+        if u.cooldowns != [0; 3] {
+            for c in &mut u.cooldowns {
+                *c = countdown(*c);
+            }
         }
         if class & class::SHIELDS != 0 {
             let max = i32::from(self.unit_shields(id)) << 8;
@@ -154,7 +157,9 @@ impl Game {
             self.regenerate(unit, id, class);
         }
         let u = &mut self.units[unit];
-        u.move_target_update_timer = countdown(u.move_target_update_timer);
+        if u.move_target_update_timer != 0 {
+            u.move_target_update_timer -= 1;
+        }
         if u.death_timer != 0 && self.step_death_timer(unit) {
             return;
         }
