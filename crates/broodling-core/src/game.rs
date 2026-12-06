@@ -422,6 +422,8 @@ impl Game {
 
     /// Record that the run left the exact contract. The first reason is kept; later ones are
     /// only counted.
+    #[cold]
+    #[inline(never)]
     pub fn mark_inexact(&mut self, reason: Inexact) {
         self.inexact_count = self.inexact_count.saturating_add(1);
         if !self.inexact_reasons.contains(&Some(reason))
