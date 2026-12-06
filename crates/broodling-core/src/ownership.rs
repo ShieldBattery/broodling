@@ -335,6 +335,7 @@ impl Game {
         if self.units[unit].player == q {
             return;
         }
+        self.wake_unit(unit);
         self.ai_remove_unit(unit, false);
         let morphing = self.is_morphing_zerg_building(unit);
         if morphing {

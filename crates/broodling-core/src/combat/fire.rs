@@ -297,6 +297,7 @@ impl Game {
 
     /// `do_weapon_damage` (`weapons.md` 1.7).
     pub(super) fn do_weapon_damage(&mut self, t: Slot, amount: u32, hit: Hit) {
+        self.wake_unit(t);
         let Hit {
             weapon: w,
             divisor,
@@ -433,6 +434,7 @@ impl Game {
         player: u8,
         reveal: bool,
     ) {
+        self.wake_unit(t);
         if self.units[t].flingy.hp == 0 {
             return;
         }

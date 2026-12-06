@@ -52,7 +52,7 @@ pub(crate) const fn cloak_upkeep(unit: u16) -> u16 {
 }
 
 /// What `step_unit_timers` reads from a unit's type beyond the countdowns, one bit each.
-mod class {
+pub(crate) mod class {
     pub const SHIELDS: u8 = 0x1;
     /// Zergling and Devouring One (step 3).
     pub const ZERGLING: u8 = 0x2;
@@ -64,7 +64,7 @@ mod class {
 }
 
 /// [`class`] per unit type, from units.dat.
-static TIMER_CLASS: [u8; units::COUNT] = {
+pub(crate) static TIMER_CLASS: [u8; units::COUNT] = {
     let mut out = [0; units::COUNT];
     let mut i = 0;
     while i < units::COUNT {
@@ -96,7 +96,7 @@ static TIMER_CLASS: [u8; units::COUNT] = {
 
 /// Whether every status tick row would find its timer at 0, so that the tick changes nothing.
 /// The acid spore row also finds nothing only with the count and all nine timers at 0.
-fn status_idle(u: &Unit) -> bool {
+pub(crate) fn status_idle(u: &Unit) -> bool {
     let e = &u.effects;
     let mut any = u.stim_timer
         | u.ensnare_timer
@@ -246,6 +246,7 @@ impl Game {
 
     /// `unit_shorten_death_timer`: set if unset or longer.
     pub(crate) fn shorten_death_timer(&mut self, unit: Slot, timer: u16) {
+        self.wake_unit(unit);
         let u = &mut self.units[unit];
         if u.death_timer == 0 || timer < u.death_timer {
             u.death_timer = timer;

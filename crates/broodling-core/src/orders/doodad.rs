@@ -42,6 +42,7 @@ impl Game {
         let disabled = is_disabled(&self.units[unit]);
         match (modifier, disabled) {
             (ENABLE | TOGGLE | 0, true) => {
+                self.wake_unit(unit);
                 self.units[unit].status_flags &= !status::DISABLED;
                 self.issue_immediate_order_without_target(unit, ENABLE_DOODAD);
             }

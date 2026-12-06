@@ -342,6 +342,7 @@ impl Game {
     /// (`unit_mark_pathing_stopped`), then `stop_flingy`, whose early
     /// return for a coasting unit skips only its own part; the clamp and timer always run.
     pub(crate) fn stop_moving(&mut self, unit: Slot) {
+        self.wake_unit(unit);
         let u = &mut self.units[unit];
         if u.pathing_flags & pathing_flag::MOVING_TO_LEGAL != 0 {
             u.pathing_flags |= pathing_flag::STOP_REQUESTED;

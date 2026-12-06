@@ -185,6 +185,7 @@ impl Game {
         }
         self.spend_energy(m, cost);
         self.add_hitpoints(t, a as i32);
+        self.wake_unit(t);
         self.units[t].effects.being_healed = 1;
         Heal::Healed
     }

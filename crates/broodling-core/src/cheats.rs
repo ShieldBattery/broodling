@@ -104,6 +104,7 @@ impl Game {
             }
             if j < FIRST_BW_UPGRADE || self.brood_war {
                 self.players.upgrade_level[p][usize::from(j)] = level + 1;
+                self.wake_player_units(player);
             }
             self.player_gained_upgrade(player, j);
         }

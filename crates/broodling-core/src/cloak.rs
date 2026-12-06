@@ -23,6 +23,7 @@ impl Game {
     /// `next` link for "already listed", so it would relink a listed tail; no stock path gets a
     /// listed unit here without the cloak flag, and that case is reported.
     pub(crate) fn add_invisibility_effect(&mut self, unit: Slot) {
+        self.wake_unit(unit);
         let u = &mut self.units[unit];
         let old = u.invisibility_effects;
         u.invisibility_effects = old.wrapping_add(1);
@@ -64,6 +65,8 @@ impl Game {
         let mut cur = self.units.invisible.head();
         while let Some(unit) = cur.get() {
             cur = self.units.invisible_links[unit.index()].next;
+            // Its cloak flags may change here.
+            self.wake_unit(unit);
             if self.leave_invisible_list_if_uncounted(unit) {
                 self.decloak_unit(unit);
                 continue;

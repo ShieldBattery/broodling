@@ -159,6 +159,7 @@ impl Game {
     /// The web flag on a transport's eight passenger slots that resolve, or else on the subunit.
     fn set_web_flag_on_carried(&mut self, u: Slot, on: bool) {
         let set = |g: &mut Self, s: Slot| {
+            g.wake_unit(s);
             let f = &mut g.units[s].status_flags;
             if on {
                 *f |= status::CANNOT_ATTACK;
@@ -209,6 +210,7 @@ impl Game {
                 if self.units[u].status_flags & status::FLYING != 0 {
                     continue;
                 }
+                self.wake_unit(u);
                 self.units[u].status_flags |= status::CANNOT_ATTACK;
                 self.set_web_flag_on_carried(u, true);
             }
@@ -219,17 +221,38 @@ impl Game {
         self.query.give(webs);
     }
 
-    /// `step_active_unit_body` (orders spec 1.5).
-    fn step_active_unit_body(&mut self, unit: Slot) {
-        self.step_unit_timers(unit);
-        self.step_order(unit);
-        self.step_secondary_order(unit);
+    /// `step_active_unit_body` (orders spec 1.5). A dormant unit
+    /// (`crate::dormant`) takes the short form of its timers and orders. True if the step was
+    /// quiet: the short form ran no gated body, and the subunit's step and the sprite's walk
+    /// changed nothing.
+    fn step_active_unit_body(&mut self, unit: Slot) -> bool {
+        let dormancy = self.units.dormant[unit.index()];
+        let mut quiet = dormancy != 0;
+        if quiet {
+            quiet = self.step_dormant_body(unit, dormancy);
+            if !quiet {
+                // The gated body ran, and may have given the unit a secondary order.
+                self.step_secondary_order(unit);
+            }
+        } else {
+            self.step_unit_timers(unit);
+            self.step_order(unit);
+            self.step_secondary_order(unit);
+        }
         let sub = self.units[unit].subunit;
         if sub.is_some() && !crate::collision::is_subunit_type(self.units[unit].unit_id) {
             self.context.unit = sub;
-            self.step_active_unit_body(sub);
+            quiet &= self.step_active_unit_body(sub);
             self.context.unit = unit;
         }
+        let sprite = self.units[unit].flingy.sprite;
+        quiet &= sprite.is_none() || self.walk_will_be_skipped(sprite);
         self.step_unit_sprite(unit);
+        // Anything that ran may have changed what the test reads; a quiet step changed none of
+        // it, and every write from outside wakes the unit.
+        if !quiet {
+            self.units.dormant[unit.index()] = self.dormant_kind(unit);
+        }
+        quiet
     }
 }

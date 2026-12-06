@@ -44,6 +44,7 @@ impl Game {
     /// `apply_defensive_matrix`: the images only on a fresh, unburrowed target;
     /// the timer and absorb always reset.
     fn apply_defensive_matrix(&mut self, t: Slot) {
+        self.wake_unit(t);
         let u = &self.units[t];
         if u.effects.matrix == 0 && u.status_flags & status::BURROWED == 0 {
             let s = self.overlay_size_index(t);

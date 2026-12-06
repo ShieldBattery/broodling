@@ -16,6 +16,7 @@ pub mod command;
 mod construction;
 pub mod creep;
 mod death;
+mod dormant;
 pub mod finder;
 mod flames;
 pub mod flingy;

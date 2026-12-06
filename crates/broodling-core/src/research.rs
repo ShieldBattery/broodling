@@ -188,6 +188,8 @@ impl Game {
             if level < target && level < self.players.upgrade_max[p][usize::from(u)] {
                 if u < FIRST_BW_UPGRADE || self.brood_war {
                     self.players.upgrade_level[p][usize::from(u)] = target;
+                    // An energy cap may have risen.
+                    self.wake_player_units(player);
                 }
                 if UNIT_UPGRADES.contains(&u) {
                     self.player_gained_upgrade(player, u);

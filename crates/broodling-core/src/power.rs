@@ -145,6 +145,7 @@ impl Game {
             let pos = self.unit_pos(u);
             let powered = self.has_pylon_power_at(r.unit_id, pos.x.into(), pos.y.into(), r.player);
             if powered {
+                self.wake_unit(u);
                 self.units[u].status_flags &= !status::DISABLED;
                 if completed && was_disabled {
                     self.unit_set_animation(u, Animation::Enable, true);
@@ -161,6 +162,7 @@ impl Game {
                     }
                 }
             } else {
+                self.wake_unit(u);
                 self.units[u].status_flags |= status::DISABLED;
                 self.reset_unbreakable_iscript(u);
                 if completed && !was_disabled {

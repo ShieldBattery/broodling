@@ -35,6 +35,7 @@ impl Game {
     /// `apply_lockdown(unit, duration)`: a fresh lockdown adds the overlay, burrowed
     /// or not; the timer keeps the larger value; then `disable_unit`.
     fn apply_lockdown(&mut self, unit: Slot, duration: u8) {
+        self.wake_unit(unit);
         if self.units[unit].effects.lockdown == 0 {
             let s = self.overlay_size_index(unit);
             self.add_top_overlay_to_subunit_or_self(unit, ImageId(LOCKDOWN_OVERLAY + s));
@@ -125,6 +126,7 @@ impl Game {
 
     /// `unit_apply_maelstrom(unit, duration)`: as lockdown, with its own overlay.
     fn apply_maelstrom(&mut self, unit: Slot, duration: u8) {
+        self.wake_unit(unit);
         if self.units[unit].effects.maelstrom == 0 {
             let s = self.overlay_size_index(unit);
             self.add_top_overlay_to_subunit_or_self(unit, ImageId(MAELSTROM_OVERLAY + s));

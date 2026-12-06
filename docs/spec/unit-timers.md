@@ -618,6 +618,21 @@ closed form at the current frame.
   Zergling wait, regeneration, energy and burning apply, so a type with none of them pays only
   for its countdowns and the status cycle. Hidden is read only for an incomplete unit, the one
   case step 5 needs it; nothing before step 5 changes the sprite.
+- **Built: dormant units** (`dormant.rs`). A completed unit at rest (no weapon cooldown, death
+  timer, status effect or heal mark; shields full, Zerg hit points full or 0, a spellcaster's
+  energy at its cap with no cloak to pay for, no burn) has timers that only count the order
+  timer and the move-target update timer down and count the status cycle. If its order has no
+  every-frame body and it is not disabled or webbed, its order step is the gate alone; if the
+  disabled flag (and no status effect) disables it, its order step is the order timer reload of
+  `ai_focus_disabled` alone. With no secondary body to run either, the unit takes a short body
+  step that does exactly that, running the gated body (and then the secondary order step) only
+  when the gate opens, and not even that for Nothing with an empty queue. The kind is recorded
+  per unit after every body step that ran anything else, and every write that can change the
+  test from outside the unit's step clears it: orders, queued and secondary orders, damage,
+  status effects, energy taken, the disabled, web and cloak flags, a medic's heal mark, a stop
+  or move target (the move-target timer's two writers), a type or owner change, an upgrade
+  level. The hidden step clears it every frame. A debug build checks the test at every short
+  step. All state stays eager: nothing reads a stale counter.
 - Each pure countdown becomes an expiry tick. The death timer and the status phase need no
   per-frame work at all.
 - The status tick can be one bucketed schedule per phase (8 buckets), visiting only units with a

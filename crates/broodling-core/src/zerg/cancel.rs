@@ -27,6 +27,7 @@ impl Game {
     /// `unit_set_hp`: set and clamp to the maximum, then the damage flames and,
     /// for a completed unit, the strengths.
     pub(crate) fn set_hp(&mut self, unit: Slot, hp: i32) {
+        self.wake_unit(unit);
         let max = self.unit_hit_points(self.units[unit].unit_id.index());
         self.units[unit].flingy.hp = hp.min(max);
         self.update_flames(unit);

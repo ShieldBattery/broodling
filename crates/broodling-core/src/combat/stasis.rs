@@ -69,6 +69,7 @@ impl Game {
     /// `unit_apply_stasis(unit, duration)`: a fresh stasis adds the overlay and
     /// makes the unit invincible; the timer keeps the larger value; then `disable_unit`.
     fn apply_stasis(&mut self, unit: Slot, duration: u8) {
+        self.wake_unit(unit);
         if self.units[unit].effects.stasis == 0 {
             let s = self.overlay_size_index(unit);
             self.add_top_overlay_to_subunit_or_self(unit, ImageId(STASIS_OVERLAY + s));
@@ -150,6 +151,7 @@ impl Game {
     /// `apply_ensnare`: the overlay only on a fresh, unburrowed unit; the timer
     /// to 75 and the speed recomputed always.
     fn apply_ensnare(&mut self, unit: Slot) {
+        self.wake_unit(unit);
         let u = &self.units[unit];
         if u.ensnare_timer == 0 && u.status_flags & status::BURROWED == 0 {
             let s = self.overlay_size_index(unit);
@@ -183,8 +185,10 @@ impl Game {
 
     /// `disable_unit`. The selection and button refresh at the end are local.
     pub(crate) fn disable_unit(&mut self, unit: Slot) {
+        self.wake_unit(unit);
         let sub = self.units[unit].subunit;
         if sub.is_some() {
+            self.wake_unit(sub);
             self.units[sub].status_flags |= status::DISABLED;
         }
         self.stop_moving(unit);
@@ -256,6 +260,7 @@ impl Game {
                 image = self.first_image_in_range(self.units[sub].flingy.sprite, lo, hi);
             }
             if !crate::timers::is_disabled(&self.units[unit]) {
+                self.wake_unit(sub);
                 self.units[sub].status_flags &= !status::DISABLED;
                 let idle = OrderId(units::RETURN_TO_IDLE[self.units[sub].unit_id.index()]);
                 self.issue_immediate_order_without_target(sub, idle);

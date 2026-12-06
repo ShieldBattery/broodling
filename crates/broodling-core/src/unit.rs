@@ -430,6 +430,10 @@ pub struct Units {
     /// Derived from the queues: kept by the queue's inserts and its removal, reset with the
     /// queue when a slot is initialized, and counted afresh on import.
     pub queued_unit_targets: Box<[u16]>,
+    /// One per slot: the short body step the unit's next one is known to amount to, or 0 for
+    /// the full step (`crate::dormant`). Derived, not state: 0 is always safe, and an import
+    /// starts every unit at 0.
+    pub(crate) dormant: Box<[u8]>,
 }
 
 /// The kinds of unit type [`Units::kind_bits`] tracks.
@@ -476,12 +480,14 @@ impl Units {
             hangar_links: vec![Link::UNLINKED; n].into_boxed_slice(),
             kind_bits: TypeKind::ALL.map(|_| vec![0; n.div_ceil(64)].into_boxed_slice()),
             queued_unit_targets: vec![0; n].into_boxed_slice(),
+            dormant: vec![0; n].into_boxed_slice(),
         }
     }
 
-    /// Set a slot's unit type, keeping the kind bits.
+    /// Set a slot's unit type, keeping the kind bits. The unit wakes.
     pub fn set_unit_id(&mut self, slot: Slot, id: UnitId) {
         self.records[slot.index()].unit_id = id;
+        self.dormant[slot.index()] = 0;
         let (word, bit) = (slot.index() / 64, 1u64 << (slot.index() % 64));
         for kind in TypeKind::ALL {
             let bits = &mut self.kind_bits[kind as usize][word];

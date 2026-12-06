@@ -254,6 +254,7 @@ impl Recopy for crate::unit::Units {
             hangar_links,
             kind_bits,
             queued_unit_targets,
+            dormant,
         } = self;
         if records.len() == src.records.len() {
             // Slot 0 and the run from `written_from` up; below it the source holds fresh
@@ -293,5 +294,6 @@ impl Recopy for crate::unit::Units {
             b.recopy(s);
         }
         queued_unit_targets.recopy(&src.queued_unit_targets);
+        dormant.recopy(&src.dormant);
     }
 }

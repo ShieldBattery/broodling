@@ -43,6 +43,7 @@ impl Game {
         let energy = self.units[t].energy;
         if energy != 0 {
             self.feedback_damage(t, energy, unit);
+            self.wake_unit(t);
             self.units[t].energy = 0;
             self.spend_energy(unit, self.tech_energy(usize::from(FEEDBACK)) << 8);
             // The sound is local.

@@ -36,7 +36,7 @@ mod reaver;
 mod repair;
 mod scanner;
 mod siege;
-mod step;
+pub(crate) mod step;
 #[cfg(test)]
 mod tests;
 mod transport;
@@ -146,6 +146,7 @@ impl Game {
     /// `append_order` with its `after` argument: behind that queued order, or at the head of an
     /// empty queue.
     pub(crate) fn append_order_after(&mut self, unit: Slot, o: QueuedOrder, after: Slot) {
+        self.wake_unit(unit);
         let Some(slot) = self.orders.arena.alloc() else {
             return;
         };
@@ -190,6 +191,7 @@ impl Game {
         target: Target,
         fow: u16,
     ) {
+        self.wake_unit(unit);
         let o = QueuedOrder { order, fow, target };
         let head = self.units[unit].order_queue.head();
         if head.is_none() {
@@ -409,6 +411,7 @@ impl Game {
 
     /// `set_object_order_*` (spec 1.4 step 7): state 0, and the target from the order.
     fn set_order(&mut self, unit: Slot, o: QueuedOrder) {
+        self.wake_unit(unit);
         let target = match o.target.unit.get() {
             Some(t) => {
                 let s = self.units[t].flingy.sprite;

@@ -98,7 +98,7 @@ const fn every_frame(o: u8) -> bool {
 }
 
 /// How `step_order` treats an order before its gate.
-mod kind {
+pub(crate) mod kind {
     /// Only the gated body, if the order has one.
     pub const GATED: u8 = 0;
     /// An every-frame body, then the gate.
@@ -108,7 +108,7 @@ mod kind {
 }
 
 /// [`kind`] per order id.
-static ORDER_KIND: [u8; 256] = {
+pub(crate) static ORDER_KIND: [u8; 256] = {
     let mut out = [kind::GATED; 256];
     let mut o = 0;
     while o < 256 {
@@ -125,7 +125,7 @@ static ORDER_KIND: [u8; 256] = {
 };
 
 /// Secondary orders with a body in the active step: the arms of `step_secondary_order`'s match.
-const fn secondary_body(o: u8) -> bool {
+pub(crate) const fn secondary_body(o: u8) -> bool {
     matches!(
         o,
         0x25 | 0x26 | 0x3f | 0x44 | 0x4e | 0x66 | 0x6d | 0x6e | 0x83
@@ -173,7 +173,7 @@ impl Game {
 
     /// The gate is open: reload it and run the gated body.
     #[inline(never)]
-    fn run_gated_body(&mut self, unit: Slot) {
+    pub(crate) fn run_gated_body(&mut self, unit: Slot) {
         self.units[unit].order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
         self.update_ai_air_focus(unit);
         // The AI's spell target marks last until the unit's next gated step.
@@ -392,6 +392,8 @@ impl Game {
 
     /// `step_hidden_unit_frame` (orders spec 1.7).
     pub(crate) fn step_hidden_unit_frame(&mut self, unit: Slot) {
+        // The hidden step does not keep the dormant flag; the unit is awake when it is shown.
+        self.wake_unit(unit);
         let sub = self.units[unit].subunit;
         if sub.is_some() && !crate::collision::is_subunit_type(self.units[unit].unit_id) {
             let saved = self.context.unit;

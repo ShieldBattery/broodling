@@ -116,6 +116,7 @@ impl Game {
     /// `apply_irradiate`: the overlay only on a fresh, unburrowed target; the
     /// credit and the timer always.
     fn apply_irradiate(&mut self, t: Slot, source: Slot, player: u8) {
+        self.wake_unit(t);
         let u = &self.units[t];
         if u.effects.irradiate == 0 && u.status_flags & status::BURROWED == 0 {
             let s = self.overlay_size_index(t);
@@ -272,6 +273,7 @@ impl Game {
             if self.units[u].status_flags & status::HALLUCINATION != 0 {
                 self.kill_unit(u);
             } else if self.units[u].effects.stasis == 0 {
+                self.wake_unit(u);
                 let t = &mut self.units[u];
                 t.energy = 0;
                 t.shields = 0;
@@ -396,6 +398,7 @@ impl Game {
     /// `apply_plague`: the overlay only on a fresh, unburrowed unit; the timer
     /// always.
     fn apply_plague(&mut self, unit: Slot) {
+        self.wake_unit(unit);
         let u = &self.units[unit];
         if u.effects.plague == 0 && u.status_flags & status::BURROWED == 0 {
             let s = self.overlay_size_index(unit);

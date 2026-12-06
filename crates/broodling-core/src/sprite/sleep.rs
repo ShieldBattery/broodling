@@ -97,6 +97,13 @@ impl Game {
         }
     }
 
+    /// Whether the sprite's next walk is known to be quiet, so that [`Self::step_sprite`] skips
+    /// it.
+    #[inline]
+    pub(crate) fn walk_will_be_skipped(&self, sprite: Slot) -> bool {
+        self.sleep[sprite.index()].left != 0
+    }
+
     /// Skip the sprite's walk if it is known to be quiet. True if it was skipped.
     #[inline]
     pub(crate) fn skip_quiet_walk(&mut self, sprite: Slot) -> bool {

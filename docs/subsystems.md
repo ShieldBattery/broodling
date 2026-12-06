@@ -99,8 +99,9 @@ The levers, with what is built of each:
 1. **Deadlines instead of countdowns.** Built for sprites as a lazy count: a sprite whose coming
    walks only count waits down, or re-run a follow loop that copies nothing, is not walked, and
    its waits are brought up to date when something touches it (`sprites.md` 11). A unit's
-   timer step and status tick are skipped by class and when nothing runs (`timers.rs`); order
-   timers and cooldowns still count down every frame.
+   timer step and status tick are skipped by class and when nothing runs (`timers.rs`), and a
+   unit at rest takes a short body step of countdowns and the order gate (`unit-timers.md` 7,
+   dormant units); the countdowns themselves are still eager.
 2. **Closed-form accumulation.** Not built. Energy, shield and HP regeneration and construction
    HP ramps are linear with a cap, so they could be computed on read.
 3. **Inert images reduced to accounting.** Covered in time by the sleeping sprites above; the

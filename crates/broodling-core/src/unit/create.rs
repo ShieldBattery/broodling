@@ -395,6 +395,7 @@ impl Game {
 
     /// `unit_set_secondary_order_if_changed`.
     pub(crate) fn set_secondary_order(&mut self, slot: Slot, id: OrderId) {
+        self.wake_unit(slot);
         let u = &mut self.units[slot];
         if u.secondary_order != id {
             u.secondary_order = id;

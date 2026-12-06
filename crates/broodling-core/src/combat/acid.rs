@@ -56,6 +56,7 @@ impl Game {
     /// One more spore (up to 9), the overlay for the new count, and a timer: the first free
     /// one, else the first holding the least.
     fn add_acid_spore(&mut self, unit: Slot) {
+        self.wake_unit(unit);
         let e = &mut self.units[unit].effects;
         if e.acid_spore_count < MAX_SPORES {
             e.acid_spore_count += 1;

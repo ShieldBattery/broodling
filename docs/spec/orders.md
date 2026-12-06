@@ -897,8 +897,11 @@ reads it (1.6.6).
 - The order wait can become a wake frame (`kernel.md` 7) once the writer list in 3.3 is complete;
   the writers are few and each is a plain store or a cap.
 - Idle buildings (Nothing) only count their order timer down to 0 (cycling it from 15 only while
-  disabled or webbed), so they can be represented by that timer's expiry frame and skipped until
-  a command, an attack, a web or a queued order reaches them.
+  disabled or webbed). Built as dormant units (`unit-timers.md` 7): a unit at rest with a gated
+  order, or disabled by the flag alone, takes a short body step of countdowns and the gate (or
+  the disabled reload); the gated body and the secondary order step run only when the gate
+  opens, and not at all for Nothing with an empty queue. Any order, queued order or secondary
+  order written from outside wakes it.
 - The every-frame versus gated split is a property of the order id; a table indexed by id with a
   "before the disabled test", "every frame" or "gated" class reproduces both switches.
 - Spawning Larva's count (1.6.6 step 2) needs only how many larvae the square holds, up to 3,

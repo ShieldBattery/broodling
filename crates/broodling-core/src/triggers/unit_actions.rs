@@ -119,6 +119,7 @@ impl Game {
             {
                 continue;
             }
+            self.wake_unit(u);
             let taken = match edit {
                 UnitEdit::Give => {
                     let to = if a.param == 13 { cur as u32 } else { a.param };

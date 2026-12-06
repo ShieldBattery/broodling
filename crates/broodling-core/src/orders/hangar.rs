@@ -154,6 +154,7 @@ impl Game {
         {
             // `unit_set_secondary_order`: unconditional, so a hangar that was
             // repairing (state 3) starts over at state 0.
+            self.wake_unit(unit);
             let u = &mut self.units[unit];
             u.secondary_order = TRAIN_FIGHTER;
             u.secondary_order_target = Target::default();

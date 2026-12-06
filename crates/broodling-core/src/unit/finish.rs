@@ -286,6 +286,7 @@ impl Game {
     /// The tail both move-target setters share: the update timer, immovable cleared and the
     /// "queued order follows" flag from the queue head.
     pub(crate) fn finish_move_target_update(&mut self, unit: Slot) {
+        self.wake_unit(unit);
         let queued = self.order_queue(unit).next().map(|o| o.order);
         let u = &mut self.units[unit];
         u.move_target_update_timer = 15;

@@ -175,6 +175,7 @@ impl Game {
                 return;
             }
             e.storm = 1;
+            self.wake_unit(u);
         }
         let inner = u32::from(weapons::INNER_SPLASH_RADIUS[w]);
         if pass == Pass::Full && self.point_within(at, u, inner) {
