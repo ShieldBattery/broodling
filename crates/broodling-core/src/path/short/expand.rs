@@ -461,6 +461,7 @@ impl Workspace {
             UnitSide::new(2, Axis::Y, y - o[2], maxy - o[2] + 1, 2, 0x3d),
             UnitSide::new(3, Axis::X, minx - o[3] - 1, x - o[3] - 1, 1, 0x32),
         ];
+        let mut picked = [0u32; PICK_CHUNK];
         for UnitSide {
             side: s,
             axis,
@@ -477,7 +478,6 @@ impl Workspace {
             // the matching entries of a stretch without a branch per entry, then tests those.
             let want_high = mark % 2 == 1;
             let (len, mut i) = (units.finder_len(axis), lower(axis, key));
-            let mut picked = [0u32; PICK_CHUNK];
             let mut more = true;
             while more {
                 let end = len.min(i + PICK_CHUNK);
