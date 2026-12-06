@@ -3,6 +3,7 @@
 //! search. Collision against terrain is tested against these. Port of OpenBW's
 //! `create_contours`.
 
+use super::contour_chunks::ContourChunks;
 use super::walk::WalkGrid;
 
 /// One contour edge.
@@ -26,6 +27,7 @@ pub struct Contour {
 #[derive(Clone, Debug, Default)]
 pub struct Contours {
     sides: [Vec<Contour>; 4],
+    chunks: ContourChunks,
 }
 
 // Lookup tables of the corner offsets, (x, y) pairs indexed by side + 4 * (corner kind).
@@ -40,6 +42,11 @@ impl Contours {
         &self.sides[side]
     }
 
+    /// The sides' contours listed by chunk, for the short search's terrain copy.
+    pub fn chunks(&self) -> &ContourChunks {
+        &self.chunks
+    }
+
     pub(super) fn build(walk: &mut WalkGrid) -> Self {
         let mut c = Self::default();
         let (mut next_x, mut next_y) = (0, 0);
@@ -50,6 +57,7 @@ impl Contours {
         for side in &mut c.sides {
             side.sort_by_key(|e| (e.pos, e.from));
         }
+        c.chunks = ContourChunks::build(&c.sides);
         c
     }
 

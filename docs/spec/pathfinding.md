@@ -1106,6 +1106,12 @@ the stops are never held.
   overlapping edge and handles those edges in the walk's order (round, then side), testing each
   again against the box at its turn. A unit test checks it against the edge-by-edge walk on
   random maps.
+- The terrain copy of an expansion (1.6.2 step 2) walks a per-side list of contours by 128-pixel
+  chunk of the other axis instead of the whole band. A chunk's list holds every contour whose
+  range, moved by the smallest start offset and largest end offset any unit type's extents give,
+  reaches a window starting in the chunk and at most 128 wide; lists keep array order. Contours
+  are immutable, so the lists never change. A window outside that (negative, wider, or offsets
+  beyond every type's) walks the whole side.
 
 ## 8. Open questions and not yet read
 

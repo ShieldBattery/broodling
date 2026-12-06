@@ -380,34 +380,61 @@ impl Workspace {
         let [minx, miny, maxx, maxy] = self.area;
         let (x, y, o) = (self.x, self.y, self.o);
         self.cursor = [0; 4];
-        let lower = |a: &[Contour], k: i32| a.partition_point(|c| i32::from(c.pos) < k);
-        let upper = |a: &[Contour], k: i32| a.partition_point(|c| i32::from(c.pos) <= k);
+        // Per side: the first `pos` walked (inclusive when the flag is set) and the last.
         let spans = [
-            (lower(contours.side(0), miny - o[0] - 1), y - o[0] - 1),
-            (upper(contours.side(1), x - o[1]), maxx - o[1] + 1),
-            (upper(contours.side(2), y - o[2]), maxy - o[2] + 1),
-            (lower(contours.side(3), minx - o[3] - 1), x - o[3] - 1),
+            (miny - o[0] - 1, true, y - o[0] - 1),
+            (x - o[1], false, maxx - o[1] + 1),
+            (y - o[2], false, maxy - o[2] + 1),
+            (minx - o[3] - 1, true, x - o[3] - 1),
         ];
-        for (s, (start, last)) in spans.into_iter().enumerate() {
+        for (s, (key, inclusive, last)) in spans.into_iter().enumerate() {
             let (lo, hi) = if s % 2 == 0 {
                 (minx, maxx)
             } else {
                 (miny, maxy)
             };
-            for c in &contours.side(s)[start..] {
-                if i32::from(c.pos) > last {
-                    break;
+            let side = contours.side(s);
+            let before = |c: &Contour| {
+                let p = i32::from(c.pos);
+                if inclusive { p < key } else { p <= key }
+            };
+            // The contours that can meet the window, in array order; the rest are never kept.
+            match contours.chunks().near(s, lo, hi, &o) {
+                Some(list) => {
+                    let start = list.partition_point(|&i| before(&side[usize::from(i)]));
+                    let walk = list[start..].iter().map(|&i| &side[usize::from(i)]);
+                    self.copy_contours(s, (lo, hi), last, walk);
                 }
-                let e = Edge {
-                    pos: c.pos,
-                    from: c.from,
-                    to: c.to,
-                    flags: c.flags,
-                };
-                let sh = self.shift(s, e, &self.o);
-                if sh.from <= hi && sh.to >= lo {
-                    self.insert(s, e);
+                None => {
+                    let walk = side[side.partition_point(before)..].iter();
+                    self.copy_contours(s, (lo, hi), last, walk);
                 }
+            }
+        }
+    }
+
+    /// Insert the contours of side `s` met in `walk` up to `pos` `last` whose range offset by the
+    /// inner offsets meets `lo..=hi`.
+    fn copy_contours<'a>(
+        &mut self,
+        s: usize,
+        (lo, hi): (i32, i32),
+        last: i32,
+        walk: impl Iterator<Item = &'a Contour>,
+    ) {
+        for c in walk {
+            if i32::from(c.pos) > last {
+                break;
+            }
+            let e = Edge {
+                pos: c.pos,
+                from: c.from,
+                to: c.to,
+                flags: c.flags,
+            };
+            let sh = self.shift(s, e, &self.o);
+            if sh.from <= hi && sh.to >= lo {
+                self.insert(s, e);
             }
         }
     }

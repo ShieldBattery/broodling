@@ -2,6 +2,7 @@
 //! a pure function of the map's tiles, built once when a game starts; queries afterwards do not
 //! allocate.
 
+mod contour_chunks;
 mod contours;
 pub mod flags;
 pub mod regions;
