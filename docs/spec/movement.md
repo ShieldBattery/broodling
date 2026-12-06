@@ -170,7 +170,7 @@ immovable" and "any transition").
 | 0x0C | CheckIllegal | Clears the collision flag. If the unit overlaps something it must not, builds a one-step path out. |
 | 0x0D | MoveToLegal | Walks that one-step path. |
 | 0x0E | LumpWannabe | An immobile ground unit with a pending move: step or stop. |
-| 0x0F | FailedPath | Sets the counter to 10; requests WalkingToIdle if moving. |
+| 0x0F | FailedPath | Sets the counter to 10; forces WalkingToIdle if moving. |
 | 0x10 | RetryPath | Waits until the counter reaches 20, tries once more, else gives up as immovable. |
 | 0x11 | StartPath | Builds a path; may roll a reaction delay. |
 | 0x12 | UIOrderDelay | Counts that delay down. |
@@ -499,8 +499,8 @@ StartPath.
 - Orders can also read: moving, immovable, collision, and "moving to a legal position".
 - The collision counter and the movement state are read only inside movement *(inferred from a
   field scan)*.
-- Movement requests Walking when a walk starts and WalkingToIdle when it ends or stalls, and
-  mirrors both onto turrets.
+- Movement requests Walking when a walk starts and WalkingToIdle when it ends or stalls (forced
+  past the sprite's no-break flag on a stall), and mirrors both onto turrets.
 
 ### 7.3 Pathfinding
 

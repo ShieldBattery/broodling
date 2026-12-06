@@ -1,4 +1,4 @@
-//! The integration arithmetic on hand-computed cases.
+//! The integration arithmetic on hand-computed cases, and single states on small games.
 
 use super::integrate::stopping_distance;
 use crate::flingy::{Flingy, Target, flags as fl};
@@ -126,4 +126,54 @@ fn the_turn_clamps_to_plus_or_minus_the_rate() {
     f.movement_direction = 0;
     f.set_target_direction(5);
     assert_eq!(f.new_direction, 5);
+}
+
+/// A completed Marine of player 0 at (100, 100), facing and heading east toward (200, 100),
+/// with a path record holding `speed` as its saved speed.
+fn walking_marine(g: &mut crate::game::Game, speed: u32) -> crate::list::Slot {
+    let u = g
+        .create_unit(broodling_rules::UnitId(0), 100, 100, 0)
+        .expect("created");
+    g.complete_unit_without_placement(u);
+    let p = g.paths.alloc().expect("a free path");
+    let r = g.paths.get_mut(p);
+    r.saved_speed = speed;
+    r.flags = 0;
+    r.dodge_unit = 0;
+    r.start_frame = g.frame;
+    let unit = &mut g.units[u];
+    unit.path = Some(p);
+    unit.status_flags &= !crate::unit::status::COLLISION;
+    unit.pathing_collision_counter = 0;
+    let f = &mut unit.flingy;
+    f.facing = 64;
+    f.movement_direction = 64;
+    f.new_direction = 64;
+    f.target_direction = 64;
+    f.move_target.pos = Point::new(200, 100);
+    f.next_waypoint = f.move_target.pos;
+    u
+}
+
+#[test]
+fn a_stall_forces_walking_to_idle_past_the_sprites_no_break_flag() {
+    use broodling_rules::iscript::Animation;
+    let mut g = crate::testkit::game();
+    let u = walking_marine(&mut g, 0x100);
+    let sprite = g.units[u].flingy.sprite;
+    g.sprites[sprite].flags |= crate::sprite::sprite_flags::NO_BREAK;
+    g.units[u].flingy.flags |= fl::MOVING;
+    g.units[u].pathing_collision_counter = 3;
+    let main = g.sprites[sprite].main_image.get().expect("a main image");
+    assert_ne!(
+        g.images[main].iscript.animation,
+        Animation::WalkingToIdle as u8
+    );
+    g.stall_walk(u);
+    assert_eq!(g.units[u].flingy.flags & fl::MOVING, 0);
+    assert_eq!(
+        g.images[main].iscript.animation,
+        Animation::WalkingToIdle as u8,
+        "forced, as `unit_set_iscript_animation(unit, 0xC, 1)` is"
+    );
 }

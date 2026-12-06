@@ -292,6 +292,8 @@ impl Game {
     }
 
     /// `update_unit_pathing_collision`: a moving unit stuck for more than 2 visits stops its walk.
+    /// WalkingToIdle is forced (`unit_set_iscript_animation(unit, 0xC, 1)`), so it plays even on
+    /// a sprite carrying the no-break flag.
     pub(super) fn stall_walk(&mut self, unit: Slot) {
         let u = &self.units[unit];
         if u.flingy.flags & fl::MOVING == 0
@@ -304,7 +306,7 @@ impl Game {
         self.unit_set_animation(
             unit,
             broodling_rules::iscript::Animation::WalkingToIdle,
-            false,
+            true,
         );
     }
 
