@@ -9,7 +9,7 @@ use crate::game::{Game, Inexact};
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::path::legal::{BlockerState, Legal, LegalUnit, find_legal_position};
-use crate::path::make::{PathUnit, TargetMotion, can_keep_waypoint, make_path};
+use crate::path::make::{KeepUnit, PathUnit, TargetMotion, keeps_waypoint, make_path};
 use crate::path::step::{Blocked, blocked_at, step_blocked, step_blocked_air};
 use crate::path::{Axis, Extents, MapSize, Units};
 use crate::players::Players;
@@ -264,6 +264,19 @@ impl Game {
         }
     }
 
+    /// The unit's fields the keep test reads, as [`Game::path_unit`] has them.
+    fn keep_unit(&self, unit: Slot) -> KeepUnit {
+        let f = &self.units[unit].flingy;
+        KeepUnit {
+            position: self.unit_pos(unit),
+            path: self.units[unit].path,
+            move_target: f.move_target.pos,
+            movement_control: f.movement_type,
+            movement_direction: f.movement_direction,
+            target_direction: f.target_direction,
+        }
+    }
+
     /// Write back what pathfinding may have changed.
     fn store_path_unit(&mut self, unit: Slot, p: &PathUnit) {
         let u = &mut self.units[unit];
@@ -284,7 +297,6 @@ impl Game {
     /// the unit a repath ignores; `include_unreached` counts moving units as obstacles
     /// (RepathMovers). False only when a ground unit failed to path.
     pub(crate) fn make_path(&mut self, unit: Slot, exempt: Slot, include_unreached: bool) -> bool {
-        let mut p = self.path_unit(unit);
         // Both branches begin with the keep test, which writes nothing; FollowPath asks every
         // frame, so the common answer is settled before anything else is gathered.
         let Some(terrain) = self.world.terrain() else {
@@ -292,9 +304,13 @@ impl Game {
             return true;
         };
         // (A ground unit's search also needs the searcher; without one it is reported below.)
-        if (!p.ground || self.searcher.is_some()) && can_keep_waypoint(terrain, &self.paths, &p) {
+        let ground = self.units[unit].status_flags & status::GROUND_UNIT != 0;
+        if (!ground || self.searcher.is_some())
+            && keeps_waypoint(terrain, &self.paths, &self.keep_unit(unit))
+        {
             return true;
         }
+        let mut p = self.path_unit(unit);
         p.halt_distance = super::integrate::stopping_distance(&self.units[unit].flingy);
         let target = p.move_target;
         if !p.ground {

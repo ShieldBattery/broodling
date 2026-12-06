@@ -35,6 +35,32 @@ pub struct PathUnit {
     pub halt_distance: i32,
 }
 
+impl PathUnit {
+    /// The fields the keep test reads.
+    pub fn keep(&self) -> KeepUnit {
+        KeepUnit {
+            position: self.position,
+            path: self.path,
+            move_target: self.move_target,
+            movement_control: self.movement_control,
+            movement_direction: self.movement_direction,
+            target_direction: self.target_direction,
+        }
+    }
+}
+
+/// What the keep test reads of the unit: a subset of [`PathUnit`], which the engine gathers by
+/// itself for the test movement asks every frame.
+#[derive(Clone, Copy, Debug)]
+pub struct KeepUnit {
+    pub position: Point,
+    pub path: Option<PathId>,
+    pub move_target: Point,
+    pub movement_control: u8,
+    pub movement_direction: u8,
+    pub target_direction: u8,
+}
+
 /// What 1.7.3 needs of the move-target unit.
 #[derive(Clone, Copy, Debug)]
 pub struct TargetMotion {
@@ -46,6 +72,11 @@ pub struct TargetMotion {
 
 /// The keep test (`unit_can_keep_current_path_waypoint`).
 pub fn can_keep_waypoint(terrain: &Terrain, pool: &PathPool, u: &PathUnit) -> bool {
+    keeps_waypoint(terrain, pool, &u.keep())
+}
+
+/// The keep test on the fields it reads.
+pub fn keeps_waypoint(terrain: &Terrain, pool: &PathPool, u: &KeepUnit) -> bool {
     let Some(id) = u.path else { return false };
     let r: &PathRecord = pool.get(id);
     let (p, n) = (u.position, r.next);
