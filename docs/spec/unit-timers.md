@@ -614,6 +614,10 @@ closed form at the current frame.
   Every row of 3.3 does nothing at a timer of 0 (the acid spore row needs the count and all
   nine timers at 0), so a tick with all of them at 0 changes nothing; the status cycle itself
   still counts every eligible frame.
+- **Built:** one byte per unit type (`TIMER_CLASS`, from units.dat) says which of shields, the
+  Zergling wait, regeneration, energy and burning apply, so a type with none of them pays only
+  for its countdowns and the status cycle. Hidden is read only for an incomplete unit, the one
+  case step 5 needs it; nothing before step 5 changes the sprite.
 - Each pure countdown becomes an expiry tick. The death timer and the status phase need no
   per-frame work at all.
 - The status tick can be one bucketed schedule per phase (8 buckets), visiting only units with a

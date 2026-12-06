@@ -51,6 +51,49 @@ pub(crate) const fn cloak_upkeep(unit: u16) -> u16 {
     }
 }
 
+/// What `step_unit_timers` reads from a unit's type beyond the countdowns, one bit each.
+mod class {
+    pub const SHIELDS: u8 = 0x1;
+    /// Zergling and Devouring One (step 3).
+    pub const ZERGLING: u8 = 0x2;
+    pub const REGENERATES: u8 = 0x4;
+    pub const SPELLCASTER: u8 = 0x8;
+    /// `unit_race` 1: the Terran group flag, without Zerg or Protoss (step 11).
+    pub const TERRAN: u8 = 0x10;
+    pub const FLYING_BUILDING: u8 = 0x20;
+}
+
+/// [`class`] per unit type, from units.dat.
+static TIMER_CLASS: [u8; units::COUNT] = {
+    let mut out = [0; units::COUNT];
+    let mut i = 0;
+    while i < units::COUNT {
+        let rf = units::SPECIAL_ABILITY_FLAGS[i];
+        let mut c = 0;
+        if units::SHIELD_ENABLED[i] != 0 {
+            c |= class::SHIELDS;
+        }
+        if i == 0x25 || i == 0x36 {
+            c |= class::ZERGLING;
+        }
+        if rf & special_ability::REGENERATES_HP != 0 {
+            c |= class::REGENERATES;
+        }
+        if rf & special_ability::SPELLCASTER != 0 {
+            c |= class::SPELLCASTER;
+        }
+        if units::STAR_EDIT_GROUP_FLAGS[i] & TERRAN != 0 {
+            c |= class::TERRAN;
+        }
+        if rf & special_ability::FLYING_BUILDING != 0 {
+            c |= class::FLYING_BUILDING;
+        }
+        out[i] = c;
+        i += 1;
+    }
+    out
+};
+
 /// Whether every status tick row would find its timer at 0, so that the tick changes nothing.
 /// The acid spore row also finds nothing only with the count and all nine timers at 0.
 fn status_idle(u: &Unit) -> bool {
@@ -72,25 +115,29 @@ fn status_idle(u: &Unit) -> bool {
 }
 
 impl Game {
-    /// `step_unit_timers` for one unit.
+    /// `step_unit_timers` for one unit. The type's [`class`] decides which of the steps after
+    /// the countdowns can do anything; the rare ones run out of line.
     pub(crate) fn step_unit_timers(&mut self, unit: Slot) {
-        let hidden = self.unit_hidden(unit);
-        let id = self.units[unit].unit_id.index();
-        let max_shields = i32::from(self.unit_shields(id)) << 8;
         let u = &mut self.units[unit];
+        let id = u.unit_id.index();
+        let class = TIMER_CLASS[id];
         u.order_timer = countdown(u.order_timer);
         for c in &mut u.cooldowns {
             *c = countdown(*c);
         }
-        if units::SHIELD_ENABLED[id] != 0 {
-            u.shields = regenerate_shields(u.shields, max_shields);
+        if class & class::SHIELDS != 0 {
+            let max = i32::from(self.unit_shields(id)) << 8;
+            let u = &mut self.units[unit];
+            u.shields = regenerate_shields(u.shields, max);
         }
-        if matches!(u.unit_id.0, 0x25 | 0x36) && u.cooldowns[0] == 0 {
+        let u = &mut self.units[unit];
+        if class & class::ZERGLING != 0 && u.cooldowns[0] == 0 {
             u.order_wait = 0;
         }
         u.effects.being_healed = 0;
         let completed = u.status_flags & status::COMPLETED != 0;
-        if completed || !hidden {
+        if completed || !self.unit_hidden(unit) {
+            let u = &mut self.units[unit];
             u.effects.cycle = u.effects.cycle.wrapping_add(1);
             // The tick's rows each do nothing at a timer of 0.
             if u.effects.cycle >= 8 {
@@ -103,34 +150,60 @@ impl Game {
         if !completed {
             return;
         }
-        let rf = units::SPECIAL_ABILITY_FLAGS[id];
+        if class & (class::REGENERATES | class::SPELLCASTER) != 0 {
+            self.regenerate(unit, id, class);
+        }
+        let u = &mut self.units[unit];
+        u.move_target_update_timer = countdown(u.move_target_update_timer);
+        if u.death_timer != 0 && self.step_death_timer(unit) {
+            return;
+        }
+        if class & class::TERRAN != 0 {
+            let u = &self.units[unit];
+            if u.status_flags & status::GROUNDED_BUILDING != 0
+                || class & class::FLYING_BUILDING != 0
+            {
+                self.burn(unit, id);
+            }
+        }
+    }
+
+    /// Steps 7 and 8: Zerg hit points and energy.
+    #[inline(never)]
+    fn regenerate(&mut self, unit: Slot, id: usize, class: u8) {
         let u = &self.units[unit];
-        if rf & special_ability::REGENERATES_HP != 0
+        if class & class::REGENERATES != 0
             && u.flingy.hp > 0
             && u.flingy.hp != self.unit_hit_points(id)
         {
             self.add_hitpoints(unit, 4);
         }
-        if rf & special_ability::SPELLCASTER != 0
+        if class & class::SPELLCASTER != 0
             && self.units[unit].status_flags & status::HALLUCINATION == 0
         {
             self.step_energy(unit);
         }
+    }
+
+    /// Step 10, the death timer being nonzero: decrement it, and kill the unit if it read 1.
+    /// True if the unit was killed.
+    #[inline(never)]
+    fn step_death_timer(&mut self, unit: Slot) -> bool {
         let u = &mut self.units[unit];
-        u.move_target_update_timer = countdown(u.move_target_update_timer);
-        if u.death_timer != 0 {
-            let read = u.death_timer;
-            u.death_timer -= 1;
-            if read == 1 {
-                self.kill_unit(unit);
-                return;
-            }
+        let read = u.death_timer;
+        u.death_timer -= 1;
+        if read == 1 {
+            self.kill_unit(unit);
+            return true;
         }
+        false
+    }
+
+    /// Step 11 for a Terran building: burn at a third of its hit points or below.
+    #[inline(never)]
+    fn burn(&mut self, unit: Slot, id: usize) {
         let u = &self.units[unit];
-        let terran = units::STAR_EDIT_GROUP_FLAGS[id] & TERRAN != 0;
-        let building = u.status_flags & status::GROUNDED_BUILDING != 0
-            || rf & special_ability::FLYING_BUILDING != 0;
-        if terran && building && burns(u.flingy.hp, self.unit_hit_points(id)) {
+        if burns(u.flingy.hp, self.unit_hit_points(id)) {
             let player = u.last_attacking_player;
             self.damage_unit(unit, 20, Slot::NONE, player, true);
         }
@@ -281,6 +354,18 @@ mod tests {
         assert!(burns(509 << 8, max));
         assert!(!burns(510 << 8, max));
         assert!(!burns(1500 << 8, max));
+    }
+
+    #[test]
+    fn timer_classes_follow_units_dat() {
+        use class::*;
+        // Ghost, Zergling, Hydralisk, Zealot, Barracks, Mineral Field 1.
+        assert_eq!(TIMER_CLASS[0x01], SPELLCASTER | TERRAN);
+        assert_eq!(TIMER_CLASS[0x25], ZERGLING | REGENERATES);
+        assert_eq!(TIMER_CLASS[0x26], REGENERATES);
+        assert_eq!(TIMER_CLASS[0x41], SHIELDS);
+        assert_eq!(TIMER_CLASS[0x6f], TERRAN | FLYING_BUILDING);
+        assert_eq!(TIMER_CLASS[0xb0], 0);
     }
 
     #[test]
