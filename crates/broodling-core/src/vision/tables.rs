@@ -61,6 +61,7 @@ pub struct SightTable {
     entries: [Entry; MAX_ENTRIES],
     links: [Link; MAX_ENTRIES],
     air: Rows,
+    shape: Rows,
 }
 
 impl SightTable {
@@ -71,6 +72,11 @@ impl SightTable {
     /// The entries as [`Link`]s, same order.
     pub fn links(&self) -> &[Link] {
         &self.links[..self.len]
+    }
+
+    /// Every tile of the table, as [`Rows`]. The shape is the same transposed.
+    pub const fn shape(&self) -> &Rows {
+        &self.shape
     }
 
     /// The tiles an air reveal covers, all but the last [`CORE`] entries, as [`Rows`].
@@ -162,6 +168,7 @@ const fn build(r: usize) -> SightTable {
         entries: [EMPTY; MAX_ENTRIES],
         links: [NO_LINK; MAX_ENTRIES],
         air: [0; MAX_SIDE],
+        shape: [0; MAX_SIDE],
     };
     push(&mut t, &g, &mut index, h, 0, 0);
     let mut k = 1;
@@ -190,9 +197,17 @@ const fn build(r: usize) -> SightTable {
         k += 1;
     }
     let mut e = 0;
-    while e < t.len - CORE {
+    while e < t.len {
         let Entry { dx, dy, .. } = t.entries[e];
-        t.air[(dy as i32 + h) as usize] |= 1 << (dx as i32 + h);
+        let (row, bit) = ((dy as i32 + h) as usize, 1 << (dx as i32 + h));
+        if e < t.len - CORE {
+            t.air[row] |= bit;
+        }
+        t.shape[row] |= bit;
+        assert!(
+            g[(dx as i32 + h) as usize][(dy as i32 + h) as usize],
+            "transposed"
+        );
         e += 1;
     }
     t
@@ -257,6 +272,7 @@ const fn build_all() -> [SightTable; RANGES] {
             entries: [EMPTY; MAX_ENTRIES],
             links: [NO_LINK; MAX_ENTRIES],
             air: [0; MAX_SIDE],
+            shape: [0; MAX_SIDE],
         }
     }; RANGES];
     let mut r = 0;

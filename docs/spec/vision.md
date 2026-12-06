@@ -596,6 +596,13 @@ client-only sprite pool (logic version 7) changes the fog sprites, not the visio
   whole-map change number of either half, `vision/stamps.rs`); between such writes bits are
   only cleared, so a repeat of a reveal to players already in that set is skipped. Air sets share the slots as a
   fourth class.
+- **Line of sight by rings** (`vision.rs`, as built). Every predecessor of a ring `k` entry
+  is in ring `k - 1` (1.6): above and below the diagonals it is the tile one row nearer the
+  origin and the one beside that toward column 0, left and right of them the same with the
+  axes swapped, on a diagonal the previous diagonal tile. So the walk is done a ring at a time
+  on bit rows: the previous ring's open tiles of a side, ORed with themselves shifted one place
+  outward each way, are the reachable tiles of that side, masked by the shape (which is the
+  same transposed) and the map. Debug builds compare it with the walk in table order.
 - **What invalidates a unit's contribution**: its tile; its minitile elevation class (a move
   inside a tile can change it, though the reveal happens only on refresh frames and tile
   crossings); air status (lift-off, landing); range (completion, morph, upgrades, blindness);
