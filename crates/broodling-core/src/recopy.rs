@@ -253,8 +253,6 @@ impl Recopy for crate::unit::Units {
             invisible_links,
             hangar_links,
             kind_bits,
-            type_slots,
-            max_extent,
         } = self;
         if records.len() == src.records.len() {
             // Slot 0 and the run from `written_from` up; below it the source holds fresh
@@ -293,7 +291,5 @@ impl Recopy for crate::unit::Units {
         for (b, s) in kind_bits.iter_mut().zip(&src.kind_bits) {
             b.recopy(s);
         }
-        type_slots.recopy(&src.type_slots);
-        max_extent.clone_from(&src.max_extent);
     }
 }

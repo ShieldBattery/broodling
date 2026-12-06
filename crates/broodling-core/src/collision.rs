@@ -87,6 +87,32 @@ impl Game {
         }
     }
 
+    /// How far the unit's position is inside each edge of its stored box, `[left, top, right,
+    /// bottom]`; `None` for a unit not in the finder.
+    fn finder_extent_of(&self, unit: Slot) -> Option<[i32; 4]> {
+        let b = self.finder.stored_box(unit)?;
+        let p = self.unit_pos(unit);
+        let (x, y) = (i32::from(p.x), i32::from(p.y));
+        Some([x - b.left, y - b.top, b.right - x, b.bottom - y])
+    }
+
+    /// Note an imported unit's box with the finder's extent bound.
+    pub(crate) fn widen_finder_extent(&mut self, unit: Slot) {
+        if let Some(e) = self.finder_extent_of(unit) {
+            self.finder.widen_extent(e);
+        }
+    }
+
+    /// Every unit in the finder has its position inside its stored box, within the finder's
+    /// extent bound of each edge: what [`Finder::nearest_among`] rests on.
+    pub(crate) fn finder_extent_holds(&self) -> bool {
+        let bound = self.finder.extent();
+        self.finder.keys().all(|(u, _)| {
+            self.finder_extent_of(u)
+                .is_some_and(|e| e.iter().zip(bound).all(|(&d, m)| (0..=m).contains(&d)))
+        })
+    }
+
     /// `begin_collision_tracking`.
     pub(crate) fn begin_collision_tracking(&mut self, unit: Slot) {
         let id = self.units[unit].unit_id;
@@ -94,6 +120,7 @@ impl Game {
             let b = self.unit_box(unit);
             self.refresh_finder_key(unit);
             self.finder.insert(unit, b);
+            self.finder.widen_extent(extents(id).map(i32::from));
         }
         let flags = self.units[unit].status_flags;
         if flags & status::GROUNDED_BUILDING != 0 {

@@ -132,6 +132,9 @@ pub struct Finder {
     max_height: i16,
     /// The units counted by key and area, to rule out border queries without a walk.
     occupancy: occupancy::Occupancy,
+    /// The farthest any unit's position has been from each stored edge when its box was given,
+    /// `[left, top, right, bottom]`: what the caller reported with [`Finder::widen_extent`].
+    extent: [i32; 4],
 }
 
 impl Finder {
@@ -149,7 +152,22 @@ impl Finder {
             max_width,
             max_height,
             occupancy: occupancy::Occupancy::new(unit_capacity),
+            extent: [0; 4],
         }
+    }
+
+    /// Note that a box was given whose unit's position is this far inside each of its edges
+    /// (`[left, top, right, bottom]`). A box keeps its distances as it moves.
+    pub fn widen_extent(&mut self, extent: [i32; 4]) {
+        for (m, e) in self.extent.iter_mut().zip(extent) {
+            *m = (*m).max(e);
+        }
+    }
+
+    /// The largest distances noted with [`Self::widen_extent`]: a bound on how far any unit's
+    /// position is from each of its stored edges, if the caller noted every box it gave.
+    pub fn extent(&self) -> [i32; 4] {
+        self.extent
     }
 
     /// The number of units in the finder.
@@ -325,6 +343,7 @@ impl crate::recopy::Recopy for Finder {
             max_width,
             max_height,
             occupancy,
+            extent,
         } = self;
         for (a, s) in axes.iter_mut().zip(&src.axes) {
             a.recopy(s);
@@ -335,6 +354,7 @@ impl crate::recopy::Recopy for Finder {
         max_width.clone_from(&src.max_width);
         max_height.clone_from(&src.max_height);
         occupancy.recopy(&src.occupancy);
+        extent.clone_from(&src.extent);
     }
 
     fn reserve_like(&mut self, src: &Self) {

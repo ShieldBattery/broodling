@@ -552,10 +552,12 @@ What is witnessed and what is assumed:
   coordinate at most `coord_j`, so its unit's position is at most `coord_j` plus the largest
   low-side extent of any unit; when that is inside the current area, the cursor arrives. An
   entry that could improve the best but fails the bound sends the search to the walk. The depot
-  search and the patch searches (`gathering.md` 2.3, 2.4) use it. The extent bound is taken over
-  the unit types some slot holds (`Units::max_extent`, kept by `Units::set_unit_id` with a count
-  per type and rebuilt by an import), not over every type: the temples and other wide special
-  buildings would otherwise double it for every melee game.
+  search and the patch searches (`gathering.md` 2.3, 2.4) use it. The extent bound is the
+  farthest any unit's position has been inside an edge of the box it was inserted with
+  (`Finder::extent`, widened at every insertion and for each box of an import), not the largest
+  over every type: the temples and other wide special buildings would otherwise double it for
+  every melee game. A box moves with its unit, so the bound holds for every unit in the finder;
+  debug builds check that before each replay.
 
 ## 9. Open questions
 

@@ -20,7 +20,6 @@ pub(crate) use create::max_energy;
 use crate::flingy::{Flingy, Target};
 use crate::list::{Link, List, Slot};
 use crate::unit_pool::UnitPool;
-use broodling_rules::generated::units::BOUNDS;
 use broodling_rules::{OrderId, UnitId};
 
 /// Unit status flag bits (`flags`, binary unit +0x140). Names follow OpenBW's, which uses the
@@ -421,14 +420,10 @@ pub struct Units {
     /// Per [`TypeKind`], one bit per slot: the slot's unit type is of that kind, free slots
     /// included. The depot search and the hatchery's larva count take their candidates from
     /// them (`gathering.md` 7, `orders.md` 7).
+    ///
+    /// Derived from the records' unit types: every write of a type goes through
+    /// [`Units::set_unit_id`], and an import calls [`Units::rebuild_type_index`].
     pub kind_bits: [Box<[u64]>; 2],
-    /// Per unit type, how many slots hold it, free slots included.
-    pub type_slots: Box<[u16]>,
-    /// The largest collision extent on each side, `[left, top, right, bottom]`, over the types
-    /// some slot holds: a bound on every unit in the finder (`unit-finder.md` 8).
-    pub(crate) max_extent: [i16; 4],
-    // The three fields above are derived from the records' unit types: every write of a type
-    // goes through `Units::set_unit_id`, and an import calls `Units::rebuild_type_index`.
 }
 
 /// The kinds of unit type [`Units::kind_bits`] tracks.
@@ -474,18 +469,12 @@ impl Units {
             invisible_links: vec![Link::UNLINKED; n].into_boxed_slice(),
             hangar_links: vec![Link::UNLINKED; n].into_boxed_slice(),
             kind_bits: TypeKind::ALL.map(|_| vec![0; n.div_ceil(64)].into_boxed_slice()),
-            type_slots: {
-                let mut t = vec![0; BOUNDS.len()];
-                t[0] = n as u16;
-                t.into_boxed_slice()
-            },
-            max_extent: BOUNDS[0],
         }
     }
 
-    /// Set a slot's unit type, keeping the kind bits, the type counts and the extent bound.
+    /// Set a slot's unit type, keeping the kind bits.
     pub fn set_unit_id(&mut self, slot: Slot, id: UnitId) {
-        let old = core::mem::replace(&mut self.records[slot.index()].unit_id, id);
+        self.records[slot.index()].unit_id = id;
         let (word, bit) = (slot.index() / 64, 1u64 << (slot.index() % 64));
         for kind in TypeKind::ALL {
             let bits = &mut self.kind_bits[kind as usize][word];
@@ -495,63 +484,25 @@ impl Units {
                 *bits &= !bit;
             }
         }
-        if old != id {
-            self.type_slots[old.index()] -= 1;
-            self.type_slots[id.index()] += 1;
-            if self.type_slots[old.index()] == 0 {
-                self.max_extent = self.present_extent();
-            } else if self.type_slots[id.index()] == 1 {
-                let b = BOUNDS[id.index()];
-                for (m, e) in self.max_extent.iter_mut().zip(b) {
-                    *m = (*m).max(e);
-                }
-            }
-        }
     }
 
-    /// The largest extent on each side over the types some slot holds.
-    fn present_extent(&self) -> [i16; 4] {
-        let mut m = [0; 4];
-        for (t, _) in self.type_slots.iter().enumerate().filter(|&(_, &n)| n > 0) {
-            for (m, e) in m.iter_mut().zip(BOUNDS[t]) {
-                *m = (*m).max(e);
-            }
-        }
-        m
-    }
-
-    /// The largest collision extent on each side, `[left, top, right, bottom]`, of any unit:
-    /// at least that of every unit in the finder.
-    pub fn max_extent(&self) -> [i32; 4] {
-        self.max_extent.map(i32::from)
-    }
-
-    /// Recompute the kind bits, the type counts and the extent bound from the records.
+    /// Recompute the kind bits from the records.
     pub fn rebuild_type_index(&mut self) {
         self.kind_bits.iter_mut().for_each(|b| b.fill(0));
-        self.type_slots.fill(0);
         for (i, r) in self.records.iter().enumerate() {
             for kind in TypeKind::ALL.into_iter().filter(|k| k.holds(r.unit_id)) {
                 self.kind_bits[kind as usize][i / 64] |= 1 << (i % 64);
             }
-            self.type_slots[r.unit_id.index()] += 1;
         }
-        self.max_extent = self.present_extent();
     }
 
-    /// Whether the kind bits, the type counts and the extent bound agree with the records.
+    /// Whether the kind bits agree with the records.
     pub fn type_index_agrees(&self) -> bool {
-        let mut counts = vec![0u16; BOUNDS.len()];
-        for r in &self.records {
-            counts[r.unit_id.index()] += 1;
-        }
-        *counts == *self.type_slots
-            && self.max_extent == self.present_extent()
-            && self.records.iter().enumerate().all(|(i, r)| {
-                TypeKind::ALL.into_iter().all(|k| {
-                    (self.kind_bits[k as usize][i / 64] >> (i % 64) & 1 != 0) == k.holds(r.unit_id)
-                })
+        self.records.iter().enumerate().all(|(i, r)| {
+            TypeKind::ALL.into_iter().all(|k| {
+                (self.kind_bits[k as usize][i / 64] >> (i % 64) & 1 != 0) == k.holds(r.unit_id)
             })
+        })
     }
 
     /// The slots whose unit type is of `kind`, live or not, in slot order.
@@ -642,18 +593,5 @@ mod tests {
         assert!(!u.type_index_agrees());
         u.rebuild_type_index();
         assert_eq!(listed(&u), [7, 64, 129]);
-    }
-
-    #[test]
-    fn the_extent_bound_follows_the_types_present() {
-        let mut u = Units::new(4);
-        assert_eq!(u.max_extent(), BOUNDS[0].map(i32::from));
-        // A Xel'Naga Temple (0xCC) raises the bound and lowers it again when its slot is retyped.
-        u.set_unit_id(Slot::new(1), UnitId(0xcc));
-        assert_eq!(u.max_extent(), [128, 64, 127, 63]);
-        u.set_unit_id(Slot::new(2), UnitId(0x6a));
-        u.set_unit_id(Slot::new(1), UnitId(0x00));
-        assert_eq!(u.max_extent(), [58, 41, 58, 41]);
-        assert!(u.type_index_agrees());
     }
 }

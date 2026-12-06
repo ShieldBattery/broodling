@@ -126,6 +126,7 @@ impl Game {
             .map_err(ImportError::Finder)?;
         for &(unit, _) in &f.indices {
             g.refresh_finder_key(unit);
+            g.widen_finder_extent(unit);
         }
         Ok(g)
     }
