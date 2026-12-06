@@ -9,6 +9,7 @@ pub mod manifest;
 pub mod names;
 pub mod scenario_digests;
 pub mod soak;
+pub mod terrains;
 
 use broodling_core::Game;
 use broodling_core::command::FrameCommands;
@@ -111,13 +112,14 @@ impl Session {
         Self::start(loaded.setup, batches, loaded.frames)
     }
 
-    /// Start a game from its setup and commands, through the early steps.
+    /// Start a game from its setup and commands, through the early steps. Its terrain is
+    /// shared with every other game the process starts on the map ([`terrains`]).
     pub fn start(
         setup: GameSetup,
         batches: Vec<FrameCommands>,
         frames: u32,
     ) -> Result<Self, String> {
-        let mut game = Game::start(&setup).map_err(|e| e.to_string())?;
+        let mut game = Game::start_on(&setup, terrains::shared).map_err(|e| e.to_string())?;
         game.run_early_steps();
         Ok(Self {
             setup,

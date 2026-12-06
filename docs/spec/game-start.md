@@ -333,6 +333,11 @@ What follows from this:
   constructor the caller uses, and both produce the same resolved input. The one thing that does
   reach the core is the ruleset, which a live game and a replay resolve differently
   (`broodling-core`'s `GameSource`).
+- **Terrain is shared.** The terrain (tile flags, regions, contours) depends on the map's tiles
+  alone and no step writes it, so `Game::start_on` and `LiveGame::start_on` take it from the
+  caller, who may build it once per map and hand the same one to every game on it (the CLI's
+  corpus commands do, `terrains.rs`); `Game::start` builds its own. A copy or an import shares it
+  too. Building it is most of what starting a game costs.
 - **A check this gives for free.** A lobby configuration resolved with a game's seed must equal
   what that game's replay records. `broodling-lobby`'s `tests/shieldbattery.rs` makes this check
   against ShieldBattery replays, which record the seed and the resolved players but not the

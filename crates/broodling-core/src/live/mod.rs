@@ -190,6 +190,24 @@ impl LiveGame {
         timing: TurnTiming,
         netcode: Netcode,
     ) -> Result<Self, LiveStartError> {
+        Self::start_on(setup, timing, netcode, |tiles| {
+            crate::terrain::Terrain::build(tiles).map(std::sync::Arc::new)
+        })
+    }
+
+    /// [`Self::start`] on a terrain from `terrain`, as [`Game::start_on`]: a relay running many
+    /// games on one map builds its terrain once and shares it.
+    pub fn start_on(
+        setup: &GameSetup,
+        timing: TurnTiming,
+        netcode: Netcode,
+        terrain: impl FnOnce(
+            &crate::terrain::MapTiles<'_>,
+        ) -> Result<
+            std::sync::Arc<crate::terrain::Terrain>,
+            crate::terrain::TerrainError,
+        >,
+    ) -> Result<Self, LiveStartError> {
         if setup.source != GameSource::Live || !setup.multiplayer {
             return Err(LiveStartError::NotLive);
         }
@@ -199,7 +217,7 @@ impl LiveGame {
         {
             return Err(LiveStartError::Start(StartError::LiveComputer(i as u8)));
         }
-        let mut game = Game::start(setup).map_err(LiveStartError::Start)?;
+        let mut game = Game::start_on(setup, terrain).map_err(LiveStartError::Start)?;
         game.run_early_steps();
         let mut net = NetPlayers::default();
         for p in &setup.players {

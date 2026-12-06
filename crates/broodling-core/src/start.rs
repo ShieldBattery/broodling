@@ -91,6 +91,19 @@ impl Game {
     /// Run `game-start.md` 2 from the reseed through map initialization and the starting units,
     /// ending where the real game's "init" state is taken.
     pub fn start(setup: &GameSetup) -> Result<Self, StartError> {
+        Self::start_on(setup, |tiles| Terrain::build(tiles).map(Arc::new))
+    }
+
+    /// [`Self::start`] on a terrain from `terrain`, which is given the map's tiles when the
+    /// game needs them. Terrain depends on the map alone and a game never changes it, so a caller
+    /// starting many games on one map can build it once and share it.
+    ///
+    /// # Panics
+    /// If the terrain given is not the size of the map.
+    pub fn start_on(
+        setup: &GameSetup,
+        terrain: impl FnOnce(&MapTiles<'_>) -> Result<Arc<Terrain>, TerrainError>,
+    ) -> Result<Self, StartError> {
         let template = &setup.template;
         // A game that uses map settings runs whatever its type, from the map's own settings.
         match &setup.ums {
@@ -136,7 +149,11 @@ impl Game {
         }) {
             return Err(StartError::Refused("a start location off the map"));
         }
-        let terrain = Terrain::build(&MapTiles::from(&setup.map)).map_err(StartError::Terrain)?;
+        let terrain = terrain(&MapTiles::from(&setup.map)).map_err(StartError::Terrain)?;
+        assert!(
+            (terrain.width(), terrain.height()) == (setup.map.width, setup.map.height),
+            "a terrain of another map"
+        );
         let mut g = Self::new(GameConfig {
             limits: setup.limits,
             map_tiles: (setup.map.width, setup.map.height),
@@ -149,7 +166,7 @@ impl Game {
         g.ruleset = Ruleset::of(setup);
         g.alliances_allowed = template.alliances_allowed();
         g.searcher = Some(Box::new(crate::path::Searcher::new(&terrain)));
-        g.world = World::new(Arc::new(terrain));
+        g.world = World::new(terrain);
         // Map load flags the pylon refresh (`game-start.md` 3.1).
         g.pylon_refresh = true;
         g.players = Players::from_setup(&setup.players, template.starting_minerals());
