@@ -315,3 +315,36 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn written_from_follows_the_slots_handed_out_and_the_head() {
+    let (mut p, mut links) = pool(6);
+    assert_eq!(p.written_from(), 6);
+    p.allocate(&mut links);
+    // Slot 0 handed out; the head is now slot 5, which a creation may write before it commits.
+    assert_eq!(p.written_from(), 5);
+    p.allocate(&mut links);
+    p.allocate(&mut links);
+    assert_eq!(p.written_from(), 3);
+}
+
+#[test]
+fn a_unit_copy_over_a_further_used_game_restores_every_record() {
+    use crate::recopy::Recopy;
+    use crate::unit::{Unit, Units};
+    let mut a = Units::new(6);
+    for player in 1..=2 {
+        let (slot, _) = a.pool.allocate(&mut a.links).unwrap();
+        a[slot].player = player;
+    }
+    let mut b = a.clone();
+    for _ in 0..3 {
+        let (slot, _) = b.pool.allocate(&mut b.links).unwrap();
+        b[slot].player = 9;
+    }
+    b.recopy(&a);
+    for i in 0..6 {
+        assert_eq!(b[Slot::new(i)], a[Slot::new(i)], "slot {i}");
+    }
+    assert_eq!(b[Slot::new(2)], Unit::default());
+}

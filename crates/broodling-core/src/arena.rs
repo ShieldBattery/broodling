@@ -191,4 +191,29 @@ mod tests {
         assert_ne!(a.generation(s), g);
         assert_eq!(a[s], 7);
     }
+
+    #[test]
+    fn a_copy_over_a_further_used_pool_resets_what_the_source_never_used() {
+        use crate::recopy::Recopy;
+        let mut a: Arena<u8> = Arena::new(4);
+        let s = a.alloc().unwrap();
+        a[s] = 1;
+        let mut b = a.clone();
+        for _ in 0..3 {
+            let t = b.alloc().unwrap();
+            b[t] = 9;
+        }
+        b.free(s);
+        b.recopy(&a);
+        let fresh: Arena<u8> = Arena::new(4);
+        for i in 0..4 {
+            let slot = Slot::new(i);
+            let want = if i == 0 { &a } else { &fresh };
+            assert_eq!(b[slot], want[slot]);
+            assert_eq!(b.is_live(slot), want.is_live(slot));
+            assert_eq!(b.generation(slot), want.generation(slot));
+        }
+        // And it hands out the slots the source would.
+        assert_eq!(b.alloc(), a.clone().alloc());
+    }
 }
