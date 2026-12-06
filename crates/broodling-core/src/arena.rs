@@ -2,26 +2,33 @@
 //! sprites, images, lone sprites and orders.
 //!
 //! Which slot a record gets is free, so this does not reproduce the game's free-list order: the
-//! free slots are a stack. What is reproduced is the count against the limit ([`PoolCount`]), so
-//! an allocation fails exactly when the game's would for synced users. The storage is sized
+//! freed slots are a stack, taken before any slot never used, and slots never used are taken in
+//! index order. What is reproduced is the count against the limit ([`PoolCount`]), so an
+//! allocation fails exactly when the game's would for synced users. The storage is sized
 //! once; allocating and freeing never allocate memory.
 //!
 //! A freed record keeps its contents, like the game's, but nothing reads it: every walk that
 //! could reach a freed record is turned into an inexactness report instead (sprites spec 3.6).
 //! Each slot carries a generation that changes on every free, so a walk can tell that a slot it
 //! saved earlier was freed (and maybe reused) under it.
+//!
+//! A slot is only ever named by what [`Arena::alloc`] returned, so the slots at and above
+//! `fresh`, never handed out, still hold a fresh pool's contents: a copy moves the slots below it
+//! alone.
 
 use crate::list::Slot;
 use crate::pool_count::PoolCount;
 
 /// A pool of `T` records with a fixed capacity.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct Arena<T> {
     records: Box<[T]>,
     live: Box<[bool]>,
     generation: Box<[u32]>,
-    /// Free slots; the top is handed out next. Its capacity is the pool's, so it never grows.
+    /// Freed slots; the top is handed out next. Its capacity is the pool's, so it never grows.
     free: Vec<Slot>,
+    /// Every slot below this has been handed out; the next slot never used.
+    fresh: u32,
     count: PoolCount,
 }
 
@@ -29,13 +36,12 @@ impl<T: Clone + Default> Arena<T> {
     /// An empty pool of `limit` slots.
     pub fn new(limit: u32) -> Self {
         let n = limit as usize;
-        let mut free = Vec::with_capacity(n);
-        free.extend((0..n).rev().map(Slot::new));
         Self {
             records: vec![T::default(); n].into_boxed_slice(),
             live: vec![false; n].into_boxed_slice(),
             generation: vec![0; n].into_boxed_slice(),
-            free,
+            free: Vec::with_capacity(n),
+            fresh: 0,
             count: PoolCount::new(limit),
         }
     }
@@ -48,7 +54,15 @@ impl<T> Arena<T> {
         if !self.count.try_alloc() {
             return None;
         }
-        let slot = self.free.pop()?;
+        let slot = match self.free.pop() {
+            Some(slot) => slot,
+            // With no freed slot, every slot below `fresh` is in use, and fewer than the limit
+            // are.
+            None => {
+                self.fresh += 1;
+                Slot::new(self.fresh as usize - 1)
+            }
+        };
         self.live[slot.index()] = true;
         Some(slot)
     }
@@ -80,7 +94,7 @@ impl<T> Arena<T> {
     /// Every live slot with its record, in slot order. For tests and reports only: slot order
     /// is not observable.
     pub fn iter_live(&self) -> impl Iterator<Item = (Slot, &T)> {
-        self.records
+        self.records[..self.fresh as usize]
             .iter()
             .enumerate()
             .filter(|&(i, _)| self.live[i])
@@ -101,19 +115,47 @@ impl<T> core::ops::IndexMut<Slot> for Arena<T> {
     }
 }
 
-impl<T: Clone> crate::recopy::Recopy for Arena<T> {
+impl<T: Clone> Clone for Arena<T> {
+    /// The free stack keeps the pool's capacity, so a clone frees without allocating.
+    fn clone(&self) -> Self {
+        Self {
+            records: self.records.clone(),
+            live: self.live.clone(),
+            generation: self.generation.clone(),
+            free: crate::recopy::clone_keeping_capacity(&self.free),
+            fresh: self.fresh,
+            count: self.count,
+        }
+    }
+}
+
+impl<T: Clone + Default> crate::recopy::Recopy for Arena<T> {
     fn recopy(&mut self, src: &Self) {
         let Self {
             records,
             live,
             generation,
             free,
+            fresh,
             count,
         } = self;
-        records.recopy(&src.records);
-        live.recopy(&src.live);
-        generation.recopy(&src.generation);
+        if records.len() != src.records.len() {
+            *self = src.clone();
+            return;
+        }
+        // Slots from the source's `fresh` up hold a fresh pool's contents there; only those
+        // this copy handed out need resetting.
+        let (theirs, ours) = (src.fresh as usize, *fresh as usize);
+        records[..theirs].clone_from_slice(&src.records[..theirs]);
+        live[..theirs].copy_from_slice(&src.live[..theirs]);
+        generation[..theirs].copy_from_slice(&src.generation[..theirs]);
+        if ours > theirs {
+            records[theirs..ours].fill(T::default());
+            live[theirs..ours].fill(false);
+            generation[theirs..ours].fill(0);
+        }
         free.recopy(&src.free);
+        fresh.clone_from(&src.fresh);
         count.clone_from(&src.count);
     }
 
