@@ -517,7 +517,8 @@ Each rung is cheaper to debug than the one after it.
 2. **Load.** Frame-0 state from map and replay header, and the two object steps before frame 1.
 3. **Purpose-built replays.** One short scene per contract, written by `broodling-scenario`
    from a description in `scenarios/`, run in real SC:R for the expected result
-   (`docs/scenarios.md`).
+   (`docs/scenarios.md`). Their digests, checked in, carry that result to machines without the
+   captures (`docs/scenarios.md` 5).
 4. **Single-step conformance.** Import a full-state dump of one frame (`Game::import`, filled
    from the dump by `broodling-oracle` `import`), step once, compare with the next dump.
 5. **Windows, then full replays**, against captures; then a corpus with no oracle.
@@ -536,6 +537,14 @@ the captures enrolled in each test's table.
   a corpus replay shows the behavior. About 3,300 generated scenarios (`docs/scenarios.md` 4)
   were played against the real game besides; each finding became a named scenario, and the last
   800 found none on the human side.
+- **Rung 3, without the captures:** `scenarios/digests.tsv` holds the engine's state digest of
+  every scenario every 25 frames and at its end, and `tests/scenario_digests.rs` in
+  `broodling-cli` rebuilds each replay from its text and the maps of a StarCraft install, plays
+  it and compares (`docs/scenarios.md` 5). Where a scenario's capture is enrolled and matches,
+  equal digests mean the engine still reaches the states the real game verified; the file marks
+  the scenarios without such a capture `unverified`. **A changed digest is verified before the
+  file is regenerated:** the oracle tests pass over that scenario's capture first. Regenerating to
+  make the test pass, without that, defeats the file.
 - **Rung 4:** `tests/round_trip.rs` imports every dump of every enrolled capture (356) and
   compares it with itself: zero differences, so the import and the comparison cover the same
   state. `tests/step_conformance.rs` steps each pair of consecutive dumps from the imported

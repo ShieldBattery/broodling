@@ -33,6 +33,16 @@ capture by name: `BROODLING_ENROLL=scn-lockdown` on the release run of `frame0`,
 `round_trip`, `step_chain` and `step_conformance` adds its rows to their tables and nothing else
 (`README.md` has the command). Its `FRONTIERS` row in `tests/replay_run.rs` is written by hand.
 
+**Digests.** A new or changed scenario, once its capture matches and is enrolled, gets its line in
+`scenarios/digests.tsv` by regenerating the file (5), in the same commit:
+
+```
+cargo run --release -p broodling-cli --bin broodling -- scenario-digests --out scenarios/digests.tsv
+```
+
+The diff should touch only that scenario's line. Another line that changes means the engine
+reaches another state in that scenario, and is held to the rule in 5.
+
 **Budget.** A dump is about 2.9 MB on a 64 by 64 map, so a capture is held to about 150 MB: every
 frame only around the events, a sparse frame or two across a long timer, a map no larger than 64
 by 64, and `end` no later than the behavior needs. One behavior a scenario: rows that share a
@@ -146,7 +156,8 @@ enough.
 
 The crate is its own because it is a tool, not part of the engine: it depends on
 `broodling-load` and `broodling-core` to name units, on `broodmap` to read the base map, and on
-`flate2` and `crc32fast` for the file, and nothing depends on it.
+`flate2` and `crc32fast` for the file. Only `broodling-cli` depends on it, to build the replays
+whose digests it lists (5).
 
 ## 2. What the game requires of a replay
 
@@ -429,3 +440,39 @@ Triumvirate. The other two are a Zerg computer's own state (3052 on Boxer, 3124 
 Civilization); 3052's was a Lurker request budgeted at its full supply. With both fixed, all 13
 match to their last dump, and `scn-r5-probe-unload`, `scn-r5-gather-refused` and
 `scn-r5-lurker-supply` are enrolled as witnesses.
+
+## 5. Digests without the captures
+
+The captures stay on the machine that made them, so the oracle tests skip everywhere else. The
+scenarios stand in for them there: `scenarios/digests.tsv` holds the engine's state digest
+(`Game::digest`) of each scenario every 25 frames and at its last frame, and
+`crates/broodling-cli/tests/scenario_digests.rs` builds each scenario's replay in memory from its
+text and the base map, plays it and compares. It needs only the repository and the maps a
+StarCraft: Remastered install bundles (`BROODLING_MAPS`, by default a standard install's `Maps`);
+without them it prints a notice and passes, and with `BROODLING_REQUIRE_MAPS=1` it fails instead.
+A difference is reported by scenario, from the last equal entry's frame to the first differing
+one's. The test takes about 15 seconds in a debug build on many cores and under two minutes on
+one; `broodling scenario-digests` writes the file in a few seconds in release.
+
+A line is evidence where the scenario's capture is enrolled and matches the real game at every
+dump (its `FRONTIERS` row in `tests/replay_run.rs`, which is that capture's last dump): an engine
+that reaches the same digests reaches the states the capture verified. The digests between and
+after the capture's dumps are pinned, not verified. Lines marked `unverified` are regression pins
+only (`UNVERIFIED` in `crates/broodling-cli/src/scenario_digests.rs`):
+
+- `destination-256`: its capture is kept in staging, not enrolled; the engine leaves the exact
+  contract at the action, and the line records that.
+- `trigsplit-halves`, `trigsplit-odd`: the real game loads no game from either, so there is no
+  capture; the tool refuses them too, and the line records `refused:build`.
+
+**When a digest changes.** A changed line means the engine reaches another state in that
+scenario. Before the file is regenerated, the change is verified against the real game: the
+oracle tests (`replay_run`, `step_conformance`) pass over that scenario's capture. Regenerating
+without that would make the file record whatever the engine does, and defeat it. The digest
+hashes the exported state's field names as well as its values, so a change that only renames or
+reorders exported state changes every line; it is verified and regenerated the same way.
+
+The generated scenarios (4) are not listed. Their captures were deleted once they matched, so no
+enrolled capture holds today's engine to them, and a seed that found something was reduced to a
+named scenario, which is listed. A seed whose text is kept in `scenarios/` is listed like any
+other.
