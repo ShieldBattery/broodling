@@ -127,18 +127,27 @@ pub struct Refusal {
 /// Read, load and start a replay, as the soak decides which replays it plays. A malformed
 /// replay is refused unless `accept_malformed`, when it is loaded as the game would play it.
 pub fn open(path: &Path, accept_malformed: bool) -> Result<Opened, Refusal> {
+    let bytes = std::fs::read(path).map_err(|e| Refusal {
+        stage: "read",
+        why: e.kind().to_string(),
+        shieldbattery: false,
+    })?;
+    open_bytes(&bytes, accept_malformed)
+}
+
+/// [`open`] for a replay already in memory.
+pub fn open_bytes(bytes: &[u8], accept_malformed: bool) -> Result<Opened, Refusal> {
     let refuse = |stage, why: String, shieldbattery| Refusal {
         stage,
         why,
         shieldbattery,
     };
-    let bytes = std::fs::read(path).map_err(|e| refuse("read", e.kind().to_string(), false))?;
     let mut malformed = false;
-    let loaded = match broodling_load::game_setup_from_replay(&bytes) {
+    let loaded = match broodling_load::game_setup_from_replay(bytes) {
         Err(broodling_load::LoadError::Malformed(_)) if accept_malformed => {
             malformed = true;
             broodling_load::game_setup_from_replay_with(
-                &bytes,
+                bytes,
                 broodling_load::LoadOptions::ACCEPT_MALFORMED,
             )
         }

@@ -47,6 +47,7 @@ version = "0.1.0"
 dependencies = [
  "broodling-core",
  "broodling-load",
+ "broodling-scenario",
 ]
 
 [[package]]

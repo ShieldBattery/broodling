@@ -14,6 +14,10 @@
 //! - `broodling digests <dir> [--threads <n>]`: every replay under `dir` by its soak index, played
 //!   to its end with the state digest every 500 frames and at the last, for comparing two engine
 //!   commits over a corpus (`digests.rs`, `tools/digests.ps1`).
+//! - `broodling scenario-digests [--out <file>]`: every scenario under `scenarios/` built from
+//!   its text and the maps in `BROODLING_MAPS` (a standard install's by default) and played to
+//!   its end, with the state digest every 25 frames and at the last, headed as the checked-in
+//!   `scenarios/digests.tsv` (`scenario_digests.rs`); to the file named, else to standard output.
 //! - `broodling fixes <dir>`: the replays under `dir` whose game ShieldBattery's logic fixes
 //!   change, found by playing each twice in the engine (`fixes.rs`).
 //! - `broodling profile <replay>`: where one replay's time goes without a profiler: the object
@@ -24,7 +28,7 @@
 //!   game holds at the legacy and the extended pool limits.
 
 use broodling_cli::count_alloc::{self, Counting};
-use broodling_cli::{ReplayFile, Session, oracle_replays};
+use broodling_cli::{ReplayFile, Session, oracle_replays, workers};
 use broodling_core::Game;
 use broodling_core::limits::PoolLimits;
 use std::path::PathBuf;
@@ -35,7 +39,8 @@ static ALLOC: Counting = Counting;
 
 const USAGE: &str = "usage: broodling bench [<replay>...] | broodling sizes [<replay>] \
                      | broodling profile <replay> | broodling soak <dir> | broodling fixes <dir> \
-                     | broodling corpus <dir> | broodling digests <dir> [--threads <n>]";
+                     | broodling corpus <dir> | broodling digests <dir> [--threads <n>] \
+                     | broodling scenario-digests [--out <file>]";
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -89,6 +94,7 @@ fn main() {
             }
             None => Err(USAGE.to_string()),
         },
+        Some("scenario-digests") => scenario_digests(&rest),
         Some("corpus") => match rest.first() {
             Some(dir) => {
                 let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
@@ -428,11 +434,22 @@ fn profile(r: &ReplayFile) -> Result<(), String> {
     Ok(())
 }
 
-/// The worker threads for a corpus run: `BROODLING_TEST_THREADS` if set, else every core.
-fn workers() -> usize {
-    std::env::var("BROODLING_TEST_THREADS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .filter(|&n| n > 0)
-        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()))
+/// `broodling scenario-digests [--out <file>]`.
+fn scenario_digests(rest: &[String]) -> Result<(), String> {
+    use broodling_cli::scenario_digests::{header, listing, maps_folder};
+    let out = match rest {
+        [] => None,
+        [flag, file] if flag == "--out" => Some(file),
+        _ => return Err(USAGE.to_string()),
+    };
+    let scenarios = broodling_cli::repo().join("scenarios");
+    let listed = listing(&scenarios, &maps_folder(), workers()).map_err(|e| e.to_string())?;
+    let text = header() + &listed;
+    match out {
+        Some(file) => std::fs::write(file, text).map_err(|e| format!("{file}: {e}")),
+        None => {
+            print!("{text}");
+            Ok(())
+        }
+    }
 }

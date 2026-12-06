@@ -7,6 +7,7 @@ pub mod digests;
 pub mod fixes;
 pub mod manifest;
 pub mod names;
+pub mod scenario_digests;
 pub mod soak;
 
 use broodling_core::Game;
@@ -66,6 +67,16 @@ pub fn oracle_replays() -> Vec<ReplayFile> {
         .collect();
     out.sort_by(|a, b| a.name.cmp(&b.name));
     out
+}
+
+/// Worker threads for the parallel commands and checks: `BROODLING_TEST_THREADS`, else one per
+/// hardware thread.
+pub fn workers() -> usize {
+    std::env::var("BROODLING_TEST_THREADS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .filter(|&n| n > 0)
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()))
 }
 
 /// How far the checks play each replay: to its end in a release build, its first 2000 frames in

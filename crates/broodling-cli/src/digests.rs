@@ -4,11 +4,10 @@
 //!
 //! One line per replay, by stable index (`manifest.rs`), tab-separated: the index,
 //! then `refused:<stage>`, or `human` or `computer` (whether a slot is a computer player) and
-//! `frame=digest` entries. A run that leaves the exact contract ends
-//! with `frame!inexact <first frame>: <reason>` at the sample after it, and prints nothing more;
-//! a panic ends it with `frame!panic`. No file or player name is printed. Two listings differ
-//! first at the window ending at the first differing entry.
+//! the [`samples`]. No file or player name is printed. Two listings differ first at the window
+//! ending at the first differing entry.
 
+use crate::Session;
 use crate::soak::{index_of, open, reason, replays_under};
 use std::fmt::Write as _;
 use std::path::Path;
@@ -21,29 +20,73 @@ pub const EVERY: u32 = 500;
 /// The listing of `dir`, on `workers` threads, in index order.
 pub fn digests(dir: &Path, workers: usize) -> String {
     let replays = replays_under(dir);
+    let lines = parallel_map(&replays, workers, |r| {
+        format!("{}\t{}", index_of(r), play(&r.path))
+    });
+    let mut out = String::new();
+    for l in lines {
+        let _ = writeln!(out, "{l}");
+    }
+    out
+}
+
+/// `f` of each item, on `workers` threads, in the items' order.
+pub fn parallel_map<T: Sync, R: Send>(
+    items: &[T],
+    workers: usize,
+    f: impl Fn(&T) -> R + Sync,
+) -> Vec<R> {
     let next = AtomicUsize::new(0);
-    let lines: Vec<Mutex<String>> = replays.iter().map(|_| Mutex::new(String::new())).collect();
+    let out: Vec<Mutex<Option<R>>> = items.iter().map(|_| Mutex::new(None)).collect();
     std::thread::scope(|s| {
-        for _ in 0..workers.max(1) {
+        for _ in 0..workers.clamp(1, items.len().max(1)) {
             s.spawn(|| {
                 loop {
                     let i = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(r) = replays.get(i) else {
+                    let Some(item) = items.get(i) else {
                         break;
                     };
-                    let line = format!("{}\t{}", index_of(r), play(&r.path));
-                    if let Ok(mut l) = lines[i].lock() {
-                        *l = line;
+                    let r = f(item);
+                    if let Ok(mut slot) = out[i].lock() {
+                        *slot = Some(r);
                     }
                 }
             });
         }
     });
-    let mut out = String::new();
-    for l in lines {
-        let _ = writeln!(out, "{}", l.into_inner().unwrap_or_default());
+    // A panic in `f` ends the scope with that panic, so every slot is filled here.
+    out.into_iter()
+        .filter_map(|m| m.into_inner().ok().flatten())
+        .collect()
+}
+
+/// A session played to its end: `frame=digest` every `every` frames and at the last frame. A run
+/// that leaves the exact contract ends with `frame!inexact <first frame>: <reason>` at the
+/// sample after it, and nothing more; a panic ends it with `frame!panic`.
+pub fn samples(s: &mut Session, every: u32) -> Vec<String> {
+    let mut entries = Vec::new();
+    let mut frame = s.game.frame;
+    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        while !s.done() {
+            s.step();
+            frame = s.game.frame;
+            if !frame.is_multiple_of(every) && !s.done() {
+                continue;
+            }
+            if let Some(e) = s.game.inexact() {
+                entries.push(format!("{frame}!inexact {}: {}", e.frame, reason(e.reason)));
+                break;
+            }
+            entries.push(format!("{frame}={:016x}", s.game.digest()));
+        }
+    }));
+    if run.is_err() {
+        entries.push(format!("{frame}!panic"));
     }
-    out
+    if entries.is_empty() {
+        entries.push("empty".to_string());
+    }
+    entries
 }
 
 /// One replay's entries.
@@ -57,28 +100,6 @@ fn play(path: &Path) -> String {
         .players
         .iter()
         .any(|p| p.kind == broodling_core::setup::player_kind::COMPUTER);
-    let mut entries = Vec::new();
-    let mut frame = s.game.frame;
-    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        while !s.done() {
-            s.step();
-            frame = s.game.frame;
-            if frame % EVERY != 0 && !s.done() {
-                continue;
-            }
-            if let Some(e) = s.game.inexact() {
-                entries.push(format!("{frame}!inexact {}: {}", e.frame, reason(e.reason)));
-                break;
-            }
-            entries.push(format!("{frame}={:016x}", s.game.digest()));
-        }
-    }));
-    if run.is_err() {
-        entries.push(format!("{frame}!panic"));
-    }
     let kind = if computer { "computer" } else { "human" };
-    if entries.is_empty() {
-        entries.push("empty".to_string());
-    }
-    format!("{kind}\t{}", entries.join("\t"))
+    format!("{kind}\t{}", samples(&mut s, EVERY).join("\t"))
 }

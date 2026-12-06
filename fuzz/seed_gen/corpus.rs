@@ -98,7 +98,11 @@ fn main() {
         n += 1;
     }
     if let Ok(entries) = fs::read_dir("scenarios") {
-        for e in entries.filter_map(Result::ok) {
+        // The descriptions only: the folder also holds their digests (`digests.tsv`).
+        let texts = entries
+            .filter_map(Result::ok)
+            .filter(|e| e.path().extension().is_some_and(|x| x == "txt"));
+        for e in texts {
             if let Ok(text) = fs::read(e.path()) {
                 write(
                     &out.join("scenario_text"),
