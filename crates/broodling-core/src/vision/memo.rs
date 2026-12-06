@@ -73,10 +73,15 @@ impl TileVision<'_> {
             return false;
         }
         let (tx, ty) = (x / 32, y / 32);
-        // An origin off the map, which units never have, is walked and not kept.
+        // An origin off the map, which units never have, is walked and not kept; its changes
+        // are reported as one that may cover the whole map.
         let on_map = (tx as u32) < u32::from(self.width) && (ty as u32) < u32::from(self.height);
         if !on_map {
-            return self.reveal(x, y, range, viewer, mask);
+            let changed = self.reveal(x, y, range, viewer, mask);
+            if changed {
+                stamps.touch_all();
+            }
+            return changed;
         }
         let class = match viewer {
             Viewer::Ground(Elevation::Low) => 0,

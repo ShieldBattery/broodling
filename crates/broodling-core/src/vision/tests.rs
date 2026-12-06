@@ -52,6 +52,24 @@ fn shapes_match_the_spec_table() {
     }
 }
 
+/// The reveal walk's links treat a missing first predecessor as "always reached", which is
+/// right only for the core: every later entry must name one.
+#[test]
+fn only_core_entries_lack_a_predecessor() {
+    for table in &SIGHT_TABLES {
+        for (k, (e, l)) in table.entries().iter().zip(table.links()).enumerate() {
+            assert_eq!((e.dx, e.dy), (l.dx, l.dy));
+            if k < CORE {
+                assert_eq!(e.pred, [NO_PREDECESSOR; 2], "entry {k}");
+                assert_eq!(l.via, [0, 0], "entry {k}");
+            } else {
+                assert_ne!(e.pred[0], NO_PREDECESSOR, "entry {k}");
+                assert!(l.via.iter().all(|&v| v != 0), "entry {k}");
+            }
+        }
+    }
+}
+
 #[test]
 fn entries_follow_the_rings() {
     for table in &SIGHT_TABLES {
