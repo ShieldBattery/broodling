@@ -97,22 +97,48 @@ const fn every_frame(o: u8) -> bool {
     )
 }
 
+/// How `step_order` treats an order before its gate.
+mod kind {
+    /// Only the gated body, if the order has one.
+    pub const GATED: u8 = 0;
+    /// An every-frame body, then the gate.
+    pub const EVERY_FRAME: u8 = 1;
+    /// Die, Protoss Build Self, Nuke Track and Warp In: handled first, with no gate.
+    pub const FIRST: u8 = 2;
+}
+
+/// [`kind`] per order id.
+static ORDER_KIND: [u8; 256] = {
+    let mut out = [kind::GATED; 256];
+    let mut o = 0;
+    while o < 256 {
+        if every_frame(o as u8) {
+            out[o] = kind::EVERY_FRAME;
+        }
+        o += 1;
+    }
+    out[0x00] = kind::FIRST;
+    out[0x30] = kind::FIRST;
+    out[0x81] = kind::FIRST;
+    out[0xae] = kind::FIRST;
+    out
+};
+
+/// Secondary orders with a body in the active step: the arms of `step_secondary_order`'s match.
+const fn secondary_body(o: u8) -> bool {
+    matches!(
+        o,
+        0x25 | 0x26 | 0x3f | 0x44 | 0x4e | 0x66 | 0x6d | 0x6e | 0x83
+    )
+}
+
 impl Game {
     /// `step_order`.
     pub(crate) fn step_order(&mut self, unit: Slot) {
-        match self.units[unit].order.0 {
-            0x00 => return self.order_die(unit),
-            0x30 => return self.order_protoss_build_self(unit),
-            0x81 => return self.order_nuke_track(unit),
-            0xae => {
-                return self.mark_inexact(Inexact::Order {
-                    site: "every frame",
-                    order: 0xae,
-                });
-            }
-            _ => {}
-        }
         let u = &self.units[unit];
+        if ORDER_KIND[usize::from(u.order.0)] == kind::FIRST {
+            return self.step_order_first(unit);
+        }
         if is_disabled(u) {
             return self.ai_focus_disabled(unit);
         }
@@ -120,16 +146,35 @@ impl Game {
             self.ai_focus_disabled(unit);
         }
         let o = self.units[unit].order.0;
-        if every_frame(o) {
+        if ORDER_KIND[usize::from(o)] == kind::EVERY_FRAME {
             self.every_frame_body(unit, o);
         }
         let u = &mut self.units[unit];
         let read = u.order_wait;
         u.order_wait = read.wrapping_sub(1);
-        if read != 0 {
-            return;
+        if read == 0 {
+            self.run_gated_body(unit);
         }
-        u.order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
+    }
+
+    /// The orders `step_order` handles before anything else.
+    #[inline(never)]
+    fn step_order_first(&mut self, unit: Slot) {
+        match self.units[unit].order.0 {
+            0x00 => self.order_die(unit),
+            0x30 => self.order_protoss_build_self(unit),
+            0x81 => self.order_nuke_track(unit),
+            o => self.mark_inexact(Inexact::Order {
+                site: "every frame",
+                order: o,
+            }),
+        }
+    }
+
+    /// The gate is open: reload it and run the gated body.
+    #[inline(never)]
+    fn run_gated_body(&mut self, unit: Slot) {
+        self.units[unit].order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
         self.update_ai_air_focus(unit);
         // The AI's spell target marks last until the unit's next gated step.
         self.units[unit].ai_spell_flags = 0;
@@ -138,6 +183,7 @@ impl Game {
     }
 
     /// An every-frame body.
+    #[inline(never)]
     fn every_frame_body(&mut self, unit: Slot, o: u8) {
         match o {
             0x04 => self.order_turret_guard(unit),
@@ -308,7 +354,7 @@ impl Game {
         if o == 0x95 {
             return self.order_hallucinated(unit);
         }
-        if is_disabled(&self.units[unit]) {
+        if !secondary_body(o) || is_disabled(&self.units[unit]) {
             return;
         }
         match o {
@@ -425,6 +471,18 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn order_kinds_follow_the_tables() {
+        for o in 0..=0xffu8 {
+            let k = ORDER_KIND[usize::from(o)];
+            if matches!(o, 0x00 | 0x30 | 0x81 | 0xae) {
+                assert_eq!(k, kind::FIRST, "order {o:#x}");
+            } else {
+                assert_eq!(k == kind::EVERY_FRAME, every_frame(o), "order {o:#x}");
+            }
+        }
+    }
 
     #[test]
     fn the_tables_are_disjoint() {
