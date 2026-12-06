@@ -92,7 +92,7 @@ impl Units for View<'_> {
         self.finder.axis_len(axis as usize)
     }
 
-    fn finder_entry(&self, axis: Axis, index: usize) -> (Slot, i32) {
+    fn finder_entry(&self, axis: Axis, index: usize) -> (Slot, i32, bool) {
         self.finder.axis_entry(axis as usize, index)
     }
 

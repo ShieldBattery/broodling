@@ -125,8 +125,9 @@ pub enum Axis {
 pub trait Units {
     /// Entries in one finder array.
     fn finder_len(&self, axis: Axis) -> usize;
-    /// Entry `index` of a finder array: the unit and its stored coordinate.
-    fn finder_entry(&self, axis: Axis, index: usize) -> (Slot, i32);
+    /// Entry `index` of a finder array: the unit, its stored coordinate, and whether it is the
+    /// unit's high edge (`R` or `B`), that is, whether the unit's `R` or `B` index names it.
+    fn finder_entry(&self, axis: Axis, index: usize) -> (Slot, i32, bool);
     /// The unit's array indices of its `L`, `R`, `T`, `B` entries (unit +0x1d4 in 64-bit).
     fn finder_indices(&self, unit: Slot) -> [u32; 4];
     /// The unit's stored finder box.

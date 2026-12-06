@@ -180,10 +180,12 @@ impl Finder {
         self.axes[axis].len()
     }
 
-    /// Entry `index` of the x (`axis` 0) or y (`axis` 1) array: its unit and stored coordinate.
-    pub fn axis_entry(&self, axis: usize, index: usize) -> (Slot, i32) {
+    /// Entry `index` of the x (`axis` 0) or y (`axis` 1) array: its unit, its stored coordinate
+    /// and whether it is the unit's high edge (`R` or `B`), that is, whether the unit's `R` or `B`
+    /// back-index names it.
+    pub fn axis_entry(&self, axis: usize, index: usize) -> (Slot, i32, bool) {
         let e = self.axes[axis][index];
-        (e.unit, e.coord)
+        (e.unit, e.coord, e.high)
     }
 
     /// Whether `unit` is in the finder.

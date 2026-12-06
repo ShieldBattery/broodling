@@ -12,6 +12,8 @@ pub(super) const EDGE_CAP: usize = 128;
 pub(super) const CAND_CAP: usize = 32;
 /// Areas one expansion records.
 const AREA_CAP: usize = 8;
+/// Finder entries the unit pass scans before testing the ones it picked.
+const PICK_CHUNK: usize = 64;
 
 /// A local edge: raw `pos`, `from`, `to` and the corner flags; the side is the buffer's.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -443,35 +445,51 @@ impl Workspace {
             flags,
         } in sides
         {
-            let len = units.finder_len(axis);
-            for i in lower(axis, key)..len {
-                let (unit, coord) = units.finder_entry(axis, i);
-                if coord > last {
-                    break;
+            // An entry is the unit's `mark` edge exactly when its high flag matches the mark's
+            // (the finder's back-indices name each unit's own entries), so the walk first picks
+            // the matching entries of a stretch without a branch per entry, then tests those.
+            let want_high = mark % 2 == 1;
+            let (len, mut i) = (units.finder_len(axis), lower(axis, key));
+            let mut picked = [0u32; PICK_CHUNK];
+            let mut more = true;
+            while more {
+                let end = len.min(i + PICK_CHUNK);
+                let mut n = 0;
+                more = end < len;
+                while i < end {
+                    let (_, coord, high) = units.finder_entry(axis, i);
+                    if coord > last {
+                        more = false;
+                        break;
+                    }
+                    picked[n] = i as u32;
+                    n += usize::from(high == want_high);
+                    i += 1;
                 }
-                let idx = units.finder_indices(unit);
-                if idx[mark] as usize != i {
-                    continue;
-                }
-                let lo = units.finder_entry(other, idx[range[0]] as usize).1;
-                let hi = units.finder_entry(other, idx[range[1]] as usize).1;
-                let e = Edge {
-                    pos: coord as i16,
-                    from: lo as i16,
-                    to: hi as i16,
-                    flags,
-                };
-                let sh = self.shift(s, e, &self.o);
-                let ok = if s % 2 == 0 {
-                    sh.from <= maxx && sh.to >= minx
-                } else {
-                    sh.from <= maxy && sh.to >= miny
-                };
-                if ok && (Some(unit) == self.target_unit || units.blocks_pathing(unit)) {
-                    // Each unit edge scans from the buffer's start (binary: the caller resets
-                    // the cursor before every call), so it merges with any equal-pos edge.
-                    self.cursor[s] = 0;
-                    self.insert(s, e);
+                for &at in &picked[..n] {
+                    let (unit, coord, _) = units.finder_entry(axis, at as usize);
+                    let idx = units.finder_indices(unit);
+                    debug_assert_eq!(idx[mark], at);
+                    let lo = units.finder_entry(other, idx[range[0]] as usize).1;
+                    let hi = units.finder_entry(other, idx[range[1]] as usize).1;
+                    let e = Edge {
+                        pos: coord as i16,
+                        from: lo as i16,
+                        to: hi as i16,
+                        flags,
+                    };
+                    let sh = self.shift(s, e, &self.o);
+                    let ok = if s % 2 == 0 {
+                        sh.from <= maxx && sh.to >= minx
+                    } else {
+                        sh.from <= maxy && sh.to >= miny
+                    };
+                    if ok && (Some(unit) == self.target_unit || units.blocks_pathing(unit)) {
+                        // Each unit edge scans from the buffer's start (binary: the caller resets
+                        // the cursor before every call), so it merges with any equal-pos edge.
+                        self.cursor[s] = 0;
+                        self.insert(s, e);
+                    }
                 }
             }
         }

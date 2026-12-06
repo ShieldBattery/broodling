@@ -65,8 +65,8 @@ pub struct TestUnits {
     pub beacons: Vec<Slot>,
     /// Per unit, what [`Units::blocker_state`] answers (default: idle, can move).
     pub states: Vec<crate::path::legal::BlockerState>,
-    x: Vec<(Slot, i32)>,
-    y: Vec<(Slot, i32)>,
+    x: Vec<(Slot, i32, bool)>,
+    y: Vec<(Slot, i32, bool)>,
     idx: Vec<[u32; 4]>,
 }
 
@@ -102,8 +102,14 @@ impl TestUnits {
         for (j, &(_, i, k)) in y.iter().enumerate() {
             self.idx[i][k] = j as u32;
         }
-        self.x = x.iter().map(|&(c, i, _)| (Slot::new(i), c)).collect();
-        self.y = y.iter().map(|&(c, i, _)| (Slot::new(i), c)).collect();
+        self.x = x
+            .iter()
+            .map(|&(c, i, k)| (Slot::new(i), c, k % 2 == 1))
+            .collect();
+        self.y = y
+            .iter()
+            .map(|&(c, i, k)| (Slot::new(i), c, k % 2 == 1))
+            .collect();
     }
 
     fn active(&self, u: Slot) -> bool {
@@ -118,7 +124,7 @@ impl Units for TestUnits {
             Axis::Y => self.y.len(),
         }
     }
-    fn finder_entry(&self, axis: Axis, index: usize) -> (Slot, i32) {
+    fn finder_entry(&self, axis: Axis, index: usize) -> (Slot, i32, bool) {
         match axis {
             Axis::X => self.x[index],
             Axis::Y => self.y[index],

@@ -127,12 +127,15 @@ impl Units for DumpUnits<'_> {
         }
     }
 
-    fn finder_entry(&self, axis: Axis, index: usize) -> (Slot, i32) {
+    fn finder_entry(&self, axis: Axis, index: usize) -> (Slot, i32, bool) {
         let (s, c) = match axis {
             Axis::X => self.x[index],
             Axis::Y => self.y[index],
         };
-        (Slot::new(s), c)
+        let unit = Slot::new(s);
+        // The high edge is the entry the unit's `R` or `B` index names.
+        let high = self.finder_indices(unit)[axis as usize * 2 + 1] as usize == index;
+        (unit, c, high)
     }
 
     fn finder_indices(&self, unit: Slot) -> [u32; 4] {
