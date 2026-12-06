@@ -61,9 +61,8 @@ every dump (`tests/replay_run.rs`, and the corpus audit of `docs/audit.md`) exer
 the machine, though no check isolates each state. The states FailedPath, RetryPath, TurnAndStart,
 FaceTarget, NewMoveTarget, Repath, RepathMovers, WaitFree, SlidePrep, SlideFree, ForceMoveFree,
 FixTerrain and TerrainSlide match the binary's handlers (`step_unit_movement`,
-`step_unit_movement_slide_free`) except for the places the code marks
-`LEAD(openbw)` (`movement/follow.rs`): GetFree, the velocity refresh of SlidePrep and SlideFree,
-and the `force` flag of the stall animation.
+`step_unit_movement_slide_free`) except GetFree, which the code marks
+`LEAD(openbw)` (`movement/follow.rs`).
 
 **The headline.** State by state, SC:R's movement matches OpenBW's 1.16.1 code, with the short
 list of exceptions in section 8. OpenBW's `bwgame.h` is therefore a trustworthy guide to the
@@ -222,8 +221,8 @@ it. Draws are in bold.
 | ScoutFree | FollowPath c. |
 | FixCollision | U(1). Counter + 1. Blocker gone, hidden or not colliding: FollowPath d. Otherwise one of: stop as immovable (AtMoveTarget), Repath, RepathMovers, TurnAndStart with speed 0, WaitFree, SlidePrep. The three repath responses are held back, with WalkingToIdle if stuck, while the path is under 7 frames old. All d. |
 | WaitFree | Counter + 1. U(1). Still blocked by a unit: speed 0, turn if not facing; once the counter reaches 25, **draw (source 51)**: below 0x3FFF ForceMoveFree, else RepathMovers with speed 0; d. Not blocked: Repath if terrain blocks, else apply and FollowPath; d. |
-| SlidePrep | U(1). Halve a slide speed of 0x200 or more, cap one above 0x100 at 0x100 (movement type 0 only). Current and next speed = that speed, new direction = movement direction. SlideFree c (inline in the switch; no turning, no re-face). |
-| SlideFree | Counter + 1. U(1). Turn pending, target direction = the slide direction, movement direction update, **turn, and re-face the sprite at once** (before the speed step). Speed step. Then chunks of at most 0x100 toward the slide direction, each applied (a second re-face per chunk) unless blocked; after each, a probe at the original direction and speed for the next blocker, stopping when it is not the dodge unit. A chunk blocked: ForceMoveFree. Finished with no blocker: FollowPath if the path is under 150 frames old, else TurnAndStart. Else stay. d. Unit tests use the colliding finder (6). |
+| SlidePrep | U(1). Halve a slide speed of 0x200 or more, cap one above 0x100 at 0x100 (movement type 0 only). Current and next speed = that speed, new direction = movement direction, velocity recomputed unconditionally (`flingy_update_speed_components`). SlideFree c (inline in the switch; no turning, no re-face). |
+| SlideFree | Counter + 1. U(1). Turn pending, target direction = the slide direction, movement direction update, **turn, and re-face the sprite at once** (before the speed step). Speed step. Then chunks of at most 0x100 toward the slide direction, each applied (a second re-face per chunk) unless blocked; after each, a probe at the original direction and speed for the next blocker, stopping when it is not the dodge unit. A chunk blocked: ForceMoveFree. Then current and next speed = the original speed, new and movement direction = the original direction, velocity recomputed unconditionally (an iscript mover's speed was written without it). Finished with no blocker: FollowPath if the path is under 150 frames old, else TurnAndStart. Else stay. d. Unit tests use the colliding finder (6). |
 | ForceMoveFree | Counter + 1. AtMoveTarget d if at the target or coasting. Else speed 0, P-, TurnAndStart c. |
 | FixTerrain | Counter + 1. U(1). Free: apply, set turn pending, FollowPath d. Blocked and facing: pick a slide direction, TerrainSlide d. Else turn, d. |
 | TerrainSlide | Counter + 1. U(1). Slide step blocked by a unit, then terrain: ForceMoveFree d. Else apply and retest toward the waypoint; if terrain no longer blocks, set turn pending and FollowPath. d. |

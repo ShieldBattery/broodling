@@ -4,11 +4,7 @@
 //!
 //! FollowPath, FixCollision and SlideFree are functions of their own in the binary; the other
 //! states are cases of `step_unit_movement`. Each handler here matches the
-//! binary's except for three places, LEAD(openbw): GetFree (see its comment); SlidePrep and the
-//! end of SlideFree, which refresh the velocity only when the speed or direction changes where
-//! the binary always does (`flingy_update_speed_components`), so a velocity left
-//! stale by SlideFree's iscript-mover speed survives; and the stall animation (`stall_walk`),
-//! which the binary plays with `force` set, past a sprite's no-break flag.
+//! binary's except GetFree, LEAD(openbw) (see its comment).
 
 use super::{Next, Step, state};
 use crate::flingy::flags as fl;
@@ -317,7 +313,9 @@ impl Game {
         Next::Done
     }
 
-    /// SlidePrep: halve a fast slide speed, cap a medium one at 0x100.
+    /// SlidePrep (state 0x1F): halve a fast slide speed, cap a medium one at 0x100, then set the
+    /// speed and the movement direction as the velocity direction with the velocity always
+    /// recomputed.
     pub(super) fn movement_slide_prep(&mut self, unit: Slot) -> Next {
         if self.path_movement_state(unit, true) {
             return Next::Continue;
@@ -335,8 +333,7 @@ impl Game {
         }
         let f = &mut self.units[unit].flingy;
         let d = f.movement_direction;
-        f.set_new_direction(d);
-        f.set_speed(speed);
+        f.set_speed_and_direction(speed, d);
         self.units[unit].movement_state = state::SLIDE_FREE;
         Next::Continue
     }
@@ -396,10 +393,11 @@ impl Game {
             }
             speed -= 0x100;
         }
+        // The velocity is always recomputed here: it may still be stale from the iscript mover's
+        // speed write above.
         let f = &mut self.units[unit].flingy;
+        f.set_speed_and_direction(original_speed, original_direction);
         f.movement_direction = original_direction;
-        f.set_new_direction(original_direction);
-        f.set_speed(original_speed);
         if force {
             self.units[unit].movement_state = state::FORCE_MOVE_FREE;
             return Next::Done;

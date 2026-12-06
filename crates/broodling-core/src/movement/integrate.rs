@@ -57,6 +57,16 @@ impl Flingy {
         }
     }
 
+    /// Current and next speed and the velocity direction written outright, then
+    /// `flingy_update_speed_components`, which recomputes the velocity whether or
+    /// not anything changed, as SlidePrep and the end of SlideFree do.
+    pub(crate) fn set_speed_and_direction(&mut self, speed: i32, d: u8) {
+        self.current_speed = speed;
+        self.next_speed = speed;
+        self.new_direction = d;
+        self.velocity = velocity(d, speed);
+    }
+
     /// Set the velocity direction, recomputing velocity only on a change.
     pub(crate) fn set_new_direction(&mut self, d: u8) {
         if self.new_direction != d {

@@ -177,3 +177,37 @@ fn a_stall_forces_walking_to_idle_past_the_sprites_no_break_flag() {
         "forced, as `unit_set_iscript_animation(unit, 0xC, 1)` is"
     );
 }
+
+#[test]
+fn slide_prep_recomputes_a_stale_velocity() {
+    let mut g = crate::testkit::game();
+    let u = walking_marine(&mut g, 0x80);
+    let f = &mut g.units[u].flingy;
+    f.current_speed = 0x80;
+    f.next_speed = 0x80;
+    f.velocity = (0, 0);
+    g.movement_slide_prep(u);
+    assert_eq!(g.units[u].movement_state, super::state::SLIDE_FREE);
+    assert_eq!(g.units[u].flingy.velocity, velocity(64, 0x80));
+}
+
+#[test]
+fn slide_free_ends_with_the_velocity_recomputed() {
+    // An iscript mover with no top speed: its speed is set to 0 without touching the velocity,
+    // no chunk runs, and only the closing update brings the velocity to 0.
+    let mut g = crate::testkit::game();
+    let u = walking_marine(&mut g, 0x80);
+    let p = g.units[u].path.expect("a path");
+    g.paths.get_mut(p).slide_direction = 64;
+    let f = &mut g.units[u].flingy;
+    assert_eq!(f.movement_type, 2);
+    f.top_speed = 0;
+    f.current_speed = 0x80;
+    f.next_speed = 0x80;
+    f.velocity = velocity(64, 0x80);
+    g.movement_slide_free(u);
+    let f = &g.units[u].flingy;
+    assert_eq!((f.current_speed, f.next_speed), (0, 0));
+    assert_eq!(f.velocity, (0, 0));
+    assert_eq!(g.units[u].movement_state, super::state::FOLLOW_PATH);
+}
