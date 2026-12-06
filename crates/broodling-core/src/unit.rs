@@ -417,6 +417,18 @@ pub struct Units {
     /// One link per slot for a hangar child's place on its parent's inside or outside list
     /// (child +0x110 next, +0x118 previous).
     pub hangar_links: Box<[Link]>,
+    /// One bit per slot: the slot's unit type is a resource depot (units.dat special ability
+    /// flag 0x1000), free slots included. Derived from `records`: every write of a unit type
+    /// goes through [`Units::set_unit_id`], and an import calls [`Units::rebuild_depot_types`].
+    /// The depot search takes its candidates from it (`gathering.md` 7).
+    pub depot_types: Box<[u64]>,
+}
+
+/// Whether a unit type is a resource depot type.
+fn is_depot_type(id: UnitId) -> bool {
+    broodling_rules::generated::units::SPECIAL_ABILITY_FLAGS[id.index()]
+        & broodling_rules::special_ability::RESOURCE_DEPOT
+        != 0
 }
 
 impl Units {
@@ -437,7 +449,50 @@ impl Units {
             invisible: List::EMPTY,
             invisible_links: vec![Link::UNLINKED; n].into_boxed_slice(),
             hangar_links: vec![Link::UNLINKED; n].into_boxed_slice(),
+            depot_types: vec![0; n.div_ceil(64)].into_boxed_slice(),
         }
+    }
+
+    /// Set a slot's unit type, keeping [`Units::depot_types`].
+    pub fn set_unit_id(&mut self, slot: Slot, id: UnitId) {
+        self.records[slot.index()].unit_id = id;
+        let (word, bit) = (slot.index() / 64, 1u64 << (slot.index() % 64));
+        if is_depot_type(id) {
+            self.depot_types[word] |= bit;
+        } else {
+            self.depot_types[word] &= !bit;
+        }
+    }
+
+    /// Recompute [`Units::depot_types`] from the records.
+    pub fn rebuild_depot_types(&mut self) {
+        self.depot_types.fill(0);
+        for (i, r) in self.records.iter().enumerate() {
+            if is_depot_type(r.unit_id) {
+                self.depot_types[i / 64] |= 1 << (i % 64);
+            }
+        }
+    }
+
+    /// Whether [`Units::depot_types`] agrees with the records.
+    pub fn depot_types_agree(&self) -> bool {
+        self.records.iter().enumerate().all(|(i, r)| {
+            (self.depot_types[i / 64] >> (i % 64) & 1 != 0) == is_depot_type(r.unit_id)
+        })
+    }
+
+    /// The slots whose unit type is a resource depot type, live or not, in slot order.
+    pub fn depot_type_slots(&self) -> impl Iterator<Item = Slot> + '_ {
+        self.depot_types.iter().enumerate().flat_map(|(w, &bits)| {
+            let mut b = bits;
+            core::iter::from_fn(move || {
+                (b != 0).then(|| {
+                    let i = b.trailing_zeros() as usize;
+                    b &= b - 1;
+                    Slot::new(w * 64 + i)
+                })
+            })
+        })
     }
 
     /// A list's units in order.
@@ -461,5 +516,29 @@ impl core::ops::Index<Slot> for Units {
 impl core::ops::IndexMut<Slot> for Units {
     fn index_mut(&mut self, slot: Slot) -> &mut Unit {
         &mut self.records[slot.index()]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn depot_types_follow_each_type_write() {
+        let mut u = Units::new(130);
+        for (slot, id) in [(3, 0x6a), (64, 0x83), (129, 0x9a), (5, 0x07)] {
+            u.set_unit_id(Slot::new(slot), UnitId(id));
+        }
+        let listed = |u: &Units| u.depot_type_slots().map(Slot::index).collect::<Vec<_>>();
+        assert_eq!(listed(&u), [3, 64, 129]);
+        // A Hatchery becoming a Lair stays; a Command Center infested leaves.
+        u.set_unit_id(Slot::new(64), UnitId(0x84));
+        u.set_unit_id(Slot::new(3), UnitId(0x82));
+        assert_eq!(listed(&u), [64, 129]);
+        assert!(u.depot_types_agree());
+        u.records[7].unit_id = UnitId(0x85);
+        assert!(!u.depot_types_agree());
+        u.rebuild_depot_types();
+        assert_eq!(listed(&u), [7, 64, 129]);
     }
 }

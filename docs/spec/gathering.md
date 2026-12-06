@@ -713,6 +713,14 @@ How the areas and the byte are built is in `map-init.md` 3.11.
   give the frame of completion.
 - The engine builds the resource areas in every game (`resource_areas.rs`) because each
   resource's `resource area` byte is compared state, and keeps the table only with AI state (2.5).
+- The depot and patch searches (2.3, 2.4) are answered from candidate lists by the finder's
+  replay of the nearest search (`unit-finder.md` 8), which gives the walk's unit or runs the walk.
+  The patch searches list the units their filter accepted; the depot search lists every slot
+  whose unit type is a resource depot type (`Units::depot_types`, one bit per slot). That set
+  is a function of the slots' unit types alone: every type write goes through
+  `Units::set_unit_id` (creation and transformation through `initialize_unit_type`, and
+  infestation), and an import rebuilds it. A stale bit on a free slot is harmless, since the
+  replay skips units not in the finder.
 
 ## 8. Open questions
 

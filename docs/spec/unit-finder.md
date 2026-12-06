@@ -551,8 +551,8 @@ What is witnessed and what is assumed:
   rules. A kill is ruled out by a bound: every entry a forward cursor passes before `j` has a
   coordinate at most `coord_j`, so its unit's position is at most `coord_j` plus the largest
   low-side extent of any type; when that is inside the current area, the cursor arrives. An
-  entry that could improve the best but fails the bound sends the search to the walk. The patch
-  searches (`gathering.md` 2.3) use it.
+  entry that could improve the best but fails the bound sends the search to the walk. The depot
+  search and the patch searches (`gathering.md` 2.3, 2.4) use it.
 
 ## 9. Open questions
 

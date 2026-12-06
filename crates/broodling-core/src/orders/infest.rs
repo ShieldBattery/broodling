@@ -142,7 +142,7 @@ impl Game {
             self.count_completed(cc, -1, false);
         }
         // The type alone: the sprite, images, flingy and collision stay the Command Center's.
-        self.units[cc].unit_id = new;
+        self.units.set_unit_id(cc, new);
         self.count_unit(cc, 1);
         if completed {
             self.count_completed(cc, 1, false);

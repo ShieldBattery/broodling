@@ -303,7 +303,7 @@ impl Game {
         self.units.hangar_links[slot.index()] = crate::list::Link::UNLINKED;
         let u = &mut self.units[slot];
         u.secondary_order_wait = 0;
-        u.unit_id = id;
+        self.units.set_unit_id(slot, id);
         if self.step_sprite(sprite) != SpriteStep::Alive {
             self.units[slot].flingy.sprite = Slot::NONE;
         }

@@ -309,11 +309,19 @@ impl Game {
         };
         let wg = group(wpos);
         let owner = self.units[worker].player;
-        self.finder.nearest(o, area, pos, |c| {
+        let accept = |c: Slot| {
             self.is_active_town_hall(c)
                 && self.units[c].player == owner
                 && group(self.unit_pos(c)) == wg
-        })
+        };
+        // An active town hall has a resource depot type, so the depot-type slots hold every
+        // unit the filter can accept.
+        debug_assert!(self.units.depot_types_agree());
+        let found = self
+            .finder
+            .nearest_among(o, area, pos, self.units.depot_type_slots(), accept);
+        debug_assert_eq!(found, self.finder.nearest(o, area, pos, accept));
+        found
     }
 
     /// `resume_waiting_worker_gathering_if_resource_idle(W)`, as a disable ends: a
