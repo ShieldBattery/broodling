@@ -150,7 +150,7 @@ impl Game {
     }
 
     /// `can_attack_unit(attacker, target, detect)`.
-    pub(crate) fn can_attack_unit(&mut self, a: Slot, t: Slot, detect: bool) -> bool {
+    pub(crate) fn can_attack_unit(&self, a: Slot, t: Slot, detect: bool) -> bool {
         if t.is_none() || is_disabled(&self.units[a]) {
             return false;
         }

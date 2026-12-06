@@ -531,15 +531,16 @@ What is witnessed and what is assumed:
   of building the list.
 - **Occupancy counts** (`finder/occupancy.rs`): per 256-pixel cell, a count of the units in the
   finder by key, each unit counted in the cell of its stored `(L, T)`. `may_hold(rect, keys)` is
-  false only when no unit of those keys can be in a border query's result: such a unit has `L`
-  in `left - maxW..right` and `T` in `top - maxH..bottom`. The key is the unit's player, except
+  false only when no unit of those keys can be in a border query's result: with `w` the least
+  and `W` the greatest `R - L` of the boxes ever counted and `H` the greatest `B - T`, such a
+  unit has `L` in `left - W..right - w` and `T` in `top - H..bottom`. The key is the unit's player, except
   that a unit of player 11 whose sprite belongs to another player is keyed 12
   (`Game::finder_key`), since `units_are_enemies` judges it by the sprite's player. The counts
   change wherever the corner or the key does: insertion, removal, a move crossing a cell edge,
   and a key change of a unit in the finder. Keys are refreshed before every insertion, when a
   unit changes player (`unit_changing_player`), when its sprite's player is set
-  (`apply_to_unit_and_subunit_chain`) and on import; a new sprite only comes with a type
-  change, which takes the unit out of the finder first. A sprite that goes away turns a key 12
+  (`apply_to_unit_and_subunit_chain`), after a type change's new sprite takes the old one's
+  player, and on import. A sprite that goes away turns a key 12
   unit's judged player into 11 without a refresh, which only makes the counts more cautious;
   debug builds check every frame that each key is right or so cautious. Nothing in the game
   reads the counts; target acquisition uses them to skip queries (`combat-orders.md` 7).

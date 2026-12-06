@@ -6,7 +6,7 @@
 //! The counts change wherever that corner or the key does: insertion, removal, a move that
 //! crosses a cell edge, a key change of a unit in the finder, and import.
 
-use super::{Finder, NOT_IN, Rect, X};
+use super::{Finder, FinderBox, NOT_IN, Rect, X};
 use crate::list::Slot;
 
 /// Cells are 256 pixels square. Coordinates are offset so that a box reaching a little past the
@@ -27,6 +27,10 @@ pub(crate) struct Occupancy {
     counts: Vec<[u16; KEYS]>,
     /// Per cell, the keys whose count is not zero.
     present: Vec<u16>,
+    /// The least and greatest `R - L` of any box ever counted, zero included.
+    widths: (i32, i32),
+    /// The greatest `B - T` of any box ever counted, zero included.
+    height: i32,
 }
 
 fn cell_axis(c: i32) -> usize {
@@ -43,6 +47,8 @@ impl Occupancy {
             keys: vec![0; unit_capacity],
             counts: vec![[0; KEYS]; SIDE * SIDE],
             present: vec![0; SIDE * SIDE],
+            widths: (0, 0),
+            height: 0,
         }
     }
 
@@ -64,8 +70,11 @@ impl Occupancy {
         self.keys[unit.index()]
     }
 
-    pub(super) fn inserted(&mut self, unit: Slot, l: i32, t: i32) {
-        self.add(self.key(unit), cell(l, t));
+    pub(super) fn inserted(&mut self, unit: Slot, b: FinderBox) {
+        let w = b.right.saturating_sub(b.left);
+        self.widths = (self.widths.0.min(w), self.widths.1.max(w));
+        self.height = self.height.max(b.bottom.saturating_sub(b.top));
+        self.add(self.key(unit), cell(b.left, b.top));
     }
 
     pub(super) fn removed(&mut self, unit: Slot, l: i32, t: i32) {
@@ -135,8 +144,9 @@ impl Finder {
     /// `keys` (bit `k` for key `k`; keys above 15 are bit 15).
     ///
     /// A unit the border query returns has an x edge in `left..right`, its `T` below `bottom`
-    /// and its `B` at least `top`; no box is `maxW` wide or `maxH` high, so its `L` is in
-    /// `left - maxW..right` and its `T` in `top - maxH..bottom`.
+    /// and its `B` at least `top`. With `w` the least and `W` the greatest `R - L` of the boxes
+    /// counted and `H` the greatest `B - T`, its `L` is in `left - W..right - w` and its `T` in
+    /// `top - H..bottom`.
     pub fn may_hold(&self, rect: Rect, keys: u16) -> bool {
         let (left, top) = (i32::from(rect.left), i32::from(rect.top));
         let (right, bottom) = (i32::from(rect.right), i32::from(rect.bottom));
@@ -144,10 +154,11 @@ impl Finder {
             // The walk or the y range is empty.
             return false;
         }
-        let near = self.occupancy.keys_near(
-            left - i32::from(self.max_width),
-            right,
-            top - i32::from(self.max_height),
+        let o = &self.occupancy;
+        let near = o.keys_near(
+            left.saturating_sub(o.widths.1),
+            right.saturating_sub(o.widths.0),
+            top.saturating_sub(o.height),
             bottom,
         );
         near & keys != 0
@@ -160,10 +171,14 @@ impl crate::recopy::Recopy for Occupancy {
             keys,
             counts,
             present,
+            widths,
+            height,
         } = self;
         keys.recopy(&src.keys);
         counts.recopy(&src.counts);
         present.recopy(&src.present);
+        *widths = src.widths;
+        *height = src.height;
     }
 }
 
@@ -174,8 +189,8 @@ impl Finder {
         let mut fresh = Occupancy::new(self.pos.len());
         fresh.keys.clone_from(&self.occupancy.keys);
         for u in 0..self.pos.len() {
-            if let Some((l, t)) = self.corner(Slot::new(u)) {
-                fresh.inserted(Slot::new(u), l, t);
+            if let Some(b) = self.stored_box(Slot::new(u)) {
+                fresh.inserted(Slot::new(u), b);
             }
         }
         assert_eq!(fresh.counts, self.occupancy.counts, "counts");

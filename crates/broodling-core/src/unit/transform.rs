@@ -167,6 +167,7 @@ impl Game {
         {
             self.sprites[new_sprite].player = p;
         }
+        self.refresh_finder_key(unit);
         let m_new = self.unit_hit_points(to.index()) >> 8;
         let m_old = self.unit_hit_points(old.index()) >> 8;
         let u = &mut self.units[unit];
@@ -286,6 +287,7 @@ impl Game {
         if sprite.is_some() {
             self.sprites[sprite].player = 11;
         }
+        self.refresh_finder_key(unit);
         self.units[unit].status_flags |= status::COMPLETED;
         self.count_completed(unit, 1, true);
     }

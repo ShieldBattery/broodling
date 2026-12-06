@@ -195,7 +195,7 @@ impl Finder {
         self.insert_entry(Y, unit, false, b.top, xs);
         self.insert_entry(X, unit, true, b.right, ys);
         self.insert_entry(Y, unit, true, b.bottom, xs);
-        self.occupancy.inserted(unit, b.left, b.top);
+        self.occupancy.inserted(unit, b);
     }
 
     /// Spec 3.2: erase `R` and `B`, then `L` and `T`. Does nothing for a unit not in the finder.

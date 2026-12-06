@@ -1,7 +1,7 @@
 //! Adopting arrays verbatim: the way state import (and the oracle witness) builds a [`Finder`]
 //! whose equal-coordinate arrangement is given rather than derived from a history.
 
-use super::{Entry, Finder, NOT_IN, X, Y};
+use super::{Entry, Finder, FinderBox, NOT_IN, X, Y};
 use crate::list::Slot;
 
 /// Why a set of arrays cannot be a finder state.
@@ -117,7 +117,15 @@ impl Finder {
             for at in [t, b] {
                 f.axes[Y][at as usize].across = xs;
             }
-            f.occupancy.inserted(unit, xs[0], ys[0]);
+            f.occupancy.inserted(
+                unit,
+                FinderBox {
+                    left: xs[0],
+                    right: xs[1],
+                    top: ys[0],
+                    bottom: ys[1],
+                },
+            );
         }
         Ok(f)
     }
