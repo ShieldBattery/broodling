@@ -255,6 +255,8 @@ impl Recopy for crate::unit::Units {
             kind_bits,
             queued_unit_targets,
             dormant,
+            #[cfg(debug_assertions)]
+                dormant_check: _,
         } = self;
         if records.len() == src.records.len() {
             // Slot 0 and the run from `written_from` up; below it the source holds fresh

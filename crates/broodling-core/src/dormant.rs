@@ -176,12 +176,65 @@ impl Game {
         u.energy == cap
     }
 
+    /// Debug builds: from now on, check a sample of the short body steps (about one unit a
+    /// frame) against the full step, run on a copy of the game, and panic where they differ.
+    #[cfg(debug_assertions)]
+    pub fn check_dormant_steps(&mut self) {
+        self.units.dormant_check = Some(u32::MAX);
+    }
+
+    /// The copy of the game after the unit's full timers and orders, if this step is sampled.
+    #[cfg(debug_assertions)]
+    pub(crate) fn full_body_for_check(&mut self, unit: Slot) -> Option<Box<Self>> {
+        let last = self.units.dormant_check?;
+        if last == self.frame
+            || !(unit.index() as u32)
+                .wrapping_add(self.frame)
+                .is_multiple_of(4)
+        {
+            return None;
+        }
+        self.units.dormant_check = Some(self.frame);
+        let mut full = Box::new(self.clone());
+        full.units.dormant_check = None;
+        full.step_unit_timers(unit);
+        full.step_order(unit);
+        full.step_secondary_order(unit);
+        Some(full)
+    }
+
+    /// Panic unless the short step left the units, the random number generator and the pools
+    /// as the full step did.
+    #[cfg(debug_assertions)]
+    pub(crate) fn check_short_body(&self, unit: Slot, full: Option<Box<Self>>) {
+        let Some(full) = full else {
+            return;
+        };
+        let i = unit.index();
+        assert_eq!(
+            full.units.records[i], self.units.records[i],
+            "the short body step of unit {unit:?} at frame {} differs from the full step",
+            self.frame
+        );
+        assert!(
+            full.units.records == self.units.records
+                && full.units.links == self.units.links
+                && full.rng == self.rng
+                && full.orders.used() == self.orders.used()
+                && full.images.count().used() == self.images.count().used()
+                && full.sprites.count().used() == self.sprites.count().used(),
+            "the short body step of unit {unit:?} at frame {} changed other state than the full              step",
+            self.frame
+        );
+    }
+
     /// What keeps the unit from its recorded kind, for the debug check's message.
     fn why_awake(&self, unit: Slot) -> String {
         let u = &self.units[unit];
         format!(
             "kind {} recorded, {} now; type {:#x}, order {:#x}, secondary {:#x}, flags {:#x}, \
-             cooldowns {:?}, death timer {}, healed {}, hp {}, shields {}, energy {},              status idle {}, frame {}",
+             cooldowns {:?}, death timer {}, healed {}, hp {}, shields {}, energy {}, \
+             status idle {}, frame {}",
             self.units.dormant[unit.index()],
             self.dormant_kind(unit),
             u.unit_id.0,

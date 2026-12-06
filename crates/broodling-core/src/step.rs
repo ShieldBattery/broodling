@@ -229,11 +229,15 @@ impl Game {
         let dormancy = self.units.dormant[unit.index()];
         let mut quiet = dormancy != 0;
         if quiet {
+            #[cfg(debug_assertions)]
+            let full = self.full_body_for_check(unit);
             quiet = self.step_dormant_body(unit, dormancy);
             if !quiet {
                 // The gated body ran, and may have given the unit a secondary order.
                 self.step_secondary_order(unit);
             }
+            #[cfg(debug_assertions)]
+            self.check_short_body(unit, full);
         } else {
             self.step_unit_timers(unit);
             self.step_order(unit);

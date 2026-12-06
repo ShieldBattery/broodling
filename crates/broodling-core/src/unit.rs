@@ -434,6 +434,10 @@ pub struct Units {
     /// the full step (`crate::dormant`). Derived, not state: 0 is always safe, and an import
     /// starts every unit at 0.
     pub(crate) dormant: Box<[u8]>,
+    /// Debug builds: the frame whose short body step was last checked against the full step
+    /// (`Game::check_dormant_steps`), or `None` while the check is off. Not state.
+    #[cfg(debug_assertions)]
+    pub(crate) dormant_check: Option<u32>,
 }
 
 /// The kinds of unit type [`Units::kind_bits`] tracks.
@@ -481,6 +485,8 @@ impl Units {
             kind_bits: TypeKind::ALL.map(|_| vec![0; n.div_ceil(64)].into_boxed_slice()),
             queued_unit_targets: vec![0; n].into_boxed_slice(),
             dormant: vec![0; n].into_boxed_slice(),
+            #[cfg(debug_assertions)]
+            dormant_check: None,
         }
     }
 
