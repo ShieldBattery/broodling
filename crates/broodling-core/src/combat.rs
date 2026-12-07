@@ -387,17 +387,16 @@ impl Game {
             self.finder.border_query_keyed(rect, enemies, &mut found);
             #[cfg(debug_assertions)]
             {
-                let mut all = Vec::new();
-                self.finder.border_query(rect, &mut all);
-                let mut kept = found.iter();
-                for &c in &all {
-                    if kept.as_slice().first() == Some(&c) {
-                        kept.next();
+                // Without a buffer: a debug build's step must not allocate either.
+                let mut kept = 0;
+                self.finder.border_each(rect, |c| {
+                    if found.get(kept) == Some(&c) {
+                        kept += 1;
                     } else {
                         assert!(c == unit || !self.units_are_enemies(unit, c));
                     }
-                }
-                assert!(kept.as_slice().is_empty());
+                });
+                assert_eq!(kept, found.len());
             }
         }
         for &c in &found {
