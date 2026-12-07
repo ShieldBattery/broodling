@@ -230,6 +230,8 @@ impl Game {
             self.units[p].order_timer = 30;
             return true;
         }
+        // The idle order above wakes the passenger only if it was issued.
+        self.wake_unit(p);
         let g = self.ground_weapon(p);
         if g != crate::combat::NO_WEAPON {
             self.units[p].cooldowns[0] = self.weapon_cooldown(p, g);

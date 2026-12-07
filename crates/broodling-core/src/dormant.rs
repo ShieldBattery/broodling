@@ -22,8 +22,9 @@
 //! the order steps. Every write that can change the test from outside the unit's own step
 //! clears it first ([`Game::wake_unit`]): an order, a queued order or a secondary order, damage,
 //! a status effect, energy taken, the disabled, web and cloak flags, a medic's heal, a stop, a
-//! move target, a type or owner change and an energy upgrade. A debug build checks the test at
-//! every dormant step.
+//! move target, a type or owner change, an energy upgrade (researched, or gained by the owner
+//! with a unit that changed hands) and the weapon cooldowns an unloaded passenger is given. A
+//! debug build checks the test at every dormant step.
 
 use crate::game::Game;
 use crate::list::Slot;
@@ -251,5 +252,47 @@ impl Game {
             status_idle(u),
             self.frame,
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use broodling_rules::UnitId;
+
+    /// A unit that changes hands can bring its new owner an energy upgrade, which raises the
+    /// cap under that owner's units resting at the old one: they wake, and the game goes on as
+    /// one whose units are never dormant does.
+    #[test]
+    fn an_upgrade_gained_with_a_unit_wakes_the_new_owners_units() {
+        const GHOST: u16 = 0x01;
+        const MOEBIUS_REACTOR: usize = 0x15;
+        let mut a = crate::testkit::island_game();
+        let place = |g: &mut crate::game::Game, player: u8, x: i16| {
+            let u = g
+                .create_unit(UnitId(GHOST), x, 900, player)
+                .expect("created");
+            assert!(g.finish_unit(u), "placed");
+            u
+        };
+        let resting = place(&mut a, 1, 400);
+        let given = place(&mut a, 0, 1500);
+        a.players.upgrade_level[0][MOEBIUS_REACTOR] = 1;
+        a.units[resting].energy = 0xc800;
+        for _ in 0..40 {
+            a.step_frame(&[]);
+        }
+        assert_ne!(a.units.dormant[resting.index()], 0, "at rest");
+        let mut b = a.clone();
+        for frame in 0..40 {
+            if frame == 0 {
+                a.give_unit(given, 1);
+                b.give_unit(given, 1);
+            }
+            b.units.dormant.fill(0);
+            a.step_frame(&[]);
+            b.step_frame(&[]);
+            assert!(a.export() == b.export(), "frame {frame}");
+        }
+        assert!(a.units[resting].energy > 0xc800, "the cap rose");
     }
 }

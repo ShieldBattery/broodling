@@ -268,13 +268,19 @@ impl Game {
                 self.players.tech_researched[n][ti] = 1;
             }
         }
+        let mut raised = false;
         for u in uses(&UPGRADE_USERS, ty) {
             let ui = usize::from(u);
             let level = self.players.upgrade_level[o][ui];
             if level > self.players.upgrade_level[n][ui] && (u < FIRST_BW_UPGRADE || self.brood_war)
             {
                 self.players.upgrade_level[n][ui] = level;
+                raised = true;
             }
+        }
+        if raised {
+            // The new owner's units of the type may have a higher energy cap now.
+            self.wake_player_units(q);
         }
         self.selections.remove_everywhere(unit);
         if self.units[unit].status_flags & status::GROUNDED_BUILDING != 0 {
