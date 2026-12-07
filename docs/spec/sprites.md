@@ -912,10 +912,12 @@ every image keeps its frame, frameset, direction and flip, and all six LO tables
   the list or the main image catches the sprite up and ends its sleep (`wake_sprite`,
   `touch_sprite`); a writer of a direction or flip and a reader of a frame (the LO lookups, the
   shield offset, test mode through `main_image_for_read`) only catch up, since the count rests on
-  positions and waits alone. Re-facing to the direction every image already holds is a no-op
-  judged without catching up: a slept run copies a direction only from the main image. The
-  counts are derived: an import starts every sprite awake. A debug build checks each drawing run
-  the interpreter makes against the replay's, and every replayed run is a drawing run.
+  positions and waits alone. A read through an ended main image's record that another sprite's
+  image has taken (3.4) catches that sprite up too. Re-facing to the direction every image
+  already holds is a no-op judged without catching up: a slept run copies a direction only from
+  the main image. The counts are derived: an import starts every sprite awake. A debug build
+  checks each drawing run the interpreter makes against the replay's, and every replayed run is
+  a drawing run.
 - **Keep frame, frameset, direction and flip** only for images whose LO or offsets reach 5.3:
   the egg images, and images that create lone sprites. Images whose scripts only draw can drop
   them, unless the bot layer asks for them.

@@ -383,3 +383,40 @@ fn slept_drawing_walks_read_as_full_walks() {
     assert!(g.sleep_slept(s) > 0);
     assert_eq!(g.inexact(), None);
 }
+
+/// An ended main image's record taken by an image of another sprite is read as that image
+/// holds it, the walks its own sprite slept included.
+#[test]
+fn a_taken_main_record_in_a_sleeping_sprite_is_read_caught_up() {
+    let [a] = actors(1, &[])[..] else {
+        unreachable!()
+    };
+    let p = program(
+        vec![
+            I::PlayFrame(17),
+            I::Wait(2),
+            I::PlayFrame(34),
+            I::Wait(3),
+            I::Goto(0),
+        ],
+        &[(a.script, &[(A::Init, 0)])],
+    );
+    let mut g = game().with_program(p);
+    let other = g.create_sprite(a.sprite, 50, 50, 0).unwrap();
+    let s = g.create_sprite(a.sprite, 90, 90, 0).unwrap();
+    let [occupant] = images_of(&g, other)[..] else {
+        unreachable!()
+    };
+    g.sprites[s].main_image_ended = true;
+    g.dangling.insert(s, MainRecord::Taken(occupant));
+    let mut eager = g.clone();
+    for _ in 0..2 {
+        g.step_sprite(other);
+        eager.wake_sprite(other);
+        eager.step_sprite(other);
+    }
+    assert!(g.sleep_slept(other) > 0);
+    assert_ne!(g.images[occupant].frameset, eager.images[occupant].frameset);
+    assert_eq!(g.main_image_for_read(s), Some(occupant));
+    assert_eq!(g.images[occupant], eager.images[occupant]);
+}

@@ -227,10 +227,10 @@ impl Game {
     /// writes `b & 1`). Re-applies the draw function and the special offset; the frame is not
     /// recomputed (binary 0x17 handler).
     fn set_flip_state(&mut self, image: Slot, b: u8) {
+        self.assert_caught_up(image);
         if u8::from(self.images[image].flipped()) == b {
             return;
         }
-        self.catch_up(self.images[image].parent);
         self.reapply_draw_function(image);
         let i = &mut self.images[image];
         i.flags = (i.flags & !image_flags::FLIPPED) | (u16::from(b & 1) << 1);

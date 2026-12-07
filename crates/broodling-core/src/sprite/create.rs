@@ -241,9 +241,11 @@ impl Game {
             return s.main_image.get();
         }
         if let Some(MainRecord::Taken(occupant)) = self.dangling.get(sprite) {
+            // The record is another image's now, which may be in a sleeping sprite.
+            self.catch_up(self.images[occupant].parent);
             return Some(occupant);
         }
-        let first = s.images.head().get();
+        let first = self.sprites[sprite].images.head().get();
         self.mark_inexact(Inexact::DanglingMainImage);
         first
     }
