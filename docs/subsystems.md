@@ -81,18 +81,18 @@ inside the live game; the game sizes behind that figure are not recorded there. 
 20-minute game, about 28,600 frames, takes 7 to 13 seconds.
 
 **Measured** (`broodling bench`, release, each step's least time over three plays): the 1v1s
-that stay exact to their end average 6 to 32 µs per step, a 2v2 37, a seven-player FFA 60 and
-an eight-player one 116: 2 to 80 times under the game's own step. The worst 1% of steps run 20
-to 460 µs and the worst single step about 1.2 ms. A started game holds 2.8 MiB of heap at the
-extended limits (1.7 at the legacy ones) plus its map's terrain (0.40 MiB for 128x128, which
-games on one map can share: `Game::start_on`), and stepping allocates nothing
-(`crates/broodling-cli/tests/no_alloc.rs`). Over a corpus the soak plays about 710,000 frames a
-second on 28 threads. A profile-guided build (`tools/pgo.ps1`) takes a further 2 to 3% off the
+that stay exact to their end average 4 to 27 µs per step, a 2v2 31, a seven-player FFA 51 and
+an eight-player one 99: 2.5 to 100 times under the game's own step. The worst 1% of steps run
+18 to 370 µs and the worst single step about 0.9 ms. A started game holds 2.8 MiB of heap at
+the extended limits (1.7 at the legacy ones) plus its map's terrain (0.40 MiB for 128x128,
+which games on one map can share: `Game::start_on`), and stepping allocates nothing
+(`crates/broodling-cli/tests/no_alloc.rs`). Over a corpus the soak plays about 860,000 frames a
+second on 28 threads. A profile-guided build (`tools/pgo.ps1`) takes about a further 1% off the
 mean step.
 
 Where the time goes, by sampled profile over 1v1, 2v2 and FFA games: the short path search
-about a quarter, then sprites and scripts, the vision refresh and the finder's upkeep and
-queries near a tenth each, and the unit timers 6%.
+nearly three tenths, sprites and scripts a tenth, the finder's upkeep and queries 8%, the
+vision refresh 5% and the unit timers 2%.
 
 The levers, with what is built of each:
 
