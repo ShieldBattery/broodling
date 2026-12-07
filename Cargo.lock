@@ -147,6 +147,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "broodling-survey"
+version = "0.1.0"
+dependencies = [
+ "broodling-core",
+ "broodling-load",
+ "broodling-rules",
+ "broodling-scenario",
+ "broodmap",
+]
+
+[[package]]
 name = "broodling-tiles"
 version = "0.1.0"
 

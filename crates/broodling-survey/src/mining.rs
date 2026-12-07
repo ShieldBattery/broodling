@@ -1,0 +1,123 @@
+//! The measurements: how long a worker's trip to each patch takes, and what a base brings in
+//! with a given number of workers.
+
+use crate::boost::{BEAM, Legs, carries, search};
+use crate::field::{Action, Field, Race};
+use crate::map::{Base, SurveyError, SurveyMap};
+
+/// Frames in a minute of game time at the Fastest speed, 42 ms a frame.
+pub const FRAMES_PER_MINUTE: f64 = 60_000.0 / 42.0;
+
+/// Frames a worker is given to settle into its trips before they are timed.
+const SETTLE: u32 = 600;
+/// Frames the trips are timed over: twenty of the periods on which the game restarts every
+/// unit's order gate (`kernel.md` 3.7), which shift a trip by a few frames.
+const TIMED: u32 = 3000;
+
+/// A worker handing in its cargo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Deposit {
+    /// The frame counter after the step that made the deposit.
+    pub frame: u32,
+    pub worker: u16,
+    /// The minerals gathered since the start, this deposit included.
+    pub total: u32,
+}
+
+/// Plays `field` until its frame counter reads `until`, giving its planned commands, and
+/// returns every deposit made.
+pub fn play(field: &mut Field, until: u32) -> Vec<Deposit> {
+    let workers = field.cast.workers.len() as u16;
+    let mut carrying: Vec<bool> = (0..workers)
+        .map(|w| carries(&field.game, &field.cast, w))
+        .collect();
+    let mut deposits = Vec::new();
+    while field.game.frame < until {
+        field.advance();
+        for worker in 0..workers {
+            let c = carries(&field.game, &field.cast, worker);
+            if !c && carrying[usize::from(worker)] {
+                deposits.push(Deposit {
+                    frame: field.game.frame,
+                    worker,
+                    total: field.gathered(),
+                });
+            }
+            carrying[usize::from(worker)] = c;
+        }
+    }
+    deposits
+}
+
+/// One worker alone on one patch.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PatchRate {
+    /// The trips timed.
+    pub trips: u32,
+    /// Frames from one deposit to the next, on average.
+    pub frames_per_trip: f64,
+    /// Minerals a minute of game time at Fastest.
+    pub per_minute: f64,
+}
+
+/// The rate of the trips between the first and last of `deposits`.
+fn rate(deposits: &[Deposit]) -> Option<PatchRate> {
+    let (first, last) = (deposits.first()?, deposits.last()?);
+    let trips = deposits.len() as u32 - 1;
+    if trips == 0 {
+        return None;
+    }
+    let frames = f64::from(last.frame - first.frame);
+    Some(PatchRate {
+        trips,
+        frames_per_trip: frames / f64::from(trips),
+        per_minute: f64::from(last.total - first.total) * FRAMES_PER_MINUTE / frames,
+    })
+}
+
+/// Times one worker alone on patch `patch`, from `field` at its start with one worker, given
+/// the commands the search finds for `legs`. Returns the rate and the field as played.
+pub fn patch_rate(field: &Field, patch: u16, legs: Legs) -> (Option<PatchRate>, Field) {
+    let mut field = field.clone();
+    field.step(&[Action::Gather { worker: 0, patch }]);
+    let from = field.game.frame + SETTLE;
+    let until = from + TIMED;
+    if legs != Legs::NONE {
+        let commands = search(&field, 0, until, legs, BEAM);
+        field.plan(commands);
+    }
+    let deposits = play(&mut field, until);
+    let timed: Vec<Deposit> = deposits.into_iter().filter(|d| d.frame >= from).collect();
+    (rate(&timed), field)
+}
+
+/// What a base brings in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Income {
+    pub workers: usize,
+    /// Minerals a minute of game time at Fastest, over the measured window.
+    pub per_minute: f64,
+}
+
+/// The income of `workers` workers at `base`, each sent to a patch in turn and then left
+/// alone: the minerals of `window` frames after `settle` frames.
+pub fn income(
+    map: &SurveyMap,
+    base: &Base,
+    race: Race,
+    workers: usize,
+    seed: u32,
+    (settle, window): (u32, u32),
+) -> Result<Income, SurveyError> {
+    let mut field = map.field(base, race, workers, seed)?;
+    field.send_all();
+    let from = field.game.frame + settle;
+    play(&mut field, from);
+    let before = field.gathered();
+    play(&mut field, from + window);
+    let gathered = field.gathered() - before;
+    Ok(Income {
+        workers,
+        per_minute: f64::from(gathered) * FRAMES_PER_MINUTE / f64::from(window),
+    })
+}

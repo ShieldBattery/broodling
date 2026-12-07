@@ -1,0 +1,17 @@
+[package]
+name = "broodling-survey"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Surveys a map by playing on it: how fast each base mines"
+
+[lints]
+workspace = true
+
+[dependencies]
+broodling-core = { path = "../broodling-core" }
+broodling-load = { path = "../broodling-load" }
+broodling-rules = { path = "../broodling-rules" }
+broodling-scenario = { path = "../broodling-scenario" }
+broodmap = { workspace = true }
