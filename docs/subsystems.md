@@ -83,8 +83,8 @@ inside the live game; the game sizes behind that figure are not recorded there. 
 **Measured** (`broodling bench`, release, each step's least time over three plays): the 1v1s
 that stay exact to their end average 6 to 32 µs per step, a 2v2 37, a seven-player FFA 60 and
 an eight-player one 116: 2 to 80 times under the game's own step. The worst 1% of steps run 20
-to 460 µs and the worst single step about 1.2 ms. A started game holds 2.9 MiB of heap at the
-extended limits (1.8 at the legacy ones) plus its map's terrain (0.39 MiB for 128x128, which
+to 460 µs and the worst single step about 1.2 ms. A started game holds 2.8 MiB of heap at the
+extended limits (1.7 at the legacy ones) plus its map's terrain (0.40 MiB for 128x128, which
 games on one map can share: `Game::start_on`), and stepping allocates nothing
 (`crates/broodling-cli/tests/no_alloc.rs`). Over a corpus the soak plays about 710,000 frames a
 second on 28 threads. A profile-guided build (`tools/pgo.ps1`) takes a further 2 to 3% off the
@@ -117,9 +117,9 @@ The levers, with what is built of each:
    (`unit-finder.md` 8), and hands acquisition only the enemy-keyed units of a query. The depot,
    mineral patch and spider mine searches replay the nearest-unit walk over their few
    candidates. A table of 16-pixel coordinate bands turns the finder's lower bounds (queries,
-   the short search's unit pass) into lookups. A two-dimensional grid was weighed for the unit pass
-   and the border and area queries and not built: their walks are sequential and cheap per
-   entry, while a grid's candidates are scattered and must still be ordered by array index.
+   the short search's unit pass) into lookups. A two-dimensional grid was weighed for the unit
+   pass and the border and area queries and not built: their walks are sequential and cheap
+   per entry, while a grid's candidates are scattered and must still be ordered by array index.
 6. **Storage by kind.** Not built. Slots of depot and larva type are indexed for the searches
    that want only those.
 7. **Layout.** Finder entries carry their unit's other-axis range, so walks along one array
