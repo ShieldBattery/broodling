@@ -1,72 +1,140 @@
-//! Spike driver.
-use broodling_survey::boost::Legs;
-use broodling_survey::mining::{income, patch_rate};
-use broodling_survey::{Race, SurveyMap};
+//! `broodling-survey`: how fast each base of a map mines, measured by playing it.
 
-fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let map = SurveyMap::from_map_file(&std::fs::read(&args[1]).unwrap()).unwrap();
-    let bases = map.start_bases(12 * 32);
-    let t = std::time::Instant::now();
-    for base in bases.iter().take(usize::from(args.get(2).is_none())) {
-        println!("base {:?} ({} patches)", base.depot, base.minerals.len());
-        for race in Race::ALL {
-            let field = map.field(base, race, 1, 1).unwrap();
-            let mut sums = [0.0f64; 3];
-            let mut line = String::new();
-            for p in 0..base.minerals.len() as u16 {
-                let r: Vec<_> = [Legs::NONE, Legs::RETURN, Legs::BOTH]
-                    .iter()
-                    .map(|&l| patch_rate(&field, p, l).0.unwrap())
-                    .collect();
-                for (s, r) in sums.iter_mut().zip(&r) {
-                    *s += r.per_minute;
-                }
-                line += &format!(
-                    " {:.0}/{:.0}/{:.0}",
-                    r[0].frames_per_trip, r[1].frames_per_trip, r[2].frames_per_trip
-                );
+mod args;
+
+use std::io::{IsTerminal, Write};
+use std::path::Path;
+use std::process::ExitCode;
+
+use args::{Command, ReplayArgs, Subject, SurveyArgs};
+use broodling_survey::boost::Legs;
+use broodling_survey::mining::{Boost, patch_rate, play};
+use broodling_survey::{Field, SurveyMap, field, json, report, survey};
+
+fn load(path: &Path) -> Result<SurveyMap, String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    SurveyMap::from_map_file(&bytes).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn write(path: &Path, contents: impl AsRef<[u8]>) -> Result<(), String> {
+    std::fs::write(path, contents).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn run_survey(args: SurveyArgs) -> Result<(), String> {
+    let map = load(&args.map)?;
+    let tty = std::io::stderr().is_terminal();
+    let progress = |done: usize, total: usize| {
+        if tty {
+            let mut err = std::io::stderr().lock();
+            let _ = write!(err, "\r{done}/{total} bases measured");
+            if done == total {
+                let _ = writeln!(err);
             }
-            println!(
-                "  {:8} sum {:.0} / {:.0} / {:.0} per min; trips{line}",
-                race.name(),
-                sums[0],
-                sums[1],
-                sums[2]
-            );
         }
+    };
+    let result = survey::survey(&map, &args.options, &progress);
+    if result.bases.is_empty() {
+        return Err("the map has no base to survey (check --base)".to_owned());
     }
-    println!("patch rates in {:?}", t.elapsed());
-    let base = &bases[0];
-    let mut line = String::new();
-    for n in [4, 9, 12, 18] {
-        let i = income(&map, base, Race::Terran, n, 1, (1500, 7143)).unwrap();
-        line += &format!(" {n}w={:.0}", i.per_minute);
+    let name = args.map.file_name().map_or_else(
+        || args.map.display().to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    );
+    let text = format!("{name}\n{}", report::text(&result));
+    match &args.out {
+        Some(path) => write(path, text)?,
+        None => print!("{text}"),
     }
-    println!("{line}");
-    for race in Race::ALL {
-        let mut line = format!("{} gas:", race.name());
-        for n in 1..=5 {
-            let i = broodling_survey::mining::gas_income(&map, base, race, 0, n, 1, (1500, 7143))
-                .unwrap();
-            line += &format!(" {n}w={:.0}", i.per_minute);
+    if let Some(path) = &args.json {
+        write(path, json::survey(&result))?;
+    }
+    Ok(())
+}
+
+fn legs(boost: Boost) -> Legs {
+    match boost {
+        Boost::None => Legs::NONE,
+        Boost::ReturnCargo => Legs::RETURN,
+        Boost::Both => Legs::BOTH,
+    }
+}
+
+fn run_replay(args: ReplayArgs) -> Result<(), String> {
+    let map = load(&args.map)?;
+    let bases = map.bases();
+    let base = bases
+        .get(args.base)
+        .ok_or_else(|| format!("the map has {} bases, not {}", bases.len(), args.base + 1))?;
+    let seed = 1;
+    let (played, what): (Field, String) = match args.subject {
+        Subject::Patch(patch, boost) => {
+            if usize::from(patch) >= base.minerals.len() {
+                return Err(format!("the base has {} patches", base.minerals.len()));
+            }
+            let field = map
+                .field(base, args.race, 1, seed)
+                .map_err(|e| e.to_string())?;
+            let (rate, played) = patch_rate(&field, patch, legs(boost));
+            let what = rate.map_or("no two deposits".to_owned(), |r| {
+                format!(
+                    "{:.1} frames a trip, {:.1} minerals a minute",
+                    r.frames_per_trip, r.per_minute
+                )
+            });
+            (played, what)
         }
-        println!("{line}");
+        Subject::Workers(workers) => {
+            let mut field = map
+                .field(base, args.race, workers, seed)
+                .map_err(|e| e.to_string())?;
+            field.send_all();
+            let until = field.game.frame + args.frames;
+            play(&mut field, until);
+            (field, format!("{workers} workers"))
+        }
+    };
+    let replay = played.replay(&map).map_err(|e| e.to_string())?;
+    let replayed = field::replay_gathers(&replay).map_err(|e| e.to_string())?;
+    let played_gathers = (played.gathered(), played.gathered_gas());
+    if replayed != played_gathers {
+        return Err(format!(
+            "the replay gathers {replayed:?} (minerals, gas) but the field gathered \
+             {played_gathers:?}: it was not written"
+        ));
     }
-    if let Some(out) = args.get(2) {
-        let mut field = map.field_with_gas(base, Race::Protoss, 4, 3).unwrap();
-        let send: Vec<_> = (0..4)
-            .map(|worker| broodling_survey::Action::GatherGas { worker, gas: 0 })
-            .collect();
-        field.step(&send);
-        broodling_survey::mining::play(&mut field, 4000);
-        let replay = field.replay(&map).unwrap();
-        println!(
-            "4 probes on gas: gathered {} by frame {}; the replay gathers {:?}",
-            field.gathered_gas(),
-            field.game.frame,
-            broodling_survey::field::replay_gathers(&replay).unwrap()
-        );
-        std::fs::write(format!("{out}-gas.rep"), replay).unwrap();
+    write(&args.out, &replay)?;
+    println!(
+        "wrote {}: {what}, {} frames, {} minerals gathered",
+        args.out.display(),
+        played.game.frame,
+        played_gathers.0
+    );
+    Ok(())
+}
+
+fn main() -> ExitCode {
+    let argv: Vec<String> = std::env::args().skip(1).collect();
+    let command = match args::parse(&argv) {
+        Ok(Command::Help) => {
+            println!("{}", args::USAGE);
+            return ExitCode::SUCCESS;
+        }
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("broodling-survey: {e}\n\n{}", args::USAGE);
+            return ExitCode::from(2);
+        }
+    };
+    let result = match command {
+        Command::Survey(a) => run_survey(a),
+        Command::Replay(a) => run_replay(a),
+        Command::Help => Ok(()),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("broodling-survey: {e}");
+            ExitCode::FAILURE
+        }
     }
 }

@@ -2,15 +2,23 @@
 //! the game, and what the workers bring in is counted. Nothing here is modeled: a number is
 //! what the game does with those commands on that map.
 //!
-//! - [`map`]: a map file read into what the engine needs, and its bases.
+//! - [`map`]: a map file read into what the engine needs.
+//! - [`bases`]: where the map's bases are.
 //! - [`field`]: one base in play: the game, its workers and patches, and the commands given.
 //! - [`boost`]: the search for the commands that make a worker's trips shorter.
 //! - [`mining`]: the measurements: each patch's trip time, and income by worker count.
+//! - [`survey`]: a whole map's bases, for each race, measured in parallel.
+//! - [`report`] and [`json`]: a survey as text for a mapmaker, and as JSON.
 
+pub mod bases;
 pub mod boost;
 pub mod field;
+pub mod json;
 pub mod map;
 pub mod mining;
+pub mod report;
+pub mod survey;
 
 pub use field::{Action, Cast, Field, Race};
 pub use map::{Base, SurveyError, SurveyMap};
+pub use survey::{Options, Survey, survey};

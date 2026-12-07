@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use broodling_core::setup::{MapSetup, MapUnit};
 use broodling_core::terrain::Terrain;
+use broodling_rules::generated::units;
 
 /// The start location entry of `UNIT`.
 pub const START_LOCATION: u16 = 0xd6;
@@ -88,44 +89,28 @@ impl SurveyMap {
     }
 
     /// The units a melee game on the map would hold before any player's: the resources, whoever
-    /// the file says owns them, and the neutral player's other units.
+    /// the file says owns them, and the neutral player's other units, less those the starting
+    /// town halls clear with every start location in play.
     pub fn neutral_units(&self) -> impl Iterator<Item = &MapUnit> {
-        self.setup.units.iter().filter(|u| {
+        let starts: Vec<&MapUnit> = self.start_locations().collect();
+        self.setup.units.iter().filter(move |u| {
             u.unit_id != START_LOCATION
                 && (u.owner == 11 || is_mineral_field(u.unit_id) || u.unit_id == GEYSER)
+                && !starts.iter().any(|s| clears(s, u))
         })
     }
+}
 
-    /// The base at each start location: the resources within `reach` pixels of it.
-    pub fn start_bases(&self, reach: u32) -> Vec<Base> {
-        self.start_locations()
-            .enumerate()
-            .map(|(i, s)| {
-                let near = |u: &&MapUnit| {
-                    distance_squared((s.x, s.y), (u.x, u.y)) <= u64::from(reach).pow(2)
-                };
-                let mut minerals: Vec<_> = self
-                    .neutral_units()
-                    .filter(|u| is_mineral_field(u.unit_id))
-                    .filter(near)
-                    .map(|u| (u.x, u.y))
-                    .collect();
-                minerals.sort_by_key(|&m| (distance_squared((s.x, s.y), m), m));
-                let geysers = self
-                    .neutral_units()
-                    .filter(|u| u.unit_id == GEYSER)
-                    .filter(near)
-                    .map(|u| (u.x, u.y))
-                    .collect();
-                Base {
-                    depot: (s.x, s.y),
-                    start: Some(i as u8),
-                    minerals,
-                    geysers,
-                }
-            })
-            .collect()
-    }
+/// Whether the town hall a melee game starts on start location `s` removes `u`
+/// (`placement.md` 1.9): `u`'s box meets the rectangle the hall is placed in, `(sx - 64) & !31`
+/// to 127 pixels right of it and `(sy - 48) & !31` to 95 below, edges inclusive. Every race's
+/// town hall is 128 by 96.
+fn clears(s: &MapUnit, u: &MapUnit) -> bool {
+    let left = i32::from(s.x.wrapping_sub(64) & 0xffe0);
+    let top = i32::from(s.y.wrapping_sub(48) & 0xffe0);
+    let [l, t, r, b] = units::BOUNDS[usize::from(u.unit_id)].map(i32::from);
+    let (x, y) = (i32::from(u.x), i32::from(u.y));
+    x - l <= left + 127 && x + r >= left && y - t <= top + 95 && y + b >= top
 }
 
 /// The squared distance between two pixel positions.
