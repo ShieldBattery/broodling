@@ -2,7 +2,7 @@
 //! with a given number of workers.
 
 use crate::boost::{BEAM, Legs, carries, search};
-use crate::field::{Action, Field, Race};
+use crate::field::{ACTIONS_PER_FRAME, Action, Field, Race};
 use crate::map::{Base, SurveyError, SurveyMap};
 
 /// Frames in a minute of game time at the Fastest speed, 42 ms a frame.
@@ -91,11 +91,57 @@ pub fn patch_rate(field: &Field, patch: u16, legs: Legs) -> (Option<PatchRate>, 
     (rate(&timed), field)
 }
 
-/// What a base brings in.
+/// One patch's rates: the worker left alone, and given the commands the search finds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PatchRates {
+    /// No commands after the first right click.
+    pub plain: PatchRate,
+    /// A Return Cargo on the way back where it helps.
+    pub return_cargo: Option<PatchRate>,
+    /// That, and a right click on the patch on the way out where it helps.
+    pub both: Option<PatchRate>,
+}
+
+/// How far the search goes for a patch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Boost {
+    /// The worker left alone only.
+    None,
+    /// And with Return Cargo.
+    ReturnCargo,
+    /// And with commands on both legs, which takes several times longer.
+    Both,
+}
+
+/// Times one worker alone on patch `patch` each way `boost` asks, from `field` at its start
+/// with one worker; `None` if the worker makes no two deposits in the timed frames.
+///
+/// The search is a floor on what commands can gain, so a searched rate is never given below
+/// the rate with fewer commands: where the search finds nothing better, the rate is that one.
+pub fn patch_rates(field: &Field, patch: u16, boost: Boost) -> Option<PatchRates> {
+    let faster = |a: PatchRate, b: Option<PatchRate>| match b {
+        Some(b) if b.frames_per_trip < a.frames_per_trip => b,
+        _ => a,
+    };
+    let plain = patch_rate(field, patch, Legs::NONE).0?;
+    let return_cargo =
+        (boost != Boost::None).then(|| faster(plain, patch_rate(field, patch, Legs::RETURN).0));
+    let both = match (boost, return_cargo) {
+        (Boost::Both, Some(r)) => Some(faster(r, patch_rate(field, patch, Legs::BOTH).0)),
+        _ => None,
+    };
+    Some(PatchRates {
+        plain,
+        return_cargo,
+        both,
+    })
+}
+
+/// What a number of workers bring in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Income {
     pub workers: usize,
-    /// Minerals a minute of game time at Fastest, over the measured window.
+    /// Minerals (or gas) a minute of game time at Fastest, over the measured window.
     pub per_minute: f64,
 }
 
@@ -116,6 +162,39 @@ pub fn income(
     let before = field.gathered();
     play(&mut field, from + window);
     let gathered = field.gathered() - before;
+    Ok(Income {
+        workers,
+        per_minute: f64::from(gathered) * FRAMES_PER_MINUTE / f64::from(window),
+    })
+}
+
+/// The gas `workers` workers bring in from the base's geyser `geyser` (an index into
+/// [`Base::geysers`]) with the race's gas building on it, all sent there and left alone: the
+/// gas of `window` frames after `settle` frames.
+pub fn gas_income(
+    map: &SurveyMap,
+    base: &Base,
+    race: Race,
+    geyser: u16,
+    workers: usize,
+    seed: u32,
+    (settle, window): (u32, u32),
+) -> Result<Income, SurveyError> {
+    let mut field = map.field_with_gas(base, race, workers, seed)?;
+    let actions: Vec<Action> = (0..workers as u16)
+        .map(|worker| Action::GatherGas {
+            worker,
+            gas: geyser,
+        })
+        .collect();
+    for batch in actions.chunks(ACTIONS_PER_FRAME) {
+        field.step(batch);
+    }
+    let from = field.game.frame + settle;
+    play(&mut field, from);
+    let before = field.gathered_gas();
+    play(&mut field, from + window);
+    let gathered = field.gathered_gas() - before;
     Ok(Income {
         workers,
         per_minute: f64::from(gathered) * FRAMES_PER_MINUTE / f64::from(window),

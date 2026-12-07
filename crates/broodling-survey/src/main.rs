@@ -44,28 +44,29 @@ fn main() {
         line += &format!(" {n}w={:.0}", i.per_minute);
     }
     println!("{line}");
+    for race in Race::ALL {
+        let mut line = format!("{} gas:", race.name());
+        for n in 1..=5 {
+            let i = broodling_survey::mining::gas_income(&map, base, race, 0, n, 1, (1500, 7143))
+                .unwrap();
+            line += &format!(" {n}w={:.0}", i.per_minute);
+        }
+        println!("{line}");
+    }
     if let Some(out) = args.get(2) {
-        let field = map.field(base, Race::Terran, 1, 1).unwrap();
-        let (rate, field) = patch_rate(&field, 2, Legs::BOTH);
+        let mut field = map.field_with_gas(base, Race::Protoss, 4, 3).unwrap();
+        let send: Vec<_> = (0..4)
+            .map(|worker| broodling_survey::Action::GatherGas { worker, gas: 0 })
+            .collect();
+        field.step(&send);
+        broodling_survey::mining::play(&mut field, 4000);
         let replay = field.replay(&map).unwrap();
         println!(
-            "{rate:?}: gathered {} with {} commands by frame {}; the replay gathers {}",
-            field.gathered(),
-            field.log().len(),
+            "4 probes on gas: gathered {} by frame {}; the replay gathers {:?}",
+            field.gathered_gas(),
             field.game.frame,
             broodling_survey::field::replay_gathers(&replay).unwrap()
         );
-        std::fs::write(format!("{out}-boost.rep"), replay).unwrap();
-        let mut field = map.field(base, Race::Zerg, 18, 7).unwrap();
-        field.send_all();
-        broodling_survey::mining::play(&mut field, 5000);
-        let replay = field.replay(&map).unwrap();
-        println!(
-            "18 drones: gathered {} by frame {}; the replay gathers {}",
-            field.gathered(),
-            field.game.frame,
-            broodling_survey::field::replay_gathers(&replay).unwrap()
-        );
-        std::fs::write(format!("{out}-drones.rep"), replay).unwrap();
+        std::fs::write(format!("{out}-gas.rep"), replay).unwrap();
     }
 }

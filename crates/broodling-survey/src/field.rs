@@ -15,7 +15,7 @@ use broodling_rules::UnitId;
 use broodling_rules::generated::units;
 use broodling_scenario::scenario::{self, CommandSpec, Scenario, Target, UnitSpec};
 
-use crate::map::{Base, SurveyError, SurveyMap, distance_squared, is_mineral_field};
+use crate::map::{Base, GEYSER, SurveyError, SurveyMap, distance_squared, is_mineral_field};
 
 /// The player the survey plays as.
 const PLAYER: u8 = 0;
@@ -63,6 +63,15 @@ impl Race {
         }
     }
 
+    /// The gas building's unit type.
+    pub const fn gas_building(self) -> u16 {
+        match self {
+            Self::Zerg => 0x95,
+            Self::Terran => 0x6e,
+            Self::Protoss => 0x9d,
+        }
+    }
+
     pub const fn name(self) -> &'static str {
         match self {
             Self::Zerg => "Zerg",
@@ -77,6 +86,8 @@ impl Race {
 pub enum Action {
     /// Right click on a patch (an index into [`Cast::patches`]).
     Gather { worker: u16, patch: u16 },
+    /// Right click on a gas building (an index into [`Cast::gas`]).
+    GatherGas { worker: u16, gas: u16 },
     /// Return Cargo.
     Return { worker: u16 },
 }
@@ -84,7 +95,9 @@ pub enum Action {
 impl Action {
     pub const fn worker(self) -> u16 {
         match self {
-            Self::Gather { worker, .. } | Self::Return { worker } => worker,
+            Self::Gather { worker, .. }
+            | Self::GatherGas { worker, .. }
+            | Self::Return { worker } => worker,
         }
     }
 }
@@ -98,6 +111,10 @@ pub struct Cast {
     pub patches: Vec<Slot>,
     /// Each patch's name in the scenario.
     patch_names: Vec<String>,
+    /// The player's gas buildings on the base's geysers, in the base's order: none unless the
+    /// field was made with them.
+    pub gas: Vec<Slot>,
+    gas_names: Vec<String>,
 }
 
 impl Cast {
@@ -121,17 +138,18 @@ impl Cast {
             out.push(command(Command::Select {
                 tags: vec![tag(self.workers[usize::from(a.worker())])],
             }));
-            out.push(command(match *a {
-                Action::Gather { patch, .. } => {
-                    let slot = self.patches[usize::from(patch)];
-                    let p = game.units[slot].flingy.position;
-                    Command::RightClick {
-                        pos: Point { x: p.x, y: p.y },
-                        target: tag(slot),
-                        fow_type: NO_FOW,
-                        queued: false,
-                    }
+            let right_click = |slot: Slot| {
+                let p = game.units[slot].flingy.position;
+                Command::RightClick {
+                    pos: Point { x: p.x, y: p.y },
+                    target: tag(slot),
+                    fow_type: NO_FOW,
+                    queued: false,
                 }
+            };
+            out.push(command(match *a {
+                Action::Gather { patch, .. } => right_click(self.patches[usize::from(patch)]),
+                Action::GatherGas { gas, .. } => right_click(self.gas[usize::from(gas)]),
                 Action::Return { .. } => Command::ReturnCargo { queued: false },
             }));
         }
@@ -251,6 +269,28 @@ impl SurveyMap {
         workers: usize,
         seed: u32,
     ) -> Result<Field, SurveyError> {
+        self.field_of(base, race, workers, seed, false)
+    }
+
+    /// [`Self::field`] with the race's gas building in place of each of the base's geysers.
+    pub fn field_with_gas(
+        &self,
+        base: &Base,
+        race: Race,
+        workers: usize,
+        seed: u32,
+    ) -> Result<Field, SurveyError> {
+        self.field_of(base, race, workers, seed, true)
+    }
+
+    fn field_of(
+        &self,
+        base: &Base,
+        race: Race,
+        workers: usize,
+        seed: u32,
+        gas: bool,
+    ) -> Result<Field, SurveyError> {
         let mut s = Scenario::default();
         s.seed = seed;
         s.end = u32::MAX;
@@ -263,10 +303,16 @@ impl SurveyMap {
         )];
         for (i, u) in self.neutral_units().enumerate() {
             placed.push(unit_box(u.unit_id, i32::from(u.x), i32::from(u.y), 0));
+            // A gas building stands in its geyser's place and holds its gas.
+            let built = gas && u.unit_id == GEYSER && base.geysers.contains(&(u.x, u.y));
             s.units.push(UnitSpec {
                 name: format!("n{i}"),
-                unit_type: u.unit_id,
-                owner: 11,
+                unit_type: if built {
+                    race.gas_building()
+                } else {
+                    u.unit_id
+                },
+                owner: if built { PLAYER } else { 11 },
                 x: u.x,
                 y: u.y,
                 elements: u.valid_elements,
@@ -329,6 +375,19 @@ impl SurveyMap {
                 .ok_or_else(|| missing("mineral field", m))?;
             patch_names.push(name);
         }
+        let mut gas_slots = Vec::new();
+        let mut gas_names = Vec::new();
+        for &g in base.geysers.iter().filter(|_| gas) {
+            let building = |t: u16| t == race.gas_building();
+            gas_slots.push(at(&building, PLAYER, g).ok_or_else(|| missing("gas building", g))?);
+            let name = s
+                .units
+                .iter()
+                .find(|n| building(n.unit_type) && (n.x, n.y) == g)
+                .map(|n| n.name.clone())
+                .ok_or_else(|| missing("gas building", g))?;
+            gas_names.push(name);
+        }
         Ok(Field {
             game,
             cast: Cast {
@@ -336,6 +395,8 @@ impl SurveyMap {
                 depot,
                 patches,
                 patch_names,
+                gas: gas_slots,
+                gas_names,
             },
             log: Vec::new(),
             plan: Vec::new(),
@@ -408,10 +469,20 @@ impl Field {
         self.game.players.cumulative_minerals[usize::from(PLAYER)]
     }
 
+    /// The gas the player has gathered since the start.
+    pub fn gathered_gas(&self) -> u32 {
+        self.game.players.cumulative_gas[usize::from(PLAYER)]
+    }
+
     /// The game so far as a replay the real client plays, ending at the current frame.
     pub fn replay(&self, map: &SurveyMap) -> Result<Vec<u8>, SurveyError> {
         let mut s = self.scenario.clone();
         s.end = self.game.frame.max(1);
+        let right_click = |name: &str| scenario::Command::Order {
+            order: None,
+            target: Target::Unit(name.to_owned()),
+            queued: false,
+        };
         for &(frame, action) in &self.log {
             let worker = format!("w{}", action.worker());
             s.commands.push(CommandSpec {
@@ -423,11 +494,12 @@ impl Field {
                 frame,
                 player: PLAYER,
                 what: match action {
-                    Action::Gather { patch, .. } => scenario::Command::Order {
-                        order: None,
-                        target: Target::Unit(self.cast.patch_names[usize::from(patch)].clone()),
-                        queued: false,
-                    },
+                    Action::Gather { patch, .. } => {
+                        right_click(&self.cast.patch_names[usize::from(patch)])
+                    }
+                    Action::GatherGas { gas, .. } => {
+                        right_click(&self.cast.gas_names[usize::from(gas)])
+                    }
                     Action::Return { .. } => scenario::Command::Raw(vec![0x1e, 0x00]),
                 },
             });
@@ -437,9 +509,9 @@ impl Field {
 }
 
 /// Plays a replay through the loader, as any replay is played, to its last frame, and returns
-/// the minerals `PLAYER` gathered: what [`Field::replay`]'s game comes to, for checking it
-/// against the field it was written from.
-pub fn replay_gathers(replay: &[u8]) -> Result<u32, SurveyError> {
+/// the minerals and gas the survey's player gathered: what [`Field::replay`]'s game comes to,
+/// for checking it against the field it was written from.
+pub fn replay_gathers(replay: &[u8]) -> Result<(u32, u32), SurveyError> {
     let err = |e: String| SurveyError::Field(e);
     let mut loaded =
         broodling_load::game_setup_from_replay(replay).map_err(|e| err(e.to_string()))?;
@@ -450,5 +522,9 @@ pub fn replay_gathers(replay: &[u8]) -> Result<u32, SurveyError> {
     while game.frame < loaded.frames {
         game.step_frame(cursor.take(&batches, game.frame).unwrap_or(&[]));
     }
-    Ok(game.players.cumulative_minerals[usize::from(PLAYER)])
+    let player = usize::from(PLAYER);
+    Ok((
+        game.players.cumulative_minerals[player],
+        game.players.cumulative_gas[player],
+    ))
 }
