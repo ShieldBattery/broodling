@@ -59,7 +59,8 @@ One command a leg at most.
 
 What the search finds is a floor: a better sequence may exist, never a worse outcome than
 reported, and a searched rate is never given below the rate with fewer commands. The report's
-`+RC` column is Return Cargo alone, the command players use; `both` adds the right click.
+`return` column is Return Cargo alone, the command players use; `both` (with `--boost both`)
+adds the right click.
 
 The gain is a few percent on most patches and far more on some: a patch whose plain trip falls
 badly against the gate can lose a quarter of its rate to waiting, all of which the right Return
@@ -123,8 +124,8 @@ cargo run --release -p broodling-oracle --bin audit -- assets\survey-check\patch
 ```
 
 Runs of each kind have been through it and matched at every dump to their last frame: one
-worker with the searched commands of both legs, a base past two workers a patch left alone, and
-workers on a gas building.
+worker with the searched commands of both legs, a base past two workers a patch left alone,
+workers on a gas building, and a base found away from any start location.
 
 ## 6. What it does not say
 

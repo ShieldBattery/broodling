@@ -351,7 +351,8 @@ mod tests {
         };
         let one = survey(&map, &options(1), &|_, _| {});
         let four = survey(&map, &options(4), &|_, _| {});
-        assert_eq!(one.bases.len(), 2);
+        let starts = one.bases.iter().filter(|b| b.base.start.is_some());
+        assert_eq!(starts.count(), 2);
         assert!(one.bases[0].name.starts_with("Start 1 ("));
         assert!(
             one.bases
