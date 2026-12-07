@@ -202,19 +202,39 @@ fn unit_box(unit_type: u16, x: i32, y: i32, pad: i32) -> [i32; 4] {
     ]
 }
 
+/// How many times a field's game is started to find spots the game leaves the workers on.
+const PLACEMENT_TRIES: usize = 8;
+
+/// The unit of a type `unit_type` accepts that `owner` has standing exactly at `pos`.
+fn unit_at(
+    game: &Game,
+    unit_type: &dyn Fn(u16) -> bool,
+    owner: u8,
+    pos: (u16, u16),
+) -> Option<Slot> {
+    let u = &game.units;
+    u.walk(u.active).find(|&slot| {
+        let r = &u[slot];
+        let p = r.flingy.position;
+        unit_type(r.unit_id.0) && r.player == owner && (p.x as u16, p.y as u16) == pos
+    })
+}
+
 fn boxes_touch(a: [i32; 4], b: [i32; 4]) -> bool {
     a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]
 }
 
 impl SurveyMap {
     /// Open ground for `count` workers around `base`'s town hall, nearest first: tile centers
-    /// where a worker's box is on walkable ground and clear of every unit placed.
+    /// where a worker's box is on walkable ground and clear of every unit placed, less the
+    /// spots in `refused`.
     fn worker_spots(
         &self,
         base: &Base,
         race: Race,
         count: usize,
         placed: &[[i32; 4]],
+        refused: &[(u16, u16)],
     ) -> Result<Vec<(u16, u16)>, SurveyError> {
         const REACH: i32 = 12 * 32;
         let (w, h) = (
@@ -238,7 +258,9 @@ impl SurveyMap {
                 ]
                 .iter()
                 .all(|&(px, py)| self.terrain.is_walkable(px as u16, py as u16));
-                if walkable && !placed.iter().any(|p| boxes_touch(b, *p)) {
+                let open = !refused.contains(&(x as u16, y as u16))
+                    && !placed.iter().any(|p| boxes_touch(b, *p));
+                if walkable && open {
                     let d = distance_squared(base.depot, (x as u16, y as u16));
                     spots.push((d, x as u16, y as u16));
                 }
@@ -333,26 +355,46 @@ impl SurveyMap {
             y: base.depot.1,
             ..Default::default()
         });
-        let spots = self.worker_spots(base, race, workers, &placed)?;
-        for (i, &(x, y)) in spots.iter().enumerate() {
-            s.units.push(UnitSpec {
-                name: format!("w{i}"),
-                unit_type: race.worker(),
-                owner: PLAYER,
-                x,
-                y,
-                ..Default::default()
-            });
-        }
-
-        let game = self.start(&s)?;
-        let u = &game.units;
+        // The game moves a unit whose place is taken by something the survey does not know
+        // of, such as a doodad. A worker must stand where it was placed, since the replay names
+        // it by that place: a spot the game moved a worker from is left out and the game
+        // started again.
+        let is_worker = |t: u16| t == race.worker();
+        let without_workers = s.units.len();
+        let mut refused = Vec::new();
+        let mut tries = 0;
+        let (game, spots) = loop {
+            let spots = self.worker_spots(base, race, workers, &placed, &refused)?;
+            s.units.truncate(without_workers);
+            for (i, &(x, y)) in spots.iter().enumerate() {
+                s.units.push(UnitSpec {
+                    name: format!("w{i}"),
+                    unit_type: race.worker(),
+                    owner: PLAYER,
+                    x,
+                    y,
+                    ..Default::default()
+                });
+            }
+            let game = self.start(&s)?;
+            let moved = spots
+                .iter()
+                .filter(|&&p| unit_at(&game, &is_worker, PLAYER, p).is_none());
+            let before = refused.len();
+            refused.extend(moved);
+            tries += 1;
+            if refused.len() == before {
+                break (game, spots);
+            }
+            if tries == PLACEMENT_TRIES {
+                let (x, y) = refused[before];
+                return Err(SurveyError::Field(format!(
+                    "the game placed no worker at ({x}, {y}), nor at the spots tried before it"
+                )));
+            }
+        };
         let at = |unit_type: &dyn Fn(u16) -> bool, owner: u8, pos: (u16, u16)| {
-            u.walk(u.active).find(|&slot| {
-                let r = &u[slot];
-                let p = r.flingy.position;
-                unit_type(r.unit_id.0) && r.player == owner && (p.x as u16, p.y as u16) == pos
-            })
+            unit_at(&game, unit_type, owner, pos)
         };
         let missing = |what: &str, (x, y): (u16, u16)| {
             SurveyError::Field(format!("the game placed no {what} at ({x}, {y})"))
@@ -361,7 +403,7 @@ impl SurveyMap {
             .ok_or_else(|| missing("town hall", base.depot))?;
         let workers = spots
             .iter()
-            .map(|&p| at(&|t| t == race.worker(), PLAYER, p).ok_or_else(|| missing("worker", p)))
+            .map(|&p| at(&is_worker, PLAYER, p).ok_or_else(|| missing("worker", p)))
             .collect::<Result<Vec<_>, _>>()?;
         let mut patches = Vec::new();
         let mut patch_names = Vec::new();
