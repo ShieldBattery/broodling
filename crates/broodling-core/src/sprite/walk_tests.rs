@@ -420,3 +420,65 @@ fn a_taken_main_record_in_a_sleeping_sprite_is_read_caught_up() {
     assert_eq!(g.main_image_for_read(s), Some(occupant));
     assert_eq!(g.images[occupant], eager.images[occupant]);
 }
+
+/// A long sleep under a main image that runs often replays through whole cycles of both
+/// images' states: every image reads at every step as it does in a twin walked in full.
+#[test]
+fn long_sleeps_replay_through_cycles_of_the_main_image() {
+    let [a] = actors(1, &[])[..] else {
+        unreachable!()
+    };
+    let imgs = plain_images(2, &[a.script]);
+    let (over, under) = (imgs[0], imgs[1]);
+    let p = program(
+        vec![
+            I::ImageOverlay {
+                image: over.0,
+                x: 0,
+                y: 0,
+            },
+            I::ImageUnderlay {
+                image: under.0,
+                x: 0,
+                y: 0,
+            },
+            // 2: the main image's frame cycle, five walks long.
+            I::PlayFrame(17),
+            I::Wait(2),
+            I::PlayFrame(34),
+            I::Wait(3),
+            I::Goto(2),
+            // 7: the overlay: an engine frameset every third walk.
+            I::EngineSet(0),
+            I::Wait(3),
+            I::EngineSet(1),
+            I::Wait(3),
+            I::Goto(7),
+            // 12: the underlay: a follow loop.
+            I::Wait(1),
+            I::FollowMainGraphic,
+            I::Goto(12),
+        ],
+        &[
+            (a.script, &[(A::Init, 0)]),
+            (over.1, &[(A::Init, 7)]),
+            (under.1, &[(A::Init, 12)]),
+        ],
+    );
+    let mut g = game().with_program(p);
+    let s = g.create_sprite(a.sprite, 50, 50, 0).unwrap();
+    let mut eager = g.clone();
+    let images = images_of(&g, s);
+    let mut longest = 0;
+    for step in 0..900u32 {
+        g.step_sprite(s);
+        eager.wake_sprite(s);
+        eager.step_sprite(s);
+        for &i in &images {
+            assert_eq!(g.image(i), eager.image(i), "image {i:?} at step {step}");
+        }
+        longest = longest.max(g.sleep_slept(s));
+    }
+    assert!(longest > 200);
+    assert_eq!(g.inexact(), None);
+}

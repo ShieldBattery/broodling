@@ -907,7 +907,9 @@ every image keeps its frame, frameset, direction and flip, and all six LO tables
   record the runs would read). Those walks are then only counted, and replayed when something
   reads or writes what they touch: the main image's runs read only itself, any other image's
   read the main image as it stands at its step, so each replays alone or beside a copy of the
-  main image, and cycles of runs are skipped whole. `Game::image`, which the export and the
+  main image, and cycles of runs are skipped whole: an image's own between two runs of the main
+  image, and the two images' together across them. A sleep is cut at 4095 walks, which bounds
+  the replay of images that never cycle. `Game::image`, which the export and the
   digest read, replays without writing. Every writer of a wait or a position, a draw function,
   the list or the main image catches the sprite up and ends its sleep (`wake_sprite`,
   `touch_sprite`); a writer of a direction or flip and a reader of a frame (the LO lookups, the

@@ -30,6 +30,11 @@ pub struct Sleep {
     slept: u16,
 }
 
+/// The most walks a sprite sleeps before it is walked in full again. A catch-up replays the
+/// walks slept, skipping whole cycles of them, so this bounds what one step can pay for a
+/// sprite whose images never come back to a state they held.
+const LONGEST_SLEEP: u16 = 4095;
+
 /// A draw function whose per-walk update (sprites spec 6.3) acts.
 pub(crate) const fn transitioning(draw_function: u8) -> bool {
     matches!(
@@ -138,7 +143,7 @@ impl Game {
         } else {
             walks
         };
-        self.sleep[sprite.index()].left = left;
+        self.sleep[sprite.index()].left = left.min(LONGEST_SLEEP);
     }
 
     /// Take the image's walk step without the interpreter if it only counts its wait down or

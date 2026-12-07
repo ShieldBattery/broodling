@@ -19,7 +19,8 @@
 //! Replaying needs each image's own record and the main image's at each walk. The main image's
 //! runs read only itself, so it replays alone; any other image replays with a copy of the main
 //! image advanced to the walk it steps in, before or after the main image's own step there by
-//! the list order.
+//! the list order. Both go round in cycles, alone or together, and a replay skips whole cycles,
+//! so what it costs follows the cycle's length and not how long the sprite slept.
 
 use super::{Image, image_flags};
 use crate::game::Game;
@@ -185,23 +186,31 @@ fn run_state(img: &Image) -> RunState {
     )
 }
 
-/// Cycle finding over a replay's run starts (Brent's): a run start whose image holds what it
-/// held at an earlier one, with the main image unchanged in between, goes on the same way from
-/// there, so whole cycles of walks can be skipped.
-#[derive(Default)]
-struct Cycles {
-    /// The marked run start: its walk, what the image held, and the walk of the main image's
-    /// next run then (unchanged means the main image did not run in between).
-    mark: Option<(u32, (RunState, u32))>,
+/// Cycle finding over a replay's run starts (Brent's). The key at a run start is everything
+/// the walks after it depend on, so a run start whose key equals an earlier one's goes on the
+/// same way from there, and whole cycles of walks can be skipped.
+struct Cycles<K> {
+    /// The marked run start: its walk and its key.
+    mark: Option<(u32, K)>,
     /// Run starts since the mark, and how many before it moves.
     since: u32,
     power: u32,
 }
 
-impl Cycles {
+impl<K> Default for Cycles<K> {
+    fn default() -> Self {
+        Self {
+            mark: None,
+            since: 0,
+            power: 0,
+        }
+    }
+}
+
+impl<K: Copy + PartialEq> Cycles<K> {
     /// At a run start in walk `done` with `key`, skip as many whole cycles as keep the run start
-    /// no later than walk `limit`, the last whose run reads the main image as it stands.
-    fn skip(&mut self, key: (RunState, u32), done: &mut u32, limit: u32) {
+    /// no later than walk `limit`, the last the key speaks for.
+    fn skip(&mut self, key: K, done: &mut u32, limit: u32) {
         if let Some((then, was)) = self.mark
             && was == key
         {
@@ -278,7 +287,7 @@ impl Replay<'_> {
             }
             done += wait + 1;
             img.iscript.wait = 0;
-            cycles.skip((run_state(img), 0), &mut done, walks);
+            cycles.skip(run_state(img), &mut done, walks);
             self.run(img, None);
         }
     }
@@ -286,7 +295,9 @@ impl Replay<'_> {
     /// `img` after `walks` walks, with the main image `main` as it was before them, stepped
     /// before `img` in each walk if `main_first`.
     fn with_main(self, img: &mut Image, mut main: Image, main_first: bool, walks: u32) {
-        let (mut done, mut main_done, mut cycles) = (0u32, 0u32, Cycles::default());
+        let (mut done, mut main_done) = (0u32, 0u32);
+        let (mut cycles, mut joint) = (Cycles::default(), Cycles::default());
+        let mut sampled_runs = u32::MAX;
         // The main image as the image's run in walk `done` reads it: after that walk's own
         // step of the main image if it comes first, else after the walk before.
         let seen = |done: u32| if main_first { done } else { done - 1 };
@@ -300,9 +311,19 @@ impl Replay<'_> {
             img.iscript.wait = 0;
             self.alone(&mut main, seen(done) - main_done);
             main_done = seen(done);
+            let mut main_runs = main_done + u32::from(main.iscript.wait) + 1;
+            if main_runs != sampled_runs {
+                // The main image ran since the last run start looked at here. It steps by
+                // itself, so the two images' states at a run start decide every later walk.
+                let before = done;
+                let key = (run_state(img), run_state(&main), main.iscript.wait);
+                joint.skip(key, &mut done, walks);
+                main_done += done - before;
+                main_runs += done - before;
+                sampled_runs = main_runs;
+            }
             // The main image reads the same until its next run, so the image's runs up to then
             // cycle with its own state.
-            let main_runs = main_done + u32::from(main.iscript.wait) + 1;
             let limit = walks.min(if main_first { main_runs - 1 } else { main_runs });
             cycles.skip((run_state(img), main_runs), &mut done, limit);
             self.alone(&mut main, seen(done) - main_done);
