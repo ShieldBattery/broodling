@@ -69,6 +69,7 @@ test('the wasm build computes what the native build does', { skip }, async t => 
     await t.test(`${race}: every patch`, () => {
       assert.equal(nativeRace.patches.length, base.minerals.length)
       nativeRace.patches.forEach((expected, patch) => {
+        assert.ok(expected.setup, `the command line measured patch ${patch}'s setup`)
         assert.deepEqual(JSON.parse(survey.patchJson(BASE, race, patch, 'return')), expected, `patch ${patch}`)
       })
     })
@@ -100,6 +101,19 @@ test('the wasm build computes what the native build does', { skip }, async t => 
     assert.ok(got.equals(fs.readFileSync(out)))
   })
 
+  await t.test('a setup replay is the command line replay, byte for byte', () => {
+    // Zerg's second patch at this base is one where a move first puts the worker on a faster path.
+    const zerg = nativeBase.races.find(r => r.race === 'Zerg')
+    const setup = zerg.patches[1].setup
+    assert.ok(setup.move_to, 'the setup moves the worker first')
+    assert.ok(setup.paths.length >= 2, 'the patch has a speed slower than the setup')
+    assert.ok(setup.paths[0].frames_per_trip < setup.paths[1].frames_per_trip)
+    const out = path.join(tmp, 'setup.rep')
+    run('replay', mapPath, '--base', '1', '--race', 'zerg', '--patch', '2', '--setup', 'on', '--out', out)
+    const got = Buffer.from(survey.setupReplay(BASE, 'zerg', 1))
+    assert.ok(got.equals(fs.readFileSync(out)))
+  })
+
   await t.test('a workers replay is the command line replay, byte for byte', () => {
     const out = path.join(tmp, 'workers.rep')
     run('replay', mapPath, '--base', '1', '--race', 'zerg', '--workers', '9', '--frames', '1200', '--out', out)
@@ -111,6 +125,8 @@ test('the wasm build computes what the native build does', { skip }, async t => 
     assert.throws(() => survey.patchJson(99, 'terran', 0, 'none'), /out of range/)
     assert.throws(() => survey.patchJson(0, 'orc', 0, 'none'), /unknown race/)
     assert.throws(() => survey.patchJson(0, 'terran', 0, 'lots'), /unknown boost/)
+    assert.throws(() => survey.setupReplay(0, 'terran', 99), /out of range/)
+    assert.equal(JSON.parse(survey.patchJson(0, 'terran', 0, 'none', false)).setup, null)
     assert.throws(() => new MapSurvey(new Uint8Array([1, 2, 3])), /not a readable map/)
   })
 

@@ -20,11 +20,13 @@
 //!
 //! // Each worker answers jobs like these (all indices count from 0):
 //! const patch = JSON.parse(survey.patchJson(0, "terran", 3, "both")); // or null
+//! const quick = JSON.parse(survey.patchJson(0, "terran", 3, "none", false)); // no setup
 //! const income = JSON.parse(survey.incomeJson(0, "terran", 18));      // {workers, per_minute}
 //! const gas = JSON.parse(survey.gasJson(0, "terran", 0, 3));          // {workers, per_minute}
 //!
 //! // To watch a measurement in the game:
 //! const rep = survey.patchReplay(0, "terran", 3, "return");           // Uint8Array
+//! const setup = survey.setupReplay(0, "terran", 3);                   // Uint8Array
 //! ```
 //!
 //! Jobs for the same base and race are best sent to the same worker one after another: the
@@ -114,9 +116,10 @@ impl MapSurvey {
     }
 
     /// One mineral patch's trip rates for one race at one base, as the command line's patch
-    /// object (`{"plain":…,"return_cargo":…,"both":…}`), or `null` when the worker made no two
-    /// deposits. `race` is `"terran"`, `"protoss"` or `"zerg"`; `boost` is `"none"`,
-    /// `"return"` or `"both"`.
+    /// object (`{"plain":…,"return_cargo":…,"both":…,"setup":…}`), or `null` when the worker
+    /// made no two deposits. `race` is `"terran"`, `"protoss"` or `"zerg"`; `boost` is
+    /// `"none"`, `"return"` or `"both"`. The setup is measured unless `setup` is `false`, as
+    /// the command line's `--setup off` leaves it out (`"setup":null`).
     #[wasm_bindgen(js_name = patchJson)]
     pub fn patch_json(
         &mut self,
@@ -124,9 +127,10 @@ impl MapSurvey {
         race: &str,
         patch: u32,
         boost: &str,
+        setup: Option<bool>,
     ) -> Result<String, JsError> {
         self.session
-            .patch_json(base, race, patch, boost)
+            .patch_json(base, race, patch, boost, setup.unwrap_or(true))
             .map_err(js_error)
     }
 
@@ -164,6 +168,15 @@ impl MapSurvey {
     ) -> Result<Vec<u8>, JsError> {
         self.session
             .patch_replay(base, race, patch, boost)
+            .map_err(js_error)
+    }
+
+    /// A replay file of one worker on one patch with its setup: moved first to the point the
+    /// setup found, where it found one, then sent to the patch.
+    #[wasm_bindgen(js_name = setupReplay)]
+    pub fn setup_replay(&self, base: u32, race: &str, patch: u32) -> Result<Vec<u8>, JsError> {
+        self.session
+            .setup_replay(base, race, patch)
             .map_err(js_error)
     }
 

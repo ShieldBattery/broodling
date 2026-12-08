@@ -156,13 +156,15 @@ impl Session {
     }
 
     /// One patch's rates as the survey JSON's patch object, or `null` when the worker made no
-    /// two deposits. The field is kept for the next call at the same base and race.
+    /// two deposits; the setup is measured if `with_setup`, as the command line does by
+    /// default. The field is kept for the next call at the same base and race.
     pub fn patch_json(
         &mut self,
         base: u32,
         race: &str,
         patch: u32,
         boost: &str,
+        with_setup: bool,
     ) -> Result<String, String> {
         let race = parse_race(race)?;
         let boost = parse_boost(boost)?;
@@ -181,6 +183,7 @@ impl Session {
             field,
             u16::try_from(patch).map_err(|_| "patch out of range".to_owned())?,
             boost,
+            with_setup,
         );
         Ok(json::patch_rates(&rates))
     }
@@ -246,6 +249,16 @@ impl Session {
             0,
         )
         .map(|r| r.bytes)
+    }
+
+    /// A replay of one worker on one patch with its setup: moved first to the point the setup
+    /// found, where it found one, then sent to the patch.
+    pub fn setup_replay(&self, base: u32, race: &str, patch: u32) -> Result<Vec<u8>, String> {
+        let race = parse_race(race)?;
+        let base_index = index("base", base, self.bases.len())?;
+        let patch = index("patch", patch, self.bases[base_index].minerals.len())?;
+        let patch = u16::try_from(patch).map_err(|_| "patch out of range".to_owned())?;
+        replay::replay(&self.map, base_index, race, &Subject::Setup(patch), 0).map(|r| r.bytes)
     }
 
     /// A replay of `workers` workers sent to mine and left alone for `frames` frames.
