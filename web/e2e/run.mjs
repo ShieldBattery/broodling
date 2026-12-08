@@ -129,7 +129,8 @@ async function recordedFlow(browser, url, scheme, recordings) {
 
   // A base away from the start locations, picked on the map, with a patch hovered.
   await page.locator('.marker', { hasText: /^9$/ }).click()
-  assert.match(await page.locator('.base-head h3').textContent(), /^Base 9/)
+  // The page draws on the next animation frame, so wait for the heading rather than read it.
+  await page.locator('.base-head h3', { hasText: /^Base 9/ }).waitFor()
   await page.locator('#base').scrollIntoViewIfNeeded()
   await page.locator('table.patches tbody tr').nth(2).hover()
   await shot(page, `${scheme}-base9`, { fullPage: true })
@@ -169,7 +170,7 @@ async function recordedFlow(browser, url, scheme, recordings) {
   await context.close()
 }
 
-async function realFlow(browser, url) {
+async function realFlow(browser, url, recordings) {
   const { page, context, problems } = await openPage(browser, url, 'light')
   const consoleErrors = []
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()) })
@@ -200,7 +201,24 @@ async function realFlow(browser, url) {
   console.log(`real pool: page responsive: ${responsive}`)
   await page.mouse.move(0, 0)
   await shot(page, 'real-pool', { fullPage: true })
-  if (problems.length) console.log(problems.join('\n'))
+
+  // What the browser measured is what the command line measured, every number of it.
+  assert.equal(body.measured, 'done')
+  assert.equal(await banner.isVisible(), false)
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#download').click()])
+  const json = JSON.parse(fs.readFileSync(await download.path(), 'utf8'))
+  const expected = JSON.parse(fs.readFileSync(recordings.fightingSpirit, 'utf8'))
+  assert.deepEqual(json, expected)
+
+  // A replay comes down as a file.
+  const [replay] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('table.patches tbody tr').first().getByRole('button', { name: /Replay/ }).click(),
+  ])
+  assert.match(replay.suggestedFilename(), /\.rep$/)
+  assert.ok(fs.statSync(await replay.path()).size > 1000)
+  console.log(`real pool: results equal the command line's; downloaded ${replay.suggestedFilename()}`)
+  assert.deepEqual(problems, [])
   await context.close()
 }
 
@@ -213,7 +231,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   for (const scheme of ['light', 'dark']) await recordedFlow(browser, server.url, scheme, recordings)
   console.log(`e2e passed; screenshots in ${shots}`)
-  if (real) await realFlow(browser, server.url)
+  if (real) await realFlow(browser, server.url, recordings)
 } finally {
   await browser.close()
   server.child.kill()

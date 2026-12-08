@@ -32,7 +32,7 @@ cargo run -j 8 --release -p broodling-survey -- "<map.scx>" --boost both --json 
 ```
 pnpm test               # unit tests of the modules that hold no DOM code (node --test)
 pnpm run e2e            # builds, then drives the installed Chrome headless against vite preview
-node e2e/run.mjs --real # the same, then the real worker pool on Fighting Spirit, reported
+node e2e/run.mjs --real # the same, then the real worker pool on Fighting Spirit, held to the command line
 ```
 
 The end-to-end run measures Fighting Spirit and Ashrigo with the native command line into a
