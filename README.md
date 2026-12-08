@@ -25,6 +25,8 @@ shown by no capture.
 | `crates/broodling-cli` | Plays replays headless: the `broodling` tool (timing, the corpus soak, state digests of a corpus and of the scenarios, ShieldBattery's fixes) and the no-allocation, determinism and live-driver checks. |
 | `crates/broodling-scenario` | Writes scenario replays from the descriptions in `scenarios/`, and generates random ones (`docs/scenarios.md`). |
 | `crates/broodling-survey` | Measures how a map's bases mine by playing them: the `broodling-survey` tool (`docs/survey.md`). |
+| `crates/broodling-wasm` | The survey's measurements as WebAssembly, for a browser. |
+| `web/` | The map report page: a map dropped into a browser is measured there, through `broodling-wasm` (`web/README.md`). |
 | `xtask` | Generators for the baked data. |
 | `tools/capture.ps1` | Captures state dumps by playing a replay in the real game under brooddump. |
 | `tools/audit.ps1`, `tools/digests.ps1`, `tools/scenario-pilot.ps1` | Audit a corpus against the real game, compare two commits' digests over it, and capture and compare generated scenarios. |
