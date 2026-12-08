@@ -16,6 +16,10 @@ The built tool (`target\release\broodling-survey.exe`) is one file that needs no
 but the map: no game install and no data files. `--race`, `--workers`, `--base` and `--threads`
 narrow a run, and `--help` lists them.
 
+The same measurements run in a browser: the map report page (`web/`, `web/README.md`) takes a
+map dropped onto it and measures there, through `crates/broodling-wasm`, with nothing uploaded.
+Its results are held to this tool's, number for number, and its replays byte for byte.
+
 Rates are per minute of game time at the Fastest speed (42 ms a frame). A trip is the frames
 from one hand-in to the next.
 
