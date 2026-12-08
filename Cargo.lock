@@ -162,6 +162,17 @@ name = "broodling-tiles"
 version = "0.1.0"
 
 [[package]]
+name = "broodling-wasm"
+version = "0.1.0"
+dependencies = [
+ "broodling-scenario",
+ "broodling-survey",
+ "broodmap",
+ "broodmap-render",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "broodmap"
 version = "0.3.0"
 source = "git+https://github.com/ShieldBattery/broodmap.git?rev=69aa4b6cd7f143e9e5e853489db3f6a876f4638a#69aa4b6cd7f143e9e5e853489db3f6a876f4638a"
@@ -173,6 +184,26 @@ dependencies = [
  "miniz_oxide 0.8.9",
  "nom",
  "smallvec",
+ "thiserror",
+]
+
+[[package]]
+name = "broodmap-formats"
+version = "0.3.0"
+source = "git+https://github.com/ShieldBattery/broodmap.git?rev=69aa4b6cd7f143e9e5e853489db3f6a876f4638a#69aa4b6cd7f143e9e5e853489db3f6a876f4638a"
+dependencies = [
+ "bitflags",
+ "thiserror",
+]
+
+[[package]]
+name = "broodmap-render"
+version = "0.3.0"
+source = "git+https://github.com/ShieldBattery/broodmap.git?rev=69aa4b6cd7f143e9e5e853489db3f6a876f4638a#69aa4b6cd7f143e9e5e853489db3f6a876f4638a"
+dependencies = [
+ "broodmap",
+ "broodmap-formats",
+ "miniz_oxide 0.8.9",
  "thiserror",
 ]
 

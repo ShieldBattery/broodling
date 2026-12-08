@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  fileSize, fileStem, frames, ordinal, percent, rate, replayFileName, shortName, signedPercent, tile,
+} from './format.js'
+
+test('rates are whole numbers with a thousands separator, and a dash when there is none', () => {
+  assert.equal(rate(594.6), '595')
+  assert.equal(rate(1178.4), '1,178')
+  assert.equal(rate(null), '–')
+  assert.equal(rate(NaN), '–')
+})
+
+test('frames and percentages have one decimal', () => {
+  assert.equal(frames(174.75), '174.8')
+  assert.equal(percent(1.849), '1.8%')
+  assert.equal(signedPercent(12.44), '+12.4%')
+  assert.equal(signedPercent(-3), '−3.0%')
+  assert.equal(signedPercent(0.01), '0.0%')
+})
+
+test('ordinals', () => {
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103, 111].map(ordinal),
+    ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '103rd', '111th'])
+})
+
+test('tiles and short names', () => {
+  assert.equal(tile(4000), 125)
+  assert.equal(tile(31), 0)
+  assert.equal(shortName("Start 1 (1 o'clock)"), 'Start 1')
+  assert.equal(shortName('Base 9 (center)'), 'Base 9')
+})
+
+test('replay file names start with the map name and count from 1', () => {
+  assert.equal(replayFileName('(4)Fighting_Spirit_1.3.scx', { base: 0, race: 'terran', patch: 2 }),
+    '(4)Fighting_Spirit_1.3-base1-terran-patch3.rep')
+  assert.equal(replayFileName('Blitz Y.SCM', { base: 4, race: 'zerg', workers: 18 }), 'Blitz Y-base5-zerg-18workers.rep')
+  assert.equal(fileStem('a:b?.scx'), 'a_b_')
+  assert.equal(fileStem('.scx'), 'map')
+})
+
+test('file sizes', () => {
+  assert.equal(fileSize(200), '1 KB')
+  assert.equal(fileSize(150 * 1024), '150 KB')
+  assert.equal(fileSize(3.5 * 1024 * 1024), '3.5 MB')
+})

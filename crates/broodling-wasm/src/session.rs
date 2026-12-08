@@ -1,0 +1,306 @@
+//! The plain Rust behind the bindings: every function takes and returns ordinary values and
+//! reports a failure as a `String`, so it can be tested natively.
+
+use broodling_survey::json;
+use broodling_survey::map::{Base, SurveyMap};
+use broodling_survey::mining::{Boost, PatchRates};
+use broodling_survey::replay::{self, Subject};
+use broodling_survey::survey::{
+    BaseSurvey, Options, base_name, geyser_income, mean_income, patch_field, worker_counts,
+};
+use broodling_survey::{Field, Race};
+
+/// The largest minimap scale the renderer draws.
+const MAX_MINIMAP_SCALE: u32 = 16;
+
+/// A map's minimap image, RGBA, row by row.
+pub struct MinimapImage {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+/// A map read for surveying, and the most recent one-worker field patches were timed on.
+pub struct Session {
+    file: Vec<u8>,
+    map: SurveyMap,
+    bases: Vec<Base>,
+    /// The field of the last patch call, with the base and race it is for.
+    patch_field: Option<((usize, Race), Field)>,
+}
+
+/// A race by the name the API uses.
+pub fn parse_race(name: &str) -> Result<Race, String> {
+    match name {
+        "terran" => Ok(Race::Terran),
+        "protoss" => Ok(Race::Protoss),
+        "zerg" => Ok(Race::Zerg),
+        _ => Err(format!("unknown race {name:?} (terran, protoss or zerg)")),
+    }
+}
+
+/// A boost by the name the API uses.
+pub fn parse_boost(name: &str) -> Result<Boost, String> {
+    match name {
+        "none" => Ok(Boost::None),
+        "return" => Ok(Boost::ReturnCargo),
+        "both" => Ok(Boost::Both),
+        _ => Err(format!("unknown boost {name:?} (none, return or both)")),
+    }
+}
+
+fn index(what: &str, value: u32, count: usize) -> Result<usize, String> {
+    match usize::try_from(value) {
+        Ok(i) if i < count => Ok(i),
+        _ => Err(format!(
+            "{what} {value} is out of range: there are {count}, counting from 0"
+        )),
+    }
+}
+
+fn worker_count(workers: u32) -> Result<usize, String> {
+    match usize::try_from(workers) {
+        Ok(n) if n > 0 && n <= usize::from(u16::MAX) => Ok(n),
+        _ => Err(format!("{workers} workers is not a count of workers")),
+    }
+}
+
+impl Session {
+    /// Reads a map file (`.scm` or `.scx`).
+    pub fn new(file: &[u8]) -> Result<Self, String> {
+        let map = SurveyMap::from_map_file(file).map_err(|e| format!("not a readable map: {e}"))?;
+        let bases = map.bases();
+        Ok(Self {
+            file: file.to_vec(),
+            map,
+            bases,
+            patch_field: None,
+        })
+    }
+
+    /// The map's size in tiles.
+    pub fn size_tiles(&self) -> (u16, u16) {
+        (self.map.setup.width, self.map.setup.height)
+    }
+
+    fn base(&self, base: u32) -> Result<&Base, String> {
+        Ok(&self.bases[index("base", base, self.bases.len())?])
+    }
+
+    /// Every base as a JSON object (the survey JSON's base, with no races), then the worker
+    /// counts of its income curve (`workers`) and of its gas curve (`gas_workers`).
+    pub fn bases_json(&self) -> String {
+        let (width, height) = (
+            u32::from(self.map.setup.width) * 32,
+            u32::from(self.map.setup.height) * 32,
+        );
+        let gas_workers = Options::default().gas_workers;
+        let number_list = |counts: &[usize]| json::list(counts.iter().map(usize::to_string));
+        json::list(self.bases.iter().enumerate().map(|(i, base)| {
+            let entry = BaseSurvey {
+                number: i + 1,
+                name: base_name(base, i, width, height),
+                base: base.clone(),
+                races: Vec::new(),
+            };
+            let workers = worker_counts(base.minerals.len(), None);
+            format!(
+                "{{{},\"races\":[],\"workers\":{},\"gas_workers\":{}}}",
+                json::base_members(&entry),
+                number_list(&workers),
+                number_list(&gas_workers),
+            )
+        }))
+    }
+
+    /// The map's minimap, scaled up by `scale` (1 to 16).
+    pub fn minimap(&self, scale: u32) -> Result<MinimapImage, String> {
+        self.image(scale, broodmap_render::MinimapOptions::default())
+    }
+
+    /// The minimap's terrain alone: no units, resources or start locations.
+    pub fn terrain(&self, scale: u32) -> Result<MinimapImage, String> {
+        let bare = broodmap_render::MinimapOptions {
+            show_units: false,
+            show_resources: false,
+            start_locations: broodmap_render::StartLocations::Hidden,
+            ..Default::default()
+        };
+        self.image(scale, bare)
+    }
+
+    fn image(
+        &self,
+        scale: u32,
+        options: broodmap_render::MinimapOptions,
+    ) -> Result<MinimapImage, String> {
+        if !(1..=MAX_MINIMAP_SCALE).contains(&scale) {
+            return Err(format!(
+                "minimap scale {scale} is not between 1 and {MAX_MINIMAP_SCALE}"
+            ));
+        }
+        let (chk, _mpq) = broodmap::extract_chk_from_map_with_limits(
+            &self.file,
+            None,
+            None,
+            &broodmap::ResourceLimits::default(),
+        )
+        .map_err(|e| format!("not a readable map: {e}"))?;
+        let options = broodmap_render::MinimapOptions { scale, ..options };
+        let image = broodmap_render::render_chk_minimap(&chk, None, &options).image;
+        Ok(MinimapImage {
+            width: image.width,
+            height: image.height,
+            rgba: image.data,
+        })
+    }
+
+    /// One patch's rates as the survey JSON's patch object, or `null` when the worker made no
+    /// two deposits. The field is kept for the next call at the same base and race.
+    pub fn patch_json(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        boost: &str,
+    ) -> Result<String, String> {
+        let race = parse_race(race)?;
+        let boost = parse_boost(boost)?;
+        let base_index = index("base", base, self.bases.len())?;
+        let patch = index("patch", patch, self.bases[base_index].minerals.len())?;
+        let key = (base_index, race);
+        if self.patch_field.as_ref().is_none_or(|(k, _)| *k != key) {
+            let seeds = Options::default().seeds;
+            let field = patch_field(&self.map, &self.bases[base_index], race, &seeds)
+                .map_err(|e| e.to_string())?;
+            self.patch_field = Some((key, field));
+        }
+        let (_, field) = self.patch_field.as_ref().expect("the field was just made");
+        // Checked above: a base's patches are far fewer than `u16::MAX`.
+        let rates: Option<PatchRates> = broodling_survey::mining::patch_rates(
+            field,
+            u16::try_from(patch).map_err(|_| "patch out of range".to_owned())?,
+            boost,
+        );
+        Ok(json::patch_rates(&rates))
+    }
+
+    /// The minerals a minute of `workers` workers as the survey JSON's income object, averaged
+    /// over the default seeds.
+    pub fn income_json(&self, base: u32, race: &str, workers: u32) -> Result<String, String> {
+        let race = parse_race(race)?;
+        let base = self.base(base)?;
+        let workers = worker_count(workers)?;
+        let seeds = Options::default().seeds;
+        let point = mean_income(&self.map, base, race, workers, &seeds)
+            .map_err(|e| e.to_string())?
+            .ok_or("there are no seeds to average over")?;
+        Ok(json::income(&point))
+    }
+
+    /// The gas a minute of `workers` workers at geyser `geyser` as the survey JSON's income
+    /// object.
+    pub fn gas_json(
+        &self,
+        base: u32,
+        race: &str,
+        geyser: u32,
+        workers: u32,
+    ) -> Result<String, String> {
+        let race = parse_race(race)?;
+        let base_index = index("base", base, self.bases.len())?;
+        let base = &self.bases[base_index];
+        let geyser = index("geyser", geyser, base.geysers.len())?;
+        let workers = worker_count(workers)?;
+        let seeds = Options::default().seeds;
+        let point = geyser_income(
+            &self.map,
+            base,
+            race,
+            u16::try_from(geyser).map_err(|_| "geyser out of range".to_owned())?,
+            workers,
+            &seeds,
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(json::income(&point))
+    }
+
+    /// A replay of one worker on one patch, with the commands the search finds for `boost`.
+    pub fn patch_replay(
+        &self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        boost: &str,
+    ) -> Result<Vec<u8>, String> {
+        let race = parse_race(race)?;
+        let boost = parse_boost(boost)?;
+        let base_index = index("base", base, self.bases.len())?;
+        let patch = index("patch", patch, self.bases[base_index].minerals.len())?;
+        let patch = u16::try_from(patch).map_err(|_| "patch out of range".to_owned())?;
+        replay::replay(
+            &self.map,
+            base_index,
+            race,
+            &Subject::Patch(patch, boost),
+            0,
+        )
+        .map(|r| r.bytes)
+    }
+
+    /// A replay of `workers` workers sent to mine and left alone for `frames` frames.
+    pub fn workers_replay(
+        &self,
+        base: u32,
+        race: &str,
+        workers: u32,
+        frames: u32,
+    ) -> Result<Vec<u8>, String> {
+        let race = parse_race(race)?;
+        let base_index = index("base", base, self.bases.len())?;
+        let workers = worker_count(workers)?;
+        replay::replay(
+            &self.map,
+            base_index,
+            race,
+            &Subject::Workers(workers),
+            frames,
+        )
+        .map(|r| r.bytes)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn races_and_boosts_have_exact_names() {
+        assert_eq!(parse_race("zerg"), Ok(Race::Zerg));
+        assert_eq!(parse_boost("both"), Ok(Boost::Both));
+        for bad in ["Terran", "t", "", "orc"] {
+            assert!(parse_race(bad).is_err(), "{bad:?}");
+        }
+        for bad in ["return_cargo", "Both", ""] {
+            assert!(parse_boost(bad).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn indices_are_checked() {
+        assert_eq!(index("base", 2, 3), Ok(2));
+        let e = index("patch", 3, 3).unwrap_err();
+        assert!(e.contains("patch 3") && e.contains("3"), "{e}");
+        assert!(worker_count(0).is_err());
+        assert!(worker_count(70_000).is_err());
+        assert_eq!(worker_count(18), Ok(18));
+    }
+
+    #[test]
+    fn a_file_that_is_not_a_map_is_an_error() {
+        for bytes in [&b""[..], b"not a map at all"] {
+            let e = Session::new(bytes).err().expect("not a map");
+            assert!(e.starts_with("not a readable map"), "{e}");
+        }
+    }
+}

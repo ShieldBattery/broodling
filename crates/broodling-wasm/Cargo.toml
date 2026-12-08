@@ -1,0 +1,31 @@
+[package]
+name = "broodling-wasm"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "wasm-bindgen bindings for surveying how a map's bases mine, in the browser"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# The workspace forbids `unsafe_code`, and `forbid` cannot be lifted for the code that
+# `#[wasm_bindgen]` generates, which hands pointers and lengths across the wasm boundary. This
+# crate is as strict as the workspace otherwise: `deny` rejects any `unsafe` written by hand and
+# lets only the macro's own expansion, which marks itself `#[allow(unsafe_code)]`, through.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[dependencies]
+broodling-survey = { path = "../broodling-survey" }
+broodmap = { workspace = true }
+# No default features: the filesystem sources mean nothing in a browser, and the minimap needs
+# no game assets.
+broodmap-render = { git = "https://github.com/ShieldBattery/broodmap.git", rev = "69aa4b6cd7f143e9e5e853489db3f6a876f4638a", default-features = false }
+wasm-bindgen = "0.2"
+
+[dev-dependencies]
+broodling-scenario = { path = "../broodling-scenario" }

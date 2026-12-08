@@ -1,0 +1,22 @@
+{
+  "name": "broodling-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A map report in the browser: drop a StarCraft map in and see how fast each base mines",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "wasm": "pnpm --dir ../crates/broodling-wasm run build",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"src/**/*.test.mjs\"",
+    "e2e": "vite build && node e2e/run.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2",
+    "vite": "^8.4.1"
+  }
+}

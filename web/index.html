@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Map report</title>
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header class="masthead">
+  <span class="brand">Map report</span>
+  <span class="tagline">How fast each base of a StarCraft map mines, measured by playing it.</span>
+</header>
+
+<main>
+  <section id="empty" class="empty" aria-labelledby="empty-title">
+    <h1 id="empty-title" class="visually-hidden">Open a map</h1>
+    <label id="dropzone" class="dropzone">
+      <input id="file" type="file" accept=".scx,.scm" class="visually-hidden">
+      <span class="drop-title">Drop a map file here</span>
+      <span class="drop-sub">or click to choose a <b>.scx</b> or <b>.scm</b> file</span>
+      <span id="drop-busy" class="drop-busy" hidden>Reading the map…</span>
+    </label>
+    <p class="privacy">The map is measured on this computer. Nothing is uploaded.</p>
+    <div id="open-error" class="error" role="alert" hidden></div>
+    <details class="explainer">
+      <summary>What does this measure?</summary>
+      <p>
+        It plays your map in an exact copy of StarCraft's game logic. At every base it puts down a
+        town hall and sends one worker to each patch on its own, for each race, and times its
+        trips: a trip is the frames from one hand-in to the next. It also counts what whole worker
+        lines bring in, and the gas of two to four workers on each geyser. Rates are minerals a
+        minute of game time at the Fastest speed.
+      </p>
+      <p>
+        A worker's gathering orders only act every ninth frame, so a worker that reaches its patch
+        or its town hall between two of those moments stands and waits. A Return Cargo given at
+        the right moment on the walk back restarts that count, so the worker hands in as soon as
+        it arrives; on some patches the waiting costs a quarter of the rate.
+      </p>
+      <p>
+        The boosted timings come from trying every frame, so they are frame-exact: they show what
+        the map allows, not what a hand reliably does.
+      </p>
+    </details>
+  </section>
+
+  <section id="report" class="report" aria-labelledby="map-name" hidden>
+    <header class="report-head">
+      <div class="report-title">
+        <h1 id="map-name"></h1>
+        <p id="map-meta" class="meta"></p>
+      </div>
+      <div id="progress" class="progress" role="status">
+        <span id="progress-text"></span>
+        <progress id="progress-bar" max="1" value="0"></progress>
+      </div>
+      <div class="actions">
+        <button id="open-another" type="button">Open another map</button>
+        <button id="download" type="button" class="primary" disabled>Download results (JSON)</button>
+      </div>
+    </header>
+    <div id="banner" class="banner" role="alert" hidden></div>
+
+    <section class="report-section" aria-labelledby="mining-title">
+      <h2 id="mining-title">Mining</h2>
+      <fieldset id="boost-options" class="options">
+        <legend>Mineral boosting</legend>
+      </fieldset>
+      <div class="overview">
+        <figure id="minimap-figure" class="card map-card" aria-label="Map"></figure>
+        <section id="starts" class="card starts-card" aria-label="Start locations"></section>
+        <section class="card table-card" aria-labelledby="bases-title">
+          <h3 id="bases-title">All bases</h3>
+          <div id="summary" class="scroll"></div>
+        </section>
+      </div>
+      <section id="base" class="card base-card" aria-label="Selected base"></section>
+    </section>
+  </section>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
