@@ -56,6 +56,11 @@ export function createSession({ info, fileName, boost, makeMeasurer, onChange })
       return measurer.request({ kind: 'patchReplay', base, race, patch, boost: report.boost })
     },
 
+    /** A replay of one patch's setup: the worker moved to its point first, then sent. */
+    setupReplay(base, race, patch) {
+      return measurer.request({ kind: 'setupReplay', base, race, patch })
+    },
+
     /** A replay of `workers` workers left alone. */
     workersReplay(base, race, workers) {
       return measurer.request({ kind: 'workersReplay', base, race, workers, frames: 3000 })

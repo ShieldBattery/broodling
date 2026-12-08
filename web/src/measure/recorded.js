@@ -6,10 +6,14 @@ import { RACE_NAMES } from '../format.js'
 import { Cancelled } from './pool.js'
 import { createQueue, isReplay } from './queue.js'
 
-/** A patch object as the bindings return it for `boost`: rates not asked for are `null`. */
+/**
+ * A patch object as the bindings return it for `boost`, with the setup: rates not asked for are
+ * `null`.
+ */
 function patchFor(patch, boost) {
   if (patch === null) return null
-  const out = { plain: patch.plain, return_cargo: null, both: null }
+  if (!patch.setup) throw new Error('the recording has no setups')
+  const out = { plain: patch.plain, return_cargo: null, both: null, setup: patch.setup }
   if (boost === 'return' || boost === 'both') {
     if (!patch.return_cargo) throw new Error('the recording has no Return Cargo rates')
     out.return_cargo = patch.return_cargo

@@ -55,8 +55,10 @@ const baseView = createBaseView(byId('base'), {
 
 async function makeReplay({ kind, base, race, patch, workers }) {
   const session = state.session
-  const bytes = kind === 'patch' ? await session.patchReplay(base, race, patch) : await session.workersReplay(base, race, workers)
-  download(bytes, replayFileName(state.fileName, { base, race, patch, workers }))
+  const bytes = kind === 'patch' ? await session.patchReplay(base, race, patch)
+    : kind === 'setup' ? await session.setupReplay(base, race, patch)
+      : await session.workersReplay(base, race, workers)
+  download(bytes, replayFileName(state.fileName, { base, race, patch, workers, setup: kind === 'setup' }))
 }
 
 // --- Options ---------------------------------------------------------------------------------

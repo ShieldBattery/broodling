@@ -75,8 +75,10 @@ test('replays ask for the current boost and the documented length', async () => 
   const { made, make } = fakeMeasurers()
   const s = createSession({ info: info(), fileName: 'x.scx', boost: 'none', makeMeasurer: make, onChange() {} })
   await s.patchReplay(1, 'protoss', 1)
+  await s.setupReplay(1, 'protoss', 1)
   await s.workersReplay(0, 'zerg', 3)
-  assert.deepEqual(made[0].requested.map(jobId), ['patchReplay/1/protoss/1/none', 'workersReplay/0/zerg/3/3000'])
+  assert.deepEqual(made[0].requested.map(jobId),
+    ['patchReplay/1/protoss/1/none', 'setupReplay/1/protoss/1', 'workersReplay/0/zerg/3/3000'])
   s.dispose()
   assert.equal(made[0].disposed, true)
 })

@@ -5,6 +5,7 @@
 //   { kind: 'income', base, race, workers }
 //   { kind: 'gas', base, race, geyser, workers }
 //   { kind: 'patchReplay', base, race, patch, boost }
+//   { kind: 'setupReplay', base, race, patch }
 //   { kind: 'workersReplay', base, race, workers, frames }
 //
 // Order: replays first (someone is waiting on a download), then the selected base and race,
@@ -14,7 +15,8 @@
 import { RACES } from '../format.js'
 
 const KIND = { patch: 0, income: 1, gas: 2 }
-export const isReplay = job => job.kind === 'patchReplay' || job.kind === 'workersReplay'
+const REPLAYS = new Set(['patchReplay', 'setupReplay', 'workersReplay'])
+export const isReplay = job => REPLAYS.has(job.kind)
 
 /** A job's identity: equal for the same measurement. */
 export function jobId(job) {
@@ -23,6 +25,7 @@ export function jobId(job) {
     case 'income': return `income/${job.base}/${job.race}/${job.workers}`
     case 'gas': return `gas/${job.base}/${job.race}/${job.geyser}/${job.workers}`
     case 'patchReplay': return `patchReplay/${job.base}/${job.race}/${job.patch}/${job.boost}`
+    case 'setupReplay': return `setupReplay/${job.base}/${job.race}/${job.patch}`
     case 'workersReplay': return `workersReplay/${job.base}/${job.race}/${job.workers}/${job.frames}`
     default: throw new Error(`unknown job kind ${job.kind}`)
   }

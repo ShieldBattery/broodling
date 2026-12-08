@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  fileSize, fileStem, frames, ordinal, percent, rate, replayFileName, shortName, signedPercent, tile,
+  fileSize, fileStem, frames, ordinal, percent, rate, replayFileName, shortName, signedPercent, speeds, tile,
 } from './format.js'
 
 test('rates are whole numbers with a thousands separator, and a dash when there is none', () => {
@@ -34,9 +34,21 @@ test('tiles and short names', () => {
 test('replay file names start with the map name and count from 1', () => {
   assert.equal(replayFileName('(4)Fighting_Spirit_1.3.scx', { base: 0, race: 'terran', patch: 2 }),
     '(4)Fighting_Spirit_1.3-base1-terran-patch3.rep')
+  assert.equal(replayFileName('(4)CircuitBreakers1.0.scx', { base: 3, race: 'zerg', patch: 5, setup: true }),
+    '(4)CircuitBreakers1.0-base4-zerg-patch6-setup.rep')
   assert.equal(replayFileName('Blitz Y.SCM', { base: 4, race: 'zerg', workers: 18 }), 'Blitz Y-base5-zerg-18workers.rep')
   assert.equal(fileStem('a:b?.scx'), 'a_b_')
   assert.equal(fileStem('.scx'), 'map')
+})
+
+test('a patch\'s speeds with their shares of the points tried, none for a patch of one speed', () => {
+  const path = (frames_per_trip, points) => ({ frames_per_trip, points })
+  assert.deepEqual(speeds([path(149.579, 74), path(175.4, 18)]), ['149.6 (80%)', '175.4 (20%)'])
+  assert.deepEqual(speeds([path(150, 1), path(160, 1), path(170, 1)]), ['150.0 (33%)', '160.0 (33%)', '170.0 (33%)'])
+  assert.deepEqual(speeds([path(150, 0), path(160, 0)]), ['150.0', '160.0'])
+  assert.equal(speeds([path(150, 72)]), null)
+  assert.equal(speeds([]), null)
+  assert.equal(speeds(undefined), null)
 })
 
 test('file sizes', () => {

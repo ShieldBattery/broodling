@@ -23,10 +23,24 @@ export function basesJson() {
 
 export const info = () => ({ widthTiles: 128, heightTiles: 96, bases: basesJson() })
 
-/** A patch object from trip frames (plain, Return Cargo, both); minerals a minute follow. */
-export function patch(plain, ret = null, both = null) {
+/**
+ * A patch object from trip frames (plain, Return Cargo, both); minerals a minute follow. The
+ * setup is the plain trip with no point to move to and one speed unless `setup` says otherwise:
+ * `{ frames, moveTo: [x, y], paths: [[frames, points], ...] }`.
+ */
+export function patch(plain, ret = null, both = null, setup = {}) {
   const rate = frames => ({ trips: 10, frames_per_trip: frames, per_minute: (8 * 60000) / 42 / frames })
-  return { plain: rate(plain), return_cargo: ret && rate(ret), both: both && rate(both) }
+  const { frames = plain, moveTo = null, paths = [[frames, 60]] } = setup
+  return {
+    plain: rate(plain),
+    return_cargo: ret && rate(ret),
+    both: both && rate(both),
+    setup: {
+      ...rate(frames),
+      move_to: moveTo,
+      paths: paths.map(([frames_per_trip, points]) => ({ frames_per_trip, points })),
+    },
+  }
 }
 
 export const income = (workers, per_minute) => ({ workers, per_minute })

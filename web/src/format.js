@@ -15,7 +15,7 @@ export const BOOSTS = [
     value: 'return',
     label: 'Return Cargo',
     name: 'Return Cargo',
-    help: 'Also measures each patch with a Return Cargo given at the best frame of the walk back.',
+    help: 'Also measures each patch with a Return Cargo on nearly every trip, each timed to the frame: a ceiling on what commands can gain, not a rate a player keeps up.',
   },
   {
     value: 'both',
@@ -77,11 +77,25 @@ export function fileStem(fileName) {
 
 /**
  * The file name of a downloaded replay: `<map>-base1-terran-patch3.rep` for a patch,
- * `<map>-base1-terran-12workers.rep` for a worker count. `base` and `patch` count from 0.
+ * `<map>-base1-terran-patch3-setup.rep` for its setup, `<map>-base1-terran-12workers.rep` for a
+ * worker count. `base` and `patch` count from 0.
  */
-export function replayFileName(fileName, { base, race, patch, workers }) {
-  const what = patch != null ? `patch${patch + 1}` : `${workers}workers`
+export function replayFileName(fileName, { base, race, patch, workers, setup = false }) {
+  const what = patch != null ? `patch${patch + 1}${setup ? '-setup' : ''}` : `${workers}workers`
   return `${fileStem(fileName)}-base${base + 1}-${race}-${what}.rep`
+}
+
+/**
+ * A patch's speeds as the report lists them, fastest first: frames a trip and the share of the
+ * points tried that settle into each, `['149.6 (80%)', '175.4 (20%)']`. `null` for a patch of
+ * one speed, which has nothing to choose between.
+ */
+export function speeds(paths) {
+  if (!paths || paths.length < 2) return null
+  const points = paths.reduce((sum, p) => sum + p.points, 0)
+  return paths.map(p => (points > 0
+    ? `${frames(p.frames_per_trip)} (${Math.round((p.points * 100) / points)}%)`
+    : frames(p.frames_per_trip)))
 }
 
 /** A file size in kilobytes or megabytes. */

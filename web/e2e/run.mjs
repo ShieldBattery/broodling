@@ -4,8 +4,10 @@
 // into a temporary folder, and the page answers its jobs from that file. Screenshots go to
 // BROODLING_WEB_SHOTS (default: a folder in the system temp directory).
 //
-//   node e2e/run.mjs           the recorded flow on Fighting Spirit and Ashrigo, with screenshots
-//   node e2e/run.mjs --real    also the real worker pool on Fighting Spirit, reported as it goes
+//   node e2e/run.mjs           the recorded flow on Fighting Spirit, Ashrigo and Circuit Breaker,
+//                              with screenshots (Circuit Breaker's setups in a `setup` folder)
+//   node e2e/run.mjs --real    also the real worker pool on Fighting Spirit, reported as it goes,
+//                              and a setup's replay from Circuit Breaker
 //
 // BROODLING_WEB_RECORDINGS names a folder to keep the command line's files in between runs.
 //
@@ -31,6 +33,8 @@ const PORT = 4319
 const MAPS = {
   fightingSpirit: { file: 'Ladder/2024Season1/(4)Fighting_Spirit_1.3.scx', bases: 13 },
   ashrigo: { file: 'Ladder/(4)Ashrigo.scm' },
+  // Start 4 (2 o'clock), Zerg: patches 6 and 7 are faster from a setup than from a plain right click.
+  circuitBreaker: { file: 'ladder/2019Season2/(4)CircuitBreakers1.0.scx', base: 4, race: 'zerg', moved: [6, 7] },
 }
 const mapPath = map => path.join(mapsDir, ...map.file.split('/'))
 
@@ -46,7 +50,8 @@ if (!fs.existsSync(path.join(webDir, 'dist/index.html'))) {
 if (!fs.existsSync(exe)) {
   execFileSync('cargo', ['build', '-j', '8', '--release', '-p', 'broodling-survey'], { cwd: repoDir, stdio: 'inherit' })
 }
-fs.mkdirSync(shots, { recursive: true })
+const setupShots = path.join(shots, 'setup')
+fs.mkdirSync(setupShots, { recursive: true })
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'broodling-web-e2e-'))
 
 const kept = process.env.BROODLING_WEB_RECORDINGS
@@ -135,7 +140,7 @@ async function recordedFlow(browser, url, scheme, recordings) {
   await page.locator('table.patches tbody tr').nth(2).hover()
   await shot(page, `${scheme}-base9`, { fullPage: true })
   // A replay that cannot be made says so beside the table (a recording has no replays).
-  await page.locator('table.patches tbody tr').first().getByRole('button', { name: /Replay/ }).click()
+  await page.locator('table.patches tbody tr').first().getByRole('button', { name: /^Replay of patch \d+$/ }).click()
   await page.locator('.table-column .status', { hasText: 'The replay could not be made' }).first().waitFor()
   await page.locator('#tab-zerg').click()
   await page.locator('.base-drawing .patch').first().hover()
@@ -154,7 +159,8 @@ async function recordedFlow(browser, url, scheme, recordings) {
   // Turning boosting off re-measures the patches only, and the boosted columns go.
   await page.locator('input[name="boost"][value="none"]').check()
   await page.locator('body[data-measured="done"]').waitFor({ state: 'attached' })
-  assert.equal(await page.locator('table.summary thead tr').nth(1).locator('th').count(), 3)
+  // Plain and setup for each race.
+  assert.equal(await page.locator('table.summary thead tr').nth(1).locator('th').count(), 6)
 
   // Ashrigo: start locations further apart.
   await page.locator('input[name="boost"][value="return"]').check()
@@ -166,8 +172,68 @@ async function recordedFlow(browser, url, scheme, recordings) {
   await page.mouse.move(0, 0)
   await shot(page, `${scheme}-ashrigo`, { fullPage: true })
 
+  await setupFlow(page, url, scheme, recordings)
   assert.deepEqual(problems, [])
   await context.close()
+}
+
+/** Opens Circuit Breaker's start 4 for Zerg, whose patches 6 and 7 move the worker first. */
+async function openSetupBase(page) {
+  const map = MAPS.circuitBreaker
+  await page.locator('.marker', { hasText: new RegExp(`^${map.base}$`) }).click()
+  await page.locator('.base-head h3', { hasText: new RegExp(`^Start ${map.base}`) }).waitFor()
+  await page.locator(`#tab-${map.race}`).click()
+  await page.locator(`#tab-${map.race}[aria-selected="true"]`).waitFor()
+}
+
+const patchRow = (page, patch) => page.locator('table.patches tbody tr').nth(patch - 1)
+
+/** Circuit Breaker from its recording: the setups in the summary, the table and the drawing. */
+async function setupFlow(page, url, scheme, recordings) {
+  const map = MAPS.circuitBreaker
+  const expected = JSON.parse(fs.readFileSync(recordings.circuitBreaker, 'utf8'))
+  const race = expected.bases[map.base - 1].races.find(r => r.race.toLowerCase() === map.race)
+  await page.goto(`${url}?recorded=recorded/circuitBreaker.json`)
+  await measure(page, map)
+  const starts = await page.locator('#starts').textContent()
+  assert.match(starts, /Zerg: \d+ \(Start \d\) to \d+ \(Start \d\) minerals a minute, \d+\.\d% apart\. With setups: \d+ \(Start \d\) to \d+ \(Start \d\), \d+\.\d% apart\./)
+  console.log(`Circuit Breaker (${scheme}): ${starts.match(/Zerg:.*?With setups:[^.]*\.\d%[^.]*\./)[0]}`)
+  await page.mouse.move(0, 0)
+  await page.locator('.overview').screenshot({ path: path.join(setupShots, `${scheme}-overview.png`) })
+
+  await openSetupBase(page)
+  for (const n of map.moved) {
+    const setup = race.patches[n - 1].setup
+    assert.ok(setup.move_to, `patch ${n} has a point to move to`)
+    const row = patchRow(page, n)
+    const trip = row.locator('td.setup').first()
+    assert.equal(await trip.textContent(), setup.frames_per_trip.toFixed(1))
+    assert.match(await trip.getAttribute('class'), /\bmoved\b/)
+    assert.equal(await trip.locator('.move-glyph').count(), 1)
+    assert.equal(await row.getByRole('button', { name: /setup/ }).isVisible(), true)
+    assert.equal(await page.locator(`.base-drawing .move-point[data-patch="${n}"]`).isVisible(), true)
+  }
+  // A patch without a point has no marker and no setup replay.
+  const still = race.patches.findIndex(p => p && !p.setup.move_to) + 1
+  assert.equal(await page.locator(`.base-drawing .move-point[data-patch="${still}"]`).isVisible(), false)
+  assert.equal(await patchRow(page, still).getByRole('button', { name: /setup/ }).isVisible(), false)
+  assert.equal(await page.locator('.base-drawing .move-point:not([hidden])').count(), race.patches.filter(p => p?.setup.move_to).length)
+
+  await page.evaluate(() => document.querySelector('figure.drawing').scrollIntoView({ block: 'start' }))
+  await page.locator(`.base-drawing .move-point[data-patch="${map.moved[0]}"]`).hover()
+  assert.match(await page.locator('.tooltip').textContent(), /Move the worker here, then right-click the patch/)
+  // A clip of the page, not an element shot: that would scroll and lose the hover.
+  const box = await page.locator('figure.drawing').boundingBox()
+  await page.screenshot({
+    path: path.join(setupShots, `${scheme}-start${map.base}-${map.race}-hover.png`),
+    clip: { x: box.x, y: box.y, width: Math.min(box.width + 360, 1280 - box.x), height: box.height },
+  })
+  await page.mouse.move(0, 0)
+  await page.locator('#base').screenshot({ path: path.join(setupShots, `${scheme}-start${map.base}-${map.race}.png`) })
+  await page.locator('figure.drawing').screenshot({ path: path.join(setupShots, `${scheme}-start${map.base}-${map.race}-drawing.png`) })
+  // A recording has no replays, the setup's included.
+  await patchRow(page, map.moved[0]).getByRole('button', { name: /setup/ }).click()
+  await page.locator('.table-column .status', { hasText: 'The replay could not be made' }).first().waitFor()
 }
 
 async function realFlow(browser, url, recordings) {
@@ -213,11 +279,28 @@ async function realFlow(browser, url, recordings) {
   // A replay comes down as a file.
   const [replay] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator('table.patches tbody tr').first().getByRole('button', { name: /Replay/ }).click(),
+    page.locator('table.patches tbody tr').first().getByRole('button', { name: /^Replay of patch \d+$/ }).click(),
   ])
   assert.match(replay.suggestedFilename(), /\.rep$/)
   assert.ok(fs.statSync(await replay.path()).size > 1000)
   console.log(`real pool: results equal the command line's; downloaded ${replay.suggestedFilename()}`)
+
+  // A setup's replay, from a base whose patches move first: only that base and race need be in.
+  const map = MAPS.circuitBreaker
+  await page.locator('#open-another').waitFor()
+  await page.locator('#file').setInputFiles(mapPath(map))
+  await page.locator('#map-name', { hasText: '(4)CircuitBreakers1.0' }).waitFor()
+  await openSetupBase(page)
+  const button = patchRow(page, map.moved[0]).getByRole('button', { name: /setup/ })
+  await button.waitFor({ state: 'visible', timeout: 5 * 60_000 })
+  const recorded = JSON.parse(fs.readFileSync(recordings.circuitBreaker, 'utf8'))
+  const setup = recorded.bases[map.base - 1].races.find(r => r.race.toLowerCase() === map.race).patches[map.moved[0] - 1].setup
+  assert.equal(await patchRow(page, map.moved[0]).locator('td.setup').first().textContent(), setup.frames_per_trip.toFixed(1))
+  const [setupReplay] = await Promise.all([page.waitForEvent('download'), button.click()])
+  assert.equal(setupReplay.suggestedFilename(), `(4)CircuitBreakers1.0-base${map.base}-${map.race}-patch${map.moved[0]}-setup.rep`)
+  const size = fs.statSync(await setupReplay.path()).size
+  assert.ok(size > 1000, `the setup replay is ${size} bytes`)
+  console.log(`real pool: downloaded ${setupReplay.suggestedFilename()} (${size} bytes)`)
   assert.deepEqual(problems, [])
   await context.close()
 }
@@ -225,6 +308,7 @@ async function realFlow(browser, url, recordings) {
 const recordings = {
   fightingSpirit: record('fightingSpirit', MAPS.fightingSpirit),
   ashrigo: record('ashrigo', MAPS.ashrigo),
+  circuitBreaker: record('circuitBreaker', MAPS.circuitBreaker),
 }
 const server = await preview()
 const browser = await chromium.launch({ channel: 'chrome', headless: true })

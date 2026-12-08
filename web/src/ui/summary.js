@@ -4,35 +4,42 @@ import { baseSums, startSpread } from '../aggregate.js'
 import { RACES, RACE_NAMES, boostName, percent, rate, shortName, signedPercent } from '../format.js'
 import { h, put, setText } from './dom.js'
 
-/** One race's start location comparison in plain words, or `null` when there is none. */
-export function spreadSentence(report, race, boost) {
+/**
+ * One race's start location comparison in plain words, a sentence a line: without commands, then
+ * from each patch's setup, then with the boost. `null` when there is none.
+ */
+export function spreadLines(report, race, boost) {
   const spread = startSpread(report, race, boost)
   if (!spread) return null
   const name = RACE_NAMES[race]
-  if (spread.pending) return `${name}: measuring…`
+  if (spread.pending) return [`${name}: measuring…`]
   const range = ({ low, high }) => `${rate(low.value)} (${shortName(low.base.name)}) to ${rate(high.value)} (${shortName(high.base.name)})`
   const tie = s => s.low.value === s.high.value
-  const parts = []
+  const lines = []
   const starts = report.bases.filter(b => b.start != null).length
   if (spread.plain && tie(spread.plain)) {
-    parts.push(`${name}: ${rate(spread.plain.low.value)} minerals a minute at every start location.`)
+    lines.push(`${name}: ${rate(spread.plain.low.value)} minerals a minute at every start location.`)
   } else if (spread.plain) {
-    parts.push(`${name}: ${range(spread.plain)} minerals a minute, ${percent(spread.plain.percent)} apart.`)
+    lines.push(`${name}: ${range(spread.plain)} minerals a minute, ${percent(spread.plain.percent)} apart.`)
   } else if (spread.missing.length === starts) {
-    return `${name}: the start locations could not be measured; each base lists its problems.`
+    return [`${name}: the start locations could not be measured; each base lists its problems.`]
   } else {
-    parts.push(`${name}: too few start locations could be measured to compare.`)
+    lines.push(`${name}: too few start locations could be measured to compare.`)
   }
-  if (spread.boosted && tie(spread.boosted)) {
-    parts.push(`With ${boostName(boost)}: ${rate(spread.boosted.low.value)} at every start location.`)
-  } else if (spread.boosted) {
-    parts.push(`With ${boostName(boost)}: ${range(spread.boosted)}, ${percent(spread.boosted.percent)} apart.`)
+  const also = (label, s) => {
+    if (s && tie(s)) lines.push(`${label}: ${rate(s.low.value)} at every start location.`)
+    else if (s) lines.push(`${label}: ${range(s)}, ${percent(s.percent)} apart.`)
   }
+  also('With setups', spread.setup)
+  also(`With ${boostName(boost)}`, spread.boosted)
   if (spread.missing.length > 0) {
-    parts.push(`Left out, not fully measured: ${spread.missing.map(b => shortName(b.name)).join(', ')}.`)
+    lines.push(`Left out, not fully measured: ${spread.missing.map(b => shortName(b.name)).join(', ')}.`)
   }
-  return parts.join(' ')
+  return lines
 }
+
+/** The same lines as one paragraph. */
+export const spreadSentence = (report, race, boost) => spreadLines(report, race, boost)?.join(' ') ?? null
 
 export function createStartsCard(section) {
   const intro = h('p', { class: 'note' })
@@ -52,7 +59,15 @@ export function createStartsCard(section) {
       }
       list.hidden = false
       setText(intro, 'Minerals a minute with one worker a patch, summed over each start location\'s patches: the lowest and the highest.')
-      for (const race of RACES) setText(items[race], spreadSentence(report, race, report.boost) ?? '')
+      for (const race of RACES) {
+        const lines = spreadLines(report, race, report.boost) ?? []
+        const item = items[race]
+        const text = lines.join('\n')
+        if (item.dataset.text === text) continue
+        item.dataset.text = text
+        // A space between the lines keeps the item's text a readable paragraph when copied.
+        put(item, lines.map((line, i) => h('span', { class: i === 0 ? 'spread-lead' : 'spread-more', text: i === 0 ? line : ` ${line}` })))
+      }
     },
   }
 }
@@ -66,10 +81,11 @@ export function createSummaryTable(container, { onSelect }) {
 
   function build(report) {
     const boosted = report.boost !== 'none'
-    const span = boosted ? 3 : 1
+    const span = boosted ? 4 : 2
+    const setup = 'Setup: each worker first moved to the spot that puts it on its patch\'s fastest path.'
     setText(caption, boosted
-      ? `Minerals a minute with one worker a patch, summed over each base's patches. Plain: workers left alone. Boosted: with ${boostName(report.boost)}. Gain: what boosting adds.`
-      : 'Minerals a minute with one worker a patch, summed over each base\'s patches, workers left alone.')
+      ? `Minerals a minute with one worker a patch, summed over each base's patches. Plain: workers left alone. ${setup} Boosted: with ${boostName(report.boost)}, a ceiling. Gain: what boosting adds.`
+      : `Minerals a minute with one worker a patch, summed over each base's patches. Plain: workers left alone. ${setup}`)
     const head = h('thead', {},
       h('tr', {},
         h('th', { scope: 'col', rowspan: 2, class: 'num', text: '#' }),
@@ -79,6 +95,7 @@ export function createSummaryTable(container, { onSelect }) {
       ),
       h('tr', {}, RACES.map(() => [
         h('th', { scope: 'col', class: 'num group-start', text: 'Plain' }),
+        h('th', { scope: 'col', class: 'num', text: 'Setup' }),
         boosted && h('th', { scope: 'col', class: 'num', text: 'Boosted' }),
         boosted && h('th', { scope: 'col', class: 'num', text: 'Gain' }),
       ])),
@@ -87,6 +104,7 @@ export function createSummaryTable(container, { onSelect }) {
     const body = h('tbody', {}, report.bases.map(base => {
       const cells = RACES.map(() => ({
         plain: h('td', { class: 'num group-start' }),
+        setup: h('td', { class: 'num' }),
         boosted: boosted ? h('td', { class: 'num' }) : null,
         gain: boosted ? h('td', { class: 'num' }) : null,
       }))
@@ -98,7 +116,7 @@ export function createSummaryTable(container, { onSelect }) {
           base.start != null && h('span', { class: 'tag', text: 'start' }),
         ),
         h('td', { class: 'num', text: String(base.minerals.length) }),
-        cells.map(c => [c.plain, c.boosted, c.gain]),
+        cells.map(c => [c.plain, c.setup, c.boosted, c.gain]),
       )
       rows.set(base.index, { row, cells, base })
       return row
@@ -129,6 +147,7 @@ export function createSummaryTable(container, { onSelect }) {
         RACES.forEach((race, i) => {
           const sums = baseSums(base.byRace[race], report.boost)
           fill(cells[i].plain, sums, rate(sums.plain))
+          fill(cells[i].setup, sums, rate(sums.setup))
           fill(cells[i].boosted, sums, rate(sums.boosted))
           fill(cells[i].gain, sums, signedPercent(sums.gain))
         })

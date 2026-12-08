@@ -133,16 +133,17 @@ body.dragging .report { outline: 2px dashed var(--accent); outline-offset: 8px; 
 /* --- Overview --- */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; min-width: 0; }
 .card > h3 { margin-bottom: 8px; }
+/* The table of all bases takes the full width: it has four columns a race. */
 .overview {
   display: grid; gap: 16px; align-items: start;
   grid-template-columns: 320px minmax(0, 1fr);
-  grid-template-areas: "map starts" "map table";
+  grid-template-areas: "map starts" "table table";
 }
 .map-card { grid-area: map; margin: 0; padding: 12px; }
 .starts-card { grid-area: starts; }
 .table-card { grid-area: table; }
 @media (max-width: 1180px) {
-  .overview { grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "map starts" "table table"; }
+  .overview { grid-template-columns: 300px minmax(0, 1fr); }
 }
 
 .map-frame { position: relative; width: 100%; border-radius: 6px; overflow: hidden; background: var(--plane); }
@@ -162,7 +163,9 @@ body.dragging .report { outline: 2px dashed var(--accent); outline-offset: 8px; 
 .marker-key { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); background: var(--surface); }
 .marker-key.start { background: var(--ink); }
 
-.spread { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.spread { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
+.spread-lead, .spread-more { display: block; }
+.spread-more { padding-left: 16px; }
 
 /* --- Tables --- */
 .scroll { overflow-x: auto; }
@@ -185,6 +188,16 @@ tr.selected { background: var(--accent-wash) !important; box-shadow: inset 3px 0
   border: 1px solid var(--axis); color: var(--ink-2); vertical-align: 1px;
 }
 td > .tag { margin-left: 0; }
+/* A setup that only repeats the plain trip recedes; one that moves the worker first stands out. */
+table.data td.setup { color: var(--ink-2); }
+table.data td.setup.moved { color: var(--ink); font-weight: 650; }
+table.data td.setup.pending, table.data td.setup.missing { font-weight: normal; }
+.move-glyph { display: inline-block; width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; }
+table.data td.note-cell { white-space: normal; min-width: 96px; }
+.note-cell .tag { margin-right: 6px; }
+.paths { color: var(--ink-2); font-size: 12px; }
+.speed { white-space: nowrap; }
+td.replays button + button { margin-left: 4px; }
 
 /* --- Selected base --- */
 .base-card { display: grid; gap: 14px; }
@@ -196,8 +209,21 @@ td > .tag { margin-left: 0; }
   border-bottom: 2px solid transparent; color: var(--ink-2); font-weight: 600;
 }
 .tabs [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
-.base-grid { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr); gap: 24px; align-items: start; }
-@media (max-width: 1240px) { .base-grid { grid-template-columns: minmax(0, 1fr); } .drawing-column { max-width: 620px; } }
+/* The patch table takes the full width under the drawing: it has more columns than fit beside it. */
+.base-grid {
+  display: grid; grid-template-columns: minmax(340px, 620px) minmax(0, 1fr); gap: 16px 32px; align-items: start;
+  grid-template-areas: "drawing notes" "table table";
+}
+.drawing-column { grid-area: drawing; }
+.column-notes { grid-area: notes; }
+.base-grid > .table-column { grid-area: table; }
+@media (max-width: 1100px) {
+  .base-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "drawing" "notes" "table"; }
+  .drawing-column { max-width: 620px; }
+}
+.column-notes { margin: 30px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; font-size: 13px; max-width: 60ch; }
+.column-notes dt { font-weight: 600; white-space: nowrap; }
+.column-notes dd { margin: 0; color: var(--ink-2); }
 .drawing-column, .table-column { display: grid; gap: 10px; min-width: 0; align-content: start; }
 .measure { font-size: 13px; color: var(--ink-2); }
 .measure select { margin-left: 6px; color: var(--ink); }
@@ -220,6 +246,17 @@ figure.drawing { margin: 0; display: grid; gap: 8px; }
 .base-drawing .patch.failed .patch-label { fill: var(--ink-2); }
 .base-drawing .patch.hovered .patch-box { stroke: var(--ink); stroke-width: 5; }
 .base-drawing .patch { cursor: default; }
+/* The spot a setup moves the worker to: a ring around a dot in the page's ink, on a halo of the
+   surface, and a dashed line to its patch. Ink, not a hue: the patches own the blue scale. */
+.base-drawing .move-tie line { fill: none; stroke-linecap: round; }
+.base-drawing .move-tie .halo { stroke: var(--surface); stroke-width: 9; stroke-opacity: 0.85; }
+.base-drawing .move-tie .dash { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 6; }
+.base-drawing .move-tie.hovered .dash { stroke-width: 4.5; }
+.base-drawing .move-point { cursor: default; }
+.move-point .ring, .move-key .ring, .move-glyph .ring { fill: var(--surface); stroke: var(--ink); stroke-width: 3.5; }
+.move-point .dot, .move-key .dot, .move-glyph .dot { fill: var(--ink); }
+.base-drawing .move-point.hovered .ring { stroke-width: 5.5; }
+.move-key { width: 14px; height: 14px; }
 .scale-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .legend-title { color: var(--ink); font-weight: 600; }
 .legend-scale { display: inline-flex; align-items: center; gap: 6px; }

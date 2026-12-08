@@ -71,6 +71,7 @@ function run(job) {
     case 'income': return JSON.parse(survey.incomeJson(job.base, job.race, job.workers))
     case 'gas': return JSON.parse(survey.gasJson(job.base, job.race, job.geyser, job.workers))
     case 'patchReplay': return own(survey.patchReplay(job.base, job.race, job.patch, job.boost))
+    case 'setupReplay': return own(survey.setupReplay(job.base, job.race, job.patch))
     case 'workersReplay':
       return own(survey.workersReplay(job.base, job.race, job.workers, job.frames ?? WORKERS_REPLAY_FRAMES))
     default: throw new Error(`unknown job kind ${job.kind}`)

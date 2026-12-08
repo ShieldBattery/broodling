@@ -47,10 +47,14 @@ test('replays jump the queue, first come first served', () => {
   queue.push(jobs())
   const a = { kind: 'patchReplay', base: 2, race: 'zerg', patch: 1, boost: 'return' }
   const b = { kind: 'workersReplay', base: 1, race: 'terran', workers: 3, frames: 3000 }
+  const c = { kind: 'setupReplay', base: 0, race: 'protoss', patch: 4 }
   queue.push([a])
   queue.push([b])
+  queue.push([c])
   assert.equal(queue.take({ affinity: '0/terran' }), a)
   assert.equal(queue.take(), b)
+  assert.equal(queue.take({ affinity: '0/terran' }), c)
+  assert.equal(jobId(c), 'setupReplay/0/protoss/4')
 })
 
 test('a worker keeps to the field it holds, and others take fields nobody holds', () => {

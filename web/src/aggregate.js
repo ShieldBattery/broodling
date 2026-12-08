@@ -27,8 +27,23 @@ export function patchGain(patch, boost) {
 }
 
 /**
- * A race's minerals a minute at a base with one worker a patch, summed over its patches.
- * `state` is `pending` while a patch is, `missing` when a patch has no rate (its job failed or
+ * Where a patch's setup moves the worker before it is sent, `{ x, y }` in map pixels, or `null`
+ * when the setup was not measured or the plain right click already takes the fastest path.
+ */
+export function setupMove(patch) {
+  const to = patch?.setup?.move_to
+  return to ? { x: to[0], y: to[1] } : null
+}
+
+/** A patch's gain from its setup in percent: 0 when it has no point to move to; `null` unmeasured. */
+export function setupGain(patch) {
+  return patch?.setup ? percentOver(patch.plain.per_minute, patch.setup.per_minute) : null
+}
+
+/**
+ * A race's minerals a minute at a base with one worker a patch, summed over its patches: left
+ * alone (`plain`), from each patch's setup (`setup`) and with the boost (`boosted`), the last
+ * two `null` when not measured. `state` is `pending` while a patch is, `missing` when a patch has no rate (its job failed or
  * the worker made no two deposits), and otherwise `done`.
  */
 export function baseSums(entry, boost) {
@@ -36,16 +51,18 @@ export function baseSums(entry, boost) {
   if (patches.length === 0) return { state: 'missing' }
   if (patches.some(isPending)) return { state: 'pending' }
   if (!patches.every(isMeasured)) return { state: 'missing' }
-  const plain = patches.reduce((sum, p) => sum + p.plain.per_minute, 0)
-  const rates = patches.map(p => boostedRate(p, boost))
-  const boosted = rates.every(Boolean) ? rates.reduce((sum, r) => sum + r.per_minute, 0) : null
-  return { state: 'done', plain, boosted, gain: boosted == null ? null : percentOver(plain, boosted) }
+  const sum = rates => (rates.every(Boolean) ? rates.reduce((total, r) => total + r.per_minute, 0) : null)
+  const plain = sum(patches.map(p => p.plain))
+  const setup = sum(patches.map(p => p.setup))
+  const boosted = sum(patches.map(p => boostedRate(p, boost)))
+  return { state: 'done', plain, setup, boosted, gain: boosted == null ? null : percentOver(plain, boosted) }
 }
 
 /**
  * How far apart the start locations' sums are, for one race: the lowest and highest start
- * (`{ base, value }`) and the percent between them, without commands (`plain`) and with the
- * boost (`boosted`, `null` when boosting is off). `pending` until every start is in; `null`
+ * (`{ base, value }`) and the percent between them, without commands (`plain`), from each
+ * patch's setup (`setup`, `null` when not measured) and with the boost (`boosted`, `null` when
+ * boosting is off). `pending` until every start is in; `null`
  * when the map has fewer than two start locations.
  */
 export function startSpread(report, race, boost) {
@@ -66,6 +83,7 @@ export function startSpread(report, race, boost) {
     // Starts whose patches could not all be measured are left out of the comparison.
     missing: sums.filter(s => s.sums.state === 'missing').map(s => s.base),
     plain: spread(s => s.plain),
+    setup: spread(s => s.setup),
     boosted: boost === 'none' ? null : spread(s => s.boosted),
   }
 }

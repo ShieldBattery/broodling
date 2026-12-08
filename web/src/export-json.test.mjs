@@ -24,8 +24,9 @@ test('the download has the command line\'s shape, members in its order', () => {
   assert.deepEqual(base.races.map(r => r.race), ['Terran', 'Protoss', 'Zerg'])
   const race = base.races[0]
   assert.deepEqual(Object.keys(race), ['race', 'patches', 'income', 'gas', 'problems'])
-  assert.deepEqual(Object.keys(race.patches[0]), ['plain', 'return_cargo', 'both'])
+  assert.deepEqual(Object.keys(race.patches[0]), ['plain', 'return_cargo', 'both', 'setup'])
   assert.deepEqual(Object.keys(race.patches[0].plain), ['trips', 'frames_per_trip', 'per_minute'])
+  assert.deepEqual(Object.keys(race.patches[0].setup), ['trips', 'frames_per_trip', 'per_minute', 'move_to', 'paths'])
   assert.equal(race.patches[0].both, null)
   assert.deepEqual(race.income, [{ workers: 2, per_minute: 100 }, { workers: 3, per_minute: 150 }])
   assert.deepEqual(race.gas, [[100, 150, 200].map((per_minute, i) => ({ workers: i + 2, per_minute }))])
@@ -33,6 +34,17 @@ test('the download has the command line\'s shape, members in its order', () => {
   // No page-only members leak out.
   assert.equal(base.workers, undefined)
   assert.equal(base.byRace, undefined)
+})
+
+test('a setup goes out as the bindings gave it, and a patch without one has it null', () => {
+  const r = complete('return')
+  const moved = patch(175, 150, null, { frames: 150, moveTo: [3904, 144], paths: [[150, 74], [175.4, 18]] })
+  applyResult(r, { kind: 'patch', base: 0, race: 'zerg', patch: 1, boost: 'return' }, moved)
+  applyResult(r, { kind: 'patch', base: 0, race: 'zerg', patch: 0, boost: 'return' }, { ...patch(150), setup: undefined })
+  const zerg = JSON.parse(surveyJson(r)).bases[0].races[2]
+  assert.deepEqual(zerg.patches[1].setup, moved.setup)
+  assert.deepEqual(zerg.patches[1].setup.move_to, [3904, 144])
+  assert.equal(zerg.patches[0].setup, null)
 })
 
 test('bases are listed by number, whatever the page\'s order', () => {

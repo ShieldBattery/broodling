@@ -13,6 +13,7 @@ function patch(value) {
     plain: value.plain,
     return_cargo: value.return_cargo ?? null,
     both: value.both ?? null,
+    setup: value.setup ?? null,
   }
 }
 
