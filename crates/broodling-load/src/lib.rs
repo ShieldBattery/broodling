@@ -17,7 +17,7 @@ use broodling_core::ruleset::{ClientBuild, GameSource, ReplayVersion};
 use broodling_core::setup::{
     Dispatch, GameSetup, GameTemplate, LogicVersion, PLAYER_SLOTS, PlayerSetup, SharedControl,
 };
-use broodrep::{BroodrepError, GameType, Replay, ReplaySection};
+use broodrep::{BroodrepError, DecompressionConfig, GameType, Replay, ReplaySection};
 
 pub use commands::{CommandError, UserMap, command_length, decode_command, decode_commands};
 pub use map::{decode_doodad, decode_unit, read_map};
@@ -186,12 +186,25 @@ pub fn game_setup_from_replay(bytes: &[u8]) -> Result<LoadedReplay, LoadError> {
     game_setup_from_replay_with(bytes, LoadOptions::default())
 }
 
+/// The limits the replay reader decompresses under: its own, which guard against a file made
+/// to exhaust the reader, less the time limit where no clock exists to hold it to
+/// (`wasm32-unknown-unknown`, where asking the time panics). The size and ratio limits bound
+/// the work there.
+fn decompression_limits() -> DecompressionConfig {
+    let mut limits = DecompressionConfig::default();
+    if cfg!(all(target_family = "wasm", target_os = "unknown")) {
+        limits.max_decompression_time = None;
+    }
+    limits
+}
+
 /// [`game_setup_from_replay`] with options.
 pub fn game_setup_from_replay_with(
     bytes: &[u8],
     options: LoadOptions,
 ) -> Result<LoadedReplay, LoadError> {
-    let mut replay = Replay::new(Cursor::new(bytes.to_vec()))?;
+    let mut replay =
+        Replay::new_with_decompression_config(Cursor::new(bytes.to_vec()), decompression_limits())?;
 
     // The header's record index is the player slot and the start location index
     // (`docs/spec/map-init.md` 2.7).
