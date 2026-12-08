@@ -6,10 +6,8 @@ use std::io::{IsTerminal, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use args::{Command, ReplayArgs, Subject, SurveyArgs};
-use broodling_survey::boost::Legs;
-use broodling_survey::mining::{Boost, patch_rate, play};
-use broodling_survey::{Field, SurveyMap, field, json, report, survey};
+use args::{Command, ReplayArgs, SurveyArgs};
+use broodling_survey::{SurveyMap, json, replay, report, survey};
 
 fn load(path: &Path) -> Result<SurveyMap, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -51,64 +49,11 @@ fn run_survey(args: SurveyArgs) -> Result<(), String> {
     Ok(())
 }
 
-fn legs(boost: Boost) -> Legs {
-    match boost {
-        Boost::None => Legs::NONE,
-        Boost::ReturnCargo => Legs::RETURN,
-        Boost::Both => Legs::BOTH,
-    }
-}
-
 fn run_replay(args: ReplayArgs) -> Result<(), String> {
     let map = load(&args.map)?;
-    let bases = map.bases();
-    let base = bases
-        .get(args.base)
-        .ok_or_else(|| format!("the map has {} bases, not {}", bases.len(), args.base + 1))?;
-    let seed = 1;
-    let (played, what): (Field, String) = match args.subject {
-        Subject::Patch(patch, boost) => {
-            if usize::from(patch) >= base.minerals.len() {
-                return Err(format!("the base has {} patches", base.minerals.len()));
-            }
-            let field = map
-                .field(base, args.race, 1, seed)
-                .map_err(|e| e.to_string())?;
-            let (rate, played) = patch_rate(&field, patch, legs(boost));
-            let what = rate.map_or("no two deposits".to_owned(), |r| {
-                format!(
-                    "{:.1} frames a trip, {:.1} minerals a minute",
-                    r.frames_per_trip, r.per_minute
-                )
-            });
-            (played, what)
-        }
-        Subject::Workers(workers) => {
-            let mut field = map
-                .field(base, args.race, workers, seed)
-                .map_err(|e| e.to_string())?;
-            field.send_all();
-            let until = field.game.frame + args.frames;
-            play(&mut field, until);
-            (field, format!("{workers} workers"))
-        }
-    };
-    let replay = played.replay(&map).map_err(|e| e.to_string())?;
-    let replayed = field::replay_gathers(&replay).map_err(|e| e.to_string())?;
-    let played_gathers = (played.gathered(), played.gathered_gas());
-    if replayed != played_gathers {
-        return Err(format!(
-            "the replay gathers {replayed:?} (minerals, gas) but the field gathered \
-             {played_gathers:?}: it was not written"
-        ));
-    }
-    write(&args.out, &replay)?;
-    println!(
-        "wrote {}: {what}, {} frames, {} minerals gathered",
-        args.out.display(),
-        played.game.frame,
-        played_gathers.0
-    );
+    let replayed = replay::replay(&map, args.base, args.race, &args.subject, args.frames)?;
+    write(&args.out, &replayed.bytes)?;
+    println!("wrote {}: {}", args.out.display(), replayed.summary());
     Ok(())
 }
 

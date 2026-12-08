@@ -4,7 +4,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::field::Race;
+use crate::field::{Field, Race};
 use crate::map::{Base, SurveyError, SurveyMap};
 use crate::mining::{Boost, Income, PatchRates, gas_income, income, patch_rates};
 
@@ -124,8 +124,70 @@ pub fn base_name(base: &Base, index: usize, width: u32, height: u32) -> String {
     }
 }
 
+/// The seed the one-worker field of the patch measurements and the gas curve are played with:
+/// the first of `seeds`, or 1 when there is none.
+pub fn first_seed(seeds: &[u32]) -> u32 {
+    seeds.first().copied().unwrap_or(1)
+}
+
+/// The field patches are timed on: `base` for `race` with one worker, played with the first of
+/// `seeds` ([`first_seed`]). One field serves every patch of the base, since
+/// [`patch_rates`] leaves it unchanged.
+pub fn patch_field(
+    map: &SurveyMap,
+    base: &Base,
+    race: Race,
+    seeds: &[u32],
+) -> Result<Field, SurveyError> {
+    map.field(base, race, 1, first_seed(seeds))
+}
+
+/// The income of `workers` workers at `base`, averaged over `seeds` and counted over the
+/// survey's window. `None` when there are no seeds.
+pub fn mean_income(
+    map: &SurveyMap,
+    base: &Base,
+    race: Race,
+    workers: usize,
+    seeds: &[u32],
+) -> Result<Option<Income>, SurveyError> {
+    let runs: Vec<Income> = seeds
+        .iter()
+        .map(|&s| income(map, base, race, workers, s, (SETTLE, WINDOW)))
+        .collect::<Result<_, _>>()?;
+    if runs.is_empty() {
+        return Ok(None);
+    }
+    let sum: f64 = runs.iter().map(|r| r.per_minute).sum();
+    Ok(Some(Income {
+        workers,
+        per_minute: sum / runs.len() as f64,
+    }))
+}
+
+/// The gas `workers` workers bring in from the base's geyser `geyser` (from 0), counted over
+/// the survey's window and played with the first of `seeds` ([`first_seed`]).
+pub fn geyser_income(
+    map: &SurveyMap,
+    base: &Base,
+    race: Race,
+    geyser: u16,
+    workers: usize,
+    seeds: &[u32],
+) -> Result<Income, SurveyError> {
+    gas_income(
+        map,
+        base,
+        race,
+        geyser,
+        workers,
+        first_seed(seeds),
+        (SETTLE, WINDOW),
+    )
+}
+
 /// Measures one race at one base. A measurement that fails becomes a problem.
-fn measure(map: &SurveyMap, base: &Base, race: Race, options: &Options) -> RaceSurvey {
+pub fn measure(map: &SurveyMap, base: &Base, race: Race, options: &Options) -> RaceSurvey {
     let mut out = RaceSurvey {
         race,
         patches: Vec::new(),
@@ -133,10 +195,8 @@ fn measure(map: &SurveyMap, base: &Base, race: Race, options: &Options) -> RaceS
         gas: Vec::new(),
         problems: Vec::new(),
     };
-    let seed = options.seeds.first().copied().unwrap_or(1);
-    let window = (SETTLE, WINDOW);
 
-    match map.field(base, race, 1, seed) {
+    match patch_field(map, base, race, &options.seeds) {
         Ok(field) => {
             for patch in 0..base.minerals.len() {
                 let rates = patch_rates(&field, patch as u16, options.boost);
@@ -156,20 +216,9 @@ fn measure(map: &SurveyMap, base: &Base, race: Race, options: &Options) -> RaceS
     }
 
     for workers in worker_counts(base.minerals.len(), options.workers.as_deref()) {
-        let runs: Result<Vec<Income>, SurveyError> = options
-            .seeds
-            .iter()
-            .map(|&s| income(map, base, race, workers, s, window))
-            .collect();
-        match runs {
-            Ok(runs) if !runs.is_empty() => {
-                let sum: f64 = runs.iter().map(|r| r.per_minute).sum();
-                out.income.push(Income {
-                    workers,
-                    per_minute: sum / runs.len() as f64,
-                });
-            }
-            Ok(_) => {}
+        match mean_income(map, base, race, workers, &options.seeds) {
+            Ok(Some(point)) => out.income.push(point),
+            Ok(None) => {}
             Err(e) => out
                 .problems
                 .push(format!("income of {workers} workers: {e}")),
@@ -179,7 +228,7 @@ fn measure(map: &SurveyMap, base: &Base, race: Race, options: &Options) -> RaceS
     for geyser in 0..base.geysers.len() {
         let mut curve = Vec::new();
         for &workers in &options.gas_workers {
-            match gas_income(map, base, race, geyser as u16, workers, seed, window) {
+            match geyser_income(map, base, race, geyser as u16, workers, &options.seeds) {
                 Ok(i) => curve.push(i),
                 Err(e) => out.problems.push(format!(
                     "gas of {workers} workers at geyser {}: {e}",

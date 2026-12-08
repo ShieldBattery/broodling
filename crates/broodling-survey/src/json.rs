@@ -36,8 +36,8 @@ pub fn float(x: f64) -> String {
     }
 }
 
-/// A list of already written values.
-fn list<I: IntoIterator<Item = String>>(items: I) -> String {
+/// A JSON array of already written values.
+pub fn list<I: IntoIterator<Item = String>>(items: I) -> String {
     format!("[{}]", items.into_iter().collect::<Vec<_>>().join(","))
 }
 
@@ -58,7 +58,8 @@ fn optional_rate(r: &Option<PatchRate>) -> String {
     r.as_ref().map_or("null".to_owned(), rate)
 }
 
-fn patch(p: &Option<PatchRates>) -> String {
+/// One patch's rates, or `null` when it was not measured.
+pub fn patch_rates(p: &Option<PatchRates>) -> String {
     match p {
         None => "null".to_owned(),
         Some(p) => format!(
@@ -70,7 +71,8 @@ fn patch(p: &Option<PatchRates>) -> String {
     }
 }
 
-fn income(i: &Income) -> String {
+/// One point of an income curve.
+pub fn income(i: &Income) -> String {
     format!(
         "{{\"workers\":{},\"per_minute\":{}}}",
         i.workers,
@@ -78,21 +80,23 @@ fn income(i: &Income) -> String {
     )
 }
 
-fn race(r: &RaceSurvey) -> String {
+/// One race's measurements at a base.
+pub fn race(r: &RaceSurvey) -> String {
     format!(
         "{{\"race\":{},\"patches\":{},\"income\":{},\"gas\":{},\"problems\":{}}}",
         string(r.race.name()),
-        list(r.patches.iter().map(patch)),
+        list(r.patches.iter().map(patch_rates)),
         list(r.income.iter().map(income)),
         list(r.gas.iter().map(|g| list(g.iter().map(income)))),
         list(r.problems.iter().map(|p| string(p)))
     )
 }
 
-fn base(b: &BaseSurvey) -> String {
+/// The members of a base object up to its resources, without braces or a trailing comma:
+/// `"number"`, `"name"`, `"start"`, `"depot"`, `"minerals"` and `"geysers"`.
+pub fn base_members(b: &BaseSurvey) -> String {
     format!(
-        "{{\"number\":{},\"name\":{},\"start\":{},\"depot\":{},\"minerals\":{},\"geysers\":{},\
-         \"races\":{}}}",
+        "\"number\":{},\"name\":{},\"start\":{},\"depot\":{},\"minerals\":{},\"geysers\":{}",
         b.number,
         string(&b.name),
         b.base
@@ -101,6 +105,14 @@ fn base(b: &BaseSurvey) -> String {
         point(b.base.depot),
         list(b.base.minerals.iter().map(|&m| point(m))),
         list(b.base.geysers.iter().map(|&g| point(g))),
+    )
+}
+
+/// One base with its races, as a line of the survey.
+pub fn base(b: &BaseSurvey) -> String {
+    format!(
+        "{{{},\"races\":{}}}",
+        base_members(b),
         list(b.races.iter().map(race))
     )
 }

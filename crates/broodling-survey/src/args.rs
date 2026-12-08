@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use broodling_survey::mining::Boost;
+use broodling_survey::replay::Subject;
 use broodling_survey::{Options, Race};
 
 pub const USAGE: &str = "\
@@ -22,15 +23,6 @@ pub struct SurveyArgs {
     pub options: Options,
     pub json: Option<PathBuf>,
     pub out: Option<PathBuf>,
-}
-
-/// What a replay is of.
-#[derive(Debug, PartialEq)]
-pub enum Subject {
-    /// One worker on one patch (from 0), with the commands the search finds for the boost.
-    Patch(u16, Boost),
-    /// This many workers sent to mine and left alone.
-    Workers(usize),
 }
 
 /// A replay of one base.

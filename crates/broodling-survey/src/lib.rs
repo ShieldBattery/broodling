@@ -8,6 +8,7 @@
 //! - [`boost`]: the search for the commands that make a worker's trips shorter.
 //! - [`mining`]: the measurements: each patch's trip time, and income by worker count.
 //! - [`survey`]: a whole map's bases, for each race, measured in parallel.
+//! - [`replay`]: one measurement written as a replay to watch.
 //! - [`report`] and [`json`]: a survey as text for a mapmaker, and as JSON.
 
 pub mod bases;
@@ -16,6 +17,7 @@ pub mod field;
 pub mod json;
 pub mod map;
 pub mod mining;
+pub mod replay;
 pub mod report;
 pub mod survey;
 
