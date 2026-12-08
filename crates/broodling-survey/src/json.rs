@@ -4,6 +4,7 @@
 use std::fmt::Write as _;
 
 use crate::mining::{Income, PatchRate, PatchRates};
+use crate::setup::{PathSpeed, Setup};
 use crate::survey::{BaseSurvey, RaceSurvey, Survey};
 
 /// `s` as a JSON string literal, quotes included.
@@ -58,15 +59,38 @@ fn optional_rate(r: &Option<PatchRate>) -> String {
     r.as_ref().map_or("null".to_owned(), rate)
 }
 
+fn path_speed(p: &PathSpeed) -> String {
+    format!(
+        "{{\"frames_per_trip\":{},\"points\":{}}}",
+        float(p.frames_per_trip),
+        p.points
+    )
+}
+
+/// A setup: its rate's members, then `"move_to"` as `[x,y]` or `null`, and `"paths"`, the
+/// speeds of the patch's paths, fastest first.
+fn setup(s: &Setup) -> String {
+    format!(
+        "{{\"trips\":{},\"frames_per_trip\":{},\"per_minute\":{},\"move_to\":{},\"paths\":{}}}",
+        s.rate.trips,
+        float(s.rate.frames_per_trip),
+        float(s.rate.per_minute),
+        s.move_to
+            .map_or("null".to_owned(), |(x, y)| format!("[{x},{y}]")),
+        list(s.paths.iter().map(path_speed))
+    )
+}
+
 /// One patch's rates, or `null` when it was not measured.
 pub fn patch_rates(p: &Option<PatchRates>) -> String {
     match p {
         None => "null".to_owned(),
         Some(p) => format!(
-            "{{\"plain\":{},\"return_cargo\":{},\"both\":{}}}",
+            "{{\"plain\":{},\"return_cargo\":{},\"both\":{},\"setup\":{}}}",
             rate(&p.plain),
             optional_rate(&p.return_cargo),
-            optional_rate(&p.both)
+            optional_rate(&p.both),
+            p.setup.as_ref().map_or("null".to_owned(), setup)
         ),
     }
 }
@@ -163,6 +187,20 @@ pub(crate) mod tests {
                             plain: rates(150.0, 55.0),
                             return_cargo: Some(rates(140.0, 59.0)),
                             both: None,
+                            setup: Some(Setup {
+                                rate: rates(145.0, 57.0),
+                                move_to: Some((2016, 232)),
+                                paths: vec![
+                                    PathSpeed {
+                                        frames_per_trip: 145.0,
+                                        points: 30,
+                                    },
+                                    PathSpeed {
+                                        frames_per_trip: 151.5,
+                                        points: 12,
+                                    },
+                                ],
+                            }),
                         }),
                         None,
                     ],
@@ -205,7 +243,10 @@ pub(crate) mod tests {
             \"races\":[{\"race\":\"Terran\",\"patches\":[\
             {\"plain\":{\"trips\":10,\"frames_per_trip\":150.000,\"per_minute\":55.000},\
             \"return_cargo\":{\"trips\":10,\"frames_per_trip\":140.000,\"per_minute\":59.000},\
-            \"both\":null},null],\
+            \"both\":null,\
+            \"setup\":{\"trips\":10,\"frames_per_trip\":145.000,\"per_minute\":57.000,\
+            \"move_to\":[2016,232],\"paths\":[{\"frames_per_trip\":145.000,\"points\":30},\
+            {\"frames_per_trip\":151.500,\"points\":12}]}},null],\
             \"income\":[{\"workers\":2,\"per_minute\":110.500}],\
             \"gas\":[[{\"workers\":3,\"per_minute\":null}]],\
             \"problems\":[\"patch 2: \\\"none\\\"\\n\"]}]}\n]}\n";

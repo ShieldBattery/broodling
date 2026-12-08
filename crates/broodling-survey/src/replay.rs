@@ -3,13 +3,17 @@
 use crate::boost::Legs;
 use crate::field::{self, Field, Race};
 use crate::map::SurveyMap;
-use crate::mining::{Boost, patch_rate, play};
+use crate::mining::{Boost, PatchRate, patch_rate, play};
+use crate::setup::{setup, setup_run};
 
 /// What a replay is of.
 #[derive(Debug, PartialEq)]
 pub enum Subject {
     /// One worker on one patch (from 0), with the commands the search finds for the boost.
     Patch(u16, Boost),
+    /// One worker on one patch (from 0) with its setup: first moved to the point the setup
+    /// found, where it found one, then sent to the patch.
+    Setup(u16),
     /// This many workers sent to mine and left alone.
     Workers(usize),
 }
@@ -61,20 +65,39 @@ pub fn replay(
         .get(base)
         .ok_or_else(|| format!("the map has {} bases, not {}", bases.len(), base + 1))?;
     let seed = 1;
+    let patch_field = |patch: u16| {
+        if usize::from(patch) >= base.minerals.len() {
+            return Err(format!("the base has {} patches", base.minerals.len()));
+        }
+        map.field(base, race, 1, seed).map_err(|e| e.to_string())
+    };
+    let rate = |rate: Option<PatchRate>| {
+        rate.map_or("no two deposits".to_owned(), |r| {
+            format!(
+                "{:.1} frames a trip, {:.1} minerals a minute",
+                r.frames_per_trip, r.per_minute
+            )
+        })
+    };
     let (played, what): (Field, String) = match *subject {
         Subject::Patch(patch, boost) => {
-            if usize::from(patch) >= base.minerals.len() {
-                return Err(format!("the base has {} patches", base.minerals.len()));
+            let field = patch_field(patch)?;
+            let (r, played) = patch_rate(&field, patch, legs(boost));
+            (played, rate(r))
+        }
+        Subject::Setup(patch) => {
+            let field = patch_field(patch)?;
+            let (plain, played) = patch_rate(&field, patch, Legs::NONE);
+            match plain.map(|plain| setup(&field, patch, plain).move_to) {
+                Some(Some(to)) => {
+                    let (r, played) = setup_run(&field, patch, to);
+                    (
+                        played,
+                        format!("moved to {},{} first: {}", to.0, to.1, rate(r)),
+                    )
+                }
+                _ => (played, format!("no move helps: {}", rate(plain))),
             }
-            let field = map.field(base, race, 1, seed).map_err(|e| e.to_string())?;
-            let (rate, played) = patch_rate(&field, patch, legs(boost));
-            let what = rate.map_or("no two deposits".to_owned(), |r| {
-                format!(
-                    "{:.1} frames a trip, {:.1} minerals a minute",
-                    r.frames_per_trip, r.per_minute
-                )
-            });
-            (played, what)
         }
         Subject::Workers(workers) => {
             let mut field = map

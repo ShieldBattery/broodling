@@ -13,8 +13,8 @@ cargo run --release -p broodling-survey -- replay "<map.scx>" --base 1 --race te
 ```
 
 The built tool (`target\release\broodling-survey.exe`) is one file that needs nothing beside it
-but the map: no game install and no data files. `--race`, `--workers`, `--base` and `--threads`
-narrow a run, and `--help` lists them.
+but the map: no game install and no data files. `--race`, `--workers`, `--base`, `--setup off`
+and `--threads` narrow a run, and `--help` lists them.
 
 The same measurements run in a browser: the map report page (`web/`, `web/README.md`) takes a
 map dropped onto it and measures there, through `crates/broodling-wasm`, with nothing uploaded.
@@ -25,13 +25,17 @@ from one hand-in to the next.
 
 ## 1. What is measured
 
-**Each patch, one worker alone.** A single worker is sent to the patch and timed over 3000
-frames after 600 to settle. Its trip time is a property of the map: it moves by a frame or two
-with the frame the worker is first sent on, no more. Every race is measured with its own worker
-and town hall, whose sizes differ and with them the walk.
+**Each patch, one worker alone.** A single worker is sent to the patch from beside the town
+hall and timed over 3000 frames after 600 to settle. Its trip time is a property of the map: it
+moves by a few frames with the frame the worker is first sent on, and by more with where it
+comes to the patch from (3). Every race is measured with its own worker and town hall, whose
+sizes differ and with them the walk.
 
 **The same with commands** (2): with a Return Cargo on the way back where one helps, and with a
 right click on the patch on the way out as well.
+
+**The same from a setup** (3): the worker first moved to a spot beside the patch and sent from
+there, where that puts it on a faster path, and given no command after.
 
 **Income by worker count.** The workers are sent to the patches in turn, nearest patch first,
 and left alone; the minerals of five minutes are counted after 1500 frames to settle. Past one
@@ -42,7 +46,7 @@ the random seed, so it is the mean of a few seeds.
 are sent to it.
 
 **The bases** are the map's start locations and every other group of resources a town hall can
-be built beside (3). `--base` keeps the report to some of them.
+be built beside (4). `--base` keeps the report to some of them.
 
 ## 2. Commands that shorten a trip
 
@@ -71,7 +75,52 @@ badly against the gate can lose a quarter of its rate to waiting, all of which t
 Cargo gives back. Which patches those are differs between start locations of one map, which is
 what makes it a map-balance number.
 
-## 3. Finding the bases
+The search gives a command on nearly every trip, each on its own frame, which no player keeps
+up for long. Its columns are a ceiling on what commands can gain, not a rate a mineral line
+holds. What players do is the setup (3): a command once, at the start, and none after.
+
+## 3. Paths and the setup
+
+A worker alone on a patch settles within a few trips into a steady path: it picks its cargo up
+on one spot of the patch and hands it in on one spot of the town hall, the same each trip.
+Which path it settles into depends on where it first comes to the patch from, and paths can
+differ by a tenth of a trip or more: a hand-in at a corner of the town hall, for one, lets the
+worker turn around without stopping. Within one path the trip time still moves by a few frames
+with the frame the worker arrives on (2). The plain run's path is the one a worker sent from
+beside the town hall happens to take.
+
+Players choose the path once: the worker is moved to a spot beside the patch, then sent to the
+patch, and needs no command after. The survey plays that from every point of a grid around the
+patch, 16 pixels apart and out to 96 across and 64 down either way, less points off the map, on
+ground a worker cannot walk, or inside a unit, where a right click would not be a move. Each
+try is a move to the point, a wait until the worker stops, and a right click on the patch
+(`setup.rs`).
+
+A try is played only until two trips in a row take the same path, which is enough to know its
+path. Then four tries of each path, spread over the grid, are timed the way the plain run is,
+and a path is judged by the median of its tries, the plain run counting as one of its own
+path's: a median is little moved by the frame a try happens to arrive on.
+
+Paths whose medians are within 4% of each other are one speed (`MARGIN`). Within one path the
+trip already moves by about that much with the arrival frame, and a move that gains less is
+not worth a mapmaker's notice. A patch whose long side faces the town hall often has many
+paths and one speed: the worker digs wherever along that side it came in. The paths are taken
+fastest first, and each joins the speed before it while within the margin of that speed's
+fastest path.
+
+Where the plain run's path is not of the fastest speed, up to sixteen tries of that speed are
+timed. The `setup` column is the fastest of them, with its point under `move to`; where the
+plain run's path is of the fastest speed, the column is the plain run's and no point is given.
+A patch of more than one speed lists them in the report's note, `paths 149.6 (70%), 175.3
+(30%)`: each speed's median trip over all its timed tries, and its share of the points tried.
+That share says how easily a worker sent from somewhere near the patch falls onto each. The
+JSON gives the same as `paths`, fastest first, with the count of points.
+
+The setup plays around a hundred short games a patch and a dozen or more timed ones, which adds
+about half again to a survey's work; `--setup off` leaves it out. `replay --patch P --setup on`
+writes a patch's setup as a replay.
+
+## 4. Finding the bases
 
 The map says where its start locations are and nothing of its other bases, so they are found
 from the resources (`bases.rs`).
@@ -104,7 +153,7 @@ clock position. Mineral fields are numbered nearest the town hall first.
 
 Reachability is not checked: a group a worker cannot walk to is still listed.
 
-## 4. How a base is put in play
+## 5. How a base is put in play
 
 A field (`field.rs`) is built the way the scenario replays are (`scenarios.md`): a Use Map
 Settings map holding the base map's terrain, its resources and its other neutral units, the
@@ -116,7 +165,7 @@ with the commands the survey gave, each on the frame it gave it, and the `replay
 tool does that for one patch or one worker count. Playing that file through the loader gives
 the same minerals as the run it was written from, which the tool checks before it reports.
 
-## 5. Checking it against the real game
+## 6. Checking it against the real game
 
 The engine is held to the real game by the oracle (`subsystems.md`, the validation ladder), and
 a survey's replay is checked like any other: capture it and compare.
@@ -129,9 +178,10 @@ cargo run --release -p broodling-oracle --bin audit -- assets\survey-check\patch
 
 Runs of each kind have been through it and matched at every dump to their last frame: one
 worker with the searched commands of both legs, a base past two workers a patch left alone,
-workers on a gas building, and a base found away from any start location.
+workers on a gas building, a base found away from any start location, and a worker put on a
+faster path by a setup.
 
-## 6. What it does not say
+## 7. What it does not say
 
 - **A base alone.** No army walks through the mineral line, nothing is built or trained, and no
   worker is added or lost. A Zerg base has its larvae, which the Hatchery makes.
@@ -139,5 +189,7 @@ workers on a gas building, and a base found away from any start location.
   not played.
 - **The search's commands are frame-exact.** They show what the map allows, not what a hand can
   do; how wide the window around each command is, is not reported yet.
+- **The setup's point is one that works.** Other points around it put the worker on the same
+  path, and which ones is not reported.
 - **Past one worker a patch nothing is searched.** Workers there wait on each other, and a
   command that helps one can cost another.

@@ -20,6 +20,9 @@ pub struct Options {
     pub races: Vec<Race>,
     /// How far the search for faster trips goes.
     pub boost: Boost,
+    /// Whether each patch is also timed with the setup: the worker first moved beside the
+    /// patch where that puts it on a faster path ([`crate::setup`]).
+    pub setup: bool,
     /// The worker counts of the income curve; `None` for one to three workers a patch in
     /// half steps, which depends on the base ([`worker_counts`]).
     pub workers: Option<Vec<usize>>,
@@ -38,6 +41,7 @@ impl Default for Options {
         Self {
             races: Race::ALL.to_vec(),
             boost: Boost::ReturnCargo,
+            setup: true,
             workers: None,
             seeds: vec![1, 2, 3],
             gas_workers: vec![2, 3, 4],
@@ -199,7 +203,7 @@ pub fn measure(map: &SurveyMap, base: &Base, race: Race, options: &Options) -> R
     match patch_field(map, base, race, &options.seeds) {
         Ok(field) => {
             for patch in 0..base.minerals.len() {
-                let rates = patch_rates(&field, patch as u16, options.boost);
+                let rates = patch_rates(&field, patch as u16, options.boost, options.setup);
                 if rates.is_none() {
                     out.problems.push(format!(
                         "patch {}: the worker made no two deposits",
@@ -392,6 +396,7 @@ mod tests {
         let options = |threads| Options {
             races: vec![Race::Terran],
             boost: Boost::None,
+            setup: false,
             workers: Some(vec![4]),
             seeds: vec![1],
             gas_workers: vec![],

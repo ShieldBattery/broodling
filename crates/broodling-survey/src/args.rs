@@ -9,12 +9,16 @@ use broodling_survey::{Options, Race};
 pub const USAGE: &str = "\
 usage:
   broodling-survey <map.scx|.scm> [--race terran,protoss,zerg] [--boost none|return|both]
-                   [--workers 4,9,18] [--base 1,3] [--threads N] [--json <file>] [--out <file>]
-  broodling-survey replay <map> --base N --race R (--patch P [--boost none|return|both] | --workers W)
-                   [--frames F] --out <file.rep>
+                   [--setup on|off] [--workers 4,9,18] [--base 1,3] [--threads N]
+                   [--json <file>] [--out <file>]
+  broodling-survey replay <map> --base N --race R
+                   (--patch P [--boost none|return|both | --setup on] | --workers W [--frames F])
+                   --out <file.rep>
 
 The first form measures every base of the map and prints a report. Bases and patches are
-numbered from 1, as in the report.";
+numbered from 1, as in the report. --setup off leaves out the setup (each patch timed again
+with the worker first moved beside it where that puts it on a faster path), which adds about
+half again to a survey's time. In a replay, --setup on plays a patch's setup.";
 
 /// A survey of a whole map.
 #[derive(Debug)]
@@ -70,6 +74,14 @@ fn race(s: &str) -> Option<Race> {
         "protoss" | "p" => Some(Race::Protoss),
         "zerg" | "z" => Some(Race::Zerg),
         _ => None,
+    }
+}
+
+fn on_off(flag: &str, value: &str) -> Result<bool, String> {
+    match value {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        _ => Err(format!("bad value for {flag}: {value:?} (on or off)")),
     }
 }
 
@@ -135,6 +147,7 @@ fn parse_survey(map: PathBuf, flags: &[(&str, &str)]) -> Result<SurveyArgs, Stri
         match flag {
             "--race" => args.options.races = list(flag, value, race)?,
             "--boost" => args.options.boost = boost(value)?,
+            "--setup" => args.options.setup = on_off(flag, value)?,
             "--workers" => {
                 let counts = list(flag, value, |s| s.parse().ok().filter(|&n| n > 0))?;
                 args.options.workers = Some(counts);
@@ -168,6 +181,7 @@ fn parse_replay(map: PathBuf, flags: &[(&str, &str)]) -> Result<ReplayArgs, Stri
             "--race",
             "--patch",
             "--boost",
+            "--setup",
             "--workers",
             "--frames",
             "--out",
@@ -181,15 +195,22 @@ fn parse_replay(map: PathBuf, flags: &[(&str, &str)]) -> Result<ReplayArgs, Stri
     let race = race(need("--race")?).ok_or("bad value for --race")?;
     let out = PathBuf::from(need("--out")?);
     let boost_flag = get("--boost").map(boost).transpose()?;
+    let setup_flag = get("--setup").map(|v| on_off("--setup", v)).transpose()?;
     let subject = match (get("--patch"), get("--workers")) {
         (Some(patch), None) => {
             let patch = u16::try_from(one_based("--patch", patch)?)
                 .map_err(|_| "bad value for --patch".to_owned())?;
-            Subject::Patch(patch, boost_flag.unwrap_or(Boost::ReturnCargo))
+            match (setup_flag, boost_flag) {
+                (Some(true), Some(_)) => {
+                    return Err("--setup on plays no commands: leave out --boost".to_owned());
+                }
+                (Some(true), None) => Subject::Setup(patch),
+                _ => Subject::Patch(patch, boost_flag.unwrap_or(Boost::ReturnCargo)),
+            }
         }
         (None, Some(workers)) => {
-            if boost_flag.is_some() {
-                return Err("--boost goes with --patch, not --workers".to_owned());
+            if boost_flag.is_some() || setup_flag.is_some() {
+                return Err("--boost and --setup go with --patch, not --workers".to_owned());
             }
             match number("--workers", workers)? {
                 0 => return Err("--workers needs at least 1".to_owned()),
@@ -200,7 +221,7 @@ fn parse_replay(map: PathBuf, flags: &[(&str, &str)]) -> Result<ReplayArgs, Stri
     };
     let frames = match get("--frames") {
         None => 5000,
-        Some(_) if matches!(subject, Subject::Patch(..)) => {
+        Some(_) if !matches!(subject, Subject::Workers(_)) => {
             return Err("--frames goes with --workers".to_owned());
         }
         Some(f) => u32::try_from(number("--frames", f)?)
@@ -235,12 +256,13 @@ mod tests {
     #[test]
     fn a_survey_takes_its_options() {
         let a = survey(
-            "m.scx --race zerg,t --boost both --workers 4,9 --base 1,3 --threads 2 \
+            "m.scx --race zerg,t --boost both --setup off --workers 4,9 --base 1,3 --threads 2 \
              --json j.json --out o.txt",
         );
         assert_eq!(a.map, PathBuf::from("m.scx"));
         assert_eq!(a.options.races, [Race::Zerg, Race::Terran]);
         assert_eq!(a.options.boost, Boost::Both);
+        assert!(!a.options.setup);
         assert_eq!(a.options.workers, Some(vec![4, 9]));
         assert_eq!(a.options.bases, Some(vec![0, 2]));
         assert_eq!(a.options.threads, 2);
@@ -253,6 +275,7 @@ mod tests {
         let a = survey("m.scm");
         assert_eq!(a.options.races, Race::ALL);
         assert_eq!(a.options.boost, Boost::ReturnCargo);
+        assert!(a.options.setup);
         assert_eq!(a.options.workers, None);
         assert_eq!(a.options.bases, None);
     }
@@ -264,6 +287,7 @@ mod tests {
             "m.scx --nope 1",
             "m.scx --race orc",
             "m.scx --boost lots",
+            "m.scx --setup yes",
             "m.scx --base 0",
             "m.scx --threads 0",
             "m.scx --workers 4,x",
@@ -289,11 +313,20 @@ mod tests {
             panic!("not a replay");
         };
         assert_eq!((r.subject, r.frames), (Subject::Workers(9), 300));
+        let Ok(Command::Replay(r)) =
+            parsed("replay m.scx --base 1 --race z --patch 2 --setup on --out o.rep")
+        else {
+            panic!("not a replay");
+        };
+        assert_eq!(r.subject, Subject::Setup(1));
         for line in [
             "replay m.scx --base 1 --race z --out o.rep",
             "replay m.scx --base 1 --race z --patch 1 --workers 2 --out o.rep",
             "replay m.scx --base 1 --race z --workers 2 --boost both --out o.rep",
             "replay m.scx --base 1 --race z --patch 1 --frames 9 --out o.rep",
+            "replay m.scx --base 1 --race z --patch 1 --setup on --boost none --out o.rep",
+            "replay m.scx --base 1 --race z --patch 1 --setup on --frames 9 --out o.rep",
+            "replay m.scx --base 1 --race z --workers 2 --setup on --out o.rep",
             "replay m.scx --base 1 --race z --patch 1",
             "replay m.scx --race z --patch 1 --out o.rep",
         ] {

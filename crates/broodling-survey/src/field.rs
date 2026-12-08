@@ -11,6 +11,7 @@ use std::sync::Arc;
 use broodling_core::Game;
 use broodling_core::command::{Command, PlayerCommand, Point};
 use broodling_core::list::Slot;
+use broodling_core::unit_pool::UnitTag;
 use broodling_rules::UnitId;
 use broodling_rules::generated::units;
 use broodling_scenario::scenario::{self, CommandSpec, Scenario, Target, UnitSpec};
@@ -90,6 +91,8 @@ pub enum Action {
     GatherGas { worker: u16, gas: u16 },
     /// Return Cargo.
     Return { worker: u16 },
+    /// Right click on the ground at a point, in pixels: a move there.
+    Move { worker: u16, to: (u16, u16) },
 }
 
 impl Action {
@@ -97,7 +100,8 @@ impl Action {
         match self {
             Self::Gather { worker, .. }
             | Self::GatherGas { worker, .. }
-            | Self::Return { worker } => worker,
+            | Self::Return { worker }
+            | Self::Move { worker, .. } => worker,
         }
     }
 }
@@ -151,6 +155,15 @@ impl Cast {
                 Action::Gather { patch, .. } => right_click(self.patches[usize::from(patch)]),
                 Action::GatherGas { gas, .. } => right_click(self.gas[usize::from(gas)]),
                 Action::Return { .. } => Command::ReturnCargo { queued: false },
+                Action::Move { to, .. } => Command::RightClick {
+                    pos: Point {
+                        x: to.0 as i16,
+                        y: to.1 as i16,
+                    },
+                    target: UnitTag::from_raw(0),
+                    fow_type: NO_FOW,
+                    queued: false,
+                },
             }));
         }
         out
@@ -192,7 +205,7 @@ pub struct Field {
 }
 
 /// A unit type's collision box around a center, grown by `pad`: left, top, right, bottom.
-fn unit_box(unit_type: u16, x: i32, y: i32, pad: i32) -> [i32; 4] {
+pub(crate) fn unit_box(unit_type: u16, x: i32, y: i32, pad: i32) -> [i32; 4] {
     let b = units::BOUNDS[usize::from(unit_type)];
     [
         x - i32::from(b[0]) - pad,
@@ -543,6 +556,11 @@ impl Field {
                         right_click(&self.cast.gas_names[usize::from(gas)])
                     }
                     Action::Return { .. } => scenario::Command::Raw(vec![0x1e, 0x00]),
+                    Action::Move { to, .. } => scenario::Command::Order {
+                        order: None,
+                        target: Target::Point(to.0, to.1),
+                        queued: false,
+                    },
                 },
             });
         }

@@ -5,17 +5,21 @@ use std::fmt::Write as _;
 
 use crate::field::Race;
 use crate::mining::{PatchRate, PatchRates};
+use crate::setup::PathSpeed;
 use crate::survey::{BaseSurvey, RaceSurvey, Survey};
 
 /// How much slower than the base's median patch a patch's plain trip may be before it is marked.
 const SLOW: f64 = 1.10;
 
-/// Columns of text, aligned: the first `left` columns to the left, the rest to the right.
+/// Columns of text, aligned: the first `left` columns to the left, the rest to the right but
+/// for a note.
 struct Table {
     /// Titles over runs of columns: the title and how many columns it spans.
     groups: Vec<(String, usize)>,
     header: Vec<String>,
     left: usize,
+    /// Whether the last column is a note of free text, aligned to the left.
+    note: bool,
     rows: Vec<Vec<String>>,
 }
 
@@ -29,6 +33,7 @@ impl Table {
             groups: Vec::new(),
             header: header.iter().map(|&h| h.to_owned()).collect(),
             left,
+            note: false,
             rows: Vec::new(),
         }
     }
@@ -61,7 +66,7 @@ impl Table {
                 if c > 0 {
                     out.push_str("  ");
                 }
-                if c < self.left {
+                if c < self.left || (self.note && c + 1 == widths.len()) {
                     out.push_str(cell);
                     out.push_str(&pad);
                 } else {
@@ -101,6 +106,7 @@ fn gain(from: f64, to: f64) -> String {
 #[derive(Clone, Copy)]
 struct Sums {
     plain: f64,
+    setup: Option<f64>,
     return_cargo: Option<f64>,
     both: Option<f64>,
 }
@@ -120,14 +126,18 @@ impl Sums {
         };
         Some(Self {
             plain: all(|p| Some(p.plain))?,
+            setup: all(|p| p.setup.as_ref().map(|s| s.rate)),
             return_cargo: all(|p| p.return_cargo),
             both: all(|p| p.both),
         })
     }
 
-    /// The most the search found.
+    /// The most any measurement found.
     fn best(&self) -> f64 {
-        self.both.or(self.return_cargo).unwrap_or(self.plain)
+        [self.setup, self.return_cargo, self.both]
+            .into_iter()
+            .flatten()
+            .fold(self.plain, f64::max)
     }
 }
 
@@ -155,11 +165,17 @@ fn summary(survey: &Survey, races: &[Race], out: &mut Vec<String>) {
             .any(|r| Sums::of(r).is_some_and(|s| pick(&s).is_some()))
     };
     let (has_return, has_both) = (measured(|s| s.return_cargo), measured(|s| s.both));
+    let has_setup = measured(|s| s.setup);
+    let has_gain = has_return || has_setup;
     let mut header = vec!["#", "Base"];
     let mut table = Table::new(2, &[]);
     for race in races {
         let mut span = 1;
         header.push("plain");
+        if has_setup {
+            header.push("setup");
+            span += 1;
+        }
         if has_return {
             header.push("return");
             span += 1;
@@ -168,7 +184,7 @@ fn summary(survey: &Survey, races: &[Race], out: &mut Vec<String>) {
             header.push("both");
             span += 1;
         }
-        if has_return {
+        if has_gain {
             header.push("gain");
             span += 1;
         }
@@ -182,13 +198,16 @@ fn summary(survey: &Survey, races: &[Race], out: &mut Vec<String>) {
             let sums = race_of(base, race).and_then(Sums::of);
             let cell = |v: Option<f64>| v.map_or("-".to_owned(), |v| format!("{v:.0}"));
             row.push(cell(sums.map(|s| s.plain)));
+            if has_setup {
+                row.push(cell(sums.and_then(|s| s.setup)));
+            }
             if has_return {
                 row.push(cell(sums.and_then(|s| s.return_cargo)));
             }
             if has_both {
                 row.push(cell(sums.and_then(|s| s.both)));
             }
-            if has_return {
+            if has_gain {
                 row.push(sums.map_or("-".to_owned(), |s| gain(s.plain, s.best())));
             }
         }
@@ -212,10 +231,8 @@ fn spread(survey: &Survey, races: &[Race], out: &mut Vec<String>) {
         let mut levels: Vec<(&str, Vec<(&BaseSurvey, f64)>)> =
             vec![("plain", starts.iter().map(|(b, s)| (*b, s.plain)).collect())];
         for (label, pick) in [
-            (
-                "Return Cargo",
-                (|s: &Sums| s.return_cargo) as fn(&Sums) -> Option<f64>,
-            ),
+            ("setup", (|s: &Sums| s.setup) as fn(&Sums) -> Option<f64>),
+            ("Return Cargo", |s| s.return_cargo),
             ("both legs", |s| s.both),
         ] {
             let values: Option<Vec<_>> = starts.iter().map(|(b, s)| Some((*b, pick(s)?))).collect();
@@ -267,11 +284,34 @@ fn curves<'a>(
     out.extend(table.lines());
 }
 
+/// A patch's path speeds for its note, such as `paths 149.6 (70%), 175.3 (30%)`: each speed's
+/// median trip and its share of the points tried; `None` for a patch of one speed.
+fn speeds(paths: &[PathSpeed]) -> Option<String> {
+    if paths.len() < 2 {
+        return None;
+    }
+    let points: u32 = paths.iter().map(|p| p.points).sum();
+    let each: Vec<String> = paths
+        .iter()
+        .map(|p| match points {
+            0 => format!("{:.1}", p.frames_per_trip),
+            _ => format!(
+                "{:.1} ({:.0}%)",
+                p.frames_per_trip,
+                f64::from(p.points) * 100.0 / f64::from(points)
+            ),
+        })
+        .collect();
+    Some(format!("paths {}", each.join(", ")))
+}
+
 fn patches(base: &BaseSurvey, race: &RaceSurvey, out: &mut Vec<String>) {
     let has = |pick: fn(&PatchRates) -> Option<PatchRate>| {
         race.patches.iter().flatten().any(|p| pick(p).is_some())
     };
     let (has_return, has_both) = (has(|p| p.return_cargo), has(|p| p.both));
+    let has_setup = has(|p| p.setup.as_ref().map(|s| s.rate));
+    let has_gain = has_return || has_setup;
     let mut trips: Vec<f64> = race
         .patches
         .iter()
@@ -288,6 +328,11 @@ fn patches(base: &BaseSurvey, race: &RaceSurvey, out: &mut Vec<String>) {
     let mut header = vec!["patch", "pixel", "tile", "plain"];
     let mut groups = vec![(String::new(), 3), ("frames a trip".to_owned(), 1)];
     let mut per_minute = vec!["plain"];
+    if has_setup {
+        header.push("setup");
+        groups[1].1 += 1;
+        per_minute.push("setup");
+    }
     if has_return {
         header.push("return");
         groups[1].1 += 1;
@@ -300,13 +345,17 @@ fn patches(base: &BaseSurvey, race: &RaceSurvey, out: &mut Vec<String>) {
     }
     groups.push(("minerals a minute".to_owned(), per_minute.len()));
     header.extend(&per_minute);
-    if has_return {
+    if has_gain {
         header.push("gain");
         groups.last_mut().expect("a group").1 += 1;
+    }
+    if has_setup {
+        header.push("move to");
     }
     header.push("note");
     let mut table = Table::new(1, &header);
     table.groups = groups;
+    table.note = true;
     for (i, (patch, &(x, y))) in race.patches.iter().zip(&base.base.minerals).enumerate() {
         let mut row = vec![
             (i + 1).to_string(),
@@ -318,8 +367,9 @@ fn patches(base: &BaseSurvey, race: &RaceSurvey, out: &mut Vec<String>) {
             table.rows.push(row);
             continue;
         };
-        let rates = [Some(p.plain), p.return_cargo, p.both];
-        let shown = [true, has_return, has_both];
+        let setup = p.setup.as_ref().map(|s| s.rate);
+        let rates = [Some(p.plain), setup, p.return_cargo, p.both];
+        let shown = [true, has_setup, has_return, has_both];
         let cell = |r: Option<PatchRate>, f: fn(PatchRate) -> f64| {
             r.map_or("-".to_owned(), |r| format!("{:.1}", f(r)))
         };
@@ -329,16 +379,20 @@ fn patches(base: &BaseSurvey, race: &RaceSurvey, out: &mut Vec<String>) {
         for (r, _) in rates.iter().zip(shown).filter(|(_, s)| *s) {
             row.push(cell(*r, |r| r.per_minute));
         }
-        if has_return {
-            let best = p.both.or(p.return_cargo).unwrap_or(p.plain);
-            row.push(gain(p.plain.per_minute, best.per_minute));
+        if has_gain {
+            let best = rates.iter().flatten().map(|r| r.per_minute);
+            row.push(gain(p.plain.per_minute, best.fold(0.0, f64::max)));
         }
-        let slow = p.plain.frames_per_trip > median * SLOW;
-        row.push(if slow {
-            "slow".to_owned()
-        } else {
-            String::new()
-        });
+        if has_setup {
+            let to = p.setup.as_ref().and_then(|s| s.move_to);
+            row.push(to.map_or(String::new(), |(x, y)| format!("{x},{y}")));
+        }
+        let mut note = Vec::new();
+        if p.plain.frames_per_trip > median * SLOW {
+            note.push("slow".to_owned());
+        }
+        note.extend(p.setup.as_ref().and_then(|s| speeds(&s.paths)));
+        row.push(note.join("; "));
         table.rows.push(row);
     }
     out.extend(table.lines());
@@ -359,6 +413,9 @@ pub fn text(survey: &Survey) -> String {
             .to_owned(),
         "back where it helps, \"both\" that and a right click on the patch on the way out."
             .to_owned(),
+        "\"setup\" is a worker first moved to a spot beside the patch (\"move to\") and sent from"
+            .to_owned(),
+        "there, where that puts it on a faster path, with no command after.".to_owned(),
         String::new(),
         "Mining with one worker a patch, summed over each base's patches".to_owned(),
     ];
@@ -427,6 +484,22 @@ pub fn text(survey: &Survey) -> String {
          the base's median)",
         (SLOW - 1.0) * 100.0
     ));
+    let several_speeds = survey.bases.iter().flat_map(|b| &b.races).any(|r| {
+        r.patches
+            .iter()
+            .flatten()
+            .any(|p| p.setup.as_ref().is_some_and(|s| s.paths.len() > 1))
+    });
+    if several_speeds {
+        out.extend(
+            [
+                "A note's \"paths\" are the speeds a lone worker's trips settle into, by where it",
+                "first comes to the patch from: frames a trip, and the share of the spots tried",
+                "around the patch that lead to each.",
+            ]
+            .map(str::to_owned),
+        );
+    }
     for base in &survey.bases {
         for race in &base.races {
             out.push(String::new());
@@ -470,6 +543,14 @@ mod tests {
     use super::*;
     use crate::json::tests::tiny;
     use crate::mining::FRAMES_PER_MINUTE;
+    use crate::setup::Setup;
+
+    fn speed(frames_per_trip: f64, points: u32) -> PathSpeed {
+        PathSpeed {
+            frames_per_trip,
+            points,
+        }
+    }
 
     #[test]
     fn tables_align_and_trim() {
@@ -479,13 +560,17 @@ mod tests {
         assert_eq!(t.lines(), ["name       n", "ab         5", "abcdef  1234"]);
     }
 
-    /// Two start locations of two patches each, one race, Return Cargo measured.
-    fn two_starts() -> Survey {
-        let rate = |frames: f64| PatchRate {
+    /// Ten trips of `frames` frames each, eight minerals a trip.
+    fn rate(frames: f64) -> PatchRate {
+        PatchRate {
             trips: 10,
             frames_per_trip: frames,
-            per_minute: 1000.0 * FRAMES_PER_MINUTE / 1000.0 / frames * 8.0,
-        };
+            per_minute: FRAMES_PER_MINUTE / frames * 8.0,
+        }
+    }
+
+    /// Two start locations of two patches each, one race, Return Cargo measured.
+    fn two_starts() -> Survey {
         let patches = |a: (f64, f64), b: (f64, f64)| {
             [a, b]
                 .map(|(plain, ret)| {
@@ -493,6 +578,7 @@ mod tests {
                         plain: rate(plain),
                         return_cargo: Some(rate(ret)),
                         both: None,
+                        setup: None,
                     })
                 })
                 .to_vec()
@@ -578,5 +664,52 @@ mod tests {
             "3w -
 "
         ));
+    }
+
+    #[test]
+    fn the_setup_columns_and_the_point_to_move_to() {
+        let mut survey = two_starts();
+        for base in &mut survey.bases {
+            for p in base.races[0].patches.iter_mut().flatten() {
+                p.setup = Some(Setup {
+                    rate: p.plain,
+                    move_to: None,
+                    paths: vec![speed(p.plain.frames_per_trip, 60)],
+                });
+            }
+        }
+        survey.bases[1].races[0].patches[1]
+            .as_mut()
+            .expect("measured")
+            .setup = Some(Setup {
+            rate: rate(170.0),
+            move_to: Some((2116, 232)),
+            paths: vec![speed(171.0, 21), speed(199.5, 49)],
+        });
+        let text = text(&survey);
+        assert_eq!(
+            lines_from(&text, "Mining with", 4),
+            [
+                "                         Terran",
+                "#  Base                  plain  setup  return    gain",
+                "1  Start 1 (12 o'clock)    151    151     163   +7.9%",
+                "2  Start 2 (6 o'clock)     129    139     148  +14.8%",
+            ]
+        );
+        assert_eq!(
+            lines_from(&text, "Start locations", 3)[1],
+            "Terran   setup        139 (Start 2) to 151 (Start 1): 9.2% apart"
+        );
+        assert_eq!(
+            lines_from(&text, "2 Start 2 (6 o'clock), Terran", 4),
+            [
+                "                       frames a trip         minerals a minute",
+                "patch     pixel  tile  plain  setup  return  plain  setup  return    gain   move to  note",
+                "1      2000,200  62,6  160.0  160.0   150.0   71.4   71.4    76.2   +6.7%",
+                "2      2100,200  65,6  200.0  170.0   160.0   57.1   67.2    71.4  +25.0%  2116,232  \
+                 slow; paths 171.0 (30%), 199.5 (70%)",
+            ]
+        );
+        assert!(text.contains("A note's \"paths\" are the speeds"), "{text}");
     }
 }

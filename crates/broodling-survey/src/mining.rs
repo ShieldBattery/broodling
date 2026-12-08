@@ -4,12 +4,13 @@
 use crate::boost::{BEAM, Legs, carries, search};
 use crate::field::{ACTIONS_PER_FRAME, Action, Field, Race};
 use crate::map::{Base, SurveyError, SurveyMap};
+use crate::setup::{Setup, setup};
 
 /// Frames in a minute of game time at the Fastest speed, 42 ms a frame.
 pub const FRAMES_PER_MINUTE: f64 = 60_000.0 / 42.0;
 
 /// Frames a worker is given to settle into its trips before they are timed.
-const SETTLE: u32 = 600;
+pub const SETTLE: u32 = 600;
 /// Frames the trips are timed over: twenty of the periods on which the game restarts every
 /// unit's order gate (`kernel.md` 3.7), which shift a trip by a few frames.
 const TIMED: u32 = 3000;
@@ -80,6 +81,13 @@ fn rate(deposits: &[Deposit]) -> Option<PatchRate> {
 pub fn patch_rate(field: &Field, patch: u16, legs: Legs) -> (Option<PatchRate>, Field) {
     let mut field = field.clone();
     field.step(&[Action::Gather { worker: 0, patch }]);
+    timed(field, legs)
+}
+
+/// Times the field's one worker from the frame after it was sent to its patch: its trips over
+/// `TIMED` frames after [`SETTLE`], given the commands the search finds for `legs`. Returns
+/// the rate and the field as played.
+pub fn timed(mut field: Field, legs: Legs) -> (Option<PatchRate>, Field) {
     let from = field.game.frame + SETTLE;
     let until = from + TIMED;
     if legs != Legs::NONE {
@@ -91,8 +99,9 @@ pub fn patch_rate(field: &Field, patch: u16, legs: Legs) -> (Option<PatchRate>, 
     (rate(&timed), field)
 }
 
-/// One patch's rates: the worker left alone, and given the commands the search finds.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// One patch's rates: the worker left alone, first moved beside the patch, and given the
+/// commands the search finds.
+#[derive(Clone, Debug, PartialEq)]
 pub struct PatchRates {
     /// No commands after the first right click.
     pub plain: PatchRate,
@@ -100,6 +109,9 @@ pub struct PatchRates {
     pub return_cargo: Option<PatchRate>,
     /// That, and a right click on the patch on the way out where it helps.
     pub both: Option<PatchRate>,
+    /// The worker first moved to a spot beside the patch where that puts it on a faster path,
+    /// and no command after the right click.
+    pub setup: Option<Setup>,
 }
 
 /// How far the search goes for a patch.
@@ -113,12 +125,19 @@ pub enum Boost {
     Both,
 }
 
-/// Times one worker alone on patch `patch` each way `boost` asks, from `field` at its start
-/// with one worker; `None` if the worker makes no two deposits in the timed frames.
+/// Times one worker alone on patch `patch` each way `boost` asks, and with the setup
+/// ([`crate::setup`]) if `with_setup`, from `field` at its start with one worker; `None` if
+/// the worker makes no two deposits in the timed frames.
 ///
 /// The search is a floor on what commands can gain, so a searched rate is never given below
 /// the rate with fewer commands: where the search finds nothing better, the rate is that one.
-pub fn patch_rates(field: &Field, patch: u16, boost: Boost) -> Option<PatchRates> {
+/// The setup's rate is likewise never below the plain one.
+pub fn patch_rates(
+    field: &Field,
+    patch: u16,
+    boost: Boost,
+    with_setup: bool,
+) -> Option<PatchRates> {
     let faster = |a: PatchRate, b: Option<PatchRate>| match b {
         Some(b) if b.frames_per_trip < a.frames_per_trip => b,
         _ => a,
@@ -134,6 +153,7 @@ pub fn patch_rates(field: &Field, patch: u16, boost: Boost) -> Option<PatchRates
         plain,
         return_cargo,
         both,
+        setup: with_setup.then(|| setup(field, patch, plain)),
     })
 }
 

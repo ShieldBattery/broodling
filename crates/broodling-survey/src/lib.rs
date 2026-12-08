@@ -6,6 +6,8 @@
 //! - [`bases`]: where the map's bases are.
 //! - [`field`]: one base in play: the game, its workers and patches, and the commands given.
 //! - [`boost`]: the search for the commands that make a worker's trips shorter.
+//! - [`setup`]: the steady paths a lone worker's trips settle into, and the one-time move
+//!   that puts it on the fastest.
 //! - [`mining`]: the measurements: each patch's trip time, and income by worker count.
 //! - [`survey`]: a whole map's bases, for each race, measured in parallel.
 //! - [`replay`]: one measurement written as a replay to watch.
@@ -19,6 +21,7 @@ pub mod map;
 pub mod mining;
 pub mod replay;
 pub mod report;
+pub mod setup;
 pub mod survey;
 
 pub use field::{Action, Cast, Field, Race};
