@@ -26,11 +26,13 @@ export const info = () => ({ widthTiles: 128, heightTiles: 96, bases: basesJson(
 /**
  * A patch object from trip frames (plain, Return Cargo, both); minerals a minute follow. The
  * setup is the plain trip with no point to move to and one speed unless `setup` says otherwise:
- * `{ frames, moveTo: [x, y], paths: [[frames, points], ...] }`.
+ * `{ frames, moveTo: [x, y], cost: { late, ahead_from }, paths: [[frames, points], ...] }`; a
+ * setup with a point costs 28 frames and is ahead from the 4th hand-in unless `cost` is given.
  */
 export function patch(plain, ret = null, both = null, setup = {}) {
   const rate = frames => ({ trips: 10, frames_per_trip: frames, per_minute: (8 * 60000) / 42 / frames })
   const { frames = plain, moveTo = null, paths = [[frames, 60]] } = setup
+  const { cost = moveTo && { late: 28, ahead_from: 4 } } = setup
   return {
     plain: rate(plain),
     return_cargo: ret && rate(ret),
@@ -38,6 +40,7 @@ export function patch(plain, ret = null, both = null, setup = {}) {
     setup: {
       ...rate(frames),
       move_to: moveTo,
+      cost,
       paths: paths.map(([frames_per_trip, points]) => ({ frames_per_trip, points })),
     },
   }

@@ -26,7 +26,7 @@ test('the download has the command line\'s shape, members in its order', () => {
   assert.deepEqual(Object.keys(race), ['race', 'patches', 'income', 'gas', 'problems'])
   assert.deepEqual(Object.keys(race.patches[0]), ['plain', 'return_cargo', 'both', 'setup'])
   assert.deepEqual(Object.keys(race.patches[0].plain), ['trips', 'frames_per_trip', 'per_minute'])
-  assert.deepEqual(Object.keys(race.patches[0].setup), ['trips', 'frames_per_trip', 'per_minute', 'move_to', 'paths'])
+  assert.deepEqual(Object.keys(race.patches[0].setup), ['trips', 'frames_per_trip', 'per_minute', 'move_to', 'cost', 'paths'])
   assert.equal(race.patches[0].both, null)
   assert.deepEqual(race.income, [{ workers: 2, per_minute: 100 }, { workers: 3, per_minute: 150 }])
   assert.deepEqual(race.gas, [[100, 150, 200].map((per_minute, i) => ({ workers: i + 2, per_minute }))])

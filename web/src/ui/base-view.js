@@ -2,7 +2,7 @@
 // gas for every race, and any problems.
 
 import { boostedRate, lastWorkerGain, patchGain, setupGain, setupMove, slowPatches } from '../aggregate.js'
-import { RACES, RACE_NAMES, boostName, frames, ordinal, rate, signedPercent, speeds, tile } from '../format.js'
+import { RACES, RACE_NAMES, boostName, costText, frames, ordinal, rate, signedPercent, speeds, tile } from '../format.js'
 import { groupProblems, isFailed, isMeasured, problemItems } from '../report.js'
 import { MEASURES, MOVE_HELP, createBaseDrawing, patchLines } from './base-drawing.js'
 import { h, put, s, setText } from './dom.js'
@@ -118,7 +118,7 @@ export function createBaseView(section, { tooltip, onRace, onMeasure, onReplay }
     put(columnNotes,
       term('Plain', 'One worker sent to the patch from beside the town hall and left alone.'),
       h('dt', {}, moveGlyph(), 'Setup'),
-      h('dd', { text: 'The worker is first moved to a spot beside the patch, then right-clicked onto it, with no command after. Where that puts it on a faster path, the spot is marked on the drawing and the setup is in bold; Gain is what it adds.' }),
+      h('dd', { text: 'The worker is first moved to a spot beside the patch, then right-clicked onto it, with no command after. Where that puts it on a faster path, the spot is marked on the drawing and the setup is in bold; Gain is what it adds. Of the spots that lead to the fast path, the one marked gets the worker ahead soonest; its tooltip says what the move costs at the start.' }),
       report.boost !== 'none' && term('Boosted', `${boostName(report.boost)} on nearly every trip, each timed to the frame: a ceiling on what commands can gain, not a rate a player keeps up.`),
       term('Paths', 'A patch whose trips settle into more than one speed: frames a trip of each, and the share of spots tried around the patch that lead to it.'),
       term('Replay', 'Opens in StarCraft and shows the exact timing of each command; Setup shows the move first.'))
@@ -185,7 +185,8 @@ export function createBaseView(section, { tooltip, onRace, onMeasure, onReplay }
     if (c.tripSetup.dataset.shown !== shown) {
       c.tripSetup.dataset.shown = shown
       put(c.tripSetup, moved && moveGlyph(), text)
-      c.tripSetup.title = moved ? `${MOVE_HELP} The spot is marked on the drawing.` : ''
+      const cost = moved ? costText(p.setup.cost) : null
+      c.tripSetup.title = moved ? [MOVE_HELP, 'The spot is marked on the drawing.', cost].filter(Boolean).join(' ') : ''
     }
     c.tripSetup.classList.toggle('pending', p === undefined)
     c.tripSetup.classList.toggle('missing', p !== undefined && !isMeasured(p))

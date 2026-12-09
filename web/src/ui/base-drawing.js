@@ -5,7 +5,7 @@
 
 import { boostedRate, patchGain, setupGain, setupMove } from '../aggregate.js'
 import { domain, inkOn, legendStops, sequential } from '../color.js'
-import { boostName, frames, percent, rate, signedPercent, speeds, tile } from '../format.js'
+import { boostName, costText, frames, percent, rate, signedPercent, speeds, tile } from '../format.js'
 import { GEYSER, MINERAL, TOWN_HALL, baseRegion, centered } from '../geometry.js'
 import { isMeasured } from '../report.js'
 import { h, put, s, setText } from './dom.js'
@@ -47,6 +47,8 @@ export function patchLines(base, patch, i, boost, { move = false } = {}) {
   out.push(h('div', {}, h('strong', { text: frames(patch.plain.frames_per_trip) }), ' frames a trip, ', h('strong', { text: rate(patch.plain.per_minute) }), ' minerals a minute without commands'))
   if (to) {
     out.push(h('div', {}, h('strong', { text: frames(patch.setup.frames_per_trip) }), ' frames, ', h('strong', { text: rate(patch.setup.per_minute) }), ` a minute from the setup (${signedPercent(setupGain(patch))})`))
+    const cost = costText(patch.setup.cost)
+    if (cost) out.push(h('div', { class: 'quiet', text: cost }))
   }
   const list = speeds(patch.setup?.paths)
   if (list) out.push(h('div', { class: 'quiet', text: `Paths: ${list.join(' · ')} frames a trip, by share of spots tried` }))

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  fileSize, fileStem, frames, ordinal, percent, rate, replayFileName, shortName, signedPercent, speeds, tile,
+  costText, fileSize, fileStem, frames, ordinal, percent, rate, replayFileName, shortName, signedPercent, speeds,
+  tile,
 } from './format.js'
 
 test('rates are whole numbers with a thousands separator, and a dash when there is none', () => {
@@ -17,6 +18,19 @@ test('frames and percentages have one decimal', () => {
   assert.equal(signedPercent(12.44), '+12.4%')
   assert.equal(signedPercent(-3), '−3.0%')
   assert.equal(signedPercent(0.01), '0.0%')
+})
+
+test('a setup\'s cost in words', () => {
+  assert.equal(costText({ late: 28, ahead_from: 4 }),
+    'First hand-in 28 frames later than a plain right-click\'s; ahead from the 4th hand-in.')
+  assert.equal(costText({ late: 1, ahead_from: 2 }),
+    'First hand-in 1 frame later than a plain right-click\'s; ahead from the 2nd hand-in.')
+  assert.equal(costText({ late: -9, ahead_from: 1 }),
+    'First hand-in 9 frames sooner than a plain right-click\'s; ahead from the 1st hand-in.')
+  assert.equal(costText({ late: 0, ahead_from: null }),
+    'First hand-in on the same frame as a plain right-click\'s; not ahead within the frames measured.')
+  assert.equal(costText(null), null)
+  assert.equal(costText(undefined), null)
 })
 
 test('ordinals', () => {

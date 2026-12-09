@@ -98,6 +98,22 @@ export function speeds(paths) {
     : frames(p.frames_per_trip)))
 }
 
+/**
+ * What a setup's move costs at the start, against a plain right-click from where the survey's
+ * worker starts, in words: how much later its first hand-in comes, and the hand-in from which
+ * it is ahead. `null` for a setup with no move.
+ */
+export function costText(cost) {
+  if (!cost) return null
+  const count = n => `${n} ${n === 1 ? 'frame' : 'frames'}`
+  const first = cost.late > 0 ? `${count(cost.late)} later than`
+    : cost.late < 0 ? `${count(-cost.late)} sooner than`
+      : 'on the same frame as'
+  const ahead = cost.ahead_from == null ? 'not ahead within the frames measured'
+    : `ahead from the ${ordinal(cost.ahead_from)} hand-in`
+  return `First hand-in ${first} a plain right-click's; ${ahead}.`
+}
+
 /** A file size in kilobytes or megabytes. */
 export function fileSize(bytes) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`

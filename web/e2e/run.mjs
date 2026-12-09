@@ -222,6 +222,7 @@ async function setupFlow(page, url, scheme, recordings) {
   await page.evaluate(() => document.querySelector('figure.drawing').scrollIntoView({ block: 'start' }))
   await page.locator(`.base-drawing .move-point[data-patch="${map.moved[0]}"]`).hover()
   assert.match(await page.locator('.tooltip').textContent(), /Move the worker here, then right-click the patch/)
+  assert.match(await page.locator('.tooltip').textContent(), /First hand-in .* a plain right-click's; ahead from the \d+\w+ hand-in\./)
   // A clip of the page, not an element shot: that would scroll and lose the hover.
   const box = await page.locator('figure.drawing').boundingBox()
   await page.screenshot({
