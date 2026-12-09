@@ -67,11 +67,20 @@ fn path_speed(p: &PathSpeed) -> String {
     )
 }
 
-/// A setup: its rate's members, then `"move_to"` as `[x,y]` or `null`, and `"paths"`, the
-/// speeds of the patch's paths, fastest first.
+/// A setup: its rate's members, then `"move_to"` as `[x,y]` or `null`, `"cost"` as
+/// `{"late":frames,"ahead_from":hand-in or null}` or `null`, and `"paths"`, the speeds of the
+/// patch's paths, fastest first.
 fn setup(s: &Setup) -> String {
+    let cost = s.cost.map_or("null".to_owned(), |c| {
+        format!(
+            "{{\"late\":{},\"ahead_from\":{}}}",
+            c.late,
+            c.ahead_from.map_or("null".to_owned(), |n| n.to_string())
+        )
+    });
     format!(
-        "{{\"trips\":{},\"frames_per_trip\":{},\"per_minute\":{},\"move_to\":{},\"paths\":{}}}",
+        "{{\"trips\":{},\"frames_per_trip\":{},\"per_minute\":{},\"move_to\":{},\
+         \"cost\":{cost},\"paths\":{}}}",
         s.rate.trips,
         float(s.rate.frames_per_trip),
         float(s.rate.per_minute),
@@ -160,6 +169,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::field::Race;
     use crate::map::Base;
+    use crate::setup::Cost;
 
     /// A small survey: one start location, one race, two patches (one unmeasured).
     pub(crate) fn tiny() -> Survey {
@@ -190,6 +200,10 @@ pub(crate) mod tests {
                             setup: Some(Setup {
                                 rate: rates(145.0, 57.0),
                                 move_to: Some((2016, 232)),
+                                cost: Some(Cost {
+                                    late: 28,
+                                    ahead_from: Some(3),
+                                }),
                                 paths: vec![
                                     PathSpeed {
                                         frames_per_trip: 145.0,
@@ -245,7 +259,8 @@ pub(crate) mod tests {
             \"return_cargo\":{\"trips\":10,\"frames_per_trip\":140.000,\"per_minute\":59.000},\
             \"both\":null,\
             \"setup\":{\"trips\":10,\"frames_per_trip\":145.000,\"per_minute\":57.000,\
-            \"move_to\":[2016,232],\"paths\":[{\"frames_per_trip\":145.000,\"points\":30},\
+            \"move_to\":[2016,232],\"cost\":{\"late\":28,\"ahead_from\":3},\
+            \"paths\":[{\"frames_per_trip\":145.000,\"points\":30},\
             {\"frames_per_trip\":151.500,\"points\":12}]}},null],\
             \"income\":[{\"workers\":2,\"per_minute\":110.500}],\
             \"gas\":[[{\"workers\":3,\"per_minute\":null}]],\

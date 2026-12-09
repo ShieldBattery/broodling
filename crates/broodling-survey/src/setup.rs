@@ -16,13 +16,20 @@
 //! `docs/spec/gathering.md` 1.3), so paths are compared by the median of their tries, the plain
 //! run counting as a try of its own path, and paths within a few percent of each other are
 //! taken as one speed. Where the plain run's path is of the fastest speed, no move helps and
-//! the setup is the plain run; otherwise it is the fastest try found of the fastest speed.
+//! the setup is the plain run.
+//!
+//! Otherwise many points lead to the fastest speed, and they differ in what the move costs: a
+//! spot behind the mineral line puts the worker on the same path as one in front of it, a
+//! trip later. So the setup is the try of that speed that is furthest ahead once the frames
+//! the plain run is timed over have passed, counted from the frame the worker could first
+//! have been sent on, and it is given with its cost against the plain run ([`Cost`]).
 
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
 use crate::boost::{Legs, carries};
 use crate::field::{Action, Field, unit_box};
-use crate::mining::{PatchRate, SETTLE, timed};
+use crate::mining::{Deposit, PatchRate, SETTLE, TIMED, timed, timed_deposits};
 
 /// How far from the patch's center the points tried reach, across and down, in pixels.
 const REACH: (i32, i32) = (96, 64);
@@ -34,7 +41,8 @@ const START: u32 = 4;
 const STOP: u32 = 400;
 /// The tries of each path that are timed.
 const SAMPLE: usize = 4;
-/// The tries of the fastest speed that are timed, where the plain run's path is not of it.
+/// The tries of the fastest speed that are timed, where the plain run's path is not of it:
+/// those that settle earliest.
 const REFINE: usize = 16;
 /// How much slower than another, as a share of the faster one's trip, a path's median trip
 /// must be to count as a different speed. Within one path the trip already moves by a few
@@ -61,16 +69,29 @@ pub struct PathSpeed {
     pub points: u32,
 }
 
+/// What a setup's move costs at the start, against the plain run from where the survey's
+/// worker starts, beside the town hall.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cost {
+    /// Frames its first hand-in comes after the plain run's first.
+    pub late: i32,
+    /// The hand-in, counted from 1, from which each of the setup's comes before the plain
+    /// run's of the same number; `None` if it is not ahead within the frames played.
+    pub ahead_from: Option<u32>,
+}
+
 /// One worker alone on one patch, first moved to a spot beside it where that puts it on a
 /// faster path.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Setup {
-    /// The trips of the fastest try of the fastest speed; the plain run's where its path is of
-    /// that speed.
+    /// The trips of the try of the fastest speed that is furthest ahead; the plain run's where
+    /// its path is of that speed.
     pub rate: PatchRate,
     /// The point, in pixels, the worker is moved to before it is sent; `None` where the plain
     /// run's path is already of the fastest speed.
     pub move_to: Option<(u16, u16)>,
+    /// What the move costs; `None` with no move.
+    pub cost: Option<Cost>,
     /// The speeds of the steady paths found, the plain run's among them, fastest first.
     pub paths: Vec<PathSpeed>,
 }
@@ -117,8 +138,10 @@ fn points(field: &Field, patch: u16) -> Vec<(u16, u16)> {
 }
 
 /// `field` at its start with one worker, the worker moved to `to`, given until it stops (at
-/// most `STOP` frames), then sent to patch `patch`.
-fn sent_from(field: &Field, patch: u16, to: (u16, u16)) -> Field {
+/// most `STOP` frames), then sent to patch `patch`; and whether it stopped on `to`. A worker
+/// with no room to stand there stops somewhere else, so the point does not say where it was
+/// sent from.
+fn sent_from(field: &Field, patch: u16, to: (u16, u16)) -> (Field, bool) {
     let mut field = field.clone();
     let slot = field.cast.workers[0];
     field.step(&[Action::Move { worker: 0, to }]);
@@ -130,13 +153,24 @@ fn sent_from(field: &Field, patch: u16, to: (u16, u16)) -> Field {
             break;
         }
     }
+    let p = field.game.units[slot].flingy.position;
+    let reached = (i32::from(p.x), i32::from(p.y)) == (i32::from(to.0), i32::from(to.1));
     field.step(&[Action::Gather { worker: 0, patch }]);
-    field
+    (field, reached)
 }
 
-/// Plays `field`, its one worker sent to a patch, until two trips in a row take the same path,
-/// and returns that path; `None` if that has not happened in [`SETTLE`] frames.
-fn settle(mut field: Field) -> Option<Path> {
+/// A try whose trips have settled: its path, and the hand-in that showed it, by its frame and
+/// its number among the try's hand-ins, counted from 1.
+#[derive(Clone, Copy, Debug)]
+struct Settled {
+    path: Path,
+    frame: u32,
+    hand_in: u32,
+}
+
+/// Plays `field`, its one worker sent to a patch, until two trips in a row take the same path;
+/// `None` if that has not happened in [`SETTLE`] frames.
+fn settle(mut field: Field) -> Option<Settled> {
     let slot = field.cast.workers[0];
     let limit = field.game.frame + SETTLE;
     let at = |field: &Field| {
@@ -146,11 +180,15 @@ fn settle(mut field: Field) -> Option<Path> {
     let mut carrying = carries(&field.game, &field.cast, 0);
     let mut pickup = None;
     let mut last = None;
+    let mut hand_in = 0;
     while field.game.frame < limit {
         field.step(&[]);
         let now = carries(&field.game, &field.cast, 0);
         if now && !carrying {
             pickup = Some(at(&field));
+        }
+        if carrying && !now {
+            hand_in += 1;
         }
         if let (false, true, Some(pickup)) = (now, carrying, pickup) {
             let path = Path {
@@ -158,7 +196,11 @@ fn settle(mut field: Field) -> Option<Path> {
                 deposit: at(&field),
             };
             if last == Some(path) {
-                return Some(path);
+                return Some(Settled {
+                    path,
+                    frame: field.game.frame,
+                    hand_in,
+                });
             }
             last = Some(path);
         }
@@ -170,7 +212,7 @@ fn settle(mut field: Field) -> Option<Path> {
 /// One worker on patch `patch`, moved to `to` first: its rate, timed as the plain run's is, and
 /// the field as played.
 pub fn setup_run(field: &Field, patch: u16, to: (u16, u16)) -> (Option<PatchRate>, Field) {
-    timed(sent_from(field, patch, to), Legs::NONE)
+    timed(sent_from(field, patch, to).0, Legs::NONE)
 }
 
 /// Up to `count` of `items`, spread evenly over them from the first.
@@ -181,43 +223,88 @@ fn spread<T: Copy>(items: &[T], count: usize) -> Vec<T> {
     (0..count).map(|i| items[i * items.len() / count]).collect()
 }
 
+/// A point tried, and the hand-in that showed its try's path ([`Settled`]).
+#[derive(Clone, Copy, Debug)]
+struct Spot {
+    to: (u16, u16),
+    frame: u32,
+    hand_in: u32,
+}
+
 /// Each steady path a point tried settles into, with those points in the order tried.
-type Found = BTreeMap<Path, Vec<(u16, u16)>>;
+type Found = BTreeMap<Path, Vec<Spot>>;
 
 /// The steady paths of a worker on patch `patch`, from `field` at its start with one worker:
-/// the plain run's path, and those the points tried settle into.
+/// the plain run's path, and those the points tried settle into. A point the worker does not
+/// stop on is left out.
 fn paths(field: &Field, patch: u16) -> (Option<Path>, Found) {
     let mut plain = field.clone();
     plain.step(&[Action::Gather { worker: 0, patch }]);
-    let plain = settle(plain);
+    let plain = settle(plain).map(|s| s.path);
     let mut found = Found::new();
     for to in points(field, patch) {
-        if let Some(path) = settle(sent_from(field, patch, to)) {
-            found.entry(path).or_default().push(to);
+        let (sent, reached) = sent_from(field, patch, to);
+        if !reached {
+            continue;
+        }
+        if let Some(s) = settle(sent) {
+            found.entry(s.path).or_default().push(Spot {
+                to,
+                frame: s.frame,
+                hand_in: s.hand_in,
+            });
         }
     }
     (plain, found)
 }
 
-/// A try that was timed: its rate, and the point the worker was moved to first (`None` for the
-/// plain run).
-type Try = (PatchRate, Option<(u16, u16)>);
+/// A try that was timed.
+#[derive(Clone, Debug)]
+struct Try {
+    rate: PatchRate,
+    /// The point the worker was moved to first; `None` for the plain run.
+    to: Option<(u16, u16)>,
+    /// The frames of its hand-ins up to [`horizon`]; left empty for the plain run.
+    hand_ins: Vec<u32>,
+}
+
+/// The frame the plain run is timed to, sent on the first frame of `field`, which is at its
+/// start. Tries are compared by their hand-ins up to it, whenever their workers were sent.
+fn horizon(field: &Field) -> u32 {
+    field.game.frame + 1 + SETTLE + TIMED
+}
+
+/// The frames of `deposits` up to `until`.
+fn frames(deposits: &[Deposit], until: u32) -> Vec<u32> {
+    deposits
+        .iter()
+        .map(|d| d.frame)
+        .filter(|&f| f <= until)
+        .collect()
+}
 
 /// Times the tries of `points` not among `tries` and adds them, in order.
 fn time(field: &Field, patch: u16, points: &[(u16, u16)], tries: &mut Vec<Try>) {
+    let until = horizon(field);
     for &to in points {
-        if tries.iter().any(|t| t.1 == Some(to)) {
+        if tries.iter().any(|t| t.to == Some(to)) {
             continue;
         }
-        if let Some(rate) = setup_run(field, patch, to).0 {
-            tries.push((rate, Some(to)));
+        let sent = sent_from(field, patch, to).0;
+        let (rate, deposits, _) = timed_deposits(sent, Legs::NONE);
+        if let Some(rate) = rate {
+            tries.push(Try {
+                rate,
+                to: Some(to),
+                hand_ins: frames(&deposits, until),
+            });
         }
     }
 }
 
 /// The trip time tries typically take: their median, the lower one of an even count.
 fn typical(tries: &[Try]) -> f64 {
-    let mut trips: Vec<f64> = tries.iter().map(|t| t.0.frames_per_trip).collect();
+    let mut trips: Vec<f64> = tries.iter().map(|t| t.rate.frames_per_trip).collect();
     trips.sort_by(f64::total_cmp);
     trips
         .get(trips.len().saturating_sub(1) / 2)
@@ -225,10 +312,45 @@ fn typical(tries: &[Try]) -> f64 {
         .unwrap_or(f64::INFINITY)
 }
 
+/// Up to [`REFINE`] points of `spots`, those whose tries settle earliest: ordered by the frame
+/// each one's hand-ins count from, were every trip the `trip` frames of their speed.
+fn earliest(spots: &[Spot], trip: f64) -> Vec<(u16, u16)> {
+    let mut from: Vec<(f64, (u16, u16))> = spots
+        .iter()
+        .map(|s| (f64::from(s.frame) - f64::from(s.hand_in) * trip, s.to))
+        .collect();
+    from.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    from.iter().take(REFINE).map(|&(_, to)| to).collect()
+}
+
+/// The frames of the plain run's hand-ins on patch `patch`, over the frames it is timed to.
+fn plain_hand_ins(field: &Field, patch: u16) -> Vec<u32> {
+    let mut field = field.clone();
+    field.step(&[Action::Gather { worker: 0, patch }]);
+    let (_, deposits, _) = timed_deposits(field, Legs::NONE);
+    frames(&deposits, u32::MAX)
+}
+
+/// What a setup with the hand-ins `setup` costs against a plain run with the hand-ins `plain`.
+fn cost(setup: &[u32], plain: &[u32]) -> Cost {
+    let late = match (setup.first(), plain.first()) {
+        (Some(&s), Some(&p)) => s as i32 - p as i32,
+        _ => 0,
+    };
+    let both = setup.len().min(plain.len());
+    // The last hand-in the setup's is not before the plain run's of the same number.
+    let behind = (0..both).rev().find(|&i| setup[i] >= plain[i]);
+    let ahead_from = match behind {
+        None => (both > 0).then_some(1),
+        Some(i) => (i + 1 < both).then_some(i as u32 + 2),
+    };
+    Cost { late, ahead_from }
+}
+
 /// Paths of one speed: the points tried that settle into them, in the order tried, and their
 /// timed tries.
 struct Group {
-    points: Vec<(u16, u16)>,
+    points: Vec<Spot>,
     tries: Vec<Try>,
     /// Whether the plain run's path is among them.
     plain: bool,
@@ -240,15 +362,21 @@ struct Group {
 /// `SAMPLE` tries of each path are timed, and a path is judged by their median, which the
 /// frame a try happens to arrive on moves little; the plain run counts as one of its own path's
 /// tries. Paths whose medians are within [`MARGIN`] of each other are one speed. Where the
-/// plain run's path is not of the fastest speed, up to `REFINE` tries of that speed are timed,
-/// and the setup is the fastest of them.
+/// plain run's path is not of the fastest speed, the `REFINE` tries of that speed that settle
+/// earliest are timed too, and the setup is the timed try with the most hand-ins by
+/// [`horizon`], the earlier last one of an equal count.
 pub fn setup(field: &Field, patch: u16, plain: PatchRate) -> Setup {
     let (plain_path, found) = paths(field, patch);
+    let plain_try = || Try {
+        rate: plain,
+        to: None,
+        hand_ins: Vec::new(),
+    };
     // Each path with its tries and their median, slowest last. A plain run whose path no point
     // settles into is a path of its own, with no points.
     let mut timed_paths: Vec<(f64, Group)> = Vec::new();
     if plain_path.is_none_or(|p| !found.contains_key(&p)) {
-        let tries = vec![(plain, None)];
+        let tries = vec![plain_try()];
         timed_paths.push((
             typical(&tries),
             Group {
@@ -258,18 +386,19 @@ pub fn setup(field: &Field, patch: u16, plain: PatchRate) -> Setup {
             },
         ));
     }
-    for (path, points) in &found {
+    for (path, spots) in &found {
         let is_plain = Some(*path) == plain_path;
         let mut tries = if is_plain {
-            vec![(plain, None)]
+            vec![plain_try()]
         } else {
             Vec::new()
         };
-        time(field, patch, &spread(points, SAMPLE), &mut tries);
+        let sample: Vec<(u16, u16)> = spread(spots, SAMPLE).iter().map(|s| s.to).collect();
+        time(field, patch, &sample, &mut tries);
         timed_paths.push((
             typical(&tries),
             Group {
-                points: points.clone(),
+                points: spots.clone(),
                 tries,
                 plain: is_plain,
             },
@@ -288,32 +417,68 @@ pub fn setup(field: &Field, patch: u16, plain: PatchRate) -> Setup {
             _ => groups.push((median, path)),
         }
     }
-    let mut move_to = None;
-    let mut rate = plain;
-    if let Some((_, fastest)) = groups.first_mut().filter(|(_, g)| !g.plain) {
-        let mut points = fastest.points.clone();
-        points.sort_by_key(|&(x, y)| (y, x));
-        time(field, patch, &spread(&points, REFINE), &mut fastest.tries);
+    let mut setup = Setup {
+        rate: plain,
+        move_to: None,
+        cost: None,
+        paths: Vec::new(),
+    };
+    if let Some((trip, fastest)) = groups.first_mut().filter(|(_, g)| !g.plain) {
+        let points = earliest(&fastest.points, *trip);
+        time(field, patch, &points, &mut fastest.tries);
         let best = fastest
             .tries
             .iter()
-            .min_by(|a, b| a.0.frames_per_trip.total_cmp(&b.0.frames_per_trip))
-            .filter(|t| t.0.frames_per_trip < plain.frames_per_trip);
-        if let Some(&(r, to)) = best {
-            (rate, move_to) = (r, to);
+            .filter(|t| t.rate.frames_per_trip < plain.frames_per_trip)
+            .min_by_key(|t| (Reverse(t.hand_ins.len()), t.hand_ins.last().copied()));
+        if let Some(best) = best {
+            setup.rate = best.rate;
+            setup.move_to = best.to;
+            setup.cost = Some(cost(&best.hand_ins, &plain_hand_ins(field, patch)));
         }
     }
-    let mut paths: Vec<PathSpeed> = groups
+    setup.paths = groups
         .iter()
         .map(|(_, g)| PathSpeed {
             frames_per_trip: typical(&g.tries),
             points: g.points.len() as u32,
         })
         .collect();
-    paths.sort_by(|a, b| a.frames_per_trip.total_cmp(&b.frames_per_trip));
-    Setup {
-        rate,
-        move_to,
-        paths,
+    setup
+        .paths
+        .sort_by(|a, b| a.frames_per_trip.total_cmp(&b.frames_per_trip));
+    setup
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_setup_is_ahead_from_the_hand_in_after_the_last_it_is_not_before_the_plain_runs() {
+        // Late at first, then ahead from the third hand-in on.
+        assert_eq!(
+            cost(&[196, 340, 480, 630], &[168, 334, 500, 666]),
+            Cost {
+                late: 28,
+                ahead_from: Some(3)
+            }
+        );
+        // Ahead from the first.
+        assert_eq!(
+            cost(&[150, 300], &[168, 334, 500]),
+            Cost {
+                late: -18,
+                ahead_from: Some(1)
+            }
+        );
+        // Still behind at the last hand-in both made.
+        assert_eq!(
+            cost(&[400, 560, 720], &[168, 334, 720]),
+            Cost {
+                late: 232,
+                ahead_from: None
+            }
+        );
     }
 }

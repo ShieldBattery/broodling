@@ -32,7 +32,7 @@ All indices count from 0. `race` is `"terran" | "protoss" | "zerg"`; `boost` is
 | `basesJson()` | JSON array, a base each: `number`, `name`, `start`, `depot`, `minerals`, `geysers`, an empty `races`, `workers` (the income curve's worker counts) and `gas_workers` (`[2,3,4]`). |
 | `minimap(scale)` | A `Minimap` (`width`, `height`, `rgba`) at scale 1 to 16; needs no game assets. |
 | `terrain(scale)` | The same image without the dots of units, resources and start locations. |
-| `patchJson(base, race, patch, boost, setup?)` | `{"plain":…,"return_cargo":…,"both":…,"setup":…}`, or `null` if the worker made no two deposits. The setup is measured unless `setup` is `false` (then `"setup":null`, as with `--setup off`); it holds `trips`, `frames_per_trip`, `per_minute`, `move_to` (`[x,y]` or `null`) and `paths`, the patch's speeds fastest first, each `{"frames_per_trip":…,"points":…}`. |
+| `patchJson(base, race, patch, boost, setup?)` | `{"plain":…,"return_cargo":…,"both":…,"setup":…}`, or `null` if the worker made no two deposits. The setup is measured unless `setup` is `false` (then `"setup":null`, as with `--setup off`); it holds `trips`, `frames_per_trip`, `per_minute`, `move_to` (`[x,y]` or `null`), `cost` (`{"late":…,"ahead_from":…}`, or `null` with no move) and `paths`, the patch's speeds fastest first, each `{"frames_per_trip":…,"points":…}`. |
 | `incomeJson(base, race, workers)` | `{"workers":…,"per_minute":…}`, averaged over the default seeds. |
 | `gasJson(base, race, geyser, workers)` | `{"workers":…,"per_minute":…}`. |
 | `patchReplay(base, race, patch, boost)` | A replay file (`Uint8Array`) of that patch's run. |

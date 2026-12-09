@@ -13,7 +13,7 @@ pub const FRAMES_PER_MINUTE: f64 = 60_000.0 / 42.0;
 pub const SETTLE: u32 = 600;
 /// Frames the trips are timed over: twenty of the periods on which the game restarts every
 /// unit's order gate (`kernel.md` 3.7), which shift a trip by a few frames.
-const TIMED: u32 = 3000;
+pub(crate) const TIMED: u32 = 3000;
 
 /// A worker handing in its cargo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,7 +87,17 @@ pub fn patch_rate(field: &Field, patch: u16, legs: Legs) -> (Option<PatchRate>, 
 /// Times the field's one worker from the frame after it was sent to its patch: its trips over
 /// `TIMED` frames after [`SETTLE`], given the commands the search finds for `legs`. Returns
 /// the rate and the field as played.
-pub fn timed(mut field: Field, legs: Legs) -> (Option<PatchRate>, Field) {
+pub fn timed(field: Field, legs: Legs) -> (Option<PatchRate>, Field) {
+    let (rate, _, field) = timed_deposits(field, legs);
+    (rate, field)
+}
+
+/// [`timed`], with every deposit made from the frame the worker was sent on, those before
+/// the timed frames among them.
+pub(crate) fn timed_deposits(
+    mut field: Field,
+    legs: Legs,
+) -> (Option<PatchRate>, Vec<Deposit>, Field) {
     let from = field.game.frame + SETTLE;
     let until = from + TIMED;
     if legs != Legs::NONE {
@@ -95,8 +105,8 @@ pub fn timed(mut field: Field, legs: Legs) -> (Option<PatchRate>, Field) {
         field.plan(commands);
     }
     let deposits = play(&mut field, until);
-    let timed: Vec<Deposit> = deposits.into_iter().filter(|d| d.frame >= from).collect();
-    (rate(&timed), field)
+    let first = deposits.partition_point(|d| d.frame < from);
+    (rate(&deposits[first..]), deposits, field)
 }
 
 /// One patch's rates: the worker left alone, first moved beside the patch, and given the

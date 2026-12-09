@@ -94,7 +94,8 @@ patch, and needs no command after. The survey plays that from every point of a g
 patch, 16 pixels apart and out to 96 across and 64 down either way, less points off the map, on
 ground a worker cannot walk, or inside a unit, where a right click would not be a move. Each
 try is a move to the point, a wait until the worker stops, and a right click on the patch
-(`setup.rs`).
+(`setup.rs`). A point the worker does not stop on, having no room to stand there, is left out:
+it would not say where the worker was sent from.
 
 A try is played only until two trips in a row take the same path, which is enough to know its
 path. Then four tries of each path, spread over the grid, are timed the way the plain run is,
@@ -108,13 +109,25 @@ paths and one speed: the worker digs wherever along that side it came in. The pa
 fastest first, and each joins the speed before it while within the margin of that speed's
 fastest path.
 
-Where the plain run's path is not of the fastest speed, up to sixteen tries of that speed are
-timed. The `setup` column is the fastest of them, with its point under `move to`; where the
-plain run's path is of the fastest speed, the column is the plain run's and no point is given.
+Where the plain run's path is of the fastest speed, the `setup` column is the plain run's and
+no point is given. Otherwise many points lead to the fastest speed, and they differ in what
+the move costs: a spot behind the mineral line puts the worker on the same path as one in
+front of it, a trip later. So the sixteen tries of that speed that settle earliest are timed
+too, and the setup is the timed try that has handed in most by the frame the plain run is
+timed to, counted from the frame the worker could first have been sent on, the earlier last
+hand-in deciding between equal counts. Its point is under `move to`.
+
+A setup comes with its cost against the plain run from the same start. `late` is how many
+frames its first hand-in comes after the plain run's first, and `ahead from` is the hand-in
+from which each of the setup's comes before the plain run's of the same number. Both are
+counted from where the survey's worker starts, beside the town hall, and a worker coming from
+somewhere else pays a little more or less.
+
 A patch of more than one speed lists them in the report's note, `paths 149.6 (70%), 175.3
 (30%)`: each speed's median trip over all its timed tries, and its share of the points tried.
 That share says how easily a worker sent from somewhere near the patch falls onto each. The
-JSON gives the same as `paths`, fastest first, with the count of points.
+JSON gives the same as `paths`, fastest first, with the count of points, and the cost as
+`cost`.
 
 The setup plays around a hundred short games a patch and a dozen or more timed ones, which adds
 about half again to a survey's work; `--setup off` leaves it out. `replay --patch P --setup on`

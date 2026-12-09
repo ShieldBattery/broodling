@@ -176,6 +176,14 @@ fn a_setup_puts_the_worker_on_a_faster_path_where_there_is_one() {
         setup.rate.per_minute >= rates.plain.per_minute * 1.08,
         "{rates:?}"
     );
+    // Many spots lead to that path, some of them a trip's walk away behind the minerals. The
+    // one chosen costs a fraction of a trip and is ahead within a few hand-ins.
+    let cost = setup.cost.expect("a setup with a move has its cost");
+    assert!(
+        f64::from(cost.late) < rates.plain.frames_per_trip / 2.0,
+        "{rates:?}"
+    );
+    assert!(cost.ahead_from.is_some_and(|n| n <= 8), "{rates:?}");
 }
 
 #[test]
@@ -189,6 +197,7 @@ fn a_setup_on_a_patch_of_one_speed_is_the_plain_run() {
     let setup = rates.setup.as_ref().expect("the setup was measured");
     assert_eq!(setup.paths.len(), 1, "{rates:?}");
     assert_eq!(setup.move_to, None, "{rates:?}");
+    assert_eq!(setup.cost, None, "{rates:?}");
     assert_eq!(setup.rate, rates.plain);
 }
 

@@ -350,7 +350,7 @@ fn patches(base: &BaseSurvey, race: &RaceSurvey, out: &mut Vec<String>) {
         groups.last_mut().expect("a group").1 += 1;
     }
     if has_setup {
-        header.push("move to");
+        header.extend(["move to", "late", "ahead from"]);
     }
     header.push("note");
     let mut table = Table::new(1, &header);
@@ -386,6 +386,11 @@ fn patches(base: &BaseSurvey, race: &RaceSurvey, out: &mut Vec<String>) {
         if has_setup {
             let to = p.setup.as_ref().and_then(|s| s.move_to);
             row.push(to.map_or(String::new(), |(x, y)| format!("{x},{y}")));
+            let cost = p.setup.as_ref().and_then(|s| s.cost);
+            row.push(cost.map_or(String::new(), |c| format!("{:+}", c.late)));
+            row.push(cost.map_or(String::new(), |c| {
+                c.ahead_from.map_or("-".to_owned(), |n| n.to_string())
+            }));
         }
         let mut note = Vec::new();
         if p.plain.frames_per_trip > median * SLOW {
@@ -415,7 +420,11 @@ pub fn text(survey: &Survey) -> String {
             .to_owned(),
         "\"setup\" is a worker first moved to a spot beside the patch (\"move to\") and sent from"
             .to_owned(),
-        "there, where that puts it on a faster path, with no command after.".to_owned(),
+        "there, where that puts it on a faster path, with no command after. \"late\" is the"
+            .to_owned(),
+        "frames its first hand-in comes after the plain run's, and \"ahead from\" the hand-in"
+            .to_owned(),
+        "from which the setup's come before the plain run's.".to_owned(),
         String::new(),
         "Mining with one worker a patch, summed over each base's patches".to_owned(),
     ];
@@ -543,7 +552,7 @@ mod tests {
     use super::*;
     use crate::json::tests::tiny;
     use crate::mining::FRAMES_PER_MINUTE;
-    use crate::setup::Setup;
+    use crate::setup::{Cost, Setup};
 
     fn speed(frames_per_trip: f64, points: u32) -> PathSpeed {
         PathSpeed {
@@ -674,6 +683,7 @@ mod tests {
                 p.setup = Some(Setup {
                     rate: p.plain,
                     move_to: None,
+                    cost: None,
                     paths: vec![speed(p.plain.frames_per_trip, 60)],
                 });
             }
@@ -684,6 +694,10 @@ mod tests {
             .setup = Some(Setup {
             rate: rate(170.0),
             move_to: Some((2116, 232)),
+            cost: Some(Cost {
+                late: 28,
+                ahead_from: Some(3),
+            }),
             paths: vec![speed(171.0, 21), speed(199.5, 49)],
         });
         let text = text(&survey);
@@ -704,10 +718,11 @@ mod tests {
             lines_from(&text, "2 Start 2 (6 o'clock), Terran", 4),
             [
                 "                       frames a trip         minerals a minute",
-                "patch     pixel  tile  plain  setup  return  plain  setup  return    gain   move to  note",
+                "patch     pixel  tile  plain  setup  return  plain  setup  return    gain   move to  \
+                 late  ahead from  note",
                 "1      2000,200  62,6  160.0  160.0   150.0   71.4   71.4    76.2   +6.7%",
-                "2      2100,200  65,6  200.0  170.0   160.0   57.1   67.2    71.4  +25.0%  2116,232  \
-                 slow; paths 171.0 (30%), 199.5 (70%)",
+                "2      2100,200  65,6  200.0  170.0   160.0   57.1   67.2    71.4  +25.0%  2116,232   \
+                 +28           3  slow; paths 171.0 (30%), 199.5 (70%)",
             ]
         );
         assert!(text.contains("A note's \"paths\" are the speeds"), "{text}");
