@@ -8,7 +8,9 @@ them fails if one is missing.
 - `games/` holds whole games, which the engine plays to their end, with the state digests it must
   reach.
 
-A replay carries its players' names and its map, so add one only if it may be published.
+A replay carries its players' names, what they typed in chat, its lobby's title and its map, and a
+ShieldBattery replay also carries the game's id and its players' user ids there. Add one only if
+all of that may be published.
 
 ## Games
 

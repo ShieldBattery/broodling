@@ -417,8 +417,8 @@ from everyone, then roll back, and would have to build the rest itself:
    stepped recording `Game::digest` and the state hash after each, the snapshot restored and the
    same turns stepped again: every digest and hash repeats, and nothing allocates.
 3. **ShieldBattery's `StateHash` and the native sync hash against the real game**
-   (`crates/broodling-oracle/tests/live_hashes.rs`). brooddump (commit `cc8ddaf`) writes into each
-   dump: the `StateHash` computed over the game's memory by a port of ShieldBattery's own
+   (`crates/broodling-oracle/tests/live_hashes.rs`). brooddump writes into each dump: the
+   `StateHash` computed over the game's memory by a port of ShieldBattery's own
    `state_hash.rs` (`sb_state_hash*` keys), and the native sync hash as the game's own
    `record_turn_sync_slot` computes it, called twice at the dump and undone
    byte for byte (`sync_call1_*`, `sync_call2_*`: the row, the ring slot, the kind and the hash),

@@ -8,7 +8,8 @@ was read, and a spec that disagrees with a tagged line supersedes it:
 
 - `[sb]` — ShieldBattery's rollback snapshot inventory (`shieldbattery/game/src/rollback/ranges.rs`),
   which lists the memory SC:R's simulation reads and writes.
-- `[nb]` — a neobrood learning (`neobrood/autodev/learnings/`), with the file's slug.
+- `[nb]` — a note from neobrood, an earlier attempt at this engine that is not published, with
+  the note's slug.
 - `[obw]` — OpenBW (`openbw/bwgame.h`), which is 1.16.1.
 
 ## Ground rules
