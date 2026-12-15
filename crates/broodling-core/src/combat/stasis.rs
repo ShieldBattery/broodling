@@ -117,7 +117,7 @@ impl Game {
     /// Effect 0xA, `apply_ensnare_at_position(bullet position, parent)`: the lone
     /// sprite (player 0, elevation 0x13), then every unit of the border query `± 64` that is not
     /// the source, a building, invincible or burrowed is ensnared (`ensnare_area_callback`),
-    ///allies and air units included.
+    /// allies and air units included.
     pub(super) fn ensnare_effect(&mut self, bullet: Slot) {
         let b = self.bullets[bullet];
         // `unit_position_x(bullet)`: the bullet sprite's position.

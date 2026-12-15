@@ -15,7 +15,7 @@ pub const LISTS: usize = 9;
 /// The neighbor count a free entry holds.
 const FREE: u8 = 9;
 
-/// The recede step's wait, by the free count before the step `>> 7` (table (unnamed)).
+/// The recede step's wait, by the free count before the step `>> 7`.
 const RECEDE_WAIT: [i32; 9] = [1, 3, 5, 6, 7, 8, 9, 9, 9];
 
 /// One entry: its tile and its creep-neighbor count ([`FREE`] when free).

@@ -5,7 +5,7 @@ critter and neutral idle orders; how hallucinations live and die; and the two me
 elimination and the leave-game path, which change the owner of live units mid-game.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Addresses are for that executable; names are the
+*(inferred)*. Names are the
 Binary Ninja database's, corrected in place where they mislead. Ids and flags are hex as the game
 uses them.
 
@@ -81,8 +81,8 @@ So a walking critter draws once per leg (twice for a Kakaru) and once per pause;
 pauses. Nothing in the body tests attackers.
 
 **An attacked critter.** The hit reaction (`weapons.md` 1.10 step 7) applies: a critter has no
-weapon, so when the attacker would be its new target it **flees**: the orders.dat column read
- is orders.dat `unknown_11`, which is 1 for 0xA6, so Move (0x06) is issued immediately
+weapon, so when the attacker would be its new target it **flees**: the orders.dat column read there
+is orders.dat `unknown_11`, which is 1 for 0xA6, so Move (0x06) is issued immediately
 to the flee point. When Move arrives, `unit_begin_next_queued_or_idle_order` issues the
 return-to-idle order 0xA6 (the unit has no AI), which starts again at state 0.
 
@@ -97,7 +97,7 @@ frame-0 critter orders (0xA6, not 0xA2) agree. 0xBB is no unit's idle order. Bot
 A Use Map Settings game keeps a neutral slot (`map-init.md` 2.8), and its units take 0xA2 at
 creation. A neutral player is allied (1) with every player both ways at the start (`start/ums`),
 and `unit_was_hit` takes a previous attacker only from an enemy (`should_switch_attack_target`
- tests `units_are_enemies(victim, attacker)` first), so 0xA2 acts only once the
+tests `units_are_enemies(victim, attacker)` first), so 0xA2 acts only once the
 neutral player's own row makes the attacker's player an enemy, by its own trigger (a neutral
 player runs triggers) or the like. Hidden units do nothing for 0xA2 (`orders.md` 1.7).
 
@@ -165,7 +165,7 @@ state 0; else `pick_auto_target` and, on a target, the same attack, append and f
 5. A subunit type stops here: it keeps the flag but gets no timer or secondary order.
 6. Death timer shortened to the default: `unit_get_default_death_timer` is 1350
    (0x546) for a hallucination (1800 for a Broodling, else 0); `unit_shorten_death_timer`
-    stores it if the timer is 0 or larger.
+   stores it if the timer is 0 or larger.
 7. Strength recomputed (`unit_update_strength`, synced unit state, `unit-timers.md` 3.6).
 8. Secondary order 0x95 if it is not already (target and state cleared).
 9. The subunit is marked; then, for a hangar user that is not a reaver, the hangar children are
@@ -260,7 +260,7 @@ In order. `U` is the dying unit.
    - A hangar user (Carrier and Reaver families): `unit_clear_hangar_children` (1.6).
    - Else a ghost family unit: a nuke dot (+0x128) gets `unit_set_iscript_animation(dot, Death,
      1)` and the link is cleared. Only Nuke Track state 0 sets the dot. The
-     type cases below are a jump table indexed through (unnamed) by
+     type cases below are a jump table indexed by
      `unit_id - 0x0E`.
    - Else: a mineral field or a **completed** gas building first releases its gatherers
      (`gathering.md` 2.1 "Death of the resource"). Then by type:
@@ -274,14 +274,14 @@ In order. `U` is the dying unit.
        the pylon list (`unlink_pylon_from_power_list`); the pylon refresh flag is
        set (`kernel.md` 3.2 pass 12). Witnessed: a Pylon canceled under construction,
        `polestar-long` frame 3971.
-3. **Transport.** If `U` is inside a transport: `remove_unit_from_transport(U, true)`:
-`U` is moved to the transport's position (`move_unit`, still hidden, no sound),
+3. **Transport.** If `U` is inside a transport: `remove_unit_from_transport(U, true)`
+  : `U` is moved to the transport's position (`move_unit`, still hidden, no sound),
    its passenger slot and high bits are cleared, related unit = null, in-transport cleared,
    flag 0x20 cleared and movement reset on it and its subunit. Else if `U` can carry units: for
    each passenger slot 0..7 whose unit is not removed or dying: a Bunker (0x7D) tries to unload
    it (`try_unload_unit`); if that fails, or for any other transport, `kill_unit(passenger)`.
-   Then the passenger fields (+0xF4 16 bytes, +0x1C2) are zeroed (`clear_unit_removal_fields`).
-A transport that dies from damage has already killed its passengers
+   Then the passenger fields (+0xF4 16 bytes, +0x1C2) are zeroed (`clear_unit_removal_fields`). A
+   transport that dies from damage has already killed its passengers
    (`weapons.md` 1.9), so this loop finds them dying. "Removed or dying" is
    `unit_is_removed_or_dying` (no sprite, or order 0); the slot lookup is
    `transport_get_loaded_unit`. Witnessed: a Bunker with passengers destroyed in a
@@ -333,7 +333,7 @@ A transport that dies from damage has already killed its passengers
     `update_creep_spread_for_unit` (`creep.md` 3.4); on failure unit flag 0x4000.
 13. A flying-building type whose landing byte (+0x117) is set: clear tile flag
     0x08000000 over its placement footprint at the order target (`clear_unit_placement_tile_flag`:
-`tx = x / 32`, `ty = y / 32` truncating toward zero, `w`, `h` the placement size
+    `tx = x / 32`, `ty = y / 32` truncating toward zero, `w`, `h` the placement size
     / 32, rectangle from `(tx - w / 2, ty - h / 2)` of `w × h`). The database calls this call
     site `start_unit_dying_removal`; it is not a tail call and the function continues.
 14. A path is freed.
@@ -443,15 +443,15 @@ list: it changes owner, and its new idle order is refused because it holds Die.
 
 **`set_unit_player(unit, q)`**, in order:
 
-1. For each tech the unit's type uses (table) that its current owner has
+1. For each tech the unit's type uses (a table in the executable) that its current owner has
    researched: mark it researched for `q`.
-2. For each upgrade the type uses (table): raise `q`'s level to the old owner's
+2. For each upgrade the type uses (a table in the executable): raise `q`'s level to the old owner's
    if higher. So player 11 accumulates the techs and upgrade levels of every type it is given.
 3. Removed from all selections and the client selection.
 4. A landed building (flag 0x2): if the current queue entry (`unit_build_queue_entry_is_unit(unit,
    0)`, relative to the current slot) is at most 0x69, `clear_build_queue` and animation 0x14
-   (WorkingToIdle); then, separately, `cancel_research` and `cancel_upgrade` (
-   the 100 % command refunds) credited to the **old owner**. A unit in production that
+   (WorkingToIdle); then, separately, `cancel_research` and `cancel_upgrade` (the 100 % command
+   refunds) credited to the **old owner**. A unit in production that
    was already given to 11 (it comes earlier in the list) is refunded to 11 by `clear_build_queue`
    (witnessed: a Gateway's Dragoon, Pole Star frame 14528).
 5. Carrier (0x48) and the reaver family (0x51..0x53): `clear_build_queue`.
@@ -487,7 +487,7 @@ The elimination is synchronous: it runs inside the trigger resolution (1.10) or 
 order for each player in `execute_player_triggers`.
 
 **Defeat: "Current Player commands at most 0 of unit 231".** `trigger_condition_command`
- counts `trigger_unit_count(player, 231, completed_only = comparison != at most)`,
+counts `trigger_unit_count(player, 231, completed_only = comparison != at most)`,
 so "at most" counts all units, incomplete ones included. The group ids are:
 
 | Id | Name | All units | Completed only |
@@ -592,8 +592,8 @@ command handler passes `net = -1` (`commands.md` 4.13):
 
 1. Message text (local).
 2. Not a shared control game: by reason, **0x40000006 ("was dropped") →
-   `mark_trigger_player_departed`, result 1; any other → `mark_trigger_player_dropped`,
-result 2**. The two database names are swapped against the message. Both: if
+   `mark_trigger_player_departed`, result 1; any other → `mark_trigger_player_dropped`
+  , result 2**. The two database names are swapped against the message. Both: if
    `player` is below 8 and not an observer, clear its trigger list; if its result byte is 0, set it
    and `eliminate_defeated_player`. *(Shared control: only when no connected human remains on the
    team. Stock playback is not multiplayer and never takes this branch; in ShieldBattery playback
@@ -627,7 +627,7 @@ For each dying-list unit, the next taken first:
 5. A unit with no sprite is freed (`free_unit`): unit count −1; its order queue
    cleared (`clear_order_queue`); sprite link null; unlinked from the dying list; its slot
    inserted into the unit free list at the second position (`return_unit_slot_to_free_list`;
-skin bookkeeping is presentation).
+   skin bookkeeping is presentation).
 
 So a unit freed from `destroy_unit` (no sprite) is freed in the next unit step's pass 5; a unit
 playing Death is freed in the pass whose iscript step empties its sprite. The slot keeps its use

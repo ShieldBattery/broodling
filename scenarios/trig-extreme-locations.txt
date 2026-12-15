@@ -1,6 +1,6 @@
 # Locations with extreme 32-bit edges (map-settings.md 6, unit-finder.md 4.2), at the first
 # trigger run, two stations:
-# far Move Location (38) of a rectangle from -0x70000000 to 0x70000000 onto an
+#   far   Move Location (38) of a rectangle from -0x70000000 to 0x70000000 onto an
 #         empty location's center (400, 240): pushed inside the map on the left and top, its
 #         right and bottom edges wrap in 32 bits to 0xE0000000
 #   wide  Bring (3) of player 0's Marine in a location whose edges cut to 16 bits are -30000 and

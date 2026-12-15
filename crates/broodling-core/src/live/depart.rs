@@ -96,7 +96,7 @@ impl Game {
 
     /// `count_connected_human_players_on_team`: slots 7 down to 0 of `force`
     /// that are human and whose storm id is an active net player (`is_active_game_net_player`:
-    ///below 8 and still in the game).
+    /// below 8 and still in the game).
     fn connected_humans_in_team(&self, net: &NetPlayers, force: u8) -> usize {
         (0..8)
             .rev()

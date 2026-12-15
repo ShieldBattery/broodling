@@ -1,6 +1,6 @@
 //! The Flyer state (`step_unit_movement_flyer`) and the repulse field that pushes
 //! flyers apart (`apply_unit_repulsion`, `adjust_unit_repulse_direction_for_edges`,
-//!`update_unit_repulse_state_after_move`), as read from the binary.
+//! `update_unit_repulse_state_after_move`), as read from the binary.
 
 use super::{Next, Step};
 use crate::collision::REPULSE_CHUNK;
@@ -33,7 +33,7 @@ const BIAS: [(i32, i32); 16] = [
 
 const INTERCEPTOR: u16 = 0x49;
 
-/// The runtime table (filled by (unnamed)): the repulse direction relative to
+/// The runtime table the game fills: the repulse direction relative to
 /// the direction to the target, folded to `32..64` ahead or `-64..-32` behind.
 const fn fold(k: u8) -> u8 {
     if k < 128 {

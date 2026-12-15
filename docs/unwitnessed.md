@@ -108,14 +108,14 @@ are witnessed (seed 3001, `scn-r5-probe-unload` and its gather window; the gathe
 
 | Order | The game's test | Status |
 |---|---|---|
-| Patrol (0x98), state 0 |: returns before state 1 and the rest of the body | Unit test |
-| Stay In Range (0x15), state 0 out of range |: returns before state 1 | Unit test |
-| Right Click Action (0x85) and `order_obscured_target`, state 0 | | Unit test |
-| Recharge Shields (0x42), state 0 | | Unit test |
-| Enter Nydus Canal (0x2F), state 0 | | Unit test |
-| Scarab Strafe Unit (0x41), state 0 at a point | (the target-unit branch does not test) | Unit test, with a Scarab given AI |
-| Place Add-On (0x24), state 0 | | Unreachable: a landed building at its point is never refused |
-| Interceptor Strafe Unit (0x40), state 5 | | Unreachable: an Interceptor flies |
+| Patrol (0x98), state 0 | Returns before state 1 and the rest of the body | Unit test |
+| Stay In Range (0x15), state 0 out of range | Returns before state 1 | Unit test |
+| Right Click Action (0x85) and `order_obscured_target`, state 0 | A state-0 test in each body | Unit test |
+| Recharge Shields (0x42), state 0 | A state-0 test | Unit test |
+| Enter Nydus Canal (0x2F), state 0 | A state-0 test | Unit test |
+| Scarab Strafe Unit (0x41), state 0 at a point | A state-0 test (the target-unit branch does not test) | Unit test, with a Scarab given AI |
+| Place Add-On (0x24), state 0 | A state-0 test | Unreachable: a landed building at its point is never refused |
+| Interceptor Strafe Unit (0x40), state 5 | A state-5 test | Unreachable: an Interceptor flies |
 | Land (0x47) states 0 and 1, Lifting Off (0x4A) | None: state 1 or 2 lands on Pick Up | Unreachable: a flying building is never refused |
 | Cast spell, states 0 and on | None: Pick Up takes state 1, and reached state 2 drops it | Not staged |
 | Heal Move (0xB1), the heal search | None: Pick Up's order target becomes the heal target | Not staged |

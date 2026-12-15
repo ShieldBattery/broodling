@@ -155,7 +155,7 @@ also clears the pylon list head, the refresh flag and the aura-visibility flag.
 
 - **Source.** The GRP of **image 0x248** (`thingy\Juice01.grp`, the psi field's upper-right
   image): the code reads `image_grps[0x248]` (the per-image GRP pointer table,
-  8 bytes per image; the slot is (unnamed)) and takes **frame 0's header** at GRP + 6. In the
+  8 bytes per image) and takes **frame 0's header** at GRP + 6. In the
   file that is: a 6-byte GRP header (`u16` frame count, width, height), then per frame `u8` x
   offset, `u8` y offset, `u8` width `FW`, `u8` height `FH`, `u32` offset of the frame's line table.
   The line table holds one `u16` per row, the offset of that row's RLE data **from the start of the
@@ -467,7 +467,7 @@ replaced, the draw state restored (and the detected family if the local view det
 then **every active status effect is reapplied** before the flame state is reset. An egg
 hatching while irradiated or ensnared therefore keeps its overlays (scenario `egg-twin-effects`).
 
-#### 1.4.2 Build Self, Protoss (0x30, every frame, before the disabled test) — (unnamed)
+#### 1.4.2 Build Self, Protoss (0x30, every frame, before the disabled test)
 
 "**Grow**": `step_remaining_build_time` (decrement if not 0, by 16 floored at 0
 under cheat flag 2; its result is ignored); `unit_add_hitpoints(gain)`; then
@@ -511,8 +511,7 @@ warping; at completion it plays 0x18 (1.4.2).
 
 **The refresh flag is set by**: a pylon's 0xA4 body (`order_init_pylon_power`); a pylon's death
 cleanup (`cleanup_unit_removal_side_effects`, which also unlinks it); an ownership
-change of a unit that is, at that moment, a Protoss landed building (`unit_changing_player`);
-trigger unit moves, map load, and the site, which the engine reads
+change of a unit that is, at that moment, a Protoss landed building (`unit_changing_player`); trigger unit moves, map load, and a site that the engine reads
 as the trigger Create Unit path (`create_unit_at_clamped_map_position`, after its `give_ai`;
 `triggers/unit_actions.rs`). **Not** by
 a building's placement or completion: a building placed in power stays enabled until some refresh.
@@ -529,7 +528,7 @@ maximum, and the Extractor's death turning
 it back into a geyser, `orders.md` 1.6.1 step 5). Completion and morphs are witnessed in 1.5.5,
 a non-Extractor cancel in 1.5.6.
 
-#### 1.5.1 Drone Start Build (0x19, gated) — (unnamed)
+#### 1.5.1 Drone Start Build (0x19, gated)
 
 Issue 0x46 at the order target immediately, then queue 0x1A at the same point (`clear = false`).
 
@@ -636,8 +635,8 @@ covers the Terran and Protoss cancel: 75 % refund, then `kill_unit`). Refunds ar
   10462 (`fs2v2-long`).
 - **A new building**: `h = previous_hp << 8` (the Drone's integer hp, 2.4);
   `refund_unit_cost_to_player(player, type)`; the score counters undo the Drone's production:
-  unit score (game + 0x2DE4[player]) −= the `u16` (`movzx edx, word`: the Drone's entry
-  of the build-score column, read) and units produced (game + 0x2D54[player])
+  unit score (game + 0x2DE4[player]) −= the `u16` read from the Drone's entry
+  of the build-score column and units produced (game + 0x2D54[player])
   −= 1 (`production.md` 1.1).
   - **Extractor**: `create_unit(0x29, extractor position, player)`; on success
     `complete_unit_without_placement` (no placement search) and `hp = h`; then `kill_unit(extractor)`
@@ -650,8 +649,8 @@ covers the Terran and Protoss cancel: 75 % refund, then `kill_unit`). Refunds ar
     center); shadow image y offset 7 (`sprite_set_shadow_image_y_offset`); issue 0x96
     immediately; queue the Drone's units.dat return-to-idle order (`clear` false); `hp = h`; start
     creep recession with the building's type at the Drone's position
-    (`add_creep_tiles_in_region(type, x, y, false)`, `creep.md` 3.4). Read;
-    witnessed at Anthem frame 13347 (`anthem-long`, exact through 13900).
+    (`add_creep_tiles_in_region(type, x, y, false)`, `creep.md` 3.4). Witnessed at Anthem frame 13347
+    (`anthem-long`, exact through 13900).
 
 #### 1.5.7 Build Nydus Exit (0x2E, gated) — `order_build_nydus_exit`
 
@@ -681,7 +680,7 @@ the add-on type (+0x110).
 
 - **State 0**: if that type is not an add-on (the low byte of its units.dat flags lacks 0x2),
   return (the order stays). The type is the `u16` at +0x110 (`unit_get_build_addon_unit_id`)
-whatever the unit: a building's add-on type, a worker's harvest target x, the low
+  whatever the unit: a building's add-on type, a worker's harvest target x, the low
   half of a Carrier's or Reaver's first child in flight, 0 for other units. A type of 0xE4 or more
   has no row in the flags table: the engine gives the game's answer for the types whose value it
   can know, and marks the rest, a type it cannot know and a unit that is no building passing the
@@ -771,7 +770,7 @@ activate the next order clearing 0x1000.
 
 **Lift-off dust** (`resolve_unit_liftoff_dust_overlay`), if images.dat's lift-off
 dust column is set for the main image: two passes of `sprite_apply_image_overlay_offsets`
- over the main image's lift-off LO table (kind 4, `sprites.md` 5.1): entries 0..=8,
+over the main image's lift-off LO table (kind 4, `sprites.md` 5.1): entries 0..=8,
 then 0x10..=0x18 flipped. Each entry `i` that is not (0x7F, 0x7F) after the flip negation makes
 lone sprite `0x143 + (i - first)` (0x143..=0x14B in both passes) for player 0 at the **sprite's**
 position plus the entry, elevation = the building sprite's elevation + 1 (13 at lift-off), its
@@ -791,7 +790,7 @@ returns at once for a building type, so a lifted building never draws for repuls
 - **State 1**, at the move target: placement of its own type at the footprint of `target`
   (1.1.6). Fail: notification, remove a 0x24 queue head, activate the next order. Pass: **set the
   occupied flag (0x08000000) over the footprint now** (`set_unit_placement_tile_flag`,
-reserving it), is-landing = 1, move target = target, freeze the shadow, unit flag
+  reserving it), is-landing = 1, move target = target, freeze the shadow, unit flag
   0x1000, top speed and speed 0x100, state 2.
 - **State 2**: wait for the facing test of 1.7.1; then anim 0x11, state 3, and fall into state 3.
 - **State 3**, at the move target with signal bit 0x10: clear it; clear the reserved flag;

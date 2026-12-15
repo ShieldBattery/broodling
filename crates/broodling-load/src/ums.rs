@@ -17,7 +17,7 @@ use crate::map::sections;
 /// A pass-2 table entry: the tag and whether the map must have it.
 type Entry = (&'static [u8; 4], bool);
 
-/// The Use Map Settings pass-2 tables (+ i * 0x50, the entry's UMS table). The
+/// The Use Map Settings pass-2 tables (one per entry, the entry's UMS table). The
 /// melee sections among them (`MTXM`, `THG2`, `UNIT`, the strings) are read by `map.rs`; only
 /// their presence is checked here.
 fn table(version: u16) -> Option<&'static [Entry]> {

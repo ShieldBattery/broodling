@@ -46,7 +46,7 @@ const DARK_ARCHON: Merge = Merge {
 
 impl Game {
     /// Merge Archon (0x2a) and Merge Dark Archon (0x5a, `recv_merge_dark_archon`):
-    ///the first selected unit must pass the tech check; then each templar of the
+    /// the first selected unit must pass the tech check; then each templar of the
     /// selection, in order, pairs with the nearest later one still unpaired
     /// (`take_nearest_unit_candidate`) and both get the merge order at once.
     pub(crate) fn command_merge_archon(&mut self, player: u8, dark: bool) {

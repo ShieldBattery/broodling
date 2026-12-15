@@ -234,7 +234,7 @@ fn tick(t: &mut u16) -> bool {
 impl Game {
     /// `initialize_game_victory_triggers` for a melee game: every active player gets the two
     /// melee triggers. Also the trigger-active flags of `initialize_trigger_runtime`,
-    ///which runs earlier, before `init_unit_data`: in a shared control game its
+    /// which runs earlier, before `init_unit_data`: in a shared control game its
     /// walk reads the main-player table before ShieldBattery restores it, as the replay's start
     /// leaves it, all zero, so only player 0 can be flagged (`live-vs-replay.md` 3.2 item 1).
     pub(crate) fn initialize_melee_triggers(&mut self) {
@@ -417,7 +417,7 @@ impl Game {
     }
 
     /// `step_triggers` with `update_trigger_timers_and_leaderboard`:
-    ///the waits, the leaderboard timer, the elapsed-time tick with the
+    /// the waits, the leaderboard timer, the elapsed-time tick with the
     /// countdown, then the execution timer. A wait or countdown that ends sets the execution
     /// timer to 1, so the lists run on the next frame. The game's result-check countdown at the
     /// start runs only outside a replay and drives only the client's end-of-game dialog

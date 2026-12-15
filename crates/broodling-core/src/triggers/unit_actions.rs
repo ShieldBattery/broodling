@@ -48,7 +48,7 @@ const MINERAL_AMOUNT: u16 = 1500;
 
 impl Game {
     /// Create Unit (44) and Create Unit with Properties (11), `trigger_action_create_unit`:
-    ///`count` times (0 is once), one unit for each member of the group below 8 at
+    /// `count` times (0 is once), one unit for each member of the group below 8 at
     /// the location's center, mineral fields and geysers for player 11; the `UPRP` record the
     /// param names (1 to 64) applied after each. Completes; the unit-count cache is left as it
     /// is. The seed the handler saves and restores is not the synced generator's.

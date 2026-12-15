@@ -23,7 +23,7 @@ impl Point {
 /// `i`. The last entry is "always large enough" and is the unsigned maximum so that `|i32::MIN|`
 /// still matches it.
 ///
-/// This is the game's table in the 64-bit 13515 binary (64 `u32`s), which
+/// This is the game's table in the 13515 binary (64 `u32`s), which
 /// `bw_atan_fp8` (called by `xy_direction`) binary-searches for the first entry
 /// not below the magnitude.
 const SLOPE_TABLE: [u32; 64] = [

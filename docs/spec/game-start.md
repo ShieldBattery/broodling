@@ -5,8 +5,8 @@ starts from. This spec covers the order and the RNG state of each phase. What ea
 internally belongs to that subsystem's own spec.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. The two object steps at frame counter 0 are also witnessed (section 4). Addresses
-are for that executable; function names are the Binary Ninja database's. **Witnessed:** the
+*(inferred)*. The two object steps at frame counter 0 are also witnessed (section 4). Function
+names are the Binary Ninja database's. **Witnessed:** the
 state at `init` (section 2 steps 5 to 8) by the frame-0 comparison (`unit-creation.md`, Status) on
 every capture with a replay and an `init` dump (`tests/frame0.rs` finds them), with the RNG seed
 equal, for example after 538 draws from the replay seed on Pole Star, 490 on Anthem (ZvP), 446
@@ -37,7 +37,7 @@ All of this runs inside `game_loop`. The RNG is enabled for the whole of
    copies its players from the header and skips the randomizing.
 5. **The RNG is seeded again with the same seed.** Every draw so far is discarded. That no path
    skips this is *(inferred)*; one block before it is obfuscated. The reseed (`reset_synced_rng`)
-has no static caller and `init_game` is reached through obfuscated code, so its
+   has no static caller and `init_game` is reached through obfuscated code, so its
    place relative to `init_game_map` was not read. The captures settle it for a replay: the draws
    from the replay seed to the `init` state are exactly those of map initialization (section 3.2),
    so nothing between the reseed and `THG2` draws.
@@ -56,7 +56,7 @@ The game type and its settings reach the simulation only through the **game temp
 and `restore_game_data_from_replay_header` copies it back. The header's own game
 type at 0x3C (game data +0x28) is read by no simulation code: its readers are the UI, the lobby,
 the replay browser, saving and player colors. `game_loop` backfills it from the template when it
-is 0, only while recording (skips this in playback).
+is 0, only while recording (the game skips this in playback).
 
 | Header | Template | Field | Read by the simulation |
 |---|---|---|---|
@@ -82,7 +82,7 @@ The values, from the database's enums:
 
 - **Victory condition:** 0 map default, 1 melee, 2 high score, 3 resources (Greed), 4 capture the
   flag, 5 sudden death, 6 slaughter, 7 one on one. `initialize_game_victory_triggers`
-   loads one trigger file (2.2) for a game that does not use the map's settings.
+  loads one trigger file (2.2) for a game that does not use the map's settings.
 - **Resource type:** 0 map default, 1 fixed value, 2 to 5 low, medium, high and income.
   `initialize_player_starting_resources` gives all twelve players
   `mineral_value` as minerals and cumulative minerals for a fixed value, and 0 for anything else.
@@ -222,8 +222,8 @@ Witnessed by the scenarios `greed`, `slaughter`, `sudden-death` and `ctf-game` (
    game that uses the map's settings, workers and a center for a slot the map lets its player
    choose the race of (`is_ums_user_select_slot`). **Shared control games** use another function:
    `initialize_starting_units_and_camera` calls `create_team_game_starting_units`
-    when `is_team_game` (the binary's name for a shared control game)
-   holds, else `create_starting_units`. `is_team_game` is `is_multiplayer` (byte (unnamed))
+   when `is_team_game` (the binary's name for a shared control game)
+   holds, else `create_starting_units`. `is_team_game` is `is_multiplayer` (a byte global)
    **and** the template's team count `num_teams` (template +0x10) not 0. It is chosen by the team
    count, not the game type: **Top vs Bottom (type 0x0F) has a team count of 0 and takes the melee
    path above** (witnessed: `fighting-spirit-2v2` matches at `init` and after both early steps).
@@ -232,8 +232,8 @@ Witnessed by the scenarios `greed`, `slaughter`, `sudden-death` and `ctf-game` (
    `is_multiplayer` (the same byte `update_trigger_victory_states` tests, `death.md` 1.10, where
    replays keep winners' lists), so `is_team_game` is false there and none of the shared control
    machinery runs: `create_starting_units` gives every human slot of the header its own base at
-   its own start location, supply maxima are the melee 400 for every player (`count_team_race_slots`),
-Melee.trg goes to every active slot (`next_active_player_id` walks
+   its own start location, supply maxima are the melee 400 for every player
+   (`count_team_race_slots`), Melee.trg goes to every active slot (`next_active_player_id` walks
    slots, not the main-player table), and each player's commands act as that player. Witnessed: a
    four-player Team Melee replay (2 teams of 2) matches at `init`, after both early steps, and at
    every dump to its end, frame 31300.

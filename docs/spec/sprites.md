@@ -128,8 +128,7 @@ Any of these into an empty list instead makes the image the sole element and the
 4. The main image is created (3.3) with offset (0, 0) and direction 0. If no image slot is free,
    creation fails.
 5. Width and height are the main image's GRP width and height, each clamped to 0xFF: the GRP of
-   images.dat[sprites.dat[id].image] for the id the sprite is created with (`image->grp`,
-   stores). Nothing in the simulation writes them again
+   images.dat[sprites.dat[id].image] for the id the sprite is created with (`image->grp`). Nothing in the simulation writes them again
    (`copy_sprite`, save load and the EUD sprite write aside). A sprite whose id changes keeps
    them:
    - Burrowing sets a unit's sprite id with `set_sprite_id`, which writes the id
@@ -140,7 +139,7 @@ Any of these into an empty list instead makes the image the sole element and the
      128 (`tvz-sb-end`), a Zergling or Hydralisk 128 (`scn-mine-burrowed`, `aud-4225-f0`, placed
      burrowed), an Infested Terran 64 (`ums-4227-zero`).
    - A unit type change (`transform_unit` through `transform_unit_reinitialize`)
-destroys the sprite and creates another from the new type's flingy.dat
+     destroys the sprite and creates another from the new type's flingy.dat
      sprite, so larva, egg, cocoon, Lurker egg, siege and every other morph get the new type's
      size; image swaps (`switch_construction_image`, iscript overlays) leave it.
 
@@ -151,8 +150,7 @@ destroys the sprite and creates another from the new type's flingy.dat
    reads a building's sprite (`sprite_width`, `sprite_height` from
    `order_constructing_building`), and lone-sprite visibility (6.5), whose sprites
    never change id; neither reaches a burrowed unit. Unit visibility uses the placement box, not
-   this size. Click hit testing, fog sprite clicks, saves and EUD reads (`read_eud_sprite_u32`)
-read it too; only EUD maps make it observable there. A fog sprite copies the
+   this size. Click hit testing, fog sprite clicks, saves and EUD reads (`read_eud_sprite_u32`) read it too; only EUD maps make it observable there. A fog sprite copies the
    source's *current* id (`duplicate_sprite`); fog sprites are local.
 6. On any failure the sprite goes back to the free list at the second position.
 7. On success the sprite is inserted at the second position of its tile-row list. The row is
@@ -168,7 +166,7 @@ stale `main_image` pointer, which is passed as the anchor but unused because the
 There are two paths.
 
 - **Emptied during a step.** See 3.5. Only `sprite_step_images_and_recycle_if_empty`
-   frees a sprite whose last image ended, and only if that happened during its
+  frees a sprite whose last image ended, and only if that happened during its
   walk. An End reached during an inline animation request (`iscript.md` 6.2) empties the list
   without freeing the sprite. The next step then returns at once, and the owner drops its pointer
   (`flingy_step_sprite_and_clear_if_empty`), so that sprite slot is never returned.
@@ -389,9 +387,8 @@ warp flash (0x11) restarts at parameter 0x0230. `SetFlipState`, `FollowMainGraph
 
 ### 5.1 Lookup
 
-Five tables of `0x3E7` pointers, one per image id: attack (unnamed) (kind 0), damage
-(unnamed) (1), special (unnamed) (2), landing dust (unnamed) (3), lift-off dust
-(unnamed) (4). The shield table is separate.
+Five tables of `0x3E7` pointers, one per image id: attack (kind 0), damage (1), special (2), landing
+dust (3), lift-off dust (4). The shield table is separate.
 
 `get_image_overlay_offset(image, kind, index)`:
 
@@ -422,11 +419,11 @@ Every caller of `get_image_overlay_offset` and every reference to the tables fou
 |---|---|---|---|
 | Two units from one egg (misnamed `clamp_unit_position_to_collision_extents`) | landing dust, entries 0 and 1, egg main image's frame | the two new units' positions, then clamped to the type's extents | **simulation** |
 | Lift-off and landing (`order_lifting_off`, `order_building_land`) | none: `last_image.y_offset` | move target `y = position.y + last_image.y - (7 for workers, else 0x2A)` | **simulation** |
-| Landing and lift-off dust (`unit_create_landing_dust_overlay`, `resolve_unit_liftoff_dust_overlay`, via) | landing / lift-off, a range of entries | one lone sprite per entry unless the entry is exactly (0x7F, 0x7F), at position + offset | pool use (5.3) |
+| Landing and lift-off dust (`unit_create_landing_dust_overlay`, `resolve_unit_liftoff_dust_overlay`) | landing / lift-off, a range of entries | one lone sprite per entry unless the entry is exactly (0x7F, 0x7F), at position + offset | pool use (5.3) |
 | Bunker firing (`unit_try_stationary_attack`) | attack, entry `((facing + 0x10) >> 5) & 7` of the bunker's main image | lone sprite 0x179, or 0x17a for the firebat family, at the unit's position + offset | pool use (5.3) |
 | `ImageOverlayUseLo`, `ImageUnderlayUseLo` (0x0d, 0x0e), `SpriteOverlayUseLo` (0x15), `CreateGasOverlays` (0x38, special, images 0x1ae+n or 0x1b3+n when depleted) | any | offset of a new image or lone sprite | drawing, and pool use (5.3) |
 | Subunit image (`unit_step_attached_subunit`, `create_unit`, `transform_unit`) | special entry 0, parent main image | the turret's **image** offset only; the turret's position is the parent's exact position | drawing |
-| Damage flames (`building_overlay_state_increment`, decrement) | damage | offset of flame images 0x1c2..=0x1d7 (small) and 0x1d8..=0x1ed (large); usable slots are frame 0's entries that are not (0x7F, 0x7F), and the per-image flame-state count is twice that | drawing (the image's lifetime counts). The names are inverted: decrement runs as hp falls and **adds** flames, with a draw (source 8) to pick a new slot; increment removes them (`unit-timers.md` 3.8) |
+| Damage flames (`building_overlay_state_increment`, and its decrement) | damage | offset of flame images 0x1c2..=0x1d7 (small) and 0x1d8..=0x1ed (large); usable slots are frame 0's entries that are not (0x7F, 0x7F), and the per-image flame-state count is twice that | drawing (the image's lifetime counts). The names are inverted: decrement runs as hp falls and **adds** flames, with a draw (source 8) to pick a new slot; increment removes them (`unit-timers.md` 3.8) |
 | Shield hit | shield | offset of image 0x1a8 | drawing |
 | `select_special_image_overlay` | special | adjusts a position for image ids 0xfa, 0xfd, 0xfe | drawing *(callers obfuscated)* |
 
@@ -467,8 +464,8 @@ data that Init makes no draw (checked).
 
 ### 6.3 Draw-function updates (simulation)
 
-Before each script step, the image's draw function picks an update from the table
- (16-byte entries). Each counts on the parameter's high byte as a timer.
+Before each script step, the image's draw function picks an update from a table of
+16-byte entries. Each counts on the parameter's high byte as a timer.
 
 | Draw function | Update | Effect |
 |---|---|---|
@@ -500,7 +497,7 @@ when they inherit a cloak (3.3), so they finish together.
   become 4, 5 and 6 become 7, at level 8, timer 3; then images not drawn while cloaked lose 0x40.
   `restore_image_draw_flags_after_cloak` is that second half alone.
 - `update_image_draw_functions` and `refresh_image_draw_functions_for_cloak_state`
-   move images between the 2..4 and 5..7 families according to whether the
+  move images between the 2..4 and 5..7 families according to whether the
   **local** player detects the unit (`update_cloak_state`). The first, on a sprite
   without the burrowed flag (sprite 0x40), adds 3 to 2..=4 and turns 0 into 6; on a burrowed one
   it turns 2..=7 into 0. The second subtracts 3 from 5..=7, or on a burrowed sprite does mode 3
@@ -516,11 +513,10 @@ lone sprite, next chosen before:
 
 1. Update the sprite's visibility mask from the tile flags, over a box of the sprite's width and
    height (sprite +0x12/+0x13 in 32-bit, +0x1a/+0x1b in 64-bit: the GRP header's width and
-   height of its sprites.dat image, each capped at 255, set by `initialize_sprite_from_dat`).
-Neither function writes anything for a hidden sprite (flag 0x20), and each
+   height of its sprites.dat image, each capped at 255, set by `initialize_sprite_from_dat`). Neither function writes anything for a hidden sprite (flag 0x20), and each
    writes only when the mask changes (`set_sprite_visibility_mask`).
-   - Sprite id in 0x82..=0x181 or 0x1e1 or more: `compute_unit_sprite_visibility` (
-     `vision.md` 1.7) with that size: the OR over the box's tiles of the **visible** bits,
+   - Sprite id in 0x82..=0x181 or 0x1e1 or more: `compute_unit_sprite_visibility`
+     (`vision.md` 1.7) with that size: the OR over the box's tiles of the **visible** bits,
      `~(flags & 0xFF)`. A box that samples no tile leaves the mask unchanged.
    - Otherwise, the doodad ids: `compute_sprite_cell_bounds_32px`. With
      `x0 = (x - w/2) / 32`, `y0 = (y - h/2) / 32` (signed, truncating), `nx = (w + 31) >> 5`,
@@ -583,8 +579,7 @@ A fog sprite is a frozen copy of a building left in the fog for the local player
   players (synced). If the sprite **was visible to `local_visions` and no longer is**, the unit
   leaves the local selection and loses its selection circle. Then, if it is a landed building or
   a map trap or door and is not dying or removed, `create_fow_sprite` runs.
-- `create_fow_sprite` takes the head of the fog free list and calls `duplicate_sprite`,
-which takes a sprite slot and creates it from the same sprite id. **This runs
+- `create_fow_sprite` takes the head of the fog free list and calls `duplicate_sprite`, which takes a sprite slot and creates it from the same sprite id. **This runs
   the default main image's Init inline**, frees the images that made, and then clones the source
   sprite's images from last to first: id, offsets, draw function, direction, frameset, frame and
   flip. Health bars and selection circles are skipped (draw functions 0xb and 0xd). The clones
@@ -771,7 +766,7 @@ whose dumps record the viewer's mask as `sync_local_visions` and the local playe
 `sync_local_player`.
 
 **A replay's mask, through the start.** `init_game` writes `local_visions = 1 << local_player_id`
- before the map is placed, so a unit cloaked at placement is drawn by the local
+before the map is placed, so a unit cloaked at placement is drawn by the local
 player's bit alone. The local player is the slot the playing client reserves when it joins its
 own lobby, built from the map and the game type before the replay's players are copied in
 (`init_game_network`, `recv_lobby_player_join`,
@@ -796,10 +791,8 @@ The one the engine also follows after the start is an elimination: in a replay (
 after its units have gone to player 11, so a burrowed unit's draw function then follows the
 smaller mask (witnessed: `scn-defeat-vision`, where both players' Defeat takes the viewer's mask
 from 0xff to 0xfc; a dump records the mask as `sync_local_visions`, and an import takes it).
-Every elimination runs it: its three callers are `update_trigger_victory_states` (
-a Defeat action, melee's own defeat included, which is a trigger too), `mark_trigger_player_departed`
-(a drop: leave reason 0x40000006) and `mark_trigger_player_dropped` (
-any other leave); the two database names are swapped against what they handle.
+Every elimination runs it: its three callers are `update_trigger_victory_states` (a Defeat action, melee's own defeat included, which is a trigger too), `mark_trigger_player_departed`
+(a drop: leave reason 0x40000006) and `mark_trigger_player_dropped` (any other leave); the two database names are swapped against what they handle.
 `is_replay_or_local_observer` is `is_replay` or a local unique player id of 0x80
 to 0x83, so stock and ShieldBattery playback both take the branch, and so would a live observer;
 a live player does not. The engine applies it in a replay, the one case with no viewer identity

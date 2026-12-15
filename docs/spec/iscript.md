@@ -5,7 +5,7 @@ the RNG, signal the order code and decide how long an image lives. This spec say
 interpreter does and, for each instruction, whether it can affect the simulation at all.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Addresses are for that executable; function names are the Binary Ninja
+*(inferred)*. Function names are the Binary Ninja
 database's. Instruction names are ours, from `broodling-rules`.
 
 **Witnessed.** The Init animations of every lone sprite in two real games run as described here:
@@ -27,10 +27,9 @@ dump with every image's script state (`tests/replay_run.rs`) exercise the rest.
 Per image, eight bytes: script, position, return position, current animation and wait.
 
 Per game: three context references, "the unit, the flingy and the bullet currently being
-stepped" (section 4): `active_iscript_unit`, `active_iscript_flingy`,
-`active_iscript_bullet`. They are set by whoever is stepping;
-only the bullet walk clears its two at its end (section 4), so the unit and a flingy set
-elsewhere can go stale observably.
+stepped" (section 4): `active_iscript_unit`, `active_iscript_flingy`, `active_iscript_bullet`. They
+are set by whoever is stepping; only the bullet walk clears its two at its end (section 4), so the
+unit and a flingy set elsewhere can go stale observably.
 
 Per game, mutated by scripts: **the forward offset of each weapon**. One instruction overwrites
 it in what is otherwise rules data (section 5.6), so it is state, not a constant.
@@ -86,7 +85,7 @@ context flingy and bullet are left as they were.
      Walking entry is 0. Otherwise set the position to the Walking entry and zero the wait and
      return position.
   3. 32 times: zero the report, step once, and add `unit_modified_iscript_speed(unit, report)`
-      to a signed 32-bit sum. A step with no `Move` adds the modified 0; a step
+     to a signed 32-bit sum. A step with no `Move` adds the modified 0; a step
      with several keeps the last.
   4. Top speed = the sum divided by 32, rounding toward zero (`flingy_set_top_speed`). Nothing
      else on the unit changes.
@@ -105,7 +104,7 @@ context flingy and bullet are left as they were.
     Walking entry is not 0, also set the position to it and zero the wait and return position;
     then take one step reporting into the speed, which is not reset first.
   - Each frame: if the direction is not the target, turn by `clamped_direction_turn`
-     and mark a turn. If it is still not the target nothing moves this frame.
+    and mark a turn. If it is still not the target nothing moves this frame.
     Otherwise, if moving at a non-zero speed, recompute the velocity from the direction and speed
     only if a turn was marked (the mark starts set), and add it to the position. Then zero the
     speed and take one step reporting into it, so each step gives the next frame's speed.

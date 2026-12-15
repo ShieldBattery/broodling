@@ -20,7 +20,7 @@ on particular paths are named where they apply.
 
 ### 1.1 `start_town`
 
-The opcode (handler (unnamed)) calls `aiscript_start_town` with the script's
+The opcode calls `aiscript_start_town` with the script's
 player, center and the resource area in its flags (`flags >> 3`, 0 for a melee script):
 
 1. A player with no unit: none; the script stops.
@@ -32,7 +32,7 @@ player, center and the resource area in its flags (`flags >> 3`, 0 for a melee s
 4. Resource area = the argument; `resource units not set` = (area != 0).
 5. Every unit of the player, in the player's unit list order, that is not removed or dying, has
    no AI, and is not in an assignment-blocking state (`ai_unit_has_assignment_blocking_state`:
-incomplete, or in order 0x6A or 0x96): `add_town_unit_ai` (1.2). A worker still
+   incomplete, or in order 0x6A or 0x96): `add_town_unit_ai` (1.2). A worker still
    in training when an expansion's script starts its town stays out of it (`a2-194-f800`, f868).
 6. Unless flag 0x20: region activation around the town and its chokes (`computer-ai.md` 6.2,
    6.5).
@@ -265,9 +265,8 @@ top's cost the same way, so an upgrade finished in between releases the next lev
 taking the right child unless it is past the end or the left is strictly greater (**ties go
 right**), while the child is strictly greater.
 
-**Complete and discard**: `release_ai_spending_request_cost`
- then the pop. The release takes the top's cost off the needs, saturating at 0, and
-when completing also off the budget (wrapping); for ids 0x2C, 0x3E, 0x3F, 0x44 and 0x67, whatever
+**Complete and discard**: `release_ai_spending_request_cost` then the pop. The release takes the top's cost off the needs,
+saturating at 0, and when completing also off the budget (wrapping); for ids 0x2C, 0x3E, 0x3F, 0x44 and 0x67, whatever
 the kind, it releases nothing.
 
 Units read only the top: its kind is 0 for an empty heap.
@@ -287,7 +286,7 @@ The supply unit is the Overlord, Supply Depot or Pylon; `avail` is 2.1's supply 
 `avail` is signed: units a map gives can put it below 0, which is short (`c5105`, f59).
 
 1. A disabled unit of the player's in a safe region (`ai_has_disabled_unit_in_safe_region`:
-never while a Pylon is incomplete; a live unit with flag 0x400 whose region is
+   never while a Pylon is incomplete; a live unit with flag 0x400 whose region is
    not in state 3, has no target and lacks flag 0x20): `want` = `have` (step 4), whatever the
    supply (`c28` f9203, `c24` f13747).
 2. Else `avail ≥ 13`: nothing. Used + 13 within the town hall's supply: nothing. Else `want =
@@ -481,7 +480,7 @@ Any town not ready: done. Otherwise it expands when the capacity is non-zero and
 over one town with capacity under 20 or fewer than two gas towns; or with no capacity, over one
 town and fewer than two gas towns; or rich (2000 to 4999 minerals, 1000 to 2999 gas, flag 0x200,
 fewer than 24 fields over its towns' areas). Expanding is `start_ai_expansion_script_for_town`
- for the player's newest town: nothing until a `panic` position is set; then the
+for the player's newest town: nothing until a `panic` position is set; then the
 tail of `expand` (2.13) from that town in mode 2, the new script at the `panic` position **in
 `aiscript.bin`** whatever file set it (its context's flags are 0). A standard main (capacity 16)
 does not trigger. Witnessed in `c2478` and `c2493` to their ends (`aud-2478-f14600`).
@@ -489,7 +488,7 @@ does not trigger. Witnessed in `c2478` and `c2493` to their ends (`aud-2478-f146
 **Saturation**, for an `inited` town:
 
 1. No resource area, or its units not set: the area (if none, `find_nearest_resource_area`:
-**a melee AI measures from its start location over areas 1 to 8**, under flag
+   **a melee AI measures from its start location over areas 1 to 8**, under flag
    0x20 from the town over all; the least `approximate_distance`, the later of equals); the gas
    units of the area (`find_resource_area_gas_units`: non-mineral resources of the
    area in active-list order, a fourth or later replacing the third, then ordered by distance
@@ -511,11 +510,11 @@ does not trigger. Witnessed in `c2478` and `c2493` to their ends (`aud-2478-f146
 
 ### 2.13 Expansion
 
-`ai/expand.rs`. The `expand n, t` opcode (handler (unnamed)) runs `ai_script_try_expand(s, t,
+`ai/expand.rs`. The `expand n, t` opcode runs `ai_script_try_expand(s, t,
 mode n)` while the player has n towns or fewer: nothing when rich (5000 minerals and
 3000 gas, without flag 0x20) or when the script's town has no resource area (a melee main has
 none before its first planner visit); else `ai_choose_expansion_resource_area(p, area, mode)`
- and, for a non-zero result, `spawn_ai_script_for_resource_area`.
+and, for a non-zero result, `spawn_ai_script_for_resource_area`.
 The planner's trigger (2.12) passes mode 2 through `start_ai_expansion_script_for_town`.
 
 **The reservation.** Bit 1 (0x2) of the area's flags byte, beside the occupied bit 0 (the
@@ -615,7 +614,7 @@ it, the repair SCV search, Burrowed for a unit with AI and the burrowed preamble
    first of equals) is repaired (immediate 0x22, the building's related unit = the SCV). Else the
    town's repair SCV (the first SCV to get here) repairs the nearest unit within 0x800 that
    follows it (`find_nearest_unit_around_unit`, `unit-finder.md` 4.4): the player's, not a
-   worker or building, its order target this SCV, in its group, repairable (filter (unnamed):
+   worker or building, its order target this SCV, in its group, repairable (filter:
    `check_order_targeting` for 0x22). The Repair order itself reports when it fails on the
    computer's path ("a computer SCV's repair", `orders/repair.rs`).
 4. `ai_worker_try_start_town_building` (2.11); done if it started one.
@@ -645,7 +644,7 @@ sticks for the field's life.
 if player 11 has no completed mineral field of the three types; else the nearest unit within
 **512 pixels when avoiding, 256 otherwise** passing `mineral_field_point_filter` (`gathering.md`
 2.3, with a path limit of twice the radius), with no active gatherer, and, when avoiding and the
-**worker's owner is a computer**, with its AI-used byte clear (filter (unnamed)).
+**worker's owner is a computer**, with its AI-used byte clear.
 
 ### 3.7 AI Patrol (0x9F): `order_ai_patrol`
 

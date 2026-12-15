@@ -130,8 +130,8 @@ any failure drops the candidate:
    `are_units_in_same_pathing_group` (the group ids of the regions at the two units'
    positions) (re-read from the binary for the engine's Reaver and Carrier arms); queen family → `unit_can_be_infested`; then
    **Arbiter with an AI** → no: `unit_id(attacker) == 0x47` (the attacker's own id through
-   (unnamed), not a family test, so Danimoth 0x56 and a subunit are never refused) and the
-   attacker's AI pointer (64-bit unit +0x1C8, `cmp qword [rdi+0x1c8], 0`) not null.
+   a plain id read, not a family test, so Danimoth 0x56 and a subunit are never refused) and the
+   attacker's AI pointer (64-bit unit +0x1C8) not null.
    The pointer is set only for units an AI has taken on, so in a game without AI the arm never
    fires. Otherwise, with `w` = the subunit if it is a subunit type else the attacker: candidate in
    the air (unit flag 0x4) → `units.dat air weapon[w] != 0x82`; else
@@ -356,7 +356,7 @@ returns "still attacking":
 
 ### 1.6 Closing in: `unit_update_attack_target_movement`
 
-(unnamed), Attack Unit's movement step; returns whether to attempt the attack.
+Attack Unit's movement step; returns whether to attempt the attack.
 
 1. **Cannot attack the target** (`can_attack_unit(target, detect)` false, including no target):
    no target or flag 0x08000000 → `stop_moving`, `unit_begin_next_queued_or_idle_order`, false.
@@ -397,7 +397,7 @@ else true.
 the above. Else `p = T.pos + (direction vector[T.movement_direction] × 3 × stopping distance of
 the unit) >> 8` per axis (`flingy_direction_speed_components`), used if both coordinates are
 below the map size in pixels (unsigned), else `T.pos`; then `unit_update_move_target_position`
- unless the update timer is not 0.
+unless the update timer is not 0.
 
 Read again: "visible" is `unit_target_visibility_mask`, the target's sprite
 visibility bit for the pursuer's owner unless the target is invisible to it; the stopping
@@ -423,29 +423,28 @@ no speed boost, displayed hit points at least half its maximum, the target able 
 its current weapon range, Stim Packs usable and the target's health at least 100:
 `try_activate_stim`, its sound's draw included), then `do_attack(unit, 5)`.
 
-**Attack Fixed Range (0x0B)**, (unnamed), gated (Lurker's attack order). Witnessed: Lurkers from TvZ
-frame 14080 (`tvz-long`); the Lurker's facing writes below are the byte at +0x39 only,
-no movement direction and no image refacing.
-`update_attack_target` (computer: target = `pick_auto_target`). Target present → order target
-position = its position. `!can_attack_unit(detect)` → begin next. In current weapon range →
-facing target = order target position, `do_attack(5)`. Otherwise human → begin next
-(computer → Attack Move at the order target position).
+**Attack Fixed Range (0x0B)**, gated (Lurker's attack order). Witnessed: Lurkers from TvZ frame
+14080 (`tvz-long`); the Lurker's facing writes below are the byte at +0x39 only, no movement
+direction and no image refacing. `update_attack_target` (computer: target = `pick_auto_target`).
+Target present → order target position = its position. `!can_attack_unit(detect)` → begin next. In
+current weapon range → facing target = order target position, `do_attack(5)`. Otherwise human →
+begin next (computer → Attack Move at the order target position).
 
-**Attack Move (0x0E)**, (unnamed), gated. `attack_move_publish_destination_and_retaliate`
+**Attack Move (0x0E)**, gated. `attack_move_publish_destination_and_retaliate`
 (1.4); stop if false. Order timer not 0 → return; timer = 15. At the move target (reached state
 1 or 2) → begin next. Else `acquire_auto_attack_target(unit, 0x0E)`. So arrival is only checked
 on acquisition frames.
 
-**Player Guard (0x03)**, (unnamed), gated (`orders.md` 1.6.3): retaliation (1.3); order timer
+**Player Guard (0x03)**, gated (`orders.md` 1.6.3): retaliation (1.3); order timer
 not 0 → return, else 15; a subunit type copies its parent's facing target; acquisition range 0 →
 return; `pick_auto_target` → `attack_unit(unit, t, true, false)`.
 
-**Turret Guard (0x04)**, (unnamed), **every frame**: facing target = the parent's facing
+**Turret Guard (0x04)**, **every frame**: facing target = the parent's facing
 target; retaliation; order timer gate (15); again the parent's facing target; acquisition range
 0 → return; `pick_auto_target` → `attack_unit`. The turret acquires on its own, with its own
 range, while the parent may be idle.
 
-**Turret Attack (0x16)**, (unnamed), **every frame**. `update_attack_target`; target position
+**Turret Attack (0x16)**, **every frame**. `update_attack_target`; target position
 copied. Cannot attack the target, or it is not visible or detected → issue Turret Guard
 immediately. Then the **siege decision** (engine `ai_turret_sieges`,
 `orders/siege.rs`): the turret is a tank-mode turret (0x06), its parent (the raw subunit field)
@@ -466,7 +465,7 @@ target = order target position, and if the parent is not moving (its flingy 0x2 
 not its attack-unit order → Turret Guard; else if the parent's right-click action is 3 → Turret
 Guard; else face and attack as above (the attack is then refused by range).
 
-**Stay In Range (0x15)**, (unnamed), gated (the attack order of the Goliath, the tank-mode Siege
+**Stay In Range (0x15)**, gated (the attack order of the Goliath, the tank-mode Siege
 Tank, the Shuttle and the Overlord; the last two cannot attack, so a targeted Attack walks them to
 the target: witnessed for an Overlord at Anthem frame 13899, `anthem-long`). No target →
 `stop_moving_and_reset_target_waypoint`, begin next. Target position copied. Cannot attack →
@@ -480,28 +479,28 @@ returning if false. Then, for Goliath (0x03) and
 Alan Schezar (0x11) not moving: if `|(i8)(dir_to_target - facing)| >= 0x20` (-0x80 counts as
 0x80), facing target = target position. The parent never fires; its turret does.
 
-**Watch Target (0x64)**, (unnamed), gated (sieged tank's attack order). If the target exists,
+**Watch Target (0x64)**, gated (sieged tank's attack order). If the target exists,
 can be attacked, and is in current weapon range or the unit's right-click action is not 3: keep
 watching. Otherwise `unit_begin_idle_order_at_position_if_queue_empty(order target position)`
 (with an empty queue, the return-to-idle order at that point with order flag 1;
 then activate).
 
-**Hold Position (0x6B)**, (unnamed), gated. State 0: `stop_moving_and_reset_target_waypoint`,
+**Hold Position (0x6B)**, gated. State 0: `stop_moving_and_reset_target_waypoint`,
 flag 0x08000000 on unit and raw subunit field, state 1. Then `unit_try_stationary_attack`: true →
 facing target = order target position unless the unit has a subunit-type subunit that is not of
 the Goliath family. False → order timer not 0: nothing; else timer 15, **order target unit =
 `pick_random_target`** (possibly none), and if one was found **wait = 0**.
 
-**Hold Position 0x6C, 0x88** (inline (unnamed)): state 0 stops exactly like
+**Hold Position 0x6C, 0x88** (inline): state 0 stops exactly like
 `stop_moving_and_reset_target_waypoint`, state 1; then as Nothing (activate a non-empty queue).
 No acquisition.
 
-**Tower Guard (0x12)**, (unnamed), gated (Missile Turret, Photon Cannon, Sunken and Spore
+**Tower Guard (0x12)**, gated (Missile Turret, Photon Cannon, Sunken and Spore
 Colony idle). Disabled or order timer not 0 → return; timer 15; order target unit =
 `pick_random_target` (stored even when none); found → issue Tower Attack (0x13) on it
 immediately, flag 0x08000000 on unit and subunit field.
 
-**Tower Attack (0x13)**, (unnamed), gated. Disabled, or `unit_try_stationary_attack` false →
+**Tower Attack (0x13)**, gated. Disabled, or `unit_try_stationary_attack` false →
 begin next. Else `unit_update_move_target_position(own position)`, facing target = order target
 position.
 
@@ -512,7 +511,7 @@ from frame 7688 (`polestar-long`, exact through 9100, every 100 frames). Hold Po
 from the command at 9186, with the orders.dat program's 0xFF1D "has a right-click action") on
 tank-mode Siege Tanks, exact through 9300.
 
-**Bunker Guard (0x05)**, (unnamed), gated, hidden units (`orders.md` 1.7). Any other unit
+**Bunker Guard (0x05)**, gated, hidden units (`orders.md` 1.7). Any other unit
 returns with no write; the body runs for `unit_is_marine_family` (0x00, 0x14),
 `unit_is_ghost_family` (0x01, 0x10, 0x63, 0x64, 0x68) and
 `unit_is_firebat_family` (0x20, 0x0A): flag 0x08000000 on the unit and on the unit
@@ -523,7 +522,7 @@ Hold Position's facing write on a true stationary attack is skipped only when th
 subunit-type subunit (`unit_is_subunit`) and the unit itself is not of the Goliath
 family (`unit_is_goliath_family`: 0x03, 0x11).
 
-**Patrol (0x98)**, (unnamed), gated. Witnessed from frame 5714 of `tvz-long`: the re-issue with
+**Patrol (0x98)**, gated. Witnessed from frame 5714 of `tvz-long`: the re-issue with
 the return leg queued, and the legs swapping at each end. Retaliation is witnessed frame by frame
 by `tvz-f9110` (frame 9211), and the Medic's heal search, which no corpus replay reaches, by the
 scenario `medic-patrol` (`docs/scenarios.md`). Acquisition (step 7) has no witness of its own.
@@ -541,7 +540,7 @@ scenario `medic-patrol` (`docs/scenarios.md`). Acquisition (step 7) has no witne
    the unit's position; begin next (clearing 0x1000).
 7. Acquisition range 0 → return. `pick_auto_target`; found → as step 3 with that target.
 
-**Follow (0x31)**, (unnamed), gated. No target → begin next. (Computer HP test.) State 0:
+**Follow (0x31)**, gated. No target → begin next. (Computer HP test.) State 0:
 `set_unit_move_target_unit`, failure → return; a Nydus Canal (0x86) target this unit can enter →
 issue 0x2F; a Shield Battery (0xAC) that can recharge it → issue 0x42; else state 1. Then the
 order timer gate with reload **7**: enemies and attackable → issue Guard (0x02) immediately. Not
@@ -560,7 +559,7 @@ following an exit-less canal (`nydus-f27150`, frame 27183, exact through 27300);
 canal with a completed exit and entering it (`nydus3-f18445`, eighteen of them from 22359); the
 battery branch by the 1.11 witnesses.
 
-**`order_obscured_target`** (0x09, 0x1C, 0x23, 0x36, 0x3C, 0x50, 0x72), (unnamed), gated. State
+**`order_obscured_target`** (0x09, 0x1C, 0x23, 0x36, 0x3C, 0x50, 0x72), gated. State
 0: a unit that can move sets its move target to the order point (state 1 on success); one that
 cannot goes to state 1 directly. State 1: when the point's tile is visible to the owner,
 `find_unit_in_square_0x60` (border query of half-size 0x60, first unit of the
@@ -573,20 +572,20 @@ arrival test. Witnessed: Hydralisks attacking a fogged unit, Dragon's Lair frame
 
 ### 1.8 Specified elsewhere (table only)
 
-| Order | Function | Address | Summary |
-|---|---|---|---|
-| 0x14 Vulture Mine | `order_spider_mine` | | `special-units.md` 1.2 (states 0 to 2 also `unit-modes.md` 1.11) |
-| 0x84 Place Mine | `order_place_mine` | | `special-units.md` 1.2 |
-| 0x86 Sap Unit | `order_sap_unit` | | `special-units.md` 1.3 |
-| 0x87 Sap Location | `order_sap_location` | | `special-units.md` 1.3 |
-| 0x05 Bunker Guard | `order_bunker_guard` | | 1.7 |
-| 0x32/0x38/0x39, 0x34, 0x35, 0x37 | carrier orders | | `special-units.md` 1.7, 1.8 |
-| 0x3A/0x3D/0x3E, 0x07, 0x3B | reaver orders | | `special-units.md` 1.7, 1.9 |
-| 0x40, 0x45 | interceptor attack, return | | `special-units.md` 1.10 |
-| 0x41 | `order_scarab_attack` | | every frame; `special-units.md` 1.11 |
-| 0xAF, 0xB0..0xB3 | medic orders |.. | `spells.md` 2.1 |
-| 0x9C..0xA0, 0xA3 | computer AI orders | `orders.md` 1.9 | `computer-ai-towns.md` 3.3, 3.7; `computer-ai-military.md` 4.6; `computer-ai-guards.md` 7 |
-| — | `ai_update_attack_target` | | computer retargeting, `computer-ai-military.md` 5.1 |
+| Order | Function | Summary |
+|---|---|---|
+| 0x14 Vulture Mine | `order_spider_mine` | `special-units.md` 1.2 (states 0 to 2 also `unit-modes.md` 1.11) |
+| 0x84 Place Mine | `order_place_mine` | `special-units.md` 1.2 |
+| 0x86 Sap Unit | `order_sap_unit` | `special-units.md` 1.3 |
+| 0x87 Sap Location | `order_sap_location` | `special-units.md` 1.3 |
+| 0x05 Bunker Guard | `order_bunker_guard` | 1.7 |
+| 0x32/0x38/0x39, 0x34, 0x35, 0x37 | carrier orders | `special-units.md` 1.7, 1.8 |
+| 0x3A/0x3D/0x3E, 0x07, 0x3B | reaver orders | `special-units.md` 1.7, 1.9 |
+| 0x40, 0x45 | interceptor attack, return | `special-units.md` 1.10 |
+| 0x41 | `order_scarab_attack` | every frame; `special-units.md` 1.11 |
+| 0xAF, 0xB0..0xB3 | medic orders | `spells.md` 2.1 |
+| 0x9C..0xA0, 0xA3 | computer AI orders | `orders.md` 1.9; `computer-ai-towns.md` 3.3, 3.7; `computer-ai-military.md` 4.6; `computer-ai-guards.md` 7 |
+| — | `ai_update_attack_target` | computer retargeting, `computer-ai-military.md` 5.1 |
 
 ## 2. State
 
@@ -727,7 +726,7 @@ melee weapons); the first gate at which `E` is within weapon range stops `U` and
 ## 8. Open questions
 
 - `unit_was_hit`'s flee branch for human units (`guard_ai_unit_at_home`,
-  `unit_existing_cover_score`, table (unnamed), `find_reachable_position_near_target`): when
+  `unit_existing_cover_score`, a table, `find_reachable_position_near_target`): when
   does a human worker or unarmed unit flee? Belongs with `weapons.md`.
 - Whether alliance changes clear order targets in SC:R (OpenBW clears targets of orders that
   target enemies). As read, a human auto attack keeps a target that becomes allied:

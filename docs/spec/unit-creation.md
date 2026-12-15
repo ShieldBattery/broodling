@@ -5,7 +5,7 @@ inline, and can fail part-way. At game start it runs once per map unit and start
 draw order fixes the state of frame 0.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Addresses are for that executable; function names are the Binary Ninja database's.
+*(inferred)*. Function names are the Binary Ninja database's.
 Unit ids and order ids are given in hex as the game uses them.
 
 **Witnessed.** `broodling-oracle`'s frame-0 comparison (`tests/frame0.rs`) runs `Game::start` on
@@ -93,13 +93,12 @@ order, after initialization.
 
 `initialize_unit`, in order:
 
-1. Some field ranges are zeroed. Not all: see section 7. The ranges (to
-   (unnamed)) are 0x128–0x13F, 0x160–0x187, 0xA8–0xD3 (order queue, previous attacker, connected
-   unit, highlight count, order wait, previous unit type at +0xCC, rank at +0xD2 and kills at
-   +0xD3) and the whole status block
-   0x19C–0x1C3 (death timer through acid spore timers, `unit-timers.md` 2.1), so irradiate player
-   starts at 0, not 8, and the status cycle at 0. Status flags, order flags and pathing flags
-   become 0, previous hit points 1.
+1. Some field ranges are zeroed. Not all: see section 7. The ranges are 0x128–0x13F, 0x160–0x187,
+   0xA8–0xD3 (order queue, previous attacker, connected unit, highlight count, order wait, previous
+   unit type at +0xCC, rank at +0xD2 and kills at +0xD3) and the whole status block 0x19C–0x1C3
+   (death timer through acid spore timers, `unit-timers.md` 2.1), so irradiate player starts at 0,
+   not 8, and the status cycle at 0. Status flags, order flags and pathing flags become 0, previous
+   hit points 1.
 2. **Type initialization** (`initialize_unit_type`):
    0. The context unit (`active_iscript_unit`) is saved and set to the new unit
       for steps 2 to 6, then restored to the saved value. The context
@@ -138,12 +137,13 @@ order, after initialization.
       0xC7 and 0xCC also get 0x200000. Pathing flag bit 0 is `elevation < 12`. A building's tech
       and upgrade in progress become none (0x2C, 0x3D). The building overlay state (+0xEB) is the
       main image's flame-state count (`get_unit_fire_overlay_max`, from the table
-      built by (unnamed); `unit-timers.md` 3.8); every construction-image switch resets it for
-      the new image. Witnessed: `polestar-f3300` frame 3356, a Pylon reads flame state 4. The build hp and shield gains are computed last; for a building with
-      shields that step lowers the shields to a tenth of the maximum (`construction.md` 1.2). The
-      shield gain is written only for a shield-enabled landed building; otherwise the field keeps
-      its old value. Then the speed upgrade flags, and the walking speed of a movement type 2
-      unit (`iscript.md` 3.1).
+      built by `initialize_fire_overlay_max_table`; `unit-timers.md` 3.8); every construction-image
+      switch resets it for the new image. Witnessed: `polestar-f3300` frame 3356, a Pylon reads
+      flame state 4. The build hp and shield gains are computed last; for a building with shields
+      that step lowers the shields to a tenth of the maximum (`construction.md` 1.2). The shield
+      gain is written only for a shield-enabled landed building; otherwise the field keeps its old
+      value. Then the speed upgrade flags, and the walking speed of a movement type 2 unit
+      (`iscript.md` 3.1).
 3. The build queue is emptied and the slot's use counter is advanced. Buttons become 0xE7, or
    0xE8 if `unit_can_rally` (`unit_set_buttons_if_allowed`); finishing replaces them (4.1).
 4. Draw, source 0x0F, for the wireframe seed.
@@ -153,7 +153,7 @@ order, after initialization.
    cleared only if the slot's old secondary order was not 0x17.
 7. The unit is pushed at the head of its player's list, then counted (`unit-timers.md` 3.10).
 8. A non-building has its sprite hidden. The Vulture family (`unit_is_vulture_family`:
-0x02, 0x13) gets 3 mines (the byte at +0x108); every other unit's is
+   0x02, 0x13) gets 3 mines (the byte at +0x108); every other unit's is
    0 from `initialize_unit_type`'s clearing of the unit-specific block.
 9. A building starts collision tracking on its tiles, then switches to its construction image:
    all its images are freed and the rules' construction image (or the sprite's image if there is

@@ -8,7 +8,7 @@ every-frame versus gated orders) and reuses `combat-orders.md`'s distances, acqu
 decision; firing, bullets and damage are `weapons.md`'s.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Witnessed only where marked. Addresses are for that executable; function names are
+*(inferred)*. Witnessed only where marked. Function names are
 the Binary Ninja database's, corrected in place where they mislead. Order, unit, image, weapon and
 flag ids are hex as the game uses them; order names follow
 `crates/broodling-rules/src/generated/orders.rs`. Branches taken only by units with AI
@@ -262,8 +262,8 @@ minerals, Scarab 15), supply 0.
 
 **`order_train_fighter`**, every frame after the main order, also for hidden units
 (`orders.md` 1.5, 1.7: a Reaver inside a Shuttle keeps building). The function begins with an
-obfuscated span (anti-tamper, read as without effect); the body is
-(unnamed). A unit that does not use a hangar returns.
+obfuscated span (anti-tamper, read as without effect) before the body. A unit that does not use
+a hangar returns.
 
 | Secondary state | Body |
 |---|---|
@@ -286,7 +286,7 @@ Draws per child: 0x0E, Init iscript, 0x0F at creation; 0x24 at completion.
 ### 1.6 Launching (`unit_select_and_launch_hangar_child`)
 
 1. Walk the inside list from the head; the first completed child is `C0` with hp `h0`. (Read
-   through an anti-tamper span, (unnamed).) None: no launch.
+   through an anti-tamper span.) None: no launch.
 2. `sel = C0`; for each **later** completed child with hp **strictly greater than `h0`**,
    `sel` = it. `h0` is never updated, so this picks the last child in list order that beats the
    first one, not the healthiest.
@@ -440,7 +440,7 @@ the same in y with `H − 7`. Then `(p.x + dx, p.y + dy)` (16-bit) clamped as th
 parent's position. State 0 and **exact** within 60 of `q`: state 1, and an Interceptor's sprite
 elevation = parent's − 2. Not **exact** within 10 of `q`: move to `q`, return. Otherwise dock:
 unlink from the outside list (outside −1), push at the inside head (inside +1), outside byte 0,
-`hide_unit`, issue immediate 0x17. (An opaque-predicate span after the decrement, (unnamed), is
+`hide_unit`, issue immediate 0x17. (An opaque-predicate span after the decrement, is
 anti-tamper.) Docking repairs nothing; hp is repaired by 1.5 state 3, shields at launch.
 
 Witnessed, every step exact (`cv-f25330`, `cv-f27400`, `cv-f30440`): the strafe states 0, 1, 3,
@@ -495,14 +495,14 @@ that dies is cleared, and the scarab detonates when it reaches its last move tar
 
 ### 1.12 Nukes
 
-| Order | Unit | Function | Address | Class | Read |
-|---|---|---|---|---|---|
-| 0x7C Nuke Train | Nuclear Silo | `order_nuke_train` | | every frame | full |
-| 0x7E Nuke Paint | Ghost | `order_nuke_paint` | | gated | full |
-| 0x7F Nuke Unit | Ghost | `order_nuke_unit` | | gated | full |
-| 0x80 Nuke Ground | Ghost | `order_nuke_ground` | | gated | full, launch tail |
-| 0x81 Nuke Track | Ghost | `order_nuke_track` | | before the disabled test, every frame | full |
-| 0x7D Nuke Launch | Nuclear Missile | `order_nuke_launch` | | gated; every frame while hidden | full except local messages |
+| Order | Unit | Function | Class | Read |
+|---|---|---|---|---|
+| 0x7C Nuke Train | Nuclear Silo | `order_nuke_train` | every frame | full |
+| 0x7E Nuke Paint | Ghost | `order_nuke_paint` | gated | full |
+| 0x7F Nuke Unit | Ghost | `order_nuke_unit` | gated | full |
+| 0x80 Nuke Ground | Ghost | `order_nuke_ground` | gated | full |
+| 0x81 Nuke Track | Ghost | `order_nuke_track` | before the disabled test, every frame | full |
+| 0x7D Nuke Launch | Nuclear Missile | `order_nuke_launch` | gated; every frame while hidden | full except local messages |
 
 - **0x7C**: the missile is trained by secondary 0x26 (`production.md` 1.3; finished 0x0E is
   hidden). State 0: secondary target (the missile in training) present → silo +0x128 = it, its
@@ -561,13 +561,13 @@ Disc and Khaydarin crystal (0xD8 to 0xDB), and the mineral chunks and gas contai
 completed (`finish_unit_post`, which issues 0x61 again after the player kind's idle order); its
 carrier is +0x130. A worker's +0x144 holds 4 while it carries one, its +0x108 the powerup.
 
-| Order | Unit | Function | Address | Class |
-|---|---|---|---|---|
-| 0x61 Powerup | a powerup | `order_powerup` | | gated; every frame while hidden |
-| 0x11 (flag dropped) | Flag | `order_power_up_unknown` | | gated; every frame while hidden |
-| 0x99 CTF COP Init | flag beacon | `order_ctf_cop_init` | | gated |
-| 0x9A CTF COP Idle | flag beacon | `order_ctf_cop_idle` | | gated |
-| 0x9B CTF COP Idle 2 | flag beacon | `order_ctf_cop_idle2` | | every frame |
+| Order | Unit | Function | Class |
+|---|---|---|---|
+| 0x61 Powerup | a powerup | `order_powerup` | gated; every frame while hidden |
+| 0x11 (flag dropped) | Flag | `order_power_up_unknown` | gated; every frame while hidden |
+| 0x99 CTF COP Init | flag beacon | `order_ctf_cop_init` | gated |
+| 0x9A CTF COP Idle | flag beacon | `order_ctf_cop_idle` | gated |
+| 0x9B CTF COP Idle 2 | flag beacon | `order_ctf_cop_idle2` | every frame |
 
 - **Pickup** (0x61, and the start of 0x11): a hidden powerup is shown. The taker is the first
   unit of the border query within ±0x18 of it (`find_unit_in_adjacent_square`) that

@@ -230,9 +230,8 @@ pub fn update_waypoint<U: Units + ?Sized>(
         rec.route[2 * w + i] = s.route.regions[i];
     }
     rec.source = u.position;
-    // The destination is the target unless the search reached its final endpoint (binary
-    // (unnamed), written): a nudged endpoint (1.7.2) the search did not reach
-    // is not stored.
+    // The destination is the target unless the search reached its final endpoint: a nudged endpoint
+    // (1.7.2) the search did not reach is not stored.
     rec.destination = if s.reached { s.endpoint } else { target };
     Some(next_from_record(pool, u, id))
 }

@@ -21,8 +21,8 @@ const fn firebat(id: u16) -> bool {
     matches!(id, 0x20 | 0x0a)
 }
 
-/// The units that fire from a bunker ((unnamed)'s gate): `unit_is_marine_family`,
-///`unit_is_ghost_family` or the firebat family.
+/// The units that fire from a bunker: `unit_is_marine_family`,
+/// `unit_is_ghost_family` or the firebat family.
 const fn fires_from_bunker(id: u16) -> bool {
     matches!(id, 0x00 | 0x14 | 0x01 | 0x10 | 0x63 | 0x64 | 0x68) || firebat(id)
 }

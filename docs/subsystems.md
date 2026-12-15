@@ -27,8 +27,8 @@ was read, and a spec that disagrees with a tagged line supersedes it:
    state another subsystem can observe. Examples of leaks: the order units come back from a
    spatial query, which slot a new unit gets, how many RNG draws an action costs, what happens
    when a pool is full.
-3. **Every contract ends with three things:** where it lives in the 13515 binary, a witness from
-   the real game (a purpose-built replay or a capture), and a conformance test.
+3. **Every contract ends with three things:** the name of the 13515 function it lives in, a witness
+   from the real game (a purpose-built replay or a capture), and a conformance test.
 4. **brooddump stays in its own repo.** broodling consumes its output and never copies its code.
 
 ## Consumers
@@ -523,7 +523,7 @@ One file per subsystem under `docs/spec/`:
    each timer advances. This is what decides which work can be skipped or deferred.
 5. **Limits and failure** — pool exhaustion, truncated searches, overflow.
 6. **Differences** — SC:R against 1.16.1, and each ShieldBattery `LogicFix` that touches it.
-7. **Evidence** — per claim: binary location in 13515, witness, and status (`claimed`, `read`,
+7. **Evidence** — per claim: the 13515 function, witness, and status (`claimed`, `read`,
    `witnessed`).
 8. **Design** — the structure we chose and why, kept apart from the contract.
 
@@ -692,8 +692,8 @@ reads their fields.
 
 A scan of the whole binary found three simulation readers:
 
-1. `check_order_supply_available` and `active_order_can_bypass_queue_limits`,
-which decide whether an order may be queued. They share one gate:
+1. `check_order_supply_available` and `active_order_can_bypass_queue_limits`, which decide whether
+   an order may be queued. They share one gate:
    - **Newer rules** apply to a live game, or a replay with `BFIX` bit `0x4` set, or `GCFG` byte
      0x10 other than 5, or build above 8153. Only `Die` and order 0x97
      (`RESET_COLLISION_HARVESTER`) are exempt from the queue limits. This is the fix for workers
@@ -731,7 +731,7 @@ reads it:
   from frame 105).
 - **The Brood War flag** (game +0x10350) is not taken from a replay. `load_replay_file_contents`
   reads the header's engine byte (header +0) only to fail an expansion replay when the flag is 0;
-an engine-0 replay changes nothing, and `save_replay` writes the
+  an engine-0 replay changes nothing, and `save_replay` writes the
   flag into that byte. The flag is the playing client's, set by the menus and the
   launch path (`run_title_screen` sets it for a launched map), so a replay of original
   StarCraft played in SC:R runs on Brood War rules, as `Game::start` assumes (`brood_war: true`).

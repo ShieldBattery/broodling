@@ -6,11 +6,10 @@ what a relay that drives the engine from the per-player command streams sees and
 is the engine's API for that consumer, `broodling_core::live::LiveGame`, section 7 what each
 witness shows, and section 8 every way a player's commands can make the engine give up.
 
-Read in the SC:R 13515 binary (64-bit addresses unless marked; `step_game_logic` is
-obfuscated and its frame loop was read as raw disassembly around (unnamed); the
-32-bit build, which reads cleanly there, is marked "32-bit"), in ShieldBattery's source
-(`shieldbattery/game/src`, `shieldbattery/docs/rollback.md`; "SB") and in the rally-point2 relay
-(`rally-point2`; "RP2"). *(read)* is the default; *(inferred)*, *(not determined)* and
+Read in the SC:R 13515 binary (`step_game_logic` is obfuscated and its frame loop was read as
+raw disassembly; the 32-bit build, which reads cleanly there, was read too), in ShieldBattery's
+source (`shieldbattery/game/src`, `shieldbattery/docs/rollback.md`; "SB") and in the rally-point2
+relay (`rally-point2`; "RP2"). *(read)* is the default; *(inferred)*, *(not determined)* and
 **witnessed** are marked.
 
 ## 1. The frame loop
@@ -32,7 +31,7 @@ One iteration of the game loop (`step_game_logic`):
 
 `step_network`, in order:
 
-1. `receive_storm_turns(0, 12,...)`: every slot's turn for this step. On success
+1. `receive_storm_turns(0, 12, ...)`: every slot's turn for this step. On success
    `apply_pending_player_leaves` runs with the RNG enabled: the departures of
    section 4, before any command of the turn. Without a turn for 2500 ms the game enters
    `wait_for_network_turns`.
@@ -104,7 +103,7 @@ What the sources say:
 
 - `game_frame_count` is zeroed at the top of the game loop's prelude (SB `netcode_v2/mod.rs`
   1088-1092; the binary's static xrefs show only the lobby-time resets, `reset_turn_network_state`,
-so the prelude's write is in obfuscated code *(not determined in the binary)*).
+  so the prelude's write is in obfuscated code *(not determined in the binary)*).
 - Before the loop, one network step runs at frame counter 0 (SB `mod.rs` 572-588). In a
   **rollback** session it consumes no turn: it dispatches an empty stand-in for every slot
   (`mod.rs` 1429-1436). In a **lockstep** session it consumes every slot's turn 0 (`mod.rs`
@@ -190,8 +189,7 @@ hash  = X ^ (X >> 16) truncated to 16 bits, X = V ^ M ^ H
 ```
 
 `rol3` rotates 32 bits left by 3 (`hash_unit_state_for_sync`, `hash_global_state_for_
-sync` (unnamed), inlined in the 32-bit build; the vision term..
-(unnamed), folded). **The vision term is the same on every playing
+sync`, inlined in the 32-bit build). **The vision term is the same on every playing
 client**: `init_game` writes `local_visions = 1 << p` and `minimap_tile_vision_mask =
 local_visions << 8` and only replay and observer paths change them, so
 for any player p, `V = ((1 << (p + 8)) | (1 << p)) << (8 - p) = 0x00010100`. The previous reading
@@ -235,7 +233,7 @@ the minerals and gas, the supplies, the upgrade and tech levels (the game's four
 the active and hidden units in list order (position and movement, ids, shields, energy, flags,
 orders, cooldowns, build queue, targets as `(use counter << 16 | unit id) + 1`) with each list's
 count, and the bullets with their count; the combined hash is FxHash64 of the six components. The
-six RNG words (same layout in both builds, seed) are: the seed;
+six RNG words (same layout in both builds) are: the seed;
 the game's random seed (+0x4: the lobby's seed in a live multiplayer game, `recv_lobby_game_init`,
 but `time(0)` on the single-player path brooddump plays replays on); the draw total
 since `reset_synced_rng` in `init_game`; the enable flag (0 between steps); and the draw counters
@@ -260,8 +258,8 @@ real game's memory by ShieldBattery's own code at 496 dumps (section 7, witness 
   command.
 - **A player leaving or dropping.** `handle_network_player_leave_reason` stores
   Storm's reason in `pending_leave_reason[slot]` (3 when Storm gives none). At the next step that
-  receives turns, `apply_pending_player_leaves` (its loops
-   read by emulation) walks storm ids 0 to 7 then 0x80 to 0x83, and for each pending
+  receives turns, `apply_pending_player_leaves` (two of its loops
+  read by emulation) walks storm ids 0 to 7 then 0x80 to 0x83, and for each pending
   reason in game calls `handle_game_player_departure(storm, 0, reason, preserve)` with `preserve`
   set for every non-observer, each departure finishing before the next. Its live side:
   1. `Pu` = `net_player_to_unique` in a shared control game, else `net_player_to_game`; `Pg` =
@@ -274,7 +272,7 @@ real game's memory by ShieldBattery's own code at 496 dumps (section 7, witness 
   6. The trigger marks: outside shared control on `Pu`; in a shared control game on `Pg`, and only
      when `count_connected_human_players_on_team(force of Pu)` (human slots of the force whose
      storm id is a net player still in the game) is 0. **Reason 0x40000006 (a drop) writes result
-     1, any other result 2** (their annotated names are swapped).
+     1, any other result 2** (the two functions' annotated names are swapped).
      Either clears the player's trigger list; if its result was 0 the player is eliminated
      (`death.md` 1.11).
   7. On a drop with no connected human left on the force, game +0x2C72 + storm id is set to 1

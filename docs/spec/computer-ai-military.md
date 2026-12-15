@@ -23,8 +23,8 @@ games; the hit reaction by `a2-3641` and `a2-4325`; the rest where each section 
 One pool of 1000 shared by every player (`computer-ai.md` 2.1), 0x14 / 0x28 bytes (32 / 64):
 next 0 / 0, prev 4 / 8, ai_type 8 / 0x10 (= 4), a byte 9 / 0x11 and a u16 0xA / 0x12 that nothing
 writes (0 from the pool's start), parent 0xC / 0x18, region 0x10 / 0x20 (a pointer into a
-player's region array; serialized as `player * 2500 + index + 1`). 32-bit storage (unnamed), free
-head (unnamed) (storage + 0x4E20); 64-bit free head storage + 0x9C40. **A freed record is not
+player's region array; serialized as `player * 2500 + index + 1`). The free
+head follows the storage (storage + 0x4E20 in the 32-bit build, + 0x9C40 in the 64-bit). **A freed record is not
 cleared**: only its links change, so a free record keeps its parent and region. The dumps'
 free records are stale and not compared; the free list's order is (`compare/ai.rs`).
 
@@ -189,9 +189,9 @@ Every request's context is `R`, the iterated region, also for a state-7 region.
 
 ### 3.5 Reassignment: `ai_assign_existing_defenders(R, _, list, aa)`
 
-For each entry until a 0: `ai_add_military_to_region(R, id, R's priority add)` (
-which the attack training shares): `c` = `R`'s center, `X` = `R`'s target region (stale outside
-state 7); the first finder, else the second. A guard (type 1): its unit's pointer cleared,
+For each entry until a 0: `ai_add_military_to_region(R, id, R's priority add)` (which the attack
+training shares): `c` = `R`'s center, `X` = `R`'s target region (stale outside state 7);
+the first finder, else the second. A guard (type 1): its unit's pointer cleared,
 `add_military_ai(R, unit, 1)`, the guard's parent cleared (the record stays in its list), the
 strength of the region the unit stands in updated. A military record: moved to `R` (1.3); in a
 bunker, `try_unload_unit` (the military order `add_military_ai` gives, 2 step 2, tried first); the
@@ -301,8 +301,9 @@ acquisition. No draw. `region(U)` is the unit's region, `region(P)` the order po
 1. `region(U) == region(P)`: `stop_moving_and_reset_target_waypoint`, begin the next order (0x9C),
    no acquisition. The unit stops the first timer turn after it **enters the point's region**,
    which for a jittered point (2) may be a neighbor of the record's region.
-2. Reached (≠ 0) and not exactly on the point: `set_unit_move_target_position(P)`
-   (the path re-requested every timer turn); its refusal (AI only, A3): stop if
+2. Reached (`unit_move_target_reached_state` ≠ 0) and not exactly on the point:
+   `set_unit_move_target_position(P)` (the path re-requested every timer turn); its refusal (AI
+   only, A3): stop if
    `unit_cannot_reach_position`, and return without acquisition.
 3. `acquire_auto_attack_target`.
 
@@ -340,21 +341,21 @@ acquisition. No draw. `region(U)` is the unit's region, `region(P)` the order po
 Each tests the AI pointer; a human unit is untouched.
 
 - **`set_unit_move_target_position`** and **`set_unit_move_target_unit`**
-   return the update's result and write the facing target whatever it is. The
+  return the update's result and write the facing target whatever it is. The
   update returns 0 only when a unit with AI refuses (`ai_prepare_moving_to`; for a unit target
   not in 0x60). Attack Move's publish returns 0 then.
 - **Move** (0x06 `order_move`): state 0 goes to 1 only if the setter returned 1;
   state 1 at its move target begins the next order, then a unit with AI forgets its previous
   attacker.
-- **Follow** (0x31 (unnamed)): after the target test, a unit with AI at full hit points
+- **Follow** (0x31): after the target test, a unit with AI at full hit points
   (`unit_hitpoints_displayed` = `unit_max_hitpoints_displayed`) begins the next order; state 0
   returns on a refused move target. `unit_update_move_target_unit_if_ready` returns the update.
-- **Medic** (0xAF (unnamed)): with AI, `ai_spell_cast(U, 0)` first (true: return;
+- **Medic** (0xAF): with AI, `ai_spell_cast(U, 0)` first (true: return;
   `computer-ai-spells.md`); after the heal search finds nothing, a military Medic (any AI type but guard) takes
   immediate 0x9C, a guard off its home (GuardAi +0x22, +0x24) immediate 0xA3 to it (Computer
   Return, `computer-ai-guards.md` 7). So a military Medic in a quiet region alternates
   0x9C and 0xAF.
-- **Heal Move** (0xB1 (unnamed)): `unit_update_move_target_position_if_ready`
+- **Heal Move** (0xB1): `unit_update_move_target_position_if_ready`
   returning 0 ends the step.
 
 ## 5. Attack targets

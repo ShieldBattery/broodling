@@ -10,8 +10,8 @@ one subsection per ability. The Protoss spells are `spells-protoss.md` (section 
 it).
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Each subsection names the captures and scenarios that witness it. Addresses are for
-that executable; function names are the Binary Ninja database's. Order, unit, image, weapon, tech
+*(inferred)*. Each subsection names the captures and scenarios that witness it. Function names
+are the Binary Ninja database's. Order, unit, image, weapon, tech
 and flag ids are hex as the game uses them. Raw hit points, shields and energy are 1/256 units.
 Scope: melee, human players. Paths taken only by computer-owned units (`unit->ai` set) are named
 here and specified in `computer-ai-spells.md`. Several functions
@@ -45,7 +45,7 @@ and effect are `weapons.md` 1.4 and 5.2.
 | 0xB4 Restoration | `order_cast_spell` | 0x18 | 50 | 0 | 0x66 | 192 | 2 on target unit | 0x10 | 2.8 |
 | 0xB9 Cast Optical Flare | `order_cast_spell` | 0x1E | 75 | 0 | 0x6B | 288 | 1 follow | 0x15 | 2.9 |
 | 0x8B Place Scanner | `order_scanner_sweep` | 0x04 | 50 | 0 | none | none | no bullet | none | 2.10 |
-| 0x1B, 0x1D, 0x0F Infest | | 0x0C | 0 | 0 | none | none | | | 3.7 |
+| 0x1B, 0x1D, 0x0F Infest | `order_infest`, `order_infest3`, `complete_unit_infestation` | 0x0C | 0 | 0 | none | none | | | 3.7 |
 | 0xAF..0xB3 Medic | 1.9 of `orders.md` | 0x22 Healing | per hp | | none | 30 | | | 2.1 |
 
 All these orders are interruptible (orders.dat column 1) and, except the medic orders, **not
@@ -159,7 +159,7 @@ shields shown; with no `T`, all but EMP and Ensnare are invalid. Then, as for an
      other tech is invalid.
 
 The 64-bit body is obscured; the 32-bit build reads plainly: `check_tech_targeting`
-(an `rdtsc` integrity check, then the logic) and the per-tech rules
+(an `rdtsc` integrity check, then the logic) and the per-tech rules in a separate function
 (target in stasis: error 0x384; then a jump table on `tech - 6`: 6, 7, 0x18, 0x1E not a building,
 error 0x36D; 0x0C infestable, 0x366; 0x10 Consume, 0x381; 0x14 not 0x49 (0x36C) and not a
 building; 0x1B same player 0x52F, a building 0x36D, then a type table on `id - 0x0D` refusing
@@ -523,8 +523,8 @@ is below 50 << 8, status message and begin next. Else the point is clamped to un
 bounds (`x` to `left .. W - right - 1`, `y` to `top .. H - bottom - 33`), `create_unit(0x21, point,
 caster's player)` (all of `unit-creation.md` 2 and 3); on failure the error message and begin next,
 **with no energy spent**. On success `complete_unit_without_placement` (it becomes a revealer,
-`unit-creation.md` 4.3), sound, energy spent, begin next. The sweep's own idle order 0x8C
- kills it when its script sets order signal 4.
+`unit-creation.md` 4.3), sound, energy spent, begin next. The sweep's own idle order 0x8C kills it
+when its script sets order signal 4.
 
 ## 3. Zerg
 
@@ -671,13 +671,13 @@ allied Command Center, or a lifted one, can be infested. No energy and no tech.
   secondary 0x26, and lifting off starts its creep receding (`update_creep_spread_for_unit` in
   `order_liftoff`).
 - **The Infested Terran** attacks with 0x86 (`order_sap_unit`) or 0x87
-  (`order_sap_location`): move in (state 0 sets the move and falls through into state 1 in the same run), then within the Suicide weapon's outer splash (60)
-  of the target or point set the target to itself, SpecialState1 forced (its script fires weapon
-  0x36 and signals the order at once), mark it not interruptible, and on the signal kill it as
-  self-destructed. A unit target it cannot attack sends it moving there (0x06). Attack-move
-  reaches 0x86 through acquisition; a plain Attack (0x0A) keeps 0x0A, and its attack animation,
-  whose entry in the script is 0, runs the file from offset 0 (`iscript.md` 6.1). Witnessed by the
-  scenario `infested-terran`.
+  (`order_sap_location`): move in (state 0 sets the move and falls through into state 1 in the same
+  run), then within the Suicide weapon's outer splash (60) of the target or point set the target to
+  itself, SpecialState1 forced (its script fires weapon 0x36 and signals the order at once), mark it
+  not interruptible, and on the signal kill it as self-destructed. A unit target it cannot attack
+  sends it moving there (0x06). Attack-move reaches 0x86 through acquisition; a plain Attack (0x0A)
+  keeps 0x0A, and its attack animation, whose entry in the script is 0, runs the file from offset 0
+  (`iscript.md` 6.1). Witnessed by the scenario `infested-terran`.
 
 ### 3.8 Corrosive acid (acid spores)
 

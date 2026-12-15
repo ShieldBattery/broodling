@@ -8,7 +8,7 @@ terrain code (`crates/broodling-core/src/terrain/`); this spec covers everything
 afterwards.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Addresses are for that executable; function names are the Binary Ninja database's.
+*(inferred)*. Function names are the Binary Ninja database's.
 `W` and `H` are the map width and height in pixels. "Signed" and "unsigned" refer to the
 comparison the code makes; positions are signed 16-bit unless stated. The result of 1.1, that
 nothing writes the contours or regions after map load, rests on the database's field indices:
@@ -107,8 +107,8 @@ writer, so "no other writer" is strong evidence, not proof.
 
 ### 1.2 `make_path` and the path record
 
-`make_path(unit, target)`. Its callers are the movement states (`step_unit_movement`,
-six sites, and `step_unit_movement_follow_path`); the target is the
+`make_path(unit, target)`. Its callers are the movement states (`step_unit_movement`, six sites, and
+`step_unit_movement_follow_path`); the target is the
 unit's move target *(inferred from the call sites)*.
 
 1. **Keep test** (`unit_can_keep_current_path_waypoint`). If it passes, return 1 with
@@ -165,7 +165,7 @@ one, and BWAPI's 0xFC is wrong for this build.
 (`initialize_path_pool`) the pool is zeroed and each record `k` gets a link of `k + 2`
 at +0 and `k + 1` at +4; the last link is 0. The head is then set to record **1** (`first_free_path`
 is advanced by 0x80), so record 0 is never handed out and 1023 records are usable,
-handed out 1, 2, 3,... (witnessed at init). Allocation (`allocate_path_slot`) reads
+handed out 1, 2, 3, ... (witnessed at init). Allocation (`allocate_path_slot`) reads
 only the link at +0 and writes nothing into the record. Freeing (`release_path_to_pool`,
 `free_unit_path`, and inline in `update_unit_path_waypoint`) writes
 only the first eight bytes: the free-list link at +0 (the old head's index + 1, 0 at the tail) and
@@ -191,9 +191,9 @@ keep-test step 7. OpenBW reproduces both.
    step 5.
 4. **Fresh**: if the unit still has a path, go to step 6. That never happens here, because step 3
    freed any path. Otherwise search from the position to `target` (`calculate_unit_path_waypoints`:
-region search 1.4, then the build 1.5). Fail (return 0) if it fails or yields zero
+   region search 1.4, then the build 1.5). Fail (return 0) if it fails or yields zero
    regions or waypoints.
-5. **Store** (to (unnamed)): if the search reached its final endpoint (1.5) and that
+5. **Store**: if the search reached its final endpoint (1.5) and that
    endpoint differs from `target`, apply the substitute (1.7.3) and set the immovable flag (0x80000)
    to the search's "stuck" flag. Then trim and allocate (below); the unit's path is set to the
    result before the null test, so on an empty pool the unit has no path and the call returns 0.
@@ -204,7 +204,7 @@ region search 1.4, then the build 1.5). Fail (return 0) if it fails or yields ze
      cursor's low byte with the count byte, so -1 stays -1;
    - the waypoints, then the regions at word `2 * waypoint_count`;
    - source = position and destination = the endpoint if the search reached its final endpoint,
-     else `target` (to (unnamed), written). An
+     else `target`. An
      endpoint the build moved without reaching it, such as a nudge (1.7.2), is not stored; on an
      extension the destination is `target`, not the old record's.
 
@@ -228,15 +228,15 @@ at most 125 entries keyed on `total` (signed 32-bit), with a sentinel of total -
 
 - *Push*: append, then sift up while the parent's total is **greater than or equal to** the new
   node's. A pushed node rises above parents with an equal total.
-- *Pop* (to (unnamed)): take index 1, decrement the size, move the old last entry to
+- *Pop*: take index 1, decrement the size, move the old last entry to
   1. Then sift down while `i <= size / 2`, with `c = 2i`. The right child `c + 1` is read only if
   `c < size`, and is taken only when its total is strictly smaller. Stop when the moving node's
   total is **less than or equal to** the child's. The pop on hitting a limit and the
   short search's heap (1.6.1, its own inline copy) use the same code.
 - *Decrease key*: find the node by scanning from the last index down, then sift up as for a push.
 
-The node array starts empty for every pass: the root is always the array's first node (written),
-so the 350-node limit and the fallback's scan count one pass only.
+The node array starts empty for every pass: the root is always the array's first node (written at
+the start), so the 350-node limit and the fallback's scan count one pass only.
 
 **Positions**. A node's point is:
 1. the start point (24.8, `x << 8`) if its region is `S`;
@@ -254,15 +254,16 @@ sits at its center.
 2. Pop `cur`. If its region is the goal, stop: found.
 3. Mark `cur` closed. Its neighbors are the first `ground_neighbor_count` (+0x06) ids of its list
    if its group is `src_group`, else all `all_neighbor_count` (+0x07) ids, in list order.
-The all-neighbor count includes region 0, listed last. The region's
+   The all-neighbor count includes region 0, listed last. The region's
    ignored-neighbor byte (64-bit +0x29, 32-bit +0x21) is not read here, so the region search can
    visit region 0.
 4. For each neighbor `r`, with `c = approximate_distance(point(cur), point(r))` doubled if `r`'s
    group is not `src_group`:
    - **New**: create a node: parent `cur`, `h = approximate_distance(point(r), T)`, `g = g(cur) + c`,
      `total = h + g`, open; push. Then stop expanding `cur` if the heap holds 125 entries
-      or 350 nodes exist.
-   - **Existing** whose node is `cur`'s parent: skip. This is tested before any cost is computed.
+     or 350 nodes exist.
+   - **Existing** whose node is `cur`'s parent: skip. This is tested before any cost is computed
+    .
    - **Existing**, `g(cur) + c >= g(n)`: skip. Otherwise set parent and `g`; if `n` was closed,
      reopen it with the new total and push; if it is open and its total changed, update it in
      place. Either way, then stop expanding `cur` if the heap holds 125 entries. There
@@ -281,8 +282,8 @@ All distances are `approximate_distance` on 24.8 values in signed 32-bit.
 - Different groups, first attempt: search **backward**, `root = E`, `goal = S`, `T` = start point.
   If the result is `S`, done (reversed). Otherwise clear every node's region scratch, make the
   result's region `G` the new goal and the pass's end region, and search **forward**
-  from `S` to `G` with `T` = the original end point (`T` is `search_forward ? end: start`);
-in this pass `G`'s node point is also the original end point.
+  from `S` to `G` with `T` = the original end point (`T` is `search_forward ? end : start`);
+  in this pass `G`'s node point is also the original end point.
 
 **Output.**
 
@@ -318,8 +319,8 @@ group of the unit's region (`get_unit_pathing_region`) equals the group of the p
    `R + left + 1`, `T - bottom - 1`, `B + top + 1`. A target unit loaded into a transport has no
    finder box but keeps its position, so units following it stop on that box's border
    (witnessed: a 2021 replay at 24876, `turret30-f24870`). If the start point lies on that box's border (x on the left or
-   right edge with y in range, or y on the top or bottom edge with x in range, inclusive,
-   (unnamed) to (unnamed)), the result is one waypoint at the start, and the endpoint becomes
+   right edge with y in range, or y on the top or bottom edge with x in range, inclusive), the
+   result is one waypoint at the start, and the endpoint becomes
    the start point too. "Reached final endpoint" is set and "stuck" is clear. Done,
    without a search.
 6. Without one (only when near): the target box is (-32000, ...) and the target point is nudged
@@ -339,18 +340,18 @@ the per-node expansion (1.6.2), the obstacle edges (1.6.3) and the coverage map 
 - `penalize` = the target region is below 2500 and walkable (not 0x1FFD). The goal-neighbor region
   is the target region, or the region at the endpoint when there is none. Its ground neighbors,
   except the start region, are marked (region scratch = 1).
-- Up to 250 nodes (`pathfinder_nodes`) and a heap of 150 (`pathfinder_open_set`),
-with the same push, pop and decrease-key rules as 1.4. The root is the start point
+- Up to 250 nodes (`pathfinder_nodes`) and a heap of 150 (`pathfinder_open_set`), with the same
+  push, pop and decrease-key rules as 1.4. The root is the start point
   in the start region, with all eight directions allowed, heuristic `0x400000`, cost 0, depth 0, no
-  parent. Its "in target region", "in marked region" and goal flags are 0,
-so it is in neither pending count. Both counts start at 0.
+  parent. Its "in target region", "in marked region" and goal flags are 0, so it is in neither
+  pending count. Both counts start at 0.
 - `h` = `approximate_distance` from the node's point to the target point, 24.8. Step cost =
   `approximate_distance` between the points, doubled when `penalize` and the node's region is
   neither the target region nor the start region.
 - Loop: pop `cur`.
   1. If `cur` is a goal node, stop: "reached final endpoint".
   2. Mask `cur`'s directions by the coverage map (`mask_pathfinder_node_directions_by_coverage`)
-if any remain.
+     if any remain.
   3. **Tired** (sticky): becomes set if nodes are pending in the target region, no goal candidate
      has been seen, and not (target point == endpoint and fewer than 150 nodes exist). Also set if
      nodes are pending in marked regions, no goal candidate has been seen, and at least 200 nodes
@@ -376,7 +377,7 @@ if any remain.
   7. If the heap holds 150 or 250 nodes exist, and no goal was seen and nothing is pending in the
      target region: go to the fallback. If the heap is empty: the fallback. Else next pop.
 
-  "Goal seen" in steps 3, 6 and 7 is a local of the main loop (`[rsp+0x48]`, set).
+  "Goal seen" in steps 3, 6 and 7 is a local of the main loop.
   It is set only by candidates the loop reaches, so a candidate loop that stops at a limit before
   a goal candidate leaves it clear. The workspace's own "goal seen" flag (workspace +0x9A) is set
   by `add_pathfinder_expansion_candidate`, before its 32-candidate check, and by the area-goal
@@ -387,7 +388,8 @@ if any remain.
 Before each expansion the workspace's edge arrays are reset to the global contours
 (`restore_pathfinder_dynamic_arrays`) and the per-side buffer counts, the candidate
 list and the "goal seen" flag are cleared (`reset_pathfinder_expansion_state`). The
-mover's offsets come from its **type's** extents (`set_pathing_collision_bounds_for_unit_id_or_size`):
+mover's offsets come from its **type's** extents
+(`set_pathing_collision_bounds_for_unit_id_or_size`):
 inner `o = [top, -right, -bottom, left]` and outer `O = [top + 1, -right - 1,
 -bottom - 1, left + 1]`. For an edge `e` on side `s`: `e.pos'` = `pos + o[s]`, `e.from'` = `from +
 o[flags & 3]`, `e.to'` = `to + o[(flags >> 2) & 3]`; `e.pos"`, `e.from"`, `e.to"` the same with `O`.
@@ -407,8 +409,8 @@ the node's point and `d` its directions after coverage masking.
    from the lower bound of `minx - o[3] - 1` while `pos <= x - o[3] - 1`. An edge is kept if its
    inner range meets the area on the other axis (`from' <= max`, `to' >= min`).
 3. Add unit edges (1.6.3). Both use the insert-or-merge rule below.
-   `prepare_pathfinder_node_expansion` runs the terrain copy, then the unit pass.
-The two passes share each side's edge count, zeroed by
+   `prepare_pathfinder_node_expansion` runs the terrain copy, then the unit pass
+  . The two passes share each side's edge count, zeroed by
    `reset_pathfinder_expansion_state`, so unit edges go into the same buffer after the terrain
    edges.
 4. Nearest edge per side, `ne[s] = find(s, v, a, b, limit)`, and shrink the area: `ne[0] =
@@ -602,8 +604,8 @@ NW: if x > minx:
 ```
 
 Functions: NE `expand_pathfinder_northeast`, SE `expand_pathfinder_southeast`,
-SW `expand_pathfinder_southwest`, NW `expand_pathfinder_northwest`.
-Every constant, comparison and step above was compared with OpenBW's
+SW `expand_pathfinder_southwest`, NW `expand_pathfinder_northwest`. Every constant, comparison and
+step above was compared with OpenBW's
 `add_neighbors(0..3)` and matches.
 
 #### 1.6.3 Units as obstacles
@@ -621,7 +623,7 @@ and the expansion's point and area:
 | 3 | x, lower bound of `area.left - left - 1` | `coord < x - left` | a unit's `R` | `R`; `T..B`; 0x32 | as side 1 |
 
 A unit qualifies if it is the search's target unit, or `unit_blocks_pathing_for_unit(candidate,
-mover)` (unnamed): (the candidate is at its move target, or it is the exempt unit
+mover)`: (the candidate is at its move target, or it is the exempt unit
 `pathing_move_target_check_exempt_unit`, or `pathing_include_unreached_units` is set) and it is not
 a map door and `unit_blocks_movement_of_unit(candidate, mover)`.
 
@@ -709,8 +711,8 @@ columns, 10 intervals) and the split-before-empty-check order.
    `top..=bottom`, with no -1 on the exclusive right and bottom.
 2. Take its tile `(x / 32, y / 32)` (signed, truncating).
 3. Walk a square spiral of rings of side `w` = 1, 3, ..., 15 tiles. Each ring walks right, down,
-   left and up, with steps (1,0), (0,1), (-1,0), (0,-1) (i16 tables).
-Each side tests `w` points, stepping after each, then steps back once, so ring
+   left and up, with steps (1,0), (0,1), (-1,0), (0,-1) (a pair of i16 tables). Each side tests `w`
+   points, stepping after each, then steps back once, so ring
    corners are tested twice. After a ring, step (-1,-1).
 4. The first tile inside the map (`tx <u width`, `ty <u height`, in tiles) whose primary region is
    the region wins: endpoint = tile center `(tx * 32 + 16, ty * 32 + 16)`. The primary region
@@ -737,7 +739,7 @@ move-target unit is moving (its flingy flag 2), the move target becomes a point 
 otherwise the substitute point.
 - **The point ahead:** that unit's position plus
   `((direction_vector[its movement direction] * (3 * h)) >> 8) >> 8` per axis, both shifts
-  arithmetic (`flingy_direction_speed_components`, then (unnamed)). Here `h` is the
+  arithmetic (`flingy_direction_speed_components`). Here `h` is the
   **mover's** halt distance in 24.8 (`flingy_stopping_distance`, called on the
   mover): the `flingy.dat` halt distance when the next speed and acceleration equal the `.dat`
   values, else `next_speed² / (2 * acceleration)`.
@@ -749,7 +751,7 @@ otherwise the substitute point.
   `(flags & ~4) | 1`, and clears the move-target unit. The caller then puts the move-target unit
   back.
 
-The code between (unnamed) is anti-tamper junk, not game logic.
+The code between those two steps is anti-tamper junk, not game logic.
 
 ### 1.8 Terrain tests
 
@@ -791,7 +793,7 @@ inside the map (`x - left >= 0`, `x + right < W`, same in y). With `p` the posit
 3. Otherwise free unless the segment test fails.
 
 **Clearance rect** (`calculate_dynamic_pathing_clearance_rect`), starting from
-`p ± 128`. The caller writes that start rect (to (unnamed)) with no clamp to the map.
+`p ± 128`. The caller writes that start rect with no clamp to the map.
 
 Four cursors on expanded edges:
 - side 0 from the upper bound of `y - top`, going down;
@@ -930,8 +932,8 @@ region at the position:
 - `r` unwalkable with no walkable neighbors: **draw K** `0 ..= n - 1`, with
   `n = all_neighbor_count - ignored_neighbor_count`. Region 0, listed last, is the ignored entry,
   so it is never chosen. The
-  counts are read through (unnamed), which returns `+0x07 - (signed) +0x29` (64-bit; +0x21 in
-  32-bit), and this happens only after (unnamed) found the ground count 0. Then go toward that
+  counts are read through a helper that returns `+0x07 - (signed) +0x29` (64-bit; +0x21 in
+  32-bit), and this happens only after another helper found the ground count 0. Then go toward that
   neighbor's center by `min(distance, 64)`. A region with no other neighbors still draws, with
   range 0, from an empty list; the engine marks it.
 - `r` unwalkable with walkable neighbors: the nearest neighbor center by `approximate_distance`,
@@ -941,8 +943,8 @@ region at the position:
   move into the region (1.7.1 from the position); if that returns the position itself, step 64
   pixels in direction 0 (straight up).
 
-A draw is `((rand(50) * (max - min + 1)) >> 15) + min`, unsigned (`rand_between_synced`),
-with source 50 (0x32).
+A draw is `((rand(50) * (max - min + 1)) >> 15) + min`, unsigned (`rand_between_synced`), with
+source 50 (0x32).
 
 ### 1.11 FixCollision's ranking
 
@@ -983,7 +985,7 @@ the stops are never held.
   max(0, B.L - (A.R + 1))`; `gy` likewise; true if `approximate_distance(gx, gy) <= 0`. So boxes
   that overlap **or touch** (a gap of zero pixels) count.
 - "`b`'s box overlaps the mover's type box at `p`" (`unit_bounds_overlap_unit_type_at_position`):
-`b.L - right <= p.x <= b.R + left` and `b.T - bottom <= p.y <= b.B + top`, with the
+  `b.L - right <= p.x <= b.R + left` and `b.T - bottom <= p.y <= b.B + top`, with the
   mover type's extents and `b`'s current collision box: the boxes share at least one pixel.
 - "`b`'s type box at `q` overlaps the mover's type box at `p`"
   (`unit_type_bounds_overlap_unit_at_position`): the same with `b`'s box taken from its
@@ -995,7 +997,7 @@ the stops are never held.
   earlier owners, and the LIFO free list (1.2).
 - **Per unit**: the path index (pointer at Unit +0x188 in 64-bit, +0x100 in 32-bit); the clearance
   rect (four i16 at Unit +0x194 in 64-bit, +0x108 in 32-bit, both witnessed), zeroed by movement's
-  Init *(inferred from the field's writers: Init (unnamed), CheckIllegal, the blocker search)* and
+  Init *(inferred from the field's writers: Init, CheckIllegal, the blocker search)* and
   by CheckIllegal when it builds a path.
 - **Globals** set by movement around a search: the exempt unit and the "include units not at their
   move target" flag (1.6.3). `find_units_overlapping_rect_for_pathing` sets the flag and **clears

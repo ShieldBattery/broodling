@@ -5,7 +5,7 @@
 /// Direction 0 is straight up, `(0, -256)`, and the direction increases clockwise, so 64 is
 /// `(256, 0)`.
 ///
-/// This is the game's `direction_vector_table` in the 64-bit 13515 binary: 256
+/// This is the game's `direction_vector_table` in the 13515 binary: 256
 /// pairs of `i32`, indexed by the direction byte (`flingy_set_direction` and the other flingy
 /// speed and movement functions).
 pub const DIRECTION_VECTORS: [(i32, i32); 256] = [

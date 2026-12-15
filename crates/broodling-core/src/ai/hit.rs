@@ -585,7 +585,7 @@ impl Game {
     /// A border query of half-size `half` around `f` (`find_unit_in_square_with_callback`):
     /// each unit with AI that is its enemy, has no previous attacker, can attack it and either
     /// moves or has it in range is threatened by it (`ai_focus_nearby_military_unit`).
-    ///A ground unit only when `air_only` (`ai_focus_air_units_only`) is clear
+    /// A ground unit only when `air_only` (`ai_focus_air_units_only`) is clear
     /// and `f` is not webbed.
     pub(crate) fn ai_focus_nearby(&mut self, f: Slot, half: i16, air_only: bool) {
         let at = self.unit_pos(f);

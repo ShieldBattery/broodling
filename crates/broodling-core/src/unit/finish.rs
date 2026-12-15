@@ -77,9 +77,9 @@ impl Game {
             }
             self.set_unit_direction(unit, dir.wrapping_mul(8));
         }
-        // Map traps and doors (0xCB to 0xD5) are shown here, before `finish_unit` would search
-        // for a place: they stay at their map position whatever the terrain (binary (unnamed),
-        // `unit_is_map_trap_or_door`).
+        // Map traps and doors (0xCB to 0xD5) are shown here, before `finish_unit` would search for
+        // a place: they stay at their map position whatever the terrain
+        // (`unit_is_map_trap_or_door`).
         let id = self.units[unit].unit_id.0;
         if self.units[unit].status_flags & status::GROUNDED_BUILDING == 0
             && (0xcb..=0xd5).contains(&id)

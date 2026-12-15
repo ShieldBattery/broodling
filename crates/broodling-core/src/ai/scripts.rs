@@ -115,7 +115,7 @@ impl Scripts {
 
     /// Frees a script: off the active list, onto the free head, its fields as they are. The
     /// head moves when it is the script, whatever the script's `prev` (`step_ai_scripts`,
-    ///`remove_ai_scripts_for_town`); on a well-formed list that is
+    /// `remove_ai_scripts_for_town`); on a well-formed list that is
     /// the same as a `prev` of none.
     pub fn free(&mut self, i: u16) {
         let p = &mut self.pool;

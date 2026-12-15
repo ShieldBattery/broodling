@@ -7,7 +7,7 @@ collision-free state. It extends `orders.md`: the queue, activation, the gate (e
 a unit left alone) and the every-frame versus gated split are that spec's, and are not repeated.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Addresses are for that executable; function names are
+*(inferred)*. Function names are
 the Binary Ninja database's, corrected where they mislead (section 7). Order ids, unit ids, image
 ids and flags are hex as the game uses them; order names follow
 `crates/broodling-rules/src/generated/orders.rs`, with OpenBW's name in parentheses.
@@ -91,7 +91,7 @@ Two unit flags (unit +0x140):
 
 - **0x00800000, gathering** (`unit_has_gathering_flag`, `unit_set_gathering_flag`).
 - **0x00200000, no unit collision** (the database's "is normal"; `unit_set_is_normal_flag`).
-Gathering never sets it; 0x97 clears it.
+  Gathering never sets it; 0x97 clears it.
 
 **Every gathering body except 0x52, 0x53's failure path, 0x56, 0x58 and 0x59 starts with the
 entry step:** if the gathering flag is clear, set it, and put 0x97 at the queue head
@@ -193,8 +193,7 @@ A failed exit retries after 18 more frames.
 
 #### 0x55: move to minerals (`order_harvest_minerals_move`)
 
-The body is split by the database (`order_harvest_state_machine`, a mis-split
-tail of this function).
+The body continues in `order_harvest_state_machine`, a mis-split tail of this function.
 
 1. W carries a powerup: stop, begin next.
 2. Entry step (1.2).
@@ -206,7 +205,7 @@ tail of this function).
 4. **State 0.** Move to the order target unit. On success: state 1, `harvest target position` =
    order target point, `current harvest target` = order target unit.
 5. **State 1.** Continue only if W is within 10 of T (`unit_is_within_distance_of_unit`:
-the gap between the two collision boxes, each taken with right and bottom + 1,
+   the gap between the two collision boxes, each taken with right and bottom + 1,
    per axis `max(0, ...)`, signed; then `approximate_distance(gap_x, gap_y) <= 10`, unsigned) or
    reached is not 0. Then:
    - If T's `has active gatherer` is nonzero:
@@ -307,9 +306,8 @@ the depot's border that movement chose).
 - **Idle orders** do not start gathering for a human owner: a worker's idle order is Guard, then
   Player Guard (`orders.md` 1.6.3).
 - **Rally.** A trained unit is sent to its producer's rally by `apply_rally_point_order_to_unit`:
-Follow if the rally unit belongs to the same player, else Move to the rally
-  point. A mineral rally (player 11) is therefore a plain Move; there is no worker rally to
-  minerals.
+  Follow if the rally unit belongs to the same player, else Move to the rally point. A mineral rally
+  (player 11) is therefore a plain Move; there is no worker rally to minerals.
 - **Interruption** goes through 0x58 (mining), 0x59 (waiting) and 0x97 (everything), as above.
   A worker inside a gas building cannot be interrupted: 0x53 is not interruptible, so a command is
   appended behind the 0x97 and taken after the exit (step 4.7 activates the 0x97, which then
@@ -355,7 +353,7 @@ not 0:
 
 1. If W carries gas or minerals: `remove_worker_cargo_overlays(W)` and cargo flags = 0.
 2. A worker of a computer player whose AI qualifies (`worker_has_ai_resource_harvest_bonus`:
-the unit has AI, the player's AI byte is 2 and it has at least 12 workers) gets
+   the unit has AI, the player's AI byte is 2 and it has at least 12 workers) gets
    `n + 1`. Never for a human.
 3. `set_worker_resource_cargo_if_empty(W, i, n, mineral)`: only if the cargo
    flags (unit +0x144) are 0 (otherwise nothing at all is written, the count included): flags |=
@@ -366,7 +364,7 @@ the unit has AI, the player's AI byte is 2 and it has at least 12 workers) gets
    copy the main image's direction and runs **none** of the iscript overlay fix-ups (no
    hallucination draw function, no cloak handling, no frame refresh); it uses no context unit. If
    created and its flag 0x80 is clear, the flag is set and `image_update_special_overlay_offset`
-    writes entry 0 of the main image's special LO table at the main image's frame,
+   writes entry 0 of the main image's special LO table at the main image's frame,
    x negated when the main image is flipped. **Cargo count (worker +0x123, `u8`) = n** whether or
    not the image was created. A UI refresh follows. Witnessed: the carried ore chunk (0x18D) on
    every returning SCV and Probe of `polestar-long` from frame 155, list `[0x18D, body, shadow]`,
@@ -445,7 +443,7 @@ Per worker:
 | cargo flags | +0x144 | `u8` | 1 gas, 2 minerals, others powerups |
 
 **Claiming** (`try_begin_resource_gathering(W, R)`; the head of the function is an
-obfuscation stub whose parity jumps always land): if R's `has active gatherer` is
+obfuscation stub whose parity jumps always land at the same place): if R's `has active gatherer` is
 not 0, return 0. Otherwise set it to 1, W's `is harvesting` = 1, `harvest target` = R. If W's
 order is 0x52: prepend 0x53 → R. Otherwise prepend 0x58, then prepend 0x57 → R (queue
 `[0x57, 0x58, ...]`). Begin next (activates the 0x53 or 0x57). Return 1.
@@ -475,7 +473,7 @@ active list).
 - **Hiding** (transport loading) calls `remove_references(W, 0)`, which does not touch W's own
   links; the activation that loads W runs the queued 0x58 or 0x59 first.
 - **Death of the resource** (`unit_death_cleanup` of a mineral field or completed gas building,
-  helper (unnamed)): `has active gatherer` = 0; every waiter is unlinked and its three waiting
+  its helper): `has active gatherer` = 0; every waiter is unlinked and its three waiting
   fields zeroed; their orders are untouched. Then `remove_references(R, 1)` clears, in every
   active and hidden unit: an order target, move target or `current harvest target` equal to R,
   and `is harvesting` with `harvest target` when `harvest target` is R; and removes queued orders
@@ -548,8 +546,8 @@ cursor order, strictly smaller `approximate_distance` from `p` to the candidate'
    elevation is below 12), so: different region group, 0x7FFF; same region, approximate
    distance; otherwise a region path is computed (`calculate_path`): failure 0x7FFE; two regions
    or fewer, approximate distance; more, the sum of approximate distances between consecutive
-   region centers along the path. 768 or 512 pixels for the two searches. Read:
-   the centers are `get_pathing_region_center_point` (the stored center `>> 8` as
+   region centers along the path. 768 or 512 pixels for the two searches. Read from the
+   executable: the centers are `get_pathing_region_center_point` (the stored center `>> 8` as
    `i16`), summed from the path's first region to its last; the two-region and same-region
    cases measure from the unit's position. Witnessed for a three-region search on `anthem-long`
    at frame 6395 (exact through 9000).
@@ -595,7 +593,7 @@ first call already recounts) it reloads the countdown with 450, so the recount r
 calls, and:
 
 1. For every area: clear the occupied bit, both counts (word +4) and both amounts (qword +8);
-   the start-location byte and the center are kept (to (unnamed)).
+   the start-location byte and the center are kept.
 2. Over the active list in order, skipping units with no sprite or order 0:
    - a resource container with a nonzero byte adds its amount and 1 to that area's mineral or
      gas totals (by `unit_is_mineral_field`);

@@ -116,7 +116,7 @@ point wins within a ring.
 For each region in state 8 (before any other state's passes; no decay after it):
 
 ```
-missing = collect_missing_ai_attack_force_units(R, skip_unfinished = !flag20(p)) // (unnamed)
+missing = collect_missing_ai_attack_force_units(R, skip_unfinished = !flag20(p))
 priority = (!flag20(p) and (guard stamp +0x41C is 0 or elapsed - stamp >= 30)) ? 0xA0 : 0x3C
 for id in missing, id < 0xE4:
     if !ai_add_military_to_region(R, id, priority): ai_request_unit(p, R, id, 0x3C, 1, 1)

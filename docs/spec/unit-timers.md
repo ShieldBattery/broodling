@@ -7,7 +7,7 @@ completion and death. `orders.md` owns the order queue, `step_order` and every o
 spec stops at "this timer calls order or death function X".
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Addresses are for that executable; function names are
+*(inferred)*. Function names are
 the Binary Ninja database's.
 
 **Witnessed** by `crates/broodling-oracle/tests/early_steps.rs` over the two early object steps
@@ -87,7 +87,7 @@ The unit is "hidden" when its sprite flag 0x20 is set (`unit_is_hidden`).
 - `flingy.dat`: top speed, acceleration, turn rate, movement type.
 - `weapons.dat`: damage and cooldown of weapons 0x22 (irradiate) and 0x3C (plague).
 - Per image, the flame-state count built at load (`initialize_fire_overlay_max_table`):
-`2 x` the number of entries among the first 22 of frame 0 of the image's damage
+  `2 x` the number of entries among the first 22 of frame 0 of the image's damage
   overlay table (`sprites.md` 5.1) that are not `(0x7F, 0x7F)`; 0 when the image has none.
 
 ## 3. Ordering and RNG
@@ -143,7 +143,7 @@ the full timer step; being disabled only skips the order gate and the secondary 
     **return** (no burning this frame).
 
     Steps 9 and 10 come after the return of step 6, so both timers count down only for completed
-    units (confirmed).
+    units (confirmed in the binary).
 11. **Burning**, for Terran units (`unit_race` 1; it tests the group flags in the order Zerg 1,
     Protoss 4, Terran 2, so a type with a Zerg or Protoss flag is not Terran) that are landed
     buildings (flag 0x2) or of a flying-building type: if
@@ -184,14 +184,14 @@ finishes its status tick, the rest of `step_unit_timers` (hp regeneration is ski
 
 ### 3.4 Expiry and overlays
 
-Overlay ids are given as small, medium, large; the variant is `unit_overlay_size_index`:
-1 if the type has flag 0x200_0000, else 2 if it has 0x400_0000, else 0.
-Overlays are added as top overlays on the **subunit if there is one, else the unit**
-(`unit_add_top_overlay_to_subunit_or_self`; read for first application too,
-`spells.md` 1.8, except the matrix back image 0x176-0x178, which goes on the unit's own sprite); a
-new image runs its Init animation inline. The ensnare, plague and acid spore overlays' Init starts
-with `WaitRandom(1, 3)`, so each creation draws once (source 3). "Remove" below means `remove_unit_or_subunit_overlay_image`: free the first
-image in the range on the unit's sprite, else the first on the subunit's. Only one image is freed.
+Overlay ids are given as small, medium, large; the variant is `unit_overlay_size_index`: 1 if the
+type has flag 0x200_0000, else 2 if it has 0x400_0000, else 0. Overlays are added as top overlays on
+the **subunit if there is one, else the unit** (`unit_add_top_overlay_to_subunit_or_self`; read for
+first application too, `spells.md` 1.8, except the matrix back image 0x176-0x178, which goes on the
+unit's own sprite); a new image runs its Init animation inline. The ensnare, plague and acid spore
+overlays' Init starts with `WaitRandom(1, 3)`, so each creation draws once (source 3). "Remove"
+below means `remove_unit_or_subunit_overlay_image`: free the first image in the range on the unit's
+sprite, else the first on the subunit's. Only one image is freed.
 
 | Effect | Overlay | Expiry does |
 |---|---|---|
@@ -246,8 +246,8 @@ unit)` failing zeroes the timer and the credit unit but not the player; else the
 unless burrowed, fields kept), ensnare (timer saved and zeroed, the overlay `0x180 +
 size` unless burrowed, timer 0x4B, `unit_update_speed`, the saved timer back), stasis
 (timer zeroed, then `unit_apply_stasis` with the old value), plague, and acid spores
-when the count is nonzero (the overlay for the count, **with no burrow test**). Callers: `transform_unit`
-(tail call (unnamed)), `switch_construction_image`, `order_unburrow`, hangar production.
+when the count is nonzero (the overlay for the count, **with no burrow test**). Callers:
+`transform_unit` (a tail call), `switch_construction_image`, `order_unburrow`, hangar production.
 Witnessed: `mix-long` 33446, a type change under a status effect, exact to 37000.
 
 ### 3.5 Regeneration and decay
@@ -318,8 +318,8 @@ then, if completed, the unit's air and ground strengths are recomputed.
 
 The strengths are synced unit state: the computer AI reads them, but every unit stores them and
 captures compare them. `unit_update_strength` recomputes both
-(`unit_calculate_strength`, from a per-type base in the table built by (unnamed)
-with `compute_unit_weapon_strength`). Its callers: the end of `finish_unit_post`, the
+(`unit_calculate_strength`, from a per-type base in the table built with
+`compute_unit_weapon_strength`). Its callers: the end of `finish_unit_post`, the
 end of `do_weapon_damage`, `damage_unit` when not lethal, `unit_add_hitpoints` and `unit_set_hp`
 for completed units, transformation, and hallucination marking. Creation does not reset them, so
 a new unit keeps its slot's stale values until it completes. Witnessed: `polestar-f2200` frame
@@ -419,9 +419,9 @@ r     = (M - third) % step          (u32)
 t     = (hp - r - third - 1) / step (signed); t = max(t, 0) as u8
 ```
 
-While the stored state is below `t`, increment it with `building_overlay_state_increment`;
-while above, decrement it with `building_overlay_state_decrement`.
-Flame images are 0x1C2 + i (small) and 0x1D8 + i (large) for slot `i` in `0..=21`.
+While the stored state is below `t`, increment it with `building_overlay_state_increment`; while
+above, decrement it with `building_overlay_state_decrement`. Flame images are 0x1C2 + i (small) and
+0x1D8 + i (large) for slot `i` in `0..=21`.
 
 - **Increment** (hp rose): if a large flame exists (first in the image list), free it and add the
   small flame of the same slot; else free the first small flame.

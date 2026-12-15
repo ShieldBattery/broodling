@@ -6,7 +6,7 @@ are of ShieldBattery's playback, which brooddump reproduces (section 4). This sp
 every place the difference reaches synced state, says which of the game's own two flags each one
 reads, and says how the engine chooses between them (section 5).
 
-Marking as elsewhere: **read** means read in the 13515 binary (64-bit addresses), or in
+Marking as elsewhere: **read** means read in the 13515 binary, or in
 ShieldBattery's source for section 3; *(inferred)* marks a conclusion; **witnessed** marks a claim
 a capture backs.
 
@@ -14,10 +14,10 @@ a capture backs.
 
 The binary tells the cases apart with two flags:
 
-| Flag | Address | Set by |
-|---|---|---|
-| `is_replay` | dword | `set_replay_mode`, from `select_map_entry`: true for a replay entry |
-| `is_multiplayer` | byte | the network game set-up (no direct xref; written through indirect code). ShieldBattery writes it for every game it runs, replays included (section 3) |
+| Flag | Set by |
+|---|---|
+| `is_replay` | `set_replay_mode`, from `select_map_entry`: true for a replay entry |
+| `is_multiplayer` | the network game set-up (no direct xref; written through indirect code). ShieldBattery writes it for every game it runs, replays included (section 3) |
 
 Three combinations occur in practice:
 
@@ -40,8 +40,8 @@ mode columns follow from it, except where ShieldBattery overrides the stock code
 
 | # | Where | Flag | Stock playback | Live | ShieldBattery playback | Synced effect | Status |
 |---|---|---|---|---|---|---|---|
-| A1 | `handle_game_player_departure` (branch) | `is_replay` | Reached only from `recv_leave_game` with net −1: result byte 2, trigger timer untouched | Player `Pu` from the net id (`net_player_to_unique` in shared control, else `net_player_to_game`); net player marked left; trigger timer set to 1 (observers too); a 0x57 recorded under the storm id; reason 0x40000006 gives result 1, any other 2 (whose annotated names are swapped); `+0x2C72[net]` = 1 on a drop; `+0xF1` the Storm player count (`live-play.md` 4) | As stock, except that SB's own dispatcher sets the trigger timer to 1 on a replayed Leave Game (SB) | Trigger phase (so victory and elimination frames); result byte 1 vs 2; `+0xF1` storm player count | Read; witnessed in both playback modes (`polestar-f14495` 14528, `polestar-sb-f14495`, `sbteam-full` 1350 and 1398); the live side matches ShieldBattery playback in every capture with a "left" departure (`live-play.md` 7), and a drop's result 1 is not witnessed (`ffa7-sb-end` plays back 2) |
-| A2 | `update_trigger_victory_states` | `is_multiplayer` | Every trigger list kept | A player whose per-run state is not 0 or 4 loses its list | As live | Trigger lists, so later Defeat runs and unit-count cache copies | Read; witnessed in both playback modes (`death.md` 1.10; the winner's list freed, section 4.2) |
+| A1 | `handle_game_player_departure` | `is_replay` | Reached only from `recv_leave_game` with net −1: result byte 2, trigger timer untouched | Player `Pu` from the net id (`net_player_to_unique` in shared control, else `net_player_to_game`); net player marked left; trigger timer set to 1 (observers too); a 0x57 recorded under the storm id; reason 0x40000006 gives result 1, any other 2 (the two functions' annotated names are swapped); `+0x2C72[net]` = 1 on a drop; `+0xF1` the Storm player count (`live-play.md` 4) | As stock, except that SB's own dispatcher sets the trigger timer to 1 on a replayed Leave Game (SB) | Trigger phase (so victory and elimination frames); result byte 1 vs 2; `+0xF1` storm player count | Read; witnessed in both playback modes (`polestar-f14495` 14528, `polestar-sb-f14495`, `sbteam-full` 1350 and 1398); the live side matches ShieldBattery playback in every capture with a "left" departure (`live-play.md` 7), and a drop's result 1 is not witnessed (`ffa7-sb-end` plays back 2) |
+| A2 | `update_trigger_victory_states`  | `is_multiplayer` | Every trigger list kept | A player whose per-run state is not 0 or 4 loses its list | As live | Trigger lists, so later Defeat runs and unit-count cache copies | Read; witnessed in both playback modes (`death.md` 1.10; the winner's list freed, section 4.2) |
 | A3 | Selection-history stamps (`record_selection_history_snapshot`) read `game_frame_count` | neither: network turns | One turn per frame: the stamp reads frame + 1 | One increment per network turn; turns run during a pause | As stock (SB stamps frame + 1) | Which history group a snapshot overwrites, when two fall in one paused frame *(inferred)* | Read; stock side witnessed (`commands.md` 3.6) |
 | A4 | Shared vision: `can_change_shared_vision_between_players` | `is_replay` | Always accepted | Observer, template, tournament and matchmaker tests; one refusal drops the command | As stock | Vision word `+0xFC`: the command is recorded whether or not it acts (`add_to_replay_data` runs after every handler), so a refused live command plays back as accepted | Read; stock side witnessed (`pvt-long` 10580); live side built, not witnessed |
 | A5 | Alliance: `alliances_allowed` in `recv_alliance` | neither: the **viewer's** matchmaker session | Accepted (the viewer has no session) | Refused in a matchmade game | As stock | Alliances `+0xE544`, only for a matchmade game that recorded an alliance command | Read; stock side witnessed (`ffa7-long` 1237) |
@@ -88,15 +88,15 @@ witnessed to the end of a four-player Team Melee replay, `team11-long`).
 The pylon aura's hidden flag (`power.md`), the hallucination draw mode, fog sprites (they follow
 the viewer's vision and use the sprite and image pools: counted, not compared), the lone doodad
 mask with "show entire map", the initial camera, and the UI notices keyed on
-`!is_replay && owner == local_player_id`. The result-check timer (`trigger_result_check_timer`)
-is the client's end-of-game dialog clock: Victory, Defeat and Draw set it to 45 (1
-while a trigger pauses the game), and so does `update_trigger_victory_states` when it defeats
-`local_player_id` because another player won. Only outside a replay does `step_triggers` count
-it down, reloading 45 at 0 and opening the victory or defeat dialog from the local player's
-result; nothing synced reads it. A replay's dumps hold it as written, which the engine models
-with the replay's local player; live, each client has its own, and the engine neither counts it
-down nor writes the local player's forced defeat. The `game_frame_count` reads inside simulation code
-are integrity checks and change nothing.
+`!is_replay && owner == local_player_id`. The result-check timer (`trigger_result_check_timer`) is
+the client's end-of-game dialog clock: Victory, Defeat and Draw set it to 45 (1 while a trigger
+pauses the game), and so does `update_trigger_victory_states` when it defeats `local_player_id`
+because another player won. Only outside a replay does `step_triggers` count it down, reloading 45
+at 0 and opening the victory or defeat dialog from the local player's result; nothing synced reads
+it. A replay's dumps hold it as written, which the engine models with the replay's local player;
+live, each client has its own, and the engine neither counts it down nor writes the local player's
+forced defeat. The `game_frame_count` reads inside simulation code are integrity checks and change
+nothing.
 
 ## 3. ShieldBattery
 
@@ -280,8 +280,8 @@ between the seed and `init_unit_data`, in order:
 `initialize_starting_units_and_camera`, which creates the shared control start, comes after
 `init_unit_data` in `init_game_map`, so it runs with the flag set and the restored table in both.
 So for a replay the flag at `init_unit_data` gives ShieldBattery's synced state. If a future
-reader is found, the point to set it instead is on return from `copy_replay_players`:
-replay-only, after the seed is read.
+reader is found, the point to set it instead is on return from `copy_replay_players`: replay-only,
+after the seed is read.
 
 ### 4.2 What the flag changes, witnessed
 

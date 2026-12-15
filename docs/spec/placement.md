@@ -6,7 +6,7 @@ building marks, and the starting-location clear. Every search here is determinis
 draws, but its result depends on unit finder order (unit-finder.md), on tile flags and on terrain.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Addresses are for that executable; function names are the Binary Ninja database's.
+*(inferred)*. Function names are the Binary Ninja database's.
 **Witnessed** by the frame-0 comparison (`unit-creation.md`, Status) on three captures: the
 near-point and ring search for every starting worker and the Overlord, the jump of 1.6 on the
 right side, the larva position (1.7), the footprints (1.8), the start-location rectangle (1.9) and
@@ -170,7 +170,7 @@ created. A Lair or Hive morph keeps them: a type change zeroes only unit bytes 0
 zero by then, so its weights start at 0. A worker holds a harvest target only while mining or
 waiting, and the way out of either clears it before any later order runs: the 0x58 or 0x59 at
 the queue head (`release_resource_gathering_and_wake_waiter` zeroes +0x128; 0x59,
-(unnamed), zeroes +0x128..+0x13F), 0x53's release on exit, or the resource's death
+zeroes +0x128..+0x13F), 0x53's release on exit, or the resource's death
 (`gathering.md` 2.1).
 
 **Test** (`larva_spawn_position_is_walkable`) for a point `p` and an outward offset
@@ -283,22 +283,22 @@ collision tracking, reset movement, move from the active to the hidden list, hid
 The callers of the searches above, and the build placement test. Where one is specified
 elsewhere, its row says where.
 
-| Entry | Address | How it differs |
-|---|---|---|
-| `finish_unit` | | Only if the unit is still hidden after `finish_unit_pre` (traps and doors are not): near-point from the unit's own position, default bounds, no fallback; then `move_unit` and the subunit is counted, completed, given its type's hit points (units.dat, which a map's `UNIx` may raise; a turret otherwise keeps the 1/256 it was created with) and moved too. |
-| `step_train` | | A trained unit finishes through `finish_unit`; its origin is its own position, the producer's sprite position where `order_train` created it. A failed placement is not retried: the unit is canceled with a full refund (`production.md` 1.3). |
-| `find_transport_unload_position` | | Moves the passenger onto the transport, then near-point from there, default bounds, no fallback; specified in `unit-modes.md` 1.4. |
-| `order_unload` | | Also calls near-point directly; specified in `unit-modes.md` 1.5.5. |
-| `find_gas_harvest_exit_position` | | Three near-point call sites for a worker leaving a gas building; specified in `gathering.md` 1.6. |
-| `drop_powerup` | | Near-point for a dropped powerup (powerup blocker rule); specified in `special-units.md` 1.13. |
-| `order_hallucination` | | Near-point for each hallucination; specified in `spells-protoss.md` 1.8. |
-| `move_unit_to_unit_position` | | Near-point after ending and before restarting collision tracking; specified in `spells-protoss.md` 1.9 (Recall). |
-| `spawn_broodlings` | | Near-point for each broodling; specified in `spells.md` 3.6. |
-| `order_infest3` | | Near-point for the unit leaving the infested building; specified in `spells.md` 3.7. |
-| `teleport_unit_through_nydus_canal` | | Near-point at the exit; specified in `unit-modes.md` 1.8. |
-| `trigger_move_unit_callback` | | Trigger Move Unit; specified in `map-settings.md` 6. |
-| `order_spawning_larva` | | The larva search of 1.7 during play; `orders.md` 1.6.6. |
-| Build command validity | | Specified in `construction.md` 1.1: `update_building_placement_state` is the only synced test, called from the build command through `execute_build_command`, for the building and, for an add-on, again for the builder (`commands.md` 4.5), and from the build, land and add-on orders. The synced callers pass `also_invisible = 0`, so creep tests read flag 0x00400000; `check_building_placement` itself is called only from `initialize_building_placement_special_overlays` (UI) and passes 1, which tests the display-only flag 0x40000000 instead (`creep.md` 4.1). Its parts: tiles (`check_building_placement_tiles`), units (`check_building_placement_unit_collisions`, which uses the **border** query, unit-finder.md 4.1), gas (`check_gas_building_placement`). |
+| Entry | How it differs |
+|---|---|
+| `finish_unit` | Only if the unit is still hidden after `finish_unit_pre` (traps and doors are not): near-point from the unit's own position, default bounds, no fallback; then `move_unit` and the subunit is counted, completed, given its type's hit points (units.dat, which a map's `UNIx` may raise; a turret otherwise keeps the 1/256 it was created with) and moved too. |
+| `step_train` | A trained unit finishes through `finish_unit`; its origin is its own position, the producer's sprite position where `order_train` created it. A failed placement is not retried: the unit is canceled with a full refund (`production.md` 1.3). |
+| `find_transport_unload_position` | Moves the passenger onto the transport, then near-point from there, default bounds, no fallback; specified in `unit-modes.md` 1.4. |
+| `order_unload` | Also calls near-point directly; specified in `unit-modes.md` 1.5.5. |
+| `find_gas_harvest_exit_position` | Three near-point call sites for a worker leaving a gas building; specified in `gathering.md` 1.6. |
+| `drop_powerup` | Near-point for a dropped powerup (powerup blocker rule); specified in `special-units.md` 1.13. |
+| `order_hallucination` | Near-point for each hallucination; specified in `spells-protoss.md` 1.8. |
+| `move_unit_to_unit_position` | Near-point after ending and before restarting collision tracking; specified in `spells-protoss.md` 1.9 (Recall). |
+| `spawn_broodlings` | Near-point for each broodling; specified in `spells.md` 3.6. |
+| `order_infest3` | Near-point for the unit leaving the infested building; specified in `spells.md` 3.7. |
+| `teleport_unit_through_nydus_canal` | Near-point at the exit; specified in `unit-modes.md` 1.8. |
+| `trigger_move_unit_callback` | Trigger Move Unit; specified in `map-settings.md` 6. |
+| `order_spawning_larva` | The larva search of 1.7 during play; `orders.md` 1.6.6. |
+| Build command validity | Specified in `construction.md` 1.1: `update_building_placement_state` is the only synced test, called from the build command through `execute_build_command`, for the building and, for an add-on, again for the builder (`commands.md` 4.5), and from the build, land and add-on orders. The synced callers pass `also_invisible = 0`, so creep tests read flag 0x00400000; `check_building_placement` itself is called only from `initialize_building_placement_special_overlays` (UI) and passes 1, which tests the display-only flag 0x40000000 instead (`creep.md` 4.1). Its parts: tiles (`check_building_placement_tiles`), units (`check_building_placement_unit_collisions`, which uses the **border** query, unit-finder.md 4.1), gas (`check_gas_building_placement`). |
 
 ## 2. State
 

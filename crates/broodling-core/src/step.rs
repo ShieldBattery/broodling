@@ -1,6 +1,6 @@
-//! The object step (`kernel.md` 3.1, 3.2; binary `step_objects` and `step_units`),
-//!each pass with its walk discipline (`kernel.md` 3.3), and the two early object
-//! steps a game makes before its first frame (`game-start.md` 4).
+//! The object step (`kernel.md` 3.1, 3.2; binary `step_objects` and `step_units`), each pass with
+//! its walk discipline (`kernel.md` 3.3), and the two early object steps a game makes before its
+//! first frame (`game-start.md` 4).
 //!
 //! **The frame counter** is not advanced here. The game's frame loop increments it before each
 //! object step except the two early ones, so after the Nth object step it reads N - 2; the

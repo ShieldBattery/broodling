@@ -45,7 +45,7 @@ fn weapon_strength(id: usize, w: u8) -> u32 {
     (f64::from(x).sqrt() * 758.0 / 100.0) as i64 as u32
 }
 
-/// an unnamed function: the per-type adjustment of a weapon strength.
+/// An unnamed function: the per-type adjustment of a weapon strength.
 const fn adjust(id: u16, s: u32) -> u32 {
     match id {
         0x07 | 0x29 | 0x40 => s >> 2,

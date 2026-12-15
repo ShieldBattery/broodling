@@ -10,7 +10,7 @@ an effect writes when it lands.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
 *(inferred)* or *(derived)* (a consequence of read rules, not itself read). Each subsection names
-the captures and scenarios that witness it. Addresses are for that executable; function names are
+the captures and scenarios that witness it. Function names are
 the Binary Ninja database's.
 Order, unit, weapon, image, sprite and tech ids are hex as the game uses them; rules values are
 from `crates/broodling-rules/src/generated/`. "Raw" is the stored 1/256 fixed-point value.
@@ -134,8 +134,8 @@ position is not (0, 0):
 
 1. Lone sprite 0x169 at the position, player 0; if created, sprite elevation 0x11 and its
    visibility point updated. Its Init runs inline.
-2. Border query `[x - 48, y - 48, x + 48, y + 48]` (16-bit) with `stasis_field_area_callback`,
-which always returns 0, so every unit found is visited in order.
+2. Border query `[x - 48, y - 48, x + 48, y + 48]` (16-bit) with `stasis_field_area_callback`, which
+   always returns 0, so every unit found is visited in order.
 3. A unit is affected unless it is the caster, invincible (this excludes units **already in
    stasis**), a building, or burrowed. Allies, the caster's own units, air units and
    hallucinations are affected.
@@ -154,7 +154,7 @@ The callback's tests are exactly: not the caster, not invincible (`unit_is_invin
 0x04000000), not a building (`unit_is_building`: units.dat flag 1, false for ids
 `>= 0xE4`), not burrowed. The position test is in `do_missile_damage` (bullet
 +0x78 and +0x7A, either nonzero). `disable_unit`'s keep-target column is orders.dat column 9
-(array (unnamed), two 0xC0-byte columns after column 7).
+(an array of 0xC0-byte columns; two follow column 7).
 `cancel_unit_nuclear_strike` clears the ghost's and the missile's related links
 only when the related unit is a Nuclear Missile. Expiry (`unit_expire_stasis`):
 timer 0; if not disabled, the type's button card; `unit_clear_temporary_invincibility`
@@ -165,8 +165,8 @@ Witnessed: `mix-long` 23303 (an Arbiter's stasis) through its expiry, exact to 2
 
 ### 1.4 Maelstrom
 
-Weapon 0x6C (behavior 5, effect 0x16). `apply_maelstrom_at_position(target position, parent)`,
-only for a position other than (0, 0):
+Weapon 0x6C (behavior 5, effect 0x16). `apply_maelstrom_at_position(target position, parent)`, only
+for a position other than (0, 0):
 
 1. Lone sprite 0x202 at the position, elevation 0x11, visibility point; a sound at the caster (UI).
 2. Border query `± 48` with `maelstrom_area_callback`, every unit visited.
@@ -232,8 +232,8 @@ kills it, 360 frames of effect *(derived)*.
 
 Pass 4's query is `find_first_unit_in_rect_matching` (the border query) over
 `unit_collision_rect(web)`; pass 3 tests `unit_is_air` and, when set, the flag, then clears the
-unit and a transport's passenger slots (`transport_get_loaded_unit`) or else its subunit
-((unnamed)..). Witnessed: Corsair webs in a 13515 seven-player melee from frame 13764, the first
+unit and a transport's passenger slots (`transport_get_loaded_unit`) or else its subunit.
+Witnessed: Corsair webs in a 13515 seven-player melee from frame 13764, the first
 frame by frame (`ffa7-windows`).
 
 ### 1.6 Feedback
@@ -274,8 +274,8 @@ overlay. `give_unit` hands passengers and hangar children over through a predica
 that is `set_unit_player` returning 0, so the walks never stop early and children get
 `set_unit_player`, not `give_unit`. `any_linked_child_matches_predicate` walks the
 inside list (head +0x108, count +0x118), then the outside list (+0x110, +0x119), by count.
-`set_unit_player` for a playing player only adds `apply_to_unit_and_subunit_chain` (
-the sprite player of the unit and its subunit chain, marking each image for redraw) to the
+`set_unit_player` for a playing player only adds `apply_to_unit_and_subunit_chain` (the
+sprite player of the unit and its subunit chain, marking each image for redraw) to the
 player 11 path. Witnessed: `tvp-long` 28939, a Mind Control on an SCV, exact to 36300 (the end
 of the capture). No replay of the corpus issues order 0xB8 (Mind Control appears in two,
 Maelstrom in one); Feedback is witnessed by the scenario `feedback` (`docs/scenarios.md`): a Dark
@@ -410,8 +410,8 @@ removal, and the summon through to its idle order. The Archon's summon is witnes
 `nydus-f27150` (frame 27151, every frame) and in the whole games that reach one.
 
 The pairing and the two immediate orders are `commands.md` 4.11. Both bodies run every frame.
-`order_archon_warp` (High Templar, 0x69) and `order_dark_archon_meld` (
-Dark Templar, 0xB7) differ only in the order id, the distances, the new type and the Dark Archon
+`order_archon_warp` (High Templar, 0x69) and `order_dark_archon_meld` (Dark Templar,
+0xB7) differ only in the order id, the distances, the new type and the Dark Archon
 extras:
 
 | | Archon | Dark Archon |

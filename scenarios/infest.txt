@@ -1,5 +1,5 @@
-# A Queen infesting a Command Center (spells.md 3.7, order_infest, order_infest3
-# (unnamed), complete_unit_infestation): the Command Center, at 40% of its hit
+# A Queen infesting a Command Center (spells.md 3.7, order_infest, order_infest3,
+# complete_unit_infestation): the Command Center, at 40% of its hit
 # points, trains an SCV with another queued; the Queen right-clicks it (Infest, 0x1B), goes inside
 # (0x1D) and the Command Center becomes an Infested Command Center of the Queen's player, its queue
 # refunded to that player; the Queen comes out. Then the new owner trains an Infested Terran.

@@ -195,7 +195,7 @@ witnessed).
   else. Those buffers are written only by `initialize_ai_scripts` (from
   `initialize_ai_state` in `init_game_map`), which reads `scripts\aiscript.bin` and
   `scripts\bwscript.bin` with `read_file_to_engine_buffer`, and freed by
-  (unnamed). Its `open_file` resolves a relative name in the installed CASC
+  another function. The reader's `open_file` resolves a relative name in the installed CASC
   data first (`resolve_existing_asset_path_with_extension`,
   `resolve_ngdp_asset_path`) and asks Storm's archives, where a map's MPQ would be, only for a
   name that CASC lacks (`sfile_file_exists`). Both script files are in CASC, so a

@@ -1,5 +1,5 @@
 //! How a region picks its targets (`computer-ai.md` 6.6): `ai_region_update_target`,
-//!the best air and ground units standing in the region, and
+//! the best air and ground units standing in the region, and
 //! `ai_target_score`, the score each candidate gets. Nothing here draws.
 
 use super::NONE;

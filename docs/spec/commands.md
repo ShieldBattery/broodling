@@ -125,14 +125,14 @@ order is therefore exactly the live execution order.
    (`player == 0`), only ids 0x05, 0x08, 0x10, 0x11, 0x37, 0x55, 0x56 and 0x5d are dispatched. These
    are the viewer's own keep-alive, pause and speed commands. Any other id is skipped by its
    table length.
-2. Otherwise the id is dispatched through the jump table (bytes into (unnamed)).
+2. Otherwise the id is dispatched through the jump table.
 3. **Malformed input ends the call.** An id below 5 or above 0x69, an id with no handler (section
    2.1), or a length check that goes negative returns from `process_commands` at once.
    - Live: **the rest of that player's turn is dropped.**
    - Replay: each call holds one command, so only that command is dropped.
 4. After each handled command, `add_to_replay_data` records it, unless the game is not recording,
    or the command is ≥ 256 bytes, or its id is one of 0x37, 0x05, 0x06, 0x07, 0x08, 0x10, 0x11,
-   0x55, 0x5f, 0x66 (list).
+   0x55, 0x5f, 0x66.
 
 **Command context.** Handlers read two globals:
 
@@ -186,7 +186,7 @@ paused.
 
 - 0x09 to 0x0b: `2 + 2 * count`;
 - 0x63 to 0x65: `2 + 4 * count`, where `count` is byte +1;
-- anything else: the `u32` table. -1 there means no length.
+- anything else: a `u32` table in the executable. -1 there means no length.
 
 The replay reader trusts these lengths, and no replay this build writes holds an id with -1, so
 `broodling-load` refuses one (`refusals.md`).
@@ -229,52 +229,52 @@ players:
 | 0x13 | Hotkey | 3 | `recv_hotkey` | yes | 3.5 |
 | 0x14 | Right click | 10 | `recv_right_click` | yes | 4.2 |
 | 0x15 | Targeted order | 11 | `recv_targeted_order` | yes | 4.3 |
-| 0x18 | Cancel construction | 1 | | yes | 4.9 |
-| 0x19 | Cancel morph | 1 | | yes | 4.9 |
-| 0x1a | Stop | 2 | | yes | 4.6 |
-| 0x1b | Carrier stop | 1 | | yes | 4.6 |
-| 0x1c | Reaver stop | 1 | | yes | 4.6 |
-| 0x1d | Order nothing | 1 | | yes | 4.6 |
-| 0x1e | Return cargo | 2 | | yes | 4.6 |
+| 0x18 | Cancel construction | 1 | `recv_cancel_build` | yes | 4.9 |
+| 0x19 | Cancel morph | 1 | `recv_cancel_morph` | yes | 4.9 |
+| 0x1a | Stop | 2 | `recv_stop` | yes | 4.6 |
+| 0x1b | Carrier stop | 1 | `recv_carrier_stop` | yes | 4.6 |
+| 0x1c | Reaver stop | 1 | `recv_reaver_stop` | yes | 4.6 |
+| 0x1d | Order nothing | 1 | `recv_order_nothing` | yes | 4.6 |
+| 0x1e | Return cargo | 2 | `recv_return_cargo` | yes | 4.6 |
 | 0x1f | Train | 3 | `recv_train` | yes | 4.4 |
-| 0x20 | Cancel train | 3 | | yes | 4.9 |
-| 0x21 | Cloak | 2 | | yes | 4.7 |
-| 0x22 | Decloak | 2 | | yes | 4.7 |
-| 0x23 | Unit morph | 3 | | yes | 4.8 |
-| 0x25 | Unsiege | 2 | | yes | 4.6 |
-| 0x26 | Siege | 2 | | yes | 4.6 |
-| 0x27 | Train fighter | 1 | | yes | 4.4 |
-| 0x28 | Unload all | 2 | | yes | 4.6 |
-| 0x29 | Unload | 3 | | yes | 4.10 |
-| 0x2a | Merge archon | 1 | | yes | 4.11 |
-| 0x2b | Hold position | 2 | | yes | 4.6 |
-| 0x2c | Burrow | 2 | | yes | 4.7 |
-| 0x2d | Unburrow | 2 | | yes | 4.7 |
-| 0x2e | Cancel nuke | 1 | | yes | 4.9 |
-| 0x2f | Lift off | 5 | | yes | 4.7 |
-| 0x30 | Research | 2 | | yes | 4.8 |
-| 0x31 | Cancel research | 1 | | yes | 4.9 |
-| 0x32 | Upgrade | 2 | | yes | 4.8 |
-| 0x33 | Cancel upgrade | 1 | | yes | 4.9 |
-| 0x34 | Cancel addon | 1 | | yes | 4.9 |
-| 0x35 | Building morph | 3 | | yes | 4.8 |
-| 0x36 | Stim | 1 | | yes | 4.7; draws |
+| 0x20 | Cancel train | 3 | `recv_cancel_train` | yes | 4.9 |
+| 0x21 | Cloak | 2 | `recv_cloak` | yes | 4.7 |
+| 0x22 | Decloak | 2 | `recv_decloak` | yes | 4.7 |
+| 0x23 | Unit morph | 3 | `recv_unit_morph` | yes | 4.8 |
+| 0x25 | Unsiege | 2 | `recv_unsiege` | yes | 4.6 |
+| 0x26 | Siege | 2 | `recv_siege` | yes | 4.6 |
+| 0x27 | Train fighter | 1 | `recv_train_fighter` | yes | 4.4 |
+| 0x28 | Unload all | 2 | `recv_unload_all` | yes | 4.6 |
+| 0x29 | Unload | 3 | `recv_unload` | yes | 4.10 |
+| 0x2a | Merge archon | 1 | `recv_merge_archon` | yes | 4.11 |
+| 0x2b | Hold position | 2 | `recv_hold_position` | yes | 4.6 |
+| 0x2c | Burrow | 2 | `recv_burrow` | yes | 4.7 |
+| 0x2d | Unburrow | 2 | `recv_unburrow` | yes | 4.7 |
+| 0x2e | Cancel nuke | 1 | `recv_cancel_nuke` | yes | 4.9 |
+| 0x2f | Lift off | 5 | `recv_lift_off` | yes | 4.7 |
+| 0x30 | Research | 2 | `recv_research` | yes | 4.8 |
+| 0x31 | Cancel research | 1 | `recv_cancel_research` | yes | 4.9 |
+| 0x32 | Upgrade | 2 | `recv_upgrade` | yes | 4.8 |
+| 0x33 | Cancel upgrade | 1 | `recv_cancel_upgrade` | yes | 4.9 |
+| 0x34 | Cancel addon | 1 | `recv_cancel_addon` | yes | 4.9 |
+| 0x35 | Building morph | 3 | `recv_building_morph` | yes | 4.8 |
+| 0x36 | Stim | 1 | `recv_stim` | yes | 4.7; draws |
 | 0x37 | Sync | 7 | inline | no | checks the native sync value live; not recorded |
 | 0x55 | Latency | 2 | `recv_latency` | no | not recorded |
-| 0x56 | Replay speed | 10 | | no | replay viewer only |
+| 0x56 | Replay speed | 10 | unnamed; calls `apply_replay_speed` | no | replay viewer only |
 | 0x57 | Leave game | 2 | `recv_leave_game` | leave | acts only in replays (4.13) |
 | 0x58 | Minimap ping | 5 | `recv_minimap_ping` | no | |
-| 0x5a | Merge dark archon | 1 | | yes | 4.11 |
-| 0x5c | Chat | 82 | | no | sender byte at +1, 80 bytes of text |
+| 0x5a | Merge dark archon | 1 | `recv_merge_dark_archon` | yes | 4.11 |
+| 0x5c | Chat | 82 | `print_text` | no | sender byte at +1, 80 bytes of text |
 | 0x5d | Replay seek | 5 | `begin_replay_seek` | no | `u32` frame; replay viewer only |
-| 0x5f | Turn rate | 2 | | no | not recorded |
-| 0x60 | Right click (extended) | 12 | | yes | 4.2 |
-| 0x61 | Targeted order (extended) | 13 | | yes | 4.3 |
-| 0x62 | Unload (extended) | 5 | | yes | 4.10 |
+| 0x5f | Turn rate | 2 | `recv_turn_rate` | no | not recorded |
+| 0x60 | Right click (extended) | 12 | `recv_right_click_extended` | yes | 4.2 |
+| 0x61 | Targeted order (extended) | 13 | `recv_targeted_order_extended` | yes | 4.3 |
+| 0x62 | Unload (extended) | 5 | `recv_unload_extended` | yes | 4.10 |
 | 0x63 | Select (extended) | 2+4n | `recv_select_extended` | yes | 3.2 |
-| 0x64 | Shift select (extended) | 2+4n | | yes | 3.3 |
-| 0x65 | Shift deselect (extended) | 2+4n | | yes | 3.4 |
-| 0x66 | Dynamic turn rate | 4 | | no | enabled byte, turn rate, latency; not recorded |
+| 0x64 | Shift select (extended) | 2+4n | `recv_select_add_extended` | yes | 3.3 |
+| 0x65 | Shift deselect (extended) | 2+4n | `recv_select_remove_extended` | yes | 3.4 |
+| 0x66 | Dynamic turn rate | 4 | `recv_dynamic_turn_rate` | no | enabled byte, turn rate, latency; not recorded |
 
 **Ids with no handler** end the call (1.1): every id below 0x05 or above 0x69, and 0x16, 0x17,
 0x24, 0x38 to 0x54 (the 1.16 lobby commands 0x3c to 0x48 among them), 0x59, 0x5b, 0x5e and
@@ -372,7 +372,7 @@ Summary:
 
 - If `count > 12`, nothing happens.
 - Each resolved unit is removed from the selection (`remove_unit_from_player_selection_array`):
-later slots move down one, order kept. There are no ownership checks.
+  later slots move down one, order kept. There are no ownership checks.
 - If the selection size returned by the **last** removal attempt on a resolved unit is above 1,
   a history snapshot is taken.
 
@@ -448,7 +448,7 @@ value, only its order:
   - whether the counter is 0 when frame 0's commands run (a tie with the initial zeros).
 
 **The playback value.** `game_frame_count` is incremented only in `step_network`
- and in the campaign briefing handshake. In `step_game_logic` the replay commands
+and in the campaign briefing handshake. In `step_game_logic` the replay commands
 run first, then `advance_turn_timer_and_step_network`, then the frame
 counter increment and the object step; in playback a turn runs every iteration. So while a
 frame F's replay commands run the counter reads F + 1:
@@ -487,21 +487,19 @@ Leaving the game clears that player's selection (4.13).
 
 - "The selection" means the walk of 3.7, in slot order.
 - "Single" means the walk yields exactly one unit.
-- The queue flag is honored only through `unit_issue_or_queue_order_by_target_kind`.
-It queues when the flag is set, orders.dat allows queueing for the order, and the
-  unit's current order is not one of 0x02, 0x03, 0x17, 0x5d, 0x98, 0xaf. Otherwise the order is
-  issued immediately. The queue limits and their version gate (`subsystems.md`, Version gates)
-  are `orders.md`'s.
+- The queue flag is honored only through `unit_issue_or_queue_order_by_target_kind`. It queues
+  when the flag is set, orders.dat allows queueing for the order, and the unit's current order is
+  not one of 0x02, 0x03, 0x17, 0x5d, 0x98, 0xaf. Otherwise the order is issued immediately. The
+  queue limits and their version gate (`subsystems.md`, Version gates) are `orders.md`'s.
 - **Ownership is enforced by the requirement checks, not by the handlers:**
-  - `check_order_requirements` rejects, in order: an order id of 0xBD or more; a
-    unit whose player is not `command_user`; an incomplete unit (except for orders 0x27 and
-    0x28); a disabled unit; a burrowed unit (except a lurker, or order 0x76); and a **busy unit**:
-an SCV (7) in Constructing (0x21) for any order but Stop (1), a ghost-family
-    unit in 0x81, and types 0x44 and 0x3F in 0x6A. It then runs the orders.dat requirement
-    program (none: refused). The busy gate makes a constructing SCV ignore right clicks, targeted
-    orders, Hold Position, Return Cargo and builds; only Stop reaches it (witnessed: Pole Star
-    frame 7193, `polestar-f7095`, an SCV finishing a Missile Turret kept building through a
-    right click on minerals).
+  - `check_order_requirements` rejects, in order: an order id of 0xBD or more; a unit whose player
+    is not `command_user`; an incomplete unit (except for orders 0x27 and 0x28); a disabled unit; a
+    burrowed unit (except a lurker, or order 0x76); and a **busy unit**: an SCV (7) in Constructing
+    (0x21) for any order but Stop (1), a ghost-family unit in 0x81, and types 0x44 and 0x3F in 0x6A.
+    It then runs the orders.dat requirement program (none: refused). The busy gate makes a
+    constructing SCV ignore right clicks, targeted orders, Hold Position, Return Cargo and builds;
+    only Stop reaches it (witnessed: Pole Star frame 7193, `polestar-f7095`, an SCV finishing a
+    Missile Turret kept building through a right click on minerals).
   - `check_tech_use_requirements` checks owner, completed, not disabled, not a
     hallucination and the tech available, then the techdata use program. It has no current-order
     refusal like the one above.
@@ -513,8 +511,8 @@ an SCV (7) in Constructing (0x21) for any order but Stop (1), a ghost-family
 ### 4.1 Group movement
 
 **Preparing** (`prepare_command_selection_movement`). Called once before the per-unit
-loop, with `allow_adjust` = 1 for right click and orders.dat "can be obstructed" (table)
-for a targeted order.
+loop, with `allow_adjust` = 1 for right click and orders.dat "can be obstructed" (a table in the
+executable) for a targeted order.
 
 Over the selection, counting only units with a sprite (`k` of them), with sprite positions as
 `i16` widened to `i32`:
@@ -618,17 +616,17 @@ point is used as given.
       - but 0 on a landed building that can rally becomes 2.
       - A hallucination with action 4 or 5 uses 1.
    2. The secondary-order global is set to 0x17.
-   3. `order = resolver[action]` (table, below). Resolvers see a per-unit copy of
+   3. `order = resolver[action]` (table below). Resolvers see a per-unit copy of
       the target.
    4. 0x17: skip the unit.
    5. 0x27 (rally to unit): if `unit_can_rally`, `unit_set_rally_target_from_unit(unit, target)`
-       with the command's target (after the fog lookup of step 3), then the next
+      with the command's target (after the fog lookup of step 3), then the next
       unit. It writes rally unit (+0x178) = the target, or the unit itself when the target is
       null, and rally point (+0x170, +0x172) = that unit's **sprite** position. This comes before
       step 6, so a building may rally to itself.
    6. Otherwise, if the unit is the target itself: skip.
-   7. 0x28 (rally to point): if it can rally, `unit_set_rally_position(unit, x, y)` (
-      rally unit null, rally point the raw command point), then the next unit.
+   7. 0x28 (rally to point): if it can rally, `unit_set_rally_position(unit, x, y)` (rally
+      unit null, rally point the raw command point), then the next unit.
 
       **Neither rally checks requirements or sets the user action flag** (both jump past step
       11). Witnessed: the Nexus rallies of Pole Star frames 581 and 758 (`polestar-long`, rally
@@ -646,7 +644,7 @@ point is used as given.
          (`issue_immediate_order_targeting_unit`) and the queued one
          (`append_order_targeting_unit`);
        - otherwise at the point: the fog type, if any, with the raw point; else the 4.1
-         destination (`compute_command_selection_unit_destination`, called);
+         destination (`compute_command_selection_unit_destination`);
        - immediate (`issue_immediate_order_by_target_kind`: order flag 1, a
          replacing `prepare_issue_order`, `do_next_queued_order`) unless the queue rule of
          section 4's common pieces holds; a queued order is appended at the tail with nothing
@@ -654,25 +652,25 @@ point is used as given.
        - The binary then reads the secondary-order global to issue a
          second order the same way. **No resolver writes it** in build 13515: its only writes
          are the 0x17 of step 2 and one in `resolve_and_issue_unit_right_click_order`,
-also 0x17. This branch is dead.
+         also 0x17. This branch is dead.
    11. Set the user action flag: `unit_set_user_action_flag(unit, 1)` stores
        bit **0x02** of unit +0xD7 (`and 0xfd`, then `or` the value times 2), the byte whose bit
        0x01 is "order flag 1" (orders.md 1.3, 1.4). It runs only after the requirement check
        passed. Its one reader, `unit_get_user_action_flag`, is movement state
        0x11 after a path is built: a set flag is cleared and, for movement type 2, rolls the
        path's reaction delay (`movement.md` 4.3, 4.4); `unit_stop_movement_for_pathing`
-        also clears it.
+       also clears it.
 
 **Resolvers**:
 
 | Action | Resolver | Result |
 |---|---|---|
-| 0, 6 | | 0x17 (nothing) |
+| 0, 6 | `resolve_no_command_right_click_order` | 0x17 (nothing) |
 | 1 | `resolve_move_attack_right_click_order` | see below |
-| 2 | | see below |
-| 3 | | target that is not a beacon, not a single-entity type and an enemy: 0x08; else units.dat return-to-idle order |
-| 4 | | worker resolver; if it gives 0xbd or there is no target: action 1 |
-| 5 | | see below |
+| 2 | `resolve_move_only_right_click_order` | see below |
+| 3 | `resolve_attack_only_right_click_order` | target that is not a beacon, not a single-entity type and an enemy: 0x08; else units.dat return-to-idle order |
+| 4 | `resolve_harvest_right_click_order` | worker resolver; if it gives 0xbd or there is no target: action 1 |
+| 5 | `resolve_harvest_repair_right_click_order` | see below |
 
 **Action 1** (move or attack):
 
@@ -689,12 +687,12 @@ also 0x17. This branch is dead.
 **Action 2** (move, no attack):
 
 1. A landed building that can rally gives **0x27** with any target (itself, an enemy or
-   anything else: `neg; sbb; add 0x28`), **0x28** without; one that cannot rally
+   anything else), **0x28** without; one that cannot rally
    gives 0x17.
 2. With a target, in this order:
    - this unit is a transport (`unit_can_transport_units`: not a hallucination, an Overlord only
      with Ventral Sacs, some space provided) and passes `check_order_targeting(0x5e)`
-     (case: target not null, the target is this unit's player's and
+     (target not null, the target is this unit's player's and
      could enter it; `x`, `y` passed as 0 and unread): **0x5e** (an Overlord without Ventral
      Sacs right-clicking a unit, Fighting Spirit 2v2 frame 6);
    - the target is a transport this unit can enter: **0x5c**;
@@ -762,8 +760,8 @@ order is activated (`do_next_queued_order`: the queued fow for a positional orde
 Witnessed: Pole Star frame 4862 (`polestar-long`), an SCV right-clicking a fogged Vespene Geyser
 (fow 0xBC) gets 0x85, exact through frame 5100; and a Probe right-clicking a fogged mineral
 field (fow 0xB2) on Anthem, frame 2407 (`anthem-long`), exact through frame 2500. The 8 case
-gives the subunit no order, unlike step 4.8. Two independent readings of (unnamed) and
-(unnamed) (the Pole Star and Zerg branches) agreed on every point.
+gives the subunit no order, unlike step 4.8. Two independent readings of `order_right_click` and
+`resolve_and_issue_unit_right_click_order` (the Pole Star and Zerg branches) agreed on every point.
 
 ### 4.3 Targeted order (0x15, 0x61)
 
@@ -774,7 +772,8 @@ gives the subunit no order, unlike step 4.8. Two independent readings of (unname
    right click; the bound check makes that moot.
 2. Prepare group movement (4.1) with the order's can-be-obstructed flag. This runs even if the
    order is then refused.
-3. **Refused orders** (byte table for ids up to 0x9b; above 0x9b all are allowed):
+3. **Refused orders** (a byte table in the executable for ids up to 0x9b; above 0x9b all are
+   allowed):
    0x00, 0x0f, 0x14, 0x19, 0x1d, 0x1e, 0x1f, 0x20, 0x21, 0x24, 0x2e, 0x47, 0x48, 0x49, 0x50 to
    0x53, 0x55 to 0x59. A refused order does nothing.
 4. For each selected unit:
@@ -799,7 +798,7 @@ gives the subunit no order, unlike step 4.8. Two independent readings of (unname
       flag.
    6. Anything else: issue on the target, or at the point (a fog type with the raw point,
       otherwise the 4.1 destination). Then the subunit's order, if any, the same way, honoring
-      the queue flag, and at the **parent's** destination (reuses the context the
+      the queue flag, and at the **parent's** destination (the call reuses the context the
       parent's computed): a turret's own position and ground flag do not enter it (witnessed
       `audit4901-f34900` 34906, a Siege Tank's turret). Set the user action flag. Witnessed: sieged tanks given an attack on the
       ground at Pole Star frame 10414 (`polestar-long`, exact through 10500).
@@ -808,7 +807,7 @@ Tech energy, range and target validity are **not** checked here, apart from the 
 programs. They are the order body's. Witnessed: the Nexus rally-to-point targeted orders (0x28)
 of Pole Star frames 581 and 758 (`polestar-long`). The orders.dat column read as "can be
 obstructed" is the generated tables' `UNKNOWN_10` *(the column's identity is OpenBW's naming:
-`can_be_obstructed` is the tenth flag; not checked against (unnamed))*.
+`can_be_obstructed` is the tenth flag; not checked against the executable's table)*.
 
 ### 4.4 Train (0x1f) and train fighter (0x27)
 
@@ -837,7 +836,7 @@ obstructed" is the generated tables' `UNKNOWN_10` *(the column's identity is Ope
   `unit_hangar_training_is_active`). The queue entry and the spend still happen in
   that case. The set is `unit_set_secondary_order`, not the `_if_changed` variant:
   target and state are cleared even when the order is already 0x3f, so a Carrier repairing in
-  state 3 restarts at state 0 (read).
+  state 3 restarts at state 0.
 
 ### 4.5 Build (0x0c)
 
@@ -855,8 +854,8 @@ obstructed" is the generated tables' `UNKNOWN_10` *(the column's identity is Ope
    - anything else is refused.
 4. `execute_build_command`. The placement player is **the unit's owner**, not
    `command_user`.
-   - **Not an add-on**: `update_building_placement_state(unit, player, x_tile, y_tile, type, ...)`,
-the placement validation `placement.md` 1.11 names. On success, build at
+   - **Not an add-on**: `update_building_placement_state(unit, player, x_tile, y_tile, type,
+     ...)`, the placement validation `placement.md` 1.11 names. On success, build at
      `(x_tile * 32 + pw / 2, y_tile * 32 + ph / 2)`.
    - **Add-on**: validate the add-on at the tile. Then validate the builder at the tile minus the
      add-on offset (`units_dat_placement_dimensions[0x7a + type] / 32`). Build at the builder's
@@ -875,11 +874,11 @@ the placement validation `placement.md` 1.11 names. On success, build at
      - a building builder of a building records it as the add-on type
        (`unit_set_build_addon_unit_id`).
 
-Neither step looks at the order beyond 0x47, 0x2E and 0x9B, so every order step 3 lets through
-is issued as it is. A Probe given 0x20 takes it, and 0x20's body (`issue_probe_build_order`)
-writes Probe Build (0x1F) at state 2 raw and runs it, so the Probe walks to the
-point and places the building. A unit given 0x24 with a type that is no add-on stays in 0x24
-state 0 (`construction.md` 1.6.1). Witnessed: scenarios `build-0x20` and `build-0x24`.
+Neither step looks at the order beyond 0x47, 0x2E and 0x9B, so every order step 3 lets through is
+issued as it is. A Probe given 0x20 takes it, and 0x20's body (`issue_probe_build_order`) writes
+Probe Build (0x1F) at state 2 raw and runs it, so the Probe walks to the point and places the
+building. A unit given 0x24 with a type that is no add-on stays in 0x24 state 0 (`construction.md`
+1.6.1). Witnessed: scenarios `build-0x20` and `build-0x24`.
 
 Placement validation and its failure codes (`handle_build_placement_result`) belong
 to the placement spec.
@@ -1052,11 +1051,11 @@ Top vs Bottom replay restating the team setup at frames 308, 457 and 1629 (`fs2v
   a replay. Any failure aborts the command.
 - Writes `game + 0xfc + command_user * 4 = mask | 1 << command_user | (old & 0xff00)`.
 
-**Cheat (0x12).** Ignored unless the game template allows cheats (`are_game_template_cheats_enabled`,
-template +0x11 = 1; `game-start.md` 2.1), and then in multiplayer
-(`apply_cheat_flags_and_grant_resources` returns at once when `is_multiplayer`). Stock playback is
-not multiplayer, ShieldBattery playback is (`live-vs-replay.md` 1, 3.2). The word it sets, what it
-grants and every reader of it are `cheats.md`.
+**Cheat (0x12).** Ignored unless the game template allows cheats
+(`are_game_template_cheats_enabled`, template +0x11 = 1; `game-start.md` 2.1), and then in
+multiplayer (`apply_cheat_flags_and_grant_resources` returns at once when `is_multiplayer`). Stock
+playback is not multiplayer, ShieldBattery playback is (`live-vs-replay.md` 1, 3.2). The word it
+sets, what it grants and every reader of it are `cheats.md`.
 
 ### 4.13 Leave game (0x57) (summary)
 

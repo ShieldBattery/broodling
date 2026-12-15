@@ -195,7 +195,7 @@ impl Game {
         self.issue_immediate_order_without_target(unit, ZERG_BIRTH);
     }
 
-    /// `cancel_unit(U)` (body `cancel_unit_impl`, readable;
+    /// `cancel_unit(U)` (body `cancel_unit_impl`;
     /// `production.md` 1.6).
     pub(crate) fn cancel_unit(&mut self, unit: Slot) -> bool {
         // `unit_is_removed_or_dying`: no sprite, or order Die in any state, so a

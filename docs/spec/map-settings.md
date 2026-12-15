@@ -6,28 +6,28 @@ how the map's triggers reach the players and run. `map-init.md` gives the melee 
 builds on; this spec gives only the differences, and the trigger engine both share.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable; the trigger distribution and
-the EUD classification are only in the 32-bit build's annotations, so their addresses are
-32-bit. **Witnessed** at frame 0 and over the two early steps by seven captures (`ums-*-zero`
-and `notemplate-sb-zero`, five stock and two ShieldBattery): forces and the force alliances,
-user-select slots, owned map units with their properties (a lifted building among them), `UNIx`,
-`PUNI`, `UPGx`, `TECx`, the fog mask, an out-of-range unit id, a powerup's idle order, and the
-distribution of the map's triggers to each player. Not exercised: the old sections (`UNIS`,
-`UPGS`, `TECS`, `UPGR`, `PTEC`). Nydus and add-on pairs from the map, a unit placed as a
-hallucination, a unit type's own `UNIx` costs, and rescuable and neutral players (`rescue`,
-`neutral-idle`) are exercised by scenario replays (`docs/scenarios.md`). The trigger engine is
-witnessed by four whole stock replays played to their end (`ums-4683-full`, `ums-4666-full`,
-`ums-4910-full`, `ums-4918-full`; dumps around the trigger runs early on, then sparse): Always, Command, Bring, Switch and Elapsed Time; Victory, Defeat,
-Preserve, Wait with its forced runs, Set Switch, Set Resources, Set Alliance Status, Run AI
-Script with the vision scripts, and the interface-only actions. The unit actions are witnessed by
-seven more replays played to their end (`ums-4223-trap`, `ums-4224-trap`, `ums-4830-run`,
-`ums-4851-run`, `ums-4932-run`; `ums-4223-f500` every frame 500 to 700; `ums-4227-zero` at
-`init` and over the early steps): Create Unit and Create Unit with Properties (hangar counts
-among the properties), Give Units to Player, Move Unit, Kill and Remove Unit and their location
-forms, Modify Unit Hit Points and Energy, Set Invincibility, Move Location, Order and Set Score;
-the traps' orders; and map units placed cloaked and burrowed. Scenario replays witness the rest
-(`docs/scenarios.md`): Set Doodad State with the doodad and door orders (`doodad-state`), Move
-Unit of landed buildings (`move-building`), Modify Unit Resource Amount (`resource-amount`), and
-the endless waits of Transmission and Center View for players other than 0 (`viewer-waits`).
+the EUD classification are only in the 32-bit build's annotations. **Witnessed** at frame 0 and over
+the two early steps by seven captures (`ums-*-zero` and `notemplate-sb-zero`, five stock and two
+ShieldBattery): forces and the force alliances, user-select slots, owned map units with their
+properties (a lifted building among them), `UNIx`, `PUNI`, `UPGx`, `TECx`, the fog mask, an
+out-of-range unit id, a powerup's idle order, and the distribution of the map's triggers to each
+player. Not exercised: the old sections (`UNIS`, `UPGS`, `TECS`, `UPGR`, `PTEC`). Nydus and add-on
+pairs from the map, a unit placed as a hallucination, a unit type's own `UNIx` costs, and rescuable
+and neutral players (`rescue`, `neutral-idle`) are exercised by scenario replays
+(`docs/scenarios.md`). The trigger engine is witnessed by four whole stock replays played to their
+end (`ums-4683-full`, `ums-4666-full`, `ums-4910-full`, `ums-4918-full`; dumps around the trigger
+runs early on, then sparse): Always, Command, Bring, Switch and Elapsed Time; Victory, Defeat,
+Preserve, Wait with its forced runs, Set Switch, Set Resources, Set Alliance Status, Run AI Script
+with the vision scripts, and the interface-only actions. The unit actions are witnessed by seven
+more replays played to their end (`ums-4223-trap`, `ums-4224-trap`, `ums-4830-run`, `ums-4851-run`,
+`ums-4932-run`; `ums-4223-f500` every frame 500 to 700; `ums-4227-zero` at `init` and over the early
+steps): Create Unit and Create Unit with Properties (hangar counts among the properties), Give Units
+to Player, Move Unit, Kill and Remove Unit and their location forms, Modify Unit Hit Points and
+Energy, Set Invincibility, Move Location, Order and Set Score; the traps' orders; and map units
+placed cloaked and burrowed. Scenario replays witness the rest (`docs/scenarios.md`): Set Doodad
+State with the doodad and door orders (`doodad-state`), Move Unit of landed buildings
+(`move-building`), Modify Unit Resource Amount (`resource-amount`), and the endless waits of
+Transmission and Center View for players other than 0 (`viewer-waits`).
 
 The engine implements the sections of section 2, the start of section 3, the orders of section
 4, and the conditions and actions of section 6 (`crates/broodling-core/src/triggers/`), except
@@ -168,7 +168,7 @@ In the order `init_game_map` and its caller run them:
      and movement reset; elevation 12; the air flag set and movement reset again; collision
      tracking begins.
 4. **Starting units**: none, except for user-select slots, which get melee's.
-5. **Triggers** (`distribute_chk_trigger_to_players`), per record in file
+5. **Triggers** (`distribute_chk_trigger_to_players`, 32-bit build), per record in file
    order, through its 27 player bytes: byte k of 0 to 7 gives player k if active; 17 gives every
    active player; 18 to 21 give the active players of force k − 17. Copies go to each list's
    head and the list runs from its tail, so each list runs in file order. Melee's victory
@@ -222,7 +222,7 @@ In the order `init_game_map` and its caller run them:
   animation's signal; Hide attacks again at once if a target is still in reach, and otherwise ends
   in the idle order, which hides the trap.
 - **Disable Doodad** (0xAD, `order_disable_doodad`) and **Enable Doodad** (0xAC),
-gated, which Set Doodad State issues to any unit. On a disabled unit (0x400 or a
+  gated, which Set Doodad State issues to any unit. On a disabled unit (0x400 or a
   lockdown, stasis or maelstrom timer) either just goes on: an empty queue gets the idle order,
   then the next order begins. A unit that cannot be interrupted (0x2000) waits. Otherwise the
   Disable or Enable animation, and Floor Missile Trap, the doors and Floor Gun Trap (0xCB, 0xCD to
@@ -265,15 +265,15 @@ A game is refused at start, with its reason, when:
   every 11 ms of wall clock, and only while the window has focus), each through
   `complete_local_player_trigger_wait`, or by the viewer's keys
   (`cancel_current_trigger_wait`). Both actions test the trigger's player against `local_player_id`:
-only for it does the portrait or the scroll start. In stock playback
-  that is the first open slot of the lobby the playing client joins
-  (`GameSetup::replay_local_player`, `sprites.md` 8.3): with the map's settings the first `OWNR` of
-  6, so slot 0 only when no computer or other fixed slot comes first (scenario
-  `replay-local-player`). So another player's wait never ends, which the engine models, and the
-  local player's ends on the viewer's clock, which no replay holds. Where the engine cannot tell the
-  local player (no `OWNR`, or no open slot) the start refuses nothing, and a human's Transmission or
-  Center View marks the run inexact when it starts its wait. Under ShieldBattery playback, and live,
-  the game is multiplayer: Transmission waits its own time and Center View completes.
+  only for it does the portrait or the scroll start. In stock playback that is the first open slot
+  of the lobby the playing client joins (`GameSetup::replay_local_player`, `sprites.md` 8.3): with
+  the map's settings the first `OWNR` of 6, so slot 0 only when no computer or other fixed slot
+  comes first (scenario `replay-local-player`). So another player's wait never ends, which the
+  engine models, and the local player's ends on the viewer's clock, which no replay holds. Where the
+  engine cannot tell the local player (no `OWNR`, or no open slot) the start refuses nothing, and a
+  human's Transmission or Center View marks the run inexact when it starts its wait. Under
+  ShieldBattery playback, and live, the game is multiplayer: Transmission waits its own time and
+  Center View completes.
 - **A map version with no table**, or a `UNIS` unit whose weapon is past the section's.
 
 A game with a computer player starts: its computers start no script (flag 0x20, `computer-ai.md`
@@ -297,14 +297,14 @@ engine does not implement marks the game inexact.
 **The frame's milliseconds** (`get_current_game_speed_frame_delay`) are
 `game_speed_frame_delays[s]`, indexed by the local `"speed"` setting `s`. Live,
 that is the lobby's speed: 167, 111, 83, 67, 56, 48, 42 for speeds 0 to 6 (a `#X1` to `#X5` tag
-in the game name substitutes 36, 29, 21, 12 or 1). In a replay, `apply_replay_speed`
- rewrites the table for the viewer: each entry divided by the replay speed
-multiplier (1, 2, 4, 8 or 16; unsigned), or for speed 0 multiplied by it, and `s` is the
-viewer's own setting, not the header's speed. **So a replay with a Wait plays out differently
-at different viewing speeds**: the waits end on different frames. The engine takes the frame
-time as an input (`UmsSetup::trigger_frame_ms`); the loader defaults to the game as played live
-(the header's speed at 1x), and the captures play at Fastest and 16x, 2 ms a frame. Witnessed:
-two whole replays with waits, captured at 16x, match only with 2.
+in the game name substitutes 36, 29, 21, 12 or 1). In a replay, `apply_replay_speed` rewrites the
+table for the viewer: each entry divided by the replay speed multiplier (1, 2, 4, 8 or 16;
+unsigned), or for speed 0 multiplied by it, and `s` is the viewer's own setting, not the header's
+speed. **So a replay with a Wait plays out differently at different viewing speeds**: the waits end
+on different frames. The engine takes the frame time as an input (`UmsSetup::trigger_frame_ms`); the
+loader defaults to the game as played live (the header's speed at 1x), and the captures play at
+Fastest and 16x, 2 ms a frame. Witnessed: two whole replays with waits, captured at 16x, match only
+with 2.
 
 A run clears the victory states, marks the unit-count cache stale, and for each active player
 in `next_active_player_id` order sets the current player and runs its list; then the current
@@ -390,21 +390,20 @@ by the group flags 8, 0x10, 0x20 (no egg or hallucination rule).
 
 - **Create Unit** (44) and **with Properties** (11) are one handler: `count` times
   (0 is once), for each member of the group below 8, one unit at the location's center (mineral
-  fields and the geyser for player 11), through `create_unit_at_clamped_map_position`:
-a type of 228 or more, or without StarEdit availability bit 2, makes nothing;
-  the box is clamped into the map, its edges found on 16 bits and the shift applied to the 32-bit
-  center, so a center outside the 16-bit range keeps its high bits (x 40000 is pulled to 65536
-  plus the left extent, and -40704 well past the left edge); the snap below compares on 32 bits,
-  and a point still off the map makes nothing, `create_unit`'s draw spent (`scn-offmap-building`:
-  at x 40000 a Supply Depot snapped to the right edge and refused, a Marine off the map; at
-  -40704 a Supply Depot at the left edge); a building is snapped to the tile grid and refused
-  where `check_unit_type_building_placement` fails, which tests no fog, adds occupied
-  tiles to the terrain mask and has no creep, psi or geyser rule; creep as a created building
-  spreads or needs it; `finish_unit` (a unit with no room is killed with its death animation);
-  an add-on goes to player 11, a Terran building links a matching add-on, the pylon refresh, and
-  1500 or 5000 for a mineral field or geyser. The `UPRP` record the param names (1 to 64) is then
-  applied as a map unit's properties are. The seed the handler saves and restores is not the
-  synced generator's: draws go on as usual.
+  fields and the geyser for player 11), through `create_unit_at_clamped_map_position`: a type of 228
+  or more, or without StarEdit availability bit 2, makes nothing; the box is clamped into the map,
+  its edges found on 16 bits and the shift applied to the 32-bit center, so a center outside the
+  16-bit range keeps its high bits (x 40000 is pulled to 65536 plus the left extent, and -40704 well
+  past the left edge); the snap below compares on 32 bits, and a point still off the map makes
+  nothing, `create_unit`'s draw spent (`scn-offmap-building`: at x 40000 a Supply Depot snapped to
+  the right edge and refused, a Marine off the map; at -40704 a Supply Depot at the left edge); a
+  building is snapped to the tile grid and refused where `check_unit_type_building_placement` fails,
+  which tests no fog, adds occupied tiles to the terrain mask and has no creep, psi or geyser rule;
+  creep as a created building spreads or needs it; `finish_unit` (a unit with no room is killed with
+  its death animation); an add-on goes to player 11, a Terran building links a matching add-on, the
+  pylon refresh, and 1500 or 5000 for a mineral field or geyser. The `UPRP` record the param names
+  (1 to 64) is then applied as a map unit's properties are. The seed the handler saves and restores
+  is not the synced generator's: draws go on as usual.
 - **Give Units to Player** (48) and **Modify Unit Hit Points, Energy, Shield Points, Resource
   Amount and Hangar Count** (49 to 53) share a walk (`trigger_apply_to_matching_units`): units
   until `count` (0 for 65535) have taken the edit. Give takes a unit of another player that is

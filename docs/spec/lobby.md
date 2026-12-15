@@ -10,7 +10,7 @@ header holds the resolved players. The seed is known beforehand, because ShieldB
 chooses it (from the current Unix time) and gives it to the relay.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Addresses are for that executable. **Witnessed** for the melee family (Melee, Free
+*(inferred)*. **Witnessed** for the melee family (Melee, Free
 For All, One on One, Top vs Bottom) by ShieldBattery replays, which record the seed, the races
 straight after 4.1 in lobby order, the final players and the start order of 4.5
 (`crates/broodling-lobby/tests/shieldbattery.rs`). The lobby itself is not recorded, so each game
@@ -88,7 +88,7 @@ reaches:
 1. Seed the generator.
 2. Resolve random races (4.1).
 3. Cache each slot's type and race in the game struct (`cache_initial_player_types_and_races`,
-game +0xC4 and +0xD0). ShieldBattery records the race table as
+   game +0xC4 and +0xD0). ShieldBattery records the race table as
    `starting_races`. It holds every slot's race after 4.1, empty slots included, and before 4.4.
 4. `finalize_new_game_players`: normalize types (4.2), colors (4.3), slots (4.4),
    start order (4.5).
@@ -101,8 +101,8 @@ game +0xC4 and +0xD0). ShieldBattery records the race table as
 through obfuscated code. Slots are 0 to 7; observers are never touched.
 
 **Pass 1**, slots 7 down to 0: the slot's race is recorded by its storm id (read only by
-`format_player_filter_name_with_race`), a race of 7 becomes 6, on every slot including open and closed ones. Let `R` be the number of
-race-6 slots whose type is 2 or 5.
+`format_player_filter_name_with_race`), a race of 7 becomes 6, on every slot including open and
+closed ones. Let `R` be the number of race-6 slots whose type is 2 or 5.
 
 **Pass 2**, slots 7 down to 0, race-6 slots only:
 
@@ -138,8 +138,8 @@ All draws in this step use source id 0x90.
 
 ### 4.2 Normalize types
 
-Slots 11 down to 0: type 5 becomes 1; types 6 and 8 become 0 (`finalize_new_game_players`
- to (unnamed)). No draws.
+Slots 11 down to 0: type 5 becomes 1; types 6 and 8 become 0 (`finalize_new_game_players`). No
+draws.
 
 When the lobby was set up (`init_game_network`), the map's lobby records were
 prepared too: outside Use Map Settings `normalize_standard_map_lobby_slots` turns
@@ -170,8 +170,8 @@ The pool is the palette, 0 to 21, kept in index order.
   - by tileset (`ERA & 7`): Space Platform and Ashworld 0x14 and 0x15, Desert 4, Arctic 6,
     Twilight 0x0D;
   - for each slot 0 to 7 of type 1, 2, 5 or 6 (after 4.2: the humans and computers) whose choice
-    is not random, that choice and the colors like it (`build_player_id_vector_for_case`):
-{2, 8, 0x0C}, {7, 9, 0x11} and {1, 0x0D, 0x12} are the three groups.
+    is not random, that choice and the colors like it (`build_player_id_vector_for_case`): {2, 8,
+    0x0C}, {7, 9, 0x11} and {1, 0x0D, 0x12} are the three groups.
 
   Then it makes one draw over 0..=pool size - 1 (source 0x1C), takes that entry in index order,
   sets its choice to it and removes it from the pool. Empty slots draw too.
@@ -227,7 +227,7 @@ capture records 1, 0, 0, 1 for slots 0 to 3.
 
 1. Slot types are restored from the map (`restore_original_chk_player_types`).
 2. Each team's main player, teams 4 down to 1: `get_team_player_with_lowest_storm_id`
-    scans slots 7 down to 0 for type 2 or 1 in that force and keeps the one with
+   scans slots 7 down to 0 for type 2 or 1 in that force and keeps the one with
    the lowest storm id, unsigned, a tie going to the lower slot. Computers have storm id
    0xFFFFFFFF, so a team's human beats its computers. None gives 0xFF.
 3. For teams 1 to 4, each main player's record is saved and its slot restored from the map.
@@ -252,17 +252,17 @@ Not read further.
 `randomize_start_location_order`, the last step. When positions are random (or
 forced, Use Map Settings only): a list holds 0 to 7; for `k` from 7 down to 0, one draw over
 0..=k (source 0x1C) takes an entry out of the list and stores it at index `k`. Always eight
-draws. The result is the u32 array at game +0x12C, which `capture_replay_header_game_data`
- copies into the replay header at 0x251 (Binary Ninja names that argument
-`ai_player_names`). Witnessed in every reproduced game.
+draws. The result is the u32 array at game +0x12C, which `capture_replay_header_game_data` copies
+into the replay header at 0x251 (Binary Ninja names that argument `ai_player_names`). Witnessed in
+every reproduced game.
 
 ## 5. What a replay records
 
 - The header (0x279 bytes), captured after game initialization: the `0x48` command (seed at
   0x08), the game template from 0x81 (every field in `game-start.md` 2.1), twelve player records of 0x24 bytes from 0xA1 (id, storm id, type, race, force,
-  name), and the start order at 0x251. The race byte is copied as is (`copy_replay_players`):
-an empty slot can hold 7 (Pole Star: slots 1 and 2), which broodrep's `Race`
-  enum reads as Random (6), so the loader reads the raw byte.
+  name), and the start order at 0x251. The race byte is copied as is (`copy_replay_players`): an
+  empty slot can hold 7 (Pole Star: slots 1 and 2), which broodrep's `Race` enum reads as Random
+  (6), so the loader reads the raw byte.
 - `CCLR`: `rgb_colors`, twelve 16-byte RGBA float entries, compressed.
 - ShieldBattery's section: the race table cached in step 3 (`starting_races`), and from format 3
   which players picked random (`random_picks`, by final slot; computers only when all of them

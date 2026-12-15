@@ -162,7 +162,7 @@ impl Game {
 
     /// `apply_irradiate_damage_tick`: a burrowed unit hurts only itself; a loaded
     /// one every passenger of its transport, slot by slot (`unit_has_loaded_unit_matching`),
-    ///with no distance; otherwise the border query of half-size 160 around it, in
+    /// with no distance; otherwise the border query of half-size 160 around it, in
     /// its order.
     fn irradiate_damage_tick(&mut self, unit: Slot) {
         if self.units[unit].status_flags & status::BURROWED != 0 {

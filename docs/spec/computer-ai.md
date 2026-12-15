@@ -90,14 +90,14 @@ order decides iteration order everywhere, and a slot's identity is observable th
 and through fields a new record inherits (the script flags, 3.3). The engine keeps the game's
 slots exactly (`ai/pool.rs`): a record is its index, a reference is a slot, never a pointer.
 
-| Pool | Count | Record 32 / 64 | Storage 64 [32] | Lists |
-|---|---:|---|---|---|
-| Script | 100 | 0x34 / 0x48 | | one active list |
-| Town | 100 | 0x1CC / 0x200 | | per player (`player_ai_towns`, 16 B each) |
-| Worker AI | 1000 | 0x18 / 0x28 | | per town |
-| Building AI | 1000 | 0x2C / 0x50 | | per town |
-| Military AI | 1000, shared by all players | 0x14 / 0x28 | | per region |
-| Guard AI | 1000 | 0x20 / 0x30 | | per player (16 B each) |
+| Pool | Count | Record 32 / 64 | Lists |
+|---|---:|---|---|
+| Script | 100 | 0x34 / 0x48 | one active list |
+| Town | 100 | 0x1CC / 0x200 | per player (`player_ai_towns`, 16 B each) |
+| Worker AI | 1000 | 0x18 / 0x28 | per town |
+| Building AI | 1000 | 0x2C / 0x50 | per town |
+| Military AI | 1000, shared by all players | 0x14 / 0x28 | per region |
+| Guard AI | 1000 | 0x20 / 0x30 | per player (16 B each) |
 
 Each free head follows its storage. The dumps name the ranges `*_pool_storage`, `*_free_list`,
 `first_ai_script`, `player_ai_towns` and `first_guard_ai` (8-byte entries, the head at +4).
@@ -188,8 +188,7 @@ Behavior: `computer-ai-towns.md` 1.
 
 ### 2.4 Regions
 
-Each player has an array of `AiRegion`, one per pathing region (`ai_regions`, eight pointers),
-0x34 / 0x50 bytes:
+Each player has an array of `AiRegion`, one per pathing region (`ai_regions`, eight pointers), 0x34 / 0x50 bytes:
 
 | Field | 32 | 64 | |
 |---|---|---|---|
@@ -237,15 +236,15 @@ captures). A failed query leads to the transport fetch
 
 ### 2.5 Counters and cursors
 
-| Global | 64-bit | Init | Use |
-|---|---|---|---|
-| spending countdown | | 60 | 4.5 |
-| target-ignore countdown, second, request | | 15, 6, 0 | 4.4 |
-| region step player, region | | 0, 0 | 4.2 |
-| spending player | | 0 | 4.5 |
-| expansion player | | 0 | 4.5 |
-| call/return slot | | 0 | `computer-ai-scripts.md` 5.3; not dumped |
-| choke list (u32 count, u16 ids) | | empty | 6.4; not dumped |
+| Global | Init | Use |
+|---|---|---|
+| spending countdown | 60 | 4.5 |
+| target-ignore countdown, second, request | 15, 6, 0 | 4.4 |
+| region step player, region | 0, 0 | 4.2 |
+| spending player | 0 | 4.5 |
+| expansion player | 0 | 4.5 |
+| call/return slot | 0 | `computer-ai-scripts.md` 5.3; not dumped |
+| choke list (u32 count, u16 ids) | empty | 6.4; not dumped |
 
 The choke list is one list for all players, a scratch that persists between its writers
 (`activate_ai_regions_around_town`, `ai_calculate_chokes_for_placement`) and its reader
@@ -345,7 +344,7 @@ triggers load:
 
 ```
 if template.restriction in {1, 3} and not game_uses_map_settings():
-    start_custom_level_ai_for_computer_players // (unnamed)
+    start_custom_level_ai_for_computer_players()
 else:
     for p in 0..8: player_ai[p].flags |= 0x20              // set_ai_player_flag_0x20
 ```
@@ -456,7 +455,7 @@ Read-then-decrement: the turn comes **every 8 frames**, every 38 once 4500 elaps
 together, so the planner
 serves the same player as the spending. Spending acts only for a computer with flag 0x2, the
 planner only for a player with a town. `update_ai_player_strength_flags_and_attacks`
- does nothing before 360 elapsed seconds (`computer-ai-military.md` 6).
+does nothing before 360 elapsed seconds (`computer-ai-military.md` 6).
 
 ## 5. Scripts
 
@@ -587,7 +586,7 @@ therefore names `x` once, so the removal always has an entry to delete. When `S`
 walkable and sits in its neighbors' walkable prefix, so the walkable count's decrement is exact.
 
 **Region priority** (PathingRegion +0x20 / +0x28), written at the end of `build_pathing_state`
-(the store) over the finished regions: the number `d` of distinct
+over the finished regions: the number `d` of distinct
 groups among a region's **unwalkable** neighbors (its list after the walkable ones, region 0
 included) with at least 4 tiles; priority `0` if `d < 2`, else `min(d, 5)`. Witnessed against
 the init dumps of 183 captures on 38 maps, 82,240 regions, no mismatch

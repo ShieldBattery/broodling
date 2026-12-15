@@ -1,7 +1,6 @@
 //! Follow (0x31, `order_follow`), gated, which hands a qualifying follower to a
 //! Shield Battery's recharge or a Nydus Canal, and the timer-gated move-to-unit update it
-//! shares with the attack and spell orders (`unit_update_move_target_unit_if_ready`).
-//!No draws.
+//! shares with the attack and spell orders (`unit_update_move_target_unit_if_ready`). No draws.
 
 use crate::game::Game;
 use crate::list::Slot;

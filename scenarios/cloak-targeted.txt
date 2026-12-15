@@ -1,7 +1,6 @@
-# Cloak (0x6D) as a targeted order to a moving Wraith with Cloaking Field (prepare_issue_order
-# (unnamed),): the current order goes back in front of the queue with Cloak
-# before it, the Wraith takes Cloak and then its Move again, so it keeps moving, does not cloak
-# and spends no energy.
+# Cloak (0x6D) as a targeted order to a moving Wraith with Cloaking Field (prepare_issue_order): the
+# current order goes back in front of the queue with Cloak before it, the Wraith takes Cloak
+# and then its Move again, so it keeps moving, does not cloak and spends no energy.
 map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
 seed 0x5eed
 end 40

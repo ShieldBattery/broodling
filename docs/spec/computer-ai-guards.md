@@ -108,8 +108,7 @@ without AI, so filled map units' records stay and their units never join it.
 
 `ai_request_unit_for_idle_producer` with a pending unit `u`, before the 0xE4 test:
 `has_reachable_unassigned_guard_ai` (an unassigned record whose type is exactly
-`u`, safe at `other_home`) then `expedite_unassigned_guard_ai_for_unit_type` (
-every unassigned record with `previous_update` non-zero and its tank form equal to `u` gets
+`u`, safe at `other_home`) then `expedite_unassigned_guard_ai_for_unit_type` (every unassigned record with `previous_update` non-zero and its tank form equal to `u` gets
 `previous_update` 1). So a pending sieged tank finds its record and expedites nothing. The
 producer then asks for its **default army**, as with 600 minerals and 300 gas and no flag 0x4:
 by producer, the first unit not blocked (`ai_unit_request_is_blocked`: requirements

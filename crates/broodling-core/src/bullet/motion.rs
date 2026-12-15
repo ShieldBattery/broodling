@@ -130,7 +130,7 @@ impl Game {
     }
 
     /// `find_unit_in_square_with_callback(bullet, 0x60, is_valid_bullet_bounce_target)`:
-    ///the first unit of the border query around the bullet's
+    /// the first unit of the border query around the bullet's
     /// sprite that the parent can attack and sees, an enemy, neither the current nor the
     /// previous target.
     fn find_bounce_target(

@@ -29,7 +29,7 @@ impl Game {
     }
 
     /// The box an attacker's range is measured from (`unit_collision_rect_distance`
-    /// and its point form (unnamed)): a turret's is its base unit's.
+    /// and its point form): a turret's is its base unit's.
     pub(crate) fn attacker_box(&self, unit: Slot) -> crate::finder::FinderBox {
         if crate::collision::is_subunit_type(self.units[unit].unit_id) {
             self.unit_box(self.units[unit].subunit)

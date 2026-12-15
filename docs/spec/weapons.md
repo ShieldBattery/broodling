@@ -8,8 +8,9 @@ what they write so the two specs meet. Spell effects are dispatched here (5.2) a
 `spells.md` and `spells-protoss.md`.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Addresses are for that executable; function names
-are the Binary Ninja database's. Weapon, unit, image and flag ids are hex as the game uses them.
+*(inferred)*. Function names are the Binary Ninja database's. Weapon, unit, image and flag ids are
+hex as the
+game uses them.
 Several of these functions are interleaved with anti-tamper code (opaque predicates, `rdtsc`
 checks, a 10% `rdtsc`-gated integrity check inside `damage_unit`); none of it touches simulation
 state and it is ignored below.
@@ -37,15 +38,9 @@ Other witnesses are named where they apply.
 Weapons table columns used (one byte per weapon unless noted; each byte table is 0x90 long, so
 ids 0x82..0x8F read padding *(inferred zero)*):
 
-| Column | Address | Column | Address |
-|---|---|---|---|
-| flingy (u32) | | inner splash (u16) | |
-| max range (u32) | | medium splash (u16) | |
-| damage type | | outer splash (u16) | |
-| behavior | | damage (u16) | |
-| death time | | damage factor | |
-| effect (explosion) | | launch spin | |
-| forward offset | | upward offset | |
+flingy (u32), max range (u32), damage type, behavior, death time, effect (explosion), forward
+offset, upward offset, inner splash (u16), medium splash (u16), outer splash (u16), damage (u16),
+damage factor and launch spin.
 
 ## 1. Contract
 
@@ -53,7 +48,7 @@ ids 0x82..0x8F read padding *(inferred zero)*):
 
 - `reset_last_bullet_spawner` (the spawner global becomes null) has two callers:
   `do_attack` on **every** call, before any test, and `unit_try_stationary_attack`
-   only when it fires (`combat-orders.md` 1.5, step 10). Nothing else resets it.
+  only when it fires (`combat-orders.md` 1.5, step 10). Nothing else resets it.
 - When an attack starts (`do_attack_main` or the stationary attack): flingy flag 0x8,
   the attack refusal (`combat-orders.md` 1.1), until `GotoRepeatAttack` or run-to-idle clears it;
   the jittered cooldown into **both** cooldowns (draw 0x0C, or 0x0D for the stationary attack);
@@ -106,7 +101,7 @@ By behavior:
 
 Then, if the weapon's flingy is not 0, `create_bullet(w, x, y, unit player, unit facing,
 unit)`. `UseWeapon` skips all of this: flingy check, then the order target position, with the
-same player, facing and parent. Read: `create_bullet(w, order target x, order
+same player, facing and parent. The call is `create_bullet(w, order target x, order
 target y, player, facing direction, unit)`, the order target position taken as stored (for a
 mining SCV, the point 20 pixels ahead that `gathering.md` 1.3 0x57 writes), and a second identical
 call when the damage factor is 2, the facing re-read. Witnessed for weapon 0x0E: the sparks sit at
@@ -140,8 +135,8 @@ On success the slot moves to the **second position** of the active bullet list (
 2. Weapon id; flingy flag 0x8 (for a bullet: no start/stop walk animations, `movement.md` 5.4);
    death timer = weapons death time; flags = 0; bounces = 0; state 0 with no target
    (`unit_set_order_raw`).
-3. **Launch spin**, if the weapon's spin `s` is not 0: if the parent is the last bullet spawner,
-the side is the opposite of the last side; otherwise the side is
+3. **Launch spin**, if the weapon's spin `s` is not 0: if the parent is the last bullet spawner
+  , the side is the opposite of the last side; otherwise the side is
    `rand(0) & 1`. Both globals are written. Side 1 adds `s`, side 0 subtracts it, to the movement
    direction (8-bit wrap); the facing becomes the movement direction. Velocity is not recomputed.
 4. **Parent.** The parent is the firing unit; if that is a subunit type, its base unit instead
@@ -151,7 +146,7 @@ the side is the opposite of the last side; otherwise the side is
 5. **Target**, from the firing unit's order target: with a target unit, sprite elevation =
    target's + 1, target = (unit, its sprite position). Otherwise elevation = firing unit's + 1,
    target = (null, firing unit's order target position).
-6. **Behavior** (table; a value above 9 fails creation, leaking the sprite; not
+6. **Behavior** (a jump table; a value above 9 fails creation, leaking the sprite; not
    in stock data):
 
 | Behavior | Creation |
@@ -231,7 +226,7 @@ All values 24.8 fixed, signed 32-bit compares unless noted.
    upgrade level; with the Brood War flag (`G+0x10350`) set, +2 for 0x27 Ultralisk with
    Chitinous Plating (upgrade 0x34) and **always** for 0x30 Torrasque (hero flag).
 8. **Size** (`scale_damage_for_unit_size`): `d = (factor * d) >> 8`, unsigned
-   32-bit, factor indexed `type * 5 + size`:
+   32-bit, factor from a table indexed `type * 5 + size`:
 
    | Type \ size | 0 independent | 1 small | 2 medium | 3 large |
    |---|---|---|---|---|
@@ -281,8 +276,8 @@ Nothing if hp is 0. Then `unit_was_hit(unit, attacker, reveal)` if the attacker 
   count (unit +0xD3, u8) increments, saturating at 0xFF (`increment_unit_kills`).
   Its tail also credits an Interceptor's hangar parent. Read from the 32-bit build, whose body
   is plain (kill byte +0x8F): a loop that increments the unit's byte (saturating), then
-  while the unit is an Interceptor (0x49) with a non-null hangar parent (32-bit +0xC0, read by
-  (unnamed)) moves to the parent and increments again. Only the Interceptor type climbs: a Scarab
+  while the unit is an Interceptor (0x49) with a non-null hangar parent (32-bit +0xC0) moves to the
+  parent and increments again. Only the Interceptor type climbs: a Scarab
   that is itself credited (never through a bullet, whose parent is already the Reaver) does not
   credit its Reaver. An orphaned Interceptor (its Carrier died, which nulls the link) credits only
   itself. The caller then calls an empty function.
@@ -323,9 +318,9 @@ its owner: a human player's unit can hold one (`computer-ai.md` 2.7).
    - Burrowed, not irradiated, not a Lurker: if it can burrow, `begin_unburrow`.
    - A building, or a non-worker that `can_attack_unit(victim, src)`: previous attacker = `src`,
      copied with last attacking player to its turret.
-   - Otherwise, except a burrowed Lurker (without AI always; with AI while irradiated,
-     (unnamed) being the irradiate timer): **flee**. `s` = the victim, or its base if it is a
-     subunit. If orders.dat column (unnamed) (OpenBW's `unk11`, `UNKNOWN_11` in the generated
+   - Otherwise, except a burrowed Lurker (without AI always; with AI while irradiated): **flee**.
+     `s` = the victim, or its base if it is a
+     subunit. If the orders.dat column (OpenBW's `unk11`, `UNKNOWN_11` in the generated
      rules: set for the idle and guard orders, clear for every gathering order) is set for `s`'s
      order, it can move, it is not a guard off its home (`guard_ai_unit_at_home`,
      exact position) and its cover is not 0xFF: issue Move (6) immediately (clearing the queue)
@@ -371,12 +366,12 @@ and the three cooldowns (0x70..0x73) read 0, 0, 0xE4, 0 and 0 on every live bull
 capture, whatever the slot held before, so creation writes them *(witnessed; the writer is not
 traced)*. Apart from the signal, bullet code never reads them.
 
-### 2.2 States (`step_bullet_frame`; table)
+### 2.2 States (`step_bullet_frame`)
 
 Every state change writes state, order state 0 and the target through
 `set_object_order_target_unit` when there is a target unit, **refreshing the
 target position to that unit's current sprite position**, or `set_object_order_at_position`
- with the stored position. "Dies" below is: state 5 by that rule, then the Death
+with the stored position. "Dies" below is: state 5 by that rule, then the Death
 animation (1) forced (`unit_set_iscript_animation`, stepped once inline).
 
 | State | Step |
@@ -389,9 +384,9 @@ animation (1) forced (`unit_set_iscript_animation`, stepped once inline).
 | 4 persist | `t` = timer; timer = `t - 1`. `t == 0`: dies. Else if `(t - 1) % 7 == 0`: `do_missile_damage` directly. |
 | 5 dying | If the sprite is gone: unlink from the active list, insert into the free list at the second position, active count `-= 1`. |
 
-**Bounce search**: `find_unit_in_square_with_callback(bullet sprite position, 96)` (
-border query, `unit-finder.md` 4.1, first accepted), callback `is_valid_bullet_bounce_target`,
-in order: `can_attack_unit(parent, u, 1)`, not invisible to the parent's player,`
+**Bounce search**: `find_unit_in_square_with_callback(bullet sprite position, 96)` (border query,
+`unit-finder.md` 4.1, first accepted), callback `is_valid_bullet_bounce_target`, in order:
+`can_attack_unit(parent, u, 1)`, not invisible to the parent's player,`
 units_are_enemies(parent, u)`, not the current target and not the previous bounce target.
 Witnessed: Mutalisk glaives from Fighting Spirit 2v2 frame 7972 (`fs2v2-long`).
 
@@ -412,16 +407,16 @@ following and hitting a cloaked or burrowed unit.
 
 ### 2.4 Globals
 
-| Global | Address | Carried between frames |
-|---|---|---|
-| active list head, tail | | yes |
-| free list | | count only (`kernel.md` 4) |
-| active count | | yes; read by the 0x67 cap |
-| last bullet spawner, last side | | yes |
-| lurker hit ring, row, fill | | yes, 5.4 |
-| bounce search arguments |/648/650 | scratch |
-| air splash candidates, count | * | scratch, 5.2 |
-| splash mode | | scratch |
+| Global | Carried between frames |
+|---|---|
+| active list head, tail | yes |
+| free list | count only (`kernel.md` 4) |
+| active count | yes; read by the 0x67 cap |
+| last bullet spawner, last side | yes |
+| lurker hit ring, row, fill | yes, 5.4 |
+| bounce search arguments | scratch |
+| air splash candidates, count | scratch, 5.2 |
+| splash mode | scratch |
 
 ## 3. Ordering and RNG
 
@@ -455,7 +450,7 @@ following and hitting a cloaked or burrowed unit.
 | Source | Where | Condition |
 |---|---|---|
 | 0 | launch spin, `initialize_bullet` | spin not 0 and parent is not the last spawner |
-| 1 | miss roll / | behaviors 0, 1, 2, 4, 7, with a target unit and a non-null parent |
+| 1 | miss roll | behaviors 0, 1, 2, 4, 7, with a target unit and a non-null parent |
 | 0x3A | air splash pick, `do_missile_damage` | effect 0x18 with 2 or more candidates |
 | 0x0C, 0x0D | cooldown jitter, `do_attack_main` / `unit_try_stationary_attack` | when an attack starts (`combat-orders.md` 1.5), before any bullet of it |
 | 4 | `AttackMelee` sound | `iscript.md` 5.6 |
@@ -487,7 +482,7 @@ factor 2 the whole sequence happens twice. Spell effects' draws are `spells.md` 
 
 Pool and the 0x67 cap: 1.4. A refused bullet makes no draw. Fire-twice weapons try twice.
 
-### 5.2 Explosion dispatch (`do_missile_damage`, table)
+### 5.2 Explosion dispatch (`do_missile_damage`)
 
 | Effect | Name | Action | Handler |
 |---|---|---|---|

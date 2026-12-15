@@ -27,7 +27,7 @@ the next gate is 9 frames later); 1.6.3 steps 2 to 5 are witnessed by the whole 
 `tests/replay_run.rs` (`combat-orders.md` 1.2).
 
 Two parts of the executable are obfuscated with anti-tamper code that Binary Ninja decodes as
-junk: the middle of `do_next_queued_order` (to (unnamed)) and short stubs in some
+junk: the middle of `do_next_queued_order` and short stubs in some
 bodies. Where this spec reads through them it says so.
 
 ## 1. Contract
@@ -59,14 +59,14 @@ count (highlight 231 or 233), so a harvester's queued 0x58 or 0x59 does; 0x96 an
 
 ### 1.2 Queue primitives
 
-| Primitive | Address | Effect |
-|---|---|---|
-| `append_order` | | Allocate; on success insert after a given order, or at the tail. An empty pool changes nothing (a status message only). |
-| `insert_order_before` | | Refused for a unit with AI (its AI pointer) whose highlight count is above 8 (read, unwitnessed: built, marked "an AI unit's order insertion past 8 highlighted orders"); else allocate and insert before a given order. No pool-low test. |
-| `prepend_order_*` | | `insert_order_before` the head, or `append_order` into an empty queue. Fow unit 0xE4. |
-| `remove_queued_order` | | Unlink one order, adjust the highlight count, free the slot. |
-| `remove_first_queued_order` | | The same for the head. |
-| `clear_order_queue` | | Remove every order from the head. |
+| Primitive | Effect |
+|---|---|
+| `append_order` | Allocate; on success insert after a given order, or at the tail. An empty pool changes nothing (a status message only). |
+| `insert_order_before` | Refused for a unit with AI (its AI pointer) whose highlight count is above 8 (unwitnessed: built, marked "an AI unit's order insertion past 8 highlighted orders"); else allocate and insert before a given order. No pool-low test. |
+| `prepend_order_*` | `insert_order_before` the head, or `append_order` into an empty queue. Fow unit 0xE4. |
+| `remove_queued_order` | Unlink one order, adjust the highlight count, free the slot. |
+| `remove_first_queued_order` | The same for the head. |
+| `clear_order_queue` | Remove every order from the head. |
 
 Freed order slots go back to the pool at once; a later allocation in the same frame may reuse
 them, which is unobservable.
@@ -184,7 +184,7 @@ for the new body to set.
 ### 1.5 The active unit's body
 
 `step_active_unit_body`, run for each active-list unit in pass 9 of `kernel.md` 3.2,
-and for each revealer in pass 14 (the walk, next unit chosen before the step):
+and for each revealer in pass 14 (next unit chosen before the step):
 
 1. Selection-circle flashing, for units that are neither subunits nor hidden. Presentation only.
 2. `step_unit_timers`, in this order:
@@ -212,7 +212,7 @@ and for each revealer in pass 14 (the walk, next unit chosen before the step):
    secondary order, its own iscript step). The iscript **flingy** context is not switched; it
    stays the parent *(read; what it affects belongs to the iscript spec)*.
 6. **Iscript.** The unit's sprite runs its images once (`flingy_step_sprite_and_clear_if_empty`);
-a sprite left with no images is dropped from the unit.
+   a sprite left with no images is dropped from the unit.
 
 So a parent's orders run before its turret's, and both before either's animation step.
 
@@ -266,7 +266,7 @@ the `_if_changed` variant does nothing when the id is unchanged.
 0xE4, clear)`; `do_next_queued_order`; remove the unit from its AI. Die is not interruptible and
 bypasses step 2 of 1.4, so it becomes the order at once, with order wait 0. If the unit's current
 order is already Die, `prepare_issue_order` does nothing. `kill_unit_without_death_animation`
- sets order flag 4 first.
+sets order flag 4 first.
 
 **`order_die`** runs every frame from `step_order` (active) or
 `step_hidden_unit_frame` (hidden), outside any gate, and has no state test:
@@ -401,8 +401,7 @@ Hidden units return from 0x17 before their gate (1.7), so their wait does not co
   ("to a point", then facing target = the point). If the call reports success, state
   = 1. It fails only through the computer-player hook.
 - State 1: when the unit's position equals its move target (`unit_move_target_reached_state`),
-`unit_begin_next_queued_or_idle_order`; a computer-owned unit also clears its
-  previous attacker.
+  `unit_begin_next_queued_or_idle_order`; a computer-owned unit also clears its previous attacker.
 
 #### 1.6.6 Initing Creep Growth (0x65), Spread Creep and Spawning Larva: the Hatchery
 
@@ -478,8 +477,8 @@ gate (1.5), its gated body runs in the same frame.
 **Larva** (`order_larva`), gated. `H` is the related hatchery.
 
 1. If `H` exists and the larva is not within 10 pixels of it, set the move target to `H`
-   (`set_unit_move_target_unit`). "Within" is `unit_is_within_distance_of_unit(larva, 10, H)`:
-the collision-box gap of `combat-orders.md` 1.1, not a center distance.
+   (`set_unit_move_target_unit`). "Within" is `unit_is_within_distance_of_unit(larva, 10, H)`: the
+   collision-box gap of `combat-orders.md` 1.1, not a center distance.
 2. If the larva is not at its move target, continue only if the move target has a unit, the
    stored move-target point differs from that unit's position, and the point's tile has no creep.
    Otherwise return. Every creep test here is tile flag 0x00400000 at `(x / 32, y / 32)`, signed
@@ -578,16 +577,15 @@ move-target update timer 15 after the first body.
 2. `step_unit_movement` (the state machine only; no area reveal).
 3. `step_unit_timers`.
 4. Main order, **with no disabled test** and no `ai_focus_disabled`:
-   - Before the gate, each returning without it: 0x00 Die → `order_die`; 0x03, 0x04, 0x16, 0x5C
-     → issue immediately 0x05 (Bunker Guard) if the unit is in a bunker, else 0x17; 0x11 →
-     `order_power_up_unknown`; 0x1D → `order_infest3`; 0x53 →
-     `order_harvest_gas`; 0x61 → `order_powerup`; 0x7D → `order_nuke_launch`;
-0x96 and 0x97 as in 1.6.7; **0x17, 0x18, 0xA2, 0xAF, 0xB0 → nothing**.
+   - Before the gate, each returning without it: 0x00 Die → `order_die`; 0x03, 0x04, 0x16, 0x5C →
+     issue immediately 0x05 (Bunker Guard) if the unit is in a bunker, else 0x17; 0x11 →
+     `order_power_up_unknown`; 0x1D → `order_infest3`; 0x53 → `order_harvest_gas`; 0x61 →
+     `order_powerup`; 0x7D → `order_nuke_launch`; 0x96 and 0x97 as in 1.6.7; **0x17, 0x18, 0xA2,
+     0xAF, 0xB0 → nothing**.
    - Everything else goes through the same gate as active units (read, decrement, fire on 0, set
-     8), then: 0x05 → `order_bunker_guard`; 0x60 → `order_load_unit_ai`;
-0x9C → `unit_issue_bunker_guard_order_if_in_bunker`; 0xA1 →
-     `order_rescuable_idle`; 0x55 → a call to `unit_is_standard_worker` whose result
-     is discarded (no effect); anything else nothing.
+     8), then: 0x05 → `order_bunker_guard`; 0x60 → `order_load_unit_ai`; 0x9C →
+     `unit_issue_bunker_guard_order_if_in_bunker`; 0xA1 → `order_rescuable_idle`; 0x55 → a call to
+     `unit_is_standard_worker` whose result is discarded (no effect); anything else nothing.
 5. Secondary order, with no disabled test: only 0x3F, 0x6D and 0x6E run.
 6. The iscript step.
 
@@ -610,137 +608,137 @@ move-target update timer 15 after the first body.
 
 **Every frame, active units** (after the disabled test, before the gate):
 
-| Order | Handler | Address | Family |
-|---|---|---|---|
-| 0x04 Turret Guard | `order_turret_guard` | | combat |
-| 0x16 Turret Attack | `order_turret_attack` | | combat |
-| 0x1A Drone Build | `order_drone_build2` | | construction, Zerg |
-| 0x1E Build (SCV) | `order_scv_build` | | construction, Terran |
-| 0x1F Build (Probe) | `order_probe_build` | | construction, Protoss |
-| 0x21 Build (constructing) | `order_constructing_building` | | construction, Terran |
-| 0x22 Repair | `order_repair` | | construction, Terran |
-| 0x29 Zerg Birth | `order_zerg_birth` | | training and morphing |
-| 0x2A Morph (unit) | `order_unit_morph` | | training and morphing |
-| 0x2C Build Self (Terran) | `order_terran_build_self` | | construction |
-| 0x2D Zerg Build Self | `order_zerg_build_self` | | construction |
-| 0x41 Strafe Unit (scarab) | `order_scarab_attack` | | hangars |
-| 0x42 Recharge Shields | `order_recharge_shields_unit` | | spells |
-| 0x47 Building Land | `order_building_land` | | lift-off and landing |
-| 0x48 Building Lift Off | `order_liftoff` | | lift-off and landing |
-| 0x4B Research | `order_research_tech` | | research and upgrades |
-| 0x4C Upgrade | `order_upgrade` | | research and upgrades |
-| 0x58 Harvest | `order_harvest_minerals_interrupted` | | gathering |
-| 0x59 Harvest | `order_harvest_minerals_unknown` | | gathering |
-| 0x5B Harvest (interrupted) | `order_harvest_interrupted_shield_recharge` | | spells (shield recharge's interrupt marker, not gathering) |
-| 0x62 Siege Mode | `order_siege_mode` | | siege |
-| 0x63 Tank Mode | `order_tank_mode` | | siege |
-| 0x69 Warping Archon | `order_archon_warp` | | spells (archon) |
-| 0x6A Completing Archon | `order_archon_summon` | | spells (archon) |
-| 0x7C Nuke Train | `order_nuke_train` | | nukes |
-| 0x82 Initializing Arbiter | `order_init_arbiter` | | spells |
-| 0x96 Reset Collision | `order_reset_collision` | | this spec |
-| 0x97 Reset Collision (harvester) | `order_reset_collision_harvester` | | this spec |
-| 0x9B CTF COP | `order_ctf_cop_idle2` | | not melee |
-| 0xA5 Self Destructing | `kill_unit` | | this spec |
-| 0xA6 Critter | `order_critter` | | critters |
-| 0xB0 Medic Heal | `order_medic_heal` | | spells (`spells.md` 2.1) |
-| 0xB1 Heal Move | `order_medic_move` | | spells (`spells.md` 2.1) |
-| 0xB2 Medic Hold Position | `order_medic_hold_position` | | spells (`spells.md` 2.1) |
-| 0xB3 Medic Heal (to idle) | `order_medic_heal_to_idle` | | spells (`spells.md` 2.1) |
-| 0xB7 Warping Dark Archon | `order_dark_archon_meld` | | spells (archon) |
+| Order | Handler | Family |
+|---|---|---|
+| 0x04 Turret Guard | `order_turret_guard` | combat |
+| 0x16 Turret Attack | `order_turret_attack` | combat |
+| 0x1A Drone Build | `order_drone_build2` | construction, Zerg |
+| 0x1E Build (SCV) | `order_scv_build` | construction, Terran |
+| 0x1F Build (Probe) | `order_probe_build` | construction, Protoss |
+| 0x21 Build (constructing) | `order_constructing_building` | construction, Terran |
+| 0x22 Repair | `order_repair` | construction, Terran |
+| 0x29 Zerg Birth | `order_zerg_birth` | training and morphing |
+| 0x2A Morph (unit) | `order_unit_morph` | training and morphing |
+| 0x2C Build Self (Terran) | `order_terran_build_self` | construction |
+| 0x2D Zerg Build Self | `order_zerg_build_self` | construction |
+| 0x41 Strafe Unit (scarab) | `order_scarab_attack` | hangars |
+| 0x42 Recharge Shields | `order_recharge_shields_unit` | spells |
+| 0x47 Building Land | `order_building_land` | lift-off and landing |
+| 0x48 Building Lift Off | `order_liftoff` | lift-off and landing |
+| 0x4B Research | `order_research_tech` | research and upgrades |
+| 0x4C Upgrade | `order_upgrade` | research and upgrades |
+| 0x58 Harvest | `order_harvest_minerals_interrupted` | gathering |
+| 0x59 Harvest | `order_harvest_minerals_unknown` | gathering |
+| 0x5B Harvest (interrupted) | `order_harvest_interrupted_shield_recharge` | spells (shield recharge's interrupt marker, not gathering) |
+| 0x62 Siege Mode | `order_siege_mode` | siege |
+| 0x63 Tank Mode | `order_tank_mode` | siege |
+| 0x69 Warping Archon | `order_archon_warp` | spells (archon) |
+| 0x6A Completing Archon | `order_archon_summon` | spells (archon) |
+| 0x7C Nuke Train | `order_nuke_train` | nukes |
+| 0x82 Initializing Arbiter | `order_init_arbiter` | spells |
+| 0x96 Reset Collision | `order_reset_collision` | this spec |
+| 0x97 Reset Collision (harvester) | `order_reset_collision_harvester` | this spec |
+| 0x9B CTF COP | `order_ctf_cop_idle2` | not melee |
+| 0xA5 Self Destructing | `kill_unit` | this spec |
+| 0xA6 Critter | `order_critter` | critters |
+| 0xB0 Medic Heal | `order_medic_heal` | spells (`spells.md` 2.1) |
+| 0xB1 Heal Move | `order_medic_move` | spells (`spells.md` 2.1) |
+| 0xB2 Medic Hold Position | `order_medic_hold_position` | spells (`spells.md` 2.1) |
+| 0xB3 Medic Heal (to idle) | `order_medic_heal_to_idle` | spells (`spells.md` 2.1) |
+| 0xB7 Warping Dark Archon | `order_dark_archon_meld` | spells (archon) |
 
 Plus 0x00, 0x30, 0x81, 0xAE before the disabled test (1.5).
 
 **Gated** (`step_order` second switch):
 
-| Order | Handler | Address | Family |
-|---|---|---|---|
-| 0x01 Stop | `order_stop` | | this spec |
-| 0x02 Guard | `order_guard` | | this spec |
-| 0x03 Player Guard | `order_player_guard` | | this spec; acquisition is combat |
-| 0x06 Move, 0x33 | `order_move` | | this spec |
-| 0x07 Reaver Stop | `order_reaver_stop` | | hangars |
-| 0x09, 0x1C, 0x23, 0x36, 0x3C, 0x50, 0x72 | `order_obscured_target` (move to a target, then its order) | | combat |
-| 0x0A Attack Unit | `order_attack_unit` | | combat |
-| 0x0B Attack Fixed Range | `order_attack_fixed_range` | | combat |
-| 0x0C Attack Tile, 0x0D Hover | empty function | | none |
-| 0x0E Attack Move | `order_attack_move` | | combat |
-| 0x0F | `complete_unit_infestation` | | spells (infestation, `spells.md` 3.7) |
-| 0x11 Powerup | `order_power_up_unknown` | | powerups |
-| 0x12 Tower | `order_tower_guard` | | combat |
-| 0x13 Tower | `order_tower_attack` | | combat |
-| 0x14 Vulture Mine | `order_spider_mine` | | combat |
-| 0x15 Stay In Range | `order_stay_in_range` | | combat |
-| 0x17 Nothing | inline (1.6.4) | | this spec |
-| 0x19 Drone Start Build | `order_drone_build` | | construction, Zerg |
-| 0x1B Infest Mine | `order_infest` | | spells (infestation, `spells.md` 3.7) |
-| 0x1D Infest Mine | `order_infest3` | | spells (infestation, `spells.md` 3.7) |
-| 0x20 Build (Protoss) | `issue_probe_build_order`: order becomes 0x1F, state 2, and `order_probe_build` runs inline (scenario `build-0x20`) | | construction, Protoss (`construction.md` 1.4.1) |
-| 0x24 Place Add-On | `order_place_addon` | | add-ons |
-| 0x2B Morph (building) | `order_building_morph` | | construction, Zerg (`construction.md` 1.5.5) |
-| 0x2E Build (nydus exit) | `order_build_nydus_exit` | | construction, Zerg |
-| 0x2F Enter Nydus Canal | `order_enter_nydus_canal` | | transports |
-| 0x31 Follow | `order_follow` | | 1.6.10 |
-| 0x32, 0x38, 0x39 | `order_carrier_idle_attack_unit_or_hold_position` | | hangars |
-| 0x34 Carrier Stop | `order_carrier_stop` | | hangars |
-| 0x35 Carrier Attack | `order_carrier_attack` | | hangars |
-| 0x37 Carrier Ignore (move, then engage; both hangar families) | `order_carrier_move` | | hangars |
-| 0x3A, 0x3D, 0x3E | `order_reaver_idle_attack_unit_or_hold_position` | | hangars |
-| 0x3B Reaver Attack | `order_reaver_attack` | | hangars |
-| 0x40 Strafe Unit (interceptor) | `order_interceptor_attack` | | hangars |
-| 0x43 Recharge Shields | `order_recharge_shields_area` | | spells |
-| 0x45 Return (interceptor) | `order_interceptor_return` | | hangars |
-| 0x46 Drone Land | `order_drone_land` | | construction, Zerg |
-| 0x4A Lift Off | `order_lifting_off` | | lift-off and landing |
-| 0x4D Larva | `order_larva` | | this spec |
-| 0x4F, 0x51 Harvest, Harvest Gas | `order_harvest_or_harvest_gas_move` | | gathering |
-| 0x52 Harvest Gas | `order_harvest_gas_start` | | gathering |
-| 0x53 Harvest Gas | `order_harvest_gas` | | gathering |
-| 0x54, 0x5A Return Gas, Return Minerals | `order_return_resources` | | gathering |
-| 0x55 Harvest Minerals | `order_harvest_minerals_move` (its tail is mis-split as `order_harvest_state_machine`) | | gathering |
-| 0x56 Harvest Minerals | `order_harvest_minerals_start` | | gathering |
-| 0x57 Harvest Minerals | `order_harvest_minerals` | | gathering |
-| 0x5C Enter Transport | `order_enter_transport` | | transports |
-| 0x5D Pick Up (idle) | `order_transport_idle` | | this spec |
-| 0x5E Pick Up (transport) | `order_load_unit_transport` | | transports |
-| 0x5F Pick Up (bunker) | `order_load_unit_bunker` | | transports |
-| 0x60 Pick Up | `order_load_unit_ai` | | transports |
-| 0x61 Powerup | `order_powerup` | | powerups |
-| 0x64 Watch Target | `order_watch_target` | | combat |
-| 0x65 Initing Creep Growth | `order_spread_creep_init` | | this spec |
-| 0x67 Stopping Creep Growth | `order_spread_creep_stop`: the idle order as 0x65 gives it (0x9C with AI, else return-to-idle) at once, then secondary 0x17 if changed (scenario `creep-stop`) | | creep |
-| 0x6B Hold Position | `order_hold_position` | | combat |
-| 0x6C, 0x88 Hold Position | inline: state 0 stops like Stop and sets state 1; then like 0x17 | | combat |
-| 0x6F Unload | `order_unload` | | transports |
-| 0x70 Move Unload | `order_move_unload` | | transports |
-| 0x71, 0x73, 0x77..0x7A, 0x8E..0x93, 0xB4, 0xB5, 0xB9, 0xBA | `order_cast_spell` | | spells (`spells.md` 1.3) |
-| 0x74 Burrow | `order_burrow` | | burrow |
-| 0x75 Burrowed | `order_burrowed` | | burrow |
-| 0x76 Unburrow | `order_unburrow` | | burrow |
-| 0x7D Nuke Launch | `order_nuke_launch` | | nukes |
-| 0x7E Nuke Paint | `order_nuke_paint` | | nukes |
-| 0x7F Nuke Unit | `order_nuke_unit` | | nukes |
-| 0x80 Nuke Ground | `order_nuke_ground` | | nukes |
-| 0x84 Place Mine | `order_place_mine` | | combat |
-| 0x85 Right Click Action | `order_right_click` | | commands |
-| 0x86 Sap Unit | `order_sap_unit` | | combat |
-| 0x87 Sap Location | `order_sap_location` | | combat |
-| 0x89 Teleport (recall) | `order_recall` | | spells |
-| 0x8B Place Scanner | `order_scanner_sweep` | | spells (`spells.md` 2.10) |
-| 0x8C Scanner | (unnamed): kills the sweep on order signal 4 | | spells (`spells.md` 2.10) |
-| 0x8D Defensive Matrix | `order_defensive_matrix` | | spells (`spells.md` 2.4) |
-| 0x94 Hallucination | `order_hallucination` | | spells |
-| 0x98 Patrol | `order_patrol` | | move family |
-| 0x99, 0x9A CTF COP | `order_ctf_cop_init`, `order_ctf_cop_idle` | | not melee |
-| 0x9C..0xA0, 0xA3 | computer AI orders | | computer AI (0x9C, 0x9F: `computer-ai-towns.md` 3.3, 3.7; 0x9D, 0x9E: `computer-ai-military.md` 4.6; 0xA0, 0xA3: `computer-ai-guards.md` 7) |
-| 0xA1 Rescue Passive | `order_rescuable_idle` | | not melee |
-| 0xA2 Neutral | `order_neutral_idle` | | neutral units |
-| 0xA4 Initing Psi Provider | `order_init_pylon_power` | | this spec |
-| 0xA7..0xAD traps and doodads | `order_trap`, door and doodad orders | | not melee |
-| 0xAF Medic | `order_medic_idle` | | spells (`spells.md` 2.1) |
-| 0xB6 Mind Control | `order_mind_control` | | spells |
-| 0xB8 Feedback | `order_feedback` | | spells |
-| 0xBB Junk Yard Dog | `order_junk_yard_dog` | | critters |
+| Order | Handler | Family |
+|---|---|---|
+| 0x01 Stop | `order_stop` | this spec |
+| 0x02 Guard | `order_guard` | this spec |
+| 0x03 Player Guard | `order_player_guard` | this spec; acquisition is combat |
+| 0x06 Move, 0x33 | `order_move` | this spec |
+| 0x07 Reaver Stop | `order_reaver_stop` | hangars |
+| 0x09, 0x1C, 0x23, 0x36, 0x3C, 0x50, 0x72 | `order_obscured_target` (move to a target, then its order) | combat |
+| 0x0A Attack Unit | `order_attack_unit` | combat |
+| 0x0B Attack Fixed Range | `order_attack_fixed_range` | combat |
+| 0x0C Attack Tile, 0x0D Hover | empty function | none |
+| 0x0E Attack Move | `order_attack_move` | combat |
+| 0x0F | `complete_unit_infestation` | spells (infestation, `spells.md` 3.7) |
+| 0x11 Powerup | `order_power_up_unknown` | powerups |
+| 0x12 Tower | `order_tower_guard` | combat |
+| 0x13 Tower | `order_tower_attack` | combat |
+| 0x14 Vulture Mine | `order_spider_mine` | combat |
+| 0x15 Stay In Range | `order_stay_in_range` | combat |
+| 0x17 Nothing | inline (1.6.4) | this spec |
+| 0x19 Drone Start Build | `order_drone_build` | construction, Zerg |
+| 0x1B Infest Mine | `order_infest` | spells (infestation, `spells.md` 3.7) |
+| 0x1D Infest Mine | `order_infest3` | spells (infestation, `spells.md` 3.7) |
+| 0x20 Build (Protoss) | `issue_probe_build_order`: order becomes 0x1F, state 2, and `order_probe_build` runs inline (scenario `build-0x20`) | construction, Protoss (`construction.md` 1.4.1) |
+| 0x24 Place Add-On | `order_place_addon` | add-ons |
+| 0x2B Morph (building) | `order_building_morph` | construction, Zerg (`construction.md` 1.5.5) |
+| 0x2E Build (nydus exit) | `order_build_nydus_exit` | construction, Zerg |
+| 0x2F Enter Nydus Canal | `order_enter_nydus_canal` | transports |
+| 0x31 Follow | `order_follow` | 1.6.10 |
+| 0x32, 0x38, 0x39 | `order_carrier_idle_attack_unit_or_hold_position` | hangars |
+| 0x34 Carrier Stop | `order_carrier_stop` | hangars |
+| 0x35 Carrier Attack | `order_carrier_attack` | hangars |
+| 0x37 Carrier Ignore (move, then engage; both hangar families) | `order_carrier_move` | hangars |
+| 0x3A, 0x3D, 0x3E | `order_reaver_idle_attack_unit_or_hold_position` | hangars |
+| 0x3B Reaver Attack | `order_reaver_attack` | hangars |
+| 0x40 Strafe Unit (interceptor) | `order_interceptor_attack` | hangars |
+| 0x43 Recharge Shields | `order_recharge_shields_area` | spells |
+| 0x45 Return (interceptor) | `order_interceptor_return` | hangars |
+| 0x46 Drone Land | `order_drone_land` | construction, Zerg |
+| 0x4A Lift Off | `order_lifting_off` | lift-off and landing |
+| 0x4D Larva | `order_larva` | this spec |
+| 0x4F, 0x51 Harvest, Harvest Gas | `order_harvest_or_harvest_gas_move` | gathering |
+| 0x52 Harvest Gas | `order_harvest_gas_start` | gathering |
+| 0x53 Harvest Gas | `order_harvest_gas` | gathering |
+| 0x54, 0x5A Return Gas, Return Minerals | `order_return_resources` | gathering |
+| 0x55 Harvest Minerals | `order_harvest_minerals_move` (its tail is mis-split as `order_harvest_state_machine`) | gathering |
+| 0x56 Harvest Minerals | `order_harvest_minerals_start` | gathering |
+| 0x57 Harvest Minerals | `order_harvest_minerals` | gathering |
+| 0x5C Enter Transport | `order_enter_transport` | transports |
+| 0x5D Pick Up (idle) | `order_transport_idle` | this spec |
+| 0x5E Pick Up (transport) | `order_load_unit_transport` | transports |
+| 0x5F Pick Up (bunker) | `order_load_unit_bunker` | transports |
+| 0x60 Pick Up | `order_load_unit_ai` | transports |
+| 0x61 Powerup | `order_powerup` | powerups |
+| 0x64 Watch Target | `order_watch_target` | combat |
+| 0x65 Initing Creep Growth | `order_spread_creep_init` | this spec |
+| 0x67 Stopping Creep Growth | `order_spread_creep_stop`: the idle order as 0x65 gives it (0x9C with AI, else return-to-idle) at once, then secondary 0x17 if changed (scenario `creep-stop`) | creep |
+| 0x6B Hold Position | `order_hold_position` | combat |
+| 0x6C, 0x88 Hold Position | inline: state 0 stops like Stop and sets state 1; then like 0x17 | combat |
+| 0x6F Unload | `order_unload` | transports |
+| 0x70 Move Unload | `order_move_unload` | transports |
+| 0x71, 0x73, 0x77..0x7A, 0x8E..0x93, 0xB4, 0xB5, 0xB9, 0xBA | `order_cast_spell` | spells (`spells.md` 1.3) |
+| 0x74 Burrow | `order_burrow` | burrow |
+| 0x75 Burrowed | `order_burrowed` | burrow |
+| 0x76 Unburrow | `order_unburrow` | burrow |
+| 0x7D Nuke Launch | `order_nuke_launch` | nukes |
+| 0x7E Nuke Paint | `order_nuke_paint` | nukes |
+| 0x7F Nuke Unit | `order_nuke_unit` | nukes |
+| 0x80 Nuke Ground | `order_nuke_ground` | nukes |
+| 0x84 Place Mine | `order_place_mine` | combat |
+| 0x85 Right Click Action | `order_right_click` | commands |
+| 0x86 Sap Unit | `order_sap_unit` | combat |
+| 0x87 Sap Location | `order_sap_location` | combat |
+| 0x89 Teleport (recall) | `order_recall` | spells |
+| 0x8B Place Scanner | `order_scanner_sweep` | spells (`spells.md` 2.10) |
+| 0x8C Scanner | (unnamed): kills the sweep on order signal 4 | spells (`spells.md` 2.10) |
+| 0x8D Defensive Matrix | `order_defensive_matrix` | spells (`spells.md` 2.4) |
+| 0x94 Hallucination | `order_hallucination` | spells |
+| 0x98 Patrol | `order_patrol` | move family |
+| 0x99, 0x9A CTF COP | `order_ctf_cop_init`, `order_ctf_cop_idle` | not melee |
+| 0x9C..0xA0, 0xA3 | computer AI orders | computer AI (0x9C, 0x9F: `computer-ai-towns.md` 3.3, 3.7; 0x9D, 0x9E: `computer-ai-military.md` 4.6; 0xA0, 0xA3: `computer-ai-guards.md` 7) |
+| 0xA1 Rescue Passive | `order_rescuable_idle` | not melee |
+| 0xA2 Neutral | `order_neutral_idle` | neutral units |
+| 0xA4 Initing Psi Provider | `order_init_pylon_power` | this spec |
+| 0xA7..0xAD traps and doodads | `order_trap`, door and doodad orders | not melee |
+| 0xAF Medic | `order_medic_idle` | spells (`spells.md` 2.1) |
+| 0xB6 Mind Control | `order_mind_control` | spells |
+| 0xB8 Feedback | `order_feedback` | spells |
+| 0xBB Junk Yard Dog | `order_junk_yard_dog` | critters |
 
 Any id in neither table (0x05, 0x08, 0x10, 0x18, 0x25..0x28, 0x3F, 0x44, 0x4E, 0x66, 0x68, 0x6D,
 0x6E, 0x83, 0x8A, 0x95, 0xBC and others) does nothing as a main order. 0x18 (Nothing, not
@@ -806,26 +804,26 @@ code, Stop, Move, Player Guard's own body, Nothing, the creep orders or the pylo
 
 Indexed field references plus the hand-read activation; the obfuscated spans could hide more.
 
-| Site | Address | Value |
-|---|---|---|
-| main order timer walk (`kernel.md` 3.7) | | 0..7 by list position |
-| active gate | | wait − 1 each call; 8 when it fires |
-| hidden gate | | the same |
-| activation (`do_next_queued_order`) | | 0 |
-| `step_unit_timers`, zergling family with ground cooldown 0 | | 0 |
-| `order_hold_position`, after a target is found | | 0 |
-| `order_bunker_guard`, after a target is found | | 0 |
-| `order_reaver_idle_attack_unit_or_hold_position` | | 0 |
-| `order_carrier_move` | | 0 |
-| `order_ctf_cop_idle` | | 15 |
-| `do_attack_main`, weapon cooldown `c` not 0 and wait > `c − 1` | | `c − 1` |
-| `do_attack_main`, facing outside the weapon's arc | | 0 |
-| `unit_can_fire_weapon`, facing outside the arc | | 0 |
-| `unit_try_stationary_attack`, cooldown `c` not 0 and wait > `c − 1` | | `c − 1` |
-| `unit_try_stationary_attack`, facing outside the arc | | 0 |
-| `order_return_resources` | | 75 |
-| `begin_resource_gathering_or_wait` | | 0 |
-| `end_unit_disable_effect` | | 15, after its gathering resume, so a resumed worker's 0x57 or 0x53 first runs 16 frames later |
+| Site | Value |
+|---|---|
+| main order timer walk (`kernel.md` 3.7) | 0..7 by list position |
+| active gate | wait − 1 each call; 8 when it fires |
+| hidden gate | the same |
+| activation (`do_next_queued_order`) | 0 |
+| `step_unit_timers`, zergling family with ground cooldown 0 | 0 |
+| `order_hold_position`, after a target is found | 0 |
+| `order_bunker_guard`, after a target is found | 0 |
+| `order_reaver_idle_attack_unit_or_hold_position` | 0 |
+| `order_carrier_move` | 0 |
+| `order_ctf_cop_idle` | 15 |
+| `do_attack_main`, weapon cooldown `c` not 0 and wait > `c − 1` | `c − 1` |
+| `do_attack_main`, facing outside the weapon's arc | 0 |
+| `unit_can_fire_weapon`, facing outside the arc | 0 |
+| `unit_try_stationary_attack`, cooldown `c` not 0 and wait > `c − 1` | `c − 1` |
+| `unit_try_stationary_attack`, facing outside the arc | 0 |
+| `order_return_resources` | 75 |
+| `begin_resource_gathering_or_wait` | 0 |
+| `end_unit_disable_effect` | 15, after its gathering resume, so a resumed worker's 0x57 or 0x53 first runs 16 frames later |
 | unit creation | `initialize_unit` | 0 *(inferred: zeroed field range)* |
 
 Saved-game loading and EUD writes also write it; neither is in scope. `order_spawning_larva`
@@ -913,7 +911,7 @@ reads it (1.6.6).
 
 ## 8. Open questions
 
-- The obfuscated span of `do_next_queued_order` (to (unnamed)) is assumed to hold
+- The obfuscated span of `do_next_queued_order` is assumed to hold
   only anti-tamper code. Every capture the engine matches activates orders, and none has
   contradicted that.
 - The hidden gated 0x55 call to `unit_is_standard_worker` may be identical-code folding of a real

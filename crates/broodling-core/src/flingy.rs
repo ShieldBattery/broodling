@@ -121,7 +121,7 @@ impl Flingy {
         self.flags = (self.flags & !flags::COASTING) | flags::TURN_PENDING;
     }
 
-    /// Set the speed as `flingy_set_speed` does (binary (unnamed), used by iscript `Move`):
+    /// Set the speed as `flingy_set_speed` does (used by iscript `Move`):
     /// next speed always; current speed and velocity only if the current speed changes.
     pub fn set_speed(&mut self, speed: i32) {
         self.next_speed = speed;

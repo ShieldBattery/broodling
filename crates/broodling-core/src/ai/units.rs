@@ -175,7 +175,7 @@ impl Game {
     /// related unit in a safe region, the first incomplete one, else the completed one most
     /// damaged (first on ties), gets this SCV; then the town's repair SCV repairs the nearest
     /// unit within 0x800 (`find_nearest_unit_in_radius_0x800`) of its player, not a worker or
-    /// building, following it in its group and repairable.
+    /// building, following it in its group and repairable (an unnamed callback).
     fn ai_scv_repairs(&mut self, u: Slot, t: u16) -> bool {
         use crate::unit::strength::{hp_displayed, max_hp_displayed};
         let ai = self.ai();

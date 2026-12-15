@@ -1,5 +1,5 @@
-# Move Unit of a landed building (action 39, map-settings.md 6, clamp_trigger_moved_unit_position
-# (unnamed)): three buildings 300 or more pixels from each other, moved at the first trigger run.
+# Move Unit of a landed building (action 39, map-settings.md 6, clamp_trigger_moved_unit_position):
+# three buildings 300 or more pixels from each other, moved at the first trigger run.
 #   center (192, 240)  a Command Center with its Comsat Station, moved to (512, 240): the add-on
 #                      is left behind, neutral, and the center finds none at its new site
 #   pylon  (928, 96)   a Pylon powering a Photon Cannon, moved to (928, 288), out of its reach

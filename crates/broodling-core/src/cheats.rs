@@ -53,7 +53,7 @@ impl Game {
     }
 
     /// Cheat (0x12, `recv_cheat` and `apply_cheat_flags_and_grant_resources`):
-    ///in a game whose template allows cheats and outside multiplayer, the word
+    /// in a game whose template allows cheats and outside multiplayer, the word
     /// replaces the old one, whoever sent it. A change of Black Sheep Wall clears the tiles'
     /// vision bits; then Show Me the Money, Whats Mine Is Mine, Breathe Deep and Something for
     /// Nothing grant to every human slot, in that order, and are cleared from the word.

@@ -4,13 +4,12 @@
 //! phase of the frame is running (replay commands, the object step, the trigger step), not of
 //! the generator, so there is no enable flag here: a caller that must not draw does not call.
 //!
-//! The game also counts its draws since `reset_synced_rng` in `init_game`: the total (seed
-//! +0x8) and one counter per source id (`u32[256]` from seed +0x10), stepped with the seed and
-//! only while the generator is enabled (`rand_synced`). Nothing in the
-//! simulation reads them, but ShieldBattery's `StateHash` hashes the six words from the seed,
-//! which hold the total and the counters of sources 0 and 1. Those are kept: source 0 is the
-//! launch-spin side roll and source 1 the miss roll, both in `initialize_bullet`.
-//!No other site passes either.
+//! The game also counts its draws since `reset_synced_rng` in `init_game`: the total (seed +0x8)
+//! and one counter per source id (`u32[256]` from seed +0x10), stepped with the seed and only while
+//! the generator is enabled (`rand_synced`). Nothing in the simulation reads them, but
+//! ShieldBattery's `StateHash` hashes the six words from the seed, which hold the total and the
+//! counters of sources 0 and 1. Those are kept: source 0 is the launch-spin side roll and source 1
+//! the miss roll, both in `initialize_bullet`. No other site passes either.
 
 /// Multiplier of the linear congruential step.
 const MULTIPLIER: u32 = 0x015A_4E35;

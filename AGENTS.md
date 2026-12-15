@@ -15,7 +15,11 @@ the open questions. `README.md` has the layout and how to run each check.
 ## Sources of truth
 
 - The StarCraft: Remastered build 13515 executables are the spec. That build's version string is
-  1.23.10g. The specs under `docs/spec/` cite addresses in the 64-bit executable.
+  1.23.10g.
+- The specs under `docs/spec/` describe behavior: the algorithm, the data it reads and writes, and
+  what of it is observable. They are not a transcription of the decompilation. A spec names the
+  game's function where that helps a reader find it, and neither specs nor comments give
+  addresses in the executable, which belong to one build.
 - A capture from the real game outranks a reading of the decompilation.
 - OpenBW is 1.16.1: a guide for finding things, never proof. It only knows the legacy unit limit.
 - neobrood, an earlier attempt at this engine, never played a full replay correctly. Its

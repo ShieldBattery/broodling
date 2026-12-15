@@ -346,10 +346,9 @@ impl Game {
                 Step::End(passed) => {
                     if !passed {
                         self.requirement_error = match (mode, op) {
-                            // (unnamed): with a mismatch pending the add-on tests
+                            // With a mismatch pending the add-on tests
                             // leave the code the check began with, 0.
                             (Interpreter::Units, Op::HasAddon(_) | Op::NoAddon) if pending => 0,
-                            // (unnamed).
                             (Interpreter::Units, Op::AlwaysFail) => 0x15,
                             _ => op_error(op),
                         };
@@ -569,7 +568,7 @@ fn ends_unmet(mode: Interpreter, op: Op) -> bool {
 }
 
 /// The error code a failing op leaves, as both interpreters set it (`check_unit_requirements`,
-///`check_dat_requirements`) for the ops each runs.
+/// `check_dat_requirements`) for the ops each runs.
 fn op_error(op: Op) -> u8 {
     match op {
         Op::Has(_) | Op::HasAny(_) => 8,

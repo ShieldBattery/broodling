@@ -4,7 +4,7 @@ Everything else in the simulation runs inside the structure described here, so i
 are the ones every subsystem inherits.
 
 **Status.** Every rule below was read from the 64-bit 1.23.10g (build 13515) executable. Rules
-marked *(inferred)* were reasoned from partial evidence. Addresses are for that executable.
+marked *(inferred)* were reasoned from partial evidence.
 
 **Witnessed.** `cargo run -p broodling-oracle --bin witness-kernel -- <dump dir>` checks these
 against full-state dumps of the real game, and all pass on a capture of one Terran against
@@ -101,29 +101,28 @@ start, before the frame loop; see `game-start.md`.
 
 1. Disappearing-creep update (`update_dcreep_lists`). With empty lists it writes
    only its recede timer (`dcreep_next_update`): decremented, or reloaded from the
-   table indexed by `free_count >> 7` when it reaches 0 (9 with an empty pool).
+   a table in the executable indexed by `free_count >> 7` when it reaches 0 (9 with an empty pool).
    The scan of the nine lists finds nothing and returns before any draw (`creep.md` 2.2).
    Witnessed: 0 at init, then 9, in every capture's early steps (`anthem-zvp`, `polestar-long`),
    and in agreement on every single step of every capture.
 2. Computer AI step (`step_ai_frame`). It first runs the AI scripts, which with no
    slot of type 1 exist only when a trigger's Run AI Script started one (`map-settings.md` 6).
-   Otherwise, with no slot of type 1 it writes no unit, sprite or RNG state except one: a countdown (reload 300) and a second one
-   (reload 6, request flag (unnamed)) clear unit flag 0x80 on every active unit
-   about once every 7 × 301 steps, or sooner on request. Flag 0x80 is read only by
-   `ai_should_ignore_target` for computer attackers. Everything else it touches
-   (scripts, regions, the resource-area statistics, spending, expansion, strength flags) is AI
-   data or needs a type-1 slot. In every game `step_resource_area_statistics` rewrites the
-   resource-area table every 451 calls, and every cargo deposit adds to the player's AI
-   available-resource counters, human players included (`gathering.md` 2.5, 1.5); nothing a
-   human-only game reaches reads them, and no draw was seen in them. Only the AI sets flag 0x80
-   (`computer-ai.md` 4.4), so the engine runs everything after the scripts only in a game that
-   keeps AI state (`computer-ai.md` 4.1).
+   Otherwise, with no slot of type 1 it writes no unit, sprite or RNG state except one: a countdown
+   (reload 300) and a second one (reload 6, a request flag) clear unit flag 0x80 on every active
+   unit about once every 7 × 301 steps, or sooner on request. Flag 0x80 is read only by
+   `ai_should_ignore_target` for computer attackers. Everything else it touches (scripts, regions,
+   the resource-area statistics, spending, expansion, strength flags) is AI data or needs a type-1
+   slot. In every game `step_resource_area_statistics` rewrites the resource-area table every 451
+   calls, and every cargo deposit adds to the player's AI available-resource counters, human players
+   included (`gathering.md` 2.5, 1.5); nothing a human-only game reaches reads them, and no draw was
+   seen in them. Only the AI sets flag 0x80 (`computer-ai.md` 4.4), so the engine runs everything
+   after the scripts only in a game that keeps AI state (`computer-ai.md` 4.1).
 3. Vision refresh countdown (see 3.6). On a refresh frame: refresh visible terrain tiles (local
    display only), then reset tile visibility: the visible byte of every map tile `|= 0xFF`,
    skipped under the single-player vision cheats (`vision.md` 1.2).
 4. Unit step (3.2).
 5. Bullets (`step_bullets`): the active bullet list from the head. Its tail
-    sets the iscript flingy and bullet contexts to null.
+   sets the iscript flingy and bullet contexts to null.
 6. Non-unit flingies (`step_flingies`). One with no sprite is moved to its free
    list.
 7. Lone sprites, then fog sprites (`update_lone_sprite_visibility`; despite the
@@ -148,7 +147,7 @@ start, before the frame loop; see `game-start.md`.
    (`death.md` 1.12). A kept unit reveals range 1 on a vision refresh frame (human slots only)
    and has its visibility updated every frame (`vision.md` 1.3, 1.7). A unit with flag 0x4000 (its creep
    recession could not register, pool full) first retries it (`throttled_creep_update`);
-while that fails it is not freed (`creep.md` 4.4).
+   while that fails it is not freed (`creep.md` 4.4).
 6. **Active list, movement** (`step_active_unit_frame`), with the iscript unit and
    flingy contexts both set to the unit first. A walk animation the movement starts
    runs inline (`image_set_iscript_animation` steps the script), so its order signals land on the
@@ -175,7 +174,7 @@ while that fails it is not freed (`creep.md` 4.4).
 13. Lurker hit ring: advance one frame (`advance_lurker_hit_tracking_frame`, called
     unconditionally).
 14. **Revealer list, body**: the same `step_active_unit_body` as pass 9, timers included, on each
-    revealer (the walk). Revealers get their order step last.
+    revealer. Revealers get their order step last.
 
 So every active unit moves before any active unit's order body runs, and an order body sees
 every unit's position after this frame's movement.
@@ -299,7 +298,7 @@ Who reads what, which is what decides where work can be skipped.
   still keeps no image free-list order.
 - **Bullet slot identity leaks**, through a record's stale contents rather than through an
   index. A freed bullet keeps its bytes, and creation does not clear the slot it takes.
-  `initialize_flingy` (inline) zeroes the flingy flags
+  `initialize_flingy` (inlined) zeroes the flingy flags
   and then, only if the spawn point differs from the slot's existing move target, sets the move
   target and next waypoint to the spawn point, clears the move target unit and sets flingy flag
   0x1. So flag 0x1 and, where they are not rewritten, the move target fields depend on the

@@ -203,7 +203,7 @@ impl Game {
         });
     }
 
-    /// an unnamed function: images not drawn while cloaked are hidden.
+    /// An unnamed function: images not drawn while cloaked are hidden.
     pub(crate) fn hide_uncloakable_images(&mut self, sprite: Slot) {
         self.for_each_image(sprite, |g, image| g.hide_uncloakable(image, true));
     }

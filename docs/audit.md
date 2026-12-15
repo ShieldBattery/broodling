@@ -45,7 +45,7 @@ own cause; all three are fixed and all 36 now match to the end.
 | Replay | Frames | First differing dump (sparse) | First class | What it was |
 |---|---:|---|---|---|
 | #6 (6 players) | 28940 | 12000 (11640 dense) | `player.minerals` | **Fixed.** `cancel_unit` refused only a unit in Die state 1; the binary refuses any removed or dying unit (`unit_is_removed_or_dying`), so the engine refunded a building killed earlier in the frame. Witness `audit6-f11630`. |
-| #4901 (no build, TvP) | 53540 | 35000 (34906 dense) | `unit.order target` | **Fixed.** A targeted order's turret is issued at its parent's group destination (reuses the parent's context); the engine computed one from the turret's own position and ground flag. Witness `audit4901-f34900`. |
+| #4901 (no build, TvP) | 53540 | 35000 (34906 dense) | `unit.order target` | **Fixed.** A targeted order's turret is issued at its parent's group destination (the call reuses the parent's context); the engine computed one from the turret's own position and ground flag. Witness `audit4901-f34900`. |
 | #4973 (no build, ZvZ) | 9612 | 9611 (9579 dense) | `unit.order` | **Fixed.** The right-click resolvers' enemy test is `units_are_enemies`, which reads a player 11 unit's owner from its sprite; the engine read the alliance table, so Mutalisks followed a defeated player's unit instead of attacking it. Witness `audit4973-f9500`. |
 
 The three known desync replays:
@@ -297,8 +297,8 @@ binary (64-bit database) for whether the simulation reads it:
   `temporarily_remove_choke_region` would have no defined result if region adjacency were ever
   asymmetric.
 - **`starting_player_types`** (Game +0xc4): written by `cache_initial_player_types_and_races`;
-read only by the saved game lobby (`rebuild_saved_game_team_or_ums_lobby_slots`).
-**Starting races outside shared control**: the same function's lobby leftovers,
+  read only by the saved game lobby (`rebuild_saved_game_team_or_ums_lobby_slots`).
+  **Starting races outside shared control**: the same function's lobby leftovers,
   read by nothing outside shared control.
 - **The Game struct's undecoded ranges**: +0xe8 and +0xea, chat masks (network and chat code);
   +0xf2, the local player's race, read by simulation functions only to choose a local sound;

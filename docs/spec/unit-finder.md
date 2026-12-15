@@ -26,7 +26,7 @@ Since then every capture compares both arrays and every unit's four indices at e
 (`crates/broodling-oracle/src/compare/units.rs`), through whole games that stay exact, so removal,
 type changes, dying and burrowed units, and the queries' results through everything they decide,
 are matched as play reaches them; they were not probed case by case (`docs/unwitnessed.md`). The
-generation window of 4.6 has its own witnesses. Addresses are for that executable; function names
+generation window of 4.6 has its own witnesses. Function names
 are the Binary Ninja database's. Unit ids are given in hex as the game uses them.
 
 ## 1. Contract
@@ -83,9 +83,8 @@ Insertion is `add_to_position_search`, reached only through
   1.6.1).
 
 Other sites that start or stop tracking, each pairing an end with a later begin: `transform_unit`
-(type change), `order_liftoff`, `order_building_land`,
-`move_unit_to_unit_position`, `unhide_unit_and_activate`,
-`detach_unit_references_and_reset_movement`, `apply_unit_properties`,
+(type change), `order_liftoff`, `order_building_land`, `move_unit_to_unit_position`,
+`unhide_unit_and_activate`, `detach_unit_references_and_reset_movement`, `apply_unit_properties`,
 `order_ctf_cop_idle2`. Saved-game load also inserts; replays never reach it.
 
 ### 2.3 What else collision tracking does
@@ -96,9 +95,9 @@ Other sites that start or stop tracking, each pairing an end with a later begin:
 2. For a landed building, set tile flag 0x08000000 (occupied) over its placement footprint
    (placement.md 1.8).
 3. Mark overlapping units for a collision recheck (`mark_overlapping_units_for_collision_recheck`):
-a `for_each_unit_in_area` over the unit's collision box (position ± units.dat
+   a `for_each_unit_in_area` over the unit's collision box (position ± units.dat
    extents), the unit itself not excluded (movement owns the effect). For each unit `c` found
-   (callback (unnamed)):
+   (in the callback):
    - `c` a landed building: status 0x40000 is set on **the unit**, not on `c`;
    - else `c` an air unit: nothing;
    - else `c` gathering (0x800000) and the unit not a landed building: nothing;
@@ -117,7 +116,7 @@ a `for_each_unit_in_area` over the unit's collision box (position ± units.dat
    2. Byte 0x1e4 `&= 0xf8`.
    3. The chunk is the sprite position divided by 48 (signed, truncating), stored as two bytes
       (0x1e6, 0x1e7).
-   4. That chunk's count in the repulse grid (`*`: u8, 171 by 171, index
+   4. That chunk's count in the repulse grid (a global u8 grid, 171 by 171, index
       `cy * 171 + cx`) is incremented, saturating at 0xff.
 
    `unregister_unit_from_repulse_state` has the same gates and decrements the
@@ -228,14 +227,14 @@ the rectangle (4.3, 4.4). The same gap exists in y in one case: when no y edge o
 
 Wrappers, all with this inclusion and order:
 
-| Function | Address | Use |
-|---|---|---|
-| `find_unit_borders_rect_filtered` | | Keeps the units a predicate accepts, in order. |
-| `find_first_unit_in_rect_matching` | | First unit the predicate accepts. |
-| `find_unit_in_square_with_callback` | | Rect `[x-r, y-r, x+r, y+r]`, first unit the callback accepts. |
-| `find_units_overlapping_rect_for_pathing` | | Pathing obstacles; filters on move-target state, doors and `unit_blocks_movement_of_unit`. |
-| `find_unit_collision_candidates_at_position(mover, x, y)` | | The query rectangle is centered on the point and sized by the **largest unit** (`maxW`, `maxH` of section 5), **not** by the mover's box: `[x - maxW/2 - 1, y - maxH/2 - 1, x + maxW/2 + 1, y + maxH/2 + 1]`. Of the units found, it keeps, in query order, those whose stored box `[L, T, R, B]` grown to `[L - mover.right - 1, T - mover.bottom - 1, R + mover.left + 1, B + mover.top + 1]` contains `(x, y)`, all edges inclusive. A query on the mover's own box at the point misses the Hatchery for a larva beside it: anthem's second early step caught that misreading, since the wrong candidate set changed one larva path's "stuck" result and so its immovable flag. |
-| `find_units_containing_point_by_position_search` | | Rect `[x, y, x + maxW, y + maxH]`, then keeps `L <= x < R` and `T <= y < B` (right and bottom exclusive). |
+| Function | Use |
+|---|---|
+| `find_unit_borders_rect_filtered` | Keeps the units a predicate accepts, in order. |
+| `find_first_unit_in_rect_matching` | First unit the predicate accepts. |
+| `find_unit_in_square_with_callback` | Rect `[x-r, y-r, x+r, y+r]`, first unit the callback accepts. |
+| `find_units_overlapping_rect_for_pathing` | Pathing obstacles; filters on move-target state, doors and `unit_blocks_movement_of_unit`. |
+| `find_unit_collision_candidates_at_position(mover, x, y)` | The query rectangle is centered on the point and sized by the **largest unit** (`maxW`, `maxH` of section 5), **not** by the mover's box: `[x - maxW/2 - 1, y - maxH/2 - 1, x + maxW/2 + 1, y + maxH/2 + 1]`. Of the units found, it keeps, in query order, those whose stored box `[L, T, R, B]` grown to `[L - mover.right - 1, T - mover.bottom - 1, R + mover.left + 1, B + mover.top + 1]` contains `(x, y)`, all edges inclusive. A query on the mover's own box at the point misses the Hatchery for a larva beside it: anthem's second early step caught that misreading, since the wrong candidate set changed one larva path's "stuck" result and so its immovable flag. |
+| `find_units_containing_point_by_position_search` | Rect `[x, y, x + maxW, y + maxH]`, then keeps `L <= x < R` and `T <= y < B` (right and bottom exclusive). |
 
 Other direct callers include `unit_was_hit` (the ally alert, half-size 96 around the victim,
 acting on every match in order; `weapons.md` 1.10), EMP, cloaking field, building placement unit
@@ -329,12 +328,12 @@ axis, including units exactly touching the leading edge.
 
 `find_nearest_unit_from_search_cursors`, reached through:
 
-| Function | Address | Origin | Area |
-|---|---|---|---|
-| `find_nearest_unit_around_unit` | | unit position | `[x-r, y-r, x+r, y+r]` |
-| `find_nearest_unit_in_area` | | unit position | given |
-| `find_nearest_unit_around_point` | | point | `[x-r, y-r, x+r, y+r]` |
-| `find_nearest_unit_in_area_point` | | point | given |
+| Function | Origin | Area |
+|---|---|---|
+| `find_nearest_unit_around_unit` | unit position | `[x-r, y-r, x+r, y+r]` |
+| `find_nearest_unit_in_area` | unit position | given |
+| `find_nearest_unit_around_point` | point | `[x-r, y-r, x+r, y+r]` |
+| `find_nearest_unit_in_area_point` | point | given |
 
 **Cursors.** For a unit in the finder: x backward starts at its `R` index - 1, x forward at its
 `L` index + 1, y backward at `B` index - 1, y forward at `T` index + 1. For a point, or a hidden
@@ -391,21 +390,21 @@ border query skips a unit whose stale 1 an area query turned into 3** and that n
 nor an area query's x range, has visited since. From the fourth query on no stale mark can equal
 the generation (until it wraps, about 2^32 queries in one process).
 
-Witnessed on `scn-query-third-search` (`scenarios/query-third-search.txt`, generated seed 19 reduced): placing the Observer, `cloak_unit` → `update_cloak_state`
-→ `find_unit_in_square_with_callback` is generation 1 and marks the Devourer; the Observer's own
-`begin_collision_tracking` area query (`mark_overlapping_units_for_collision_recheck`),
-level with the Devourer but clear of it in x, turns the mark into 3; placing the Dark Templar is
-generation 2, away from the Devourer. At the first early step the Carrier's
-`unit_pick_hangar_fallback_target` is generation 3 and finds no Devourer: no
-Interceptor at frame 0. Without the Observer or the Dark Templar it is generation 1 or 2 and finds
-it. The Carrier is incidental: any unit making the third query can miss a unit so marked, and the
-detection query of a third permanently cloaked unit placed can miss a detector. A second witness,
-`scn-cloaked-scourge-death`: the two Observers' detection queries at placement are generations 1
-and 2, and at the first early step the Arbiter's cloak scan (`order_cloaking_nearby_units`)
-is generation 3 and does not cloak a Scourge whose stale mark is 3.
+Witnessed on `scn-query-third-search` (`scenarios/query-third-search.txt`, generated seed 19
+reduced): placing the Observer, `cloak_unit` → `update_cloak_state` →
+`find_unit_in_square_with_callback` is generation 1 and marks the Devourer; the Observer's own
+`begin_collision_tracking` area query (`mark_overlapping_units_for_collision_recheck`), level with
+the Devourer but clear of it in x, turns the mark into 3; placing the Dark Templar is generation 2,
+away from the Devourer. At the first early step the Carrier's `unit_pick_hangar_fallback_target` is
+generation 3 and finds no Devourer: no Interceptor at frame 0. Without the Observer or the Dark
+Templar it is generation 1 or 2 and finds it. The Carrier is incidental: any unit making the third
+query can miss a unit so marked, and the detection query of a third permanently cloaked unit placed
+can miss a detector. A second witness, `scn-cloaked-scourge-death`: the two Observers' detection
+queries at placement are generations 1 and 2, and at the first early step the Arbiter's cloak scan
+(`order_cloaking_nearby_units`) is generation 3 and does not cloak a Scourge whose stale mark is 3.
 
 Every game start clears the marks (`init_units` → `initialize_unit_query_state`
- zeroes them) but not the generation, whose only writer is `find_unit_borders_rect`
+zeroes them) but not the generation, whose only writer is `find_unit_borders_rect`
 itself. The border queries that can run before the first frame, read from code:
 
 - **During `init_game_map`**, after the marks are cleared: a permanently cloaked

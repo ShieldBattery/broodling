@@ -75,7 +75,7 @@ impl Game {
     }
 
     /// The pickup both 0x61 and 0x11 begin with: a hidden powerup shows itself, then the first
-    /// unit of the border query within ±0x18 that an unnamed callback accepts picks it up. A
+    /// unit of the border query within ±0x18 that the taker callback accepts picks it up. A
     /// worker's minerals or gas are lost (the count is left as it was).
     fn try_pickup(&mut self, p: Slot) {
         self.show_unit(p);

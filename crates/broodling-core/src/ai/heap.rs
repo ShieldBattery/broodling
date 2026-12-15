@@ -58,7 +58,7 @@ impl Game {
     }
 
     /// A request's cost to player `p`: an upgrade's next level (`get_upgrade_ai_cost`,
-    ///at the level the player has now), a tech's (`get_tech_ai_cost`),
+    /// at the level the player has now), a tech's (`get_tech_ai_cost`),
     /// both without supply; else `get_unit_ai_cost`: a unit's cost, its supply
     /// doubled for two per egg.
     fn request_cost(&self, p: usize, kind: u8, id: u16) -> (u32, u32, u32) {

@@ -180,8 +180,7 @@ const CORRIDORS: [Line; 13] = [
     Line::Row(28),
 ];
 
-/// The static defense spacing masks, profiles 0 to 3,
-///rows top to bottom: `x` clears.
+/// The static defense spacing masks, profiles 0 to 3, rows top to bottom: `x` clears.
 pub const SPACING_MASKS: [&[&str]; 4] = [
     &[
         "......xxxxx......",

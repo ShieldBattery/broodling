@@ -163,7 +163,7 @@ impl Game {
     }
 
     /// A campaign AI's friendly strength (`accumulate_ai_region_friendly_strength`):
-    ///every unit of the player standing in the region, out of a bunker, among
+    /// every unit of the player standing in the region, out of a bunker, among
     /// those the square of 0x100 around its center finds, adds its strengths to both sums.
     pub(super) fn ai_region_friendly_strength(&mut self, p: u8, r: u16) -> (u16, u16) {
         let c = self.region_center(r);

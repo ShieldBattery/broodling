@@ -69,7 +69,7 @@ impl Game {
             return;
         }
         // `ai_can_afford_upgrade_request` and `ai_can_afford_tech_request`:
-        //the player's resources (signed), then the turn's budget, no supply.
+        // the player's resources (signed), then the turn's budget, no supply.
         let (m, g) = if upgrade {
             self.upgrade_cost(p as u8, id)
         } else {

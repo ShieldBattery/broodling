@@ -159,7 +159,7 @@ impl Players {
         }
     }
 
-    /// The Top vs Bottom pass of `reset_trigger_alliance_matrix` (from (unnamed)):
+    /// The Top vs Bottom pass of `reset_trigger_alliance_matrix`:
     /// for every pair of players 0 to 10 whose types are both non-zero, the alliance is 2 if
     /// their forces are equal and 0 otherwise, and equal forces share vision. The diagonal of an
     /// active player becomes 2; row and column 11 keep 1. No draws.
@@ -213,7 +213,7 @@ impl Players {
         if let Some(race) = race_of(g) {
             c.supply[race][p] += i32::from(units::SUPPLY_PROVIDED[unit.index()]) * count;
         }
-        // No egg rule here (binary (unnamed): player 11's egg doodads leave its completed men
+        // No egg rule here (player 11's egg doodads leave its completed men
         // at 0).
         tally_groups(c, g, false, p, count);
         if score {

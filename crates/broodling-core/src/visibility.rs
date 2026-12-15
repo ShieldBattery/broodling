@@ -198,7 +198,7 @@ impl Game {
     }
 
     /// Whether a unit losing a viewer's vision gets a fog sprite (`update_unit_visibility`):
-    ///a landed building or a map trap or door. Whether it is dying or removed is
+    /// a landed building or a map trap or door. Whether it is dying or removed is
     /// not tested, which errs towards a fog sprite.
     pub(crate) fn may_leave_a_fog_sprite(&self, unit: Slot) -> bool {
         let u = &self.units[unit];

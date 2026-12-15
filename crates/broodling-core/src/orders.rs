@@ -328,7 +328,7 @@ impl Game {
             return;
         }
         if order == id::CLOAK {
-            // (unnamed): the current order goes back in front of the queue, Cloak before it,
+            // The current order goes back in front of the queue, Cloak before it,
             // and the unit takes the head at once; the caller's activation then takes the
             // current order again, so nothing cloaks.
             let u = &self.units[unit];

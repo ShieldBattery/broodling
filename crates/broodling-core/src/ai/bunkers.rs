@@ -148,7 +148,7 @@ impl Game {
 
     /// `ai_worker_try_start_town_building`'s Bunker and Turret: the center of
     /// the first region flagged for one, the flag taken (`take_ai_bunker_region_position`,
-    ///`take_ai_turret_region_position`), else the town's position.
+    /// `take_ai_turret_region_position`), else the town's position.
     /// A Bunker first refreshes the choke list toward the enemies, one choke each, and a
     /// Bunker placed activates its region as important.
     pub(super) fn ai_place_town_defense(

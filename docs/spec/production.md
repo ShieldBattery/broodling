@@ -9,8 +9,8 @@ Construction of buildings by workers, build-self orders and add-ons belong to th
 spec (`construction.md`); here a completed building is only a producer.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Addresses are for that executable; function names are
-the Binary Ninja database's. Unit, order, tech and upgrade ids are hex as the game uses them.
+*(inferred)*. Function names are the
+Binary Ninja database's. Unit, order, tech and upgrade ids are hex as the game uses them.
 `G` is the game struct (`map-init.md` 2.8); per-player arrays are `u32[12]` unless stated.
 
 **Witnessed** by `crates/broodling-oracle/tests/opening.rs` (Pole Star, runA and runB, both
@@ -34,8 +34,8 @@ before the egg, its status cycle copied), every dump through frame 3500. Cocoons
 the supply-refused path are not witnessed yet.
 
 Three bodies are partly hidden in the 64-bit build by the anti-tamper code `orders.md` describes:
-`cancel_unit_impl`, the middle of `cancel_queued_unit`
- and of `player_gained_upgrade`. The readable
+`cancel_unit_impl`, the middle of `cancel_queued_unit` and
+of `player_gained_upgrade`. The readable
 code on each side is specified; the hidden spans of the first two are assumed to be integrity
 checks with no game effect, as in `orders.md`. The third is read whole in the 32-bit build (1.5).
 
@@ -77,13 +77,13 @@ production; Protoss 18 and 8 with a Nexus and four Probes).
 **Supply check** (`check_unit_supply`; `check_unit_resources_and_supply`
 has the same supply half), for player `p` and type `T`:
 
-1. `c = units.dat supply required[T]` (`u8`, table (unnamed)); doubled if T has units.dat flag
+1. `c = units.dat supply required[T]` (`u8`); doubled if T has units.dat flag
    0x400 (two units per egg).
 2. Pass if `c == 0` or T has flag 0x01000000.
 3. Lurker (0x67): `c -= supply required[0x26]` (Hydralisk).
 4. `used`, `provided`, `max` of T's race. Fail ("supply max") if `used + c > max`, signed `i32`.
 5. `avail = min(provided, max) - used` as `u32` (`get_player_unit_type_supply_available`;
-a type with no race gives 0). Fail ("insufficient supply") if
+   a type with no race gives 0). Fail ("insufficient supply") if
    `(i32)(avail - c) < 0`. Otherwise pass.
 
 Cheat flag 0x20000 makes `avail = max - used`; cheats are outside melee. The failure messages and
@@ -103,8 +103,8 @@ sounds are UI. The per-player `cached_*_costs` globals the checks write are scra
   `G+0x2E44` (group 0x10).
 
 `player_unit_counters_apply_a(amount, unit, score)`, the "completed" set: per-type
-completed `G+0x5CF4` (clamped to 0), race supply provided `+= supply provided * amount` (table
-(unnamed)), completed factories `G+0x2FC4`, men `G+0x2D24` or buildings `G+0x2E74`. With
+completed `G+0x5CF4` (clamped to 0), race supply provided `+= supply provided * amount` (table),
+completed factories `G+0x2FC4`, men `G+0x2D24` or buildings `G+0x2E74`. With
 `score` and a player other than 11: units produced `G+0x2D54` (not for 0x2C, 0x3E, 0x3F, 0x44,
 0x67), unit score `G+0x2DE4`, buildings constructed `G+0x2EA4` (not for 0x84, 0x85, 0x89, 0x90,
 0x92), building score `G+0x2F34`. The scores feed only triggers and the end screen.
@@ -137,23 +137,24 @@ Five word streams in the executable's `.data` decide what may be built, research
 used or ordered. The `.dat` files' requirement columns are all 0xFFFF in SC:R, so the executable
 tables are the only source.
 
-| Stream | Address | File offset | Words | Records | Offset table | Interpreter |
-|---|---|---|---|---|---|---|
-| units | | | 545 | 91 | `u16[0xE4]` | `check_unit_requirements` |
-| upgrades | | | 419 | 51 + 32 level sections | `u16[0x3D]` | `check_dat_requirements` |
-| tech research | | | 159 | 26 | `u16[0x2C]` | the same |
-| tech use | | | 344 | 33 | `u16[0x2C]` | the same |
-| orders | | | 658 | 112 | `u16[0xBD]` | the same |
+| Stream | Words | Records | Offset table | Interpreter |
+|---|---|---|---|---|
+| units | 545 | 91 | `u16[0xE4]` | `check_unit_requirements` |
+| upgrades | 419 | 51 + 32 level sections | `u16[0x3D]` | `check_dat_requirements` |
+| tech research | 159 | 26 | `u16[0x2C]` | the same |
+| tech use | 344 | 33 | `u16[0x2C]` | the same |
+| orders | 658 | 112 | `u16[0xBD]` | the same |
 
 **Format.** Word 0 is 0. From word 1, records follow: `id, ops..., 0xFFFF`; a record id of 0xFFFF
 ends the stream. On first use the offset table (initially 0xFFFF) is filled with "index of the
 record's first op" for each id (ids at or above the table size are skipped, which is how the
 upgrade stream's 0xFF20 and 0xFF21 sections stay out of it) and every id without a record gets 0
-(an unnamed function, and inline in each `check_*`). Offset 0 means "no program": refused, error 0x17.
+(by an unnamed helper, and inline in each `check_*`). Offset 0 means "no program": refused, error
+0x17.
 
 **Extraction for baking.** The installed `x86_64\StarCraft.exe` of build 13515 holds `.data`
-unencrypted on disk (`.text` is not; it is decrypted at run time): file offset
-`= VA - (unnamed) +`. Read each stream as little-endian `u16` from its file offset and
+unencrypted on disk (`.text` is not; it is decrypted at run time). The generator
+(`xtask/src/requirements.rs`) holds the locations. Read each stream as little-endian `u16` and
 walk records until the 0xFFFF id. Word counts and declared Binary Ninja sizes agree (0x1A3, 0x9F,
 0x158, 0x292 words for the last four). Appendix A lists the unit, tech-research and upgrade
 programs decoded. `cargo xtask gen-rules` reads all five this way and bakes them as decoded ops
@@ -172,7 +173,8 @@ empty group and from 0xFF22 alone; its other failures, a pending mismatch (0x19)
 hallucination refusal (0x16) included, return 0, as do the wrappers' own tests. So a Vulture
 without Spider Mines researched (the first group of tech 3 counts nothing) still lays a mine
 once it runs Place Mine; no command gives it the order, since those test `== 1`. Healing's
-program is one current-unit test, which never returns -1. The error code (`dat_requirement_error`) is read by the UI and by the
+program is one current-unit test, which never returns -1. The error code (`dat_requirement_error`)
+is read by the UI and by the
 computer AI, which discards a spending request on some codes (`computer-ai-towns.md` 2.10).
 
 **Ops.** "count" adds to `sum`; "+1" adds 1; "fail e/r" ends the check with error `e`, result
@@ -308,7 +310,7 @@ order state (+0x146) is the phase.
      no draw and no message). A unit: state 2 and animation 0x13 (IsWorking), inline.
    - `order_train` writes nothing to the child and calls nothing on it: the child's hidden-list
      place, order 0x17, flags and build fields all come from `create_unit` and
-     `initialize_unit` (re-read; witnessed, the child at frame 96 has order 0x17,
+     `initialize_unit` (witnessed, the child at frame 96 has order 0x17,
      movement state 6 and status 0x00130000). Only the secondary target's unit is set; its
      position stays as `unit_set_secondary_order` left it (0, 0 in the capture).
    - Both animations go through `unit_set_iscript_animation(unit, anim, 1)`, which reaches
@@ -364,11 +366,11 @@ makes no source-0x1D draw. Without a rally the Guard body runs at the child's fi
 
 **Hangars and nukes** (specified in `special-units.md`):
 
-| Order | Handler | Address | Notes |
-|---|---|---|---|
-| secondary 0x3F Train Fighter | `order_train_fighter` | | `special-units.md` 1.5; queued count an unnamed function, capacity `unit_max_hangar_capacity` (1.4); the child goes through `step_train(child, gain, false)`, which completes it **without placement** (`complete_unit_without_placement`), so it stays hidden |
-| main 0x7C Nuke Train | `order_nuke_train` | | `special-units.md` 1.12; the silo's own path; `order_train` only hides a finished 0x0E |
-| main 0x2B Morph (building) | `order_building_morph` | | resources and supply checked with the queued type; failure queues the return-to-idle order (not immediate); success spends, clears the completed flag, switches to the construction image, sets the build time, issues 0x2D and plays animation 0x0D. The rest is construction's (`construction.md` 1.5.4, 1.5.5). |
+| Order | Handler | Notes |
+|---|---|---|
+| secondary 0x3F Train Fighter | `order_train_fighter` | `special-units.md` 1.5; queued count (an unnamed helper), capacity `unit_max_hangar_capacity` (1.4); the child goes through `step_train(child, gain, false)`, which completes it **without placement** (`complete_unit_without_placement`), so it stays hidden |
+| main 0x7C Nuke Train | `order_nuke_train` | `special-units.md` 1.12; the silo's own path; `order_train` only hides a finished 0x0E |
+| main 0x2B Morph (building) | `order_building_morph` | resources and supply checked with the queued type; failure queues the return-to-idle order (not immediate); success spends, clears the completed flag, switches to the construction image, sets the build time, issues 0x2D and plays animation 0x0D. The rest is construction's (`construction.md` 1.5.4, 1.5.5). |
 
 ### 1.4 Zerg unit morph (main 0x2A) and birth (main 0x29)
 
@@ -463,7 +465,7 @@ The re-initialization (`transform_unit_reinitialize`):
       the rules (Zergling 10, so 80; Scourge 0), so the first write is lost *(read; the rules
       direction is not 32, so no draw)*; then copy the egg's status effects onto it
       (`copy_and_reapply_unit_status_effects`). The copy (`copy_unit_status_effects`)
-takes the death timer, every status timer, irradiate's credit, parasites,
+      takes the death timer, every status timer, irradiate's credit, parasites,
       blind, acid spores, **the status cycle** (0x1B2, so the twin ticks in phase with its egg,
       `unit-timers.md` 3.2) and **the bullet spread index** (0x1C0); each active effect is then
       reapplied and the speed updated. If the egg was selected by the local player, the new unit
@@ -509,7 +511,7 @@ plays 0x13. Both orders run every frame.
 So research completes on the `T + 1`-th body after the command (the body runs in the same frame
 as the command, `orders.md` 3.2).
 
-`order_upgrade` (body):
+`order_upgrade`:
 
 1. If the unit is not a landed building, or the upgrade is 0x3D, go to step 3.
 2. Read `t`, store `t - 1`. If `t != 0` and the player's level is below the target and no cheat
@@ -519,7 +521,7 @@ as the command, `orders.md` 3.2).
 3. Animation 0x14 inline; clear the upgrading bit; upgrade = 0x3D; target level = 0; the idle or
    0x9C order as for research.
 
-**Details from a second reading**:
+**Details from a second reading:**
 
 - The commands take a single live selected unit, run the requirement check, then `start_*`,
   and issue 0x4B/0x4C immediately only if `start_*` succeeded. **Resources are checked only in
@@ -561,29 +563,29 @@ unit list in its order (`get_first_player_unit`, `unit_next_player_unit`):
 | 0x2A Gravitic Thrusters | 0x46 | speed |
 | 0x35 Anabolic Synthesis | 0x27, 0x30 | speed |
 
-The effects of the speed flag are `unit-timers.md` 3.7. The table is the jump table
- (byte index (unnamed) by `upgrade - 0x11`).
+The effects of the speed flag are `unit-timers.md` 3.7. The table is a jump table
+(a byte index by `upgrade - 0x11`).
 
-**What is readable of `player_gained_upgrade`.** (unnamed): the switch, which
+**What is readable of `player_gained_upgrade`.** The switch, which
 leaves three locals: a predicate (`unit_id_matches`, or `unit_is_vulture_family` for 0x11) with
 its type (`rsp+0x34`, `rsp+0x38`), a cooldown flag (`rsp+0x408`, set only for 0x1C) and a speed
 flag (`rsp+0x410`, cleared only for 0x1C). The decompiler shows the cases for 0x11, 0x1A, 0x1B,
 0x1C, 0x1D, 0x22 and 0x25; the others of the table were read from the jump table.
-(unnamed) is anti-tamper code (an `rdtsc` gate and self-modifying jumps) and is
-unreadable there. (unnamed): with a type other than 0xE4 and a predicate, walk the
+The middle of the function is anti-tamper code (an `rdtsc` gate and self-modifying jumps) and is
+unreadable there. After it: with a type other than 0xE4 and a predicate, walk the
 owner's unit list (`get_first_player_unit`, `unit_next_player_unit`) and for each unit the
 predicate accepts: the cooldown flag (`unit_set_cooldown_upgrade`, flag 0x20000000) if set; then,
 if the speed flag is set, unit flag 0x10000000 and `unit_update_speed`.
 
 **The 32-bit build reads whole** (`player_gained_upgrade`, thiscall: the unit in `ecx`,
-the upgrade byte on the stack; Binary Ninja splits it). Its obfuscation
+the upgrade byte on the stack). Its obfuscation
 is junk bytes behind opaque branches (complementary pairs aimed at one place, or always-taken
 `jno`/`jbe`/`jae` after a flag-fixing instruction), so every `rdtsc` in it is unreachable. Each
 case only stores the predicate and type and jumps to the join; the join and the loop
-(to (unnamed)) are straight-line code. The walk reads the player byte (+0x4C) of the function's
+are straight-line code. The walk reads the player byte (+0x4C) of the function's
 own unit argument, which nothing reassigns: the upgrading building's owner. The only game-state
-writes are the two flags and `unit_update_speed`. The switch (index table (unnamed), jump table
-(unnamed)) agrees with the table above, including the three cases the 64-bit decompiler did not
+writes are the two flags and `unit_update_speed`. The switch (an index table and a jump table)
+agrees with the table above, including the three cases the 64-bit decompiler did not
 show: 0x27 → `unit_id_matches` 0x54, 0x2A → `unit_id_matches` 0x46, 0x35 → the Ultralisk-family
 predicate (0x27 or 0x30, the type argument ignored). This is a static reading: the
 anti-tamper code patching these bytes at run time is not excluded, and nothing suggests it.
@@ -601,7 +603,7 @@ from that frame, with their Walking-measured top speeds, and nothing else differ
    not a building (units.dat flag 0x1), refund it in full.
 3. Shift: from the canceled slot, while the slot being filled is not already 0xE4 and at most
    `4 - k` times, copy the next slot (circularly) into it (and move the AI's per-slot record);
-then write 0xE4 to the last slot reached. Return 1.
+   then write 0xE4 to the last slot reached. Return 1.
 
 The shift is read from the readable tail; the hidden span before it is assumed to
 do nothing else.
@@ -614,13 +616,13 @@ writes 0xE4 to all five and sets the current slot to 0.
 is removed or dying (`unit_is_removed_or_dying`: no sprite, or order Die in **any**
 state, so a building killed earlier in the frame is not refunded; witnessed `audit6-f11630` 11640),
 completed, or a Guardian (0x2C), Lurker (0x67) or Devourer (0x3E). The body
-(`cancel_unit_impl`; readable code):
+(`cancel_unit_impl`):
 
 1. Refused if `U` is a Nydus Canal (0x86) with a partner (+0x128: a canal's exit, or an exit's
    canal, so an exit under construction cannot be canceled), or a Mutalisk (0x2B) or Hydralisk
    (0x26).
-2. A landed building: a Zerg one goes to `cancel_unit_construction` (
-   `construction.md` 1.5.6) and returns 1. Any other refunds 75 % of its own type and continues
+2. A landed building: a Zerg one goes to `cancel_unit_construction`
+   (`construction.md` 1.5.6) and returns 1. Any other refunds 75 % of its own type and continues
    at step 4.
 3. Anything else (Cancel Morph, `recv_cancel_morph`: `cancel_unit` on every selected
    unit of the commanding player; witnessed for a larva Egg at frame 6231 of `tvz-long`): refused
@@ -804,19 +806,17 @@ morph not yet started to it (1.4). No other `LogicFix` touching production was l
 ### A.1 Extracting the streams
 
 Source: the 64-bit SC:R executable of build 13515 (`x86_64\StarCraft.exe`, file version
-1.23.10.13515). Its `.data` section starts at virtual address (unnamed) and at file offset
-(unnamed) and is stored unencrypted, so `file offset = VA - (unnamed) +`. (`.text` is
-encrypted on disk; only the data is needed.) A generator can also locate the section from the PE
-header: section `.data`, virtual address (unnamed) from image base (unnamed), raw pointer
-(unnamed).
+1.23.10.13515). Its `.data` section is stored unencrypted. (`.text` is
+encrypted on disk; only the data is needed.) The generator (`xtask/src/requirements.rs`) reads
+the streams from the section and holds their locations.
 
-| Stream | VA | File offset | Words | Bytes | First words (validation) | Offset table VA, entries |
-|---|---|---|---|---|---|---|
-| units | | | 545 | 1090 | `0000 0000 FF02 006F FF08 FF05 FFFF` |, 0xE4 |
-| upgrades | | | 419 | 838 | `0000 0000 FF02 007A FF05 FF07 FF1F FFFF` | 0x3D |
-| tech research | | | 159 | 318 | `0000 0000 FF02 0070 FF07 FF05 FFFF` | 0x2C |
-| tech use | | | 344 | 688 | `0000 0000 FF1C FF01 FF0F` | 0x2C |
-| orders | | | 658 | 1316 | `0000 0000 FF1E FFFF` | 0xBD |
+| Stream | Words | Bytes | First words (validation) | Offset table entries |
+|---|---|---|---|---|
+| units | 545 | 1090 | `0000 0000 FF02 006F FF08 FF05 FFFF` | 0xE4 |
+| upgrades | 419 | 838 | `0000 0000 FF02 007A FF05 FF07 FF1F FFFF` | 0x3D |
+| tech research | 159 | 318 | `0000 0000 FF02 0070 FF07 FF05 FFFF` | 0x2C |
+| tech use | 344 | 688 | `0000 0000 FF1C FF01 FF0F` | 0x2C |
+| orders | 658 | 1316 | `0000 0000 FF1E FFFF` | 0xBD |
 
 Each stream is little-endian `u16` words:
 

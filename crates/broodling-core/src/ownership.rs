@@ -89,10 +89,9 @@ fn uses(table: &'static [(u16, &'static [u8])], ty: u16) -> impl Iterator<Item =
 }
 
 impl Game {
-    /// `mark_trigger_player_departed` and `mark_trigger_player_dropped`
-    /// for a player below 8: its trigger list is freed (`clear_player_trigger_list`),
-    ///and a player with no result yet gets 1 for reason [`DROPPED`], 2 for any
-    /// other, and is eliminated.
+    /// `mark_trigger_player_departed` and `mark_trigger_player_dropped` for a player below 8: its
+    /// trigger list is freed (`clear_player_trigger_list`), and a player with no result yet gets 1
+    /// for reason [`DROPPED`], 2 for any other, and is eliminated.
     pub(crate) fn mark_trigger_player_departed(&mut self, player: u8, reason: u32) {
         let i = usize::from(player);
         self.triggers.lists[i].clear();
@@ -103,7 +102,7 @@ impl Game {
     }
 
     /// Leave Game (0x57) in a replay: `handle_game_player_departure(-1, command_user, reason)`,
-    ///replay side.
+    /// replay side.
     ///
     /// The player marked is the command user, except in a shared control game, where it is the
     /// command user's force byte: the replay side loads it into the variable the other path then

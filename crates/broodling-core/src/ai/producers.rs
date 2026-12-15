@@ -1,7 +1,7 @@
-//! A producer at the top of the spending heap (`computer-ai-towns.md` 2.8): what a building's
-//! AI does with the top request between spending turns (`ai_try_progress_spending_request`),
-//!a failed request's discard and retry, an idle or rich producer's own request,
-//! and the Mutalisk or Hydralisk a morph request takes. Nothing here draws.
+//! A producer at the top of the spending heap (`computer-ai-towns.md` 2.8): what a building's AI
+//! does with the top request between spending turns (`ai_try_progress_spending_request`), a failed
+//! request's discard and retry, an idle or rich producer's own request, and the Mutalisk or
+//! Hydralisk a morph request takes. Nothing here draws.
 
 use super::{Context, UnitAi, flag};
 use crate::game::Game;
@@ -109,7 +109,7 @@ impl Game {
     }
 
     /// The discard test of a failed request (`handle_failed_ai_spending_request(p, unit, false,
-    /// false)` (unnamed) and its inlined copy): the requirement error code the
+    /// false)` and its inlined copy): the requirement error code the
     /// game last left, even when the failure was a race mismatch, discards the request on a
     /// discarding code; the producer then tries the next one, whose result is dropped.
     pub(super) fn handle_failed_request(&mut self, p: usize, u: Slot) {
@@ -279,7 +279,7 @@ impl Game {
     }
 
     /// `find_ai_mutalisk_for_morph` and `find_ai_hydralisk_for_morph`:
-    ///the first of the player's units of the type, alive, unprovoked and
+    /// the first of the player's units of the type, alive, unprovoked and
     /// without an order target, that is a guard or a military unit of a region in state 0, 4
     /// or 5; else the last military one seen.
     fn find_ai_unit_for_morph(&self, p: u8, ty: u16) -> Option<Slot> {

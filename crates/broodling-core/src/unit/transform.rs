@@ -66,12 +66,10 @@ impl Game {
             self.begin_collision_tracking(unit);
         }
         self.transform_turret(unit);
-        // The tail call.
         self.reapply_status_effects(unit);
     }
 
-    /// A cloaked unit's draw state before a type change (`transform_unit_preserving_sprite_state`):
-    ///its invisibility flags as a draw mode, and its main image's level and timer.
+    /// A cloaked unit's draw state before a type change (`transform_unit_preserving_sprite_state`): its invisibility flags as a draw mode, and its main image's level and timer.
     pub(crate) fn cloak_draw_state(&self, unit: Slot) -> Option<(u8, u8, u8)> {
         let mode = ((self.units[unit].status_flags & status::INVISIBILITY) >> 8) as u8;
         if mode == 0 {
@@ -147,8 +145,7 @@ impl Game {
         self.units[unit].previous_unit_id = old.0;
         self.units[unit].previous_hp = ((old_hp >> 8) as u16).max(1);
         let sprite = self.units[unit].flingy.sprite;
-        // The new sprite takes the old one's player byte, not the unit's:
-        //an Egg given to player 11 by a leave hatches under its first owner's
+        // The new sprite takes the old one's player byte, not the unit's: an Egg given to player 11 by a leave hatches under its first owner's
         // sprite player.
         let sprite_player = sprite.is_some().then(|| self.sprites[sprite].player);
         if sprite.is_some() {

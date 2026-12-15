@@ -12,7 +12,7 @@
 //! The engine keeps the open record and hands the consumer each record as it closes, so a step
 //! writes into memory reserved at start and the consumer owns the replay.
 
-/// Never written (the table): keep-alive, save, load, restart, pause, resume,
+/// Never written (a table in the executable): keep-alive, save, load, restart, pause, resume,
 /// sync, latency, turn rate, dynamic turn rate.
 pub const EXCLUDED: [u8; 10] = [0x05, 0x06, 0x07, 0x08, 0x10, 0x11, 0x37, 0x55, 0x5f, 0x66];
 

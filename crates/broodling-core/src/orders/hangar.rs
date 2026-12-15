@@ -162,8 +162,8 @@ impl Game {
         }
     }
 
-    /// Secondary order Train Fighter (`order_train_fighter`, body
-    /// (unnamed)), every frame, hidden or not.
+    /// Secondary order Train Fighter (`order_train_fighter`),
+    /// every frame, hidden or not.
     pub(crate) fn order_train_fighter(&mut self, unit: Slot) {
         if !uses_hangar(self.units[unit].unit_id.0) {
             return;
@@ -386,8 +386,8 @@ impl Game {
         l > self.estimate_unit_path_distance(unit, to)
     }
 
-    /// `unit_update_hangar_target_and_check_launch_ready(unit, r, l)` (
-    /// special-units.md 1.7): whether to launch now. A refused move (a unit with AI) is not
+    /// `unit_update_hangar_target_and_check_launch_ready(unit, r, l)`
+    /// (special-units.md 1.7): whether to launch now. A refused move (a unit with AI) is not
     /// ready.
     pub(super) fn hangar_step(&mut self, unit: Slot, r: u32, l: i32) -> bool {
         let hold = matches!(self.units[unit].order.0, 0x39 | 0x3e);

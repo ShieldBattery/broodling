@@ -11,7 +11,7 @@ use crate::sprite::sprite_flags;
 use crate::unit::status;
 
 impl Game {
-    /// Init (`movement.md` 4.3;).
+    /// Init (`movement.md` 4.3).
     pub(super) fn movement_init(&mut self, unit: Slot) -> Next {
         use state::*;
         let sprite = self.units[unit].flingy.sprite;

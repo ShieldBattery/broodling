@@ -23,7 +23,7 @@ const SPORE_TIMER: u8 = 0x96;
 impl Game {
     /// Effect 0x12, after the hit on an unmissed target and unless the bullet is a
     /// hallucination's: `apply_corrosive_acid_at_position(bullet position, bullet player)`,
-    ///every unit of the border query `± 64` passed to
+    /// every unit of the border query `± 64` passed to
     /// `corrosive_acid_area_callback`.
     pub(super) fn corrosive_acid_effect(&mut self, bullet: Slot) {
         let b = self.bullets[bullet];

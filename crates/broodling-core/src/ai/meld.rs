@@ -33,7 +33,7 @@ impl Game {
     }
 
     /// `find_ai_high_templars_for_meld` and `find_ai_dark_templars_for_meld`:
-    ///over the player's completed templar of the type, not loaded and not
+    /// over the player's completed templar of the type, not loaded and not
     /// already merging, with AI, the first two "ready" ones in list order: a guard, or (a High
     /// Templar with 75 energy or more) a military unit whose region is in state 0, 4, 5, 8 or
     /// 9. Without two, a fallback pair from the military ones: the two of least energy for

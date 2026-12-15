@@ -28,9 +28,9 @@ impl Game {
         }
         self.fog_reserve.sprite_created(slot.index());
         self.reset_sleep(slot);
-        // The position is tested before sprites.dat is read (`initialize_sprite_from_dat`),
-        //so an id past the table at a point off the map fails quietly: maps
-        // pad their THG2 sections with all-0xFFFF sprite entries.
+        // The position is tested before sprites.dat is read (`initialize_sprite_from_dat`), so an
+        // id past the table at a point off the map fails quietly: maps pad their THG2 sections with
+        // all-0xFFFF sprite entries.
         let (ux, uy) = (x as u16, y as u16);
         if ux >= self.map_size.0 || uy >= self.map_size.1 {
             self.sprites.free(slot);

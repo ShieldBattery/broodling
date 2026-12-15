@@ -88,7 +88,7 @@ Then, in `read_chk_mtxm_section`, the bottom rows are fixed up. Each rectangle h
 This uses `clear_map_tile_flags_rect` and `set_map_tile_flags_rect`.
 The pathing state is then built (section 3.4).
 
-**Megatile default flags** are built once per tileset by (unnamed) into a u32 per megatile
+**Megatile default flags** are built once per tileset by an unnamed function into a u32 per megatile
 (`tile_default_flags`). For each of the megatile's 16 vf4 minitile words, only the
 low byte is tested. Let W, M, H and V be the number of minitiles with bit 0x1 (walkable), 0x2
 (mid), 0x4 (high) and 0x8 (blocks view) set:
@@ -140,7 +140,7 @@ Bake only these.
 
 - **cv5** (0x34-byte entries, `tileset_cv5`):
   - `+0x02` u16 flags. Only `& 0xD8FA` reaches state at load. The creep tile-change callback
-    (unnamed) recomputes bits 0x00450000 from cv5 flags `& 0xFFFA` and the default flags. Of
+    recomputes bits 0x00450000 from cv5 flags `& 0xFFFA` and the default flags. Of
     those bits only cv5 0x0040 comes from cv5, so `flags & 0xD8FA` is enough *(inferred from
     the masks)*.
   - `+0x14` u16[16] megatile ids.
@@ -185,8 +185,8 @@ These run in `init_game` before `init_game_map`, only when no saved game is load
 
 **Player types.** In a game without map settings, `init_game_network` calls
 `normalize_standard_map_lobby_slots`, which turns every slot of type 3, 4, 5 or 7
-into 6 (open; test). `finalize_new_game_players` then turns types 6
-and 8 into **0** and 5 into 1, for all 12 slots (to (unnamed)). So in melee
+into 6 (open). `finalize_new_game_players` then turns types 6
+and 8 into **0** and 5 into 1, for all 12 slots. So in melee
 **player 11 is type 0**, never 7: its units get the human idle order, not 0xA2
 (`unit-creation.md` 4.3), as the melee captures show. A Use Map Settings game keeps the map's
 type 7.
@@ -213,7 +213,7 @@ type 7.
   4. Players of type 3 or 7 get their whole row and column set to 1.
 - Vision starts as `vision[i] = 1 << i`.
 - **Top vs Bottom** (`is_top_vs_bottom_game`: the template's game type is 0x0F, the
-  only simulation reader of that test) adds one pass (to (unnamed)): for every
+  only simulation reader of that test) adds one pass: for every
   pair `i`, `j` in 0..=10 (signed `< 0xB` loops) whose player record type bytes (+8) are both
   non-zero, `alliance[i][j] = force[i] == force[j] ? 2 : 0` (force is the record's byte +0xA, the
   replay header's team field), and on a match `vision[i] |= 1 << j`. The diagonal of an active
@@ -276,7 +276,7 @@ not reset in `init_game`, `init_game_map` or `init_units`. That the game struct 
 zeroed earlier and supply accrues from the starting units is *(inferred)*. The counter functions
 only add (`production.md` 1.1: every caller of `player_unit_counters_apply_a` and `_b` is a
 creation, completion, transform, death or owner change), so they need a zero start. Both are set by
-`count_team_race_slots` (called): it zeroes `G+0x2CF4..G+0x3234` (scores
+`count_team_race_slots`: it zeroes `G+0x2CF4..G+0x3234` (scores
 and supply) and the 0xAB00 bytes of unit counts from `G+0x3234`, then, outside a live shared control
 game, sets every race's supply maximum (`G+0x30B4` Zerg, `G+0x3144` Terran, `G+0x31D4` Protoss) to
 400 for all twelve players (`game-start.md` 3.1 step 5 has the live shared control values).
@@ -292,7 +292,7 @@ game, sets every race's supply maximum (`G+0x30B4` Zerg, `G+0x3144` Terran, `G+0
 - **Failure.** A handler that returns 0 fails the load. A required tag that is absent also
   fails the load.
 
-Each map version has its own tables: `VER` selects an entry + i * 0x50, via
+Each map version has its own tables: `VER` selects entry `i` of a table (0x50 bytes per entry), via
 `get_chk_version_index`. Versions 0xCD and 0xCE also need the Brood War flag.
 
 **Pass 1** runs from `init_map_from_path`, before `init_game`, for replays as well
@@ -326,8 +326,7 @@ table; Use Map Settings uses a longer one.
 
 ### 3.2 `init_game_map`
 
-1. Screen messages and the AI state are initialized, then **terrain** (`init_terrain`):
-tile arrays, flags with fog bits set, tileset data and creep arrays.
+1. Screen messages and the AI state are initialized, then **terrain** (`init_terrain`): tile arrays, flags with fog bits set, tileset data and creep arrays.
 2. **Pools**: images, sprites, lone and fog sprites, flingies, bullets, orders. The lone sprite
    set-up (`init_lone_and_fow_sprite_free_lists`, after the image and sprite pools)
    creates the **cursor marker**: lone sprite record 0, sprite 0x13E at (0, 0) for player 0, the
@@ -357,8 +356,7 @@ tile arrays, flags with fog bits set, tileset data and creep arrays.
   one reached that far. An odd size overwrites only the low byte of the last tile. When no
   section reaches `width * height` tiles, the engine cannot know the tiles past them, and it marks
   the run inexact at the start.
-- **Then** section 2.3 runs, and the **pathing state is built**: `build_map_pathing_state`,
-then `build_pathing_state`. That is the minitile grid, the tile
+- **Then** section 2.3 runs, and the **pathing state is built**: `build_map_pathing_state`, then `build_pathing_state`. That is the minitile grid, the tile
   region seeds and the regions. It happens inside this handler, so before any doodad or unit
   exists.
 - **Each `MTXM`** section repeats all of this.
@@ -396,7 +394,7 @@ map.
   In melee, **only owner-11 entries** are created. Others are ignored with no effect.
 - **Creation.** Through `create_chk_unit` (3.7).
 - **Disabled.** If the unit exists and `flags & 0x8000`, `unit_apply_disabled_state`
-   runs. It does nothing if the unit is already disabled or under lockdown, stasis
+  runs. It does nothing if the unit is already disabled or under lockdown, stasis
   or maelstrom. Otherwise:
   - unit flag 0x400 is set;
   - animation **0x0F** is forced on every image that runs a full iscript, which can draw. In the
@@ -440,7 +438,7 @@ Entries are handled in file order.
    only. **No unit is created.**
 2. **Owner filter.** If owner < 8, its type is read from the player record. The entry proceeds
    only if owner >= 8 or the type is 1, 2, 3, 4 or 7.
-3. **Melee filter.** If the template's starting units (byte (unnamed)) is not "map default"
+3. **Melee filter.** If the template's starting units (a template byte) is not "map default"
    (0), which is every melee game, the entry proceeds only if **owner == 11 and** the unit is a
    mineral field (0xB0 to 0xB2), a geyser (0xBC) or a critter (0x59, 0x5A, 0x5D, 0x5E, 0x5F or
    0x60; bit mask 0xF3 over 0x59..=0x60).
@@ -477,8 +475,7 @@ Entries are handled in file order.
 
 ### 3.7 One map unit: `create_chk_unit`
 
-1. **Brood War-only skip.** If the unit's units.dat availability flags (the table)
-have 0x200 (Brood War only) and `G+0x10350` is 0, return nothing, with no
+1. **Brood War-only skip.** If the unit's units.dat availability flags (the table) have 0x200 (Brood War only) and `G+0x10350` is 0, return nothing, with no
    draws. `G+0x10350` is the Brood War flag *(inferred)*, so this never fires in SC:R
    *(inferred)*.
 2. **Create.** `create_unit(id, x, y, owner)`: all the draws of `unit-creation.md` section 2,
@@ -540,7 +537,7 @@ Divisions are unsigned 32-bit, and products wrap at 32 bits.
         every image whose draw function `& 0xEF` is 0 gets 0x10 with parameter 0;
      4. a subunit type stops here;
      5. otherwise the death timer is shortened to 0x546 (`unit_get_default_death_timer`:
-set if 0 or longer), the secondary order becomes 0x95 if it differs, the
+        set if 0 or longer), the secondary order becomes 0x95 if it differs, the
         subunit is marked, and hangar children are marked (reaver family) or cleared.
      6. The hangar was filled first (step 5), so the children exist. A Reaver's Scarabs inside
         are each marked the same way, from the head for the stored inside count: uncounted,
@@ -699,7 +696,7 @@ sprite positions; the amount is the unit's u16 resource amount (+0x128).
   if `M >> 2 >= m`, else with `w = m + (m >> 1)`: `(w >> 2) + M + (w >> 7) - (M >> 6) - (M >> 4)`,
   signed 32-bit.
 - **Region and group**: the region at a pixel from the pathing tile grid (`get_region`;
-split tiles by minitile, as `pathfinding.md`), its group the region's u16 at +2.
+  split tiles by minitile, as `pathfinding.md`), its group the region's u16 at +2.
 - **Elevation** (`get_terrain_elevation_at_position`): the tile's creep original id,
   or its tile id if that is 0; its megatile from cv5; the vf4 minitile under the point: 2 if bit
   0x4, else 1 if bit 0x2, else 0.
@@ -769,8 +766,8 @@ split tiles by minitile, as `pathfinding.md`), its group the region's u16 at +2.
   matters only when that pool is near full.
 - **Visibility of the map's units** before the first vision refresh is whatever the
   post-`UNIT` pass set, against a map nobody sees yet.
-- **Victory state** `G+0xE610` and player types 0x0A/0x0B are read by `next_active_player_id`.
-An eliminated player stops being active for triggers.
+- **Victory state** `G+0xE610` and player types 0x0A/0x0B are read by `next_active_player_id`
+ . An eliminated player stops being active for triggers.
 - **No simulation effect:** strings, COLR, CRGB, SPRP, the minimap, foliage and atlases.
 
 ## 5. Limits and failure
@@ -851,11 +848,11 @@ Values out of range are not checked:
 
 ## 8. Open questions
 
-- The eight bytes of 3 written at `G+0xE628`.
+- The eight bytes of 3 written at `G+0xE628` (by an unnamed function).
 - Whether `G+0x10350` is always set in SC:R, which would make the Brood War-only skip dead.
 - Whether any mineral, geyser or damage-overlay script draws during map initialization.
 - How many fog sprites the post-`UNIT` visibility pass creates, and whether that ever matters.
-- Which caller runs pass 1 for replay playback. Candidates are (unnamed) and
+- Which caller runs pass 1 for replay playback. Candidates are `start_single_player_game_with_map` and
   `load_map_and_start_game`.
-- The obfuscated tail of `init_game` (to (unnamed)), after the victory
+- The obfuscated tail of `init_game`, after the victory
   triggers. It is not shown to make no draws.

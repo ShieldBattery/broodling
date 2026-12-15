@@ -6,7 +6,7 @@ recovery internals, terrain tests and the pathfinder are specified in `pathfindi
 11 says where.
 
 **Status.** Read from the 64-bit 1.23.10g (build 13515) executable, except where marked
-*(inferred)*. Addresses are for that executable. State names are
+*(inferred)*. State names are
 OpenBW's, because SC:R uses the same numbering; other names are ours where the database's
 mislead (section 9).
 
@@ -113,7 +113,7 @@ field for flyers.
    - clamp a Goliath turret;
    - copy the parent's exact position and set the turret image's offset;
    - mirror Walking and WalkingToIdle onto it. WalkingToIdle requires the parent to be able to
-     move; **Walking does not** (to (unnamed)), where OpenBW requires it for both;
+     move; **Walking does not**, where OpenBW requires it for both;
    - run this same pass on the subunit.
 
 Hidden units are not in this pass. After the order bodies, each hidden unit gets its subunit
@@ -315,7 +315,7 @@ the current speed, and the sprite is moved. Then the facing turns:
   as a signed byte. The facing steps by the rate or by the remaining difference.
 - Flingy ids 0x8D to 0xAB and 0xC9 to 0xCE add 1 to their stored turn rate (a `u8`, wrapping) on
   every turn that runs, so the increase is cumulative and permanent (`step_flingy_turning`).
-OpenBW's never wraps.
+  OpenBW's never wraps.
 - Turn pending is cleared once both the movement direction and the facing reach the target.
 
 Then the images are re-faced and the walk animation requested in 5.4 is started.
@@ -399,17 +399,17 @@ within 24 pixels of its target has its target moved to where it ended up.
    are 0, set them to 7 and adjust the repulse direction (below); otherwise decrement them. The
    push is `direction_vector[dir] / 2` per axis (truncating), times `(s >> 2) + 1` and halved when
    the unit is at its move target. Then per axis, with `a` from `repulse_bias_vectors`
-    at index `repulse_misc >> 4`: (−5,−5) (−5,5) (5,−5) (5,5) (5,−5) (5,5) (−5,−5)
+   at index `repulse_misc >> 4`: (−5,−5) (−5,5) (5,−5) (5,5) (5,−5) (5,5) (−5,−5)
    (−5,5) (−5,5) (5,−5) (−5,−5) (5,5) (−5,5) (5,−5) (5,5) (−5,−5): `r > 4a` → `r - a`; else
    `r > 0` → `r + a`; else `r < -4a` → `r + a`; else `r < 0` → `r - a`. The push is added to the
    exact position and the pixel position is `>> 8`.
 4. **Direction adjust** (`adjust_unit_repulse_direction_for_edges`): off the target,
    with `t` the direction to it, `dir = fold((dir - t) & 255) + t`, where `fold(k)` is
-   `k % 32 + 32` for `k < 128` and `k % 32 - 64` otherwise (a table filled at run time by
-   (unnamed)). Then `x < left + 32`: negate `dir` if it is negative as a signed byte; else
-   `x > W - right - 33`: negate it if not negative. `y < top + 32`: `dir = -dir - 128` if
-   `dir + 64` is not negative; else `y > H - bottom - 33`: the same if `dir + 64` is negative. Each
-   edge rule that applies clears the high nibble of `repulse_misc`.
+   `k % 32 + 32` for `k < 128` and `k % 32 - 64` otherwise (a table filled at run time). Then `x <
+   left + 32`: negate `dir` if it is negative as a signed byte; else `x > W - right - 33`: negate it
+   if not negative. `y < top + 32`: `dir = -dir - 128` if `dir + 64` is not negative; else `y > H -
+   bottom - 33`: the same if `dir + 64` is negative. Each edge rule that applies clears the high
+   nibble of `repulse_misc`.
 5. Clamp the pixel position only (not the exact one): x below `left` to `left`, then
    `x + right >= W` to `W - right - 1`; the same in y.
 6. Apply the step (`unit_apply_movement_step`).
@@ -473,9 +473,9 @@ if the unit stands at its move target (reached state 1), the next queued or idle
 Its callers are Follow and the attack, spell, repair, medic, transport and scarab orders; no
 gathering order and no movement code calls it.
 
-The Move order uses `set_unit_move_target_position` and `set_unit_move_target_unit`,
-which set the facing target to the point or to the target's position; the latter
-sets it even when the destination is kept.
+The Move order uses `set_unit_move_target_position` and `set_unit_move_target_unit`, which set the
+facing target to the point or to the target's position; the latter sets it even when the destination
+is kept.
 
 **Stop** (`stop_moving`): nothing if already coasting. Otherwise the target becomes
 the position and the path-end hints are cleared; a moving control-0 unit instead targets the

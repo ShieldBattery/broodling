@@ -1,6 +1,6 @@
-# Cancel Train on a Nuclear Silo building its missile (cancel_unit_impl, readable from
-# (unnamed); production.md 1.6): the missile in production is refunded in full and killed, and
-# the Silo forgets it and starts its Nuke Train over.
+# Cancel Train on a Nuclear Silo building its missile (cancel_unit_impl; production.md 1.6): the
+# missile in production is refunded in full and killed, and the Silo forgets it and starts its
+# Nuke Train over.
 map (2)Space Madness.scm                  # 64 x 64; open low ground from (0, 0) to (1200, 380)
 seed 0x5eed
 end 60

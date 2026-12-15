@@ -23,7 +23,7 @@ every dump, so growth and recession during play are matched wherever the capture
 ## 1. Contract
 
 - **Two views of "has creep".**
-  - The **creep module** (everything and the dcreep code)
+  - The **creep module** (the creep functions and the dcreep code)
     decides creep by the **tile id**: a tile has creep when `(tile_id & 0x7FF0) == 0x10`, that is
     cv5 group 1 (`map_tile_has_creep`). Bit 15 of the id is ignored.
   - **Every other reader** uses flag 0x00400000. A tile change recomputes that flag from the new
@@ -42,7 +42,7 @@ every dump, so growth and recession during play are matched wherever the capture
 ### 1.1 Who spreads creep
 
 `unit_spreads_creep_on_creation(type, completed)`, and the same table inside
-`get_creep_spread_area` (jump table):
+`get_creep_spread_area`:
 
 | Type | Spreads |
 |---|---|
@@ -68,7 +68,7 @@ whether it is an ellipse area. `x`, `y` are the unit's pixel position (`unit.fli
 `dy = ty * 32 + 16 - y` (signed 32-bit), the tile is inside when
 `(dy * dy << 8) + dx * dx * 100 <= 0x9C4000`. That is `25 dx² + 64 dy² <= 25 * 320²`: an ellipse of
 half-axes 320 and 200 pixels through tile centers. `point_is_outside_creep_spread_ellipse`
- is its negation.
+is its negation.
 
 **Area membership** for receding (`tile_is_in_unit_creep_spread_area`): the type must
 have units.dat building flag 0x1 and group flag 0x1 (Zerg); the tile must be inside the type's
@@ -87,8 +87,7 @@ building.
 | Flag 0x00400000 | `map_tile_flags` | bit | Has creep, recomputed on every tile change |
 | Flag 0x10000000 | `map_tile_flags` | bit | Receding: the tile has a dcreep entry |
 
-The creep module keeps its own copy of the tile-id pointer, `W` and `H`,
-set by `initialize_creep_system` from `init_terrain`.
+The creep module keeps its own copy of the tile-id pointer, `W` and `H`, set by `initialize_creep_system` from `init_terrain`.
 
 **The original is always the map's tile id.** Creep is the only thing that changes tile ids in a
 melee game, a placement stores the old id only when no original is stored, and a removal restores
@@ -104,14 +103,14 @@ tile id. Since creep tiles are low ground (2.6), **elevation is always the map t
 
 All of it is synced and snapshotted by ShieldBattery's rollback.
 
-| State | Address | Shape |
+| State | Global | Shape |
 |---|---|---|
 | Entry pool | `dcreep_state_pool` | 1024 entries of 0x28 bytes |
 | Lookup | `dcreep_lookup` | 1024 bucket heads |
 | Lists | `dcreep_list_begin` | 9 heads, index = creep neighbor count 0..8 |
-| Free list head | | the tenth head |
+| Free list head | an unnamed global | the tenth head |
 | List sizes | `dcreep_list_size` | 9 × `u16` |
-| Free count | | `u16` |
+| Free count | an unnamed global | `u16` |
 | Recede timer | `dcreep_next_update` | `i32` |
 | Retry timer | `dcreep_unit_next_update` | `i32` |
 
@@ -137,8 +136,8 @@ building *(inferred from OpenBW zeroing it on creation)*; not traced across a dr
 
 ### 2.4 Candidate scratch
 
-`advance_unit_creep_spread` collects candidates in 8 buckets of 240 `(u32 x, u32 y)` pairs,
-with counts on its stack. Rebuilt on every call; nothing carries over.
+`advance_unit_creep_spread` collects candidates in 8 buckets of 240 `(u32 x, u32 y)` pairs in a
+static buffer, with counts on its stack. Rebuilt on every call; nothing carries over.
 
 ### 2.5 Display-only state (not simulation)
 
@@ -159,13 +158,13 @@ Written during play but never read by simulation. A headless engine drops all of
   writes only this byte and megatile bit 15, and tests creep through the display flag; it never
   touches tile ids, originals, flags or dcreep state. Growth and removal call it only for tiles not
   visible to the local player.
-- The tile-change callbacks are installed by `init_terrain`: tile change (unnamed), "displayed
-  creep" (unnamed) (tests 0x40000000), "visible to local player" (unnamed).
+- The tile-change callbacks are installed by `init_terrain`: tile change, "displayed
+  creep" (tests 0x40000000) and "visible to local player".
 
 ### 2.6 Creep tile ids
 
-`place_creep_tile_modifier` picks the new id with the **C runtime `rand`**,
-not the synced RNG: with `a = rand`, `b = rand`, the id is
+`place_creep_tile_modifier` picks the new id with the **C runtime `rand()`**
+not the synced RNG: with `a = rand()`, `b = rand()`, the id is
 `0x10 + (6 + b % 7)` if `a % 100 < 4`, else `0x10 + b % 6`, so subtile 0..12.
 
 This is unsynced, but unobservable: in every tileset that has creep, cv5 group 1 has flags 0x0040
@@ -195,7 +194,7 @@ nothing (no callback). Else restore the id from the original, set the original t
    set unwalkable.
 5. Recount neighbors (`reveal_creep_tiles_around_position`, misnamed): for each of
    the 8 neighbors in the order (-1,-1), (0,-1), (+1,-1), (-1,0), (+1,0), (-1,+1), (0,+1),
-   (+1,+1) (table (unnamed)), if it is in the map, has creep by tile id and has flag 0x10000000:
+   (+1,+1), if it is in the map, has creep by tile id and has flag 0x10000000:
    find its entry; if its count differs from the new count, unlink it and push it at the **head**
    of the list for the new count.
 
@@ -241,7 +240,7 @@ Run by:
   (`placement.md` 1.9);
 - `create_chk_unit`, before finishing (`map-init.md` 3.7; no melee map unit
   qualifies);
-- the trigger create-unit path (area, `create_unit_at_clamped_map_position`), for a
+- the trigger create-unit path (`create_unit_at_clamped_map_position`), for a
   type that requires creep but does not spread it. Melee games never reach it.
 
 **For the starting Hatchery**, the footprint is already occupied (finished) but already has creep
@@ -291,7 +290,7 @@ list for that count, push it at the head of its bucket, set flag 0x10000000, ret
 2. Mask = 0x10000000 for an Extractor (0x95), else 0x18000000 (receding or occupied).
 3. Rows top to bottom, columns left to right. A tile is registered when it has creep by tile id,
    is inside the ellipse for an ellipse area, has none of the mask bits, and is **not sustained**.
-4. **Sustained** (then `tile_is_in_any_unit_creep_spread_area`): take the
+4. **Sustained** (`tile_is_in_any_unit_creep_spread_area`): take the
    pixel box `(tx * 32 + 16 - 640, ty * 32 + 16 - 400)` to `(... + 640, ... + 400)`; if
    `left < 0` set it to 0, else clamp `right` to `W * 32 - 1`; the same for top and bottom. Query
    it with `find_unit_borders_rect` (`unit-finder.md` 4.1). The tile is sustained if any unit found
@@ -314,7 +313,7 @@ Callers:
 
 **Extractor death** never reaches the above: a visible Extractor becomes a Vespene Geyser
 (`orders.md` 1.6.1 step 5), and before that `place_unit_creep_area(0x95, x, y, return_false)`
- **removes creep at once** from every creep tile of its footprint: no dcreep, no
+**removes creep at once** from every creep tile of its footprint: no dcreep, no
 sustain test, no draw. It does not touch flag 0x10000000 or the lists.
 
 **The recede step** (`update_dcreep_lists`), **first thing in every object step**
@@ -409,7 +408,7 @@ Comparisons against real-game dumps must use only the synced fields.
 | Building placement, requires-creep types (units.dat 0x20000) and Nydus exits | `update_building_placement_state` | every footprint tile needs 0x00400000 |
 | Building placement, other non-Zerg | `check_building_placement_tiles` | 0x00400000 forbidden (mask 0x20C00000); Zerg types use 0x20800000 |
 | Spider mine targeting (tech 3) | `check_tech_targeting` | tile needs 0x00410000 |
-| Terrain elevation (sight, miss chance) | | the creep original, else the tile id (2.1) |
+| Terrain elevation (sight, miss chance) | `get_terrain_elevation_at_position` | the creep original, else the tile id (2.1) |
 | Growth, recession, sustain | 3.2 to 3.5 | tile id group 1, 0x08000000, 0x10000000 |
 
 Placement visibility rules around these tests are `placement.md`'s. The synced callers

@@ -13,8 +13,8 @@ transitions are `sprites.md` 6.3 and 6.4; a dying transport or passenger is `dea
 4595 to 4800): three Marines right-clicking a Bunker under construction get Follow (the Bunker
 cannot be entered until completed, 1.2), then entering it once complete: Enter Transport walking to
 the Bunker, the load of 1.3 with the move onto the Bunker, the hidden pass's switch to Bunker Guard
-(1.6), and Bunker Guard's idle timer. Other witnesses are named where they apply. Addresses are
-for that executable; function names are the Binary Ninja database's. Order ids, unit ids, image
+(1.6), and Bunker Guard's idle timer. Other witnesses are named where they apply. Function names
+are the Binary Ninja database's. Order ids, unit ids, image
 and sprite ids and flags are hex as the game uses them; names follow
 `crates/broodling-rules/src/generated/orders.rs`, with OpenBW's name in parentheses where it
 helps. Scope: melee games with human players; computer-AI branches are named here and specified
@@ -31,8 +31,8 @@ at once (`iscript.md` 6.1) and so may draw. "Facing toward direction d" is
 `flingy_set_facing_target_toward_direction32`: facing target =
 `((v.x * 16) + exact.x) >> 8`, `((v.y * 16) + exact.y) >> 8` with `v` entry `8d` of the 256-entry
 direction table, stored only if it changed. "Aligned" is `unit_is_aligned_with_move_waypoint`:
-facing target equals the position, or the facing direction equals the direction from
-the position to the facing target.
+facing target equals the position, or the facing direction equals the direction from the position to
+the facing target.
 
 ## 1. Contract
 
@@ -49,7 +49,7 @@ the position to the facing target.
 | 0x6F | Unload | gated | `order_unload` | 1 |
 | 0x70 | Move Unload | gated | `order_move_unload` | 1 |
 | 0x05 | Bunker Guard | gated, hidden only | `order_bunker_guard` (`combat-orders.md` 1.7) | 1 |
-| 0x74 | Burrow | gated | `order_burrow` → body | **0** |
+| 0x74 | Burrow | gated | `order_burrow` | **0** |
 | 0x75 | Burrowed | gated | `order_burrowed` | **0** |
 | 0x76 | Unburrow | gated | `order_unburrow` | **0** |
 | 0x62 | Siege Mode | every frame | `order_siege_mode` | **0** |
@@ -97,7 +97,7 @@ Called only from Enter Transport (1.5.1) and the computer's 0x60.
    unlink from the active list and insert at the **second position** of the hidden list, sprite (and
    a subunit's sprite) hidden.
 5. Inline animation 0x0C (WalkingToIdle).
-6. *(An obfuscated span, (unnamed) to (unnamed), read as anti-tamper code.)*
+6. *(An obfuscated span, read as anti-tamper code.)*
 7. **A landed building (bunker) only:** `p` flags: 0x20 set, 0x20000 (can move) cleared, and
    `reset_unit_movement`. If `p` has a subunit of a subunit type, that subunit is moved to `t`'s
    position and gets the same flags; otherwise `p` itself is moved to `t`'s position (`move_unit`).
@@ -305,8 +305,8 @@ Every burrowable unit (units.dat flag 0x100000) runs the same body. Issued by th
 
 On the signal, in order:
 
-1. Each image whose images.dat draw-if-cloaked column is 0 gets image flag 0x40;
-`set_burrow_image_flag` (`sprites.md` 6.6).
+1. Each image whose images.dat draw-if-cloaked column is 0 gets image flag 0x40
+   (an unnamed function); `set_burrow_image_flag` (`sprites.md` 6.6).
 2. No-collision flag 0x200000 set (`unit_set_is_normal_flag(1)`); `reset_unit_movement`.
 3. **Unit flags |= 0x810** (0x10 burrowed, 0x800 no cloak upkeep); sprite flags |= 0x40; sprite id
    = 0x1F8 for a Lurker, else 0x12C; sprite elevation = 1.
@@ -327,10 +327,10 @@ burrowing from TvZ frame 14032 (`tvz-f13995`).
 
 **Invisibility.** The body does not touch flags 0x300 or the effect count. In the same frame the
 secondary 0x6D adds an effect (count 1, linked into the invisible list since 0x100 is clear); pass 11
-then finds a nonzero count on a burrowed unit with 0x100 clear and runs `cloak_unit`'s burrowed path:
-no sound, a second effect, draw functions to 3 at once (no transition), flags |=
-0x300, secondary 0x6D, detection 0x80000000, `update_cloak_state`, secondary order wait 30. From the
-next frame pass 8 zeroes the count and 0x6D restores it to 1 each frame.
+then finds a nonzero count on a burrowed unit with 0x100 clear and runs `cloak_unit`'s burrowed
+path: no sound, a second effect, draw functions to 3 at once (no transition), flags |= 0x300,
+secondary 0x6D, detection 0x80000000, `update_cloak_state`, secondary order wait 30. From the next
+frame pass 8 zeroes the count and 0x6D restores it to 1 each frame.
 
 ### 1.10 Burrowed (0x75), gated
 
@@ -507,7 +507,7 @@ one.
 
 - A passenger is loaded inside its own gated body in the active pass and handled by the same
   frame's hidden pass (1.6). An unloaded passenger is shown during the transport's body; `show_unit`
-   links it at the second position of the active list, which the walk (its next unit
+  links it at the second position of the active list, which the walk (its next unit
   chosen before each step) has already passed, so it is first stepped next frame. A passenger
   unloaded by the Unload command or a dying bunker, before the body pass, is stepped this frame.
 - A teleport (success or not) re-links the unit at the second position of the active list; the
@@ -600,8 +600,8 @@ one.
 
 ## 8. Open questions
 
-- Not yet read: the obfuscated span of `load_unit_into_transport` (
-  assumed anti-tamper); whether any non-immediate `issue_order_*` caller (the computer
+- Not yet read: the obfuscated span of `load_unit_into_transport` (assumed
+  anti-tamper); whether any non-immediate `issue_order_*` caller (the computer
   AI's, the trigger Order action's) passes 0x6D (1.14).
 - Whether any tank-mode script leaves order signal bit 1 set before Siege reaches state 3 (1.12).
 - A capture to witness: a failed unload leaving the passenger at the transport's position.

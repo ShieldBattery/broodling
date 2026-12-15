@@ -20,7 +20,7 @@ True means the unit took (or kept) a cast and the caller's turn ends.
    `KUSER_SHARED_DATA` (0x7FFE0000: the OS version at +0x26C/+0x270, the tick count at +0x320
    and its multiplier at +0x4) and calls `GetTickCount`; when the two clocks disagree by more
    than 7500 ms it calls a tamper report. Every path rejoins the switch
-    with the unit and `react` intact (`rbp`, the Spawn Broodlings queue flag, is
+   with the unit and `react` intact (`rbp`, the Spawn Broodlings queue flag, is
    zeroed before the `rdtsc` on both paths). Read by linear disassembly: **no game state, no
    draw**.
 3. A switch on the unit type; any other type returns false.
@@ -79,7 +79,7 @@ test:
    unsigned. The candidate is among the units scored.
 4. `ai_issue_target_order_and_mark(unit, 0x7E Nuke Paint, target, 1)` (1). Failed: false.
 5. The silo's missile is related to the Ghost (`unit_set_related`), and `mark_ai_nuke_launched`
-    sets the last launch time to the elapsed seconds; true.
+   sets the last launch time to the elapsed seconds; true.
 
 A Ghost already in Nuke Paint keeps it and still goes through 5. The order then runs as for a
 human (`special-units.md` 1.12), with two branches for a unit with AI: Nuke Ground tries to cloak

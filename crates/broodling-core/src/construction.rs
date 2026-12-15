@@ -1,5 +1,5 @@
-//! Building placement validity (`construction.md` 1.1, `update_building_placement_state`)
-//!and the Build command (`commands.md` 4.5).
+//! Building placement validity (`construction.md` 1.1, `update_building_placement_state`) and the
+//! Build command (`commands.md` 4.5).
 //!
 //! Only the result's zero-ness is simulation; the nonzero codes are kept because they are
 //! cheap and make tests readable.

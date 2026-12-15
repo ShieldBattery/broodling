@@ -195,7 +195,7 @@ impl Game {
         self.unit_changing_player(a, player, false);
         self.unit_set_animation(a, Animation::Landing, true);
         // The game then hands a silo's missile to the player too, but it tests `b` for the silo,
-        //which is never one: the missile keeps its owner.
+        // which is never one: the missile keeps its owner.
     }
 
     /// `find_matching_addon(b)`: a neutral add-on of the right type whose

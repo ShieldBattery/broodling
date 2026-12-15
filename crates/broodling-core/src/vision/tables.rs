@@ -129,7 +129,7 @@ impl SightTable {
 pub static SIGHT_TABLES: [SightTable; RANGES] = build_all();
 
 /// The shape of range `r` as mask cells, `[row][column]` with the origin at `(r + 1, r + 1)`.
-/// A port of the generator.
+/// A port of the game's generator.
 const fn shape(r: usize) -> [[bool; MAX_SIDE]; MAX_SIDE] {
     let mut g = [[false; MAX_SIDE]; MAX_SIDE];
     let h = (r + 1) as i32;

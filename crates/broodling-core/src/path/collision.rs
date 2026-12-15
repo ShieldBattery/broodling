@@ -1,5 +1,5 @@
-//! FixCollision's choice of response (spec 1.11, `step_unit_movement_fix_collision`),
-//!as a function over the two units' plain state. Movement applies the response.
+//! FixCollision's choice of response (spec 1.11, `step_unit_movement_fix_collision`), as a function
+//! over the two units' plain state. Movement applies the response.
 
 use super::Extents;
 use super::slide::{blocker_side, direction_distance};
