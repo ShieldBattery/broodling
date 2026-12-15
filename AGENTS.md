@@ -9,18 +9,29 @@ Priorities, in order:
 2. **Efficient.** Faster than the game itself and smaller in memory.
 3. **Small and readable.**
 
-Start with `docs/subsystems.md`: the subsystem map, the validation ladder and the open decisions.
+Start with `docs/subsystems.md`: the subsystem map, the validation ladder, the decisions made and
+the open questions. `README.md` has the layout and how to run each check.
 
 ## Sources of truth
 
-- The SC:R 13515 binaries in Binary Ninja are the spec. The 64-bit build is better annotated. Treat
-  the database as read-only unless asked to annotate it. Version string 1.23.10g and build number
-  13515 are the same executable.
+- The StarCraft: Remastered build 13515 executables are the spec. That build's version string is
+  1.23.10g. The specs under `docs/spec/` cite addresses in the 64-bit executable.
 - A capture from the real game outranks a reading of the decompilation.
 - OpenBW is 1.16.1: a guide for finding things, never proof. It only knows the legacy unit limit.
-- neobrood never played a full replay correctly. Its learnings are leads.
+- neobrood, an earlier attempt at this engine, never played a full replay correctly. Its
+  learnings are leads.
 - ShieldBattery patches some simulation behavior (`LogicFix`). Stock SC:R is the baseline.
-- brooddump code is never copied into this repo. broodling only consumes its output.
+- Captures of the real game are made with brooddump, a separate tool that is not published.
+  broodling only consumes its output, and brooddump code is never copied into this repo.
+
+## Game data
+
+- No game file is committed as it is. What the engine needs is baked by `cargo xtask gen-rules`
+  and `cargo xtask gen-tiles` into decoded, typed tables (`crates/broodling-rules`,
+  `crates/broodling-tiles`), from files extracted from an install.
+- Generated files are never edited by hand. Change the generator and run it.
+- Replays, captures and extracted game files live under `assets/`, which is not in the
+  repository. A test that needs them skips without them.
 
 ## Design freedom
 
@@ -33,13 +44,18 @@ into observable state, and each such leak is written down in the owning subsyste
 
 - Rust 2024 edition, formatted with rustfmt.
 - Clippy clean. No `#[allow]` without a comment saying why.
-- As little `unsafe` as possible, ideally none. Any use is isolated, justified by a measurement,
-  and documented with its safety argument.
-- Files stay at or under 800 lines. Generated tables are the expected exception.
+- The workspace forbids `unsafe`, and the simulation has none. A crate that needs it says why in
+  its manifest, keeps the use isolated and documents its safety argument: today the counting
+  allocator in `broodling-cli` and the code `wasm-bindgen` generates in `broodling-wasm`. Unsafe
+  for speed also needs a measurement that justifies it.
+- Source files stay at or under 800 lines. Generated tables are the expected exception.
 - Factor for compile times: small crates with narrow dependencies, generated data in a crate of
   its own so it compiles once, and nothing heavy in the crates that change most often.
 - The simulation core does no I/O and no allocation while stepping, and its result never depends
   on hash-map iteration order, wall-clock time or threads.
+- Comments say what the code does and why, and stand on their own: no notes about a particular
+  run, capture or working session.
+- American spellings.
 
 ## Commit messages
 
@@ -52,7 +68,12 @@ into observable state, and each such leak is written down in the owning subsyste
 ## Testing
 
 - Unit tests live beside the code they test.
-- Scenario tests: purpose-built replays that each exercise one behavior, with the expected state
-  captured from real SC:R.
-- Soak tests: whole replays over a corpus.
-- Fuzzing: `cargo fuzz` targets in a detached `fuzz/` workspace, run under WSL.
+- Scenario tests: each text file under `scenarios/` describes a replay that exercises one
+  behavior. `scenarios/digests.tsv` holds the state digests the engine reaches for each and
+  marks the ones a capture of the real game confirmed (`docs/scenarios.md`).
+- Oracle tests (`crates/broodling-oracle`): the engine compared with state captured from real
+  SC:R. They need captures under `assets/oracle/`.
+- Standing rules: `no_alloc` and `determinism` in `crates/broodling-cli/tests`.
+- Soak and audit: whole replays over a corpus (`docs/soak.md`, `docs/audit.md`).
+- Fuzzing: `cargo fuzz` targets in a detached `fuzz/` workspace, run under Linux, or WSL on
+  Windows (`fuzz/README.md`).

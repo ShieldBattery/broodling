@@ -15,7 +15,7 @@ was read, and a spec that disagrees with a tagged line supersedes it:
 
 1. **The SC:R 13515 binaries are the spec.** A capture from the real game outranks our reading of
    the decompilation; when they disagree, we misread.
-   - 1.23.10g is the version string of the same executable, 13515 the build number.
+   - 1.23.10g names the same executables: it is the version string, 13515 the build number.
    - OpenBW is a map for finding things, not a spec. It is 1.16.1, knows only the legacy unit
      limit, and Blizzard fixed and broke things since.
    - neobrood's learnings are leads with evidence attached. neobrood never played a full replay
