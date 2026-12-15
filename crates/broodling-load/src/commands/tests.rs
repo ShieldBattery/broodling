@@ -412,30 +412,26 @@ fn never_panics_on_noise() {
 
 // ---- Real replays ----
 
-fn siblings(relative: &str) -> PathBuf {
-    let base = std::env::var_os("BROODLING_SIBLINGS").map_or_else(
-        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."),
-        PathBuf::from,
-    );
-    base.join(relative)
+fn replay_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata")
 }
 
 fn replay_files() -> Vec<PathBuf> {
-    let mut files = Vec::new();
-    for dir in ["neobrood/assets/replays", "broodrep/broodrep/testdata"] {
-        let Ok(entries) = std::fs::read_dir(siblings(dir)) else {
-            eprintln!("skipped: {dir} is absent");
-            continue;
-        };
-        let mut paths: Vec<_> = entries
-            .filter_map(Result::ok)
-            .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|e| e == "rep"))
-            .collect();
-        paths.sort();
-        files.extend(paths);
+    let mut paths = Vec::new();
+    for folder in ["replays", "games"] {
+        let dir = replay_dir().join(folder);
+        let entries = std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+        let before = paths.len();
+        paths.extend(
+            entries
+                .filter_map(Result::ok)
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|e| e == "rep")),
+        );
+        assert!(paths.len() > before, "no replays in {}", dir.display());
     }
-    files
+    paths.sort();
+    paths
 }
 
 fn load(path: &Path) -> Option<LoadedReplay> {
@@ -516,14 +512,12 @@ fn tags_of(command: &Command) -> Vec<u32> {
     }
 }
 
-const POLE_STAR: &str = "neobrood/assets/replays/TvP-1v1-Pole_Star_1.1-1775940490.rep";
+const POLE_STAR: &str = "games/TvP-1v1-Pole_Star_1.1-1775940490.rep";
 
 #[test]
 fn pole_star_opening() {
-    let Some(mut replay) = load(&siblings(POLE_STAR)) else {
-        eprintln!("skipped: {POLE_STAR} is absent");
-        return;
-    };
+    let path = replay_dir().join(POLE_STAR);
+    let mut replay = load(&path).unwrap_or_else(|| panic!("{} does not load", path.display()));
     assert_eq!(replay.setup.limits.units, 3400);
     let shift = tag_shift(replay.setup.limits.units);
     assert_eq!(shift, 13);

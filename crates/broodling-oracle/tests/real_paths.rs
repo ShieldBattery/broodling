@@ -99,7 +99,7 @@ fn own(r: &PathRecord) -> u32 {
 
 #[test]
 fn paths_witness_over_checked_in_dumps() {
-    let replay = repo().join("../neobrood/assets/replays/TvP-1v1-Pole_Star_1.1-1775940490.rep");
+    let replay = repo().join("testdata/games/TvP-1v1-Pole_Star_1.1-1775940490.rep");
     let mut tally = Tally::default();
     let mut ran = 0;
     for run in ["runA", "runB"] {

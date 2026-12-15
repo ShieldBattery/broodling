@@ -34,6 +34,7 @@ Where to read next:
 | `tools/capture.ps1` | Captures state dumps by playing a replay in the real game under brooddump. |
 | `tools/audit.ps1`, `tools/digests.ps1`, `tools/scenario-pilot.ps1` | Audit a corpus against the real game, compare two commits' digests over it, and capture and compare generated scenarios. |
 | `fuzz/` | `cargo fuzz` targets, in a workspace of their own. |
+| `testdata/` | The replays the tests read (`testdata/README.md`). |
 
 ## What you can check
 
@@ -44,7 +45,7 @@ checkout of either, add a `[patch]` for its git URL to a Cargo config outside th
 How much of the engine a checkout can check depends on what else is on the machine:
 
 - **With the repository alone**, `cargo test --workspace` runs the unit tests beside the code and
-  the checks that need no game data.
+  the checks that need no game data. The replays they read are in `testdata`.
 - **With a StarCraft: Remastered install**, the same run also checks the scenario digests. Each
   scenario under `scenarios/` is built into a replay from its text and a bundled map, then
   played, and its state digests are compared with `scenarios/digests.tsv`. Only the maps the

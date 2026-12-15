@@ -65,7 +65,7 @@ A Windows-side `~/.cargo/config.toml` that names a `rustc-wrapper` WSL lacks app
 on the Linux side (`--target-dir ~/...`) builds much faster than one under `/mnt/c`.
 
 Add `-max_total_time=60` for a smoke run. Seeds are committed in `fuzz/seeds/<target>/` with a
-`.seed` extension, derived from small replays in `../broodrep/broodrep/testdata`. Only `.seed`
-files are tracked. Regenerate with `cargo run --bin seed_gen` from `fuzz/`. `fuzz/corpus/`,
+`.seed` extension, derived from the small replays in `testdata/replays`. Only `.seed` files are
+tracked. Regenerate with `cargo run --bin seed_gen` from `fuzz/`. `fuzz/corpus/`,
 `artifacts/` and `target/` are ignored; reproduce a crash with
 `cargo +nightly fuzz run <target> <artifact>` and shrink it with `cargo +nightly fuzz tmin`.

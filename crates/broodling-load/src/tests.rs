@@ -1,4 +1,5 @@
-//! Tests over real replays. Each skips with a message when its files are absent.
+//! Tests over the replays checked in under `testdata` (`replays` and `games`). A missing file
+//! fails the test.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -10,16 +11,14 @@ use broodling_core::terrain::MapTiles;
 
 use super::*;
 
-fn repo(relative: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join(relative)
+fn replay_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata")
 }
 
-fn load(path: &Path) -> Option<LoadedReplay> {
-    let Ok(bytes) = std::fs::read(path) else {
-        eprintln!("skipped: {} is absent", path.display());
-        return None;
-    };
-    Some(game_setup_from_replay(&bytes).unwrap_or_else(|e| panic!("{}: {e}", path.display())))
+fn load(name: &str) -> LoadedReplay {
+    let path = replay_dir().join(name);
+    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    game_setup_from_replay(&bytes).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
 fn report(name: &str, setup: &GameSetup) {
@@ -83,11 +82,7 @@ fn check_map(setup: &GameSetup) {
 
 #[test]
 fn tvp_pole_star() {
-    let Some(loaded) = load(&repo(
-        "../../../neobrood/assets/replays/TvP-1v1-Pole_Star_1.1-1775940490.rep",
-    )) else {
-        return;
-    };
+    let loaded = load("games/TvP-1v1-Pole_Star_1.1-1775940490.rep");
     let setup = &loaded.setup;
     report("pole star", setup);
     check_map(setup);
@@ -104,12 +99,8 @@ fn tvp_pole_star() {
 }
 
 #[test]
-fn zvp_anthem_copy() {
-    let Some(loaded) = load(&repo(
-        "../../assets/oracle/anthem-zvp/ZvP-1v1-Anthem_0.910-1774561239.rep",
-    )) else {
-        return;
-    };
+fn zvp_anthem() {
+    let loaded = load("games/ZvP-1v1-Anthem_0.910-1774561239.rep");
     report("anthem", &loaded.setup);
     check_map(&loaded.setup);
     let kinds: Vec<_> = loaded
@@ -122,48 +113,49 @@ fn zvp_anthem_copy() {
     assert!(kinds.contains(&(player_kind::HUMAN, race::PROTOSS)));
 }
 
+/// Every replay in the two folders of `dir`, each of which must hold some.
 fn replays_under(dir: &Path) -> Vec<PathBuf> {
-    let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "rep"))
-        .collect();
+    let mut found = Vec::new();
+    for folder in ["replays", "games"] {
+        let dir = dir.join(folder);
+        let entries = std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+        let before = found.len();
+        found.extend(
+            entries
+                .flatten()
+                .map(|entry| entry.path())
+                .filter(|path| path.extension().is_some_and(|ext| ext == "rep")),
+        );
+        assert!(found.len() > before, "no replays in {}", dir.display());
+    }
     found.sort();
     found
 }
 
 #[test]
 fn every_replay_loads_or_fails_cleanly() {
-    let mut seen = 0;
-    for dir in [
-        "../../../neobrood/assets/replays",
-        "../../../broodrep/broodrep/testdata",
-    ] {
-        for path in replays_under(&repo(dir)) {
-            seen += 1;
-            let name = path.file_name().unwrap().to_string_lossy().into_owned();
-            let Ok(bytes) = std::fs::read(&path) else {
-                continue;
-            };
-            match game_setup_from_replay(&bytes) {
-                Ok(loaded) => {
-                    check_map(&loaded.setup);
-                    eprintln!(
-                        "ok   {name}: {}x{} source {:?} limits.units {}",
-                        loaded.setup.map.width,
-                        loaded.setup.map.height,
-                        loaded.setup.source,
-                        loaded.setup.limits.units
-                    );
-                }
-                Err(e) => eprintln!("err  {name}: {e}"),
+    let paths = replays_under(&replay_dir());
+    assert!(
+        !paths.is_empty(),
+        "no replays in {}",
+        replay_dir().display()
+    );
+    for path in paths {
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        match game_setup_from_replay(&bytes) {
+            Ok(loaded) => {
+                check_map(&loaded.setup);
+                eprintln!(
+                    "ok   {name}: {}x{} source {:?} limits.units {}",
+                    loaded.setup.map.width,
+                    loaded.setup.map.height,
+                    loaded.setup.source,
+                    loaded.setup.limits.units
+                );
             }
+            Err(e) => eprintln!("err  {name}: {e}"),
         }
-    }
-    if seen == 0 {
-        eprintln!("skipped: no replay directories found");
     }
 }
 

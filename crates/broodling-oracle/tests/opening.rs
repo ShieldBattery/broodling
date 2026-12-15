@@ -139,7 +139,7 @@ fn run(name: &str, dir: &Path, replay: &Path) -> Vec<String> {
 
 #[test]
 fn the_opening_equals_the_real_game() {
-    let pole_star = repo().join("../neobrood/assets/replays/TvP-1v1-Pole_Star_1.1-1775940490.rep");
+    let pole_star = repo().join("testdata/games/TvP-1v1-Pole_Star_1.1-1775940490.rep");
     let mut unexpected = Vec::new();
     for (name, dir) in [
         ("runA", "assets/oracle/runA"),

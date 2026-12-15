@@ -1,7 +1,6 @@
 //! Generates the committed seed corpus under `fuzz/seeds/<target>/`.
 //!
-//! Seeds come from small replays in `../../broodrep/broodrep/testdata`, fixtures broodrep itself
-//! commits. Anything over `MAX_SEED_SIZE` is skipped. Other replays can be dropped into a seed
+//! Seeds come from the small replays in `testdata/replays` at the repository root. Anything over `MAX_SEED_SIZE` is skipped. Other replays can be dropped into a seed
 //! directory locally; only `.seed` files are tracked. `load_replay` and `start_game` get the
 //! whole replay, `decode_commands` the raw command section and `read_map` the embedded CHK.
 //!
@@ -19,7 +18,7 @@ const MAX_SEED_SIZE: usize = 128 * 1024;
 
 fn main() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let sources = [root.join("../../broodrep/broodrep/testdata")];
+    let sources = [root.join("../testdata/replays")];
     let seeds = root.join("seeds");
     let targets = ["load_replay", "start_game", "decode_commands", "read_map"];
     for target in targets {
@@ -27,10 +26,7 @@ fn main() {
     }
 
     for dir in sources {
-        let Ok(entries) = fs::read_dir(&dir) else {
-            println!("note: {} is missing, skipped", dir.display());
-            continue;
-        };
+        let entries = fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
         let mut paths: Vec<PathBuf> = entries
             .map(|e| e.expect("read dir entry").path())
             .filter(|p| p.extension().is_some_and(|ext| ext == "rep"))

@@ -244,11 +244,8 @@ fn replays_in(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-fn run(dir: &Path) -> Option<Tally> {
-    if !dir.is_dir() {
-        eprintln!("skipped: no replay folder");
-        return None;
-    }
+fn run(dir: &Path) -> Tally {
+    assert!(dir.is_dir(), "{} is not a directory", dir.display());
     let mut files = Vec::new();
     replays_in(dir, &mut files);
     files.sort();
@@ -275,26 +272,24 @@ fn run(dir: &Path) -> Option<Tally> {
         tally.lone,
         tally.too_many_lobbies,
     );
-    Some(tally)
+    tally
 }
 
 #[test]
-fn broodrep_test_replays() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../broodrep/broodrep/testdata");
-    if let Some(tally) = run(&dir) {
-        assert!(tally.games > 0);
-        assert!(tally.failed.is_empty(), "{:?}", tally.failed);
-    }
+fn checked_in_replays() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/replays");
+    let tally = run(&dir);
+    assert!(tally.games > 0);
+    assert!(tally.failed.is_empty(), "{:?}", tally.failed);
 }
 
+/// Runs the same check over every replay in the folder named by `BROODLING_REPLAY_DIR`, searched
+/// recursively. Returns at once when the variable is unset.
 #[test]
-fn personal_replays() {
-    let Some(home) = std::env::var_os("USERPROFILE") else {
-        eprintln!("skipped: no user profile");
+fn replays_in_a_given_folder() {
+    let Some(dir) = std::env::var_os("BROODLING_REPLAY_DIR") else {
         return;
     };
-    let dir = Path::new(&home).join("Documents/StarCraft/Maps/Replays");
-    if let Some(tally) = run(&dir) {
-        assert!(tally.failed.is_empty(), "{:?}", tally.failed);
-    }
+    let tally = run(Path::new(&dir));
+    assert!(tally.failed.is_empty(), "{:?}", tally.failed);
 }

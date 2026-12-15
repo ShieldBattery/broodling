@@ -50,7 +50,7 @@ fn run(name: &str, replay: &Path) {
 fn pole_star_matches_the_game() {
     run(
         "runA",
-        &repo().join("../neobrood/assets/replays/TvP-1v1-Pole_Star_1.1-1775940490.rep"),
+        &repo().join("testdata/games/TvP-1v1-Pole_Star_1.1-1775940490.rep"),
     );
 }
 

@@ -34,8 +34,9 @@ the open questions. `README.md` has the layout and how to run each check.
   and `cargo xtask gen-tiles` into decoded, typed tables (`crates/broodling-rules`,
   `crates/broodling-tiles`), from files extracted from an install.
 - Generated files are never edited by hand. Change the generator and run it.
-- Replays, captures and extracted game files live under `assets/`, which is not in the
-  repository. A test that needs them skips without them.
+- The replays the tests read are checked in under `testdata`; a test over them fails if
+  one is missing. Captures and extracted game files live under `assets/`, which is not in the
+  repository, and a test that needs those skips without them.
 
 ## Design freedom
 

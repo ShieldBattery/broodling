@@ -11,7 +11,7 @@ fn repo() -> PathBuf {
 
 #[test]
 fn vision_witness_over_checked_in_dumps() {
-    let pole_star = repo().join("../neobrood/assets/replays/TvP-1v1-Pole_Star_1.1-1775940490.rep");
+    let pole_star = repo().join("testdata/games/TvP-1v1-Pole_Star_1.1-1775940490.rep");
     let anthem = repo().join("assets/oracle/anthem-zvp/ZvP-1v1-Anthem_0.910-1774561239.rep");
     let runs = [
         ("runA", pole_star.clone()),
