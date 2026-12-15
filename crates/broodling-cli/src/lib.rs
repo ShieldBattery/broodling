@@ -1,10 +1,12 @@
-//! Playing replays headless, for measurement and for the engine-wide checks: no allocation while
-//! stepping (`tests/no_alloc.rs`) and determinism (`tests/determinism.rs`).
+//! Playing replays headless, for measurement and for the engine-wide checks over the games under
+//! `testdata/games`: no allocation while stepping (`tests/no_alloc.rs`), determinism
+//! (`tests/determinism.rs`) and the state digests (`tests/game_digests.rs`).
 
 pub mod corpus;
 pub mod count_alloc;
 pub mod digests;
 pub mod fixes;
+pub mod game_digests;
 pub mod manifest;
 pub mod names;
 pub mod scenario_digests;
@@ -29,45 +31,43 @@ pub fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// Every distinct replay under `assets/oracle`, once each however many captures share it, named
-/// by its capture folder (a `-long` one where there is one), in name order.
-pub fn oracle_replays() -> Vec<ReplayFile> {
-    let Ok(dirs) = std::fs::read_dir(repo().join("assets/oracle")) else {
-        return Vec::new();
-    };
-    let mut found: Vec<(String, PathBuf, Vec<u8>)> = Vec::new();
-    let mut dirs: Vec<_> = dirs.filter_map(Result::ok).map(|e| e.path()).collect();
-    dirs.sort();
-    for dir in dirs {
-        let Some(rep) = std::fs::read_dir(&dir).ok().and_then(|files| {
-            files
-                .filter_map(Result::ok)
-                .map(|f| f.path())
-                .find(|p| p.extension().is_some_and(|x| x == "rep"))
-        }) else {
-            continue;
-        };
-        let Ok(bytes) = std::fs::read(&rep) else {
-            continue;
-        };
-        let name = dir
-            .file_name()
-            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        match found.iter_mut().find(|(_, _, b)| *b == bytes) {
-            Some(f) => {
-                if name.ends_with("-long") && !f.0.ends_with("-long") {
-                    f.0 = name;
-                }
-            }
-            None => found.push((name, rep, bytes)),
-        }
-    }
-    let mut out: Vec<ReplayFile> = found
-        .into_iter()
-        .map(|(name, path, _)| ReplayFile { name, path })
+/// Every game checked in under `testdata/games`, named by its file stem, in name order. Panics
+/// if the folder is missing or holds no `.rep`: the checks over the games never pass without them.
+pub fn games() -> Vec<ReplayFile> {
+    let dir = game_digests::games_folder();
+    let entries = std::fs::read_dir(&dir)
+        .unwrap_or_else(|e| panic!("the games folder {} cannot be read: {e}", dir.display()));
+    let mut games: Vec<ReplayFile> = entries
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "rep"))
+        .filter_map(|path| {
+            let name = path.file_stem()?.to_string_lossy().into_owned();
+            Some(ReplayFile { name, path })
+        })
         .collect();
-    out.sort_by(|a, b| a.name.cmp(&b.name));
-    out
+    assert!(
+        !games.is_empty(),
+        "the games folder {} holds no .rep file",
+        dir.display()
+    );
+    games.sort_by(|a, b| a.name.cmp(&b.name));
+    games
+}
+
+/// The games the checks play: [`games`], or the one named by `BROODLING_REPLAY`. Panics if the
+/// name matches none.
+pub fn games_to_check() -> Vec<ReplayFile> {
+    let mut games = games();
+    if let Ok(only) = std::env::var("BROODLING_REPLAY") {
+        games.retain(|g| g.name == only);
+        assert!(
+            !games.is_empty(),
+            "BROODLING_REPLAY={only} names no game under {}",
+            game_digests::FOLDER
+        );
+    }
+    games
 }
 
 /// Worker threads for the parallel commands and checks: `BROODLING_TEST_THREADS`, else one per

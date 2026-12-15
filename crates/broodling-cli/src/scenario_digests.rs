@@ -24,7 +24,7 @@ pub const MAPS_VAR: &str = "BROODLING_MAPS";
 
 /// The scenarios whose digests no capture of the real game backs, and why. Every other
 /// scenario's capture is enrolled in the oracle tests and matches at every dump, which the oracle
-/// crate's `replay_run` holds the checked-in file to against its `FRONTIERS`.
+/// crate's `scenario_frontiers` test holds the checked-in file to against `FRONTIERS`.
 pub const UNVERIFIED: &[(&str, &str)] = &[
     (
         "destination-256",
@@ -141,7 +141,7 @@ pub fn compare(expected: &str, actual: &str) -> Vec<String> {
 }
 
 /// Where two lines' fields part: the marker, or the window of the first differing entry.
-fn parting(expected: &[&str], actual: &[&str]) -> String {
+pub(crate) fn parting(expected: &[&str], actual: &[&str]) -> String {
     if expected.first() != actual.first() {
         let mark = |f: &[&str]| f.first().copied().unwrap_or("").to_string();
         return format!("marked `{}`, now `{}`", mark(expected), mark(actual));

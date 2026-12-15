@@ -411,8 +411,9 @@ from everyone, then roll back, and would have to build the rest itself:
    frame, not the turn; the first-turn offset of section 2), pauses (never recorded), a live
    shared control departure, a drop's result byte, and the live game's sync and seed words.
 2. **No allocation and rollback** (`crates/broodling-cli/tests/live.rs`): every ShieldBattery
-   replay under `assets/oracle` is stepped through `LiveGame` with a counting allocator armed
-   around each step, snapshot and restore; at half its length a snapshot is taken, 120 turns are
+   game under `testdata/games` without a computer player is stepped through `LiveGame` with a
+   counting allocator armed around each step, snapshot and restore; at half its length a snapshot
+   is taken, 120 turns are
    stepped recording `Game::digest` and the state hash after each, the snapshot restored and the
    same turns stepped again: every digest and hash repeats, and nothing allocates.
 3. **ShieldBattery's `StateHash` and the native sync hash against the real game**

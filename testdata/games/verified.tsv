@@ -1,0 +1,59 @@
+# How far the real game has checked each game in this folder. One line a game and playback mode:
+# the file, the mode, and a frame. The mode is `sb` (a ShieldBattery replay as ShieldBattery
+# plays it) or `stock` (any replay as the unmodified game plays it). Up to and including the
+# frame, the engine's state equaled every memory dump taken of the real game playing the replay
+# in that mode, and the engine had not left its exact contract.
+#
+# The dumps are of the 32-bit client and `digests.tsv` is of the 64-bit one, the engine's
+# default. A frame here is never past the point where the two clients part in that game, so
+# the digests up to it are of the run the dumps checked.
+#
+# The dumps are not in the repository. With them, `cargo test --release -p broodling-oracle
+# --features captures --test games` holds every line here to them, and `digests.tsv` to the
+# run they checked. A game or mode with no line is checked by nothing but its own digests.
+TvP-1v1-Pole_Star_1.1-1775940490.rep	sb	14575
+TvP-1v1-Pole_Star_1.1-1775940490.rep	stock	14575
+ZvP-1v1-Anthem_0.910-1774561239.rep	sb	14273
+ZvP-1v1-Anthem_0.910-1774561239.rep	stock	14273
+ai-ptt-ffa-outsider-b13515.rep	sb	3065
+ai-pvp-fighting-spirit-1.16-2.rep	stock	7043
+ai-pvp-fighting-spirit-1.16.rep	stock	18442
+ai-pvp-fighting-spirit-1.18.rep	stock	17323
+ai-pvp-fighting-spirit-b13515.rep	sb	13449
+ai-pvt-fighting-spirit-1.18.rep	stock	2940
+ai-pvt-tau-cross-b10145.rep	sb	9690
+ai-pvz-aiolos-b13515.rep	sb	74000
+ai-pzpt-2v2-fighting-spirit-b13515.rep	sb	10506
+ai-tpt-team-melee-polaris-rhapsody-b13515.rep	sb	6000
+ai-ttp-ffa-polypoid-b13515.rep	sb	9500
+ai-tvp-aiolos-b13515.rep	sb	19200
+ai-tvp-bottleneck-b10870.rep	stock	10665
+ai-tvp-eclipse-b9411.rep	sb	9001
+ai-tvp-space-madness-b8319.rep	stock	1724
+ai-tvp-tau-cross-b12409.rep	sb	2886
+ai-tvz-andromeda-1.16.rep	stock	3687
+ai-tvz-bottleneck-b12409.rep	stock	7666
+ai-tvz-colosseum-b13515.rep	sb	9320
+ai-tvz-fighting-spirit-b13515.rep	sb	7875
+ai-tvz-fighting-spirit-b9651.rep	sb	3240
+ai-zvp-demonio-azul-b9373.rep	sb	7508
+ai-zvp-fighting-spirit-b13515.rep	sb	9238
+ai-zvp-ground-zero-b11504.rep	sb	7950
+ai-zvt-fighting-spirit-b13515.rep	sb	10992
+ai-zvt-fighting-spirit-b8974.rep	stock	15868
+ai-zvt-fighting-spirit-b9713.rep	sb	4033
+ai-zvt-team-melee-fighting-spirit-b13515.rep	sb	3668
+ai-zvz-colosseum-b13515.rep	sb	15598
+ptz-ffa-fighting-spirit-b13515.rep	sb	12471
+ptz-ffa-fighting-spirit-b13515.rep	stock	12400
+pvp-fighting-spirit-b13515.rep	sb	10702
+pvp-fighting-spirit-b13515.rep	stock	10700
+pvp-longinus-1.16.rep	stock	27759
+pvt-fighting-spirit-b13515.rep	sb	26500
+pvt-fighting-spirit-b13515.rep	stock	26500
+pvt-python-1.16.rep	stock	18640
+tpz-team-melee-fighting-spirit-b13515.rep	sb	8700
+tvp-blue-storm-1.16.rep	stock	23500
+z-solo-fighting-spirit-scr.rep	stock	48890
+zvp-longinus-1.16.rep	stock	20609
+zvz-gaia-1.16.rep	stock	9589

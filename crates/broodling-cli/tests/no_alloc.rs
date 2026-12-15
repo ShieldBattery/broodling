@@ -1,4 +1,4 @@
-//! The core does not allocate while stepping (`AGENTS.md`): every replay under `assets/oracle`
+//! The core does not allocate while stepping (`AGENTS.md`): every game under `testdata/games`
 //! is started (allocation allowed) and then played to its end with a counting allocator armed
 //! around each `step_frame`. Any allocation, reallocation or free fails the test.
 //!
@@ -7,11 +7,11 @@
 //! replay the frames checked and where checking stopped, and for each replay that allocated, the
 //! first frame that did with the backtrace of its first call (found by playing it again; build
 //! with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only` to symbolize it). `BROODLING_REPLAY=<name>`
-//! checks one replay. A replay this tree does not load or start is printed as skipped, not
-//! failed. A debug build plays the first 2000 frames of each (`check_frames`).
+//! (a file stem) checks one game. A game that does not load or start fails. A debug build plays
+//! the first 2000 frames of each (`check_frames`).
 
 use broodling_cli::count_alloc::{self, Counting};
-use broodling_cli::{ReplayFile, Session, check_frames, oracle_replays};
+use broodling_cli::{ReplayFile, Session, check_frames, games_to_check};
 
 #[global_allocator]
 static ALLOC: Counting = Counting;
@@ -25,6 +25,8 @@ struct Found {
     /// `(frame, calls)` for each step that allocated, the counter as it was before the step.
     steps: Vec<(u32, u64)>,
     trace: Option<String>,
+    /// Why the game was not played, if it was not.
+    refused: Option<String>,
 }
 
 fn check(r: &ReplayFile) -> Found {
@@ -34,11 +36,13 @@ fn check(r: &ReplayFile) -> Found {
         end: String::new(),
         steps: Vec::new(),
         trace: None,
+        refused: None,
     };
     let mut s = match Session::load(&r.path) {
         Ok(s) => s,
         Err(e) => {
-            found.end = format!("nothing: skipped, refused: {e}");
+            found.end = format!("nothing: refused: {e}");
+            found.refused = Some(e);
             return found;
         }
     };
@@ -99,9 +103,7 @@ fn our_frames(trace: &str) -> String {
 
 #[test]
 fn stepping_never_allocates() {
-    let only = std::env::var("BROODLING_REPLAY").ok();
-    let mut replays = oracle_replays();
-    replays.retain(|r| only.as_ref().is_none_or(|o| *o == r.name));
+    let replays = games_to_check();
     // One thread per replay: the allocator counts per thread.
     let found: Vec<Found> = std::thread::scope(|s| {
         let handles: Vec<_> = replays.iter().map(|r| s.spawn(|| check(r))).collect();
@@ -124,6 +126,9 @@ fn stepping_never_allocates() {
             if let Some(t) = &f.trace {
                 println!("{}", our_frames(t));
             }
+            failing.push(f.name.clone());
+        }
+        if f.refused.is_some() {
             failing.push(f.name.clone());
         }
     }

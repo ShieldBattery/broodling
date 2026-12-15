@@ -1,14 +1,13 @@
-//! The engine is deterministic: every replay under `assets/oracle` is played three times, and
+//! The engine is deterministic: every game under `testdata/games` is played three times, and
 //! the state digests (`Game::digest`, over the exported state) at sampled frames and at the end
 //! must be identical. The first two plays start from the replay; the third starts from it too but
 //! is exported and imported into a fresh game halfway, so the import restores everything the
 //! rest of the game depends on. The first two must also end with the same whole `Game`, every
 //! field formatted (`Debug`) and hashed, scratch and engine-only state included.
-//! `BROODLING_REPLAY=<name>` checks one replay. A replay this tree does not load or start is
-//! printed as skipped, not failed. A debug build plays the first 2000 frames of each
-//! (`check_frames`).
+//! `BROODLING_REPLAY=<name>` (a file stem) checks one game. A game that does not load or start
+//! fails. A debug build plays the first 2000 frames of each (`check_frames`).
 
-use broodling_cli::{ReplayFile, Session, check_frames, oracle_replays};
+use broodling_cli::{ReplayFile, Session, check_frames, games_to_check};
 
 /// Frames between sampled digests.
 const SAMPLE: u32 = 1500;
@@ -46,12 +45,9 @@ fn play(r: &ReplayFile, reimport_at: Option<u32>) -> Result<Vec<(u32, u64)>, Str
     Ok(out)
 }
 
-/// Whether the three plays agree, or where they first do not. A replay this tree does not load
-/// or start is skipped: a refusal is not a failure of determinism.
+/// Whether the three plays agree, or where they first do not. A game that does not load or start
+/// is an error.
 fn check(r: &ReplayFile) -> Result<String, String> {
-    if let Err(e) = Session::load(&r.path) {
-        return Ok(format!("skipped, refused: {e}"));
-    }
     let a = play(r, None)?;
     let b = play(r, None)?;
     let end = a.iter().rev().nth(1).map_or(0, |&(f, _)| f);
@@ -78,9 +74,7 @@ fn check(r: &ReplayFile) -> Result<String, String> {
 
 #[test]
 fn replays_play_the_same_every_time() {
-    let only = std::env::var("BROODLING_REPLAY").ok();
-    let mut replays = oracle_replays();
-    replays.retain(|r| only.as_ref().is_none_or(|o| *o == r.name));
+    let replays = games_to_check();
     let results: Vec<_> = std::thread::scope(|s| {
         let handles: Vec<_> = replays.iter().map(|r| s.spawn(|| check(r))).collect();
         handles

@@ -64,10 +64,17 @@ pub fn parallel_map<T: Sync, R: Send>(
 /// that leaves the exact contract ends with `frame!inexact <first frame>: <reason>` at the
 /// sample after it, and nothing more; a panic ends it with `frame!panic`.
 pub fn samples(s: &mut Session, every: u32) -> Vec<String> {
+    samples_to(s, every, u32::MAX)
+}
+
+/// [`samples`] stopping at the end of the game or at frame `limit`, whichever comes first: the
+/// entries are those of a full run for the frames up to `limit`, so they are a prefix of a full
+/// run's. `u32::MAX` plays to the end.
+pub fn samples_to(s: &mut Session, every: u32, limit: u32) -> Vec<String> {
     let mut entries = Vec::new();
     let mut frame = s.game.frame;
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        while !s.done() {
+        while !s.done() && s.game.frame < limit {
             s.step();
             frame = s.game.frame;
             if !frame.is_multiple_of(every) && !s.done() {

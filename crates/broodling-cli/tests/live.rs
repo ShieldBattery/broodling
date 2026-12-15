@@ -1,4 +1,4 @@
-//! The live driver's standing rules, over every ShieldBattery replay under `assets/oracle` fed
+//! The live driver's standing rules, over every ShieldBattery game under `testdata/games` fed
 //! as its turn stream (`broodling_load::turns`): stepping a turn, taking a snapshot and restoring
 //! one allocate nothing once the game and its snapshot buffer exist, and a restored game steps
 //! exactly as it did the first time.
@@ -6,10 +6,12 @@
 //! Each replay is stepped to `N` (half its length, within `check_frames`), snapshotted, stepped
 //! `M` more turns recording the state digest (`Game::digest`) and ShieldBattery's state hash
 //! after each, restored, and stepped the same `M` turns again: every digest and hash must repeat.
-//! `BROODLING_REPLAY=<name>` checks one replay.
+//! `BROODLING_REPLAY=<name>` (a file stem) checks one game. A game that is not a ShieldBattery
+//! replay, or that has a computer player (which a live game refuses), is skipped, and the test
+//! fails if it checks none.
 
 use broodling_cli::count_alloc::{self, Counting};
-use broodling_cli::{ReplayFile, check_frames, oracle_replays};
+use broodling_cli::{ReplayFile, check_frames, games_to_check};
 use broodling_core::live::{LiveGame, Netcode, Turn, TurnTiming};
 use broodling_core::ruleset::GameSource;
 use broodling_load::turns::{ReplayStep, replay_turns};
@@ -27,11 +29,17 @@ struct Stream {
     end: u32,
 }
 
-fn load(r: &ReplayFile) -> Result<Stream, String> {
+fn load(r: &ReplayFile) -> Result<Option<Stream>, String> {
     let bytes = std::fs::read(&r.path).map_err(|e| e.to_string())?;
     let mut loaded = broodling_load::game_setup_from_replay(&bytes).map_err(|e| e.to_string())?;
-    if !loaded.setup.multiplayer {
-        return Err("not a ShieldBattery replay".into());
+    let computer = loaded
+        .setup
+        .players
+        .iter()
+        .any(|p| p.kind == broodling_core::setup::player_kind::COMPUTER);
+    // A live game has no computer players, and only ShieldBattery plays live.
+    if !loaded.setup.multiplayer || computer {
+        return Ok(None);
     }
     let raw = loaded.raw_commands().map_err(|e| e.to_string())?;
     let (steps, _) = replay_turns(&raw)?;
@@ -39,11 +47,11 @@ fn load(r: &ReplayFile) -> Result<Stream, String> {
     setup.source = GameSource::Live;
     let live = LiveGame::start(&setup, TurnTiming::SHIELDBATTERY, Netcode::Rollback)
         .map_err(|e| e.to_string())?;
-    Ok(Stream {
+    Ok(Some(Stream {
         live,
         steps,
         end: loaded.frames,
-    })
+    }))
 }
 
 /// Step one turn of the stream (the frame the game is at), armed: returns the allocator calls.
@@ -73,11 +81,12 @@ fn step(s: &mut Stream) -> u64 {
     count_alloc::disarm()
 }
 
-/// What checking one replay found, or why it was skipped.
-fn check(r: &ReplayFile) -> Result<String, String> {
+/// What checking one replay found, or `None` where it is not a ShieldBattery replay.
+fn check(r: &ReplayFile) -> Result<Option<String>, String> {
     let mut s = match load(r) {
-        Ok(s) => s,
-        Err(e) => return Ok(format!("{}: skipped ({e})", r.name)),
+        Ok(Some(s)) => s,
+        Ok(None) => return Ok(None),
+        Err(e) => return Err(format!("{}: {e}", r.name)),
     };
     let last = s.end.min(check_frames());
     let n = (last / 2).min(last.saturating_sub(M));
@@ -129,7 +138,7 @@ fn check(r: &ReplayFile) -> Result<String, String> {
         s.live.game().inexact()
     );
     if errors.is_empty() {
-        Ok(line)
+        Ok(Some(line))
     } else {
         Err(format!("{line}: {}", errors.join("; ")))
     }
@@ -137,11 +146,9 @@ fn check(r: &ReplayFile) -> Result<String, String> {
 
 #[test]
 fn live_stepping_snapshots_and_restores_are_exact_and_allocate_nothing() {
-    let only = std::env::var("BROODLING_REPLAY").ok();
-    let mut replays = oracle_replays();
-    replays.retain(|r| only.as_ref().is_none_or(|o| *o == r.name));
+    let replays = games_to_check();
     // One thread per replay: the allocator counts per thread.
-    let results: Vec<Result<String, String>> = std::thread::scope(|sc| {
+    let results: Vec<Result<Option<String>, String>> = std::thread::scope(|sc| {
         let handles: Vec<_> = replays.iter().map(|r| sc.spawn(|| check(r))).collect();
         handles
             .into_iter()
@@ -149,14 +156,23 @@ fn live_stepping_snapshots_and_restores_are_exact_and_allocate_nothing() {
             .collect()
     });
     let mut failing = Vec::new();
+    let mut checked = 0;
     for r in &results {
         match r {
-            Ok(line) => println!("{line}"),
+            Ok(Some(line)) => {
+                checked += 1;
+                println!("{line}");
+            }
+            Ok(None) => {}
             Err(line) => {
                 println!("{line}");
                 failing.push(line.clone());
             }
         }
     }
+    assert!(
+        checked > 0 || !failing.is_empty(),
+        "no ShieldBattery game was checked"
+    );
     assert!(failing.is_empty(), "{}", failing.join("\n"));
 }
