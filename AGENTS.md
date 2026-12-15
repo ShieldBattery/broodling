@@ -20,6 +20,10 @@ the open questions. `README.md` has the layout and how to run each check.
   what of it is observable. They are not a transcription of the decompilation. A spec names the
   game's function where that helps a reader find it, and neither specs nor comments give
   addresses in the executable, which belong to one build.
+- Where the game itself has no defined result at some point (it would stop, never return, or
+  read or write outside the state the engine models), specs and comments say only what the engine
+  does there: it marks the run, refuses the input or cannot know the outcome. What the game does
+  at such a point stays out of the repository.
 - A capture from the real game outranks a reading of the decompilation.
 - OpenBW is 1.16.1: a guide for finding things, never proof. It only knows the legacy unit limit.
 - neobrood, an earlier attempt at this engine, never played a full replay correctly. Its
