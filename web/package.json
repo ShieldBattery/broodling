@@ -5,7 +5,7 @@
   "type": "module",
   "description": "A map report in the browser: drop a StarCraft map in and see how fast each base mines",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "wasm": "pnpm --dir ../crates/broodling-wasm run build",
