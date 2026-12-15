@@ -485,8 +485,8 @@ rectangle as their area, or zero (`computer-ai.md` 3.3).
 
 The next object step runs them (`step_ai_frame`, after the receding creep and
 before the vision refresh and the units; `step_ai_scripts`), newest first, whatever
-the owner, through the interpreter of `computer-ai.md` 5 reading the game's own script bytes. In
-those bytes each of these scripts is one opcode and `stop`: `sharedvision_on N` and `_off N` (0x57,
+the owner, through the interpreter of `computer-ai.md` 5 running the game's own scripts,
+decoded. In them each of these scripts is one opcode and `stop`: `sharedvision_on N` and `_off N` (0x57,
 0x58; N of 12 or more takes the error path) set or clear the owner's bit in player N's vision
 word (`game + 0xfc + N * 4`), so the owner receives N's vision. Nothing is
 refreshed: a cloaked unit's detection follows at its next 30-frame recompute, through a

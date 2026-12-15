@@ -1,28 +1,28 @@
-//! The opcodes of `step_ai_script` (`computer-ai-scripts.md` 5.4), each reading its
-//! operands as the game does. Jumps store their target in the position.
+//! The opcodes of `step_ai_script` (`computer-ai-scripts.md` 5.4), each run from
+//! its decoded instruction. A jump names the instruction it lands on; the script's position
+//! follows from it.
 
 use super::regions::rflag;
-use super::scripts::{Cursor, Flow, OPCODE_NAMES, PastEnd, flag as sflag};
+use super::scripts::{Flow, ScriptError, flag as sflag};
 use super::{NONE, flag};
 use crate::finder::Rect;
 use crate::game::{Game, Inexact};
 use broodling_rules::OrderId;
-
-/// Each opcode's operands (b u8, w u16, u unit u16, j jump u16, d u32, s string), for the
-/// opcodes not built, whose operands are skipped.
-const OPERANDS: [&str; 113] = [
-    "j", "uj", "w", "", "", "bj", "bub", "bwb", "wb", "bu", "bu", "", "bu", "", "", "", "", "", "",
-    "bu", "bu", "bu", "bu", "bu", "bu", "bu", "bu", "", "", "", "", "b", "", "", "b", "", "", "",
-    "", "js", "", "", "", "", "", "b", "w", "", "bj", "bj", "", "", "", "", "", "w", "", "jjj",
-    "bj", "b", "j", "ub", "bu", "u", "j", "", "j", "b", "w", "bu", "bu", "", "j", "bj", "u", "bu",
-    "bu", "", "bu", "b", "", "", "", "bbu", "wwj", "", "", "b", "b", "", "", "", "", "uj", "wwj",
-    "bbj", "bu", "", "", "", "", "", "", "", "", "d", "uj", "", "uww", "ww", "", "bj", "bj",
-];
+use broodling_rules::aiscript::{Instr as I, Program};
 
 /// Units of a type the game counts, with siege and tank mode as one (unit 30 and 5).
 const SIEGE: u16 = 30;
 const TANK: u16 = 5;
 const JUNK_YARD_DOG: OrderId = OrderId(0xbb);
+
+/// Continues at `target` when `taken`, else with the next instruction.
+fn jump_if(taken: bool, target: u16) -> Flow {
+    if taken {
+        Flow::Jump(target)
+    } else {
+        Flow::Next
+    }
+}
 
 impl Game {
     /// Units of `unit` the player has: all (incomplete included) or completed.
@@ -48,8 +48,16 @@ impl Game {
         pair.map_or(n, |q| n.wrapping_add(self.ai_count(q, player, completed)))
     }
 
-    /// One opcode of script `s`; `cur` stands after the opcode byte.
-    pub(super) fn ai_opcode(&mut self, s: u16, op: u8, cur: &mut Cursor) -> Result<Flow, PastEnd> {
+    /// Instruction `i` of `prog`, `ins`, run for script `s`. Unit operands are below 228, the
+    /// generator's check, so the game's error path for one of 228 or more cannot come up.
+    pub(super) fn ai_opcode(
+        &mut self,
+        s: u16,
+        ins: I,
+        prog: &Program,
+        i: u16,
+    ) -> Result<Flow, ScriptError> {
+        let op = ins.opcode();
         let rec = self.scripts.pool.rec[usize::from(s)];
         let p = rec.player as usize;
         // Only the ungated scripts, and Rscu for a neutral player, run without AI data, and
@@ -62,28 +70,21 @@ impl Game {
             self.mark_inexact(Inexact::NonStock("an AI opcode in a game without AI data"));
             return Ok(Flow::Stop);
         }
-        // A unit operand of 228 or more takes the error path.
-        let unit = |cur: &mut Cursor| -> Result<u16, PastEnd> {
-            let u = cur.u16()?;
-            if u >= 228 { Err(PastEnd) } else { Ok(u) }
-        };
         let town = rec.town;
-        let need_town = || if town == NONE { Err(PastEnd) } else { Ok(town) };
-        Ok(match op {
-            0x00 => {
-                cur.pos = u32::from(cur.u16()?);
-                Flow::Next
+        let need_town = || {
+            if town == NONE {
+                Err(ScriptError)
+            } else {
+                Ok(town)
             }
-            0x01 => {
-                let u = unit(cur)?;
-                let t = cur.u16()?;
-                if self.ai_count(u, p, false) == 0 {
-                    cur.pos = u32::from(t);
-                }
-                Flow::Next
-            }
-            0x02 => Flow::Wait(u32::from(cur.u16()?)),
-            0x03 | 0x04 => {
+        };
+        // The byte offset of an instruction, for the opcodes that hand a position on.
+        let pos_of = |t: u16| prog.offset(t).ok_or(ScriptError);
+        Ok(match ins {
+            I::Goto(t) | I::Debug(t) => Flow::Jump(t),
+            I::NotownsJump { unit, target } => jump_if(self.ai_count(unit, p, false) == 0, target),
+            I::Wait(n) => Flow::Wait(u32::from(n)),
+            I::StartTown | I::StartAreatown => {
                 let started = if op == 0x03 {
                     self.ai_start_town(s)
                 } else {
@@ -91,64 +92,59 @@ impl Game {
                 };
                 if started { Flow::Next } else { Flow::Stop }
             }
-            0x05 => {
-                let n = cur.u8()?;
-                let t = cur.u16()?;
-                if self.ai_town_count(p) <= u32::from(n) {
-                    self.ai_script_try_expand(s, t, n);
+            I::Expand { towns, target } => {
+                let t = pos_of(target)?;
+                if self.ai_town_count(p) <= u32::from(towns) {
+                    self.ai_script_try_expand(s, t, towns);
                 }
                 Flow::Next
             }
-            0x06 => {
-                let count = cur.u8()?;
-                let u = unit(cur)?;
-                let prio = cur.u8()?;
+            I::Build {
+                count,
+                unit,
+                priority,
+            } => {
                 let t = need_town()?;
                 if count <= 30 {
-                    self.insert_town_request(t, 0, count, u, prio, 0);
+                    self.insert_town_request(t, 0, count, unit, priority, 0);
                 }
                 Flow::Next
             }
-            0x07 => {
-                let level = cur.u8()?;
-                let id = cur.u16()?;
-                let prio = cur.u8()?;
+            I::Upgrade {
+                level,
+                upgrade,
+                priority,
+            } => {
                 let t = need_town()?;
-                if level <= 3 && id < 61 {
-                    self.insert_town_request(t, 1, level, id, prio, 0);
+                if level <= 3 && upgrade < 61 {
+                    self.insert_town_request(t, 1, level, upgrade, priority, 0);
                 }
                 Flow::Next
             }
-            0x08 => {
-                let id = cur.u16()?;
-                let prio = cur.u8()?;
+            I::Tech { tech, priority } => {
                 let t = need_town()?;
-                if id < 44 {
-                    self.insert_town_request(t, 2, 1, id, prio, 0);
+                if tech < 44 {
+                    self.insert_town_request(t, 2, 1, tech, priority, 0);
                 }
                 Flow::Next
             }
-            0x09 | 0x0a => {
-                let n = cur.u8()?;
-                let u = unit(cur)?;
+            I::WaitBuild { count, unit } | I::WaitBuildstart { count, unit } => {
                 let t = need_town()?;
-                if self.ai_town_has_built(t, n, u, op == 0x09) {
+                if self.ai_town_has_built(t, count, unit, op == 0x09) {
                     Flow::Next
                 } else {
-                    Flow::Block(4)
+                    Flow::Block
                 }
             }
-            0x0b => {
+            I::AttackClear => {
                 self.ai_attack_clear(p, true);
                 Flow::Next
             }
-            0x0c => {
-                let n = cur.u8()?;
-                let u = unit(cur)?;
-                self.ai_attack_add(p, n, u);
+            I::AttackAdd { count, unit } => {
+                self.ai_attack_add(p, count, unit);
                 Flow::Next
             }
-            0x0d | 0x0e | 0x64 => {
+            I::AttackPrepare | I::AttackDo | I::QuickAttack => {
                 // attack_prepare, attack_do (waits while a staging region gathers or was
                 // just chosen), quick_attack (gives the force five seconds more).
                 let p8 = rec.player as u8;
@@ -161,42 +157,42 @@ impl Game {
                         now.wrapping_add(5).wrapping_sub(180);
                 }
                 if op == 0x0e && !done {
-                    Flow::Block(1)
+                    Flow::Block
                 } else {
                     Flow::Next
                 }
             }
-            0x63 => {
+            I::WaitFinishattack => {
                 // Built, not confirmed against a dump.
                 self.ai_unbuilt("wait_finishattack");
                 if self.ai_player_has_attack_region(rec.player as u8) {
-                    Flow::Block(1)
+                    Flow::Block
                 } else {
                     Flow::Next
                 }
             }
-            0x10 => {
+            I::CaptExpand => {
                 need_town()?;
                 self.propagate_ai_town_region_coverage(u8::try_from(p).unwrap_or(u8::MAX));
                 Flow::Next
             }
-            0x0f => {
+            I::WaitSecure => {
                 need_town()?;
                 if self.ai().players[p].flags & flag::SPENT == 0 {
-                    Flow::Block(1)
+                    Flow::Block
                 } else {
                     Flow::Next
                 }
             }
-            0x11 | 0x34 => {
-                // build_bunkers, build_turrets: built, not confirmed against a dump.
-                self.ai_unbuilt(OPCODE_NAMES[usize::from(op)]);
+            I::BuildBunkers | I::BuildTurrets => {
+                // Built, not confirmed against a dump.
+                self.ai_unbuilt(ins.name());
                 self.mark_ai_regions_missing(rec.player as u8, op == 0x11);
                 Flow::Next
             }
-            0x12 | 0x35 => {
-                // wait_bunkers, wait_turrets: built, not confirmed against a dump.
-                self.ai_unbuilt(OPCODE_NAMES[usize::from(op)]);
+            I::WaitBunkers | I::WaitTurrets => {
+                // Built, not confirmed against a dump.
+                self.ai_unbuilt(ins.name());
                 let bit = if op == 0x12 {
                     rflag::BUNKER
                 } else {
@@ -205,24 +201,29 @@ impl Game {
                 if self.ai_no_region_flagged(rec.player as u8, bit) {
                     Flow::Next
                 } else {
-                    Flow::Block(1)
+                    Flow::Block
                 }
             }
-            0x13..=0x1a => {
-                let n = cur.u8()?;
-                let u = unit(cur)?;
+            I::DefensebuildGg { count, unit }
+            | I::DefensebuildAg { count, unit }
+            | I::DefensebuildGa { count, unit }
+            | I::DefensebuildAa { count, unit }
+            | I::DefenseuseGg { count, unit }
+            | I::DefenseuseAg { count, unit }
+            | I::DefenseuseGa { count, unit }
+            | I::DefenseuseAa { count, unit } => {
                 let list = usize::from(op - 0x13);
-                if n <= 10 {
+                if count <= 10 {
                     let l = &mut self.ai_mut().players[p].defense_units[list];
                     if let Some(first) = l.iter().position(|&v| v == 0) {
-                        for slot in l[first..].iter_mut().take(usize::from(n)) {
-                            *slot = u + 1;
+                        for slot in l[first..].iter_mut().take(usize::from(count)) {
+                            *slot = unit + 1;
                         }
                     }
                 }
                 Flow::Next
             }
-            0x1b..=0x1e => {
+            I::DefenseclearGg | I::DefenseclearAg | I::DefenseclearGa | I::DefenseclearAa => {
                 // Each clears its build list and the use list of the same kind.
                 let k = usize::from(op - 0x1b);
                 let lists = &mut self.ai_mut().players[p].defense_units;
@@ -230,117 +231,92 @@ impl Game {
                 lists[k + 4] = [0; 20];
                 Flow::Next
             }
-            0x1f => {
-                let b = cur.u8()?;
-                self.ai_send_suicide(p, b != 0);
+            I::SendSuicide(mode) => {
+                self.ai_send_suicide(p, mode != 0);
                 Flow::Next
             }
-            0x22 => {
-                let v = cur.u8()?;
+            I::DefaultMin(v) => {
                 self.ai_mut().players[p].default_min_strength = v;
                 Flow::Next
             }
-            0x24 => Flow::Stop,
-            0x27 => {
-                let t = cur.u16()?;
-                while cur.u8()? != 0 {}
-                cur.pos = u32::from(t);
-                Flow::Next
-            }
-            0x29 | 0x55 | 0x56 => {
+            I::Stop => Flow::Stop,
+            I::EnterBunker | I::EnterTransport | I::ExitTransport => {
                 self.ai_script_area_orders(s, op);
                 Flow::Next
             }
-            0x23 | 0x36 => {
-                // defaultbuild_off, default_build: an idle producer's default army.
+            I::DefaultbuildOff | I::DefaultBuild => {
+                // An idle producer's default army.
                 self.ai_flags(p, flag::DEFAULT_BUILD_OFF, op == 0x23);
                 Flow::Next
             }
-            0x2b => {
+            I::TransportsOff => {
                 self.ai_flags(p, flag::TRANSPORTS_OFF, true);
                 Flow::Next
             }
-            0x2c => {
+            I::CheckTransports => {
                 self.ai_flags(p, flag::TRANSPORTS_OFF, false);
                 Flow::Next
             }
-            0x2e => {
-                // max_force: `set_ai_region_strength_limit`.
-                let v = cur.u16()?;
+            I::MaxForce(v) => {
+                // `set_ai_region_strength_limit`.
                 self.ai_mut().players[p].max_region_strength_need = v;
                 Flow::Next
             }
-            0x2f => {
-                // clear_combatdata: `clear_ai_regions_in_rect` over the area.
+            I::ClearCombatdata => {
+                // `clear_ai_regions_in_rect` over the area.
                 self.clear_ai_regions_in_rect(rec.player as u8, rec.area);
                 Flow::Next
             }
-            0x30 => {
-                let chance = cur.u8()?;
-                let t = cur.u16()?;
-                if (self.rng.draw() & 0xff) as u8 <= chance {
-                    cur.pos = u32::from(t);
-                }
-                Flow::Next
+            I::RandomJump { chance, target } => {
+                jump_if((self.rng.draw() & 0xff) as u8 <= chance, target)
             }
-            0x31 => {
-                let minutes = cur.u8()?;
-                let t = cur.u16()?;
-                if self.triggers.elapsed_seconds >= u32::from(minutes) * 60 {
-                    cur.pos = u32::from(t);
-                }
-                Flow::Next
-            }
-            0x32 | 0x33 => {
+            I::TimeJump { minutes, target } => jump_if(
+                self.triggers.elapsed_seconds >= u32::from(minutes) * 60,
+                target,
+            ),
+            I::FarmsNotiming | I::FarmsTiming => {
                 self.ai_flags(p, flag::FARMS_NOTIMING, op == 0x32);
                 Flow::Next
             }
-            0x38 => {
+            I::StartCampaign => {
                 self.ai_flags(p, flag::CAMPAIGN, true);
                 Flow::Next
             }
-            0x39 => {
-                let terran = cur.u16()?;
-                let zerg = cur.u16()?;
-                let protoss = cur.u16()?;
+            I::RaceJump {
+                terran,
+                zerg,
+                protoss,
+            } => {
                 let t = need_town()?;
                 let at = self.ai().towns.rec[usize::from(t)].position;
                 match self.nearest_enemy_building_race(p as u8, at) {
-                    0 => cur.pos = u32::from(zerg),
-                    1 => cur.pos = u32::from(terran),
-                    2 => cur.pos = u32::from(protoss),
-                    _ => {}
+                    0 => Flow::Jump(zerg),
+                    1 => Flow::Jump(terran),
+                    2 => Flow::Jump(protoss),
+                    _ => Flow::Next,
                 }
-                Flow::Next
             }
-            0x3c => {
-                let to = cur.u16()?;
+            I::GroundmapJump(to) => {
                 need_town()?;
                 let at = crate::geom::Point {
                     x: rec.center.0 as i16,
                     y: rec.center.1 as i16,
                 };
-                if self.any_enemy_building_reaches(p as u8, at) {
-                    cur.pos = u32::from(to);
-                }
-                Flow::Next
+                jump_if(self.any_enemy_building_reaches(p as u8, at), to)
             }
-            0x3d => {
+            I::PlaceGuard { unit, kind } => {
                 let t = need_town()?;
-                let u = unit(cur)?;
-                let kind = cur.u8()?;
-                self.place_guard(p, t, u, kind);
+                self.place_guard(p, t, unit, kind);
                 Flow::Next
             }
-            0x3f => {
-                let u = unit(cur)?;
+            I::GuardResources(unit) => {
                 if p >= super::PLAYERS {
                     return Ok(self.ai_beyond_players());
                 }
-                self.guard_resources(p, u);
+                self.guard_resources(p, unit);
                 Flow::Next
             }
-            0x5c => {
+            I::GuardAll => {
                 if p >= super::PLAYERS {
                     return Ok(self.ai_beyond_players());
                 }
@@ -351,53 +327,45 @@ impl Game {
                 }
                 Flow::Next
             }
-            0x3e | 0x46 | 0x4c => {
-                let n = cur.u8()?;
-                let u = unit(cur)?;
-                if self.ai_count_paired(u, p, op != 0x4c) >= i32::from(n) {
+            I::WaitForce { count, unit }
+            | I::DoMorph { count, unit }
+            | I::Train { count, unit } => {
+                if self.ai_count_paired(unit, p, op != 0x4c) >= i32::from(count) {
                     Flow::Next
                 } else {
-                    self.ai_mut().players[p].train_unit_id = u + 1;
-                    if op == 0x46 {
-                        Flow::Next
-                    } else {
-                        Flow::Block(4)
-                    }
+                    self.ai_mut().players[p].train_unit_id = unit + 1;
+                    if op == 0x46 { Flow::Next } else { Flow::Block }
                 }
             }
-            0x40 => {
-                let t = cur.u16()?;
-                self.scripts.ret = cur.pos;
-                cur.pos = u32::from(t);
-                Flow::Next
+            I::Call(t) => {
+                // The position after the call: the next instruction's, as it falls through.
+                let after = i.checked_add(1).ok_or(ScriptError)?;
+                self.scripts.ret = u32::from(pos_of(after)?);
+                Flow::Jump(t)
             }
-            0x41 => {
-                cur.pos = self.scripts.ret;
+            I::Return => {
+                let to = self.scripts.ret;
                 self.scripts.ret = 0;
-                Flow::Next
+                Flow::Return(to)
             }
-            0x43 => {
-                let v = cur.u8()?;
+            I::Creep(mode) => {
                 need_town()?;
-                self.ai_flags(p, flag::CREEP, v == 4);
+                self.ai_flags(p, flag::CREEP, mode == 4);
                 Flow::Next
             }
-            0x44 => {
-                let v = cur.u16()?;
-                self.ai_mut().players[p].panic_script_pos = v;
+            I::Panic(pos) => {
+                self.ai_mut().players[p].panic_script_pos = pos;
                 Flow::Next
             }
-            0x45 => {
-                let count = cur.u8()?;
-                let u = unit(cur)?;
+            I::PlayerNeed { count, unit } => {
                 let t = need_town()?;
                 if count <= 30 {
-                    self.insert_town_request(t, 0, count, u, 80, 1);
+                    self.insert_town_request(t, 0, count, unit, 80, 1);
                 }
                 Flow::Next
             }
-            0x48 => {
-                let t = cur.u16()?;
+            I::Multirun(target) => {
+                let t = pos_of(target)?;
                 let area = Some(rec.area);
                 let bw = rec.flags & sflag::BWSCRIPT != 0;
                 if let Some(n) = self.scripts.create(rec.player, u32::from(t), area, bw) {
@@ -405,49 +373,28 @@ impl Game {
                 }
                 Flow::Next
             }
-            0x49 => {
-                // rush: a staged attack on a weak enough enemy goes on; otherwise jump.
-                let b = cur.u8()?;
-                let t = cur.u16()?;
-                if !self.ai_rush(p, b, rec.center) {
-                    cur.pos = u32::from(t);
-                }
+            // A staged attack on a weak enough enemy goes on; otherwise jump.
+            I::Rush { mode, target } => jump_if(!self.ai_rush(p, mode, rec.center), target),
+            I::ScoutWith(_) | I::HarassLocation => Flow::Next,
+            I::DefineMax { count, unit } => {
+                self.ai_mut().players[p].build_limits[usize::from(unit)] = count;
                 Flow::Next
             }
-            0x4a => {
-                cur.u16()?;
-                Flow::Next
-            }
-            0x4b => {
-                let n = cur.u8()?;
-                let u = unit(cur)?;
-                self.ai_mut().players[p].build_limits[usize::from(u)] = n;
-                Flow::Next
-            }
-            0x4e => {
-                let n = cur.u8()?;
-                let u = unit(cur)?;
-                if self.ai_count_paired(u, p, true) < i32::from(n) {
-                    Flow::Block(4)
+            I::WaitTrain { count, unit } => {
+                if self.ai_count_paired(unit, p, true) < i32::from(count) {
+                    Flow::Block
                 } else {
                     Flow::Next
                 }
             }
-            0x54 => {
-                let ore = cur.u16()?;
-                let gas = cur.u16()?;
-                let t = cur.u16()?;
-                if self.players.minerals[p] as i32 >= i32::from(ore)
-                    && self.players.gas[p] as i32 >= i32::from(gas)
-                {
-                    cur.pos = u32::from(t);
-                }
-                Flow::Next
-            }
-            0x57 | 0x58 => {
-                let n = cur.u8()?;
+            I::ResourcesJump { ore, gas, target } => jump_if(
+                self.players.minerals[p] as i32 >= i32::from(ore)
+                    && self.players.gas[p] as i32 >= i32::from(gas),
+                target,
+            ),
+            I::SharedvisionOn(n) | I::SharedvisionOff(n) => {
                 let Some(word) = self.players.shared_vision.get_mut(usize::from(n)) else {
-                    return Err(PastEnd);
+                    return Err(ScriptError);
                 };
                 let bit = 1u32 << (rec.player & 31);
                 if op == 0x57 {
@@ -457,34 +404,25 @@ impl Game {
                 }
                 Flow::Next
             }
-            0x5a => Flow::Next,
-            0x5d => {
-                let u = unit(cur)?;
-                let t = cur.u16()?;
-                if self.ai_enemy_owns(p, u) {
-                    cur.pos = u32::from(t);
-                }
-                Flow::Next
-            }
-            0x5f => {
-                let mode = cur.u8()?;
-                let v = cur.u8()?;
-                let t = cur.u16()?;
+            I::EnemyownsJump { unit, target } => jump_if(self.ai_enemy_owns(p, unit), target),
+            I::IfDif {
+                mode,
+                difficulty,
+                target,
+            } => {
                 let d = self.ai().players[p].difficulty;
-                if (mode == 0 && d < v) || (mode != 0 && d > v) {
-                    cur.pos = u32::from(t);
-                }
-                Flow::Next
+                jump_if(
+                    (mode == 0 && d < difficulty) || (mode != 0 && d > difficulty),
+                    target,
+                )
             }
-            0x60 => {
-                let n = cur.u8()?;
-                let u = unit(cur)?;
+            I::EasyAttack { count, unit } => {
                 if self.ai().players[p].difficulty == 0 {
-                    self.ai_attack_add(p, n, u);
+                    self.ai_attack_add(p, count, unit);
                 }
                 Flow::Next
             }
-            0x61 => {
+            I::KillThread => {
                 let mut i = self.scripts.head;
                 while i != NONE {
                     let r = &mut self.scripts.pool.rec[usize::from(i)];
@@ -495,48 +433,45 @@ impl Game {
                 }
                 Flow::Next
             }
-            0x62 => {
+            I::Killable => {
                 self.scripts.pool.rec[usize::from(s)].flags |= sflag::KILLABLE;
                 Flow::Next
             }
-            0x65 => {
-                // junkyard_dog: `order_player_units_in_rect(p, area, 0xBB)`.
+            I::JunkyardDog => {
+                // `order_player_units_in_rect(p, area, 0xBB)`.
                 self.order_player_units_in_rect(s, JUNK_YARD_DOG);
                 Flow::Next
             }
-            0x20 | 0x21 => {
-                // player_enemy, player_ally.
+            I::PlayerEnemy | I::PlayerAlly => {
                 self.ai_set_relation_in_area(s, if op == 0x20 { 0 } else { 2 });
                 Flow::Next
             }
-            0x25 => {
+            I::SwitchRescue => {
                 self.ai_switch_rescue(p);
                 Flow::Next
             }
-            0x26 => {
+            I::MoveDt => {
                 self.ai_move_dark_templars(p, rec.center);
                 Flow::Next
             }
-            0x2a => {
+            I::ValueArea => {
                 self.ai_value_area(p, rec.center);
                 Flow::Next
             }
-            0x50 => {
-                // set_gencmd: `set_ai_patrol_target_area`.
+            I::SetGencmd => {
+                // `set_ai_patrol_target_area`.
                 self.ai_mut().players[p].gencmd_area = rec.area;
                 Flow::Next
             }
-            0x51 => {
+            I::MakePatrol => {
                 self.ai_make_patrol(s);
                 Flow::Next
             }
-            0x59 => {
+            I::NukeLocation => {
                 self.ai_script_nuke(s, None);
                 Flow::Next
             }
-            0x6d => {
-                let x = cur.u16()?;
-                let y = cur.u16()?;
+            I::NukePos { x, y } => {
                 let at = crate::geom::Point {
                     x: x as i16,
                     y: y as i16,
@@ -544,98 +479,70 @@ impl Game {
                 self.ai_script_nuke(s, Some(at));
                 Flow::Next
             }
-            0x2d => {
-                // nuke_rate: the minutes between a Ghost's own nukes.
-                let v = cur.u8()?;
-                self.ai_mut().players[p].nuke_rate_minutes = v;
+            I::NukeRate(minutes) => {
+                // The minutes between a Ghost's own nukes.
+                self.ai_mut().players[p].nuke_rate_minutes = minutes;
                 Flow::Next
             }
-            0x66 => {
-                // fake_nuke: `start_ai_nuke_cooldown`, a launch one second ahead.
+            I::FakeNuke => {
+                // `start_ai_nuke_cooldown`, a launch one second ahead.
                 let now = self.triggers.elapsed_seconds;
                 self.ai_mut().players[p].previous_nuke_timer = now.wrapping_add(1);
                 Flow::Next
             }
-            0x69 => {
-                // set_randomseed: the game's seed word, not the generator.
-                self.game_seed = cur.u32()?;
+            I::SetRandomseed(seed) => {
+                // The game's seed word, not the generator.
+                self.game_seed = seed;
                 Flow::Next
             }
-            0x52 => {
+            I::GiveMoney => {
                 self.ai_give_money(p);
                 Flow::Next
             }
-            0x5e => {
-                let ore = cur.u16()?;
-                let gas = cur.u16()?;
-                let t = cur.u16()?;
-                if self.ai_enemy_has_resources(p, ore, gas) {
-                    cur.pos = u32::from(t);
-                }
-                Flow::Next
+            I::EnemyresourcesJump { ore, gas, target } => {
+                jump_if(self.ai_enemy_has_resources(p, ore, gas), target)
             }
-            0x6b => {
+            I::CreateNuke => {
                 self.ai_create_nuke(rec.player as u8);
                 Flow::Next
             }
-            0x6c => {
-                let u = unit(cur)?;
-                let x = cur.u16()?;
-                let y = cur.u16()?;
-                self.ai_create_unit(rec.player as u8, u, x, y);
+            I::CreateUnit { unit, x, y } => {
+                self.ai_create_unit(rec.player as u8, unit, x, y);
                 Flow::Next
             }
-            0x6e => {
+            I::HelpIftrouble => {
                 self.ai_help_iftrouble(rec.player as u8);
                 Flow::Next
             }
-            0x6f => {
-                // allies_watch: a script at t for resource area b, once the area is reserved.
-                let area = cur.u8()?;
-                let t = cur.u16()?;
+            I::AlliesWatch { area, target } => {
+                // A script at the target for resource area `area`, once the area is reserved.
+                let t = pos_of(target)?;
                 if self.ai_reserve_resource_area(area) {
                     let bw = rec.flags & sflag::BWSCRIPT != 0;
                     self.spawn_ai_script_for_area(rec.player, bw, area, t);
                 }
                 Flow::Next
             }
-            0x67 | 0x68 => {
-                // disruption_web, recall_location.
+            I::DisruptionWeb | I::RecallLocation => {
                 self.ai_script_cast(s, op == 0x68);
                 Flow::Next
             }
-            0x6a => {
-                let u = unit(cur)?;
-                let t = cur.u16()?;
-                if self.ai_count(u, p, false) != 0 {
-                    cur.pos = u32::from(t);
-                }
-                Flow::Next
+            I::IfOwned { unit, target } => jump_if(self.ai_count(unit, p, false) != 0, target),
+            I::TryTownpoint { towns, target } => {
+                jump_if(self.ai_town_count(p) == u32::from(towns), target)
             }
-            0x70 => {
-                let n = cur.u8()?;
-                let t = cur.u16()?;
-                if self.ai_town_count(p) == u32::from(n) {
-                    cur.pos = u32::from(t);
-                }
-                Flow::Next
-            }
-            _ => {
-                for c in OPERANDS[usize::from(op)].bytes() {
-                    match c {
-                        b'b' => {
-                            cur.u8()?;
-                        }
-                        b'w' | b'u' | b'j' => {
-                            cur.u16()?;
-                        }
-                        b'd' => {
-                            cur.u32()?;
-                        }
-                        _ => while cur.u8()? != 0 {},
-                    }
-                }
-                self.mark_inexact(Inexact::Unsupported(OPCODE_NAMES[usize::from(op)]));
+            // Not built: reported by name and run as if they did nothing.
+            I::FatalError
+            | I::HarassFactor(_)
+            | I::RegionSize { .. }
+            | I::GetOldpeons(_)
+            | I::EvalHarass(_)
+            | I::WaitUpgrades
+            | I::TargetExpansion
+            | I::SetAttacks(_)
+            | I::PrepDown { .. }
+            | I::Implode => {
+                self.mark_inexact(Inexact::Unsupported(ins.name()));
                 Flow::Next
             }
         })

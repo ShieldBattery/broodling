@@ -2,10 +2,11 @@
 //! `step_ai_scripts`, which runs each one whose wait has run out through
 //! `step_ai_script` until an opcode stops it.
 //!
-//! A script's position is a byte offset into its file, kept as the game keeps it, and the
-//! interpreter reads the file's bytes ([`broodling_rules::aiscript`]). An opcode the
-//! interpreter has no body for skips its operands, marks the run inexact by name and does
-//! nothing else.
+//! A script's position is a byte offset into its file, kept as the game keeps it. The
+//! interpreter runs the file's decoded instructions ([`broodling_rules::aiscript`]): the
+//! position names an instruction by its offset when a step starts or a `return` lands, and
+//! each instruction names its position back. An opcode the interpreter has no body for marks
+//! the run inexact by name and does nothing else.
 
 use super::pool::{NONE, Pool};
 use crate::game::{Game, Inexact};
@@ -147,181 +148,25 @@ impl Scripts {
     }
 }
 
-/// How an opcode leaves the step.
+/// How an instruction leaves the step.
 pub(super) enum Flow {
-    /// Run the next opcode.
+    /// Run the next instruction.
     Next,
+    /// Run the instruction at this index of the same file.
+    Jump(u16),
+    /// Run the instruction at this byte offset of the same file: `return`'s, from the
+    /// call/return slot.
+    Return(u32),
     /// Wait this many frames and return.
     Wait(u32),
-    /// Rewind `n` bytes onto the opcode, wait 30 and return: it runs again 31 frames later.
-    Block(u32),
+    /// Rewind onto the instruction, wait 30 and return: it runs again 31 frames later.
+    Block,
     /// Free the script and return.
     Stop,
 }
 
-/// A read past the script file's end.
-pub(super) struct PastEnd;
-
-/// The operand reader of one step: the file, its checked size and the position.
-pub(super) struct Cursor {
-    bytes: &'static [u8],
-    size: u32,
-    pub pos: u32,
-}
-
-impl Cursor {
-    fn new(bw: bool, pos: u32) -> Self {
-        Self {
-            bytes: aiscript::bytes(bw),
-            size: aiscript::checked_size(bw),
-            pos,
-        }
-    }
-
-    /// `n` bytes at the position, which must satisfy `pos < size` and `pos + n < size`.
-    fn take(&mut self, n: u32) -> Result<u32, PastEnd> {
-        let p = self.pos;
-        if p >= self.size || p.wrapping_add(n) >= self.size {
-            return Err(PastEnd);
-        }
-        let mut v = 0u32;
-        for k in 0..n {
-            let b = *self.bytes.get((p + k) as usize).ok_or(PastEnd)?;
-            v |= u32::from(b) << (8 * k);
-        }
-        self.pos = p + n;
-        Ok(v)
-    }
-
-    pub fn u8(&mut self) -> Result<u8, PastEnd> {
-        self.take(1).map(|v| v as u8)
-    }
-
-    pub fn u16(&mut self) -> Result<u16, PastEnd> {
-        self.take(2).map(|v| v as u16)
-    }
-
-    pub fn u32(&mut self) -> Result<u32, PastEnd> {
-        self.take(4)
-    }
-}
-
-/// The opcodes' names, for reports.
-pub const OPCODE_NAMES: [&str; 113] = [
-    "goto",
-    "notowns_jump",
-    "wait",
-    "start_town",
-    "start_areatown",
-    "expand",
-    "build",
-    "upgrade",
-    "tech",
-    "wait_build",
-    "wait_buildstart",
-    "attack_clear",
-    "attack_add",
-    "attack_prepare",
-    "attack_do",
-    "wait_secure",
-    "capt_expand",
-    "build_bunkers",
-    "wait_bunkers",
-    "defensebuild_gg",
-    "defensebuild_ag",
-    "defensebuild_ga",
-    "defensebuild_aa",
-    "defenseuse_gg",
-    "defenseuse_ag",
-    "defenseuse_ga",
-    "defenseuse_aa",
-    "defenseclear_gg",
-    "defenseclear_ag",
-    "defenseclear_ga",
-    "defenseclear_aa",
-    "send_suicide",
-    "player_enemy",
-    "player_ally",
-    "default_min",
-    "defaultbuild_off",
-    "stop",
-    "switch_rescue",
-    "move_dt",
-    "debug",
-    "fatal_error",
-    "enter_bunker",
-    "value_area",
-    "transports_off",
-    "check_transports",
-    "nuke_rate",
-    "max_force",
-    "clear_combatdata",
-    "random_jump",
-    "time_jump",
-    "farms_notiming",
-    "farms_timing",
-    "build_turrets",
-    "wait_turrets",
-    "default_build",
-    "harass_factor",
-    "start_campaign",
-    "race_jump",
-    "region_size",
-    "get_oldpeons",
-    "groundmap_jump",
-    "place_guard",
-    "wait_force",
-    "guard_resources",
-    "call",
-    "return",
-    "eval_harass",
-    "creep",
-    "panic",
-    "player_need",
-    "do_morph",
-    "wait_upgrades",
-    "multirun",
-    "rush",
-    "scout_with",
-    "define_max",
-    "train",
-    "target_expansion",
-    "wait_train",
-    "set_attacks",
-    "set_gencmd",
-    "make_patrol",
-    "give_money",
-    "prep_down",
-    "resources_jump",
-    "enter_transport",
-    "exit_transport",
-    "sharedvision_on",
-    "sharedvision_off",
-    "nuke_location",
-    "harass_location",
-    "implode",
-    "guard_all",
-    "enemyowns_jump",
-    "enemyresources_jump",
-    "if_dif",
-    "easy_attack",
-    "kill_thread",
-    "killable",
-    "wait_finishattack",
-    "quick_attack",
-    "junkyard_dog",
-    "fake_nuke",
-    "disruption_web",
-    "recall_location",
-    "set_randomseed",
-    "if_owned",
-    "create_nuke",
-    "create_unit",
-    "nuke_pos",
-    "help_iftrouble",
-    "allies_watch",
-    "try_townpoint",
-];
+/// The interpreter's error path, taken by an instruction.
+pub(super) struct ScriptError;
 
 /// The one neutral player's script, "Rscu".
 const RESCUE: u32 = aiscript::script_id(*b"Rscu");
@@ -384,43 +229,64 @@ impl Game {
         self.mark_inexact(Inexact::NonStock("an AI script walk longer than the pool"));
     }
 
-    /// `step_ai_script`: opcodes run one after another, with no budget, until
-    /// one waits, blocks or stops.
+    /// `step_ai_script`: instructions run one after another, with no budget,
+    /// until one waits, blocks or stops.
+    ///
+    /// The position is kept as the game keeps it: past the opcode byte while the instruction
+    /// runs, then the next instruction's offset (on a wait too), a jump's target, or the
+    /// instruction's own offset when it blocks. A position that starts no decoded instruction
+    /// (only a foreign state's) is `NonStock` and leaves the script.
     fn step_ai_script(&mut self, s: u16) {
         let rec = self.scripts.pool.rec[usize::from(s)];
         if rec.player >= 8 {
             self.mark_inexact(Inexact::NonStock("an AI script of a player past 7"));
             return;
         }
-        let mut cur = Cursor::new(rec.flags & flag::BWSCRIPT != 0, rec.pos);
+        let prog = aiscript::program(rec.flags & flag::BWSCRIPT != 0);
+        let Some(mut i) = prog.index_at(rec.pos) else {
+            return self.ai_script_lost();
+        };
+        // The next instruction's index and offset.
+        let after = |i: u16| i.checked_add(1).and_then(|n| Some((n, prog.offset(n)?)));
         // No stock script loops without waiting; a bound keeps a broken one from hanging.
         for _ in 0..0x10000 {
-            let at = cur.pos;
-            let Ok(op) = cur.u8() else {
-                return self.ai_script_error(s, at);
+            let (Some(ins), Some(at)) = (prog.instr(i), prog.offset(i)) else {
+                return self.ai_script_lost();
             };
-            self.scripts.pool.rec[usize::from(s)].pos = cur.pos;
-            if op > 0x70 {
-                self.scripts.free(s);
-                return;
-            }
-            let flow = match self.ai_opcode(s, op, &mut cur) {
+            let at = u32::from(at);
+            self.scripts.pool.rec[usize::from(s)].pos = at + 1;
+            let flow = match self.ai_opcode(s, ins, prog, i) {
                 Ok(f) => f,
-                Err(PastEnd) => return self.ai_script_error(s, at),
+                Err(ScriptError) => return self.ai_script_error(),
             };
-            match flow {
-                Flow::Next => {
-                    self.scripts.pool.rec[usize::from(s)].pos = cur.pos;
+            let (next, pos) = match flow {
+                Flow::Next => match after(i) {
+                    Some(n) => n,
+                    None => return self.ai_script_lost(),
+                },
+                Flow::Jump(t) => match prog.offset(t) {
+                    Some(pos) => (t, pos),
+                    None => return self.ai_script_lost(),
+                },
+                Flow::Return(pos) => {
+                    self.scripts.pool.rec[usize::from(s)].pos = pos;
+                    match prog.index_at(pos) {
+                        Some(t) => (t, pos as u16),
+                        None => return self.ai_script_lost(),
+                    }
                 }
                 Flow::Wait(n) => {
+                    let Some((_, pos)) = after(i) else {
+                        return self.ai_script_lost();
+                    };
                     let r = &mut self.scripts.pool.rec[usize::from(s)];
-                    r.pos = cur.pos;
+                    r.pos = u32::from(pos);
                     r.wait = n;
                     return;
                 }
-                Flow::Block(n) => {
+                Flow::Block => {
                     let r = &mut self.scripts.pool.rec[usize::from(s)];
-                    r.pos = cur.pos.wrapping_sub(n);
+                    r.pos = at;
                     r.wait = 30;
                     return;
                 }
@@ -428,16 +294,25 @@ impl Game {
                     self.scripts.free(s);
                     return;
                 }
-            }
+            };
+            self.scripts.pool.rec[usize::from(s)].pos = u32::from(pos);
+            i = next;
         }
         self.mark_inexact(Inexact::NonStock("an AI script that never waits"));
     }
 
-    /// The interpreter's error path: a position past the file, a bad operand or
-    /// a missing town. Marked.
-    fn ai_script_error(&mut self, s: u16, at: u32) {
-        let _ = (s, at);
+    /// The interpreter's error path: a missing town or a `sharedvision` player
+    /// of 12 or more. Marked.
+    fn ai_script_error(&mut self) {
         self.mark_inexact(Inexact::NonStock("an AI script's error path"));
+    }
+
+    /// A script at a position no decoded instruction starts at: in the game, past its file
+    /// the error path and inside it bytes no stock script runs. Marked.
+    fn ai_script_lost(&mut self) {
+        self.mark_inexact(Inexact::NonStock(
+            "an AI script at a position that is not an instruction",
+        ));
     }
 
     /// Marks the run inexact for an AI case named by `what`: one the engine does not

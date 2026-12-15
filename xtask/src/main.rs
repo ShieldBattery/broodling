@@ -151,6 +151,7 @@ fn gen_rules(assets: &Path, exe: &Path) -> Result<(), String> {
     let (aiscript_source, ai_summary) = aiscript::generate(
         &read(assets, "scripts/aiscript.bin")?,
         &read(assets, "scripts/bwscript.bin")?,
+        &names.for_table("units", &parsed),
     )?;
     outputs.push(("aiscript", aiscript_source));
     println!("{ai_summary}");

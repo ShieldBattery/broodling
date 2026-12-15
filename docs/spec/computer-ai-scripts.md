@@ -49,6 +49,22 @@ the loop by:
   it does after that is in obfuscated code, unread. The engine marks the game non-stock and leaves
   the script; so does a script that runs 0x10000 opcodes without leaving.
 
+The engine runs each file decoded at generation time (`computer-ai.md` 3.3): the instructions
+reachable from every directory entry with a non-zero position and every `panic` position
+(always in `aiscript.bin`, `computer-ai-towns.md` 2.13), following fall-through and every
+jump-type operand (jumps, `call`, and the positions `expand`, `multirun` and `allies_watch`
+start scripts at), each beside its byte offset. The position stays the game's byte offset at
+every point above: past the opcode byte while an opcode runs, the next instruction's offset
+after one (a wait included), the jump's target, or the opcode's own offset on a block. A step
+looks its position up among the offsets, as does a `return`; a position that starts no decoded
+instruction, which no stock script reaches, marks the game non-stock and leaves the script.
+
+The generator fails unless every decoded instruction re-encodes to the file's bytes, no
+reachable code runs off its file or lands inside another instruction, no reachable opcode is
+above 0x70 and no reachable unit operand is 228 or more. So in stock play no operand read
+passes the file and none of those cases comes up; the opcode above 0x70 and the unit error
+path have no representation. Each file also has unreachable bytes, decoded as nothing.
+
 Without AI state only the opcodes the ungated scripts and a neutral player's Rscu use run (0x00,
 0x02, 0x24, 0x25, 0x27, 0x29, 0x4A, 0x55 to 0x58, 0x5A, 0x67); any other marks the game
 non-stock and stops the script.
@@ -57,7 +73,10 @@ non-stock and stops the script.
 
 - **One call/return slot for every script**: `call` stores the position after its
   operand there, `return` jumps to it and zeroes it. A nested call overwrites it; a return in
-  another script takes it.
+  another script takes it. Neither happens in the stock files: the generator checks that no
+  `return` is reachable from where a script starts without passing a `call`'s target, and that
+  the code from each `call`'s target to its `return` holds no other `call` and no opcode that
+  waits, blocks or stops, so the slot holds the position after the same script's `call`.
 - Slot reuse keeps flag bits 1 and 2 (`computer-ai.md` 3.3), so the free list's order and its
   slots' flags are state (`compare/ai.rs` compares both).
 - `random_jump` draws once each time it runs, taken or not.
@@ -66,9 +85,11 @@ non-stock and stops the script.
 ### 5.4 Opcodes
 
 All 113 operand layouts match the community table (`b` u8, `w` u16, `u` a unit id u16 below
-228, `j` a jump u16, `d` u32, `s` a NUL-ended string). "Town" means a missing town takes the
-error path. An opcode not built reads its operands, reports its name (`computer-ai-status.md` 2) and continues
-as if it did nothing; one built in part runs, and what it does not build reports itself.
+228, `j` a jump u16, `d` u32, `s` a NUL-ended string). The decoded form keeps each operand but
+`debug`'s string, which only the UI reads; a `j` operand becomes the index of the instruction it
+names. "Town" means a missing town takes the error path. An opcode not built is decoded with its
+operands, reports its name (`computer-ai-status.md` 2) and continues as if it did nothing; one
+built in part runs, and what it does not build reports itself.
 Counts: *all* counts incomplete units (game +0x3234), *completed* (+0x5CF4), both
 `[unit][player]`.
 
@@ -157,7 +178,7 @@ The built ones, and those built in part:
 | 6E | help_iftrouble | | `mark_mutual_allied_ai_regions`: each player i of the first eight allied with p both ways (any non-zero entry), p included; each region from 1 where p's region is not in state 0 and i's is: i's to state 4 |
 | 6F | allies_watch | b j | `reserve_resource_area(b)`: b from 1 to 249 and occupied or reserved refuses; otherwise the area is reserved and `spawn_ai_script_for_resource_area` starts a script at j for it (as `expand`'s, `computer-ai-towns.md` 2.13). Past the map's areas, 0 or past 249: reports itself |
 | 70 | try_townpoint | b j | town count == b: jump |
-| 71+ | | | free the script |
+| 71+ | | | free the script; reachable in no stock script |
 
 The utility scripts' opcodes take the script's area as left, top, right, bottom; "the center"
 is `l + (r - l) / 2`, `t + (b - t) / 2`, signed and truncating, which `create_ai_script` also
