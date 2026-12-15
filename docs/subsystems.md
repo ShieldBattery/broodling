@@ -253,9 +253,9 @@ These constrain the architecture of every subsystem.
 ## Subsystems
 
 Each entry lists the synced state it owns, the known leaks, the best existing leads, and what is
-built. What stops a run is kept current in two places this map does not repeat:
-`docs/unbuilt.md` (by step, over the captures) and `docs/soak.md` (by whole replay, over a
-corpus).
+built. What stops a run is kept current in two places this map does not repeat: the report
+`step_conformance` prints (by step, over the captures) and `docs/soak.md` (by whole replay, over
+a corpus).
 
 ### 1. Kernel: frame loop, RNG, pools, lists
 
@@ -569,7 +569,8 @@ the captures enrolled in each test's table.
   first, over 318 captures: every pair is equal, `KNOWN_DIFFERENCES` is empty, and
   `IMPORT_LIMITS` holds the two pairs an import cannot reproduce because the dump lacks the
   state. A capture is held to it once enrolled (`README.md`). Its by-product, **the map of the
-  unbuilt**, is `docs/unbuilt.md`.
+  unbuilt**, is printed when the run ends, and `BROODLING_STEP_REPORT=<file>` writes it to a
+  file.
 - **Rung 5:** `tests/replay_run.rs` plays each capture's replay from the start and compares it at
   every dump up to its `FRONTIERS` frame, which only moves forward: 553 captures, 109 of them
   taken on the 64-bit client. They hold the long captures of real games (Pole Star TvP, Anthem

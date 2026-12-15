@@ -714,7 +714,7 @@ fn every_consecutive_pair_steps_like_the_real_game() {
             "Written by `tests/step_conformance.rs` over every capture on disk: for each pair of\n",
             "consecutive dumps, the inexact reasons (why the engine left the exact contract) and the\n",
             "classes that differ, by frequency, each with one example pair. Regenerate with\n",
-            "`BROODLING_STEP_REPORT=docs/unbuilt.md cargo test --release -p broodling-oracle\n",
+            "`BROODLING_STEP_REPORT=<file> cargo test --release -p broodling-oracle\n",
             "--test step_conformance`. What is built but shown by no capture is listed by hand\n",
             "in `docs/unwitnessed.md`.\n\n```text\n",
         );

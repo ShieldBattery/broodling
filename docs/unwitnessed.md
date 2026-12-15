@@ -1,8 +1,7 @@
 # Built, not witnessed
 
-A hand-maintained companion to [`unbuilt.md`](unbuilt.md), which `step_conformance` writes and
-which maps what is not built. This lists what is read from the binary and built, but shown by no
-capture, and whether any replay of the owner's corpus shows it. An entry marked **no replay in
+This lists what is read from the binary and built, but shown by no capture, and whether any replay
+of the owner's corpus shows it. An entry marked **no replay in
 the corpus** needs someone else's replay, or a scenario written to show it
 ([`scenarios.md`](scenarios.md)).
 
