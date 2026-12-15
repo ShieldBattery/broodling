@@ -1,7 +1,7 @@
 # Fuzzing
 
-A detached cargo-fuzz workspace (`[workspace]` in `fuzz/Cargo.toml`, same as `../broodrep/fuzz`),
-not a member of the root workspace. Targets:
+A detached cargo-fuzz workspace (`[workspace]` in `fuzz/Cargo.toml`), not a member of the root
+workspace. Targets:
 
 - `load_replay`: `game_setup_from_replay`, then `LoadedReplay::commands`.
 - `decode_commands`: the command stream decoder on raw bytes, with `UserMap::identity(8)`.
@@ -47,11 +47,14 @@ controls among the seeds) the `play_orders` corpus reaches that mark from 23 inp
 other. `live_turns` reaches only "a turn from a storm id no slot has" and "a
 turn rate change", both of them section 8 rows.
 
-The game-playing targets' bases are replays read at start-up from `BROODLING_FUZZ_BASES`
-(default `assets/fuzz/bases`). They are not tracked and may come from the owner's replays, so
-none is committed; without them those three targets do nothing. The local corpora under
-`assets/fuzz/corpus/<target>/` come from the replays under `assets/` (enrolled captures and
-scenarios): `cargo run --manifest-path fuzz/Cargo.toml --bin corpus_gen` from the repository root.
+The game-playing targets' bases are replays read at start-up from the folder
+`BROODLING_FUZZ_BASES` names; without it, from `assets/fuzz/bases` when that folder exists, else
+from the games checked in under `testdata/games`. An input picks its base by position in the
+folder's sorted listing, so a corpus belongs to the folder it was grown on. `live_turns` uses only
+the ShieldBattery games among them. The local corpora under `assets/fuzz/corpus/<target>/` come
+from the replays under `assets/` (enrolled captures and scenarios), neither of which is in the
+repository: `cargo run --manifest-path fuzz/Cargo.toml --bin corpus_gen` from the repository
+root.
 
 Run under WSL with nightly and `cargo-fuzz` installed. From the repository root:
 

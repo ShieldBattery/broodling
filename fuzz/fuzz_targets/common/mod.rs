@@ -1,10 +1,10 @@
 //! What the game-playing targets share: the base games they start from, the counting allocator's
 //! check around a step, and the slow-step log.
 //!
-//! The bases are replays read at start-up from `BROODLING_FUZZ_BASES` (default
-//! `assets/fuzz/bases`, which is not tracked: they may come from the owner's replays). Each is
-//! started once, played on its own commands to a few points, and kept as a snapshot there; an
-//! input picks one with its first byte and is played from a copy of it.
+//! The bases are replays read at start-up from the folder `BROODLING_FUZZ_BASES` names, else
+//! from `assets/fuzz/bases` (not tracked) when it exists, else from the games checked in under
+//! `testdata/games`. Each is started once, played on its own commands to a few points, and kept
+//! as a snapshot there; an input picks one with its first byte and is played from a copy of it.
 
 #![allow(dead_code)] // Each target uses part of this.
 
@@ -39,13 +39,21 @@ pub struct Base {
     pub scratch: std::sync::Mutex<Game>,
 }
 
-fn dir() -> PathBuf {
-    std::env::var_os("BROODLING_FUZZ_BASES")
-        .map_or_else(|| "assets/fuzz/bases".into(), PathBuf::from)
+/// The folder the base replays are read from, relative to the repository root.
+pub fn bases_dir() -> PathBuf {
+    if let Some(dir) = std::env::var_os("BROODLING_FUZZ_BASES") {
+        return PathBuf::from(dir);
+    }
+    let local = PathBuf::from("assets/fuzz/bases");
+    if local.is_dir() {
+        local
+    } else {
+        "testdata/games".into()
+    }
 }
 
 fn read_bases() -> Vec<(String, Vec<u8>)> {
-    let mut files: Vec<_> = std::fs::read_dir(dir())
+    let mut files: Vec<_> = std::fs::read_dir(bases_dir())
         .map(|d| d.filter_map(Result::ok).map(|e| e.path()).collect())
         .unwrap_or_default();
     files.retain(|p| p.extension().is_some_and(|e| e == "rep"));

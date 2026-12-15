@@ -34,9 +34,7 @@ struct LiveBase {
 fn bases() -> &'static Mutex<Vec<LiveBase>> {
     static BASES: OnceLock<Mutex<Vec<LiveBase>>> = OnceLock::new();
     BASES.get_or_init(|| {
-        let dir = std::env::var_os("BROODLING_FUZZ_BASES")
-            .map_or_else(|| "assets/fuzz/bases".into(), std::path::PathBuf::from);
-        let mut files: Vec<_> = std::fs::read_dir(dir)
+        let mut files: Vec<_> = std::fs::read_dir(common::bases_dir())
             .map(|d| d.filter_map(Result::ok).map(|e| e.path()).collect())
             .unwrap_or_default();
         files.sort();
