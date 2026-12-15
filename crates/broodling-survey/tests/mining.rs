@@ -3,8 +3,8 @@
 //! below simpler ones, and a base asked for more workers than fit is an error. The setup is
 //! checked on Circuit Breaker's first base, whose patches include one with a faster path than
 //! the plain run's and one with a single path. The maps folder is `BROODLING_MAPS`, else a
-//! standard install's; without a map the tests print a notice and pass, unless
-//! `BROODLING_REQUIRE_MAPS=1`.
+//! standard install's; without the folder the tests print a notice and pass, unless
+//! `BROODLING_REQUIRE_MAPS=1`. A folder without a map fails the test.
 
 mod common;
 
@@ -14,8 +14,8 @@ use broodling_survey::mining::{self, Boost};
 use broodling_survey::replay::{Subject, replay};
 use broodling_survey::{Base, Race, SurveyError, SurveyMap};
 
-const MAP: &str = r"Ladder\2024Season1\(4)Fighting_Spirit_1.3.scx";
-const CIRCUIT_BREAKER: &str = r"Ladder\2019Season2\(4)CircuitBreakers1.0.scx";
+const MAP: &str = "ladder/2024Season1/(4)Fighting_Spirit_1.3.scx";
+const CIRCUIT_BREAKER: &str = "ladder/2019Season2/(4)CircuitBreakers1.0.scx";
 
 /// The map and its first start location base, or `None` (after the notice) without the map.
 fn start_base() -> Option<(SurveyMap, Base)> {

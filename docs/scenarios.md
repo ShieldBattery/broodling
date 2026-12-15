@@ -361,7 +361,7 @@ for a 700-frame seed), and each results line ends with the seed's kind: its `# K
 ### 4.1 Round 3
 
 Seeds from 601 (`generate/round3.rs`) move to Blizzard melee maps with terrain: Lost Temple and
-Proving Grounds (`ladder\`) and River Crossing. Their stations sit at sites picked offline from
+Proving Grounds (`ladder/`) and River Crossing. Their stations sit at sites picked offline from
 each map's terrain, committed as coordinates only (`generate/sites.rs`, which says how): ramps
 48 to 64 px wide with a point at the top and the bottom, cliffs with a high and a low point 96 to
 160 px apart and a long walk between, chokes 32 to 64 px wide with a point on each side, and a

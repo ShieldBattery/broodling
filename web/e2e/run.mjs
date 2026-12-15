@@ -11,8 +11,8 @@
 //
 // BROODLING_WEB_RECORDINGS names a folder to keep the command line's files in between runs.
 //
-// Needs the Maps folder (BROODLING_MAPS, else the standard install); skips with a notice when a
-// map is missing.
+// Needs the Maps folder (BROODLING_MAPS, else the standard install); skips with a notice when the
+// folder is missing (a failure under BROODLING_REQUIRE_MAPS=1) and fails when a map is not in it.
 
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
@@ -31,17 +31,21 @@ const exe = path.join(process.env.CARGO_TARGET_DIR ?? path.join(repoDir, 'target
 const PORT = 4319
 
 const MAPS = {
-  fightingSpirit: { file: 'Ladder/2024Season1/(4)Fighting_Spirit_1.3.scx', bases: 13 },
-  ashrigo: { file: 'Ladder/(4)Ashrigo.scm' },
+  fightingSpirit: { file: 'ladder/2024Season1/(4)Fighting_Spirit_1.3.scx', bases: 13 },
+  ashrigo: { file: 'ladder/(4)Ashrigo.scm' },
   // Start 4 (2 o'clock), Zerg: patches 6 and 7 are faster from a setup than from a plain right click.
   circuitBreaker: { file: 'ladder/2019Season2/(4)CircuitBreakers1.0.scx', base: 4, race: 'zerg', moved: [6, 7] },
 }
 const mapPath = map => path.join(mapsDir, ...map.file.split('/'))
 
+if (!fs.existsSync(mapsDir)) {
+  console.error(`e2e skipped: no maps folder ${mapsDir}; set BROODLING_MAPS to the install's Maps folder`)
+  process.exit(process.env.BROODLING_REQUIRE_MAPS === '1' ? 1 : 0)
+}
 const missing = Object.values(MAPS).filter(m => !fs.existsSync(mapPath(m)))
 if (missing.length > 0) {
-  console.error(`e2e skipped: no ${missing.map(m => m.file).join(', ')} in ${mapsDir}; set BROODLING_MAPS to the install's Maps folder`)
-  process.exit(0)
+  console.error(`e2e failed: no ${missing.map(m => m.file).join(', ')} in ${mapsDir}`)
+  process.exit(1)
 }
 if (!fs.existsSync(path.join(webDir, 'dist/index.html'))) {
   console.error('no built site: run "pnpm run build" first')

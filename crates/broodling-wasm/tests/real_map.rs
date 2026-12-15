@@ -5,30 +5,36 @@ use std::path::PathBuf;
 
 use broodling_wasm::session::Session;
 
-const MAP: &str = r"Ladder\2024Season1\(4)Fighting_Spirit_1.3.scx";
+const MAP: &str = "ladder/2024Season1/(4)Fighting_Spirit_1.3.scx";
 const MAPS_VAR: &str = "BROODLING_MAPS";
 const REQUIRE_VAR: &str = "BROODLING_REQUIRE_MAPS";
 
-/// The test map's session, or `None` (after saying so) when the map is missing and the
-/// environment does not insist on it.
+/// The test map's session, or `None` (after saying so) when the maps folder is missing and the
+/// environment does not insist on it. A maps folder without the map is a mistake in the test, so
+/// that panics.
 fn session() -> Option<Session> {
     let folder: PathBuf = std::env::var_os(MAPS_VAR)
         .map_or_else(|| broodling_scenario::DEFAULT_MAPS.into(), Into::into);
-    match std::fs::read(folder.join(MAP)) {
-        Ok(bytes) => Some(Session::new(&bytes).expect("the map reads")),
-        Err(e) => {
-            let notice = format!(
-                "not checked: no map {MAP} ({e}); set {MAPS_VAR} to the install's Maps folder"
-            );
-            assert!(
-                std::env::var_os(REQUIRE_VAR).is_none_or(|v| v != "1"),
-                "{notice}"
-            );
-            // Straight to standard error: the harness captures a passing test's prints.
-            let _ = writeln!(std::io::stderr(), "{notice}");
-            None
-        }
+    if !folder.is_dir() {
+        let notice = format!(
+            "not checked: no maps folder {}; set {MAPS_VAR} to the install's Maps folder",
+            folder.display()
+        );
+        assert!(
+            std::env::var_os(REQUIRE_VAR).is_none_or(|v| v != "1"),
+            "{notice}"
+        );
+        // Straight to standard error: the harness captures a passing test's prints.
+        let _ = writeln!(std::io::stderr(), "{notice}");
+        return None;
     }
+    let bytes = std::fs::read(folder.join(MAP)).unwrap_or_else(|e| {
+        panic!(
+            "the map {MAP} cannot be read from {} ({e})",
+            folder.display()
+        )
+    });
+    Some(Session::new(&bytes).expect("the map reads"))
 }
 
 #[test]

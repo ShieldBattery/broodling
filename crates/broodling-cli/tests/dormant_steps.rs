@@ -1,7 +1,8 @@
 //! Debug builds: every scenario under `scenarios/` played with `Game::check_dormant_steps` on,
 //! which checks a sample of the body-dormant units' short body steps against the full timer and
 //! order steps run on a copy of the game, so a change to the timers or the gate that breaks
-//! their equivalence fails here. Without the game's maps the test prints a notice and passes.
+//! their equivalence fails here. Without the game's maps folder the test prints a notice and
+//! passes; a folder without a scenario's map fails it.
 
 #![cfg(debug_assertions)]
 
@@ -26,7 +27,13 @@ fn short_body_steps_equal_full_ones_over_the_scenarios() {
         let text = std::fs::read_to_string(path).expect("a scenario's text");
         let replay = match broodling_scenario::build_from_text(&text, &maps) {
             Ok(r) => r,
-            Err(BuildError::Map(_)) => return false,
+            Err(BuildError::Map(e)) => {
+                assert!(
+                    !maps.is_dir(),
+                    "a scenario's map cannot be read from the maps folder: {e}"
+                );
+                return false;
+            }
             Err(BuildError::Scenario(_)) => return true,
         };
         let Ok(mut opened) = open_bytes(&replay, false) else {

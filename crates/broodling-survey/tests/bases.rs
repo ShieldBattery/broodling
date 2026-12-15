@@ -1,8 +1,8 @@
 //! The bases found on some of the game's ladder maps: each start location's resources, taken as
 //! an expansion, put the town hall on the start location, and the game places a town hall and a
 //! worker at every base for each race. The maps folder is `BROODLING_MAPS`, else a standard
-//! install's; without the maps the test prints a notice and passes, unless
-//! `BROODLING_REQUIRE_MAPS=1`.
+//! install's; without the folder the test prints a notice and passes, unless
+//! `BROODLING_REQUIRE_MAPS=1`. A folder without one of the maps fails the test.
 
 mod common;
 
@@ -11,17 +11,17 @@ use broodling_survey::{Race, SurveyMap};
 /// Maps checked, under the maps folder, with the bases each should have: start locations,
 /// then all.
 const MAPS: &[(&str, usize, usize)] = &[
-    (r"Ladder\2024Season1\(4)Fighting_Spirit_1.3.scx", 4, 13),
-    (r"Ladder\2024Season1\(3)Apocalypse_1.4.scx", 3, 12),
-    (r"Ladder\2024Season1\(2)Blitz Y 1.0.scx", 2, 11),
-    (r"Ladder\(4)Ashrigo.scm", 4, 13),
-    (r"Ladder\Season 11\(3)Neo_Sylphid_3.0.scx", 3, 15),
+    ("ladder/2024Season1/(4)Fighting_Spirit_1.3.scx", 4, 13),
+    ("ladder/2024Season1/(3)Apocalypse_1.4.scx", 3, 12),
+    ("ladder/2024Season1/(2)Blitz Y 1.0.scx", 2, 11),
+    ("ladder/(4)Ashrigo.scm", 4, 13),
+    ("ladder/Season 11/(3)Neo_Sylphid_3.0.scx", 3, 15),
 ];
 
 /// A map checked: its name, its start location bases, all its bases, and its bytes.
 type Checked = (&'static str, usize, usize, Vec<u8>);
 
-/// The maps' bytes, or `None` (after the notice) when the folder or a map is missing.
+/// The maps' bytes, or `None` (after the notice) when the folder is missing.
 fn maps() -> Option<Vec<Checked>> {
     let names: Vec<&str> = MAPS.iter().map(|m| m.0).collect();
     let bytes = common::load_maps(&names)?;

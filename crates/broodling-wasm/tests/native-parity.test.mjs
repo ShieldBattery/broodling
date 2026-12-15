@@ -19,14 +19,18 @@ const exe = path.join(
   process.platform === 'win32' ? 'broodling-survey.exe' : 'broodling-survey',
 )
 const mapsDir = process.env.BROODLING_MAPS ?? 'C:/Program Files (x86)/StarCraft/Maps'
-const mapName = 'Ladder/2024Season1/(4)Fighting_Spirit_1.3.scx'
+const mapName = 'ladder/2024Season1/(4)Fighting_Spirit_1.3.scx'
 const mapPath = path.join(mapsDir, ...mapName.split('/'))
 
-const skip = !fs.existsSync(mapPath)
+// A missing Maps folder skips the test (a failure under BROODLING_REQUIRE_MAPS=1); a Maps folder
+// without the map is a mistake in the test.
+const skip = !fs.existsSync(mapsDir)
 if (skip) {
-  const notice = `not checked: no map ${mapName} in ${mapsDir}; set BROODLING_MAPS to the install's Maps folder`
+  const notice = `not checked: no maps folder ${mapsDir}; set BROODLING_MAPS to the install's Maps folder`
   assert.notEqual(process.env.BROODLING_REQUIRE_MAPS, '1', notice)
   console.error(notice)
+} else {
+  assert.ok(fs.existsSync(mapPath), `the map ${mapName} is not in ${mapsDir}`)
 }
 
 const RACES = ['terran', 'zerg']
