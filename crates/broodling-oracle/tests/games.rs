@@ -7,12 +7,14 @@
 //!
 //! 1. finds the captures on disk of exactly that replay, in that mode, on the 32-bit client at
 //!    the default replay speed, and requires the greatest [`FRONTIERS`] frame among them to be at
-//!    least the row's frame (a notice names the rows a greater frontier could raise);
+//!    least the row's frame;
 //! 2. plays the replay of the capture with that frontier as `replay_run` plays it, without the
 //!    dumps, and requires `Game::digest` at every multiple of [`EVERY`] frames up to the row's
 //!    frame to equal the entry `digests.tsv` holds for it. Those digests are made from the
 //!    loader's default setup, on the 64-bit client, so equal digests show that they are of the
-//!    very run the dumps checked;
+//!    very run the dumps checked. The run goes on to the frontier, and a notice names the rows
+//!    whose digests stay equal that far, which could be raised to it. A row whose digests part
+//!    before the frontier is as high as it can be: the two clients differ from there;
 //! 3. requires `digests.tsv` to mark the game and mode `verified=<frame>`, with the row's frame.
 //!
 //! A row whose game has no such capture on disk is named in a notice, and the test fails when no
@@ -139,19 +141,30 @@ fn play(cap: &Capture, bytes: &[u8], last: u32) -> Result<Vec<(u32, u64)>, Strin
 struct Job<'a> {
     row: &'a Row,
     cap: &'a Capture,
+    /// The capture's frontier, at least the row's frame.
+    reached: u32,
     bytes: &'a [u8],
     expected: &'a Digests,
 }
 
-/// What a job found against `digests.tsv`: digests compared, or the reason the row fails.
-fn check(job: &Job<'_>) -> Result<usize, String> {
+/// What a job found against `digests.tsv`: the digests compared up to the row's frame and
+/// whether they stay equal on to the capture's frontier, or the reason the row fails.
+fn check(job: &Job<'_>) -> Result<(usize, bool), String> {
     let (row, cap) = (job.row, &job.cap.name);
     let lower = "the row must be lowered or the game dropped";
-    let ours = play(job.cap, job.bytes, job.row.frame)
+    let ours = play(job.cap, job.bytes, job.reached)
         .map_err(|e| format!("{row}, played as capture {cap}: {e}; {lower}"))?;
+    let mut compared = 0;
     for &(frame, digest) in &ours {
         let want = job.expected.entries.get(&frame);
         let have = format!("{frame}={digest:016x}");
+        if frame > row.frame {
+            if want != Some(&have) {
+                return Ok((compared, false));
+            }
+            continue;
+        }
+        compared += 1;
         if want != Some(&have) {
             return Err(format!(
                 "{row} frame {frame}: digests.tsv holds {}, the run that capture {cap} checked \
@@ -160,7 +173,7 @@ fn check(job: &Job<'_>) -> Result<usize, String> {
             ));
         }
     }
-    Ok(ours.len())
+    Ok((compared, true))
 }
 
 #[test]
@@ -252,26 +265,31 @@ fn the_verified_games_are_the_runs_the_captures_checked() {
                  ({}); the row must be lowered",
                 row.frame, cap.name
             ));
-        } else if reached > row.frame {
-            raisable.push(format!("{row} {} to {reached} ({})", row.frame, cap.name));
         }
         jobs.push(Job {
             row,
             cap,
+            reached: reached.max(row.frame),
             bytes,
             expected,
         });
     }
     let results = common::par_map(
         &jobs,
-        |j| j.row.frame as usize,
+        |j| j.reached as usize,
         |j| common::guarded(|| check(j)).and_then(|r| r),
     );
     let mut compared = 0;
     for (job, r) in jobs.iter().zip(results) {
         match r {
-            Ok(n) => {
+            Ok((n, equal_to_frontier)) => {
                 compared += n;
+                if equal_to_frontier && job.reached > job.row.frame {
+                    raisable.push(format!(
+                        "{} {} to {} ({})",
+                        job.row, job.row.frame, job.reached, job.cap.name
+                    ));
+                }
                 println!(
                     "{}: {n} digests to frame {} equal, played as capture {}",
                     job.row, job.row.frame, job.cap.name
