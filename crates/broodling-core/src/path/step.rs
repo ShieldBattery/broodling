@@ -54,7 +54,6 @@ pub fn blocked_at<U: Units + ?Sized>(
             return;
         }
         // `unit_collision_width * unit_collision_height` of the unit's type, strict `>` from 0.
-        //
         let area = (i32::from(e.left) + i32::from(e.right) + 1)
             * (i32::from(e.top) + i32::from(e.bottom) + 1);
         if best.is_none_or(|(_, a)| area > a) {
