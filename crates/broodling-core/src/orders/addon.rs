@@ -42,10 +42,10 @@ fn addon_position(a: UnitId) -> (i32, i32) {
 }
 
 impl Game {
-    /// The type `order_place_addon` reads (`unit_get_build_addon_unit_id`: the u16 at +0x110)
-    /// through the view the unit's type uses: a building's add-on type, a worker's harvest target
-    /// x, the low half of a hangar unit's first child in flight, else 0. `None` where the engine
-    /// cannot know the value.
+    /// The type `order_place_addon` reads (`unit_get_build_addon_unit_id`: the u16
+    /// at +0x110) through the view the unit's type uses: a building's add-on type, a worker's
+    /// harvest target x, the low half of a hangar unit's first child in flight, else 0. `None`
+    /// where the engine cannot know the value (a hangar unit with a child in flight).
     fn place_addon_type(&self, b: Slot) -> Option<u16> {
         let u = &self.units[b];
         let flags = units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()];

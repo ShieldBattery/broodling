@@ -58,10 +58,10 @@ doodad unit id out of range.
 
 ## Limits the engine cannot reach
 
-The unit finder's result buffer is shared by nested queries in the game (`unit-finder.md`). The
-engine gives each nested query a buffer of its own that holds every unit, so it never runs out. An
-outer result and a nested one that together exceed the game's shared buffer have no defined result.
-No case is known in play, and the engine does not mark it.
+The unit finder's result buffer is shared by nested queries in the game (`unit-finder.md` 6). The
+engine gives each nested query a buffer of its own that holds every unit, so it never runs out.
+An outer result and a nested one that together exceed the game's shared buffer have no defined
+result. No case is known in play, and the engine does not mark it.
 
 ## ShieldBattery's logic fixes
 

@@ -248,8 +248,8 @@ captures). A failed query leads to the transport fetch
 
 The choke list is one list for all players, a scratch that persists between its writers
 (`activate_ai_regions_around_town`, `ai_calculate_chokes_for_placement`) and its reader
-(`select_ai_choke_region_needing_defense`). The engine bounds it at 64 ids *(inferred bound)*; the
-reader's arrays hold 24, and more is marked (`computer-ai-placement.md` 5).
+(`select_ai_choke_region_needing_defense`). The engine bounds it at 64 ids *(inferred bound)*;
+the reader keeps 24, and more is marked (`computer-ai-placement.md` 5).
 
 ### 2.6 The resource area table
 
@@ -787,7 +787,8 @@ misreading, so the correct form is kept here:
 
 ## 10. Open questions
 
-- What the error path and `fatal_error` do after their message is in obfuscated code, unread.
+- What the error path and `fatal_error` do after their message is in obfuscated code, unread; the
+  engine marks both.
 - Which game templates carry a restriction byte other than 1 or 3 and so skip the melee scripts
   in a game that does not use map settings.
 - `ai_target_expansion` past its first test and `find_enemy_expansion_attack_regions`, which only

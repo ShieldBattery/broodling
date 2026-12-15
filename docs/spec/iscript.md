@@ -46,10 +46,10 @@ Opcodes above 0x44 are 1-byte no-ops: the dispatch jumps back to the fetch.
 
 **Waits.** `Wait(n)` stores `n - 1` in an 8-bit wait and stops. The instruction after it runs
 exactly `n` frames later. `Wait(0)` wraps to 256 frames. `WaitRandom(min, max)` draws (source 3)
-and stores `(r & 0xFF) % (max - min + 1) + min - 1` in 8 bits: only the draw's low byte is used,
-and the remainder is a signed 32-bit division. `max == min - 1` has no defined result, and the
-engine marks the run inexact; with `max < min - 1` the divisor is negative and the remainder is
-taken by its magnitude.
+and stores `(r & 0xFF) % (max - min + 1) + min - 1` in 8 bits: only the draw's
+low byte is used, and the remainder is a signed 32-bit division. `max == min - 1` has no defined
+result, and the engine marks the run inexact; with `max < min - 1` the divisor is negative and
+the remainder is taken by its magnitude.
 
 **What stops a call:** `Wait`, `WaitRandom`, `End`, and `IgnoreRest` when the unit has an order
 target.
@@ -155,8 +155,9 @@ Consequences:
   run-to-idle, which makes the turret itself the flingy.
 - A bullet's or lone sprite's script that reads the unit sees whichever unit was stepped last.
   Two readers exist: `SetVerticalPosition` and the cloak test in sprite underlay creation.
-- Most instructions that use the unit or bullet do not check that there is one. With no unit the
-  engine cannot know the outcome and marks the run inexact. The exceptions are named in section 5.
+- Most instructions that use the unit or bullet do not check that there is one. With no unit
+  the engine cannot know the outcome and marks the run inexact. The exceptions are named in
+  section 5.
 
 ## 5. Instructions
 
@@ -247,8 +248,9 @@ direction, or `32 - direction` if the creator is flipped.
 
 `PlaySound` makes no draw. `PlaySoundRandom(count)` (0x19) always makes one draw (source 4),
 including when the count is 1, using the full 15-bit draw for the index; a count of 0 has no
-defined result. `PlaySoundBetween(min, max)` (0x1a) makes one draw (source 5); `max == min - 1` has
-no defined result. Both draw only outside test mode. Which sound plays is not simulation state.
+defined result. `PlaySoundBetween(min, max)` (0x1a) makes one draw (source 5); `max == min - 1`
+has no defined result. The engine marks either inexact after its draw. Both draw only outside
+test mode. Which sound plays is not simulation state.
 
 ### 5.5 Movement and turning: simulation
 
@@ -476,12 +478,12 @@ frames up to a wait) sleeps, its walks replayed when something reads or writes w
 - **Keep an exact interpreter as the reference.** The reduced form is an optimization checked
   against it, and the bot layer needs the unreduced one.
 - **Weapon forward offsets live in game state**, initialized from the rules.
-- **Instruction indices skip unreachable bytes.** `broodling-rules` decodes only the instructions
-  reachable from animation entry points, so "the next instruction" is the next reachable one in
-  file order, not the next byte. That is the game's fall-through everywhere a script can continue,
-  but not where test mode runs past an `End` (3.1): the game then runs on through the bytes after
-  the `End` in the file. An implementation that runs on past `End` in test mode is exact only where
-  the bytes after the `End` are themselves a decoded instruction.
+- **Instruction indices skip unreachable bytes.** `broodling-rules` decodes only the
+  instructions reachable from animation entry points, so "the next instruction" is the next
+  reachable one in file order, not the next byte. That is the game's fall-through everywhere a
+  script can continue, but not where test mode runs past an `End` (3.1): the game then runs on
+  through the bytes after the `End` in the file. An implementation that runs on past `End` in
+  test mode is exact only where those bytes are themselves a decoded instruction.
 
 ## 11. Open questions
 

@@ -578,7 +578,7 @@ closed form at the current frame.
 
 - Overlay and flame creation fail silently when the image pool is empty; the timers are
   unaffected.
-- The random flame search has no defined result if every usable slot already has a large flame. It
+- The random flame search finds no slot if every usable slot already has a large flame. It
   cannot happen while the state count matches the slots *(inferred)*.
 - A building whose `(M - M/3) / (F + 1)` is 0 has no defined state; the engine reports a
   non-stock input. No stock type is that small *(inferred)*.

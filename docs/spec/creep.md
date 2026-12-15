@@ -264,7 +264,8 @@ the now-completed area; then animation 0xF; then `place_creep_spreading_unit(typ
    (`place_creep_rect`). Otherwise the footprint itself.
 4. In row order, each tile inside the map (unsigned compare), creep-eligible and not occupied gets
    a place (3.1). No draws.
-5. **Set occupied** over the footprint again.
+5. **Set occupied** over the footprint again (a placed footprint is on the map; the engine skips
+   any tile off it).
 
 So a Hatchery appears with 8 × 5 - 4 = 36 creep tiles, a Creep, Spore or Sunken Colony with its
 2 × 2 footprint, an Extractor (neither spreads nor requires creep) with its footprint, and other
@@ -449,8 +450,8 @@ creep only affects the readers in 4.1, most visibly larvae dying and placement f
 ## 5. Limits and failure
 
 - **Pool**: 1024 dcreep entries. A full pool stops a death's registration midway (4.4).
-- **Candidate buckets**: 240 per neighbor count. The scan rectangle is at most 21 by 14 tiles, so a
-  bucket would need over 240 candidates with the same count, which has no defined result; not
+- **Candidate buckets**: 240 per neighbor count. The scan rectangle is at most 21 by 14 tiles, so
+  a bucket would need over 240 candidates with the same count, which has no defined result; not
   reachable on real maps *(inferred)*.
 - **Area clamp**: when `left < 0`, `right` is not clamped, and when `top < 0`, `bottom` is not. Only
   a map under 20 tiles wide or 12 tall can have an area hang off both sides, which the engine
@@ -466,7 +467,8 @@ creep only affects the readers in 4.1, most visibly larvae dying and placement f
   would clear the creep flag and set unwalkable while the creep module sees creep. Read from the
   data and the code; whether this is ever reached is open.
 - **Receding flag without an entry** (only from cv5 flag 0x1000 at load, `map-init.md` 2.4):
-  `reveal_creep_tiles_around_position` has no defined result there.
+  `reveal_creep_tiles_around_position` finds no entry there, which has no defined result; the
+  engine skips that neighbor.
 - A creep tile is never unwalkable on real tilesets, but a fully unwalkable buildable tile that
   takes creep becomes walkable without any region change.
 

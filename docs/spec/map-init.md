@@ -792,8 +792,9 @@ These fail one entry:
 Values out of range are not checked:
 
 - Tile ids with an out-of-range group become 0x20.
-- Map unit ids are not range-checked in the handlers. Melee only creates the listed neutral
-  types.
+- Map unit ids are not range-checked in the handlers. A `UNIT` id with no row in units.dat at a
+  position off the map makes one draw and no unit; on the map the engine marks it, as it does
+  such an id in a doodad. Melee only creates the listed neutral types.
 - Resource amounts are truncated to 16 bits. Hit-point products wrap at 32 bits.
 
 ## 6. Differences from OpenBW (1.16.1)

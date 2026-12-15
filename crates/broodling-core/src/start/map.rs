@@ -205,8 +205,8 @@ impl Game {
                 _ => {}
             }
             if usize::from(e.unit_id) >= units::COUNT {
-                // For a type with no row in units.dat, `create_unit` draws, then allocating fails
-                // for a position off the map (an entry of 0xFF bytes: one draw and no unit).
+                // An id with no row in units.dat: `create_unit` draws, then allocating fails for
+                // a position off the map (an entry of 0xFF bytes: one draw and no unit).
                 // Elsewhere the engine cannot know the outcome.
                 let (mw, mh) = self.map_size_i32();
                 if i32::from(e.x) >= mw || i32::from(e.y) >= mh {

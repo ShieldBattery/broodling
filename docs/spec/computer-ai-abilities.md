@@ -157,10 +157,11 @@ gate; `unit-modes.md` 1.5.2, where a transport with AI waits in state 1), and, t
 position reachable (`ai_unit_can_reach_position`: the reachability flood from the
 unit's region), the unit faces it and follows it (`unit_update_move_target_unit_if_ready`).
 
-**Boarding.** `load_unit_into_transport` calls `clear_ai_town_repair_worker`: an SCV with AI stops
-being its town's repair SCV, the town read from the record's +0x20 (`scn-ai-terran-town`: two SCVs
-with worker AI sent in by `enter_transport`). A loaded unit's military order is 0x9C at most
-(`computer-ai-military.md` 2).
+**Boarding.** `load_unit_into_transport` calls `clear_ai_town_repair_worker`: an
+SCV with AI stops being its town's repair SCV, the town read from the record's +0x20
+(`scn-ai-terran-town`: two SCVs with worker AI sent in by `enter_transport`). For a record that
+holds no town (military or guard AI) the engine reports "an SCV with military or guard AI
+boarding". A loaded unit's military order is 0x9C at most (`computer-ai-military.md` 2).
 
 **Move Unload (0x70)** for a transport with AI, after its move: on the point's
 elevation (`get_terrain_elevation_at_position` of both), within 0xCA0 of it

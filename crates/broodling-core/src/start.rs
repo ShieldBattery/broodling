@@ -135,9 +135,8 @@ impl Game {
                 });
             }
         }
-        // A start location past the map's edge has no region tile (the resource areas, the
-        // starting units), so the engine cannot know what its lookup finds. Found by the
-        // `chk_in_replay` fuzz target.
+        // A start location past the map's edge has no region tile, so the engine cannot know
+        // what its lookup finds. Found by the `chk_in_replay` fuzz target.
         let (w, h) = (
             u32::from(setup.map.width) * 32,
             u32::from(setup.map.height) * 32,

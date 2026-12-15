@@ -1039,7 +1039,7 @@ the stops are never held.
 | Short search "tired" | 150, 200 nodes | Stops expanding (1.6.1 step 3) |
 | Captured chain | 128 | The far end of a longer chain is cut, see 6 |
 | Waypoints in a search / record | 50 / 23 or `24 - r/2` | 1.3 trim |
-| Edge buffers | 128 per side | The engine stops the search and marks the run inexact (`Unsupported`), since the game's result there is not "no path". Not expected within a 128-pixel window |
+| Edge buffers | 128 per side | More has no defined result. The engine stops the search and marks the run inexact (`Unsupported`), since the game's result there is not "no path". Not expected within a 128-pixel window |
 | Candidates | 32 | `add` ignores the 33rd. The target-in-area goal is appended without a check, and for a 33rd entry the engine stops the search and marks the run, as for the edge buffers. Not expected |
 | Swept areas | 40 | At most 8 per expansion; cannot overflow |
 | Coverage map | 128 columns, 10 intervals per column | The area being added is abandoned part-way (1.6.5) |

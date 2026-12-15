@@ -211,8 +211,8 @@ computer AI, which discards a spending request on some codes (`computer-ai-towns
 | 0xFF25 `X` researched | tech `X` researched or cheat 0x1000: +1; else fail 9/-1 | count (unused) |
 | 0xFF26 burrowed | burrowed: +1; else fail 5/-1 | burrowed: +1; else fail 5/0 |
 
-"Unused" means no shipped program of that stream contains the op; one has no defined result, and
-the engine marks the run inexact where it meets one.
+"Unused" means no shipped program of that stream contains the op; one has no defined result,
+and the engine marks the run inexact where it meets one.
 
 Two of the generic tests, read in `check_dat_requirements`:
 
@@ -738,7 +738,7 @@ the research and upgrade bodies, `player_gained_upgrade`'s readable code or the 
 - The research timer wraps to 0xFFFF on the completing body; no reader sees it before the next
   `start_research`.
 - An Egg type in `order_train`'s producer test is unreachable (Zerg producers return earlier).
-- Requirement ops that are "unused" in a stream have no defined result.
+- Requirement ops that are "unused" in a stream have no defined result; the engine marks them.
 - A requirement offset of 0 (no record) refuses: every order, tech and upgrade without a record
   cannot be issued through the checks.
 

@@ -44,10 +44,10 @@ the loop by:
 - **block**: rewind onto the opcode (1 byte, or 4 for the `b u` waits), `wait = 30`, return; it
   runs again 31 frames later and repeats its side effects;
 - **stop**: unlink, onto the free head, return (also a failed `start_town`);
-- **the error path**: a position past the file, a unit operand of 228 or more, a `sharedvision`
-  player of 12 or more, a town needed and missing. It builds an "Invalid AI script" message; what
-  it does after that is in obfuscated code, unread. The engine marks the game non-stock and leaves
-  the script; so does a script that runs 0x10000 opcodes without leaving.
+- **the error path**: a position past the file, a unit operand of 228 or more, a
+  `sharedvision` player of 12 or more, a town needed and missing. It builds an "Invalid AI
+  script" message, and the engine cannot know the outcome: it marks the game non-stock and
+  leaves the script; so does a script that runs 0x10000 opcodes without leaving.
 
 The engine runs each file decoded at generation time (`computer-ai.md` 3.3): the instructions
 reachable from every directory entry with a non-zero position and every `panic` position

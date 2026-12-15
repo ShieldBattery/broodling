@@ -276,7 +276,8 @@ impl Game {
             } else if let Some(next) = self.selections.groups.get_mut(index + 1) {
                 next[0] = tag;
             }
-            // Player 7's group 17 has no next group. The groups stay as they are there.
+            // Player 7's group 17 is the last, with no next group to take the tag: the groups stay
+            // as they are.
             len += 1;
             if len >= SELECTION_SIZE {
                 break;

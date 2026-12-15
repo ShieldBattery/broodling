@@ -165,12 +165,12 @@ and the request completes; none: discarded. Never a start; no retry. Witnessed i
 `c22`, `c277`, `c4342` games (`aud-18-f13150`).
 
 **A pass** for region `R` and target `T`: `credited` = `R`'s all air (ground) strength, `need` =
-`T`'s needed air (ground). Nothing if `need` is 0 or covered; else repeat `credited += prepare(R,
-T, aa, need − credited)` while `T`'s need (read again) exceeds `credited` (u32). The air pass has
-`aa` = 1; **the ground pass has `aa` = `T`'s enemy air strength ≠ 0**, so a target with enemy air
-is defended from the anti-air lists, credited with air strength. A pass can credit nothing (a list
-whose types have no strength on that side), and the engine cannot know the outcome; it reports it
-("an AI defense pass crediting nothing") and stops.
+`T`'s needed air (ground). Nothing if `need` is 0 or covered; else repeat
+`credited += prepare(R, T, aa, need − credited)` while `T`'s need (read again) exceeds
+`credited` (u32). The air pass has `aa` = 1; **the ground pass has `aa` = `T`'s enemy air
+strength ≠ 0**, so a target with enemy air is defended from the anti-air lists, credited with air
+strength. A pass can credit nothing (a list whose types have no strength on that side), and the
+engine cannot know the outcome; it reports it ("an AI defense pass crediting nothing") and stops.
 
 ### 3.4 `ai_prepare_region_defense(R, T, aa, remaining)`
 
@@ -276,7 +276,8 @@ player's cached Medic, +0x4D4 / +0x6D0, if none); a worker, an Overlord as
 
 1. Guardian, Devourer: nothing. A hallucination: `add_military_ai(its own region, unit, 1)`.
    Dark Archon, Archon, Observer, Lurker, Nuclear Missile: nothing (no AI from the hook).
-2. The trainer's building AI; none: nothing.
+2. The trainer's building AI; none: nothing. Another kind the engine marks ("a trained unit's
+   producer without building AI").
 3. The slot: the trainer itself (a hatched Zerg unit) drops its own building AI first (as
    `computer-ai-towns.md` 3.9, no recycling) and reads slot 0 of the freed, uncleared record; a
    trainer of the unit's type (a Zerg twin) slot 0; else its current build slot.

@@ -51,15 +51,15 @@ The replay command step:
 
 1. If the frame counter `F` (`u32`, compared signed) is at or past the replay's end frame, the
    replay ends and nothing runs.
-2. Batches are read with `read_replay_command_data`. A batch is every consecutive on-disk record
-   with the same frame tag; the writer splits a frame into records of under 255 bytes
-   (`add_to_replay_data`). After a record, while bytes remain, the reader peeks the next `u32` as
-   the following tag and stops the batch when it differs. A section can end in a fragment shorter
-   than a record header (one build-13515 replay ends in the three bytes of a LeaveGame with no
-   header). It is read as a batch only on a step whose frame is past the last full batch's, so it
-   is inert when that batch is at or past the frame before the replay's end; otherwise its tag and
-   size are not in the file, and the engine cannot know them. `broodling-load` drops an inert
-   fragment and refuses any other.
+2. Batches are read with `read_replay_command_data`. A batch is every consecutive
+   on-disk record with the same frame tag; the writer splits a frame into records of under 255
+   bytes (`add_to_replay_data`). After a record, while bytes remain, the reader
+   peeks the next `u32` as the following tag and stops the batch when it differs. A section can
+   end in a fragment shorter than a record header (one build-13515 replay ends in the three bytes
+   of a LeaveGame with no header). It is read as a batch only on a step whose frame is past the
+   last full batch's, so it is inert when that batch is at or past the frame before the replay's
+   end; otherwise its tag and size are not in the file, and the engine cannot know them.
+   `broodling-load` drops an inert fragment and refuses any other.
 3. **At most one batch is read per step.** The reader keeps the next batch's frame `N`, which
    starts as -1 (`reset_replay_command_state`).
    - When `F > N`, the next batch is read.
@@ -305,9 +305,9 @@ limit (`kernel.md` 5.3).
 4. It is the unit only if that slot is not removed and not dying (order 0x00 in state 1), and its
    5-bit use counter (unit +0xe9) equals `t >> s`. A tag with bits above the counter set
    therefore never matches.
-5. An index of 0, or above the capacity, names no slot of the pool. No valid client sends one, and
-   ShieldBattery drops a live command that holds one (`live-play.md` 2); the engine treats it as no
-   unit.
+5. An index of 0, or above the capacity, names no slot of the pool. No valid client sends one,
+   and ShieldBattery drops a live command that holds one (`live-play.md` 2); the engine treats it
+   as no unit.
 
 ## 3. Selection and hotkeys
 
@@ -333,7 +333,7 @@ refuse player ≥ 8.
 ### 3.2 Select (0x09, 0x63)
 
 1. If `count > 12`, the command does nothing. In the legacy form a larger count has no defined
-   result.
+   result; the engine does nothing there as well.
 2. Clear the selection.
 3. For each tag in order, with `slot` starting at 0:
    - The tag must resolve to a unit (2.2).
@@ -1127,7 +1127,7 @@ after a replayed Leave Game (`live-vs-replay.md` 3.2).
   `check_unit_requirements` finds slot 4 in use.
 - Hotkey group index 18 is accepted and addresses the next player's group 0 (3.5).
 - `selection_hotkey_last_used_frames` is `u16`. With all eight stamps at 0xffff, the slot search
-  picks none *(cannot happen before 65,535 turns)*.
+  picks none *(cannot happen before 65,535 turns)*; the engine then takes slot 7.
 
 ## 8. Differences from OpenBW (1.16.1)
 

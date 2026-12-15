@@ -256,8 +256,8 @@ impl Game {
         if t.is_some() {
             let tag = self.unit_tag(p);
             let space = usize::from(units::SPACE_PROVIDED[self.units[t].unit_id.index()]);
-            // With no slot holding the id the game has no defined result; a loaded unit is always
-            // in a slot of its transport, so that case is never reached.
+            // A loaded unit is always in a slot of its transport, so the game's path for no
+            // slot holding the id is never reached.
             let slot = self.units[t].passengers[..space.min(8)]
                 .iter()
                 .position(|&s| s == tag);

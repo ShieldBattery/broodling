@@ -543,9 +543,9 @@ one.
 - A Nydus teleport that cannot be placed retries every gate forever while the canals live; the unit
   flickers through the hidden list each attempt (1.8).
 - A sieging tank on top of a landed building dies (1.12).
-- The slot search in `load_unit_into_transport` and `remove_unit_from_transport` would have no
-  defined result if no free or matching slot existed; `unit_can_enter_transport` and the
-  in-transport flag keep both unreachable *(inferred)*.
+- The slot search in `load_unit_into_transport` and `remove_unit_from_transport` takes a free or
+  matching slot to exist; `unit_can_enter_transport` and the in-transport flag keep it so
+  *(inferred)*.
 - A unit left with main order 0x6D (1.14: the issue path's second activation did not follow, as
   in an iscript no-break section) runs nothing until reordered; through issue immediate on an
   interruptible unit the old order resumes at once instead.

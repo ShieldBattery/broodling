@@ -130,9 +130,10 @@ closed ones. Let `R` be the number of race-6 slots whose type is 2 or 5.
 draw over 0..=R-1. That is 32 draws.
 
 **Pass 3**, slots 7 down to 0: each race-6 slot of type 2 or 5 takes the next value from `V`.
-Outside shared control games this is exactly the `R` slots that filled `V`. In a shared control
-game the copy can make more such slots than `V` holds, when a random type-5 computer sits above a
-teammate already past: the races those slots get have no defined result.
+Outside shared control games this is exactly the `R` slots that filled `V`. In a shared control game
+the copy can make more such slots than `V` holds, when a random type-5 computer sits above a
+teammate already past. The races those slots get have no defined result, and `resolve` refuses
+shared control games (8).
 
 All draws in this step use source id 0x90.
 

@@ -154,6 +154,7 @@ Missile Turret the same with flag 0x10 (`take_ai_turret_region_position`), witho
 the choke refresh or the activation, at radius 0x28 (4.1). The flag is taken whether or not the
 search succeeds; failing, the request is discarded as for any building.
 
-**More than 24 chokes.** `select_ai_choke_region_needing_defense` keeps distances and centers for
-24 chokes. The engine reports a 25th as "an AI choke search past 24 chokes". A Bunker's refresh
-makes one choke per enemy; a Creep Colony's (four each) or a town's activation could make more.
+**More than 24 chokes.** `select_ai_choke_region_needing_defense` keeps distances and centers
+for 24 chokes; the engine reports a 25th as "an AI choke search past 24 chokes". A Bunker's
+refresh makes one choke per enemy; a Creep Colony's (four each) or a town's activation could
+make more.

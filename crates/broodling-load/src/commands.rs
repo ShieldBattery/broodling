@@ -29,7 +29,8 @@ pub enum CommandError {
     /// Fewer than the 5 bytes of a record header remain.
     #[error("{left} stray bytes after the last command record, at byte {offset}")]
     TrailingBytes { offset: usize, left: usize },
-    /// A held batch that outgrew the static buffers, whose run the engine cannot know (spec 1.1).
+    /// A held batch that outgrew the static buffers, whose run the engine cannot know
+    /// (spec 1.1).
     #[error("the held batch of frame {frame} outgrew the batch buffers")]
     StaleBatch { frame: u32 },
 }

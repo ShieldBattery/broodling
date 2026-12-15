@@ -958,8 +958,8 @@ beyond the scripts they start.
 
 ## 5. Limits and failure
 
-- Placement scratch: footprints larger than 8 × 6 tiles have no defined result; no stock building
-  is.
+- Placement scratch: a row holds a footprint of up to 8 × 6 tiles, and a larger one has no defined
+  result; no stock building is larger.
 - A failing `create_unit` after the cost is spent (SCV, Probe) leaves the cost spent; the SCV still
   has 0x96 queued.
 - 0x2B retries forever while the player cannot pay (1.5.5).

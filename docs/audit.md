@@ -291,11 +291,11 @@ binary (64-bit database) for whether the simulation reads it:
   count and the edge arrays' capacities.
 - **Region record bytes 0x22 to 0x2b** (64-bit +0x2a): zeroed at map build and read only by
   whole-record copies (`compact_pathing_regions_and_remap_ids`, the save game's
-  `pack_pathing_state_v14`, `deserialize_pathing_state`). **Neighbor slots past the count**: set to
-  0x1fff by `collect_pathing_region_neighbors`; every simulation reader goes through the neighbor
-  pointer and stops at the count. One edge is open: `get_choke_point_regions` with
-  `temporarily_remove_choke_region` would have no defined result if region adjacency were ever
-  asymmetric.
+  `pack_pathing_state_v14`, `deserialize_pathing_state`). **Neighbor
+  slots past the count**: set to 0x1fff by `collect_pathing_region_neighbors`; every
+  simulation reader goes through the neighbor pointer and stops at the count. One edge is open:
+  `get_choke_point_regions` with `temporarily_remove_choke_region` relies on region adjacency
+  being symmetric.
 - **`starting_player_types`** (Game +0xc4): written by `cache_initial_player_types_and_races`;
   read only by the saved game lobby (`rebuild_saved_game_team_or_ums_lobby_slots`).
   **Starting races outside shared control**: the same function's lobby leftovers,

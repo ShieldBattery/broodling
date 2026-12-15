@@ -138,8 +138,8 @@ impl LoadedReplay {
     /// without the extended ids; their tags are 11 bits wide because their limits are legacy.
     ///
     /// A section can end in a fragment shorter than a record header (a recorded game cut off
-    /// mid-write). The game peeks it as the next frame tag and reads it as a batch only on a step
-    /// whose frame is past the last full batch's (`read_replay_command_data`;
+    /// mid-write). The game peeks it as the next frame tag and reads it as a batch only on a
+    /// step whose frame is past the last full batch's (`read_replay_command_data`;
     /// `docs/spec/commands.md` 1.1). When the last batch is at or past the frame before the
     /// replay's end, no such step exists and the fragment is inert, so it is dropped; otherwise
     /// the engine cannot know what runs, and the fragment is refused.

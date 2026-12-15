@@ -33,7 +33,7 @@ pub(super) struct BatchRead {
     users: Vec<u8>,
     moved: Option<(usize, usize, usize)>,
     held: bool,
-    /// A user the engine cannot place, so it cannot know its effect.
+    /// A user the model could not follow, so the engine cannot know its effect.
     lost: bool,
 }
 

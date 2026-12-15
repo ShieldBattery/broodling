@@ -226,8 +226,9 @@ flag 0x08000000 (occupied) for a **landed building** over its placement footprin
 
 - `tx = x / 32 - (pw / 32) / 2`, `ty = y / 32 - (ph / 32) / 2`, size `pw / 32` by `ph / 32` tiles,
   with `pw`, `ph` the rules' placement width and height. Signed divisions, truncating.
-- The flag is OR-ed in and AND-ed out with no count. Clearing one building's footprint clears tiles
-  shared with another *(inferred: the write is a plain AND)*.
+- The flag is OR-ed in and AND-ed out with no count. Clearing one building's footprint clears
+  tiles shared with another *(inferred: the write is a plain AND)*. A landed building's footprint
+  is on the map; the engine skips any tile off it.
 - Set when a building is created (under construction), shown or landed, or after a type change;
   cleared on removal, hiding, lift-off and before a type change. End clears the tiles even if the
   unit was not in the finder.
@@ -331,7 +332,8 @@ elsewhere, its row says where.
   when there is no fallback, as `finish_unit` passes. It stays hidden and unfinished.
 - Arithmetic is 16-bit throughout. Maps are at most 8192 pixels across, so the ring and bounds
   arithmetic does not wrap *(inferred)*.
-- A building's footprint is inside the map by construction *(inferred)*.
+- A building's footprint is inside the map by construction *(inferred)*, so footprint writes stay
+  on the map; the engine skips any tile off it.
 
 ## 6. Differences from OpenBW
 

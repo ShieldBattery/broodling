@@ -398,9 +398,10 @@ entry = lo + u32 at (lo + 8 + 4 * image.frame) + 2 * index
 x = i8 entry[0], negated if image.flags & 2;  y = i8 entry[1]
 ```
 
-Neither frame nor index is checked. The image passed is usually the sprite's main image, so its
-current frame and its flip apply. Callers truncate the result to `i8` when storing it as an image
-offset.
+Neither frame nor index is checked; for a missing table or a frame or index past the table's
+entries the engine reports the run inexact. The image passed is usually the sprite's main image,
+so its current frame and its flip apply. Callers truncate the result to `i8` when storing it as an
+image offset.
 
 - **Special offset** (`image_update_special_overlay_offset`): entry 0 of the special
   table at the main image's frame, x negated by the **main image's** flip. It becomes this

@@ -297,10 +297,10 @@ impl<'a> CreepMap<'a> {
     /// candidates with the most creep neighbors, the one at index `(r >> 4) % count` in scan
     /// order gets creep, `r` being one draw (source 0x1A). With no candidate there is no draw.
     ///
-    /// The game collects candidates in eight fixed buckets; this scans twice instead (count, then
-    /// find), which picks the same tile without storage. Tiles of the rectangle that are off the
-    /// map are skipped: the game's unclamped edge (see [`creep_area`]) differs there, which only a
-    /// map under about 20 by 13 tiles reaches.
+    /// The game collects candidates in eight fixed buckets; this scans twice instead (count,
+    /// then find), which picks the same tile without storage. Tiles of the rectangle that are
+    /// off the map are skipped; the game's unclamped edge (see [`creep_area`]) differs from that
+    /// only on a map under about 20 by 13 tiles, which the start marks.
     pub fn advance_unit_creep_spread(
         &mut self,
         rng: &mut Rng,
@@ -383,8 +383,8 @@ impl<'a> CreepMap<'a> {
     /// below, without its four corners.
     ///
     /// This writes the occupied bit itself, since it sits in the flag word borrowed here: after
-    /// the call the whole footprint is occupied, whatever it was before. Off-map tiles are skipped
-    /// here.
+    /// the call the whole footprint is occupied, whatever it was before. A placed footprint is
+    /// on the map; off-map tiles are skipped here.
     pub fn place_creep_spreading_unit(&mut self, unit_type: UnitId, x: i32, y: i32) -> u32 {
         if !spreads_creep(unit_type, true) && requires_creep(unit_type) {
             return 0;

@@ -469,10 +469,10 @@ What is witnessed and what is assumed:
 - Each array holds `2 * unit capacity` entries and the result buffer `unit capacity + 1`
   (`resize_unit_pool`). The finder can never overflow: a unit is in it at most once.
 - The result buffer is shared by nested queries. A query run while an outer result is still held
-  appends after it. An outer result near the capacity plus a nested query that would not fit has no
-  defined result. No case is known where this happens in play.
+  appends after it. An outer result near the capacity plus a nested query that would not fit has
+  no defined result. No case is known where this happens in play.
 - Nothing bounds nesting depth beyond the saved-index array, whose size was not read.
-- The movement sweep keeps duplicates, so its list can hold up to four entries per unit. A list
+- The movement sweep keeps duplicates, so its list can hold up to four entries per unit; a list
   that would not fit the buffer has no defined result either.
 - The move rule of 3.3 keeps the arrays sorted only for boxes at least one pixel wide and high.
   A zero-size box, whose two edges sit in reversed order (3.1), can leave an array unsorted
