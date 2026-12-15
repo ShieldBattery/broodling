@@ -5,7 +5,8 @@
 //! and the draw counts; run with `--nocapture`. `BROODLING_TRACE=1` also prints the workers'
 //! orders and positions every frame.
 //!
-//! Every class must match exactly, and the run must stay exact. Skipped when the dumps or the replay are missing.
+//! Every class must match exactly, and the run must stay exact. Built with the `captures` feature
+//! only; fails when the dumps or the replay are missing.
 
 use broodling_core::Game;
 use broodling_core::frame::ReplayCursor;
@@ -146,10 +147,12 @@ fn the_opening_equals_the_real_game() {
         ("runB", "assets/oracle/runB"),
     ] {
         let dir = repo().join(dir);
-        if !dir.is_dir() || !pole_star.exists() {
-            println!("{name}: dumps or replay not on disk; skipping");
-            continue;
-        }
+        assert!(dir.is_dir(), "{}: the dumps are not on disk", dir.display());
+        assert!(
+            pole_star.exists(),
+            "{}: the replay is not on disk",
+            pole_star.display()
+        );
         unexpected.extend(run(name, &dir, &pole_star));
     }
     assert!(unexpected.is_empty(), "{}", unexpected.join("\n"));

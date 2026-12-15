@@ -1,8 +1,8 @@
 //! The pathfinding spec against the dumps under `assets/oracle` (runA and runB, a TvP
 //! replay on Pole Star, init and frames 96 to 104): the path pool's layout and free list, the
 //! stale bytes freeing leaves, every live path recomputed from its record and the map, and each
-//! unit's clearance-rect cache. A run whose dumps or replay are not on disk is skipped. Run with
-//! `--nocapture` for the per-claim counts and every mismatch.
+//! unit's clearance-rect cache. Built with the `captures` feature only; fails when a run's dumps
+//! or replay are not on disk. Run with `--nocapture` for the per-claim counts and every mismatch.
 
 #[path = "real_paths/units.rs"]
 mod units;
@@ -104,10 +104,12 @@ fn paths_witness_over_checked_in_dumps() {
     let mut ran = 0;
     for run in ["runA", "runB"] {
         let dir = repo().join("assets/oracle").join(run);
-        if !dir.is_dir() || !replay.exists() {
-            eprintln!("{}: dumps or replay not on disk; skipping", dir.display());
-            continue;
-        }
+        assert!(dir.is_dir(), "{}: the dumps are not on disk", dir.display());
+        assert!(
+            replay.exists(),
+            "{}: the replay is not on disk",
+            replay.display()
+        );
         let map = MapInput::from_replay(&replay).expect("map loads");
         let terrain = Terrain::build(&map.tiles()).expect("terrain builds");
         let loaded = load_state_dumps(&dir).expect("dumps load");

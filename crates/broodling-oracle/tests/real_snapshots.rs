@@ -1,7 +1,8 @@
 //! Checks the snapshot decoder against real dumps: every decoded field that the layout calls
 //! verified is checked here against the rules tables, against other fields or against list
-//! structure. Runs over `BROODLING_DUMP_DIR` when set, and compares runA with runB when both
-//! are in `assets/oracle`; skipped otherwise.
+//! structure. Built with the `captures` feature only. Runs over `BROODLING_DUMP_DIR` when set
+//! (saying in a notice that it checks nothing when it is not), compares runA with runB in
+//! `assets/oracle`, and decodes a dump of `polestar-long`; a missing capture fails.
 
 use broodling_oracle::pool::Pool;
 use broodling_oracle::snapshot::layout::{Layout, X86};
@@ -13,6 +14,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 type Problems = Vec<String>;
+
+/// Writes `text` straight to standard error: the test harness captures `println!` and
+/// `eprintln!` of a passing test, and a notice must show in a plain `cargo test`.
+fn notice(text: &str) {
+    use std::io::Write as _;
+    let _ = writeln!(std::io::stderr(), "{text}");
+}
 
 /// Index a rules column with a raw id, `None` past its end.
 fn col<T: Copy>(column: &[T], id: impl Into<usize>) -> Option<T> {
@@ -370,7 +378,10 @@ fn check(label: &str, dump: &Dump) -> Problems {
 #[test]
 fn snapshots_of_real_dumps_are_consistent() {
     let Some(dir) = std::env::var_os("BROODLING_DUMP_DIR") else {
-        eprintln!("BROODLING_DUMP_DIR is not set; skipping");
+        notice(
+            "snapshots_of_real_dumps_are_consistent: BROODLING_DUMP_DIR is not set, so nothing \
+             checked",
+        );
         return;
     };
     let loaded = load_state_dumps(&PathBuf::from(dir)).expect("dump directory is readable");
@@ -389,9 +400,12 @@ fn snapshots_of_real_dumps_are_consistent() {
 fn two_runs_of_one_replay_decode_identically() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/oracle");
     let (a, b) = (root.join("runA"), root.join("runB"));
-    if !a.is_dir() || !b.is_dir() {
-        eprintln!("assets/oracle/runA and runB are not present; skipping");
-        return;
+    for dir in [&a, &b] {
+        assert!(
+            dir.is_dir(),
+            "{}: the capture is not on disk",
+            dir.display()
+        );
     }
     let a = load_state_dumps(&a).expect("runA");
     let b = load_state_dumps(&b).expect("runB");
@@ -445,15 +459,15 @@ fn unit_pool_offset(csv: &str) -> Option<usize> {
 #[test]
 fn a_wrapped_use_counter_still_decodes_as_a_used_slot() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/oracle/polestar-long/dumps");
-    let Some(stem) = std::fs::read_dir(&dir).ok().and_then(|d| {
-        d.flatten()
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .filter(|n| n.starts_with("state-") && n.ends_with("-objects.csv"))
-            .max()
-    }) else {
-        eprintln!("assets/oracle/polestar-long is not present; skipping");
-        return;
-    };
+    let stem = std::fs::read_dir(&dir)
+        .ok()
+        .and_then(|d| {
+            d.flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .filter(|n| n.starts_with("state-") && n.ends_with("-objects.csv"))
+                .max()
+        })
+        .unwrap_or_else(|| panic!("{}: the capture's dumps are not on disk", dir.display()));
     let stem = dir.join(stem.trim_end_matches(".csv"));
     let csv = std::fs::read_to_string(stem.with_extension("csv")).expect("csv");
     let bin = std::fs::read(stem.with_extension("bin")).expect("bin");

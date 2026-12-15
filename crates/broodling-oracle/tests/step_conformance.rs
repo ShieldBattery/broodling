@@ -17,9 +17,11 @@
 //! `BROODLING_ENROLL=<name>[,<name>...]` (release, `README.md`) enrolls each named capture that
 //! passes, and raises a named enrolled capture's floor to the run's count.
 //!
-//! Run with `--release -- --nocapture`. A debug build checks every tenth pair only and skips the
-//! floors, so `cargo test --workspace` stays usable; `BROODLING_STEP_ALL=1` checks every pair in
-//! any build. `BROODLING_STEP_CAPTURE=<name>` limits the run to one capture,
+//! Built with the `captures` feature only; run with `--release --features captures --
+//! --nocapture`. It fails when no capture is on disk, or none of [`EQUAL_FLOOR`] is, and names in
+//! a notice those of [`EQUAL_FLOOR`] that are not. A debug build checks every tenth pair only and
+//! skips the floors, so a debug run stays usable; `BROODLING_STEP_ALL=1` checks every pair in any
+//! build. `BROODLING_STEP_CAPTURE=<name>` limits the run to one capture,
 //! `BROODLING_STEP_REPORT=<file>` writes the report there, `BROODLING_STEP_TRACE=1` prints each
 //! pair before it runs, `BROODLING_STEP_DETAIL=1` the differences of each differing exact pair.
 //! Captures run in parallel, each printed whole in name order (`BROODLING_TEST_THREADS` sets the
@@ -659,7 +661,17 @@ fn every_consecutive_pair_steps_like_the_real_game() {
     let trace = std::env::var_os("BROODLING_STEP_TRACE").is_some();
     let sampled = cfg!(debug_assertions) && std::env::var_os("BROODLING_STEP_ALL").is_none();
     let mut captures = common::captures();
+    common::table_on_disk(
+        "EQUAL_FLOOR",
+        EQUAL_FLOOR.iter().map(|(n, _)| *n),
+        captures.iter().map(|c| c.name.as_str()),
+    );
     captures.retain(|c| only.as_ref().is_none_or(|o| *o == c.name));
+    assert!(
+        !captures.is_empty(),
+        "BROODLING_STEP_CAPTURE={}: not a capture on disk",
+        only.as_deref().unwrap_or_default()
+    );
     let results = common::par_map(
         &captures,
         |c| c.dump_files().len(),
@@ -715,8 +727,8 @@ fn every_consecutive_pair_steps_like_the_real_game() {
             "consecutive dumps, the inexact reasons (why the engine left the exact contract) and the\n",
             "classes that differ, by frequency, each with one example pair. Regenerate with\n",
             "`BROODLING_STEP_REPORT=<file> cargo test --release -p broodling-oracle\n",
-            "--test step_conformance`. What is built but shown by no capture is listed by hand\n",
-            "in `docs/unwitnessed.md`.\n\n```text\n",
+            "--features captures --test step_conformance`. What is built but shown by no capture\n",
+            "is listed by hand in `docs/unwitnessed.md`.\n\n```text\n",
         );
         std::fs::write(path, format!("{header}{report}```\n")).expect("report writes");
     }
@@ -733,8 +745,5 @@ fn every_consecutive_pair_steps_like_the_real_game() {
         &equal,
         failures.is_empty(),
     );
-    if common::oracle_has_captures() && only.is_none() {
-        assert!(!captures.is_empty(), "captures are on disk but none loaded");
-    }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

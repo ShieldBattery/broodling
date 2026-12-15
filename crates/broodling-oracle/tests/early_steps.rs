@@ -5,14 +5,15 @@
 //! and the draw counts; run with `--nocapture`.
 //!
 //! Every class must match exactly. Only the [`ENROLLED`] captures can fail the test; see that
-//! list.
+//! list. Built with the `captures` feature only; fails when no capture is on disk, or none of
+//! [`ENROLLED`] is, and names in a notice those of [`ENROLLED`] that are not.
 
 #[macro_use]
 mod common;
 
 use broodling_core::Game;
 use broodling_oracle::Dump;
-use broodling_oracle::captures::{Capture, discover, oracle_dir};
+use broodling_oracle::captures::Capture;
 use broodling_oracle::compare::{DumpTiles, compare, draws_between};
 use broodling_oracle::snapshot::Snapshot;
 use std::collections::BTreeMap;
@@ -405,10 +406,12 @@ fn run(cap: &Capture) -> Vec<String> {
 
 #[test]
 fn the_early_steps_equal_the_real_game() {
-    let captures = discover(&oracle_dir());
-    if captures.is_empty() {
-        println!("no captures on disk; skipping");
-    }
+    let captures = common::discover_all();
+    common::table_on_disk(
+        "ENROLLED",
+        ENROLLED.iter().copied(),
+        captures.iter().map(|c| c.name.as_str()),
+    );
     let mut unexpected = Vec::new();
     let mut passing = BTreeMap::new();
     for cap in &captures {

@@ -17,3 +17,94 @@ broodling-tiles = { path = "../broodling-tiles" }
 broodmap = { workspace = true }
 broodrep = { workspace = true }
 thiserror = "2"
+
+[features]
+# `captures` builds the comparisons against captures of the real game: the tests that read
+# memory dumps under `assets/oracle` (and `assets/x64-staging`), which are not in the repository.
+# Without it, `cargo test` runs only the tests over checked-in data; with it, a comparison whose
+# captures are missing fails.
+captures = []
+
+[[test]]
+name = "client_sprite_pool"
+required-features = ["captures"]
+
+[[test]]
+name = "early_steps"
+required-features = ["captures"]
+
+[[test]]
+name = "frame0"
+required-features = ["captures"]
+
+[[test]]
+name = "games"
+required-features = ["captures"]
+
+[[test]]
+name = "layout_grades"
+required-features = ["captures"]
+
+[[test]]
+name = "live_hashes"
+required-features = ["captures"]
+
+[[test]]
+name = "live_round_trip"
+required-features = ["captures"]
+
+[[test]]
+name = "lone_sprites"
+required-features = ["captures"]
+
+[[test]]
+name = "mode_diff"
+required-features = ["captures"]
+
+[[test]]
+name = "opening"
+required-features = ["captures"]
+
+[[test]]
+name = "real_creep"
+required-features = ["captures"]
+
+[[test]]
+name = "real_dumps"
+required-features = ["captures"]
+
+[[test]]
+name = "real_finder"
+required-features = ["captures"]
+
+[[test]]
+name = "real_paths"
+required-features = ["captures"]
+
+[[test]]
+name = "real_snapshots"
+required-features = ["captures"]
+
+[[test]]
+name = "real_vision"
+required-features = ["captures"]
+
+[[test]]
+name = "replay_run"
+required-features = ["captures"]
+
+[[test]]
+name = "round_trip"
+required-features = ["captures"]
+
+[[test]]
+name = "step_chain"
+required-features = ["captures"]
+
+[[test]]
+name = "step_conformance"
+required-features = ["captures"]
+
+[[test]]
+name = "x64_dumps"
+required-features = ["captures"]

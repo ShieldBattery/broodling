@@ -3,8 +3,8 @@
 //! 32-bit dump of the same frame and step, both directly and through the engine (the 64-bit
 //! snapshot imported, then compared with the 32-bit one as a replay run compares). Pointer values
 //! are not state and are never compared. The one difference between the builds these captures
-//! show is checked exactly, then set aside ([`build_differences`]). Skipped when the captures are
-//! absent.
+//! show is checked exactly, then set aside ([`build_differences`]). Built with the `captures`
+//! feature only; fails when no 64-bit capture with a 32-bit twin is on disk.
 //!
 //! [`X64`]: broodling_oracle::snapshot::layout::X64
 
@@ -60,10 +60,9 @@ fn pairs() -> Vec<(String, PathBuf, PathBuf)> {
     let root = std::env::var_os("BROODLING_X64_CAPTURES")
         .map_or_else(|| oracle().join("x64"), PathBuf::from);
     let twins = std::env::var_os("BROODLING_X86_TWINS").map_or_else(oracle, PathBuf::from);
-    let Ok(dirs) = std::fs::read_dir(root) else {
-        return Vec::new();
-    };
-    let mut out: Vec<_> = dirs
+    let mut out: Vec<_> = std::fs::read_dir(&root)
+        .into_iter()
+        .flatten()
         .filter_map(Result::ok)
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
@@ -73,6 +72,12 @@ fn pairs() -> Vec<(String, PathBuf, PathBuf)> {
         })
         .collect();
     out.sort();
+    assert!(
+        !out.is_empty(),
+        "no 64-bit capture in {} with a 32-bit twin in {}",
+        root.display(),
+        twins.display()
+    );
     out
 }
 
@@ -202,10 +207,6 @@ fn differences(a: &Snapshot, b: &Snapshot) -> Vec<String> {
 #[test]
 fn sixty_four_bit_dumps_equal_the_32_bit_dumps_of_the_same_frame() {
     let pairs = pairs();
-    if pairs.is_empty() {
-        eprintln!("no 64-bit captures with a 32-bit twin; skipped");
-        return;
-    }
     let mut unexpected = Vec::new();
     for (name, wide, narrow) in pairs {
         // The setup from the 64-bit capture's own replay and playback mode (its twin's replay).

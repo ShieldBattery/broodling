@@ -9,7 +9,9 @@ use crate::captures::Capture;
 use crate::compare::{Diff, DumpTiles, compare, draws_between};
 use crate::snapshot::Snapshot;
 use broodling_core::Game;
+use broodling_core::command::FrameCommands;
 use broodling_core::frame::ReplayCursor;
+use broodling_core::setup::GameSetup;
 use std::fmt::Write as _;
 
 /// How a run goes.
@@ -94,6 +96,25 @@ impl DrawCounter {
     }
 }
 
+/// The replay `bytes` of `cap` as every run of it is played: loaded at the replay speed the
+/// capture was taken at (its `speed` file; trigger waits count down by it), and a malformed
+/// replay too, since the game plays it, on the capture's setup ([`Capture::setup`]). Returns the
+/// setup, the commands and the frames the replay holds commands for.
+pub fn load(cap: &Capture, bytes: &[u8]) -> Result<(GameSetup, Vec<FrameCommands>, u32), String> {
+    let mut loaded = broodling_load::game_setup_from_replay_with(
+        bytes,
+        broodling_load::LoadOptions {
+            accept_malformed: true,
+            replay_speed: Some(cap.speed),
+        },
+    )
+    .map_err(|e| format!("replay loads: {e}"))?;
+    let batches = loaded
+        .commands()
+        .map_err(|e| format!("commands decode: {e}"))?;
+    Ok((cap.setup(loaded.setup), batches, loaded.frames))
+}
+
 /// Plays `cap` and compares it at every dump, writing per dump the draw counts and the failing
 /// classes to `log`. `watch` is called at each dump before its line is written. `Ok(None)` when
 /// there is nothing to compare or the engine does not start the game (said in `log`).
@@ -117,20 +138,7 @@ pub fn run(
     }
     let name = cap.name.as_str();
     let bytes = std::fs::read(&cap.replay).map_err(|e| format!("replay reads: {e}"))?;
-    // At the replay speed the capture was taken at (its `speed` file; trigger waits count down
-    // by it), and a malformed replay too, since the game plays it.
-    let mut loaded = broodling_load::game_setup_from_replay_with(
-        &bytes,
-        broodling_load::LoadOptions {
-            accept_malformed: true,
-            replay_speed: Some(cap.speed),
-        },
-    )
-    .map_err(|e| format!("replay loads: {e}"))?;
-    let batches = loaded
-        .commands()
-        .map_err(|e| format!("commands decode: {e}"))?;
-    let mut setup = cap.setup(loaded.setup);
+    let (mut setup, batches, replay_frames) = load(cap, &bytes)?;
     if let Some(logic) = opts.logic {
         setup.logic = logic;
     }
@@ -152,7 +160,7 @@ pub fn run(
         count: Some(0),
     };
     let mut out = Outcome {
-        replay_frames: loaded.frames,
+        replay_frames,
         terrain: game.terrain(),
         ..Outcome::default()
     };

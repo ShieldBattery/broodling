@@ -12,6 +12,9 @@
 //! `BROODLING_ENROLL=<name>[,<name>...]` (release, `README.md`) enrolls the named ones or raises
 //! their floors. `BROODLING_STEP_CAPTURE=<name>` runs one capture. A debug build chains at most
 //! [`DEBUG_STEPS`] steps per window and skips the floors.
+//!
+//! Built with the `captures` feature only. Fails when no capture is on disk, or none of
+//! [`CHAIN_FLOOR`] is, and names in a notice those of [`CHAIN_FLOOR`] that are not.
 
 #[macro_use]
 mod common;
@@ -601,7 +604,17 @@ fn windows_step_like_the_real_game_from_one_import() {
     );
     let max_steps = if debug { DEBUG_STEPS } else { usize::MAX };
     let mut captures = common::captures();
+    common::table_on_disk(
+        "CHAIN_FLOOR",
+        CHAIN_FLOOR.iter().map(|(n, _)| *n),
+        captures.iter().map(|c| c.name.as_str()),
+    );
     captures.retain(|c| only.as_ref().is_none_or(|o| *o == c.name));
+    assert!(
+        !captures.is_empty(),
+        "BROODLING_STEP_CAPTURE={}: not a capture on disk",
+        only.as_deref().unwrap_or_default()
+    );
     let results = common::par_map(
         &captures,
         |c| c.dump_files().len(),
@@ -646,8 +659,5 @@ fn windows_step_like_the_real_game_from_one_import() {
         &measured,
         failures.is_empty(),
     );
-    if common::oracle_has_captures() && only.is_none() {
-        assert!(!captures.is_empty(), "captures are on disk but none loaded");
-    }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

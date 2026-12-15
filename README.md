@@ -25,7 +25,7 @@ Where to read next:
 | `crates/broodling-load` | Builds the engine's input from a replay: the game setup and the commands. |
 | `crates/broodling-lobby` | Resolves a lobby and its seed into the players a game starts with, as the game does. |
 | `crates/broodling-oracle` | Reads full-state dumps of the real game and compares the engine against them. |
-| `crates/broodling-cli` | Plays replays headless: the `broodling` tool (timing, the corpus soak, state digests of a corpus and of the scenarios, ShieldBattery's fixes) and the no-allocation, determinism and live-driver checks. |
+| `crates/broodling-cli` | Plays replays headless: the `broodling` tool (timing, the corpus soak, state digests of a corpus, of the scenarios and of the checked-in games, ShieldBattery's fixes) and the checks over those games: their digests, no allocation, determinism and the live driver. |
 | `crates/broodling-scenario` | Writes scenario replays from the descriptions in `scenarios/`, and generates random ones (`docs/scenarios.md`). |
 | `crates/broodling-survey` | Measures how a map's bases mine by playing them: the `broodling-survey` tool (`docs/survey.md`). |
 | `crates/broodling-wasm` | The survey's measurements as WebAssembly, for a browser. |
@@ -34,7 +34,7 @@ Where to read next:
 | `tools/capture.ps1` | Captures state dumps by playing a replay in the real game under brooddump. |
 | `tools/audit.ps1`, `tools/digests.ps1`, `tools/scenario-pilot.ps1` | Audit a corpus against the real game, compare two commits' digests over it, and capture and compare generated scenarios. |
 | `fuzz/` | `cargo fuzz` targets, in a workspace of their own. |
-| `testdata/` | The replays the tests read (`testdata/README.md`). |
+| `testdata/` | The replays the tests read: fixtures for the loader, and whole games with the state digests the engine must reach (`testdata/README.md`). |
 
 ## What you can check
 
@@ -45,7 +45,11 @@ checkout of either, add a `[patch]` for its git URL to a Cargo config outside th
 How much of the engine a checkout can check depends on what else is on the machine:
 
 - **With the repository alone**, `cargo test --workspace` runs the unit tests beside the code and
-  the checks that need no game data. The replays they read are in `testdata`.
+  the checks over the games under `testdata/games`. Each is a whole game, and the engine must
+  reach the state digests in `testdata/games/digests.tsv`, play it the same way every time and
+  allocate nothing while stepping. Captures of the real game checked most of these games, as far
+  as `testdata/games/verified.tsv` records. A debug build plays the first 2000 frames of each
+  game, and `cargo test --workspace --release` plays every game to its end.
 - **With a StarCraft: Remastered install**, the same run also checks the scenario digests. Each
   scenario under `scenarios/` is built into a replay from its text and a bundled map, then
   played, and its state digests are compared with `scenarios/digests.tsv`. Only the maps the
@@ -61,34 +65,42 @@ How much of the engine a checkout can check depends on what else is on the machi
   `broodling scenario-digests` regenerates the digests file (`docs/scenarios.md`, section 5).
 - **Only with the owner's captures**, the oracle tests below compare the engine with memory dumps
   of the real game playing each replay. The dumps are large, made with a tool that is not
-  published, and kept on the machine that made them, so those tests skip elsewhere. The digests
-  stand in for them. A scenario marked `verified` has a capture that matched the engine at every
-  dump when its digests were recorded. An engine that reaches the same digests therefore reaches
-  the states the real game showed, and a difference means it no longer does (`docs/scenarios.md`,
-  section 5).
+  published, and kept on the machine that made them, so those tests are built only with the
+  oracle's `captures` feature and fail without the captures. The two digest files stand in for
+  them. A game marked `verified=<frame>` and a scenario marked `verified` each had captures that
+  matched the engine at every dump, up to that frame for a game, when the digests were recorded.
+  An engine that reaches the same digests therefore reaches the states the real game showed, and a
+  difference means it no longer does (`testdata/README.md`; `docs/scenarios.md`, section 5).
 
 ## Running things
 
 ```
 cargo test --workspace
-cargo clippy --workspace --all-targets
+cargo test --workspace --release   # whole games, not their first 2000 frames
+cargo clippy --workspace --all-targets --features broodling-oracle/captures
 ```
+
+The feature in the last line makes clippy build the comparisons with the real game too; it reads
+no capture.
 
 ### Against the real game
 
 The comparisons with the real game need captures under `assets/oracle/`, which is not in the
-repository; without them those tests skip. Every folder there that holds a replay and dumps is a
-capture. With captures in place:
+repository. They are built only with the `captures` feature of `broodling-oracle`, and fail
+without the captures. Every folder there that holds a replay and dumps is a capture. With
+captures in place:
 
 ```
-cargo test -p broodling-oracle --test frame0 -- --nocapture       # state before the first step
-cargo test -p broodling-oracle --test early_steps -- --nocapture  # after each early object step
-cargo test --release -p broodling-oracle --test replay_run -- --nocapture  # whole replays
-cargo test --release -p broodling-oracle --test round_trip -- --nocapture  # import every dump
-cargo test --release -p broodling-oracle --test step_conformance -- --nocapture  # one step each
-cargo test --release -p broodling-oracle --test step_chain -- --nocapture  # runs of steps
-cargo test --release -p broodling-oracle --test live_round_trip -- --nocapture  # live driver
-cargo test --release -p broodling-oracle --test live_hashes -- --nocapture  # its hashes
+cargo test -p broodling-oracle --features captures --test frame0 -- --nocapture       # state before the first step
+cargo test -p broodling-oracle --features captures --test early_steps -- --nocapture  # after each early object step
+cargo test --release -p broodling-oracle --features captures --test replay_run -- --nocapture  # whole replays
+cargo test --release -p broodling-oracle --features captures --test round_trip -- --nocapture  # import every dump
+cargo test --release -p broodling-oracle --features captures --test step_conformance -- --nocapture  # one step each
+cargo test --release -p broodling-oracle --features captures --test step_chain -- --nocapture  # runs of steps
+cargo test --release -p broodling-oracle --features captures --test live_round_trip -- --nocapture  # live driver
+cargo test --release -p broodling-oracle --features captures --test live_hashes -- --nocapture  # its hashes
+cargo test --release -p broodling-oracle --features captures --test games -- --nocapture  # testdata/games
+cargo test --release -p broodling-oracle --features captures -- --nocapture  # all of them
 ```
 
 `frame0`, `early_steps` and `replay_run` print the classes of state compared and the number of
@@ -132,10 +144,9 @@ ones brooddump computed in the real game, wherever a capture has them. A further
 `replay_run`, `round_trip` and `step_conformance` want `--release`. Each runs its captures in
 parallel, one worker per hardware thread, and prints each capture whole, in name order.
 `BROODLING_TEST_THREADS=<n>` sets the worker count; 28 workers use about 450 MB at most, and on 28
-threads the whole release suite takes about three and a half minutes. A debug build, as in plain
-`cargo test --workspace`, takes about three minutes: there `round_trip` and `step_conformance`
-check every tenth dump or step and skip the floors. `BROODLING_STEP_ALL=1` makes the step test
-check every step anyway.
+threads the whole release suite takes about three and a half minutes. A debug build takes about
+three minutes: there `round_trip` and `step_conformance` check every tenth dump or step and skip
+the floors. `BROODLING_STEP_ALL=1` makes the step test check every step anyway.
 
 ### Enrolling a capture
 
@@ -159,7 +170,7 @@ To enroll captures, name them in `BROODLING_ENROLL`, comma-separated, writing a 
 `x64/<name>`:
 
 ```
-BROODLING_ENROLL=scn-lockdown cargo test --release -p broodling-oracle --test frame0 --test early_steps --test round_trip --test step_chain --test step_conformance -- --nocapture
+BROODLING_ENROLL=scn-lockdown cargo test --release -p broodling-oracle --features captures --test frame0 --test early_steps --test round_trip --test step_chain --test step_conformance -- --nocapture
 ```
 
 Each test adds a row for each named capture that passes it, at its place by name, and raises a
@@ -171,22 +182,27 @@ fail writes nothing.
 Two parts of enrolling are done by hand. For a capture not yet enrolled, `step_conformance` prints
 each differing exact pair, ready to paste; each is fixed or added to `KNOWN_DIFFERENCES` with what
 is known, after which the capture enrolls. The capture's `FRONTIERS` row in
-`tests/replay_run.rs` is added in the same commit.
+`tests/common/frontiers.rs` is added in the same commit.
 
-### Standing rules
+### The games and the standing rules
 
-Two checks hold the whole engine to its standing rules, over every distinct replay under
-`assets/oracle`. A release build plays each replay to its end, and a debug build plays its first
-2000 frames.
+Four checks in `crates/broodling-cli/tests` play the games under `testdata/games`. A release build
+plays each game to its end, and a debug build plays its first 2000 frames.
 
-- `crates/broodling-cli/tests/no_alloc.rs` fails on any allocation, reallocation or free inside a
-  step while the game is exact.
-- `crates/broodling-cli/tests/determinism.rs` plays each replay three times, once through an
-  export and import halfway, and requires identical state digests (`Game::digest`).
+- `game_digests.rs` requires the state digests (`Game::digest`) checked in as
+  `testdata/games/digests.tsv`, and places a difference between two digests 500 frames apart.
+  `broodling game-digests` regenerates the file (`testdata/README.md` says when it may be).
+- `no_alloc.rs` fails on any allocation, reallocation or free inside a step while the game is
+  exact.
+- `determinism.rs` plays each game three times, once through an export and import halfway, and
+  requires identical state digests.
+- `live.rs` feeds each ShieldBattery game without a computer player to the live driver as its
+  turn stream, and requires that stepping, snapshots and restores allocate nothing and that a
+  restored game steps exactly as it did the first time.
 
-`BROODLING_REPLAY=<capture>` checks one replay, and `BROODLING_CHECK_ALL=1` plays whole replays in
-debug too. Alongside the two checks, the core's `clippy.toml` rejects hash maps, clocks and
-threads.
+`BROODLING_REPLAY=<file stem>` checks one game in the last three, and `BROODLING_CHECK_ALL=1`
+plays whole games in debug too. Alongside these checks, the core's `clippy.toml` rejects hash
+maps, clocks and threads.
 
 ### Timing and inspection
 
@@ -194,13 +210,14 @@ The `broodling` tool times the engine and reports on replays. Because other work
 adds noise, `bench` takes each step's least time over three plays:
 
 ```
-cargo run --release -p broodling-cli --bin broodling -- bench [<replay>...]  # every replay by default
+cargo run --release -p broodling-cli --bin broodling -- bench [<replay>...]  # the games under testdata by default
 cargo run --release -p broodling-cli --bin broodling -- sizes <replay>       # record and game sizes
 cargo run --release -p broodling-cli --bin broodling -- profile <replay>     # where one game's time goes
 cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir>      # a corpus, ranked (docs/soak.md)
 cargo run --profile soak -p broodling-cli --bin broodling -- fixes <dir>     # where ShieldBattery's logic fixes act
 cargo run --profile soak -p broodling-cli --bin broodling -- digests <dir>   # digests to compare commits (docs/audit.md)
 cargo run --release -p broodling-cli --bin broodling -- scenario-digests --out scenarios/digests.tsv  # docs/scenarios.md 5
+cargo run --release -p broodling-cli --bin broodling -- game-digests --out testdata/games/digests.tsv  # testdata/README.md
 ```
 
 Two binaries in `broodling-oracle` work on a single capture. `dump-state` shows the capture

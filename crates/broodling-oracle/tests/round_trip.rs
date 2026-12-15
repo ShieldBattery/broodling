@@ -1,9 +1,10 @@
 //! Import, then compare with the same dump: zero differences in every class, on every dump of
 //! every capture. The proof that the import and the comparison cover the same state.
 //!
-//! Prints the classes checked with their counts (`--nocapture`). Skipped when no capture is on
-//! disk, but fails if captures are on disk and none loads, or if a capture holds fewer dumps than
-//! its [`DUMP_FLOOR`] (a truncated folder). Only the captures with a floor are held to it: any
+//! Prints the classes checked with their counts (`--nocapture`). Built with the `captures` feature
+//! only. Fails when no capture is on disk or none loads, when none of [`DUMP_FLOOR`] is on disk
+//! (a notice names those that are not), or when a capture holds fewer dumps than its floor (a
+//! truncated folder). Only the captures with a floor are held to it: any
 //! other is run and its result printed, a panic included, but it cannot fail the test, and an
 //! enrollment run (`BROODLING_ENROLL=<name>[,<name>...]`, `README.md`) enrolls a named capture
 //! only if it passes. Captures run in parallel (`BROODLING_TEST_THREADS` sets the workers). A
@@ -599,6 +600,11 @@ fn every_dump_survives_import_and_comparison() {
         "enroll in a release build, every dump checked"
     );
     let captures = common::captures();
+    common::table_on_disk(
+        "DUMP_FLOOR",
+        DUMP_FLOOR.iter().map(|(n, _)| *n),
+        captures.iter().map(|c| c.name.as_str()),
+    );
     let results = common::par_map(
         &captures,
         |c| c.dump_files().len(),
@@ -643,8 +649,6 @@ fn every_dump_survives_import_and_comparison() {
         println!("{f}");
     }
     common::enroll("round_trip.rs", "DUMP_FLOOR", &passing, failures.is_empty());
-    if common::oracle_has_captures() {
-        assert!(dumps > 0, "captures are on disk but no dump was checked");
-    }
+    assert!(dumps > 0, "captures are on disk but no dump was checked");
     assert!(failures.is_empty(), "{} failures", failures.len());
 }

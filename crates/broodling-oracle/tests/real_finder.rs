@@ -1,6 +1,7 @@
 //! The unit finder spec against the dumps under `assets/oracle`: static consistency
-//! of every dump, insertion order at `init` and moves between consecutive steps. A directory
-//! that is not present is skipped. Run with `--nocapture` for the per-claim counts.
+//! of every dump, insertion order at `init` and moves between consecutive steps. Built with the
+//! `captures` feature only; fails when a directory is not present. Run with `--nocapture` for the
+//! per-claim counts.
 
 use broodling_oracle::witness::{Outcome, witness_finder_dir};
 use std::path::Path;
@@ -12,10 +13,7 @@ fn finder_witness_over_checked_in_dumps() {
     let mut failures = Vec::new();
     for dir in ["runA", "runB", "anthem-zvp/dumps"] {
         let dir = root.join(dir);
-        if !dir.is_dir() {
-            eprintln!("{} is not present; skipping", dir.display());
-            continue;
-        }
+        assert!(dir.is_dir(), "{}: the dumps are not on disk", dir.display());
         let claims = witness_finder_dir(&dir).expect("dump directory is readable");
         for c in &claims {
             println!("{c}");

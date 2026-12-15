@@ -1,5 +1,5 @@
-//! The terrain comparisons over the captured dumps. Each test skips (passing) when its dumps or
-//! replay are not on disk, so a checkout without the assets still passes.
+//! The terrain comparisons over the captured dumps, built with the `captures` feature only. Each
+//! test fails when its dumps or replay are not on disk.
 //!
 //! Tile flags are compared on the high half only, with two narrow exclusions, both because the
 //! init dump is taken after the starting units were placed:
@@ -24,10 +24,17 @@ fn dumps(name: &str) -> PathBuf {
 
 fn run(name: &str, replay: &Path) {
     let dir = dumps(name);
-    if !dir.join("static-f000000-s000000-b0-init.bin").exists() || !replay.exists() {
-        eprintln!("{name}: dumps or replay not on disk; skipping");
-        return;
-    }
+    let init = dir.join("static-f000000-s000000-b0-init.bin");
+    assert!(
+        init.exists(),
+        "{}: the capture's dump is not on disk",
+        init.display()
+    );
+    assert!(
+        replay.exists(),
+        "{}: the replay is not on disk",
+        replay.display()
+    );
     let c = check(&dir, replay).expect("dumps decode and the map builds");
     println!(
         "{name}: {} regions, {} splits, contours {:?}, excluded: {:?}",
@@ -58,7 +65,7 @@ fn pole_star_matches_the_game() {
 fn anthem_matches_the_game() {
     run(
         "anthem-zvp",
-        &repo().join("assets/oracle/anthem-zvp/ZvP-1v1-Anthem_0.910-1774561239.rep"),
+        &repo().join("testdata/games/ZvP-1v1-Anthem_0.910-1774561239.rep"),
     );
 }
 

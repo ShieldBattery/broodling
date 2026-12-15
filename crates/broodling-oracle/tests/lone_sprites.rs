@@ -4,7 +4,7 @@
 //! are also created in the map's order from the replay's seed, which pins the list order and the
 //! RNG-dependent waits too.
 //!
-//! Skipped when `assets/oracle` is absent.
+//! Built with the `captures` feature only; fails when a capture it reads is not on disk.
 
 use broodling_core::game::{Game, GameConfig};
 use broodling_core::limits::PoolLimits;
@@ -285,15 +285,10 @@ fn oracle_root() -> PathBuf {
 fn lone_sprites_match_the_real_game_at_init() {
     let root = oracle_root();
     let dirs = [root.join("runA"), root.join("anthem-zvp/dumps")];
-    if !dirs.iter().any(|d| d.is_dir()) {
-        eprintln!("assets/oracle is not present; skipping");
-        return;
-    }
     let mut unexpected = Vec::new();
-    for dir in dirs.iter().filter(|d| d.is_dir()) {
-        let Some(snap) = init_snapshot(dir) else {
-            continue;
-        };
+    for dir in &dirs {
+        let snap =
+            init_snapshot(dir).unwrap_or_else(|| panic!("{}: no init dump on disk", dir.display()));
         let replay = dir
             .parent()
             .and_then(|p| std::fs::read_dir(p).ok())

@@ -2,7 +2,8 @@
 //! sprite limit (`sprites.md` 8.2): the oracle cannot capture a version 7 client, but where the
 //! viewer holds no fog sprites, a version 7 client plays as a stock one, so the controls must
 //! match at every dump with the fix forced on and no mark. The captures are staged under
-//! `assets/x64-staging/fog/` and not enrolled; the test is skipped without them.
+//! `assets/x64-staging/fog/` and not enrolled. Built with the `captures` feature only; the test
+//! fails without them.
 
 use broodling_core::setup::LogicVersion;
 use broodling_oracle::captures::Capture;
@@ -13,10 +14,9 @@ use std::path::Path;
 fn the_controls_match_with_the_fix_forced_on() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/x64-staging/fog");
     for name in ["control32", "control64"] {
-        let Some(cap) = Capture::open(&root.join(name)) else {
-            eprintln!("{name}: not on disk; skipping");
-            continue;
-        };
+        let dir = root.join(name);
+        let cap = Capture::open(&dir)
+            .unwrap_or_else(|| panic!("{}: the capture is not on disk", dir.display()));
         let opts = Options {
             early: true,
             after_first_diff: None,

@@ -2,7 +2,8 @@
 //! (`docs/spec/live-vs-replay.md`): each dump of the second is imported and compared with the
 //! first's dump of the same frame and boundary, and every differing class is printed with the
 //! first frame it differs at. A tool, not a check: it runs only when
-//! `MODE_PAIRS=<stock capture>:<other capture>[,...]` is set.
+//! `MODE_PAIRS=<stock capture>:<other capture>[,...]` is set, and otherwise says in a notice that
+//! it did nothing. Built with the `captures` feature only.
 
 mod common;
 
@@ -15,6 +16,7 @@ use std::collections::BTreeMap;
 #[test]
 fn mode_differences() {
     let Ok(pairs) = std::env::var("MODE_PAIRS") else {
+        common::notice("mode_differences: MODE_PAIRS is not set, so nothing compared");
         return;
     };
     let caps = common::captures();

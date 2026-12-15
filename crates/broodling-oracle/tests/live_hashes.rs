@@ -15,7 +15,8 @@
 //! taken inside the trigger step; 0 after a whole step, where ShieldBattery takes the hash). The
 //! native hash's local vision term is computed from the dump's globals; in a live game it is the
 //! same for every client.
-//! `BROODLING_CAPTURE=<name>` runs one capture.
+//! `BROODLING_CAPTURE=<name>` runs one capture. Built with the `captures` feature only; fails when
+//! no capture is on disk.
 
 #[macro_use]
 mod common;
@@ -27,7 +28,7 @@ use broodling_core::live::{
 use broodling_core::ruleset::GameSource;
 use broodling_load::turns::{ReplayStep, replay_turns};
 use broodling_oracle::Dump;
-use broodling_oracle::captures::{Capture, DumpName, discover, oracle_dir};
+use broodling_oracle::captures::{Capture, DumpName};
 
 /// A hex key of the dump's csv.
 fn hex(dump: &Dump, key: &str) -> Option<u64> {
@@ -199,9 +200,7 @@ fn run(cap: &Capture, log: &mut String) -> Option<(usize, Vec<String>)> {
 
 #[test]
 fn the_live_drivers_hashes_equal_the_real_games() {
-    let only = std::env::var("BROODLING_CAPTURE").ok();
-    let mut caps = discover(&oracle_dir());
-    caps.retain(|c| only.as_ref().is_none_or(|n| *n == c.name));
+    let caps = common::chosen(common::discover_all(), "BROODLING_CAPTURE");
     let results = common::par_map(
         &caps,
         |c| c.dump_names().last().map_or(0, |d| d.frame as usize),

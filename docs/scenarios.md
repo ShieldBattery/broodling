@@ -30,8 +30,9 @@ frame wanted plus 2.
 
 **Enrolling.** The oracle tests hold a capture only once it is enrolled, and enrollment takes the
 capture by name: `BROODLING_ENROLL=scn-lockdown` on the release run of `frame0`, `early_steps`,
-`round_trip`, `step_chain` and `step_conformance` adds its rows to their tables and nothing else
-(`README.md` has the command). Its `FRONTIERS` row in `tests/replay_run.rs` is written by hand.
+`round_trip`, `step_chain` and `step_conformance` (built with the `captures` feature) adds its
+rows to their tables and nothing else (`README.md` has the command). Its `FRONTIERS` row in
+`tests/common/frontiers.rs` is written by hand.
 
 **Digests.** A new or changed scenario, once its capture matches and is enrolled, gets its line in
 `scenarios/digests.tsv` by regenerating the file (5), in the same commit:
@@ -446,34 +447,35 @@ match to their last dump, and `scn-r5-probe-unload`, `scn-r5-gather-refused` and
 
 ## 5. Digests without the captures
 
-The captures stay on the machine that made them, so the oracle tests skip everywhere else. The
-scenarios stand in for them there: `scenarios/digests.tsv` holds the engine's state digest
-(`Game::digest`) of each scenario every 25 frames and at its last frame, and
-`crates/broodling-cli/tests/scenario_digests.rs` builds each scenario's replay in memory from its
-text and the base map, plays it and compares. It needs only the repository and the maps a
-StarCraft: Remastered install bundles (`BROODLING_MAPS`, by default a standard install's `Maps`);
-without them it prints a notice and passes, and with `BROODLING_REQUIRE_MAPS=1` it fails instead.
-A difference is reported by scenario, from the last equal entry's frame to the first differing
-one's. The test takes about 15 seconds in a debug build on many cores and under two minutes on
-one; `broodling scenario-digests` writes the file in a few seconds in release.
+The captures stay on the machine that made them, so the oracle tests are built only with the
+`captures` feature, and fail without the captures. The scenarios stand in for them elsewhere:
+`scenarios/digests.tsv` holds the engine's state digest (`Game::digest`) of each scenario every 25
+frames and at its last frame, and `crates/broodling-cli/tests/scenario_digests.rs` builds each
+scenario's replay in memory from its text and the base map, plays it and compares. It needs only
+the repository and the maps a StarCraft: Remastered install bundles (`BROODLING_MAPS`, by default a
+standard install's `Maps`); without them it prints a notice and passes, and with
+`BROODLING_REQUIRE_MAPS=1` it fails instead. A difference is reported by scenario, from the last
+equal entry's frame to the first differing one's. The test takes about 15 seconds in a debug build
+on many cores and under two minutes on one; `broodling scenario-digests` writes the file in a few
+seconds in release.
 
 A line is evidence where the scenario's capture is enrolled and matches the real game at every
-dump (its `FRONTIERS` row in `tests/replay_run.rs`, which is that capture's last dump): an engine
-that reaches the same digests reaches the states the capture verified. The digests between and
-after the capture's dumps are pinned, not verified. Lines marked `unverified` are regression pins
-only (`UNVERIFIED` in `crates/broodling-cli/src/scenario_digests.rs`):
+dump (its `FRONTIERS` row in `tests/common/frontiers.rs`, which is that capture's last dump): an
+engine that reaches the same digests reaches the states the capture verified. The digests between
+and after the capture's dumps are pinned, not verified. Lines marked `unverified` are regression
+pins only (`UNVERIFIED` in `crates/broodling-cli/src/scenario_digests.rs`):
 
 - `destination-256`: its capture is kept in staging, not enrolled; the engine leaves the exact
   contract at the action, and the line records that.
 - `trigsplit-halves`, `trigsplit-odd`: the real game loads no game from either, so there is no
   capture; the tool refuses them too, and the line records `refused:build`.
 
-A scenario is marked `verified` unless it is on that list, and `replay_run`'s
-`the_scenario_digests_mark_verified_the_scenarios_with_a_frontier` holds the marks to
-`FRONTIERS`, with no capture or map needed: it fails when a `verified` scenario's capture has no
-frontier, when an `unverified` one's has, and when a scenario with a frontier has no line. So a
-new scenario goes on the list until its capture is enrolled. Its `SCENARIO_CAPTURES` names the
-captures not called `scn-<scenario>`.
+A scenario is marked `verified` unless it is on that list, and the oracle's
+`the_scenario_digests_mark_verified_the_scenarios_with_a_frontier` (`tests/scenario_frontiers.rs`)
+holds the marks to `FRONTIERS` in a plain `cargo test`, with no capture or map needed: it fails
+when a `verified` scenario's capture has no frontier, when an `unverified` one's has, and when a
+scenario with a frontier has no line. So a new scenario goes on the list until its capture is
+enrolled. Its `SCENARIO_CAPTURES` names the captures not called `scn-<scenario>`.
 
 **When a digest changes.** A changed line means the engine reaches another state in that
 scenario. Before the file is regenerated, the change is verified against the real game: the

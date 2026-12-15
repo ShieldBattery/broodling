@@ -1,9 +1,13 @@
-//! Captures on disk: each directory under `assets/oracle` with a replay and state dumps.
+//! Captures on disk: each directory under `assets/oracle` with a replay and state dumps. A test
+//! that looks for captures and finds none fails, naming the folder it looked in.
 
 #![allow(dead_code, unused_macros)] // Each test binary uses part of this module.
 
+pub mod frontiers;
+
 use broodling_core::setup::GameSetup;
 use broodling_core::terrain::{MapTiles, Terrain};
+use broodling_oracle::captures::{discover, oracle_dir};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -13,16 +17,76 @@ pub fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// Whether `assets/oracle` holds any capture directory with a replay: then a test that finds
-/// no capture to check has a broken setup rather than nothing to do.
-pub fn oracle_has_captures() -> bool {
-    std::fs::read_dir(repo().join("assets/oracle")).is_ok_and(|entries| {
-        entries.filter_map(Result::ok).any(|e| {
-            std::fs::read_dir(e.path()).is_ok_and(|mut files| {
-                files.any(|f| f.is_ok_and(|f| f.path().extension().is_some_and(|x| x == "rep")))
-            })
-        })
-    })
+/// Writes `text` straight to standard error: the test harness captures `println!` and
+/// `eprintln!` of a passing test, and a notice must show in a plain `cargo test`.
+pub fn notice(text: &str) {
+    use std::io::Write as _;
+    let _ = writeln!(std::io::stderr(), "{text}");
+}
+
+/// Fails, naming `root`, when it holds no capture.
+fn require_some(root: &Path, found: usize) {
+    assert!(
+        found > 0,
+        "no captures in {}: this test compares the engine with captures of the real game, which \
+         are not in the repository",
+        root.display()
+    );
+}
+
+/// Every capture on disk ([`discover`] over `assets/oracle`), failing when there is none.
+pub fn discover_all() -> Vec<broodling_oracle::captures::Capture> {
+    let root = oracle_dir();
+    let caps = discover(&root);
+    require_some(&root, caps.len());
+    caps
+}
+
+/// `caps`, or only the capture the environment variable `var` names when it is set, failing when
+/// that is not one of them.
+pub fn chosen(
+    mut caps: Vec<broodling_oracle::captures::Capture>,
+    var: &str,
+) -> Vec<broodling_oracle::captures::Capture> {
+    if let Ok(name) = std::env::var(var) {
+        caps.retain(|c| c.name == name);
+        assert!(
+            !caps.is_empty(),
+            "{var}={name}: not a capture in {}",
+            oracle_dir().display()
+        );
+    }
+    caps
+}
+
+/// Holds a table of enrolled captures (`rows`, by name) to the captures on disk (`on_disk`): one
+/// notice names the table's captures that are not on disk, and the test fails when none is.
+pub fn table_on_disk<'a, 'b>(
+    table: &str,
+    rows: impl IntoIterator<Item = &'a str>,
+    on_disk: impl IntoIterator<Item = &'b str>,
+) {
+    let on_disk: BTreeSet<&str> = on_disk.into_iter().collect();
+    let rows: BTreeSet<&str> = rows.into_iter().collect();
+    let missing: Vec<&str> = rows
+        .iter()
+        .copied()
+        .filter(|n| !on_disk.contains(n))
+        .collect();
+    assert!(
+        missing.len() < rows.len(),
+        "none of the {} captures {table} lists is in {}",
+        rows.len(),
+        oracle_dir().display()
+    );
+    if !missing.is_empty() {
+        notice(&format!(
+            "{table}: {} of its {} captures are not on disk, so not checked: {}",
+            missing.len(),
+            rows.len(),
+            missing.join(", ")
+        ));
+    }
 }
 
 /// One capture: its name, dump directory and replay.
@@ -55,12 +119,11 @@ pub struct DumpFile {
     pub boundary: String,
 }
 
-/// Every capture with a replay and at least one state dump, by name.
+/// Every capture directly under `assets/oracle` with a replay and at least one state dump, by
+/// name, failing when there is none.
 pub fn captures() -> Vec<Capture> {
     let root = repo().join("assets/oracle");
-    let Ok(entries) = std::fs::read_dir(&root) else {
-        return Vec::new();
-    };
+    let entries = std::fs::read_dir(&root).into_iter().flatten();
     let mut out: Vec<Capture> = entries
         .filter_map(Result::ok)
         .filter(|e| e.path().is_dir())
@@ -87,6 +150,7 @@ pub fn captures() -> Vec<Capture> {
         .collect();
     out.sort_by(|a, b| a.name.cmp(&b.name));
     out.retain(|c| !c.dump_files().is_empty());
+    require_some(&root, out.len());
     out
 }
 

@@ -545,7 +545,9 @@ Each rung is cheaper to debug than the one after it.
 **Where the project stands.** Every comparison covers every decoded class of state
 (`broodling-oracle` `compare`) and the draw count since the seed, and a run flagged inexact does
 not count as a match. The tests print the current numbers; these are from 3 December 2026, over
-the captures enrolled in each test's table.
+the captures enrolled in each test's table. The oracle tests against captures are built only with
+`broodling-oracle`'s `captures` feature and fail without the captures (`README.md` has the
+commands).
 
 - **Rung 1:** unit tests beside the code, against values read from the binary.
 - **Rung 2:** `tests/frame0.rs` and `tests/early_steps.rs` over the captures enrolled for them
@@ -602,10 +604,13 @@ the captures enrolled in each test's table.
 Tests that need no real game run alongside the ladder:
 
 - **Unit tests** beside the code.
-- **Engine-wide checks** (`crates/broodling-cli/tests`), over every distinct replay of the
-  captures: no allocation, reallocation or free inside a step while the game is exact, and
-  determinism: three plays, one through an export and import halfway, give identical state
-  digests (`Game::digest`). The core's `clippy.toml` rejects hash maps, clocks and threads.
+- **Game digests** (`crates/broodling-cli/tests/game_digests.rs`): the whole games checked in
+  under `testdata/games` reach the state digests checked in beside them, which the captures
+  verified as far as `verified.tsv` there records (`testdata/README.md`).
+- **Engine-wide checks** (`crates/broodling-cli/tests`), over the same games: no allocation,
+  reallocation or free inside a step while the game is exact, and determinism: three plays, one
+  through an export and import halfway, give identical state digests (`Game::digest`). The
+  core's `clippy.toml` rejects hash maps, clocks and threads.
 - **Fuzzing**: `cargo fuzz` targets in `fuzz/`, run under WSL as in `broodrep/fuzz`. Random and
   mutated command streams must never panic.
 - **Soak**: whole replays over a corpus (rung 5 above), with throughput.

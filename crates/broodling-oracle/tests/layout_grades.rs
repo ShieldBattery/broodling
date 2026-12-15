@@ -2,7 +2,9 @@
 //! moved by one byte either way, every 64-bit dump that has a 32-bit twin is decoded again, and
 //! the field is graded by whether any decoded snapshot changes (or fails to decode). A field whose
 //! move changes nothing is zero or constant there, so these captures cannot tell its offset from
-//! another. Runs only when `LAYOUT_GRADES=1` is set; prints one line per field.
+//! another. Built with the `captures` feature only, and runs only when `LAYOUT_GRADES=1` is set
+//! (otherwise it says so in a notice); prints one line per field, and fails when it finds no
+//! dump to grade.
 //!
 //! [`X64`]: broodling_oracle::snapshot::layout::X64
 
@@ -334,7 +336,7 @@ fn dumps() -> Vec<PathBuf> {
         .and_then(|v| v.parse().ok())
         .unwrap_or(usize::MAX);
     let mut out = Vec::new();
-    for e in std::fs::read_dir(wide).into_iter().flatten().flatten() {
+    for e in std::fs::read_dir(&wide).into_iter().flatten().flatten() {
         let name = e.file_name();
         let twin = root.join(&name).join("dumps");
         let mut stems: Vec<PathBuf> = std::fs::read_dir(e.path().join("dumps"))
@@ -354,6 +356,11 @@ fn dumps() -> Vec<PathBuf> {
         out.extend(stems.into_iter().step_by(step));
     }
     out.sort();
+    assert!(
+        !out.is_empty(),
+        "no 64-bit state dump with a 32-bit twin in {}",
+        wide.display()
+    );
     out
 }
 
@@ -366,6 +373,12 @@ fn read(dump: &Dump, l: &'static Layout) -> Option<Snapshot> {
 #[test]
 fn grade_the_x64_layout() {
     if std::env::var_os("LAYOUT_GRADES").is_none() {
+        use std::io::Write as _;
+        // Straight to standard error, so that the notice shows in a plain `cargo test`.
+        let _ = writeln!(
+            std::io::stderr(),
+            "grade_the_x64_layout: LAYOUT_GRADES is not set, so nothing graded"
+        );
         return;
     }
     let dumps: Vec<Dump> = dumps()

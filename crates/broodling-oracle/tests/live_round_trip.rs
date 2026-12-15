@@ -12,7 +12,9 @@
 //!    frame's object step, at `frame_end` after its trigger step), except where a departure is
 //!    resolved differently by the live game and by ShieldBattery's playback (`LIVE_DIFFERS`).
 //!
-//! `BROODLING_CAPTURE=<name>` runs the replay of one capture.
+//! `BROODLING_CAPTURE=<name>` runs the replay of one capture. Built with the `captures` feature
+//! only. The [`ENROLLED`] captures that are not on disk are named in a notice, and the test fails
+//! when none is.
 
 #[macro_use]
 mod common;
@@ -22,7 +24,7 @@ use broodling_core::live::{LiveGame, Netcode, Turn, TurnTiming};
 use broodling_core::ruleset::GameSource;
 use broodling_load::turns::{ReplayStep, replay_turns};
 use broodling_oracle::Dump;
-use broodling_oracle::captures::{Capture, DumpName, PlaybackMode, discover, oracle_dir};
+use broodling_oracle::captures::{Capture, DumpName, PlaybackMode, oracle_dir};
 use broodling_oracle::compare::{DumpTiles, compare};
 use broodling_oracle::snapshot::Snapshot;
 use std::collections::BTreeMap;
@@ -268,15 +270,20 @@ fn run(replay: &PathBuf, caps: &[&Capture], log: &mut String) -> Vec<String> {
 #[test]
 fn shieldbattery_replays_round_trip_through_the_live_driver() {
     let only = std::env::var("BROODLING_CAPTURE").ok();
-    let caps: Vec<Capture> = discover(&oracle_dir())
+    let all = common::discover_all();
+    common::table_on_disk(
+        "ENROLLED",
+        ENROLLED.iter().copied(),
+        all.iter().map(|c| c.name.as_str()),
+    );
+    let caps: Vec<Capture> = all
         .into_iter()
         .filter(|c| c.mode == PlaybackMode::ShieldBattery && ENROLLED.contains(&c.name.as_str()))
         .collect();
     let mut by_replay: BTreeMap<Vec<u8>, (PathBuf, Vec<&Capture>)> = BTreeMap::new();
     for c in &caps {
-        let Ok(bytes) = std::fs::read(&c.replay) else {
-            continue;
-        };
+        let bytes = std::fs::read(&c.replay)
+            .unwrap_or_else(|e| panic!("{}: the replay reads: {e}", c.replay.display()));
         by_replay
             .entry(bytes)
             .or_insert_with(|| (c.replay.clone(), Vec::new()))
@@ -288,6 +295,13 @@ fn shieldbattery_replays_round_trip_through_the_live_driver() {
         only.as_ref()
             .is_none_or(|n| cs.iter().any(|c| c.name == *n))
     });
+    assert!(
+        !groups.is_empty(),
+        "no enrolled ShieldBattery-mode capture{} in {}",
+        only.as_ref()
+            .map_or(String::new(), |n| format!(" named {n}")),
+        oracle_dir().display()
+    );
     let results = common::par_map(
         &groups,
         |(p, _)| std::fs::metadata(p).map_or(0, |m| m.len() as usize),

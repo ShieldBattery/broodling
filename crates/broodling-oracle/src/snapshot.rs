@@ -25,7 +25,7 @@ mod tiles;
 mod triggers;
 mod unit;
 pub mod unsynced;
-#[cfg(test)]
+#[cfg(all(test, feature = "captures"))]
 mod validate;
 
 use crate::dump::Dump;

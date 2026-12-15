@@ -1,7 +1,8 @@
 //! The evidence behind the layout's "verified" claims, re-checked on the real captures under
-//! `assets/oracle` (skipped when absent). Each capture is sampled (every dump with
-//! `BROODLING_VALIDATE_ALL` set); every sampled dump must decode, every hard claim must hold, and
-//! the value tallies behind the "plausible" claims are printed (`--nocapture`).
+//! `assets/oracle` (built with the `captures` feature only, and failing when a capture it names is
+//! absent). Each capture is sampled (every dump with `BROODLING_VALIDATE_ALL` set); every sampled
+//! dump must decode, every hard claim must hold, and the value tallies behind the "plausible"
+//! claims are printed (`--nocapture`).
 
 use super::unsynced::synced_tile_flags;
 use super::{Snapshot, UnitSnap, tag_slot};
@@ -579,6 +580,11 @@ fn real_dumps_bear_out_the_layout() {
     let mut seen = 0;
     for capture in CAPTURES {
         let stems = stems(&root.join(capture));
+        assert!(
+            !stems.is_empty(),
+            "no state dumps in {}: this test needs the capture",
+            root.join(capture).display()
+        );
         let step = if every { 1 } else { (stems.len() / 12).max(1) };
         for stem in stems.iter().step_by(step) {
             let label = format!("{capture}/{}", stem.file_name().unwrap().to_string_lossy());
@@ -588,10 +594,6 @@ fn real_dumps_bear_out_the_layout() {
             }
             seen += 1;
         }
-    }
-    if seen == 0 {
-        eprintln!("no captures under assets/oracle; skipping");
-        return;
     }
     for (what, values) in &c.tallies {
         let mut v: Vec<_> = values.iter().collect();

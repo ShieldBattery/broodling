@@ -57,8 +57,9 @@ privately.
 ## 1. Built, witnessed, and marked
 
 **Built and witnessed to the end of a game** (captures under `assets/oracle`, enrolled in
-`crates/broodling-oracle/tests/replay_run.rs`; a `c<n>` name is corpus replay n's sparse capture
-under `assets/oracle/corpus-audit`, compared by the audit, `docs/audit.md`):
+`replay_run`'s `FRONTIERS`, `crates/broodling-oracle/tests/common/frontiers.rs`; a `c<n>` name is
+corpus replay n's sparse capture under `assets/oracle/corpus-audit`, compared by the audit,
+`docs/audit.md`):
 
 - The opening (scripts, towns, workers, spending, placement, regions): the `ai-*` and `aiaudit-*`
   captures.

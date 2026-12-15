@@ -36,7 +36,8 @@ the open questions. `README.md` has the layout and how to run each check.
 - Generated files are never edited by hand. Change the generator and run it.
 - The replays the tests read are checked in under `testdata`; a test over them fails if
   one is missing. Captures and extracted game files live under `assets/`, which is not in the
-  repository, and a test that needs those skips without them.
+  repository. The oracle's tests against captures are built only with its `captures` feature,
+  and fail without the captures; a test that needs extracted game files skips without them.
 
 ## Design freedom
 
@@ -77,8 +78,15 @@ into observable state, and each such leak is written down in the owning subsyste
   behavior. `scenarios/digests.tsv` holds the state digests the engine reaches for each and
   marks the ones a capture of the real game confirmed (`docs/scenarios.md`).
 - Oracle tests (`crates/broodling-oracle`): the engine compared with state captured from real
-  SC:R. They need captures under `assets/oracle/`.
-- Standing rules: `no_alloc` and `determinism` in `crates/broodling-cli/tests`.
+  SC:R. They need captures under `assets/oracle/` and are built only with the `captures` feature:
+  `cargo test --release -p broodling-oracle --features captures`. A plain `cargo test` runs only
+  the oracle's tests over checked-in data.
+- Game tests: whole games under `testdata/games`. `digests.tsv` there holds the state digests
+  the engine reaches for each, and `verified.tsv` how far captures of the real game confirmed
+  them (`testdata/README.md`). A debug build plays the first 2000 frames of each game and
+  `--release` plays each to its end.
+- Standing rules: `no_alloc`, `determinism` and `live` in `crates/broodling-cli/tests`, over the
+  same games.
 - Soak and audit: whole replays over a corpus (`docs/soak.md`, `docs/audit.md`).
 - Fuzzing: `cargo fuzz` targets in a detached `fuzz/` workspace, run under Linux, or WSL on
   Windows (`fuzz/README.md`).

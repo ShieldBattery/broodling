@@ -70,5 +70,5 @@ pub fn check_terrain(dump_dir: &Path, ours: &Terrain) -> Result<TerrainCheck, St
     })
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "captures"))]
 mod tests;
