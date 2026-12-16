@@ -325,9 +325,7 @@ impl Game {
         }
         // The game then stores the dodge unit and the direction through the unit's path, which
         // freeing the path has just cleared, so the engine cannot know the outcome.
-        self.mark_inexact(Inexact::NullContext(
-            "GetFree with the path just freed",
-        ));
+        self.mark_inexact(Inexact::NullContext("GetFree with the path just freed"));
         self.units[unit].movement_state = state::SLIDE_PREP;
         Next::Done
     }
