@@ -53,15 +53,18 @@ from the games checked in under `testdata/games`. An input picks its base by pos
 folder's sorted listing, so a corpus belongs to the folder it was grown on. `live_turns` uses only
 the ShieldBattery games among them. The local corpora under `assets/fuzz/corpus/<target>/` come
 from the replays under `assets/` (enrolled captures and scenarios), neither of which is in the
-repository: `cargo run --manifest-path fuzz/Cargo.toml --bin corpus_gen` from the repository
-root.
+repository, or with none there, from the games under `testdata/games`:
+`cargo run --manifest-path fuzz/Cargo.toml --bin corpus_gen` from the repository root.
 
 Run under WSL with nightly and `cargo-fuzz` installed. From the repository root:
 
 ```bash
 cargo +nightly fuzz run load_replay fuzz/seeds/load_replay -- -max_len=65536
-cargo +nightly fuzz run play_commands assets/fuzz/corpus/play_commands -- -max_len=16384 -fork=4 -ignore_crashes=1
+cargo +nightly fuzz run play_commands -- -max_len=16384 -fork=4 -ignore_crashes=1
 ```
+
+A target run without a corpus folder keeps its corpus in `fuzz/corpus/<target>/`. Name
+`assets/fuzz/corpus/<target>` after the target to start from a local corpus `corpus_gen` built.
 
 A Windows-side `~/.cargo/config.toml` that names a `rustc-wrapper` WSL lacks applies under
 `/mnt/c/Users/...`; clear it with `RUSTC_WRAPPER= CC_KNOWN_WRAPPER_CUSTOM=`. A target directory
