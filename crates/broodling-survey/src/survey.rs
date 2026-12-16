@@ -363,29 +363,33 @@ mod tests {
         assert_eq!(worker_counts(8, Some(&[9, 4, 9, 0, 18])), vec![9, 4, 18]);
     }
 
-    /// A bundled map, or `None` (after saying so) when the install's maps are absent and the
-    /// environment does not insist on them.
+    /// A bundled map, or `None` (after saying so) when the install's maps folder is absent and
+    /// the environment does not insist on it. A folder without the map fails the test.
     fn bundled_map(file: &str) -> Option<SurveyMap> {
         use std::io::Write as _;
-        let folder = std::env::var("BROODLING_MAPS")
-            .unwrap_or_else(|_| broodling_scenario::DEFAULT_MAPS.to_owned());
-        let path = std::path::Path::new(&folder).join(file);
-        match std::fs::read(&path) {
-            Ok(bytes) => Some(SurveyMap::from_map_file(&bytes).expect("the map reads")),
-            Err(e) => {
-                let notice = format!(
-                    "survey test skipped: {} unreadable ({e}); set BROODLING_MAPS to the                      install's Maps folder",
-                    path.display()
-                );
-                assert!(
-                    std::env::var_os("BROODLING_REQUIRE_MAPS").is_none_or(|v| v != "1"),
-                    "{notice}"
-                );
-                // Straight to standard error: the harness captures `eprintln!` of a passing test.
-                let _ = writeln!(std::io::stderr(), "{notice}");
-                None
-            }
+        let folder: std::path::PathBuf = std::env::var_os("BROODLING_MAPS")
+            .map_or_else(|| broodling_scenario::DEFAULT_MAPS.into(), Into::into);
+        if !folder.is_dir() {
+            let notice = format!(
+                "survey test skipped: no maps folder {}; set BROODLING_MAPS to the install's \
+                 Maps folder",
+                folder.display()
+            );
+            assert!(
+                std::env::var_os("BROODLING_REQUIRE_MAPS").is_none_or(|v| v != "1"),
+                "{notice}"
+            );
+            // Straight to standard error: the harness captures `eprintln!` of a passing test.
+            let _ = writeln!(std::io::stderr(), "{notice}");
+            return None;
         }
+        let bytes = std::fs::read(folder.join(file)).unwrap_or_else(|e| {
+            panic!(
+                "the map {file} cannot be read from {} ({e})",
+                folder.display()
+            )
+        });
+        Some(SurveyMap::from_map_file(&bytes).expect("the map reads"))
     }
 
     #[test]
