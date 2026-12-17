@@ -1,6 +1,7 @@
 //! Training (`production.md` 1.1, 1.3; `commands.md` 4.4): the Train command's reservation and
 //! spend, the build queue, and the producer's secondary order 0x26 with the unit in production.
 
+use crate::events::{Phase, Refusal};
 use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::id as order;
@@ -31,7 +32,7 @@ const ZERG_BIRTH: OrderId = OrderId(0x29);
 const HATCHED: u8 = 4;
 
 /// A type's race index (`unit_type_race_index`): 0 Zerg, 1 Terran, 2 Protoss.
-fn race(id: UnitId) -> Option<usize> {
+pub(crate) fn race(id: UnitId) -> Option<usize> {
     let g = units::STAR_EDIT_GROUP_FLAGS[id.index()];
     [0x1, 0x2, 0x4].iter().position(|&b| g & b != 0)
 }
@@ -131,6 +132,17 @@ impl Game {
             self.players.gas[p] -= u32::from(self.unit_gas(id.index()));
         }
         true
+    }
+
+    /// Why [`Self::prepare_build_unit`] failed: no empty queue slot, or the cost (supply only
+    /// for the queue's head).
+    fn train_refusal(&self, unit: Slot, id: UnitId) -> Refusal {
+        let u = &self.units[unit];
+        let current = usize::from(u.current_build_slot);
+        match (0..5).find(|k| u.build_queue[(current + k) % 5] == NO_UNIT) {
+            None => Refusal::QueueFull,
+            Some(k) => self.afford_refusal(u.player, id, k == 0),
+        }
     }
 
     /// Cancel construction (0x18): the single selected unit, if its owner sent it,
@@ -267,12 +279,17 @@ impl Game {
             return;
         }
         let unit = sel[0];
-        if !self.check_unit_requirements(id, player, unit)
-            || id.0 > 0x69
-            || !self.prepare_build_unit(unit, id)
-        {
+        if !self.check_unit_requirements(id, player, unit) || id.0 > 0x69 {
+            return self.event_refused(unit, id, Phase::Command, Refusal::Requirements);
+        }
+        if !self.prepare_build_unit(unit, id) {
+            if self.events_enabled() {
+                let reason = self.train_refusal(unit, id);
+                self.event_refused(unit, id, Phase::Command, reason);
+            }
             return;
         }
+        self.event_production_queued(unit, id);
         self.set_secondary_order(unit, TRAIN);
     }
 
@@ -296,6 +313,7 @@ impl Game {
                 u.secondary_order_state = 1;
             } else {
                 u.secondary_order_state = 2;
+                self.event_production_started(unit, child);
                 self.unit_set_animation(unit, Animation::IsWorking, true);
             }
             return;
@@ -415,11 +433,11 @@ impl Game {
         if k > 4 || t == NO_UNIT {
             return;
         }
-        let child = u.secondary_order_target.unit;
+        let (child, p) = (u.secondary_order_target.unit, usize::from(u.player));
+        self.event_production_canceled(unit, t, k == 0);
         if k == 0 && child.is_some() {
             self.cancel_unit(child);
         } else if units::SPECIAL_ABILITY_FLAGS[usize::from(t)] & special_ability::BUILDING == 0 {
-            let p = usize::from(u.player);
             let t = usize::from(t);
             let (minerals, gas) = (self.unit_minerals(t), self.unit_gas(t));
             let pl = &mut self.players;
@@ -458,6 +476,7 @@ impl Game {
         }
         let player = u.player;
         if !self.check_unit_supply(player, id) {
+            self.event_production_stalled(unit, id);
             return Slot::NONE;
         }
         let pos = self.sprites[u.flingy.sprite].pos;

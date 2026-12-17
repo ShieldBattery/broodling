@@ -60,6 +60,7 @@ impl Game {
             if u == b.parent || f & (status::INVINCIBLE | status::BURROWED) != 0 || building != 0 {
                 continue;
             }
+            self.event_spell_hit(u, bullet);
             self.apply_stasis(u, STASIS_TIMER);
         }
         found.clear();
@@ -142,6 +143,7 @@ impl Game {
             if u == b.parent || f & (status::INVINCIBLE | status::BURROWED) != 0 || building != 0 {
                 continue;
             }
+            self.event_spell_hit(u, bullet);
             self.apply_ensnare(u);
         }
         found.clear();

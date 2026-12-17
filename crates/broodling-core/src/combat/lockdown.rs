@@ -29,6 +29,7 @@ impl Game {
         if t.is_none() || self.removed_or_dying(t) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         self.apply_lockdown(t, LOCKDOWN_TIMER);
     }
 
@@ -107,6 +108,7 @@ impl Game {
         for &u in &found {
             let f = self.units[u].status_flags;
             if f & status::HALLUCINATION != 0 {
+                self.event_spell_hit(u, bullet);
                 self.kill_unit(u);
                 continue;
             }
@@ -118,6 +120,7 @@ impl Game {
             {
                 continue;
             }
+            self.event_spell_hit(u, bullet);
             self.apply_maelstrom(u, MAELSTROM_TIMER);
         }
         found.clear();

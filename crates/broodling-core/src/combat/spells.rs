@@ -77,6 +77,7 @@ impl Game {
         if t.is_none() || self.removed_or_dying(t) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         if self.units[t].status_flags & status::HALLUCINATION != 0 {
             return self.kill_unit(t);
         }
@@ -97,6 +98,7 @@ impl Game {
         if t.is_none() || self.removed_or_dying(t) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         self.units[t].parasites |= (1u32 << (u32::from(b.player) % 32)) as u8;
         if b.parent.is_some() {
             self.ai_unit_was_hit(t, b.parent, false, false);
@@ -110,6 +112,7 @@ impl Game {
         if t.is_none() || self.removed_or_dying(t) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         self.apply_irradiate(t, b.parent, b.player);
     }
 
@@ -270,6 +273,7 @@ impl Game {
             if u == source || (source.is_some() && u == source_sub) {
                 continue;
             }
+            self.event_spell_hit(u, bullet);
             if self.units[u].status_flags & status::HALLUCINATION != 0 {
                 self.kill_unit(u);
             } else if self.units[u].effects.stasis == 0 {
@@ -325,6 +329,7 @@ impl Game {
         if self.removed_or_dying(caster) || self.removed_or_dying(t) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         if self.units[t].status_flags & status::HALLUCINATION == 0 {
             let tp = self.unit_pos(t);
             let mut p = Point::new(tp.x.wrapping_sub(2), tp.y.wrapping_sub(2));
@@ -386,6 +391,7 @@ impl Game {
             {
                 continue;
             }
+            self.event_spell_hit(u, bullet);
             self.apply_plague(u);
             if source.is_some() {
                 self.unit_was_hit(u, source, true);
@@ -448,6 +454,7 @@ impl Game {
         if t.is_none() || self.removed_or_dying(t) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         if self.units[t].status_flags & status::HALLUCINATION != 0 {
             return self.kill_unit(t);
         }
@@ -497,6 +504,7 @@ impl Game {
         if !self.check_tech_targeting(caster, CONSUME, t, p) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         let player = self.units[caster].player;
         self.record_unit_death(t, player);
         self.kill_unit(t);

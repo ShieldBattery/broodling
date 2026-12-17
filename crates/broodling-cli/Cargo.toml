@@ -17,6 +17,7 @@ all = { level = "warn", priority = -1 }
 
 [dependencies]
 broodling-core = { path = "../broodling-core" }
+broodling-events = { path = "../broodling-events" }
 broodling-load = { path = "../broodling-load" }
 broodling-scenario = { path = "../broodling-scenario" }
 

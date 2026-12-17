@@ -2,6 +2,7 @@
 //! building's warp-in, with the image replacements it is drawn through.
 
 use super::build::position_in_range;
+use crate::events::{Phase, Refusal};
 use crate::flingy::Target;
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
@@ -88,12 +89,15 @@ impl Game {
         let player = self.units[probe].player;
         let target = self.units[probe].order_target.pos;
         if !self.can_afford_queued(player, ty) {
+            self.event_unaffordable(probe, ty, Phase::Arrival);
             return self.begin_next_queued_or_idle_order(probe);
         }
         let [pw, ph] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);
         let tx = ((i32::from(target.x) - pw / 2) >> 5) as i16;
         let ty_tile = ((i32::from(target.y) - ph / 2) >> 5) as i16;
-        if self.placement_state(probe, player, tx, ty_tile, ty, true) != 0 {
+        let code = self.placement_state(probe, player, tx, ty_tile, ty, true);
+        if code != 0 {
+            self.event_refused(probe, ty, Phase::Arrival, Refusal::Placement(code));
             return self.begin_next_queued_or_idle_order(probe);
         }
         self.spend_unit_cost(player, ty);
@@ -107,6 +111,7 @@ impl Game {
         let Some(b) = building else {
             return self.begin_next_queued_or_idle_order(probe);
         };
+        self.event_construction(probe, b, ty);
         let sprite = self.units[b].flingy.sprite;
         self.replace_images(sprite, WARP_ANCHOR, 0);
         if ty.0 == ASSIMILATOR {

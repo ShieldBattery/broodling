@@ -5,6 +5,7 @@
 pub mod corpus;
 pub mod count_alloc;
 pub mod digests;
+pub mod events;
 pub mod fixes;
 pub mod game_digests;
 pub mod manifest;

@@ -56,6 +56,7 @@ impl Game {
                 _ => false,
             };
             if ok && self.units[unit].order != UNIT_MORPH && self.prepare_build_unit(unit, t) {
+                self.event_production_queued(unit, t);
                 self.issue_immediate_order_without_target(unit, UNIT_MORPH);
             }
         }
@@ -125,6 +126,7 @@ impl Game {
             self.issue_immediate_order_without_target(unit, idle);
             return;
         }
+        self.event_morph_started(unit, t);
         self.count_completed(unit, -1, false);
         self.units[unit].status_flags &= !status::COMPLETED;
         self.transform_unit(unit, UnitId(egg));

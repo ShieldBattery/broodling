@@ -57,6 +57,7 @@ impl Game {
         if w >= NO_WEAPON {
             return;
         }
+        self.event_attack(unit, w);
         let times = if weapons::PROJECTILE_COUNT[usize::from(w)] == 2 {
             2
         } else {
@@ -76,6 +77,7 @@ impl Game {
         if w >= NO_WEAPON || self.spell_order_is_invalid(unit) {
             return;
         }
+        self.event_spell(unit);
         let times = if weapons::PROJECTILE_COUNT[usize::from(w)] == 2 {
             2
         } else {
@@ -272,6 +274,10 @@ impl Game {
         } else {
             units::GROUND_WEAPON[u.unit_id.index()]
         };
+        if usize::from(w) < weapons::COUNT {
+            self.event_attack(unit, w);
+        }
+        let u = &self.units[unit];
         if u.status_flags & status::HALLUCINATION != 0 {
             let facing = u.flingy.facing;
             return self.hallucination_hit(t, w, facing, unit);
@@ -348,6 +354,7 @@ impl Game {
         if s == 0 && d < 0x80 {
             d = 0x80;
         }
+        self.event_hit(w, s);
         self.damage_unit(t, d, attacker, player, w != 0x22);
         if s != 0 {
             let u = &mut self.units[t];
@@ -439,6 +446,7 @@ impl Game {
         if self.units[t].flingy.hp == 0 {
             return;
         }
+        self.event_damage(t, d, attacker, player);
         if attacker.is_some() {
             self.unit_was_hit(t, attacker, reveal);
         }
@@ -466,12 +474,14 @@ impl Game {
             for i in 0..8 {
                 let p = self.passenger(t, i);
                 if p.is_some() && self.units[p].order.0 != 0 {
+                    self.event_killed_by(p, attacker, player);
                     self.kill_unit(p);
                     self.record_unit_death(p, player);
                 }
             }
         }
         self.units[t].flingy.hp = 0;
+        self.event_killed_by(t, attacker, player);
         self.kill_unit(t);
         self.record_unit_death(t, player);
         if attacker.is_some() && self.units_are_enemies(attacker, t) {

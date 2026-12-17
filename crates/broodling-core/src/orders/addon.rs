@@ -140,6 +140,7 @@ impl Game {
             return;
         };
         self.spend_unit_cost(player, a);
+        self.event_construction(b, addon, a);
         let idle = OrderId(units::RETURN_TO_IDLE[ty.index()]);
         self.issue_immediate_order_without_target(b, idle);
         self.set_secondary_order(b, BUILD_ADDON);

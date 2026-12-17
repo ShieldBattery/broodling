@@ -162,6 +162,7 @@ impl Game {
         if fl == 0 {
             return;
         }
+        self.event_attack(unit, w.0);
         let times = if weapons::PROJECTILE_COUNT[w.index()] == 2 {
             2
         } else {
