@@ -6,8 +6,8 @@
 //! inexactness before. For each row this test
 //!
 //! 1. finds the captures on disk of exactly that replay, in that mode, on the 32-bit client at
-//!    the default replay speed, and requires the greatest [`FRONTIERS`] frame among them to be at
-//!    least the row's frame;
+//!    the replay speed the digests are of ([`plays_as_the_digests`]), and requires the greatest
+//!    [`FRONTIERS`] frame among them to be at least the row's frame;
 //! 2. plays the replay of the capture with that frontier as `replay_run` plays it, without the
 //!    dumps, and requires `Game::digest` at every multiple of [`EVERY`] frames up to the row's
 //!    frame to equal the entry `digests.tsv` holds for it. Those digests are made from the
@@ -34,8 +34,30 @@ use std::path::PathBuf;
 /// Frames between the digests `digests.tsv` holds.
 const EVERY: u32 = 500;
 
-/// The replay speed of the captures a row is held to: the default, Fastest at 16x.
+/// The replay speed of the captures a row is held to, unless the game's state depends on the
+/// speed: the default, Fastest at 16x.
 const SPEED: (u8, u32) = (6, 16);
+
+/// Whether a capture at replay speed `speed` plays a game as its digests do. The digests are of
+/// the loader's default setup, which gives a Use Map Settings game the trigger frame time
+/// `live_ms` it was played at; its trigger waits count down by the replay speed
+/// (`docs/spec/map-settings.md` 6), so only a capture at a speed with that frame time is of the
+/// same run. Nothing else in a game follows the speed, and every other game is held to the
+/// default.
+fn plays_as_the_digests(live_ms: Option<u32>, speed: (u8, u32)) -> bool {
+    match live_ms {
+        Some(ms) => broodling_load::replay_frame_ms(speed.0, speed.1) == ms,
+        None => speed == SPEED,
+    }
+}
+
+/// The trigger frame time the loader's default setup gives the game in `bytes`: `None` for a
+/// game that is not Use Map Settings, or that does not load.
+fn live_trigger_ms(bytes: &[u8]) -> Option<u32> {
+    let options = broodling_load::LoadOptions::ACCEPT_MALFORMED;
+    let loaded = broodling_load::game_setup_from_replay_with(bytes, options).ok()?;
+    loaded.setup.ums.as_ref().map(|u| u.trigger_frame_ms)
+}
 
 fn games() -> PathBuf {
     common::repo().join("testdata/games")
@@ -204,10 +226,14 @@ fn the_verified_games_are_the_runs_the_captures_checked() {
             (r.file.as_str(), bytes)
         })
         .collect();
-    // The 32-bit captures at the default speed whose replay is as long as a game's, with it.
+    let live_ms: BTreeMap<&str, Option<u32>> = games
+        .iter()
+        .map(|(&file, bytes)| (file, live_trigger_ms(bytes)))
+        .collect();
+    // The 32-bit captures whose replay is as long as a game's, with it.
     let caps: Vec<(Capture, Vec<u8>)> = common::discover_all()
         .into_iter()
-        .filter(|c| c.client == ClientBuild::Bits32 && c.speed == SPEED)
+        .filter(|c| c.client == ClientBuild::Bits32)
         .filter(|c| {
             std::fs::metadata(&c.replay)
                 .is_ok_and(|m| games.values().any(|g| g.len() as u64 == m.len()))
@@ -229,6 +255,7 @@ fn the_verified_games_are_the_runs_the_captures_checked() {
         let mine: Vec<&(Capture, Vec<u8>)> = caps
             .iter()
             .filter(|(c, b)| b == game && c.mode == row.playback())
+            .filter(|(c, _)| plays_as_the_digests(live_ms[row.file.as_str()], c.speed))
             .collect();
         if mine.is_empty() {
             unmatched.push(row.to_string());
@@ -302,7 +329,7 @@ fn the_verified_games_are_the_runs_the_captures_checked() {
     if !unmatched.is_empty() {
         common::notice(&format!(
             "verified.tsv: {} rows have no capture of their game and mode on disk (32-bit client, \
-             default speed), so not checked: {}",
+             the digests' replay speed), so not checked: {}",
             unmatched.len(),
             unmatched.join(", ")
         ));
