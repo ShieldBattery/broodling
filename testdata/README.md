@@ -85,6 +85,7 @@ the digests up to it to those captures.
 | `tpz-team-melee-fighting-spirit-b13515.rep` | Team Melee | Terran, Protoss, Zerg | Fighting Spirit 1.3 | build 13515, ShieldBattery | 8750 | 8700 | |
 | `TvP-1v1-Pole_Star_1.1-1775940490.rep` | One on One | Terran, Protoss | Pole Star 1.1 | build 13515, ShieldBattery | 14576 | end | end |
 | `tvp-blue-storm-1.16.rep` | Melee | Terran, Protoss | Blue Storm 1.1 | 1.16 | 25017 | | 23500 |
+| `ums-2v2v2v2-unity-b13515.rep` | Use Map Settings | Protoss, Terran, Protoss, Zerg, Protoss, Terran, Protoss, Zerg | Unity (high $) 0.99 | build 13515, ShieldBattery | 38920 | | |
 | `z-solo-fighting-spirit-scr.rep` | Melee | Zerg | Fighting Spirit 1.3 | Remastered | 50095 | | 48890 |
 | `ZvP-1v1-Anthem_0.910-1774561239.rep` | One on One | Protoss, Zerg | Anthem 0.910 | build 13515, ShieldBattery | 14274 | end | end |
 | `zvp-longinus-1.16.rep` | One on One | Zerg, Protoss | Longinus | 1.16 | 28508 | | 20609 |
@@ -93,3 +94,9 @@ the digests up to it to those captures.
 Game is the game type and Recorded by the client that wrote the replay. The last two columns give
 the frame the real game checked each mode to; `end` is the game's last frame, and an empty cell
 means the game has that line only as a pin, or not at all.
+
+A Use Map Settings game's trigger waits count down by the speed a replay is watched at, so its
+digests, taken at the speed the game was played at, are not of the run a capture at 16x checks.
+`ums-2v2v2v2-unity-b13515.rep` is therefore a pin in both modes. Its frame 10 commands are a held
+batch past 512 bytes, which ShieldBattery playback runs whole (`docs/spec/commands.md` 1.1), and
+the capture `sbreader-long` holds the engine to the real game for it.
