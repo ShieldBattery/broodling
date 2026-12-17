@@ -91,20 +91,26 @@ commands before the moving record are intact, and each later one runs as its own
 whatever length an earlier batch left at its index, over whatever bytes earlier batches left at
 the running offset (`process_commands` with length 0 does nothing). Only batches past 512 bytes
 move. A cheat client spamming one-byte commands writes them, and so can a game of many players
-whose opening commands land on one frame. `broodling-load` keeps this model for stock playback
-(`commands/stale.rs`) and refuses a replay whose held batch outgrows it, since the engine cannot
-know what the game would run.
+whose opening commands land on one frame.
+
+What the reader runs past the moving record is not the game that was played, which ran every
+command of the batch. The engine does not follow it. Under stock playback `broodling-load`
+decodes such a batch whole and puts a marker before the moving record's commands
+(`Command::StaleBatch`), which marks the run inexact on the step the batch runs. Only the
+comparison with a capture of stock playback follows the buffers (`broodling-oracle`, `stale.rs`),
+because the capture holds what the reader ran; a held batch with more commands than that model
+follows cannot be compared.
 
 ShieldBattery playback reads with ShieldBattery's own reader, which keeps no static buffers
-(`live-vs-replay.md` 3.2 item 5): a held batch runs whole, and none is refused for outgrowing
-them. brooddump runs that reader in its ShieldBattery playback (`live-vs-replay.md` 4), so a
-capture is decoded with the reader of its mode.
+(`live-vs-replay.md` 3.2 item 5): a held batch runs whole and the run stays exact. brooddump
+runs that reader in its ShieldBattery playback (`live-vs-replay.md` 4), so a capture is decoded
+with the reader of its mode.
 
 Witnessed in ShieldBattery playback by `sbreader-long` (ShieldBattery game
 `01a1ffbc-8892-7412-b6cf-43dc7cbd9bed`, eight players, exact from frame 0 to its end): its frame
 10 batch, 643 bytes in three records and held, runs all 60 of its commands.
 
-Witnessed by `cancel-f590` (a build-10145 TvZ, soak #4, by a cheat client, every frame 590 to
+The buffers are witnessed by `cancel-f590` (a build-10145 TvZ, soak #4, by a cheat client, every frame 590 to
 620 chained from frame 0): from frame 595, 300 Cancel Morph commands on a Supply Depot under
 construction in batches of three records; the third record moves each batch, and in the batches
 that are held (a frame after one with no commands) its 116 cancels are dropped, so each such

@@ -62,6 +62,12 @@ impl Game {
         if self.play.dispatch == Dispatch::ShieldBattery && slot >= 8 {
             return;
         }
+        if matches!(command, Command::StaleBatch) {
+            self.mark_inexact(Inexact::Unsupported(
+                "a held command batch past 512 bytes under stock playback",
+            ));
+            return;
+        }
         let player = self.command_user_for(slot);
         self.execute_command_as(slot, player, command, stamp);
     }
@@ -171,7 +177,7 @@ impl Game {
             // Commands with no effect on a replay's simulation: keep-alives, chat, pings, speed
             // and the other ids the game reads and ignores. A speed reaches only the trigger
             // step's frame delay, which the setup supplies.
-            Command::NoEffect { .. } | Command::GameSpeed { .. } => {}
+            Command::NoEffect { .. } | Command::GameSpeed { .. } | Command::StaleBatch => {}
             Command::Cheat { flags } => self.command_cheat(*flags),
             Command::CancelTrain { slot } => self.command_cancel_train(player, *slot),
             Command::LeaveGame { reason } => self.command_leave_game(player, u32::from(*reason)),

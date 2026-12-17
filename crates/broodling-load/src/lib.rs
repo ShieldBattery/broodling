@@ -149,7 +149,7 @@ impl LoadedReplay {
     /// never runs a fragment, so under it every fragment is dropped.
     ///
     /// `dispatch` is the playback the game will start in (its setup's `dispatch`), whose reader
-    /// decides how a held batch past 512 bytes runs ([`Reader::of`]).
+    /// decides whether a held batch past 512 bytes marks the run ([`Reader::of`]).
     pub fn commands(&mut self, dispatch: Dispatch) -> Result<Vec<FrameCommands>, LoadError> {
         self.commands_read_by(Reader::of(dispatch))
     }

@@ -305,51 +305,34 @@ fn big_batch(frame: u32, user: u8, last: &[u8]) -> Vec<u8> {
 }
 
 #[test]
-fn a_held_batch_past_512_bytes_runs_from_the_static_buffers() {
+fn a_held_batch_past_512_bytes_is_whole_and_marked_under_the_stock_reader() {
     let users = UserMap::identity(2);
     let stops: Vec<u8> = [1, 0x1a, 1].iter().copied().cycle().take(3 * 22).collect();
-    // Frame 1 leaves a Stop as the 57th length and at data offset 448; frame 3's third record
-    // takes it past 512 bytes, so held on step 2 it runs that Stop as its 57th command, as
-    // player 1, and nothing after it (the lengths past it are still zero).
+    // Frame 3's batch is read on step 2, so it is held, and its third record takes it past 512
+    // bytes: the marker stands before that record's commands, and every command is kept.
     let mut data = big_batch(1, 0, &[0, 0x1a, 0]);
     data.extend(big_batch(3, 1, &stops));
     let batches = decode_commands(&data, &users).unwrap();
     assert_eq!(batches[0].commands.len(), 57);
     let held = &batches[1].commands;
-    assert_eq!(held.len(), 57);
-    assert_eq!(
-        held[56],
-        PlayerCommand {
-            player: 1,
-            command: Command::Stop { queued: false }
-        }
-    );
-    // Run on the step it is read (tag 2), the same batch runs whole from the heap copy.
+    assert_eq!(held.len(), 56 + 1 + 22);
+    let marks = |b: &FrameCommands| {
+        b.commands
+            .iter()
+            .filter(|c| c.command == Command::StaleBatch)
+            .count()
+    };
+    assert_eq!(held[56].command, Command::StaleBatch);
+    assert_eq!(marks(&batches[0]) + marks(&batches[1]), 1);
+    // Read on the step it runs (tag 2), the same batch is not held and has no marker.
     let mut whole = big_batch(1, 0, &[0, 0x1a, 0]);
     whole.extend(big_batch(2, 1, &stops));
     let whole = decode_commands(&whole, &users).unwrap();
     assert_eq!(whole[1].commands.len(), 56 + 22);
-    // ShieldBattery's reader keeps no static buffers: held, it runs that same whole batch.
+    assert_eq!(marks(&whole[1]), 0);
+    // ShieldBattery's reader holds nothing: the held batch is that same whole batch.
     let shieldbattery = decode_commands_with(&data, &users, Reader::ShieldBattery).unwrap();
     assert_eq!(shieldbattery[1].commands, whole[1].commands);
-}
-
-#[test]
-fn shieldbattery_playback_never_refuses_a_held_batch() {
-    let users = UserMap::identity(1);
-    // A held batch past 512 bytes with more commands than the user table and the buffers past it
-    // can follow: what SC:R's reader runs cannot be known, ShieldBattery's runs it whole.
-    let stops: Vec<u8> = [0, 0x1a, 0].iter().copied().cycle().take(3 * 84).collect();
-    let mut data = record(1, &[0, 0x1a, 0]);
-    for _ in 0..37 {
-        data.extend(record(3, &stops));
-    }
-    assert!(matches!(
-        decode_commands(&data, &users),
-        Err(CommandError::StaleBatch { frame: 3 })
-    ));
-    let batches = decode_commands_with(&data, &users, Reader::ShieldBattery).unwrap();
-    assert_eq!(batches[1].commands.len(), 37 * 84);
 }
 
 #[test]
@@ -463,7 +446,8 @@ fn load(path: &Path) -> Option<LoadedReplay> {
     game_setup_from_replay(&bytes).ok()
 }
 
-/// The id a command was read from, with the extended forms folded into the legacy ones.
+/// The id a command was read from, with the extended forms folded into the legacy ones. The
+/// loader's marker was read from none, and gets an id no command has.
 fn canonical_id(command: &Command) -> u8 {
     match command {
         Command::Select { .. } => 0x09,
@@ -510,6 +494,7 @@ fn canonical_id(command: &Command) -> u8 {
         Command::LeaveGame { .. } => 0x57,
         Command::MergeDarkArchon => 0x5a,
         Command::NoEffect { id } => *id,
+        Command::StaleBatch => 0xff,
     }
 }
 
@@ -669,6 +654,7 @@ fn agrees_with_broodrep_where_it_should() {
         let ours: Vec<_> = batches
             .iter()
             .flat_map(|b| b.commands.iter().map(move |c| (b.frame, c)))
+            .filter(|(_, c)| c.command != Command::StaleBatch)
             .collect();
         let mut diffs: BTreeMap<String, usize> = BTreeMap::new();
         let mut bump = |key: String| *diffs.entry(key).or_default() += 1;

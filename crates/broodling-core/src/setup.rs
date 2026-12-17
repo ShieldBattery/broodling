@@ -418,8 +418,9 @@ pub struct SharedControl {
 /// How a replay's commands reach the game.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Dispatch {
-    /// SC:R's `step_replay_commands`: each command runs as its own slot, and a held batch past
-    /// 512 bytes runs from the static buffers (`commands.md` 1.1).
+    /// SC:R's `step_replay_commands`: each command runs as its own slot. A held batch past 512
+    /// bytes, whose tail that reader runs from stale buffers, runs whole and marks the run
+    /// (`commands.md` 1.1).
     #[default]
     Stock,
     /// ShieldBattery's replacement reader and `process_replay_commands`: a held batch runs whole,

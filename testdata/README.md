@@ -99,5 +99,5 @@ A Use Map Settings game's trigger waits count down by the speed a replay is watc
 digests, taken at the speed the game was played at, are not of the run a capture at 16x checks.
 Such a game is checked against a capture at its own speed at 1x instead
 (`tools/capture.ps1 -ReplayMultiplier 1`). `ums-2v2v2v2-unity-b13515.rep` is one: its frame 10
-commands are a held batch past 512 bytes, which ShieldBattery playback runs whole
-(`docs/spec/commands.md` 1.1).
+commands are a held batch past 512 bytes, which ShieldBattery playback runs whole and stock
+playback does not, so its `stock` line ends there as inexact (`docs/spec/commands.md` 1.1).

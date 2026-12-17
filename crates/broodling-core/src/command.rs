@@ -169,6 +169,11 @@ pub enum Command {
     /// restart, pause, resume, latency, replay speed, minimap ping, chat, and ids with a length
     /// but no handler (0x24). The id is kept so a reader can count them.
     NoEffect { id: u8 },
+    /// Not a command of the stream. The loader puts it in a batch that SC:R's replay reader
+    /// holds past 512 bytes, before the record from which that reader runs stale buffers
+    /// instead of the commands (`commands.md` 1.1). The engine runs the whole batch, as the game
+    /// was played, and this marks the run inexact.
+    StaleBatch,
 }
 
 /// A command and the player it runs as: the player id the game gets from the command's user byte.

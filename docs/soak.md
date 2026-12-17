@@ -10,23 +10,26 @@ cargo run --profile soak -p broodling-cli --bin broodling -- soak <dir> > docs/s
 
 `BROODLING_SOAK_WHERE=<text>` also prints to stderr, for each replay whose first departure
 contains the text, its position and frame. The `soak` profile is release with overflow checks,
-so an overflow is caught as a panic. The corpus below is a private folder of 5129 replays.
+so an overflow is caught as a panic. The corpus below is a private folder of 5140 replays.
 
 | outcome | stock playback | ShieldBattery playback |
 |---|---:|---:|
-| exact to the end | 1465 | 3626 |
-| refused | 32 | 0 |
+| exact to the end | 1459 | 3637 |
+| left the contract | 7 | 0 |
+| refused | 31 | 0 |
 | refused as malformed | 6 | 0 |
 
-First departure, by replays it stops first (5091 started):
+First departure, by replays it stops first (5103 started):
 
 | reason | replays stopped | median frame | frames after it |
 |---|---:|---:|---:|
+| a held command batch past 512 bytes under stock playback | 7 | 485 | 164073 |
 
 Every reason, by replays that reach it at all (a game keeps its first 16):
 
 | reason | replays |
 |---|---:|
+| a held command batch past 512 bytes under stock playback | 7 |
 
 Refusals:
 
@@ -36,11 +39,10 @@ Refusals:
 | malformed: the header's game template is empty (game type 0), so the replay does not hold the game that was played; a ShieldBattery bug wrote such files | 6 |
 | load: replay: failed to fill whole buffer | 5 |
 | load: the replay has no embedded map | 2 |
-| commands: commands: the held batch of frame 6624 outgrew the batch buffers | 1 |
 | load: refused: a UNIS unit whose weapon is past the section's | 1 |
 
 Panics:
 
 none
 
-26128925 frames in 56.7 s on 28 threads: 461180 frames/s in all, 16471 per thread
+26195808 frames in 77.2 s on 12 threads: 339151 frames/s in all, 28263 per thread

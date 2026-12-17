@@ -36,16 +36,29 @@ impl PlaybackMode {
         setup
     }
 
-    /// The dispatch this mode plays a replay with, whose reader decodes its commands
-    /// (`broodling_load::LoadedReplay::commands`): stock in a stock capture, and in ShieldBattery
-    /// playback the one the replay's loader chose.
-    pub const fn dispatch(
+    /// The commands the real game ran when it played `loaded` in this mode: the replay's, as
+    /// that playback's reader gives them. brooddump's ShieldBattery playback runs ShieldBattery's
+    /// reader whatever the replay (`docs/spec/live-vs-replay.md` 4). Stock playback runs SC:R's,
+    /// and for a held batch past 512 bytes ran what its static buffers held, which the loader
+    /// does not follow and [`crate::stale`] does.
+    pub fn commands(
         self,
-        loaded: broodling_core::setup::Dispatch,
-    ) -> broodling_core::setup::Dispatch {
+        loaded: &mut broodling_load::LoadedReplay,
+    ) -> Result<Vec<broodling_core::command::FrameCommands>, String> {
+        let decode = |e: broodling_load::LoadError| format!("commands decode: {e}");
         match self {
-            Self::Stock => broodling_core::setup::Dispatch::Stock,
-            Self::ShieldBattery => loaded,
+            Self::ShieldBattery => loaded
+                .commands_read_by(broodling_load::Reader::ShieldBattery)
+                .map_err(decode),
+            Self::Stock => {
+                let mut batches = loaded
+                    .commands_read_by(broodling_load::Reader::Stock)
+                    .map_err(decode)?;
+                let raw = loaded.raw_commands().map_err(decode)?;
+                let users = broodling_load::UserMap::from_slots(loaded.replay.slots());
+                crate::stale::as_the_stock_reader_ran(&raw, &users, &mut batches)?;
+                Ok(batches)
+            }
         }
     }
 

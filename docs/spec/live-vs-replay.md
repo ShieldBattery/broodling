@@ -334,8 +334,8 @@ The engine mirrors the binary's two tests rather than naming consumers. `GameSet
   `Sbat` (or from a live lobby).
 - `dispatch: Dispatch`, `Stock` or `ShieldBattery`: whether a replayed command acts as its own
   slot (stock) or as its team's main player, whether a replayed Leave Game resets the trigger
-  timer, whether an observer's commands are dropped, and whether a held batch runs from the
-  static buffers (section 3.2 items 2 to 5).
+  timer, whether an observer's commands are dropped, and whether a held batch past 512 bytes
+  marks the run (section 3.2 items 2 to 5).
 - `logic: LogicVersion`, the ShieldBattery logic version and disabled fixes, which the ruleset
   resolves into the active `LogicFix`es (`subsystems.md`, Later goals).
 

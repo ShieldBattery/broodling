@@ -7,15 +7,12 @@
 //! batch. Unit tags are kept raw: their width only matters when a tag is looked up
 //! (`broodling_core::command::split_tag`).
 
-use broodling_core::command::{FrameCommands, PlayerCommand};
+use broodling_core::command::{Command, FrameCommands, PlayerCommand};
 use broodling_core::setup::Dispatch;
 use broodrep::Player;
 
-mod stale;
 #[cfg(test)]
 mod tests;
-
-use stale::{BatchRead, StaticBatch};
 
 /// Why a command stream was refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -30,10 +27,6 @@ pub enum CommandError {
     /// Fewer than the 5 bytes of a record header remain.
     #[error("{left} stray bytes after the last command record, at byte {offset}")]
     TrailingBytes { offset: usize, left: usize },
-    /// A held batch that outgrew the static buffers, whose run the engine cannot know
-    /// (spec 1.1): SC:R's reader only.
-    #[error("the held batch of frame {frame} outgrew the batch buffers")]
-    StaleBatch { frame: u32 },
 }
 
 /// Maps the user byte of a command to a player id, as the game does: the first of the replay's
@@ -75,8 +68,9 @@ pub use broodling_core::command::{command_length, decode_command};
 /// The replay reader a playback runs (spec 1.1).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Reader {
-    /// SC:R's `step_replay_commands`, which runs a held batch past 512 bytes from its static
-    /// buffers: stock playback.
+    /// SC:R's `step_replay_commands`, which runs the tail of a held batch past 512 bytes from
+    /// stale buffers: stock playback. The engine does not follow that: the batch is decoded
+    /// whole, with a [`Command::StaleBatch`] where the reader leaves the commands.
     #[default]
     Stock,
     /// ShieldBattery's replacement, which keeps no static buffers (`live-vs-replay.md` 3.2 item
@@ -94,6 +88,55 @@ impl Reader {
     }
 }
 
+/// The data buffer SC:R's reader copies a batch into (spec 1.1).
+const BATCH_BUFFER: usize = 0x200;
+
+/// Which batch SC:R's reader runs from stale buffers (spec 1.1). A batch tagged later than the
+/// step it is read on is held, and a held batch leaves the buffers at the record that would
+/// take its data to [`BATCH_BUFFER`] bytes or more.
+struct Held {
+    /// Whether the reader holds a batch at all: SC:R's only.
+    holds: bool,
+    /// The step on which the last batch ran, -1 before the first.
+    last_run: i64,
+    /// Whether the batch being read is held.
+    held: bool,
+    /// Its command bytes read so far, user bytes not counted.
+    data: usize,
+    /// Whether it has left the buffers.
+    left: bool,
+}
+
+impl Held {
+    fn new(reader: Reader) -> Self {
+        Self {
+            holds: reader == Reader::Stock,
+            last_run: -1,
+            held: false,
+            data: 0,
+            left: false,
+        }
+    }
+
+    /// A batch tagged `frame` is read on the step after the last ran (spec 1.1 step 3).
+    fn begin(&mut self, frame: u32) {
+        let read = self.last_run + 1;
+        let tag = i64::from(frame);
+        self.last_run = tag.max(read);
+        self.held = self.holds && tag > read;
+        self.data = 0;
+        self.left = false;
+    }
+
+    /// Before a record of `size` bytes: whether it is the one a held batch leaves the buffers
+    /// at.
+    fn leaves_the_buffers(&mut self, size: usize) -> bool {
+        let leaves = self.held && !self.left && size + self.data >= BATCH_BUFFER;
+        self.left |= leaves;
+        leaves
+    }
+}
+
 /// Decodes the whole raw command section as SC:R's reader reads it ([`decode_commands_with`]).
 pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands>, CommandError> {
     decode_commands_with(data, users, Reader::Stock)
@@ -106,8 +149,7 @@ pub fn decode_commands_with(
     reader: Reader,
 ) -> Result<Vec<FrameCommands>, CommandError> {
     let mut batches: Vec<FrameCommands> = Vec::new();
-    let mut buffers = StaticBatch::new(reader);
-    let mut read = BatchRead::default();
+    let mut held = Held::new(reader);
     let mut at = 0usize;
     while at < data.len() {
         let header = data.get(at..at + 5).ok_or(CommandError::TrailingBytes {
@@ -123,10 +165,9 @@ pub fn decode_commands_with(
         })?;
         if batches.last().is_none_or(|b| b.frame != frame) {
             if let Some(last) = batches.last_mut() {
-                buffers.finish(&read, last, users)?;
                 last.commands.shrink_to_fit();
             }
-            read = buffers.begin(frame);
+            held.begin(frame);
             batches.push(FrameCommands {
                 frame,
                 commands: Vec::new(),
@@ -135,7 +176,12 @@ pub fn decode_commands_with(
         let Some(batch) = batches.last_mut() else {
             unreachable!("a batch was just pushed");
         };
-        StaticBatch::record(&mut read, block.len(), batch.commands.len());
+        if held.leaves_the_buffers(block.len()) {
+            batch.commands.push(PlayerCommand {
+                player: 0,
+                command: Command::StaleBatch,
+            });
+        }
 
         let mut pos = 0usize;
         while pos < block.len() {
@@ -162,13 +208,12 @@ pub fn decode_commands_with(
                     command: decode_command(body),
                 });
             }
-            buffers.command(&mut read, user, body);
+            held.data += body.len();
             pos += 1 + len;
         }
         at = end;
     }
     if let Some(last) = batches.last_mut() {
-        buffers.finish(&read, last, users)?;
         last.commands.shrink_to_fit();
     }
     // Most batches hold one command, which growth would give room for four: a replay's

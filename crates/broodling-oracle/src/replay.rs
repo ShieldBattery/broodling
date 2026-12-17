@@ -109,9 +109,7 @@ pub fn load(cap: &Capture, bytes: &[u8]) -> Result<(GameSetup, Vec<FrameCommands
         },
     )
     .map_err(|e| format!("replay loads: {e}"))?;
-    let batches = loaded
-        .commands(cap.mode.dispatch(loaded.setup.dispatch))
-        .map_err(|e| format!("commands decode: {e}"))?;
+    let batches = cap.mode.commands(&mut loaded)?;
     Ok((cap.setup(loaded.setup), batches, loaded.frames))
 }
 

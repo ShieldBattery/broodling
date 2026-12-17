@@ -188,9 +188,7 @@ impl Capture {
         let mut loaded =
             broodling_load::game_setup_from_replay_with(&bytes, load_options(self.speed))
                 .expect("replay loads");
-        let commands = loaded
-            .commands(self.mode.dispatch(loaded.setup.dispatch))
-            .expect("commands decode");
+        let commands = self.mode.commands(&mut loaded).expect("commands decode");
         (self.mode.apply(loaded.setup), commands)
     }
 }

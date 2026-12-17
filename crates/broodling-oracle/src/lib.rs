@@ -11,6 +11,7 @@
 //! - [`witness`] checks the kernel, unit finder, vision and creep specs directly against dumps
 //!   and reports PASS, FAIL or SKIPPED per claim.
 //! - [`replay`] plays a capture's replay from its start and compares it at every dump.
+//! - [`stale`] gives the commands a stock capture's reader ran for a held batch past 512 bytes.
 //! - `conformance` imports one dump, runs the step to the next and compares.
 //! - [`terrain`] compares the core's map-derived terrain with the game's init dumps.
 //!
@@ -25,6 +26,7 @@ pub mod import;
 pub mod pool;
 pub mod replay;
 pub mod snapshot;
+pub mod stale;
 pub mod terrain;
 pub mod view;
 pub mod witness;
