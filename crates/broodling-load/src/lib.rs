@@ -20,7 +20,8 @@ use broodling_core::setup::{
 use broodrep::{BroodrepError, DecompressionConfig, GameType, Replay, ReplaySection};
 
 pub use commands::{
-    CommandError, UserMap, command_length, decode_command, decode_commands, decode_commands_with,
+    CommandError, Reader, UserMap, command_length, decode_command, decode_commands,
+    decode_commands_with,
 };
 pub use map::{decode_doodad, decode_unit, read_map};
 
@@ -140,22 +141,27 @@ impl LoadedReplay {
     /// without the extended ids; their tags are 11 bits wide because their limits are legacy.
     ///
     /// A section can end in a fragment shorter than a record header (a recorded game cut off
-    /// mid-write). The game peeks it as the next frame tag and reads it as a batch only on a
+    /// mid-write). SC:R's reader peeks it as the next frame tag and reads it as a batch only on a
     /// step whose frame is past the last full batch's (`read_replay_command_data`;
     /// `docs/spec/commands.md` 1.1). When the last batch is at or past the frame before the
     /// replay's end, no such step exists and the fragment is inert, so it is dropped; otherwise
-    /// the engine cannot know what runs, and the fragment is refused.
-    pub fn commands(&mut self) -> Result<Vec<FrameCommands>, LoadError> {
+    /// the engine cannot know what runs, and the fragment is refused. ShieldBattery's reader
+    /// never runs a fragment, so under it every fragment is dropped.
+    ///
+    /// `dispatch` is the playback the game will start in (its setup's `dispatch`), whose reader
+    /// decides how a held batch past 512 bytes runs ([`Reader::of`]).
+    pub fn commands(&mut self, dispatch: Dispatch) -> Result<Vec<FrameCommands>, LoadError> {
+        self.commands_read_by(Reader::of(dispatch))
+    }
+
+    /// [`Self::commands`] as `reader` reads the stream, whatever the playback: a capture is
+    /// decoded with SC:R's, which brooddump keeps (`docs/spec/live-vs-replay.md` 4).
+    pub fn commands_read_by(&mut self, reader: Reader) -> Result<Vec<FrameCommands>, LoadError> {
         let Some(raw) = self.replay.read_raw_section(ReplaySection::Commands)? else {
             return Ok(Vec::new());
         };
         let users = UserMap::from_slots(self.replay.slots());
-        Ok(decode_replay_commands(
-            &raw,
-            &users,
-            self.frames,
-            self.setup.dispatch,
-        )?)
+        Ok(decode_replay_commands(&raw, &users, self.frames, reader)?)
     }
 
     /// The raw command section, as the recording client wrote it (empty when there is none).
@@ -168,18 +174,19 @@ impl LoadedReplay {
 }
 
 /// [`decode_commands_with`] with the replay's end frame, which decides whether a trailing
-/// fragment shorter than a record header is inert ([`LoadedReplay::commands`]).
+/// fragment shorter than a record header is inert under SC:R's reader
+/// ([`LoadedReplay::commands`]).
 pub fn decode_replay_commands(
     raw: &[u8],
     users: &UserMap,
     end_frame: u32,
-    dispatch: Dispatch,
+    reader: Reader,
 ) -> Result<Vec<FrameCommands>, CommandError> {
-    match decode_commands_with(raw, users, dispatch) {
+    match decode_commands_with(raw, users, reader) {
         Err(e @ CommandError::TrailingBytes { offset, .. }) => {
-            let batches = decode_commands_with(&raw[..offset], users, dispatch)?;
+            let batches = decode_commands_with(&raw[..offset], users, reader)?;
             let last = batches.last().map_or(0, |b| b.frame);
-            if last.saturating_add(1) >= end_frame {
+            if reader == Reader::ShieldBattery || last.saturating_add(1) >= end_frame {
                 Ok(batches)
             } else {
                 Err(e)

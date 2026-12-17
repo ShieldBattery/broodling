@@ -24,7 +24,8 @@ fuzz_target!(init: { common::bases(); }, |data: &[u8]| {
         return;
     }
     let base = &bases[usize::from(pick) % bases.len()];
-    let Ok(batches) = broodling_load::decode_commands(stream, &base.users) else {
+    let reader = broodling_load::Reader::of(base.setup.dispatch);
+    let Ok(batches) = broodling_load::decode_commands_with(stream, &base.users, reader) else {
         return;
     };
     let what = format!("play_commands {}", base.name);

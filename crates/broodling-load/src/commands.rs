@@ -31,7 +31,7 @@ pub enum CommandError {
     #[error("{left} stray bytes after the last command record, at byte {offset}")]
     TrailingBytes { offset: usize, left: usize },
     /// A held batch that outgrew the static buffers, whose run the engine cannot know
-    /// (spec 1.1).
+    /// (spec 1.1): SC:R's reader only.
     #[error("the held batch of frame {frame} outgrew the batch buffers")]
     StaleBatch { frame: u32 },
 }
@@ -72,24 +72,41 @@ impl UserMap {
 
 pub use broodling_core::command::{command_length, decode_command};
 
-/// Decodes the whole raw command section as stock playback reads it
-/// ([`decode_commands_with`]).
-pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands>, CommandError> {
-    decode_commands_with(data, users, Dispatch::Stock)
+/// The replay reader a playback runs (spec 1.1).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Reader {
+    /// SC:R's `step_replay_commands`, which runs a held batch past 512 bytes from its static
+    /// buffers: stock playback, and every capture brooddump makes (`live-vs-replay.md` 4).
+    #[default]
+    Stock,
+    /// ShieldBattery's replacement, which keeps no static buffers (`live-vs-replay.md` 3.2 item
+    /// 5): ShieldBattery playback.
+    ShieldBattery,
 }
 
-/// Decodes the whole raw command section as `dispatch`'s playback reads it. Stock playback runs a
-/// held batch from the static batch buffers (spec 1.1). ShieldBattery's reader
-/// (`step_replay_commands`) keeps no such buffers and runs every batch whole, so its playback
-/// neither rewrites a batch past 512 bytes nor refuses one.
+impl Reader {
+    /// The reader of a playback with `dispatch`.
+    pub const fn of(dispatch: Dispatch) -> Self {
+        match dispatch {
+            Dispatch::Stock => Self::Stock,
+            Dispatch::ShieldBattery => Self::ShieldBattery,
+        }
+    }
+}
+
+/// Decodes the whole raw command section as SC:R's reader reads it ([`decode_commands_with`]).
+pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands>, CommandError> {
+    decode_commands_with(data, users, Reader::Stock)
+}
+
+/// Decodes the whole raw command section as `reader` reads it.
 pub fn decode_commands_with(
     data: &[u8],
     users: &UserMap,
-    dispatch: Dispatch,
+    reader: Reader,
 ) -> Result<Vec<FrameCommands>, CommandError> {
-    let static_buffers = dispatch == Dispatch::Stock;
     let mut batches: Vec<FrameCommands> = Vec::new();
-    let mut buffers = StaticBatch::new();
+    let mut buffers = StaticBatch::new(reader);
     let mut read = BatchRead::default();
     let mut at = 0usize;
     while at < data.len() {
@@ -106,9 +123,7 @@ pub fn decode_commands_with(
         })?;
         if batches.last().is_none_or(|b| b.frame != frame) {
             if let Some(last) = batches.last_mut() {
-                if static_buffers {
-                    buffers.finish(&read, last, users)?;
-                }
+                buffers.finish(&read, last, users)?;
                 last.commands.shrink_to_fit();
             }
             read = buffers.begin(frame);
@@ -153,9 +168,7 @@ pub fn decode_commands_with(
         at = end;
     }
     if let Some(last) = batches.last_mut() {
-        if static_buffers {
-            buffers.finish(&read, last, users)?;
-        }
+        buffers.finish(&read, last, users)?;
         last.commands.shrink_to_fit();
     }
     // Most batches hold one command, which growth would give room for four: a replay's

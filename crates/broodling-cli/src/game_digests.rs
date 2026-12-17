@@ -11,6 +11,7 @@
 use crate::digests::{parallel_map, samples_to};
 use crate::scenario_digests::parting;
 use crate::{Session, repo};
+use broodling_core::setup::Dispatch;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -127,7 +128,11 @@ fn open(bytes: &[u8], mode: Mode) -> Result<Session, &'static str> {
         broodling_load::LoadError::Malformed(_) => "malformed",
         _ => "load",
     })?;
-    let batches = loaded.commands().map_err(|_| "commands")?;
+    let dispatch = match mode {
+        Mode::Sb => loaded.setup.dispatch,
+        Mode::Stock => Dispatch::Stock,
+    };
+    let batches = loaded.commands(dispatch).map_err(|_| "commands")?;
     let setup = match mode {
         Mode::Sb => loaded.setup,
         Mode::Stock => loaded.setup.into_stock_playback(),

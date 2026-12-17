@@ -108,7 +108,9 @@ impl Session {
             broodling_load::game_setup_from_replay(&bytes).map_err(|e| e.to_string())
         };
         let mut loaded = setup_from(path)?;
-        let batches = loaded.commands().map_err(|e| e.to_string())?;
+        let batches = loaded
+            .commands(loaded.setup.dispatch)
+            .map_err(|e| e.to_string())?;
         Self::start(loaded.setup, batches, loaded.frames)
     }
 
