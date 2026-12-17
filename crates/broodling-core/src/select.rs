@@ -6,6 +6,7 @@
 
 use crate::game::Game;
 use crate::list::Slot;
+use crate::ruleset::LogicFix;
 use crate::sprite::sprite_flags;
 use crate::unit::status;
 use broodling_rules::generated::units;
@@ -322,9 +323,25 @@ impl Game {
     }
 
     /// `next_command_selected_unit` over the command's selection, the
-    /// `unique_command_user`'s.
+    /// `unique_command_user`'s: the units a command's handler is given, in slot order.
+    ///
+    /// Under ShieldBattery's `CommandsReachOnlyOwnedUnits` the walk passes over a unit that is
+    /// not `command_user`'s, after the purge has seen it. Only what the handler is given changes:
+    /// the unit keeps its slot in the selection (`commands.md` 3.7).
     pub(crate) fn command_selection(&mut self) -> ([Slot; SELECTION_SIZE], usize) {
-        self.selection_of(self.unique_command_user)
+        let (sel, n) = self.selection_of(self.unique_command_user);
+        if !self.logic_fix(LogicFix::CommandsReachOnlyOwnedUnits) {
+            return (sel, n);
+        }
+        let mut owned = [Slot::NONE; SELECTION_SIZE];
+        let mut k = 0;
+        for &u in &sel[..n] {
+            if self.units[u].player == self.command_user {
+                owned[k] = u;
+                k += 1;
+            }
+        }
+        (owned, k)
     }
 
     /// `next_command_selected_unit` over `player`'s whole selection: removed and dying units are

@@ -178,6 +178,9 @@ pub enum LogicFix {
     /// Without the fix an order given in that window replaces the Unit Morph order, and the
     /// morph is lost with its cost.
     UnstartedMorphRefusesOrders,
+    /// A command's walk of its selection yields only the units the commanding player owns
+    /// (`Game::command_selection`). The selection itself keeps every unit it holds.
+    CommandsReachOnlyOwnedUnits,
 }
 
 impl LogicFix {
@@ -191,6 +194,7 @@ impl LogicFix {
             Self::RestartStalledWalk => 6,
             Self::ClientOnlySpritePool => 7,
             Self::UnstartedMorphRefusesOrders => 8,
+            Self::CommandsReachOnlyOwnedUnits => 9,
         }
     }
 
@@ -268,6 +272,9 @@ mod logic_fix_tests {
         // So does UnstartedMorphRefusesOrders, with version 8.
         assert!(!LogicFix::UnstartedMorphRefusesOrders.active(v(7, 0)));
         assert!(LogicFix::UnstartedMorphRefusesOrders.active(v(8, 0xffff_ffff)));
+        // And CommandsReachOnlyOwnedUnits, with version 9.
+        assert!(!LogicFix::CommandsReachOnlyOwnedUnits.active(v(8, 0)));
+        assert!(LogicFix::CommandsReachOnlyOwnedUnits.active(v(9, 0xffff_ffff)));
     }
 }
 

@@ -162,8 +162,9 @@ section.
   `game_logic_version` and `disabled_logic_fixes`): order queue limits (from version 1, through
   its replacement of `prepare_issue_order`), the gas worker's unwalkable exit (3), the None unit's
   cost (4), the harvest collision restore (5), the stalled-walk restart (6), the client-only
-  sprite pool (7; `sprites.md` 8.2) and the unstarted morph's refusal of orders (8;
-  `production.md` 1.4). Playback uses the replay's version and mask; a live
+  sprite pool (7; `sprites.md` 8.2), the unstarted morph's refusal of orders (8;
+  `production.md` 1.4) and the command walk over the commanding player's units alone (9;
+  `commands.md` 3.7). Playback uses the replay's version and mask; a live
   ShieldBattery game uses the current one. The engine builds each from ShieldBattery's source,
   as its own `LogicFix` (`crates/broodling-core/src/ruleset.rs`). **Two are witnessed, both in
   computer games**: `broodling fixes <dir>` plays every replay with a logic version twice, with
@@ -177,7 +178,9 @@ section.
   held by an attack animation; no gas worker leaves from unwalkable ground. The harvest restore
   is witnessed by `aud-4172-f1905` (frames 1910 to 1911: SCVs sent to a bare geyser with attack
   moves queued behind). The unstarted morph's refusal is witnessed by the scenarios
-  `unstarted-morph` and `unstarted-morph-control`, version 8 against 7 (`docs/scenarios.md`). ShieldBattery hooks the whole 0x97
+  `unstarted-morph` and `unstarted-morph-control`, version 8 against 7, and the command walk by
+  `owned-units`, `owned-units-control` and `owned-units-shared`, version 9 against 8
+  (`docs/scenarios.md`). ShieldBattery hooks the whole 0x97
   body, so the move to the front follows the activation of the head harvest order; moved before
   it, the reset is the order activated, and the worker stays in 0x97 for good.
 - **Command filter**, live and playback: commands with a unit tag outside the pool are dropped.

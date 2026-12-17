@@ -80,6 +80,12 @@ The unstarted morph's refusal of orders (8) is witnessed by the scenarios `unsta
 the player commands Stop, Move and Unit Morph. As with every fix here, the capture is of the
 stock client under brooddump's copy of ShieldBattery's hook, not of a ShieldBattery client.
 
+The command walk over the commanding player's units alone (9) is witnessed the same way by
+`owned-units` and `owned-units-control`, the same commands at versions 9 and 8, through Right
+Click (both rallies, the group move and a subunit's attack order), Build and Cancel Nuke, and by
+`owned-units-shared` for a shared control team's second player. The other handlers take their
+units from the same walk and are not staged one by one.
+
 `ClientOnlySpritePool` (logic version 7) is built from ShieldBattery's source too. The oracle
 cannot capture a version 7 client, because brooddump's ShieldBattery playback has no such fix. The
 stock controls at the sprite limit (`assets/x64-staging/fog/control32` and `control64`, where the

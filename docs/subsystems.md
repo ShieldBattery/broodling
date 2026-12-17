@@ -762,6 +762,8 @@ reads it:
 - 8: `UnstartedMorphRefusesOrders` (`spec/production.md` 1.4). A Larva, Hydralisk or Mutalisk
   charged for a morph that has not started fails the order and tech use requirement checks, so
   no order takes the morph's place.
+- 9: `CommandsReachOnlyOwnedUnits` (`spec/commands.md` 3.7). A command's walk of its selection
+  yields only the units of the player the command acts as; the selection itself is unchanged.
 
 ## Later goals
 

@@ -112,6 +112,9 @@ nydus-exit-refused	verified	25=3e50a7413b4d2e15	30=9210f42c298c8483
 nydus-no-room	verified	25=32f7d2db83c39ec8	50=f0e7413a4c90267c	60=970fdbb7752345b6
 offmap-building	verified	12=7f1cbd4a9ea03769
 order-nothing	verified	25=35aca9bba28d946a	34=ddcacbbd35ec7615
+owned-units	verified	25=fc4cf68ec1810cfb	50=073a0735222da8b7	75=cda1865098129c8d	100=727344e7b37cdc43
+owned-units-control	verified	25=fbc28d3c1c425998	50=66605fab700db697	75=9e8496ab41398a3f	100=3b2fdc05c3581c8f
+owned-units-shared	verified	25=ee793770b5dcac7a	50=b927807288aed147	60=b5f7958809aea150
 powerup-own	verified	24=169ddf6d24ec6a73
 powerup-triggers	verified	25=8bb1a6d3b1d02dfd	50=80e0d1738488055a	75=ab97b3752f424b6c	80=48d29864f9076c52
 powerups	verified	25=ad8e1a9491cc2388	50=e6b45ad58e0c6394	75=81112fea4d349bb7	100=774b077fe6c5dcb7	125=31bab0c32c3b963e	150=e3cd7477edc17f64	175=03c63b2429a9b5a4	200=6119ff0dbb196c02

@@ -129,3 +129,73 @@ fn the_selection_walk_purges_dead_units_everywhere() {
         "removed from the other selection too"
     );
 }
+
+/// ShieldBattery's `CommandsReachOnlyOwnedUnits`: from logic version 9 the walk passes over a
+/// unit of another player, which keeps its slot.
+#[test]
+fn the_command_walk_yields_only_the_command_users_units_from_logic_version_9() {
+    let mut g = testkit::game();
+    let (other, ot) = unit(&mut g, SCV, 1, 100);
+    let (own, st) = unit(&mut g, SCV, 0, 300);
+    g.command_user = 0;
+    g.unique_command_user = 0;
+    g.command_select(0, &[ot, st], 1);
+    let walk = |g: &mut Game| {
+        let (units, n) = g.command_selection();
+        units[..n].to_vec()
+    };
+    g.play.logic.version = 8;
+    assert_eq!(walk(&mut g), vec![other, own]);
+    g.play.logic.version = 9;
+    assert_eq!(walk(&mut g), vec![own]);
+    assert_eq!(sel(&g, 0), vec![other, own], "the selection keeps both");
+
+    // The test is against the player the command acts as, not the slot that sent it.
+    g.command_user = 1;
+    assert_eq!(walk(&mut g), vec![other]);
+    g.command_user = 0;
+
+    // A unit of another player is still purged when the walk meets it removed.
+    g.units[other].flingy.sprite = Slot::NONE;
+    assert_eq!(walk(&mut g), vec![own]);
+    assert_eq!(sel(&g, 0), vec![own]);
+}
+
+/// A right click with another player's Command Center in slot 0 (`commands.md` 4.2 step 7): the
+/// rally point is written through logic version 8 and left alone from 9; the player's own unit
+/// behind it takes its order either way.
+#[test]
+fn a_right_click_leaves_another_players_rally_alone_from_logic_version_9() {
+    use crate::geom::Point;
+    const NO_FOW: u16 = 0xe4;
+    let click = Point::new(900, 700);
+    for (version, reached) in [(0, true), (8, true), (9, false)] {
+        let mut g = testkit::game();
+        g.play.logic.version = version;
+        let (theirs, tt) = unit(&mut g, CC, 1, 300);
+        let (mine, mt) = unit(&mut g, CC, 0, 1300);
+        let (scv, st) = unit(&mut g, SCV, 0, 600);
+        for u in [theirs, mine, scv] {
+            g.complete_unit_without_placement(u);
+        }
+        let before = g.units[theirs].rally;
+        g.command_user = 0;
+        g.unique_command_user = 0;
+
+        g.command_select(0, &[tt], 1);
+        g.command_right_click(0, click, 0, NO_FOW, false);
+        assert_eq!(g.units[theirs].rally.pos == click, reached, "{version}");
+        g.units[theirs].rally = before;
+
+        g.command_select(0, &[mt], 2);
+        g.command_right_click(0, click, 0, NO_FOW, false);
+        assert_eq!(g.units[mine].rally.pos, click, "{version}");
+
+        g.command_select(0, &[tt, st], 3);
+        assert_eq!(sel(&g, 0), vec![theirs, scv]);
+        g.command_right_click(0, click, 0, NO_FOW, false);
+        assert_eq!(g.units[theirs].rally.pos == click, reached, "{version}");
+        assert_eq!(g.units[scv].order.0, 0x06, "{version}: Move");
+        assert_eq!(sel(&g, 0), vec![theirs, scv], "{version}");
+    }
+}

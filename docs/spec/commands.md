@@ -411,7 +411,11 @@ there.
 **Recall** (`recall_selection_hotkey`):
 
 1. `n` = the group's leading non-zero tags. If `n == 0`, nothing happens and the selection is kept.
-2. Clear the selection.
+2. Clear the selection. Before it does, the game walks the selection (3.7) up to the first unit
+   whose tag is not in the group, to tell whether the recall changes anything. That answer is
+   not simulation state, and the engine does not make this walk: its one other effect is the
+   walk's purge, which finds nothing, since a unit leaves every selection where it is hidden,
+   dies or is removed *(inferred)*.
 3. Walk the group with an index `i` from 0 while `i < n`. For tag `i`:
    - It is **dropped from the group** if:
      - it does not resolve;
@@ -479,14 +483,34 @@ Iteration also purges lazily. `next_command_selected_unit` walks the selection f
 slot 0. A unit that is removed or dying (order 0x00, state 1) is removed from all selections and
 the same slot is read again. An empty slot ends the walk.
 
+**ShieldBattery's `CommandsReachOnlyOwnedUnits` (game logic version 9)** hooks the walk: a unit
+whose player is not `command_user` is passed over, and the walk goes on to the next slot.
+
+- The game's own walk reads each slot first, so the purge still sees every unit.
+- A passed-over unit keeps its slot. The selection is not changed; only what a handler is given
+  is.
+- The test is against `command_user`, the player the command acts as (in a shared control game
+  the team's main player), not `unique_command_user`, whose selection is walked.
+- Only slot 0 can hold such a unit (3.2), so a selection whose first unit is the commanding
+  player's walks the same at every version.
+- The readers that do not walk are unchanged: Select and its shift forms, hotkey assign and add,
+  recall's rebuild and the history snapshot read the slots themselves.
+
+Every handler of section 4 takes its units from the walk, so under version 9 each acts on the
+commanding player's units alone. Witnessed by the scenarios `owned-units` (version 9),
+`owned-units-control` (version 8) and `owned-units-shared` (version 9, the commands sent by a
+team's second player), `docs/scenarios.md`.
+
 Leaving the game clears that player's selection (4.13).
 
 ## 4. Order-issuing commands
 
 **Common pieces:**
 
-- "The selection" means the walk of 3.7, in slot order.
-- "Single" means the walk yields exactly one unit.
+- "The selection" means the walk of 3.7, in slot order: under ShieldBattery's game logic
+  version 9, only the units of `command_user`.
+- "Single" means the walk yields exactly one unit. Under version 9 a selection of another
+  player's unit and one of the commanding player's is single.
 - The queue flag is honored only through `unit_issue_or_queue_order_by_target_kind`. It queues
   when the flag is set, orders.dat allows queueing for the order, and the unit's current order is
   not one of 0x02, 0x03, 0x17, 0x5d, 0x98, 0xaf. Otherwise the order is issued immediately. The
@@ -514,8 +538,9 @@ Leaving the game clears that player's selection (4.13).
 loop, with `allow_adjust` = 1 for right click and orders.dat "can be obstructed" (a table in the
 executable) for a targeted order.
 
-Over the selection, counting only units with a sprite (`k` of them), with sprite positions as
-`i16` widened to `i32`:
+Over the selection (the walk of 3.7, so under ShieldBattery's game logic version 9 a unit of
+another player in slot 0 is not counted, and the others' destinations follow), counting only
+units with a sprite (`k` of them), with sprite positions as `i16` widened to `i32`:
 
 - the sums `sx`, `sy`;
 - `min_x`, `min_y`, starting at 0x7fffffff;
@@ -630,11 +655,17 @@ point is used as given.
 
       **Neither rally checks requirements or sets the user action flag** (both jump past step
       11). Witnessed: the Nexus rallies of Pole Star frames 581 and 758 (`polestar-long`, rally
-      fields decoded from the dumps at 32-bit unit +0xF8 point, +0xFC unit).
+      fields decoded from the dumps at 32-bit unit +0xF8 point, +0xFC unit). So through
+      ShieldBattery's game logic version 8 steps 5 and 7 write the rally of any building the walk
+      yields, and from version 9 only of `command_user`'s (3.7; `owned-units-control` and
+      `owned-units`, frame 10).
    8. 0x08 (attack): if the unit has a subunit, the subunit is first issued its units.dat
       attack-unit order on the target, honoring the queue flag. **This happens before the
       parent's requirement check.** Then `order` becomes the parent's attack-unit order. Witnessed:
-      Siege Tanks right-clicking an enemy, TvZ frame 15498 (`tvz-long`).
+      Siege Tanks right-clicking an enemy, TvZ frame 15498 (`tvz-long`). The subunit of a unit
+      the check then refuses has taken its order all the same: through ShieldBattery's game logic
+      version 8 that includes a unit of another player, which from version 9 the walk does not
+      yield (3.7; `owned-units-control` and `owned-units`, frame 42).
    9. `check_order_requirements(order, command_user, unit)`. On failure, skip.
    10. Issue the order, through `unit_issue_or_queue_order_targeting_unit` or
        `unit_issue_or_queue_order_at_position`, both into
@@ -981,7 +1012,7 @@ A unit already above 37 still takes the damage and the draw.
 | Cancel research 0x31 | single owned building | `cancel_research`: full refund, clears the state, animation 0x14; the order is left to finish on its next body (`production.md` 1.6) |
 | Cancel upgrade 0x33 | single owned building | `cancel_upgrade`: full refund of the current level's cost |
 | Cancel addon 0x34 | single, completed, owned, constructing an add-on (`unit_is_constructing_secondary_target`) | `cancel_addon_construction` → `cancel_unit(add-on)` |
-| Cancel nuke 0x2e | every selected unit of the Ghost family (`unit_is_ghost_family`: 0x01, 0x10, 0x63, 0x64, 0x68), **no ownership check** | `cancel_unit_nuclear_strike`: when its connected unit is a Nuclear Missile, both links are cleared; no refund. The missile, climbing, kills itself at its next gate and the Ghost's track ends (`special-units.md` 1.12). Witnessed by the scenario `cancel-nuke` (`docs/scenarios.md`) |
+| Cancel nuke 0x2e | every selected unit of the Ghost family (`unit_is_ghost_family`: 0x01, 0x10, 0x63, 0x64, 0x68), **no ownership check** of its own: under ShieldBattery's game logic version 9 the walk yields only `command_user`'s (3.7; `owned-units-control` and `owned-units`, frame 80) | `cancel_unit_nuclear_strike`: when its connected unit is a Nuclear Missile, both links are cleared; no refund. The missile, climbing, kills itself at its next gate and the Ghost's track ends (`special-units.md` 1.12). Witnessed by the scenario `cancel-nuke` (`docs/scenarios.md`) |
 
 **Cancel train** reads a `u16` slot:
 
@@ -1013,7 +1044,8 @@ The tag names the **passenger**, not the selection.
 ### 4.11 Merge archon (0x2a) and dark archon (0x5a) (summary)
 
 1. Only the **first** selected unit is checked: tech 0x17 for archon, 0x1c for dark archon. If it
-   fails, nothing happens.
+   fails, nothing happens. It is the first unit the walk yields: under ShieldBattery's game logic
+   version 9, the first of `command_user`'s (3.7).
 2. `L` = every selected high templar (0x43) for the archon, or dark templar (0x3d) for the dark
    archon (`recv_merge_dark_archon`), in selection order. There is no owner check.
 3. For `i` in `0..n-1`, skipping empty entries:

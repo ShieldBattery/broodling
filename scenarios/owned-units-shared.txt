@@ -1,0 +1,27 @@
+# ShieldBattery's CommandsReachOnlyOwnedUnits (logic version 9) under shared control: a Team Melee
+# as `shared-control` stages it, team 1's base player 0's and its second human, player 1, sending
+# the commands. The walk tests a unit's owner against the player the command acts as, the team's
+# main player, not against the slot that sent it.
+# - Team 2's Hatchery alone, right click on a point (10): its rally point stays.
+# - Team 1's Command Center, right click on a point (14): its rally point is set.
+# - Team 2's Hatchery and one of team 1's SCVs, right click on a point (18): the rally point
+#   stays and the SCV moves.
+map ladder/(4)Proving Grounds.scm
+seed 77
+end 60
+template 11 subtype=1 value=2 victory=1 resources=1 units=2 minerals=50 teams=2
+shieldbattery logic=9
+player 0 terran
+player 1 protoss
+player 2 zerg force=2
+unit p0s 0xd6 0 512 304
+unit p2s 0xd6 2 384 3632
+unit cc 0x6a 0 512 304
+unit scv1 0x07 0 512 360
+unit hatch 0x83 2 384 3632
+at 8  1 select hatch
+at 10 1 rightclick 600 3500
+at 12 1 select cc
+at 14 1 rightclick 700 420
+at 16 1 select hatch scv1
+at 18 1 rightclick 700 500
