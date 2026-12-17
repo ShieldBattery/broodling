@@ -100,14 +100,6 @@ pub struct Capture {
     pub speed: (u8, u32),
 }
 
-/// How to load a capture's replay: malformed or not, at the speed it was captured at.
-pub fn load_options(speed: (u8, u32)) -> broodling_load::LoadOptions {
-    broodling_load::LoadOptions {
-        accept_malformed: true,
-        replay_speed: Some(speed),
-    }
-}
-
 /// One state dump of a capture.
 #[derive(Clone, Debug)]
 pub struct DumpFile {
@@ -182,12 +174,16 @@ impl Capture {
         out
     }
 
+    /// How to load the capture's replay (`PlaybackMode::load_options`).
+    pub fn load_options(&self) -> broodling_load::LoadOptions {
+        self.mode.load_options(self.speed)
+    }
+
     /// The replay's setup and its commands.
     pub fn load(&self) -> (GameSetup, Vec<broodling_core::command::FrameCommands>) {
         let bytes = std::fs::read(&self.replay).expect("replay reads");
-        let mut loaded =
-            broodling_load::game_setup_from_replay_with(&bytes, load_options(self.speed))
-                .expect("replay loads");
+        let mut loaded = broodling_load::game_setup_from_replay_with(&bytes, self.load_options())
+            .expect("replay loads");
         let commands = self.mode.commands(&mut loaded).expect("commands decode");
         (self.mode.apply(loaded.setup), commands)
     }

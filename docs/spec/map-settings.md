@@ -295,16 +295,36 @@ engine does not implement marks the game inexact.
    lists run every 31 frames from frame 2, and the frame after a wait or countdown ends.
 
 **The frame's milliseconds** (`get_current_game_speed_frame_delay`) are
-`game_speed_frame_delays[s]`, indexed by the local `"speed"` setting `s`. Live,
-that is the lobby's speed: 167, 111, 83, 67, 56, 48, 42 for speeds 0 to 6 (a `#X1` to `#X5` tag
-in the game name substitutes 36, 29, 21, 12 or 1). In a replay, `apply_replay_speed` rewrites the
-table for the viewer: each entry divided by the replay speed multiplier (1, 2, 4, 8 or 16;
-unsigned), or for speed 0 multiplied by it, and `s` is the viewer's own setting, not the header's
-speed. **So a replay with a Wait plays out differently at different viewing speeds**: the waits end
-on different frames. The engine takes the frame time as an input (`UmsSetup::trigger_frame_ms`); the
-loader defaults to the game as played live (the header's speed at 1x), and the captures play at
-Fastest and 16x, 2 ms a frame. Witnessed: two whole replays with waits, captured at 16x, match only
-with 2.
+`game_speed_frame_delays[s]`, indexed by the local `"speed"` setting `s`. Live, that is the lobby's
+speed: 167, 111, 83, 67, 56, 48, 42 for speeds 0 to 6. SC:R's lobby plays a game whose name holds
+a speed tag, `#X1` to `#X5`, at 36, 29, 21, 12 or 1 instead, whatever the setting. It reads the
+tag at the name's first `#` only: an `X` of either case follows it, then the level, and whatever
+comes after the level is ignored (`#X12` is level 1, `a#b #X3` has no tag). A game ShieldBattery
+starts never goes through that lobby, and its name is not read.
+
+**Stock playback** counts by the viewer instead. `apply_replay_speed` rewrites the table: each
+entry divided by the replay speed multiplier (1, 2, 4, 8 or 16; unsigned), or for speed 0
+multiplied by it, and `s` is the viewer's own setting, not the header's speed. It does not read
+the name. **So under stock playback a replay with a Wait plays out differently at different
+viewing speeds**: the waits end on different frames, and on the game's own only at its speed at
+1x, and never for a tagged game unless a viewing speed happens to have the tag's frame time.
+
+**ShieldBattery playback** counts by the game: it passes the trigger step the frame time the game
+was played at, whatever the viewer's speed (`trigger_step_elapsed_ms` in its
+`replay_playback.rs`). That is the frame time of the header's game speed (42 for a speed above
+6), or, for a replay with no `Sbat` section, the tag's when the header's game name holds one. The
+header keeps the first 23 bytes of the name, so a tag that starts later is lost and such a game
+counts as untagged. The header's speed is the one the game started at: a single-player game that
+changed speed counts at its first throughout. Only the waits follow this; nothing else synced
+reads the frame time.
+
+The engine takes the frame time as an input (`UmsSetup::trigger_frame_ms`). The loader gives the
+one the game was played at (`played_frame_ms`), which is also ShieldBattery's playback of any
+replay, unless `LoadOptions::replay_speed` asks for stock playback at a replay speed. Witnessed:
+two whole replays with waits, captured under stock playback at 16x, match only with 2. Under
+ShieldBattery playback the scenarios `wait-rate` (at 16x and at 1x), `wait-rate-tag` and
+`wait-rate-tag-sb` match with 42, 21 and 42, and replays with waits captured at 16x match at
+the frame time their games were played at.
 
 A run clears the victory states, marks the unit-count cache stale, and for each active player
 in `next_active_player_id` order sets the current player and runs its list; then the current
@@ -509,8 +529,8 @@ Of the corpus's 183 Use Map Settings replays, 30 have a computer slot in the map
 ShieldBattery's `Sbat` section and play in its mode. The soak (`docs/soak.md`) refuses 23 for the
 local player's Transmission or Center View under stock playback and one for its `UNIS`; none is an
 EUD map (section 5), and the six zero-template replays are refused as malformed by default. Every
-other one, computer games included, plays to its end with nothing unbuilt reached, played as live
-(the header's speed at 1x). Every stock replay with a Transmission or Center View has a computer
+other one, computer games included, plays to its end with nothing unbuilt reached, at the frame
+time it was played at. Every stock replay with a Transmission or Center View has a computer
 player or gives one to player 0, so the endless wait of another player is witnessed only by the
 scenario `viewer-waits`. The common pattern is a few triggers over user-select slots with force
 flags 1, 14, 15, 15. No replay has a rescuable player; neutral players appear only on two maps

@@ -36,6 +36,21 @@ impl PlaybackMode {
         setup
     }
 
+    /// How to load a replay the real game played in this mode at replay speed `speed` (the speed
+    /// setting and the multiplier): malformed or not, since the game plays it, and with its
+    /// trigger waits counted down as that playback counts them (`map-settings.md` 6). Stock
+    /// playback counts them by the replay speed; ShieldBattery's counts them as the game was
+    /// played, whatever the speed.
+    pub fn load_options(self, speed: (u8, u32)) -> broodling_load::LoadOptions {
+        broodling_load::LoadOptions {
+            accept_malformed: true,
+            replay_speed: match self {
+                Self::Stock => Some(speed),
+                Self::ShieldBattery => None,
+            },
+        }
+    }
+
     /// The commands the real game ran when it played `loaded` in this mode: the replay's, as
     /// that playback's reader gives them. brooddump's ShieldBattery playback runs ShieldBattery's
     /// reader whatever the replay (`docs/spec/live-vs-replay.md` 4). Stock playback runs SC:R's,
@@ -81,9 +96,9 @@ pub struct Capture {
     pub replay: PathBuf,
     pub mode: PlaybackMode,
     /// The replay speed the real game played at, from the `speed` file `tools/capture.ps1`
-    /// writes: the speed setting and the multiplier. Trigger waits count down by it
-    /// (`map-settings.md` 6). A capture without one was taken at Fastest and 16x, as every
-    /// capture was before the file existed.
+    /// writes: the speed setting and the multiplier. Under stock playback trigger waits count
+    /// down by it (`map-settings.md` 6). A capture without one was taken at Fastest and 16x, as
+    /// every capture was before the file existed.
     pub speed: (u8, u32),
     /// The client the real game ran: 64-bit when the folder's `arch` file says `64`, else the
     /// 32-bit client every capture before it ran.
@@ -158,6 +173,11 @@ impl Capture {
         let mut setup = self.mode.apply(setup);
         setup.client = self.client;
         setup
+    }
+
+    /// How to load the capture's replay ([`PlaybackMode::load_options`]).
+    pub fn load_options(&self) -> broodling_load::LoadOptions {
+        self.mode.load_options(self.speed)
     }
 
     /// The dump's path stem for [`crate::Dump::load`].

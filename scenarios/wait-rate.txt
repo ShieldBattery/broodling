@@ -1,0 +1,18 @@
+# The rate of a trigger wait (map-settings.md 6): two Waits, each followed by a Set Resources for
+# player 0. A game at Fastest counts them down by 42 ms a frame: the ore is set at frame 51 and
+# the gas at 124. ShieldBattery plays the replay back so at every replay speed; stock playback at
+# 16x counts 2 ms a frame, and sets neither before the replay ends.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+end 300
+player 0 terran
+player 1 terran
+unit scv0 0x07 0 288 240
+unit scv1 0x07 1 400 240
+trigger 0
+if 22                                     # Always
+do 4 time=2000                            # Wait 2 seconds
+do 26 player=0 param=777 unit=0 mod=7     # Set Resources: ore, set to 777
+do 4 time=3000                            # Wait 3 seconds
+do 26 player=0 param=555 unit=1 mod=7     # Set Resources: gas, set to 555
+end

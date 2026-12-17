@@ -27,7 +27,10 @@ pub fn header(s: &Scenario, w: u16, h: u16) -> Box<[u8; HEADER_SIZE]> {
     d[7] = 0x48;
     d[8..0xc].copy_from_slice(&s.seed.to_le_bytes());
     d[0xc..0x14].fill(8);
-    put_str(&mut d[0x18..0x34], "broodling scenario");
+    put_str(
+        &mut d[0x18..0x30],
+        s.name.as_deref().unwrap_or("broodling scenario"),
+    );
     d[0x34..0x36].copy_from_slice(&w.to_le_bytes());
     d[0x36..0x38].copy_from_slice(&h.to_le_bytes());
     d[0x38] = 1;

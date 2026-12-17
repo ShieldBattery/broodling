@@ -3,6 +3,7 @@
 //! ```text
 //! map (2)Boxer.scm            # base terrain: a map bundled with the game
 //! seed 0x5eed                 # the game's random seed
+//! name a game #X3             # the game's name, to the line's end: this line takes no comment
 //! end 1400                    # the replay's last frame
 //! cheats                      # the game template allows cheat codes (command 0x12)
 //! mapunits                    # the map's own units and start locations, before the scenario's
@@ -68,6 +69,10 @@ pub const LIMIT_POOLS: [&str; 7] = [
 pub struct Scenario {
     pub map: String,
     pub seed: u32,
+    /// The game's name in the header (`name`), at most 23 bytes; the tool's own when not given.
+    /// A `#X1` to `#X5` tag in it is the speed SC:R's lobby played the game at
+    /// (`map-settings.md` 6).
+    pub name: Option<String>,
     /// The game template allows cheat codes (`cheats`).
     pub cheats: bool,
     /// The replay records no pool limits (`limits legacy`), so the game plays it on the legacy
@@ -235,7 +240,11 @@ impl Scenario {
     pub fn parse(text: &str) -> Result<Self, ParseError> {
         let mut s = Scenario::default();
         for (i, line) in text.lines().enumerate() {
-            let line = line.split('#').next().unwrap_or("").trim();
+            // A name may hold a `#`, so its line has no comment.
+            let line = match line.split_whitespace().next() == Some("name") {
+                true => line.trim(),
+                false => line.split('#').next().unwrap_or("").trim(),
+            };
             if line.is_empty() {
                 continue;
             }
@@ -277,6 +286,13 @@ impl Scenario {
         match words[0] {
             "map" => self.map = line["map".len()..].trim().to_string(),
             "seed" => self.seed = number(arg(1)?)?,
+            "name" => {
+                let name = line["name".len()..].trim();
+                if name.is_empty() || name.len() > 23 || !name.is_ascii() {
+                    return Err("a name is 1 to 23 ASCII characters".into());
+                }
+                self.name = Some(name.to_string());
+            }
             "cheats" => self.cheats = true,
             "limits" => {
                 for w in &words[1..] {
@@ -688,6 +704,18 @@ player 0 terran
             }
         ));
         assert!(Scenario::parse("seed 1\n").is_err());
+    }
+
+    #[test]
+    fn a_name_keeps_its_hash() {
+        let base = "map m\nend 9\nplayer 0 terran\n";
+        let s =
+            Scenario::parse(&format!("{base}  name UMS #X3 waits  \nseed 7 # a comment")).unwrap();
+        assert_eq!(s.name.as_deref(), Some("UMS #X3 waits"));
+        assert_eq!(s.seed, 7);
+        assert_eq!(Scenario::parse(base).unwrap().name, None);
+        assert!(Scenario::parse(&format!("{base}name 0123456789abcdefghijklmn")).is_err());
+        assert!(Scenario::parse(&format!("{base}name")).is_err());
     }
 
     #[test]

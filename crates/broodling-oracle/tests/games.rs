@@ -6,8 +6,8 @@
 //! inexactness before. For each row this test
 //!
 //! 1. finds the captures on disk of exactly that replay, in that mode, on the 32-bit client at
-//!    the replay speed the digests are of ([`plays_as_the_digests`]), and requires the greatest
-//!    [`FRONTIERS`] frame among them to be at least the row's frame;
+//!    a replay speed that plays it as the digests do ([`plays_as_the_digests`]), and requires
+//!    the greatest [`FRONTIERS`] frame among them to be at least the row's frame;
 //! 2. plays the replay of the capture with that frontier as `replay_run` plays it, without the
 //!    dumps, and requires `Game::digest` at every multiple of [`EVERY`] frames up to the row's
 //!    frame to equal the entry `digests.tsv` holds for it. Those digests are made from the
@@ -38,16 +38,17 @@ const EVERY: u32 = 500;
 /// speed: the default, Fastest at 16x.
 const SPEED: (u8, u32) = (6, 16);
 
-/// Whether a capture at replay speed `speed` plays a game as its digests do. The digests are of
-/// the loader's default setup, which gives a Use Map Settings game the trigger frame time
-/// `live_ms` it was played at; its trigger waits count down by the replay speed
-/// (`docs/spec/map-settings.md` 6), so only a capture at a speed with that frame time is of the
-/// same run. Nothing else in a game follows the speed, and every other game is held to the
-/// default.
-fn plays_as_the_digests(live_ms: Option<u32>, speed: (u8, u32)) -> bool {
-    match live_ms {
-        Some(ms) => broodling_load::replay_frame_ms(speed.0, speed.1) == ms,
-        None => speed == SPEED,
+/// Whether a capture in `mode` at replay speed `speed` plays a game as its digests do. The
+/// digests are of the loader's default setup, which gives a Use Map Settings game the trigger
+/// frame time `live_ms` it was played at (`docs/spec/map-settings.md` 6). ShieldBattery playback
+/// counts the trigger waits down by that at every speed; stock playback counts them by the
+/// replay speed, so only a stock capture at a speed with that frame time is of the same run.
+/// Nothing else in a game follows the speed, and every other game is held to the default.
+fn plays_as_the_digests(live_ms: Option<u32>, mode: PlaybackMode, speed: (u8, u32)) -> bool {
+    match (live_ms, mode) {
+        (Some(_), PlaybackMode::ShieldBattery) => true,
+        (Some(ms), PlaybackMode::Stock) => broodling_load::replay_frame_ms(speed.0, speed.1) == ms,
+        (None, _) => speed == SPEED,
     }
 }
 
@@ -255,7 +256,7 @@ fn the_verified_games_are_the_runs_the_captures_checked() {
         let mine: Vec<&(Capture, Vec<u8>)> = caps
             .iter()
             .filter(|(c, b)| b == game && c.mode == row.playback())
-            .filter(|(c, _)| plays_as_the_digests(live_ms[row.file.as_str()], c.speed))
+            .filter(|(c, _)| plays_as_the_digests(live_ms[row.file.as_str()], c.mode, c.speed))
             .collect();
         if mine.is_empty() {
             unmatched.push(row.to_string());

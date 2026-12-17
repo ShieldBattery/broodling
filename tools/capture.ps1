@@ -16,9 +16,10 @@
 # many as you like and the rest wait their turn. -TimeoutSec counts only the game's own run.
 #
 # The game runs in the background (no focus, no cursor capture, muted) at -ReplayMultiplier times
-# replay speed, 16 by default, with the client's speed setting at Fastest. Trigger waits count
-# down by that speed (`docs/spec/map-settings.md` 6), so the capture's `speed` file records it:
-# the speed setting and the multiplier, which the oracle plays the replay at. Dumps land in
+# replay speed, 16 by default, with the client's speed setting at Fastest. Under stock playback
+# trigger waits count down by that speed (`docs/spec/map-settings.md` 6), so the capture's `speed`
+# file records it: the speed setting and the multiplier, which the oracle plays a stock capture's
+# replay at. ShieldBattery playback counts them as the game was played at every speed. Dumps land in
 # <OutDir>\dumps; see brooddump's full_dump config for the meaning of the options. Nothing from
 # brooddump is copied here: this only launches it.
 param(

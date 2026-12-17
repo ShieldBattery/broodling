@@ -181,3 +181,33 @@ fn a_template_no_lobby_makes_is_malformed() {
         })
     );
 }
+
+#[test]
+fn a_speed_tag_is_read_as_the_lobby_reads_it() {
+    let ms = |name: &str| played_frame_ms(6, name.as_bytes(), false);
+    assert_eq!(ms("a game"), 42);
+    assert_eq!(ms("#X1"), 36);
+    assert_eq!(ms("#X12"), 36);
+    assert_eq!(ms("bounds #x3"), 21);
+    assert_eq!(ms("#X5"), 1);
+    // Only the first `#` can start the tag.
+    assert_eq!(ms("#X3#X5"), 21);
+    for untagged in ["a#b #X3", "#1 #X3", "#X0", "#X6", "#X", "# X3", "#", "X3"] {
+        assert_eq!(ms(untagged), 42, "{untagged}");
+    }
+    // The name ends at its first zero, and a field with none is read whole.
+    assert_eq!(played_frame_ms(6, b"game\0#X3", false), 42);
+    assert_eq!(played_frame_ms(6, b"0123456789abcdefghijk#X4", false), 12);
+    assert_eq!(played_frame_ms(6, b"0123456789abcdefghijkl#X", false), 42);
+}
+
+#[test]
+fn the_played_frame_time_is_the_speed_setting_s_without_a_tag() {
+    for (speed, ms) in [167, 111, 83, 67, 56, 48, 42].into_iter().enumerate() {
+        assert_eq!(played_frame_ms(speed as u8, b"game", false), ms);
+    }
+    assert_eq!(played_frame_ms(7, b"game", false), 42);
+    assert_eq!(played_frame_ms(2, b"#X3", false), 21);
+    // A game ShieldBattery started never read its name.
+    assert_eq!(played_frame_ms(2, b"#X3", true), 83);
+}

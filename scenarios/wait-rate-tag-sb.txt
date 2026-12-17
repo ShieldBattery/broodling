@@ -1,0 +1,19 @@
+# `wait-rate-tag` as a game ShieldBattery started (map-settings.md 6): it never went through
+# SC:R's lobby, so the tag in its name is not read and the waits count down by its speed
+# setting's 42 ms a frame, as in `wait-rate`: the ore at frame 51 and the gas at 124.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+name UMS #X3 waits
+shieldbattery logic=9
+end 300
+player 0 terran
+player 1 terran
+unit scv0 0x07 0 288 240
+unit scv1 0x07 1 400 240
+trigger 0
+if 22                                     # Always
+do 4 time=2000                            # Wait 2 seconds
+do 26 player=0 param=777 unit=0 mod=7     # Set Resources: ore, set to 777
+do 4 time=3000                            # Wait 3 seconds
+do 26 player=0 param=555 unit=1 mod=7     # Set Resources: gas, set to 555
+end

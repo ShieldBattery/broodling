@@ -140,6 +140,12 @@ zeros, as ShieldBattery saves from such a game. Such a replay plays as ShieldBat
 template with teams as shared control, and is captured with `tools\capture.ps1 -SbPlayback`; a
 team's units then belong to its main player, so `unit` lines name them as that player's.
 
+**The game's name.** A line `name <text>` sets the header's game name, 1 to 23 ASCII characters
+taken to the end of the line: a `#` there is part of the name, so the line has no comment. A
+`#X1` to `#X5` tag in it is the frame time SC:R's lobby played the game at, which counts the
+trigger waits of a replay without a `shieldbattery` line (`map-settings.md` 6). Without the line
+the name is the tool's own.
+
 Units are named for the commands. The tool writes the replay once without commands, starts it in
 the engine, and takes each named unit's tag from the unit of its type and owner nearest its
 placement. The engine builds the input only: if it named a unit wrongly, the real game would run
@@ -226,6 +232,9 @@ writes. The tool writes the 1.21 format, the one the client writes (`save_replay
 | `offmap-building` | Create Unit and Move Unit of a landed building to locations centered at x 40000 and -40704: at 40000 a Supply Depot and a Marine are not made and a Barracks stays; at -40704 a Supply Depot is made and a Barracks lands at the left edge (3) | `scn-offmap-building` (21 MB): 1 to 6; matches, once the clamp kept the center's high bits |
 | `destination-256` | Move Unit and Order with param 256 | `scn-destination-256` (29 MB): 1 to 6, 10, 20, 38; kept in staging, not enrolled: the engine marks the run at the action |
 | `viewer-waits` | Transmission for player 1 and Center View for player 2: endless waits, the actions after them never run | `scn-viewer-waits` (26 MB): 1 to 4, 100, 300; matches |
+| `wait-rate` | The rate of a trigger wait under ShieldBattery playback: Waits of 2 and 3 seconds, each followed by a Set Resources. A game at Fastest counts 42 ms a frame: the ore is set at 51, the gas at 124, at every replay speed | `scn-wait-rate` at 16x and `scn-wait-rate-1x` at 1x, both with `-SbPlayback` (60 MB each): 1 to 4, 48 to 54, 121 to 127; match |
+| `wait-rate-tag` | The same under the name `UMS #X3 waits`, with no `Sbat` section: the tag's 21 ms a frame, the ore at 99 and the gas at 243 | `scn-wait-rate-tag` with `-SbPlayback` (60 MB): 1 to 4, 96 to 102, 240 to 246; matches |
+| `wait-rate-tag-sb` | The tagged name in a ShieldBattery game: the name is not read, 42 ms a frame as in `wait-rate` | `scn-wait-rate-tag-sb` with `-SbPlayback` (60 MB): 1 to 4, 48 to 54, 121 to 127; matches |
 | `cheat-grants` | Show Me the Money, Whats Mine Is Mine, Breathe Deep and Something for Nothing: each to both human slots and not to the computer's | `scn-cheat-grants` (54 MB): 7 to 22; matches |
 | `cheat-cwal` | Operation CWAL: an SCV trained, Stim Packs researched, Infantry Weapons upgraded and a Supply Depot built at 16 times the speed | `scn-cheat-cwal` (110 MB): 9 to 20, 30 to 33, 84 to 90, 115 to 127; matches |
 | `cheat-gathering` | The Gathering: a Defensive Matrix from a Vessel with no energy, a Ghost cloaked with none and no upkeep, a Medic healing with none | `scn-cheat-gathering` (68 MB): 8 to 16, 19 to 24, 44 to 48, 60; matches |

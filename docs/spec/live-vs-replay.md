@@ -81,7 +81,7 @@ witnessed to the end of a four-player Team Melee replay, `team11-long`).
 | C1 | `trigger_action_transmission` and Center View | `is_multiplayer` | A wait with no end for the trigger's player; only the **local** player's (`local_player_id`: the first open slot of the playing client's lobby, `sprites.md` 8.3) is ended, by the portrait's wall-clock timer or the screen scroll's arrival | Transmission waits its duration; Center View completes | Trigger waits and phase (`map-settings.md` 5) |
 | C2 | Trigger pause and unpause actions | `is_multiplayer` | Pause the game, and the replay with it (`set_replay_paused`); `step_triggers` still runs and its waits tick, but the leaderboard, elapsed seconds and countdown skip | Ignored | Countdown, elapsed seconds, trigger phase |
 | C3 | `cancel_current_trigger_wait` | `is_multiplayer` | **Viewer input** may cancel the local player's wait and set the trigger timer to 1 | Never | Trigger phase |
-| C4 | The trigger wait's elapsed ticks (`get_current_game_speed_frame_delay`) | `is_replay` | The **viewer's** speed setting's frame time divided by the replay speed multiplier (`apply_replay_speed`); witnessed at 16x, 2 ms | The lobby speed's frame time | Wait timers, trigger phase (`map-settings.md` 6) |
+| C4 | The trigger wait's elapsed ticks (`get_current_game_speed_frame_delay`) | `is_replay` | The **viewer's** speed setting's frame time divided by the replay speed multiplier (`apply_replay_speed`); witnessed at 16x, 2 ms. ShieldBattery playback counts as live (section 3.2 item 6) | The lobby speed's frame time, or a game name's speed tag's | Wait timers, trigger phase (`map-settings.md` 6) |
 
 ### 2.4 Local only (no synced effect)
 
@@ -150,6 +150,13 @@ On top of the flag:
    no ShieldBattery replay at hand shows either: the loop runs every record whose tag is at or
    before the counter in one step, where the engine runs a lagging batch one per step, and it
    hands the end of the replay to the stock function only once no command data remains.
+6. **Trigger waits** (C4). A hook at the entry of `step_triggers` (`replay_playback.rs`
+   `trigger_step_elapsed_ms`) passes a replay's trigger step the frame time the game was played
+   at in place of the viewer's: the header speed's, or a speed tag's from the header's game name
+   for a replay with no `Sbat` section (`map-settings.md` 6). So a replay's waits end on the
+   same frames at every replay speed, and on the frames they ended on in the game. It is not a
+   logic fix and no replay selects the earlier behavior. The frame time is no part of the
+   engine's dispatch: it is the setup's `trigger_frame_ms`, which the loader sets.
 
 ### 3.3 What a ShieldBattery shared control replay gives the engine
 
@@ -350,6 +357,9 @@ The three modes are then:
 `broodling-load` chooses: a replay with an `Sbat` section loads as **ShieldBattery playback**, any
 other as stock playback. That is the faithful result for a ShieldBattery replay, team or not, and
 for a ShieldBattery shared control replay it is the only one that plays the game as it was played.
+Either way its trigger waits count down as the game was played, which is ShieldBattery's
+playback of any replay, unless `LoadOptions::replay_speed` asks for stock playback's count by
+the viewer's speed (`map-settings.md` 6).
 The oracle tests take each capture's recorded mode (section 4), and the soak reports the two
 populations in separate columns. A shared control game (`multiplayer` and a team count) plays B4 to
 B9: the shared control start (`crates/broodling-core/src/start/shared_control.rs`), the main

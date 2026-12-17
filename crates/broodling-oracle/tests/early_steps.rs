@@ -315,6 +315,10 @@ const ENROLLED: &[&str] = &[
     "scn-unstarted-morph-control",
     "scn-victory-none",
     "scn-viewer-waits",
+    "scn-wait-rate",
+    "scn-wait-rate-1x",
+    "scn-wait-rate-tag",
+    "scn-wait-rate-tag-sb",
     "scn-waiting-worker-disabled",
     "team11-zero",
     "tvb6-zero",
@@ -348,7 +352,7 @@ fn run(cap: &Capture) -> Vec<String> {
     let name = cap.name.as_str();
     let bytes = std::fs::read(&cap.replay).expect("replay reads");
     let setup = cap.setup(
-        broodling_load::game_setup_from_replay_with(&bytes, broodling_load::LoadOptions::CAPTURE)
+        broodling_load::game_setup_from_replay_with(&bytes, cap.load_options())
             .expect("replay loads")
             .setup,
     );

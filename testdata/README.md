@@ -95,9 +95,11 @@ Game is the game type and Recorded by the client that wrote the replay. The last
 the frame the real game checked each mode to; `end` is the game's last frame, and an empty cell
 means the game has that line only as a pin, or not at all.
 
-A Use Map Settings game's trigger waits count down by the speed a replay is watched at, so its
-digests, taken at the speed the game was played at, are not of the run a capture at 16x checks.
-Such a game is checked against a capture at its own speed at 1x instead
-(`tools/capture.ps1 -ReplayMultiplier 1`). `ums-2v2v2v2-unity-b13515.rep` is one: its frame 10
+Under stock playback a Use Map Settings game's trigger waits count down by the speed a replay is
+watched at, so its digests, taken at the frame time the game was played at, are not of the run a
+stock capture at 16x checks. Its `stock` line is checked against a capture at a speed with that
+frame time instead (`tools/capture.ps1 -ReplayMultiplier 1` for the game's own speed).
+ShieldBattery playback counts the waits as the game was played at every speed, so any capture in
+that mode checks its `sb` line. `ums-2v2v2v2-unity-b13515.rep` is such a game: its frame 10
 commands are a held batch past 512 bytes, which ShieldBattery playback runs whole and stock
 playback does not, so its `stock` line ends there as inexact (`docs/spec/commands.md` 1.1).

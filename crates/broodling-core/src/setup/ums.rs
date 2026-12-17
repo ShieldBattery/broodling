@@ -70,8 +70,10 @@ pub struct UmsSetup {
     pub eud: bool,
     /// The milliseconds each frame counts the trigger waits down by
     /// (`get_current_game_speed_frame_delay`). Live, the lobby speed's frame time
-    /// ([`crate::triggers::frame_ms`]); in a replay the viewer's: its local speed setting's, divided
-    /// by the replay speed multiplier (`map-settings.md` 6). A replay that waits plays out
-    /// differently at different viewing speeds, so this is an input, not part of the replay.
+    /// ([`crate::triggers::frame_ms`]) or a speed tag's from the game's name, and the same under
+    /// ShieldBattery playback. Under stock playback the viewer's: its local speed setting's,
+    /// divided by the replay speed multiplier (`map-settings.md` 6). There a replay that waits
+    /// plays out differently at different viewing speeds, so this is an input, not part of the
+    /// replay.
     pub trigger_frame_ms: u32,
 }

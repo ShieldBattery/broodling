@@ -88,10 +88,11 @@ pub struct LoadOptions {
     /// Load a [`Malformed`] replay anyway, as the real game would play it: for studying the
     /// file, or for comparing the engine with the game on it.
     pub accept_malformed: bool,
-    /// The viewer's replay speed: the speed setting and the multiplier (1, 2, 4, 8 or 16) the
-    /// replay is watched at. Trigger waits count down by its frame time, so a replay that waits
-    /// plays out differently at each (`map-settings.md` 6). `None` plays it as the game was
-    /// played live: its header's speed at 1x.
+    /// The replay speed stock SC:R plays the replay at: the viewer's speed setting and the
+    /// multiplier (1, 2, 4, 8 or 16). Its trigger waits count down by that speed's frame time, so
+    /// a replay that waits plays out differently at each (`map-settings.md` 6). `None` counts
+    /// them as the game was played ([`played_frame_ms`]), which is also how ShieldBattery plays
+    /// any replay back, at every speed.
     pub replay_speed: Option<(u8, u32)>,
 }
 
@@ -102,7 +103,7 @@ impl LoadOptions {
         replay_speed: None,
     };
 
-    /// A replay as a capture plays it: malformed or not, at Fastest and 16x
+    /// A replay as a capture of stock playback plays it: malformed or not, at Fastest and 16x
     /// (`tools/capture.ps1`).
     pub const CAPTURE: Self = Self {
         accept_malformed: true,
@@ -120,6 +121,36 @@ pub fn replay_frame_ms(speed: u8, multiplier: u32) -> u32 {
     } else {
         base / multiplier.max(1)
     }
+}
+
+/// The frame times SC:R's lobby plays a game at for a `#X1` to `#X5` tag in the game's name, by
+/// level. They replace the frame time of every speed setting.
+const SPEED_TAG_FRAME_MS: [u32; 5] = [36, 29, 21, 12, 1];
+
+/// The frame time a game name's speed tag asks for, as SC:R's lobby reads the name: only its
+/// first `#` can start the tag, an `X` of either case follows it, and the one character after
+/// that is the level. Whatever comes after the level is ignored.
+fn speed_tag_frame_ms(name: &[u8]) -> Option<u32> {
+    let name = name.split(|&b| b == 0).next()?;
+    let tag = name.iter().position(|&b| b == b'#')?;
+    match *name.get(tag + 1..tag + 3)? {
+        [b'X' | b'x', level @ b'1'..=b'5'] => Some(SPEED_TAG_FRAME_MS[usize::from(level - b'1')]),
+        _ => None,
+    }
+}
+
+/// The milliseconds a frame counted the trigger waits down by when the game was played
+/// (`map-settings.md` 6): the frame time of the header's game speed, unless SC:R's lobby started
+/// the game under a name with a speed tag. `name` is the header's game name, which keeps the
+/// name's first 23 bytes: a tag that starts later is lost, and such a game counts as untagged.
+/// A game ShieldBattery started (`shieldbattery`: the replay has its section) never went through
+/// that lobby, and its name is not read.
+pub fn played_frame_ms(speed: u8, name: &[u8], shieldbattery: bool) -> u32 {
+    let tagged = match shieldbattery {
+        true => None,
+        false => speed_tag_frame_ms(name),
+    };
+    tagged.unwrap_or_else(|| broodling_core::triggers::frame_ms(speed))
 }
 
 /// A replay turned into a game's input, with the replay kept for its commands.
@@ -303,7 +334,7 @@ pub fn game_setup_from_replay_with(
         .read_raw_section(ReplaySection::MapData)?
         .ok_or(LoadError::NoMap)?;
     let map = read_map(&chk)?;
-    let (ums, rules_overrides) = if template.uses_map_settings() {
+    let (mut ums, rules_overrides) = if template.uses_map_settings() {
         let parsed = broodmap::Chk::from_bytes(chk.to_vec(), None)?;
         let (mut ums, overrides) = ums::read_ums(&parsed, &chk)?;
         // A replay's user-select slots are the ones its lobby recorded, not the map's `SIDE`:
@@ -312,16 +343,21 @@ pub fn game_setup_from_replay_with(
             .get(HEADER_USER_SELECT..HEADER_USER_SELECT + 8)
             .ok_or(LoadError::BadReplaySection("header"))?;
         ums.user_select = core::array::from_fn(|p| slots[p] != 0);
-        ums.trigger_frame_ms = match options.replay_speed {
-            Some((speed, multiplier)) => replay_frame_ms(speed, multiplier),
-            // As the game was played live, which a replay viewed at its speed at 1x reproduces.
-            None => broodling_core::triggers::frame_ms(replay.game_speed() as u8),
-        };
         (Some(ums), overrides)
     } else {
         (None, None)
     };
     let shieldbattery = shieldbattery_playback(&mut replay)?;
+    if let Some(ums) = &mut ums {
+        ums.trigger_frame_ms = match options.replay_speed {
+            Some((speed, multiplier)) => replay_frame_ms(speed, multiplier),
+            None => played_frame_ms(
+                header.get(HEADER_GAME_SPEED).copied().unwrap_or(6),
+                header.get(HEADER_GAME_NAME).unwrap_or_default(),
+                shieldbattery.is_some(),
+            ),
+        };
+    }
 
     Ok(LoadedReplay {
         setup: GameSetup {
@@ -397,6 +433,10 @@ fn shieldbattery_playback(
     }))
 }
 
+/// The header's game name: 24 bytes, ended by its first zero.
+const HEADER_GAME_NAME: core::ops::Range<usize> = 0x18..0x30;
+/// The header's game speed, 0 (slowest) to 6 (fastest).
+const HEADER_GAME_SPEED: usize = 0x3a;
 /// The header holds the game template from 0x81 (`restore_game_data_from_replay_header`
 /// copies it back).
 const HEADER_TEMPLATE: usize = 0x81;

@@ -1,0 +1,19 @@
+# `wait-rate` under a name with a speed tag (map-settings.md 6): SC:R's lobby plays a game named
+# with `#X3` at 21 ms a frame whatever its speed setting, so the ore is set at frame 99 and the
+# gas at 243. ShieldBattery reads the tag back out of the header's name for a replay without its
+# section; stock playback does not.
+map (2)Space Madness.scm                  # 64 x 64
+seed 0x5eed
+name UMS #X3 waits
+end 300
+player 0 terran
+player 1 terran
+unit scv0 0x07 0 288 240
+unit scv1 0x07 1 400 240
+trigger 0
+if 22                                     # Always
+do 4 time=2000                            # Wait 2 seconds
+do 26 player=0 param=777 unit=0 mod=7     # Set Resources: ore, set to 777
+do 4 time=3000                            # Wait 3 seconds
+do 26 player=0 param=555 unit=1 mod=7     # Set Resources: gas, set to 555
+end

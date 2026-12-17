@@ -96,19 +96,12 @@ impl DrawCounter {
     }
 }
 
-/// The replay `bytes` of `cap` as every run of it is played: loaded at the replay speed the
-/// capture was taken at (its `speed` file; trigger waits count down by it), and a malformed
-/// replay too, since the game plays it, on the capture's setup ([`Capture::setup`]). Returns the
-/// setup, the commands and the frames the replay holds commands for.
+/// The replay `bytes` of `cap` as every run of it is played: loaded as the capture's playback
+/// plays it ([`Capture::load_options`]), on the capture's setup ([`Capture::setup`]). Returns
+/// the setup, the commands and the frames the replay holds commands for.
 pub fn load(cap: &Capture, bytes: &[u8]) -> Result<(GameSetup, Vec<FrameCommands>, u32), String> {
-    let mut loaded = broodling_load::game_setup_from_replay_with(
-        bytes,
-        broodling_load::LoadOptions {
-            accept_malformed: true,
-            replay_speed: Some(cap.speed),
-        },
-    )
-    .map_err(|e| format!("replay loads: {e}"))?;
+    let mut loaded = broodling_load::game_setup_from_replay_with(bytes, cap.load_options())
+        .map_err(|e| format!("replay loads: {e}"))?;
     let batches = cap.mode.commands(&mut loaded)?;
     Ok((cap.setup(loaded.setup), batches, loaded.frames))
 }
