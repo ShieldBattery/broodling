@@ -61,17 +61,7 @@ impl Game {
     /// One iteration of the game loop: `commands` (the batch for the current frame counter), the
     /// counter increment, the object step and the trigger step.
     pub fn step_frame(&mut self, commands: &[PlayerCommand]) {
-        self.step_frame_observed(commands, |_, _| {});
-    }
-
-    /// [`Self::step_frame`], showing the game to `after` once each command has run
-    /// ([`Self::step_frame_objects_observed`]).
-    pub fn step_frame_observed(
-        &mut self,
-        commands: &[PlayerCommand],
-        after: impl FnMut(&Self, usize),
-    ) {
-        self.step_frame_objects_observed(commands, after);
+        self.step_frame_objects(commands);
         self.step_triggers();
         #[cfg(debug_assertions)]
         self.assert_finder_keys();
@@ -79,17 +69,18 @@ impl Game {
 
     /// The first half of [`Self::step_frame`]: the commands, the counter and the object step.
     pub fn step_frame_objects(&mut self, commands: &[PlayerCommand]) {
-        self.step_frame_objects_observed(commands, |_, _| {});
+        self.step_frame_objects_with(commands, |_, _| {});
     }
 
-    /// [`Self::step_frame_objects`], calling `after` with the game and the index of each command
-    /// in `commands` once that command has run, before the counter moves and the object step
-    /// runs. The game it sees is mid-frame: a caller reads what one command did (the selection a
-    /// recall made, the order a build gave), and the frame counter still reads the batch's frame.
-    pub fn step_frame_objects_observed(
+    /// [`Self::step_frame_objects`], calling `after_command` with the game and the index of each
+    /// command in `commands` once that command has run, before the counter moves and the object
+    /// step runs. The game it sees is mid-frame: a caller reads what one command did (the
+    /// selection a recall made, the order a build gave), and the frame counter still reads the
+    /// step the commands run on, which is their batch's tag unless the batch lags it.
+    pub fn step_frame_objects_with(
         &mut self,
         commands: &[PlayerCommand],
-        mut after: impl FnMut(&Self, usize),
+        mut after_command: impl FnMut(&Self, usize),
     ) {
         // The border-query generation is followed only until the frame loop starts
         // (`unit-finder.md` 4.6).
@@ -101,7 +92,7 @@ impl Game {
         self.processing_commands = true;
         for (i, c) in commands.iter().enumerate() {
             self.execute_command(c.player, &c.command, stamp);
-            after(self, i);
+            after_command(self, i);
         }
         self.processing_commands = false;
         self.frame = self.frame.wrapping_add(1);
@@ -113,6 +104,9 @@ impl Game {
 mod tests {
     use super::*;
     use crate::command::Command;
+    use crate::list::Slot;
+    use crate::testkit;
+    use broodling_rules::UnitId;
 
     fn batch(frame: u32) -> FrameCommands {
         FrameCommands {
@@ -144,19 +138,13 @@ mod tests {
     }
 
     #[test]
-    fn an_observed_step_shows_each_command_s_state_and_ends_as_a_plain_step() {
-        use crate::list::Slot;
-        use crate::sprite::sprite_flags;
-        use crate::testkit;
-        use broodling_rules::UnitId;
-
+    fn a_step_with_a_callback_shows_each_command_s_state_and_ends_as_a_plain_step() {
         let mut g = testkit::game();
         let units: Vec<Slot> = [100, 300]
             .iter()
             .map(|&x| {
                 let u = g.create_unit(UnitId(7), x, 500, 0).expect("created");
-                let s = g.units[u].flingy.sprite;
-                g.sprites[s].flags &= !sprite_flags::HIDDEN;
+                g.clear_sprite_hidden(g.units[u].flingy.sprite);
                 u
             })
             .collect();
@@ -172,7 +160,7 @@ mod tests {
         let mut plain = g.copy_buffer();
         plain.step_frame_objects(&commands);
         let mut seen = Vec::new();
-        g.step_frame_objects_observed(&commands, |g, i| {
+        g.step_frame_objects_with(&commands, |g, i| {
             seen.push((i, g.selections.units[0][0], g.frame));
         });
         // Each command's own selection, seen before the counter moves on.
