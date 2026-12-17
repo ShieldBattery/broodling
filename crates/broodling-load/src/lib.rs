@@ -154,8 +154,7 @@ impl LoadedReplay {
         self.commands_read_by(Reader::of(dispatch))
     }
 
-    /// [`Self::commands`] as `reader` reads the stream, whatever the playback: a capture is
-    /// decoded with SC:R's, which brooddump keeps (`docs/spec/live-vs-replay.md` 4).
+    /// [`Self::commands`] as `reader` reads the stream.
     pub fn commands_read_by(&mut self, reader: Reader) -> Result<Vec<FrameCommands>, LoadError> {
         let Some(raw) = self.replay.read_raw_section(ReplaySection::Commands)? else {
             return Ok(Vec::new());

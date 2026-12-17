@@ -97,13 +97,12 @@ know what the game would run.
 
 ShieldBattery playback reads with ShieldBattery's own reader, which keeps no static buffers
 (`live-vs-replay.md` 3.2 item 5): a held batch runs whole, and none is refused for outgrowing
-them. brooddump keeps SC:R's reader in its ShieldBattery playback (`live-vs-replay.md` 4), so a
-capture is decoded with SC:R's reader in either mode.
+them. brooddump runs that reader in its ShieldBattery playback (`live-vs-replay.md` 4), so a
+capture is decoded with the reader of its mode.
 
-Witnessed in ShieldBattery playback by replay `01a1ffbc-8892-7412-b6cf-43dc7cbd9bed` (eight
-players), against a ShieldBattery debug build's rollback probe rather than a capture: its frame 10
-batch, 643 bytes in three records and held, runs all 60 of its commands, and the engine matches
-the probe's state hash at all 21,250 frames it records.
+Witnessed in ShieldBattery playback by `sbreader-long` (ShieldBattery game
+`01a1ffbc-8892-7412-b6cf-43dc7cbd9bed`, eight players, exact from frame 0 to its end): its frame
+10 batch, 643 bytes in three records and held, runs all 60 of its commands.
 
 Witnessed by `cancel-f590` (a build-10145 TvZ, soak #4, by a cheat client, every frame 590 to
 620 chained from frame 0): from frame 595, 300 Cancel Morph commands on a Supply Depot under

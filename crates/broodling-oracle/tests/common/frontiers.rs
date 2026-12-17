@@ -70,6 +70,7 @@ pub const FRONTIERS: &[(&str, u32)] = &[
     ("pvt-sb-end", 26500),
     ("pvz-sb-end", 19208),
     ("ptz-sb-end", 12471),
+    ("sbreader-long", 38919),
     ("pvp-sb-end", 10702),
     ("polestar-ctx-f4395", 4600),
     ("cv-ctx-f27400", 27500),

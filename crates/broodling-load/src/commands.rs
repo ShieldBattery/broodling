@@ -76,7 +76,7 @@ pub use broodling_core::command::{command_length, decode_command};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Reader {
     /// SC:R's `step_replay_commands`, which runs a held batch past 512 bytes from its static
-    /// buffers: stock playback, and every capture brooddump makes (`live-vs-replay.md` 4).
+    /// buffers: stock playback.
     #[default]
     Stock,
     /// ShieldBattery's replacement, which keeps no static buffers (`live-vs-replay.md` 3.2 item

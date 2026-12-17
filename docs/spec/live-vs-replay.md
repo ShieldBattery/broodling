@@ -269,10 +269,11 @@ capture's `mode` file) it plays a replay as ShieldBattery does:
 5. In a shared control game the trigger-active flags are rewritten as the walk with the flag set
    gives them (section 4.1). Without the rewrite a capture has the slots' flags instead ({0, 1,
    3} in `sbteam`, where ShieldBattery has {0}).
-
-It keeps SC:R's own replay reader (section 3.2 item 5 is not emulated), so a capture holds a held
-batch past 512 bytes as stock playback runs it, and the oracle decodes every capture with that
-reader (`LoadedReplay::commands_read_by`).
+6. ShieldBattery's replay reader in place of SC:R's (section 3.2 item 5), which
+   `dumps/sb-playback.txt` records as `replay_reader=shieldbattery`. The oracle decodes a
+   capture's commands with the reader of its mode. A ShieldBattery playback capture without
+   that line was made under SC:R's reader, and stands only because its replay decodes the same
+   under both.
 
 ### 4.1 Why the flag is set at `init_unit_data`
 

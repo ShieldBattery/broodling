@@ -188,9 +188,8 @@ impl Capture {
         let mut loaded =
             broodling_load::game_setup_from_replay_with(&bytes, load_options(self.speed))
                 .expect("replay loads");
-        // brooddump keeps SC:R's reader in sb-playback captures too (`live-vs-replay.md` 4).
         let commands = loaded
-            .commands_read_by(broodling_load::Reader::Stock)
+            .commands(self.mode.dispatch(loaded.setup.dispatch))
             .expect("commands decode");
         (self.mode.apply(loaded.setup), commands)
     }

@@ -109,9 +109,8 @@ pub fn load(cap: &Capture, bytes: &[u8]) -> Result<(GameSetup, Vec<FrameCommands
         },
     )
     .map_err(|e| format!("replay loads: {e}"))?;
-    // brooddump keeps SC:R's reader in sb-playback captures too (`live-vs-replay.md` 4).
     let batches = loaded
-        .commands_read_by(broodling_load::Reader::Stock)
+        .commands(cap.mode.dispatch(loaded.setup.dispatch))
         .map_err(|e| format!("commands decode: {e}"))?;
     Ok((cap.setup(loaded.setup), batches, loaded.frames))
 }

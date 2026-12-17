@@ -36,6 +36,19 @@ impl PlaybackMode {
         setup
     }
 
+    /// The dispatch this mode plays a replay with, whose reader decodes its commands
+    /// (`broodling_load::LoadedReplay::commands`): stock in a stock capture, and in ShieldBattery
+    /// playback the one the replay's loader chose.
+    pub const fn dispatch(
+        self,
+        loaded: broodling_core::setup::Dispatch,
+    ) -> broodling_core::setup::Dispatch {
+        match self {
+            Self::Stock => broodling_core::setup::Dispatch::Stock,
+            Self::ShieldBattery => loaded,
+        }
+    }
+
     /// The mode recorded in a capture folder.
     pub fn of(dir: &Path) -> Self {
         match std::fs::read_to_string(dir.join("mode")) {

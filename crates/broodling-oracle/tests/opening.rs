@@ -89,10 +89,10 @@ fn run(name: &str, dir: &Path, replay: &Path) -> Vec<String> {
     let mut loaded =
         broodling_load::game_setup_from_replay_with(&bytes, broodling_load::LoadOptions::CAPTURE)
             .expect("replay loads");
-    let batches = loaded
-        .commands_read_by(broodling_load::Reader::Stock)
-        .expect("commands decode");
     // Every capture these read is of stock playback.
+    let batches = loaded
+        .commands(broodling_core::setup::Dispatch::Stock)
+        .expect("commands decode");
     let setup = PlaybackMode::Stock.apply(loaded.setup);
     let mut game = Game::start(&setup).expect("game starts");
     game.run_early_steps();
