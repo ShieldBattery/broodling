@@ -31,6 +31,7 @@ impl Game {
         let Some(exit) = self.create_unit(NYDUS_CANAL, at.x, at.y, player) else {
             return self.begin_next_queued_or_idle_order(canal);
         };
+        self.event_construction(canal, exit, NYDUS_CANAL);
         self.switch_construction_image(exit, true);
         let max = self.unit_hit_points(NYDUS_CANAL.index()) as u32;
         self.units[exit].flingy.hp = (max / 10) as i32;

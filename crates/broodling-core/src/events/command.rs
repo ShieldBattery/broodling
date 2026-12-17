@@ -1,10 +1,10 @@
 //! Commands in the event stream: each [`Command`] as a kind and the fields it has, with unit
 //! tags resolved to log ids.
 
-use super::{Event, EventLog, NO_UNIT};
+use super::lifecycle::unit_ref;
+use super::{Event, EventLog, NO_UNIT, UnitRef};
 use crate::command::{Command, HotkeyAction};
 use crate::game::Game;
-use crate::list::Slot;
 use crate::ruleset::LogicFix;
 use crate::unit_pool::UnitTag;
 
@@ -143,7 +143,8 @@ impl CommandKind {
 }
 
 /// A command as it ran: the player it ran as, its kind and whichever fields it has. `x` and `y`
-/// are a pixel position, or a tile for Build; `target` is a unit (the passenger for Unload).
+/// are a pixel position, or a tile for Build; `target` is a unit (the passenger for Unload), as
+/// it was when the command ran.
 /// `value` holds a tech, an upgrade, a hotkey group, a queue slot, a mask, a speed, cheat flags or
 /// a reason.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,7 +152,7 @@ pub struct CommandEvent {
     pub player: u8,
     pub kind: CommandKind,
     pub pos: Option<(i16, i16)>,
-    pub target: u32,
+    pub target: UnitRef,
     pub unit_type: Option<u16>,
     pub order: Option<u8>,
     pub queued: Option<bool>,
@@ -164,7 +165,7 @@ impl CommandEvent {
             player,
             kind,
             pos: None,
-            target: NO_UNIT,
+            target: UnitRef::NONE,
             unit_type: None,
             order: None,
             queued: None,
@@ -174,9 +175,12 @@ impl CommandEvent {
 }
 
 impl Game {
-    /// The log id a command's tag names now, if any.
-    fn tag_id(&self, log: &EventLog, tag: UnitTag) -> u32 {
-        self.units.pool.lookup(tag).map_or(NO_UNIT, |s| log.id(s))
+    /// The unit a command's tag names now, if any.
+    fn tag_ref(&self, log: &EventLog, tag: UnitTag) -> UnitRef {
+        self.units
+            .pool
+            .lookup(tag)
+            .map_or(UnitRef::NONE, |s| unit_ref(self, log, s))
     }
 
     /// The event for `command` run as `player`.
@@ -230,7 +234,7 @@ impl Game {
                 queued,
             } => CommandEvent {
                 pos: at(*pos),
-                target: self.tag_id(log, *target),
+                target: self.tag_ref(log, *target),
                 unit_type: (fow_type.0 != 0xe4).then_some(fow_type.0),
                 queued: Some(*queued),
                 ..of(K::RightClick)
@@ -243,7 +247,7 @@ impl Game {
                 queued,
             } => CommandEvent {
                 pos: at(*pos),
-                target: self.tag_id(log, *target),
+                target: self.tag_ref(log, *target),
                 unit_type: (fow_type.0 != 0xe4).then_some(fow_type.0),
                 order: Some(order.0),
                 queued: Some(*queued),
@@ -266,7 +270,7 @@ impl Game {
             Command::TrainFighter => of(K::TrainFighter),
             Command::UnloadAll { queued } => with_queued(K::UnloadAll, *queued),
             Command::Unload { passenger } => CommandEvent {
-                target: self.tag_id(log, *passenger),
+                target: self.tag_ref(log, *passenger),
                 ..of(K::Unload)
             },
             Command::MergeArchon => of(K::MergeArchon),
@@ -344,10 +348,5 @@ impl Game {
                 log.push(frame, Event::CommandUnit { unit });
             }
         }
-    }
-
-    /// The log id of `slot`'s unit, [`NO_UNIT`] without a log or for a subunit.
-    pub(crate) fn event_id(&self, slot: Slot) -> u32 {
-        self.events.as_deref().map_or(NO_UNIT, |log| log.id(slot))
     }
 }

@@ -241,6 +241,7 @@ impl Game {
         self.move_unit(unit, first);
         let player = self.units[unit].player;
         let second = self.create_unit(id, twin.x, twin.y, player)?;
+        self.event_created_by(second, unit);
         let direction = match id.0 {
             ZERGLING => 0x90,
             SCOURGE => 0x10,

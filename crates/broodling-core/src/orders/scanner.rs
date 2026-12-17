@@ -23,6 +23,7 @@ impl Game {
         let Some(s) = self.create_unit(SCANNER_SWEEP, p.x, p.y, player) else {
             return self.begin_next_queued_or_idle_order(unit);
         };
+        self.event_created_by(s, unit);
         // Completion issues the sweep's idle order 0x8C and moves it to the revealer list.
         self.complete_unit_without_placement(s);
         // `unit_spend_energy`: a plain subtraction, covered by the test above.

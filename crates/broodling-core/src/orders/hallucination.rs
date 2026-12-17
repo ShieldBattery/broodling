@@ -61,6 +61,7 @@ impl Game {
         let p = self.unit_pos(source);
         // A failure shows an error to the player and nothing else.
         let copy = self.create_unit(id, p.x, p.y, player)?;
+        self.event_created_by(copy, source);
         self.initialize_new_hallucination(copy);
         self.shorten_death_timer(copy, HALLUCINATION_TIMER);
         if matches!(id.0, 0x51 | 0x53) {

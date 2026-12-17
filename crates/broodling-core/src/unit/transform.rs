@@ -275,6 +275,7 @@ impl Game {
         self.units[unit].status_flags &= !status::COMPLETED;
         let geyser = UnitId(VESPENE_GEYSER);
         self.transform_unit(unit, geyser);
+        self.event_geyser_restored(unit);
         let hp = self.unit_hit_points(geyser.index());
         let u = &mut self.units[unit];
         u.order = broodling_rules::OrderId(units::HUMAN_AI_IDLE[geyser.index()]);

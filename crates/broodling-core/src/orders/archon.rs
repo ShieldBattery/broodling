@@ -198,6 +198,7 @@ impl Game {
         if m.dark {
             self.units[unit].energy = 0x3200;
         }
+        self.event_cause(p, crate::events::Cause::Merged);
         self.kill_without_death_animation(p);
         self.units[unit].status_flags &= !status::CAN_MOVE;
         self.reset_unit_movement(unit);

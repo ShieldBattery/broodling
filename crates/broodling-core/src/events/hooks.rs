@@ -1,17 +1,20 @@
 //! The calls the simulation makes where an event happens. Each tests for a log and otherwise
-//! returns at once; the work is out of line, so a game without a log pays one branch.
+//! returns at once; the work is out of line, so a game without a log pays one branch. The
+//! units' lives are in `lifecycle`.
 
-use super::{Event, NO_UNIT, Phase, Refusal, Stage, Tracked};
+use super::{Event, Phase, Refusal, Stage};
 use crate::game::{Game, Inexact};
+use crate::geom::Point;
 use crate::list::Slot;
 use broodling_rules::UnitId;
+use broodling_rules::generated::units;
 
 /// The harvest beams: the second Fusion Cutter, Spines and Particle Beam rows, which a worker's
 /// gathering script fires at its resource.
 const HARVEST_WEAPONS: [u8; 3] = [0x0e, 0x2c, 0x3f];
 
 /// The player's own race, as the supply counters index races.
-fn player_race(g: &Game, player: u8) -> usize {
+pub(super) fn player_race(g: &Game, player: u8) -> usize {
     let races = &g.players.races;
     races
         .get(usize::from(player))
@@ -25,161 +28,22 @@ pub(super) fn player_supply(g: &Game, player: u8) -> u16 {
     used.clamp(0, i32::from(u16::MAX)) as u16
 }
 
-/// Whether the unit is a subunit (a turret), which the log names by its base unit.
-fn is_subunit(g: &Game, u: Slot) -> bool {
-    crate::collision::is_subunit_type(g.units[u].unit_id)
+/// The center of a building of type `ty` placed at tile `(x, y)`.
+pub(crate) fn building_center(ty: UnitId, x: i16, y: i16) -> Point {
+    let [w, h] = units::PLACEBOX_SIZE
+        .get(ty.index())
+        .copied()
+        .unwrap_or([0, 0]);
+    let at = |tile: i16, size: i16| (i32::from(tile) * 32 + i32::from(size) / 2) as i16;
+    Point::new(at(x, w), at(y, h))
 }
 
 impl Game {
-    /// The unit a subunit belongs to; any other unit itself.
-    fn event_base(&self, u: Slot) -> Slot {
-        if u.is_some() && is_subunit(self, u) {
-            self.units[u].subunit
-        } else {
-            u
-        }
-    }
-
-    fn push_event(&mut self, event: Event) {
+    pub(super) fn push_event(&mut self, event: Event) {
         let frame = self.frame;
         if let Some(log) = self.events.as_deref_mut() {
             log.push(frame, event);
         }
-    }
-
-    pub(crate) fn event_unit_created(&mut self, u: Slot) {
-        if self.events.is_some() {
-            self.log_unit_created(u);
-        }
-    }
-
-    #[cold]
-    #[inline(never)]
-    pub(super) fn log_unit_created(&mut self, u: Slot) {
-        if is_subunit(self, u) {
-            return;
-        }
-        let r = &self.units[u];
-        let (unit_type, player, pos, order) = (r.unit_id.0, r.player, r.flingy.position, r.order.0);
-        let tag = self.units.pool.tag_of(u).raw();
-        let frame = self.frame;
-        let Some(log) = self.events.as_deref_mut() else {
-            return;
-        };
-        let unit = log.next_id;
-        log.next_id += 1;
-        log.ids[u.index()] = unit;
-        log.units[u.index()] = Tracked {
-            live: true,
-            owner: player,
-            order,
-            ..Tracked::default()
-        };
-        log.push(
-            frame,
-            Event::UnitCreated {
-                unit,
-                tag,
-                unit_type,
-                player,
-                x: pos.x,
-                y: pos.y,
-            },
-        );
-    }
-
-    pub(crate) fn event_unit_completed(&mut self, u: Slot) {
-        if self.events.is_some() {
-            self.log_unit_completed(u);
-        }
-    }
-
-    #[cold]
-    #[inline(never)]
-    pub(super) fn log_unit_completed(&mut self, u: Slot) {
-        let unit = self.event_id(u);
-        if unit != NO_UNIT {
-            let r = &self.units[u];
-            let (unit_type, player) = (r.unit_id.0, r.player);
-            self.push_event(Event::UnitCompleted {
-                unit,
-                unit_type,
-                player,
-            });
-        }
-    }
-
-    /// Before `transform_unit` turns `u` into `to`.
-    pub(crate) fn event_unit_morphed(&mut self, u: Slot, to: UnitId) {
-        if self.events.is_some() {
-            self.log_unit_morphed(u, to);
-        }
-    }
-
-    #[cold]
-    #[inline(never)]
-    fn log_unit_morphed(&mut self, u: Slot, to: UnitId) {
-        let unit = self.event_id(u);
-        let from = self.units[u].unit_id.0;
-        if unit != NO_UNIT && from != to.0 {
-            self.push_event(Event::UnitMorphed {
-                unit,
-                from,
-                to: to.0,
-            });
-        }
-    }
-
-    /// A hit is about to kill `u`: remember who for its death.
-    pub(crate) fn event_killed_by(&mut self, u: Slot, attacker: Slot, player: u8) {
-        if self.events.is_some() {
-            let killer = self.event_id(self.event_base(attacker));
-            if let Some(log) = self.events.as_deref_mut() {
-                let t = &mut log.units[u.index()];
-                t.killer = killer;
-                t.killer_player = (player < 12).then_some(player);
-            }
-        }
-    }
-
-    /// `unit_death_cleanup`: the unit is dead or removed.
-    pub(crate) fn event_unit_died(&mut self, u: Slot) {
-        if self.events.is_some() {
-            self.log_unit_died(u);
-        }
-    }
-
-    #[cold]
-    #[inline(never)]
-    fn log_unit_died(&mut self, u: Slot) {
-        let unit = self.event_id(u);
-        if unit == NO_UNIT {
-            return;
-        }
-        let r = &self.units[u];
-        let (unit_type, player, pos) = (r.unit_id.0, r.player, r.flingy.position);
-        let frame = self.frame;
-        let Some(log) = self.events.as_deref_mut() else {
-            return;
-        };
-        let t = &mut log.units[u.index()];
-        if !t.live {
-            return;
-        }
-        let (killer, killer_player) = (t.killer, t.killer_player);
-        *t = Tracked::default();
-        log.push(
-            frame,
-            Event::UnitDied {
-                unit,
-                unit_type,
-                player,
-                x: pos.x,
-                y: pos.y,
-                killer,
-                killer_player,
-            },
-        );
     }
 
     /// `do_weapon_damage` is about to apply a hit of `weapon` that took `shields` of shields.
@@ -199,8 +63,8 @@ impl Game {
     #[cold]
     #[inline(never)]
     fn log_damage(&mut self, t: Slot, d: u32, attacker: Slot, player: u8) {
-        let unit = self.event_id(t);
-        let attacker = self.event_id(self.event_base(attacker));
+        let unit = self.event_ref(t);
+        let attacker = self.event_ref(attacker);
         let hp = self.units[t].flingy.hp;
         let hp_left = if (d as i32) < hp { hp - d as i32 } else { 0 };
         let frame = self.frame;
@@ -208,7 +72,7 @@ impl Game {
             return;
         };
         let hit = log.pending_hit.take();
-        if unit == NO_UNIT {
+        if unit.is_none() {
             return;
         }
         log.push(
@@ -216,7 +80,7 @@ impl Game {
             Event::Damage {
                 unit,
                 attacker,
-                player: (player < 12).then_some(player),
+                attacker_player: (player < 12).then_some(player),
                 weapon: hit.map(|h| h.0),
                 hp: d,
                 shields: hit.map_or(0, |h| h.1),
@@ -239,9 +103,9 @@ impl Game {
         if HARVEST_WEAPONS.contains(&weapon) && !detail {
             return;
         }
-        let attacker = self.event_id(self.event_base(unit));
-        let target = self.event_id(self.units[unit].order_target.unit);
-        if attacker != NO_UNIT {
+        let attacker = self.event_ref(unit);
+        let target = self.event_ref(self.units[unit].order_target.unit);
+        if !attacker.is_none() {
             self.push_event(Event::Attack {
                 unit: attacker,
                 target,
@@ -260,16 +124,15 @@ impl Game {
     #[cold]
     #[inline(never)]
     fn log_spell(&mut self, u: Slot) {
-        let unit = self.event_id(u);
         let r = &self.units[u];
         let (order, t) = (r.order.0, r.order_target);
-        let target = self.event_id(t.unit);
+        let (unit, target) = (self.event_ref(u), self.event_ref(t.unit));
         self.push_event(Event::SpellCast {
             unit,
             order,
             target,
-            x: t.pos.x,
-            y: t.pos.y,
+            target_x: t.pos.x,
+            target_y: t.pos.y,
         });
     }
 
@@ -278,9 +141,8 @@ impl Game {
         if self.events.is_some() {
             let b = &self.bullets[bullet];
             let (parent, weapon) = (b.parent, b.weapon.0);
-            let caster = self.event_id(self.event_base(parent));
-            let unit = self.event_id(unit);
-            if unit != NO_UNIT {
+            let (unit, caster) = (self.event_ref(unit), self.event_ref(parent));
+            if !unit.is_none() {
                 self.push_event(Event::SpellHit {
                     unit,
                     caster,
@@ -307,13 +169,22 @@ impl Game {
         }
     }
 
-    /// The game declined to make `ty` with `unit`.
-    pub(crate) fn event_refused(&mut self, unit: Slot, ty: UnitId, phase: Phase, reason: Refusal) {
+    /// The game declined to make `ty` with `unit`; `site` is the building's center, for a
+    /// building.
+    pub(crate) fn event_refused(
+        &mut self,
+        unit: Slot,
+        ty: UnitId,
+        site: Option<Point>,
+        phase: Phase,
+        reason: Refusal,
+    ) {
         if self.events.is_some() {
-            let id = self.event_id(unit);
+            let unit = self.event_ref(unit);
             self.push_event(Event::Refused {
-                unit: id,
-                unit_type: ty.0,
+                unit,
+                item: ty.0,
+                site: site.map(|p| (p.x, p.y)),
                 phase,
                 reason,
             });
@@ -321,127 +192,68 @@ impl Game {
     }
 
     /// [`Self::event_refused`] for a failed cost check, with its reason.
-    pub(crate) fn event_unaffordable(&mut self, unit: Slot, ty: UnitId, phase: Phase) {
+    pub(crate) fn event_unaffordable(
+        &mut self,
+        unit: Slot,
+        ty: UnitId,
+        site: Option<Point>,
+        phase: Phase,
+    ) {
         if self.events.is_some() {
             let player = self.units[unit].player;
             let reason = self.afford_refusal(player, ty, true);
-            self.event_refused(unit, ty, phase, reason);
-        }
-    }
-
-    /// `builder` started `building` of type `ty`, paid for. A Drone, its own building, is
-    /// reported before it becomes one, while its supply still counts.
-    pub(crate) fn event_construction(&mut self, builder: Slot, building: Slot, ty: UnitId) {
-        if self.events.is_some() {
-            let player = self.units[builder].player;
-            let supply = player_supply(self, player);
-            let (builder, building) = (self.event_id(builder), self.event_id(building));
-            self.push_event(Event::ConstructionStarted {
-                builder,
-                building,
-                unit_type: ty.0,
-                player,
-                supply,
-            });
+            self.event_refused(unit, ty, site, phase, reason);
         }
     }
 
     pub(crate) fn event_production_queued(&mut self, producer: Slot, ty: UnitId) {
         if self.events.is_some() {
-            let producer = self.event_id(producer);
-            self.push_event(Event::ProductionQueued {
-                producer,
-                unit_type: ty.0,
-            });
+            let unit = self.event_ref(producer);
+            self.push_event(Event::ProductionQueued { unit, item: ty.0 });
         }
-    }
-
-    /// `order_train` began the queue's head as `child`, which the supply counters already hold.
-    pub(crate) fn event_production_started(&mut self, producer: Slot, child: Slot) {
-        if self.events.is_some() {
-            let (ty, player) = (self.units[child].unit_id, self.units[child].player);
-            let own = if crate::production::race(ty) == Some(player_race(self, player)) {
-                self.counted_supply(child)
-            } else {
-                0
-            };
-            let supply = (i32::from(player_supply(self, player)) - own).max(0) as u16;
-            if let Some(log) = self.events.as_deref_mut() {
-                log.units[producer.index()].stalled = false;
-            }
-            self.log_production_started(producer, child, ty, supply);
-        }
-    }
-
-    /// A Zerg morph of `unit` into `ty` begins, paid for, before the unit changes type.
-    pub(crate) fn event_morph_started(&mut self, unit: Slot, ty: UnitId) {
-        if self.events.is_some() {
-            let supply = player_supply(self, self.units[unit].player);
-            self.log_production_started(unit, unit, ty, supply);
-        }
-    }
-
-    fn log_production_started(&mut self, producer: Slot, child: Slot, ty: UnitId, supply: u16) {
-        let player = self.units[producer].player;
-        let (producer, unit) = (self.event_id(producer), self.event_id(child));
-        self.push_event(Event::ProductionStarted {
-            producer,
-            unit,
-            unit_type: ty.0,
-            player,
-            supply,
-        });
     }
 
     /// The queue's head cannot begin for want of supply; reported once until it begins or is
     /// canceled.
     pub(crate) fn event_production_stalled(&mut self, producer: Slot, ty: UnitId) {
-        let id = self.event_id(producer);
+        let unit = self.event_ref(producer);
         let frame = self.frame;
         if let Some(log) = self.events.as_deref_mut() {
             let t = &mut log.units[producer.index()];
             if !t.stalled {
                 t.stalled = true;
-                log.push(
-                    frame,
-                    Event::ProductionStalled {
-                        producer: id,
-                        unit_type: ty.0,
-                    },
-                );
+                log.push(frame, Event::ProductionStalled { unit, item: ty.0 });
             }
         }
     }
 
+    /// `ty` left the producer's queue before it began.
     pub(crate) fn event_production_canceled(&mut self, producer: Slot, ty: u16, head: bool) {
         if self.events.is_some() {
-            let id = self.event_id(producer);
+            let unit = self.event_ref(producer);
             if let Some(log) = self.events.as_deref_mut()
                 && head
             {
                 log.units[producer.index()].stalled = false;
             }
-            self.push_event(Event::ProductionCanceled {
-                producer: id,
-                unit_type: ty,
-            });
+            self.push_event(Event::ProductionCanceled { unit, item: ty });
         }
     }
 
     pub(crate) fn event_research_started(&mut self, unit: Slot, tech: u8) {
         if self.events.is_some() {
-            let id = self.event_id(unit);
+            let building = self.event_ref(unit);
             let player = self.units[unit].player;
             let supply = player_supply(self, player);
             let p = usize::from(player).min(7);
             if let Some(log) = self.events.as_deref_mut()
                 && tech < 64
             {
-                log.research_units[p][usize::from(tech)] = id;
+                log.research_units[p][usize::from(tech)] = building;
                 log.researching[p] |= 1 << tech;
             }
             self.push_event(Event::Research {
-                unit: id,
+                unit: building,
                 player,
                 tech,
                 stage: Stage::Started,
@@ -452,18 +264,18 @@ impl Game {
 
     pub(crate) fn event_upgrade_started(&mut self, unit: Slot, upgrade: u8, level: u8) {
         if self.events.is_some() {
-            let id = self.event_id(unit);
+            let building = self.event_ref(unit);
             let player = self.units[unit].player;
             let supply = player_supply(self, player);
             let p = usize::from(player).min(7);
             if let Some(log) = self.events.as_deref_mut()
                 && upgrade < 64
             {
-                log.upgrade_units[p][usize::from(upgrade)] = (id, level);
+                log.upgrade_units[p][usize::from(upgrade)] = (building, level);
                 log.upgrading[p] |= 1 << upgrade;
             }
             self.push_event(Event::Upgrade {
-                unit: id,
+                unit: building,
                 player,
                 upgrade,
                 level,
@@ -476,14 +288,8 @@ impl Game {
     /// Detail: a worker hands in `amount` of minerals or gas.
     pub(crate) fn event_delivered(&mut self, worker: Slot, gas: bool, amount: u8) {
         if self.events.as_deref().is_some_and(|l| l.options.detail) {
-            let unit = self.event_id(worker);
-            let player = self.units[worker].player;
-            self.push_event(Event::ResourcesDelivered {
-                unit,
-                player,
-                gas,
-                amount,
-            });
+            let unit = self.event_ref(worker);
+            self.push_event(Event::ResourcesDelivered { unit, gas, amount });
         }
     }
 

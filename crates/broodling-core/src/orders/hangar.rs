@@ -148,10 +148,13 @@ impl Game {
         } else {
             SCARAB
         });
-        if self.check_unit_requirements(fighter, player, unit)
-            && self.prepare_build_unit(unit, fighter)
-            && self.units[unit].secondary_order_state != 2
+        if !self.check_unit_requirements(fighter, player, unit)
+            || !self.prepare_build_unit(unit, fighter)
         {
+            return;
+        }
+        self.event_production_queued(unit, fighter);
+        if self.units[unit].secondary_order_state != 2 {
             // `unit_set_secondary_order`: unconditional, so a hangar that was
             // repairing (state 3) starts over at state 0.
             self.wake_unit(unit);
@@ -187,6 +190,7 @@ impl Game {
                 } else {
                     self.units[child].hangar_parent = unit;
                     self.units[unit].secondary_order_state = 2;
+                    self.event_production_started(unit, child);
                 }
             }
             2 => {
@@ -253,6 +257,7 @@ impl Game {
         let Some(child) = self.create_unit(fighter, pos.x, pos.y, player) else {
             return Some(false);
         };
+        self.event_created_by(child, unit);
         self.complete_unit_without_placement(child);
         self.units[child].hangar_parent = unit;
         self.add_fighter_to_hangar(unit, child);
@@ -338,6 +343,7 @@ impl Game {
                 .pop_head(links)
         } {
             self.units[c].hangar_parent = Slot::NONE;
+            self.event_dies_with(c);
             self.kill_unit(c);
         }
         while let Some(c) = {
