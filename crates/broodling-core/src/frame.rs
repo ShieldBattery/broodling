@@ -61,7 +61,17 @@ impl Game {
     /// One iteration of the game loop: `commands` (the batch for the current frame counter), the
     /// counter increment, the object step and the trigger step.
     pub fn step_frame(&mut self, commands: &[PlayerCommand]) {
-        self.step_frame_objects(commands);
+        self.step_frame_observed(commands, |_, _| {});
+    }
+
+    /// [`Self::step_frame`], showing the game to `after` once each command has run
+    /// ([`Self::step_frame_objects_observed`]).
+    pub fn step_frame_observed(
+        &mut self,
+        commands: &[PlayerCommand],
+        after: impl FnMut(&Self, usize),
+    ) {
+        self.step_frame_objects_observed(commands, after);
         self.step_triggers();
         #[cfg(debug_assertions)]
         self.assert_finder_keys();
@@ -69,6 +79,18 @@ impl Game {
 
     /// The first half of [`Self::step_frame`]: the commands, the counter and the object step.
     pub fn step_frame_objects(&mut self, commands: &[PlayerCommand]) {
+        self.step_frame_objects_observed(commands, |_, _| {});
+    }
+
+    /// [`Self::step_frame_objects`], calling `after` with the game and the index of each command
+    /// in `commands` once that command has run, before the counter moves and the object step
+    /// runs. The game it sees is mid-frame: a caller reads what one command did (the selection a
+    /// recall made, the order a build gave), and the frame counter still reads the batch's frame.
+    pub fn step_frame_objects_observed(
+        &mut self,
+        commands: &[PlayerCommand],
+        mut after: impl FnMut(&Self, usize),
+    ) {
         // The border-query generation is followed only until the frame loop starts
         // (`unit-finder.md` 4.6).
         self.finder.close_generation_window();
@@ -77,8 +99,9 @@ impl Game {
         // (commands of frames 15 and 51 are stamped 16 and 52).
         let stamp = self.frame.wrapping_add(1) as u16;
         self.processing_commands = true;
-        for c in commands {
+        for (i, c) in commands.iter().enumerate() {
             self.execute_command(c.player, &c.command, stamp);
+            after(self, i);
         }
         self.processing_commands = false;
         self.frame = self.frame.wrapping_add(1);
@@ -118,6 +141,44 @@ mod tests {
     fn a_batch_runs_on_its_tag() {
         let b = [batch(0), batch(3), batch(4)];
         assert_eq!(run(&b, 6), vec![(0, 0), (3, 3), (4, 4)]);
+    }
+
+    #[test]
+    fn an_observed_step_shows_each_command_s_state_and_ends_as_a_plain_step() {
+        use crate::list::Slot;
+        use crate::sprite::sprite_flags;
+        use crate::testkit;
+        use broodling_rules::UnitId;
+
+        let mut g = testkit::game();
+        let units: Vec<Slot> = [100, 300]
+            .iter()
+            .map(|&x| {
+                let u = g.create_unit(UnitId(7), x, 500, 0).expect("created");
+                let s = g.units[u].flingy.sprite;
+                g.sprites[s].flags &= !sprite_flags::HIDDEN;
+                u
+            })
+            .collect();
+        let commands: Vec<PlayerCommand> = units
+            .iter()
+            .map(|&u| PlayerCommand {
+                player: 0,
+                command: Command::Select {
+                    tags: vec![g.units.pool.tag_of(u)],
+                },
+            })
+            .collect();
+        let mut plain = g.copy_buffer();
+        plain.step_frame_objects(&commands);
+        let mut seen = Vec::new();
+        g.step_frame_objects_observed(&commands, |g, i| {
+            seen.push((i, g.selections.units[0][0], g.frame));
+        });
+        // Each command's own selection, seen before the counter moves on.
+        let frame = plain.frame - 1;
+        assert_eq!(seen, vec![(0, units[0], frame), (1, units[1], frame)]);
+        assert_eq!(g.digest(), plain.digest());
     }
 
     #[test]
