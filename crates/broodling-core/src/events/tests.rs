@@ -7,6 +7,7 @@ const MARINE: u16 = 0x00;
 const ZERGLING: u16 = 0x25;
 const COMMAND_CENTER: u16 = 0x6a;
 const SCV: u16 = 0x07;
+const BARRACKS: u16 = 0x6f;
 
 fn unit(g: &mut Game, id: u16, x: i16, player: u8) -> Slot {
     let u = g.create_unit(UnitId(id), x, 500, player).expect("created");
@@ -22,6 +23,16 @@ fn id(g: &Game, u: Slot) -> u32 {
     g.event_unit_id(u).expect("followed")
 }
 
+fn named(id: u32, unit_type: u16, player: u8, x: i16) -> UnitRef {
+    UnitRef {
+        id,
+        unit_type,
+        player,
+        x,
+        y: 500,
+    }
+}
+
 #[test]
 fn a_game_without_a_log_records_nothing() {
     let mut g = crate::testkit::game();
@@ -33,37 +44,27 @@ fn a_game_without_a_log_records_nothing() {
 }
 
 #[test]
-fn units_present_at_the_start_are_announced_and_ids_are_never_reused() {
+fn units_are_announced_complete_and_ids_are_never_reused() {
     let mut g = crate::testkit::game();
     let a = unit(&mut g, MARINE, 500, 0);
     g.enable_events(EventOptions::default());
     let tag = g.units.pool.tag_of(a).raw();
     assert_eq!(
         events(&mut g),
-        vec![
-            Event::UnitCreated {
-                unit: 1,
-                tag,
-                unit_type: MARINE,
-                player: 0,
-                x: 500,
-                y: 500,
-            },
-            Event::UnitCompleted {
-                unit: 1,
-                unit_type: MARINE,
-                player: 0,
-            },
-        ]
+        vec![Event::UnitCreated {
+            unit: named(1, MARINE, 0, 500),
+            tag,
+            source: UnitRef::NONE,
+        }]
     );
     let b = unit(&mut g, MARINE, 600, 0);
     assert_eq!(id(&g, b), 2);
     assert!(matches!(
         events(&mut g)[..],
-        [
-            Event::UnitCreated { unit: 2, .. },
-            Event::UnitCompleted { unit: 2, .. }
-        ]
+        [Event::UnitCreated {
+            unit: UnitRef { id: 2, .. },
+            ..
+        }]
     ));
 }
 
@@ -81,10 +82,11 @@ fn a_kill_is_credited_to_the_attacker_when_the_death_is_recorded() {
         g.step_frame(&[]);
     }
     let all = events(&mut g);
+    let (marine, ling) = (named(m, MARINE, 0, 500), named(z, ZERGLING, 1, 520));
     assert!(all.contains(&Event::Damage {
-        unit: z,
-        attacker: m,
-        player: Some(0),
+        unit: ling,
+        attacker: marine,
+        attacker_player: Some(0),
         weapon: None,
         hp: hp as u32,
         shields: 0,
@@ -92,17 +94,15 @@ fn a_kill_is_credited_to_the_attacker_when_the_death_is_recorded() {
     }));
     let died = all
         .iter()
-        .find(|e| matches!(e, Event::UnitDied { unit, .. } if *unit == z));
-    assert!(
-        matches!(
-            died,
-            Some(Event::UnitDied {
-                killer,
-                killer_player: Some(0),
-                unit_type: ZERGLING,
-                ..
-            }) if *killer == m
-        ),
+        .find(|e| matches!(e, Event::UnitDied { unit, .. } if unit.id == z));
+    assert_eq!(
+        died,
+        Some(&Event::UnitDied {
+            unit: ling,
+            cause: Cause::Killed,
+            killer: marine,
+            killer_player: Some(0),
+        }),
         "{all:?}"
     );
 }
@@ -125,16 +125,20 @@ fn order_and_status_changes_show_at_the_end_of_the_frame() {
     g.step_frame(&[]);
     let all = events(&mut g);
     assert!(
-        all.iter().any(
-            |e| matches!(e, Event::OrderChanged { unit, order: 0x06, x: 900, .. } if *unit == z)
-        ),
+        all.iter().any(|e| matches!(
+            e,
+            Event::OrderChanged { unit, order: 0x06, target_x: 900, .. } if unit.id == z
+        )),
         "{all:?}"
     );
-    assert!(all.contains(&Event::StatusChanged {
-        unit: z,
-        status: Status::Ensnared,
-        on: true,
-    }));
+    assert!(all.iter().any(|e| matches!(
+        e,
+        Event::StatusChanged {
+            unit: UnitRef { id, unit_type: ZERGLING, player: 1, .. },
+            status: Status::Ensnared,
+            on: true,
+        } if *id == z
+    )));
 }
 
 #[test]
@@ -189,8 +193,9 @@ fn a_train_without_minerals_is_refused_for_minerals() {
     let all = events(&mut g);
     assert!(
         all.contains(&Event::Refused {
-            unit: id(&g, cc),
-            unit_type: SCV,
+            unit: named(id(&g, cc), COMMAND_CENTER, 0, 800),
+            item: SCV,
+            site: None,
             phase: Phase::Command,
             reason: Refusal::Minerals,
         }),
@@ -225,19 +230,54 @@ fn a_trained_unit_begins_at_the_supply_before_it() {
     g.step_frame(&commands);
     g.step_frame(&[]);
     let all = events(&mut g);
-    let started = all
-        .iter()
-        .find(|e| matches!(e, Event::ProductionStarted { .. }));
+    let c = id(&g, cc);
+    let started = all.iter().find(|e| matches!(e, Event::UnitStarted { .. }));
     assert!(
         matches!(
             started,
-            Some(&Event::ProductionStarted {
-                unit_type: SCV,
-                player: 0,
+            Some(&Event::UnitStarted {
+                unit: UnitRef { unit_type: SCV, player: 0, .. },
+                producer: UnitRef { id, unit_type: COMMAND_CENTER, .. },
                 supply: 4,
                 ..
-            })
+            }) if id == c
         ),
+        "{all:?}"
+    );
+    // The unit started is the SCV's announcement: there is no creation besides.
+    assert!(
+        !all.iter().any(|e| matches!(e, Event::UnitCreated { .. })),
+        "{all:?}"
+    );
+}
+
+#[test]
+fn a_canceled_building_is_reported_once() {
+    let mut g = crate::testkit::game();
+    let barracks = g
+        .create_unit(UnitId(BARRACKS), 800, 500, 0)
+        .expect("created");
+    g.enable_events(EventOptions::default());
+    events(&mut g);
+    let b = id(&g, barracks);
+    assert!(g.cancel_unit(barracks));
+    for _ in 0..4 {
+        g.step_frame(&[]);
+    }
+    let all = events(&mut g);
+    let about: Vec<&Event> = all
+        .iter()
+        .filter(|e| {
+            matches!(e, Event::BuildingCanceled { unit, .. }
+            | Event::BuildingDestroyed { unit, .. } if unit.id == b)
+        })
+        .collect();
+    assert_eq!(
+        about,
+        [&Event::BuildingCanceled {
+            unit: named(b, BARRACKS, 0, 800),
+            reverts_to: None,
+        }],
         "{all:?}"
     );
 }
@@ -250,5 +290,5 @@ fn a_copy_of_the_game_leaves_the_log_alone() {
     g.enable_events(EventOptions::default());
     g.copy_from(&plain);
     assert!(g.events_enabled());
-    assert_eq!(g.drain_events().count(), 2);
+    assert_eq!(g.drain_events().count(), 1);
 }

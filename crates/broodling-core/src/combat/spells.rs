@@ -307,6 +307,7 @@ impl Game {
         let Some(s) = self.create_unit(id, p.x, p.y, 11) else {
             return;
         };
+        self.event_created_by(s, self.bullets[bullet].parent);
         self.units[s].status_flags |= status::NO_COLLIDE;
         let sprite = self.units[s].flingy.sprite;
         self.set_sprite_elevation(sprite, 0xb);
@@ -353,6 +354,7 @@ impl Game {
                 let player = self.units[caster].player;
                 // A failure shows an error to the caster's player and nothing else.
                 if let Some(u) = self.create_unit(BROODLING, at.x, at.y, player) {
+                    self.event_created_by(u, caster);
                     self.complete_unit_without_placement(u);
                     self.shorten_death_timer(u, BROODLING_TIMER);
                     // A caster with AI hands each Broodling to its AI as one it trained.
@@ -365,6 +367,7 @@ impl Game {
         }
         let player = self.units[caster].player;
         self.record_unit_death(t, player);
+        self.event_killed_by(t, caster, player);
         self.kill_unit(t);
         self.increment_kills(caster);
     }
@@ -507,6 +510,8 @@ impl Game {
         self.event_spell_hit(t, bullet);
         let player = self.units[caster].player;
         self.record_unit_death(t, player);
+        self.event_killed_by(t, caster, player);
+        self.event_cause(t, crate::events::Cause::Consumed);
         self.kill_unit(t);
         if self.units[t].status_flags & status::HALLUCINATION != 0 {
             return;

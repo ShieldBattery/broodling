@@ -57,6 +57,7 @@ impl Game {
         let Some(m) = self.create_unit(SPIDER_MINE, p.x, p.y, player) else {
             return self.begin_next_queued_or_idle_order(unit);
         };
+        self.event_created_by(m, unit);
         // No placement search: a mine may be laid on top of units.
         self.complete_unit_without_placement(m);
         let facing = self.units[unit].flingy.facing;

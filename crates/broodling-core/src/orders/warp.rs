@@ -89,7 +89,7 @@ impl Game {
         let player = self.units[probe].player;
         let target = self.units[probe].order_target.pos;
         if !self.can_afford_queued(player, ty) {
-            self.event_unaffordable(probe, ty, Phase::Arrival);
+            self.event_unaffordable(probe, ty, Some(target), Phase::Arrival);
             return self.begin_next_queued_or_idle_order(probe);
         }
         let [pw, ph] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);
@@ -97,7 +97,8 @@ impl Game {
         let ty_tile = ((i32::from(target.y) - ph / 2) >> 5) as i16;
         let code = self.placement_state(probe, player, tx, ty_tile, ty, true);
         if code != 0 {
-            self.event_refused(probe, ty, Phase::Arrival, Refusal::Placement(code));
+            let reason = Refusal::Placement(code);
+            self.event_refused(probe, ty, Some(target), Phase::Arrival, reason);
             return self.begin_next_queued_or_idle_order(probe);
         }
         self.spend_unit_cost(player, ty);

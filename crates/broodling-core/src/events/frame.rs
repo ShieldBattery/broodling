@@ -2,6 +2,7 @@
 //! and the players' results, against what the log saw at the end of the frame before.
 
 use super::hooks::player_supply;
+use super::lifecycle::unit_ref;
 use super::{Event, EventLog, NO_UNIT, Stage, Status};
 use crate::game::Game;
 use crate::list::Slot;
@@ -67,6 +68,7 @@ impl EventLog {
             }
         }
         self.compare_players(g, frame);
+        self.flush_pending();
     }
 
     fn compare_unit(&mut self, g: &Game, u: Slot, on_map: bool, frame: u32) {
@@ -78,14 +80,14 @@ impl EventLog {
         let r = &g.units[u];
         let owner = r.player;
         let before = self.units[i];
+        let this = unit_ref(g, self, u);
         if before.owner != owner {
             self.units[i].owner = owner;
             self.push(
                 frame,
                 Event::OwnerChanged {
-                    unit,
+                    unit: this,
                     from: before.owner,
-                    to: owner,
                 },
             );
         }
@@ -101,14 +103,15 @@ impl EventLog {
             let gathering = GATHER_LOOP.contains(&order);
             if !INTERNAL.contains(&order) && (!gathering || self.options.detail) {
                 let p = r.order_target.pos;
+                let target = unit_ref(g, self, r.order_target.unit);
                 self.push(
                     frame,
                     Event::OrderChanged {
-                        unit,
+                        unit: this,
                         order,
                         target,
-                        x: p.x,
-                        y: p.y,
+                        target_x: p.x,
+                        target_y: p.y,
                     },
                 );
             }
@@ -123,7 +126,7 @@ impl EventLog {
                     self.push(
                         frame,
                         Event::StatusChanged {
-                            unit,
+                            unit: this,
                             status: s,
                             on,
                         },
@@ -141,7 +144,7 @@ impl EventLog {
             self.units[i].seen |= new;
             for by in 0..8 {
                 if new & (1 << by) != 0 {
-                    self.push(frame, Event::Seen { unit, by });
+                    self.push(frame, Event::Seen { unit: this, by });
                 }
             }
         }
@@ -151,7 +154,7 @@ impl EventLog {
                 self.push(
                     frame,
                     Event::VisionChanged {
-                        unit,
+                        unit: this,
                         seen_by: others,
                     },
                 );

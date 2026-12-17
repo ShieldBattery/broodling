@@ -227,7 +227,7 @@ impl Game {
             None
         };
         if let Some(reason) = refusal {
-            self.event_refused(unit, ty, Phase::Arrival, reason);
+            self.event_refused(unit, ty, Some(pos), Phase::Arrival, reason);
             return self.drone_back_up(unit);
         }
         self.spend_unit_cost(player, ty);
@@ -521,6 +521,88 @@ mod tests {
                 Inexact::NonStock("a Drone or building order with nothing queued"),
                 "{order:?}"
             );
+        }
+    }
+
+    /// A Drone's building starts where the Drone stands, at the supply that still counts the
+    /// Drone, which leaves the count once it has become the building or, for an Extractor,
+    /// died. An Extractor is a unit of its own, and its geyser takes its id back once it is gone.
+    #[test]
+    fn a_drone_building_starts_where_it_stands_at_the_supply_with_the_drone() {
+        use crate::events::{Cause, Event, EventOptions};
+        const HATCHERY: u16 = 0x83;
+        const GEYSER: u16 = 0xbc;
+        let drain = |g: &mut Game| g.drain_events().map(|r| r.event).collect::<Vec<_>>();
+        // Each Drone stands at its building's center already, its type queued: the order's
+        // last step, without the walk there.
+        for (ty, x, y) in [(HATCHERY, 704, 688), (EXTRACTOR, 320, 288)] {
+            let mut g = game();
+            g.players.minerals[0] = 500;
+            let geyser = g
+                .create_unit(UnitId(GEYSER), 320, 288, 11)
+                .expect("created");
+            g.complete_unit_without_placement(geyser);
+            let drone = g.create_unit(UnitId(DRONE), x, y, 0).expect("created");
+            g.complete_unit_without_placement(drone);
+            let other = g
+                .create_unit(UnitId(DRONE), 1000, 1000, 0)
+                .expect("created");
+            g.complete_unit_without_placement(other);
+            let u = &mut g.units[drone];
+            u.build_queue[usize::from(u.current_build_slot) % 5] = ty;
+            u.order_target.pos = crate::geom::Point::new(x, y);
+            g.enable_events(EventOptions::default());
+            let d = g.event_unit_id(drone).expect("followed");
+            let gy = g.event_unit_id(geyser).expect("followed");
+            g.order_drone_build(drone);
+            g.step_frame(&[]);
+            let all = drain(&mut g);
+            let started = all.iter().find_map(|e| match *e {
+                Event::BuildingStarted {
+                    unit,
+                    builder,
+                    supply,
+                    ..
+                } => Some((unit, builder.id, supply)),
+                _ => None,
+            });
+            let Some((unit, builder, supply)) = started else {
+                panic!("{ty:#x}: {all:?}");
+            };
+            let seen = (unit.unit_type, unit.x, unit.y, builder, supply);
+            assert_eq!(seen, (ty, x, y, d, 4), "{ty:#x}");
+            assert!(
+                !all.iter().any(|e| matches!(e, Event::UnitMorphed { .. })),
+                "{all:?}"
+            );
+            // The Drone leaves the count, an Extractor's with its death on the next step.
+            assert_eq!(g.players.all.supply[0][0], 2, "{ty:#x}");
+            if ty == HATCHERY {
+                assert_eq!(unit.id, d);
+                continue;
+            }
+            assert_ne!(unit.id, gy);
+            assert!(
+                all.iter().any(|e| matches!(e, Event::UnitDied {
+                    unit,
+                    cause: Cause::Consumed,
+                    ..
+                } if unit.id == d)),
+                "{all:?}"
+            );
+            // The Extractor holds the geyser's slot.
+            g.kill_unit(geyser);
+            for _ in 0..30 {
+                g.step_frame(&[]);
+            }
+            let all = drain(&mut g);
+            assert!(
+                all.iter().any(
+                    |e| matches!(e, Event::BuildingDestroyed { unit: gone, .. } if gone.id == unit.id)
+                ),
+                "{all:?}"
+            );
+            assert_eq!(g.event_unit_id(geyser), Some(gy));
         }
     }
 

@@ -5,12 +5,13 @@
 //! Zerg building's next tier included), a research or an upgrade level begun, each once paid
 //! for. A Zergling or Scourge row is the pair one egg makes. Interceptors and Scarabs, a
 //! Carrier's and a Reaver's ammunition, are left out. `supply` is the player's used supply
-//! just before the item began, the count a build order gives ("9 Pool"), and `completed` the
-//! frame it finished, empty when it never did: canceled, destroyed or still going at the end.
+//! just before the item began, the count a build order gives ("9 Pool"), `x` and `y` where it
+//! began (a building's center, the building for a research), and `completed` the frame it
+//! finished, empty when it never did: canceled, destroyed or still going at the end.
 
 use crate::record::{supply, tech_name, unit_type, upgrade_name};
 use crate::table::{Row, Value};
-use broodling_core::events::{Event, Record, Stage};
+use broodling_core::events::{Event, Record, Stage, UnitRef};
 use broodling_rules::generated::units;
 use broodling_rules::special_ability;
 use std::collections::BTreeMap;
@@ -42,8 +43,8 @@ struct Entry {
     frame: u32,
     player: u8,
     supply: u16,
-    /// The unit being made, or the building researching.
-    unit: u32,
+    /// The unit being made, or the building researching, where it was.
+    unit: UnitRef,
     item: Item,
     completed: Option<u32>,
 }
@@ -59,21 +60,12 @@ pub(crate) struct BuildOrder {
 impl BuildOrder {
     pub(crate) fn event(&mut self, r: &Record) {
         match r.event {
-            Event::ProductionStarted {
-                unit,
-                unit_type,
-                player,
-                supply,
-                ..
-            }
-            | Event::ConstructionStarted {
-                building: unit,
-                unit_type,
-                player,
-                supply,
-                ..
-            } if !AMMUNITION.contains(&unit_type) => {
-                self.begin(r.frame, player, supply, unit, Item::Unit(unit_type));
+            Event::UnitStarted { unit, supply, .. }
+            | Event::BuildingStarted { unit, supply, .. }
+                if !AMMUNITION.contains(&unit.unit_type) =>
+            {
+                let item = Item::Unit(unit.unit_type);
+                self.begin(r.frame, unit.player, supply, unit, item);
             }
             Event::Research {
                 unit,
@@ -93,18 +85,21 @@ impl BuildOrder {
                 let item = Item::Upgrade(upgrade, level);
                 self.stage(r.frame, player, supply, unit, item, stage);
             }
-            Event::UnitCompleted {
-                unit, unit_type, ..
-            } => self.end(unit, Item::Unit(unit_type), Some(r.frame)),
-            Event::UnitDied { unit, .. } => {
-                self.open.remove(&unit);
+            Event::UnitCompleted { unit } | Event::BuildingCompleted { unit } => {
+                self.end(unit.id, Item::Unit(unit.unit_type), Some(r.frame));
+            }
+            Event::UnitCanceled { unit, .. } | Event::BuildingCanceled { unit, .. } => {
+                self.end(unit.id, Item::Unit(unit.unit_type), None);
+            }
+            Event::UnitDied { unit, .. } | Event::BuildingDestroyed { unit, .. } => {
+                self.open.remove(&unit.id);
             }
             _ => {}
         }
     }
 
-    fn begin(&mut self, frame: u32, player: u8, supply: u16, unit: u32, item: Item) {
-        let open = self.open.entry(unit).or_default();
+    fn begin(&mut self, frame: u32, player: u8, supply: u16, unit: UnitRef, item: Item) {
+        let open = self.open.entry(unit.id).or_default();
         let entries = &self.entries;
         open.retain(|&i| entries[i].item.researched() != item.researched());
         open.push(self.entries.len());
@@ -118,11 +113,11 @@ impl BuildOrder {
         });
     }
 
-    fn stage(&mut self, frame: u32, player: u8, supply: u16, unit: u32, item: Item, s: Stage) {
+    fn stage(&mut self, frame: u32, player: u8, supply: u16, unit: UnitRef, item: Item, s: Stage) {
         match s {
             Stage::Started => self.begin(frame, player, supply, unit, item),
-            Stage::Finished => self.end(unit, item, Some(frame)),
-            Stage::Canceled => self.end(unit, item, None),
+            Stage::Finished => self.end(unit.id, item, Some(frame)),
+            Stage::Canceled => self.end(unit.id, item, None),
         }
     }
 
@@ -148,6 +143,7 @@ impl BuildOrder {
                 Item::Tech(t) => ("research", tech_name(t), None),
                 Item::Upgrade(u, l) => ("upgrade", upgrade_name(u), Some(l)),
             };
+            let at = |v: i16| Value::Int((!e.unit.is_none()).then_some(i64::from(v)));
             vec![
                 ("player", Value::int(e.player)),
                 ("frame", Value::int(e.frame)),
@@ -156,7 +152,12 @@ impl BuildOrder {
                 ("kind", Value::text(kind)),
                 ("name", name),
                 ("level", Value::Int(level.map(i64::from))),
-                ("unit", Value::int(e.unit)),
+                (
+                    "unit",
+                    Value::Int((!e.unit.is_none()).then_some(i64::from(e.unit.id))),
+                ),
+                ("x", at(e.unit.x)),
+                ("y", at(e.unit.y)),
                 ("completed", Value::Int(e.completed.map(i64::from))),
             ]
         })
@@ -195,14 +196,23 @@ mod tests {
         &row.iter().find(|(n, _)| *n == name).expect("a field").1
     }
 
+    fn unit(id: u32, unit_type: u16) -> UnitRef {
+        UnitRef {
+            id,
+            unit_type,
+            player: 1,
+            x: 1000,
+            y: 600,
+        }
+    }
+
     fn pool(frame: u32, supply: u16) -> Record {
         record(
             frame,
-            Event::ConstructionStarted {
-                builder: 5,
-                building: 5,
-                unit_type: 0x8e,
-                player: 1,
+            Event::BuildingStarted {
+                unit: unit(5, 0x8e),
+                tag: 5,
+                builder: unit(5, 0x29),
                 supply,
             },
         )
@@ -214,17 +224,14 @@ mod tests {
         b.event(&pool(100, 18));
         // The Drone came back and became a second pool, which finished.
         b.event(&pool(200, 17));
-        let done = Event::UnitCompleted {
-            unit: 5,
-            unit_type: 0x8e,
-            player: 1,
+        let done = Event::BuildingCompleted {
+            unit: unit(5, 0x8e),
         };
         b.event(&record(2000, done));
-        let interceptor = Event::ProductionStarted {
-            producer: 6,
-            unit: 9,
-            unit_type: 0x49,
-            player: 1,
+        let interceptor = Event::UnitStarted {
+            unit: unit(9, 0x49),
+            tag: 9,
+            producer: unit(6, 0x48),
             supply: 20,
         };
         b.event(&record(2100, interceptor));
@@ -237,13 +244,14 @@ mod tests {
         assert_eq!(field(&rows[1], "name"), &Value::text("Zerg Spawning Pool"));
         assert_eq!(field(&rows[1], "completed"), &Value::Int(Some(2000)));
         assert_eq!(field(&rows[1], "time"), &Value::text("0:08"));
+        assert_eq!(field(&rows[1], "x"), &Value::Int(Some(1000)));
     }
 
     #[test]
     fn a_canceled_research_is_never_completed() {
         let mut b = BuildOrder::default();
         let research = |stage| Event::Research {
-            unit: 3,
+            unit: unit(3, 0x8a),
             player: 0,
             tech: 0,
             stage,

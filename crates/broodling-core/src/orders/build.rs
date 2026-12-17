@@ -57,8 +57,11 @@ impl Game {
             0 => {}
             2 => {
                 let u = &self.units[scv];
-                let ty = UnitId(u.build_queue[usize::from(u.current_build_slot)]);
-                self.event_refused(scv, ty, Phase::Arrival, Refusal::Disabled);
+                let (ty, site) = (
+                    UnitId(u.build_queue[usize::from(u.current_build_slot)]),
+                    u.order_target.pos,
+                );
+                self.event_refused(scv, ty, Some(site), Phase::Arrival, Refusal::Disabled);
                 self.begin_next_queued_or_idle_order(scv)
             }
             _ => self.scv_arrived(scv),
@@ -72,11 +75,11 @@ impl Game {
         let player = u.player;
         let ty = UnitId(u.build_queue[usize::from(u.current_build_slot)]);
         if !position_in_range(u.flingy.exact_position, target, 128) {
-            self.event_refused(scv, ty, Phase::Arrival, Refusal::OutOfRange);
+            self.event_refused(scv, ty, Some(target), Phase::Arrival, Refusal::OutOfRange);
             return self.begin_next_queued_or_idle_order(scv);
         }
         if !self.can_afford_queued(player, ty) {
-            self.event_unaffordable(scv, ty, Phase::Arrival);
+            self.event_unaffordable(scv, ty, Some(target), Phase::Arrival);
             return self.begin_next_queued_or_idle_order(scv);
         }
         let [pw, ph] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);
@@ -84,7 +87,8 @@ impl Game {
         let ty_tile = ((i32::from(target.y) - ph / 2) / 32) as i16;
         let code = self.placement_state(scv, player, tx, ty_tile, ty, true);
         if code != 0 {
-            self.event_refused(scv, ty, Phase::Arrival, Refusal::Placement(code));
+            let reason = Refusal::Placement(code);
+            self.event_refused(scv, ty, Some(target), Phase::Arrival, reason);
             return self.begin_next_queued_or_idle_order(scv);
         }
         self.spend_unit_cost(player, ty);

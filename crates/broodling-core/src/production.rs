@@ -244,6 +244,12 @@ impl Game {
             };
             let p = usize::from(u.player);
             let morph = matches!(u.unit_id.0, COCOON | LURKER_EGG);
+            let back = match u.unit_id.0 {
+                COCOON => Some(UnitId(MUTALISK)),
+                LURKER_EGG => Some(UnitId(HYDRALISK)),
+                _ => None,
+            };
+            self.event_canceled(unit, UnitId(ty as u16), back);
             let (minerals, gas) = (self.unit_minerals(ty), self.unit_gas(ty));
             let pl = &mut self.players;
             pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(minerals));
@@ -264,6 +270,7 @@ impl Game {
         }
         // `refund_unit_cost_to_player`: `(cost * 3) / 4` per resource.
         let (id, p) = (u.unit_id.index(), usize::from(u.player));
+        self.event_canceled(unit, u.unit_id, None);
         let (minerals, gas) = (self.unit_minerals(id), self.unit_gas(id));
         let pl = &mut self.players;
         pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(minerals) * 3 / 4);
@@ -280,12 +287,12 @@ impl Game {
         }
         let unit = sel[0];
         if !self.check_unit_requirements(id, player, unit) || id.0 > 0x69 {
-            return self.event_refused(unit, id, Phase::Command, Refusal::Requirements);
+            return self.event_refused(unit, id, None, Phase::Command, Refusal::Requirements);
         }
         if !self.prepare_build_unit(unit, id) {
             if self.events_enabled() {
                 let reason = self.train_refusal(unit, id);
-                self.event_refused(unit, id, Phase::Command, reason);
+                self.event_refused(unit, id, None, Phase::Command, reason);
             }
             return;
         }
@@ -434,9 +441,16 @@ impl Game {
             return;
         }
         let (child, p) = (u.secondary_order_target.unit, usize::from(u.player));
-        self.event_production_canceled(unit, t, k == 0);
-        if k == 0 && child.is_some() {
-            self.cancel_unit(child);
+        // A unit that had begun is reported canceled as itself; its queue item only if the
+        // unit refuses.
+        let begun = k == 0 && child.is_some();
+        if !begun {
+            self.event_production_canceled(unit, t, k == 0);
+        }
+        if begun {
+            if !self.cancel_unit(child) {
+                self.event_production_canceled(unit, t, true);
+            }
         } else if units::SPECIAL_ABILITY_FLAGS[usize::from(t)] & special_ability::BUILDING == 0 {
             let t = usize::from(t);
             let (minerals, gas) = (self.unit_minerals(t), self.unit_gas(t));

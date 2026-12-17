@@ -1,9 +1,13 @@
 //! Events as rows: each kind's fields under its own names, with unit types, weapons, orders,
 //! techs and upgrades named, and hit points, shields and supply in the game's own units.
+//!
+//! Every row about a unit starts with that unit: `unit`, `unit_type`, `player`, `x`, `y`. Each
+//! other unit it involves follows under its role: `target`, `target_type`, `target_player`, and
+//! the same for an attacker, a caster or a killer; a builder, producer or source by id and type.
 
 use crate::names;
 use crate::table::{Row, Value};
-use broodling_core::events::{CommandEvent, CommandKind, Event, NO_UNIT, Record};
+use broodling_core::events::{CommandEvent, CommandKind, Event, NO_UNIT, Record, UnitRef};
 
 /// A unit field: its id, or missing for none.
 fn unit(id: u32) -> Value {
@@ -61,6 +65,63 @@ fn player(p: Option<u8>) -> Value {
     Value::Int(p.map(i64::from))
 }
 
+/// A unit type that may be missing.
+fn maybe_type(t: Option<u16>) -> Value {
+    Value::Text(t.map(|t| name(&names::UNIT, t)))
+}
+
+/// The row's own unit: id, type, owner and position, all missing for none.
+fn subject(u: UnitRef) -> [(&'static str, Value); 5] {
+    let some = !u.is_none();
+    [
+        ("unit", unit(u.id)),
+        ("unit_type", maybe_type(some.then_some(u.unit_type))),
+        ("player", player(some.then_some(u.player))),
+        ("x", Value::Int(some.then_some(i64::from(u.x)))),
+        ("y", Value::Int(some.then_some(i64::from(u.y)))),
+    ]
+}
+
+/// Another unit by id and type, under the names of its role.
+fn party(names: [&'static str; 2], u: UnitRef) -> [(&'static str, Value); 2] {
+    let some = !u.is_none();
+    [
+        (names[0], unit(u.id)),
+        (names[1], maybe_type(some.then_some(u.unit_type))),
+    ]
+}
+
+/// Another unit by id, type and owner, under the names of its role.
+fn opponent(names: [&'static str; 3], u: UnitRef) -> [(&'static str, Value); 3] {
+    let [id, ty] = party([names[0], names[1]], u);
+    let some = !u.is_none();
+    [id, ty, (names[2], player(some.then_some(u.player)))]
+}
+
+/// A row: the subject's fields, then the rest.
+fn row(u: UnitRef, rest: impl IntoIterator<Item = (&'static str, Value)>) -> Row {
+    let mut row: Row = subject(u).into();
+    row.extend(rest);
+    row
+}
+
+const TARGET: [&str; 3] = ["target", "target_type", "target_player"];
+
+/// A death's fields after the unit: why, and the killer.
+fn death(
+    cause: broodling_core::events::Cause,
+    killer: UnitRef,
+    killer_player: Option<u8>,
+) -> [(&'static str, Value); 4] {
+    let [k, kt] = party(["killer", "killer_type"], killer);
+    [
+        ("cause", Value::text(cause.name())),
+        k,
+        kt,
+        ("killer_player", player(killer_player)),
+    ]
+}
+
 /// The kind's name and its fields, `CommandUnit` aside (the writer folds those into their
 /// command).
 pub(crate) fn fields(r: &Record) -> (&'static str, Row) {
@@ -68,184 +129,163 @@ pub(crate) fn fields(r: &Record) -> (&'static str, Row) {
         Event::UnitCreated {
             unit: u,
             tag,
-            unit_type: t,
-            player: p,
-            x,
-            y,
+            source,
         } => (
             "unit_created",
-            vec![
-                ("unit", unit(u)),
-                ("unit_type", unit_type(t)),
-                ("player", Value::int(p)),
-                ("x", Value::int(x)),
-                ("y", Value::int(y)),
-                ("tag", Value::int(tag)),
-            ],
+            row(
+                u,
+                party(["source", "source_type"], source)
+                    .into_iter()
+                    .chain([("tag", Value::int(tag))]),
+            ),
         ),
-        Event::UnitCompleted {
+        Event::UnitStarted {
             unit: u,
-            unit_type: t,
-            player: p,
+            tag,
+            producer,
+            supply: s,
         } => (
-            "unit_completed",
-            vec![
-                ("unit", unit(u)),
-                ("unit_type", unit_type(t)),
-                ("player", Value::int(p)),
-            ],
+            "unit_started",
+            row(
+                u,
+                [("supply", supply(s))]
+                    .into_iter()
+                    .chain(party(["producer", "producer_type"], producer))
+                    .chain([("tag", Value::int(tag))]),
+            ),
         ),
-        Event::UnitMorphed { unit: u, from, to } => (
-            "unit_morphed",
-            vec![
-                ("unit", unit(u)),
-                ("from", unit_type(from)),
-                ("to", unit_type(to)),
-            ],
+        Event::UnitCompleted { unit: u } => ("unit_completed", row(u, [])),
+        Event::UnitCanceled {
+            unit: u,
+            reverts_to,
+        } => (
+            "unit_canceled",
+            row(u, [("reverts_to", maybe_type(reverts_to))]),
         ),
+        Event::UnitMorphed { unit: u, from } => {
+            ("unit_morphed", row(u, [("from", unit_type(from))]))
+        }
         Event::UnitDied {
             unit: u,
-            unit_type: t,
-            player: p,
-            x,
-            y,
+            cause,
+            killer,
+            killer_player,
+        } => ("unit_died", row(u, death(cause, killer, killer_player))),
+        Event::BuildingStarted {
+            unit: u,
+            tag,
+            builder,
+            supply: s,
+        } => (
+            "building_started",
+            row(
+                u,
+                [("supply", supply(s))]
+                    .into_iter()
+                    .chain(party(["builder", "builder_type"], builder))
+                    .chain([("tag", Value::int(tag))]),
+            ),
+        ),
+        Event::BuildingCompleted { unit: u } => ("building_completed", row(u, [])),
+        Event::BuildingCanceled {
+            unit: u,
+            reverts_to,
+        } => (
+            "building_canceled",
+            row(u, [("reverts_to", maybe_type(reverts_to))]),
+        ),
+        Event::BuildingDestroyed {
+            unit: u,
+            cause,
             killer,
             killer_player,
         } => (
-            "unit_died",
-            vec![
-                ("unit", unit(u)),
-                ("unit_type", unit_type(t)),
-                ("player", Value::int(p)),
-                ("x", Value::int(x)),
-                ("y", Value::int(y)),
-                ("killer", unit(killer)),
-                ("killer_player", player(killer_player)),
-            ],
+            "building_destroyed",
+            row(u, death(cause, killer, killer_player)),
         ),
-        Event::OwnerChanged { unit: u, from, to } => (
-            "owner_changed",
-            vec![
-                ("unit", unit(u)),
-                ("from", Value::int(from)),
-                ("to", Value::int(to)),
-            ],
-        ),
+        Event::OwnerChanged { unit: u, from } => {
+            ("owner_changed", row(u, [("from", Value::int(from))]))
+        }
         Event::Command(c) => ("command", command(&c, &[])),
         Event::CommandUnit { unit: u } => ("command_unit", vec![("unit", unit(u))]),
         Event::Refused {
             unit: u,
-            unit_type: t,
+            item,
+            site,
             phase,
             reason,
         } => (
             "refused",
-            vec![
-                ("unit", unit(u)),
-                ("unit_type", unit_type(t)),
-                (
-                    "phase",
-                    Value::text(match phase {
-                        broodling_core::events::Phase::Command => "command",
-                        broodling_core::events::Phase::Arrival => "arrival",
-                    }),
-                ),
-                ("reason", Value::text(reason.name())),
-            ],
+            row(
+                u,
+                [
+                    ("item", unit_type(item)),
+                    ("site_x", Value::Int(site.map(|s| i64::from(s.0)))),
+                    ("site_y", Value::Int(site.map(|s| i64::from(s.1)))),
+                    (
+                        "phase",
+                        Value::text(match phase {
+                            broodling_core::events::Phase::Command => "command",
+                            broodling_core::events::Phase::Arrival => "arrival",
+                        }),
+                    ),
+                    ("reason", Value::text(reason.name())),
+                ],
+            ),
         ),
-        Event::ConstructionStarted {
-            builder,
-            building,
-            unit_type: t,
-            player: p,
-            supply: s,
-        } => (
-            "construction_started",
-            vec![
-                ("builder", unit(builder)),
-                ("building", unit(building)),
-                ("unit_type", unit_type(t)),
-                ("player", Value::int(p)),
-                ("supply", supply(s)),
-            ],
-        ),
-        Event::ProductionQueued {
-            producer,
-            unit_type: t,
-        } => (
-            "production_queued",
-            vec![("producer", unit(producer)), ("unit_type", unit_type(t))],
-        ),
-        Event::ProductionStarted {
-            producer,
-            unit: u,
-            unit_type: t,
-            player: p,
-            supply: s,
-        } => (
-            "production_started",
-            vec![
-                ("producer", unit(producer)),
-                ("unit", unit(u)),
-                ("unit_type", unit_type(t)),
-                ("player", Value::int(p)),
-                ("supply", supply(s)),
-            ],
-        ),
-        Event::ProductionStalled {
-            producer,
-            unit_type: t,
-        } => (
+        Event::ProductionQueued { unit: u, item } => {
+            ("production_queued", row(u, [("item", unit_type(item))]))
+        }
+        Event::ProductionStalled { unit: u, item } => (
             "production_stalled",
-            vec![
-                ("producer", unit(producer)),
-                ("unit_type", unit_type(t)),
-                ("reason", Value::text("supply")),
-            ],
+            row(
+                u,
+                [("item", unit_type(item)), ("reason", Value::text("supply"))],
+            ),
         ),
-        Event::ProductionCanceled {
-            producer,
-            unit_type: t,
-        } => (
-            "production_canceled",
-            vec![("producer", unit(producer)), ("unit_type", unit_type(t))],
-        ),
+        Event::ProductionCanceled { unit: u, item } => {
+            ("production_canceled", row(u, [("item", unit_type(item))]))
+        }
         Event::Attack {
             unit: u,
             target,
             weapon,
         } => (
             "attack",
-            vec![
-                ("unit", unit(u)),
-                ("target", unit(target)),
-                ("weapon", Value::text(name(&names::WEAPON, weapon))),
-                ("weapon_id", Value::int(weapon)),
-            ],
+            row(
+                u,
+                opponent(TARGET, target).into_iter().chain([
+                    ("weapon", Value::text(name(&names::WEAPON, weapon))),
+                    ("weapon_id", Value::int(weapon)),
+                ]),
+            ),
         ),
         Event::Damage {
             unit: u,
             attacker,
-            player: p,
+            attacker_player,
             weapon,
             hp,
             shields,
             hp_left,
         } => (
             "damage",
-            vec![
-                ("unit", unit(u)),
-                ("attacker", unit(attacker)),
-                ("attacker_player", player(p)),
-                (
-                    "weapon",
-                    Value::Text(weapon.map(|w| name(&names::WEAPON, w))),
-                ),
-                ("weapon_id", Value::Int(weapon.map(i64::from))),
-                ("hp", points(i64::from(hp))),
-                ("shields", points(i64::from(shields))),
-                ("hp_left", points(i64::from(hp_left))),
-            ],
+            row(
+                u,
+                party(["attacker", "attacker_type"], attacker)
+                    .into_iter()
+                    .chain([
+                        ("attacker_player", player(attacker_player)),
+                        (
+                            "weapon",
+                            Value::Text(weapon.map(|w| name(&names::WEAPON, w))),
+                        ),
+                        ("weapon_id", Value::Int(weapon.map(i64::from))),
+                        ("hp", points(i64::from(hp))),
+                        ("shields", points(i64::from(shields))),
+                        ("hp_left", points(i64::from(hp_left))),
+                    ]),
+            ),
         ),
         Event::SpellHit {
             unit: u,
@@ -253,57 +293,62 @@ pub(crate) fn fields(r: &Record) -> (&'static str, Row) {
             weapon,
         } => (
             "spell_hit",
-            vec![
-                ("unit", unit(u)),
-                ("caster", unit(caster)),
-                ("spell", Value::text(name(&names::WEAPON, weapon))),
-                ("weapon_id", Value::int(weapon)),
-            ],
+            row(
+                u,
+                opponent(["caster", "caster_type", "caster_player"], caster)
+                    .into_iter()
+                    .chain([
+                        ("spell", Value::text(name(&names::WEAPON, weapon))),
+                        ("weapon_id", Value::int(weapon)),
+                    ]),
+            ),
         ),
         Event::SpellCast {
             unit: u,
             order: o,
             target,
-            x,
-            y,
-        } => {
-            let mut row = vec![("unit", unit(u))];
-            row.extend(order(o));
-            row.extend([
-                ("target", unit(target)),
-                ("x", Value::int(x)),
-                ("y", Value::int(y)),
-            ]);
-            ("spell_cast", row)
-        }
+            target_x,
+            target_y,
+        } => (
+            "spell_cast",
+            row(
+                u,
+                order(o)
+                    .into_iter()
+                    .chain(opponent(TARGET, target))
+                    .chain(target_point(target_x, target_y)),
+            ),
+        ),
         Event::StatusChanged {
             unit: u,
             status,
             on,
         } => (
             "status_changed",
-            vec![
-                ("unit", unit(u)),
-                ("status", Value::text(status.name())),
-                ("on", Value::Bool(Some(on))),
-            ],
+            row(
+                u,
+                [
+                    ("status", Value::text(status.name())),
+                    ("on", Value::Bool(Some(on))),
+                ],
+            ),
         ),
         Event::OrderChanged {
             unit: u,
             order: o,
             target,
-            x,
-            y,
-        } => {
-            let mut row = vec![("unit", unit(u))];
-            row.extend(order(o));
-            row.extend([
-                ("target", unit(target)),
-                ("x", Value::int(x)),
-                ("y", Value::int(y)),
-            ]);
-            ("order_changed", row)
-        }
+            target_x,
+            target_y,
+        } => (
+            "order_changed",
+            row(
+                u,
+                order(o)
+                    .into_iter()
+                    .chain(opponent(TARGET, target))
+                    .chain(target_point(target_x, target_y)),
+            ),
+        ),
         Event::Research {
             unit: u,
             player: p,
@@ -312,13 +357,15 @@ pub(crate) fn fields(r: &Record) -> (&'static str, Row) {
             supply: s,
         } => (
             "research",
-            vec![
-                ("unit", unit(u)),
-                ("player", Value::int(p)),
-                ("tech", tech_name(tech)),
-                ("stage", Value::text(stage.name())),
-                ("supply", supply(s)),
-            ],
+            owned_row(
+                u,
+                p,
+                [
+                    ("tech", tech_name(tech)),
+                    ("stage", Value::text(stage.name())),
+                    ("supply", supply(s)),
+                ],
+            ),
         ),
         Event::Upgrade {
             unit: u,
@@ -329,42 +376,44 @@ pub(crate) fn fields(r: &Record) -> (&'static str, Row) {
             supply: s,
         } => (
             "upgrade",
-            vec![
-                ("unit", unit(u)),
-                ("player", Value::int(p)),
-                ("upgrade", upgrade_name(upgrade)),
-                ("level", Value::int(level)),
-                ("stage", Value::text(stage.name())),
-                ("supply", supply(s)),
-            ],
+            owned_row(
+                u,
+                p,
+                [
+                    ("upgrade", upgrade_name(upgrade)),
+                    ("level", Value::int(level)),
+                    ("stage", Value::text(stage.name())),
+                    ("supply", supply(s)),
+                ],
+            ),
         ),
         Event::ResourcesDelivered {
             unit: u,
-            player: p,
             gas,
             amount,
         } => (
             "resources_delivered",
-            vec![
-                ("unit", unit(u)),
-                ("player", Value::int(p)),
-                (
-                    "resource",
-                    Value::text(if gas { "gas" } else { "minerals" }),
-                ),
-                ("amount", Value::int(amount)),
-            ],
+            row(
+                u,
+                [
+                    (
+                        "resource",
+                        Value::text(if gas { "gas" } else { "minerals" }),
+                    ),
+                    ("amount", Value::int(amount)),
+                ],
+            ),
         ),
-        Event::Seen { unit: u, by } => ("seen", vec![("unit", unit(u)), ("by", Value::int(by))]),
+        Event::Seen { unit: u, by } => ("seen", row(u, [("by", Value::int(by))])),
         Event::VisionChanged { unit: u, seen_by } => (
             "vision_changed",
-            vec![
-                ("unit", unit(u)),
-                (
+            row(
+                u,
+                [(
                     "seen_by",
                     Value::Ints((0..8).filter(|p| seen_by & (1 << p) != 0).collect()),
-                ),
-            ],
+                )],
+            ),
         ),
         Event::PlayerLeft { player: p } => ("player_left", vec![("player", Value::int(p))]),
         Event::PlayerResult { player: p, result } => (
@@ -389,6 +438,20 @@ pub(crate) fn fields(r: &Record) -> (&'static str, Row) {
     }
 }
 
+/// An order's or spell's point.
+fn target_point(x: i16, y: i16) -> [(&'static str, Value); 2] {
+    [("target_x", Value::int(x)), ("target_y", Value::int(y))]
+}
+
+/// A row whose unit may be missing but whose player is known: a research begun before the log.
+fn owned_row(u: UnitRef, p: u8, rest: impl IntoIterator<Item = (&'static str, Value)>) -> Row {
+    let mut row = row(u, rest);
+    if let Some(field) = row.iter_mut().find(|(n, _)| *n == "player") {
+        field.1 = Value::int(p);
+    }
+    row
+}
+
 /// A command's row, with the units it acted on.
 pub(crate) fn command(c: &CommandEvent, units: &[u32]) -> Row {
     let (x, y) = c.pos.map_or((None, None), |(x, y)| (Some(x), Some(y)));
@@ -397,7 +460,7 @@ pub(crate) fn command(c: &CommandEvent, units: &[u32]) -> Row {
         CommandKind::Upgrade => c.value.map(|v| name(&names::UPGRADE, v as usize)),
         _ => None,
     };
-    vec![
+    let mut row = vec![
         ("player", Value::int(c.player)),
         ("command", Value::text(c.kind.name())),
         (
@@ -406,15 +469,15 @@ pub(crate) fn command(c: &CommandEvent, units: &[u32]) -> Row {
         ),
         ("x", Value::Int(x.map(i64::from))),
         ("y", Value::Int(y.map(i64::from))),
-        ("target", unit(c.target)),
-        (
-            "unit_type",
-            Value::Text(c.unit_type.map(|t| name(&names::UNIT, t))),
-        ),
+    ];
+    row.extend(opponent(TARGET, c.target));
+    row.extend([
+        ("unit_type", maybe_type(c.unit_type)),
         ("order", Value::Text(c.order.map(order_name))),
         ("order_id", Value::Int(c.order.map(i64::from))),
         ("queued", Value::Bool(c.queued)),
         ("research", Value::Text(research)),
         ("value", Value::Int(c.value.map(i64::from))),
-    ]
+    ]);
+    row
 }

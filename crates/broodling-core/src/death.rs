@@ -190,6 +190,7 @@ impl Game {
                     continue;
                 }
                 if !bunker || !self.try_unload_unit(p) {
+                    self.event_dies_with(p);
                     self.kill_unit(p);
                 }
             }
