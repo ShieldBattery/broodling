@@ -575,7 +575,9 @@ pub fn replay_gathers(replay: &[u8]) -> Result<(u32, u32), SurveyError> {
     let err = |e: String| SurveyError::Field(e);
     let mut loaded =
         broodling_load::game_setup_from_replay(replay).map_err(|e| err(e.to_string()))?;
-    let batches = loaded.commands().map_err(|e| err(e.to_string()))?;
+    let batches = loaded
+        .commands(loaded.setup.dispatch)
+        .map_err(|e| err(e.to_string()))?;
     let mut game = Game::start(&loaded.setup).map_err(|e| err(format!("{e:?}")))?;
     game.run_early_steps();
     let mut cursor = broodling_core::frame::ReplayCursor::default();

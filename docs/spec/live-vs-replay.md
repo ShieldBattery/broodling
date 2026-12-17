@@ -142,6 +142,14 @@ On top of the flag:
    (`sbobs-f0`), whose observer leaves at frame 6 and whose trigger timer then keeps the phase it
    had. Under stock dispatch the engine runs such a command as the record's slot id
    (`commands.md` 1.1).
+5. **Reader.** The replacement `step_replay_commands` (`game_thread.rs`) reads each record itself
+   and keeps no static batch buffers, so a held batch past 512 bytes runs whole where stock
+   playback runs its tail from stale buffers (`commands.md` 1.1), and a section's trailing
+   fragment never runs. The engine decodes the stream with the reader of its dispatch
+   (`LoadedReplay::commands`). Two more differences are read from its code and not built, since
+   no ShieldBattery replay at hand shows either: the loop runs every record whose tag is at or
+   before the counter in one step, where the engine runs a lagging batch one per step, and it
+   hands the end of the replay to the stock function only once no command data remains.
 
 ### 3.3 What a ShieldBattery shared control replay gives the engine
 
@@ -262,6 +270,10 @@ capture's `mode` file) it plays a replay as ShieldBattery does:
    gives them (section 4.1). Without the rewrite a capture has the slots' flags instead ({0, 1,
    3} in `sbteam`, where ShieldBattery has {0}).
 
+It keeps SC:R's own replay reader (section 3.2 item 5 is not emulated), so a capture holds a held
+batch past 512 bytes as stock playback runs it, and the oracle decodes every capture with that
+reader (`LoadedReplay::commands_read_by`).
+
 ### 4.1 Why the flag is set at `init_unit_data`
 
 ShieldBattery has the flag set from the start of the process. In `init_game` (read in the 32-bit
@@ -321,7 +333,8 @@ The engine mirrors the binary's two tests rather than naming consumers. `GameSet
   `Sbat` (or from a live lobby).
 - `dispatch: Dispatch`, `Stock` or `ShieldBattery`: whether a replayed command acts as its own
   slot (stock) or as its team's main player, whether a replayed Leave Game resets the trigger
-  timer, and whether an observer's commands are dropped (section 3.2 items 2 to 4).
+  timer, whether an observer's commands are dropped, and whether a held batch runs from the
+  static buffers (section 3.2 items 2 to 5).
 - `logic: LogicVersion`, the ShieldBattery logic version and disabled fixes, which the ruleset
   resolves into the active `LogicFix`es (`subsystems.md`, Later goals).
 

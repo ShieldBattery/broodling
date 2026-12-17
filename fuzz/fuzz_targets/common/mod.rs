@@ -79,7 +79,7 @@ fn build_bases() -> Vec<Base> {
         let Ok(mut loaded) = broodling_load::game_setup_from_replay(&bytes) else {
             continue;
         };
-        let Ok(batches) = loaded.commands() else {
+        let Ok(batches) = loaded.commands(loaded.setup.dispatch) else {
             continue;
         };
         let users = UserMap::from_slots(loaded.replay.slots());

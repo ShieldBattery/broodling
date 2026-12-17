@@ -44,7 +44,7 @@ fn play(r: &ReplayFile) -> Outcome {
 
 fn parting(mut loaded: broodling_load::LoadedReplay) -> Option<Outcome> {
     let logic = loaded.setup.logic;
-    let batches = loaded.commands().ok()?;
+    let batches = loaded.commands(loaded.setup.dispatch).ok()?;
     let mut without = loaded.setup.clone();
     without.logic = LogicVersion::default();
     let pair = || {

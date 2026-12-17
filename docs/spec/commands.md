@@ -59,7 +59,8 @@ The replay command step:
    of a LeaveGame with no header). It is read as a batch only on a step whose frame is past the
    last full batch's, so it is inert when that batch is at or past the frame before the replay's
    end; otherwise its tag and size are not in the file, and the engine cannot know them.
-   `broodling-load` drops an inert fragment and refuses any other.
+   `broodling-load` drops an inert fragment and refuses any other. ShieldBattery's reader runs
+   no fragment (`live-vs-replay.md` 3.2 item 5), so under it every fragment is dropped.
 3. **At most one batch is read per step.** The reader keeps the next batch's frame `N`, which
    starts as -1 (`reset_replay_command_state`).
    - When `F > N`, the next batch is read.
@@ -89,9 +90,20 @@ whole. A **held** batch runs on a later call, from a descriptor over the static 
 commands before the moving record are intact, and each later one runs as its own user with
 whatever length an earlier batch left at its index, over whatever bytes earlier batches left at
 the running offset (`process_commands` with length 0 does nothing). Only batches past 512 bytes
-move, which ordinary play never writes: a cheat client spamming one-byte commands does.
-`broodling-load` keeps this model (`commands/stale.rs`) and refuses a replay whose held batch
-outgrows it, since the engine cannot know what the game would run.
+move. A cheat client spamming one-byte commands writes them, and so can a game of many players
+whose opening commands land on one frame. `broodling-load` keeps this model for stock playback
+(`commands/stale.rs`) and refuses a replay whose held batch outgrows it, since the engine cannot
+know what the game would run.
+
+ShieldBattery playback reads with ShieldBattery's own reader, which keeps no static buffers
+(`live-vs-replay.md` 3.2 item 5): a held batch runs whole, and none is refused for outgrowing
+them. brooddump keeps SC:R's reader in its ShieldBattery playback (`live-vs-replay.md` 4), so a
+capture is decoded with SC:R's reader in either mode.
+
+Witnessed in ShieldBattery playback by replay `01a1ffbc-8892-7412-b6cf-43dc7cbd9bed` (eight
+players), against a ShieldBattery debug build's rollback probe rather than a capture: its frame 10
+batch, 643 bytes in three records and held, runs all 60 of its commands, and the engine matches
+the probe's state hash at all 21,250 frames it records.
 
 Witnessed by `cancel-f590` (a build-10145 TvZ, soak #4, by a cheat client, every frame 590 to
 620 chained from frame 0): from frame 595, 300 Cancel Morph commands on a Supply Depot under

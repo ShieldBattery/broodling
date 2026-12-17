@@ -325,10 +325,31 @@ fn a_held_batch_past_512_bytes_runs_from_the_static_buffers() {
         }
     );
     // Run on the step it is read (tag 2), the same batch runs whole from the heap copy.
-    let mut data = big_batch(1, 0, &[0, 0x1a, 0]);
-    data.extend(big_batch(2, 1, &stops));
-    let batches = decode_commands(&data, &users).unwrap();
-    assert_eq!(batches[1].commands.len(), 56 + 22);
+    let mut whole = big_batch(1, 0, &[0, 0x1a, 0]);
+    whole.extend(big_batch(2, 1, &stops));
+    let whole = decode_commands(&whole, &users).unwrap();
+    assert_eq!(whole[1].commands.len(), 56 + 22);
+    // ShieldBattery's reader keeps no static buffers: held, it runs that same whole batch.
+    let shieldbattery = decode_commands_with(&data, &users, Reader::ShieldBattery).unwrap();
+    assert_eq!(shieldbattery[1].commands, whole[1].commands);
+}
+
+#[test]
+fn shieldbattery_playback_never_refuses_a_held_batch() {
+    let users = UserMap::identity(1);
+    // A held batch past 512 bytes with more commands than the user table and the buffers past it
+    // can follow: what SC:R's reader runs cannot be known, ShieldBattery's runs it whole.
+    let stops: Vec<u8> = [0, 0x1a, 0].iter().copied().cycle().take(3 * 84).collect();
+    let mut data = record(1, &[0, 0x1a, 0]);
+    for _ in 0..37 {
+        data.extend(record(3, &stops));
+    }
+    assert!(matches!(
+        decode_commands(&data, &users),
+        Err(CommandError::StaleBatch { frame: 3 })
+    ));
+    let batches = decode_commands_with(&data, &users, Reader::ShieldBattery).unwrap();
+    assert_eq!(batches[1].commands.len(), 37 * 84);
 }
 
 #[test]
@@ -386,13 +407,16 @@ fn a_trailing_fragment_is_inert_only_at_the_replays_end() {
     // A record at frame 452, then three bytes of a LeaveGame with no record header.
     let mut data = record(452, &[0, 0x57, 3]);
     data.extend_from_slice(&[1, 0x57, 3]);
-    let batches = crate::decode_replay_commands(&data, &users, 452).unwrap();
+    let batches = crate::decode_replay_commands(&data, &users, 452, Reader::Stock).unwrap();
     assert_eq!(batches.len(), 1);
     assert_eq!(batches[0].frame, 452);
     assert!(matches!(
-        crate::decode_replay_commands(&data, &users, 460),
+        crate::decode_replay_commands(&data, &users, 460, Reader::Stock),
         Err(CommandError::TrailingBytes { left: 3, .. })
     ));
+    // ShieldBattery's reader never runs a fragment.
+    let batches = crate::decode_replay_commands(&data, &users, 460, Reader::ShieldBattery).unwrap();
+    assert_eq!(batches.len(), 1);
 }
 
 #[test]
@@ -527,7 +551,9 @@ fn pole_star_opening() {
             slot.slot_id, slot.network_id, slot.player_type, slot.race
         );
     }
-    let batches = replay.commands().expect("the whole stream decodes");
+    let batches = replay
+        .commands(replay.setup.dispatch)
+        .expect("the whole stream decodes");
     let total: usize = batches.iter().map(|b| b.commands.len()).sum();
     eprintln!("pole star: {} batches, {total} commands", batches.len());
 
@@ -583,7 +609,7 @@ fn every_replay_decodes_or_fails_cleanly() {
             eprintln!("{name}: not loadable as a game");
             continue;
         };
-        match replay.commands() {
+        match replay.commands(replay.setup.dispatch) {
             Err(e) => eprintln!("{name}: frames {}: ERROR {e}", replay.frames),
             Ok(batches) => {
                 let mut by_id: BTreeMap<u8, usize> = BTreeMap::new();
@@ -626,7 +652,7 @@ fn agrees_with_broodrep_where_it_should() {
         let Some(mut replay) = load(&path) else {
             continue;
         };
-        let Ok(batches) = replay.commands() else {
+        let Ok(batches) = replay.commands(replay.setup.dispatch) else {
             continue;
         };
         let users = UserMap::from_slots(replay.replay.slots());

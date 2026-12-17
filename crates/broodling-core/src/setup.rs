@@ -418,11 +418,14 @@ pub struct SharedControl {
 /// How a replay's commands reach the game.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Dispatch {
-    /// `step_replay_commands`: each command runs as its own slot.
+    /// SC:R's `step_replay_commands`: each command runs as its own slot, and a held batch past
+    /// 512 bytes runs from the static buffers (`commands.md` 1.1).
     #[default]
     Stock,
-    /// ShieldBattery's `process_replay_commands`: a shared control game's command runs as its
-    /// team's main player, and a replayed Leave Game forces the next trigger pass.
+    /// ShieldBattery's replacement reader and `process_replay_commands`: a held batch runs whole,
+    /// a shared control game's command runs as its team's main player, an observer's commands
+    /// are dropped, and a replayed Leave Game forces the next trigger pass
+    /// (`live-vs-replay.md` 3.2).
     ShieldBattery,
 }
 

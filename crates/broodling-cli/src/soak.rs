@@ -157,10 +157,10 @@ pub fn open_bytes(bytes: &[u8], accept_malformed: bool) -> Result<Opened, Refusa
         broodling_load::LoadError::Malformed(m) => refuse(MALFORMED, m.to_string(), false),
         e => refuse("load", e.to_string(), false),
     })?;
-    let batches = loaded
-        .commands()
-        .map_err(|e| refuse("commands", e.to_string(), false))?;
     let shieldbattery = loaded.setup.multiplayer;
+    let batches = loaded
+        .commands(loaded.setup.dispatch)
+        .map_err(|e| refuse("commands", e.to_string(), shieldbattery))?;
     let format = format!("{:?}", loaded.replay.format());
     let build = match loaded.setup.source {
         broodling_core::ruleset::GameSource::Replay(v) => v.build,

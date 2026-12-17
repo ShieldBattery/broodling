@@ -8,7 +8,7 @@
 //! is run on its own step from the static buffers again: whole up to that record, and past it with
 //! whatever lengths and bytes earlier batches left there.
 
-use super::{CommandError, UserMap, command_length, decode_command};
+use super::{CommandError, Reader, UserMap, command_length, decode_command};
 use broodling_core::command::{FrameCommands, PlayerCommand};
 
 /// The data buffer's size, and the number of lengths in the length table.
@@ -18,10 +18,12 @@ const MEMORY: usize = DATA + 4 * DATA;
 /// The user table's size; the model follows a later user of a batch as far as it goes.
 const USERS: usize = 0x20c;
 
-/// The static buffers, and the step on which the last batch ran (-1 before the first).
+/// The static buffers, the step on which the last batch ran (-1 before the first), and whether
+/// a held batch runs from them: SC:R's reader only.
 pub(super) struct StaticBatch {
     memory: [u8; MEMORY],
     last_run: i64,
+    holds: bool,
 }
 
 /// One batch being read: its data bytes, each command's user byte (an unknown user included),
@@ -38,21 +40,22 @@ pub(super) struct BatchRead {
 }
 
 impl StaticBatch {
-    pub(super) const fn new() -> Self {
+    pub(super) fn new(reader: Reader) -> Self {
         Self {
             memory: [0; MEMORY],
             last_run: -1,
+            holds: reader == Reader::Stock,
         }
     }
 
-    /// A batch tagged `frame` is read on the step after the last ran, and is held when its tag
-    /// is later than that step (spec 1.1 step 3).
+    /// A batch tagged `frame` is read on the step after the last ran, and under SC:R's reader is
+    /// held when its tag is later than that step (spec 1.1 step 3).
     pub(super) fn begin(&mut self, frame: u32) -> BatchRead {
         let read = self.last_run + 1;
         let tag = i64::from(frame);
         self.last_run = tag.max(read);
         BatchRead {
-            held: tag > read,
+            held: self.holds && tag > read,
             ..BatchRead::default()
         }
     }
