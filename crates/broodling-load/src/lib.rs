@@ -19,7 +19,9 @@ use broodling_core::setup::{
 };
 use broodrep::{BroodrepError, DecompressionConfig, GameType, Replay, ReplaySection};
 
-pub use commands::{CommandError, UserMap, command_length, decode_command, decode_commands};
+pub use commands::{
+    CommandError, UserMap, command_length, decode_command, decode_commands, decode_commands_with,
+};
 pub use map::{decode_doodad, decode_unit, read_map};
 
 /// Where the header's twelve player records start, and their size; the race is byte 9.
@@ -148,7 +150,12 @@ impl LoadedReplay {
             return Ok(Vec::new());
         };
         let users = UserMap::from_slots(self.replay.slots());
-        Ok(decode_replay_commands(&raw, &users, self.frames)?)
+        Ok(decode_replay_commands(
+            &raw,
+            &users,
+            self.frames,
+            self.setup.dispatch,
+        )?)
     }
 
     /// The raw command section, as the recording client wrote it (empty when there is none).
@@ -160,16 +167,17 @@ impl LoadedReplay {
     }
 }
 
-/// [`decode_commands`] with the replay's end frame, which decides whether a trailing fragment
-/// shorter than a record header is inert ([`LoadedReplay::commands`]).
+/// [`decode_commands_with`] with the replay's end frame, which decides whether a trailing
+/// fragment shorter than a record header is inert ([`LoadedReplay::commands`]).
 pub fn decode_replay_commands(
     raw: &[u8],
     users: &UserMap,
     end_frame: u32,
+    dispatch: Dispatch,
 ) -> Result<Vec<FrameCommands>, CommandError> {
-    match decode_commands(raw, users) {
+    match decode_commands_with(raw, users, dispatch) {
         Err(e @ CommandError::TrailingBytes { offset, .. }) => {
-            let batches = decode_commands(&raw[..offset], users)?;
+            let batches = decode_commands_with(&raw[..offset], users, dispatch)?;
             let last = batches.last().map_or(0, |b| b.frame);
             if last.saturating_add(1) >= end_frame {
                 Ok(batches)

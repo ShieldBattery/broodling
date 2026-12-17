@@ -16,7 +16,7 @@ itself refuses the input, so no real replay holds it.
 | Malformed: an empty game template, game type 0 (`game-start.md` 2.1) | 6 | A ShieldBattery bug wrote the file with an all-zero template and without the game's seed. The game's own reading of it is built (`LoadOptions::accept_malformed`) and matches the real game, but it is not the game that was played. |
 | The replay ends inside a block ("failed to fill whole buffer") | 5 | The file is truncated. |
 | No embedded map | 2 | The map is outside the replay. |
-| A held command batch that outgrows the batch buffers (`commands.md` 1.1) | 1 | The engine cannot know what the game would run. |
+| A held command batch that outgrows the batch buffers (`commands.md` 1.1), stock playback only | 1 | The engine cannot know what the game would run. ShieldBattery playback runs every batch whole. |
 | A `UNIS` unit whose weapon is past the section's (`map-settings.md` 2.3) | 1 | For a weapon of 100 or more the game's values do not come from the map or any file, so the engine cannot know them (`read_chk_unis_section`); the detail is recorded privately. |
 
 ## Reached by no corpus replay

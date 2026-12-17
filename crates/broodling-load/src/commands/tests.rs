@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use broodling_core::command::{Command, HotkeyAction, Point, split_tag, tag_shift};
+use broodling_core::setup::Dispatch;
 use broodling_core::unit_pool::UnitTag;
 use broodling_rules::{OrderId, TechId, UnitId, UpgradeId};
 
@@ -332,6 +333,30 @@ fn a_held_batch_past_512_bytes_runs_from_the_static_buffers() {
 }
 
 #[test]
+fn shieldbattery_playback_runs_a_held_batch_past_512_bytes_whole() {
+    let users = UserMap::identity(2);
+    let stops: Vec<u8> = [1, 0x1a, 1].iter().copied().cycle().take(3 * 22).collect();
+    // The held batch the stock reader runs from stale buffers (the test above): ShieldBattery's
+    // own reader (`step_replay_commands`) keeps no static buffers and runs all of it.
+    let mut data = big_batch(1, 0, &[0, 0x1a, 0]);
+    data.extend(big_batch(3, 1, &stops));
+    let batches = decode_commands_with(&data, &users, Dispatch::ShieldBattery).unwrap();
+    let held = &batches[1].commands;
+    assert_eq!(held.len(), 56 + 22);
+    // Its own 22 queued Stops, not the stale buffers' unqueued Stop of frame 1.
+    assert!(held[56..].iter().all(|c| *c
+        == PlayerCommand {
+            player: 1,
+            command: Command::Stop { queued: true }
+        }));
+    // Stock playback is unchanged.
+    assert_eq!(
+        decode_commands_with(&data, &users, Dispatch::Stock).unwrap(),
+        decode_commands(&data, &users).unwrap()
+    );
+}
+
+#[test]
 fn malformed_streams_error_cleanly() {
     let users = UserMap::identity(1);
     // Ids with no game length.
@@ -386,11 +411,11 @@ fn a_trailing_fragment_is_inert_only_at_the_replays_end() {
     // A record at frame 452, then three bytes of a LeaveGame with no record header.
     let mut data = record(452, &[0, 0x57, 3]);
     data.extend_from_slice(&[1, 0x57, 3]);
-    let batches = crate::decode_replay_commands(&data, &users, 452).unwrap();
+    let batches = crate::decode_replay_commands(&data, &users, 452, Dispatch::Stock).unwrap();
     assert_eq!(batches.len(), 1);
     assert_eq!(batches[0].frame, 452);
     assert!(matches!(
-        crate::decode_replay_commands(&data, &users, 460),
+        crate::decode_replay_commands(&data, &users, 460, Dispatch::Stock),
         Err(CommandError::TrailingBytes { left: 3, .. })
     ));
 }

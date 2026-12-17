@@ -89,9 +89,21 @@ whole. A **held** batch runs on a later call, from a descriptor over the static 
 commands before the moving record are intact, and each later one runs as its own user with
 whatever length an earlier batch left at its index, over whatever bytes earlier batches left at
 the running offset (`process_commands` with length 0 does nothing). Only batches past 512 bytes
-move, which ordinary play never writes: a cheat client spamming one-byte commands does.
-`broodling-load` keeps this model (`commands/stale.rs`) and refuses a replay whose held batch
-outgrows it, since the engine cannot know what the game would run.
+move. A cheat client spamming one-byte commands writes them, and so can a game of many players
+whose opening commands land on one frame. `broodling-load` keeps this model for stock playback
+(`commands/stale.rs`) and refuses a replay whose held batch outgrows it, since the engine cannot
+know what the game would run.
+
+**ShieldBattery playback** reads the stream with its own reader (`step_replay_commands` in
+ShieldBattery's `game_thread.rs`), which keeps no static buffers: each step it runs every command
+of every record whose frame tag is at or before the counter, whole. So no batch there runs stale
+and none is refused, and `broodling-load` decodes a ShieldBattery replay without this model
+(`decode_commands_with`). Witnessed by ShieldBattery replay
+`01a1ffbc-8892-7412-b6cf-43dc7cbd9bed`, eight players, against a ShieldBattery debug build's
+rollback probe rather than a capture: its frame 10 batch, 643 bytes in three records and held,
+runs all 60 of its commands. The probe's unit count goes from 253 to 258 at frame 11 with the
+workers its last 13 commands train, and the engine matches the probe's state hash at all 21,250
+frames it records.
 
 Witnessed by `cancel-f590` (a build-10145 TvZ, soak #4, by a cheat client, every frame 590 to
 620 chained from frame 0): from frame 595, 300 Cancel Morph commands on a Supply Depot under

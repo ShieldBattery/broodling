@@ -8,6 +8,7 @@
 //! (`broodling_core::command::split_tag`).
 
 use broodling_core::command::{FrameCommands, PlayerCommand};
+use broodling_core::setup::Dispatch;
 use broodrep::Player;
 
 mod stale;
@@ -71,8 +72,22 @@ impl UserMap {
 
 pub use broodling_core::command::{command_length, decode_command};
 
-/// Decodes the whole raw command section.
+/// Decodes the whole raw command section as stock playback reads it
+/// ([`decode_commands_with`]).
 pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands>, CommandError> {
+    decode_commands_with(data, users, Dispatch::Stock)
+}
+
+/// Decodes the whole raw command section as `dispatch`'s playback reads it. Stock playback runs a
+/// held batch from the static batch buffers (spec 1.1). ShieldBattery's reader
+/// (`step_replay_commands`) keeps no such buffers and runs every batch whole, so its playback
+/// neither rewrites a batch past 512 bytes nor refuses one.
+pub fn decode_commands_with(
+    data: &[u8],
+    users: &UserMap,
+    dispatch: Dispatch,
+) -> Result<Vec<FrameCommands>, CommandError> {
+    let static_buffers = dispatch == Dispatch::Stock;
     let mut batches: Vec<FrameCommands> = Vec::new();
     let mut buffers = StaticBatch::new();
     let mut read = BatchRead::default();
@@ -91,7 +106,9 @@ pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands
         })?;
         if batches.last().is_none_or(|b| b.frame != frame) {
             if let Some(last) = batches.last_mut() {
-                buffers.finish(&read, last, users)?;
+                if static_buffers {
+                    buffers.finish(&read, last, users)?;
+                }
                 last.commands.shrink_to_fit();
             }
             read = buffers.begin(frame);
@@ -136,7 +153,9 @@ pub fn decode_commands(data: &[u8], users: &UserMap) -> Result<Vec<FrameCommands
         at = end;
     }
     if let Some(last) = batches.last_mut() {
-        buffers.finish(&read, last, users)?;
+        if static_buffers {
+            buffers.finish(&read, last, users)?;
+        }
         last.commands.shrink_to_fit();
     }
     // Most batches hold one command, which growth would give room for four: a replay's
