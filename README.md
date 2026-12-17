@@ -83,6 +83,21 @@ cargo clippy --workspace --all-targets --features broodling-oracle/captures
 The feature in the last line makes clippy build the comparisons with the real game too; it reads
 no capture.
 
+### Continuous integration
+
+GitHub Actions runs what the repository alone can check, on every push to `main` and every pull
+request (`.github/workflows`):
+
+- `ci.yml`: rustfmt and clippy with warnings as errors, over the fuzz workspace too; the debug
+  and release tests on x86-64 Linux, x86-64 Windows and ARM Linux, so the engine is held to the
+  same digests on each; and the WebAssembly build with the map report's unit tests and build.
+- `fuzz.yml`: each fuzz target for twenty seconds, from the committed seeds and the corpora
+  `corpus_gen` builds out of `testdata/games`, and for five minutes each on a weekly schedule.
+
+A runner has no StarCraft install and no captures, so the scenario digests, the survey's tests
+over real maps and the comparisons with the real game are checked only on a machine that has
+them.
+
 ### Against the real game
 
 The comparisons with the real game need captures under `assets/oracle/`, which is not in the

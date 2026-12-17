@@ -1,0 +1,71 @@
+name: Fuzz
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, Monday 06:00 UTC.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Seconds to fuzz each target
+        default: "300"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # A short run of each target on a push or a pull request, which catches a regression without
+  # slowing the merge loop, and a longer one weekly or on request.
+  FUZZ_SECONDS: ${{ inputs.seconds || (github.event_name == 'schedule' && '300' || '20') }}
+
+jobs:
+  # One job for every target: they share one build, and the fuzzing itself is the short part.
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Plain cargo install: rust-cache restores ~/.cargo/bin, so this does nothing on a warm
+      # cache.
+      - run: cargo install cargo-fuzz --locked
+      - run: cargo fuzz build
+      # Starting corpora from the games under testdata/games, into assets/fuzz/corpus/<target>.
+      - run: cargo run --manifest-path fuzz/Cargo.toml --bin corpus_gen
+      - name: Fuzz each target
+        run: |
+          failed=""
+          for file in fuzz/fuzz_targets/*.rs; do
+            target=$(basename "$file" .rs)
+            corpus=assets/fuzz/corpus/$target
+            seeds=fuzz/seeds/$target
+            # Not every target has a generated corpus or committed seeds.
+            mkdir -p "$corpus" "$seeds"
+            echo "::group::$target"
+            cargo fuzz run "$target" "$corpus" "$seeds" -- \
+              -max_total_time="$FUZZ_SECONDS" -max_len=65536 || failed="$failed $target"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Failed targets:$failed"
+            exit 1
+          fi
+      - name: Upload crash artifacts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts
+          if-no-files-found: ignore
