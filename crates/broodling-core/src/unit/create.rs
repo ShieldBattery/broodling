@@ -82,6 +82,14 @@ impl Game {
     /// for a type with a subunit, the subunit. A building goes to the active list, anything else
     /// to the hidden list, at the second position. `None` if creation failed.
     pub fn create_unit(&mut self, id: UnitId, x: i16, y: i16, player: u8) -> Option<Slot> {
+        let unit = self.create_unit_body(id, x, y, player);
+        if let Some(u) = unit {
+            self.event_unit_created(u);
+        }
+        unit
+    }
+
+    fn create_unit_body(&mut self, id: UnitId, x: i16, y: i16, player: u8) -> Option<Slot> {
         let player = player.min(11);
         self.rng.draw();
         let unit = self.allocate_unit(id, x, y, player)?;
@@ -409,7 +417,7 @@ impl Game {
     }
 
     /// The supply a unit counts for in the all-units counters (`unit-timers.md` 3.10).
-    fn counted_supply(&self, slot: Slot) -> i32 {
+    pub(crate) fn counted_supply(&self, slot: Slot) -> i32 {
         let u = &self.units[slot];
         let mut id = u.unit_id;
         let queued = u.build_queue[usize::from(u.current_build_slot) % 5];

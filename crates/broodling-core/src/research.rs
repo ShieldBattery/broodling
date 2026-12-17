@@ -105,6 +105,7 @@ impl Game {
         b.research_time = time;
         self.pay(player, m, g, false);
         self.players.researching[usize::from(player)] |= 1 << t;
+        self.event_research_started(unit, tech);
         self.unit_set_animation(unit, Animation::IsWorking, true);
         true
     }
@@ -131,6 +132,7 @@ impl Game {
         b.upgrade_level = level.wrapping_add(1);
         self.pay(player, m, g, false);
         self.players.upgrading[usize::from(player)] |= 1 << i;
+        self.event_upgrade_started(unit, upgrade, level.wrapping_add(1));
         self.unit_set_animation(unit, Animation::IsWorking, true);
         true
     }

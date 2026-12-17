@@ -47,6 +47,7 @@ impl Game {
             {
                 continue;
             }
+            self.event_spell_hit(u, bullet);
             self.add_acid_spore(u);
         }
         found.clear();

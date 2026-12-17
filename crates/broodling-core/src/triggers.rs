@@ -453,6 +453,7 @@ impl Game {
             t.execution_timer = TRIGGER_PERIOD;
             self.run_triggers();
         }
+        self.events_end_frame();
     }
 
     /// One trigger run: the states cleared, each active player's list, then the resolution if

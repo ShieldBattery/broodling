@@ -321,6 +321,8 @@ pub struct Game {
     /// The last unit requirement check's error code (`dat_requirement_error`),
     /// which the computer AI reads to decide whether a failed request is dropped.
     pub(crate) requirement_error: u8,
+    /// The event log, when events are recorded (`crate::events`); output, not state.
+    pub(crate) events: Option<Box<crate::events::EventLog>>,
 }
 
 impl Game {
@@ -400,6 +402,7 @@ impl Game {
             held: crate::held::Held::default(),
             pylons: crate::power::Pylons::new(l.units as usize),
             requirement_error: 0,
+            events: None,
         }
     }
 
@@ -427,6 +430,7 @@ impl Game {
             && let Some(free) = self.inexact_reasons.iter_mut().find(|r| r.is_none())
         {
             *free = Some(reason);
+            self.event_inexact(reason);
         }
         if self.inexact.is_none() {
             self.inexact = Some(InexactEvent {
@@ -693,6 +697,7 @@ impl crate::recopy::Recopy for Game {
             held,
             pylons,
             requirement_error,
+            events: _,
         } = self;
         // The rules overrides are the map's, the same in every copy of one set-up. The query
         // buffers and the path searcher are scratch, emptied after every use, so a

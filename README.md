@@ -13,6 +13,8 @@ Where to read next:
 - `docs/subsystems.md`: the map of the engine and where it stands.
 - `docs/soak.md`: where a run leaves the exact contract.
 - `docs/unwitnessed.md`: what is built but shown by no capture.
+- `docs/events.md`: the event stream, build order and snapshots the engine can write for
+  analysis.
 
 ## Layout
 
@@ -25,7 +27,8 @@ Where to read next:
 | `crates/broodling-load` | Builds the engine's input from a replay: the game setup and the commands. |
 | `crates/broodling-lobby` | Resolves a lobby and its seed into the players a game starts with, as the game does. |
 | `crates/broodling-oracle` | Reads full-state dumps of the real game and compares the engine against them. |
-| `crates/broodling-cli` | Plays replays headless: the `broodling` tool (timing, the corpus soak, state digests of a corpus, of the scenarios and of the checked-in games, ShieldBattery's fixes, anonymizing a replay) and the checks over those games: their digests, no allocation, determinism and the live driver. |
+| `crates/broodling-cli` | Plays replays headless: the `broodling` tool (timing, the corpus soak, state digests of a corpus, of the scenarios and of the checked-in games, ShieldBattery's fixes, anonymizing a replay, event streams) and the checks over those games: their digests, no allocation, determinism, the live driver and the event log. |
+| `crates/broodling-events` | Writes a game's event stream, build order and state snapshots as JSON lines, CSV or Parquet (`docs/events.md`). |
 | `crates/broodling-scenario` | Writes scenario replays from the descriptions in `scenarios/`, and generates random ones (`docs/scenarios.md`). Also writes a replay again without its players' names, chat and ids (`testdata/README.md`). |
 | `crates/broodling-survey` | Measures how a map's bases mine by playing them: the `broodling-survey` tool (`docs/survey.md`). |
 | `crates/broodling-bwapi` | BWAPI 4.4 external-client server and multi-bot match runner (`docs/bwapi.md`). |
@@ -202,7 +205,7 @@ is known, after which the capture enrolls. The capture's `FRONTIERS` row in
 
 ### The games and the standing rules
 
-Four checks in `crates/broodling-cli/tests` play the games under `testdata/games`. A release build
+Five checks in `crates/broodling-cli/tests` play the games under `testdata/games`. A release build
 plays each game to its end, and a debug build plays its first 2000 frames.
 
 - `game_digests.rs` requires the state digests (`Game::digest`) checked in as
@@ -215,8 +218,10 @@ plays each game to its end, and a debug build plays its first 2000 frames.
 - `live.rs` feeds each ShieldBattery game without a computer player to the live driver as its
   turn stream, and requires that stepping, snapshots and restores allocate nothing and that a
   restored game steps exactly as it did the first time.
+- `events.rs` plays each game with the event log recording everything (`docs/events.md`), and
+  requires the same state digests as a plain play and a stream that holds together.
 
-`BROODLING_REPLAY=<file stem>` checks one game in the last three, and `BROODLING_CHECK_ALL=1`
+`BROODLING_REPLAY=<file stem>` checks one game in the last four, and `BROODLING_CHECK_ALL=1`
 plays whole games in debug too. Alongside these checks, the core's `clippy.toml` rejects hash
 maps, clocks and threads.
 
@@ -234,6 +239,7 @@ cargo run --profile soak -p broodling-cli --bin broodling -- fixes <dir>     # w
 cargo run --profile soak -p broodling-cli --bin broodling -- digests <dir>   # digests to compare commits (docs/audit.md)
 cargo run --release -p broodling-cli --bin broodling -- scenario-digests --out scenarios/digests.tsv  # docs/scenarios.md 5
 cargo run --release -p broodling-cli --bin broodling -- game-digests --out testdata/games/digests.tsv  # testdata/README.md
+cargo run --release -p broodling-cli --bin broodling -- events <replay or dir> [--format csv] [--units] [--build-order]  # docs/events.md
 ```
 
 Two binaries in `broodling-oracle` work on a single capture. `dump-state` shows the capture

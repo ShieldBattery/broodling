@@ -90,6 +90,7 @@ impl Game {
 
     /// `finish_unit_post`.
     fn finish_unit_post(&mut self, unit: Slot) {
+        self.event_unit_completed(unit);
         let id = self.units[unit].unit_id;
         let rf = rules_flags(id);
         if rf & TWO_PER_EGG != 0 {

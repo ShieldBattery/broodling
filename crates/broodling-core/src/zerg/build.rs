@@ -1,6 +1,7 @@
 //! Zerg construction (`construction.md` 1.5.1 to 1.5.4): the Drone's Build, Land and Build
 //! orders, the Drone becoming the building, and the building's Zerg Build Self.
 
+use crate::events::{Phase, Refusal};
 use crate::flingy::Target;
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
@@ -215,10 +216,18 @@ impl Game {
             return self.drone_back_up(unit);
         };
         let player = self.units[unit].player;
-        if self.drone_placement(unit, ty, pos.x, pos.y) != 0
-            || self.unit_pos(unit) != self.units[unit].order_target.pos
-            || !self.can_afford(player, ty)
-        {
+        let code = self.drone_placement(unit, ty, pos.x, pos.y);
+        let refusal = if code != 0 {
+            Some(Refusal::Placement(code))
+        } else if self.unit_pos(unit) != self.units[unit].order_target.pos {
+            Some(Refusal::Moved)
+        } else if !self.can_afford(player, ty) {
+            Some(self.afford_refusal(player, ty, true))
+        } else {
+            None
+        };
+        if let Some(reason) = refusal {
+            self.event_refused(unit, ty, Phase::Arrival, reason);
             return self.drone_back_up(unit);
         }
         self.spend_unit_cost(player, ty);
@@ -232,6 +241,7 @@ impl Game {
         if ty.0 == EXTRACTOR {
             self.drone_build_extractor(unit, ty);
         } else {
+            self.event_construction(unit, unit, ty);
             self.count_completed(unit, -1, false);
             self.units[unit].status_flags &= !status::COMPLETED;
             self.transform_unit(unit, ty);
@@ -257,6 +267,7 @@ impl Game {
             return self.begin_next_clearing(unit);
         };
         self.add_building_ai(unit, extractor);
+        self.event_construction(unit, extractor, ty);
         self.units[unit].order_flags |= NO_DEATH_ANIMATION;
         self.kill_unit(unit);
         self.init_zerg_building(extractor);
@@ -400,8 +411,11 @@ impl Game {
         {
             return;
         }
-        if self.prepare_build_unit(unit, t) && self.units[unit].order != BUILDING_MORPH {
-            self.issue_immediate_order_without_target(unit, BUILDING_MORPH);
+        if self.prepare_build_unit(unit, t) {
+            self.event_production_queued(unit, t);
+            if self.units[unit].order != BUILDING_MORPH {
+                self.issue_immediate_order_without_target(unit, BUILDING_MORPH);
+            }
         }
     }
 
@@ -417,6 +431,7 @@ impl Game {
             return self.issue_order_without_target(unit, idle, false);
         };
         self.spend_unit_cost(player, q);
+        self.event_morph_started(unit, q);
         self.units[unit].status_flags &= !status::COMPLETED;
         self.set_buttons(unit, MORPHING_CARD);
         self.switch_construction_image(unit, true);

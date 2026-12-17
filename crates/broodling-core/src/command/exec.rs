@@ -81,6 +81,12 @@ impl Game {
         command: &Command,
         stamp: u16,
     ) {
+        self.event_command(slot, player, command, false);
+        self.run_command(slot, player, command, stamp);
+        self.event_command(slot, player, command, true);
+    }
+
+    fn run_command(&mut self, slot: u8, player: u8, command: &Command, stamp: u16) {
         self.command_user = player;
         self.unique_command_user = slot;
         let mut buf = [0u32; 13];

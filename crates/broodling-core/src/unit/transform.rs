@@ -21,6 +21,7 @@ impl Game {
     /// larva weights, gather links).
     pub(crate) fn transform_unit(&mut self, unit: Slot, to: UnitId) {
         self.wake_unit(unit);
+        self.event_unit_morphed(unit, to);
         let hidden = self.sprite_hidden(unit);
         if !hidden {
             self.end_collision_tracking(unit);
