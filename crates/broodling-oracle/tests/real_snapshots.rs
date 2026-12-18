@@ -4,6 +4,7 @@
 //! (saying in a notice that it checks nothing when it is not), compares runA with runB in
 //! `assets/oracle`, and decodes a dump of `polestar-long`; a missing capture fails.
 
+use broodling_core::setup::player_kind;
 use broodling_oracle::pool::Pool;
 use broodling_oracle::snapshot::layout::{Layout, X86};
 use broodling_oracle::snapshot::{Snapshot, UnitSnap};
@@ -25,6 +26,16 @@ fn notice(text: &str) {
 /// Index a rules column with a raw id, `None` past its end.
 fn col<T: Copy>(column: &[T], id: impl Into<usize>) -> Option<T> {
     column.get(id.into()).copied()
+}
+
+/// Whether the game can give a unit's sprite this player. Usually a sprite has its unit's
+/// player, with two exceptions. A unit that became neutral (player 11) may keep its old owner's
+/// sprite, such as an add-on its building left or a defeated player's unit (`death.md` 1.8 step
+/// 7). A rescued unit keeps the rescuable player's sprite (`map-settings.md`, the rescue).
+fn sprite_player_fits(unit_player: u8, sprite_player: u8, player_types: &[u8]) -> bool {
+    unit_player == sprite_player
+        || unit_player == 11
+        || player_types.get(usize::from(sprite_player)) == Some(&player_kind::RESCUE_PASSIVE)
 }
 
 fn check_units(s: &Snapshot, out: &mut Problems) {
@@ -54,10 +65,16 @@ fn check_units(s: &Snapshot, out: &mut Problems) {
             out.push(format!("{at}: no sprite"));
             continue;
         };
-        if (sprite.position, sprite.player) != (f.position, u.player) {
+        if sprite.position != f.position {
             out.push(format!(
-                "{at}: sprite {} at {} player {}",
-                sprite.slot, sprite.position, sprite.player
+                "{at}: sprite {} at {}",
+                sprite.slot, sprite.position
+            ));
+        }
+        if !sprite_player_fits(u.player, sprite.player, &s.game.starting_player_types) {
+            out.push(format!(
+                "{at}: sprite {} player {}",
+                sprite.slot, sprite.player
             ));
         }
         // Map doodad units (205 and 206) have sprite elevation 1 though units.dat says 4; only
@@ -373,6 +390,24 @@ fn check(label: &str, dump: &Dump) -> Problems {
         out.push(e.to_string());
     }
     out.into_iter().map(|p| format!("{label}: {p}")).collect()
+}
+
+#[test]
+fn a_units_sprite_player_may_differ_only_where_the_game_makes_it_differ() {
+    // Players 0 and 1 are human, player 2 is rescuable.
+    let mut types = [0u8; 12];
+    types[0] = player_kind::HUMAN;
+    types[1] = player_kind::HUMAN;
+    types[2] = player_kind::RESCUE_PASSIVE;
+    // A unit with its own player's sprite.
+    assert!(sprite_player_fits(0, 0, &types));
+    // A neutral unit that was player 1's (a left add-on, a defeated player's unit) keeps
+    // player 1's sprite.
+    assert!(sprite_player_fits(11, 1, &types));
+    // A unit player 0 rescued keeps the rescuable player's sprite.
+    assert!(sprite_player_fits(0, 2, &types));
+    // Any other difference is a misread.
+    assert!(!sprite_player_fits(0, 1, &types));
 }
 
 #[test]
