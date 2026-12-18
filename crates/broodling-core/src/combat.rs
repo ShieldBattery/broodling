@@ -2,6 +2,8 @@
 //! target acquisition with its priority buckets. The attack orders are in `combat/attack.rs`.
 
 mod acid;
+#[cfg(debug_assertions)]
+mod acquire_check;
 mod attack;
 mod fire;
 mod lockdown;
@@ -20,6 +22,7 @@ use crate::game::Game;
 use crate::geom::{approximate_distance, xy_direction};
 use crate::list::Slot;
 use crate::orders::idle::{acquisition_range, box_distance};
+use crate::sprite::sprite_flags;
 use crate::timers::is_disabled;
 use crate::unit::status;
 use crate::unit::strength::current_health;
@@ -52,7 +55,7 @@ const SCOURGE: u16 = 0x2f;
 /// The buckets and their capacity.
 const BUCKETS: usize = 6;
 const BUCKET_SIZE: usize = 16;
-type Buckets = [[Slot; BUCKET_SIZE]; BUCKETS];
+type Bucket = [Slot; BUCKET_SIZE];
 
 /// The circular distance between two directions.
 pub(crate) const fn circular_distance(a: u8, b: u8) -> u8 {
@@ -115,26 +118,6 @@ impl Game {
         let k = self.finder_key(c);
         let flying = self.units[c].status_flags & status::FLYING != 0;
         self.finder.set_key_with_domain(c, k, flying);
-    }
-
-    /// Every unit in the finder is counted under its [`Self::finder_key`], or under
-    /// [`FOREIGN_SPRITE`] for one of player 11 whose foreign sprite has gone, and under its
-    /// current `FLYING` domain.
-    #[cfg(debug_assertions)]
-    pub(crate) fn assert_finder_keys(&self) {
-        for (u, k) in self.finder.keys() {
-            let want = self.finder_key(u);
-            assert!(
-                k == want || (k == FOREIGN_SPRITE && want == 11),
-                "unit {u:?} keyed {k}, should be {want}"
-            );
-            let want_flying = self.units[u].status_flags & status::FLYING != 0;
-            assert_eq!(
-                self.finder.key_flying(u),
-                want_flying,
-                "unit {u:?} domain mismatch in finder"
-            );
-        }
     }
 
     /// `units_are_enemies(a, c)`: `c`'s player, or its sprite's when `c` is
@@ -263,7 +246,7 @@ impl Game {
     }
 
     /// The acquisition priority of a candidate (`unit_attack_target_priority`).
-    fn target_priority(&mut self, attacker: Slot, c: Slot) -> u8 {
+    fn target_priority(&self, attacker: Slot, c: Slot) -> u8 {
         let id = self.units[c].unit_id.0;
         let s = if id == 0x7d {
             // A bunker ranks by its first loaded unit.
@@ -326,6 +309,13 @@ impl Game {
     /// Bunker) searches as far as its units.dat sight range if that is further, and a Scourge
     /// with AI takes the healthiest candidate instead. No draws.
     pub(crate) fn pick_auto_target(&mut self, unit: Slot) -> Option<Slot> {
+        self.pick_auto_target_below(unit, BUCKETS as u8)
+            .map(|(c, _)| c)
+    }
+
+    /// [`Self::pick_auto_target`], returning `None` unless the best priority found is strictly
+    /// below `ceiling`. Also returns that priority.
+    pub(crate) fn pick_auto_target_below(&mut self, unit: Slot, ceiling: u8) -> Option<(Slot, u8)> {
         let mut max = u32::from(self.acquisition_range_of(unit));
         let id = self.units[unit].unit_id;
         let ai = self.units[unit].ai != crate::ai::UnitAi::None;
@@ -335,23 +325,24 @@ impl Game {
             max = max.max(u32::from(units::SIGHT_RANGE[id.index()]));
         }
         let max = max << 5;
-        let min = self.acquisition_min_range(unit);
         let pos = self.unit_pos(unit);
-        let (buckets, counts) = self.acquisition_buckets(unit, min, max);
-        let b = (0..BUCKETS).find(|&b| counts[b] != 0)?;
-        let mut best = buckets[b][0];
-        if counts[b] > 1 && ai && id.0 == SCOURGE {
+        let (bucket, count, prio) = self.acquisition_best_bucket(unit, pos, true, max, ceiling);
+        if count == 0 {
+            return None;
+        }
+        let mut best = bucket[0];
+        if count > 1 && ai && id.0 == SCOURGE {
             let mut most = current_health(&self.units[best]);
-            for &c in &buckets[b][1..counts[b]] {
+            for &c in &bucket[1..count] {
                 let h = current_health(&self.units[c]);
                 if h > most {
                     most = h;
                     best = c;
                 }
             }
-        } else if counts[b] > 1 {
+        } else if count > 1 {
             let mut best_d = u32::MAX;
-            for &c in &buckets[b][..counts[b]] {
+            for &c in &bucket[..count] {
                 let p = self.unit_pos(c);
                 let d = approximate_distance(
                     i32::from(p.x) - i32::from(pos.x),
@@ -363,13 +354,39 @@ impl Game {
                 }
             }
         }
-        Some(best)
+        Some((best, prio))
     }
 
-    /// The border query of half-size `max + 0x40` around the unit, each candidate in x-array
-    /// order filtered and put in its priority bucket (combat-orders 1.2 step 4).
-    fn acquisition_buckets(&mut self, unit: Slot, min: u32, max: u32) -> (Buckets, [usize; 6]) {
-        let pos = self.unit_pos(unit);
+    /// The border query of half-size `max + 0x40` around the unit, keeping only the lowest
+    /// priority bucket strictly below `ceiling` (combat-orders 1.2 step 4).
+    fn acquisition_best_bucket(
+        &mut self,
+        unit: Slot,
+        pos: crate::geom::Point,
+        with_min_range: bool,
+        max: u32,
+        ceiling: u8,
+    ) -> (Bucket, usize, u8) {
+        if ceiling == 0 {
+            return ([Slot::NONE; BUCKET_SIZE], 0, ceiling);
+        }
+        let u = &self.units[unit];
+        let owner = u.player;
+        let id = u.unit_id.0;
+        let window_open = self.finder.generation_window_open();
+        let holder = self.weapon_holder(unit);
+        let holder_u = &self.units[holder];
+        let has_ground_w = self.ground_weapon(holder) != NO_WEAPON;
+        let has_air_w = units::AIR_WEAPON[holder_u.unit_id.index()] != NO_WEAPON;
+        let special_attacker = matches!(id, 0x48 | 0x52 | 0x53 | 0x51 | 0x2d | 0x31 | 0x47);
+        let disabled = is_disabled(u);
+        if !window_open
+            && (disabled
+                || (!special_attacker && !has_ground_w && !has_air_w)
+                || (id == 0x47 && u.ai != crate::ai::UnitAi::None))
+        {
+            return ([Slot::NONE; BUCKET_SIZE], 0, ceiling);
+        }
         let half = (max + 0x40) as i16;
         let rect = Rect::new(
             pos.x.wrapping_sub(half),
@@ -377,19 +394,194 @@ impl Game {
             pos.x.wrapping_add(half),
             pos.y.wrapping_add(half),
         );
-        let mut buckets = [[Slot::NONE; BUCKET_SIZE]; BUCKETS];
-        let mut counts = [0usize; BUCKETS];
         // Every candidate that is not an enemy is dropped, and the tests up to that one have no
-        // effects, so only the query's units of an enemy owner need be looked at. A unit of
-        // player 11 is an enemy by its sprite's owner: keyed 11 when that is player 11, else
-        // always looked at. Past the generation window the query itself changes nothing.
-        let row = &self.players.alliances[usize::from(self.units[unit].player)];
-        let enemies = (0..16u8).fold(0u16, |m, q| {
-            let enemy = q > 11 || row.get(usize::from(q)).is_none_or(|&a| a == 0);
-            m | u16::from(enemy) << q
-        });
+        // effects, so only enemy owners in the attackable domain(s) need be looked at.
+        let row = &self.players.alliances[usize::from(owner)];
+        let mut enemies = 0xf000u16;
+        for (q, &a) in row.iter().enumerate() {
+            enemies |= u16::from(a == 0) << q;
+        }
+        let want_ground = if special_attacker {
+            id != 0x47 || has_ground_w
+        } else {
+            has_ground_w
+        };
+        let want_air = if special_attacker {
+            matches!(id, 0x48 | 0x52 | 0x2d | 0x31) || (id == 0x47 && has_air_w)
+        } else {
+            has_air_w
+        };
+        let active = if !window_open {
+            let a = self
+                .finder
+                .may_hold_mask_domain(rect, enemies, want_ground, want_air);
+            if a == 0 {
+                #[cfg(debug_assertions)]
+                self.assert_acquisition_scan_complete(unit, rect, 0);
+                return ([Slot::NONE; BUCKET_SIZE], 0, ceiling);
+            }
+            a
+        } else {
+            enemies
+        };
+        let can_turn = self.units[holder].status_flags & status::CAN_TURN != 0;
+        let is_lurker = !can_turn && self.units[holder].unit_id.0 == LURKER;
+        let check_ai_ignore =
+            self.units[unit].status_flags & status::FLYING == 0 && self.is_computer(owner);
+        if window_open || is_lurker || check_ai_ignore {
+            return self.acquisition_best_bucket_slow(
+                unit,
+                rect,
+                enemies,
+                with_min_range,
+                max,
+                ceiling,
+            );
+        }
+        let min = if with_min_range {
+            self.acquisition_min_range(unit)
+        } else {
+            0
+        };
+        let abox = self.attacker_box(unit);
+        let owner_vis_bit = 1u32 << owner;
+        let owner_det_bit = 1u32 << u32::from(owner.min(31));
+        let want_mask = status::INVINCIBLE
+            | if has_ground_w != has_air_w {
+                status::FLYING
+            } else {
+                0
+            };
+        let want_val = if !has_ground_w { status::FLYING } else { 0 };
+        let mut bucket = [Slot::NONE; BUCKET_SIZE];
+        let mut best_prio = ceiling;
+        let mut count = 0usize;
+        let game: &Game = self;
+        let bucket_ref = &mut bucket;
+        let best_prio_ref = &mut best_prio;
+        let count_ref = &mut count;
+        game.finder
+            .border_each_active_while(rect, active, move |c| {
+                if c == unit {
+                    return true;
+                }
+                let cu = &game.units[c];
+                let cf = cu.status_flags;
+                if !special_attacker
+                    && (cf & want_mask != want_val
+                        || (cf & status::INVISIBILITY != 0
+                            && cu.detection_status & owner_det_bit == 0))
+                {
+                    debug_assert!(!game.can_attack_unit(unit, c, true));
+                    return true;
+                }
+                if cu.player == 11 && !game.units_are_enemies(unit, c) {
+                    return true;
+                }
+                debug_assert!(game.units_are_enemies(unit, c));
+                let sprite = cu.flingy.sprite;
+                if sprite.is_none() {
+                    return true;
+                }
+                let sp = &game.sprites[sprite];
+                if u32::from(sp.visibility) & owner_vis_bit == 0
+                    || sp.flags & sprite_flags::HIDDEN != 0
+                {
+                    return true;
+                }
+                if special_attacker {
+                    if !game.can_attack_unit(unit, c, true) {
+                        return true;
+                    }
+                } else {
+                    debug_assert!(game.can_attack_unit(unit, c, true));
+                }
+                let [l, t, r, b] = units::BOUNDS[cu.unit_id.index()].map(i32::from);
+                let (cx, cy) = (i32::from(sp.pos.x), i32::from(sp.pos.y));
+                let cbox = FinderBox {
+                    left: cx - l,
+                    top: cy - t,
+                    right: cx + r,
+                    bottom: cy + b,
+                };
+                let d = box_distance(abox, cbox);
+                if (min != 0 && d <= min) || d > max {
+                    return true;
+                }
+                if !can_turn {
+                    let w = game.ground_weapon(holder);
+                    if !game.target_in_attack_angle(holder, w, c) {
+                        return true;
+                    }
+                }
+                if *best_prio_ref == 0 && *count_ref != 0 {
+                    let cid = cu.unit_id;
+                    if cid.0 == 0x7d
+                        || matches!(cid.0, 0x23 | 0x24 | 0x3b | 0x61)
+                        || cf & status::COMPLETED == 0
+                        || cf & status::CANNOT_ATTACK != 0
+                        || units::SPECIAL_ABILITY_FLAGS[cid.index()] & special_ability::WORKER != 0
+                    {
+                        debug_assert!(game.target_priority(unit, c) > 0);
+                        return true;
+                    }
+                }
+                let p = game.target_priority(unit, c);
+                if p < *best_prio_ref {
+                    *best_prio_ref = p;
+                    bucket_ref[0] = c;
+                    *count_ref = 1;
+                } else if p == *best_prio_ref && *count_ref != 0 && *count_ref < BUCKET_SIZE {
+                    bucket_ref[*count_ref] = c;
+                    *count_ref += 1;
+                    if *best_prio_ref == 0 && *count_ref == BUCKET_SIZE {
+                        return false;
+                    }
+                }
+                true
+            });
+        #[cfg(debug_assertions)]
+        self.assert_acquisition_scan_complete(unit, rect, active);
+        (bucket, count, best_prio)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn acquisition_best_bucket_slow(
+        &mut self,
+        unit: Slot,
+        rect: Rect,
+        enemies: u16,
+        with_min_range: bool,
+        max: u32,
+        ceiling: u8,
+    ) -> (Bucket, usize, u8) {
+        let mut bucket = [Slot::NONE; BUCKET_SIZE];
+        let u = &self.units[unit];
+        let owner = u.player;
+        let id = u.unit_id.0;
+        let window_open = self.finder.generation_window_open();
+        let holder = self.weapon_holder(unit);
+        let holder_u = &self.units[holder];
+        let has_ground_w = self.ground_weapon(holder) != NO_WEAPON;
+        let has_air_w = units::AIR_WEAPON[holder_u.unit_id.index()] != NO_WEAPON;
+        let special_attacker = matches!(id, 0x48 | 0x52 | 0x53 | 0x51 | 0x2d | 0x31 | 0x47);
+        let disabled = is_disabled(u);
+        let min = if with_min_range {
+            self.acquisition_min_range(unit)
+        } else {
+            0
+        };
+        let abox = self.attacker_box(unit);
+        let owner_vis_bit = 1u32 << owner;
+        let owner_det_bit = 1u32 << u32::from(owner.min(31));
+        let can_turn = self.units[holder].status_flags & status::CAN_TURN != 0;
+        let is_lurker = !can_turn && self.units[holder].unit_id.0 == LURKER;
+        let check_ai_ignore =
+            self.units[unit].status_flags & status::FLYING == 0 && self.is_computer(owner);
+
         let mut found = self.query.take();
-        if self.finder.generation_window_open() {
+        if window_open {
             self.finder.border_query(rect, &mut found);
         } else {
             self.finder.border_query_keyed(rect, enemies, &mut found);
@@ -407,18 +599,105 @@ impl Game {
                 assert_eq!(kept, found.len());
             }
         }
+        if found.is_empty() || disabled {
+            found.clear();
+            self.query.give(found);
+            return (bucket, 0, ceiling);
+        }
+        let mut best_prio = ceiling;
+        let mut count = 0usize;
         for &c in &found {
-            if let Some(p) = self.acquisition_candidate(unit, c, min, max) {
-                let n = &mut counts[usize::from(p)];
-                if *n < BUCKET_SIZE {
-                    buckets[usize::from(p)][*n] = c;
-                    *n += 1;
+            if c == unit || !self.units_are_enemies(unit, c) {
+                continue;
+            }
+            let cu = &self.units[c];
+            let cf = cu.status_flags;
+            if !special_attacker
+                && (cf & status::INVINCIBLE != 0
+                    || if cf & status::FLYING != 0 {
+                        !has_air_w
+                    } else {
+                        !has_ground_w
+                    }
+                    || (cf & status::INVISIBILITY != 0 && cu.detection_status & owner_det_bit == 0))
+            {
+                continue;
+            }
+            let sprite = cu.flingy.sprite;
+            if sprite.is_none() {
+                continue;
+            }
+            let sp = &self.sprites[sprite];
+            if u32::from(sp.visibility) & owner_vis_bit == 0 || sp.flags & sprite_flags::HIDDEN != 0
+            {
+                continue;
+            }
+            if special_attacker && !self.can_attack_unit(unit, c, true) {
+                continue;
+            }
+            let [l, t, r, b] = units::BOUNDS[cu.unit_id.index()].map(i32::from);
+            let (cx, cy) = (i32::from(sp.pos.x), i32::from(sp.pos.y));
+            let cbox = FinderBox {
+                left: cx - l,
+                top: cy - t,
+                right: cx + r,
+                bottom: cy + b,
+            };
+            let d = box_distance(abox, cbox);
+            if (min != 0 && d <= min) || d > max {
+                continue;
+            }
+            if !can_turn {
+                if is_lurker {
+                    // `unit_target_in_attack_angle` turns a Lurker's facing byte toward the
+                    // candidate and passes.
+                    let (p, q) = (self.unit_pos(holder), self.unit_pos(c));
+                    self.units[holder].flingy.facing = xy_direction(
+                        i32::from(q.x) - i32::from(p.x),
+                        i32::from(q.y) - i32::from(p.y),
+                    );
+                } else {
+                    let w = self.ground_weapon(holder);
+                    if !self.target_in_attack_angle(holder, w, c) {
+                        continue;
+                    }
+                }
+            }
+            if check_ai_ignore && self.ai_should_ignore_target(unit, c) {
+                continue;
+            }
+            // When only priority 0 can enter the bucket, skip candidates that cannot reach 0.
+            if best_prio == 0 && count != 0 {
+                if count == BUCKET_SIZE && !is_lurker {
+                    break;
+                }
+                let cid = self.units[c].unit_id;
+                let cf = self.units[c].status_flags;
+                if cid.0 == 0x7d
+                    || matches!(cid.0, 0x23 | 0x24 | 0x3b | 0x61)
+                    || cf & status::COMPLETED == 0
+                    || cf & status::CANNOT_ATTACK != 0
+                    || units::SPECIAL_ABILITY_FLAGS[cid.index()] & special_ability::WORKER != 0
+                {
+                    continue;
+                }
+            }
+            let p = self.target_priority(unit, c);
+            if p < best_prio {
+                best_prio = p;
+                bucket[0] = c;
+                count = 1;
+            } else if p == best_prio && count != 0 && count < BUCKET_SIZE {
+                bucket[count] = c;
+                count += 1;
+                if best_prio == 0 && count == BUCKET_SIZE && !is_lurker {
+                    break;
                 }
             }
         }
         found.clear();
         self.query.give(found);
-        (buckets, counts)
+        (bucket, count, best_prio)
     }
 
     /// `pick_random_target(unit)`: the same search with no minimum range; in the
@@ -428,56 +707,16 @@ impl Game {
         if self.units[unit].status_flags & status::IN_BUNKER != 0 {
             max += 0x40;
         }
-        let (buckets, counts) = self.acquisition_buckets(unit, 0, max);
-        let b = (0..BUCKETS).find(|&b| counts[b] != 0)?;
-        if counts[b] == 1 {
-            return Some(buckets[b][0]);
+        let pos = self.unit_pos(unit);
+        let (bucket, count, _) = self.acquisition_best_bucket(unit, pos, false, max, BUCKETS as u8);
+        if count == 0 {
+            return None;
+        }
+        if count == 1 {
+            return Some(bucket[0]);
         }
         let r = self.rng.draw();
-        Some(buckets[b][(u32::from(r) % counts[b] as u32) as usize])
-    }
-
-    /// `collect_attack_target_priority_candidate`: the candidate's bucket, or
-    /// `None` when it is dropped (a computer's ground unit also drops an ignored target out of
-    /// its range, `ai_should_ignore_target`).
-    fn acquisition_candidate(&mut self, unit: Slot, c: Slot, min: u32, max: u32) -> Option<u8> {
-        // The tests up to the distance have no effects, so the one that rejects most nearby
-        // units, the unit's own and its allies', goes first.
-        if c == unit || !self.units_are_enemies(unit, c) {
-            return None;
-        }
-        let owner = self.units[unit].player;
-        let sprite = self.units[c].flingy.sprite;
-        if sprite.is_none() || u32::from(self.sprites[sprite].visibility) & (1 << owner) == 0 {
-            return None;
-        }
-        if !self.can_attack_unit(unit, c, true) {
-            return None;
-        }
-        // Box to box, a turret measured from its base (`unit_collision_rect_distance`).
-        let d = box_distance(self.attacker_box(unit), self.unit_box(c));
-        if (min != 0 && d <= min) || d > max {
-            return None;
-        }
-        let f = self.weapon_holder(unit);
-        if self.units[f].status_flags & status::CAN_TURN == 0 {
-            let w = self.ground_weapon(f);
-            if self.units[f].unit_id.0 == LURKER {
-                // `unit_target_in_attack_angle` turns a Lurker's facing byte toward the
-                // candidate and passes.
-                let (p, q) = (self.unit_pos(f), self.unit_pos(c));
-                self.units[f].flingy.facing = xy_direction(
-                    i32::from(q.x) - i32::from(p.x),
-                    i32::from(q.y) - i32::from(p.y),
-                );
-            } else if !self.target_in_attack_angle(f, w, c) {
-                return None;
-            }
-        }
-        if self.ai_should_ignore_target(unit, c) {
-            return None;
-        }
-        Some(self.target_priority(unit, c))
+        Some(bucket[(u32::from(r) % count as u32) as usize])
     }
 
     /// `unit_target_in_attack_angle(unit, w, target)`.

@@ -712,15 +712,23 @@ melee weapons); the first gate at which `E` is within weapon range stops `U` and
   every 15 or 18 frames; a coarse per-player occupancy grid can prove a scan empty before the
   finder query (`subsystems.md`). Any shortcut must keep finder order for ties and the
   16-per-bucket cap.
-- `acquisition_buckets` skips the border query when the finder's occupancy counts
-  (`unit-finder.md` 8) show no unit of an enemy owner near its rectangle. That is exact: a
-  candidate that is not an enemy is always dropped, every test made before that one is free of
-  effects (the Lurker's facing write comes after it), the query makes no draws, and past the
-  generation window it changes nothing either. The enemy keys are the players not allied to
-  the searcher, plus key 12 (a player-11 unit judged by another player's sprite) always;
-  inside the window the query always runs. For the same reason, past the window the query
-  hands over only its units of an enemy key (`Finder::border_query_keyed`), in its order;
-  debug builds check that every unit it leaves out is the searcher or not its enemy.
+- `acquisition_best_bucket` skips the border query when the finder's domain-split occupancy counts
+  (`unit-finder.md` 8, `may_hold_mask_domain`) show no unit of an enemy owner and attackable domain
+  (ground, air, or both) near its rectangle. That is exact: a candidate that is not an enemy or
+  cannot be attacked is always dropped, every test made before that one is free of effects (the
+  Lurker's facing write comes after it), the query makes no draws, and past the generation window
+  it changes nothing either. The enemy keys are the players not allied to the searcher, plus key 12
+  (a player-11 unit judged by another player's sprite) always; inside the window the query always
+  runs. Past the window, the common path streams matching enemy units directly through
+  `Finder::border_each_active_while` using the 3-bit folded `key_bucket` stored inline in each
+  `NarrowEdge`, keeping only the best non-empty priority bucket (`best_prio`) and stopping early
+  as soon as priority-0's 16-slot bucket is full (since no later candidate can enter bucket 0 or
+  beat it). After that scan, and at the early exit, debug builds walk the unkeyed border query
+  (`Finder::border_each`) over the same rectangle: every unit in it must be counted under its
+  `finder_key` (or under key 12 where that is 11, which a player-11 unit whose foreign sprite has
+  gone keeps) and under its current flying domain, and no enemy that `can_attack_unit` accepts may
+  have a stored key (`Finder::key`) outside the key mask the scan filtered by (none, at the early
+  exit). The scan's early stop on a full priority-0 bucket is not what this checks.
 - The arc retry and the cooldown cap make the wait the natural wake frame for an attacking unit.
 
 ## 8. Open questions
