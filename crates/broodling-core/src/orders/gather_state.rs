@@ -74,7 +74,9 @@ impl Game {
         let wu = &mut self.units[w];
         wu.worker.is_harvesting = 1;
         wu.worker.harvest_target = r;
-        if wu.order == gid::WAIT_FOR_GAS {
+        let wait_gas = wu.order == gid::WAIT_FOR_GAS;
+        self.units.note_ref(r);
+        if wait_gas {
             self.prepend_targeting_resource(w, gid::IN_GAS_BUILDING, r);
         } else {
             self.prepend_order(w, gid::MINING_INTERRUPTED, Target::default());
@@ -103,6 +105,7 @@ impl Game {
             wk.harvest_target = r;
             wk.next_awaiting = head;
             wk.prev_awaiting = Slot::NONE;
+            self.units.note_ref(r);
             if head.is_some() {
                 self.units[head].worker.prev_awaiting = w;
             }

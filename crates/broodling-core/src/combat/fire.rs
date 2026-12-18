@@ -622,6 +622,7 @@ impl Game {
     /// which also takes the unit's last attacking player.
     fn set_previous_attacker(&mut self, u: Slot, src: Slot) {
         self.units[u].previous_attacker = src;
+        self.units.note_ref(src);
         let sub = self.units[u].subunit;
         if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
             let p = self.units[u].last_attacking_player;

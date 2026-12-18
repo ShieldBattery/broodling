@@ -400,6 +400,7 @@ impl Game {
         }
         if self.can_attack_unit(v, t, true) {
             self.units[v].previous_attacker = t;
+            self.units.note_ref(t);
             let sub = self.units[v].subunit;
             if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
                 self.units[sub].previous_attacker = t;

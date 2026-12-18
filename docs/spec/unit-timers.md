@@ -632,7 +632,30 @@ closed form at the current frame.
   secondary orders, damage, status effects, energy taken, the disabled, web and cloak flags, a
   medic's heal mark, a stop or move target (the move-target timer's two writers), a type or owner
   change, an upgrade level. The hidden step clears it every frame. A debug build checks the test
-  at every short step. All state stays eager: nothing reads a stale counter.
+  at every short step. Dormant units with no subunit and `effects.cycle < 8` take an inline fast
+  path in pass 9: `GATED_FAST`, `NOTHING_FAST` (for `NOTHING` with an empty queue or unarmed
+  `NEUTRAL` with no previous attacker), `DISABLED_FAST` (disabled flag alone), and `ZERGLING_FAST`
+  (completed, full-HP, zero-cooldown Zerglings on a gated order, which skip `step_unit_timers` and
+  `step_order` and open the gate every frame), skipping `step_active_unit_body`, context setup, and
+  redundant sprite-sleep checks (including after `run_gated_body`). `step_awake_unit_body` inlines
+  the `COMPLETED`/`GATED`/secondary-body pre-check before calling `dormant_kind`, and `dormant_kind`
+  tests shield/HP/energy/burn rest before `status_idle`. When no computer AI is active,
+  `NOTHING_FAST` (`order_wait <= 8`, no AI spell mark) and `DISABLED_FAST` units whose sprite is absent or sleeping
+  for at least 16 walks park off `Units::active_body` in deep sleep (`unit/body.rs`, `kernel.md` 7)
+  — deferring `order_timer` and `move_target_update_timer` alongside `cycle` and `order_wait` — and
+  materialize lazily on wake, sprite catch-up, expiry, restagger, or state inspection.
+- **Built: compile-time base unit strength table** (`unit/strength.rs`). The per-type `[air, ground]`
+  base strength table (which reads only the stock dat tables) is precomputed at compile time using
+  exact integer square roots, and `update_strength` computes both rows in one pass.
+- **Built: hot-adjacent `Unit` and `Flingy` layout.** `Flingy` (64 bytes) and `Unit` use
+  `#[repr(C)]` so `Flingy`'s tail (`facing_target`, `move_target`, `position`, `sprite`) sits
+  immediately adjacent to the hot `Unit` fields (`status_flags`, `unit_id`, `subunit`,
+  `movement_state`, `order`, timers, `order_wait`, `effects`, `shields`, `order_queue`, `energy`,
+  `death_timer`, `cooldowns`, `stim_timer`, `ensnare_timer`, and pathing flags) in a single
+  64-byte cache line read by passes 6, 8 and 9, `step_unit_timers`, and `dormant_kind`.
+  `StatusEffects` keeps its 17 zero-checked status timers contiguous at its tail for `status_idle`
+  (evaluated inline via two `u64` loads), while `Debug` (`unit/debug.rs`) destructures both
+  structs exhaustively and preserves the canonical field order for `Game::digest`.
 - Each pure countdown becomes an expiry tick. The death timer and the status phase need no
   per-frame work at all.
 - The status tick can be one bucketed schedule per phase (8 buckets), visiting only units with a

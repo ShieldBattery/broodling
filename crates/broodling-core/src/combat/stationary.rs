@@ -49,7 +49,8 @@ impl Game {
         self.units[unit].order_timer = 15;
         let t = self.pick_random_target(unit);
         self.units[unit].order_target.unit = t.unwrap_or(Slot::NONE);
-        if t.is_some() {
+        if let Some(t) = t {
+            self.units.note_ref(t);
             self.units[unit].order_wait = 0;
         }
     }
@@ -84,7 +85,8 @@ impl Game {
         self.units[unit].order_timer = 15;
         let t = self.pick_random_target(unit);
         self.units[unit].order_target.unit = t.unwrap_or(Slot::NONE);
-        if t.is_some() {
+        if let Some(t) = t {
+            self.units.note_ref(t);
             self.units[unit].order_wait = 0;
         }
     }
@@ -98,6 +100,7 @@ impl Game {
         self.units[unit].order_timer = 15;
         let t = self.pick_random_target(unit).unwrap_or(Slot::NONE);
         self.units[unit].order_target.unit = t;
+        self.units.note_ref(t);
         if t.is_none() {
             return;
         }

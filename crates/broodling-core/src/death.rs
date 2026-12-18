@@ -7,7 +7,7 @@ use crate::list::Slot;
 use crate::orders::id as order;
 use crate::setup::player_kind;
 use crate::sprite::{SpriteStep, sprite_flags};
-use crate::unit::status;
+use crate::unit::{REF_ACTIVE, REF_HIDDEN, status};
 use broodling_rules::SpriteId;
 use broodling_rules::generated::units;
 use broodling_rules::iscript::Animation;
@@ -102,7 +102,7 @@ impl Game {
         self.selections.remove_everywhere(unit);
         self.end_collision_tracking(unit);
         self.reset_unit_movement(unit);
-        self.units.active.unlink(&mut self.units.links, unit);
+        self.units.active_unlink(unit);
         self.units.hidden.insert_second(&mut self.units.links, unit);
         let sprite = self.units[unit].flingy.sprite;
         self.hide_sprite(sprite);
@@ -214,7 +214,8 @@ impl Game {
             return;
         }
         if !hidden && matches!(id.0, 0x6e | 0x95 | 0x9d) {
-            return self.gas_building_to_geyser(unit);
+            self.gas_building_to_geyser(unit);
+            return;
         }
         self.stop_moving(unit);
         if !hidden {
@@ -284,35 +285,47 @@ impl Game {
         }
         let p = usize::from(self.units[unit].player);
         self.units.players[p].unlink(&mut self.units.player_links, unit);
-        let list = if matches!(id.0, 0x21 | 0x65) {
-            &mut self.units.revealers
+        if matches!(id.0, 0x21 | 0x65) {
+            self.units.revealers.unlink(&mut self.units.links, unit);
         } else if hidden {
-            &mut self.units.hidden
+            self.units.hidden.unlink(&mut self.units.links, unit);
         } else {
-            &mut self.units.active
-        };
-        list.unlink(&mut self.units.links, unit);
+            self.units.active_unlink(unit);
+        }
         self.units.dying.insert_second(&mut self.units.links, unit);
     }
 
     /// `remove_references(U, include_hidden)`: every active unit (and with
     /// `include_hidden` every hidden one) forgets `dead` (1.7).
     ///
-    /// Nearly every unit walked holds no reference, so each is first tested without writing,
-    /// and only one that does is cleared.
+    /// A list walk is skipped when `Units::ref_hints` shows no unit on that list can hold a
+    /// reference to `dead`. Nearly every unit walked holds no reference, so each is first tested
+    /// without writing, and only one that does is cleared.
     pub(crate) fn remove_references(&mut self, dead: Slot, include_hidden: bool) {
-        let mut cur = self.units.active.head();
-        while let Some(u) = cur.get() {
-            cur = self.units.links[u.index()].next;
-            self.clear_references_if_any(u, dead);
+        if self.units.ref_hints[dead.index()] & REF_ACTIVE != 0 {
+            let mut cur = self.units.active.head();
+            while let Some(u) = cur.get() {
+                cur = self.units.links[u.index()].next;
+                self.clear_references_if_any(u, dead);
+            }
+            self.units.ref_hints[dead.index()] &= !REF_ACTIVE;
+        } else {
+            #[cfg(debug_assertions)]
+            self.assert_no_references(self.units.active, dead);
         }
         if !include_hidden {
             return;
         }
-        let mut cur = self.units.hidden.head();
-        while let Some(u) = cur.get() {
-            cur = self.units.links[u.index()].next;
-            self.clear_references_if_any(u, dead);
+        if self.units.ref_hints[dead.index()] & REF_HIDDEN != 0 {
+            let mut cur = self.units.hidden.head();
+            while let Some(u) = cur.get() {
+                cur = self.units.links[u.index()].next;
+                self.clear_references_if_any(u, dead);
+            }
+            self.units.ref_hints[dead.index()] &= !REF_HIDDEN;
+        } else {
+            #[cfg(debug_assertions)]
+            self.assert_no_references(self.units.hidden, dead);
         }
         let w = &self.units[dead].worker;
         let target = w.harvest_target;
@@ -326,6 +339,82 @@ impl Game {
             } else {
                 self.unlink_waiter(target, dead);
             }
+        }
+    }
+
+    #[cfg(debug_assertions)]
+    fn assert_no_references(&self, list: crate::list::List, dead: Slot) {
+        for u in self.units.walk(list) {
+            debug_assert!(
+                !self.refers_to(u, dead),
+                "ref_hints missed a reference from {u:?} to {dead:?}"
+            );
+        }
+    }
+
+    /// Record every slot currently referenced by `u` (and its subunit and queued orders) in
+    /// `Units::ref_hints`.
+    pub(crate) fn note_unit_refs(&mut self, u: Slot) {
+        self.note_own_refs(u);
+        let sub = self.units[u].subunit;
+        if sub.is_some() && crate::collision::is_subunit_type(self.units[sub].unit_id) {
+            self.note_own_refs(sub);
+        }
+    }
+
+    fn note_own_refs(&mut self, u: Slot) {
+        let r = &self.units[u];
+        let mut refs = [
+            r.secondary_order_target.unit,
+            r.order_target.unit,
+            r.flingy.move_target.unit,
+            r.previous_attacker,
+            r.connected,
+            r.effects.irradiated_by,
+            Slot::NONE,
+            Slot::NONE,
+            Slot::NONE,
+        ];
+        let mut n = 6;
+        if units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & special_ability::WORKER != 0 {
+            refs[n] = r.worker.current_harvest_target;
+            n += 1;
+            if r.worker.is_harvesting != 0 {
+                refs[n] = r.worker.harvest_target;
+                n += 1;
+            }
+        } else if r.status_flags & status::GROUNDED_BUILDING != 0 {
+            refs[n] = r.building.addon;
+            n += 1;
+        }
+        if can_rally(r.unit_id.0) {
+            refs[n] = r.rally.unit;
+            n += 1;
+        }
+        for s in &refs[..n] {
+            self.units.note_ref(*s);
+        }
+        if self.units.queued_unit_targets[u.index()] != 0 {
+            let mut cur = self.units[u].order_queue.head();
+            while let Some(o) = cur.get() {
+                cur = self.orders.links[o.index()].next;
+                self.units.note_ref(self.orders.arena[o].target.unit);
+            }
+        }
+    }
+
+    /// Rebuild `Units::ref_hints` from every active and hidden unit (called on import).
+    pub(crate) fn rebuild_ref_hints(&mut self) {
+        self.units.ref_hints.fill(0);
+        let mut cur = self.units.active.head();
+        while let Some(u) = cur.get() {
+            cur = self.units.links[u.index()].next;
+            self.note_unit_refs(u);
+        }
+        let mut cur = self.units.hidden.head();
+        while let Some(u) = cur.get() {
+            cur = self.units.links[u.index()].next;
+            self.note_unit_refs(u);
         }
     }
 
@@ -344,15 +433,16 @@ impl Game {
     fn clear_references_if_any(&mut self, u: Slot, dead: Slot) {
         if self.refers_to(u, dead) {
             self.clear_references_to(u, dead);
-            return;
-        }
-        #[cfg(debug_assertions)]
-        {
-            let sub = self.units[u].subunit;
-            let records = |g: &Self| (g.units[u].clone(), sub.get().map(|s| g.units[s].clone()));
-            let before = records(self);
-            self.clear_references_to(u, dead);
-            debug_assert!(records(self) == before, "a reference refers_to missed");
+        } else {
+            #[cfg(debug_assertions)]
+            {
+                let sub = self.units[u].subunit;
+                let records =
+                    |g: &Self| (g.units[u].clone(), sub.get().map(|s| g.units[s].clone()));
+                let before = records(self);
+                self.clear_references_to(u, dead);
+                debug_assert!(records(self) == before, "a reference refers_to missed");
+            }
         }
     }
 

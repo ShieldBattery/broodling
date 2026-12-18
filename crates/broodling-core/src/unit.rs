@@ -9,13 +9,22 @@
 //! leftovers a new occupant can observe (previous move target, repulse marker, previous type
 //! id), and keeping the whole record reproduces them without special cases.
 
+mod body;
 mod create;
+mod debug;
 mod finish;
+mod movers;
+#[cfg(debug_assertions)]
+mod quiet_check;
 mod speed;
 pub mod strength;
 mod transform;
 
+pub(crate) use body::{BODY_DETACHED, BODY_NONE, apply_parked_dt_to_copy, is_parked_body};
 pub(crate) use create::max_energy;
+
+/// Sentinel in [`Units::inert_block`]: unit has no sprite or is not parked in an inert block.
+pub(crate) const NO_INERT_BLOCK: u16 = u16::MAX;
 
 use crate::flingy::{Flingy, Target};
 use crate::list::{Link, List, Slot};
@@ -138,28 +147,36 @@ impl Default for PowerupFields {
 
 /// The status effect fields `initialize_unit` zeroes as one block (`unit-timers.md` 2.1), except
 /// stim and ensnare, which [`Unit`] keeps beside the speed code that reads them.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+///
+/// Laid out under `#[repr(C)]` so `cycle` and `being_healed` sit at the front for the per-frame
+/// body pass. `Debug` preserves the canonical field order (`unit/debug.rs`).
+#[repr(C)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct StatusEffects {
+    /// Raw status cycle (`0..=7`; its wrap runs the status tick, `unit-timers.md` 3.2 step 5).
+    /// May lag while deep-sleeping; external readers must use
+    /// [`Game::unit_status_cycle`](crate::game::Game::unit_status_cycle).
+    pub cycle: u8,
+    /// Cleared every frame (`unit-timers.md` 3.2 step 4).
+    pub being_healed: u8,
     /// Defensive matrix hit points left, in 1/256.
     pub matrix_absorb: u16,
-    pub matrix: u8,
-    pub lockdown: u8,
-    pub irradiate: u8,
     /// Who the irradiate damage is credited to (+0x1A8), cleared when that unit dies or hides.
     pub irradiated_by: Slot,
     /// The player the irradiate damage is credited to (+0x1B0); 8 once an irradiate expires.
     pub irradiate_player: u8,
+    pub matrix: u8,
+    pub lockdown: u8,
+    pub irradiate: u8,
     pub stasis: u8,
     pub plague: u8,
     pub storm: u8,
     pub maelstrom: u8,
     pub acid_spore_count: u8,
     pub acid_spores: [u8; 9],
-    /// Counts 0..=7; its wrap runs the status tick (`unit-timers.md` 3.2 step 5).
-    pub cycle: u8,
-    /// Cleared every frame (`unit-timers.md` 3.2 step 4).
-    pub being_healed: u8,
 }
+
+const _: () = assert!(size_of::<StatusEffects>() == 24);
 
 /// The detection status of a unit whose detection is yet to be computed (vision.md 1.8).
 pub const NOT_COMPUTED: u32 = 0x8000_0000;
@@ -168,63 +185,113 @@ pub const NOT_COMPUTED: u32 = 0x8000_0000;
 ///
 /// The game overlays the worker, resource and building views in unions; they are kept apart
 /// here because a few bytes per unit are cheaper than reasoning about which view is live.
-#[derive(Clone, Debug, PartialEq, Eq)]
+///
+/// Laid out under `#[repr(C)]` with `flingy` in the first 64 bytes (its tail holding `position`
+/// and `sprite`), immediately followed by the hot fields read by movement, visibility, dormant
+/// body steps and timers, and rare per-category views at the tail. `Debug` preserves the
+/// canonical field order (`unit/debug.rs`).
+#[repr(C)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Unit {
-    /// Position and movement, shared with bullets.
+    /// Position and movement, shared with bullets (bytes 0..64).
     pub flingy: Flingy,
+    /// Status flags, see [`status`].
+    pub status_flags: u32,
     /// The unit type. Written only after the image's Init ran (`unit-creation.md` 3.2 step 5),
     /// so during Init it still holds the previous occupant's type.
     pub unit_id: UnitId,
-    pub player: u8,
-    /// Shields in 1/256.
-    pub shields: i32,
-    /// Energy in 1/256.
-    pub energy: u16,
-    /// Status flags, see [`status`].
-    pub status_flags: u32,
     /// The turret, or [`Slot::NONE`]. A turret's own `subunit` names its parent (OpenBW).
     pub subunit: Slot,
     /// Movement state machine state (`movement.md` 4).
     pub movement_state: u8,
     pub order: OrderId,
-    pub order_state: u8,
-    /// The fog target's unit type (228 = none).
-    pub order_fow_unit: u16,
+    /// Raw `order_timer`; may lag while the unit is deep-sleeping. External readers must use
+    /// [`Game::unit_order_timer`](crate::game::Game::unit_order_timer).
     pub order_timer: u8,
-    /// Main order gate wait (`kernel.md` 3.7).
+    /// Raw main order gate wait (`kernel.md` 3.7); may lag while deep-sleeping. External readers
+    /// must use [`Game::unit_order_wait`](crate::game::Game::unit_order_wait).
     pub order_wait: u8,
-    pub order_target: Target,
+    /// Raw `move_target_update_timer`; may lag while deep-sleeping. External readers must use
+    /// [`Game::unit_move_target_update_timer`](crate::game::Game::unit_move_target_update_timer).
+    pub move_target_update_timer: u8,
+    pub secondary_order: OrderId,
+    /// Secondary order wait (`kernel.md` 3.7).
+    pub secondary_order_wait: u8,
+    /// The computer AI's spell target marks, cleared at the unit's next gated order step.
+    pub ai_spell_flags: u8,
+    /// `invisibility_effects` (vision.md 1.9): the effects keeping the unit cloaked this frame,
+    /// counted up by the order bodies and zeroed by passes 8 and 10 and at death.
+    pub invisibility_effects: u8,
+    pub player: u8,
+    pub order_state: u8,
+    /// Bit 0: the queued order may interrupt (binary unit +0xd7, read by `NoBreakCodeEnd`;
+    /// OpenBW `user_action_flags`, set whenever an order is issued).
+    pub order_flags: u8,
+    /// The other status effects (`unit-timers.md` 2.1); `cycle` and `being_healed` sit at front.
+    pub effects: StatusEffects,
+    /// Shields in 1/256.
+    pub shields: i32,
     /// The queued orders, over the order pool's links (`orders`).
     pub order_queue: List,
-    /// Queued orders whose rules `highlight` is not 0xFFFF (orders spec 1.1).
-    pub order_queue_count: u8,
-    /// The previous attacker (+0xB8), cleared when an order activates for a unit without AI.
-    pub previous_attacker: Slot,
-    /// The connected unit (+0xC0): a larva's hatchery, a nuke's ghost.
-    pub connected: Slot,
-    pub last_attacking_player: u8,
+    /// Energy in 1/256.
+    pub energy: u16,
+    /// Removal countdown (hallucination lifetime and the like).
+    pub death_timer: u16,
+    /// Ground, air and spell weapon cooldowns.
+    pub cooldowns: [u8; 3],
+    /// Read by the modified top speed (iscript `Move`).
+    pub stim_timer: u8,
+    pub ensnare_timer: u8,
+    /// `movement.md` 2: pathing flags and the collision counter.
+    pub pathing_flags: u8,
+    pub pathing_collision_counter: u8,
+    pub secondary_order_state: u8,
+    /// The cached terrain clearance rect (pathfinding.md 1.8.3; unit +0x194 in 64-bit).
+    pub clearance: crate::finder::Rect,
     /// Bit n: player n detects the unit (vision.md 1.8); [`NOT_COMPUTED`] after a cloak until
     /// the recompute that follows it. Read only while the unit has invisibility flags.
     pub detection_status: u32,
+    pub order_target: Target,
+    pub secondary_order_target: Target,
+    /// The unit's path record, if it has one (pathfinding.md 1.2).
+    pub path: Option<crate::path::PathId>,
+    /// What the unit's AI pointer (+0x1C8) names (`computer-ai.md` 2.1); creation clears it.
+    pub ai: crate::ai::UnitAi,
+    /// Queued orders whose rules `highlight` is not 0xFFFF (orders spec 1.1).
+    pub order_queue_count: u8,
+    /// `repulse_misc` (bit 0 is the per-slot repulse marker, `unit-creation.md` 7) and the
+    /// repulse direction.
+    pub repulse: (u8, u8),
+    pub repulse_chunk: (u8, u8),
+    pub last_attacking_player: u8,
     /// Bit n: player n parasited the unit.
     pub parasites: u8,
     /// Blinded by Optical Flare.
     pub blind: u8,
-    /// A hatchery's larva side weights (+0x128): left, top, right, bottom (placement.md 1.7).
-    pub larva_weights: [i16; 4],
-    /// Bit 0: the queued order may interrupt (binary unit +0xd7, read by `NoBreakCodeEnd`;
-    /// OpenBW `user_action_flags`, set whenever an order is issued).
-    pub order_flags: u8,
-    pub secondary_order: OrderId,
-    pub secondary_order_state: u8,
-    /// Secondary order wait (`kernel.md` 3.7).
-    pub secondary_order_wait: u8,
-    pub secondary_order_target: Target,
-    /// Ground, air and spell weapon cooldowns.
-    pub cooldowns: [u8; 3],
+    /// A transport's passenger slots (+0xF4 and the high bits at +0x1C2): unique ids, 0 empty
+    /// (`unit-modes.md` 1.2).
+    pub passengers: [u32; 8],
+    pub building: BuildingFields,
+    pub worker: WorkerFields,
+    pub resource: ResourceFields,
+    pub powerup: PowerupFields,
     /// Unit ids queued for building (228 = empty).
     pub build_queue: [u16; 5],
-    pub current_build_slot: u8,
+    /// A hatchery's larva side weights (+0x128): left, top, right, bottom (placement.md 1.7).
+    pub larva_weights: [i16; 4],
+    /// A rally-capable building's rally point and unit (+0x170, +0x178; `production.md` 1.5).
+    pub rally: Target,
+    /// A Carrier's or Reaver's completed children in the hangar, newest first (+0x108 head,
+    /// +0x118 count; special-units.md 1.4), over [`Units::hangar_links`].
+    pub hangar_inside: List,
+    /// A Carrier's or Reaver's children in flight, newest first (+0x110 head, +0x119 count).
+    pub hangar_outside: List,
+    /// The fog target's unit type (228 = none).
+    pub order_fow_unit: u16,
+    /// The previous attacker (+0xB8), cleared when an order activates for a unit without AI.
+    pub previous_attacker: Slot,
+    /// The connected unit (+0xC0): a larva's hatchery, a nuke's ghost.
+    pub connected: Slot,
     pub remaining_build_time: u16,
     /// Hit point and shield gain per frame while building, in 1/256.
     pub build_gain: (u16, u16),
@@ -232,51 +299,27 @@ pub struct Unit {
     /// Integer hit points before the last type change, 0 made 1 (+0xF2): a canceled Zerg
     /// building gives them back to its Drone (`construction.md` 1.5.6).
     pub previous_hp: u16,
+    /// The command card shown (+0xD8): the type once complete, 0xE4 to 0xF4 for the special
+    /// cards (`unit_set_buttons_if_allowed`).
+    pub buttons: u16,
+    /// The computer AI's air and ground strength (+0x1D0, +0x1D2; [`strength`]). Not reset at
+    /// creation: a new unit keeps its slot's old values until it completes.
+    pub strength: (u16, u16),
+    /// A Ghost's nuke target dot while it tracks a missile (+0x128): a lone sprite's sprite.
+    pub nuke_dot: Slot,
+    /// An Interceptor's or Scarab's Carrier or Reaver, from its creation; none once orphaned
+    /// (child +0x108).
+    pub hangar_parent: Slot,
+    pub current_build_slot: u8,
     /// The damage flame state (+0xEB, `unit-timers.md` 3.8): the main image's flame states
     /// with no flames shown, one less for each flame step.
     pub overlay_state: u8,
     /// Drawn on creation (source 0x0F), `unit-creation.md` 3.2.
     pub wireframe_seed: u8,
-    pub move_target_update_timer: u8,
-    /// Removal countdown (hallucination lifetime and the like).
-    pub death_timer: u16,
-    /// `repulse_misc` (bit 0 is the per-slot repulse marker, `unit-creation.md` 7) and the
-    /// repulse direction.
-    pub repulse: (u8, u8),
-    pub repulse_chunk: (u8, u8),
-    /// `movement.md` 2: pathing flags and the collision counter.
-    pub pathing_flags: u8,
-    pub pathing_collision_counter: u8,
-    /// Read by the modified top speed (iscript `Move`).
-    pub stim_timer: u8,
-    pub ensnare_timer: u8,
-    /// The other status effects (`unit-timers.md` 2.1).
-    pub effects: StatusEffects,
-    /// The unit's path record, if it has one (pathfinding.md 1.2).
-    pub path: Option<crate::path::PathId>,
-    /// The cached terrain clearance rect (pathfinding.md 1.8.3; unit +0x194 in 64-bit).
-    pub clearance: crate::finder::Rect,
-    /// `invisibility_effects` (vision.md 1.9): the effects keeping the unit cloaked this frame,
-    /// counted up by the order bodies and zeroed by passes 8 and 10 and at death.
-    pub invisibility_effects: u8,
-    pub worker: WorkerFields,
-    pub resource: ResourceFields,
-    pub building: BuildingFields,
-    pub powerup: PowerupFields,
-    /// The command card shown (+0xD8): the type once complete, 0xE4 to 0xF4 for the special
-    /// cards (`unit_set_buttons_if_allowed`).
-    pub buttons: u16,
     /// Kills credited (+0xD3), saturating at 255, and the rank (+0xD2), which only loading and
     /// EUD write; both zeroed at creation.
     pub kills: u8,
     pub rank: u8,
-    /// The computer AI's air and ground strength (+0x1D0, +0x1D2; [`strength`]). Not reset at
-    /// creation: a new unit keeps its slot's old values until it completes.
-    pub strength: (u16, u16),
-    /// What the unit's AI pointer (+0x1C8) names (`computer-ai.md` 2.1); creation clears it.
-    pub ai: crate::ai::UnitAi,
-    /// The computer AI's spell target marks, cleared at the unit's next gated order step.
-    pub ai_spell_flags: u8,
     /// A resource's computer AI use mark (resource view).
     pub ai_used_resource: u8,
     /// Fields the real game keeps that nothing in the step reads (`crate::held`).
@@ -284,26 +327,13 @@ pub struct Unit {
     /// The next 3x3-area bullet's spread table index (unit +0x1C0, low byte; `weapons.md` 1.4
     /// behavior 8).
     pub spread_index: u8,
-    /// A rally-capable building's rally point and unit (+0x170, +0x178; `production.md` 1.5).
-    pub rally: Target,
-    /// A transport's passenger slots (+0xF4 and the high bits at +0x1C2): unique ids, 0 empty
-    /// (`unit-modes.md` 1.2).
-    pub passengers: [u32; 8],
     /// A Vulture's spider mines (+0x108; special-units.md 1.2).
     pub mine_count: u8,
-    /// A Ghost's nuke target dot while it tracks a missile (+0x128): a lone sprite's sprite.
-    pub nuke_dot: Slot,
-    /// A Carrier's or Reaver's completed children in the hangar, newest first (+0x108 head,
-    /// +0x118 count; special-units.md 1.4), over [`Units::hangar_links`].
-    pub hangar_inside: List,
-    /// A Carrier's or Reaver's children in flight, newest first (+0x110 head, +0x119 count).
-    pub hangar_outside: List,
-    /// An Interceptor's or Scarab's Carrier or Reaver, from its creation; none once orphaned
-    /// (child +0x108).
-    pub hangar_parent: Slot,
     /// An Interceptor or Scarab is in flight (child +0x120: 1 out, 0 in the hangar).
     pub hangar_in_flight: bool,
 }
+
+const _: () = assert!(size_of::<Unit>() <= 336);
 
 impl Default for Unit {
     fn default() -> Self {
@@ -389,6 +419,11 @@ impl Unit {
     }
 }
 
+/// Bits in [`Units::ref_hints`]: active or hidden units may hold a reference to the slot.
+pub const REF_ACTIVE: u8 = 1;
+pub const REF_HIDDEN: u8 = 2;
+pub const REF_ANY: u8 = REF_ACTIVE | REF_HIDDEN;
+
 /// The unit slots: records, the main lists and the per-player lists, and the slot allocator.
 #[derive(Clone, Debug)]
 pub struct Units {
@@ -430,14 +465,66 @@ pub struct Units {
     /// Derived from the queues: kept by the queue's inserts and its removal, reset with the
     /// queue when a slot is initialized, and counted afresh on import.
     pub queued_unit_targets: Box<[u16]>,
+    /// Conservative per-slot hint of which unit lists may hold a reference to the slot
+    /// ([`REF_ACTIVE`], [`REF_HIDDEN`]). Derived from the records and queues: every non-none
+    /// reference write sets [`REF_ANY`], `remove_references` clears each list bit it walks,
+    /// moving a unit from hidden to active notes its references, and import rebuilds it
+    /// (`death.md` 7).
+    pub ref_hints: Box<[u8]>,
     /// One per slot: the short body step the unit's next one is known to amount to, or 0 for
     /// the full step (`crate::dormant`). Derived, not state: 0 is always safe, and an import
     /// starts every unit at 0.
     pub(crate) dormant: Box<[u8]>,
+    /// Incremented on every mutation of [`Self::active`], allowing the Pass 6 mover walk to
+    /// detect a mid-pass list change and finish via [`Self::links`].
+    pub(crate) active_version: u32,
+    /// Active units that are not permanently movement-inert (`LUMP`, `FAKE_FLYER`, or `HIDDEN`
+    /// with no subunit), kept in exact active-list order over [`Self::mover_links`]. Derived,
+    /// not state; rebuilt lazily when `movers_dirty` is set.
+    pub(crate) active_movers: List,
+    pub(crate) mover_links: Box<[Link]>,
+    /// Per-slot bit flags for [`Self::active_movers`]: bit 0 = on `active`, bit 1 = on
+    /// `active_movers`.
+    pub(crate) mover_state: Box<[u8]>,
+    /// Per 8x8 vision block, the inert active units whose placement box's top-left tile lies in
+    /// that block, linked over [`Self::mover_links`].
+    pub(crate) inert_blocks: Box<[List; 1024]>,
+    /// Bitset of non-empty [`Self::inert_blocks`] entries (block row `by` in word `by >> 1`).
+    pub(crate) inert_nonempty: [u64; 16],
+    /// For each inert active slot (`mover_state == 1`), its block index (`0..1024`) in
+    /// [`Self::inert_blocks`], or [`NO_INERT_BLOCK`] when it has no sprite.
+    pub(crate) inert_block: Box<[u16]>,
+    pub(crate) movers_dirty: bool,
+    /// True when Pass 8 must run in full over all active units before incremental dirty-block
+    /// skipping can be used.
+    pub(crate) pass8_full_needed: bool,
+    /// Active units not currently deep-sleeping, in exact [`Self::active`] order over
+    /// [`Self::body_links`]. Derived, not state.
+    pub(crate) active_body: List,
+    /// Deep-sleeping `NOTHING_FAST` / `DISABLED_FAST` active units, linked over
+    /// [`Self::body_links`].
+    pub(crate) deep_sleepers: List,
+    /// Recently unlinked deep-sleeping units awaiting sprite sleep flush, over [`Self::body_links`].
+    pub(crate) detached_deep: List,
+    pub(crate) body_links: Box<[Link]>,
+    pub(crate) body_state: Box<[u8]>,
+    pub(crate) deep_park_step: Box<[u32]>,
+    pub(crate) deep_wake_step: Box<[u32]>,
+    pub(crate) body_step: u32,
+    pub(crate) next_deep_wake: u32,
+    pub(crate) body_dirty: bool,
+    pub(crate) in_pass9: bool,
+    pub(crate) pass9_cur: Slot,
+    pub(crate) pass9_saved_next: Slot,
+    pub(crate) pass9_fallback: bool,
     /// Debug builds: the frame whose short body step was last checked against the full step
     /// (`Game::check_dormant_steps`), or `None` while the check is off. Not state.
     #[cfg(debug_assertions)]
     pub(crate) dormant_check: Option<u32>,
+    /// Debug builds: a deep sleeper's deferred fields as they stood when it parked (or when
+    /// they were last rebased in place), which its record must still hold. Not state.
+    #[cfg(debug_assertions)]
+    pub(crate) deep_park_fields: Box<[[u8; 4]]>,
 }
 
 /// The kinds of unit type [`Units::kind_bits`] tracks.
@@ -484,16 +571,55 @@ impl Units {
             hangar_links: vec![Link::UNLINKED; n].into_boxed_slice(),
             kind_bits: TypeKind::ALL.map(|_| vec![0; n.div_ceil(64)].into_boxed_slice()),
             queued_unit_targets: vec![0; n].into_boxed_slice(),
+            ref_hints: vec![0; n].into_boxed_slice(),
             dormant: vec![0; n].into_boxed_slice(),
+            active_version: 0,
+            active_movers: List::EMPTY,
+            mover_links: vec![Link::UNLINKED; n].into_boxed_slice(),
+            mover_state: vec![0; n].into_boxed_slice(),
+            inert_blocks: Box::new([List::EMPTY; 1024]),
+            inert_nonempty: [0; 16],
+            inert_block: vec![NO_INERT_BLOCK; n].into_boxed_slice(),
+            movers_dirty: true,
+            pass8_full_needed: true,
+            active_body: List::EMPTY,
+            deep_sleepers: List::EMPTY,
+            detached_deep: List::EMPTY,
+            body_links: vec![Link::UNLINKED; n].into_boxed_slice(),
+            body_state: vec![BODY_NONE; n].into_boxed_slice(),
+            deep_park_step: vec![0; n].into_boxed_slice(),
+            deep_wake_step: vec![u32::MAX; n].into_boxed_slice(),
+            body_step: 0,
+            next_deep_wake: u32::MAX,
+            body_dirty: false,
+            in_pass9: false,
+            pass9_cur: Slot::NONE,
+            pass9_saved_next: Slot::NONE,
+            pass9_fallback: false,
             #[cfg(debug_assertions)]
             dormant_check: None,
+            #[cfg(debug_assertions)]
+            deep_park_fields: vec![[0; 4]; n].into_boxed_slice(),
+        }
+    }
+
+    /// Mark `slot` as possibly referenced by active or hidden units.
+    #[inline]
+    pub fn note_ref(&mut self, slot: Slot) {
+        if let Some(s) = slot.get() {
+            self.ref_hints[s.index()] = REF_ANY;
         }
     }
 
     /// Set a slot's unit type, keeping the kind bits. The unit wakes.
     pub fn set_unit_id(&mut self, slot: Slot, id: UnitId) {
+        debug_assert!(
+            !is_parked_body(self.body_state[slot.index()]),
+            "set_unit_id called on parked unit {slot:?}"
+        );
         self.records[slot.index()].unit_id = id;
         self.dormant[slot.index()] = 0;
+        self.wake_mover(slot);
         let (word, bit) = (slot.index() / 64, 1u64 << (slot.index() % 64));
         for kind in TypeKind::ALL {
             let bits = &mut self.kind_bits[kind as usize][word];

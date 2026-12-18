@@ -162,6 +162,7 @@ impl Game {
                 .insert_after(&mut self.orders.links, after, slot);
         }
         self.units.queued_unit_targets[unit.index()] += u16::from(o.target.unit.is_some());
+        self.units.note_ref(o.target.unit);
     }
 
     /// A command's queued order (`append_order_targeting_unit` and friends): appended at the
@@ -215,6 +216,7 @@ impl Game {
         u.order_queue
             .insert_before(&mut self.orders.links, head, slot);
         self.units.queued_unit_targets[unit.index()] += u16::from(o.target.unit.is_some());
+        self.units.note_ref(o.target.unit);
     }
 
     /// `remove_first_queued_order_by_id`: the first match from the head.
@@ -389,6 +391,9 @@ impl Game {
         if not_interruptible && self.orders.arena[head].order != id::DIE {
             return;
         }
+        // Woken before its order wait and move-target timer are written, so a deep-sleeping
+        // unit is brought up to date first and the writes are not aged by its sleep.
+        self.wake_unit(unit);
         let o = self.remove_queued_order(unit, head);
         let u = &mut self.units[unit];
         if orders::INTERRUPTIBLE[o.order.index()] == 0 {
@@ -435,6 +440,7 @@ impl Game {
         u.order_state = 0;
         u.order_target = target.0;
         u.order_fow_unit = target.1;
+        self.units.note_ref(target.0.unit);
     }
 
     /// Spec 1.4 step 10: hand the order to a turret through the parent's rules row.

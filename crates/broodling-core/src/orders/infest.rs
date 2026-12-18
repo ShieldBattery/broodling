@@ -132,6 +132,7 @@ impl Game {
         if crate::command::can_rally(self.units[cc].unit_id.0) {
             // The rally position is kept; a rally unit that is the producer turns rally off.
             self.units[cc].rally.unit = cc;
+            self.units.note_ref(cc);
         }
         let old = self.units[cc].unit_id;
         let new = UnitId(units::INFESTATION[old.index() - units::INFESTATION_FIRST]);
@@ -174,6 +175,7 @@ impl Game {
     /// weapon and signals the order at once.
     fn detonate(&mut self, u: Slot) {
         self.units[u].order_target.unit = u;
+        self.units.note_ref(u);
         self.unit_set_animation(u, Animation::SpecialState1, true);
         let unit = &mut self.units[u];
         unit.status_flags |= status::ORDER_NOT_INTERRUPTIBLE;

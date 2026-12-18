@@ -121,6 +121,7 @@ impl Game {
             u.status_flags |= status::INVISIBILITY;
             u.detection_status = 0x8000_0000;
             u.secondary_order_wait = 0;
+            self.units.wake_mover(unit);
         }
         let kind = self.players.kinds[usize::from(self.units[unit].player)];
         let first = match kind {
@@ -161,7 +162,8 @@ impl Game {
             self.reset_unit_movement(sub);
         }
         self.units.hidden.unlink(&mut self.units.links, unit);
-        self.units.active.insert_second(&mut self.units.links, unit);
+        self.activate_unit_second(unit);
+        self.note_unit_refs(unit);
     }
 
     /// The subunit of a unit `finish_unit` placed: counted, completed, given its
@@ -203,7 +205,8 @@ impl Game {
                 }
             }
             self.units.hidden.unlink(&mut self.units.links, unit);
-            self.units.active.insert_second(&mut self.units.links, unit);
+            self.activate_unit_second(unit);
+            self.note_unit_refs(unit);
         }
         self.reveal_unit_area(unit);
         self.update_unit_visibility(unit);
@@ -227,12 +230,14 @@ impl Game {
         let u = &mut self.units[unit];
         u.movement_state = 0;
         u.pathing_flags = (u.pathing_flags & 0xfe) | u8::from(elevation < 12);
+        self.units.wake_mover(unit);
     }
 
     /// `move_unit` (unit-finder.md 3.4): clamp to the map, move, retarget unless
     /// dying, update the finder (not for subunits) and, if shown, mark overlaps.
     pub(crate) fn move_unit(&mut self, unit: Slot, pos: Point) {
         let pos = self.clamp_to_map(self.units[unit].unit_id, pos);
+        self.units.wake_mover(unit);
         let sprite = self.units[unit].flingy.sprite;
         let old = self.sprites[sprite].pos;
         let f = &mut self.units[unit].flingy;

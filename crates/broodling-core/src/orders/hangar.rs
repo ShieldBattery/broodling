@@ -181,6 +181,7 @@ impl Game {
                 // `try_start_queued_unit_training`.
                 let child = self.create_trained_unit(unit, UnitId(t));
                 self.units[unit].secondary_order_target.unit = child;
+                self.units.note_ref(child);
                 if child.is_none() {
                     self.units[unit].secondary_order_state = 1;
                 } else {
@@ -472,6 +473,7 @@ impl Game {
             return false;
         }
         self.units[unit].order_target.unit = f;
+        self.units.note_ref(f);
         true
     }
 }

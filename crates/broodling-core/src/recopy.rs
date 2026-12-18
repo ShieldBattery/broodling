@@ -254,9 +254,35 @@ impl Recopy for crate::unit::Units {
             hangar_links,
             kind_bits,
             queued_unit_targets,
+            ref_hints,
             dormant,
+            active_version,
+            active_movers: _,
+            mover_links: _,
+            mover_state: _,
+            inert_blocks: _,
+            inert_nonempty: _,
+            inert_block: _,
+            movers_dirty,
+            pass8_full_needed,
+            active_body,
+            deep_sleepers,
+            detached_deep,
+            body_links,
+            body_state,
+            deep_park_step,
+            deep_wake_step,
+            body_step,
+            next_deep_wake,
+            body_dirty,
+            in_pass9,
+            pass9_cur,
+            pass9_saved_next,
+            pass9_fallback,
             #[cfg(debug_assertions)]
                 dormant_check: _,
+            #[cfg(debug_assertions)]
+            deep_park_fields,
         } = self;
         if records.len() == src.records.len() {
             // Slot 0 and the run from `written_from` up; below it the source holds fresh
@@ -296,6 +322,26 @@ impl Recopy for crate::unit::Units {
             b.recopy(s);
         }
         queued_unit_targets.recopy(&src.queued_unit_targets);
+        ref_hints.recopy(&src.ref_hints);
         dormant.recopy(&src.dormant);
+        *movers_dirty = true;
+        *pass8_full_needed = true;
+        *active_version = src.active_version;
+        active_body.clone_from(&src.active_body);
+        deep_sleepers.clone_from(&src.deep_sleepers);
+        detached_deep.clone_from(&src.detached_deep);
+        body_links.recopy(&src.body_links);
+        body_state.recopy(&src.body_state);
+        deep_park_step.recopy(&src.deep_park_step);
+        deep_wake_step.recopy(&src.deep_wake_step);
+        *body_step = src.body_step;
+        *next_deep_wake = src.next_deep_wake;
+        *body_dirty = src.body_dirty;
+        *in_pass9 = src.in_pass9;
+        *pass9_cur = src.pass9_cur;
+        *pass9_saved_next = src.pass9_saved_next;
+        *pass9_fallback = src.pass9_fallback;
+        #[cfg(debug_assertions)]
+        deep_park_fields.recopy(&src.deep_park_fields);
     }
 }

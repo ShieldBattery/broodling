@@ -74,6 +74,7 @@ impl Game {
             self.prepend_order(unit, OPEN_DOOR, Target::default());
             return self.begin_next_clearing(unit);
         }
+        self.units.wake_mover(unit);
         let u = &mut self.units[unit];
         u.status_flags |= status::INVISIBILITY | status::DISABLED;
         u.detection_status = NOT_COMPUTED;

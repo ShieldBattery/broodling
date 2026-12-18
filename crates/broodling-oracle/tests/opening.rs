@@ -37,8 +37,8 @@ fn trace(g: &Game) {
                 u.index(),
                 r.order.0,
                 r.order_state,
-                r.order_wait,
-                r.order_timer,
+                g.unit_order_wait(u),
+                g.unit_order_timer(u),
                 f.position.x,
                 f.position.y,
                 r.movement_state

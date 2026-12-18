@@ -124,6 +124,157 @@ impl Game {
         })
     }
 
+    /// For a movement-inert active unit, the top-left 8x8 vision block (`0..1024`) of its
+    /// visible placement box, or [`crate::unit::NO_INERT_BLOCK`] when it has no sprite. Returns
+    /// `None` if the box overhangs the map or spans more than two 8x8 blocks on either axis.
+    pub(crate) fn inert_vis_block(&self, unit: Slot) -> Option<u16> {
+        let sprite = self.units[unit].flingy.sprite;
+        if sprite.is_none() {
+            return Some(crate::unit::NO_INERT_BLOCK);
+        }
+        let pos = self.sprites[sprite].pos;
+        let size = self.unit_box_size(unit);
+        let Tiles::OnMap([x0, y0, x1, y1], _) =
+            self.tile_rect((pos.x, pos.y), size, Sampled::Visible)
+        else {
+            return None;
+        };
+        let (bx0, by0, bx1, by1) = (x0 >> 3, y0 >> 3, x1 >> 3, y1 >> 3);
+        if bx1 - bx0 > 1 || by1 - by0 > 1 {
+            return None;
+        }
+        Some((u16::from(by0) << 5) | u16::from(bx0))
+    }
+
+    /// Pass 8 incremental helper: update visibility for inert active units whose 2x2 block
+    /// neighborhood intersects the dirty 8x8 visible blocks in `raw_dirty` (`summary != 0`).
+    #[inline]
+    pub(crate) fn update_dirty_inert_visibility(&mut self, raw_dirty: &[u64; 16], summary: u16) {
+        let last_vis = self.vision_stamps.last_visible();
+        let now = self.vision_stamps.now();
+        // A unit parked in block (bx, by) can span up to (bx+1, by+1), so a dirty block at
+        // (dx, dy) affects buckets (dx, dy), (dx-1, dy), (dx, dy-1), and (dx-1, dy-1).
+        let mut words = summary | (summary >> 1);
+        while words != 0 {
+            let w = words.trailing_zeros() as usize;
+            words &= words - 1;
+            let cur = raw_dirty[w];
+            let next_lo = if w + 1 < 16 {
+                raw_dirty[w + 1] as u32
+            } else {
+                0
+            };
+            let r0 = cur as u32;
+            let r1 = (cur >> 32) as u32;
+            let h0 = r0 | (r0 >> 1);
+            let h1 = r1 | (r1 >> 1);
+            let h2 = next_lo | (next_lo >> 1);
+            let dilated = u64::from(h0 | h1) | (u64::from(h1 | h2) << 32);
+            let mut hits = dilated & self.units.inert_nonempty[w];
+            while hits != 0 {
+                let bit = hits.trailing_zeros() as usize;
+                hits &= hits - 1;
+                let block = (w << 6) | bit;
+                let mut cur_u = self.units.inert_blocks[block].head();
+                while let Some(u) = cur_u.get() {
+                    cur_u = self.units.mover_links[u.index()].next;
+                    let unit = &self.units[u];
+                    let sprite = unit.flingy.sprite;
+                    if sprite.is_none() {
+                        continue;
+                    }
+                    let shape = TileSamples::unit_shape(unit.unit_id.0);
+                    let s = &self.sprites[sprite];
+                    let (pos, visibility) = ((s.pos.x, s.pos.y), s.visibility);
+                    if !self.tile_samples.matches_visible_hoisted(
+                        &self.vision_stamps,
+                        (last_vis, now),
+                        sprite.index(),
+                        pos,
+                        shape,
+                        visibility,
+                    ) {
+                        self.update_unit_visibility_full(u);
+                    }
+                    debug_assert_eq!(now, self.vision_stamps.now());
+                    debug_assert_eq!(last_vis, self.vision_stamps.last_visible());
+                }
+            }
+        }
+    }
+
+    #[cfg(debug_assertions)]
+    pub(crate) fn assert_unit_visibility_matches_tiles(&self, unit: Slot) {
+        let sprite = self.units[unit].flingy.sprite;
+        if sprite.is_none() || self.sprites[sprite].flags & sprite_flags::HIDDEN != 0 {
+            return;
+        }
+        let s = &self.sprites[sprite];
+        let pos = (s.pos.x, s.pos.y);
+        debug_assert_eq!(
+            self.read_tiles(pos, self.unit_box_size(unit), Sampled::Visible),
+            Some(s.visibility),
+            "skipped inert unit {unit:?} has stale visibility in Pass 8"
+        );
+    }
+
+    /// Pass 8 incremental helper: update visibility and cloak cadence for all units on
+    /// `active_movers`, falling back to `active` if the active list mutates mid-pass.
+    #[inline]
+    pub(crate) fn step_movers_visibility(&mut self) {
+        let last_vis = self.vision_stamps.last_visible();
+        let now = self.vision_stamps.now();
+        let ver = self.units.active_version;
+        let mut walk = ChooseAfter::new(&self.units.active_movers);
+        while let Some(u) = walk.advance(&self.units.mover_links) {
+            let unit = &self.units[u];
+            let (sprite, shape, sub, invis) = (
+                unit.flingy.sprite,
+                TileSamples::unit_shape(unit.unit_id.0),
+                unit.subunit,
+                unit.status_flags & status::INVISIBILITY != 0,
+            );
+            if sprite.is_some() {
+                let s = &self.sprites[sprite];
+                let (pos, visibility) = ((s.pos.x, s.pos.y), s.visibility);
+                let ok = self.tile_samples.matches_visible_hoisted(
+                    &self.vision_stamps,
+                    (last_vis, now),
+                    sprite.index(),
+                    pos,
+                    shape,
+                    visibility,
+                ) && self.subunit_visibility_synced(sub, visibility);
+                if !ok {
+                    self.update_unit_visibility_full(u);
+                } else {
+                    debug_assert!(
+                        self.sprites[sprite].flags & sprite_flags::HIDDEN != 0
+                            || self.read_tiles(pos, self.unit_box_size(u), Sampled::Visible)
+                                == Some(visibility),
+                        "a unit's sampled mask differs from its tiles'"
+                    );
+                }
+            }
+            if invis {
+                self.step_cloak_wait(u);
+                if self.units.active_version != ver || self.units.movers_dirty {
+                    let mut rest = ChooseAfter::starting_at(self.units.links[u.index()].next);
+                    while let Some(next) = rest.advance(&self.units.links) {
+                        self.update_unit_visibility(next);
+                        if self.units[next].status_flags & status::INVISIBILITY != 0 {
+                            self.step_cloak_wait(next);
+                        }
+                    }
+                    self.units.pass8_full_needed = true;
+                    break;
+                }
+            }
+            debug_assert_eq!(now, self.vision_stamps.now());
+            debug_assert_eq!(last_vis, self.vision_stamps.last_visible());
+        }
+    }
+
     /// Pass 8 (`step_units`): update every active unit's sprite visibility mask and tick cloak
     /// detection cadence for invisible units.
     #[inline]

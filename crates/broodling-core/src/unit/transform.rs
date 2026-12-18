@@ -20,6 +20,7 @@ impl Game {
     /// keeping order, queue, timers and the second unit-specific block (resource amount,
     /// larva weights, gather links).
     pub(crate) fn transform_unit(&mut self, unit: Slot, to: UnitId) {
+        self.wake_unit(unit);
         let hidden = self.sprite_hidden(unit);
         if !hidden {
             self.end_collision_tracking(unit);
@@ -203,6 +204,7 @@ impl Game {
             0xe4
         };
         self.set_buttons(unit, card);
+        self.units.note_ref(target.unit);
         true
     }
 

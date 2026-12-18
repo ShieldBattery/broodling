@@ -35,6 +35,7 @@ impl Game {
                 if FLOOR_TRAPS.contains(&id.0) {
                     self.set_sprite_elevation(self.units[unit].flingy.sprite, 0);
                 }
+                self.units.wake_mover(unit);
                 let u = &mut self.units[unit];
                 u.status_flags |= status::INVISIBILITY;
                 u.detection_status = NOT_COMPUTED;

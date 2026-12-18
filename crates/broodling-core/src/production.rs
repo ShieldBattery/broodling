@@ -290,6 +290,7 @@ impl Game {
                 return;
             }
             let child = self.create_trained_unit(unit, UnitId(t));
+            self.units.note_ref(child);
             let u = &mut self.units[unit];
             u.secondary_order_target.unit = child;
             if child.is_none() {

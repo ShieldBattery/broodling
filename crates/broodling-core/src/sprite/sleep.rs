@@ -107,7 +107,12 @@ impl Game {
     /// The walks the sprite skipped since its images were last caught up.
     #[inline]
     pub(crate) fn sleep_slept(&self, sprite: Slot) -> u16 {
-        self.sleep[sprite.index()].slept
+        let z = &self.sleep[sprite.index()];
+        if let Some(u) = z.sleeper.get() {
+            z.slept + (self.units.deep_dt_for(u) as u16)
+        } else {
+            z.slept
+        }
     }
 
     /// Debug check before a raw read or write of a field drawing runs own (frameset, frame,
@@ -126,6 +131,10 @@ impl Game {
     /// Zero the walks the sprite skipped and return them, for the catch-up that takes them.
     #[inline]
     pub(crate) fn take_slept(&mut self, sprite: Slot) -> u16 {
+        let sleeper = self.sleep[sprite.index()].sleeper;
+        if let Some(u) = sleeper.get() {
+            self.materialize_sprite_sleeper(sprite, u);
+        }
         let z = &mut self.sleep[sprite.index()];
         let slept = z.slept;
         if slept != 0 {
@@ -136,6 +145,10 @@ impl Game {
 
     /// A new sprite in `sprite`'s slot: awake, nothing slept.
     pub(crate) fn reset_sleep(&mut self, sprite: Slot) {
+        let sleeper = self.sleep[sprite.index()].sleeper;
+        if let Some(u) = sleeper.get() {
+            self.materialize_sprite_sleeper(sprite, u);
+        }
         self.sleep[sprite.index()] = Sleep::default();
     }
 

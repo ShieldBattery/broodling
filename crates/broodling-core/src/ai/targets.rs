@@ -142,6 +142,7 @@ impl Game {
         }
         if self.units[u].status_flags & status::IN_BUNKER != 0 {
             self.units[u].order_target.unit = best;
+            self.units.note_ref(best);
         } else {
             self.attack_unit_mode(u, best, true, mode);
         }

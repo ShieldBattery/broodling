@@ -24,6 +24,7 @@ impl Game {
     /// listed unit here without the cloak flag, and that case is reported.
     pub(crate) fn add_invisibility_effect(&mut self, unit: Slot) {
         self.wake_unit(unit);
+        self.units.wake_mover(unit);
         let u = &mut self.units[unit];
         let old = u.invisibility_effects;
         u.invisibility_effects = old.wrapping_add(1);
@@ -90,6 +91,7 @@ impl Game {
     /// called. For a map unit placed cloaked or burrowed (`map-settings.md` 3), and a unit the
     /// computer AI creates with a cloaking tech its owner may use.
     pub(crate) fn unit_set_cloaked(&mut self, unit: Slot) {
+        self.units.wake_mover(unit);
         if self.units[unit].status_flags & status::REQUIRES_DETECTOR != 0 {
             return;
         }
@@ -108,6 +110,7 @@ impl Game {
     /// burrowed one is cloaked outright and takes the Cloak secondary order. Either way its
     /// detection is recomputed and the next recompute is 30 frames away.
     pub(crate) fn cloak_unit(&mut self, unit: Slot) {
+        self.units.wake_mover(unit);
         let flags = self.units[unit].status_flags;
         if flags & status::BURROWED == 0 {
             self.start_cloak(unit);
@@ -130,6 +133,7 @@ impl Game {
     }
 
     fn start_cloak(&mut self, unit: Slot) {
+        self.units.wake_mover(unit);
         let sprite = self.units[unit].flingy.sprite;
         if sprite.is_some() {
             self.start_cloak_images(sprite);
@@ -159,6 +163,7 @@ impl Game {
     }
 
     fn start_decloak(&mut self, unit: Slot) {
+        self.units.wake_mover(unit);
         let sprite = self.units[unit].flingy.sprite;
         if sprite.is_some() {
             self.start_decloak_images(sprite);

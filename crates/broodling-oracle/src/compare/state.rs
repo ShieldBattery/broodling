@@ -61,7 +61,7 @@ fn status_ours(u: &Unit) -> ([u16; 14], [u8; 9]) {
 }
 
 /// The unit fields `units::unit` does not cover.
-pub(super) fn unit_more(c: &mut Comparison, at: &str, u: &Unit, r: &UnitSnap) {
+pub(super) fn unit_more(c: &mut Comparison, at: &str, u: &Unit, r: &UnitSnap, cycle: u8) {
     c.check(
         "unit.queue count",
         at,
@@ -108,7 +108,7 @@ pub(super) fn unit_more(c: &mut Comparison, at: &str, u: &Unit, r: &UnitSnap) {
         u.worker.cargo_flags,
     );
     c.check("unit.status", at, status_snap(r), status_ours(u));
-    c.check("unit.status cycle", at, r.status.cycle, u.effects.cycle);
+    c.check("unit.status cycle", at, r.status.cycle, cycle);
     c.check(
         "unit.passengers",
         at,

@@ -77,6 +77,7 @@ impl Game {
             self.ai_clear_town_repair_scv(p);
         }
         self.units[p].connected = t;
+        self.units.note_ref(t);
         self.units[t].passengers[i] = self.unit_tag(p);
         self.units[p].status_flags |= status::LOADED;
         self.hide_unit(p);
@@ -199,6 +200,9 @@ impl Game {
         if t.is_none() {
             return false;
         }
+        // The transport's order timer is read and written below: a deep-sleeping transport is
+        // brought up to date first.
+        self.materialize_deep_sleeper(t);
         let landed = self.units[t].status_flags & status::GROUNDED_BUILDING != 0;
         if (self.units[t].order_timer != 0 && !landed) || is_disabled(&self.units[t]) {
             return false;

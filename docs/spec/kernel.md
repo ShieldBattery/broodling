@@ -431,12 +431,74 @@ built except the order wait as a wake frame.
   pay a test (and every unit read a remapping of its slot, since units are handed out from the
   top), which costs more step time than the memory is worth.
 - **Order wait as a wake frame**, if the writer list in 3.7 proves complete. Not built: the
-  engine stores the game's countdown.
-- **Pass 3 is skipped until a web can have flagged anything.** Pass 4 is the only source of
+  engine stores the game's countdown, except for a deep sleeper (below), whose order wait is the
+  value it parked with advanced by the steps it has slept.
+- **Pass 3 is skipped while no unit can hold the web flag.** Pass 4 is the only source of
   flag 0x8000 (3.2), so while no unit has it, pass 3 writes nothing. `web_flags_possible` is set
-  when pass 4 finds a completed web and by an import holding a flagged unit, and is never
-  cleared; a flag left on a hidden passenger of an air transport stays readable after the webs
-  are gone, so the pass runs from then on.
+  when pass 4 finds a completed web and by an import holding a flagged unit, and cleared after
+  pass 3 once no completed web exists and no hidden unit still holds the flag (e.g. a passenger of
+  an air transport).
+- **Pass 6 and Pass 8 skip permanently movement-inert units when nothing changed.**
+  `Units::active_movers` keeps the subsequence of active units that are not uncloaked `LUMP`,
+  `FAKE_FLYER` or `HIDDEN` units with no subunit (with an on-map placement box spanning at most
+  2x2 8x8 vision blocks), in exact active-list order, updated in O(1) on active-list insertions
+  and unlinks and rebuilt only when an already-active inert unit has its movement, position, type
+  or cloak state changed. Inert active units are bucketed by top-left 8x8 vision block in
+  `Units::inert_blocks`, reusing `mover_links` (unused while off `active_movers`). Pass 6 walks
+  `active_movers` on non-refresh frames with a tight register-hoisted inner scan over consecutive
+  quiet `DORMANT` units (combining the `facing_target == position && position == move_target.pos`
+  checks without loading the sprite), moves rare inert-mover parking out of line, and dispatches
+  moving non-subunits directly to `step_unit_movement`. `VisionStamps` tracks a 1024-bit dirty
+  visible-block mask per step; on non-refresh frames Pass 8 dilates dirty blocks by (-1, -1) to
+  visit only inert units whose 2x2 block neighborhood changed, plus `active_movers`. `TileSamples`
+  stores each cached 32x32 tile-box region's origin `(min_x, min_y)` directly so both stationary
+  and intra-tile moving units hit with a single read-only check and no writeback. Any mid-pass
+  list or mover-state change falls back to `ChooseAfter` over the main links.
+- **Pass 9 deep-sleeps quiet `NOTHING_FAST` and `DISABLED_FAST` units.** When no computer AI is
+  active, a `NOTHING_FAST` active unit (idle `NOTHING` with an empty queue or unarmed `NEUTRAL`
+  with no previous attacker, `order_wait <= 8`, no AI spell mark) or a `DISABLED_FAST` active unit (disabled flag
+  alone, no subunit, `effects.cycle < 8`) whose sprite is absent or has at least 16 remaining
+  drawing walks is unlinked from `Units::active_body` into `Units::deep_sleepers` (reusing
+  `Units::body_links`), and its unit slot is stored in the sprite's 8-byte `Sleep::sleeper` field.
+  While deep-sleeping, `effects.cycle` (mod 8), `move_target_update_timer` (saturating),
+  `order_timer` (saturating for `NOTHING_FAST`; reloading to 15 at 0 with period 15 for
+  `DISABLED_FAST`), `order_wait` (mod 9 for `NOTHING_FAST`; unchanged for `DISABLED_FAST`), and
+  `Sleep::{left, slept}` advance lazily by `dt`. Deep sleepers are materialized lazily on
+  `wake_unit`, `wake_player_units`, sprite catch-up or wake (via `Sleep::sleeper`), sprite-sleep
+  expiry (tracked by `Units::next_deep_wake`), unit removal or type change,
+  `Game::export`/`Game::digest`/`Game::state_hash`, and oracle accessors; `restagger(8)` catches
+  up `NOTHING_FAST` timers, `cycle`, and sprite sleep in place and resets `order_wait` without
+  waking. Mid-Pass-9 wakes resolve whether the woken unit sits before or after the current unit in
+  `active` order, and if `ChooseBefore`'s saved next unit leaves `active` mid-pass, all deep
+  sleepers detach with their exact `dt`, Pass 9 finishes over `Units::links`, and `active_body` is
+  rebuilt.
+
+  While a unit is parked, its record's `order_timer`, `order_wait` (for `NOTHING_FAST`),
+  `move_target_update_timer` and `effects.cycle` are stale. Code that writes one of them on a
+  unit that may be parked materializes it first (`wake_unit`, `materialize_deep_sleeper`), or the
+  write would be aged by the steps slept before it; code that reads one goes through the
+  accessors (`Game::unit_order_timer`, `unit_order_wait`, `unit_move_target_update_timer`,
+  `unit_status_cycle`). Debug builds keep each sleeper's fields as they stood when it parked and
+  check at every Pass 9 that its record still holds them.
+- **The unit walks leave the game's last unit in the iscript contexts.** Each step of the game's
+  movement and body walks (passes 6 and 9) sets both contexts to its unit, and whatever changes
+  them inside a step restores them, so after either walk both name the last unit the walk
+  visited. A script started before the next walk sets them reads that unit, and a signal it
+  raises lands on it: between the walks, the revealers' refresh and the visibility pass; after
+  the body walk, when the hidden walk visits nobody, the invisible refresh, the pylon power update
+  (a Disable or Enable animation) and the lurker ring. The engine skips units in both walks, so
+  it sets the contexts at each walk's end. When Pass 6 ends without falling back to `ChooseAfter`,
+  no step changed `active` (every change advances `Units::active_version`, which it checks after
+  each stepped unit) and a skipped unit's step changes nothing, so the game's walk reached the
+  whole list: the contexts are its tail. Pass 9 keeps the last unit it iterated and, when that
+  unit's step changed the lists, the successor `ChooseBefore` had chosen. Every unit from that
+  successor on (from the head, if nothing was iterated) is a deep sleeper, whose quiet step
+  changes no list, so the game's walk runs through them to the tail: the contexts are the tail,
+  or the last unit iterated when there is no successor. A fallback walk sets them unit by unit as
+  the game's does, and an empty active list leaves them as they were. The quiet FAST step sets
+  them only in debug builds, for its cross-check; the end of the walk sets them alike in both.
+  Debug builds assert that Pass 6 ended with `active_version` unchanged, and that every unit
+  Pass 9 passes over between two units it iterates, and after the last, is a deep sleeper.
 - **The RNG is one `u32`.** The enable flag is a property of which phase is running, so it does
   not need to be state: nothing outside the three enabled phases should be drawing.
 

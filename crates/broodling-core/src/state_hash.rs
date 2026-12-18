@@ -206,7 +206,7 @@ impl Game {
         for v in [
             u.order.0,
             u.order_state,
-            u.order_timer,
+            self.unit_order_timer(slot),
             u.secondary_order.0,
             u.secondary_order_state,
             u.cooldowns[0],

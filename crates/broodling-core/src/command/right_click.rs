@@ -296,6 +296,7 @@ impl Game {
         let t = if target.is_some() { target } else { unit };
         let pos = self.unit_pos(t);
         self.units[unit].rally = Target { pos, unit: t };
+        self.units.note_ref(t);
     }
 
     /// Whether the tile under `p` is visible to `player`: its flag bit `player` is clear.
@@ -384,6 +385,7 @@ impl Game {
                         }
                     };
                     self.units[unit].rally = t;
+                    self.units.note_ref(t.unit);
                 }
                 return;
             }

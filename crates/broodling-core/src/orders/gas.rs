@@ -122,7 +122,7 @@ impl Game {
         self.remove_references(w, false);
         self.clear_bullet_references(w);
         self.end_collision_tracking(w);
-        self.units.active.unlink(&mut self.units.links, w);
+        self.units.active_unlink(w);
         self.units.hidden.insert_second(&mut self.units.links, w);
         let sprite = self.units[w].flingy.sprite;
         if sprite.is_some() {

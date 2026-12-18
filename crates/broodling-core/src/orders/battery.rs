@@ -128,6 +128,7 @@ impl Game {
     fn recharge(&mut self, unit: Slot, b: Slot) {
         if self.units[b].order_target.unit.is_none() {
             self.units[b].order_target.unit = unit;
+            self.units.note_ref(unit);
         }
         let max = i32::from(self.unit_shields(self.units[unit].unit_id.index())) << 8;
         let shields = self.units[unit].shields;

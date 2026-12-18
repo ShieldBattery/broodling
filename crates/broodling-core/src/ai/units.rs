@@ -246,6 +246,7 @@ impl Game {
     fn ai_repair(&mut self, scv: Slot, target: Slot) {
         self.issue_immediate_order_targeting(scv, OrderId(0x22), target);
         self.units[target].connected = scv;
+        self.units.note_ref(scv);
     }
 
     /// `ai_unit_is_in_safe_region`.

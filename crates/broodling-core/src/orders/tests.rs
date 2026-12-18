@@ -187,3 +187,93 @@ fn set_doodad_state_issues_by_the_disabled_test() {
     g.set_doodad_state(s, 0xff);
     assert_eq!(g.units[s].order, id::NOTHING);
 }
+
+/// Steps `a` and a copy whose every step rebuilds the movers list, so it walks all the active
+/// units in Passes 6 and 8, and asserts the two stay equal.
+fn assert_steps_as_with_full_walks(mut a: Game, frames: u32) {
+    let mut b = a.clone();
+    for frame in 0..frames {
+        b.units.movers_dirty = true;
+        a.step_frame(&[]);
+        b.step_frame(&[]);
+        assert!(a.export() == b.export(), "frame {frame}");
+    }
+}
+
+/// A parked building that Disable Doodad cloaks keeps its cloak upkeep every frame, as it does
+/// when every step walks all the active units.
+#[test]
+fn a_parked_building_cloaked_by_disable_doodad_keeps_its_cloak_upkeep() {
+    const SUPPLY_DEPOT: u16 = 0x6d;
+    let mut g = testkit::game();
+    let depot = g
+        .create_unit(broodling_rules::UnitId(SUPPLY_DEPOT), 800, 800, 0)
+        .expect("created");
+    assert!(g.finish_unit(depot), "placed");
+    for _ in 0..40 {
+        g.step_frame(&[]);
+    }
+    assert_eq!(g.units.mover_state[depot.index()], 1, "parked");
+    g.set_doodad_state(depot, 5);
+    assert_steps_as_with_full_walks(g, 40);
+}
+
+/// A wall trap is parked while it is shown and attacks; Hidden Gun then cloaks it again, and it
+/// keeps its cloak upkeep from then on.
+#[test]
+fn a_wall_trap_hidden_again_keeps_its_cloak_upkeep() {
+    const LEFT_WALL_MISSILE_TRAP: u16 = 0xd2;
+    const MARINE: u16 = 0x00;
+    let mut g = testkit::island_game();
+    let trap = g
+        .create_unit(broodling_rules::UnitId(LEFT_WALL_MISSILE_TRAP), 800, 800, 0)
+        .expect("created");
+    assert!(g.finish_unit(trap), "placed");
+    let marine = g
+        .create_unit(broodling_rules::UnitId(MARINE), 830, 900, 1)
+        .expect("created");
+    assert!(g.finish_unit(marine), "placed");
+    assert_steps_as_with_full_walks(g.clone(), 200);
+    for _ in 0..200 {
+        g.step_frame(&[]);
+    }
+    assert_ne!(
+        g.units[trap].status_flags & status::INVISIBILITY,
+        0,
+        "hidden again"
+    );
+}
+
+/// The gate's AI air focus can have a computer caster mark the gated unit itself as its spell
+/// target; the gate then clears the mark, so it lasts until the unit's next gate only when
+/// set by others.
+#[test]
+fn the_gate_clears_a_spell_mark_its_own_air_focus_made() {
+    const CARRIER: u16 = 0x48;
+    const GHOST: u16 = 0x01;
+    const LOCKDOWN_TECH: usize = 0x01;
+    let mut g = testkit::island_game();
+    g.players.kinds[1] = crate::setup::player_kind::COMPUTER;
+    g.players.tech_available[1][LOCKDOWN_TECH] = 1;
+    g.players.tech_researched[1][LOCKDOWN_TECH] = 1;
+    let carrier = g
+        .create_unit(broodling_rules::UnitId(CARRIER), 600, 600, 0)
+        .expect("created");
+    assert!(g.finish_unit(carrier), "placed");
+    let ghost = g
+        .create_unit(broodling_rules::UnitId(GHOST), 700, 600, 1)
+        .expect("created");
+    assert!(g.finish_unit(ghost), "placed");
+    g.units[ghost].ai = crate::ai::UnitAi::Military(0);
+    let rec = &mut g.ai_mut().military.rec[0];
+    (rec.parent, rec.region) = (ghost, (1, 0));
+    g.units[ghost].energy = 0xc800;
+    let s = g.units[carrier].flingy.sprite;
+    g.sprites[s].visibility |= 1 << 1;
+    g.units[carrier].effects.acid_spore_count = 4;
+    g.units[carrier].order_wait = 0;
+    g.run_gated_body(carrier);
+    assert_eq!(g.units[ghost].order.0, 0x73, "the Ghost casts Lockdown");
+    assert_eq!(g.units[ghost].order_target.unit, carrier, "at the Carrier");
+    assert_eq!(g.units[carrier].ai_spell_flags, 0, "the mark is cleared");
+}

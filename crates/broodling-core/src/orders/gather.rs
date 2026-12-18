@@ -104,6 +104,7 @@ impl Game {
         u.order_state = next_state;
         u.worker.harvest_target_pos = u.order_target.pos;
         u.worker.current_harvest_target = target;
+        self.units.note_ref(target);
     }
 
     /// Retarget to another mineral field: move there, and it becomes the current harvest
@@ -117,6 +118,7 @@ impl Game {
         u.worker.current_harvest_target = field;
         u.order_target = Target { pos, unit: field };
         u.worker.harvest_target_pos = pos;
+        self.units.note_ref(field);
     }
 
     /// 0x4F and 0x51 (`order_harvest_or_harvest_gas_move`).
@@ -193,6 +195,7 @@ impl Game {
             let u = &mut self.units[unit];
             u.order_target = Target { pos, unit: field };
             u.order_state = 0;
+            self.units.note_ref(field);
             t = field;
         }
         if self.units[unit].order_state == 0 {
@@ -346,6 +349,7 @@ impl Game {
                     }
                 }
                 self.units[unit].order_target.unit = d;
+                self.units.note_ref(d);
                 if self.set_unit_move_target_unit(unit, d) {
                     self.units[unit].order_state = 1;
                 }

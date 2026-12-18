@@ -230,6 +230,7 @@ impl Game {
             f.move_target.unit = target;
             f.flags = (f.flags & !fl::COASTING) | fl::TURN_PENDING;
             f.next_waypoint = tpos;
+            self.units.note_ref(target);
         }
         self.finish_move_target_update(unit);
         true
@@ -311,6 +312,7 @@ impl Game {
         };
         self.complete_unit_without_placement(larva);
         self.units[larva].connected = unit;
+        self.units.note_ref(unit);
         if self.units[unit].ai != crate::ai::UnitAi::None {
             self.add_building_ai(unit, larva);
         }

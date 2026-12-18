@@ -265,6 +265,7 @@ impl Game {
         self.pylons.list = List::from_slots(&mut self.pylons.links, &l.pylons);
         let u = &mut self.units;
         u.active = List::from_slots(&mut u.links, &l.active);
+        u.invalidate_active();
         u.hidden = List::from_slots(&mut u.links, &l.hidden);
         u.dying = List::from_slots(&mut u.links, &l.dying);
         u.revealers = List::from_slots(&mut u.links, &l.revealers);
@@ -279,6 +280,7 @@ impl Game {
             u.pool.note_written(unit.slot);
         }
         u.rebuild_type_index();
+        self.rebuild_ref_hints();
         Ok(())
     }
 

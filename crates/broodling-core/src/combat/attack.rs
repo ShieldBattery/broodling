@@ -147,7 +147,9 @@ impl Game {
     pub(crate) fn order_attack_fixed_range(&mut self, unit: Slot) {
         let ai = self.unit_ai(unit) != crate::ai::UnitAi::None;
         if ai {
-            self.units[unit].order_target.unit = self.pick_auto_target(unit).unwrap_or(Slot::NONE);
+            let t = self.pick_auto_target(unit).unwrap_or(Slot::NONE);
+            self.units[unit].order_target.unit = t;
+            self.units.note_ref(t);
         } else {
             self.update_attack_target(unit);
         }
@@ -414,8 +416,7 @@ impl Game {
             return;
         }
         if (sel.is_none() || best != 0)
-            && let Some(c) = self.pick_auto_target(unit)
-            && i32::from(self.target_priority(unit, c)) < best
+            && let Some((c, _)) = self.pick_auto_target_below(unit, best.min(6) as u8)
         {
             sel = c;
         }
@@ -423,6 +424,7 @@ impl Game {
             return;
         }
         self.units[unit].order_target.unit = sel;
+        self.units.note_ref(sel);
         let sub = self.units[unit].subunit;
         if sub.is_some() {
             let so = self.units[sub].order;

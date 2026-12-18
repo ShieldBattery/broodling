@@ -212,9 +212,11 @@ impl Game {
             (pu.stim_timer, pu.ensnare_timer, pu.parasites, pu.blind);
         let u = &mut self.units[unit];
         let e = &mut u.effects;
+        let mut noted = Slot::NONE;
         if pe.irradiate > e.irradiate {
             e.irradiated_by = pe.irradiated_by;
             e.irradiate_player = pe.irradiate_player;
+            noted = pe.irradiated_by;
         }
         e.matrix_absorb = e.matrix_absorb.max(pe.matrix_absorb);
         e.matrix = e.matrix.max(pe.matrix);
@@ -229,6 +231,7 @@ impl Game {
         u.ensnare_timer = u.ensnare_timer.max(ensnare);
         u.parasites |= parasites;
         u.blind |= blind;
+        self.units.note_ref(noted);
     }
 
     /// `order_archon_summon` (0x6A): the build time runs out, the Init animation

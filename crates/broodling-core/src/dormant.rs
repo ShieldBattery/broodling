@@ -36,14 +36,27 @@ use crate::unit::{max_energy, status};
 pub(crate) mod dormancy {
     /// The body step runs in full.
     pub const AWAKE: u8 = 0;
-    /// Countdowns and the gate.
+    /// Countdowns and the gate (with subunit or `effects.cycle >= 8`).
     pub const GATED: u8 = 1;
-    /// Countdowns and the disabled unit's order timer reload.
+    /// Countdowns and the disabled unit's order timer reload (with subunit or `effects.cycle >= 8`).
     pub const DISABLED: u8 = 2;
+    /// Completed, idle-status Zergling on a gated order with no subunit: skips `step_unit_timers`
+    /// and `step_order`, opening the gate every frame.
+    pub const ZERGLING_FAST: u8 = 3;
+    /// [`DISABLED`] with no subunit and `effects.cycle < 8`.
+    pub const DISABLED_FAST: u8 = 4;
+    /// [`GATED`] with no subunit and `effects.cycle < 8`.
+    pub const GATED_FAST: u8 = 5;
+    /// [`GATED_FAST`] with order `NOTHING` (empty queue) or unarmed `NEUTRAL`, not an Interceptor.
+    pub const NOTHING_FAST: u8 = 6;
+    /// Parked off `active_body` in deep sleep (`unit/body.rs`).
+    pub const PARKED: u8 = 7;
 }
 
 /// Nothing (0x17).
 const NOTHING: u8 = 0x17;
+/// Neutral (0xA2): idle neutral units (mineral fields, geysers, neutral buildings).
+const NEUTRAL: u8 = 0xa2;
 /// The Interceptor, whose gate can make the computer AI focus its Carrier.
 const INTERCEPTOR: u16 = 0x49;
 
@@ -51,15 +64,23 @@ impl Game {
     /// The unit's next body step must run in full.
     #[inline]
     pub(crate) fn wake_unit(&mut self, unit: Slot) {
-        self.units.dormant[unit.index()] = dormancy::AWAKE;
+        let ui = unit.index();
+        if self.units.dormant[ui] == dormancy::PARKED {
+            self.materialize_deep_sleeper(unit);
+        }
+        self.units.dormant[ui] = dormancy::AWAKE;
     }
 
     /// [`Self::wake_unit`] for every unit of the player: its upgrades changed.
     pub(crate) fn wake_player_units(&mut self, player: u8) {
         let mut cur = self.units.players[usize::from(player)].head();
         while let Some(unit) = cur.get() {
-            self.units.dormant[unit.index()] = dormancy::AWAKE;
-            cur = self.units.player_links[unit.index()].next;
+            let ui = unit.index();
+            if self.units.dormant[ui] == dormancy::PARKED {
+                self.materialize_deep_sleeper(unit);
+            }
+            self.units.dormant[ui] = dormancy::AWAKE;
+            cur = self.units.player_links[ui].next;
         }
     }
 
@@ -77,22 +98,27 @@ impl Game {
         u.move_target_update_timer = countdown(u.move_target_update_timer);
         let cycle = u.effects.cycle.wrapping_add(1);
         u.effects.cycle = if cycle >= 8 { 0 } else { cycle };
-        if kind == dormancy::DISABLED {
+        if kind == dormancy::DISABLED || kind == dormancy::DISABLED_FAST {
             // `ai_focus_disabled`: nothing holds the unit but the flag, so no AI is told.
             if u.order_timer == 0 {
                 u.order_timer = 15;
             }
             return true;
         }
+        if kind == dormancy::ZERGLING_FAST {
+            self.run_gated_body(unit);
+            return false;
+        }
         let read = u.order_wait;
         u.order_wait = read.wrapping_sub(1);
         if read != 0 {
             return true;
         }
-        // Nothing with an empty queue does nothing, and neither does the gate's AI air focus
-        // for a unit with no acid spores that is not an Interceptor.
-        if u.order.0 == NOTHING
-            && u.order_queue.is_empty()
+        // Nothing with an empty queue (or unarmed Neutral with no attacker) does nothing, and
+        // neither does the gate's AI air focus for a unit with no acid spores that is not an
+        // Interceptor.
+        if ((u.order.0 == NOTHING && u.order_queue.is_empty())
+            || (u.order.0 == NEUTRAL && u.previous_attacker.is_none()))
             && u.ai_spell_flags == 0
             && u.unit_id.0 != INTERCEPTOR
         {
@@ -106,63 +132,103 @@ impl Game {
     /// Which dormant step the unit's next body step (timers, main order, secondary order; not
     /// the subunit or the sprite) amounts to, or [`dormancy::AWAKE`].
     pub(crate) fn dormant_kind(&self, unit: Slot) -> u8 {
-        let u = &self.units[unit];
-        let id = u.unit_id.index();
-        let class = TIMER_CLASS[id];
-        let order = ORDER_KIND[usize::from(u.order.0)];
-        if u.status_flags & status::COMPLETED == 0
-            || u.cooldowns != [0; 3]
-            || u.death_timer != 0
-            || u.effects.being_healed != 0
-            || order == kind::FIRST
-            || class & class::ZERGLING != 0
-            || u.secondary_order.0 == 0x95
-            || !status_idle(u)
-        {
+        let u = &self.units.records[unit.index()];
+        let flags = u.status_flags;
+        // Incomplete or webbed units always run in full.
+        if flags & (status::COMPLETED | status::CANNOT_ATTACK) != status::COMPLETED {
             return dormancy::AWAKE;
         }
-        // Status idle: no lockdown, stasis or maelstrom, so only the flag can disable.
-        let dormancy = if u.status_flags & status::DISABLED != 0 {
-            if u.status_flags & status::CANNOT_ATTACK != 0 {
-                return dormancy::AWAKE;
-            }
-            dormancy::DISABLED
-        } else {
-            if order != kind::GATED
-                || u.status_flags & status::CANNOT_ATTACK != 0
-                || secondary_body(u.secondary_order.0)
-            {
+        let order = ORDER_KIND[usize::from(u.order.0)];
+        let dormancy = if flags & status::DISABLED == 0 {
+            if order != kind::GATED || secondary_body(u.secondary_order.0) {
                 return dormancy::AWAKE;
             }
             dormancy::GATED
+        } else {
+            if order == kind::FIRST {
+                return dormancy::AWAKE;
+            }
+            dormancy::DISABLED
         };
-        if class & class::SHIELDS != 0 && u.shields != i32::from(self.unit_shields(id)) << 8 {
-            return dormancy::AWAKE;
-        }
-        if class & class::REGENERATES != 0
-            && u.flingy.hp > 0
-            && u.flingy.hp != self.unit_hit_points(id)
+        let id = u.unit_id.index();
+        let class = TIMER_CLASS[id];
+        if (class & class::ZERGLING != 0
+            && (dormancy != dormancy::GATED || u.subunit.is_some() || u.effects.cycle >= 8))
+            || u.secondary_order.0 == 0x95
+            || (u.cooldowns[0] | u.cooldowns[1] | u.cooldowns[2]) != 0
+            || u.death_timer != 0
+            || u.effects.being_healed != 0
         {
             return dormancy::AWAKE;
         }
-        if class & class::SPELLCASTER != 0
-            && u.status_flags & status::HALLUCINATION == 0
-            && !self.energy_at_rest(unit)
-        {
+        if class & (class::SHIELDS | class::REGENERATES | class::SPELLCASTER | class::TERRAN) != 0 {
+            let rules = self.rules_overrides.as_deref();
+            if class & class::SHIELDS != 0 {
+                let max = i32::from(match rules {
+                    Some(o) => o.unit_shields[id],
+                    None => broodling_rules::generated::units::SHIELD_AMOUNT[id],
+                }) << 8;
+                if u.shields != max {
+                    return dormancy::AWAKE;
+                }
+            }
+            if class & class::REGENERATES != 0 && u.flingy.hp > 0 {
+                let max = match rules {
+                    Some(o) => o.unit_hit_points[id],
+                    None => broodling_rules::generated::units::HIT_POINTS[id],
+                };
+                if u.flingy.hp != max {
+                    return dormancy::AWAKE;
+                }
+            }
+            if class & class::SPELLCASTER != 0
+                && flags & status::HALLUCINATION == 0
+                && !self.energy_at_rest(unit)
+            {
+                return dormancy::AWAKE;
+            }
+            if class & class::TERRAN != 0
+                && (flags & status::GROUNDED_BUILDING != 0 || class & class::FLYING_BUILDING != 0)
+            {
+                let max = match rules {
+                    Some(o) => o.unit_hit_points[id],
+                    None => broodling_rules::generated::units::HIT_POINTS[id],
+                };
+                if (u.flingy.hp != max || max <= 0) && burns(u.flingy.hp, max) {
+                    return dormancy::AWAKE;
+                }
+            }
+        }
+        if !status_idle(u) {
             return dormancy::AWAKE;
         }
-        if class & class::TERRAN != 0
-            && (u.status_flags & status::GROUNDED_BUILDING != 0
-                || class & class::FLYING_BUILDING != 0)
-            && burns(u.flingy.hp, self.unit_hit_points(id))
-        {
-            return dormancy::AWAKE;
+        if class & class::ZERGLING != 0 {
+            return dormancy::ZERGLING_FAST;
+        }
+        if u.subunit.is_none() && u.effects.cycle < 8 {
+            if dormancy == dormancy::GATED {
+                if u.unit_id.0 != INTERCEPTOR
+                    && ((u.order.0 == NOTHING && u.order_queue.is_empty())
+                        || (u.order.0 == NEUTRAL && self.neutral_is_nothing(unit)))
+                {
+                    return dormancy::NOTHING_FAST;
+                }
+                return dormancy::GATED_FAST;
+            }
+            return dormancy::DISABLED_FAST;
         }
         dormancy
     }
 
+    /// True if a `NEUTRAL`-ordered unit has no attacker and cannot be alerted as a neighbor.
+    #[inline(never)]
+    fn neutral_is_nothing(&self, unit: Slot) -> bool {
+        self.units[unit].previous_attacker.is_none() && !self.has_attack_capability(unit)
+    }
+
     /// A spellcaster's energy step changes nothing: it pays no cloak upkeep and its energy is
     /// at its cap.
+    #[inline(never)]
     fn energy_at_rest(&self, unit: Slot) -> bool {
         let u = &self.units[unit];
         if u.status_flags & status::INVISIBILITY != 0
@@ -288,11 +354,49 @@ mod tests {
                 a.give_unit(given, 1);
                 b.give_unit(given, 1);
             }
+            b.materialize_all_deep_sleepers();
             b.units.dormant.fill(0);
             a.step_frame(&[]);
             b.step_frame(&[]);
             assert!(a.export() == b.export(), "frame {frame}");
         }
         assert!(a.units[resting].energy > 0xc800, "the cap rose");
+    }
+
+    /// A unit at rest under Nothing that holds an AI spell mark in a game without AI (only an
+    /// imported state brings one) clears it at its next gate, as one never dormant does, and
+    /// does not deep-sleep while it holds one.
+    #[test]
+    fn a_spell_mark_without_ai_is_cleared_at_the_gate() {
+        use super::dormancy;
+        const DEPOT: u16 = 0x6d;
+        let mut g = crate::testkit::island_game();
+        g.ai = None;
+        let depot = g.create_unit(UnitId(DEPOT), 600, 600, 0).expect("depot");
+        assert!(g.finish_unit(depot));
+        for _ in 0..60 {
+            g.step_frame(&[]);
+        }
+        assert_eq!(g.units.dormant[depot.index()], dormancy::PARKED, "parked");
+        for wait in [0, 5] {
+            let mut a = g.clone();
+            a.materialize_deep_sleeper(depot);
+            assert_eq!(a.units.dormant[depot.index()], dormancy::NOTHING_FAST);
+            a.units[depot].ai_spell_flags = 1;
+            a.units[depot].order_wait = wait;
+            let mut b = a.clone();
+            for frame in 0..20 {
+                b.materialize_all_deep_sleepers();
+                b.units.dormant.fill(0);
+                a.step_frame(&[]);
+                b.step_frame(&[]);
+                assert_eq!(
+                    a.units[depot].ai_spell_flags, b.units[depot].ai_spell_flags,
+                    "wait {wait}, frame {frame}"
+                );
+                assert!(a.export() == b.export(), "wait {wait}, frame {frame}");
+            }
+            assert_eq!(a.units[depot].ai_spell_flags, 0, "wait {wait}");
+        }
     }
 }

@@ -397,6 +397,7 @@ impl Game {
         };
         self.complete_unit_without_placement(larva);
         self.units[larva].connected = hatchery;
+        self.units.note_ref(hatchery);
         // `larva_set_parent_edge`: the side of the hatchery the larva is on.
         let b = self.unit_box(hatchery);
         let (x, y) = (i32::from(pos.x), i32::from(pos.y));

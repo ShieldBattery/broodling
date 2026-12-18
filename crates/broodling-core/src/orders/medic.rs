@@ -52,6 +52,9 @@ impl Game {
         if self.units[m].ai != UnitAi::None {
             return self.ai_medic_heal_target(m);
         }
+        if player >= 8 || self.units[m].status_flags & status::HALLUCINATION != 0 {
+            return None;
+        }
         let p = self.unit_pos(m);
         let area = Rect::new(
             p.x.wrapping_sub(SEARCH),
@@ -64,16 +67,72 @@ impl Game {
             y: p.y,
             unit: Some(m),
         };
+        let row = &self.players.alliances[usize::from(player)];
+        let mut allies = 0u16;
+        for (q, &a) in row.iter().enumerate().take(8) {
+            allies |= u16::from(a != 0) << q;
+        }
+        if !self.finder.generation_window_open() {
+            let mut found = self.query.take();
+            let listed = self.finder.nearest_candidates(o, area, |c| {
+                if self.medic_heal_eligible(m, c, allies) {
+                    found.push(c);
+                }
+            });
+            if listed {
+                let best = if found.is_empty() {
+                    None
+                } else {
+                    debug_assert!(self.finder_extent_holds());
+                    let extent = self.finder.extent();
+                    let pos = |u: Slot| {
+                        let q = self.unit_pos(u);
+                        (q.x, q.y)
+                    };
+                    let eligible = |c: Slot| self.medic_heal_eligible(m, c, allies);
+                    self.finder
+                        .nearest_among(o, area, pos, found.iter().copied(), extent, eligible)
+                };
+                #[cfg(debug_assertions)]
+                {
+                    let pos = |u: Slot| {
+                        let q = self.unit_pos(u);
+                        (q.x, q.y)
+                    };
+                    let eligible = |c: Slot| self.medic_heal_eligible(m, c, allies);
+                    debug_assert_eq!(best, self.finder.nearest(o, area, pos, eligible));
+                }
+                found.clear();
+                self.query.give(found);
+                return best;
+            }
+            found.clear();
+            self.query.give(found);
+        }
         let pos = |u: Slot| {
             let q = self.unit_pos(u);
             (q.x, q.y)
         };
-        self.finder.nearest(o, area, pos, |c| {
-            let u = &self.units[c];
-            u.effects.being_healed == 0
-                && u.status_flags & status::HALLUCINATION == 0
-                && self.medic_can_heal(m, c)
-        })
+        let eligible = |c: Slot| self.medic_heal_eligible(m, c, allies);
+        self.finder.nearest(o, area, pos, eligible)
+    }
+
+    /// Candidate predicate for [`Self::find_medic_heal_target`] when `m` is a non-hallucinated
+    /// player-0..7 Medic and `allies` holds its allied players in bits 0..8.
+    #[inline]
+    fn medic_heal_eligible(&self, m: Slot, c: Slot, allies: u16) -> bool {
+        let u = &self.units[c];
+        u.player < 8
+            && allies & (1u16 << u.player) != 0
+            && u.effects.being_healed == 0
+            && u.status_flags & (status::HALLUCINATION | status::FLYING) == 0
+            && c != m
+            && {
+                let flags = units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()];
+                flags & special_ability::ORGANIC_UNIT != 0 && flags & special_ability::BUILDING == 0
+            }
+            && u.flingy.hp < self.unit_hit_points(u.unit_id.index())
+            && !is_disabled(u)
     }
 
     /// The search of a Medic with AI, over its own player's whole unit list:
@@ -196,6 +255,7 @@ impl Game {
             pos: self.unit_pos(t),
             unit: t,
         };
+        self.units.note_ref(t);
     }
 
     /// 0xAF Medic (`order_medic_idle`), gated: a heal target starts Medic Heal. A

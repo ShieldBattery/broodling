@@ -96,97 +96,127 @@ pub(crate) static TIMER_CLASS: [u8; units::COUNT] = {
 
 /// Whether every status tick row would find its timer at 0, so that the tick changes nothing.
 /// The acid spore row also finds nothing only with the count and all nine timers at 0.
+#[inline(always)]
 pub(crate) fn status_idle(u: &Unit) -> bool {
     let e = &u.effects;
-    let mut any = u.stim_timer
-        | u.ensnare_timer
-        | e.matrix
-        | e.lockdown
-        | e.irradiate
-        | e.stasis
-        | e.plague
-        | e.storm
-        | e.maelstrom
-        | e.acid_spore_count;
-    for &t in &e.acid_spores {
-        any |= t;
-    }
-    any == 0
+    let w0 = u64::from_ne_bytes([
+        e.matrix,
+        e.lockdown,
+        e.irradiate,
+        e.stasis,
+        e.plague,
+        e.storm,
+        e.maelstrom,
+        e.acid_spore_count,
+    ]);
+    let w1 = u64::from_ne_bytes([
+        e.acid_spores[0],
+        e.acid_spores[1],
+        e.acid_spores[2],
+        e.acid_spores[3],
+        e.acid_spores[4],
+        e.acid_spores[5],
+        e.acid_spores[6],
+        e.acid_spores[7],
+    ]);
+    let tail = u64::from(e.acid_spores[8] | u.stim_timer | u.ensnare_timer);
+    (w0 | w1 | tail) == 0
 }
 
 impl Game {
     /// `step_unit_timers` for one unit. The type's [`class`] decides which of the steps after
     /// the countdowns can do anything; the rare ones run out of line.
     pub(crate) fn step_unit_timers(&mut self, unit: Slot) {
-        let u = &mut self.units[unit];
+        let ui = unit.index();
+        let rules = self.rules_overrides.as_deref();
+        let u = &mut self.units.records[ui];
         let id = u.unit_id.index();
         let class = TIMER_CLASS[id];
         u.order_timer = countdown(u.order_timer);
         // Weapon cooldowns are almost always all 0 between attacks.
-        if u.cooldowns != [0; 3] {
-            for c in &mut u.cooldowns {
-                *c = countdown(*c);
-            }
+        if (u.cooldowns[0] | u.cooldowns[1] | u.cooldowns[2]) != 0 {
+            u.cooldowns[0] = countdown(u.cooldowns[0]);
+            u.cooldowns[1] = countdown(u.cooldowns[1]);
+            u.cooldowns[2] = countdown(u.cooldowns[2]);
         }
         if class & class::SHIELDS != 0 {
-            let max = i32::from(self.unit_shields(id)) << 8;
-            let u = &mut self.units[unit];
-            u.shields = regenerate_shields(u.shields, max);
+            let max = i32::from(match rules {
+                Some(o) => o.unit_shields[id],
+                None => units::SHIELD_AMOUNT[id],
+            }) << 8;
+            if u.shields != max {
+                u.shields = regenerate_shields(u.shields, max);
+            }
         }
-        let u = &mut self.units[unit];
         if class & class::ZERGLING != 0 && u.cooldowns[0] == 0 {
             u.order_wait = 0;
         }
         u.effects.being_healed = 0;
-        let completed = u.status_flags & status::COMPLETED != 0;
-        if completed || !self.unit_hidden(unit) {
-            let u = &mut self.units[unit];
-            u.effects.cycle = u.effects.cycle.wrapping_add(1);
-            // The tick's rows each do nothing at a timer of 0.
-            if u.effects.cycle >= 8 {
-                u.effects.cycle = 0;
-                if !status_idle(u) {
-                    self.status_tick(unit);
+        let flags = u.status_flags;
+        if flags & status::COMPLETED == 0 {
+            let sprite = u.flingy.sprite;
+            if sprite.is_none() || self.sprites[sprite].flags & sprite_flags::HIDDEN == 0 {
+                let u = &mut self.units.records[ui];
+                let cycle = u.effects.cycle.wrapping_add(1);
+                if cycle >= 8 {
+                    u.effects.cycle = 0;
+                    if !status_idle(u) {
+                        self.status_tick(unit);
+                    }
+                } else {
+                    u.effects.cycle = cycle;
                 }
             }
-        }
-        if !completed {
             return;
         }
+        let cycle = u.effects.cycle.wrapping_add(1);
+        // The tick's rows each do nothing at a timer of 0.
+        if cycle >= 8 {
+            u.effects.cycle = 0;
+            if !status_idle(u) {
+                self.status_tick(unit);
+            }
+        } else {
+            u.effects.cycle = cycle;
+        }
         if class & (class::REGENERATES | class::SPELLCASTER) != 0 {
-            self.regenerate(unit, id, class);
+            if class & class::REGENERATES != 0 {
+                let hp = self.units.records[ui].flingy.hp;
+                let max_hp = match self.rules_overrides.as_deref() {
+                    Some(o) => o.unit_hit_points[id],
+                    None => units::HIT_POINTS[id],
+                };
+                if hp > 0 && hp != max_hp {
+                    self.add_hitpoints(unit, 4);
+                }
+            }
+            if class & class::SPELLCASTER != 0
+                && self.units.records[ui].status_flags & status::HALLUCINATION == 0
+            {
+                self.step_energy(unit);
+            }
         }
-        let u = &mut self.units[unit];
-        if u.move_target_update_timer != 0 {
-            u.move_target_update_timer -= 1;
-        }
+        let u = &mut self.units.records[ui];
+        u.move_target_update_timer = countdown(u.move_target_update_timer);
         if u.death_timer != 0 && self.step_death_timer(unit) {
             return;
         }
         if class & class::TERRAN != 0 {
-            let u = &self.units[unit];
+            let u = &self.units.records[ui];
             if u.status_flags & status::GROUNDED_BUILDING != 0
                 || class & class::FLYING_BUILDING != 0
             {
-                self.burn(unit, id);
+                // A building at a positive maximum never burns; at -255 to 0 it can.
+                let max = match self.rules_overrides.as_deref() {
+                    Some(o) => o.unit_hit_points[id],
+                    None => units::HIT_POINTS[id],
+                };
+                if u.flingy.hp != max || max <= 0 {
+                    self.burn(unit, id);
+                } else {
+                    debug_assert!(!burns(u.flingy.hp, max));
+                }
             }
-        }
-    }
-
-    /// Steps 7 and 8: Zerg hit points and energy.
-    #[inline(never)]
-    fn regenerate(&mut self, unit: Slot, id: usize, class: u8) {
-        let u = &self.units[unit];
-        if class & class::REGENERATES != 0
-            && u.flingy.hp > 0
-            && u.flingy.hp != self.unit_hit_points(id)
-        {
-            self.add_hitpoints(unit, 4);
-        }
-        if class & class::SPELLCASTER != 0
-            && self.units[unit].status_flags & status::HALLUCINATION == 0
-        {
-            self.step_energy(unit);
         }
     }
 
@@ -221,6 +251,7 @@ impl Game {
     }
 
     /// Step 8: energy for a completed spellcaster that is not a hallucination.
+    #[inline(never)]
     fn step_energy(&mut self, unit: Slot) {
         let u = &self.units[unit];
         let cap = if u.unit_id.0 == 0x3f && u.order.0 == 0x6a && u.order_state == 0 {
@@ -360,6 +391,27 @@ mod tests {
         assert!(burns(509 << 8, max));
         assert!(!burns(510 << 8, max));
         assert!(!burns(1500 << 8, max));
+    }
+
+    /// A map can give a type hit points from -255 to 0 (in 256ths), where a building at its
+    /// maximum still burns: at -1 the burn's damage kills a Supply Depot at once.
+    #[test]
+    fn a_terran_building_at_a_burning_maximum_burns() {
+        const SUPPLY_DEPOT: u16 = 0x6d;
+        for m in (-0x2_0000..0x2_0000).chain((0..=i32::MAX - 0xff).step_by(0x1_0001)) {
+            assert_eq!(burns(m, m), (-255..=0).contains(&m), "{m}");
+        }
+        let mut g = crate::testkit::game();
+        let mut o = crate::rules_overrides::RulesOverrides::baked();
+        o.unit_hit_points[usize::from(SUPPLY_DEPOT)] = -1;
+        g.rules_overrides = Some(Box::new(o));
+        let depot = g
+            .create_unit(broodling_rules::UnitId(SUPPLY_DEPOT), 800, 800, 0)
+            .expect("created");
+        assert!(g.finish_unit(depot), "placed");
+        assert_eq!(g.units[depot].flingy.hp, -1);
+        g.step_frame(&[]);
+        assert_eq!(g.units[depot].order, order::DIE);
     }
 
     #[test]

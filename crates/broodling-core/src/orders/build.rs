@@ -99,10 +99,12 @@ impl Game {
             return self.issue_immediate_order_without_target(scv, idle);
         };
         self.units[b].connected = scv;
+        self.units.note_ref(scv);
         let u = &mut self.units[scv];
         u.order = CONSTRUCTING;
         u.order_state = 3;
         u.order_target.unit = b;
+        self.units.note_ref(b);
         self.issue_immediate_order_without_target(b, BUILD_SELF);
         self.add_building_ai(scv, b);
     }
@@ -219,6 +221,7 @@ impl Game {
                 let r = self.units[b].connected;
                 if r.is_none() || r == scv || self.units[r].order_target.unit != b {
                     self.units[b].connected = scv;
+                    self.units.note_ref(scv);
                     self.units[scv].status_flags &= !status::GROUND_UNIT;
                     self.raise_sprite(scv);
                     let idle = OrderId(units::RETURN_TO_IDLE[self.units[scv].unit_id.index()]);

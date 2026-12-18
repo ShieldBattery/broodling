@@ -61,6 +61,7 @@ impl Game {
         b.silo_nuke = nuke;
         b.silo_ready = 1;
         self.units[nuke].connected = silo;
+        self.units.note_ref(silo);
         self.add_ai_to_trained_unit(silo, nuke);
     }
 

@@ -161,6 +161,7 @@ impl Game {
         let nuke = self.units[silo].building.silo_nuke;
         if nuke.is_some() {
             self.units[nuke].connected = u;
+            self.units.note_ref(u);
         }
         let now = self.triggers.elapsed_seconds;
         let p = usize::from(self.units[u].player);

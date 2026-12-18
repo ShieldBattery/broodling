@@ -289,6 +289,7 @@ impl Game {
             self.set_sprite_elevation(sprite, 1);
         }
         if matches!(id, 0xcb | 0xd1..=0xd5) {
+            self.units.wake_mover(unit);
             let u = &mut self.units[unit];
             u.status_flags |= status::INVISIBILITY;
             u.detection_status = 0x8000_0000;

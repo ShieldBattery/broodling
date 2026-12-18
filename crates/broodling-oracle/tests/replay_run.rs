@@ -48,8 +48,8 @@ fn watch_unit(log: &mut String, game: &Game, snap: &Snapshot, slot: usize, frame
         r.order_queue.len(),
         u.order.0,
         u.order_state,
-        u.order_timer,
-        u.order_wait,
+        game.unit_order_timer(broodling_core::list::Slot::new(slot)),
+        game.unit_order_wait(broodling_core::list::Slot::new(slot)),
         u.order_target,
         queue,
         u.flingy.position

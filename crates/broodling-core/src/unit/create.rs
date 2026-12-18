@@ -86,7 +86,7 @@ impl Game {
         self.rng.draw();
         let unit = self.allocate_unit(id, x, y, player)?;
         if self.units[unit].status_flags & status::GROUNDED_BUILDING != 0 {
-            self.units.active.insert_second(&mut self.units.links, unit);
+            self.activate_unit_second(unit);
         } else {
             self.units.hidden.insert_second(&mut self.units.links, unit);
         }
@@ -125,6 +125,9 @@ impl Game {
     /// the unit's extents are inside the map, and it initializes.
     fn allocate_unit(&mut self, id: UnitId, x: i16, y: i16, player: u8) -> Option<Slot> {
         let slot = self.units.pool.peek_free()?;
+        if self.units.body_state[slot.index()] == super::BODY_DETACHED {
+            self.flush_detached_deep();
+        }
         let [l, t, r, b] = extents(id).map(i32::from);
         let (mw, mh) = self.map_size_i32();
         let (xi, yi) = (i32::from(x), i32::from(y));
@@ -375,6 +378,7 @@ impl Game {
             rf & special_ability::INVINCIBLE != 0,
         );
         u.status_flags = flags;
+        self.units.wake_mover(slot);
         if self.may_leave_a_fog_sprite(slot) {
             let sprite = self.units[slot].flingy.sprite.get().map(Slot::index);
             self.fog_reserve.landed(sprite);
@@ -422,6 +426,9 @@ impl Game {
 
     /// `player_unit_counters_apply_b` for one unit: skips hallucinations and subunit types.
     pub(crate) fn count_unit(&mut self, slot: Slot, count: i32) {
+        if count < 0 && self.units.dormant[slot.index()] == crate::dormant::dormancy::PARKED {
+            self.materialize_deep_sleeper(slot);
+        }
         let u = &self.units[slot];
         if u.status_flags & status::HALLUCINATION != 0 || is_subunit_type(u.unit_id) {
             return;

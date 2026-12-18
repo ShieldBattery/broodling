@@ -128,7 +128,7 @@ impl Game {
         if self.detach_references(unit) {
             return;
         }
-        self.units.active.unlink(&mut self.units.links, unit);
+        self.units.active_unlink(unit);
         self.units.hidden.insert_second(&mut self.units.links, unit);
         let sprite = self.units[unit].flingy.sprite;
         self.hide_sprite(sprite);

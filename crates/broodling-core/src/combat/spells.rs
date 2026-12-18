@@ -126,6 +126,7 @@ impl Game {
         e.irradiated_by = source;
         e.irradiate = weapons::WEAPON_COOLDOWN[IRRADIATE];
         e.irradiate_player = player;
+        self.units.note_ref(source);
     }
 
     /// `unit_reapply_irradiate`: a unit weapon 0x22 can no longer target loses

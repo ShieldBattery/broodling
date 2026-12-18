@@ -42,6 +42,7 @@ impl Game {
                 if nuke.is_some() {
                     self.units[silo].building.silo_nuke = nuke;
                     self.units[nuke].connected = silo;
+                    self.units.note_ref(silo);
                     self.units[silo].order_state = 1;
                 }
             }
@@ -157,12 +158,14 @@ impl Game {
         };
         self.issue_immediate_order(n, NUKE_LAUNCH, target, NO_FOW);
         self.units[n].connected = ghost;
+        self.units.note_ref(ghost);
         let sprite = self.units[n].flingy.sprite;
         if sprite.is_some() {
             self.sprite_set_direction_index(sprite, 0);
         }
         self.show_unit(n);
         self.units[ghost].connected = n;
+        self.units.note_ref(n);
         let here = Target {
             pos: self.unit_pos(ghost),
             unit: Slot::NONE,
@@ -254,6 +257,7 @@ impl Game {
                 self.hide_unit(n);
                 let ghost = self.units[n].connected;
                 self.units[ghost].connected = n;
+                self.units.note_ref(n);
                 self.stop_moving(n);
                 self.units[n].order_state = 3;
             }
@@ -285,6 +289,7 @@ impl Game {
                     return;
                 }
                 self.units[n].order_target.unit = n;
+                self.units.note_ref(n);
                 // SpecialState1 casts weapon 0x1F and signals 1.
                 self.unit_set_animation(n, Animation::SpecialState1, true);
                 self.units[n].order_state = 6;

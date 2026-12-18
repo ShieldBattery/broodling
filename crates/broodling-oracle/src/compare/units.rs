@@ -110,8 +110,13 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
         u.flingy.order_signal,
     );
     c.check("unit.order fow", at, r.order_fow_unit, u.order_fow_unit);
-    c.check("unit.order timer", at, r.order_timer, u.order_timer);
-    c.check("unit.order wait", at, r.order_wait, u.order_wait);
+    c.check(
+        "unit.order timer",
+        at,
+        r.order_timer,
+        g.unit_order_timer(slot),
+    );
+    c.check("unit.order wait", at, r.order_wait, g.unit_order_wait(slot));
     c.check(
         "unit.order target",
         at,
@@ -196,7 +201,7 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
         "unit.move target timer",
         at,
         r.move_target_update_timer,
-        u.move_target_update_timer,
+        g.unit_move_target_update_timer(slot),
     );
     c.check("unit.death timer", at, r.death_timer, u.death_timer);
     c.check(
@@ -207,7 +212,7 @@ fn unit(c: &mut Comparison, g: &Game, at: &str, slot: Slot, u: &Unit, r: &UnitSn
     );
     c.check("unit.repulse", at, r.repulse, u.repulse);
     c.check("unit.repulse chunk", at, r.repulse_chunk, u.repulse_chunk);
-    super::state::unit_more(c, at, u, r);
+    super::state::unit_more(c, at, u, r, g.unit_status_cycle(slot));
     hangar(c, g, at, u, r, s);
     if let Some(p) = &r.powerup {
         c.check(

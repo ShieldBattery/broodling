@@ -211,6 +211,7 @@ impl Game {
         let nuke = self.units[silo].building.silo_nuke;
         if nuke.is_some() {
             self.units[nuke].connected = ghost;
+            self.units.note_ref(ghost);
         }
     }
 

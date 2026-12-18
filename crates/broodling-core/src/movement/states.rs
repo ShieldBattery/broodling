@@ -12,6 +12,7 @@ use crate::unit::status;
 
 impl Game {
     /// Init (`movement.md` 4.3).
+    #[inline(never)]
     pub(super) fn movement_init(&mut self, unit: Slot) -> Next {
         use state::*;
         let sprite = self.units[unit].flingy.sprite;
@@ -129,6 +130,7 @@ impl Game {
     }
 
     /// AtRest.
+    #[inline(never)]
     pub(super) fn movement_at_rest(&mut self, unit: Slot) -> Next {
         let at = self.at_move_target(unit);
         let pos = self.unit_pos(unit);
@@ -209,6 +211,7 @@ impl Game {
     }
 
     /// CheckIllegal.
+    #[inline(never)]
     pub(super) fn movement_check_illegal(&mut self, unit: Slot) -> Next {
         self.units[unit].status_flags &= !status::COLLISION;
         if self.move_to_legal_position(unit) {
@@ -229,6 +232,7 @@ impl Game {
     }
 
     /// MoveToLegal: walk the one-step path out (`step_unit_movement`, state 0x0D).
+    #[inline(never)]
     pub(super) fn movement_move_to_legal(&mut self, unit: Slot) -> Next {
         let Some(path) = self.units[unit].path else {
             self.units[unit].movement_state = state::CHECK_ILLEGAL;
@@ -340,6 +344,7 @@ impl Game {
     }
 
     /// RetryPath.
+    #[inline(never)]
     pub(super) fn movement_retry_path(&mut self, unit: Slot) -> Next {
         if self.path_movement_state(unit, false) {
             return Next::Continue;
@@ -359,6 +364,7 @@ impl Game {
     }
 
     /// StartPath, with the reaction delay for an iscript mover a player just ordered.
+    #[inline(never)]
     pub(super) fn movement_start_path(&mut self, unit: Slot) -> Next {
         if !self.make_path(unit, self.pathing_exempt, false) {
             self.units[unit].movement_state = state::FAILED_PATH;
@@ -400,6 +406,7 @@ impl Game {
     /// TurnAndStart (`step_unit_movement`, state 0x13): the old path's dodge unit
     /// goes into the global exempt unit, which survives when the unit is already at its target
     /// and is cleared only once a path is made.
+    #[inline(never)]
     pub(super) fn movement_turn_and_start(&mut self, unit: Slot) -> Next {
         let mut exempt = self.pathing_exempt;
         if let Some(p) = self.units[unit].path {
@@ -493,6 +500,7 @@ impl Game {
     }
 
     /// Repath, exempting the unit the old path was dodging.
+    #[inline(never)]
     pub(super) fn movement_repath(&mut self, unit: Slot) -> Next {
         let mut exempt = self.pathing_exempt;
         if let Some(p) = self.units[unit].path {
@@ -510,12 +518,14 @@ impl Game {
     }
 
     /// RepathMovers: a path that counts units still moving as obstacles.
+    #[inline(never)]
     pub(super) fn movement_repath_movers(&mut self, unit: Slot) -> Next {
         self.free_unit_path(unit);
         let saved = self.units[unit].flingy.move_target;
         let ok = self.make_path(unit, self.pathing_exempt, true);
         if !ok || self.units[unit].status_flags & status::IMMOVABLE != 0 {
             self.units[unit].flingy.move_target = saved;
+            self.units.note_ref(saved.unit);
             self.units[unit].movement_state = state::TURN_AND_START;
             return Next::Done;
         }

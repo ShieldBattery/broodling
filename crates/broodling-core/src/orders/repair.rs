@@ -126,6 +126,7 @@ impl Game {
             pos: self.unit_pos(t),
             unit: t,
         };
+        self.units.note_ref(t);
     }
 
     fn face_repair_target(&mut self, scv: Slot, t: Slot) {

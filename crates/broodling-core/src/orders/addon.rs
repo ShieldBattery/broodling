@@ -144,10 +144,12 @@ impl Game {
         self.issue_immediate_order_without_target(b, idle);
         self.set_secondary_order(b, BUILD_ADDON);
         self.units[b].secondary_order_target.unit = addon;
+        self.units.note_ref(addon);
         self.issue_immediate_order_without_target(addon, TERRAN_BUILD_SELF);
         // A computer's add-on joins its parent's town.
         self.add_building_ai(b, addon);
         self.units[addon].connected = b;
+        self.units.note_ref(b);
     }
 
     /// Secondary 0x25 Build Add-On (`order_build_addon`), every frame.
@@ -190,6 +192,7 @@ impl Game {
     /// `link_building_to_addon(b, a)`.
     pub(crate) fn link_building_to_addon(&mut self, b: Slot, a: Slot) {
         self.units[b].building.addon = a;
+        self.units.note_ref(a);
         let player = self.units[b].player;
         // Unscored.
         self.unit_changing_player(a, player, false);

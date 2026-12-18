@@ -98,6 +98,7 @@ impl Game {
                         return;
                     };
                     self.units[mine].order_target.unit = t;
+                    self.units.note_ref(t);
                     self.unit_set_animation(mine, Animation::UnBurrow, true);
                     let sprite = self.units[mine].flingy.sprite;
                     self.sprites[sprite].flags &= !sprite_flags::BURROWED;

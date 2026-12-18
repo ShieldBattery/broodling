@@ -134,22 +134,25 @@ pub(crate) const fn secondary_body(o: u8) -> bool {
 
 impl Game {
     /// `step_order`.
+    #[inline]
     pub(crate) fn step_order(&mut self, unit: Slot) {
-        let u = &self.units[unit];
-        if ORDER_KIND[usize::from(u.order.0)] == kind::FIRST {
+        let ui = unit.index();
+        let u = &self.units.records[ui];
+        let o = u.order.0;
+        let k = ORDER_KIND[usize::from(o)];
+        if k == kind::FIRST {
             return self.step_order_first(unit);
         }
         if is_disabled(u) {
             return self.ai_focus_disabled(unit);
         }
-        if u.status_flags & status::CAN_MOVE == 0 && u.status_flags & status::CANNOT_ATTACK != 0 {
+        if u.status_flags & (status::CAN_MOVE | status::CANNOT_ATTACK) == status::CANNOT_ATTACK {
             self.ai_focus_disabled(unit);
         }
-        let o = self.units[unit].order.0;
-        if ORDER_KIND[usize::from(o)] == kind::EVERY_FRAME {
+        if k == kind::EVERY_FRAME {
             self.every_frame_body(unit, o);
         }
-        let u = &mut self.units[unit];
+        let u = &mut self.units.records[ui];
         let read = u.order_wait;
         u.order_wait = read.wrapping_sub(1);
         if read == 0 {
@@ -174,11 +177,19 @@ impl Game {
     /// The gate is open: reload it and run the gated body.
     #[inline(never)]
     pub(crate) fn run_gated_body(&mut self, unit: Slot) {
-        self.units[unit].order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
-        self.update_ai_air_focus(unit);
-        // The AI's spell target marks last until the unit's next gated step.
-        self.units[unit].ai_spell_flags = 0;
-        let o = self.units[unit].order.0;
+        let ui = unit.index();
+        self.units.records[ui].order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
+        if self.ai.is_some() {
+            self.update_ai_air_focus(unit);
+        }
+        // The AI's spell target marks last until the unit's next gated step, so one the air
+        // focus has just put on the unit itself is cleared too.
+        let u = &mut self.units.records[ui];
+        u.ai_spell_flags = 0;
+        let o = u.order.0;
+        if o == 0x03 {
+            return self.order_player_guard(unit);
+        }
         self.gated_body(unit, o);
     }
 
@@ -349,14 +360,24 @@ impl Game {
     }
 
     /// The secondary order, after the main order, every frame (orders spec 1.5).
+    #[inline(always)]
     pub(crate) fn step_secondary_order(&mut self, unit: Slot) {
-        let o = self.units[unit].secondary_order.0;
+        let u = &self.units.records[unit.index()];
+        let o = u.secondary_order.0;
+        if o == 0x17 {
+            return;
+        }
         if o == 0x95 {
             return self.order_hallucinated(unit);
         }
-        if !secondary_body(o) || is_disabled(&self.units[unit]) {
+        if !secondary_body(o) || is_disabled(u) {
             return;
         }
+        self.run_secondary_order(unit, o);
+    }
+
+    #[inline(never)]
+    fn run_secondary_order(&mut self, unit: Slot, o: u8) {
         match o {
             0x4e => self.order_spawning_larva(unit),
             0x66 => self.order_spread_creep(unit),
@@ -401,7 +422,9 @@ impl Game {
             self.step_hidden_unit_frame(sub);
             self.context.unit = saved;
         }
-        self.step_unit_movement(unit);
+        if self.units[unit].movement_state != crate::movement::state::HIDDEN {
+            self.step_unit_movement(unit);
+        }
         self.step_unit_timers(unit);
         match self.units[unit].order.0 {
             0x00 => self.order_die(unit),

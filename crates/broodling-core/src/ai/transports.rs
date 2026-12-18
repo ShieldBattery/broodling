@@ -237,6 +237,7 @@ impl Game {
         } else {
             let (found, best) = self.find_available_transport(u);
             self.units[u].order_target.unit = best;
+            self.units.note_ref(best);
             if !found {
                 return self.begin_next_queued_or_idle_order(u);
             }

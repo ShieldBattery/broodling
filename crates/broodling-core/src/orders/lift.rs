@@ -96,6 +96,7 @@ impl Game {
         }
         if crate::command::can_rally(self.units[unit].unit_id.0) {
             self.units[unit].rally.unit = unit;
+            self.units.note_ref(unit);
         }
         self.end_collision_tracking(unit);
         let subunit = ability(self, unit) & special_ability::SUBUNIT != 0;

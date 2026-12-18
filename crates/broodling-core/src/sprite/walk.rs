@@ -428,6 +428,7 @@ impl Game {
             self.mark_inexact(Inexact::NullContext("cloak transition without a unit"));
             return;
         };
+        self.units.wake_mover(unit);
         let u = &mut self.units[unit];
         u.status_flags = (u.status_flags & !status::INVISIBILITY) | (value << 8);
     }
