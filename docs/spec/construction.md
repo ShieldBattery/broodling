@@ -710,9 +710,35 @@ order for an AI unit, secondary order 0x17.
 #### 1.6.3 Add-on links
 
 - `link_building_to_addon(b, a)`: `b.addon = a`; `unit_changing_player(a, b.player)`
-  and its subunits; anim 0x11 on `a` (with the iscript unit context `a`, then restored). The
-  tail would hand a Nuclear Silo's missile (+0x128) to `b`'s player too, but it tests `b`, not
-  `a`, for the silo type; `b` is never a silo, so the missile keeps its owner.
+  and its subunits; then the sprites of `a` and its subunits go to `b.player` too
+  (`apply_to_unit_and_subunit_chain`), even when `b.player` is 11; anim 0x11 on `a` (with the
+  iscript unit context `a`, then restored). The tail would hand a Nuclear Silo's missile (+0x128)
+  to `b`'s player too, but it tests `b`, not `a`, for the silo type; `b` is never a silo, so the
+  missile keeps its owner.
+  - What this means: when a player takes a neutral add-on and later leaves it, the add-on is
+    neutral again (player 11) but its sprite stays that player's. The game picks a player 11
+    unit's side by its sprite's owner (`units_are_enemies`, `combat-orders.md` 1.2), so that
+    player's enemies attack the add-on. When a neutral building takes an add-on, the sprite turns
+    neutral, and nobody attacks it.
+  - Witnessed in SC:R (no capture):
+    - A landing. In replay `01a26942-13e1-7545-b965-9321e56a1fed`, a Factory lands beside a map's
+      neutral Machine Shop at frame 5204 and takes it, then lifts off at 7354. At about 5:17 of
+      game time, Goliaths of that player's enemy attack the Machine Shop, though no command tells
+      them to. (With the sprite step, the engine has one of them acquire it at frame 7553.)
+    - A building finishing beside an add-on. On a test map, a Starport built beside a neutral
+      Control Tower takes it; after the Starport lifts off, a computer enemy attacks the tower.
+    - A neutral building at map start. On a test map, a player's Control Tower placed beside a
+      neutral Starport starts the game neutral; after the Starport is destroyed, that player's
+      enemies leave the tower alone. When the Starport is the player's own instead, they attack
+      it.
+    - A neutral building on a landing. A player's Starport, given to player 11 as it lands beside
+      a tower the player had left, takes it; after the Starport is destroyed, the enemies leave
+      the tower alone.
+    - For contrast, giving a Starport and its tower to player 11 (Give Units to Player) keeps the
+      tower's sprite, as `set_unit_player` does: after the Starport is destroyed, the enemies
+      attack the tower.
+  - The Create Unit and Move Unit triggers also call this function; that SC:R takes the same
+    step on those paths is *(inferred)*.
 - `find_matching_addon(b)`: a border query over `b`'s placement box grown by 32 on
   each side (`[x - pw/2 - 32, y - ph/2 - 32, + pw + 64, + ph + 64]`, 16-bit); the first unit that
   is an add-on, owned by player 11, whose type's parent (`find_matching_unit_for_addon`) is `b`'s
