@@ -1,26 +1,20 @@
 //! The build order: what each player began to make, in order, at what supply, and when it was
 //! done.
 //!
-//! A row is a unit beginning (trained, or a Zerg unit morph), a building or add-on started (a
+//! An item is a unit beginning (trained, or a Zerg unit morph), a building or add-on started (a
 //! Zerg building's next tier included), a research or an upgrade level begun, each once paid
-//! for. A Zergling or Scourge row is the pair one egg makes. Interceptors and Scarabs, a
-//! Carrier's and a Reaver's ammunition, are left out. `supply` is the player's used supply
-//! just before the item began, the count a build order gives ("9 Pool"), `x` and `y` where it
-//! began (a building's center, the building for a research), and `completed` the frame it
-//! finished, empty when it never did: canceled, destroyed or still going at the end.
+//! for. A Zergling or Scourge item is the pair one egg makes. Interceptors and Scarabs, a
+//! Carrier's and a Reaver's ammunition, are left out.
 
-use crate::record::{supply, tech_name, unit_type, upgrade_name};
-use crate::table::{Row, Value};
+use crate::convert::{point, supply};
 use broodling_core::events::{Event, Record, Stage, UnitRef};
+use broodling_event_schema::v1 as pb;
 use broodling_rules::generated::units;
 use broodling_rules::special_ability;
 use std::collections::BTreeMap;
 
 /// Interceptor and Scarab.
 const AMMUNITION: [u16; 2] = [0x49, 0x55];
-
-/// Frames per second at the Fastest speed, which game time is counted in: 42 ms a frame.
-const MS_PER_FRAME: u32 = 42;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Item {
@@ -131,57 +125,48 @@ impl BuildOrder {
         }
     }
 
-    pub(crate) fn len(&self) -> usize {
+    pub(crate) const fn len(&self) -> usize {
         self.entries.len()
     }
 
-    /// The rows, in the order the items began.
-    pub(crate) fn rows(&self) -> impl Iterator<Item = Row> + '_ {
+    /// The items, in the order they began.
+    pub(crate) fn items(&self) -> impl Iterator<Item = pb::BuildOrderItem> + '_ {
         self.entries.iter().map(|e| {
-            let (kind, name, level) = match e.item {
-                Item::Unit(t) => (unit_kind(t), unit_type(t), None),
-                Item::Tech(t) => ("research", tech_name(t), None),
-                Item::Upgrade(u, l) => ("upgrade", upgrade_name(u), Some(l)),
-            };
-            let at = |v: i16| Value::Int((!e.unit.is_none()).then_some(i64::from(v)));
-            vec![
-                ("player", Value::int(e.player)),
-                ("frame", Value::int(e.frame)),
-                ("time", Value::text(game_time(e.frame))),
-                ("supply", supply(e.supply)),
-                ("kind", Value::text(kind)),
-                ("name", name),
-                ("level", Value::Int(level.map(i64::from))),
-                (
-                    "unit",
-                    Value::Int((!e.unit.is_none()).then_some(i64::from(e.unit.id))),
-                ),
-                ("x", at(e.unit.x)),
-                ("y", at(e.unit.y)),
-                ("completed", Value::Int(e.completed.map(i64::from))),
-            ]
+            let known = !e.unit.is_none();
+            pb::BuildOrderItem {
+                frame: e.frame,
+                player: u32::from(e.player),
+                supply: supply(e.supply),
+                item: Some(match e.item {
+                    Item::Unit(t) => unit_item(t),
+                    Item::Tech(t) => pb::build_order_item::Item::Research(i32::from(t)),
+                    Item::Upgrade(u, _) => pb::build_order_item::Item::Upgrade(i32::from(u)),
+                }),
+                level: match e.item {
+                    Item::Upgrade(_, level) => Some(u32::from(level)),
+                    _ => None,
+                },
+                unit_id: known.then_some(e.unit.id),
+                at: known.then(|| point(e.unit.x, e.unit.y)),
+                completed: e.completed,
+            }
         })
     }
 }
 
-fn unit_kind(t: u16) -> &'static str {
+fn unit_item(t: u16) -> pb::build_order_item::Item {
     let flags = units::SPECIAL_ABILITY_FLAGS
         .get(usize::from(t))
         .copied()
         .unwrap_or(0);
+    let id = i32::from(t);
     if flags & special_ability::BUILDING != 0 {
-        "building"
+        pb::build_order_item::Item::Building(id)
     } else if flags & special_ability::WORKER != 0 {
-        "worker"
+        pb::build_order_item::Item::Worker(id)
     } else {
-        "unit"
+        pb::build_order_item::Item::Unit(id)
     }
-}
-
-/// Game time at Fastest as minutes and seconds, as the game's clock shows it.
-fn game_time(frame: u32) -> String {
-    let seconds = u64::from(frame) * u64::from(MS_PER_FRAME) / 1000;
-    format!("{}:{:02}", seconds / 60, seconds % 60)
 }
 
 #[cfg(test)]
@@ -190,10 +175,6 @@ mod tests {
 
     fn record(frame: u32, event: Event) -> Record {
         Record { frame, event }
-    }
-
-    fn field<'a>(row: &'a Row, name: &str) -> &'a Value {
-        &row.iter().find(|(n, _)| *n == name).expect("a field").1
     }
 
     fn unit(id: u32, unit_type: u16) -> UnitRef {
@@ -235,16 +216,23 @@ mod tests {
             supply: 20,
         };
         b.event(&record(2100, interceptor));
-        let rows: Vec<Row> = b.rows().collect();
-        assert_eq!(rows.len(), 2, "the Interceptor is left out");
-        assert_eq!(field(&rows[0], "supply"), &Value::Float(Some(9.0)));
-        assert_eq!(field(&rows[0], "completed"), &Value::Int(None));
-        assert_eq!(field(&rows[1], "supply"), &Value::Float(Some(8.5)));
-        assert_eq!(field(&rows[1], "kind"), &Value::text("building"));
-        assert_eq!(field(&rows[1], "name"), &Value::text("Zerg Spawning Pool"));
-        assert_eq!(field(&rows[1], "completed"), &Value::Int(Some(2000)));
-        assert_eq!(field(&rows[1], "time"), &Value::text("0:08"));
-        assert_eq!(field(&rows[1], "x"), &Value::Int(Some(1000)));
+        let items: Vec<_> = b.items().collect();
+        assert_eq!(items.len(), 2, "the Interceptor is left out");
+        assert_eq!((items[0].supply, items[0].completed), (9.0, None));
+        let pool = pb::build_order_item::Item::Building(pb::UnitType::ZergSpawningPool.into());
+        assert_eq!(
+            items[1],
+            pb::BuildOrderItem {
+                frame: 200,
+                player: 1,
+                supply: 8.5,
+                item: Some(pool),
+                level: None,
+                unit_id: Some(5),
+                at: Some(pb::Point { x: 1000, y: 600 }),
+                completed: Some(2000),
+            }
+        );
     }
 
     #[test]
@@ -261,9 +249,7 @@ mod tests {
         b.event(&record(20, research(Stage::Canceled)));
         b.event(&record(30, research(Stage::Started)));
         b.event(&record(40, research(Stage::Finished)));
-        let rows: Vec<Row> = b.rows().collect();
-        assert_eq!(field(&rows[0], "completed"), &Value::Int(None));
-        assert_eq!(field(&rows[1], "completed"), &Value::Int(Some(40)));
-        assert_eq!(field(&rows[1], "kind"), &Value::text("research"));
+        let completed: Vec<_> = b.items().map(|i| i.completed).collect();
+        assert_eq!(completed, [None, Some(40)]);
     }
 }

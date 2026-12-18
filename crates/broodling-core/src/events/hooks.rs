@@ -146,12 +146,11 @@ impl Game {
     #[inline(never)]
     fn log_spell(&mut self, u: Slot, spell: Spell) {
         let r = &self.units[u];
-        let (order, t) = (r.order.0, r.order_target);
+        let t = r.order_target;
         let (unit, target) = (self.event_ref(u), self.event_ref(t.unit));
         self.push_event(Event::SpellCast {
             unit,
             spell,
-            order,
             target,
             target_x: t.pos.x,
             target_y: t.pos.y,

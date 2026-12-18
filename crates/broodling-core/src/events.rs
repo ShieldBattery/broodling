@@ -41,7 +41,7 @@ pub use command::{CommandEvent, CommandKind};
 pub(crate) use hooks::building_center;
 pub use lifecycle::is_building;
 pub(crate) use refusal::point;
-pub use refusal::{Action, Phase, Refusal, placement_name};
+pub use refusal::{Action, Phase, Refusal};
 
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
@@ -242,11 +242,10 @@ pub enum Event {
         caster: UnitRef,
         spell: Spell,
     },
-    /// A spell went off: the spell, the order for it, its target and the point it aimed at.
+    /// A spell went off: the spell, its target and the point it aimed at.
     SpellCast {
         unit: UnitRef,
         spell: Spell,
-        order: u8,
         target: UnitRef,
         target_x: i16,
         target_y: i16,
@@ -345,36 +344,12 @@ pub enum Cause {
     Removed,
 }
 
-impl Cause {
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Killed => "killed",
-            Self::Merged => "merged",
-            Self::Consumed => "consumed",
-            Self::Expired => "expired",
-            Self::Spent => "spent",
-            Self::Depleted => "depleted",
-            Self::Removed => "removed",
-        }
-    }
-}
-
 /// A research's or upgrade's progress.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stage {
     Started,
     Finished,
     Canceled,
-}
-
-impl Stage {
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Started => "started",
-            Self::Finished => "finished",
-            Self::Canceled => "canceled",
-        }
-    }
 }
 
 /// A unit's condition that turns on and off.
@@ -425,28 +400,6 @@ impl Status {
 
     pub const fn bit(self) -> u32 {
         1 << self as u32
-    }
-
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Burrowed => "burrowed",
-            Self::Cloaked => "cloaked",
-            Self::Loaded => "loaded",
-            Self::Lifted => "lifted",
-            Self::Disabled => "disabled",
-            Self::Hallucination => "hallucination",
-            Self::Stimmed => "stimmed",
-            Self::Stasis => "stasis",
-            Self::Lockdown => "lockdown",
-            Self::Irradiated => "irradiated",
-            Self::Plagued => "plagued",
-            Self::Ensnared => "ensnared",
-            Self::Maelstrom => "maelstrom",
-            Self::DefensiveMatrix => "defensive matrix",
-            Self::AcidSpores => "acid spores",
-            Self::Blinded => "blinded",
-            Self::Parasited => "parasited",
-        }
     }
 }
 

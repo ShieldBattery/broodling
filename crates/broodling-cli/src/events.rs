@@ -1,19 +1,23 @@
-//! `broodling events`: a replay's event stream and state snapshots, written as tables
-//! (`docs/events.md`).
+//! `broodling events`: a replay's events, state snapshots and build order, written as a stream of
+//! records (`docs/events.md`).
 //!
-//! `broodling events <replay or dir>... [--out <dir>] [--format jsonl|csv|parquet]
-//! [--every <frames>] [--units] [--detail] [--build-order] [--threads <n>]`
+//! `broodling events <replay or dir>... [--out <dir>] [--every <frames>] [--units] [--detail]
+//! [--build-order] [--threads <n>]`
 //!
-//! Each replay goes to `<out>/<file stem>/` (`events` by default): the `game` table, the event
-//! stream, the build order and a summary per player every `--every` frames (24 by default,
-//! about a second at Fastest) and at the last frame. `--units` adds a row per unit at each
+//! Each replay makes one file, `<out>/<file stem>.events.pb` (`events` by default): the header,
+//! the events, the build order and a summary per player every `--every` frames (24 by default,
+//! about a second at Fastest) and at the last frame. `--units` adds every unit's state at each
 //! summary, `--detail` the noisy events (`EventOptions::detail`). `--build-order` writes only the
-//! `game` table and the build order. A folder stands for every replay under it.
+//! header and the build order. A folder stands for every replay under it.
 
 use crate::soak::replays_under;
 use crate::{ReplayFile, Session};
 use broodling_core::events::EventOptions;
-use broodling_events::{Format, GameInfo, Output, PlayerInfo};
+use broodling_event_schema::{EXTENSION, v1 as pb};
+use broodling_events::Writer;
+use broodrep::{PlayerType, Race};
+use std::fs::File;
+use std::io::{self, BufWriter};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -22,11 +26,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 #[derive(Clone, Debug)]
 pub struct Options {
     pub out: PathBuf,
-    pub format: Format,
     pub every: u32,
     pub units: bool,
     pub detail: bool,
-    /// Only the `game` table and the build order.
+    /// Only the header and the build order.
     pub build_order: bool,
     pub threads: usize,
 }
@@ -35,7 +38,6 @@ pub struct Options {
 pub fn parse(args: &[String]) -> Result<(Vec<ReplayFile>, Options), String> {
     let mut opts = Options {
         out: PathBuf::from("events"),
-        format: Format::JsonLines,
         every: 24,
         units: false,
         detail: false,
@@ -48,14 +50,6 @@ pub fn parse(args: &[String]) -> Result<(Vec<ReplayFile>, Options), String> {
         let mut value = || it.next().ok_or_else(|| format!("{a} needs a value"));
         match a.as_str() {
             "--out" => opts.out = PathBuf::from(value()?),
-            "--format" => {
-                opts.format = match value()?.as_str() {
-                    "jsonl" | "json" => Format::JsonLines,
-                    "csv" => Format::Csv,
-                    "parquet" => Format::Parquet,
-                    f => return Err(format!("unknown format {f}: jsonl, csv or parquet")),
-                }
-            }
             "--every" => {
                 opts.every = value()?
                     .parse()
@@ -104,7 +98,7 @@ pub fn parse(args: &[String]) -> Result<(Vec<ReplayFile>, Options), String> {
     if opts.build_order && (opts.units || opts.detail) {
         return Err("--build-order writes only the build order: drop --units and --detail".into());
     }
-    // Replays of one name in different folders each get their own output folder.
+    // Replays of one name in different folders each get their own file.
     let mut seen = std::collections::BTreeMap::<String, usize>::new();
     for r in &mut replays {
         let n = seen.entry(r.name.clone()).or_default();
@@ -116,39 +110,57 @@ pub fn parse(args: &[String]) -> Result<(Vec<ReplayFile>, Options), String> {
     Ok((replays, opts))
 }
 
-/// The replay header's player slots.
-fn game_info(loaded: &broodling_load::LoadedReplay) -> GameInfo {
+/// What the stream starts with: the game as the replay's header has it, and what was asked for.
+fn header(loaded: &broodling_load::LoadedReplay, opts: &Options) -> pb::Header {
     let r = &loaded.replay;
-    let players = r
-        .slots()
-        .iter()
-        .enumerate()
+    let players = (0..)
+        .zip(r.slots())
         .filter(|(_, p)| !p.is_empty())
-        .map(|(i, p)| PlayerInfo {
-            player: i as u8,
+        .map(|(player, p)| pb::Player {
+            player,
             name: p.name.clone(),
-            race: format!("{:?}", p.race),
-            team: p.team,
-            kind: if p.is_observer() {
-                "Observer".to_string()
-            } else {
-                format!("{:?}", p.player_type)
-            },
+            race: match p.race {
+                Race::Zerg => pb::Race::Zerg,
+                Race::Terran => pb::Race::Terran,
+                Race::Protoss => pb::Race::Protoss,
+                Race::Random => pb::Race::Unspecified,
+            }
+            .into(),
+            team: u32::from(p.team),
+            kind: match p.player_type {
+                _ if p.is_observer() => pb::PlayerKind::Observer,
+                PlayerType::Human => pb::PlayerKind::Human,
+                PlayerType::Computer | PlayerType::ComputerControlled => pb::PlayerKind::Computer,
+                PlayerType::RescuePassive => pb::PlayerKind::Rescuable,
+                PlayerType::Neutral => pb::PlayerKind::Neutral,
+                _ => pb::PlayerKind::Unspecified,
+            }
+            .into(),
         })
         .collect();
-    GameInfo {
+    let all = !opts.build_order;
+    pb::Header {
+        // The writer's to fill in.
+        schema_version: String::new(),
+        engine_version: env!("BROODLING_VERSION").to_string(),
         map: r.map_name().to_string(),
         title: r.game_title().to_string(),
         frames: loaded.frames,
         players,
+        options: Some(pb::Options {
+            events: all,
+            detail: opts.detail,
+            summary_interval: if all { opts.every } else { 0 },
+            units: opts.units,
+        }),
     }
 }
 
-/// Play one replay and write its tables into `dir`. Returns a line about it.
-pub fn write_replay(path: &Path, dir: &Path, opts: &Options) -> Result<String, String> {
+/// Play one replay and write its stream to `out`. Returns a line about it.
+pub fn write_replay(path: &Path, out: &Path, opts: &Options) -> Result<String, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut loaded = broodling_load::game_setup_from_replay(&bytes).map_err(|e| e.to_string())?;
-    let info = game_info(&loaded);
+    let header = header(&loaded, opts);
     let batches = loaded
         .commands(loaded.setup.dispatch)
         .map_err(|e| e.to_string())?;
@@ -156,26 +168,24 @@ pub fn write_replay(path: &Path, dir: &Path, opts: &Options) -> Result<String, S
     s.game.enable_events(EventOptions {
         detail: opts.detail,
     });
-    let io = |e: std::io::Error| format!("{}: {e}", dir.display());
-    let mut out = Output::create(dir, opts.format, !opts.build_order).map_err(io)?;
-    out.game(&info).map_err(io)?;
-    let mut events = 0u64;
+    let failed = |e: io::Error| format!("{}: {e}", out.display());
+    let file = File::create(out).map_err(failed)?;
+    let mut writer = Writer::new(BufWriter::new(file), header).map_err(failed)?;
     loop {
         for r in s.game.drain_events() {
-            events += 1;
-            out.event(&r).map_err(io)?;
+            writer.event(&r).map_err(failed)?;
         }
         let done = s.done();
         if !opts.build_order && (s.game.frame % opts.every == 0 || done) {
-            out.snapshot(&s.game, opts.units).map_err(io)?;
+            writer.snapshot(&s.game).map_err(failed)?;
         }
         if done {
             break;
         }
         s.step();
     }
-    let items = out.build_order_len();
-    out.finish().map_err(io)?;
+    let (events, items) = (writer.events(), writer.build_order_len());
+    writer.finish().map_err(failed)?;
     let inexact = s.game.inexact().map_or(String::new(), |i| {
         format!(", inexact from frame {}", i.frame)
     });
@@ -186,7 +196,7 @@ pub fn write_replay(path: &Path, dir: &Path, opts: &Options) -> Result<String, S
     };
     Ok(format!(
         "{}: {} frames, {what}{inexact}",
-        dir.display(),
+        out.display(),
         s.game.frame
     ))
 }
@@ -194,6 +204,7 @@ pub fn write_replay(path: &Path, dir: &Path, opts: &Options) -> Result<String, S
 /// Every replay named, in parallel; a line for each, in name order.
 pub fn run(args: &[String]) -> Result<String, String> {
     let (replays, opts) = parse(args)?;
+    std::fs::create_dir_all(&opts.out).map_err(|e| format!("{}: {e}", opts.out.display()))?;
     let next = AtomicUsize::new(0);
     let lines: Mutex<Vec<(usize, String)>> = Mutex::new(Vec::new());
     std::thread::scope(|scope| {
@@ -204,8 +215,8 @@ pub fn run(args: &[String]) -> Result<String, String> {
                     let Some(r) = replays.get(i) else {
                         break;
                     };
-                    let dir = opts.out.join(&r.name);
-                    let line = write_replay(&r.path, &dir, &opts)
+                    let out = opts.out.join(format!("{}.{EXTENSION}", r.name));
+                    let line = write_replay(&r.path, &out, &opts)
                         .unwrap_or_else(|e| format!("{}: {e}", r.name));
                     if let Ok(mut l) = lines.lock() {
                         l.push((i, line));

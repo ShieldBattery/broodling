@@ -28,13 +28,16 @@ Where to read next:
 | `crates/broodling-lobby` | Resolves a lobby and its seed into the players a game starts with, as the game does. |
 | `crates/broodling-oracle` | Reads full-state dumps of the real game and compares the engine against them. |
 | `crates/broodling-cli` | Plays replays headless: the `broodling` tool (timing, the corpus soak, state digests of a corpus, of the scenarios and of the checked-in games, ShieldBattery's fixes, anonymizing a replay, event streams) and the checks over those games: their digests, no allocation, determinism, the live driver and the event log. |
-| `crates/broodling-events` | Writes a game's event stream, build order and state snapshots as JSON lines, CSV or Parquet (`docs/events.md`). |
+| `proto/` | The schema of the event streams: what happens in a game, in protobuf, for programs in any language (`proto/README.md`). |
+| `crates/broodling-event-schema` | That schema as Rust types, and reading and writing streams of it. No engine. |
+| `crates/broodling-event-tools` | Turns event streams into Parquet tables or JSON lines: the `broodling-event-tools` tool. No engine. |
+| `crates/broodling-events` | Writes a game's events, build order and state snapshots as a stream of the schema's records (`docs/events.md`). |
 | `crates/broodling-scenario` | Writes scenario replays from the descriptions in `scenarios/`, and generates random ones (`docs/scenarios.md`). Also writes a replay again without its players' names, chat and ids (`testdata/README.md`). |
 | `crates/broodling-survey` | Measures how a map's bases mine by playing them: the `broodling-survey` tool (`docs/survey.md`). |
 | `crates/broodling-bwapi` | BWAPI 4.4 external-client server and multi-bot match runner (`docs/bwapi.md`). |
 | `crates/broodling-wasm` | The survey's measurements as WebAssembly, for a browser. |
 | `web/` | The map report page: a map dropped into a browser is measured there, through `broodling-wasm` (`web/README.md`). |
-| `xtask` | Generators for the baked data. |
+| `xtask` | Generators for the baked data and for the event schema's types, and the check of the schema against its released versions. |
 | `tools/capture.ps1` | Captures state dumps by playing a replay in the real game under brooddump. |
 | `tools/audit.ps1`, `tools/digests.ps1`, `tools/scenario-pilot.ps1` | Audit a corpus against the real game, compare two commits' digests over it, and capture and compare generated scenarios. |
 | `fuzz/` | `cargo fuzz` targets, in a workspace of their own. |
@@ -218,10 +221,12 @@ plays each game to its end, and a debug build plays its first 2000 frames.
 - `live.rs` feeds each ShieldBattery game without a computer player to the live driver as its
   turn stream, and requires that stepping, snapshots and restores allocate nothing and that a
   restored game steps exactly as it did the first time.
+- `event_streams.rs` writes each game as an event stream with everything in it, which must read
+  back whole with nothing in it unnamed.
 - `events.rs` plays each game with the event log recording everything (`docs/events.md`), and
   requires the same state digests as a plain play and a stream that holds together.
 
-`BROODLING_REPLAY=<file stem>` checks one game in the last four, and `BROODLING_CHECK_ALL=1`
+`BROODLING_REPLAY=<file stem>` checks one game in the last five, and `BROODLING_CHECK_ALL=1`
 plays whole games in debug too. Alongside these checks, the core's `clippy.toml` rejects hash
 maps, clocks and threads.
 
@@ -239,7 +244,8 @@ cargo run --profile soak -p broodling-cli --bin broodling -- fixes <dir>     # w
 cargo run --profile soak -p broodling-cli --bin broodling -- digests <dir>   # digests to compare commits (docs/audit.md)
 cargo run --release -p broodling-cli --bin broodling -- scenario-digests --out scenarios/digests.tsv  # docs/scenarios.md 5
 cargo run --release -p broodling-cli --bin broodling -- game-digests --out testdata/games/digests.tsv  # testdata/README.md
-cargo run --release -p broodling-cli --bin broodling -- events <replay or dir> [--format csv] [--units] [--build-order]  # docs/events.md
+cargo run --release -p broodling-cli --bin broodling -- events <replay or dir> [--units] [--build-order]  # docs/events.md
+cargo run --release -p broodling-event-tools -- parquet events --out tables  # docs/events.md 1
 ```
 
 Two binaries in `broodling-oracle` work on a single capture. `dump-state` shows the capture
@@ -283,7 +289,8 @@ cargo xtask gen-rules
 cargo xtask gen-tiles
 ```
 
-Their output is committed, so this is only needed when a generator changes.
+Their output is committed, so this is only needed when a generator changes. The event schema's
+types are made from `proto/` alone, with `cargo xtask gen-event-schema` (`proto/README.md`).
 
 ## License
 

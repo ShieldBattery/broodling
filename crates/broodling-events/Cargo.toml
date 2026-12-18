@@ -4,13 +4,12 @@ version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Writes a game's event stream and state snapshots as JSON lines, CSV or Parquet"
+description = "Writes a game's events, build order and state snapshots as records of the event schema"
 
 [lints]
 workspace = true
 
 [dependencies]
 broodling-core = { path = "../broodling-core" }
+broodling-event-schema = { path = "../broodling-event-schema" }
 broodling-rules = { path = "../broodling-rules" }
-# Only the column writer: no Arrow, and Snappy as the one codec.
-parquet = { version = "60.2", default-features = false, features = ["snap"] }

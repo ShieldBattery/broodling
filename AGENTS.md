@@ -38,6 +38,8 @@ the open questions. `README.md` has the layout and how to run each check.
   and `cargo xtask gen-tiles` into decoded, typed tables (`crates/broodling-rules`,
   `crates/broodling-tiles`), from files extracted from an install.
 - Generated files are never edited by hand. Change the generator and run it.
+- The event schema (`proto/`) is a contract with programs outside the repository. Read
+  `proto/README.md` before changing it.
 - The replays the tests read are checked in under `testdata`; a test over them fails if
   one is missing. Captures and extracted game files live under `assets/`, which is not in the
   repository. The oracle's tests against captures are built only with its `captures` feature,
