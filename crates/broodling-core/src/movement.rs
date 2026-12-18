@@ -95,16 +95,36 @@ impl Game {
     ///
     /// Most units on the active list are in a state whose handler writes nothing but the reveal
     /// flag (Lump, FakeFlyer, Hidden, and Dormant while nothing wakes it) and have no turret;
-    /// those are settled here without entering the state machine.
+    /// those are settled here without entering the state machine. Units without a subunit also
+    /// skip the subunit save/reload around `step_unit_movement`.
     #[inline(always)]
     pub(crate) fn step_active_unit_frame(&mut self, unit: Slot) {
         let u = &self.units[unit];
         if u.subunit.is_none() {
-            let reveal = match u.movement_state {
+            let st = u.movement_state;
+            let reveal = match st {
                 state::LUMP | state::FAKE_FLYER => self.vision_refresh,
                 state::HIDDEN => false,
                 state::DORMANT if !self.dormant_wakes(unit) => self.vision_refresh,
-                _ => return self.step_active_unit_frame_full(unit),
+                state::FOLLOW_PATH => {
+                    self.reveal_flag = self.vision_refresh;
+                    if self.movement_follow_path(unit) == Next::Continue {
+                        self.step_unit_movement_loop(unit);
+                    }
+                    if self.reveal_flag {
+                        self.reveal_unit_area(unit);
+                    }
+                    debug_assert!(self.units[unit].subunit.is_none());
+                    return;
+                }
+                _ => {
+                    self.step_unit_movement_with_state(unit, st);
+                    if self.reveal_flag {
+                        self.reveal_unit_area(unit);
+                    }
+                    debug_assert!(self.units[unit].subunit.is_none());
+                    return;
+                }
             };
             self.reveal_flag = reveal;
             if reveal {
@@ -115,7 +135,9 @@ impl Game {
         self.step_active_unit_frame_full(unit);
     }
 
-    /// The whole of `step_active_unit_frame`.
+    /// The whole of `step_active_unit_frame`, for units that carry a subunit.
+    #[cold]
+    #[inline(never)]
     fn step_active_unit_frame_full(&mut self, unit: Slot) {
         let previous = self.units[unit].flingy.movement_direction;
         self.step_unit_movement(unit);
@@ -206,9 +228,44 @@ impl Game {
     }
 
     /// `step_unit_movement`: the state machine, until a state is done.
+    ///
+    /// Dispatches the common single-step states directly with minimal frame size; multi-step
+    /// transitions and cold recovery states run in [`Self::step_unit_movement_loop`].
     pub(crate) fn step_unit_movement(&mut self, unit: Slot) {
+        let st = self.units[unit].movement_state;
+        self.step_unit_movement_with_state(unit, st);
+    }
+
+    /// [`Self::step_unit_movement`] when the caller has already read `movement_state`.
+    ///
+    /// Uses frequency-ordered comparisons rather than a jump table over the sparse state numbers
+    /// so `FollowPath`, `Flyer` and turret states avoid indirect-branch mispredictions.
+    fn step_unit_movement_with_state(&mut self, unit: Slot, st: u8) {
         use state::*;
         self.reveal_flag = self.vision_refresh;
+        if st == FOLLOW_PATH {
+            if self.movement_follow_path(unit) == Next::Continue {
+                self.step_unit_movement_loop(unit);
+            }
+        } else if st == FLYER {
+            self.movement_flyer(unit);
+        } else if st == BLDG_TURRET {
+            self.movement_turret(unit, false, false);
+        } else if st == TURRET {
+            self.movement_turret(unit, true, true);
+        } else if st == BUNKER {
+            self.movement_turret(unit, false, true);
+        } else if st == LUMP || st == FAKE_FLYER {
+        } else if st == HIDDEN {
+            self.reveal_flag = false;
+        } else {
+            self.step_unit_movement_loop(unit);
+        }
+    }
+
+    #[inline(never)]
+    fn step_unit_movement_loop(&mut self, unit: Slot) {
+        use state::*;
         loop {
             let next = match self.units[unit].movement_state {
                 INIT => self.movement_init(unit),
@@ -261,6 +318,7 @@ impl Game {
     }
 
     /// The unit's position as the states read it: its sprite's.
+    #[inline(always)]
     pub(crate) fn unit_pos(&self, unit: Slot) -> Point {
         let s = self.units[unit].flingy.sprite;
         if s.is_some() {
@@ -271,11 +329,13 @@ impl Game {
     }
 
     /// The unit is at its move target (sprite position).
+    #[inline(always)]
     pub(crate) fn at_move_target(&self, unit: Slot) -> bool {
         self.unit_pos(unit) == self.units[unit].flingy.move_target.pos
     }
 
     /// Collision and ground unit both set (status 0x140000).
+    #[inline(always)]
     pub(crate) fn ground_collision(&self, unit: Slot) -> bool {
         let both = status::COLLISION | status::GROUND_UNIT;
         self.units[unit].status_flags & both == both
@@ -283,18 +343,30 @@ impl Game {
 
     /// `unit_update_path_movement_state`, movement's U (spec 4.1). True if it
     /// chose a new state.
+    #[inline]
     pub(crate) fn path_movement_state(&mut self, unit: Slot, allow_new_path: bool) -> bool {
         use state::*;
-        if self.at_move_target(unit) || self.units[unit].flingy.flags & fl::COASTING != 0 {
+        let u = &self.units[unit];
+        let pos = {
+            let s = u.flingy.sprite;
+            if s.is_some() {
+                self.sprites[s].pos
+            } else {
+                u.flingy.position
+            }
+        };
+        if pos == u.flingy.move_target.pos || u.flingy.flags & fl::COASTING != 0 {
             self.units[unit].movement_state = AT_MOVE_TARGET;
             return true;
         }
-        if self.ground_collision(unit) {
+        let both = status::COLLISION | status::GROUND_UNIT;
+        if u.status_flags & both == both {
             self.free_unit_path(unit);
             self.units[unit].movement_state = CHECK_ILLEGAL;
             return true;
         }
-        let path = self.units[unit].path;
+        let path = u.path;
+        let current = u.movement_state;
         let mut next = ANOTHER_PATH;
         if !allow_new_path || path.is_some() {
             match path {
@@ -302,7 +374,6 @@ impl Game {
                 _ => return false,
             }
         }
-        let current = self.units[unit].movement_state;
         if current.wrapping_sub(FIX_COLLISION) <= 7 {
             next = TURN_AND_START;
         }

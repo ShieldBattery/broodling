@@ -163,3 +163,56 @@ fn slope_index_is_the_table_search() {
         assert_eq!(slope_index(mag), search(mag), "{mag}");
     }
 }
+
+#[test]
+fn xy_direction_matches_reference_division() {
+    let reference = |dx: i32, dy: i32| -> u8 {
+        if dx == 0 {
+            return if dy <= 0 { 0 } else { 128 };
+        }
+        let t = dy.wrapping_shl(8).wrapping_div(dx);
+        let idx = SLOPE_TABLE
+            .partition_point(|&e| e < t.unsigned_abs())
+            .min(63) as i32;
+        let a = if t < 0 { -idx } else { idx };
+        let r = if dx > 0 { a + 64 } else { a + 192 };
+        (r & 255) as u8
+    };
+    for dx in -260..=260 {
+        for dy in -260..=260 {
+            assert_eq!(xy_direction(dx, dy), reference(dx, dy), "({dx}, {dy})");
+        }
+    }
+    let edges = [
+        i32::MIN,
+        i32::MIN + 1,
+        -(1 << 23),
+        -(1 << 23) + 1,
+        -65536,
+        -65535,
+        -4096,
+        -257,
+        -256,
+        -255,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        255,
+        256,
+        257,
+        4096,
+        65535,
+        65536,
+        (1 << 23) - 1,
+        1 << 23,
+        i32::MAX - 1,
+        i32::MAX,
+    ];
+    for &dx in &edges {
+        for &dy in &edges {
+            assert_eq!(xy_direction(dx, dy), reference(dx, dy), "({dx}, {dy})");
+        }
+    }
+}

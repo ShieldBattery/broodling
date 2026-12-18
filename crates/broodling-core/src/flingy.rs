@@ -37,46 +37,104 @@ pub mod flags {
 }
 
 /// Movement state of a unit or bullet.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///
+/// Laid out under `#[repr(C)]` in 64 bytes with `facing_target`, `move_target`, `position` and
+/// `sprite` at the tail so they sit adjacent to the hot `Unit` fields that follow `flingy`.
+/// `Debug` preserves the canonical field order.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Flingy {
-    /// The flingy type (flingy.dat row).
-    pub flingy_id: FlingyId,
-    /// The sprite, or [`Slot::NONE`] once it is gone (sprites spec 3.5).
-    pub sprite: Slot,
     /// Hit points in 1/256 (`thingy` hp; a bullet's is unused but present).
     pub hp: i32,
-    /// Movement flags, see [`flags`].
-    pub flags: u8,
-    /// The direction the unit faces (0..=255).
-    pub facing: u8,
-    /// Turn rate in force (flingy.dat turn radius until modified).
-    pub turn_rate: u8,
-    /// Movement direction (OpenBW `next_velocity_direction`).
-    pub movement_direction: u8,
-    /// Movement control kind (flingy.dat), `movement.md` 5.3.
-    pub movement_type: u8,
-    /// The direction velocity is computed from (OpenBW `current_velocity_direction`).
-    pub new_direction: u8,
-    /// The direction being turned towards (OpenBW `desired_velocity_direction`).
-    pub target_direction: u8,
-    /// Position in pixels.
-    pub position: Point,
-    /// Position in 1/256 pixels.
-    pub exact_position: (i32, i32),
     /// Top speed in force, 1/256 pixels per frame.
     pub top_speed: u32,
     pub current_speed: i32,
     pub next_speed: i32,
+    /// Position in 1/256 pixels.
+    pub exact_position: (i32, i32),
     /// Per-axis velocity, 1/256 pixels per frame.
     pub velocity: (i32, i32),
-    pub acceleration: u16,
-    pub move_target: Target,
+    /// Movement flags, see [`flags`].
+    pub flags: u8,
+    /// Movement control kind (flingy.dat), `movement.md` 5.3.
+    pub movement_type: u8,
+    /// The direction the unit faces (0..=255).
+    pub facing: u8,
+    /// Movement direction (OpenBW `next_velocity_direction`).
+    pub movement_direction: u8,
+    /// The direction velocity is computed from (OpenBW `current_velocity_direction`).
+    pub new_direction: u8,
+    /// The direction being turned towards (OpenBW `desired_velocity_direction`).
+    pub target_direction: u8,
+    /// Turn rate in force (flingy.dat turn radius until modified).
+    pub turn_rate: u8,
+    /// Order signal bits, set and cleared by `SignalOrder` / `OrderDone` and the warp flash.
+    pub order_signal: u8,
     pub next_waypoint: Point,
+    pub acceleration: u16,
+    /// The flingy type (flingy.dat row).
+    pub flingy_id: FlingyId,
     /// The facing target (OpenBW `next_target_waypoint`; written by `SetSpawnFrame` and every
     /// direction set).
     pub facing_target: Point,
-    /// Order signal bits, set and cleared by `SignalOrder` / `OrderDone` and the warp flash.
-    pub order_signal: u8,
+    pub move_target: Target,
+    /// Position in pixels.
+    pub position: Point,
+    /// The sprite, or [`Slot::NONE`] once it is gone (sprites spec 3.5).
+    pub sprite: Slot,
+}
+
+const _: () = assert!(size_of::<Flingy>() == 64);
+
+impl core::fmt::Debug for Flingy {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let Self {
+            exact_position,
+            top_speed,
+            current_speed,
+            next_speed,
+            velocity,
+            hp,
+            flingy_id,
+            acceleration,
+            next_waypoint,
+            facing_target,
+            flags,
+            facing,
+            turn_rate,
+            movement_direction,
+            movement_type,
+            new_direction,
+            target_direction,
+            order_signal,
+            move_target,
+            position,
+            sprite,
+        } = self;
+        f.debug_struct("Flingy")
+            .field("flingy_id", flingy_id)
+            .field("sprite", sprite)
+            .field("hp", hp)
+            .field("flags", flags)
+            .field("facing", facing)
+            .field("turn_rate", turn_rate)
+            .field("movement_direction", movement_direction)
+            .field("movement_type", movement_type)
+            .field("new_direction", new_direction)
+            .field("target_direction", target_direction)
+            .field("position", position)
+            .field("exact_position", exact_position)
+            .field("top_speed", top_speed)
+            .field("current_speed", current_speed)
+            .field("next_speed", next_speed)
+            .field("velocity", velocity)
+            .field("acceleration", acceleration)
+            .field("move_target", move_target)
+            .field("next_waypoint", next_waypoint)
+            .field("facing_target", facing_target)
+            .field("order_signal", order_signal)
+            .finish()
+    }
 }
 
 impl Default for Flingy {

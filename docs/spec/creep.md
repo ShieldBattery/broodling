@@ -516,6 +516,18 @@ and the borders.
   buildings change occupancy midway), but the tiles chosen are not, and readers see them.
 - Dcreep lists can be small arrays or intrusive lists; only head insertion, unlink and "i-th from
   head" are needed. The bucket table is just a tile-to-entry index.
+- **Growth scan fast path (`creep.rs`)**: `CreepMap::advance_unit_creep_spread` clamps the
+  area's rectangle to the map and, for a spreading area, takes each row's interval of columns
+  inside the ellipse from the precomputed `ELLIPSE_MAX_DX` table (the largest `|dx|` for each
+  `|dy|`), so no tile pays for the ellipse test. It counts a tile's creep neighbors with
+  `neighbor_count_interior` away from the map border, and keeps the first 32 candidates of the
+  best count so far in a stack buffer, rescanning the rectangle for the pick only when the pick
+  falls past them. The result 2 (3.2) reports an eligible, occupied tile without creep anywhere
+  in the rectangle, inside the ellipse or not, since the occupied test comes before the ellipse
+  test; so the row segments outside the ellipse are still scanned for such a tile
+  (`row_has_occupied`) until one is found. Debug builds recompute the best count, the candidate
+  count, the occupied result and the chosen tile with a plain per-tile scan of the rectangle
+  (`CreepMap::candidate`).
 
 ## 8. Open questions
 

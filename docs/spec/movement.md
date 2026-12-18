@@ -589,6 +589,37 @@ apart from the shortcut for inert states below.
   Debug builds replay the skipped arithmetic on a copy and assert it changed nothing.
 - **The keep test comes first.** `Game::make_path` answers `can_keep_waypoint`, which writes
   nothing, before it gathers the halt distance, the target's motion and the search view.
+  `FollowPath` inlines the common keep test, hoists the unit's clearance rect alongside its path
+  slot, defers saved-speed capture to the cold blocked-step handler, and `step_active_unit_frame`
+  dispatches `FollowPath` directly while `step_unit_movement` uses frequency-ordered comparisons
+  instead of a sparse jump table.
+- **Stationary `FollowPath` commit, sweep and terrain skips, and `View` mover fields.** A
+  `FollowPath` step skips the unit-finder sweep (`Game::blocking_unit`) when the mover is not a
+  ground unit, or when the step ends where the unit stands: the sweep covers only the span each
+  axis's delta crosses, so it finds nothing then. A ground unit's step on a map with terrain
+  skips the terrain step test only when the step's end lies inside the unit's cached clearance
+  rectangle (`Unit::clearance`), which is the first thing `path::step::step_blocked` tests;
+  otherwise the test runs, and refreshes the rectangle when the end leaves it. Movement init and
+  a legal-position move zero the rectangle, so the next test rebuilds it. A step that ends where
+  both the unit's sprite and its flingy stand is committed without `apply_step`: it writes
+  `movement_direction`, `flags`, `next_speed`, `exact_position` and the turn, re-faces the sprite
+  and starts the walk animation the step asks for, and leaves the finder and the sprite position
+  alone, since neither moves. `movement::pathing::View` holds the mover's slot, its alliance row
+  and whether it is a Larva, is gathering and is not returning gas, read once when the view is
+  built, for the blocking test each candidate takes. Debug builds assert that every skipped
+  sweep or terrain test would have found nothing, restate the flingy part of `apply_step` on a
+  copy and assert the stationary commit wrote the same flingy, and assert the sprite already
+  stands at the step's end, so `apply_step`'s sprite move would not change it.
+- **Position stepping skips `approximate_distance` and stopping-distance division.** Since
+  `approximate_distance(dx, dy) >= max(|dx|, |dy|)` below `2^29`, `step_position_with_exact`
+  skips the distance calculation when no precomputed distance was passed and either axis delta
+  already exceeds the current speed. `stopping_reaches` tests whether the control-0 stopping
+  distance (`stopping_distance`: the rules' halt distance at the rules' speed and acceleration,
+  else `v^2 / (2a)`) reaches the exact distance to the waypoint by comparing `v^2` with
+  `distance * 2a` in `u64` instead of dividing, whenever both operands are small enough that the
+  products cannot overflow. Debug builds assert the inequality, verify
+  precomputed `exact_dist` values, and cross-check `step_speed_with_exact` against a direct
+  reference implementation.
 - **ScoutPath can be skipped entirely**, provided the rules generator checks that no Walking
   animation can reach a random conditional jump. That turns the one exception in section 8 into
   a build-time assertion. The engine skips it; the generator check is not built.

@@ -86,6 +86,7 @@ impl std::fmt::Debug for CreepMap<'_> {
 }
 
 /// How one tile reads to a growth step's scan (creep.md 3.2 step 2).
+#[cfg(any(test, debug_assertions))]
 enum Candidate {
     /// Has creep, is not eligible, has no creep neighbor or is outside the ellipse.
     Skip,
@@ -93,6 +94,68 @@ enum Candidate {
     Occupied,
     /// A candidate with this many creep neighbors (1 to 8).
     Neighbors(u8),
+}
+
+/// Maximum `|dx|` inside the creep ellipse for each `|dy| <= 200` (`(dy^2 << 8) + dx^2 * 100 <= 0x9C4000`).
+const ELLIPSE_MAX_DX: [u16; 201] = {
+    let mut t = [0u16; 201];
+    let mut dy = 0usize;
+    while dy <= 200 {
+        let rem = (0x009c_4000u32 - (((dy * dy) as u32) << 8)) / 100;
+        t[dy] = rem.isqrt() as u16;
+        dy += 1;
+    }
+    t
+};
+
+/// Scan an outside-ellipse row segment for an eligible, occupied tile without creep: such a tile
+/// makes a step that places nothing report `SpreadResult::Occupied`, as one inside the ellipse
+/// does.
+///
+/// Tests `flags` before `tile_ids` and `next_flags` because almost no outside-ellipse tile is
+/// occupied, rejecting in a single load.
+#[inline]
+fn row_has_occupied(
+    row_tiles: &[u16],
+    row_flags: &[u32],
+    next_flags: Option<&[u32]>,
+    start: usize,
+    end: usize,
+) -> bool {
+    const MASK: u32 = bit::PARTIALLY_WALKABLE | bit::UNBUILDABLE | bit::OCCUPIED;
+    let fl = &row_flags[start..end];
+    let tiles = &row_tiles[start..end];
+    if let Some(nfl) = next_flags {
+        let nfl = &nfl[start..end];
+        for i in 0..fl.len() {
+            if fl[i] & MASK == bit::OCCUPIED
+                && !tile_has_creep(tiles[i])
+                && nfl[i] & bit::UNBUILDABLE == 0
+            {
+                return true;
+            }
+        }
+    } else {
+        for i in 0..fl.len() {
+            if fl[i] & MASK == bit::OCCUPIED && !tile_has_creep(tiles[i]) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Creep neighbors around an interior tile `i` (all 8 surrounding tiles are on the map).
+#[inline]
+fn neighbor_count_interior(tile_ids: &[u16], i: usize, w: usize) -> u8 {
+    u8::from(tile_has_creep(tile_ids[i - w - 1]))
+        + u8::from(tile_has_creep(tile_ids[i - w]))
+        + u8::from(tile_has_creep(tile_ids[i - w + 1]))
+        + u8::from(tile_has_creep(tile_ids[i - 1]))
+        + u8::from(tile_has_creep(tile_ids[i + 1]))
+        + u8::from(tile_has_creep(tile_ids[i + w - 1]))
+        + u8::from(tile_has_creep(tile_ids[i + w]))
+        + u8::from(tile_has_creep(tile_ids[i + w + 1]))
 }
 
 impl<'a> CreepMap<'a> {
@@ -158,6 +221,11 @@ impl<'a> CreepMap<'a> {
     /// How many of the 8 surrounding on-map tiles have creep by tile id
     /// (`count_neighboring_tiles_with_flag`).
     pub fn neighbor_count(&self, tx: i32, ty: i32) -> u8 {
+        let (w, h) = (usize::from(self.width), usize::from(self.height));
+        if tx > 0 && tx + 1 < w as i32 && ty > 0 && ty + 1 < h as i32 {
+            let i = ty as usize * w + tx as usize;
+            return neighbor_count_interior(self.tile_ids, i, w);
+        }
         let mut n = 0;
         for dy in -1..=1 {
             for dx in -1..=1 {
@@ -273,6 +341,7 @@ impl<'a> CreepMap<'a> {
         }
     }
 
+    #[cfg(any(test, debug_assertions))]
     fn candidate(&self, tx: i32, ty: i32, area: &CreepArea, x: i32, y: i32) -> Candidate {
         let Some(i) = self.index(tx, ty) else {
             return Candidate::Skip;
@@ -283,8 +352,11 @@ impl<'a> CreepMap<'a> {
         if self.flags[i] & bit::OCCUPIED != 0 {
             return Candidate::Occupied;
         }
+        if area.ellipse && !in_creep_ellipse(tx, ty, x, y) {
+            return Candidate::Skip;
+        }
         let n = self.neighbor_count(tx, ty);
-        if n == 0 || (area.ellipse && !in_creep_ellipse(tx, ty, x, y)) {
+        if n == 0 {
             return Candidate::Skip;
         }
         Candidate::Neighbors(n)
@@ -297,10 +369,10 @@ impl<'a> CreepMap<'a> {
     /// candidates with the most creep neighbors, the one at index `(r >> 4) % count` in scan
     /// order gets creep, `r` being one draw (source 0x1A). With no candidate there is no draw.
     ///
-    /// The game collects candidates in eight fixed buckets; this scans twice instead (count,
-    /// then find), which picks the same tile without storage. Tiles of the rectangle that are
-    /// off the map are skipped; the game's unclamped edge (see [`creep_area`]) differs from that
-    /// only on a map under about 20 by 13 tiles, which the start marks.
+    /// The highest-count candidates are kept in a small stack buffer so one pass suffices. Tiles
+    /// of the rectangle that are off the map are skipped; the game's unclamped edge (see
+    /// [`creep_area`]) differs from that only on a map under about 20 by 13 tiles, which the
+    /// start marks.
     pub fn advance_unit_creep_spread(
         &mut self,
         rng: &mut Rng,
@@ -309,17 +381,123 @@ impl<'a> CreepMap<'a> {
         y: i32,
     ) -> SpreadResult {
         let area = creep_area(unit_type, x, y, true, self.width, self.height);
-        let r = area.rect;
-        let tiles = (r.top..=r.bottom).flat_map(|ty| (r.left..=r.right).map(move |tx| (tx, ty)));
+        let (w, h) = (usize::from(self.width), usize::from(self.height));
+        let top = area.rect.top.max(0) as usize;
+        let bottom = area.rect.bottom.min(h as i32 - 1);
+        let left = area.rect.left.max(0) as usize;
+        let right = area.rect.right.min(w as i32 - 1);
+        if bottom < top as i32 || right < left as i32 {
+            return SpreadResult::Exhausted;
+        }
+        let (bottom, right) = (bottom as usize, right as usize);
         let mut occupied = false;
-        let (mut best, mut count) = (0u8, 0u32);
-        for (tx, ty) in tiles.clone() {
-            match self.candidate(tx, ty, &area, x, y) {
-                Candidate::Skip => {}
-                Candidate::Occupied => occupied = true,
-                Candidate::Neighbors(n) if n > best => (best, count) = (n, 1),
-                Candidate::Neighbors(n) => count += u32::from(n == best),
+        let (mut best, mut count) = (0u8, 0usize);
+        let mut best_tiles = [0u32; 32];
+        let tile_ids = &*self.tile_ids;
+        let flags = &*self.flags;
+        for ty in top..=bottom {
+            let row = ty * w;
+            let not_bottom = ty + 1 < h;
+            let interior_y = ty > 0 && not_bottom;
+            // Compute the exact contiguous `tx` interval inside the creep ellipse once per row via
+            // `ELLIPSE_MAX_DX`, avoiding per-row `isqrt` and per-tile multiplies.
+            let (el_left, el_right) = if !area.ellipse {
+                (left, right)
+            } else {
+                let dy = (ty as i32)
+                    .wrapping_mul(32)
+                    .wrapping_add(16)
+                    .wrapping_sub(y);
+                let ady = dy.unsigned_abs();
+                if ady > 200 {
+                    (right + 1, left)
+                } else {
+                    let max_dx = i32::from(ELLIPSE_MAX_DX[ady as usize]);
+                    let lo = (x + 15 - max_dx) >> 5;
+                    let hi = (x - 16 + max_dx) >> 5;
+                    if hi < left as i32 || lo > right as i32 {
+                        (right + 1, left)
+                    } else {
+                        (lo.max(left as i32) as usize, hi.min(right as i32) as usize)
+                    }
+                }
+            };
+            let row_tiles = &tile_ids[row..row + w];
+            let row_flags = &flags[row..row + w];
+            let next_flags = not_bottom.then(|| &flags[row + w..row + 2 * w]);
+            if el_left > el_right {
+                if !occupied && row_has_occupied(row_tiles, row_flags, next_flags, left, right + 1)
+                {
+                    occupied = true;
+                }
+                continue;
             }
+            if !occupied
+                && el_left > left
+                && row_has_occupied(row_tiles, row_flags, next_flags, left, el_left)
+            {
+                occupied = true;
+            }
+            let in_tiles = &row_tiles[el_left..=el_right];
+            let in_flags = &row_flags[el_left..=el_right];
+            let in_next = next_flags.map(|nf| &nf[el_left..=el_right]);
+            for off in 0..in_tiles.len() {
+                if tile_has_creep(in_tiles[off]) {
+                    continue;
+                }
+                let f = in_flags[off];
+                if f & (bit::PARTIALLY_WALKABLE | bit::UNBUILDABLE) != 0 {
+                    continue;
+                }
+                if let Some(nf) = in_next
+                    && nf[off] & bit::UNBUILDABLE != 0
+                {
+                    continue;
+                }
+                if f & bit::OCCUPIED != 0 {
+                    occupied = true;
+                    continue;
+                }
+                let tx = el_left + off;
+                let i = row + tx;
+                let n = if interior_y && tx > 0 && tx + 1 < w {
+                    neighbor_count_interior(tile_ids, i, w)
+                } else {
+                    self.neighbor_count(tx as i32, ty as i32)
+                };
+                if n > best {
+                    best = n;
+                    best_tiles[0] = i as u32;
+                    count = 1;
+                } else if n == best && n != 0 {
+                    if count < best_tiles.len() {
+                        best_tiles[count] = i as u32;
+                    }
+                    count += 1;
+                }
+            }
+            if !occupied
+                && el_right < right
+                && row_has_occupied(row_tiles, row_flags, next_flags, el_right + 1, right + 1)
+            {
+                occupied = true;
+            }
+        }
+        #[cfg(debug_assertions)]
+        {
+            let r = area.rect;
+            let (mut ref_best, mut ref_count, mut ref_occ) = (0u8, 0usize, false);
+            for ty in r.top..=r.bottom {
+                for tx in r.left..=r.right {
+                    match self.candidate(tx, ty, &area, x, y) {
+                        Candidate::Skip => {}
+                        Candidate::Occupied => ref_occ = true,
+                        Candidate::Neighbors(n) if n > ref_best => (ref_best, ref_count) = (n, 1),
+                        Candidate::Neighbors(n) => ref_count += usize::from(n == ref_best),
+                    }
+                }
+            }
+            debug_assert_eq!((best, count, occupied), (ref_best, ref_count, ref_occ));
         }
         if count == 0 {
             return if occupied {
@@ -328,15 +506,59 @@ impl<'a> CreepMap<'a> {
                 SpreadResult::Exhausted
             };
         }
-        let pick = (u32::from(rng.draw()) >> 4) % count;
-        let chosen = tiles
-            .filter(|&(tx, ty)| {
-                matches!(self.candidate(tx, ty, &area, x, y), Candidate::Neighbors(n) if n == best)
-            })
-            .nth(pick as usize);
-        let (tx, ty) = chosen.expect("the second scan sees the candidates the first counted");
-        let i = self.index(tx, ty).expect("candidates are on the map");
-        self.place(i);
+        let pick = ((u32::from(rng.draw()) >> 4) % count as u32) as usize;
+        let chosen = if pick < best_tiles.len() {
+            best_tiles[pick] as usize
+        } else {
+            let r = area.rect;
+            let mut seen = 0usize;
+            let mut found = 0usize;
+            'scan: for ty in r.top..=r.bottom {
+                for tx in r.left..=r.right {
+                    let Some(i) = self.index(tx, ty) else {
+                        continue;
+                    };
+                    if !tile_has_creep(self.tile_ids[i])
+                        && self.is_eligible(tx, ty)
+                        && self.flags[i] & bit::OCCUPIED == 0
+                        && (!area.ellipse || in_creep_ellipse(tx, ty, x, y))
+                        && self.neighbor_count(tx, ty) == best
+                    {
+                        if seen == pick {
+                            found = i;
+                            break 'scan;
+                        }
+                        seen += 1;
+                    }
+                }
+            }
+            found
+        };
+        #[cfg(debug_assertions)]
+        {
+            let r = area.rect;
+            let mut seen = 0usize;
+            let mut ref_chosen = None;
+            'verify: for ty in r.top..=r.bottom {
+                for tx in r.left..=r.right {
+                    if let Candidate::Neighbors(n) = self.candidate(tx, ty, &area, x, y)
+                        && n == best
+                    {
+                        if seen == pick {
+                            ref_chosen = self.index(tx, ty);
+                            break 'verify;
+                        }
+                        seen += 1;
+                    }
+                }
+            }
+            debug_assert_eq!(
+                Some(chosen),
+                ref_chosen,
+                "creep chosen tile differs from reference scan"
+            );
+        }
+        self.place(chosen);
         SpreadResult::Placed
     }
 

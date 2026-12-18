@@ -74,62 +74,155 @@ impl Game {
     }
 
     /// FollowPath (`step_unit_movement_follow_path`).
+    #[inline(never)]
     pub(super) fn movement_follow_path(&mut self, unit: Slot) -> Next {
-        if self.path_movement_state(unit, true) {
-            return Next::Continue;
-        }
-        if !self.make_path(unit, self.pathing_exempt, false) {
-            self.units[unit].movement_state = state::ANOTHER_PATH;
-            return Next::Continue;
-        }
-        let mut snap = self.units[unit].flingy.next_speed;
-        let mut step = self.calculate_step(unit);
-        if self.units[unit].flingy.movement_type == 0 {
-            snap = self.units[unit].flingy.current_speed;
-        }
-        let blocker = self.blocking_unit(unit, &step);
-        let terrain = self.step_hits_terrain(unit, &step);
-        if let Some(b) = blocker {
-            let f = &self.units[unit].flingy;
-            let mut fix = terrain
-                || (f.velocity.0 < 0x20 && f.velocity.1 < 0x20)
-                || step.speed_used != f.current_speed;
-            if !fix {
-                let (e, v) = (f.exact_position, f.velocity);
-                let half = Self::with_exact(&step, (e.0 + v.0 / 2, e.1 + v.1 / 2));
-                if self.blocking_unit(unit, &half).is_some() {
-                    let quarter = Self::with_exact(&step, (e.0 + v.0 / 4, e.1 + v.1 / 4));
-                    if self.blocking_unit(unit, &quarter).is_some() {
-                        fix = true;
-                    } else {
-                        step = quarter;
-                    }
-                } else {
-                    step = half;
-                }
-            }
-            if fix {
-                self.store_dodge(unit, Some(b), snap);
-                self.units[unit].movement_state = state::FIX_COLLISION;
+        // Inline the common path-movement-state + keeps-waypoint check so cruising units read
+        // `units[unit]`, `sprites[s].pos` and `paths[p]` once instead of three times.
+        let (pos, mut target, mut path_id, mut clearance, ground, has_terrain, keep_fast) = {
+            let u = &self.units[unit];
+            let s = u.flingy.sprite;
+            let pos = if s.is_some() {
+                self.sprites[s].pos
+            } else {
+                u.flingy.position
+            };
+            let target = u.flingy.move_target.pos;
+            if pos == target || u.flingy.flags & fl::COASTING != 0 {
+                self.units[unit].movement_state = state::AT_MOVE_TARGET;
                 return Next::Continue;
             }
-        } else if terrain {
-            self.store_dodge(unit, None, snap);
-            self.units[unit].movement_state = state::FIX_TERRAIN;
-            return Next::Continue;
-        }
-        if self.unit_pos(unit) != step.position {
-            let u = &mut self.units[unit];
-            if u.pathing_collision_counter > 2 {
-                u.pathing_collision_counter = 2;
-            } else {
-                u.pathing_collision_counter = u.pathing_collision_counter.saturating_sub(1);
+            let both = status::COLLISION | status::GROUND_UNIT;
+            if u.status_flags & both == both {
+                self.free_unit_path(unit);
+                self.units[unit].movement_state = state::CHECK_ILLEGAL;
+                return Next::Continue;
             }
+            let Some(p) = u.path else {
+                self.units[unit].movement_state = state::ANOTHER_PATH;
+                return Next::Continue;
+            };
+            let r = self.paths.get(p);
+            if r.flags & 1 != 0 {
+                self.units[unit].movement_state = state::NEW_MOVE_TARGET;
+                return Next::Continue;
+            }
+            let ground = u.status_flags & status::GROUND_UNIT != 0;
+            let has_terrain = self.world.terrain().is_some();
+            let n = r.next;
+            let keep = has_terrain
+                && (!ground || self.searcher.is_some())
+                && pos != n
+                && (n == target
+                    || u.flingy.movement_type != 0
+                    || (i32::from(pos.x) - i32::from(n.x) + 16) as u32 > 32
+                    || (i32::from(pos.y) - i32::from(n.y) + 16) as u32 > 32);
+            (pos, target, Some(p), u.clearance, ground, has_terrain, keep)
+        };
+        if keep_fast {
+            #[cfg(debug_assertions)]
+            {
+                let terrain = self.world.terrain().expect("checked above");
+                debug_assert!(crate::path::make::can_keep_waypoint(
+                    terrain,
+                    &self.paths,
+                    &self.path_unit(unit),
+                ));
+            }
+        } else {
+            if !self.make_path(unit, self.pathing_exempt, false) {
+                self.units[unit].movement_state = state::ANOTHER_PATH;
+                return Next::Continue;
+            }
+            let u = &self.units[unit];
+            target = u.flingy.move_target.pos;
+            path_id = u.path;
+            clearance = u.clearance;
         }
-        self.apply_step(unit, &step);
-        if self.at_move_target(unit) {
+        let f = &mut self.units[unit].flingy;
+        #[cfg(debug_assertions)]
+        let snap_before = f.next_speed;
+        let mut step = f.calculate_step();
+        #[cfg(debug_assertions)]
+        debug_assert_eq!(self.units[unit].flingy.next_speed, snap_before);
+        let blocker = if !ground || step.position == pos {
+            debug_assert!(self.blocking_unit(unit, &step).is_none());
+            None
+        } else {
+            self.blocking_unit(unit, &step)
+        };
+        debug_assert_eq!(clearance, self.units[unit].clearance);
+        let terrain = if ground
+            && has_terrain
+            && crate::path::step::rect_contains(clearance, step.position)
+        {
+            debug_assert!(!self.step_hits_terrain(unit, &step));
+            false
+        } else {
+            self.step_hits_terrain(unit, &step)
+        };
+        if (blocker.is_some() || terrain)
+            && let Some(next) = self.follow_path_blocked(unit, blocker, terrain, &mut step)
+        {
+            return next;
+        }
+        if pos != step.position {
+            let u = &mut self.units[unit];
+            let c = u.pathing_collision_counter;
+            if c != 0 {
+                u.pathing_collision_counter = if c > 2 { 2 } else { c - 1 };
+            }
+            self.apply_step(unit, &step);
+        } else if self.units[unit].flingy.position == pos {
+            // Stationary step (e.g. non-Move frame of an iscript mover): sprite position is
+            // already `pos`, finder does not shift, and `step.position != target` unless
+            // `make_path` moved `target` onto `pos`.
+            #[cfg(debug_assertions)]
+            let before_flingy = self.units[unit].flingy;
+            let f = &mut self.units[unit].flingy;
+            f.movement_direction = f.new_direction;
+            f.flags = step.flags;
+            f.next_speed = f.current_speed;
+            f.exact_position = step.exact;
+            if f.flags & (fl::MOVING | fl::TURN_PENDING) != fl::MOVING {
+                f.step_turning();
+            }
+            #[cfg(debug_assertions)]
+            {
+                let mut check = before_flingy;
+                check.movement_direction = check.new_direction;
+                check.flags = step.flags;
+                check.next_speed = check.current_speed;
+                check.position = step.position;
+                check.exact_position = step.exact;
+                check.step_turning();
+                debug_assert_eq!(
+                    *f, check,
+                    "stationary FollowPath commit differs from apply_step"
+                );
+            }
+            let (sprite, facing) = (f.sprite, f.facing);
+            if sprite.is_some() {
+                debug_assert_eq!(self.sprites[sprite].pos, pos);
+                self.sprite_set_facing_direction(sprite, facing);
+            }
+            if step.end_walk | step.start_walk {
+                self.walk_animation(unit, &step);
+            }
+        } else {
+            self.apply_step(unit, &step);
+        }
+        if step.start_walk | step.end_walk {
+            let u = &self.units[unit];
+            target = u.flingy.move_target.pos;
+            path_id = u.path;
+        }
+        debug_assert_eq!(target, self.units[unit].flingy.move_target.pos);
+        debug_assert_eq!(path_id, self.units[unit].path);
+        let at_target = step.position == target;
+        debug_assert_eq!(at_target, self.at_move_target(unit));
+        if at_target {
             self.units[unit].movement_state = state::AT_MOVE_TARGET;
-        } else if let Some(p) = self.units[unit].path {
+        } else if let Some(p) = path_id {
             let r = self.paths.get_mut(p);
             if r.delay == 0 {
                 r.delay = 30;
@@ -141,12 +234,61 @@ impl Game {
         Next::Done
     }
 
+    /// Cold recovery when a `FollowPath` step hits a unit or terrain: tries half and quarter
+    /// steps around a unit blocker, or transitions to `FixCollision` / `FixTerrain`.
+    #[cold]
+    #[inline(never)]
+    fn follow_path_blocked(
+        &mut self,
+        unit: Slot,
+        blocker: Option<Slot>,
+        terrain: bool,
+        step: &mut Step,
+    ) -> Option<Next> {
+        let f = &self.units[unit].flingy;
+        let snap = if f.movement_type == 0 {
+            f.current_speed
+        } else {
+            f.next_speed
+        };
+        if let Some(b) = blocker {
+            let mut fix = terrain
+                || (f.velocity.0 < 0x20 && f.velocity.1 < 0x20)
+                || step.speed_used != f.current_speed;
+            if !fix {
+                let (e, v) = (f.exact_position, f.velocity);
+                let half = Self::with_exact(step, (e.0 + v.0 / 2, e.1 + v.1 / 2));
+                if self.blocking_unit(unit, &half).is_some() {
+                    let quarter = Self::with_exact(step, (e.0 + v.0 / 4, e.1 + v.1 / 4));
+                    if self.blocking_unit(unit, &quarter).is_some() {
+                        fix = true;
+                    } else {
+                        *step = quarter;
+                    }
+                } else {
+                    *step = half;
+                }
+            }
+            if fix {
+                self.store_dodge(unit, Some(b), snap);
+                self.units[unit].movement_state = state::FIX_COLLISION;
+                return Some(Next::Continue);
+            }
+        } else if terrain {
+            self.store_dodge(unit, None, snap);
+            self.units[unit].movement_state = state::FIX_TERRAIN;
+            return Some(Next::Continue);
+        }
+        None
+    }
+
     fn bump_collision_counter(&mut self, unit: Slot) {
         let u = &mut self.units[unit];
         u.pathing_collision_counter = u.pathing_collision_counter.saturating_add(1);
     }
 
     /// FixCollision (`step_unit_movement_fix_collision`; pathfinding.md 1.11).
+    #[inline(never)]
     pub(super) fn movement_fix_collision(&mut self, unit: Slot) -> Next {
         if self.path_movement_state(unit, false) {
             return Next::Continue;
@@ -233,6 +375,7 @@ impl Game {
     }
 
     /// WaitFree.
+    #[inline(never)]
     pub(super) fn movement_wait_free(&mut self, unit: Slot) -> Next {
         self.bump_collision_counter(unit);
         if self.path_movement_state(unit, true) {
@@ -356,6 +499,7 @@ impl Game {
     }
 
     /// SlideFree: slide one pixel at a time until the blocker changes.
+    #[inline(never)]
     pub(super) fn movement_slide_free(&mut self, unit: Slot) -> Next {
         self.bump_collision_counter(unit);
         if self.path_movement_state(unit, true) {
@@ -463,6 +607,7 @@ impl Game {
     }
 
     /// FixTerrain: retest, else pick a slide direction along the terrain.
+    #[inline(never)]
     pub(super) fn movement_fix_terrain(&mut self, unit: Slot) -> Next {
         self.bump_collision_counter(unit);
         if self.path_movement_state(unit, true) {
@@ -499,6 +644,7 @@ impl Game {
     }
 
     /// TerrainSlide.
+    #[inline(never)]
     pub(super) fn movement_terrain_slide(&mut self, unit: Slot) -> Next {
         self.bump_collision_counter(unit);
         if self.path_movement_state(unit, true) {

@@ -80,13 +80,16 @@ impl Game {
     }
 
     /// The Flyer state.
+    #[inline(never)]
     pub(super) fn movement_flyer(&mut self, unit: Slot) -> Next {
-        if self.parked_flyer_frame(unit) {
+        let pos = self.unit_pos(unit);
+        let u = &self.units[unit];
+        let [l, t, r, b] = units::BOUNDS[u.unit_id.index()].map(i32::from);
+        let (mw, mh) = self.map_size_i32();
+        let participant = self.repulse_participant(unit);
+        if self.parked_flyer_frame(unit, pos, [l, t, r, b], (mw, mh), participant) {
             return Next::Done;
         }
-        let pos = self.unit_pos(unit);
-        let [l, t, r, b] = units::BOUNDS[self.units[unit].unit_id.index()].map(i32::from);
-        let (mw, mh) = self.map_size_i32();
         let target = self.units[unit].flingy.move_target.pos;
         if pos != target {
             let x = i32::from(target.x).max(l).min(mw - r - 1);
@@ -98,7 +101,7 @@ impl Game {
             }
         }
         let mut step = self.calculate_step(unit);
-        let repulsed = self.apply_repulsion(unit, &mut step);
+        let repulsed = participant && self.apply_repulsion(unit, &mut step);
         let mut x = i32::from(step.position.x);
         let mut y = i32::from(step.position.y);
         if x < l {
@@ -115,11 +118,16 @@ impl Game {
         }
         step.position = Point::new(x as i16, y as i16);
         self.apply_step(unit, &step);
-        if !self.repulse_participant(unit) {
+        if !participant {
             return Next::Done;
         }
-        self.refresh_repulse_chunk(unit);
-        let pos = self.unit_pos(unit);
+        let pos = if step.start_walk | step.end_walk {
+            self.unit_pos(unit)
+        } else {
+            debug_assert_eq!(self.unit_pos(unit), step.position);
+            step.position
+        };
+        self.refresh_repulse_chunk(unit, pos);
         let target = self.units[unit].flingy.move_target.pos;
         if repulsed
             && (i32::from(target.x) - i32::from(pos.x)).abs() < 24
@@ -133,8 +141,8 @@ impl Game {
     }
 
     /// Leave the old repulse chunk and join the new one if the unit's position has changed chunk.
-    fn refresh_repulse_chunk(&mut self, unit: Slot) {
-        let pos = self.unit_pos(unit);
+    #[inline]
+    fn refresh_repulse_chunk(&mut self, unit: Slot, pos: Point) {
         let chunk = (
             (i32::from(pos.x) / REPULSE_CHUNK) as u8,
             (i32::from(pos.y) / REPULSE_CHUNK) as u8,
@@ -150,19 +158,26 @@ impl Game {
     /// moves: its step and commit write back what they read, so what is left is the repulse
     /// marker's reset, the re-face and the chunk test. False, having changed nothing, for any
     /// other flyer.
-    fn parked_flyer_frame(&mut self, unit: Slot) -> bool {
+    #[inline]
+    fn parked_flyer_frame(
+        &mut self,
+        unit: Slot,
+        pos: Point,
+        bounds: [i32; 4],
+        map_size: (i32, i32),
+        participant: bool,
+    ) -> bool {
         let u = &self.units[unit];
         let f = &u.flingy;
-        if !f.is_parked() || self.unit_pos(unit) != f.position {
+        if !f.is_parked() || pos != f.position {
             return false;
         }
-        let [l, t, r, b] = units::BOUNDS[u.unit_id.index()].map(i32::from);
-        let (mw, mh) = self.map_size_i32();
+        let [l, t, r, b] = bounds;
+        let (mw, mh) = map_size;
         let (x, y) = (i32::from(f.position.x), i32::from(f.position.y));
         if x < l || x + r >= mw || y < t || y + b >= mh {
             return false;
         }
-        let participant = self.repulse_participant(unit);
         let repulsed = participant
             && u.status_flags & (status::ORDER_NOT_INTERRUPTIBLE | status::NO_BREAK) == 0;
         if repulsed {
@@ -184,12 +199,12 @@ impl Game {
             debug_assert_eq!(&g, f, "a parked flyer's step changed it");
             debug_assert!(!step.start_walk && !step.end_walk);
         }
-        if repulsed {
+        if repulsed && self.units[unit].repulse.0 & 7 != 0 {
             self.units[unit].repulse.0 &= 0xf8;
         }
         self.reface(unit);
         if participant {
-            self.refresh_repulse_chunk(unit);
+            self.refresh_repulse_chunk(unit, pos);
         }
         true
     }
@@ -197,15 +212,16 @@ impl Game {
     /// `apply_unit_repulsion`: push the step's exact position. True if it did.
     fn apply_repulsion(&mut self, unit: Slot, step: &mut Step) -> bool {
         let flags = self.units[unit].status_flags;
-        if !self.repulse_participant(unit)
-            || flags & (status::ORDER_NOT_INTERRUPTIBLE | status::NO_BREAK) != 0
-        {
+        if flags & (status::ORDER_NOT_INTERRUPTIBLE | status::NO_BREAK) != 0 {
             return false;
         }
         let (cx, cy) = self.units[unit].repulse_chunk;
         let strength = self.repulse.count(cx, cy);
         if strength <= 1 {
-            self.units[unit].repulse.0 &= 0xf8;
+            let r = &mut self.units[unit].repulse.0;
+            if *r & 7 != 0 {
+                *r &= 0xf8;
+            }
             return false;
         }
         if self.units[unit].repulse.0 & 7 == 0 {
