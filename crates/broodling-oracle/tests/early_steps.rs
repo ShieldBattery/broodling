@@ -195,6 +195,8 @@ const ENROLLED: &[&str] = &[
     "mael-zero",
     "mapdmg-zero",
     "mapspr-zero",
+    "muzzle-long",
+    "muzzle-long-stock",
     "notemplate-sb-full",
     "notemplate-sb-zero",
     "polestar-long",

@@ -249,6 +249,8 @@ const CHAIN_FLOOR: &[(&str, usize)] = &[
     ("mapspr-zero", 2),
     ("mix-f0001", 104),
     ("mix-f9495", 105),
+    ("muzzle-long", 72),
+    ("muzzle-long-stock", 72),
     ("noexit-f18490", 150),
     ("nostalgia-f7660", 200),
     ("notemplate-sb-full", 2),

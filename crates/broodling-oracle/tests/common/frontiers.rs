@@ -19,6 +19,8 @@ pub const FRONTIERS: &[(&str, u32)] = &[
     ("polestar-f13545", 13799),
     ("polestar-f14095", 14199),
     ("polestar-f14495", 14575),
+    ("muzzle-long", 32064),
+    ("muzzle-long-stock", 32064),
     ("fs2v2-long", 10800),
     ("fs2v2-f5295", 5400),
     ("fs2v2-f9795", 9899),

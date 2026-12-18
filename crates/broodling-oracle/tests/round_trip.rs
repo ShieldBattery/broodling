@@ -275,6 +275,8 @@ const DUMP_FLOOR: &[(&str, usize)] = &[
     ("mix-f0001", 106),
     ("mix-f9495", 106),
     ("mix-long", 520),
+    ("muzzle-long", 147),
+    ("muzzle-long-stock", 147),
     ("noexit-f18490", 151),
     ("nostalgia-f7660", 201),
     ("notemplate-sb-full", 10),
