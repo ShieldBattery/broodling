@@ -33,12 +33,15 @@ mod command;
 mod frame;
 mod hooks;
 mod lifecycle;
+mod refusal;
 #[cfg(test)]
 mod tests;
 
 pub use command::{CommandEvent, CommandKind};
 pub(crate) use hooks::building_center;
 pub use lifecycle::is_building;
+pub(crate) use refusal::point;
+pub use refusal::{Action, Phase, Refusal, placement_name};
 
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
@@ -184,12 +187,14 @@ pub enum Event {
     CommandUnit {
         unit: u32,
     },
-    /// The game declined to make `item` with `unit`, as the command ran or when the worker
-    /// reached the site. `site` is the building's center, for a building.
+    /// The game declined what `unit` was to do, as the command ran or when the unit came to do
+    /// it. `target` and `at` are what it was for, where it was for a unit or a point: for a
+    /// building, its center.
     Refused {
         unit: UnitRef,
-        item: u16,
-        site: Option<(i16, i16)>,
+        action: Action,
+        target: UnitRef,
+        at: Option<(i16, i16)>,
         phase: Phase,
         reason: Refusal,
     },
@@ -198,11 +203,13 @@ pub enum Event {
         unit: UnitRef,
         item: u16,
     },
-    /// The queue's head cannot begin for want of supply; it begins on its own once there is
-    /// room, with a [`Event::UnitStarted`].
+    /// The queue's head cannot begin for want of supply, or a Zerg building's next tier for want
+    /// of its cost; it begins on its own once it can, with a [`Event::UnitStarted`] or a
+    /// [`Event::BuildingStarted`].
     ProductionStalled {
         unit: UnitRef,
         item: u16,
+        reason: Refusal,
     },
     /// An item that had not begun left the queue, refunded. One that had begun is a
     /// [`Event::UnitCanceled`].
@@ -228,16 +235,17 @@ pub enum Event {
         shields: u32,
         hp_left: i32,
     },
-    /// A spell's effect landed on `unit`: one event per unit it caught, all in the frame the
-    /// spell hit. `weapon` names the spell (Stasis Field, Maelstrom, EMP Shockwave, ...).
+    /// A spell's effect other than damage landed on `unit`, as the spell found it: one event
+    /// per unit it caught, all in the frame the spell hit.
     SpellHit {
         unit: UnitRef,
         caster: UnitRef,
-        weapon: u8,
+        spell: Spell,
     },
-    /// A spell with a weapon went off: the order, its target and the point it aimed at.
+    /// A spell went off: the spell, the order for it, its target and the point it aimed at.
     SpellCast {
         unit: UnitRef,
+        spell: Spell,
         order: u8,
         target: UnitRef,
         target_x: i16,
@@ -305,6 +313,15 @@ pub enum Event {
     },
 }
 
+/// A spell, by the weapon it is fired through, or by its tech where the caster's order applies it
+/// without one (Recall, Hallucination, Defensive Matrix, Mind Control, Feedback, Scanner Sweep,
+/// Infestation).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Spell {
+    Weapon(u8),
+    Tech(u8),
+}
+
 /// Why a unit or building died or was removed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cause {
@@ -339,66 +356,6 @@ impl Cause {
             Self::Depleted => "depleted",
             Self::Removed => "removed",
         }
-    }
-}
-
-/// When a refusal happened.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Phase {
-    /// As the command ran.
-    Command,
-    /// When the worker reached the site.
-    Arrival,
-}
-
-/// Why the game declined.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Refusal {
-    Minerals,
-    Gas,
-    Supply,
-    /// The placement test's code (`construction.md` 1.1.1).
-    Placement(u8),
-    /// The worker stopped short of the site.
-    OutOfRange,
-    /// The worker could not move when it got there.
-    Disabled,
-    Requirements,
-    QueueFull,
-    /// A Drone was no longer at its spot.
-    Moved,
-}
-
-impl Refusal {
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Minerals => "minerals",
-            Self::Gas => "gas",
-            Self::Supply => "supply",
-            Self::Placement(code) => placement_name(code),
-            Self::OutOfRange => "out of range",
-            Self::Disabled => "disabled",
-            Self::Requirements => "requirements",
-            Self::QueueFull => "queue full",
-            Self::Moved => "moved",
-        }
-    }
-}
-
-/// A placement code's meaning (`construction.md` 1.1.1).
-pub const fn placement_name(code: u8) -> &'static str {
-    match code {
-        1 => "invisible unit in the way",
-        2 => "too close to resources",
-        3 => "outside the map",
-        4 => "blocked",
-        5 => "no creep",
-        6 => "no power",
-        7 => "unreachable",
-        8 => "no geyser",
-        9 => "not visible",
-        0xa => "unexplored",
-        _ => "placement",
     }
 }
 

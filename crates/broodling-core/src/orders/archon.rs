@@ -59,7 +59,7 @@ impl Game {
         } else {
             (0x17, HIGH_TEMPLAR, ARCHON_WARP)
         };
-        if !self.check_tech_use_requirements(tech, player, first) {
+        if !self.command_may_use(tech, player, first, None) {
             return;
         }
         let mut list = [Slot::NONE; crate::select::SELECTION_SIZE];

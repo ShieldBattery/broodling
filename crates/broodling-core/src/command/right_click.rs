@@ -6,6 +6,7 @@
 //! guards never happens and is not modeled.
 
 use super::group::GroupMove;
+use crate::events::{Action, Phase, Refusal, point};
 use crate::flingy::Target;
 use crate::game::Game;
 use crate::geom::Point;
@@ -366,7 +367,8 @@ impl Game {
         };
         let player = self.units[unit].player;
         if !self.check_order_requirements(order, player, unit) {
-            return;
+            let action = Action::Order(order.0);
+            return self.event_declined(unit, player, action, point(p), Phase::Order);
         }
         match order.0 {
             RALLY_TO_UNIT | RALLY_TO_POINT => {
@@ -511,10 +513,10 @@ impl Game {
                 }
                 order = OrderId(units::ATTACK_UNIT[self.units[unit].unit_id.index()]);
             }
-            if !self.check_order_requirements(order, player, unit) {
+            let clicked = Target { pos, unit: target };
+            if !self.command_may_order(order, player, unit, Some(clicked)) {
                 continue;
             }
-            let clicked = Target { pos, unit: target };
             self.issue_command_order(unit, order, clicked, fow, &group, queued);
             self.units[unit].order_flags |= 2;
         }
@@ -581,6 +583,15 @@ impl Game {
             self.issue_immediate_order(unit, order, target, fow);
         } else if !self.orders.is_low() && self.units[unit].order_queue_count < 8 {
             self.append_queued_order(unit, order, target, fow);
+        } else if unit == placed {
+            let action = Action::Order(order.0);
+            self.event_refused(
+                unit,
+                action,
+                Some(target),
+                Phase::Command,
+                Refusal::QueueFull,
+            );
         }
     }
 }

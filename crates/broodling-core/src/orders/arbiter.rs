@@ -1,6 +1,7 @@
 //! The Arbiter (`vision.md` 1.9, `spells-protoss.md` 1.9, 1.12): Initializing Arbiter (0x82,
 //! every frame), the cloaking field (secondary order 0x83) and Recall (0x89, gated).
 
+use crate::events::{Refusal, Spell};
 use crate::finder::Rect;
 use crate::game::Game;
 use crate::list::Slot;
@@ -127,6 +128,7 @@ impl Game {
         }
         let cost = self.tech_energy(RECALL_TECH) << 8;
         if self.lacks_energy(unit, cost) {
+            self.event_cast_refused(unit, Refusal::Energy);
             return self.begin_next_queued_or_idle_order(unit);
         }
         self.spend_energy(unit, cost);
@@ -134,6 +136,7 @@ impl Game {
         if t.is_some() {
             self.units[unit].order_target.pos = self.unit_pos(t);
         }
+        self.event_spell(unit, Spell::Tech(RECALL_TECH as u8));
         let p = self.units[unit].order_target.pos;
         let elevation = self.sprites[self.units[unit].flingy.sprite].elevation;
         self.recall_flash(p, elevation);
@@ -153,6 +156,8 @@ impl Game {
             self.move_unit(u, from);
             return false;
         };
+        // The unit as it was caught: still where it came from.
+        self.event_recalled(u, caster, from);
         // The caller skips hidden units, so the unhiding branch is not reached.
         self.remove_references(u, false);
         self.clear_bullet_references(u);

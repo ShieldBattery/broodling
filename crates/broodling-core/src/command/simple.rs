@@ -1,6 +1,7 @@
 //! Simple orders (`commands.md` 4.6): one order for every selected unit, in slot order, that
 //! passes `check_order_requirements` for it, queued or issued at once by the common queue rule.
 
+use crate::events::{Action, Phase, Refusal};
 use crate::flingy::Target;
 use crate::game::Game;
 use crate::list::Slot;
@@ -51,6 +52,9 @@ impl Game {
             self.issue_immediate_order_without_target(unit, order);
         } else if !self.orders.is_low() && self.units[unit].order_queue_count < 8 {
             self.append_queued_order(unit, order, Target::default(), NO_FOW);
+        } else {
+            let full = Refusal::QueueFull;
+            self.event_refused(unit, Action::Order(order.0), None, Phase::Command, full);
         }
     }
 
@@ -67,7 +71,7 @@ impl Game {
             } else {
                 continue;
             };
-            if self.check_order_requirements(order, player, unit) {
+            if self.command_may_order(order, player, unit, None) {
                 self.issue_or_queue_without_target(unit, order, queued);
             }
         }
@@ -79,7 +83,7 @@ impl Game {
     pub(crate) fn command_hangar_stop(&mut self, player: u8, order: OrderId) {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
-            if self.check_order_requirements(order, player, unit) {
+            if self.command_may_order(order, player, unit, None) {
                 self.issue_immediate_order_without_target(unit, order);
             }
         }
@@ -97,7 +101,7 @@ impl Game {
                 0x22 => 0xb2,
                 _ => 0x6b,
             });
-            if self.check_order_requirements(order, player, unit) {
+            if self.command_may_order(order, player, unit, None) {
                 self.issue_or_queue_without_target(unit, order, queued);
             }
         }
@@ -118,7 +122,7 @@ impl Game {
             if !family.contains(&u.unit_id.0) || u.order == order {
                 continue;
             }
-            if self.check_tech_use_requirements(5, player, unit) {
+            if self.command_may_use(5, player, unit, None) {
                 self.issue_or_queue_without_target(unit, order, queued);
             }
         }
@@ -129,7 +133,7 @@ impl Game {
     pub(crate) fn command_unload_all(&mut self, player: u8, queued: bool) {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
-            if self.check_order_requirements(UNLOAD, player, unit) && self.has_passengers(unit) {
+            if self.command_may_order(UNLOAD, player, unit, None) && self.has_passengers(unit) {
                 self.issue_or_queue_without_target(unit, UNLOAD, queued);
             }
         }
@@ -140,17 +144,18 @@ impl Game {
     pub(crate) fn command_stim(&mut self, player: u8) {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
-            if self.check_tech_use_requirements(0, player, unit) {
-                self.try_activate_stim(unit);
+            if self.command_may_use(0, player, unit, None) && !self.try_activate_stim(unit) {
+                let (stim, reason) = (Action::Use(0), Refusal::HitPoints);
+                self.event_refused(unit, stim, None, Phase::Command, reason);
             }
         }
     }
 
     /// `try_activate_stim`: above 10 hit points, the sound's draw, 10 damage and
-    /// at least 37 frames of stim.
-    pub(crate) fn try_activate_stim(&mut self, unit: crate::list::Slot) {
+    /// at least 37 frames of stim. Whether it did.
+    pub(crate) fn try_activate_stim(&mut self, unit: crate::list::Slot) -> bool {
         if self.units[unit].flingy.hp <= 0xa00 {
-            return;
+            return false;
         }
         // The sound: `rand_between_synced`, a single draw (source 0x1F).
         self.rng.draw();
@@ -159,6 +164,7 @@ impl Game {
             self.units[unit].stim_timer = 37;
             self.update_unit_speed(unit);
         }
+        true
     }
 
     /// Cancel Nuke (0x2E, `recv_cancel_nuke`; `commands.md` 4.9): every selected
@@ -192,8 +198,9 @@ impl Game {
         if u.connected.is_some()
             && u.status_flags & crate::unit::status::LOADED != 0
             && u.player == player
+            && !self.try_unload_unit(p)
         {
-            self.try_unload_unit(p);
+            self.event_unload_refused(p);
         }
     }
 
@@ -204,29 +211,31 @@ impl Game {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let tech = cloaking_tech(self.units[unit].unit_id.0);
-            if self.check_tech_use_requirements(tech, player, unit) {
-                self.start_cloaking(unit);
+            if self.command_may_use(tech, player, unit, None) && !self.start_cloaking(unit) {
+                let (cloak, reason) = (Action::Use(tech), Refusal::Energy);
+                self.event_refused(unit, cloak, None, Phase::Command, reason);
             }
         }
     }
 
     /// `start_cloaking`: a unit not already needing detection pays its cloaking
-    /// tech's energy and takes the Cloak secondary order.
-    pub(crate) fn start_cloaking(&mut self, unit: crate::list::Slot) {
+    /// tech's energy and takes the Cloak secondary order. False if it lacks the energy.
+    pub(crate) fn start_cloaking(&mut self, unit: crate::list::Slot) -> bool {
         let u = &self.units[unit];
         if u.status_flags & status::REQUIRES_DETECTOR != 0 {
-            return;
+            return true;
         }
         let tech = usize::from(cloaking_tech(u.unit_id.0));
         if tech >= techdata::COUNT {
-            return;
+            return true;
         }
         let cost = self.tech_energy(tech) << 8;
         if self.lacks_energy(unit, cost) {
-            return;
+            return false;
         }
         self.spend_energy(unit, cost);
         self.set_secondary_order(unit, crate::orders::id::CLOAK);
+        true
     }
 
     /// `unit_cloaking_tech_id`.
@@ -240,7 +249,7 @@ impl Game {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let tech = cloaking_tech(self.units[unit].unit_id.0);
-            if self.check_tech_use_requirements(tech, player, unit) {
+            if self.command_may_use(tech, player, unit, None) {
                 self.set_secondary_order(unit, DECLOAK);
             }
         }
@@ -300,7 +309,7 @@ impl Game {
     pub(crate) fn command_stop(&mut self, player: u8, queued: bool) {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
-            if self.check_order_requirements(STOP, player, unit) {
+            if self.command_may_order(STOP, player, unit, None) {
                 self.issue_or_queue_without_target(unit, STOP, queued);
             }
         }

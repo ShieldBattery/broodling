@@ -100,20 +100,62 @@ out of a JSON line and empty in CSV and Parquet.
 | `building_destroyed` | unit…, cause, killer, killer_type, killer_player | As `unit_died`, for a building; a mineral field mined out is `depleted`. |
 | `owner_changed` | unit…, from | Mind Control, a player's units turned neutral when they leave. `player` is the new owner. |
 | `command` | player, command, units, x, y, target, target_type, target_player, unit_type, order, order_id, queued, research, value | A command as it ran, before its effects. `units` are the units it acted on: the selection it ran with, or for a select or hotkey command the selection it left. `x`, `y` is the point it gave (a tile for Build). `research` names the tech or upgrade of a Research or Upgrade; `value` holds the rest (a hotkey group, a queue slot, a mask, a reason). |
-| `refused` | unit…, item, site_x, site_y, phase, reason | The game declined to make `item` with the unit: a Build or Train as the command ran (`phase` `command`), or a building when the worker reached the site (`arrival`). `site_x`, `site_y` is the building's center. `reason` is `minerals`, `gas`, `supply`, `requirements`, `queue full`, `out of range`, `disabled`, `moved`, or the placement test's (`construction.md` 1.1.1): `blocked`, `invisible unit in the way`, `unreachable`, `no creep`, `no power`, `unexplored`, ... |
+| `refused` | unit…, action, item, site_x, site_y, target, target_type, target_player, target_x, target_y, phase, reason | The game declined what the unit was to do; "Refusals" below has the fields. |
 | `production_queued` | unit…, item | A Train, Unit Morph, Building Morph or Train Fighter command put `item` in the unit's queue. |
-| `production_stalled` | unit…, item, reason | The queue's head cannot begin for want of supply; once per stall. It begins by itself with a `unit_started` once there is room. |
+| `production_stalled` | unit…, item, reason | The queue's head cannot begin for want of supply, or a Zerg building's next tier for want of its cost; once per stall. It begins by itself with a `unit_started` or `building_started` once it can. |
 | `production_canceled` | unit…, item | An item that had not begun left the queue, refunded; one that had begun is a `unit_canceled`. |
 | `attack` | unit…, target, target_type, target_player, weapon, weapon_id | A weapon fired or a melee blow landed. Workers' harvest beams are detail. |
 | `damage` | unit…, attacker, attacker_type, attacker_player, weapon, weapon_id, hp, shields, hp_left | A hit on the unit: what it took of hit points and shields, and the hit points left. `attacker_player` is the player the hit is credited to. Plague's ticks, the hit points Stim Packs cost and a Terran building burning have no weapon or attacker; a burning building's damage is credited to the last player to attack it. |
-| `spell_cast` | unit…, order, order_id, target, target_type, target_player, target_x, target_y | A spell with a weapon went off, at a unit or a point. |
-| `spell_hit` | unit…, caster, caster_type, caster_player, spell, weapon_id | The spell landed on this unit: one row per unit it caught, all at the frame it hit. Stasis Field, Maelstrom, EMP Shockwave, Lockdown, Ensnare, Irradiate, Plague, Parasite, Optical Flare, Restoration, Consume, Spawn Broodlings and the Devourer's acid. Psionic Storm hits are `damage` rows from the Templar. |
+| `spell_cast` | unit…, spell, weapon_id, order, order_id, target, target_type, target_player, target_x, target_y | A spell went off, at a unit or a point: every spell of the three races, with Scanner Sweep, Infestation, a Spider Mine going off and a Nuclear Missile landing. `weapon_id` is empty for a spell with no weapon behind it (Recall, Hallucination, Defensive Matrix, Mind Control, Feedback, Scanner Sweep, Infestation). |
+| `spell_hit` | unit…, caster, caster_type, caster_player, spell, weapon_id | The spell landed on this unit: one row per unit it caught, all at the frame it hit, with the unit as the spell found it (its old owner for Mind Control and Infestation, where it stood before Recall took it). Stasis Field, Maelstrom, EMP Shockwave, Lockdown, Ensnare, Irradiate, Plague, Parasite, Optical Flare, Restoration, Consume, Spawn Broodlings, Recall, Hallucination, Defensive Matrix, Mind Control, Infestation and the Devourer's acid. The spells that only do damage (Psionic Storm, Yamato Gun, Feedback, a nuke) are `damage` rows from the caster instead; Dark Swarm, Disruption Web and Scanner Sweep put a unit on the map, a `unit_created`. |
 | `status_changed` | unit…, status, on | A condition turned on or off: burrowed, cloaked, loaded, lifted, disabled, hallucination, stimmed, stasis, lockdown, irradiated, plagued, ensnared, maelstrom, defensive matrix, acid spores, blinded, parasited. |
 | `order_changed` | unit…, order, order_id, target, target_type, target_player, target_x, target_y | A unit's order or its target changed, Die and Reset Collision aside; `target_x`, `target_y` is the order's point. The workers' gathering loop is detail. |
 | `research`, `upgrade` | unit…, tech or upgrade (and level), stage, supply | `started`, `finished` or `canceled`. `unit` is the building; it is empty for a research begun before the log. A research whose building dies ends `canceled`. |
 | `seen` | unit…, by | Another player saw the unit for the first time. |
 | `player_left`, `player_result` | player, result | A player left; a player's result changed (`dropped`, `defeated`, `victorious`). |
 | `inexact` | reason | The run left the exact contract, for a reason not given before. |
+
+**Refusals.** `action` is what the unit was to do and `item` what that was for:
+
+| action | item |
+|---|---|
+| `build` | A building, an add-on or a Nydus Canal's exit. |
+| `train` | A unit, Interceptors and Scarabs included. |
+| `morph` | A Zerg unit, or a Zerg building's next tier. |
+| `land` | The lifted building itself. |
+| `research`, `upgrade` | The tech or upgrade. |
+| `use` | A tech put to use: a spell, Stim Packs, a siege, burrow or cloak, a Spider Mine, an Archon's merge. Named as the `spell` of a cast is, but for Spawn Broodlings, whose tech is "Spawn Broodling". |
+| `order` | Any other order, by its name. |
+
+`site_x`, `site_y` is the center a building was to have. For the rest `target…` and `target_x`,
+`target_y` are the unit and the point the order was for, where it had any. `phase` says when:
+
+- `command`: as the command ran.
+- `arrival`: at the site, as a worker, an add-on's builder, a Nydus Canal or a landing building was
+  to put the building down.
+- `order`: as the unit carried its order out: a spell about to be cast, a morph about to begin, a
+  unit about to enter a transport or be unloaded.
+
+`reason` is one of:
+
+- the cost: `minerals`, `gas`, `supply`, `energy`, `hit points` (for Stim Packs), `no mines`,
+  `no nuke`
+- what the player has: `requirements` (a building or unit that is missing), `add-on` (missing, or
+  there already), `not researched`, `already researched`, `in progress`, `max level`, `unavailable`
+  (ruled out by the map)
+- what the unit is doing: `busy`, `incomplete`, `disabled`, `burrowed`, `landed`, `lifted`,
+  `hallucination`, `wrong unit`
+- room: `queue full` (five units in production, or eight orders queued), `no room` (a transport,
+  hangar or silo that is full, or nowhere to unload), `unit limit`
+- the way there: `stuck` (it could get no closer), `out of range` (it stopped short), `moved`
+- the target: `invalid target` (gone, or not one the spell takes)
+- the placement test's (`construction.md` 1.1.1): `blocked`, `invisible unit in the way`,
+  `unreachable`, `no creep`, `no power`, `unexplored`, ...
+
+A command to a whole selection passes over the units it is not for (a Medic among Marines told to
+use Stim Packs), which is no refusal. Nor are a computer's spells and boardings reported: it tries
+them over and over. Orders that end without getting anywhere, such as a move or an attack whose
+target is gone, are `order_changed` rows.
 
 **Detail, with `--detail`:** `order_changed` for the gathering loop (Harvest 2 to Return
 Minerals), `attack` for the harvest beams, `resources_delivered` (unit…, resource, amount) for
@@ -124,10 +166,9 @@ see a unit changes.
 animations and paths. Those change nearly every frame (a 20-minute 1v1 holds over a million
 position changes); the snapshots carry them.
 
-**Not covered yet:** refusals other than Build and Train (Research, Upgrade, morphs and orders
-the game declines), and spells without a weapon (Recall, Hallucination, Mind Control, Feedback,
-Dark Swarm and Disruption Web's placement), which show through their orders, statuses, created
-units and owner changes.
+**Shown by other events:** Stim Packs, cloaking, burrowing and sieging have no `spell_cast`; they
+are `status_changed` and `unit_morphed` rows. A Medic's healing and a Shield Battery's recharge, a
+little every frame, show in the snapshots' hit points and shields.
 
 ## 4. Build order
 
@@ -193,5 +234,5 @@ were removed:
 | `--units` adds | 54 MB | 22 MB | 1.7 MB |
 | `--build-order` alone | 94 KB | 39 KB | 22 KB |
 
-The events are about 46,600 rows: order changes 18,200, damage 8,400, commands 8,000, attacks
+The events are about 46,700 rows: order changes 18,200, damage 8,400, commands 8,000, attacks
 7,900. The default JSON lines gzip to 0.7 MB. The build order is 671 rows.

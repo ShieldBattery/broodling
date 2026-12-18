@@ -1,6 +1,7 @@
 //! Hallucination (`spells-protoss.md` 1.8): the High Templar's order 0x94 and the copies it
 //! makes.
 
+use crate::events::Spell;
 use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
@@ -25,6 +26,8 @@ impl Game {
         }
         let t = self.units[unit].order_target.unit;
         let player = self.units[unit].player;
+        self.event_spell(unit, Spell::Tech(HALLUCINATION));
+        self.event_tech_hit(t, unit, Spell::Tech(HALLUCINATION));
         for _ in 0..2 {
             let Some(copy) = self.create_hallucination_copy(t, player) else {
                 break;

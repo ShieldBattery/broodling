@@ -1,6 +1,7 @@
 //! Transports and bunkers (`unit-modes.md` 1.2 to 1.5): who may enter what, loading, and the
 //! passenger's and the transport's pickup orders.
 
+use crate::events::{Action, Phase, Refusal};
 use crate::flingy::Target;
 use crate::game::Game;
 use crate::list::Slot;
@@ -107,6 +108,7 @@ impl Game {
     pub(super) fn order_enter_transport(&mut self, unit: Slot) {
         let t = self.units[unit].order_target.unit;
         if t.is_none() || !self.can_transport_units(t) || !self.can_enter_transport(unit, t) {
+            self.event_boarding_refused(unit, t);
             return self.begin_next_queued_or_idle_order(unit);
         }
         if self.units[unit].order_state == 0 && self.units[t].order != PICKUP_TRANSPORT {
@@ -326,6 +328,10 @@ impl Game {
         // A transport with AI whose unload failed is redirected instead.
         if seen && !ok && !landed && self.units[t].ai != crate::ai::UnitAi::None {
             return self.redirect_ai_transport_after_failed_unload(t);
+        }
+        if seen && !ok {
+            let (unload, reason) = (Action::Order(UNLOAD.0), Refusal::NoRoom);
+            self.event_refused(t, unload, None, Phase::Order, reason);
         }
         self.begin_next_queued_or_idle_order(t);
     }

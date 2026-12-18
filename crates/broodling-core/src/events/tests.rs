@@ -8,6 +8,10 @@ const ZERGLING: u16 = 0x25;
 const COMMAND_CENTER: u16 = 0x6a;
 const SCV: u16 = 0x07;
 const BARRACKS: u16 = 0x6f;
+const ENGINEERING_BAY: u16 = 0x7a;
+const MEDIC: u16 = 0x22;
+const DARK_ARCHON: u16 = 0x3f;
+const ARBITER: u16 = 0x47;
 
 fn unit(g: &mut Game, id: u16, x: i16, player: u8) -> Slot {
     let u = g.create_unit(UnitId(id), x, 500, player).expect("created");
@@ -31,6 +35,34 @@ fn named(id: u32, unit_type: u16, player: u8, x: i16) -> UnitRef {
         x,
         y: 500,
     }
+}
+
+/// The player selects `units` and gives `command`; the events of that frame and `after` more.
+fn give(g: &mut Game, units: &[Slot], command: Command, after: u32) -> Vec<Event> {
+    let tags = units.iter().map(|&u| g.units.pool.tag_of(u)).collect();
+    let commands =
+        [Command::Select { tags }, command].map(|command| PlayerCommand { player: 0, command });
+    g.step_frame(&commands);
+    for _ in 0..after {
+        g.step_frame(&[]);
+    }
+    events(g)
+}
+
+/// Every refusal among `all`: the unit's id, what it was for, when and why.
+fn refusals(all: &[Event]) -> Vec<(u32, Action, Phase, Refusal)> {
+    all.iter()
+        .filter_map(|e| match *e {
+            Event::Refused {
+                unit,
+                action,
+                phase,
+                reason,
+                ..
+            } => Some((unit.id, action, phase, reason)),
+            _ => None,
+        })
+        .collect()
 }
 
 #[test]
@@ -194,13 +226,159 @@ fn a_train_without_minerals_is_refused_for_minerals() {
     assert!(
         all.contains(&Event::Refused {
             unit: named(id(&g, cc), COMMAND_CENTER, 0, 800),
-            item: SCV,
-            site: None,
+            action: Action::Train(SCV),
+            target: UnitRef::NONE,
+            at: None,
             phase: Phase::Command,
             reason: Refusal::Minerals,
         }),
         "{all:?}"
     );
+}
+
+#[test]
+fn a_full_queue_is_the_reason_once_it_is_full() {
+    let mut g = crate::testkit::game();
+    g.players.minerals[0] = 1000;
+    let cc = unit(&mut g, COMMAND_CENTER, 800, 0);
+    g.enable_events(EventOptions::default());
+    let train = Command::Train {
+        unit_type: UnitId(SCV),
+    };
+    let mut all = Vec::new();
+    for _ in 0..6 {
+        all.extend(give(&mut g, &[cc], train.clone(), 0));
+    }
+    let full = (
+        id(&g, cc),
+        Action::Train(SCV),
+        Phase::Command,
+        Refusal::QueueFull,
+    );
+    assert_eq!(refusals(&all), [full], "{all:?}");
+}
+
+#[test]
+fn an_upgrade_says_what_it_lacks() {
+    // Terran Infantry Weapons: 100 minerals and 100 gas.
+    const WEAPONS: u8 = 7;
+    let mut g = crate::testkit::game();
+    g.players.upgrade_max[0][usize::from(WEAPONS)] = 3;
+    let bay = unit(&mut g, ENGINEERING_BAY, 800, 0);
+    g.enable_events(EventOptions::default());
+    let b = id(&g, bay);
+    let mut reasons = Vec::new();
+    for (minerals, gas) in [(0, 0), (100, 0), (100, 100), (500, 500)] {
+        g.players.minerals[0] = minerals;
+        g.players.gas[0] = gas;
+        let command = Command::Upgrade {
+            upgrade: broodling_rules::UpgradeId(WEAPONS),
+        };
+        let all = give(&mut g, &[bay], command, 0);
+        for (unit, action, phase, reason) in refusals(&all) {
+            assert_eq!(
+                (unit, action, phase),
+                (b, Action::Upgrade(WEAPONS), Phase::Command)
+            );
+            reasons.push(reason);
+        }
+    }
+    let expected = [Refusal::Minerals, Refusal::Gas, Refusal::InProgress];
+    assert_eq!(reasons, expected);
+}
+
+#[test]
+fn a_group_command_passes_over_the_units_it_is_not_for() {
+    const STIM_PACKS: u8 = 0;
+    let mut g = crate::testkit::game();
+    g.players.tech_available[0][usize::from(STIM_PACKS)] = 1;
+    g.players.tech_researched[0][usize::from(STIM_PACKS)] = 0;
+    let marine = unit(&mut g, MARINE, 500, 0);
+    let medic = unit(&mut g, MEDIC, 540, 0);
+    g.enable_events(EventOptions::default());
+    let m = id(&g, marine);
+    let stim = Action::Use(STIM_PACKS);
+    let all = give(&mut g, &[marine, medic], Command::Stim, 0);
+    let unresearched = (m, stim, Phase::Command, Refusal::NotResearched);
+    assert_eq!(refusals(&all), [unresearched], "{all:?}");
+    g.players.tech_researched[0][usize::from(STIM_PACKS)] = 1;
+    g.units[marine].flingy.hp = 0xa00;
+    let all = give(&mut g, &[marine, medic], Command::Stim, 0);
+    let too_hurt = (m, stim, Phase::Command, Refusal::HitPoints);
+    assert_eq!(refusals(&all), [too_hurt], "{all:?}");
+}
+
+#[test]
+fn a_spell_is_refused_for_energy_or_cast_and_lands() {
+    const MIND_CONTROL: u8 = 0x1b;
+    let mut g = crate::testkit::game();
+    let archon = unit(&mut g, DARK_ARCHON, 500, 0);
+    let marine = unit(&mut g, MARINE, 560, 1);
+    g.enable_events(EventOptions::default());
+    let a = id(&g, archon);
+    let at = named(id(&g, marine), MARINE, 1, 560);
+    let cast = |g: &mut Game, energy: u16| {
+        g.units[archon].energy = energy;
+        events(g);
+        g.issue_immediate_order_targeting(archon, OrderId(0xb6), marine);
+        for _ in 0..40 {
+            // Every player sees the whole map.
+            for tile in g.world.flags.iter_mut() {
+                *tile &= !0xff;
+            }
+            g.vision_stamps.touch_all();
+            g.step_frame(&[]);
+        }
+        events(g)
+    };
+    let all = cast(&mut g, 0);
+    let lacking = (a, Action::Use(MIND_CONTROL), Phase::Order, Refusal::Energy);
+    assert_eq!(refusals(&all), [lacking], "{all:?}");
+    let all = cast(&mut g, 200 << 8);
+    let spell = Spell::Tech(MIND_CONTROL);
+    let i = all
+        .iter()
+        .position(|e| {
+            matches!(e, Event::SpellCast { unit, spell: s, target, .. }
+                if unit.id == a && *s == spell && *target == at)
+        })
+        .unwrap_or_else(|| panic!("no cast: {all:?}"));
+    // The unit as the spell found it, still its old owner's.
+    assert!(
+        matches!(all[i + 1], Event::SpellHit { unit, caster, spell: s }
+            if unit == at && caster.id == a && s == spell),
+        "{all:?}"
+    );
+    assert!(refusals(&all).is_empty(), "{all:?}");
+}
+
+#[test]
+fn recall_lands_on_units_where_it_found_them() {
+    let mut g = crate::testkit::game();
+    let arbiter = unit(&mut g, ARBITER, 500, 0);
+    let near = unit(&mut g, MARINE, 1000, 0);
+    unit(&mut g, MARINE, 1200, 0);
+    g.units[arbiter].energy = 200 << 8;
+    g.enable_events(EventOptions::default());
+    events(&mut g);
+    let (a, n) = (id(&g, arbiter), id(&g, near));
+    let target = crate::flingy::Target {
+        pos: crate::geom::Point::new(1000, 500),
+        unit: Slot::NONE,
+    };
+    g.issue_immediate_order(arbiter, OrderId(0x89), target, NO_FOW);
+    for _ in 0..60 {
+        g.step_frame(&[]);
+    }
+    let all = events(&mut g);
+    let hits: Vec<_> = all
+        .iter()
+        .filter_map(|e| match *e {
+            Event::SpellHit { unit, caster, .. } => Some((unit, caster.id)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(hits, [(named(n, MARINE, 0, 1000), a)], "{all:?}");
 }
 
 #[test]

@@ -8,6 +8,7 @@
 //! lists' lengths. A child in production is on neither list but already names its parent.
 
 use crate::combat::AUTO_ATTACK;
+use crate::events::{Action, Phase};
 use crate::flingy::{Target, flags as fl};
 use crate::game::Game;
 use crate::list::{Link, Slot};
@@ -55,6 +56,15 @@ const fn hangar_attack_order(id: u16, order: u8) -> u8 {
     } else {
         0x38
     }
+}
+
+/// `get_hangar_fighter_unit_id`: what a hangar user of type `id` holds.
+const fn hangar_fighter(id: u16) -> UnitId {
+    UnitId(if is_carrier_family(id) {
+        INTERCEPTOR
+    } else {
+        SCARAB
+    })
 }
 
 impl Game {
@@ -132,8 +142,15 @@ impl Game {
         let (sel, n) = self.command_selection();
         for &unit in &sel[..n] {
             let id = self.units[unit].unit_id.0;
-            if uses_hangar(id) {
-                self.train_fighter(unit, player);
+            if uses_hangar(id) && !self.train_fighter(unit, player) && self.events_enabled() {
+                let fighter = hangar_fighter(id);
+                let action = Action::Train(fighter.0);
+                // Requirements that pass leave no error.
+                if self.requirement_error != 0 {
+                    self.event_declined(unit, player, action, None, Phase::Command);
+                } else {
+                    self.event_unqueued(unit, action, fighter);
+                }
             }
         }
     }
@@ -141,17 +158,13 @@ impl Game {
     /// One fighter for a hangar user (`get_hangar_fighter_unit_id`): queued, paid at once, if
     /// it passes the fighter's unit requirements; then the secondary order 0x3F afresh unless a
     /// fighter is already in production (state 2). The computer's Carrier and Reaver ask the
-    /// same on each Computer AI turn.
-    pub(crate) fn train_fighter(&mut self, unit: Slot, player: u8) {
-        let fighter = UnitId(if is_carrier_family(self.units[unit].unit_id.0) {
-            INTERCEPTOR
-        } else {
-            SCARAB
-        });
+    /// same on each Computer AI turn. Whether it was queued.
+    pub(crate) fn train_fighter(&mut self, unit: Slot, player: u8) -> bool {
+        let fighter = hangar_fighter(self.units[unit].unit_id.0);
         if !self.check_unit_requirements(fighter, player, unit)
             || !self.prepare_build_unit(unit, fighter)
         {
-            return;
+            return false;
         }
         self.event_production_queued(unit, fighter);
         if self.units[unit].secondary_order_state != 2 {
@@ -163,6 +176,7 @@ impl Game {
             u.secondary_order_target = Target::default();
             u.secondary_order_state = 0;
         }
+        true
     }
 
     /// Secondary order Train Fighter (`order_train_fighter`),
@@ -243,11 +257,7 @@ impl Game {
     /// requirements of the fighter type allow one (Modify Unit Hangar Count). `None` when that
     /// test fails; else whether the fighter was made (`create_unit` can fail, its draw spent).
     pub(crate) fn add_hangar_fighter(&mut self, unit: Slot, checked: bool) -> Option<bool> {
-        let fighter = UnitId(if is_carrier_family(self.units[unit].unit_id.0) {
-            INTERCEPTOR
-        } else {
-            SCARAB
-        });
+        let fighter = hangar_fighter(self.units[unit].unit_id.0);
         let player = self.units[unit].player;
         if checked && !self.check_unit_requirements(fighter, player, unit) {
             return None;

@@ -2,6 +2,7 @@
 //! Control (0xB6), both gated, and `give_unit`, the trigger path Mind Control hands its target
 //! over with.
 
+use crate::events::{Refusal, Spell};
 use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
@@ -32,6 +33,7 @@ impl Game {
                 && tu.status_flags & status::HALLUCINATION == 0
         };
         if !caster_ok {
+            self.event_cast_refused(unit, Refusal::InvalidTarget);
             return self.begin_next_queued_or_idle_order(unit);
         }
         let range = u32::from(self.get_sight_range(unit, true)) << 5;
@@ -41,7 +43,10 @@ impl Game {
         // The hallucination branch (lone sprite, energy, `kill_unit`) is unreachable: the test
         // above refuses a hallucination.
         let energy = self.units[t].energy;
-        if energy != 0 {
+        if energy == 0 {
+            self.event_cast_refused(unit, Refusal::InvalidTarget);
+        } else {
+            self.event_spell(unit, Spell::Tech(FEEDBACK));
             self.feedback_damage(t, energy, unit);
             self.wake_unit(t);
             self.units[t].energy = 0;
@@ -62,12 +67,15 @@ impl Game {
     pub(super) fn order_mind_control(&mut self, unit: Slot) {
         let t = self.units[unit].order_target.unit;
         if t.is_none() || self.units[unit].player == self.units[t].player {
+            self.event_cast_refused(unit, Refusal::InvalidTarget);
             return self.begin_next_queued_or_idle_order(unit);
         }
         let range = u32::from(self.get_sight_range(unit, true)) << 5;
         if !self.prepare_targeted_tech_cast(unit, MIND_CONTROL, range) {
             return;
         }
+        self.event_spell(unit, Spell::Tech(MIND_CONTROL));
+        self.event_tech_hit(t, unit, Spell::Tech(MIND_CONTROL));
         if self.units[t].status_flags & status::HALLUCINATION != 0 {
             self.kill_unit(t);
         } else {

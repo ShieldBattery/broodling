@@ -1,6 +1,7 @@
 //! A Terran building lifting off (`construction.md` 1.7.1): the Lift Off command, 0x48 and
 //! 0x4A, with the shadow freeze and the lift-off dust.
 
+use crate::events::{Action, Phase, Refusal, point};
 use crate::flingy::Target;
 use crate::game::{Game, Inexact};
 use crate::geom::{Point, xy_direction};
@@ -43,9 +44,13 @@ impl Game {
         if self.has_active_or_queued_construction(unit)
             || u.building.tech != 0x2c
             || u.building.upgrade != 0x3d
-            || u.status_flags & status::GROUNDED_BUILDING == 0
+        {
+            let (action, at) = (Action::Order(LIFTOFF.0), point(pos));
+            return self.event_refused(unit, action, at, Phase::Command, Refusal::Busy);
+        }
+        if u.status_flags & status::GROUNDED_BUILDING == 0
             || ability(self, unit) & special_ability::FLYING_BUILDING == 0
-            || !self.check_order_requirements(LIFTOFF, player, unit)
+            || !self.command_may_order(LIFTOFF, player, unit, point(pos))
         {
             return;
         }
