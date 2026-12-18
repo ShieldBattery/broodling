@@ -19,6 +19,89 @@ const NO_WEAPON: u8 = 0x82;
 const NO_STRENGTH: [u16; 4] = [0x23, 0x24, 0x3b, 0x61];
 const BUNKER: u16 = 0x7d;
 
+const fn isqrt_u128(n: u128) -> u128 {
+    if n < 2 {
+        return n;
+    }
+    let mut x = 1u128 << ((128 - n.leading_zeros()).div_ceil(2));
+    loop {
+        let next = (x + n / x) >> 1;
+        if next >= x {
+            return x;
+        }
+        x = next;
+    }
+}
+
+const fn const_weapon_strength(id: usize, w: u8) -> u32 {
+    let shields = if units::SHIELD_ENABLED[id] != 0 {
+        units::SHIELD_AMOUNT[id] as u32
+    } else {
+        0
+    };
+    let health = ((units::HIT_POINTS[id] >> 8) as u32).wrapping_add(shields);
+    if health == 0 {
+        return 0;
+    }
+    let wi = w as usize;
+    let raw_cd = weapons::WEAPON_COOLDOWN[wi] as u32;
+    let cooldown = if raw_cd == 0 { 1 } else { raw_cd };
+    let damage = weapons::DAMAGE_AMOUNT[wi] as u32;
+    let count = weapons::PROJECTILE_COUNT[wi] as u32;
+    let reach = (weapons::MAXIMUM_RANGE[wi] / cooldown)
+        .wrapping_mul(count)
+        .wrapping_mul(damage);
+    let rate = ((count.wrapping_mul(damage) << 11) as i32).wrapping_div(cooldown as i32) as u32;
+    let x = reach.wrapping_add(rate.wrapping_mul(health) >> 8) as u128;
+    (isqrt_u128(x * 758 * 758) / 100) as u32
+}
+
+const fn const_type_strength(id: u16) -> [u32; 2] {
+    if id == 0x23 || id == 0x24 || id == 0x3b || id == 0x61 {
+        return [0, 0];
+    }
+    let attacker = match id {
+        0x48 | 0x52 => 0x49,
+        0x51 | 0x53 => 0x55,
+        _ => match units::SUB_UNIT_1[id as usize] {
+            228 => id,
+            sub => sub,
+        },
+    };
+    let aw = units::AIR_WEAPON[attacker as usize];
+    let gw = units::GROUND_WEAPON[attacker as usize];
+    let air = if aw == NO_WEAPON {
+        1
+    } else {
+        adjust(id, const_weapon_strength(id as usize, aw))
+    };
+    let ground = if gw == NO_WEAPON {
+        1
+    } else {
+        adjust(id, const_weapon_strength(id as usize, gw))
+    };
+    [
+        if air == 1 && ground > air { 0 } else { air },
+        if ground == 1 && air > ground {
+            0
+        } else {
+            ground
+        },
+    ]
+}
+
+/// Precomputed `[air, ground]` base strength per unit type (built at compile time from the stock
+/// dat tables, matching `resolve_built_unit_id`).
+static TYPE_STRENGTH: [[u32; 2]; units::COUNT] = {
+    let mut out = [[0; 2]; units::COUNT];
+    let mut id = 0;
+    while id < units::COUNT {
+        out[id] = const_type_strength(id as u16);
+        id += 1;
+    }
+    out
+};
+
 /// `compute_unit_weapon_strength(type, weapon)`: `trunc(sqrt(x) * 758 / 100)` in
 /// doubles, with `x` from the weapon's range, cooldown, damage and projectile count and the
 /// type's hit points and shields, all in 32-bit integer arithmetic, from the dat files as shipped.
@@ -57,8 +140,8 @@ const fn adjust(id: u16, s: u32) -> u32 {
     }
 }
 
-/// The type table entry for `row` (0 air, 1 ground), as `resolve_built_unit_id` fills it.
-pub(crate) fn type_strength(id: u16, row: usize) -> u32 {
+/// Compute the type table entry for `row` (0 air, 1 ground) from the stock dat tables.
+fn compute_type_strength(id: u16, row: usize) -> u32 {
     if NO_STRENGTH.contains(&id) {
         return 0;
     }
@@ -85,6 +168,17 @@ pub(crate) fn type_strength(id: u16, row: usize) -> u32 {
         0
     } else {
         ground
+    }
+}
+
+/// The type table entry for `row` (0 air, 1 ground), as `resolve_built_unit_id` fills it.
+#[inline]
+pub(crate) fn type_strength(id: u16, row: usize) -> u32 {
+    let i = usize::from(id);
+    if i < units::COUNT {
+        TYPE_STRENGTH[i][row]
+    } else {
+        compute_type_strength(id, row)
     }
 }
 
@@ -159,15 +253,57 @@ pub(crate) fn strength_wide(g: &Game, u: &Unit, row: usize, used_space: u32) -> 
 impl Game {
     /// `unit_update_strength`.
     pub(crate) fn update_strength(&mut self, unit: crate::list::Slot) {
-        let used = if self.units[unit].unit_id.0 == BUNKER {
+        let u = &self.units[unit];
+        let id = u.unit_id.0;
+        if NO_STRENGTH.contains(&id) {
+            self.units[unit].strength = (0, 0);
+            return;
+        }
+        let used = if id == BUNKER {
             self.transport_used_space(unit)
         } else {
             0
         };
         let u = &self.units[unit];
+        let hallucination = u.status_flags & status::HALLUCINATION != 0;
+        let max = max_health(self, u);
+        let cur = current_health(u);
+        if hallucination && (cur as i32) < (max as i32) {
+            self.units[unit].strength = (0, 0);
+            return;
+        }
+        let [mut air, mut ground] = if id == BUNKER {
+            let marine = TYPE_STRENGTH[0];
+            [used.wrapping_mul(marine[0]), used.wrapping_mul(marine[1])]
+        } else {
+            TYPE_STRENGTH[u.unit_id.index()]
+        };
+        if units::SPECIAL_ABILITY_FLAGS[u.unit_id.index()] & special_ability::SPELLCASTER != 0
+            && !hallucination
+        {
+            let bonus = u32::from(u.energy >> 8) >> 1;
+            air = air.wrapping_add(bonus);
+            ground = ground.wrapping_add(bonus);
+        }
+        let divisor = if max == 0 { 1 } else { max };
         let strength = (
-            unit_strength(self, u, 0, used),
-            unit_strength(self, u, 1, used),
+            if air == 0 {
+                0
+            } else {
+                (cur.wrapping_mul(air) / divisor) as u16
+            },
+            if ground == 0 {
+                0
+            } else {
+                (cur.wrapping_mul(ground) / divisor) as u16
+            },
+        );
+        debug_assert_eq!(
+            strength,
+            (
+                unit_strength(self, u, 0, used),
+                unit_strength(self, u, 1, used)
+            )
         );
         self.units[unit].strength = strength;
     }
@@ -195,6 +331,19 @@ mod tests {
         // No weapon on either side: 1 and 1.
         assert_eq!((type_strength(0xb0, 0), type_strength(0xb0, 1)), (1, 1));
         assert_eq!(type_strength(0x23, 1), 0);
+    }
+
+    #[test]
+    fn type_table_matches_on_demand_for_every_unit_type() {
+        for id in 0..units::COUNT {
+            for row in 0..2 {
+                assert_eq!(
+                    type_strength(id as u16, row),
+                    compute_type_strength(id as u16, row),
+                    "id={id} row={row}"
+                );
+            }
+        }
     }
 
     #[test]

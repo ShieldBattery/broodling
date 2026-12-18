@@ -350,7 +350,12 @@ impl Game {
     /// `ai_train_military`'s state-8 branch: each missing unit of the force is taken from
     /// elsewhere (priority 0xA0 while a melee AI's guard requests may run, else 0x3C) or
     /// requested at priority 0x3C, bypassing the strength comparison.
-    pub(super) fn ai_attack_force_training(&mut self, p: usize, r: u16) {
+    pub(super) fn ai_attack_force_training(
+        &mut self,
+        p: usize,
+        r: u16,
+        index: &super::defense::MilitaryIndex,
+    ) {
         let pl = p as u8;
         let campaign = self.campaign(pl);
         let mut missing = [0u16; 64];
@@ -362,7 +367,7 @@ impl Game {
             if id >= NO_UNIT {
                 continue;
             }
-            if !self.ai_add_military_to_region(pl, r, id, priority) {
+            if !self.ai_add_military_to_region_indexed(pl, r, id, priority, Some(index)) {
                 self.ai_request_unit(p, Context::Region(pl, r), id, 0x3c, true, true);
             }
         }

@@ -39,14 +39,10 @@ impl Game {
                 || e.acid_spore_count != 0)
     }
 
-    /// Lockdown: a moving Shuttle or Dropship with passengers, a Carrier or Reaver, or a unit
-    /// attacking the caster's side.
-    pub(super) fn ai_lockdown_ok(&self, u: Slot, c: Slot) -> bool {
+    /// Lockdown: unit-local checks before `ai_spell_common`.
+    pub(super) fn ai_lockdown_cheap(&self, u: Slot, c: Slot) -> bool {
         let x = &self.units[c];
-        if !self.ai_spell_common(u, c)
-            || !self.ai_weapon_targets(u, W_LOCKDOWN, c)
-            || crate::timers::is_disabled(x)
-        {
+        if crate::timers::is_disabled(x) || !self.ai_weapon_targets(u, W_LOCKDOWN, c) {
             return false;
         }
         let id = x.unit_id.0;
@@ -61,10 +57,22 @@ impl Game {
         self.ai_target_is_friend(u, x.order_target.unit)
     }
 
-    /// EMP: a shielded enemy (or, second, a spellcaster) with at least 200 enemy shields (or
-    /// energy) shown in the square of half-size 0xA0 around it.
-    pub(super) fn ai_emp_ok(&self, u: Slot, c: Slot, energy: bool) -> bool {
+    /// EMP: unit-local checks before `ai_spell_common` and the area scan.
+    pub(super) fn ai_emp_cheap(&self, u: Slot, c: Slot, energy: bool) -> bool {
         let x = &self.units[c];
+        let kind = if energy {
+            nonhallucinated_caster(x)
+        } else {
+            units::SHIELD_ENABLED[x.unit_id.index()] != 0
+        };
+        kind && self.ai_weapon_targets(u, W_EMP, c)
+    }
+
+    /// EMP: visibility/common checks and the 0xA0 area scan.
+    pub(super) fn ai_emp_expensive(&self, u: Slot, c: Slot, energy: bool) -> bool {
+        if !self.ai_spell_common(u, c) {
+            return false;
+        }
         let kind = |y: &crate::unit::Unit| {
             if energy {
                 nonhallucinated_caster(y)
@@ -72,9 +80,6 @@ impl Game {
                 units::SHIELD_ENABLED[y.unit_id.index()] != 0
             }
         };
-        if !self.ai_spell_common(u, c) || !kind(x) || !self.ai_weapon_targets(u, W_EMP, c) {
-            return false;
-        }
         let p = self.unit_pos(c);
         let rect = Rect::new(
             p.x.wrapping_sub(0xa0),
@@ -110,15 +115,14 @@ impl Game {
             && self.ai_tech_targetable(c)
     }
 
-    pub(super) fn ai_irradiate_ok(&self, u: Slot, c: Slot) -> bool {
+    pub(super) fn ai_irradiate_cheap(&self, u: Slot, c: Slot) -> bool {
         let x = &self.units[c];
         let id = x.unit_id.0;
-        if !self.ai_spell_common(u, c)
-            || x.effects.irradiate != 0
-            || !self.ai_weapon_targets(u, W_IRRADIATE, c)
+        if x.effects.irradiate != 0
             || flags(id) & special_ability::ORGANIC_UNIT == 0
             || is_building(id)
             || matches!(id, 0x23 | 0x24 | 0x61)
+            || !self.ai_weapon_targets(u, W_IRRADIATE, c)
         {
             return false;
         }
@@ -128,12 +132,8 @@ impl Game {
             || matches!(id, 0x2a | 0x22)
     }
 
-    /// Yamato: a landed building that can attack, a loaded Bunker, or a non-hero with 200 to
-    /// 450 health (not an Egg).
-    pub(super) fn ai_yamato_ok(&self, u: Slot, c: Slot) -> bool {
-        if !self.ai_spell_common(u, c) {
-            return false;
-        }
+    /// Yamato: unit-local checks before `ai_spell_common`.
+    pub(super) fn ai_yamato_cheap(&self, c: Slot) -> bool {
         let x = &self.units[c];
         if x.status_flags & status::GROUNDED_BUILDING != 0 && self.has_attack_capability(c) {
             return true;
@@ -149,10 +149,7 @@ impl Game {
         (self.ai_health(c).wrapping_sub(0xc8) as u32) <= 0xfa && !is_hero(id)
     }
 
-    pub(super) fn ai_parasite_ok(&self, u: Slot, c: Slot) -> bool {
-        if !self.ai_spell_common(u, c) {
-            return false;
-        }
+    pub(super) fn ai_parasite_cheap(&self, u: Slot, c: Slot) -> bool {
         let x = &self.units[c];
         let campaign = self.ai_campaign(u);
         if (campaign && x.parasites != 0)
@@ -173,12 +170,11 @@ impl Game {
         false
     }
 
-    pub(super) fn ai_broodlings_ok(&self, u: Slot, c: Slot) -> bool {
+    pub(super) fn ai_broodlings_cheap(&self, u: Slot, c: Slot) -> bool {
         let x = &self.units[c];
         let id = x.unit_id.0;
-        self.ai_spell_common(u, c)
+        !is_hero(id)
             && self.ai_weapon_targets(u, W_BROODLINGS, c)
-            && !is_hero(id)
             && (self.ai().spell_force
                 || self.ai_health(c) >= 0x64
                 || flags(id) & special_ability::WORKER != 0
@@ -186,13 +182,8 @@ impl Game {
                 || (0x7b..=0x81).contains(&x.order.0))
     }
 
-    /// Dark Swarm: an enemy attacking a ground unit of the caster's side that has no turret and
-    /// a ground weapon of behavior 5, and whose own ground weapon (its turret's) flies or
-    /// appears (behaviors 0, 1, 2, 4, 7) and would never miss it.
-    pub(super) fn ai_dark_swarm_ok(&self, u: Slot, c: Slot) -> bool {
-        if !self.ai_spell_common(u, c) {
-            return false;
-        }
+    /// Dark Swarm: unit-local checks before `ai_spell_common` and `ai_miss_chance`.
+    pub(super) fn ai_dark_swarm_cheap(&self, u: Slot, c: Slot) -> bool {
         let d = self.units[c].order_target.unit;
         if !self.ai_target_is_friend(u, d) {
             return false;
@@ -217,7 +208,23 @@ impl Game {
             return false;
         }
         let b = weapons::BULLET_TYPE[usize::from(aw)];
-        b <= 7 && 0x97 >> b & 1 != 0 && self.ai_miss_chance(a, d) == 0
+        b <= 7 && 0x97 >> b & 1 != 0
+    }
+
+    /// Dark Swarm: visibility/common checks and miss-chance check.
+    pub(super) fn ai_dark_swarm_expensive(&self, u: Slot, c: Slot) -> bool {
+        if !self.ai_spell_common(u, c) {
+            return false;
+        }
+        let d = self.units[c].order_target.unit;
+        let sub = self.units[c].subunit;
+        let a = if sub.is_some() && flags(self.units[sub].unit_id.0) & special_ability::SUBUNIT != 0
+        {
+            sub
+        } else {
+            c
+        };
+        self.ai_miss_chance(a, d) == 0
     }
 
     /// `unit_attack_miss_chance(a, t)` without the query buffers: the Dark Swarm
@@ -259,21 +266,20 @@ impl Game {
         })
     }
 
-    /// Disruption Web: an enemy attacking an air unit of the caster's side (a Bunker: its
-    /// first passenger's target), that can attack, within 256 of the caster on the ground or
-    /// a static defense (ids 0x7C, 0x7D, 0x90, 0xA2).
-    pub(super) fn ai_web_ok(&self, u: Slot, c: Slot) -> bool {
-        if !self.ai_spell_common(u, c) {
+    /// Disruption Web: unit-local checks before `ai_spell_common` and distance.
+    pub(super) fn ai_web_cheap(&self, u: Slot, c: Slot) -> bool {
+        let x = &self.units[c];
+        if x.status_flags & status::CANNOT_ATTACK != 0 {
             return false;
         }
-        let x = &self.units[c];
         let id = x.unit_id.0;
+        // A loaded Bunker is judged by its first passenger's target, an empty one by its own.
         let shooter = if id == BUNKER && self.loaded_units(c) {
             let space = usize::from(units::SPACE_PROVIDED[usize::from(id)]);
-            let first = (0..space)
+            match (0..space)
                 .map(|i| self.passenger(c, i))
-                .find(|p| p.is_some());
-            match first {
+                .find(|p| p.is_some())
+            {
                 Some(p) => p,
                 None => return false,
             }
@@ -284,9 +290,18 @@ impl Game {
         if !(self.ai_target_is_friend(u, t) && self.units[t].status_flags & status::FLYING != 0) {
             return false;
         }
-        if x.status_flags & status::CANNOT_ATTACK != 0 {
+        let i = u32::from(id.wrapping_sub(0x7c));
+        let static_def = i <= 0x26 && 0x40_0010_0003u64 >> i & 1 != 0;
+        static_def || x.status_flags & status::FLYING == 0
+    }
+
+    /// Disruption Web: visibility/common checks and the 256-pixel ground range check.
+    pub(super) fn ai_web_expensive(&self, u: Slot, c: Slot) -> bool {
+        if !self.ai_spell_common(u, c) {
             return false;
         }
+        let x = &self.units[c];
+        let id = x.unit_id.0;
         if x.status_flags & status::FLYING == 0 && self.units_within(u, c, 0x100) {
             return true;
         }
@@ -294,12 +309,11 @@ impl Game {
         i <= 0x26 && 0x40_0010_0003u64 >> i & 1 != 0
     }
 
-    /// Mind Control: a non-hero enemy; a loaded Shuttle or Dropship, one of sixteen types, or
-    /// one costing at least a Dark Templar in both minerals and gas.
-    pub(super) fn ai_mind_control_ok(&self, u: Slot, c: Slot) -> bool {
+    /// Mind Control: unit-local checks before `ai_spell_common`.
+    pub(super) fn ai_mind_control_cheap(&self, c: Slot) -> bool {
         let x = &self.units[c];
         let id = x.unit_id.0;
-        if !self.ai_spell_common(u, c) || is_hero(id) {
+        if is_hero(id) {
             return false;
         }
         if matches!(id, 0x45 | 0x0b) && self.loaded_units(c) {
@@ -331,13 +345,13 @@ impl Game {
             && self.unit_gas(k) >= self.unit_gas(DARK_TEMPLAR)
     }
 
-    pub(super) fn ai_maelstrom_ok(&self, u: Slot, c: Slot) -> bool {
+    /// Maelstrom: unit-local checks before `ai_spell_common` and `ai_area_score`.
+    pub(super) fn ai_maelstrom_cheap(&self, u: Slot, c: Slot) -> bool {
         let x = &self.units[c];
         let id = x.unit_id.0;
-        if !self.ai_spell_common(u, c)
-            || !self.ai_weapon_targets(u, W_MAELSTROM, c)
-            || flags(id) & special_ability::ORGANIC_UNIT == 0
+        if flags(id) & special_ability::ORGANIC_UNIT == 0
             || x.effects.maelstrom != 0
+            || !self.ai_weapon_targets(u, W_MAELSTROM, c)
         {
             return false;
         }
@@ -349,8 +363,21 @@ impl Game {
             return false;
         }
         let i = u32::from(id.wrapping_sub(0x23));
-        if i <= 0x3e && 0x4000_0000_0100_0003u64 >> i & 1 != 0 {
+        !(i <= 0x3e && 0x4000_0000_0100_0003u64 >> i & 1 != 0)
+    }
+
+    /// Maelstrom: visibility/common checks and the area score (skipped for a loaded moving
+    /// Overlord).
+    pub(super) fn ai_maelstrom_expensive(&self, u: Slot, c: Slot) -> bool {
+        if !self.ai_spell_common(u, c) {
             return false;
+        }
+        let x = &self.units[c];
+        if x.unit_id.0 == 0x2a
+            && x.flingy.flags & crate::flingy::flags::MOVING != 0
+            && self.loaded_units(c)
+        {
+            return true;
         }
         self.ai_area_score(u, c, W_MAELSTROM, Enemies::Maelstrom)
     }

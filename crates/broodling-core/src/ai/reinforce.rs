@@ -93,19 +93,23 @@ impl Game {
             if c.has_target() || !matches!(c.state, 0 | 4 | 5) || (c.state == 0 && campaign) {
                 continue;
             }
+            let t = self
+                .world
+                .terrain()
+                .map_or(0, |x| x.regions().regions()[usize::from(q)].tile_count);
+            // `lo <= hi`, so a region with `t <= lo` updates neither `best` nor `second`.
+            if t <= lo {
+                continue;
+            }
             if let Some(h) = home
                 && !self.ai_path_is_safe(p, h, q)
             {
                 continue;
             }
-            let t = self
-                .world
-                .terrain()
-                .map_or(0, |x| x.regions().regions()[usize::from(q)].tile_count);
             if t > hi {
                 hi = t;
                 best = Some(q);
-            } else if t > lo {
+            } else {
                 lo = t;
                 second = Some(q);
             }

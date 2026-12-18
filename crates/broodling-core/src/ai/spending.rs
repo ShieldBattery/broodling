@@ -158,6 +158,10 @@ impl Game {
     /// Step (c): each entry up to the first empty one asks for what the town lacks of it.
     /// `step` is how far a campaign AI's upgrade and tech priorities have come down this turn.
     fn ai_town_requests(&mut self, p: usize, t: u16, step: &mut u32) {
+        if self.ai().towns.rec[usize::from(t)].requests[0].flags_and_count < 8 {
+            return;
+        }
+        let counts = self.town_unit_counts(t);
         for i in 0..super::TOWN_REQUESTS {
             let town = self.ai().towns.rec[usize::from(t)];
             let e = town.requests[i];
@@ -173,7 +177,13 @@ impl Game {
                 _ if e.flags_and_count & 1 != 0 => {
                     self.players.all.by_type[usize::from(e.id)][p].max(0) as u32
                 }
-                _ => self.ai_town_unit_count(t, e.id, false),
+                _ => {
+                    let n = counts
+                        .get(e.id)
+                        .unwrap_or_else(|| self.ai_town_unit_count(t, e.id, false));
+                    debug_assert_eq!(n, self.ai_town_unit_count(t, e.id, false));
+                    n
+                }
             };
             if kind == 0 && town.in_battle != 0 {
                 continue;

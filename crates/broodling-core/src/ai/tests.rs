@@ -454,3 +454,28 @@ fn an_off_map_point_is_region_0_or_marked() {
     assert_eq!(g.ai_region_at(-5, 500), 0);
     assert!(g.inexact().is_some());
 }
+
+/// An empty Bunker is judged by its own order target: one at a flying unit of the caster's side
+/// makes it a Disruption Web target, as a loaded Bunker is by its first passenger's.
+#[test]
+fn an_empty_bunker_aiming_at_a_friendly_flyer_draws_a_web() {
+    use broodling_rules::UnitId;
+    const CORSAIR: u16 = 0x3c;
+    const SCOUT: u16 = 0x46;
+    const BUNKER: u16 = 0x7d;
+    let mut g = crate::testkit::game();
+    g.ai = Some(Box::new(super::AiState::new(0)));
+    let mut unit = |id: u16, x: i16, player: u8| {
+        let u = g.create_unit(UnitId(id), x, 500, player).expect("created");
+        g.complete_unit_without_placement(u);
+        u
+    };
+    let corsair = unit(CORSAIR, 500, 0);
+    let scout = unit(SCOUT, 600, 0);
+    let bunker = unit(BUNKER, 700, 1);
+    let s = g.units[bunker].flingy.sprite;
+    g.sprites[s].visibility |= 1;
+    assert_eq!(g.ai_web_target(corsair, false), crate::list::Slot::NONE);
+    g.units[bunker].order_target.unit = scout;
+    assert_eq!(g.ai_web_target(corsair, false), bunker);
+}

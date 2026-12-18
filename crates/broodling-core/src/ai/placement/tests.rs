@@ -93,3 +93,47 @@ fn town_hall_position_steps_from_the_farthest_resource() {
         Some(Point::new(1000, 1308))
     );
 }
+
+/// A Command Center relocating for its add-on is its own worker: the tiles it covers do not
+/// count as occupied, so the batched grid of the add-on search keeps the cells over it, as
+/// testing each cell does.
+#[test]
+fn the_batched_grid_lets_a_landed_worker_cover_its_own_tiles() {
+    let mut g = ai_game();
+    let cc = g.create_unit(COMMAND_CENTER, 992, 1008, 1).unwrap();
+    assert!(g.finish_unit(cc), "placed");
+    g.finder.close_generation_window();
+    let p = g.units[cc].flingy.position;
+    let c = (i32::from(p.x) / 32, i32::from(p.y) / 32);
+    let slow = g.ai_placement_grid_slow(COMMAND_CENTER, cc, 1, c, 31, 34);
+    assert!(!slow.is_empty(), "the cells over the worker pass");
+    assert_eq!(
+        g.ai_placement_grid_for(COMMAND_CENTER, cc, 1, c, 31, 34),
+        slow
+    );
+}
+
+/// A Command Center whose add-on spot a Supply Depot blocks searches for a spot to land on
+/// nearby, and finds one over its own tiles.
+#[test]
+fn a_parent_relocates_for_its_addon_over_its_own_tiles() {
+    const SUPPLY_DEPOT: UnitId = UnitId(0x6d);
+    let mut g = ai_game();
+    let cc = g.create_unit(COMMAND_CENTER, 992, 1008, 1).unwrap();
+    assert!(g.finish_unit(cc), "placed");
+    // Tiles 34 to 36 by 31 and 32: the right column of the add-on spot and beyond.
+    let depot = g.create_unit(SUPPLY_DEPOT, 1136, 1024, 1).unwrap();
+    g.complete_unit_without_placement(depot);
+    // As once the frame loop runs: the grid is then batched.
+    g.finder.close_generation_window();
+    let at = g.units[cc].flingy.position;
+    assert_eq!(
+        g.ai_addon_in_place(cc, COMSAT, at),
+        None,
+        "the spot is taken"
+    );
+    assert_eq!(
+        g.ai_place_building_near(cc, COMSAT, at, false, 3),
+        Some(Point::new(1024, 1072))
+    );
+}

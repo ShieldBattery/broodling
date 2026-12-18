@@ -15,13 +15,75 @@ const EMPTY_PASS: u32 = 999;
 const FAR: u32 = 0x98_967f;
 
 /// A finder's pick: a guard or a military record.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Pick {
     Guard(u16),
     Military(u16),
 }
 
+/// A player's completed military and guard units indexed by unit type for one
+/// `ai_train_military` pass, in `player_units` order. Tank Mode (5) and Siege Mode (0x1E) share
+/// bucket 5 so queries for type 5 preserve `player_units` order across both forms.
+pub(super) struct MilitaryIndex {
+    offsets: [u16; 229],
+    slots: Vec<Slot>,
+}
+
+impl MilitaryIndex {
+    fn bucket(id: u16) -> usize {
+        if id == 0x1e { 5 } else { usize::from(id) }
+    }
+
+    fn slice(&self, id: u16) -> Option<&[Slot]> {
+        let b = Self::bucket(id);
+        (b < 228)
+            .then(|| &self.slots[usize::from(self.offsets[b])..usize::from(self.offsets[b + 1])])
+    }
+}
+
 impl Game {
+    fn build_military_index(&mut self, p: u8) -> MilitaryIndex {
+        let mut counts = [0u16; 228];
+        let mut total = 0usize;
+        for u in self.units.player_units(p) {
+            let x = &self.units[u];
+            if !self.removed_or_dying(u)
+                && !crate::collision::is_subunit_type(x.unit_id)
+                && matches!(x.ai, UnitAi::Military(_) | UnitAi::Guard(_))
+                && x.status_flags & status::COMPLETED != 0
+                && x.unit_id.0 < 228
+            {
+                counts[MilitaryIndex::bucket(x.unit_id.0)] += 1;
+                total += 1;
+            }
+        }
+        let mut offsets = [0u16; 229];
+        let mut sum = 0u16;
+        for i in 0..228 {
+            offsets[i] = sum;
+            sum += counts[i];
+        }
+        offsets[228] = sum;
+        let mut slots = self.query.take();
+        slots.resize(total, Slot::NONE);
+        let mut write = offsets;
+        for u in self.units.player_units(p) {
+            let x = &self.units[u];
+            if !self.removed_or_dying(u)
+                && !crate::collision::is_subunit_type(x.unit_id)
+                && matches!(x.ai, UnitAi::Military(_) | UnitAi::Guard(_))
+                && x.status_flags & status::COMPLETED != 0
+                && x.unit_id.0 < 228
+            {
+                let b = MilitaryIndex::bucket(x.unit_id.0);
+                let pos = usize::from(write[b]);
+                slots[pos] = u;
+                write[b] += 1;
+            }
+        }
+        MilitaryIndex { offsets, slots }
+    }
+
     /// `ai_request_unit(p, context, id, priority, preserve, bypass)`: dropped
     /// under flag 0x200 unless bypassed; else flag 0x1 cleared unless preserved, flag 0x40
     /// set, the cost added, a military request enqueued, then the unit's prerequisites one
@@ -86,6 +148,7 @@ impl Game {
     /// decays the defense priority; the tail asks for Observers and transports.
     pub(super) fn ai_train_military(&mut self, p: usize) {
         let pl = p as u8;
+        let index = self.build_military_index(pl);
         // The last region served that defends itself (state 4 or 5), where transports go.
         let mut defending = None;
         for r in 1..self.ai().region_count {
@@ -94,7 +157,7 @@ impl Game {
                 continue;
             }
             if s == 8 {
-                self.ai_attack_force_training(p, r);
+                self.ai_attack_force_training(p, r, &index);
                 continue;
             }
             if matches!(s, 4 | 5) {
@@ -105,9 +168,10 @@ impl Game {
             } else {
                 self.ai().region(pl, r).target_region
             };
-            self.ai_defense_passes(p, r, t);
+            self.ai_defense_passes(p, r, t, &index);
             self.decay_ai_defense_priority(p);
         }
+        self.query.give(index.slots);
         let flags = self.ai().players[p].flags;
         if flags & flag::TRANSPORTS_OFF != 0 {
             return;
@@ -145,7 +209,7 @@ impl Game {
 
     /// The air pass, then the ground pass, of region `r` for target `t`: passes repeat while
     /// the target's need (read again each time) exceeds what `r` has plus what was credited.
-    fn ai_defense_passes(&mut self, p: usize, r: u16, t: u16) {
+    fn ai_defense_passes(&mut self, p: usize, r: u16, t: u16, index: &MilitaryIndex) {
         let pl = p as u8;
         for air in [true, false] {
             let need = |g: &Self| {
@@ -168,7 +232,7 @@ impl Game {
             }
             loop {
                 let aa = air || self.ai().region(pl, t).enemy_air_strength != 0;
-                let credit = self.ai_prepare_region_defense(p, r, t, aa, n - credited);
+                let credit = self.ai_prepare_region_defense(p, r, t, aa, n - credited, index);
                 if credit == 0 {
                     self.ai_unbuilt("an AI defense pass crediting nothing");
                     break;
@@ -191,12 +255,20 @@ impl Game {
 
     /// `ai_prepare_region_defense(r, t, against_air, remaining)`: what the pass
     /// credits.
-    fn ai_prepare_region_defense(&mut self, p: usize, r: u16, t: u16, aa: bool, left: u32) -> u32 {
+    fn ai_prepare_region_defense(
+        &mut self,
+        p: usize,
+        r: u16,
+        t: u16,
+        aa: bool,
+        left: u32,
+        index: &MilitaryIndex,
+    ) -> u32 {
         let pl = p as u8;
         let unwalkable = !self.walkable_region(r) || !self.walkable_region(t);
         let kind = 2 * usize::from(unwalkable) + usize::from(aa);
         if self.ai().region(pl, t).state != 4 {
-            let got = self.ai_assign_existing_defenders(p, r, 4 + kind, aa);
+            let got = self.ai_assign_existing_defenders(p, r, 4 + kind, aa, index);
             if got != 0 {
                 return got;
             }
@@ -238,7 +310,14 @@ impl Game {
 
     /// `ai_assign_existing_defenders(r, _, list, against_air)`: for each entry of
     /// a use list, a unit of that type found elsewhere joins `r`, crediting the type's strength.
-    fn ai_assign_existing_defenders(&mut self, p: usize, r: u16, list: usize, aa: bool) -> u32 {
+    fn ai_assign_existing_defenders(
+        &mut self,
+        p: usize,
+        r: u16,
+        list: usize,
+        aa: bool,
+        index: &MilitaryIndex,
+    ) -> u32 {
         let mut credit = 0u32;
         for k in 0.. {
             let Some(e) = self.defense_entry(p, list, k) else {
@@ -250,7 +329,7 @@ impl Game {
             }
             let id = e - 1;
             let priority = u32::from(self.ai().region(p as u8, r).defense_priority_add);
-            if self.ai_add_military_to_region(p as u8, r, id, priority) {
+            if self.ai_add_military_to_region_indexed(p as u8, r, id, priority, Some(index)) {
                 credit = credit.wrapping_add(type_strength(id, usize::from(!aa)));
             }
         }
@@ -267,13 +346,31 @@ impl Game {
         id: u16,
         priority: u32,
     ) -> bool {
+        self.ai_add_military_to_region_indexed(p, r, id, priority, None)
+    }
+
+    /// [`Self::ai_add_military_to_region`] using a pre-built per-type candidate index when
+    /// available.
+    pub(super) fn ai_add_military_to_region_indexed(
+        &mut self,
+        p: u8,
+        r: u16,
+        id: u16,
+        priority: u32,
+        index: Option<&MilitaryIndex>,
+    ) -> bool {
         let c = self.region_center(r);
         let x = self.ai().region(p, r).target_region;
-        let Some(pick) = self
-            .find_reassignable_military(p, r, id, c, x)
-            .map(Pick::Military)
-            .or_else(|| self.find_nearest_ai_unit(p, r, priority, id, c, x))
-        else {
+        let pick = self.find_military_candidate(p, r, priority, id, c, x, index);
+        #[cfg(debug_assertions)]
+        {
+            let expected = self
+                .find_reassignable_military(p, r, id, c, x)
+                .map(Pick::Military)
+                .or_else(|| self.find_nearest_ai_unit(p, r, priority, id, c, x));
+            debug_assert_eq!(pick, expected);
+        }
+        let Some(pick) = pick else {
             return false;
         };
         match pick {
@@ -298,7 +395,154 @@ impl Game {
         true
     }
 
+    /// Evaluates `find_reassignable_military` and `find_nearest_ai_unit` in a single pass,
+    /// filtering by unit type, AI role, region, priority and distance before calling
+    /// `ai_unit_available`.
+    #[allow(clippy::too_many_arguments)] // Shared arguments of both finders.
+    fn find_military_candidate(
+        &mut self,
+        p: u8,
+        r: u16,
+        priority: u32,
+        id: u16,
+        c: Point,
+        x: u16,
+        index: Option<&MilitaryIndex>,
+    ) -> Option<Pick> {
+        let slice = match index {
+            Some(idx) => {
+                let s = idx.slice(id)?;
+                if s.is_empty() {
+                    return None;
+                }
+                Some(s)
+            }
+            None => None,
+        };
+        let r_state = self.ai().region(p, r).state;
+        let r_attacking = (7..=9).contains(&r_state);
+        let campaign = self.campaign(p);
+        let guard_ok = if campaign {
+            r_state != 7
+        } else {
+            matches!(r_state, 8 | 9)
+        };
+        let allow_reassign = id != 5;
+        let mut best_reassign: (u32, Option<u16>) = (FAR, None);
+        let mut best_nearest: (u32, Option<Pick>) = (FAR, None);
+
+        let mut check_unit = |g: &mut Self, unit: Slot| {
+            let u = &g.units[unit];
+            let t = u.unit_id.0;
+            if (t != id && !(id == 5 && t == 0x1e))
+                || u.status_flags & status::COMPLETED == 0
+                || matches!(u.order.0, 0x6a | 0x96)
+                || g.removed_or_dying(unit)
+                || crate::collision::is_subunit_type(u.unit_id)
+            {
+                return;
+            }
+            let ai = u.ai;
+            if ai == UnitAi::None {
+                return;
+            }
+            let q = u.flingy.position;
+            let dist = approximate_distance(
+                i32::from(q.x) - i32::from(c.x),
+                i32::from(q.y) - i32::from(c.y),
+            ) as u32;
+            let in_bunker = u.status_flags & status::IN_BUNKER != 0;
+
+            let can_reassign = allow_reassign && dist < best_reassign.0 && !in_bunker && {
+                if let UnitAi::Military(m) = ai {
+                    let (dp, dr) = g.ai().military.rec[usize::from(m)].region;
+                    let d = *g.ai().region(dp, dr);
+                    let (a, gr) = g.units[unit].strength;
+                    d.id != r
+                        && !(7..=9).contains(&d.state)
+                        && !(r_attacking && d.id == x)
+                        && (a == 0
+                            || i32::from(d.all_air_strength) - i32::from(a)
+                                >= i32::from(d.needed_air_strength))
+                        && (gr == 0
+                            || i32::from(d.all_ground_strength) - i32::from(gr)
+                                > i32::from(d.needed_ground_strength))
+                } else {
+                    false
+                }
+            };
+
+            let nearest_pick = if best_reassign.1.is_none() && dist < best_nearest.0 {
+                match ai {
+                    UnitAi::Guard(guard) if guard_ok => Some(Pick::Guard(guard)),
+                    UnitAi::Military(m) => {
+                        let (dp, dr) = g.ai().military.rec[usize::from(m)].region;
+                        let d = *g.ai().region(dp, dr);
+                        let bunker_blocked = in_bunker
+                            && (priority == 0x14
+                                || (!g.campaign(g.units[unit].player)
+                                    && !matches!(r_state, 8 | 9)));
+                        if d.id != r
+                            && !(matches!(d.state, 1 | 2) && !campaign)
+                            && !bunker_blocked
+                            && !(r_attacking && d.id == x)
+                            && u32::from(d.defense_priority_add) < priority
+                        {
+                            Some(Pick::Military(m))
+                        } else {
+                            None
+                        }
+                    }
+                    _ => None,
+                }
+            } else {
+                None
+            };
+
+            if !can_reassign && nearest_pick.is_none() {
+                return;
+            }
+            if !g.ai_unit_available_tail(unit, t) {
+                return;
+            }
+            if can_reassign && let UnitAi::Military(m) = ai {
+                best_reassign = (dist, Some(m));
+            }
+            if let Some(pick) = nearest_pick {
+                best_nearest = (dist, Some(pick));
+            }
+        };
+
+        if let Some(cands) = slice {
+            for &unit in cands {
+                check_unit(self, unit);
+            }
+        } else {
+            let mut u = self.units.players[usize::from(p)].head();
+            while let Some(unit) = u.get() {
+                u = crate::list::next_of(&self.units.player_links, unit);
+                check_unit(self, unit);
+            }
+        }
+
+        best_reassign.1.map(Pick::Military).or(best_nearest.1)
+    }
+
+    /// The target-threat and health checks of `ai_unit_available`, run after cheap filters.
+    fn ai_unit_available_tail(&mut self, u: Slot, t: u16) -> bool {
+        if self.ai_can_target_attack_this(u, Slot::NONE) {
+            return false;
+        }
+        let x = &self.units[u];
+        match t {
+            0 => x.order.0 != 0x5c,
+            0x20 | 0x25 | 0x26 | 0x41 | 0x42 => true,
+            _ => current_health(x) as i32 >= max_health(self, x) as i32 / 2,
+        }
+    }
+
     /// `ai_unit_is_available_for_region_assignment(unit, id, exclude_bunkered)`.
+    #[cfg(debug_assertions)]
     fn ai_unit_available(&mut self, u: Slot, id: u16, exclude_bunkered: bool) -> bool {
         let x = &self.units[u];
         let t = x.unit_id.0;
@@ -351,6 +595,7 @@ impl Game {
 
     /// `find_reassignable_military_ai_for_region(r, id, x, y, X)`: the nearest
     /// available military unit of the type whose region can spare its strength.
+    #[cfg(debug_assertions)]
     fn find_reassignable_military(
         &mut self,
         p: u8,
@@ -405,6 +650,7 @@ impl Game {
 
     /// `find_nearest_ai_unit_for_region_request(r, priority, id, x, y, X)`: the
     /// nearest available unit of the type whose guard or military record may be taken.
+    #[cfg(debug_assertions)]
     fn find_nearest_ai_unit(
         &mut self,
         p: u8,

@@ -38,7 +38,97 @@ fn morph_results(id: u16) -> &'static [u16] {
     }
 }
 
+/// Precomputed per-type counts for one town's `ai_town_unit_count(t, id, false)` queries.
+pub(super) struct TownUnitCounts {
+    /// Total count from workers and buildings for each exact unit id `0..228`.
+    exact: [u16; 228],
+    /// Building-only counts for the five Zerg morph results (`0x84, 0x85, 0x89, 0x90, 0x92`).
+    morph: [u16; 5],
+}
+
+impl TownUnitCounts {
+    fn morph_slot(id: u16) -> Option<usize> {
+        match id {
+            0x84 => Some(0),
+            0x85 => Some(1),
+            0x89 => Some(2),
+            0x90 => Some(3),
+            0x92 => Some(4),
+            _ => None,
+        }
+    }
+
+    /// Count of `unit` in the town (matching `ai_town_unit_count(t, unit, false)`), or `None`
+    /// for ids past the 228-entry table.
+    pub(super) fn get(&self, unit: u16) -> Option<u32> {
+        let i = usize::from(unit);
+        if i >= 228 {
+            return None;
+        }
+        let mut n = u32::from(self.exact[i]);
+        for &m in morph_results(unit) {
+            if let Some(s) = Self::morph_slot(m) {
+                n += u32::from(self.morph[s]);
+            }
+        }
+        Some(n)
+    }
+}
+
 impl Game {
+    /// One-pass tabulation of `ai_town_unit_count(t, _, false)` for all unit types in town `t`.
+    pub(super) fn town_unit_counts(&self, t: u16) -> TownUnitCounts {
+        let mut counts = TownUnitCounts {
+            exact: [0; 228],
+            morph: [0; 5],
+        };
+        let ai = self.ai();
+        let town = &ai.towns.rec[usize::from(t)];
+        let mut add = |id: u16, is_building: bool| {
+            if id < 228 {
+                counts.exact[usize::from(id)] += 1;
+                if is_building && let Some(s) = TownUnitCounts::morph_slot(id) {
+                    counts.morph[s] += 1;
+                }
+            }
+        };
+        let mut tally = |u: Slot, is_building: bool| {
+            let r = &self.units[u];
+            let own = r.unit_id.0;
+            add(own, is_building);
+            let current = r.build_queue[usize::from(r.current_build_slot) % 5];
+            if units::SPECIAL_ABILITY_FLAGS[r.unit_id.index()] & special_ability::WORKER != 0 {
+                let constructing = (matches!(r.order.0, 0x1e | 0x21 | 0x22)
+                    && r.order_target.unit.is_some())
+                    || (matches!(r.secondary_order.0, 0x26 | 0x3f)
+                        && r.secondary_order_target.unit.is_some());
+                if !constructing
+                    && current != own
+                    && matches!(r.order.0, 0x19 | 0x1a | 0x1e | 0x1f | 0x46)
+                {
+                    add(current, is_building);
+                }
+            } else if matches!(own, EGG | 0x3b | 0x61) || matches!(r.order.0, 0x2b | 0x2d) {
+                if current != own {
+                    add(current, is_building);
+                }
+            } else {
+                for &q in &r.build_queue {
+                    if q != own {
+                        add(q, is_building);
+                    }
+                }
+            }
+        };
+        for w in ai.workers.iter(town.workers) {
+            tally(ai.workers.rec[usize::from(w)].parent, false);
+        }
+        for b in ai.buildings.iter(town.buildings) {
+            tally(ai.buildings.rec[usize::from(b)].parent, true);
+        }
+        counts
+    }
+
     /// The AI state, in a game that has it.
     pub(crate) fn ai(&self) -> &AiState {
         self.ai.as_deref().expect("a computer game's AI state")

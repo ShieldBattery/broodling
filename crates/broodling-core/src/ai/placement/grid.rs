@@ -261,6 +261,11 @@ impl Picker {
         self.best_in = FAR;
     }
 
+    /// Current best within-radius distance (or [`FAR`] if none yet).
+    pub const fn best_in(&self) -> u32 {
+        self.best_in
+    }
+
     /// A cell's top-left tile at path distance `d` from the target, in scan order.
     pub fn offer(&mut self, d: u32, tile: (i32, i32)) {
         if d >= self.best_in {

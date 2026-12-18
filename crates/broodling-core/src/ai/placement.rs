@@ -6,6 +6,7 @@
 //! series of filters over it (several undone when they would leave nothing), then takes the
 //! candidate nearest a target tile by region path distance.
 
+mod check;
 mod grid;
 
 use self::grid::{FAR, Grid, Picker, SIDE, SPACING_MASKS, center_of, sample, tile};
@@ -49,6 +50,15 @@ const fn is_town_hall(id: u16) -> bool {
 fn size_tiles(id: u16) -> (i32, i32) {
     let [w, h] = units::PLACEBOX_SIZE[usize::from(id)];
     (i32::from(w) / 32, i32::from(h) / 32)
+}
+
+/// Exact Chebyshev lower bound in tiles for `path_distance_tiles(a, b)`: since
+/// `approximate_distance(dx, dy) >= max(|dx|, |dy|)` and the L-infinity norm obeys the triangle
+/// inequality, every region-path sum is at least `max(|a.x - b.x|, |a.y - b.y|) >> 5`.
+fn chebyshev_tiles(a: Point, b: Point) -> u32 {
+    let dx = (i32::from(a.x) - i32::from(b.x)).abs();
+    let dy = (i32::from(a.y) - i32::from(b.y)).abs();
+    (dx.max(dy) >> 5) as u32
 }
 
 /// Puts `copy` back if a filter left the grid empty.
@@ -149,6 +159,11 @@ impl Game {
             for (row, col) in grid.cells() {
                 let t = (ctx - 32 + col as i32, cty - 32 + row as i32);
                 let to = Point::new((t.0 * 32) as i16, (t.1 * 32) as i16);
+                let lb = chebyshev_tiles(from, to);
+                if lb >= picker.best_in() {
+                    debug_assert!(self.path_distance_tiles(from, to) >= picker.best_in());
+                    continue;
+                }
                 let d = self.path_distance_tiles(from, to);
                 picker.offer(d, t);
             }
@@ -212,12 +227,29 @@ impl Game {
         let group = |q: Point| regions.regions()[usize::from(region_at(q))].group;
         g.retain(|row, col| group(sample(c, row, col)) == g0);
         if !matches!(id.0, COMMAND_CENTER | HATCHERY | NEXUS | PYLON) {
+            let mut safe_cache = [0u8; super::REGION_SLOTS as usize];
             g.retain(|row, col| {
-                self.ai_region_neighbors_are_safe(regions, p, region_at(sample(c, row, col)))
+                let r = region_at(sample(c, row, col));
+                let idx = usize::from(r);
+                if let Some(entry) = safe_cache.get_mut(idx) {
+                    if *entry == 0 {
+                        *entry = 1 + u8::from(self.ai_region_neighbors_are_safe(regions, p, r));
+                    }
+                    *entry == 2
+                } else {
+                    self.ai_region_neighbors_are_safe(regions, p, r)
+                }
             });
         }
         // `filter_ai_placement_grid_by_path_distance`: nothing is restored.
-        g.retain(|row, col| self.path_distance_tiles(c, sample(c, row, col)) <= radius);
+        g.retain(|row, col| {
+            let s = sample(c, row, col);
+            if chebyshev_tiles(c, s) > radius {
+                debug_assert!(self.path_distance_tiles(c, s) > radius);
+                return false;
+            }
+            self.path_distance_tiles(c, s) <= radius
+        });
         if g.is_empty() {
             return g;
         }
@@ -275,24 +307,43 @@ impl Game {
         (ctx, cty): (i32, i32),
         radius: u32,
     ) -> Grid {
-        let mut g = Grid::EMPTY;
         let lo = 32u32.wrapping_sub(radius / 2);
         let hi = radius.wrapping_add(lo).min(SIDE as u32);
         let addon_parent = matches!(id.0, COMMAND_CENTER | FACTORY | STARPORT | SCIENCE_FACILITY);
-        for row in lo..hi {
-            for col in lo..hi {
-                let tx = (ctx - 32 + col as i32) as i16;
-                let ty = (cty - 32 + row as i32) as i16;
-                if addon_parent {
-                    let spot = (tx.wrapping_add(4), ty.wrapping_add(1), UnitId(TURRET));
-                    if self.placement_state_for_ai(worker, p, spot) != 0 {
-                        continue;
+        let (lo_u, hi_u) = (lo as usize, hi as usize);
+        let mut g = self.ai_placement_grid_for(id, worker, p, (ctx, cty), lo_u, hi_u);
+        if addon_parent && !g.is_empty() {
+            let addon = self.ai_placement_grid_for(
+                UnitId(TURRET),
+                worker,
+                p,
+                (ctx + 4, cty + 1),
+                lo_u,
+                hi_u,
+            );
+            for r in lo_u..hi_u {
+                g.0[r] &= addon.0[r];
+            }
+        }
+        #[cfg(debug_assertions)]
+        {
+            let mut expected = Grid::EMPTY;
+            for row in lo..hi {
+                for col in lo..hi {
+                    let tx = (ctx - 32 + col as i32) as i16;
+                    let ty = (cty - 32 + row as i32) as i16;
+                    if addon_parent {
+                        let spot = (tx.wrapping_add(4), ty.wrapping_add(1), UnitId(TURRET));
+                        if self.placement_state_for_ai(worker, p, spot) != 0 {
+                            continue;
+                        }
+                    }
+                    if self.placement_state_for_ai(worker, p, (tx, ty, id)) == 0 {
+                        expected.set(row as usize, col as usize);
                     }
                 }
-                if self.placement_state_for_ai(worker, p, (tx, ty, id)) == 0 {
-                    g.set(row as usize, col as usize);
-                }
             }
+            debug_assert_eq!(g, expected);
         }
         g
     }
