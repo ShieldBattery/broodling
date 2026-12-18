@@ -720,11 +720,12 @@ order for an AI unit, secondary order 0x17.
     unit's side by its sprite's owner (`units_are_enemies`, `combat-orders.md` 1.2), so that
     player's enemies attack the add-on. When a neutral building takes an add-on, the sprite turns
     neutral, and nobody attacks it.
+  - Witnessed by capture: a landing. On `muzzle-long` (`tvt-muzzle-flash-b13515.rep` of
+    `testdata/games`), a Factory lands beside a map's neutral Machine Shop at frame 5204 and
+    takes it, and the Machine Shop's sprite is that player's from then on. The Factory lifts off
+    at 7354, and at 7553 the turret of an idle Goliath of that player's enemy goes to Turret
+    Attack on the Machine Shop, though no command tells it to.
   - Witnessed in SC:R (no capture):
-    - A landing. In replay `01a26942-13e1-7545-b965-9321e56a1fed`, a Factory lands beside a map's
-      neutral Machine Shop at frame 5204 and takes it, then lifts off at 7354. At about 5:17 of
-      game time, Goliaths of that player's enemy attack the Machine Shop, though no command tells
-      them to. (With the sprite step, the engine has one of them acquire it at frame 7553.)
     - A building finishing beside an add-on. On a test map, a Starport built beside a neutral
       Control Tower takes it; after the Starport lifts off, a computer enemy attacks the tower.
     - A neutral building at map start. On a test map, a player's Control Tower placed beside a
@@ -737,8 +738,8 @@ order for an AI unit, secondary order 0x17.
     - For contrast, giving a Starport and its tower to player 11 (Give Units to Player) keeps the
       tower's sprite, as `set_unit_player` does: after the Starport is destroyed, the enemies
       attack the tower.
-  - The Create Unit and Move Unit triggers also call this function; that SC:R takes the same
-    step on those paths is *(inferred)*.
+  - The step is in the function itself, so the Create Unit and Move Unit triggers, which also
+    call it, take it too *(not witnessed)*.
 - `find_matching_addon(b)`: a border query over `b`'s placement box grown by 32 on
   each side (`[x - pw/2 - 32, y - ph/2 - 32, + pw + 64, + ph + 64]`, 16-bit); the first unit that
   is an add-on, owned by player 11, whose type's parent (`find_matching_unit_for_addon`) is `b`'s

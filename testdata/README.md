@@ -23,6 +23,7 @@ has every chat message's text blanked, and has no ShieldBattery game id or user 
 which is the time the game started, the settings, the map and every command are as they were,
 and a chat message keeps its place and size among the commands, so the copy plays the same
 game. It is the copy that is checked in, so it is the copy the real game is captured playing.
+`tvt-muzzle-flash-b13515.rep` is such a copy.
 
 ## Games
 
@@ -97,6 +98,7 @@ the digests up to it to those captures.
 | `tpz-team-melee-fighting-spirit-b13515.rep` | Team Melee | Terran, Protoss, Zerg | Fighting Spirit 1.3 | build 13515, ShieldBattery | 8750 | 8700 | |
 | `TvP-1v1-Pole_Star_1.1-1775940490.rep` | One on One | Terran, Protoss | Pole Star 1.1 | build 13515, ShieldBattery | 14576 | end | end |
 | `tvp-blue-storm-1.16.rep` | Melee | Terran, Protoss | Blue Storm 1.1 | 1.16 | 25017 | | 23500 |
+| `tvt-muzzle-flash-b13515.rep` | One on One | Terran, Terran | Muzzle Flash 0.85 | build 13515, ShieldBattery | 32065 | end | end |
 | `ums-2v2v2v2-unity-b13515.rep` | Use Map Settings | Protoss, Terran, Protoss, Zerg, Protoss, Terran, Protoss, Zerg | Unity (high $) 0.99 | build 13515, ShieldBattery | 38920 | end | |
 | `z-solo-fighting-spirit-scr.rep` | Melee | Zerg | Fighting Spirit 1.3 | Remastered | 50095 | | 48890 |
 | `ZvP-1v1-Anthem_0.910-1774561239.rep` | One on One | Protoss, Zerg | Anthem 0.910 | build 13515, ShieldBattery | 14274 | end | end |

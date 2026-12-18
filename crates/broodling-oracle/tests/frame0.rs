@@ -227,6 +227,8 @@ const ENROLLED: &[&str] = &[
     "mapspr-zero",
     "mix-f0001",
     "mix-long",
+    "muzzle-long",
+    "muzzle-long-stock",
     "notemplate-sb-full",
     "notemplate-sb-zero",
     "polestar-long",
