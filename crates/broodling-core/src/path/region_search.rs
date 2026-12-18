@@ -79,14 +79,14 @@ struct Node {
     parent: u16,
     h: i32,
     g: i32,
-    total: i32,
     closed: bool,
 }
 
 /// Scratch for the region search, sized once for a map's regions. A copy keeps the reserves.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct RegionSearch {
-    nodes: Vec<Node>,
+    nodes: Box<[Node; MAX_NODES]>,
+    node_count: usize,
     heap: Heap<{ MAX_OPEN + 2 }>,
     /// Per region, the index of its node in the current pass (the region's `search_scratch`).
     scratch: Vec<u16>,
@@ -105,11 +105,12 @@ struct Pass {
 impl Pass {
     /// A node's point: the start region gets the start point, the pass's end region the end point,
     /// any other region its center.
-    fn point<G: Graph>(&self, regions: &G, region: u16) -> (i32, i32) {
+    #[inline]
+    fn point_of(&self, region: u16, reg: &Region) -> (i32, i32) {
         if region == self.start_region {
             self.start
         } else if region != self.end_region {
-            let c = regions.regions()[usize::from(region)].center;
+            let c = reg.center;
             (c[0] as i32, c[1] as i32)
         } else {
             self.end
@@ -117,20 +118,11 @@ impl Pass {
     }
 }
 
-impl Clone for RegionSearch {
-    fn clone(&self) -> Self {
-        Self {
-            nodes: crate::recopy::clone_keeping_capacity(&self.nodes),
-            heap: self.heap.clone(),
-            scratch: self.scratch.clone(),
-        }
-    }
-}
-
 impl RegionSearch {
     pub fn new(region_count: usize) -> Self {
         Self {
-            nodes: Vec::with_capacity(MAX_NODES),
+            nodes: Box::new([Node::default(); MAX_NODES]),
+            node_count: 0,
             heap: Heap::new(),
             scratch: vec![NO_NODE; region_count],
         }
@@ -191,7 +183,8 @@ impl RegionSearch {
     }
 
     fn clear_scratch(&mut self) {
-        for n in &self.nodes {
+        let nlen = self.node_count.min(MAX_NODES);
+        for n in &self.nodes[..nlen] {
             self.scratch[usize::from(n.region)] = NO_NODE;
         }
     }
@@ -207,75 +200,84 @@ impl RegionSearch {
         target: (i32, i32),
         incomplete: &mut bool,
     ) -> u16 {
-        self.nodes.clear();
         self.heap.clear();
-        self.nodes.push(Node {
+        self.nodes[0] = Node {
             region: root,
             parent: NO_NODE,
             h: ROOT_TOTAL,
             g: 0,
-            total: ROOT_TOTAL,
             closed: false,
-        });
+        };
+        self.node_count = 1;
         self.scratch[usize::from(root)] = 0;
-        {
-            let nodes = &self.nodes;
-            self.heap.push(0, &|n| nodes[usize::from(n)].total);
-        }
+        self.heap.push(0, ROOT_TOTAL);
         let all = regions.regions();
         loop {
-            let cur = {
-                let nodes = &self.nodes;
-                self.heap.pop(&|n| nodes[usize::from(n)].total)
-            };
-            let Some(cur) = cur else {
+            let Some(cur) = self.heap.pop() else {
                 return self.fallback(regions, target, incomplete);
             };
+            #[cfg(debug_assertions)]
+            debug_assert!(self.heap.debug_keys_match(|id| {
+                let n = &self.nodes[usize::from(id)];
+                n.g + n.h
+            }));
             let ci = usize::from(cur);
             let cur_region = self.nodes[ci].region;
             if cur_region == goal {
                 return cur;
             }
             self.nodes[ci].closed = true;
-            let cur_point = p.point(regions, cur_region);
-            let list = if all[usize::from(cur_region)].group == p.src_group {
+            let cur_g = self.nodes[ci].g;
+            let cur_parent = self.nodes[ci].parent;
+            let cur_reg = &all[usize::from(cur_region)];
+            let cur_point = p.point_of(cur_region, cur_reg);
+            let list = if cur_reg.group == p.src_group {
                 regions.ground_neighbors(cur_region)
             } else {
                 regions.neighbors(cur_region)
             };
             for &r in list {
-                let r_group = all[usize::from(r)].group;
-                let cost = || {
-                    let c = distance_fp8(cur_point, p.point(regions, r));
-                    if r_group == p.src_group { c } else { c * 2 }
-                };
                 let existing = self.scratch[usize::from(r)];
                 if existing == NO_NODE {
-                    let pt = p.point(regions, r);
+                    let reg = &all[usize::from(r)];
+                    let pt = p.point_of(r, reg);
                     let h = distance_fp8(pt, target);
-                    let g = self.nodes[ci].g + cost();
-                    let n = self.nodes.len() as u16;
-                    self.nodes.push(Node {
+                    let mut c = distance_fp8(cur_point, pt);
+                    if reg.group != p.src_group {
+                        c *= 2;
+                    }
+                    let g = cur_g + c;
+                    let idx = self.node_count;
+                    debug_assert!(idx < MAX_NODES);
+                    self.nodes[idx] = Node {
                         region: r,
                         parent: cur,
                         h,
                         g,
-                        total: h + g,
                         closed: false,
-                    });
+                    };
+                    self.node_count = idx + 1;
+                    let n = idx as u16;
                     self.scratch[usize::from(r)] = n;
-                    let nodes = &self.nodes;
-                    self.heap.push(n, &|n| nodes[usize::from(n)].total);
-                    if self.heap.len() == MAX_OPEN || self.nodes.len() == MAX_NODES {
+                    self.heap.push(n, h + g);
+                    if self.heap.len() == MAX_OPEN || self.node_count == MAX_NODES {
                         break;
                     }
                     continue;
                 }
-                if self.nodes[ci].parent == existing {
+                if cur_parent == existing {
                     continue;
                 }
-                let g = self.nodes[ci].g + cost();
                 let n = &mut self.nodes[usize::from(existing)];
+                if cur_g >= n.g {
+                    continue;
+                }
+                let reg = &all[usize::from(r)];
+                let mut c = distance_fp8(cur_point, p.point_of(r, reg));
+                if reg.group != p.src_group {
+                    c *= 2;
+                }
+                let g = cur_g + c;
                 if g >= n.g {
                     continue;
                 }
@@ -284,21 +286,16 @@ impl RegionSearch {
                 let total = n.h + g;
                 if n.closed {
                     n.closed = false;
-                    n.total = total;
-                    let nodes = &self.nodes;
-                    self.heap.push(existing, &|n| nodes[usize::from(n)].total);
-                } else if total != n.total {
-                    n.total = total;
-                    let nodes = &self.nodes;
-                    self.heap.update(existing, &|n| nodes[usize::from(n)].total);
+                    self.heap.push(existing, total);
+                } else {
+                    self.heap.update(existing, total);
                 }
                 if self.heap.len() == MAX_OPEN {
                     break;
                 }
             }
-            if self.heap.len() == MAX_OPEN || self.nodes.len() == MAX_NODES {
-                let nodes = &self.nodes;
-                return self.heap.pop(&|n| nodes[usize::from(n)].total).unwrap_or(0);
+            if self.heap.len() == MAX_OPEN || self.node_count == MAX_NODES {
+                return self.heap.pop().unwrap_or(0);
             }
         }
     }
@@ -315,7 +312,8 @@ impl RegionSearch {
         let c = regions.regions()[usize::from(self.nodes[0].region)].center;
         self.nodes[0].h = distance_fp8((c[0] as i32, c[1] as i32), target);
         let mut best = 0;
-        for (i, n) in self.nodes.iter().enumerate().skip(1) {
+        let nlen = self.node_count.min(MAX_NODES);
+        for (i, n) in self.nodes[..nlen].iter().enumerate().skip(1) {
             if n.h < self.nodes[best].h {
                 best = i;
             }

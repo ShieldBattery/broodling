@@ -189,9 +189,69 @@ fn unit_edges_on_one_line_merge_whatever_the_finder_order() {
     ]);
     let mut ws = expand::Workspace::new(Extents::new(11, 11, 11, 11));
     ws.target = (0, 0);
-    ws.expand(t.contours(), MapSize::of(&t), &u, 156, 323, 0xff)
-        .unwrap();
-    let side3: Vec<(i16, i16, i16)> = ws.side(3).iter().map(|e| (e.pos, e.from, e.to)).collect();
+    let mut cache = BlockCache::new();
+    cache.clear();
+    ws.expand(
+        t.contours(),
+        MapSize::of(&t),
+        &u,
+        &mut cache,
+        156,
+        323,
+        0xff,
+    )
+    .unwrap();
+    let side3: Vec<(i16, i16, i16)> = ws
+        .side(3)
+        .iter()
+        .map(|e| {
+            (
+                (i32::from(e.pos) - ws.o[3]) as i16,
+                (i32::from(e.from) - ws.o[usize::from(e.flags & 3)]) as i16,
+                (i32::from(e.to) - ws.o[usize::from((e.flags >> 2) & 3)]) as i16,
+            )
+        })
+        .collect();
     assert!(side3.contains(&(127, 256, 319)), "{side3:?}");
     assert!(side3.contains(&(127, 352, 383)), "{side3:?}");
+}
+
+#[test]
+fn coinciding_cardinals_take_one_node() {
+    // The east and west cardinals of the first expansion fall on one point; the search must
+    // treat them as one candidate with both masks.
+    let t = testmap::open(32, 32);
+    let u = TestUnits::at(&[
+        (Point::new(538, 488), Extents::new(23, 23, 23, 23)),
+        (Point::new(475, 500), Extents::new(8, 8, 7, 7)),
+    ]);
+    let mut q = query((500, 500), (229, 521));
+    q.extents = Extents::new(16, 16, 15, 15);
+    let p = run(&t, &u, &q).unwrap();
+    let want = [
+        (499, 476),
+        (451, 476),
+        (387, 476),
+        (323, 476),
+        (259, 476),
+        (229, 521),
+    ];
+    assert_eq!(p.as_slice(), want.map(|(x, y)| Point::new(x, y)));
+    assert!(p.reached && !p.stuck);
+}
+
+#[test]
+fn a_candidate_off_the_map_is_reported() {
+    // A unit edge merged into the first touching edge stretches it past later ones, so a quadrant
+    // emits an endpoint at the map's right border, outside the shrunk area; the goal candidate
+    // does not let the search skip the map check.
+    let t = testmap::open(16, 16);
+    let u = TestUnits::at(&[
+        (Point::new(334, 270), Extents::new(34, 10, 34, 10)),
+        (Point::new(395, 270), Extents::new(5, 10, 5, 10)),
+        (Point::new(443, 240), Extents::new(60, 40, 60, 40)),
+    ]);
+    let mut q = query((400, 300), (420, 330));
+    q.extents = Extents::new(8, 9, 8, 10);
+    assert_eq!(run(&t, &u, &q), Err(ShortError::WouldOverflow));
 }

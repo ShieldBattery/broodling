@@ -75,7 +75,7 @@ impl Searcher {
     }
 
     /// `calculate_unit_path_waypoints`: region search, then the build.
-    pub fn calculate<U: Units + ?Sized>(
+    pub fn calculate<U: Units>(
         &mut self,
         terrain: &Terrain,
         units: &mut U,
@@ -84,13 +84,36 @@ impl Searcher {
         end: Point,
     ) -> Option<RouteSearch> {
         let mut s = RouteSearch::new(start, end);
-        s.route = self.regions.search(terrain.regions(), start, end)?;
-        self.build(terrain, units, mover, &mut s).then_some(s)
+        self.calculate_into(terrain, units, mover, start, end, &mut s)
+            .then_some(s)
+    }
+
+    /// [`Self::calculate`] writing into caller-provided `s` without copying [`RouteSearch`] by
+    /// value.
+    pub fn calculate_into<U: Units>(
+        &mut self,
+        terrain: &Terrain,
+        units: &mut U,
+        mover: &Mover,
+        start: Point,
+        end: Point,
+        s: &mut RouteSearch,
+    ) -> bool {
+        let Some(route) = self.regions.search(terrain.regions(), start, end) else {
+            return false;
+        };
+        s.start = start;
+        s.endpoint = end;
+        s.route = route;
+        s.waypoint_count = 0;
+        s.reached = false;
+        s.stuck = false;
+        self.build(terrain, units, mover, s)
     }
 
     /// `recalculate_unit_path_waypoints`: fails at once if the start is the
     /// endpoint; otherwise resets the outputs and builds on the route as it is.
-    pub fn recalculate<U: Units + ?Sized>(
+    pub fn recalculate<U: Units>(
         &mut self,
         terrain: &Terrain,
         units: &mut U,
@@ -107,7 +130,7 @@ impl Searcher {
     }
 
     /// Spec 1.5.
-    pub fn build<U: Units + ?Sized>(
+    pub fn build<U: Units>(
         &mut self,
         terrain: &Terrain,
         units: &mut U,
@@ -187,8 +210,11 @@ impl Searcher {
             extents: mover.extents,
             target_unit,
         };
-        let path = match self.short.search(terrain, units, &q) {
-            Ok(path) => path,
+        let meta = match self
+            .short
+            .search_into(terrain, units, &q, start_region, &mut s.waypoints)
+        {
+            Ok(meta) => meta,
             Err(e) => {
                 // The engine stops a search its buffers cannot hold; the game's result there is
                 // not this "no path" (pathfinding.md 5), so the step marks it.
@@ -196,12 +222,11 @@ impl Searcher {
                 return false;
             }
         };
-        s.waypoints[..path.count].copy_from_slice(path.as_slice());
-        s.waypoint_count = path.count;
-        let last = path.waypoints[path.count - 1];
-        if path.reached {
+        s.waypoint_count = meta.count;
+        let last = s.waypoints[meta.count - 1];
+        if meta.reached {
             s.reached = true;
-            s.stuck |= path.stuck;
+            s.stuck |= meta.stuck;
             if !near && last == target {
                 s.reached = false;
             } else {

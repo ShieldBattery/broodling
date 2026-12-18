@@ -146,6 +146,20 @@ pub trait Units {
     /// entry, its `L` and `R` for a y entry (read in the game through the unit's array indices,
     /// unit +0x1d4 in 64-bit).
     fn finder_across(&self, axis: Axis, index: usize) -> [i32; 2];
+    /// Collect unit obstacle edges for all four sides of a short-search expansion window
+    /// `[minx, miny, maxx, maxy]` around `(x, y)` with inner offsets `o`, emitting `(side, pos,
+    /// from, to)` in exact finder array order per side for accepted units. Returns `false` to fall
+    /// back to the 1D strip walk.
+    fn copy_unit_edges(
+        &self,
+        _area: [i32; 4],
+        _pos: (i32, i32),
+        _o: [i32; 4],
+        _accept: impl FnMut(Slot) -> bool,
+        _emit: impl FnMut(usize, i16, i16, i16),
+    ) -> bool {
+        false
+    }
     /// The unit's stored finder box.
     fn finder_box(&self, unit: Slot) -> FinderBox;
     /// `unit_collision_rect`: the unit's position less and plus its type's

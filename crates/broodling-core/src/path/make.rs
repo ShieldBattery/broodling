@@ -143,7 +143,7 @@ fn apply_substitute(
 /// `update_unit_path_waypoint` (spec 1.3): advance the waypoint, extend the route or
 /// search afresh. Returns the next waypoint, or `None` with the unit left without a path.
 #[allow(clippy::too_many_arguments)] // Each is a distinct input of the game's function.
-pub fn update_waypoint<U: Units + ?Sized>(
+pub fn update_waypoint<U: Units>(
     searcher: &mut Searcher,
     terrain: &Terrain,
     units: &mut U,
@@ -159,49 +159,51 @@ pub fn update_waypoint<U: Units + ?Sized>(
         extents: u.extents,
         move_target_unit: u.move_target_unit,
     };
-    let mut search: Option<RouteSearch> = None;
     if let Some(id) = u.path {
         let r = pool.get_mut(id);
         r.waypoint_cursor = r.waypoint_cursor.wrapping_add(1);
         if r.waypoint_cursor < r.waypoint_count {
             return Some(next_from_record(pool, u, id));
         }
-        // Extend: copy the old route, free the path, then maybe rebuild on it.
-        let r = *pool.get(id);
-        let mut s = RouteSearch::new(u.position, r.destination);
-        let rc = usize::from(r.region_count).min(super::region_search::MAX_ROUTE);
-        for (i, slot) in s.route.regions[..rc].iter_mut().enumerate() {
-            *slot = r.region(i);
-        }
-        s.route.count = rc as u16;
-        s.route.total = r.total_regions;
-        s.route.cursor = i16::from(r.region_cursor);
-        pool.free(id);
-        u.path = None;
+    }
+    let mut s = RouteSearch::new(u.position, target);
+    let mut built = false;
+    if let Some(id) = u.path {
+        // Extend: copy the old route only when the extension criteria pass, then free the path.
+        let r = pool.get(id);
         let (cur, count, total) = (
             i32::from(r.region_cursor),
             i32::from(r.region_count),
             i32::from(r.total_regions),
         );
-        if cur + 1 < count
-            && (total == count || cur + 4 < count)
+        let can_extend = cur + 1 < count && (total == count || cur + 4 < count);
+        if can_extend {
+            s.endpoint = r.destination;
+            let rc = usize::from(r.region_count).min(super::region_search::MAX_ROUTE);
+            for (i, slot) in s.route.regions[..rc].iter_mut().enumerate() {
+                *slot = r.region(i);
+            }
+            s.route.count = rc as u16;
+            s.route.total = r.total_regions;
+            s.route.cursor = i16::from(r.region_cursor);
+        }
+        pool.free(id);
+        u.path = None;
+        if can_extend
             && searcher.recalculate(terrain, units, &mover, &mut s)
             && s.route.count != 0
             && s.waypoint_count != 0
         {
-            search = Some(s);
+            built = true;
         }
     }
-    let s = match search {
-        Some(s) => s,
-        None => {
-            let s = searcher.calculate(terrain, units, &mover, u.position, target)?;
-            if s.route.count == 0 || s.waypoint_count == 0 {
-                return None;
-            }
-            s
-        }
-    };
+    if !built
+        && (!searcher.calculate_into(terrain, units, &mover, u.position, target, &mut s)
+            || s.route.count == 0
+            || s.waypoint_count == 0)
+    {
+        return None;
+    }
     if s.reached && s.endpoint != target {
         let (w, h) = (
             i32::from(terrain.width()) * 32,
@@ -252,7 +254,7 @@ fn next_from_record(pool: &mut PathPool, u: &mut PathUnit, id: PathId) -> Point 
 /// `make_path` for a ground unit; `Game::make_path` takes the non-ground branch
 /// itself. Returns the game's result: false when the unit failed to path.
 #[allow(clippy::too_many_arguments)] // Each is a distinct input of the game's function.
-pub fn make_path<U: Units + ?Sized>(
+pub fn make_path<U: Units>(
     searcher: &mut Searcher,
     terrain: &Terrain,
     units: &mut U,
@@ -265,6 +267,31 @@ pub fn make_path<U: Units + ?Sized>(
     if can_keep_waypoint(terrain, pool, u) {
         return true;
     }
+    make_path_after_keep(
+        searcher,
+        terrain,
+        units,
+        pool,
+        u,
+        target,
+        target_motion,
+        frame,
+    )
+}
+
+/// [`make_path`] when the caller has already established that [`can_keep_waypoint`] is false.
+#[allow(clippy::too_many_arguments)] // Each is a distinct input of the game's function.
+pub(crate) fn make_path_after_keep<U: Units>(
+    searcher: &mut Searcher,
+    terrain: &Terrain,
+    units: &mut U,
+    pool: &mut PathPool,
+    u: &mut PathUnit,
+    target: Point,
+    target_motion: Option<TargetMotion>,
+    frame: u32,
+) -> bool {
+    debug_assert!(!can_keep_waypoint(terrain, pool, u));
     let Some(next) = update_waypoint(
         searcher,
         terrain,

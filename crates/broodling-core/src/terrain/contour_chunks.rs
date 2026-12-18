@@ -20,7 +20,7 @@ const CHUNK: i32 = 128;
 /// either side of its point.
 pub const WINDOW: i32 = 128;
 /// Band height along `pos`, in pixels.
-const BAND: i32 = 128;
+const BAND: i32 = 32;
 
 /// A contour in a chunk list: its `pos`, for finding where the walk starts, and its array index.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

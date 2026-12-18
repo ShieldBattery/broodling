@@ -2,9 +2,10 @@
 //! from the contours, units from the finder arrays), the nearest edge on each side, pruning, the
 //! cardinal candidates, then the four quadrants (`quadrants.rs`).
 
-use super::super::{Axis, Extents, MapSize, Units};
+use super::super::{Extents, MapSize, Units};
+use super::node_index::BlockCache;
 use crate::list::Slot;
-use crate::terrain::{Contour, Contours};
+use crate::terrain::Contours;
 
 /// Edges per side buffer. An insert past it has no defined result and is reported.
 pub(super) const EDGE_CAP: usize = 128;
@@ -12,10 +13,13 @@ pub(super) const EDGE_CAP: usize = 128;
 pub(super) const CAND_CAP: usize = 32;
 /// Areas one expansion records.
 const AREA_CAP: usize = 8;
-/// Finder entries the unit pass tests together (at most 64, the mask's width).
-const STRETCH: usize = 64;
 
-/// A local edge: raw `pos`, `from`, `to` and the corner flags; the side is the buffer's.
+/// Offset difference from inner (`o`) to outer (`big`) per side/corner slot: `big[k] = o[k] +
+/// OUTER_DELTA[k]`.
+const OUTER_DELTA: [i32; 4] = [1, -1, -1, 1];
+
+/// A local edge with inner offsets already applied (`pos'`, `from'`, `to'`) and its corner flags;
+/// the side is the buffer's.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Edge {
     pub pos: i16,
@@ -47,14 +51,31 @@ pub(super) struct Cand {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Overflow;
 
+/// Pack `(x, y)` into one `u32` for native SSE2 4-wide candidate deduplication.
+#[inline(always)]
+const fn pack_xy(x: i32, y: i32) -> u32 {
+    (x as u16 as u32) | ((y as u16 as u32) << 16)
+}
+
+/// 8-bit mask with bit `k` set iff `slice[k] == xy` (lowers to `pcmpeqd + packssdw + packsswb + pmovmskb`).
+#[inline(always)]
+fn eq_mask_8(slice: &[u32], xy: u32) -> u32 {
+    let s: &[u32; 8] = slice[..8].try_into().unwrap();
+    let mut m = 0u32;
+    for (k, &cxy) in s.iter().enumerate() {
+        m |= u32::from(cxy == xy) << k;
+    }
+    m
+}
+
 /// The expansion workspace.
 #[derive(Clone, Debug)]
 pub(super) struct Workspace {
     pub o: [i32; 4],
-    pub big: [i32; 4],
-    edges: [[Edge; EDGE_CAP]; 4],
-    counts: [usize; 4],
-    cursor: [usize; 4],
+    pub(super) max_ext: i32,
+    pub(super) edges: [[Edge; EDGE_CAP]; 4],
+    pub(super) counts: [usize; 4],
+    pub(super) cursor: [usize; 4],
     pub ne: [Option<usize>; 4],
     /// The node's point.
     pub x: i32,
@@ -66,12 +87,18 @@ pub(super) struct Workspace {
     pub target_box: Option<[i32; 4]>,
     pub target_unit: Option<Slot>,
     pub cands: [Cand; CAND_CAP],
-    /// Each candidate's point beside `cands`, for comparing all of them at once; entries from
+    /// Each candidate's packed `(x, y)` beside `cands`, for branchless 4-wide dedup; entries from
     /// `ncand` on are stale.
-    cand_x: [i32; CAND_CAP],
-    cand_y: [i32; CAND_CAP],
+    pub cand_xy: [u32; CAND_CAP],
+    /// Index in `cands` of each non-goal cardinal `[N, E, S, W]` emitted this expansion, or
+    /// `0xff` if not emitted, a goal (which does not dedup) or merged into its opposite.
+    card_idx: [u8; 4],
     pub ncand: usize,
-    pub goal_added: bool,
+    /// Bit `k` is set iff `cands[k].goal` is true (`k < ncand`).
+    pub goal_mask: u32,
+    /// Whether a candidate can be a goal: always when obstacle edges are present, else whether
+    /// `target` or `target_box` meets `area`. False lets [`Self::add`] skip the goal check.
+    goal_near: bool,
     pub areas: [[i32; 4]; AREA_CAP],
     pub nareas: usize,
     pub overflow: bool,
@@ -79,9 +106,10 @@ pub(super) struct Workspace {
 
 impl Workspace {
     pub fn new(extents: Extents) -> Self {
+        let o = extents.inner();
         Self {
-            o: extents.inner(),
-            big: extents.outer(),
+            o,
+            max_ext: o[0].abs().max(o[1].abs()).max(o[2].abs()).max(o[3].abs()),
             edges: [[Edge::default(); EDGE_CAP]; 4],
             counts: [0; 4],
             cursor: [0; 4],
@@ -93,10 +121,11 @@ impl Workspace {
             target_box: None,
             target_unit: None,
             cands: [Cand::default(); CAND_CAP],
-            cand_x: [0; CAND_CAP],
-            cand_y: [0; CAND_CAP],
+            cand_xy: [0; CAND_CAP],
+            card_idx: [0xff; 4],
             ncand: 0,
-            goal_added: false,
+            goal_mask: 0,
+            goal_near: true,
             areas: [[0; 4]; AREA_CAP],
             nareas: 0,
             overflow: false,
@@ -104,138 +133,174 @@ impl Workspace {
     }
 
     pub fn set_extents(&mut self, extents: Extents) {
-        self.o = extents.inner();
-        self.big = extents.outer();
+        let o = extents.inner();
+        self.o = o;
+        self.max_ext = o[0].abs().max(o[1].abs()).max(o[2].abs()).max(o[3].abs());
     }
 
+    #[inline(always)]
     pub fn side(&self, s: usize) -> &[Edge] {
-        &self.edges[s][..self.counts[s]]
+        &self.edges[s][..self.counts[s].min(EDGE_CAP)]
     }
 
-    fn shift(&self, s: usize, e: Edge, o: &[i32; 4]) -> Shifted {
+    /// Edge `i` of side `s` with the inner offsets (`'` in the spec).
+    #[inline(always)]
+    pub fn inner(&self, s: usize, i: usize) -> Shifted {
+        debug_assert!(i < self.counts[s]);
+        let e = self.edges[s][i & (EDGE_CAP - 1)];
         Shifted {
-            pos: i32::from(e.pos) + o[s],
-            from: i32::from(e.from) + o[usize::from(e.flags & 3)],
-            to: i32::from(e.to) + o[usize::from((e.flags >> 2) & 3)],
+            pos: i32::from(e.pos),
+            from: i32::from(e.from),
+            to: i32::from(e.to),
             flags: e.flags,
         }
     }
 
-    /// Edge `i` of side `s` with the inner offsets (`'` in the spec).
-    pub fn inner(&self, s: usize, i: usize) -> Shifted {
-        self.shift(s, self.edges[s][i], &self.o)
-    }
-
     /// Edge `i` of side `s` with the outer offsets (`"` in the spec).
+    #[inline(always)]
     pub fn outer(&self, s: usize, i: usize) -> Shifted {
-        self.shift(s, self.edges[s][i], &self.big)
+        debug_assert!(i < self.counts[s]);
+        let e = self.edges[s][i & (EDGE_CAP - 1)];
+        Shifted {
+            pos: i32::from(e.pos) + OUTER_DELTA[s],
+            from: i32::from(e.from) + OUTER_DELTA[usize::from(e.flags & 3)],
+            to: i32::from(e.to) + OUTER_DELTA[usize::from((e.flags >> 2) & 3)],
+            flags: e.flags,
+        }
     }
 
-    /// Insert or merge (`insert_or_merge_pathfinder_obstacle_edge`), from the side's
-    /// cursor, which then points at the inserted or merged edge. The terrain copy sets the cursor
-    /// to the buffer start once per side; the unit pass sets it there before every edge.
-    #[inline]
-    fn insert(&mut self, s: usize, e: Edge) {
-        let new = self.shift(s, e, &self.o);
-        let mut i = self.cursor[s];
-        while i < self.counts[s] {
-            let b = self.edges[s][i];
-            if b.pos < e.pos {
-                i += 1;
-                continue;
-            }
-            if b.pos > e.pos {
-                break;
-            }
-            let bs = self.shift(s, b, &self.o);
-            if bs.to < new.from {
-                i += 1;
-                continue;
-            }
-            if bs.from - 1 > new.to {
-                break;
-            }
-            let m = &mut self.edges[s][i];
-            m.from = m.from.min(e.from);
-            m.to = m.to.max(e.to);
-            self.cursor[s] = i;
-            return;
-        }
-        if self.counts[s] == EDGE_CAP {
-            self.overflow = true;
-            return;
-        }
-        let n = self.counts[s];
-        if i < n {
-            self.edges[s].copy_within(i..n, i + 1);
-        }
-        self.edges[s][i] = e;
-        self.counts[s] += 1;
-        self.cursor[s] = i;
-    }
-
-    /// `find_{south,west,east,north}_pathfinder_obstacle_edge`: the nearest edge on side `s`
-    /// from `v` toward `limit` whose inner range meets `a..=b`.
-    #[inline]
-    pub fn find(&self, s: usize, v: i32, a: i32, b: i32, limit: i32) -> Option<usize> {
-        let edges = self.side(s);
-        let meets = |i: usize| {
-            let e = self.inner(s, i);
-            e.from.max(a) <= e.to.min(b)
-        };
-        let key = v - self.o[s];
-        let stop = limit - self.o[s];
-        if s == 0 || s == 3 {
-            let start = edges.partition_point(|e| i32::from(e.pos) <= key);
-            (0..start)
-                .rev()
-                .take_while(|&i| i32::from(edges[i].pos) >= stop)
-                .find(|&i| meets(i))
+    /// Fast path for [`Self::add`] on one of the four cardinal points `[N, E, S, W]`: when that
+    /// non-goal cardinal was already added at the start of the expansion and `ncand < CAND_CAP`,
+    /// masking its `dirs` in place is exact without scanning `cand_xy` or checking goal state.
+    #[inline(always)]
+    pub(super) fn add_cardinal(&mut self, side: usize, x: i32, y: i32, dirs: i32) {
+        let idx = self.card_idx[side];
+        if idx != 0xff && self.ncand < CAND_CAP {
+            // `add` masks the first candidate at the point, which must be this one.
+            debug_assert_eq!(
+                self.cand_xy[..self.ncand]
+                    .iter()
+                    .position(|&xy| xy == pack_xy(x, y)),
+                Some(usize::from(idx))
+            );
+            let c = &mut self.cands[usize::from(idx)];
+            debug_assert_eq!((c.x, c.y, c.goal), (x, y, false));
+            c.dirs &= dirs as u8;
         } else {
-            let start = edges.partition_point(|e| i32::from(e.pos) < key);
-            (start..edges.len())
-                .take_while(|&i| i32::from(edges[i].pos) <= stop)
-                .find(|&i| meets(i))
+            self.add(x, y, dirs);
         }
+    }
+
+    /// Whether `(x, y)` lies on `target_box`'s border or equals `target`.
+    #[inline(always)]
+    fn is_goal_exact(&self, x: i32, y: i32) -> bool {
+        let on_box = if let Some([l, t, r, b]) = self.target_box {
+            debug_assert!(l <= r && t <= b);
+            (x.wrapping_sub(l) as u32 <= r.wrapping_sub(l) as u32)
+                & (y.wrapping_sub(t) as u32 <= b.wrapping_sub(t) as u32)
+                & ((x == l) | (x == r) | (y == t) | (y == b))
+        } else {
+            false
+        };
+        on_box | ((x == self.target.0) & (y == self.target.1))
+    }
+
+    /// Goal check guarded by `self.goal_near` computed once per expansion.
+    #[inline(always)]
+    fn is_goal(&self, x: i32, y: i32) -> bool {
+        if self.goal_near {
+            self.is_goal_exact(x, y)
+        } else {
+            debug_assert!(!self.is_goal_exact(x, y));
+            false
+        }
+    }
+
+    /// Fast path for [`Self::add`] when `(x, y)` is known distinct from `(self.x, self.y)` and
+    /// every candidate already in `cands[..ncand]`, with `ncand < CAND_CAP` (the unpruned
+    /// cardinals, except a south or west one on its opposite's point, and the four open-quadrant
+    /// corners). Returns whether it was a goal.
+    #[inline(always)]
+    fn add_distinct(&mut self, x: i32, y: i32, dirs: u8) -> bool {
+        let n = self.ncand;
+        debug_assert!(n < CAND_CAP);
+        debug_assert!(x != self.x || y != self.y);
+        debug_assert!(i32::from(x as i16) == x && i32::from(y as i16) == y);
+        let xy = pack_xy(x, y);
+        debug_assert!(!self.cand_xy[..n].contains(&xy));
+        let goal = self.is_goal(x, y);
+        let dirs = if goal {
+            self.goal_mask |= 1u32 << n;
+            0xff
+        } else {
+            dirs
+        };
+        self.cands[n] = Cand { x, y, dirs, goal };
+        self.cand_xy[n] = xy;
+        self.ncand = n + 1;
+        goal
     }
 
     /// `add_pathfinder_expansion_candidate`.
     pub fn add(&mut self, x: i32, y: i32, dirs: i32) {
-        if (x, y) == (self.x, self.y) {
+        if x == self.x && y == self.y {
             return;
         }
-        let on_box = self.target_box.is_some_and(|[l, t, r, b]| {
-            ((x == l || x == r) && (t..=b).contains(&y))
-                || ((y == t || y == b) && (l..=r).contains(&x))
-        });
-        let goal = on_box || (x, y) == self.target;
-        let mut dirs = dirs as u8;
-        if goal {
-            dirs = 0xff;
-            self.goal_added = true;
-        }
-        if self.ncand == CAND_CAP {
+        let goal = self.is_goal(x, y);
+        let n = self.ncand;
+        if n >= CAND_CAP {
             return;
         }
+        debug_assert!(i32::from(x as i16) == x && i32::from(y as i16) == y);
+        let xy = pack_xy(x, y);
         if !goal {
-            // The first earlier candidate at the point, every one compared without a branch.
-            let mut same = 0u32;
-            for (k, (&cx, &cy)) in self.cand_x.iter().zip(&self.cand_y).enumerate() {
-                same |= u32::from((cx == x) & (cy == y)) << k;
+            let dirs = dirs as u8;
+            let mut same = eq_mask_8(&self.cand_xy[0..8], xy);
+            if n > 8 {
+                same |= eq_mask_8(&self.cand_xy[8..16], xy) << 8;
+                if n > 16 {
+                    same |= self.eq_mask_hi(xy);
+                }
             }
-            same &= (1u32 << self.ncand) - 1;
-            if same != 0 {
-                self.cands[same.trailing_zeros() as usize].dirs &= dirs;
-                return;
-            }
+            let bit_n = 1u32 << n;
+            same &= bit_n - 1;
+            // Branchlessly update the matching candidate in place or append at `n`: writing the
+            // new entry at `n` (with `dirs = 0xff`) first is harmless when `same != 0` because
+            // `ncand` stays `n`, and `same | bit_n` is always non-zero with its lowest set bit
+            // naming either the first match (`< n`) or the newly appended slot (`n`).
+            self.cands[n] = Cand {
+                x,
+                y,
+                dirs: 0xff,
+                goal: false,
+            };
+            self.cand_xy[n] = xy;
+            let idx = (same | bit_n).trailing_zeros() as usize;
+            self.cands[idx].dirs &= dirs;
+            self.ncand = n + usize::from(same == 0);
+            return;
         }
-        self.push_cand(Cand { x, y, dirs, goal });
+        self.goal_mask |= 1u32 << n;
+        self.cands[n] = Cand {
+            x,
+            y,
+            dirs: 0xff,
+            goal: true,
+        };
+        self.cand_xy[n] = xy;
+        self.ncand = n + 1;
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn eq_mask_hi(&self, xy: u32) -> u32 {
+        (eq_mask_8(&self.cand_xy[16..24], xy) << 16) | (eq_mask_8(&self.cand_xy[24..32], xy) << 24)
     }
 
     fn push_cand(&mut self, c: Cand) {
+        debug_assert!(i32::from(c.x as i16) == c.x && i32::from(c.y as i16) == c.y);
         self.cands[self.ncand] = c;
-        self.cand_x[self.ncand] = c.x;
-        self.cand_y[self.ncand] = c.y;
+        self.cand_xy[self.ncand] = pack_xy(c.x, c.y);
         self.ncand += 1;
     }
 
@@ -249,6 +314,7 @@ impl Workspace {
             if self.ncand == CAND_CAP {
                 self.overflow = true;
             } else {
+                self.goal_mask |= 1u32 << self.ncand;
                 self.push_cand(Cand {
                     x: tx,
                     y: ty,
@@ -256,7 +322,6 @@ impl Workspace {
                     goal: true,
                 });
             }
-            self.goal_added = true;
         }
         if self.nareas < AREA_CAP {
             self.areas[self.nareas] = [l, t, r, b];
@@ -266,11 +331,13 @@ impl Workspace {
 
     /// Expand the node at `(x, y)` with directions `d` (already masked by coverage): fills the
     /// candidates and areas.
-    pub fn expand<U: Units + ?Sized>(
+    #[allow(clippy::too_many_arguments)] // Distinct inputs of one node expansion.
+    pub fn expand<U: Units>(
         &mut self,
         contours: &Contours,
         map: MapSize,
         units: &U,
+        block_cache: &mut BlockCache,
         x: i32,
         y: i32,
         d: u8,
@@ -278,23 +345,16 @@ impl Workspace {
         self.counts = [0; 4];
         self.ncand = 0;
         self.nareas = 0;
-        self.goal_added = false;
+        self.goal_mask = 0;
         self.overflow = false;
         self.x = x;
         self.y = y;
-        let (mut minx, mut miny, mut maxx, mut maxy) = (x - 64, y - 64, x + 64, y + 64);
-        if y - 64 < 0 {
-            miny = 0;
-        }
-        if x - 64 < 0 {
-            minx = 0;
-        }
-        if y + 64 >= map.height {
-            maxy = map.height - 1;
-        }
-        if x + 64 >= map.width {
-            maxx = map.width - 1;
-        }
+        let (mut minx, mut miny, mut maxx, mut maxy) = (
+            (x - 64).max(0),
+            (y - 64).max(0),
+            (x + 64).min(map.width - 1),
+            (y + 64).min(map.height - 1),
+        );
         if d & 0x19 == 0 {
             miny = y;
         }
@@ -309,312 +369,157 @@ impl Workspace {
         }
         self.area = [minx, miny, maxx, maxy];
         self.copy_terrain(contours);
-        self.copy_units(units);
+        self.copy_units(units, block_cache);
         if self.overflow {
             return Err(Overflow);
         }
 
-        self.ne[0] = self.find(0, y, x, x, miny - 1);
-        if let Some(i) = self.ne[0] {
-            miny = self.inner(0, i).pos + 1;
-        }
-        self.ne[1] = self.find(1, x, y, y, maxx + 1);
-        if let Some(i) = self.ne[1] {
-            maxx = self.inner(1, i).pos - 1;
-        }
-        self.ne[2] = self.find(2, y, x, x, maxy + 1);
-        if let Some(i) = self.ne[2] {
-            maxy = self.inner(2, i).pos - 1;
-        }
-        self.ne[3] = self.find(3, x, y, y, minx - 1);
-        if let Some(i) = self.ne[3] {
-            minx = self.inner(3, i).pos + 1;
-        }
-        self.area = [minx, miny, maxx, maxy];
-
-        let mut d = d;
-        if miny == y && maxx == x {
-            d &= !0x01;
-        }
-        if maxy == y {
-            if maxx == x {
-                d &= !0x02;
+        let empty = (self.counts[0] | self.counts[1] | self.counts[2] | self.counts[3]) == 0;
+        if empty {
+            self.ne = [None; 4];
+        } else {
+            self.ne[0] = self.find(0, y, x, x, miny - 1);
+            if let Some(i) = self.ne[0] {
+                miny = self.inner(0, i).pos + 1;
             }
-            if minx == x {
-                d &= !0x04;
+            self.ne[1] = self.find(1, x, y, y, maxx + 1);
+            if let Some(i) = self.ne[1] {
+                maxx = self.inner(1, i).pos - 1;
             }
-        }
-        if miny == y && minx == x {
-            d &= !0x08;
-        }
-        if miny == y {
-            d &= !0x10;
-        }
-        if maxx == x {
-            d &= !0x20;
-        }
-        if maxy == y {
-            d &= !0x40;
-        }
-        if minx == x {
-            d &= !0x80;
+            self.ne[2] = self.find(2, y, x, x, maxy + 1);
+            if let Some(i) = self.ne[2] {
+                maxy = self.inner(2, i).pos - 1;
+            }
+            self.ne[3] = self.find(3, x, y, y, minx - 1);
+            if let Some(i) = self.ne[3] {
+                minx = self.inner(3, i).pos + 1;
+            }
+            self.area = [minx, miny, maxx, maxy];
         }
 
+        let (n0, e0, s0, w0) = (miny == y, maxx == x, maxy == y, minx == x);
+        let prune = (u8::from(n0) * 0x10)
+            | (u8::from(e0) * 0x20)
+            | (u8::from(s0) * 0x40)
+            | (u8::from(w0) * 0x80)
+            | u8::from(n0 & e0)
+            | (u8::from(s0 & e0) * 0x02)
+            | (u8::from(s0 & w0) * 0x04)
+            | (u8::from(n0 & w0) * 0x08);
+        let mut d = d & !prune;
+
+        // On an empty expansion every candidate is a cardinal or corner of `area`; when obstacle
+        // edges are present, quadrant expansions can emit an edge endpoint outside `area`.
+        self.goal_near = !empty
+            || self
+                .target_box
+                .is_some_and(|[l, t, r, b]| l <= maxx && r >= minx && t <= maxy && b >= miny)
+            || (self.target.0 >= minx
+                && self.target.0 <= maxx
+                && self.target.1 >= miny
+                && self.target.1 <= maxy);
+
+        self.card_idx = [0xff; 4];
         if d & 0x10 != 0 {
             d |= 0x09;
-            self.add(x, miny, if self.ne[0].is_some() { 0xa6 } else { 0xbf });
+            let idx = self.ncand;
+            if !self.add_distinct(x, miny, if self.ne[0].is_some() { 0xa6 } else { 0xbf }) {
+                self.card_idx[0] = idx as u8;
+            }
         }
         if d & 0x20 != 0 {
             d |= 0x03;
-            self.add(maxx, y, if self.ne[1].is_some() { 0x5c } else { 0x7f });
+            let idx = self.ncand;
+            if !self.add_distinct(maxx, y, if self.ne[1].is_some() { 0x5c } else { 0x7f }) {
+                self.card_idx[1] = idx as u8;
+            }
         }
+        // A unit band starts on the node's own row or column, so `maxy` or `maxx` can be one
+        // short of it and equal `miny` or `minx`: the south or west cardinal is then the north or
+        // east one, and `add` merges it there. Its `card_idx` stays unset, so later masks of it
+        // go through `add` to that first candidate too.
         if d & 0x40 != 0 {
             d |= 0x06;
-            self.add(x, maxy, if self.ne[2].is_some() { 0xa9 } else { 0xef });
+            let idx = self.ncand;
+            let dirs = if self.ne[2].is_some() { 0xa9 } else { 0xef };
+            if d & 0x10 != 0 && miny == maxy {
+                self.add(x, maxy, dirs.into());
+            } else if !self.add_distinct(x, maxy, dirs) {
+                self.card_idx[2] = idx as u8;
+            }
         }
         if d & 0x80 != 0 {
             d |= 0x0c;
-            self.add(minx, y, if self.ne[3].is_some() { 0x53 } else { 0xdf });
+            let idx = self.ncand;
+            let dirs = if self.ne[3].is_some() { 0x53 } else { 0xdf };
+            if d & 0x20 != 0 && minx == maxx {
+                self.add(minx, y, dirs.into());
+            } else if !self.add_distinct(minx, y, dirs) {
+                self.card_idx[3] = idx as u8;
+            }
         }
-        if d & 0x01 != 0 {
-            self.northeast();
-        }
-        if d & 0x02 != 0 {
-            self.southeast();
-        }
-        if d & 0x04 != 0 {
-            self.southwest();
-        }
-        if d & 0x08 != 0 {
-            self.northwest();
+        if empty {
+            if d & 0x01 != 0 {
+                if x < maxx && miny < y {
+                    self.add_cardinal(1, maxx, y, 0xe7);
+                    self.add_distinct(maxx, miny, 0x3b);
+                    self.add_cardinal(0, x, miny, 0xdd);
+                    self.record_area(x, y, maxx, miny);
+                } else {
+                    self.northeast();
+                }
+            }
+            if d & 0x02 != 0 {
+                if x < maxx && maxy > y {
+                    self.add_cardinal(1, maxx, y, 0xbb);
+                    self.add_distinct(maxx, maxy, 0x67);
+                    self.add_cardinal(2, x, maxy, 0xde);
+                    self.record_area(x, y, maxx, maxy);
+                } else {
+                    self.southeast();
+                }
+            }
+            if d & 0x04 != 0 {
+                if x > minx && maxy > y {
+                    self.add_cardinal(3, minx, y, 0xbd);
+                    self.add_distinct(minx, maxy, 0xce);
+                    self.add_cardinal(2, x, maxy, 0x77);
+                    self.record_area(x, y, minx, maxy);
+                } else {
+                    self.southwest();
+                }
+            }
+            if d & 0x08 != 0 {
+                if x > minx && miny < y {
+                    self.add_cardinal(3, minx, y, 0xee);
+                    self.add_distinct(minx, miny, 0x9d);
+                    self.add_cardinal(0, x, miny, 0x7b);
+                    self.record_area(x, y, minx, miny);
+                } else {
+                    self.northwest();
+                }
+            }
+        } else {
+            if d & 0x01 != 0 {
+                self.northeast();
+            }
+            if d & 0x02 != 0 {
+                self.southeast();
+            }
+            if d & 0x04 != 0 {
+                self.southwest();
+            }
+            if d & 0x08 != 0 {
+                self.northwest();
+            }
         }
         if self.overflow {
             return Err(Overflow);
         }
         Ok(())
     }
-
-    /// Step 2, `copy_dynamic_pathing_edges_for_expansion`.
-    fn copy_terrain(&mut self, contours: &Contours) {
-        let [minx, miny, maxx, maxy] = self.area;
-        let (x, y, o) = (self.x, self.y, self.o);
-        self.cursor = [0; 4];
-        // Per side: the first `pos` walked (inclusive when the flag is set) and the last.
-        let spans = [
-            (miny - o[0] - 1, true, y - o[0] - 1),
-            (x - o[1], false, maxx - o[1] + 1),
-            (y - o[2], false, maxy - o[2] + 1),
-            (minx - o[3] - 1, true, x - o[3] - 1),
-        ];
-        for (s, (key, inclusive, last)) in spans.into_iter().enumerate() {
-            let (lo, hi) = if s % 2 == 0 {
-                (minx, maxx)
-            } else {
-                (miny, maxy)
-            };
-            let side = contours.side(s);
-            // The first `pos` walked.
-            let first = if inclusive { key } else { key + 1 };
-            // The contours that can meet the window, in array order; the rest are never kept.
-            match contours.chunks().near_from(s, lo, hi, &o, first) {
-                Some(list) => {
-                    let walk = list.iter().map(|e| &side[usize::from(e.index)]);
-                    self.copy_contours(s, (lo, hi), last, walk);
-                }
-                None => {
-                    let start = side.partition_point(|c| i32::from(c.pos) < first);
-                    self.copy_contours(s, (lo, hi), last, side[start..].iter());
-                }
-            }
-        }
-    }
-
-    /// Insert the contours of side `s` met in `walk` up to `pos` `last` whose range offset by the
-    /// inner offsets meets `lo..=hi`.
-    fn copy_contours<'a>(
-        &mut self,
-        s: usize,
-        (lo, hi): (i32, i32),
-        last: i32,
-        walk: impl Iterator<Item = &'a Contour>,
-    ) {
-        for c in walk {
-            if i32::from(c.pos) > last {
-                break;
-            }
-            let e = Edge {
-                pos: c.pos,
-                from: c.from,
-                to: c.to,
-                flags: c.flags,
-            };
-            let sh = self.shift(s, e, &self.o);
-            if sh.from <= hi && sh.to >= lo {
-                self.insert(s, e);
-            }
-        }
-    }
-
-    /// Step 3, `add_blocking_unit_edges_for_expansion` (spec 1.6.3).
-    fn copy_units<U: Units + ?Sized>(&mut self, units: &U) {
-        let [minx, miny, maxx, maxy] = self.area;
-        let (x, y, o) = (self.x, self.y, self.o);
-        // Side, array, start key, inclusive end, whether the unit's high edge (`B` or `R`) is
-        // the one kept, and the flags.
-        let sides = [
-            (0, Axis::Y, miny - o[0] - 1, y - o[0] - 1, true, 0x3d),
-            (1, Axis::X, x - o[1], maxx - o[1] + 1, false, 0x32),
-            (2, Axis::Y, y - o[2], maxy - o[2] + 1, false, 0x3d),
-            (3, Axis::X, minx - o[3] - 1, x - o[3] - 1, true, 0x32),
-        ];
-        for (s, axis, key, last, want_high, flags) in sides {
-            // The game keeps an entry when the unit's stored index for the side's edge names it,
-            // which is when the entry's high flag is the edge's. The range is the unit's two
-            // stored coordinates on the other axis, which the entry carries.
-            let (lo, hi) = if s % 2 == 0 {
-                (minx, maxx)
-            } else {
-                (miny, maxy)
-            };
-            let (from_off, to_off) = (o[usize::from(flags & 3)], o[usize::from((flags >> 2) & 3)]);
-            let meets = |across: [i32; 2]| {
-                (i32::from(across[0] as i16) + from_off <= hi)
-                    & (i32::from(across[1] as i16) + to_off >= lo)
-            };
-            // The band's entries a stretch at a time: the tests make a mask without a branch per
-            // entry (few entries pass), then the passing ones are taken in array order.
-            let mut i = units.finder_lower_bound(axis, key);
-            let band_end = units
-                .finder_lower_bound(axis, last.saturating_add(1))
-                .max(i);
-            while i < band_end {
-                let end = band_end.min(i + STRETCH);
-                let mut hits = 0u64;
-                for k in i..end {
-                    let (_, _, high) = units.finder_entry(axis, k);
-                    let m = (high == want_high) & meets(units.finder_across(axis, k));
-                    hits |= u64::from(m) << (k - i);
-                }
-                while hits != 0 {
-                    let k = i + hits.trailing_zeros() as usize;
-                    hits &= hits - 1;
-                    let (unit, coord, _) = units.finder_entry(axis, k);
-                    if Some(unit) == self.target_unit || units.blocks_pathing(unit) {
-                        let across = units.finder_across(axis, k);
-                        let e = Edge {
-                            pos: coord as i16,
-                            from: across[0] as i16,
-                            to: across[1] as i16,
-                            flags,
-                        };
-                        // Each unit edge scans from the buffer's start (binary: the caller
-                        // resets the cursor before every call), so it merges with any equal-pos
-                        // edge.
-                        self.cursor[s] = 0;
-                        self.insert(s, e);
-                    }
-                }
-                i = end;
-            }
-        }
-    }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn ws() -> Workspace {
-        Workspace::new(Extents::new(8, 8, 8, 8))
-    }
-
-    fn e(pos: i16, from: i16, to: i16) -> Edge {
-        Edge {
-            pos,
-            from,
-            to,
-            flags: 0x3d,
-        }
-    }
-
-    #[test]
-    fn insert_merges_overlapping_and_touching_ranges() {
-        let mut w = ws();
-        w.insert(0, e(10, 0, 20));
-        w.cursor[0] = 0;
-        // Inner offsets: from - 8, to + 8. [30, 40] -> [22, 48] touches [-8, 28]: merged.
-        w.insert(0, e(10, 30, 40));
-        assert_eq!(w.side(0), &[e(10, 0, 40)]);
-        w.insert(0, e(10, 100, 110));
-        // The cursor sits at the last insertion, so a smaller pos lands right there, out of
-        // order: the game's rule scans only from the cursor.
-        w.insert(0, e(5, 0, 1));
-        assert_eq!(w.side(0), &[e(10, 0, 40), e(5, 0, 1), e(10, 100, 110)]);
-    }
-
-    #[test]
-    fn insert_from_the_cursor_can_leave_overlaps_unmerged() {
-        let mut w = ws();
-        w.insert(0, e(10, 0, 10));
-        w.insert(0, e(10, 200, 210));
-        // Cursor at the second edge: an overlapping range of the first is inserted, not merged.
-        w.insert(0, e(10, 5, 15));
-        assert_eq!(w.side(0), &[e(10, 0, 10), e(10, 5, 15), e(10, 200, 210)]);
-        let mut w = ws();
-        w.insert(0, e(10, 0, 10));
-        w.insert(0, e(10, 200, 210));
-        w.cursor[0] = 0;
-        w.insert(0, e(10, 5, 15));
-        assert_eq!(w.side(0), &[e(10, 0, 15), e(10, 200, 210)]);
-    }
-
-    #[test]
-    fn insert_past_the_buffer_is_reported() {
-        let mut w = ws();
-        for i in 0..EDGE_CAP as i16 {
-            w.insert(1, e(i, 0, 1));
-        }
-        assert!(!w.overflow);
-        w.insert(1, e(500, 0, 1));
-        assert!(w.overflow);
-    }
-
-    #[test]
-    fn candidates_dedupe_and_goals_take_every_direction() {
-        let mut w = ws();
-        w.target = (50, 50);
-        w.add(10, 10, 0x0f);
-        w.add(10, 10, 0x3c);
-        w.add(0, 0, 0x01); // The node's point.
-        w.add(50, 50, 0x01);
-        assert_eq!(w.ncand, 2);
-        assert_eq!(w.cands[0].dirs, 0x0c);
-        assert_eq!((w.cands[1].dirs, w.cands[1].goal), (0xff, true));
-        assert!(w.goal_added);
-        w.target_box = Some([100, 100, 120, 130]);
-        w.add(100, 115, 0x01);
-        w.add(110, 115, 0x01);
-        assert!(w.cands[2].goal && !w.cands[3].goal);
-    }
-
-    #[test]
-    fn find_walks_from_the_point_toward_the_limit() {
-        let mut w = ws();
-        // Side 1 (right): inner pos = pos - 8.
-        for p in [40, 60, 80] {
-            w.insert(1, e(p, 0, 100));
-        }
-        assert_eq!(w.find(1, 0, 10, 10, 100), Some(0));
-        assert_eq!(w.find(1, 40, 10, 10, 100), Some(1));
-        assert_eq!(w.find(1, 40, 10, 10, 51), None);
-        // Range miss: inner range of 0x3d edges on side 1 is from - right .. to + left.
-        assert_eq!(w.find(1, 0, 200, 300, 100), None);
-        // Side 0 (top): inner pos = pos + 8, walks down from v.
-        for p in [10, 30] {
-            w.insert(0, e(p, 0, 100));
-        }
-        assert_eq!(w.find(0, 50, 5, 5, 0), Some(1));
-        assert_eq!(w.find(0, 30, 5, 5, 0), Some(0));
-        assert_eq!(w.find(0, 30, 5, 5, 19), None);
-    }
-}
+#[path = "expand_tests.rs"]
+mod tests;

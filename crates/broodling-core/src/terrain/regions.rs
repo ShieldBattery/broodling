@@ -121,7 +121,8 @@ impl Regions {
     /// The leading walkable part of [`Self::neighbors`].
     pub fn ground_neighbors(&self, region: u16) -> &[u16] {
         let r = &self.regions[usize::from(region)];
-        &self.neighbors(region)[..usize::from(r.ground_neighbor_count)]
+        let start = r.neighbors_start as usize;
+        &self.neighbors[start..start + usize::from(r.ground_neighbor_count)]
     }
 
     /// How many trailing entries of [`Self::neighbors`] path searches skip: 1 if the region

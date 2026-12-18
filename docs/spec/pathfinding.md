@@ -1096,8 +1096,10 @@ the stops are never held.
   invalidating. `unit_can_path_to_position` is a group comparison.
 - A route depends on the start and end points exactly (they are node positions), the mover's
   extents, its move-target unit, the exempt unit and flag, and every nearby unit's box and
-  at-target state. Memoizing whole paths is not worthwhile; the region search alone is a pure
-  function of (start point, end point) and is cheap at 350 nodes.
+  at-target state. Memoizing whole paths or region routes is not worthwhile; `RegionSearch` and
+  `ShortSearch` are pure scratch holding their node tables in fixed-size boxed arrays (`MAX_NODES`)
+  to avoid `Vec` growth checks while stepping, and `update_waypoint` reuses one `RouteSearch` in
+  place (`calculate_into`) without copying the old route unless the extension test passes.
 - Carry the path pool as raw records with a LIFO free list, so stale dodge units and region words
   behave as in the game.
 - Carry the clearance rect per unit; it is a cache that is observable at the margins (section 4).
@@ -1109,28 +1111,85 @@ the stops are never held.
   again against the box at its turn. The scan ahead visits only the contours of the two contour
   chunk lists (below) whose 128-wide windows make up the box's span on the other axis, in array
   order: the others never meet the box, and passing one beyond the box means every later edge of
-  that side is beyond it too, so skipping them changes nothing. A box partly off the map, or a
-  mover with extents beyond every type's, walks every edge. A unit test checks it against the
-  edge-by-edge walk on random maps.
+  that side is beyond it too, so skipping them changes nothing. When only one of the two chunk
+  lists is non-empty, `clearance_rect` walks it directly without merge overhead. A box partly off
+  the map, or a mover with extents beyond every type's, walks every edge. A unit test checks it
+  against the edge-by-edge walk on random maps. `Contours` also records per-side 32-pixel `pos`
+  band tables (`pos_bands`) so full-side lower/upper-bound lookups start in a narrow slice instead
+  of binary-searching the whole side (cross-checked in debug builds).
 - The terrain copy of an expansion (1.6.2 step 2) walks a per-side list of contours by 128-pixel
   chunk of the other axis instead of the whole band. A chunk's list holds every contour whose
   range, moved by the smallest start offset and largest end offset any unit type's extents give,
-  reaches a window starting in the chunk and at most 128 wide; lists keep array order. Contours
-  are immutable, so the lists never change. A window outside that (negative, wider, or offsets
-  beyond every type's) walks the whole side. Each list also records where each 128-pixel band of
-  `pos` begins in it (band 0 at the list's start, since a contour on the map's edge can lie
-  before 0), so the walk starts at its band and steps over the few entries before its first `pos`
-  instead of searching the list.
-- The coverage map (1.6.5) keeps its column starts in one array, apart from the interval lists,
-  which sit in pool slots that never move: a split shifts the starts and slot numbers and copies
-  the one list it divides. Values are 16-bit. Every area has the expanded node's point, which is
-  on the map, as a corner, so no column starts at or past `W` and the starts increase through the
-  sentinel; the column search relies on it. A unit test checks the map against a literal model of
-  1.6.5, limits included.
-- The short search finds an existing node by point (1.6.1) through a hash of point to node. A node
-  is made only when no node after the root has its point, so those points are distinct and the
-  scan's first match is the only one; the root is never entered. Entries carry the search's stamp,
-  so a new search clears nothing. Debug builds compare every lookup with the scan.
+  reaches a window starting in the chunk and at most 128 wide; lists keep array order as 4-byte
+  `(pos, index)` entries. Contours are immutable, so the lists never
+  change. A window outside that (negative, wider, or offsets beyond every type's) walks the whole
+  side. Each list also records where each 32-pixel band of `pos` begins in it (band 0 at the list's
+  start, since a contour on the map's edge can lie before 0), so the walk starts at its band and
+  steps over the few entries before its first `pos` instead of searching the list. Because every
+  contour lies on the 8-pixel minitile lattice (`8*m - 1` on sides 0 and 3, `8*q` on sides 1 and
+  2), narrow spans between lattice lines skip the chunk and band lookup altogether (cross-checked
+  in debug builds).
+- The expansion workspace (`path::short::expand`, `path::short::edges`) stores edges pre-shifted by
+  the mover's inner offsets (`o`) so `find` and quadrant queries read shifted coordinates directly,
+  deriving outer coordinates with a `±1` delta (`OUTER_DELTA`). Terrain and unit edges with a `pos`
+  past the tail's (or, for terrain, the tail's `pos` past its range with the cursor on the tail)
+  append directly without calling `insert_shifted`, and on a full side such an edge sets the
+  overflow and leaves the cursor as `insert_shifted` would: where it was for terrain, at the start
+  for a unit edge, which is inserted from there. Each fast append is cross-checked in debug builds
+  against `insert_shifted` (count, cursor, overflow and edges); sorted inserts from cursor 0
+  binary-search past 8 edges (asserting sorted order in debug builds). On an empty expansion,
+  `expand` precomputes once whether `target`
+  or `target_box` meets `area` so `add` skips both goal checks on distant open expansions
+  (debug-checked; non-empty expansions always test exact goals because obstacle edge endpoints can
+  reach outside `area`), and the cardinals left after pruning and open-quadrant corners use a direct
+  distinct-add path without deduplication. The one exception is an opposite pair on one point: a
+  unit band starts on the node's own row or column, so `maxy` or `maxx` can be one short of it and
+  equal `miny` or `minx`, and then the south or west cardinal goes through `add`, which merges it
+  into the north or east one. Other non-goal candidates are deduplicated via a parallel packed `u32`
+  `(x, y)` array scanned in uniform 8-wide SIMD tiers (`0..8`, `8..16`, `16..32` cold-outlined) and
+  branchlessly updated in place or appended via speculative slot writes; non-goal cardinal
+  candidates that `add` did not merge record their indices so quadrant re-adds mask `dirs` in place,
+  and zero-edge expansions bypass nearest-edge and quadrant searches for open quadrants. `Workspace`
+  records a 32-bit `goal_mask` over its candidates so `unique_goal_winner` picks the point of
+  single-goal and no-target-box expansions without comparing costs and otherwise iterates only set
+  bits without a scratch array (cross-checked in debug builds against the full candidate loop);
+  `ShortSearch` writes waypoints directly into the caller's slice (`search_into`) without zeroing
+  unused slots, declines `unique_goal_winner` when any candidate is off the map (quadrant edge
+  endpoints can lie far outside `area`, so the full pass must report it), reuses
+  `Workspace::cand_xy` as the packed `NodeIndex` key, and caches `units.blocks_pathing(slot)` per
+  search in a 256-slot stamped direct-mapped table (`BlockCache`, cross-checked in debug builds)
+  because unit state is immutable across expansions.
+- The coverage map (1.6.5) keeps its column starts in one array (`starts`) and each column's first
+  interval, count, and optional tail pool slot in a parallel 8-byte `ColHead` array shifted by 1
+  with a leading `ColHead::EMPTY` sentinel (`top > bot`) so `mask`, `add`, and `split` never touch
+  the tail pool when a column holds at most one interval (or `y <= bot`). When a queried column
+  and both neighbors hold at most one interval, `Coverage::mask` computes the keep mask
+  branchlessly against `heads[i..=i + 2]` (cross-checked against `mask_multi` in debug builds).
+  `Coverage::add_areas` coalesces adjacent swept areas before insertion (cross-checked in debug
+  builds against sequential `add` calls). Columns reaching two intervals lazily allocate one pool
+  slot (`pool_len <= n <= 128`). Every area has the expanded node's point, which is on the map, as
+  a corner, so no column starts at or past `W` and the starts increase through the sentinel;
+  `column_of_i16` finds the first start `> x` via 16- or 32-wide SIMD compare + `trailing_zeros`
+  (after 2 branchless binary steps into a 32-column block when `n > 32`), avoiding software
+  popcount. Conservative `(min_x, max_x, max_y)` bounds reject out-of-range `mask` queries in O(1)
+  (debug-checked), and multi-interval fallback skips left/right neighbor column checks when `dirs`
+  has no bits in `0x8c` or `0x23`. A unit test checks the map against a literal model of 1.6.5,
+  limits included.
+- The short search finds an existing node by point (1.6.1) through a stamped 512-slot hash table
+  of 8-byte `(key, stamp, node)` entries, returning the empty slot on a miss so insertion writes
+  directly without re-probing. A node is made only when no node after the root has its point, so
+  those points are distinct and the scan's first match is the only one; the root is never entered.
+  Debug builds compare every lookup with the scan and check binary-heap keys against node totals.
+- `Contours` precomputes a 32x32 tile (4x4 minitile) minimum Chebyshev clearance grid
+  (`tile_clearance`, 16 KiB on a 128x128 map) at map load: the minimum over the tile's minitiles
+  of the Chebyshev distance in minitiles to the nearest unwalkable or off-map minitile (0 if any
+  minitile in the tile is unwalkable). Because a convex outer corner of an unwalkable minitile
+  can reach the boundary of that minitile on the perpendicular axis, any pixel in a tile with
+  `tile_clearance = d >= 1` is at least `(d - 1) * 8` pixels from every contour edge.
+  `Contours::box_is_clear`, `clearance_rect`, `segment_is_clear` and the short search's terrain
+  copy skip their contour scans whenever `is_clear_beyond` proves clearance exceeds their maximum
+  reach; debug builds run every skipped scan and check that it agrees. A unit test checks each
+  tile against brute-force minitile distances and the bound against every contour edge.
 
 ## 8. Open questions and not yet read
 

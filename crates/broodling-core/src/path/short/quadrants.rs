@@ -10,6 +10,49 @@
 use super::expand::Workspace;
 
 impl Workspace {
+    /// `find_{south,west,east,north}_pathfinder_obstacle_edge`: the nearest edge on side `s`
+    /// from `v` toward `limit` whose inner range meets `a..=b`.
+    #[inline]
+    pub fn find(&self, s: usize, v: i32, a: i32, b: i32, limit: i32) -> Option<usize> {
+        let edges = self.side(s);
+        if edges.is_empty() {
+            return None;
+        }
+        if s == 0 || s == 3 {
+            let start = if i32::from(edges[edges.len() - 1].pos) <= v {
+                edges.len()
+            } else {
+                edges.partition_point(|e| i32::from(e.pos) <= v)
+            };
+            debug_assert_eq!(start, edges.partition_point(|e| i32::from(e.pos) <= v));
+            for (i, &e) in edges[..start].iter().enumerate().rev() {
+                if i32::from(e.pos) < limit {
+                    break;
+                }
+                if i32::from(e.from).max(a) <= i32::from(e.to).min(b) {
+                    return Some(i);
+                }
+            }
+            None
+        } else {
+            let start = if i32::from(edges[0].pos) >= v {
+                0
+            } else {
+                edges.partition_point(|e| i32::from(e.pos) < v)
+            };
+            debug_assert_eq!(start, edges.partition_point(|e| i32::from(e.pos) < v));
+            for (offset, &e) in edges[start..].iter().enumerate() {
+                if i32::from(e.pos) > limit {
+                    break;
+                }
+                if i32::from(e.from).max(a) <= i32::from(e.to).min(b) {
+                    return Some(start + offset);
+                }
+            }
+            None
+        }
+    }
+
     pub(super) fn northeast(&mut self) {
         let (x, mut y) = (self.x, self.y);
         let [_minx, miny, mut maxx, _maxy] = self.area;
@@ -22,12 +65,12 @@ impl Workspace {
                 yv = yv.max(ey);
             }
             let mut m = 0x3b;
-            let found = self.find(0, y - 1, x, xv, yv - 1);
-            if let Some(i) = found {
+            let found = self.find(0, y - 1, x, xv, yv - 1).map(|i| {
                 let c = self.outer(0, i);
                 yv = c.pos;
                 m = pick(xv, c.to, c.flags & 0x20 != 0, 0x33, xv < c.to, 0x22, m);
-            }
+                (i, c)
+            });
             if self.ne[1].is_some() {
                 m &= 0xfd;
                 if ey < yv {
@@ -37,14 +80,13 @@ impl Workspace {
             if yv >= y {
                 m |= 0x44;
             } else {
-                self.add(xv, y, 0xe7);
+                self.add_cardinal(1, xv, y, 0xe7);
             }
             self.add(xv, yv, m);
             if yv == miny {
-                self.add(x, yv, 0xdd);
+                self.add_cardinal(0, x, yv, 0xdd);
             }
-            if let Some(mut i) = found {
-                let mut c = self.outer(0, i);
+            if let Some((mut i, mut c)) = found {
                 if xv > c.to {
                     self.add(c.to, c.pos, 0x11);
                 }
@@ -80,12 +122,12 @@ impl Workspace {
                 xv = xv.min(ex);
             }
             let mut m = 0x3b;
-            let found = self.find(1, x + 1, yv, y, xv + 1);
-            if let Some(i) = found {
+            let found = self.find(1, x + 1, yv, y, xv + 1).map(|i| {
                 let c = self.outer(1, i);
                 xv = c.pos;
                 m = pick(yv, c.from, c.flags & 0x10 != 0, 0x39, yv > c.from, 0x18, m);
-            }
+                (i, c)
+            });
             if self.ne[0].is_some() {
                 m &= 0xf7;
                 if ex > xv {
@@ -95,14 +137,13 @@ impl Workspace {
             if xv <= x {
                 m |= 0x84;
             } else {
-                self.add(x, yv, 0xdd);
+                self.add_cardinal(0, x, yv, 0xdd);
             }
             self.add(xv, yv, m);
             if xv < maxx {
                 self.add(xv, y, 0x01);
             }
-            if let Some(mut i) = found {
-                let mut c = self.outer(1, i);
+            if let Some((mut i, mut c)) = found {
                 if yv < c.from {
                     self.add(c.pos, c.from, 0x21);
                 }
@@ -171,11 +212,11 @@ impl Workspace {
             if yv <= y {
                 m |= 0x18;
             } else {
-                self.add(xv, y, 0xbb);
+                self.add_cardinal(1, xv, y, 0xbb);
             }
             self.add(xv, yv, m);
             if yv == maxy {
-                self.add(x, yv, 0xde);
+                self.add_cardinal(2, x, yv, 0xde);
             }
             self.record_area(x, y, xv, yv);
             y = yv;
@@ -224,7 +265,7 @@ impl Workspace {
             if xv <= x {
                 m |= 0x88;
             } else {
-                self.add(x, yv, 0xde);
+                self.add_cardinal(2, x, yv, 0xde);
             }
             self.add(xv, yv, m);
             self.record_area(x, y, xv, yv);
@@ -243,12 +284,12 @@ impl Workspace {
                 yv = yv.min(ey);
             }
             let mut m = 0xce;
-            let found = self.find(2, y + 1, xv, x, yv + 1);
-            if let Some(i) = found {
+            let found = self.find(2, y + 1, xv, x, yv + 1).map(|i| {
                 let c = self.outer(2, i);
                 yv = c.pos;
                 m = pick(xv, c.from, c.flags & 0x10 != 0, 0xcc, xv > c.from, 0x88, m);
-            }
+                (i, c)
+            });
             if self.ne[3].is_some() {
                 m &= 0xf7;
                 if ey > yv {
@@ -258,14 +299,13 @@ impl Workspace {
             if yv <= y {
                 m |= 0x11;
             } else {
-                self.add(xv, y, 0xbd);
+                self.add_cardinal(3, xv, y, 0xbd);
             }
             self.add(xv, yv, m);
             if yv == maxy {
-                self.add(x, yv, 0x77);
+                self.add_cardinal(2, x, yv, 0x77);
             }
-            if let Some(mut i) = found {
-                let mut c = self.outer(2, i);
+            if let Some((mut i, mut c)) = found {
                 if xv < c.from {
                     self.add(c.from, c.pos, 0x44);
                 }
@@ -300,12 +340,12 @@ impl Workspace {
                 xv = xv.max(ex);
             }
             let mut m = 0xce;
-            let found = self.find(3, x - 1, y, yv, xv - 1);
-            if let Some(i) = found {
+            let found = self.find(3, x - 1, y, yv, xv - 1).map(|i| {
                 let c = self.outer(3, i);
                 xv = c.pos;
                 m = pick(yv, c.to, c.flags & 0x20 != 0, 0xc6, yv < c.to, 0x42, m);
-            }
+                (i, c)
+            });
             if self.ne[2].is_some() {
                 m &= 0xfd;
                 if ex < xv {
@@ -315,14 +355,13 @@ impl Workspace {
             if xv >= x {
                 m |= 0x22;
             } else {
-                self.add(x, yv, 0x77);
+                self.add_cardinal(2, x, yv, 0x77);
             }
             self.add(xv, yv, m);
             if xv > minx {
                 self.add(xv, y, 0x04);
             }
-            if let Some(mut i) = found {
-                let mut c = self.outer(3, i);
+            if let Some((mut i, mut c)) = found {
                 if yv > c.to {
                     self.add(c.pos, c.to, 0x84);
                 }
@@ -393,11 +432,11 @@ impl Workspace {
             if yv >= y {
                 m |= 0x44;
             } else {
-                self.add(xv, y, 0xee);
+                self.add_cardinal(3, xv, y, 0xee);
             }
             self.add(xv, yv, m);
             if yv == miny {
-                self.add(x, yv, 0x7b);
+                self.add_cardinal(0, x, yv, 0x7b);
             }
             self.record_area(x, y, xv, yv);
             y = yv;
@@ -446,7 +485,7 @@ impl Workspace {
             if xv >= x {
                 m |= 0x21;
             } else {
-                self.add(x, yv, 0x7b);
+                self.add_cardinal(0, x, yv, 0x7b);
             }
             self.add(xv, yv, m);
             self.record_area(x, y, xv, yv);

@@ -1,5 +1,6 @@
 //! The 1-based binary min-heap both searches use (spec 1.4, 1.6.1), read from the binary's sift
-//! loops. It holds node indices; the keys (`total`, signed 32-bit) live in the caller's nodes.
+//! loops. It holds node indices alongside their inline signed 32-bit `total` keys, with sentinels
+//! at indices 0 (`i32::MIN`) and `len + 1` (`i32::MAX`).
 //!
 //! - Push: append, then sift up while the parent's total is **greater than or equal to** the new
 //!   node's, so a pushed node rises above parents with an equal total.
@@ -13,16 +14,21 @@
 
 #[derive(Clone, Debug)]
 pub(super) struct Heap<const N: usize> {
-    /// `items[1..=len]`; `items[0]` unused.
+    /// `items[1..=len]` and their keys `keys[1..=len]`; index 0 is unused.
     items: [u16; N],
+    keys: [i32; N],
     len: usize,
 }
 
 impl<const N: usize> Heap<N> {
-    /// A heap of at most `N - 1` entries.
+    /// A heap of at most `N - 2` entries (index 0 holds the `-∞` sift-up sentinel and index
+    /// `len + 1` holds the `+∞` sift-down sentinel).
     pub fn new() -> Self {
+        let mut keys = [i32::MAX; N];
+        keys[0] = i32::MIN;
         Self {
             items: [0; N],
+            keys,
             len: 0,
         }
     }
@@ -41,58 +47,75 @@ impl<const N: usize> Heap<N> {
         &self.items[1..=self.len]
     }
 
-    pub fn push(&mut self, node: u16, total: &impl Fn(u16) -> i32) {
-        self.len += 1;
-        self.items[self.len] = node;
-        self.sift_up(self.len, total);
+    /// Debug cross-check: verify every stored key matches the caller's node total.
+    #[cfg(debug_assertions)]
+    pub fn debug_keys_match(&self, mut total_of: impl FnMut(u16) -> i32) -> bool {
+        (1..=self.len).all(|i| self.keys[i] == total_of(self.items[i]))
     }
 
-    pub fn pop(&mut self, total: &impl Fn(u16) -> i32) -> Option<u16> {
-        if self.len == 0 {
+    #[inline]
+    pub fn push(&mut self, node: u16, total: i32) {
+        debug_assert!(total > i32::MIN);
+        self.len += 1;
+        let i = self.len;
+        self.items[i] = node;
+        self.keys[i] = total;
+        self.sift_up(i);
+    }
+
+    #[inline]
+    pub fn pop(&mut self) -> Option<u16> {
+        let len = self.len;
+        if len == 0 {
             return None;
         }
         let top = self.items[1];
-        let moving = self.items[self.len];
-        self.len -= 1;
-        if self.len > 0 {
-            self.items[1] = moving;
-            self.sift_down(1, total);
+        let moving = self.items[len];
+        let moving_key = self.keys[len];
+        let new_len = len - 1;
+        self.len = new_len;
+        if new_len > 0 {
+            // Sentinel at `new_len + 1` lets `sift_down` compare both children branchlessly.
+            self.keys[new_len + 1] = i32::MAX;
+            let mut i = 1usize;
+            let half = new_len / 2;
+            while i <= half {
+                let mut c = 2 * i;
+                c += usize::from(self.keys[c] > self.keys[c + 1]);
+                if moving_key <= self.keys[c] {
+                    break;
+                }
+                self.items[i] = self.items[c];
+                self.keys[i] = self.keys[c];
+                i = c;
+            }
+            self.items[i] = moving;
+            self.keys[i] = moving_key;
         }
         Some(top)
     }
 
     /// Re-place `node` after its total decreased.
-    pub fn update(&mut self, node: u16, total: &impl Fn(u16) -> i32) {
+    #[inline]
+    pub fn update(&mut self, node: u16, total: i32) {
+        debug_assert!(total > i32::MIN);
         if let Some(i) = (1..=self.len).rev().find(|&i| self.items[i] == node) {
-            self.sift_up(i, total);
+            self.keys[i] = total;
+            self.sift_up(i);
         }
     }
 
-    fn sift_up(&mut self, mut i: usize, total: &impl Fn(u16) -> i32) {
+    #[inline]
+    fn sift_up(&mut self, mut i: usize) {
         let node = self.items[i];
-        let t = total(node);
-        while i > 1 && total(self.items[i / 2]) >= t {
+        let t = self.keys[i];
+        while self.keys[i / 2] >= t {
             self.items[i] = self.items[i / 2];
+            self.keys[i] = self.keys[i / 2];
             i /= 2;
         }
         self.items[i] = node;
-    }
-
-    fn sift_down(&mut self, mut i: usize, total: &impl Fn(u16) -> i32) {
-        let node = self.items[i];
-        let t = total(node);
-        while i <= self.len / 2 {
-            let mut c = 2 * i;
-            if c < self.len && total(self.items[c]) > total(self.items[c + 1]) {
-                c += 1;
-            }
-            if t <= total(self.items[c]) {
-                break;
-            }
-            self.items[i] = self.items[c];
-            i = c;
-        }
-        self.items[i] = node;
+        self.keys[i] = t;
     }
 }
 
@@ -143,16 +166,14 @@ mod tests {
 
     #[test]
     fn equal_totals_rise_above_parents() {
-        let t = [5, 5, 5];
-        let f = |n: u16| t[n as usize];
         let mut h = Heap::<8>::new();
-        h.push(0, &f);
-        h.push(1, &f);
+        h.push(0, 5);
+        h.push(1, 5);
         assert_eq!(h.entries(), &[1, 0]);
-        h.push(2, &f);
+        h.push(2, 5);
         assert_eq!(h.entries(), &[2, 0, 1]);
         // Pop takes the latest equal one first; the left child wins a tie.
-        assert_eq!(h.pop(&f), Some(2));
+        assert_eq!(h.pop(), Some(2));
         assert_eq!(h.entries(), &[1, 0]);
     }
 
@@ -166,12 +187,10 @@ mod tests {
                 if op < 2 && h.len() < 127 {
                     let n = totals.len() as u16;
                     totals.push(key);
-                    let t = totals.clone();
-                    h.push(n, &|n| t[n as usize]);
-                    m.push(n, &t);
+                    h.push(n, key);
+                    m.push(n, &totals);
                 } else {
-                    let t = totals.clone();
-                    prop_assert_eq!(h.pop(&|n| t[n as usize]), m.pop(&t));
+                    prop_assert_eq!(h.pop(), m.pop(&totals));
                 }
                 prop_assert_eq!(h.entries(), &m.v[1..]);
             }

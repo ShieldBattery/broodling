@@ -66,12 +66,13 @@ fn unreachable_goal_retries_forward_to_the_substitute() {
 fn forward_output_keeps_the_fifty_nearest_the_root_and_wraps_the_total() {
     let mut s = RegionSearch::new(400);
     for i in 0..300u16 {
-        s.nodes.push(Node {
+        s.nodes[usize::from(i)] = Node {
             region: i,
             parent: if i == 0 { NO_NODE } else { i - 1 },
             ..Node::default()
-        });
+        };
     }
+    s.node_count = 300;
     let mut rt = RegionRoute::default();
     s.write_forward(299, &mut rt);
     assert_eq!(rt.count, 50);
@@ -92,12 +93,13 @@ fn reversed_output_stops_at_the_first_foreign_group() {
         .into_iter()
         .enumerate()
     {
-        s.nodes.push(Node {
+        s.nodes[i] = Node {
             region,
             parent: if i == 0 { NO_NODE } else { i as u16 - 1 },
             ..Node::default()
-        });
+        };
     }
+    s.node_count = 4;
     let mut rt = RegionRoute::default();
     s.write_reversed(r, 3, r.regions()[usize::from(walkable[0])].group, &mut rt);
     assert_eq!(rt.as_slice(), &[walkable[0], walkable[1]]);
@@ -112,13 +114,13 @@ fn fallback_prefers_the_earliest_smallest_h_with_the_root_from_its_center() {
     let c = r.regions()[1].center;
     let target = (c[0] as i32, c[1] as i32);
     for (i, h) in [0, 7, 3, 3].into_iter().enumerate() {
-        s.nodes.push(Node {
+        s.nodes[i] = Node {
             region: 1,
             h,
             ..Node::default()
-        });
-        let _ = i;
+        };
     }
+    s.node_count = 4;
     let mut inc = false;
     // The root's h becomes 0 (its center is the target): strict < keeps it.
     assert_eq!(s.fallback(r, target, &mut inc), 0);

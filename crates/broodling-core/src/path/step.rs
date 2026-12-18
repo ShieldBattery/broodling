@@ -72,6 +72,7 @@ type Expanded = (i32, i32, i32);
 
 /// An edge with the mover's inner offsets: `pos + o[side]`, `from + o[flags & 3]`,
 /// `to + o[(flags >> 2) & 3]`.
+#[inline(always)]
 fn expanded(o: &[i32; 4], side: usize, c: &Contour) -> Expanded {
     (
         i32::from(c.pos) + o[side],
@@ -97,12 +98,27 @@ pub fn rect_contains(r: Rect, p: Point) -> bool {
 /// the game's order, round then side, each tested again against the box at its turn: the same
 /// box as walking every edge.
 ///
-/// The scan ahead visits only edges that can meet the starting box ([`SideWalk`]); any other
+/// The scan ahead visits only edges that can meet the starting box (`SideWalk`); any other
 /// edge it would pass is either one that never meets or one beyond the box, after which every
 /// later edge is beyond it too.
 pub fn clearance_rect(contours: &Contours, extents: Extents, p: Point) -> Rect {
     let o = extents.inner();
     let (x, y) = (i32::from(p.x), i32::from(p.y));
+    let max_ext = o[0].abs().max(o[1].abs()).max(o[2].abs()).max(o[3].abs());
+    if contours.is_clear_beyond(x, y, 128 + max_ext) {
+        let full = Rect::new(
+            (x - 128) as i16,
+            (y - 128) as i16,
+            (x + 128) as i16,
+            (y + 128) as i16,
+        );
+        debug_assert_eq!(full, clearance_rect_scan(contours, o, x, y));
+        return full;
+    }
+    clearance_rect_scan(contours, o, x, y)
+}
+
+fn clearance_rect_scan(contours: &Contours, o: [i32; 4], x: i32, y: i32) -> Rect {
     // left, top, right, bottom.
     let mut b = [x - 128, y - 128, x + 128, y + 128];
     let sides = [
@@ -114,18 +130,17 @@ pub fn clearance_rect(contours: &Contours, extents: Extents, p: Point) -> Rect {
     // The first `pos` each side walks from: sides 0 and 3 walk down from the last edge at or
     // below it, 1 and 2 up from the first at or above it.
     let keys = [y - o[0], x - o[1], y - o[2], x - o[3]];
-    let start: [Option<usize>; 4] = [
-        sides[0]
-            .partition_point(|c| i32::from(c.pos) <= keys[0])
-            .checked_sub(1),
-        Some(sides[1].partition_point(|c| i32::from(c.pos) < keys[1])),
-        Some(sides[2].partition_point(|c| i32::from(c.pos) < keys[2])),
-        sides[3]
-            .partition_point(|c| i32::from(c.pos) <= keys[3])
-            .checked_sub(1),
-    ];
+    // The full-side starting index is computed lazily, only for sides that actually yield a
+    // meeting edge inside the box (skipping full-array binary searches on clear sides).
+    let mut start: [Option<Option<usize>>; 4] = [None; 4];
+    let start_of = |start: &mut [Option<Option<usize>>; 4], s: usize| -> Option<usize> {
+        *start[s].get_or_insert_with(|| match s {
+            0 | 3 => contours.side_upper_bound(s, keys[s]).checked_sub(1),
+            _ => Some(contours.side_lower_bound(s, keys[s])),
+        })
+    };
     let mut walks: [SideWalk; 4] =
-        std::array::from_fn(|s| SideWalk::new(contours, s, &o, b, keys[s], start[s]));
+        std::array::from_fn(|s| SideWalk::new(contours, s, &o, b, keys[s], &mut start, &start_of));
     let past = |s: usize, pos: i32, b: &[i32; 4]| match s {
         0 => pos < b[1],
         1 => pos > b[2],
@@ -142,17 +157,9 @@ pub fn clearance_rect(contours: &Contours, extents: Extents, p: Point) -> Rect {
     // A side's next edge that meets the box: its round (offset from the side's first edge) and
     // its expanded `pos`, `from`, `to`; `None` once the side is past the box.
     let mut next = |s: usize, b: &[i32; 4]| -> Option<(usize, Expanded)> {
-        let first = start[s]?;
-        loop {
-            let i = walks[s].next()?;
-            let e = expanded(&o, s, &sides[s][i]);
-            if past(s, e.0, b) {
-                return None;
-            }
-            if meets(s, e.1, e.2, b) {
-                return Some((first.abs_diff(i), e));
-            }
-        }
+        let (i, e) = walks[s].next_meeting(s, &o, sides[s], b)?;
+        let first = start_of(&mut start, s)?;
+        Some((first.abs_diff(i), e))
     };
     let mut due: [Option<(usize, Expanded)>; 4] = [None; 4];
     for (s, d) in due.iter_mut().enumerate() {
@@ -233,13 +240,14 @@ enum SideWalk<'a> {
         len: usize,
         up: bool,
     },
-    /// Two lists cut to the walk's part, with how many of each are taken; a down walk takes
-    /// from the lists' ends.
-    Lists {
-        lists: [&'a [ChunkEntry]; 2],
-        taken: [usize; 2],
-        up: bool,
-    },
+    /// Single ascending slice walked from its front (sides 1 and 2 when one chunk is empty).
+    SingleUp(&'a [ChunkEntry]),
+    /// Single ascending slice walked from its back (sides 0 and 3 when one chunk is empty).
+    SingleDown(&'a [ChunkEntry]),
+    /// Two ascending slices merged from their fronts (sides 1 and 2).
+    ListsUp(&'a [ChunkEntry], &'a [ChunkEntry]),
+    /// Two ascending slices merged from their backs (sides 0 and 3).
+    ListsDown(&'a [ChunkEntry], &'a [ChunkEntry]),
 }
 
 impl<'a> SideWalk<'a> {
@@ -249,15 +257,10 @@ impl<'a> SideWalk<'a> {
         o: &[i32; 4],
         b: [i32; 4],
         key: i32,
-        start: Option<usize>,
+        start: &mut [Option<Option<usize>>; 4],
+        start_of: &impl Fn(&mut [Option<Option<usize>>; 4], usize) -> Option<usize>,
     ) -> Self {
         let up = s == 1 || s == 2;
-        let len = contours.side(s).len();
-        let all = Self::All {
-            next: start,
-            len,
-            up,
-        };
         let lo = if s.is_multiple_of(2) { b[0] } else { b[1] };
         let chunks = contours.chunks();
         let mut lists = [&[][..]; 2];
@@ -266,48 +269,196 @@ impl<'a> SideWalk<'a> {
             // Up walks take the entries at or above `key`, down walks those at or below.
             let Some((whole, at)) = chunks.near_split(s, w, w + 128, o, key + i32::from(!up))
             else {
-                return all;
+                return Self::All {
+                    next: start_of(start, s),
+                    len: contours.side(s).len(),
+                    up,
+                };
             };
             *list = if up { &whole[at..] } else { &whole[..at] };
         }
-        Self::Lists {
-            lists,
-            taken: [0; 2],
-            up,
+        match (up, lists[0].is_empty(), lists[1].is_empty()) {
+            (true, false, true) => Self::SingleUp(lists[0]),
+            (true, true, _) => Self::SingleUp(lists[1]),
+            (true, false, false) => Self::ListsUp(lists[0], lists[1]),
+            (false, false, true) => Self::SingleDown(lists[0]),
+            (false, true, _) => Self::SingleDown(lists[1]),
+            (false, false, false) => Self::ListsDown(lists[0], lists[1]),
         }
     }
 
-    fn next(&mut self) -> Option<usize> {
+    /// Advance to the next edge on side `s` that meets box `b` before passing it, keeping the
+    /// active slice pointers in registers and hoisting side-specific bounds outside the scan loop.
+    fn next_meeting(
+        &mut self,
+        s: usize,
+        o: &[i32; 4],
+        side: &[Contour],
+        b: &[i32; 4],
+    ) -> Option<(usize, Expanded)> {
+        let pos_off = o[s];
+        let (lo, hi) = if s == 0 || s == 2 {
+            (b[0], b[2])
+        } else {
+            (b[1], b[3])
+        };
+        let limit = match s {
+            0 => b[1],
+            1 => b[2],
+            2 => b[3],
+            _ => b[0],
+        };
         match self {
-            Self::All { next, len, up } => {
-                let i = (*next).filter(|&i| i < *len)?;
-                *next = if *up { Some(i + 1) } else { i.checked_sub(1) };
-                Some(i)
+            Self::SingleUp(slice) => {
+                let mut r = *slice;
+                let res = loop {
+                    let Some((e, tail)) = r.split_first() else {
+                        break None;
+                    };
+                    r = tail;
+                    let pos = i32::from(e.pos) + pos_off;
+                    if pos > limit {
+                        break None;
+                    }
+                    let c = side[usize::from(e.index)];
+                    let from = i32::from(c.from) + o[usize::from(c.flags & 3)];
+                    let to = i32::from(c.to) + o[usize::from((c.flags >> 2) & 3)];
+                    if from <= hi && to >= lo {
+                        break Some((usize::from(e.index), (pos, from, to)));
+                    }
+                };
+                *slice = r;
+                res
             }
-            Self::Lists { lists, taken, up } => {
-                let up = *up;
-                let peek = |l: &[ChunkEntry], t: usize| {
-                    (t < l.len()).then(|| l[if up { t } else { l.len() - 1 - t }].index)
+            Self::SingleDown(slice) => {
+                let mut r = *slice;
+                let res = loop {
+                    let Some((e, init)) = r.split_last() else {
+                        break None;
+                    };
+                    r = init;
+                    let pos = i32::from(e.pos) + pos_off;
+                    if pos < limit {
+                        break None;
+                    }
+                    let c = side[usize::from(e.index)];
+                    let from = i32::from(c.from) + o[usize::from(c.flags & 3)];
+                    let to = i32::from(c.to) + o[usize::from((c.flags >> 2) & 3)];
+                    if from <= hi && to >= lo {
+                        break Some((usize::from(e.index), (pos, from, to)));
+                    }
                 };
-                let heads = [peek(lists[0], taken[0]), peek(lists[1], taken[1])];
-                let i = match (heads[0], heads[1]) {
-                    (None, None) => return None,
-                    (Some(a), None) => a,
-                    (None, Some(c)) => c,
-                    (Some(a), Some(c)) => {
-                        if up {
-                            a.min(c)
-                        } else {
-                            a.max(c)
+                *slice = r;
+                res
+            }
+            Self::ListsUp(a, b_slice) => {
+                let mut ra = *a;
+                let mut rb = *b_slice;
+                let res = loop {
+                    let e = match (ra, rb) {
+                        ([ea, ta @ ..], [eb, tb @ ..]) => {
+                            if ea.index < eb.index {
+                                ra = ta;
+                                ea
+                            } else if eb.index < ea.index {
+                                rb = tb;
+                                eb
+                            } else {
+                                ra = ta;
+                                rb = tb;
+                                ea
+                            }
                         }
+                        ([ea, ta @ ..], []) => {
+                            ra = ta;
+                            ea
+                        }
+                        ([], [eb, tb @ ..]) => {
+                            rb = tb;
+                            eb
+                        }
+                        ([], []) => break None,
+                    };
+                    let pos = i32::from(e.pos) + pos_off;
+                    if pos > limit {
+                        break None;
+                    }
+                    let c = side[usize::from(e.index)];
+                    let from = i32::from(c.from) + o[usize::from(c.flags & 3)];
+                    let to = i32::from(c.to) + o[usize::from((c.flags >> 2) & 3)];
+                    if from <= hi && to >= lo {
+                        break Some((usize::from(e.index), (pos, from, to)));
                     }
                 };
-                for (t, h) in taken.iter_mut().zip(heads) {
-                    if h == Some(i) {
-                        *t += 1;
+                *a = ra;
+                *b_slice = rb;
+                res
+            }
+            Self::ListsDown(a, b_slice) => {
+                let mut ra = *a;
+                let mut rb = *b_slice;
+                let res = loop {
+                    let e = match (ra, rb) {
+                        ([ta @ .., ea], [tb @ .., eb]) => {
+                            if ea.index > eb.index {
+                                ra = ta;
+                                ea
+                            } else if eb.index > ea.index {
+                                rb = tb;
+                                eb
+                            } else {
+                                ra = ta;
+                                rb = tb;
+                                ea
+                            }
+                        }
+                        ([ta @ .., ea], []) => {
+                            ra = ta;
+                            ea
+                        }
+                        ([], [tb @ .., eb]) => {
+                            rb = tb;
+                            eb
+                        }
+                        ([], []) => break None,
+                    };
+                    let pos = i32::from(e.pos) + pos_off;
+                    if pos < limit {
+                        break None;
                     }
-                }
-                Some(usize::from(i))
+                    let c = side[usize::from(e.index)];
+                    let from = i32::from(c.from) + o[usize::from(c.flags & 3)];
+                    let to = i32::from(c.to) + o[usize::from((c.flags >> 2) & 3)];
+                    if from <= hi && to >= lo {
+                        break Some((usize::from(e.index), (pos, from, to)));
+                    }
+                };
+                *a = ra;
+                *b_slice = rb;
+                res
+            }
+            Self::All { next, len, up } => {
+                let is_up = *up;
+                let mut cur = *next;
+                let l = *len;
+                let res = loop {
+                    let Some(i) = cur.filter(|&i| i < l) else {
+                        break None;
+                    };
+                    cur = if is_up { Some(i + 1) } else { i.checked_sub(1) };
+                    let c = &side[i];
+                    let pos = i32::from(c.pos) + pos_off;
+                    if if is_up { pos > limit } else { pos < limit } {
+                        break None;
+                    }
+                    let from = i32::from(c.from) + o[usize::from(c.flags & 3)];
+                    let to = i32::from(c.to) + o[usize::from((c.flags >> 2) & 3)];
+                    if from <= hi && to >= lo {
+                        break Some((i, (pos, from, to)));
+                    }
+                };
+                *next = cur;
+                res
             }
         }
     }
@@ -323,6 +474,23 @@ pub fn segment_is_clear(contours: &Contours, extents: Extents, p: Point, e: Poin
         i32::from(e.x),
         i32::from(e.y),
     );
+    let max_ext = o[0].abs().max(o[1].abs()).max(o[2].abs()).max(o[3].abs());
+    let span = (ex - px).abs().max((ey - py).abs());
+    if contours.is_clear_beyond(px, py, span + max_ext) {
+        debug_assert!(segment_is_clear_scan(contours, o, px, py, ex, ey));
+        return true;
+    }
+    segment_is_clear_scan(contours, o, px, py, ex, ey)
+}
+
+fn segment_is_clear_scan(
+    contours: &Contours,
+    o: [i32; 4],
+    px: i32,
+    py: i32,
+    ex: i32,
+    ey: i32,
+) -> bool {
     let (xmin, xmax, ymin, ymax) = (px.min(ex), px.max(ex), py.min(ey), py.max(ey));
     // An edge meeting the span blocks unless it is convex at both ends and strictly inside it.
     // On the x sides (1 and 3) the game's first test is `from < hi && to > lo`,
@@ -339,7 +507,7 @@ pub fn segment_is_clear(contours: &Contours, extents: Extents, p: Point, e: Poin
     };
     let down = |s: usize, key: i32, stop: i32, lo: i32, hi: i32| {
         let a = contours.side(s);
-        let end = a.partition_point(|c| i32::from(c.pos) <= key);
+        let end = contours.side_upper_bound(s, key);
         a[..end]
             .iter()
             .rev()
@@ -349,7 +517,7 @@ pub fn segment_is_clear(contours: &Contours, extents: Extents, p: Point, e: Poin
     };
     let up = |s: usize, key: i32, stop: i32, lo: i32, hi: i32| {
         let a = contours.side(s);
-        let start = a.partition_point(|c| i32::from(c.pos) < key);
+        let start = contours.side_lower_bound(s, key);
         a[start..]
             .iter()
             .map(|c| (expanded(&o, s, c), c.flags))

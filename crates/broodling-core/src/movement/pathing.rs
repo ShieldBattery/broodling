@@ -9,12 +9,12 @@ use crate::game::{Game, Inexact};
 use crate::geom::Point;
 use crate::list::Slot;
 use crate::path::legal::{BlockerState, Legal, LegalUnit, find_legal_position};
-use crate::path::make::{KeepUnit, PathUnit, TargetMotion, keeps_waypoint, make_path};
+use crate::path::make::{KeepUnit, PathUnit, TargetMotion, keeps_waypoint, make_path_after_keep};
 use crate::path::step::{Blocked, blocked_at, step_blocked, step_blocked_air};
 use crate::path::{Axis, Extents, MapSize, Units};
 use crate::players::Players;
 use crate::sprite::{Sprite, sprite_flags};
-use crate::unit::{Units as UnitSlots, status};
+use crate::unit::{Unit, Units as UnitSlots, status};
 use broodling_rules::generated::units;
 
 const LARVA: u16 = 0x23;
@@ -36,13 +36,19 @@ pub(crate) fn extents_of(unit: broodling_rules::UnitId) -> Extents {
 }
 
 /// `unit_blocks_movement_of_unit(candidate, mover)` (`movement.md` 6).
+#[inline]
 fn blocks(units: &UnitSlots, players: &Players, candidate: Slot, mover: Slot) -> bool {
-    let (c, m) = (&units[candidate], &units[mover]);
-    if c.pathing_flags & 1 == 0 || c.status_flags & status::NO_COLLIDE != 0 || candidate == mover {
+    if candidate == mover {
         return false;
     }
-    let enemies = players.alliances[usize::from(m.player)][usize::from(c.player)] == 0;
-    if c.status_flags & PASSABLE_BY_ENEMIES != 0 && enemies {
+    let c = &units[candidate];
+    if c.pathing_flags & 1 == 0 || c.status_flags & status::NO_COLLIDE != 0 {
+        return false;
+    }
+    let m = &units[mover];
+    if c.status_flags & PASSABLE_BY_ENEMIES != 0
+        && players.alliances[usize::from(m.player)][usize::from(c.player)] == 0
+    {
         return false;
     }
     if m.unit_id.0 == LARVA {
@@ -65,18 +71,21 @@ pub(crate) struct View<'a> {
     pub finder: &'a mut Finder,
     pub units: &'a UnitSlots,
     pub sprites: &'a Arena<Sprite>,
-    pub players: &'a Players,
     pub query: &'a mut crate::scratch::QueryScratch,
     pub mover: Slot,
     /// The unit a repath exempts (the path's dodge unit).
     pub exempt: Slot,
     /// `pathing_include_unreached_units`: units still moving count as obstacles.
     pub include_unreached: bool,
+    mover_alliances: &'a [u8; crate::players::PLAYERS],
+    mover_is_larva: bool,
+    mover_is_gathering: bool,
+    mover_not_return_gas: bool,
 }
 
 impl View<'_> {
-    fn at_move_target(&self, u: Slot) -> bool {
-        let r = &self.units[u];
+    #[inline]
+    fn at_move_target_ref(&self, r: &Unit) -> bool {
         let s = r.flingy.sprite;
         let pos = if s.is_some() {
             self.sprites[s].pos
@@ -84,6 +93,35 @@ impl View<'_> {
             r.flingy.position
         };
         pos == r.flingy.move_target.pos
+    }
+
+    #[inline]
+    fn blocks_unit_ref(&self, c: &Unit) -> bool {
+        let sf = c.status_flags;
+        if c.pathing_flags & 1 == 0 || sf & status::NO_COLLIDE != 0 {
+            return false;
+        }
+        if sf & PASSABLE_BY_ENEMIES != 0 && self.mover_alliances[usize::from(c.player)] == 0 {
+            return false;
+        }
+        if self.mover_is_larva {
+            return sf & status::GROUNDED_BUILDING != 0;
+        }
+        if c.unit_id.0 == LARVA {
+            return false;
+        }
+        if !self.mover_is_gathering {
+            return true;
+        }
+        sf & status::GROUNDED_BUILDING != 0
+            || (sf & status::GATHERING != 0
+                && c.order.0 == HARVEST_GAS_INSIDE
+                && self.mover_not_return_gas)
+    }
+
+    #[inline]
+    fn blocks_unit(&self, candidate: Slot) -> bool {
+        candidate != self.mover && self.blocks_unit_ref(&self.units[candidate])
     }
 }
 
@@ -98,6 +136,19 @@ impl Units for View<'_> {
 
     fn finder_across(&self, axis: Axis, index: usize) -> [i32; 2] {
         self.finder.axis_across(axis as usize, index)
+    }
+
+    #[inline]
+    fn copy_unit_edges(
+        &self,
+        area: [i32; 4],
+        pos: (i32, i32),
+        o: [i32; 4],
+        mut accept: impl FnMut(Slot) -> bool,
+        mut emit: impl FnMut(usize, i16, i16, i16),
+    ) -> bool {
+        self.finder
+            .copy_unit_edges(area, pos, o, &mut accept, &mut emit)
     }
 
     fn finder_lower_bound(&self, axis: Axis, coord: i32) -> usize {
@@ -125,10 +176,15 @@ impl Units for View<'_> {
         }
     }
 
+    #[inline]
     fn blocks_pathing(&self, candidate: Slot) -> bool {
-        (self.at_move_target(candidate) || candidate == self.exempt || self.include_unreached)
-            && !is_door(self.units[candidate].unit_id.0)
-            && blocks(self.units, self.players, candidate, self.mover)
+        if candidate == self.mover {
+            return false;
+        }
+        let c = &self.units[candidate];
+        self.blocks_unit_ref(c)
+            && !is_door(c.unit_id.0)
+            && (self.include_unreached || candidate == self.exempt || self.at_move_target_ref(c))
     }
 
     /// `find_unit_collision_candidates_at_position` (unit-finder.md 4.1 table):
@@ -170,7 +226,7 @@ impl Units for View<'_> {
         let mut found = self.query.take();
         self.finder.area_query(rect, &mut found);
         for &c in &found {
-            if blocks(self.units, self.players, c, self.mover)
+            if self.blocks_unit(c)
                 && let Some(b) = self.finder.stored_box(c)
             {
                 f(c, b, extents_of(self.units[c].unit_id));
@@ -184,11 +240,14 @@ impl Units for View<'_> {
         let mut found = self.query.take();
         self.finder.border_query(rect, &mut found);
         for &c in &found {
-            if !is_door(self.units[c].unit_id.0)
-                && blocks(self.units, self.players, c, self.mover)
-                && let Some(b) = self.finder.stored_box(c)
-            {
-                f(c, b);
+            if c != self.mover {
+                let u = &self.units[c];
+                if self.blocks_unit_ref(u)
+                    && !is_door(u.unit_id.0)
+                    && let Some(b) = self.finder.stored_box(c)
+                {
+                    f(c, b);
+                }
             }
         }
         found.clear();
@@ -200,7 +259,7 @@ impl Units for View<'_> {
         let u = &self.units[unit];
         BlockerState {
             can_move: u.status_flags & status::CAN_MOVE != 0,
-            at_move_target: self.at_move_target(unit),
+            at_move_target: self.at_move_target_ref(u),
             movement_state: u.movement_state,
             landed_building: u.status_flags & status::GROUNDED_BUILDING != 0,
         }
@@ -223,15 +282,19 @@ impl Game {
     ) -> Option<R> {
         let terrain = self.world.terrain()?;
         let searcher = self.searcher.as_deref_mut()?;
+        let m = &self.units[mover];
         let mut view = View {
             finder: &mut self.finder,
             units: &self.units,
             sprites: &self.sprites,
-            players: &self.players,
             query: &mut self.query,
             mover,
             exempt,
             include_unreached,
+            mover_alliances: &self.players.alliances[usize::from(m.player)],
+            mover_is_larva: m.unit_id.0 == LARVA,
+            mover_is_gathering: m.status_flags & status::GATHERING != 0,
+            mover_not_return_gas: m.order.0 != RETURN_GAS,
         };
         let mut ctx = PathCtx {
             searcher,
@@ -306,6 +369,7 @@ impl Game {
         // (A ground unit's search also needs the searcher; without one it is reported below.)
         let ground = self.units[unit].status_flags & status::GROUND_UNIT != 0;
         if (!ground || self.searcher.is_some())
+            && self.units[unit].path.is_some()
             && keeps_waypoint(terrain, &self.paths, &self.keep_unit(unit))
         {
             return true;
@@ -330,7 +394,7 @@ impl Game {
         });
         let frame = self.frame;
         let result = self.with_view(unit, exempt, include_unreached, |terrain, view, ctx| {
-            make_path(
+            make_path_after_keep(
                 ctx.searcher,
                 terrain,
                 view,
