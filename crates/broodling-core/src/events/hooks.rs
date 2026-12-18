@@ -2,7 +2,7 @@
 //! returns at once; the work is out of line, so a game without a log pays one branch. The
 //! units' lives are in `lifecycle`.
 
-use super::{Event, Phase, Refusal, Stage};
+use super::{Event, Refusal, Spell, Stage, UnitRef};
 use crate::game::{Game, Inexact};
 use crate::geom::Point;
 use crate::list::Slot;
@@ -12,6 +12,9 @@ use broodling_rules::generated::units;
 /// The harvest beams: the second Fusion Cutter, Spines and Particle Beam rows, which a worker's
 /// gathering script fires at its resource.
 const HARVEST_WEAPONS: [u8; 3] = [0x0e, 0x2c, 0x3f];
+
+/// Recall's tech.
+const RECALL: u8 = 0x15;
 
 /// The player's own race, as the supply counters index races.
 pub(super) fn player_race(g: &Game, player: u8) -> usize {
@@ -114,21 +117,40 @@ impl Game {
         }
     }
 
-    /// A spell with a weapon goes off.
-    pub(crate) fn event_spell(&mut self, unit: Slot) {
+    /// Recall brings `unit` from `from` to `caster`, where it is by now.
+    pub(crate) fn event_recalled(&mut self, unit: Slot, caster: Slot, from: Point) {
         if self.events.is_some() {
-            self.log_spell(unit);
+            let (unit, caster) = (self.event_ref(unit), self.event_ref(caster));
+            if !unit.is_none() {
+                self.push_event(Event::SpellHit {
+                    unit: UnitRef {
+                        x: from.x,
+                        y: from.y,
+                        ..unit
+                    },
+                    caster,
+                    spell: Spell::Tech(RECALL),
+                });
+            }
+        }
+    }
+
+    /// The unit's order casts `spell`.
+    pub(crate) fn event_spell(&mut self, unit: Slot, spell: Spell) {
+        if self.events.is_some() {
+            self.log_spell(unit, spell);
         }
     }
 
     #[cold]
     #[inline(never)]
-    fn log_spell(&mut self, u: Slot) {
+    fn log_spell(&mut self, u: Slot, spell: Spell) {
         let r = &self.units[u];
         let (order, t) = (r.order.0, r.order_target);
         let (unit, target) = (self.event_ref(u), self.event_ref(t.unit));
         self.push_event(Event::SpellCast {
             unit,
+            spell,
             order,
             target,
             target_x: t.pos.x,
@@ -140,69 +162,22 @@ impl Game {
     pub(crate) fn event_spell_hit(&mut self, unit: Slot, bullet: Slot) {
         if self.events.is_some() {
             let b = &self.bullets[bullet];
-            let (parent, weapon) = (b.parent, b.weapon.0);
-            let (unit, caster) = (self.event_ref(unit), self.event_ref(parent));
+            let (caster, spell) = (b.parent, Spell::Weapon(b.weapon.0));
+            self.event_tech_hit(unit, caster, spell);
+        }
+    }
+
+    /// `spell`, which `caster` applies itself, lands on `unit`.
+    pub(crate) fn event_tech_hit(&mut self, unit: Slot, caster: Slot, spell: Spell) {
+        if self.events.is_some() {
+            let (unit, caster) = (self.event_ref(unit), self.event_ref(caster));
             if !unit.is_none() {
                 self.push_event(Event::SpellHit {
                     unit,
                     caster,
-                    weapon,
+                    spell,
                 });
             }
-        }
-    }
-
-    /// Why `check_unit_resources_and_supply(player, ty, supply)` fails, in its order.
-    pub(crate) fn afford_refusal(&self, player: u8, ty: UnitId, supply: bool) -> Refusal {
-        let p = usize::from(player);
-        if ty.0 >= crate::production::NO_UNIT {
-            return Refusal::Requirements;
-        }
-        if self.players.minerals[p] < u32::from(self.unit_minerals(ty.index())) {
-            Refusal::Minerals
-        } else if self.players.gas[p] < u32::from(self.unit_gas(ty.index())) {
-            Refusal::Gas
-        } else if supply && !self.check_unit_supply(player, ty) {
-            Refusal::Supply
-        } else {
-            Refusal::Requirements
-        }
-    }
-
-    /// The game declined to make `ty` with `unit`; `site` is the building's center, for a
-    /// building.
-    pub(crate) fn event_refused(
-        &mut self,
-        unit: Slot,
-        ty: UnitId,
-        site: Option<Point>,
-        phase: Phase,
-        reason: Refusal,
-    ) {
-        if self.events.is_some() {
-            let unit = self.event_ref(unit);
-            self.push_event(Event::Refused {
-                unit,
-                item: ty.0,
-                site: site.map(|p| (p.x, p.y)),
-                phase,
-                reason,
-            });
-        }
-    }
-
-    /// [`Self::event_refused`] for a failed cost check, with its reason.
-    pub(crate) fn event_unaffordable(
-        &mut self,
-        unit: Slot,
-        ty: UnitId,
-        site: Option<Point>,
-        phase: Phase,
-    ) {
-        if self.events.is_some() {
-            let player = self.units[unit].player;
-            let reason = self.afford_refusal(player, ty, true);
-            self.event_refused(unit, ty, site, phase, reason);
         }
     }
 
@@ -213,16 +188,17 @@ impl Game {
         }
     }
 
-    /// The queue's head cannot begin for want of supply; reported once until it begins or is
-    /// canceled.
-    pub(crate) fn event_production_stalled(&mut self, producer: Slot, ty: UnitId) {
+    /// The queue's head, or a Zerg building's next tier, cannot begin for `reason`; reported
+    /// once until it begins or is canceled.
+    pub(crate) fn event_production_stalled(&mut self, producer: Slot, ty: UnitId, reason: Refusal) {
         let unit = self.event_ref(producer);
         let frame = self.frame;
         if let Some(log) = self.events.as_deref_mut() {
             let t = &mut log.units[producer.index()];
             if !t.stalled {
                 t.stalled = true;
-                log.push(frame, Event::ProductionStalled { unit, item: ty.0 });
+                let item = ty.0;
+                log.push(frame, Event::ProductionStalled { unit, item, reason });
             }
         }
     }

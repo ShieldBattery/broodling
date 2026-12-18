@@ -7,7 +7,9 @@
 
 use crate::names;
 use crate::table::{Row, Value};
-use broodling_core::events::{CommandEvent, CommandKind, Event, NO_UNIT, Record, UnitRef};
+use broodling_core::events::{
+    Action, CommandEvent, CommandKind, Event, NO_UNIT, Record, Spell, UnitRef,
+};
 
 /// A unit field: its id, or missing for none.
 fn unit(id: u32) -> Value {
@@ -49,6 +51,28 @@ fn order(id: u8) -> [(&'static str, Value); 2] {
         ("order", Value::text(order_name(id))),
         ("order_id", Value::int(id)),
     ]
+}
+
+/// A spell's name, and its weapon where it has one.
+fn spell(s: Spell) -> [(&'static str, Value); 2] {
+    let (spell, weapon) = match s {
+        Spell::Weapon(w) => (name(&names::WEAPON, w), Some(w)),
+        Spell::Tech(t) => (name(&names::TECH, t), None),
+    };
+    [
+        ("spell", Value::text(spell)),
+        ("weapon_id", Value::Int(weapon.map(i64::from))),
+    ]
+}
+
+/// What an action is for: the type to be made, the tech, the upgrade or the order.
+fn action_item(a: Action) -> Value {
+    match a {
+        Action::Build(t) | Action::Train(t) | Action::Morph(t) | Action::Land(t) => unit_type(t),
+        Action::Research(t) | Action::Use(t) => tech_name(t),
+        Action::Upgrade(u) => upgrade_name(u),
+        Action::Order(o) => Value::text(order_name(o)),
+    }
 }
 
 /// Hit points or shields in 1/256 as the game's units.
@@ -210,37 +234,51 @@ pub(crate) fn fields(r: &Record) -> (&'static str, Row) {
         Event::CommandUnit { unit: u } => ("command_unit", vec![("unit", unit(u))]),
         Event::Refused {
             unit: u,
-            item,
-            site,
+            action,
+            target,
+            at,
             phase,
             reason,
+        } => {
+            let (site, point) = if action.places() {
+                (at, None)
+            } else {
+                (None, at)
+            };
+            let coordinate = |v: Option<i16>| Value::Int(v.map(i64::from));
+            let mut row = row(
+                u,
+                [
+                    ("action", Value::text(action.name())),
+                    ("item", action_item(action)),
+                    ("site_x", coordinate(site.map(|p| p.0))),
+                    ("site_y", coordinate(site.map(|p| p.1))),
+                ],
+            );
+            row.extend(opponent(TARGET, target));
+            row.extend([
+                ("target_x", coordinate(point.map(|p| p.0))),
+                ("target_y", coordinate(point.map(|p| p.1))),
+                ("phase", Value::text(phase.name())),
+                ("reason", Value::text(reason.name())),
+            ]);
+            ("refused", row)
+        }
+        Event::ProductionQueued { unit: u, item } => {
+            ("production_queued", row(u, [("item", unit_type(item))]))
+        }
+        Event::ProductionStalled {
+            unit: u,
+            item,
+            reason,
         } => (
-            "refused",
+            "production_stalled",
             row(
                 u,
                 [
                     ("item", unit_type(item)),
-                    ("site_x", Value::Int(site.map(|s| i64::from(s.0)))),
-                    ("site_y", Value::Int(site.map(|s| i64::from(s.1)))),
-                    (
-                        "phase",
-                        Value::text(match phase {
-                            broodling_core::events::Phase::Command => "command",
-                            broodling_core::events::Phase::Arrival => "arrival",
-                        }),
-                    ),
                     ("reason", Value::text(reason.name())),
                 ],
-            ),
-        ),
-        Event::ProductionQueued { unit: u, item } => {
-            ("production_queued", row(u, [("item", unit_type(item))]))
-        }
-        Event::ProductionStalled { unit: u, item } => (
-            "production_stalled",
-            row(
-                u,
-                [("item", unit_type(item)), ("reason", Value::text("supply"))],
             ),
         ),
         Event::ProductionCanceled { unit: u, item } => {
@@ -290,21 +328,19 @@ pub(crate) fn fields(r: &Record) -> (&'static str, Row) {
         Event::SpellHit {
             unit: u,
             caster,
-            weapon,
+            spell: s,
         } => (
             "spell_hit",
             row(
                 u,
                 opponent(["caster", "caster_type", "caster_player"], caster)
                     .into_iter()
-                    .chain([
-                        ("spell", Value::text(name(&names::WEAPON, weapon))),
-                        ("weapon_id", Value::int(weapon)),
-                    ]),
+                    .chain(spell(s)),
             ),
         ),
         Event::SpellCast {
             unit: u,
+            spell: s,
             order: o,
             target,
             target_x,
@@ -313,8 +349,9 @@ pub(crate) fn fields(r: &Record) -> (&'static str, Row) {
             "spell_cast",
             row(
                 u,
-                order(o)
+                spell(s)
                     .into_iter()
+                    .chain(order(o))
                     .chain(opponent(TARGET, target))
                     .chain(target_point(target_x, target_y)),
             ),

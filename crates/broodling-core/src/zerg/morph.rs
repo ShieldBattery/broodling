@@ -2,6 +2,7 @@
 //! turning a Larva, Hydralisk or Mutalisk into its egg and the egg into the new type, and Zerg
 //! Birth (0x29) completing it.
 
+use crate::events::{Action, Phase, Refusal};
 use crate::game::Game;
 use crate::geom::Point;
 use crate::list::Slot;
@@ -53,12 +54,22 @@ impl Game {
                     self.check_tech_use_requirements(LURKER_ASPECT, player, unit)
                 }
                 LARVA | MUTALISK => self.check_unit_requirements(t, player, unit),
-                _ => false,
+                _ => continue,
             };
-            if ok && self.units[unit].order != UNIT_MORPH && self.prepare_build_unit(unit, t) {
-                self.event_production_queued(unit, t);
-                self.issue_immediate_order_without_target(unit, UNIT_MORPH);
+            let morph = Action::Morph(t.0);
+            if !ok {
+                self.event_declined(unit, player, morph, None, Phase::Command);
+                continue;
             }
+            if self.units[unit].order == UNIT_MORPH {
+                continue;
+            }
+            if !self.prepare_build_unit(unit, t) {
+                self.event_unqueued(unit, morph, t);
+                continue;
+            }
+            self.event_production_queued(unit, t);
+            self.issue_immediate_order_without_target(unit, UNIT_MORPH);
         }
     }
 
@@ -121,6 +132,13 @@ impl Game {
         };
         let t = self.queued_type(unit);
         if !self.check_unit_supply(self.units[unit].player, t) {
+            self.event_refused(
+                unit,
+                Action::Morph(t.0),
+                None,
+                Phase::Order,
+                Refusal::Supply,
+            );
             self.clear_build_queue(unit);
             let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
             self.issue_immediate_order_without_target(unit, idle);

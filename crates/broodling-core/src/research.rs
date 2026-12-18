@@ -1,6 +1,7 @@
 //! Research and upgrades (`production.md` 1.5; `commands.md` 4.8, 4.9): the commands, starting
 //! and canceling, and the orders 0x4B and 0x4C that count down and complete them.
 
+use crate::events::{Action, Phase, Refusal};
 use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
@@ -68,11 +69,14 @@ impl Game {
         let Some(unit) = self.single_selected() else {
             return;
         };
-        if self.check_tech_research_requirements(tech, player, unit)
-            && self.start_research(unit, tech)
-        {
-            self.issue_immediate_order_without_target(unit, RESEARCH);
+        if !self.check_tech_research_requirements(tech, player, unit) {
+            return self.event_declined(unit, player, Action::Research(tech), None, Phase::Command);
         }
+        if !self.start_research(unit, tech) {
+            let minerals = self.tech_minerals(usize::from(tech));
+            return self.event_unpaid(unit, Action::Research(tech), minerals);
+        }
+        self.issue_immediate_order_without_target(unit, RESEARCH);
     }
 
     /// Upgrade (0x32, `recv_upgrade`).
@@ -80,11 +84,30 @@ impl Game {
         let Some(unit) = self.single_selected() else {
             return;
         };
-        if self.check_upgrade_requirements(upgrade, player, unit)
-            && self.start_upgrade(unit, upgrade)
-        {
-            self.issue_immediate_order_without_target(unit, UPGRADE);
+        if !self.check_upgrade_requirements(upgrade, player, unit) {
+            return self.event_declined(
+                unit,
+                player,
+                Action::Upgrade(upgrade),
+                None,
+                Phase::Command,
+            );
         }
+        if !self.start_upgrade(unit, upgrade) {
+            let (minerals, _) = self.upgrade_cost(self.units[unit].player, upgrade);
+            return self.event_unpaid(unit, Action::Upgrade(upgrade), minerals);
+        }
+        self.issue_immediate_order_without_target(unit, UPGRADE);
+    }
+
+    /// The unit's player could not pay for a research or upgrade costing `minerals` and gas.
+    fn event_unpaid(&mut self, unit: Slot, action: Action, minerals: u16) {
+        let reason = if self.can_pay(self.units[unit].player, minerals, 0) {
+            Refusal::Gas
+        } else {
+            Refusal::Minerals
+        };
+        self.event_refused(unit, action, None, Phase::Command, reason);
     }
 
     /// `start_research`: resources, then tech, timer, spend, the researching bit

@@ -2,7 +2,7 @@
 //! building's Build Self and the SCV's Constructing loop with its wander and its draws.
 
 use super::{QueuedOrder, id};
-use crate::events::{Phase, Refusal};
+use crate::events::{Action, Phase, Refusal, point};
 use crate::flingy::Target;
 use crate::game::Game;
 use crate::geom::{Point, approximate_distance, xy_direction};
@@ -61,7 +61,8 @@ impl Game {
                     UnitId(u.build_queue[usize::from(u.current_build_slot)]),
                     u.order_target.pos,
                 );
-                self.event_refused(scv, ty, Some(site), Phase::Arrival, Refusal::Disabled);
+                let action = Action::Build(ty.0);
+                self.event_refused(scv, action, point(site), Phase::Arrival, Refusal::Stuck);
                 self.begin_next_queued_or_idle_order(scv)
             }
             _ => self.scv_arrived(scv),
@@ -74,12 +75,13 @@ impl Game {
         let target = u.order_target.pos;
         let player = u.player;
         let ty = UnitId(u.build_queue[usize::from(u.current_build_slot)]);
+        let (action, site) = (Action::Build(ty.0), point(target));
         if !position_in_range(u.flingy.exact_position, target, 128) {
-            self.event_refused(scv, ty, Some(target), Phase::Arrival, Refusal::OutOfRange);
+            self.event_refused(scv, action, site, Phase::Arrival, Refusal::OutOfRange);
             return self.begin_next_queued_or_idle_order(scv);
         }
         if !self.can_afford_queued(player, ty) {
-            self.event_unaffordable(scv, ty, Some(target), Phase::Arrival);
+            self.event_unaffordable(scv, ty, site, Phase::Arrival);
             return self.begin_next_queued_or_idle_order(scv);
         }
         let [pw, ph] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);
@@ -88,7 +90,7 @@ impl Game {
         let code = self.placement_state(scv, player, tx, ty_tile, ty, true);
         if code != 0 {
             let reason = Refusal::Placement(code);
-            self.event_refused(scv, ty, Some(target), Phase::Arrival, reason);
+            self.event_refused(scv, action, site, Phase::Arrival, reason);
             return self.begin_next_queued_or_idle_order(scv);
         }
         self.spend_unit_cost(player, ty);

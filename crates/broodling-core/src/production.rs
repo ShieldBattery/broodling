@@ -1,7 +1,7 @@
 //! Training (`production.md` 1.1, 1.3; `commands.md` 4.4): the Train command's reservation and
 //! spend, the build queue, and the producer's secondary order 0x26 with the unit in production.
 
-use crate::events::{Phase, Refusal};
+use crate::events::{Action, Phase, Refusal};
 use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::id as order;
@@ -134,15 +134,19 @@ impl Game {
         true
     }
 
-    /// Why [`Self::prepare_build_unit`] failed: no empty queue slot, or the cost (supply only
-    /// for the queue's head).
-    fn train_refusal(&self, unit: Slot, id: UnitId) -> Refusal {
+    /// [`Self::prepare_build_unit`] failed for `action`: no empty queue slot, or the cost
+    /// (supply only for the queue's head).
+    pub(crate) fn event_unqueued(&mut self, unit: Slot, action: Action, id: UnitId) {
+        if !self.events_enabled() {
+            return;
+        }
         let u = &self.units[unit];
         let current = usize::from(u.current_build_slot);
-        match (0..5).find(|k| u.build_queue[(current + k) % 5] == NO_UNIT) {
+        let reason = match (0..5).find(|k| u.build_queue[(current + k) % 5] == NO_UNIT) {
             None => Refusal::QueueFull,
             Some(k) => self.afford_refusal(u.player, id, k == 0),
-        }
+        };
+        self.event_refused(unit, action, None, Phase::Command, reason);
     }
 
     /// Cancel construction (0x18): the single selected unit, if its owner sent it,
@@ -287,14 +291,10 @@ impl Game {
         }
         let unit = sel[0];
         if !self.check_unit_requirements(id, player, unit) || id.0 > 0x69 {
-            return self.event_refused(unit, id, None, Phase::Command, Refusal::Requirements);
+            return self.event_declined(unit, player, Action::Train(id.0), None, Phase::Command);
         }
         if !self.prepare_build_unit(unit, id) {
-            if self.events_enabled() {
-                let reason = self.train_refusal(unit, id);
-                self.event_refused(unit, id, None, Phase::Command, reason);
-            }
-            return;
+            return self.event_unqueued(unit, Action::Train(id.0), id);
         }
         self.event_production_queued(unit, id);
         self.set_secondary_order(unit, TRAIN);
@@ -491,7 +491,7 @@ impl Game {
         }
         let player = u.player;
         if !self.check_unit_supply(player, id) {
-            self.event_production_stalled(unit, id);
+            self.event_production_stalled(unit, id, Refusal::Supply);
             return Slot::NONE;
         }
         let pos = self.sprites[u.flingy.sprite].pos;

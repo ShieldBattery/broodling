@@ -5,15 +5,17 @@
 //! The stream must also hold together: frames never go back, every unit an event names was
 //! announced first, no unit dies twice, the building events name buildings and the others do
 //! not, the only type changes reported are a Siege Tank's and a Templar's into an Archon (the
-//! rest are steps of a unit or building being made), and the supply the first thing each player
-//! begins at is the player's supply at the start: the item's own supply is not in it.
+//! rest are steps of a unit or building being made), the supply the first thing each player
+//! begins at is the player's supply at the start (the item's own supply is not in it), and a unit
+//! that is refused something as it carries its order out gives the order up: it is not refused
+//! the same again on the next frame.
 //!
 //! `BROODLING_REPLAY=<name>` (a file stem) checks one game. A debug build plays the first 2000
 //! frames of each (`check_frames`).
 
 use broodling_cli::{ReplayFile, Session, check_frames, games_to_check};
 use broodling_core::Game;
-use broodling_core::events::{Event, EventOptions, NO_UNIT, Record, UnitRef, is_building};
+use broodling_core::events::{Event, EventOptions, NO_UNIT, Phase, Record, UnitRef, is_building};
 
 /// Frames between sampled digests.
 const SAMPLE: u32 = 1500;
@@ -79,7 +81,6 @@ fn named(e: &Event) -> Vec<UnitRef> {
         | Event::BuildingCanceled { unit, .. }
         | Event::UnitMorphed { unit, .. }
         | Event::OwnerChanged { unit, .. }
-        | Event::Refused { unit, .. }
         | Event::ProductionQueued { unit, .. }
         | Event::ProductionStalled { unit, .. }
         | Event::ProductionCanceled { unit, .. }
@@ -95,6 +96,7 @@ fn named(e: &Event) -> Vec<UnitRef> {
         Event::Command(c) => vec![c.target],
         Event::Attack { unit, target, .. }
         | Event::OrderChanged { unit, target, .. }
+        | Event::Refused { unit, target, .. }
         | Event::SpellCast { unit, target, .. } => vec![unit, target],
         Event::Damage { unit, attacker, .. } => vec![unit, attacker],
         Event::SpellHit { unit, caster, .. } => vec![unit, caster],
@@ -130,6 +132,7 @@ fn coherent(records: &[Record], start: &[i32; 8]) -> Result<(), String> {
     let mut known = std::collections::BTreeSet::new();
     let mut died = std::collections::BTreeSet::new();
     let mut begun = std::collections::BTreeSet::new();
+    let mut refused = std::collections::BTreeMap::new();
     let mut frame = 0;
     for r in records {
         if let Event::UnitStarted { unit, supply, .. } | Event::BuildingStarted { unit, supply, .. } =
@@ -167,6 +170,19 @@ fn coherent(records: &[Record], start: &[i32; 8]) -> Result<(), String> {
             return Err(format!(
                 "a building event about a unit or the reverse: {r:?}"
             ));
+        }
+        if let Event::Refused {
+            unit,
+            action,
+            phase: Phase::Arrival | Phase::Order,
+            reason,
+            ..
+        } = r.event
+            && let Some((before, a, why)) = refused.insert(unit.id, (r.frame, action, reason))
+            && before + 1 == r.frame
+            && (a, why) == (action, reason)
+        {
+            return Err(format!("the same refusal two frames running: {r:?}"));
         }
         if let Event::UnitMorphed { unit, from } = r.event
             && !MORPHS.contains(&(from, unit.unit_type))

@@ -1,7 +1,7 @@
 //! Zerg construction (`construction.md` 1.5.1 to 1.5.4): the Drone's Build, Land and Build
 //! orders, the Drone becoming the building, and the building's Zerg Build Self.
 
-use crate::events::{Phase, Refusal};
+use crate::events::{Action, Phase, Refusal, point};
 use crate::flingy::Target;
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
@@ -103,7 +103,11 @@ impl Game {
     }
 
     /// The failure of state 1: drop a queued Build and go idle.
-    fn drone_land_fail(&mut self, unit: Slot) {
+    fn drone_land_fail(&mut self, unit: Slot, ty: u16, reason: Refusal) {
+        if ty != NO_UNIT {
+            let site = point(self.units[unit].order_target.pos);
+            self.event_refused(unit, Action::Build(ty), site, Phase::Arrival, reason);
+        }
         if self.first_queued(unit) == Some(DRONE_BUILD) {
             let head = self.units[unit].order_queue.head();
             self.remove_queued_order(unit, head);
@@ -124,13 +128,13 @@ impl Game {
             (NO_UNIT, self.placement_state_nothing_queued(unit, target))
         } else {
             let Some(ty) = self.drone_building(unit) else {
-                return self.drone_land_fail(unit);
+                return self.drone_land_fail(unit, NO_UNIT, Refusal::Requirements);
             };
             (ty.0, self.drone_placement(unit, ty, target.x, target.y))
         };
         if ty == EXTRACTOR && r == 1 {
             if placement != 0 {
-                return self.drone_land_fail(unit);
+                return self.drone_land_fail(unit, ty, Refusal::Placement(placement));
             }
             if let Some(geyser) = self.geyser_in_tile(target)
                 && self.units_within(unit, geyser, 32)
@@ -138,12 +142,15 @@ impl Game {
                 return self.drone_onto_geyser(unit, target);
             }
         }
-        if placement != 0 || r == 2 {
-            return self.drone_land_fail(unit);
+        if placement != 0 {
+            return self.drone_land_fail(unit, ty, Refusal::Placement(placement));
+        }
+        if r == 2 {
+            return self.drone_land_fail(unit, ty, Refusal::Stuck);
         }
         let exact = self.units[unit].flingy.exact_position;
         if !crate::orders::position_in_range(exact, target, 128) {
-            return self.drone_land_fail(unit);
+            return self.drone_land_fail(unit, ty, Refusal::OutOfRange);
         }
         // A refused move still lands a Drone already uninterruptible or unbreakable.
         if !self.set_unit_move_target_position(unit, target)
@@ -227,7 +234,8 @@ impl Game {
             None
         };
         if let Some(reason) = refusal {
-            self.event_refused(unit, ty, Some(pos), Phase::Arrival, reason);
+            let action = Action::Build(ty.0);
+            self.event_refused(unit, action, point(pos), Phase::Arrival, reason);
             return self.drone_back_up(unit);
         }
         self.spend_unit_cost(player, ty);
@@ -405,17 +413,18 @@ impl Game {
         }
         let unit = sel[0];
         let in_range = |id: u16| id.wrapping_sub(0x82) <= 0x16;
-        if !in_range(self.units[unit].unit_id.0)
-            || !in_range(t.0)
-            || !self.check_unit_requirements(t, player, unit)
-        {
+        if !in_range(self.units[unit].unit_id.0) || !in_range(t.0) {
             return;
         }
-        if self.prepare_build_unit(unit, t) {
-            self.event_production_queued(unit, t);
-            if self.units[unit].order != BUILDING_MORPH {
-                self.issue_immediate_order_without_target(unit, BUILDING_MORPH);
-            }
+        if !self.check_unit_requirements(t, player, unit) {
+            return self.event_declined(unit, player, Action::Morph(t.0), None, Phase::Command);
+        }
+        if !self.prepare_build_unit(unit, t) {
+            return self.event_unqueued(unit, Action::Morph(t.0), t);
+        }
+        self.event_production_queued(unit, t);
+        if self.units[unit].order != BUILDING_MORPH {
+            self.issue_immediate_order_without_target(unit, BUILDING_MORPH);
         }
     }
 
@@ -427,6 +436,12 @@ impl Game {
         let q = self.drone_building(unit);
         let player = self.units[unit].player;
         let Some(q) = q.filter(|&q| self.can_afford(player, q)) else {
+            if let Some(q) = q
+                && self.events_enabled()
+            {
+                let reason = self.afford_refusal(player, q, true);
+                self.event_production_stalled(unit, q, reason);
+            }
             let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
             return self.issue_order_without_target(unit, idle, false);
         };

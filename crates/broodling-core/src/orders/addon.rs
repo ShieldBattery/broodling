@@ -1,6 +1,7 @@
 //! Terran add-ons (`construction.md` 1.6): Place Add-On, the builder's secondary Build Add-On,
 //! and linking a building to an add-on beside it.
 
+use crate::events::{Action, Phase, Refusal, point};
 use crate::finder::Rect;
 use crate::flingy::Target;
 use crate::game::{Game, Inexact};
@@ -130,10 +131,14 @@ impl Game {
         self.units[b].order_target.pos = center;
         let player = self.units[b].player;
         if !self.can_afford(player, a) {
+            self.event_unaffordable(b, a, point(center), Phase::Arrival);
             return self.begin_next_queued_or_idle_order(b);
         }
         let (tx, ty_tile) = ((x / 32 - pwa / 64) as i16, (y / 32 - pha / 64) as i16);
-        if self.placement_state(b, player, tx, ty_tile, a, true) != 0 {
+        let code = self.placement_state(b, player, tx, ty_tile, a, true);
+        if code != 0 {
+            let (action, reason) = (Action::Build(a.0), Refusal::Placement(code));
+            self.event_refused(b, action, point(center), Phase::Arrival, reason);
             return self.begin_next_queued_or_idle_order(b);
         }
         let Some(addon) = self.create_unit(a, center.x, center.y, player) else {

@@ -2,6 +2,7 @@
 //! Ground and Track (0x7E, 0x7F, 0x80, 0x81), and the missile's Nuke Launch (0x7D).
 
 use super::build::position_in_range;
+use crate::events::Refusal;
 use crate::flingy::Target;
 use crate::game::Game;
 use crate::geom::{Point, xy_direction};
@@ -129,7 +130,10 @@ impl Game {
         }
         match self.ready_silo(ghost) {
             Some(silo) => self.launch_nuke(silo, ghost),
-            None => self.begin_next_queued_or_idle_order(ghost),
+            None => {
+                self.event_cast_refused(ghost, Refusal::NoNuke);
+                self.begin_next_queued_or_idle_order(ghost);
+            }
         }
     }
 

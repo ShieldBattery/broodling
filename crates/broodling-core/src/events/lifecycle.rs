@@ -412,6 +412,7 @@ impl Game {
         let t = &mut log.units[unit.index()];
         t.making = true;
         t.reverting = false;
+        t.stalled = false;
         let event = if is_building(ty.0) {
             Event::BuildingStarted {
                 unit: made,

@@ -1,6 +1,7 @@
 //! Spider mines (`special-units.md` 1.2): the Vulture's Place Mine and the mine's own order up
 //! to its burrow.
 
+use crate::events::{Action, Refusal};
 use crate::finder::{Origin, Rect};
 use crate::flingy::{Target, flags as fl};
 use crate::game::Game;
@@ -41,7 +42,16 @@ impl Game {
             return;
         }
         let player = self.units[unit].player;
-        if !self.tech_use_not_refused(SPIDER_MINES_TECH, player, unit) || self.reached(unit) == 2 {
+        let allowed = self.tech_use_not_refused(SPIDER_MINES_TECH, player, unit);
+        if !allowed || self.reached(unit) == 2 {
+            if self.events_enabled() {
+                let reason = if allowed {
+                    Refusal::Stuck
+                } else {
+                    self.check_refusal(Action::Use(SPIDER_MINES_TECH), player, unit)
+                };
+                self.event_cast_refused(unit, reason);
+            }
             return self.begin_next_queued_or_idle_order(unit);
         }
         let target = self.units[unit].order_target.pos;
@@ -55,6 +65,7 @@ impl Game {
         self.stop_moving_and_reset_target_waypoint(unit);
         let p = self.clamp_to_map(SPIDER_MINE, target);
         let Some(m) = self.create_unit(SPIDER_MINE, p.x, p.y, player) else {
+            self.event_cast_refused(unit, Refusal::UnitLimit);
             return self.begin_next_queued_or_idle_order(unit);
         };
         self.event_created_by(m, unit);

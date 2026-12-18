@@ -2,7 +2,7 @@
 //! building's warp-in, with the image replacements it is drawn through.
 
 use super::build::position_in_range;
-use crate::events::{Phase, Refusal};
+use crate::events::{Action, Phase, Refusal, point};
 use crate::flingy::Target;
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
@@ -89,7 +89,7 @@ impl Game {
         let player = self.units[probe].player;
         let target = self.units[probe].order_target.pos;
         if !self.can_afford_queued(player, ty) {
-            self.event_unaffordable(probe, ty, Some(target), Phase::Arrival);
+            self.event_unaffordable(probe, ty, point(target), Phase::Arrival);
             return self.begin_next_queued_or_idle_order(probe);
         }
         let [pw, ph] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);
@@ -98,7 +98,8 @@ impl Game {
         let code = self.placement_state(probe, player, tx, ty_tile, ty, true);
         if code != 0 {
             let reason = Refusal::Placement(code);
-            self.event_refused(probe, ty, Some(target), Phase::Arrival, reason);
+            let action = Action::Build(ty.0);
+            self.event_refused(probe, action, point(target), Phase::Arrival, reason);
             return self.begin_next_queued_or_idle_order(probe);
         }
         self.spend_unit_cost(player, ty);

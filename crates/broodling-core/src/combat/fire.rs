@@ -6,6 +6,7 @@
 //! to an enemy attacker's kill count.
 
 use super::NO_WEAPON;
+use crate::events::{Refusal, Spell};
 use crate::finder::Rect;
 use crate::game::{Game, Inexact};
 use crate::geom::{DIRECTION_VECTORS, Point};
@@ -74,10 +75,13 @@ impl Game {
     pub(crate) fn cast_spell(&mut self, unit: Slot) {
         let order = self.units[unit].order.index();
         let w = orders::WEAPON[order];
-        if w >= NO_WEAPON || self.spell_order_is_invalid(unit) {
+        if w >= NO_WEAPON {
             return;
         }
-        self.event_spell(unit);
+        if self.spell_order_is_invalid(unit) {
+            return self.event_cast_refused(unit, Refusal::InvalidTarget);
+        }
+        self.event_spell(unit, Spell::Weapon(w));
         let times = if weapons::PROJECTILE_COUNT[usize::from(w)] == 2 {
             2
         } else {
