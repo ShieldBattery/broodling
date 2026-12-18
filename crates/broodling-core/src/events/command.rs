@@ -62,58 +62,6 @@ pub enum CommandKind {
 }
 
 impl CommandKind {
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Select => "select",
-            Self::SelectAdd => "select add",
-            Self::SelectRemove => "select remove",
-            Self::Build => "build",
-            Self::SharedVision => "shared vision",
-            Self::Alliance => "alliance",
-            Self::GameSpeed => "game speed",
-            Self::Cheat => "cheat",
-            Self::HotkeyAssign => "hotkey assign",
-            Self::HotkeyRecall => "hotkey recall",
-            Self::HotkeyAdd => "hotkey add",
-            Self::HotkeyOther => "hotkey other",
-            Self::RightClick => "right click",
-            Self::TargetedOrder => "targeted order",
-            Self::CancelConstruction => "cancel construction",
-            Self::CancelMorph => "cancel morph",
-            Self::Stop => "stop",
-            Self::CarrierStop => "carrier stop",
-            Self::ReaverStop => "reaver stop",
-            Self::OrderNothing => "order nothing",
-            Self::ReturnCargo => "return cargo",
-            Self::Train => "train",
-            Self::CancelTrain => "cancel train",
-            Self::Cloak => "cloak",
-            Self::Decloak => "decloak",
-            Self::UnitMorph => "unit morph",
-            Self::Unsiege => "unsiege",
-            Self::Siege => "siege",
-            Self::TrainFighter => "train fighter",
-            Self::UnloadAll => "unload all",
-            Self::Unload => "unload",
-            Self::MergeArchon => "merge archon",
-            Self::HoldPosition => "hold position",
-            Self::Burrow => "burrow",
-            Self::Unburrow => "unburrow",
-            Self::CancelNuke => "cancel nuke",
-            Self::LiftOff => "lift off",
-            Self::Research => "research",
-            Self::CancelResearch => "cancel research",
-            Self::Upgrade => "upgrade",
-            Self::CancelUpgrade => "cancel upgrade",
-            Self::CancelAddon => "cancel addon",
-            Self::BuildingMorph => "building morph",
-            Self::Stim => "stim",
-            Self::LeaveGame => "leave game",
-            Self::MergeDarkArchon => "merge dark archon",
-            Self::NoEffect => "no effect",
-        }
-    }
-
     /// Whether the command's units are the selection it leaves rather than the one it ran with.
     const fn selects(self) -> bool {
         matches!(
@@ -142,9 +90,9 @@ impl CommandKind {
     }
 }
 
-/// A command as it ran: the player it ran as, its kind and whichever fields it has. `x` and `y`
-/// are a pixel position, or a tile for Build; `target` is a unit (the passenger for Unload), as
-/// it was when the command ran.
+/// A command as it ran: the player it ran as, its kind and whichever fields it has. `pos` is in
+/// pixels, for Build the building's center; `target` is a unit (the passenger for Unload), as it
+/// was when the command ran.
 /// `value` holds a tech, an upgrade, a hotkey group, a queue slot, a mask, a speed, cheat flags or
 /// a reason.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -209,7 +157,10 @@ impl Game {
                 tile,
                 unit_type,
             } => CommandEvent {
-                pos: at(*tile),
+                pos: {
+                    let center = super::building_center(*unit_type, tile.x, tile.y);
+                    Some((center.x, center.y))
+                },
                 unit_type: Some(unit_type.0),
                 order: Some(order.0),
                 ..of(K::Build)

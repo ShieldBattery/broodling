@@ -1,6 +1,7 @@
 * text=auto eol=lf
 *.seed binary
 *.rep binary
+*.binpb binary
 
 # Baked tables: collapsed in diffs and left out of the language statistics on GitHub.
 crates/*/src/generated/*.rs linguist-generated

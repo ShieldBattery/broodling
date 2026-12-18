@@ -30,11 +30,11 @@
 //!   each step's least time over `BROODLING_BENCH_RUNS` plays (default 3).
 //! - `broodling sizes [<replay>]`: the size of the main records and of `Game`, and the heap a
 //!   game holds at the legacy and the extended pool limits.
-//! - `broodling events <replay or dir>... [--out <dir>] [--format jsonl|csv|parquet]
-//!   [--every <frames>] [--units] [--detail] [--build-order]`: each replay's event stream, build
-//!   order, a summary per player every `--every` frames and with `--units` a row per unit, as
-//!   tables under `<out>/<file stem>/`; with `--build-order` only the build order
-//!   (`events.rs`, `docs/events.md`).
+//! - `broodling events <replay or dir>... [--out <dir>] [--every <frames>] [--units] [--detail]
+//!   [--build-order]`: each replay's events, build order, a summary per player every `--every`
+//!   frames and with `--units` every unit's state, as a stream of records in
+//!   `<out>/<file stem>.events.pb`; with `--build-order` only the build order (`events.rs`,
+//!   `docs/events.md`).
 
 use broodling_cli::count_alloc::{self, Counting};
 use broodling_cli::{ReplayFile, Session, games, workers};
@@ -53,8 +53,7 @@ const USAGE: &str = "usage: broodling bench [<replay>...] | broodling sizes [<re
                      | broodling game-digests [--out <file>] \
                      | broodling anonymize <replay> <out> \
                      | broodling events <replay or dir>... [--out <dir>] \
-                     [--format jsonl|csv|parquet] [--every <frames>] [--units] [--detail] \
-                     [--build-order]";
+                     [--every <frames>] [--units] [--detail] [--build-order]";
 
 fn main() {
     let mut args = std::env::args().skip(1);

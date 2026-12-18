@@ -1,0 +1,737 @@
+// What happens in a StarCraft game as broodling plays it, and what the game looks like every few
+// frames.
+//
+// A file or stream holds one game: `Record` messages, each after its length as a varint (the
+// usual delimited framing). The `Header` is first, then events and snapshots in the order they
+// happened, then the build order.
+//
+// Reading it:
+// - The package's number is the major version. Within it, messages, fields and enum values are
+//   only ever added, so skip a record or event you do not know and expect enum values you do not
+//   know (`proto/README.md`).
+// - A message field that is not set means there is none: no target, no killer, no known building.
+// - Every event names its units in full, as they were when it happened, so it reads on its own.
+// - Positions are pixels, frames are the game's own (42 ms at Fastest), hit points, shields,
+//   energy and supply are in the units the game shows, so a Zergling is 0.5 supply.
+// - `docs/events.md` says how events are timed and units counted.
+
+syntax = "proto3";
+
+package broodling.events.v1;
+
+import "broodling/events/v1/types.proto";
+
+message Record {
+  oneof kind {
+    Header header = 1;
+    Event event = 2;
+    PlayerSummary summary = 3;
+    UnitState unit = 4;
+    BuildOrderItem build_order_item = 5;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The game
+
+message Header {
+  // The schema's version, "major.minor".
+  string schema_version = 1;
+  // The broodling build that wrote this. A new one can give other values for the same replay,
+  // where the engine got more exact, without a new schema.
+  string engine_version = 2;
+  string map = 3;
+  string title = 4;
+  // The frames the replay holds.
+  uint32 frames = 5;
+  repeated Player players = 6;
+  // What was asked for, to tell "none happened" from "not recorded".
+  Options options = 7;
+}
+
+message Options {
+  // Whether events are written; without them only the build order is.
+  bool events = 1;
+  // The noisy events too: the gathering loop, harvest beams, deliveries and vision changes.
+  bool detail = 2;
+  // The frames between summaries; 0 for none.
+  uint32 summary_interval = 3;
+  // Whether each summary comes with a UnitState per unit.
+  bool units = 4;
+}
+
+message Player {
+  // The game's player number, which everything else uses.
+  uint32 player = 1;
+  string name = 2;
+  Race race = 3;
+  uint32 team = 4;
+  PlayerKind kind = 5;
+}
+
+enum Race {
+  RACE_UNSPECIFIED = 0;
+  RACE_ZERG = 1;
+  RACE_TERRAN = 2;
+  RACE_PROTOSS = 3;
+}
+
+enum PlayerKind {
+  PLAYER_KIND_UNSPECIFIED = 0;
+  PLAYER_KIND_HUMAN = 1;
+  PLAYER_KIND_COMPUTER = 2;
+  PLAYER_KIND_OBSERVER = 3;
+  // A map's own players: one whose units can be rescued, and a neutral one.
+  PLAYER_KIND_RESCUABLE = 4;
+  PLAYER_KIND_NEUTRAL = 5;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Events
+
+// A unit as it was at the event. A building's position is its center. A turret is named as the
+// unit it sits on.
+message Unit {
+  // Counted from 1 in the order units first appear, and never reused within a game. A unit keeps
+  // it through its morphs: a Larva, its Egg and the Drone that hatches are one unit, as are a
+  // Drone and the building it becomes. A gas building has its own, apart from its geyser's.
+  uint32 id = 1;
+  UnitType type = 2;
+  // Its owner.
+  uint32 player = 3;
+  sint32 x = 4;
+  sint32 y = 5;
+}
+
+message Point {
+  sint32 x = 1;
+  sint32 y = 2;
+}
+
+message Event {
+  // Its place among the game's events, from 0.
+  uint32 seq = 1;
+  uint32 frame = 2;
+  oneof kind {
+    // Units
+    UnitCreated unit_created = 10;
+    UnitStarted unit_started = 11;
+    UnitCompleted unit_completed = 12;
+    UnitCanceled unit_canceled = 13;
+    UnitMorphed unit_morphed = 14;
+    UnitDied unit_died = 15;
+    OwnerChanged owner_changed = 16;
+    // Buildings
+    BuildingStarted building_started = 20;
+    BuildingCompleted building_completed = 21;
+    BuildingCanceled building_canceled = 22;
+    BuildingDestroyed building_destroyed = 23;
+    // Commands and production
+    Command command = 30;
+    Refused refused = 31;
+    ProductionQueued production_queued = 32;
+    ProductionStalled production_stalled = 33;
+    ProductionCanceled production_canceled = 34;
+    Research research = 35;
+    Upgrade upgrade = 36;
+    // Combat and spells
+    Attack attack = 40;
+    Damage damage = 41;
+    SpellCast spell_cast = 42;
+    SpellHit spell_hit = 43;
+    // Unit state
+    StatusChanged status_changed = 50;
+    OrderChanged order_changed = 51;
+    Seen seen = 52;
+    VisionChanged vision_changed = 53;
+    ResourcesDelivered resources_delivered = 54;
+    // Players and the run
+    PlayerLeft player_left = 60;
+    PlayerResultChanged player_result = 61;
+    Inexact inexact = 62;
+  }
+}
+
+// A unit came to be that no other event announces, or was there at the start: the first units,
+// Larvae, the second Zergling or Scourge of an egg, Broodlings, hallucinations, Spider Mines,
+// Scanner Sweeps, Dark Swarms, Disruption Webs, the Drone a canceled Extractor gives back, a
+// trigger's units. It is complete unless a completion follows.
+message UnitCreated {
+  Unit unit = 1;
+  // The unit it came from: a Larva's Hatchery, the Queen, the unit copied, the Vulture.
+  Unit source = 2;
+  // The game's own reference to the unit, which replays use in their commands. The game uses
+  // one again for a later unit, so it names a unit only while that unit lives.
+  uint32 tag = 3;
+}
+
+// A unit began, paid for: trained (Interceptors and Scarabs included), or a Zerg unit morph.
+// `unit.type` is what it will be. A morph makes the unit in its producer, so a Larva's Drone has
+// the Larva's id, and the Egg it is meanwhile is not an event.
+message UnitStarted {
+  Unit unit = 1;
+  Unit producer = 2;
+  // The player's used supply, of their own race, just before it began: the count a build order
+  // gives.
+  float supply = 3;
+  uint32 tag = 4;
+}
+
+// A unit started finished. A Zergling or Scourge pair completes as its first; the second is a
+// UnitCreated with the first as its source.
+message UnitCompleted {
+  Unit unit = 1;
+}
+
+// A unit that had begun was canceled. `unit.type` is what it would have been.
+message UnitCanceled {
+  Unit unit = 1;
+  // What it goes back to, unless it is gone.
+  optional UnitType reverts_to = 2;
+}
+
+// The type changes no other event tells: a Siege Tank between its modes, a Templar into an
+// Archon. `unit.type` is the new type.
+message UnitMorphed {
+  Unit unit = 1;
+  UnitType from = 2;
+}
+
+// A unit that is not a building died or was removed.
+message UnitDied {
+  Unit unit = 1;
+  DeathCause cause = 2;
+  Unit killer = 3;
+  // The player the game credits the death to, which it can know without a killer.
+  optional uint32 credited_player = 4;
+}
+
+enum DeathCause {
+  DEATH_CAUSE_UNSPECIFIED = 0;
+  // A hit or a spell, or the transport or Carrier it was in died of one.
+  DEATH_CAUSE_KILLED = 1;
+  // A Templar into an Archon.
+  DEATH_CAUSE_MERGED = 2;
+  // A Drone into an Extractor, or a Defiler's Consume, whose Defiler is the killer.
+  DEATH_CAUSE_CONSUMED = 3;
+  // Its time ran out: a hallucination, a Broodling, a Dark Swarm.
+  DEATH_CAUSE_EXPIRED = 4;
+  // It used itself up: a Scourge, a Spider Mine, a Scarab.
+  DEATH_CAUSE_SPENT = 5;
+  // A mineral field mined out.
+  DEATH_CAUSE_DEPLETED = 6;
+  // Anything else, such as a trigger.
+  DEATH_CAUSE_REMOVED = 7;
+}
+
+// Mind Control, or a player's units turned neutral when they leave. `unit.player` is the new
+// owner.
+message OwnerChanged {
+  Unit unit = 1;
+  uint32 from = 2;
+}
+
+// A building began, paid for: placed by a worker, an add-on, a Zerg building's next tier (Lair,
+// Hive, Greater Spire, Sunken and Spore Colony) or a Nydus Canal's exit. A Drone and the building
+// it becomes have one id, as have a building and its next tier.
+message BuildingStarted {
+  Unit unit = 1;
+  // The worker, the building with the add-on, the building morphing or the Nydus Canal.
+  Unit builder = 2;
+  // The player's used supply, of their own race, just before it began. A Drone becoming the
+  // building still counts.
+  float supply = 3;
+  uint32 tag = 4;
+}
+
+message BuildingCompleted {
+  Unit unit = 1;
+}
+
+// A building under construction, or a Zerg building's next tier, was canceled. `unit.type` is
+// what it would have been.
+message BuildingCanceled {
+  Unit unit = 1;
+  // What it goes back to, unless it is gone.
+  optional UnitType reverts_to = 2;
+}
+
+// As UnitDied, for a building; a mineral field mined out is one, depleted.
+message BuildingDestroyed {
+  Unit unit = 1;
+  DeathCause cause = 2;
+  Unit killer = 3;
+  // As in UnitDied.
+  optional uint32 credited_player = 4;
+}
+
+// A player's command as it ran, before its effects.
+message Command {
+  uint32 player = 1;
+  CommandKind kind = 2;
+  // The ids of the units it acted on: the selection it ran with, or for a selection or hotkey
+  // command the one it left.
+  repeated uint32 units = 3;
+  // The point it gave, in pixels; for a building to place, its center.
+  Point at = 4;
+  Unit target = 5;
+  // What to build, train or morph into, or the remembered type of a target in the fog.
+  optional UnitType unit_type = 6;
+  optional OrderType order = 7;
+  optional TechType tech = 8;
+  optional UpgradeType upgrade = 9;
+  optional bool queued = 10;
+  optional uint32 hotkey_group = 11;
+  // The place in the queue a Cancel Train names.
+  optional uint32 queue_slot = 12;
+  // Whatever else it carries: a mask of players, a speed, cheat flags, a reason to leave, the
+  // id of a command with no effect.
+  optional uint32 value = 13;
+}
+
+enum CommandKind {
+  COMMAND_KIND_UNSPECIFIED = 0;
+  COMMAND_KIND_SELECT = 1;
+  COMMAND_KIND_SELECT_ADD = 2;
+  COMMAND_KIND_SELECT_REMOVE = 3;
+  COMMAND_KIND_BUILD = 4;
+  COMMAND_KIND_SHARED_VISION = 5;
+  COMMAND_KIND_ALLIANCE = 6;
+  COMMAND_KIND_GAME_SPEED = 7;
+  COMMAND_KIND_CHEAT = 8;
+  COMMAND_KIND_HOTKEY_ASSIGN = 9;
+  COMMAND_KIND_HOTKEY_RECALL = 10;
+  COMMAND_KIND_HOTKEY_ADD = 11;
+  COMMAND_KIND_HOTKEY_OTHER = 12;
+  COMMAND_KIND_RIGHT_CLICK = 13;
+  COMMAND_KIND_TARGETED_ORDER = 14;
+  COMMAND_KIND_CANCEL_CONSTRUCTION = 15;
+  COMMAND_KIND_CANCEL_MORPH = 16;
+  COMMAND_KIND_STOP = 17;
+  COMMAND_KIND_CARRIER_STOP = 18;
+  COMMAND_KIND_REAVER_STOP = 19;
+  COMMAND_KIND_ORDER_NOTHING = 20;
+  COMMAND_KIND_RETURN_CARGO = 21;
+  COMMAND_KIND_TRAIN = 22;
+  COMMAND_KIND_CANCEL_TRAIN = 23;
+  COMMAND_KIND_CLOAK = 24;
+  COMMAND_KIND_DECLOAK = 25;
+  COMMAND_KIND_UNIT_MORPH = 26;
+  COMMAND_KIND_UNSIEGE = 27;
+  COMMAND_KIND_SIEGE = 28;
+  COMMAND_KIND_TRAIN_FIGHTER = 29;
+  COMMAND_KIND_UNLOAD_ALL = 30;
+  COMMAND_KIND_UNLOAD = 31;
+  COMMAND_KIND_MERGE_ARCHON = 32;
+  COMMAND_KIND_HOLD_POSITION = 33;
+  COMMAND_KIND_BURROW = 34;
+  COMMAND_KIND_UNBURROW = 35;
+  COMMAND_KIND_CANCEL_NUKE = 36;
+  COMMAND_KIND_LIFT_OFF = 37;
+  COMMAND_KIND_RESEARCH = 38;
+  COMMAND_KIND_CANCEL_RESEARCH = 39;
+  COMMAND_KIND_UPGRADE = 40;
+  COMMAND_KIND_CANCEL_UPGRADE = 41;
+  COMMAND_KIND_CANCEL_ADDON = 42;
+  COMMAND_KIND_BUILDING_MORPH = 43;
+  COMMAND_KIND_STIM = 44;
+  COMMAND_KIND_LEAVE_GAME = 45;
+  COMMAND_KIND_MERGE_DARK_ARCHON = 46;
+  COMMAND_KIND_NO_EFFECT = 47;
+}
+
+// The game declined what the unit was to do. A command to a whole selection passes over the units
+// it is not for (a Medic among Marines told to use Stim Packs), which is no refusal, and a
+// computer's failed spells and boardings are left out: it tries them over and over.
+message Refused {
+  Unit unit = 1;
+  oneof action {
+    // Place a building, an add-on or a Nydus Canal's exit.
+    UnitType build = 2;
+    UnitType train = 3;
+    // A Zerg unit, or a Zerg building's next tier.
+    UnitType morph = 4;
+    UnitType land = 5;
+    TechType research = 6;
+    UpgradeType upgrade = 7;
+    // Put a tech to use: a spell, Stim Packs, a siege, burrow or cloak.
+    TechType use = 8;
+    OrderType order = 9;
+  }
+  Unit target = 10;
+  // The center a building was to have, or the point the order was for.
+  Point at = 11;
+  RefusalPhase phase = 12;
+  RefusalReason reason = 13;
+}
+
+enum RefusalPhase {
+  REFUSAL_PHASE_UNSPECIFIED = 0;
+  // As the command ran.
+  REFUSAL_PHASE_COMMAND = 1;
+  // At the site, as a building was to go down there.
+  REFUSAL_PHASE_ARRIVAL = 2;
+  // As the unit carried its order out: a spell about to be cast, a morph about to begin.
+  REFUSAL_PHASE_ORDER = 3;
+}
+
+enum RefusalReason {
+  REFUSAL_REASON_UNSPECIFIED = 0;
+  // The cost
+  REFUSAL_REASON_MINERALS = 1;
+  REFUSAL_REASON_GAS = 2;
+  REFUSAL_REASON_SUPPLY = 3;
+  REFUSAL_REASON_ENERGY = 4;
+  // Too few for Stim Packs.
+  REFUSAL_REASON_HIT_POINTS = 5;
+  REFUSAL_REASON_NO_MINES = 6;
+  REFUSAL_REASON_NO_NUKE = 7;
+  // What the player has
+  // A building or unit that is missing.
+  REFUSAL_REASON_REQUIREMENTS = 10;
+  // An add-on that is missing, or there already.
+  REFUSAL_REASON_ADD_ON = 11;
+  REFUSAL_REASON_NOT_RESEARCHED = 12;
+  REFUSAL_REASON_ALREADY_RESEARCHED = 13;
+  REFUSAL_REASON_IN_PROGRESS = 14;
+  REFUSAL_REASON_MAX_LEVEL = 15;
+  // Ruled out by the map.
+  REFUSAL_REASON_UNAVAILABLE = 16;
+  // What the unit is, or is doing
+  REFUSAL_REASON_BUSY = 20;
+  REFUSAL_REASON_INCOMPLETE = 21;
+  // Held by Lockdown, Stasis Field or Maelstrom, or without power.
+  REFUSAL_REASON_DISABLED = 22;
+  REFUSAL_REASON_BURROWED = 23;
+  REFUSAL_REASON_LANDED = 24;
+  REFUSAL_REASON_LIFTED = 25;
+  REFUSAL_REASON_HALLUCINATION = 26;
+  REFUSAL_REASON_WRONG_UNIT = 27;
+  REFUSAL_REASON_NOT_OWNED = 28;
+  // Room
+  // Five units in production, or eight orders queued.
+  REFUSAL_REASON_QUEUE_FULL = 30;
+  // A transport, hangar or silo that is full, or nowhere to unload.
+  REFUSAL_REASON_NO_ROOM = 31;
+  // The game holds no more units.
+  REFUSAL_REASON_UNIT_LIMIT = 32;
+  // The way there and the target
+  // It could get no closer.
+  REFUSAL_REASON_STUCK = 40;
+  // It stopped short.
+  REFUSAL_REASON_OUT_OF_RANGE = 41;
+  // A Drone no longer at its spot.
+  REFUSAL_REASON_MOVED = 42;
+  // Gone, or not one the spell takes.
+  REFUSAL_REASON_INVALID_TARGET = 43;
+  // The site
+  REFUSAL_REASON_BLOCKED = 50;
+  REFUSAL_REASON_INVISIBLE_UNIT_IN_THE_WAY = 51;
+  REFUSAL_REASON_TOO_CLOSE_TO_RESOURCES = 52;
+  REFUSAL_REASON_OUTSIDE_THE_MAP = 53;
+  REFUSAL_REASON_NO_CREEP = 54;
+  REFUSAL_REASON_NO_POWER = 55;
+  REFUSAL_REASON_UNREACHABLE = 56;
+  REFUSAL_REASON_NO_GEYSER = 57;
+  REFUSAL_REASON_NOT_VISIBLE = 58;
+  REFUSAL_REASON_UNEXPLORED = 59;
+  REFUSAL_REASON_PLACEMENT = 60;
+}
+
+// A command put `item` in the unit's production queue.
+message ProductionQueued {
+  Unit unit = 1;
+  UnitType item = 2;
+}
+
+// The queue's head cannot begin for want of supply, or a Zerg building's next tier for want of its
+// cost. Once per stall; it begins by itself once it can.
+message ProductionStalled {
+  Unit unit = 1;
+  UnitType item = 2;
+  RefusalReason reason = 3;
+}
+
+// An item that had not begun left the queue, refunded. One that had is a UnitCanceled.
+message ProductionCanceled {
+  Unit unit = 1;
+  UnitType item = 2;
+}
+
+enum Stage {
+  STAGE_UNSPECIFIED = 0;
+  STAGE_STARTED = 1;
+  STAGE_FINISHED = 2;
+  STAGE_CANCELED = 3;
+}
+
+message Research {
+  // The building; not set for one begun before the recording.
+  Unit unit = 1;
+  uint32 player = 2;
+  TechType tech = 3;
+  Stage stage = 4;
+  float supply = 5;
+}
+
+message Upgrade {
+  Unit unit = 1;
+  uint32 player = 2;
+  UpgradeType upgrade = 3;
+  // The level it goes to.
+  uint32 level = 4;
+  Stage stage = 5;
+  float supply = 6;
+}
+
+// A weapon fired or a melee blow landed. Workers' harvest beams are detail.
+message Attack {
+  Unit unit = 1;
+  Unit target = 2;
+  WeaponType weapon = 3;
+}
+
+// A hit on `unit`.
+message Damage {
+  Unit unit = 1;
+  Unit attacker = 2;
+  // The player the game credits the hit to, which it can know without an attacker.
+  optional uint32 credited_player = 3;
+  // Not set for Plague's ticks, the cost of Stim Packs and a Terran building burning.
+  optional WeaponType weapon = 4;
+  // What it took of each.
+  float hp = 5;
+  float shields = 6;
+  float hp_left = 7;
+}
+
+enum Spell {
+  SPELL_UNSPECIFIED = 0;
+  SPELL_YAMATO_GUN = 1;
+  SPELL_LOCKDOWN = 2;
+  SPELL_NUCLEAR_STRIKE = 3;
+  SPELL_SCANNER_SWEEP = 4;
+  SPELL_SPIDER_MINE = 5;
+  SPELL_DEFENSIVE_MATRIX = 6;
+  SPELL_IRRADIATE = 7;
+  SPELL_EMP_SHOCKWAVE = 8;
+  SPELL_RESTORATION = 9;
+  SPELL_OPTICAL_FLARE = 10;
+  SPELL_PARASITE = 20;
+  SPELL_SPAWN_BROODLINGS = 21;
+  SPELL_ENSNARE = 22;
+  SPELL_INFESTATION = 23;
+  SPELL_DARK_SWARM = 24;
+  SPELL_PLAGUE = 25;
+  SPELL_CONSUME = 26;
+  // A Devourer's attack.
+  SPELL_CORROSIVE_ACID = 27;
+  SPELL_PSIONIC_STORM = 40;
+  SPELL_HALLUCINATION = 41;
+  SPELL_STASIS_FIELD = 42;
+  SPELL_RECALL = 43;
+  SPELL_DISRUPTION_WEB = 44;
+  SPELL_MIND_CONTROL = 45;
+  SPELL_FEEDBACK = 46;
+  SPELL_MAELSTROM = 47;
+}
+
+// A spell went off, at a unit or a point. Stim Packs, cloaking, burrowing and sieging are
+// StatusChanged and UnitMorphed events instead.
+message SpellCast {
+  Unit unit = 1;
+  Spell spell = 2;
+  Unit target = 3;
+  Point at = 4;
+}
+
+// A spell landed on `unit`, as the spell found it: its old owner for Mind Control, where it stood
+// before Recall. One event per unit it caught, all in the frame it hit. The spells that only do
+// damage (Psionic Storm, Yamato Gun, Feedback, a nuke) are Damage events from the caster instead,
+// and those that put a unit on the map (Dark Swarm, Disruption Web, Scanner Sweep) a UnitCreated.
+message SpellHit {
+  Unit unit = 1;
+  Unit caster = 2;
+  Spell spell = 3;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_BURROWED = 1;
+  STATUS_CLOAKED = 2;
+  // In a transport or a Bunker.
+  STATUS_LOADED = 3;
+  STATUS_LIFTED = 4;
+  // Unpowered, or held by Lockdown, Stasis Field or Maelstrom.
+  STATUS_DISABLED = 5;
+  STATUS_HALLUCINATION = 6;
+  STATUS_STIMMED = 7;
+  STATUS_STASIS = 8;
+  STATUS_LOCKDOWN = 9;
+  STATUS_IRRADIATED = 10;
+  STATUS_PLAGUED = 11;
+  STATUS_ENSNARED = 12;
+  STATUS_MAELSTROM = 13;
+  STATUS_DEFENSIVE_MATRIX = 14;
+  STATUS_ACID_SPORES = 15;
+  STATUS_BLINDED = 16;
+  STATUS_PARASITED = 17;
+}
+
+// A condition turned on or off.
+message StatusChanged {
+  Unit unit = 1;
+  Status status = 2;
+  bool on = 3;
+}
+
+// A unit's order or its target changed. The workers' gathering loop is detail.
+message OrderChanged {
+  Unit unit = 1;
+  OrderType order = 2;
+  Unit target = 3;
+  // The order's point.
+  Point at = 4;
+}
+
+// Another player saw the unit for the first time.
+message Seen {
+  Unit unit = 1;
+  uint32 by = 2;
+}
+
+// Detail: the set of other players that see the unit changed. `seen_by` is the new set.
+message VisionChanged {
+  Unit unit = 1;
+  repeated uint32 seen_by = 2;
+}
+
+enum Resource {
+  RESOURCE_UNSPECIFIED = 0;
+  RESOURCE_MINERALS = 1;
+  RESOURCE_GAS = 2;
+}
+
+// Detail: a worker handed in its cargo.
+message ResourcesDelivered {
+  Unit unit = 1;
+  Resource resource = 2;
+  uint32 amount = 3;
+}
+
+message PlayerLeft {
+  uint32 player = 1;
+}
+
+enum PlayerResult {
+  PLAYER_RESULT_UNSPECIFIED = 0;
+  PLAYER_RESULT_PLAYING = 1;
+  PLAYER_RESULT_DROPPED = 2;
+  PLAYER_RESULT_DEFEATED = 3;
+  PLAYER_RESULT_VICTORIOUS = 4;
+}
+
+message PlayerResultChanged {
+  uint32 player = 1;
+  PlayerResult result = 2;
+}
+
+// From here on the play may differ from the real game.
+message Inexact {
+  string reason = 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Snapshots
+
+// One player's state, every `summary_interval` frames and at the last one.
+message PlayerSummary {
+  uint32 frame = 1;
+  uint32 player = 2;
+  uint32 minerals = 3;
+  uint32 gas = 4;
+  uint32 gathered_minerals = 5;
+  uint32 gathered_gas = 6;
+  // Of the player's own race; units in production count from when they begin.
+  float supply_used = 7;
+  float supply_provided = 8;
+  float supply_max = 9;
+  uint32 workers = 10;
+  uint32 workers_in_production = 11;
+  // The supply of completed units that are not workers.
+  float army_supply = 12;
+  uint32 larvae = 13;
+  // Completed buildings that train units: with an empty queue, training, or waiting to begin.
+  uint32 production_idle = 14;
+  uint32 production_busy = 15;
+  uint32 production_waiting = 16;
+  // The share of the map seen now, and ever.
+  float vision = 17;
+  float explored = 18;
+  // By type, in the order of their ids. Larvae, eggs, Interceptors, Scarabs, Nuclear Missiles,
+  // turrets and hallucinations are not counted; an egg counts as what it hatches.
+  repeated UnitCount units = 19;
+  repeated UpgradeLevel upgrades = 20;
+  // The techs the player has, those every player starts with included.
+  repeated TechType techs = 21;
+  repeated TechType researching = 22;
+  repeated UpgradeType upgrading = 23;
+  // The game's own score counts.
+  uint32 kills = 24;
+  uint32 losses = 25;
+  uint32 buildings_razed = 26;
+  uint32 buildings_lost = 27;
+}
+
+message UnitCount {
+  UnitType type = 1;
+  uint32 completed = 2;
+  uint32 in_production = 3;
+}
+
+message UpgradeLevel {
+  UpgradeType upgrade = 1;
+  uint32 level = 2;
+}
+
+// One unit's state, at each summary.
+message UnitState {
+  uint32 frame = 1;
+  Unit unit = 2;
+  float hp = 3;
+  // Not set for a type without them.
+  optional float shields = 4;
+  optional float energy = 5;
+  OrderType order = 6;
+  // The id of the order's target.
+  optional uint32 target = 7;
+  bool completed = 8;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The build order
+
+// Something a player began to make, once paid for, in the order they began. A Zergling or Scourge
+// item is the pair one egg makes. Interceptors, Scarabs and Archons are left out.
+message BuildOrderItem {
+  uint32 frame = 1;
+  uint32 player = 2;
+  // The player's used supply just before it began: the 9 of "9 Pool".
+  float supply = 3;
+  oneof item {
+    UnitType worker = 4;
+    UnitType unit = 5;
+    // An add-on, a Zerg building's next tier and a Nydus Canal's exit included.
+    UnitType building = 6;
+    TechType research = 7;
+    UpgradeType upgrade = 8;
+  }
+  // The level an upgrade goes to.
+  optional uint32 level = 9;
+  // The unit being made, or the building doing the research or upgrade, by id.
+  optional uint32 unit_id = 10;
+  Point at = 11;
+  // The frame it finished; not set if it never did: canceled, destroyed, or still going when the
+  // game ended.
+  optional uint32 completed = 12;
+}

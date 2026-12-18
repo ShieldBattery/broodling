@@ -46,24 +46,6 @@ pub enum Action {
 }
 
 impl Action {
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Build(_) => "build",
-            Self::Train(_) => "train",
-            Self::Morph(_) => "morph",
-            Self::Land(_) => "land",
-            Self::Research(_) => "research",
-            Self::Upgrade(_) => "upgrade",
-            Self::Use(_) => "use",
-            Self::Order(_) => "order",
-        }
-    }
-
-    /// Whether its point is the center of a building to be.
-    pub const fn places(self) -> bool {
-        matches!(self, Self::Build(_) | Self::Land(_))
-    }
-
     /// Whether a command gives it to a whole selection, which passes over the units it is not
     /// for.
     const fn for_group(self) -> bool {
@@ -81,16 +63,6 @@ pub enum Phase {
     Arrival,
     /// As the unit carried its order out: a spell about to be cast, a morph about to begin.
     Order,
-}
-
-impl Phase {
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Command => "command",
-            Self::Arrival => "arrival",
-            Self::Order => "order",
-        }
-    }
 }
 
 /// Why the game declined.
@@ -149,61 +121,6 @@ pub enum Refusal {
     NotOwned,
     /// A Drone was no longer at its spot.
     Moved,
-}
-
-impl Refusal {
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Minerals => "minerals",
-            Self::Gas => "gas",
-            Self::Supply => "supply",
-            Self::Energy => "energy",
-            Self::HitPoints => "hit points",
-            Self::Placement(code) => placement_name(code),
-            Self::OutOfRange => "out of range",
-            Self::Stuck => "stuck",
-            Self::InvalidTarget => "invalid target",
-            Self::Disabled => "disabled",
-            Self::Requirements => "requirements",
-            Self::NotResearched => "not researched",
-            Self::Researched => "already researched",
-            Self::MaxLevel => "max level",
-            Self::InProgress => "in progress",
-            Self::Unavailable => "unavailable",
-            Self::QueueFull => "queue full",
-            Self::NoRoom => "no room",
-            Self::NoNuke => "no nuke",
-            Self::NoMines => "no mines",
-            Self::UnitLimit => "unit limit",
-            Self::Busy => "busy",
-            Self::Burrowed => "burrowed",
-            Self::Landed => "landed",
-            Self::Lifted => "lifted",
-            Self::AddOn => "add-on",
-            Self::Incomplete => "incomplete",
-            Self::Hallucination => "hallucination",
-            Self::WrongUnit => "wrong unit",
-            Self::NotOwned => "not owned",
-            Self::Moved => "moved",
-        }
-    }
-}
-
-/// A placement code's meaning (`construction.md` 1.1.1).
-pub const fn placement_name(code: u8) -> &'static str {
-    match code {
-        1 => "invisible unit in the way",
-        2 => "too close to resources",
-        3 => "outside the map",
-        4 => "blocked",
-        5 => "no creep",
-        6 => "no power",
-        7 => "unreachable",
-        8 => "no geyser",
-        9 => "not visible",
-        0xa => "unexplored",
-        _ => "placement",
-    }
 }
 
 /// Whether the program for `id` is for other unit types than `ty`: it names some, and not `ty`.

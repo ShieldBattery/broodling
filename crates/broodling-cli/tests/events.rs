@@ -7,8 +7,8 @@
 //! not, the only type changes reported are a Siege Tank's and a Templar's into an Archon (the
 //! rest are steps of a unit or building being made), the supply the first thing each player
 //! begins at is the player's supply at the start (the item's own supply is not in it), and a unit
-//! that is refused something as it carries its order out gives the order up: it is not refused
-//! the same again on the next frame.
+//! that is refused something as it carries its order out gives the order up: it is refused the
+//! same on frame after frame only for as many orders as a queue holds.
 //!
 //! `BROODLING_REPLAY=<name>` (a file stem) checks one game. A debug build plays the first 2000
 //! frames of each (`check_frames`).
@@ -16,6 +16,9 @@
 use broodling_cli::{ReplayFile, Session, check_frames, games_to_check};
 use broodling_core::Game;
 use broodling_core::events::{Event, EventOptions, NO_UNIT, Phase, Record, UnitRef, is_building};
+
+/// The most orders a unit has queued, under ShieldBattery's limit, and the one it carries out.
+const ORDER_QUEUE: u32 = 13;
 
 /// Frames between sampled digests.
 const SAMPLE: u32 = 1500;
@@ -178,11 +181,15 @@ fn coherent(records: &[Record], start: &[i32; 8]) -> Result<(), String> {
             reason,
             ..
         } = r.event
-            && let Some((before, a, why)) = refused.insert(unit.id, (r.frame, action, reason))
-            && before + 1 == r.frame
-            && (a, why) == (action, reason)
         {
-            return Err(format!("the same refusal two frames running: {r:?}"));
+            let last = refused
+                .entry(unit.id)
+                .or_insert((r.frame, action, reason, 0));
+            let same = (last.1, last.2) == (action, reason) && r.frame <= last.0 + 1;
+            *last = (r.frame, action, reason, if same { last.3 + 1 } else { 1 });
+            if last.3 > ORDER_QUEUE {
+                return Err(format!("the same refusal over and over: {r:?}"));
+            }
         }
         if let Event::UnitMorphed { unit, from } = r.event
             && !MORPHS.contains(&(from, unit.unit_type))

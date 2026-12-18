@@ -202,6 +202,33 @@ fn a_command_carries_the_units_it_acts_on() {
 }
 
 #[test]
+fn a_command_names_only_the_units_it_reaches() {
+    let mut g = crate::testkit::game();
+    let mine = unit(&mut g, MARINE, 500, 0);
+    let theirs = unit(&mut g, MARINE, 540, 1);
+    g.enable_events(EventOptions::default());
+    let (m, t) = (id(&g, mine), id(&g, theirs));
+    // From logic version 9 a command passes over the selection's units of other players.
+    // (A selection keeps another player's unit only behind one of theirs.)
+    for (version, reached) in [(8, vec![t, m]), (9, vec![m])] {
+        g.play.logic.version = version;
+        let all = give(&mut g, &[theirs, mine], Command::Stop { queued: false }, 0);
+        let i = all
+            .iter()
+            .position(|e| matches!(e, Event::Command(c) if c.kind == CommandKind::Stop))
+            .expect("a stop command");
+        let units: Vec<u32> = all[i + 1..]
+            .iter()
+            .map_while(|e| match *e {
+                Event::CommandUnit { unit } => Some(unit),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(units, reached, "version {version}: {all:?}");
+    }
+}
+
+#[test]
 fn a_train_without_minerals_is_refused_for_minerals() {
     let mut g = crate::testkit::game();
     let cc = unit(&mut g, COMMAND_CENTER, 800, 0);

@@ -1,0 +1,18 @@
+[package]
+name = "broodling-event-tools"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Turns recorded event streams into Parquet tables or JSON lines"
+
+[lints]
+workspace = true
+
+# Nothing of the engine: whoever reads events should not have to build it.
+[dependencies]
+broodling-event-schema = { path = "../broodling-event-schema" }
+# Only the column writer: no Arrow, and Snappy as the one codec.
+parquet = { version = "60.2", default-features = false, features = ["snap"] }
+prost-reflect = { version = "0.16.5", default-features = false, features = ["serde"] }
+serde_json = "1.0"

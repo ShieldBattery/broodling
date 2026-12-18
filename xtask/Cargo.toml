@@ -8,3 +8,10 @@ description = "Repository automation: bakes the game's rules tables into Rust so
 
 [lints]
 workspace = true
+
+# The event schema: a protobuf compiler in Rust, so no `protoc` is needed, and prost's generator.
+[dependencies]
+prost = "0.14.6"
+prost-build = "0.14.6"
+prost-types = "0.14.6"
+protox = "0.10.0"

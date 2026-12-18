@@ -1,10 +1,14 @@
 //! Repository automation. `cargo xtask gen-rules [--assets <dir>] [--exe <file>]` bakes the
 //! extracted game tables and the executable's requirement programs into
 //! `crates/broodling-rules/src/generated/`; `cargo xtask gen-tiles [--assets <dir>]` bakes the
-//! terrain tilesets into `crates/broodling-tiles/src/generated/`.
+//! terrain tilesets into `crates/broodling-tiles/src/generated/`. `cargo xtask gen-event-schema`
+//! makes the Rust types of the event schema (`proto/`) in
+//! `crates/broodling-event-schema/src/generated/`, and `cargo xtask release-event-schema` records
+//! the schema as released (`proto/README.md`).
 
 mod aiscript;
 mod assets;
+mod event_schema;
 mod iscript;
 mod names;
 mod pylon;
@@ -41,7 +45,8 @@ fn workspace_root() -> PathBuf {
 
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
-    let usage = "usage: cargo xtask <gen-rules|gen-tiles> [--assets <dir>] [--exe <StarCraft.exe>]";
+    let usage = "usage: cargo xtask <gen-rules|gen-tiles> [--assets <dir>] [--exe <StarCraft.exe>]\n\
+                 \x20      cargo xtask <gen-event-schema|release-event-schema>";
     let command = args.next().ok_or(usage)?;
     let mut assets = workspace_root().join("assets/casc-extracted");
     let mut exe = PathBuf::from(DEFAULT_EXE);
@@ -55,6 +60,8 @@ fn run() -> Result<(), String> {
     match command.as_str() {
         "gen-rules" => gen_rules(&assets, &exe),
         "gen-tiles" => tiles::generate(&assets, &workspace_root()),
+        "gen-event-schema" => event_schema::generate(&workspace_root()),
+        "release-event-schema" => event_schema::release(&workspace_root()),
         _ => Err(usage.into()),
     }
 }

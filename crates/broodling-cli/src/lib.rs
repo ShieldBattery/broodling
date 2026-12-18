@@ -9,7 +9,6 @@ pub mod events;
 pub mod fixes;
 pub mod game_digests;
 pub mod manifest;
-pub mod names;
 pub mod scenario_digests;
 pub mod soak;
 pub mod terrains;
