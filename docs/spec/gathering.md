@@ -715,8 +715,28 @@ How the areas and the byte are built is in `map-init.md` 3.11.
   resource's `resource area` byte is compared state, and keeps the table only with AI state (2.5).
 - The depot and patch searches (2.3, 2.4) are answered from candidate lists by the finder's
   replay of the nearest search (`unit-finder.md` 8), which gives the walk's unit or runs the walk.
-  The patch searches list the units their filter accepted; the depot search lists every slot
-  whose unit type is a resource depot type (`Units::kind_bits`, one bit per slot). That set
+  The patch searches take the units the finder holds in the square of half-side `r`
+  (`Finder::area_query`) and keep, as candidates, the mineral fields that pass the cheap tests:
+  free (the second search), not marked by a computer worker (when avoided), position inside the
+  square and `approximate_distance` from the origin below the distance to the square's farthest
+  corner, where the nearest search starts. Up to 32 candidates are sorted by that distance; each
+  is then tested in order for exploration, elevation, group and border
+  (`mineral_map_checks`), and for the path distance. The search returns a candidate directly
+  when it is the only one kept so far and the next candidate is strictly farther, or when it is
+  the only one kept, and the finder proves that a cursor reaches it before any rival can shrink
+  or end the search (`guaranteed_nearest_reached`); otherwise the kept candidates go to
+  `Game::nearest_among_slice`, the finder's replay. With no candidate, or with no terrain, the
+  search answers none.
+  More than 32 candidates take `find_mineral_field_overflow`, which runs the plain filter
+  (`mineral_filter`) over every unit of the square and replays the nearest search among those it
+  accepts. The depot search walks the slots whose unit type is a resource depot type
+  (`Units::kind_slots` over `Units::kind_bits`, one bit per slot), keeps the nearest and the
+  second-nearest distance without sorting, and returns the nearest directly when it is strictly
+  nearer than the second and `guaranteed_nearest_reached` holds; otherwise `find_depot_slow`
+  replays the search among every depot slot. Debug builds compare each return of the mineral
+  search with the finder's full nearest search (`Finder::nearest`) under the plain search's full
+  filter (`assert_mineral_nearest`), each replay with the full nearest search under the same
+  predicate, and the depot search's direct return with `find_depot_slow`. The `kind_bits` set
   is a function of the slots' unit types alone: every type write goes through
   `Units::set_unit_id` (creation and transformation through `initialize_unit_type`, and
   infestation), and an import rebuilds it. A stale bit on a free slot is harmless, since the
