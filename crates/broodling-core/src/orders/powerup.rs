@@ -198,8 +198,7 @@ impl Game {
         let w = i32::from(self.world.width());
         let f = usize::try_from(ty * w + tx)
             .ok()
-            .and_then(|i| self.world.flags.get(i))
-            .copied()
+            .and_then(|i| self.world.tile_flag_checked(i))
             .unwrap_or(0);
         f != 0 && f & bit::OCCUPIED == 0
     }

@@ -201,7 +201,7 @@ impl Game {
             paths: self.paths.clone(),
             finder,
             tiles: TilesImage {
-                flags: w.flags.to_vec(),
+                flags: w.tile_flags(),
                 tile_ids: w.tile_ids.to_vec(),
                 creep_originals: w.creep_originals.to_vec(),
             },

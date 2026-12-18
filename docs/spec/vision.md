@@ -574,30 +574,46 @@ client-only sprite pool (logic version 7) changes the fog sprites, not the visio
 
 ## 7. Design notes
 
-- **Visible bits as reveal stamps.** Visible means "revealed at or after the last refresh step",
-  so a per-tile, per-player last-reveal step makes the refresh free and keeps the game's
-  semantics. The word layout leaks only into the bot layer's checksum.
+- **A refresh reset that follows the players seen.** Visible means "revealed at or after the last
+  refresh step". The engine keeps the visible bits themselves, in the bitplanes below, and the
+  refresh reset zeroes only the visible planes of the players a reveal or a whole-map write has
+  reached since the last reset (`TileBitplanes::reset_visibility`); every other plane is zero
+  already. The word layout leaks only into the bot layer's checksum.
 - **Precomputed reveals.** The tiles one reveal touches depend only on the origin tile, the
   origin's elevation class (3 ground classes, or air), the range and static terrain. In melee no
   simulation code writes the height bits after load (xref sweep of `map_tile_flags` writers:
   map load, footprints, creep), and in Use Map Settings a door's state change touches no tile
   either (`map-settings.md` 4; scenario `doodad-state`). Elevation reads the creep-original
-  tiles. So the tile list can be cached per (tile, class, range), per map, shared across games.
-- **Reach-set memo** (`vision/memo.rs`, as built). A reveal is a reach set and a clear: the
-  ground walk yields the set as one bit row per `dy`, and the clear walks each row's runs of
-  set bits (air reveals use the table's static rows, clipped to the map). A four-way set
-  associative memo per game, keyed by (origin tile, class, range), keeps ground sets packed (each
-  row's run of the shape, row after row, in 64 bytes); a new key takes its set's least recently
-  used slot, and a slot is never invalidated, since the line-of-sight bits it read are written
-  only at map load (the engine's runtime writers of tile words: creep retiles the walkability
-  and creep bits, footprints the occupied bit, vision the low half). A copy of a game starts
-  with it empty. An origin off the map is walked and not kept. Each slot also holds the players
-  its set was revealed to since the last write that may set vision bits (a whole-map change
-  number of either half, `vision/stamps.rs`); between such writes bits are only cleared, so a
-  repeat of a reveal to players already in that set is skipped. Air keys share the slots as a
-  fourth class for that skip and keep no set. Debug builds compare each kept set with a fresh
-  walk.
-- **Line of sight by rings** (`vision.rs`, as built). Every predecessor of a ring `k` entry
+  tiles. So the tile list can be cached per (tile, class, range); the engine keeps such a cache
+  per game (the reach-set memo below).
+- **Bitplane tile vision and blocking planes** (`vision/bitplanes.rs`, `vision/los.rs`, as built).
+  Live visibility and exploration are held as per-player positive-polarity `u64` bitplanes (1 to 4
+  words per row); `world.flags` holds only the terrain half of each tile word. Each half tracks
+  active players together with their precomputed `p * plane_words` offsets and single-bit masks
+  (`ActivePlanes`, rebuilt only when a new player reveals tiles) so refresh resets zero only
+  active planes and point or box sampling (`visible_byte_at_xy`, `sample_rect`) avoids per-player
+  `tzcnt` and multiplies, with a branchless two-player fast path for 1v1 games. A reveal ORs one
+  or two `u64` words per row (keeping unclipped subset reveals free of column masking and
+  left-clip shifts, with an edge-clipped and non-subset fallback) and stamps only the 8x8 blocks
+  whose bits actually flipped (one byte of each changed word per block). Static row- and
+  column-major blocking bitplanes per elevation class accelerate line of sight and classify open
+  areas (no blocking tiles in the inner reveal box) as `Los::FullShape`, skipping ring propagation
+  altogether. Full SC:R tile flag words are materialized on demand for export, import and oracle
+  checks. Debug builds verify that inactive players hold zero bits in both planes.
+- **Reach-set memo and elevation cache** (`vision/memo.rs`, as built). A reveal is a reach set and
+  a word OR: the ground walk yields either `Los::FullShape` or a custom bit-row set (`Rows`), and
+  the bitplanes OR each row's shifted mask into the target player planes (air reveals and
+  `full_shape` ground reveals read from contiguous 2.4 KB L1-resident copies of the static shape
+  and air rows, never touching the 200 KB custom-set array). A four-way set associative memo per
+  game packs each set's metadata into 32 bytes (512 sets = 16 KB) with branchless 3-bit tree
+  pseudo-LRU and a 16-bit whole-map reveal epoch synced against `VisionStamps::unchanged_since_whole`,
+  skipping repeats to already-revealed players in one epoch comparison. Unit reveals divide `(x, y)`
+  to tile coordinates once in `reveal_around` and hand them to `reveal_tile_with`. The memo also
+  holds a 2-bit-per-tile cache of uniform-elevation tiles (cleared when the map changes) so ground
+  reveals on flat tiles skip `megatiles` and `Tileset` lookups. A copy of a game starts it empty;
+  an origin off the map is walked and not kept. Debug builds compare each kept reach set,
+  `full_shape` entry, and cached tile elevation against a fresh computation.
+- **Line of sight by rings** (`vision.rs`, `vision/los.rs`, as built). Every predecessor of a ring `k` entry
   is in ring `k - 1` (1.6): above and below the diagonals it is the tile one row nearer the
   origin and the one beside that toward column 0, left and right of them the same with the
   axes swapped, on a diagonal the previous diagonal tile. So the walk is done a ring at a time
@@ -612,25 +628,23 @@ client-only sprite pool (logic version 7) changes the fog sprites, not the visio
 - **Work tracks change.** Between refreshes only tile crossings and events reveal. Sprite masks
   can be recomputed only for units whose sampled tiles changed. Detection runs per invisible
   unit every 30 frames.
-- **Sampled-mask memo** (`vision/stamps.rs`, as built). Every change to the vision half of the
-  tile words gets a number, recorded for the visible and the explored bits apart: a reveal that
-  clears a bit stamps each 8x8-tile block under the first to last tile of each row it changed,
-  in the half or halves whose bits it cleared; a write that may cover the map stamps all of it, in both halves (the vision
-  cheats, the map's `MASK`, an import of the tiles, a copy of the game) or in the visible half
-  alone (the refresh reset, which sets no explored bit). Each sprite slot keeps its last sampled
-  mask (unit placement box or lone sprite box, visible or explored bits) with the sprite's
-  position and shape (unit type, or the lone sprite's id, which decide the box and the half),
-  the tiles it read, and a number up to which it is known exact. It is reused while no block
-  under those tiles has a later stamp in its half, at the same position or at a new one whose
-  box reads the same tiles; a check that finds the blocks unchanged raises the number to the
-  latest, so while nothing changes the check is one comparison. A box spans at most two blocks
-  each way, so four block reads decide it. Boxes that overhang the map edge are read every
-  time. The pass-8 and lone sprite updates settle a sprite with the memo alone when the
-  sample is exact and already its mask (and a unit has no subunit to copy it to): the write
-  would change nothing, and a hidden sprite is not written at all. Debug builds check each
-  reused mask against the tiles. The numbers are `u32`; a step makes far fewer changes than
-  the margin kept below the top, and when they near it at the start of a step they restart,
-  with every sample and the reach-set memo's revealed-to sets forgotten.
+- **Sampled-mask memo** (`vision/stamps.rs`, as built). Every change to tile vision gets a number,
+  recorded for the visible and the explored bits apart: a reveal that flips a bit stamps each
+  8x8-tile block containing a changed tile, in the half or halves that changed; a write that may
+  cover the map stamps all of it, in both halves (the vision cheats, the map's `MASK`, an import
+  of the tiles, a copy of the game) or in the visible half alone (the refresh reset, which changes
+  no explored bit). Each sprite slot keeps a 16-byte entry: the origin of the 32x32-pixel region
+  of positions whose box covers the same tile rectangle, a word packing `(shape, mask, explored)`,
+  a change number up to which the mask is known exact, its top-left 8x8 block index and its block
+  span. A sprite matches while its position stays inside that region with the same shape and mask,
+  stationary or moving, by one comparison of the packed word and a range check; a move within the
+  region writes nothing back; units with a subunit stay on the fast path whenever the subunit's
+  sprite already holds the same mask. A check that finds the blocks unchanged raises the number to
+  the latest, so while nothing changes the check is one comparison. Boxes that overhang the map
+  edge are read every time. Debug builds check each reused mask against the tiles. The numbers are
+  `u32`; a step makes far fewer changes than the margin kept below the top, and when they near it
+  at the start of a step they restart, with every sample and the reach-set memo's revealed-to sets
+  forgotten.
 - **The reported view** is the core state itself; no opt-in mode is needed for vision.
 
 ## 8. Open questions

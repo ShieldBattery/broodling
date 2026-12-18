@@ -131,7 +131,7 @@ impl Game {
         let Some(i) = self.world.tile_at(i32::from(p.x), i32::from(p.y)) else {
             return false;
         };
-        if self.world.flags[i] & (1 << u.player) != 0 {
+        if self.world.tile_flag(i) & (1 << u.player) != 0 {
             return false;
         }
         let stop = crate::movement::stopping_distance(&u.flingy) >> 8;

@@ -2,13 +2,14 @@
 //! state that units, vision and creep change (`map-init.md` 2.2 to 2.6, 7).
 //!
 //! The terrain (regions, contours, megatiles, the map-load flags) is a pure function of the map
-//! and is shared between games. Each game owns its own copy of the three per-tile arrays the
-//! simulation writes: the flag word (vision in the low half, creep and the occupied bit in the
-//! high half), the tile ids (creep rewrites them) and the creep originals.
+//! and is shared between games. Each game owns its own copy of the per-tile state the simulation
+//! writes: the flag word (creep and the occupied bit in its high half), the vision bitplanes
+//! (the game's low half of that word), the tile ids (creep rewrites them) and the creep
+//! originals.
 
 use crate::terrain::Terrain;
 use crate::terrain::flags::bit;
-use crate::vision::VISION_BITS;
+use crate::vision::{TileBitplanes, VISION_BITS};
 use broodling_tiles::minitile;
 use std::sync::Arc;
 
@@ -20,8 +21,11 @@ pub struct World {
     terrain: Option<Arc<Terrain>>,
     width: u16,
     height: u16,
-    /// The flag word of every tile, row-major.
+    /// The terrain flag word of every tile, row-major (high 16 bits; low 16 vision bits live in
+    /// `vision`).
     pub(crate) flags: Box<[u32]>,
+    /// Per-player tile visibility and exploration bitplanes.
+    pub(crate) vision: TileBitplanes,
     /// The tile id of every tile.
     pub(crate) tile_ids: Box<[u16]>,
     /// The id each creep tile replaced; 0 for none (`creep.md` 2.1).
@@ -38,7 +42,8 @@ impl World {
             terrain: None,
             width,
             height,
-            flags: vec![VISION_BITS; n].into_boxed_slice(),
+            flags: vec![0; n].into_boxed_slice(),
+            vision: TileBitplanes::new(width, height),
             tile_ids: vec![0; n].into_boxed_slice(),
             creep_originals: vec![0; n].into_boxed_slice(),
             receding: crate::creep::RecedingCreep::default(),
@@ -48,18 +53,22 @@ impl World {
     /// The state right after the map's `MTXM` (`map-init.md` 2.3, 2.4): the terrain's flags with
     /// every tile unseen and unexplored by every player, its tile ids, no creep originals.
     pub fn new(terrain: Arc<Terrain>) -> Self {
-        let flags = terrain
+        let flags: Box<[u32]> = terrain
             .tile_flags()
             .iter()
-            .map(|&f| (f & !VISION_BITS) | VISION_BITS)
+            .map(|&f| f & !VISION_BITS)
             .collect();
         let tile_ids = terrain.tile_ids().into();
         let n = terrain.tile_ids().len();
+        let (width, height) = (terrain.width(), terrain.height());
+        let mut vision = TileBitplanes::new(width, height);
+        vision.rebuild_blocking(&flags);
         Self {
-            width: terrain.width(),
-            height: terrain.height(),
+            width,
+            height,
             terrain: Some(terrain),
             flags,
+            vision,
             tile_ids,
             creep_originals: vec![0; n].into_boxed_slice(),
             receding: crate::creep::RecedingCreep::default(),
@@ -88,9 +97,30 @@ impl World {
         self.terrain.clone()
     }
 
-    /// The flag word of every tile, row-major.
-    pub fn tile_flags(&self) -> &[u32] {
-        &self.flags
+    /// The full flag word of every tile (terrain high half plus vision low half), row-major.
+    pub fn tile_flags(&self) -> Vec<u32> {
+        self.vision.combine_flags(&self.flags)
+    }
+
+    /// The full flag word (terrain high half plus vision low half) of tile `i`.
+    #[inline]
+    pub fn tile_flag(&self, i: usize) -> u32 {
+        (self.flags[i] & !VISION_BITS) | self.vision.tile_word(i)
+    }
+
+    /// The full flag word of tile `i`, or `None` if out of bounds.
+    #[inline]
+    pub fn tile_flag_checked(&self, i: usize) -> Option<u32> {
+        self.flags
+            .get(i)
+            .map(|&f| (f & !VISION_BITS) | self.vision.tile_word(i))
+    }
+
+    /// Replace both terrain flags and tile vision bitplanes from full SC:R `map_tile_flags`
+    /// words (used on state import).
+    pub(crate) fn import_flags(&mut self, flags: &[u32]) {
+        self.flags = flags.iter().map(|&f| f & !VISION_BITS).collect();
+        self.vision.load_from_flags(flags);
     }
 
     /// The tile id of every tile, row-major.
@@ -143,6 +173,7 @@ impl crate::recopy::Recopy for World {
             width,
             height,
             flags,
+            vision,
             tile_ids,
             creep_originals,
             receding,
@@ -152,6 +183,7 @@ impl crate::recopy::Recopy for World {
         width.clone_from(&src.width);
         height.clone_from(&src.height);
         flags.recopy(&src.flags);
+        vision.recopy(&src.vision);
         tile_ids.recopy(&src.tile_ids);
         creep_originals.recopy(&src.creep_originals);
         receding.recopy(&src.receding);

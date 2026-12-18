@@ -341,8 +341,13 @@ impl Game {
             return;
         }
         let p = s.pos;
-        if let Some(i) = self.world.tile_at(i32::from(p.x), i32::from(p.y)) {
-            self.sprites[sprite].visibility = !(self.world.flags[i] as u8);
+        let tx = (i32::from(p.x) >> 5) as u32;
+        let ty = (i32::from(p.y) >> 5) as u32;
+        if tx < u32::from(self.world.width()) && ty < u32::from(self.world.height()) {
+            self.sprites[sprite].visibility = self
+                .world
+                .vision
+                .visible_byte_at_xy(tx as usize, ty as usize);
         }
     }
 

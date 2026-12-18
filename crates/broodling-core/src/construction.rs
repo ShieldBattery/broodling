@@ -140,7 +140,7 @@ impl Game {
         for row in 0..th {
             for col in 0..tw {
                 let i = ((ty + row) * mw + tx + col) as usize;
-                let f = self.world.flags[i];
+                let f = self.world.tile_flag(i);
                 let code = if f & ne != 0 {
                     0xa
                 } else if exit {
@@ -285,7 +285,7 @@ impl Game {
         let mut any_visible = false;
         for row in 0..ph / 32 {
             for col in 0..pw / 32 {
-                let f = self.world.flags[((ty + row) * mw + tx + col) as usize];
+                let f = self.world.tile_flag(((ty + row) * mw + tx + col) as usize);
                 if f & ne != 0 {
                     return 0xa;
                 }
@@ -349,7 +349,7 @@ impl Game {
                 if codes.get((row * (pw / 32) + col) as usize) != Some(&0) {
                     continue;
                 }
-                let f = self.world.flags[((ty + row) * mw + tx + col) as usize];
+                let f = self.world.tile_flag(((ty + row) * mw + tx + col) as usize);
                 if f & nv != 0 {
                     continue;
                 }

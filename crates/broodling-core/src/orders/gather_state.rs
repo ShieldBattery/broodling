@@ -178,7 +178,7 @@ impl Game {
         let explored = self
             .world
             .tile_at(i32::from(cpos.x), i32::from(cpos.y))
-            .is_some_and(|i| self.world.flags[i] & (1 << (8 + owner)) == 0);
+            .is_some_and(|i| self.world.tile_flag(i) & (1 << (8 + owner)) == 0);
         if !explored {
             return false;
         }

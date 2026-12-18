@@ -48,7 +48,7 @@ impl Game {
             0x03 => {
                 let w = usize::from(self.map_size.0 / 32);
                 let i = (p.y as usize / 32) * w + p.x as usize / 32;
-                let flags = self.world.tile_flags().get(i).copied().unwrap_or(0);
+                let flags = self.world.flags.get(i).copied().unwrap_or(0);
                 return flags & 0x41_0000 != 0;
             }
             _ => {}

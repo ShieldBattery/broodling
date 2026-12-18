@@ -114,15 +114,12 @@ impl Game {
     /// visible and explored for every player; without it but with War Aint, visible; else
     /// nothing.
     fn clear_tile_vision_for_cheat(&mut self) {
-        let mask = if self.cheat(bit::BLACK_SHEEP_WALL) {
-            0xffff_0000
+        if self.cheat(bit::BLACK_SHEEP_WALL) {
+            self.world.vision.reveal_all();
         } else if self.cheat(bit::WAR_AINT) {
-            0xffff_ff00
+            self.world.vision.reveal_all_visible();
         } else {
             return;
-        };
-        for f in self.world.flags.iter_mut() {
-            *f &= mask;
         }
         self.vision_stamps.touch_all();
     }

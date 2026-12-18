@@ -137,7 +137,7 @@ impl Game {
         if t.flags.len() != n || t.tile_ids.len() != n || t.creep_originals.len() != n {
             return Err(ImportError::TileCount);
         }
-        self.world.flags = t.flags.clone().into_boxed_slice();
+        self.world.import_flags(&t.flags);
         // The imported words replace the height bits the reach sets were walked over.
         self.sight_memo.clear();
         self.vision_stamps.touch_all();

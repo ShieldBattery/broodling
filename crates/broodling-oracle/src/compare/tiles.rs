@@ -114,7 +114,7 @@ pub(super) fn compare(c: &mut Comparison, g: &Game, s: &Snapshot, t: &DumpTiles)
     let width = usize::from(w.width());
     c.check("map size", "tiles", s.map_tiles, (w.width(), w.height()));
     let at = |i: usize| format!("tile ({}, {})", i % width, i / width);
-    for (i, (&real, &ours)) in t.flags.iter().zip(w.tile_flags()).enumerate() {
+    for (i, (&real, ours)) in t.flags.iter().zip(w.tile_flags()).enumerate() {
         c.check(
             "tile.flags",
             &at(i),

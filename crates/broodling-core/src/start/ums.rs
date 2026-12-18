@@ -133,10 +133,7 @@ impl Game {
     /// `MASK`: each tile's explored and visible bytes become the map's mask byte,
     /// in tile order; it runs after `THG2` and before `UNIT`, whose visibility pass reads it.
     pub(super) fn apply_fog_mask(&mut self, mask: &[u8]) {
-        for (flags, &m) in self.world.flags.iter_mut().zip(mask) {
-            let m = u32::from(m);
-            *flags = (*flags & 0xffff_0000) | m | (m << 8);
-        }
+        self.world.vision.apply_fog_mask(mask);
         self.vision_stamps.touch_all();
     }
 }

@@ -500,79 +500,202 @@ fn reference_reveal(
     }
 }
 
+/// Terrain for a `w` by `h` map from `seed`: each of the view-blocking, high and middle bits
+/// set with odds `density` in 8, and the vision bits `vision` makes of the tile's random word.
+fn random_flags(seed: u64, density: u32, (w, h): (u16, u16), vision: fn(u64) -> u32) -> Vec<u32> {
+    use crate::terrain::flags::bit;
+    let mut rng = seed | 1;
+    (0..usize::from(w) * usize::from(h))
+        .map(|_| {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            let mut f = vision(rng) & VISION_BITS;
+            for (i, b) in [bit::BLOCKS_VIEW, bit::HIGH, bit::MIDDLE]
+                .into_iter()
+                .enumerate()
+            {
+                if (rng >> (32 + 8 * i)) as u32 % 8 < density {
+                    f |= b;
+                }
+            }
+            f
+        })
+        .collect()
+}
+
+const VIEWERS: [Viewer; 4] = [
+    Viewer::Air,
+    Viewer::Ground(Elevation::Low),
+    Viewer::Ground(Elevation::Middle),
+    Viewer::Ground(Elevation::High),
+];
+
 proptest::proptest! {
     #![proptest_config(proptest::prelude::ProptestConfig::with_cases(3000))]
 
-    /// The fast walk matches the model anywhere on a map of random terrain, edges included.
+    /// The fast walk matches the model anywhere on a map of random terrain, edges and word
+    /// boundaries included.
     #[test]
     fn reveal_matches_the_reference(
         seed in proptest::prelude::any::<u64>(),
         density in 0u32..4,
-        x in -80i32..31 * 32 + 80,
+        x in -80i32..75 * 32 + 80,
         y in -80i32..23 * 32 + 80,
         range in 0u32..13,
         viewer in 0usize..4,
         mask in proptest::prelude::prop_oneof![0u32..0x100, 0u32..0x400],
+        other in (0i32..75 * 32, 0i32..23 * 32),
     ) {
-        use crate::terrain::flags::bit;
-        let (w, h) = (31u16, 23u16);
-        let mut rng = seed | 1;
-        let mut next = || {
-            rng ^= rng << 13;
-            rng ^= rng >> 7;
-            rng ^= rng << 17;
-            rng
-        };
-        let flags: Vec<u32> = (0..usize::from(w) * usize::from(h))
-            .map(|_| {
-                let r = next();
-                let mut f = (r as u32) & VISION_BITS;
-                for (i, b) in [bit::BLOCKS_VIEW, bit::HIGH, bit::MIDDLE].into_iter().enumerate() {
-                    if (r >> (32 + 8 * i)) as u32 % 8 < density {
-                        f |= b;
-                    }
-                }
-                f
-            })
-            .collect();
-        let viewer = [
-            Viewer::Air,
-            Viewer::Ground(Elevation::Low),
-            Viewer::Ground(Elevation::Middle),
-            Viewer::Ground(Elevation::High),
-        ][viewer];
+        let (w, h) = (75u16, 23u16);
+        let flags = random_flags(seed, density, (w, h), |r| r as u32);
+        let viewer = VIEWERS[viewer];
         let mut model = flags.clone();
         reference_reveal(&mut model, (i32::from(w), i32::from(h)), (x, y), range, viewer, mask);
         let changed = model != flags;
         let mut fast = flags.clone();
         proptest::prop_assert_eq!(TileVision::new(&mut fast, w, h).reveal(x, y, range, viewer, mask), changed);
         proptest::prop_assert_eq!(&fast, &model);
-        // Through the memo: once to fill it, after a reveal elsewhere that may share a slot,
-        // and again from the filled slot.
-        let mut memo = SightMemo::new();
-        let mut stamps = VisionStamps::new();
-        for (ox, oy) in [(x, y), (y, x), (x, y)] {
+        // Through the memo on bitplanes: once to fill it, after a reveal elsewhere on the map
+        // that may share a slot, and again from the filled slot.
+        let mut bp_memo = SightMemo::for_tiles(usize::from(w) * usize::from(h));
+        let mut bp_stamps = VisionStamps::new();
+        for (ox, oy) in [(x, y), other, (x, y)] {
             // Fresh tiles: a write that may set vision bits anywhere.
-            stamps.touch_all();
-            let mut out = flags.clone();
-            let mut v = TileVision::new(&mut out, w, h);
-            let c = v.reveal_with(&mut memo, &mut stamps, (ox, oy), range, viewer, mask);
+            bp_stamps.touch_all();
+            let mut bp = TileBitplanes::new(w, h);
+            bp.load_from_flags(&flags);
+            let bp_c = bp.reveal_with(&flags, &mut bp_memo, &mut bp_stamps, (ox, oy), range, viewer, mask);
             if (ox, oy) == (x, y) {
-                proptest::prop_assert_eq!(c, changed);
-                proptest::prop_assert_eq!(&out, &model);
+                proptest::prop_assert_eq!(bp_c, changed);
+                proptest::prop_assert_eq!(bp.combine_flags(&flags), model.clone());
                 // Again on the revealed tiles: nothing changes, then a wider mask is applied.
-                let mut v = TileVision::new(&mut out, w, h);
-                proptest::prop_assert!(!v.reveal_with(&mut memo, &mut stamps, (ox, oy), range, viewer, mask));
-                proptest::prop_assert_eq!(&out, &model);
+                proptest::prop_assert!(!bp.reveal_with(&flags, &mut bp_memo, &mut bp_stamps, (ox, oy), range, viewer, mask));
                 let wider = mask | 0x80;
                 let mut again = model.clone();
                 reference_reveal(&mut again, (i32::from(w), i32::from(h)), (x, y), range, viewer, wider);
-                let mut v = TileVision::new(&mut out, w, h);
-                v.reveal_with(&mut memo, &mut stamps, (ox, oy), range, viewer, wider);
-                proptest::prop_assert_eq!(&out, &again);
+                bp.reveal_with(&flags, &mut bp_memo, &mut bp_stamps, (ox, oy), range, viewer, wider);
+                proptest::prop_assert_eq!(bp.combine_flags(&flags), again);
             }
         }
     }
+}
+
+proptest::proptest! {
+    #![proptest_config(proptest::prelude::ProptestConfig::with_cases(1000))]
+
+    /// On a map three words wide and two tall, reveals near the word boundaries of either axis
+    /// match the model, and a rectangle, up to three words wide, samples the OR of its tiles'
+    /// positive vision bits.
+    #[test]
+    fn bitplanes_match_the_reference_across_words_on_both_axes(
+        seed in proptest::prelude::any::<u64>(),
+        density in 0u32..4,
+        reveals in proptest::collection::vec(
+            (
+                proptest::prop_oneof![-80i32..130 * 32 + 80, 51 * 32..77 * 32, 115 * 32..130 * 32],
+                proptest::prop_oneof![-80i32..70 * 32 + 80, 51 * 32..70 * 32],
+                0u32..12,
+                0usize..4,
+                1u32..0x100,
+            ),
+            1..5,
+        ),
+        rects in proptest::collection::vec(
+            (
+                proptest::prop_oneof![0u8..130, 0u8..64, 128u8..130],
+                proptest::prop_oneof![0u8..130, 0u8..64, 128u8..130],
+                0u8..70,
+                0u8..70,
+            ),
+            1..8,
+        ),
+    ) {
+        let (w, h) = (130u16, 70u16);
+        // Mostly unseen tiles, so a rectangle's mask depends on what it covers.
+        let flags = random_flags(seed, density, (w, h), |r| {
+            if (r >> 56) % 16 == 0 { r as u32 } else { VISION_BITS }
+        });
+        let mut model = flags.clone();
+        let mut bp = TileBitplanes::new(w, h);
+        bp.load_from_flags(&flags);
+        let mut memo = SightMemo::for_tiles(usize::from(w) * usize::from(h));
+        let mut stamps = VisionStamps::new();
+        stamps.touch_all();
+        for (x, y, range, viewer, mask) in reveals {
+            let before = model.clone();
+            let viewer = VIEWERS[viewer];
+            reference_reveal(&mut model, (i32::from(w), i32::from(h)), (x, y), range, viewer, mask);
+            let changed = bp.reveal_with(&flags, &mut memo, &mut stamps, (x, y), range, viewer, mask);
+            proptest::prop_assert_eq!(changed, model != before);
+        }
+        proptest::prop_assert_eq!(bp.combine_flags(&flags), model.clone());
+        for (xa, xb, ya, yb) in rects {
+            let rect = [xa.min(xb), ya.min(yb), xa.max(xb), ya.max(yb)];
+            for (what, shift) in [(Sampled::Visible, 0), (Sampled::Explored, 8)] {
+                let mut any = 0u8;
+                for y in rect[1]..=rect[3] {
+                    for x in rect[0]..=rect[2] {
+                        any |= !(model[usize::from(y) * usize::from(w) + usize::from(x)] >> shift) as u8;
+                    }
+                }
+                proptest::prop_assert_eq!(bp.sample_rect(rect, what), any, "{:?} {:?}", rect, what);
+            }
+        }
+    }
+}
+
+/// Bitplanes match word-based visibility across 64-tile word boundaries and rectangle sampling.
+#[test]
+fn bitplanes_match_word_sampling_across_word_boundaries() {
+    let (w, h) = (128u16, 128u16);
+    let mut flags = vec![VISION_BITS; usize::from(w) * usize::from(h)];
+    let mut bp = TileBitplanes::new(w, h);
+    let mut memo = SightMemo::new();
+    let mut stamps = VisionStamps::new();
+    for (x, y, range, mask) in [
+        (63 * 32, 40 * 32, 7, 0x01),
+        (64 * 32, 40 * 32, 9, 0x02),
+        (0, 0, 5, 0x04),
+        (127 * 32, 127 * 32, 6, 0x80),
+    ] {
+        TileVision::new(&mut flags, w, h).reveal(x, y, range, Viewer::Ground(Elevation::Low), mask);
+        bp.reveal_with(
+            &flags,
+            &mut memo,
+            &mut stamps,
+            (x, y),
+            range,
+            Viewer::Ground(Elevation::Low),
+            mask,
+        );
+    }
+    assert_eq!(bp.combine_flags(&flags), flags);
+    for rect in [
+        [62u8, 39, 65, 42],
+        [0, 0, 3, 3],
+        [60, 40, 63, 41],
+        [64, 40, 67, 41],
+        [124, 124, 127, 127],
+    ] {
+        for what in [Sampled::Visible, Sampled::Explored] {
+            let mut all = u32::MAX;
+            for y in rect[1]..=rect[3] {
+                for x in rect[0]..=rect[2] {
+                    all &= flags[usize::from(y) * usize::from(w) + usize::from(x)];
+                }
+            }
+            let expected = !(if what == Sampled::Explored {
+                all >> 8
+            } else {
+                all
+            }) as u8;
+            assert_eq!(bp.sample_rect(rect, what), expected, "{rect:?} {what:?}");
+        }
+    }
+    TileVision::new(&mut flags, w, h).reset_visibility();
+    bp.reset_visibility();
+    assert_eq!(bp.combine_flags(&flags), flags);
 }
 
 /// Every shape, and so every subset of one, packs and unpacks to itself.

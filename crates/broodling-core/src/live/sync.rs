@@ -130,10 +130,8 @@ pub fn global_hash(game: &Game) -> u32 {
 pub fn row_hash(game: &Game, row: u32) -> u32 {
     let w = usize::from(game.world().width());
     let start = row as usize * w;
-    game.world()
-        .flags
-        .get(start..start + w)
-        .unwrap_or(&[])
-        .iter()
-        .fold(0, |m, &f| rol3(m ^ (f & ROW_MASK)))
+    let world = game.world();
+    (start..start + w)
+        .map_while(|i| world.tile_flag_checked(i))
+        .fold(0, |m, f| rol3(m ^ (f & ROW_MASK)))
 }

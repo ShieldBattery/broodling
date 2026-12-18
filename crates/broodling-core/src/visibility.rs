@@ -2,13 +2,10 @@
 //! flags.
 
 use crate::game::{Game, Inexact};
-use crate::list::Slot;
+use crate::list::{ChooseAfter, Slot};
 use crate::sprite::sprite_flags;
 use crate::unit::status;
-use crate::vision::{
-    Elevation, Sampled, SightState, TileSamples, TileVision, Viewer, reveal_mask, sight_range,
-    sight_upgrade,
-};
+use crate::vision::{Elevation, Sampled, TileSamples, Viewer, reveal_mask, sight_upgrade};
 use broodling_rules::generated::units;
 use broodling_rules::{SpriteId, special_ability};
 
@@ -24,10 +21,11 @@ fn lone_sample(id: SpriteId) -> ((i16, i16), Sampled) {
     ((i16::from(w), i16::from(h)), what)
 }
 
-/// The tiles a box samples: a rectangle on the map (`x0, y0, x1, y1`, inclusive), a run of
+/// The tiles a box samples: a rectangle on the map (`x0, y0, x1, y1`, inclusive) together with
+/// the `(min_x, min_y)` origin of the 32x32 pixel region that yields the same rectangle, a run of
 /// rows that overhangs the map's right or bottom edge (`x0, y0, nx, ny`), or none.
 enum Tiles {
-    OnMap([u8; 4]),
+    OnMap([u8; 4], (i32, i32)),
     Overhang(i32, i32, i32, i32),
     None,
 }
@@ -46,26 +44,34 @@ impl Game {
     pub(crate) fn get_sight_range(&self, unit: Slot, ignore_blindness: bool) -> u8 {
         let u = &self.units[unit];
         let flags = u.status_flags;
-        let state = SightState {
-            unfinished_building: flags & status::GROUNDED_BUILDING != 0
-                && flags & status::COMPLETED == 0
-                && !self.is_morphing_zerg_building(unit),
-            blind: !ignore_blindness && u.blind != 0,
-            sight_upgraded: sight_upgrade(u.unit_id)
-                .is_some_and(|up| self.players.upgrade_level(u.player, up.0) != 0),
-        };
-        sight_range(u.unit_id, state)
+        let unfinished_grounded_building = flags & (status::GROUNDED_BUILDING | status::COMPLETED)
+            == status::GROUNDED_BUILDING
+            && !self.is_morphing_zerg_building(unit);
+        let upgraded = sight_upgrade(u.unit_id)
+            .is_some_and(|up| self.players.upgrade_level(u.player, up.0) != 0);
+        crate::vision::sight_range(
+            u.unit_id,
+            crate::vision::SightState {
+                unfinished_building: unfinished_grounded_building,
+                blind: !ignore_blindness && u.blind != 0,
+                sight_upgraded: upgraded,
+            },
+        )
     }
 
     /// `reveal_unit_area` (vision.md 1.3, 1.5): reveal the unit's sight around its
     /// position to the players its mask names.
     pub(crate) fn reveal_unit_area(&mut self, unit: Slot) {
         let u = &self.units[unit];
+        let (id, player, parasites) = (u.unit_id, u.player, u.parasites);
+        if (player >= 8 && parasites == 0) || id.0 == 0x0e {
+            return;
+        }
         let Some(mask) = reveal_mask(
-            u.unit_id,
+            id,
             u.order,
-            u.player,
-            u.parasites,
+            player,
+            parasites,
             &self.players.shared_vision,
             self.carries_flag_or_transports_one(unit),
         ) else {
@@ -81,30 +87,87 @@ impl Game {
         let u = &self.units[unit];
         let pos = u.flingy.position;
         let (x, y) = (i32::from(pos.x), i32::from(pos.y));
+        let (tx, ty) = if (x | y) >= 0 {
+            (x >> 5, y >> 5)
+        } else {
+            (x / 32, y / 32)
+        };
         let viewer = if u.status_flags & status::FLYING != 0 {
             Viewer::Air
         } else {
-            let Some(terrain) = self.world.terrain() else {
+            let Some(elev) = self.ground_viewer_elevation(x, y) else {
                 self.mark_inexact(Inexact::Unsupported("a reveal on a game with no map"));
                 return;
             };
-            // The elevation read uses the map-load megatile (the creep original's), which is
-            // what the terrain keeps.
-            let m = self
-                .world
-                .tile_at(x, y)
-                .map_or(0, |i| terrain.megatiles()[i]);
-            Viewer::Ground(Elevation::at(terrain.tileset(), m, x, y))
+            Viewer::Ground(elev)
         };
-        let (w, h) = (self.world.width(), self.world.height());
-        TileVision::new(&mut self.world.flags, w, h).reveal_with(
+        self.world.vision.reveal_tile_with(
+            &self.world.flags,
             &mut self.sight_memo,
             &mut self.vision_stamps,
-            (x, y),
+            (tx, ty),
             range,
             viewer,
             mask,
         );
+    }
+
+    /// The height a ground viewer at pixel `(x, y)` sees from: the class of the minitile there in
+    /// the map-load megatile (the creep original's, which is what the terrain keeps), or in
+    /// megatile 0 off the map, where a negative pixel coordinate is even if its tile coordinate
+    /// truncates to 0. `None` without a map.
+    fn ground_viewer_elevation(&mut self, x: i32, y: i32) -> Option<Elevation> {
+        let terrain = self.world.terrain()?;
+        Some(match self.world.tile_at(x, y) {
+            Some(i) => self.sight_memo.elevation_at(terrain, i, x, y),
+            None => Elevation::at(terrain.tileset(), 0, x, y),
+        })
+    }
+
+    /// Pass 8 (`step_units`): update every active unit's sprite visibility mask and tick cloak
+    /// detection cadence for invisible units.
+    #[inline]
+    pub(crate) fn step_visibility_pass(&mut self) {
+        // Neither `update_unit_visibility_full` nor `step_cloak_wait` modifies `vision_stamps`.
+        let last_vis = self.vision_stamps.last_visible();
+        let now = self.vision_stamps.now();
+        let mut walk = ChooseAfter::new(&self.units.active);
+        while let Some(u) = walk.advance(&self.units.links) {
+            let unit = &self.units[u];
+            let (sprite, shape, sub, invis) = (
+                unit.flingy.sprite,
+                TileSamples::unit_shape(unit.unit_id.0),
+                unit.subunit,
+                unit.status_flags & status::INVISIBILITY != 0,
+            );
+            if sprite.is_some() {
+                let s = &self.sprites[sprite];
+                let (pos, visibility) = ((s.pos.x, s.pos.y), s.visibility);
+                let ok = self.tile_samples.matches_visible_hoisted(
+                    &self.vision_stamps,
+                    (last_vis, now),
+                    sprite.index(),
+                    pos,
+                    shape,
+                    visibility,
+                ) && self.subunit_visibility_synced(sub, visibility);
+                if !ok {
+                    self.update_unit_visibility_full(u);
+                } else {
+                    debug_assert!(
+                        self.sprites[sprite].flags & sprite_flags::HIDDEN != 0
+                            || self.read_tiles(pos, self.unit_box_size(u), Sampled::Visible)
+                                == Some(visibility),
+                        "a unit's sampled mask differs from its tiles'"
+                    );
+                }
+            }
+            if invis {
+                self.step_cloak_wait(u);
+            }
+            debug_assert_eq!(now, self.vision_stamps.now());
+            debug_assert_eq!(last_vis, self.vision_stamps.last_visible());
+        }
     }
 
     /// `update_unit_visibility` (vision.md 1.7): the sprite's visibility mask from
@@ -112,34 +175,49 @@ impl Game {
     /// visibility (selection, fog sprites) is local and not modeled, except that a possible fog
     /// sprite is noted for its effect on the shared pools.
     ///
-    /// A unit without a subunit whose sample is still exact and already its sprite's mask would
-    /// write the mask unchanged, and a hidden sprite is not written at all, so either way
-    /// nothing changes: that is settled with the memo alone.
+    /// A unit whose sample is still exact and already its sprite's mask (and whose subunit, if
+    /// any, already shares that mask) would write nothing new, and a hidden sprite is not written
+    /// at all, so either way nothing changes: that is settled with the memo alone.
     #[inline(always)]
     pub(crate) fn update_unit_visibility(&mut self, unit: Slot) {
         let u = &self.units[unit];
-        let (sprite, shape) = (u.flingy.sprite, TileSamples::unit_shape(u.unit_id.0));
+        let (sprite, shape, sub) = (
+            u.flingy.sprite,
+            TileSamples::unit_shape(u.unit_id.0),
+            u.subunit,
+        );
         if sprite.is_none() {
             return;
         }
-        if u.subunit.is_none() {
-            let s = &self.sprites[sprite];
-            let (pos, visibility) = ((s.pos.x, s.pos.y), s.visibility);
-            if self
-                .tile_samples
-                .get(&self.vision_stamps, sprite.index(), pos, shape)
-                == Some(visibility)
-            {
-                debug_assert!(
-                    self.sprites[sprite].flags & sprite_flags::HIDDEN != 0
-                        || self.read_tiles(pos, self.unit_box_size(unit), Sampled::Visible)
-                            == Some(visibility),
-                    "a unit's sampled mask differs from its tiles'"
-                );
-                return;
-            }
+        let s = &self.sprites[sprite];
+        let (pos, visibility) = ((s.pos.x, s.pos.y), s.visibility);
+        if self.tile_samples.matches_visible(
+            &self.vision_stamps,
+            sprite.index(),
+            pos,
+            shape,
+            visibility,
+        ) && self.subunit_visibility_synced(sub, visibility)
+        {
+            debug_assert!(
+                self.sprites[sprite].flags & sprite_flags::HIDDEN != 0
+                    || self.read_tiles(pos, self.unit_box_size(unit), Sampled::Visible)
+                        == Some(visibility),
+                "a unit's sampled mask differs from its tiles'"
+            );
+            return;
         }
         self.update_unit_visibility_full(unit);
+    }
+
+    /// Whether `sub` needs no visibility copy from its parent whose mask is `visibility`.
+    #[inline(always)]
+    fn subunit_visibility_synced(&self, sub: Slot, visibility: u8) -> bool {
+        if sub.is_none() {
+            return true;
+        }
+        let ss = self.units[sub].flingy.sprite;
+        ss.is_some() && self.sprites[ss].visibility == visibility
     }
 
     /// [`Self::update_unit_visibility`] in full.
@@ -152,7 +230,8 @@ impl Game {
         let shape = TileSamples::unit_shape(self.units[unit].unit_id.0);
         let pos = self.sprites[sprite].pos;
         let size = self.unit_box_size(unit);
-        if let Some(mask) = self.sample_tiles(sprite, (pos.x, pos.y), size, shape, Sampled::Visible)
+        if let Some(mask) =
+            self.sample_tiles_miss(sprite, (pos.x, pos.y), size, shape, Sampled::Visible)
         {
             let lost = self.sprites[sprite].visibility & !mask;
             self.sprites[sprite].visibility = mask;
@@ -247,8 +326,7 @@ impl Game {
         let (pos, visibility) = ((s.pos.x, s.pos.y), s.visibility);
         if self
             .tile_samples
-            .get(&self.vision_stamps, sprite.index(), pos, shape)
-            == Some(visibility)
+            .matches(&self.vision_stamps, sprite.index(), pos, shape, visibility)
         {
             debug_assert!(
                 self.sprites[sprite].flags & sprite_flags::HIDDEN != 0 || {
@@ -272,16 +350,14 @@ impl Game {
         let shape = TileSamples::lone_shape(s.id.0);
         let (size, what) = lone_sample(s.id);
         let pos = (s.pos.x, s.pos.y);
-        if let Some(mask) = self.sample_tiles(sprite, pos, size, shape, what) {
+        if let Some(mask) = self.sample_tiles_miss(sprite, pos, size, shape, what) {
             self.sprites[sprite].visibility = mask;
         }
     }
 
-    /// The mask of a `w` by `h` box centered on `pos`, for sprite slot `sprite` of `shape`: the
-    /// OR of the `what` bits of the tiles it samples ([`Self::read_tiles`]). Kept per slot in
-    /// [`TileSamples`] while the sampled tiles' vision bits are unchanged, and reused by a box
-    /// that moved but samples the same tiles.
-    fn sample_tiles(
+    /// Sample a `w` by `h` box centered on `pos` for sprite slot `sprite` of `shape` after a memo
+    /// miss, recording the result in [`TileSamples`] when on the map.
+    fn sample_tiles_miss(
         &mut self,
         sprite: Slot,
         pos: (i16, i16),
@@ -290,25 +366,16 @@ impl Game {
         what: Sampled,
     ) -> Option<u8> {
         let slot = sprite.index();
-        let stamps = &self.vision_stamps;
-        let found = if let Some(m) = self.tile_samples.get(stamps, slot, pos, shape) {
-            Some(m)
-        } else {
-            match self.tile_rect(pos, size, what) {
-                Tiles::OnMap(rect) => {
-                    let stamps = &self.vision_stamps;
-                    let key = (pos, shape);
-                    let moved = self.tile_samples.get_moved(stamps, slot, key, rect);
-                    Some(moved.unwrap_or_else(|| {
-                        let mask = self.and_of_rect(rect, what);
-                        let stamps = &self.vision_stamps;
-                        self.tile_samples.put(stamps, slot, key, what, rect, mask);
-                        mask
-                    }))
-                }
-                Tiles::Overhang(x0, y0, nx, ny) => Some(self.mask_of(x0, y0, nx, ny, what)),
-                Tiles::None => return (what == Sampled::Explored).then_some(0),
+        let found = match self.tile_rect(pos, size, what) {
+            Tiles::OnMap(rect, min_pos) => {
+                let mask = self.and_of_rect(rect, what);
+                let stamps = &self.vision_stamps;
+                self.tile_samples
+                    .put(stamps, slot, (pos, min_pos, shape), what, rect, mask);
+                Some(mask)
             }
+            Tiles::Overhang(x0, y0, nx, ny) => Some(self.mask_of(x0, y0, nx, ny, what)),
+            Tiles::None => return (what == Sampled::Explored).then_some(0),
         };
         debug_assert_eq!(
             found,
@@ -324,7 +391,7 @@ impl Game {
     /// whose clamp differs: `x0 < 0` shortens, else an overhang is cut), 0 then.
     fn read_tiles(&self, pos: (i16, i16), size: (i16, i16), what: Sampled) -> Option<u8> {
         match self.tile_rect(pos, size, what) {
-            Tiles::OnMap(rect) => Some(self.and_of_rect(rect, what)),
+            Tiles::OnMap(rect, _) => Some(self.and_of_rect(rect, what)),
             Tiles::Overhang(x0, y0, nx, ny) => Some(self.mask_of(x0, y0, nx, ny, what)),
             Tiles::None => (what == Sampled::Explored).then_some(0),
         }
@@ -332,6 +399,7 @@ impl Game {
 
     /// The tiles a `w` by `h` box centered on `(x, y)` samples for `what` (see
     /// [`Self::read_tiles`]).
+    #[inline]
     fn tile_rect(&self, (x, y): (i16, i16), (w, h): (i16, i16), what: Sampled) -> Tiles {
         let (mw, mh) = (
             i32::from(self.world.width()),
@@ -340,65 +408,52 @@ impl Game {
         let explored = what == Sampled::Explored;
         let axis = |c: i16, size: i16, limit: i32| {
             let (c, size) = (i32::from(c), i32::from(size));
-            let mut start = (c - size / 2) / 32;
+            let half = if size >= 0 { size >> 1 } else { size / 2 };
+            let v = c - half;
             let mut n = (size + 31) >> 5;
-            if start < 0 {
-                n += start;
-                start = 0;
-                if !explored {
-                    n = n.min(limit);
-                }
-            } else {
+            if v >= 0 {
+                let start = v >> 5;
+                let min_c = (v & !31) + half;
                 n = n.min(limit - start);
+                (start, n, min_c)
+            } else {
+                let raw_start = v / 32;
+                let min_c = raw_start * 32 - 31 + half;
+                let mut start = raw_start;
+                if start < 0 {
+                    n += start;
+                    start = 0;
+                    if !explored {
+                        n = n.min(limit);
+                    }
+                } else {
+                    n = n.min(limit - start);
+                }
+                (start, n, min_c)
             }
-            (start, n)
         };
-        let ((x0, nx), (y0, ny)) = (axis(x, w, mw), axis(y, h, mh));
+        let ((x0, nx, min_x), (y0, ny, min_y)) = (axis(x, w, mw), axis(y, h, mh));
         if nx <= 0 || ny <= 0 {
             return Tiles::None;
         }
         let (x1, y1) = (x0 + nx - 1, y0 + ny - 1);
         if x1 < mw && y1 < mh && w >= 0 && h >= 0 {
             // A map is at most 256 tiles each way.
-            Tiles::OnMap([x0, y0, x1, y1].map(|c| c as u8))
+            Tiles::OnMap([x0, y0, x1, y1].map(|c| c as u8), (min_x, min_y))
         } else {
             Tiles::Overhang(x0, y0, nx, ny)
         }
     }
 
     /// The OR of the inverted `what` bits of the tiles of `rect`, on the map.
-    fn and_of_rect(&self, [x0, y0, x1, y1]: [u8; 4], what: Sampled) -> u8 {
-        let (x0, y0) = (i32::from(x0), i32::from(y0));
-        self.mask_of(x0, y0, i32::from(x1) + 1 - x0, i32::from(y1) + 1 - y0, what)
+    fn and_of_rect(&self, rect: [u8; 4], what: Sampled) -> u8 {
+        self.world.vision.sample_rect(rect, what)
     }
 
-    /// The OR of the inverted `what` bits of [`Self::and_of_tiles`]'s words.
+    /// The OR of the inverted `what` bits of an overhanging box (`ny` rows of `nx` tiles from
+    /// `(x0, y0)`, wrapping linearly into the next row as SC:R's flat tile index does).
     fn mask_of(&self, x0: i32, y0: i32, nx: i32, ny: i32, what: Sampled) -> u8 {
-        // The OR of the inverted bits is the inverse of the AND of the words.
-        let all = self.and_of_tiles(x0, y0, nx, ny);
-        let mask = if what == Sampled::Explored {
-            all >> 8
-        } else {
-            all
-        };
-        !mask as u8
-    }
-
-    /// The AND of the tile words of `ny` rows of `nx` words from tile `(x0, y0)`, each row
-    /// starting a map width after the last (a run that overhangs a row reads on into the next,
-    /// as the game's index does). The counts are positive and the origin is not negative.
-    fn and_of_tiles(&self, x0: i32, y0: i32, nx: i32, ny: i32) -> u32 {
-        let mw = usize::from(self.world.width());
-        let nx = nx as usize;
-        let mut start = y0 as usize * mw + x0 as usize;
-        let mut all = u32::MAX;
-        for _ in 0..ny {
-            all = self.world.flags[start..start + nx]
-                .iter()
-                .fold(all, |a, &f| a & f);
-            start += mw;
-        }
-        all
+        self.world.vision.sample_overhang(x0, y0, nx, ny, what)
     }
 }
 
@@ -407,6 +462,57 @@ mod tests {
     use crate::flingy::Target;
     use crate::geom::Point;
     use crate::list::Slot;
+
+    /// A ground viewer sees from the height of the map-load megatile under it, and of megatile
+    /// 0 at any pixel off the map: the game's position lookup gives no tile there, including in
+    /// the 31 pixels left of and above the map whose tile coordinate truncates to 0.
+    #[test]
+    fn a_ground_viewer_off_the_map_sees_from_megatile_0() {
+        use crate::terrain::{MapTiles, Terrain};
+        use crate::vision::Elevation;
+        use broodling_tiles::minitile::{HIGH, MID};
+        // Megatile 0 is low ground; megatile 1, every tile of the map, is higher in every
+        // minitile column.
+        const R: [u8; 4] = [MID, HIGH, MID, HIGH];
+        static PATTERNS: [[u8; 16]; 2] = [
+            [0; 16],
+            [
+                R[0], R[1], R[2], R[3], R[0], R[1], R[2], R[3], R[0], R[1], R[2], R[3], R[0], R[1],
+                R[2], R[3],
+            ],
+        ];
+        static TILESET: broodling_tiles::Tileset = broodling_tiles::Tileset {
+            name: "heights",
+            group_flags: &[0, 0],
+            group_megatiles: &[[0; 16], [1; 16]],
+            megatile_pattern: &[0, 1],
+            patterns: &PATTERNS,
+        };
+        let tiles = vec![0x10u16; 128 * 128];
+        let map = MapTiles {
+            width: 128,
+            height: 128,
+            tileset: 0,
+            tiles: &tiles,
+        };
+        let terrain = std::sync::Arc::new(Terrain::build_with(&map, &TILESET).expect("builds"));
+        let mut g = crate::testkit::game();
+        g.world = crate::world::World::new(terrain.clone());
+        let near = |edge: i32| edge - 70..=edge + 70;
+        let coords: Vec<i32> = near(0).chain(near(128 * 32)).collect();
+        let mut off_map_differs = 0;
+        for &y in &coords {
+            for &x in &coords {
+                let megatile = g.world.tile_at(x, y).map_or(0, |i| terrain.megatiles()[i]);
+                let want = Elevation::at(&TILESET, megatile, x, y);
+                assert_eq!(g.ground_viewer_elevation(x, y), Some(want), "at ({x}, {y})");
+                if megatile == 0 && want != Elevation::at(&TILESET, 1, x, y) {
+                    off_map_differs += 1;
+                }
+            }
+        }
+        assert!(off_map_differs > 0);
+    }
 
     /// Restarting the vision change numbers changes nothing: Wraiths and Mutalisks flying back
     /// and forth over Marines and Zerglings of two players end in the same state as without.

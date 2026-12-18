@@ -302,7 +302,7 @@ impl Game {
     fn tile_visible_to(&self, p: Point, player: u8) -> bool {
         self.world
             .tile_at(i32::from(p.x), i32::from(p.y))
-            .is_some_and(|i| self.world.flags[i] & (1 << u32::from(player & 31)) == 0)
+            .is_some_and(|i| self.world.tile_flag(i) & (1 << u32::from(player & 31)) == 0)
     }
 
     /// `find_unit_in_square_0x60(x, y, type)`: the first unit of the border query

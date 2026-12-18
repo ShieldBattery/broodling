@@ -66,9 +66,11 @@ pub fn reveal_mask(
         mask |= shared_vision[usize::from(owner)];
     }
     // The game walks players 0 to 11, but the parasite byte has bits only for 0 to 7.
-    for (p, &word) in shared_vision.iter().enumerate().take(8) {
-        if parasites & (1 << p) != 0 {
-            mask |= word;
+    if parasites != 0 {
+        for (p, &word) in shared_vision.iter().enumerate().take(8) {
+            if parasites & (1 << p) != 0 {
+                mask |= word;
+            }
         }
     }
     Some(mask)

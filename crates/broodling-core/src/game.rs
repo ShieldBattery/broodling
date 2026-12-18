@@ -377,7 +377,9 @@ impl Game {
             searcher: None,
             vision_refresh: false,
             reveal_flag: false,
-            sight_memo: crate::vision::SightMemo::new(),
+            sight_memo: crate::vision::SightMemo::for_tiles(
+                usize::from(config.map_tiles.0) * usize::from(config.map_tiles.1),
+            ),
             vision_stamps: crate::vision::VisionStamps::new(),
             tile_samples: crate::vision::TileSamples::new(l.sprites as usize),
             pathing_exempt: Slot::NONE,
