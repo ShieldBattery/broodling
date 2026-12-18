@@ -909,11 +909,70 @@ every image keeps its frame, frameset, direction and flip, and all six LO tables
   `touch_sprite`); a writer of a direction or flip and a reader of a frame (the LO lookups, the
   shield offset, test mode through `main_image_for_read`) only catch up, since the count rests on
   positions and waits alone. A read through an ended main image's record that another sprite's
-  image has taken (3.4) catches that sprite up too. Re-facing to the direction every image
-  already holds is a no-op judged without catching up: a slept run copies a direction only from
-  the main image. The counts are derived: an import starts every sprite awake. A debug build
-  checks each drawing run the interpreter makes against the replay's, and every replayed run is
-  a drawing run.
+  image has taken (3.4) catches that sprite up too. The counts are derived: an import starts
+  every sprite awake.
+- **A held facing** (`sprite/frame.rs`, `Sleep::held_facing`). Re-facing a sprite
+  (`sprite_set_facing_direction`) to the direction every image already holds changes nothing, and
+  can be judged without catching up: a slept run copies a direction only from the main image.
+  `held_facing` keeps the folded direction index (`0..=32`) that the live main image and every
+  directional image hold; a re-facing to that index returns at once, without catching up or
+  walking the images. A re-facing records its index when afterwards the main image is live and
+  holds the new direction and flip, and either no image follows the special offset, or every
+  special-offset image holds the offset of entry 0 of the main image's `Special` LO table at that
+  direction and that entry is periodic for the main image: it depends only on the frame mod 17
+  over its current frameset and every frameset its coming drawing runs play
+  (`special_offset_independent_of_frameset`). On a sleeping sprite the re-facing first asks
+  `facing_held`, which judges the records as they stand: if they hold the direction, it returns
+  without catching up, recording the index and keeping the flag below if the main image is live.
+  The held facing is cleared by every other writer of a direction or flip
+  (`image_set_direction_index`, `image_set_facing_direction`, `sprite_set_direction_index`,
+  `SetFlipState`, a copy of direction from an image other than the live main image), when
+  `ImageOverlayOriginal` or `SwitchUnderlay` gives its new image `SPECIAL_OFFSET`, by a wake or
+  touch, and once the main image has ended. Neither the held facing nor the flag is set while a
+  script run is in progress (`Game::script_runs`): both are judged on the images' positions and
+  frames, which are final only once the run, and the walk it is part of, ends.
+  `SLEEP_HAS_SPECIAL_OFFSET` in `Sleep::flags` marks a held facing that rests on special-offset
+  images, and so on the main image's table being periodic from its current script position,
+  which holds only until the next full walk: `begin_full_walk` drops such a held facing and the
+  flag. The flag also picks `facing_held`'s test: with it, every special-offset image must hold the
+  periodic offset; without it, no image may follow the special offset. A sprite with
+  special-offset images and no held facing has no flag. Debug builds check `facing_held` each time
+  a held facing is used, and `facing_held` checks a yes against the caught-up records.
+- **Periodic special offsets read asleep** (`Game::overlay_offset`). A read of entry 0 of the
+  `Special` table of a sleeping sprite's live main image, when the slept walks may have run its
+  script, is answered without catching up if `special_offset_independent_of_frameset` holds: the
+  main image's own drawing runs change its frameset but not its direction or flip, so the entry
+  at its direction is the entry at its frame. Any other read on a sleeping sprite whose image may
+  have run catches the sprite up. Debug builds compare the periodic answer with the caught-up
+  record.
+- **Compiled drawing and fast runs** (`sprite/draw_runs.rs`, `sprite/walk.rs`, `sprite/defer.rs`,
+  as built). Each instruction index gets an 8-byte `RunEntry` precompiled once per process for the
+  stock program (shared across games via `Arc<[T]>` in a `OnceLock`, built per game only for
+  custom programs). Each `RunEntry` records static replay flags (`follow_loop`, `reads_main`,
+  `overwrites`, `idempotent`, `pure_nop`) so deferred replay can skip full cycles of runs in O(1)
+  for self-repeating images (`Replay::alone`), fast-forward directly to the last overwriting run
+  (`Replay::replay_overwrites`) and settle a follow loop with one copy (`try_replay_follow_loop`);
+  anything else replays beside the main image with Brent's cycle finder (`Replay::with_main`).
+  Debug builds check every `alone` replay against naive per-walk stepping (`alone_naive`), and
+  the overwriting and follow-loop shortcuts against `with_main`. Drawing runs (`walks != 0`)
+  execute directly in `walk_sprite` via `step_drawing_run_entry` and `Replay::run_entry` without
+  re-fetching the entry or re-entering `run_script`, and derive the coming drawing walks after the step directly as `entry.walks - 1`
+  (with finite chains capped below `FOREVER`); deferred replay mutates image records in place and
+  skips copying `main_after` when `main`'s wait covers the slept walks. Common non-drawing runs
+  (`Move`, `SetVerticalPosition`, and `WaitRandom`, each optionally paired with `PlayFrame` plus
+  no-ops/`Goto`) pack into the `walks == 0` tag space of the same `RunEntry`, keeping `Move`
+  inline in `walk_sprite` and dispatching `SetVerticalPosition` / `WaitRandom` out-of-line to
+  bypass `step_image_full`, `run_script`, and `execute`. In `run_script`, `execute` inlines into
+  the interpreter loop (with `execute_create` kept out-of-line) and narrows the post-instruction
+  image-generation check to opcodes that can invoke inline game callbacks; debug builds check the
+  generation after the other opcodes too. Each compiled run a full walk takes, drawing (the
+  `follow_loop` copy included) or `Move`, `SetVerticalPosition` or `WaitRandom`, is rerun in debug
+  builds through the interpreter (`Game::run_script`) from the image's record before it, which
+  must give the same image record, RNG state, image pool count and inexact count, and for a
+  `Move` the same flingy of the context unit; for a drawing run the coming walk count is checked
+  too. The drawing runs a catch-up replays (`Replay::run_entry`, called from `alone`, `with_main`
+  and `replay_overwrites`) are checked only against `Replay::run_slow`, the plain interpreter of
+  the drawing instructions alone that also takes every run of several drawing instructions.
 - **Keep frame, frameset, direction and flip** only for images whose LO or offsets reach 5.3:
   the egg images, and images that create lone sprites. Images whose scripts only draw can drop
   them, unless the bot layer asks for them.

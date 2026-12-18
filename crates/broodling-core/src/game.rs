@@ -63,6 +63,14 @@ pub enum Inexact {
 /// How many distinct inexactness reasons a game remembers.
 pub const INEXACT_REASONS: usize = 16;
 
+/// A game's whole inexact record: first event, count and reasons (`Game::save_inexact`).
+#[cfg(debug_assertions)]
+pub(crate) type SavedInexact = (
+    Option<InexactEvent>,
+    u32,
+    [Option<Inexact>; INEXACT_REASONS],
+);
+
 /// The first departure from the exact contract, with the frame it happened on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InexactEvent {
@@ -272,6 +280,9 @@ pub struct Game {
     /// the rest of the game (iscript spec 2).
     pub weapon_forward_offset: [u8; weapons::COUNT],
     pub context: IscriptContext,
+    /// Script runs in progress, nested through animations started inline. While any is, the
+    /// images' script positions are not where their coming walks start (`sprite/frame.rs`).
+    pub(crate) script_runs: u32,
     pub(crate) program: Program,
     /// `program.script_table()`.
     script_by_id: Box<[u16]>,
@@ -367,9 +378,10 @@ impl Game {
             fog_reserve: crate::sprite::FogReserve::new(l.fog_sprites, l.sprites),
             weapon_forward_offset: weapons::FORWARD_OFFSET,
             context: IscriptContext::default(),
+            script_runs: 0,
             program: Program::STOCK,
             script_by_id: Program::STOCK.script_table(),
-            draw_runs: crate::sprite::DrawRuns::build(Program::STOCK.instrs),
+            draw_runs: crate::sprite::DrawRuns::for_program(Program::STOCK.instrs),
             inexact: None,
             inexact_count: 0,
             inexact_reasons: [None; INEXACT_REASONS],
@@ -395,7 +407,7 @@ impl Game {
     pub fn with_program(mut self, program: Program) -> Self {
         self.program = program;
         self.script_by_id = program.script_table();
-        self.draw_runs = crate::sprite::DrawRuns::build(program.instrs);
+        self.draw_runs = crate::sprite::DrawRuns::for_program(program.instrs);
         self
     }
 
@@ -434,6 +446,18 @@ impl Game {
     /// viewer's, which the engine models (`sprites.md` 8.3); live, it is each client's own.
     pub const fn replay(&self) -> bool {
         self.play.replay
+    }
+
+    /// The inexact record, so a debug cross-check can rerun a step from the state before it.
+    #[cfg(debug_assertions)]
+    pub(crate) fn save_inexact(&self) -> SavedInexact {
+        (self.inexact, self.inexact_count, self.inexact_reasons)
+    }
+
+    /// Put back an inexact record taken by [`Self::save_inexact`].
+    #[cfg(debug_assertions)]
+    pub(crate) fn restore_inexact(&mut self, saved: SavedInexact) {
+        (self.inexact, self.inexact_count, self.inexact_reasons) = saved;
     }
 
     /// The first departure from the exact contract, if any.
@@ -648,6 +672,7 @@ impl crate::recopy::Recopy for Game {
             fog_reserve,
             weapon_forward_offset,
             context,
+            script_runs,
             program,
             script_by_id,
             draw_runs,
@@ -719,6 +744,7 @@ impl crate::recopy::Recopy for Game {
         fog_reserve.recopy(&src.fog_reserve);
         weapon_forward_offset.clone_from(&src.weapon_forward_offset);
         context.clone_from(&src.context);
+        script_runs.clone_from(&src.script_runs);
         program.clone_from(&src.program);
         script_by_id.recopy(&src.script_by_id);
         draw_runs.recopy(&src.draw_runs);

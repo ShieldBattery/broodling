@@ -20,14 +20,65 @@ use super::draw;
 use crate::game::Game;
 use crate::list::Slot;
 
+/// Sentinel for [`Sleep::held_facing`]: no cached folded facing index (`0..=32` are valid).
+pub(crate) const NO_FACING: u8 = 0x3f;
+
+/// [`Sleep::flags`]: the sprite has at least one `SPECIAL_OFFSET` image whose cached `held_facing`
+/// depends on `main`'s special LO table remaining frameset-independent, so `begin_full_walk` must
+/// invalidate `held_facing`.
+pub(super) const SLEEP_HAS_SPECIAL_OFFSET: u8 = 0x80;
+
 /// One sprite slot's sleep. Derived: an import starts every sprite awake with nothing slept.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+///
+/// Packed into 8 bytes so indexing `sleep[sprite.index()]` uses a single shifted address
+/// without a multiply in the hot per-frame walk check, and `sleeper` rides in the same 8-byte
+/// record for zero-extra-cache-line deep-sleep wakeups.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Sleep {
     /// How many of the sprite's coming walks are known to be drawing walks. Waking or touching
     /// the sprite zeroes it.
     left: u16,
     /// Walks skipped since the images were last caught up. Never more than `left` was.
     slept: u16,
+    /// Folded facing index (`0..=32`) currently held by `drawing_main` and every directional
+    /// image of the sprite (and matching every `SPECIAL_OFFSET` image's offset when
+    /// `SLEEP_HAS_SPECIAL_OFFSET` is set), or [`NO_FACING`].
+    pub(super) held_facing: u8,
+    /// Bit flags (`SLEEP_HAS_SPECIAL_OFFSET`).
+    pub(super) flags: u8,
+    /// Deep-sleeping unit slot whose Pass 9 steps are deferred against this sprite's `left`/`slept`,
+    /// or [`Slot::NONE`].
+    pub(crate) sleeper: Slot,
+}
+
+const _: () = assert!(size_of::<Sleep>() == 8);
+
+impl Sleep {
+    /// Raw `left` counter before subtracting any deferred deep-sleep steps.
+    #[inline]
+    pub(crate) const fn left_raw(&self) -> u16 {
+        self.left
+    }
+
+    /// Apply `dt` deferred deep-sleep walks to `left` and `slept`.
+    #[inline]
+    pub(crate) fn apply_deep_dt(&mut self, dt: u16) {
+        debug_assert!(self.left >= dt);
+        self.left -= dt;
+        self.slept += dt;
+    }
+}
+
+impl Default for Sleep {
+    fn default() -> Self {
+        Self {
+            left: 0,
+            slept: 0,
+            held_facing: NO_FACING,
+            flags: 0,
+            sleeper: Slot::NONE,
+        }
+    }
 }
 
 /// The most walks a sprite sleeps before it is walked in full again. A catch-up replays the
@@ -54,25 +105,33 @@ impl Game {
     }
 
     /// The walks the sprite skipped since its images were last caught up.
+    #[inline]
     pub(crate) fn sleep_slept(&self, sprite: Slot) -> u16 {
         self.sleep[sprite.index()].slept
     }
 
     /// Debug check before a raw read or write of a field drawing runs own (frameset, frame,
     /// direction, flip, script position, wait): the image's sprite has no skipped walks left to
-    /// replay, so the record is the game's.
+    /// apply, so the record is the game's.
     #[inline]
     pub(crate) fn assert_caught_up(&self, image: Slot) {
+        let sprite = self.images[image].parent;
         debug_assert_eq!(
-            self.sleep_slept(self.images[image].parent),
+            self.sleep_slept(sprite),
             0,
             "image {image:?} used with its sprite's walks not caught up"
         );
     }
 
-    /// Zero the walks the sprite skipped, returning them, for the catch-up that takes them.
+    /// Zero the walks the sprite skipped and return them, for the catch-up that takes them.
+    #[inline]
     pub(crate) fn take_slept(&mut self, sprite: Slot) -> u16 {
-        core::mem::take(&mut self.sleep[sprite.index()].slept)
+        let z = &mut self.sleep[sprite.index()];
+        let slept = z.slept;
+        if slept != 0 {
+            z.slept = 0;
+        }
+        slept
     }
 
     /// A new sprite in `sprite`'s slot: awake, nothing slept.
@@ -92,26 +151,42 @@ impl Game {
         self.touch_sprite(sprite);
     }
 
+    /// Record that `sprite` holds folded facing `index` (`0..=32`) and set its sleep `flags`.
+    #[inline]
+    pub(crate) fn set_held_facing(&mut self, sprite: Slot, index: u8, flags: u8) {
+        let z = &mut self.sleep[sprite.index()];
+        z.held_facing = index;
+        z.flags = flags;
+    }
+
+    /// Invalidate the cached facing index and flags for `sprite`.
+    #[inline]
+    pub(crate) fn clear_held_facing(&mut self, sprite: Slot) {
+        let z = &mut self.sleep[sprite.index()];
+        z.held_facing = NO_FACING;
+        z.flags = 0;
+    }
+
     /// Catch the sprite up and make its next walk a full one. Every write of an image's wait or
     /// script position, and every move of an image between sprites, comes after this.
     #[inline]
     pub(crate) fn wake_sprite(&mut self, sprite: Slot) {
         self.catch_up(sprite);
-        self.sleep[sprite.index()].left = 0;
-    }
-
-    /// Whether the sprite's next walk is known to be a drawing walk, so that
-    /// [`Self::step_sprite`] skips it. A skipped walk, and the replay that later takes it, writes
-    /// only fields of the sprite's own images: no unit, list, pool or random number.
-    #[inline]
-    pub(crate) fn walk_will_be_skipped(&self, sprite: Slot) -> bool {
-        self.sleep[sprite.index()].left != 0
+        let z = &mut self.sleep[sprite.index()];
+        z.left = 0;
+        z.held_facing = NO_FACING;
+        z.flags = 0;
     }
 
     /// Skip the sprite's walk if it is known to be a drawing walk. True if it was skipped.
     #[inline]
     pub(crate) fn skip_quiet_walk(&mut self, sprite: Slot) -> bool {
         let z = &mut self.sleep[sprite.index()];
+        debug_assert!(
+            z.sleeper.is_none(),
+            "skip_quiet_walk called on sprite {sprite:?} with active deep sleeper {:?}",
+            z.sleeper
+        );
         if z.left == 0 {
             return false;
         }
@@ -124,7 +199,12 @@ impl Game {
     #[inline]
     pub(crate) fn begin_full_walk(&mut self, sprite: Slot) {
         self.catch_up(sprite);
-        self.sleep[sprite.index()].left = u16::MAX;
+        let z = &mut self.sleep[sprite.index()];
+        z.left = u16::MAX;
+        if z.flags & SLEEP_HAS_SPECIAL_OFFSET != 0 {
+            z.held_facing = NO_FACING;
+        }
+        z.flags = 0;
     }
 
     /// End a full walk in which each image, after its step, said its sprite's coming drawing
@@ -133,6 +213,11 @@ impl Game {
     /// it said, so then the images' state after the walk decides.
     #[inline]
     pub(crate) fn end_full_walk(&mut self, sprite: Slot, walks: u16) {
+        debug_assert_eq!(
+            self.sleep[sprite.index()].flags,
+            0,
+            "a special-offset facing cached on positions a full walk had yet to settle"
+        );
         let woken = self.sleep[sprite.index()].left == 0;
         let left = if woken && walks != 0 {
             let main = self.drawing_main(sprite);
@@ -146,54 +231,30 @@ impl Game {
         self.sleep[sprite.index()].left = left.min(LONGEST_SLEEP);
     }
 
-    /// Take the image's walk step without the interpreter if it only counts its wait down or
-    /// re-runs a follow loop that copies nothing, returning its coming drawing walks; `None` if
-    /// the step must go the full way. The sprite is caught up.
-    #[inline]
-    pub(crate) fn step_quiet(&mut self, sprite: Slot, image: Slot) -> Option<u16> {
-        self.assert_caught_up(image);
-        let i = &self.images[image];
-        if transitioning(i.draw_function) {
-            return None;
-        }
-        let main = self.drawing_main(sprite);
-        if i.iscript.wait != 0 {
-            self.images[image].iscript.wait -= 1;
-            return Some(self.drawing_walks(image, main));
-        }
-        self.settled_follower(main, image)
-            .then(|| self.drawing_walks(image, main))
-    }
-
     /// How many of the image's coming walks are drawing walks, its sprite's drawing main image
     /// being `main`. The sprite is caught up.
     #[inline]
     pub(crate) fn drawing_walks(&self, image: Slot, main: Option<Slot>) -> u16 {
         self.assert_caught_up(image);
         let i = &self.images[image];
-        let wait = u16::from(i.iscript.wait);
         if transitioning(i.draw_function) {
             0
-        } else if main.is_none() {
+        } else {
+            self.drawing_walks_non_trans(image, main)
+        }
+    }
+
+    /// [`Self::drawing_walks`] for an image already known not to be transitioning.
+    #[inline]
+    pub(crate) fn drawing_walks_non_trans(&self, image: Slot, main: Option<Slot>) -> u16 {
+        self.assert_caught_up(image);
+        let i = &self.images[image];
+        debug_assert!(!transitioning(i.draw_function));
+        let wait = u16::from(i.iscript.wait);
+        if main.is_none() {
             wait
         } else {
             wait.saturating_add(self.draw_runs.walks(i.iscript.pos))
         }
-    }
-
-    /// The image is stopped in a follow loop with its frame and flip equal to those of the
-    /// live main image `main`, so its step copies nothing. Its stored wait is 0.
-    #[inline]
-    fn settled_follower(&self, main: Option<Slot>, image: Slot) -> bool {
-        let i = &self.images[image];
-        if !self.draw_runs.follow_loop(i.iscript.pos) {
-            return false;
-        }
-        let Some(main) = main else {
-            return false;
-        };
-        self.assert_caught_up(main);
-        let m = &self.images[main];
-        m.frame == i.frame && m.flipped() == i.flipped()
     }
 }

@@ -463,20 +463,28 @@ reports the run inexact.
 
 ## 10. Design
 
-The engine today runs the exact interpreter on every image (`crates/broodling-core/src/iscript/`),
-drawing instructions included, so frames, offsets and draw state can be compared with dumps; the
-reduced form of the first two notes is not built. What is built is cheaper: a step that only
-counts a wait down or re-runs a settled follow loop is taken without the interpreter, and a
-sprite whose every image would only do that or make a drawing run (frames, follows and engine
-frames up to a wait) sleeps, its walks replayed when something reads or writes what they touch
-(`sprites.md` 11).
+The engine keeps every instruction's effect, drawing instructions included, so frames, offsets
+and draw state can be compared with dumps; the reduced form of the first two notes is not built.
+What is built is cheaper. A step that only counts a wait down is taken without the interpreter.
+A drawing run (frames, follows and engine frames up to a wait), and a common non-drawing run (a
+`Move`, `SetVerticalPosition` or `WaitRandom` in the combinations `FastRun` lists, with at most
+one `PlayFrame` and only no-ops and `Goto`s besides), is compiled once per program and taken in
+the walk without the interpreter (`sprite/draw_runs.rs`); every other run goes through the
+interpreter (`crates/broodling-core/src/iscript/`). A sprite whose every image would only count
+down or make drawing runs sleeps, its walks replayed when something reads or writes what they
+touch (`sprites.md` 11).
 
 - **Precompile scripts by what they can affect.** With section 5's classification the generator
   can strip drawing instructions and merge the waits around them. Many images reduce to "ends
   after N frames" or "never does anything", which is what lets a frame's cost follow what
   changes.
-- **Keep an exact interpreter as the reference.** The reduced form is an optimization checked
-  against it, and the bot layer needs the unreduced one.
+- **Keep an exact interpreter as the reference.** The bot layer needs the unreduced one. Debug
+  builds rerun each compiled run a walk takes, drawing or not, through the interpreter
+  (`Game::run_script`) from the image's record before it and compare the image record, the RNG
+  state, the image pool count and the inexact count (for a `Move`, the context unit's flingy
+  too). The drawing runs a sleeping sprite's catch-up replays are checked against a plain
+  interpreter of the drawing instructions alone (`Replay::run_slow` in `sprite/defer.rs`;
+  `sprites.md` 11).
 - **Weapon forward offsets live in game state**, initialized from the rules.
 - **Instruction indices skip unreachable bytes.** `broodling-rules` decodes only the
   instructions reachable from animation entry points, so "the next instruction" is the next

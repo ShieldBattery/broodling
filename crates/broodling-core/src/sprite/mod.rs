@@ -11,6 +11,7 @@
 mod create;
 mod dangling;
 mod defer;
+mod draw_runs;
 mod fog_reserve;
 mod frame;
 mod lone;
@@ -24,7 +25,7 @@ mod tests;
 mod walk_tests;
 
 pub use dangling::{DanglingMains, MainRecord};
-pub use defer::DrawRuns;
+pub use draw_runs::DrawRuns;
 pub use fog_reserve::FogReserve;
 pub use sleep::Sleep;
 pub use walk::SpriteStep;

@@ -32,8 +32,14 @@ fn direction_distance(a: u8, b: u8) -> u32 {
 
 impl Game {
     /// `unit_modified_top_speed`: the speed for `Move`.
+    #[inline]
     pub fn modified_top_speed(&self, unit: Slot, speed: u32) -> u32 {
         let u = &self.units[unit];
+        let bonus = u.stim_timer != 0 || u.status_flags & status::SPEED_UPGRADE != 0;
+        let slow = u.ensnare_timer != 0;
+        if !bonus && !slow {
+            return speed;
+        }
         match speed_modifier(u) {
             k if k > 0 => {
                 if FIXED_SPEED_UNITS.contains(&u.unit_id.0) {
@@ -126,6 +132,7 @@ impl Game {
                     WeaponSlot::Air
                 };
                 self.attack_with(slot);
+                return Flow::ContinueCheck;
             }
             I::Attack => {
                 if let Some(unit) = self.unit_or_mark("Attack") {
@@ -139,6 +146,7 @@ impl Game {
                         });
                     }
                 }
+                return Flow::ContinueCheck;
             }
             I::AttackShiftProjectiles(offset) => {
                 if let Some(unit) = self.unit_or_mark("AttackShiftProjectiles")
@@ -147,22 +155,26 @@ impl Game {
                     self.weapon_forward_offset[usize::from(w)] = offset;
                 }
                 self.attack_with(WeaponSlot::Ground);
+                return Flow::ContinueCheck;
             }
             I::CastSpell => {
                 if let Some(unit) = self.unit_or_mark("CastSpell") {
                     self.cast_spell(unit);
                 }
+                return Flow::ContinueCheck;
             }
             I::UseWeapon(w) => {
                 if let Some(unit) = self.unit_or_mark("UseWeapon") {
                     self.fire_weapon_at_order_target(unit, w);
                 }
+                return Flow::ContinueCheck;
             }
             I::AttackMelee(count) => {
                 if let Some(unit) = self.unit_or_mark("AttackMelee") {
                     self.apply_melee_weapon_damage(unit);
                 }
                 self.draw_sound_index(count);
+                return Flow::ContinueCheck;
             }
             I::DoMissileDamage | I::DoGroundDamage => {
                 // Whether the game null-checks the bullet here was not read from the binary;
@@ -170,6 +182,7 @@ impl Game {
                 if let Some(bullet) = self.context.bullet.get() {
                     self.do_missile_damage(bullet);
                 }
+                return Flow::ContinueCheck;
             }
             I::TriggerTargetRangeConditionalJump { distance, target } => {
                 if self.target_within_range(u32::from(distance)) {
@@ -204,7 +217,10 @@ impl Game {
                     *pc = target;
                 }
             }
-            _ => self.execute_create(image, instr),
+            _ => {
+                self.execute_create(image, instr);
+                return Flow::ContinueCheck;
+            }
         }
         Flow::Continue
     }

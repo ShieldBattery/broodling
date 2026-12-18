@@ -245,7 +245,7 @@ impl Game {
             self.context.unit = unit;
         }
         let sprite = self.units[unit].flingy.sprite;
-        quiet &= sprite.is_none() || self.walk_will_be_skipped(sprite);
+        quiet &= sprite.is_none() || self.sleep[sprite.index()].left_raw() != 0;
         self.step_unit_sprite(unit);
         // Anything that ran may have changed what the test reads; a quiet step changed none of
         // it, and every write from outside wakes the unit.

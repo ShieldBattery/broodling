@@ -83,7 +83,7 @@ impl Game {
             return true;
         };
         self.images[image].iscript.pos = pos;
-        self.step_iscript_now(image)
+        self.run_script(image)
     }
 
     /// `sprite_set_iscript_animation` (iscript spec 6.2): request `anim` on every
@@ -97,9 +97,12 @@ impl Game {
         let mut cur = self.sprites[sprite].images.head();
         while let Some(image) = cur.get() {
             if force || self.sprites[sprite].flags & sprite_flags::NO_BREAK == 0 {
+                #[cfg(debug_assertions)]
                 let generation = self.images.generation(image);
-                self.image_set_animation(image, anim);
-                if self.images.generation(image) != generation {
+                let alive = self.image_set_animation(image, anim);
+                #[cfg(debug_assertions)]
+                debug_assert_eq!(alive, self.images.generation(image) == generation);
+                if !alive {
                     // The End inserted it into a free list that already held `free - 1`.
                     if self.images.count().free_count() > 2 {
                         self.mark_inexact(Inexact::FreedImageWalk);

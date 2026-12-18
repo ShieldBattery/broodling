@@ -38,6 +38,7 @@ const fn add8(a: i8, b: i8) -> i8 {
 }
 
 impl Game {
+    #[inline(never)]
     pub(super) fn execute_create(&mut self, image: Slot, instr: Instr) {
         use Instr as I;
         let (ox, oy) = self.images[image].offset;
@@ -64,6 +65,8 @@ impl Game {
                     && self.images.is_live(new)
                     && self.images[new].flags & image_flags::SPECIAL_OFFSET == 0
                 {
+                    let sprite = self.images[new].parent;
+                    self.clear_held_facing(sprite);
                     self.images[new].flags |= image_flags::SPECIAL_OFFSET;
                     self.update_special_offset(new);
                 }

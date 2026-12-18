@@ -29,12 +29,12 @@ const RUNAWAY: u32 = 100_000;
 
 /// What one instruction did to the run.
 enum Flow {
+    /// Continue without checking image generation (instruction cannot end `image` inline).
     Continue,
+    /// Continue after verifying `image` was not ended inline.
+    ContinueCheck,
     /// Stop the call, saving this position and wait.
-    Stop {
-        pos: u16,
-        wait: u8,
-    },
+    Stop { pos: u16, wait: u8 },
     /// The image ended.
     Ended,
 }
@@ -70,17 +70,37 @@ impl Game {
     /// back only when the call stops (iscript spec 3): if an instruction restarts this same
     /// image's animation inline, the new animation id sticks but this call's stop overwrites
     /// the position and wait.
-    fn run_script(&mut self, image: Slot) -> bool {
+    pub(crate) fn run_script(&mut self, image: Slot) -> bool {
+        self.script_runs += 1;
+        let alive = self.run_from_position(image);
+        self.script_runs -= 1;
+        alive
+    }
+
+    /// [`Self::run_script`] without the count of runs in progress.
+    #[inline(always)]
+    fn run_from_position(&mut self, image: Slot) -> bool {
         let generation = self.images.generation(image);
+        let instrs = self.program.instrs;
         let mut pc = self.images[image].iscript.pos;
         for _ in 0..RUNAWAY {
-            let Some(&instr) = self.program.instrs.get(usize::from(pc)) else {
+            let Some(&instr) = instrs.get(usize::from(pc)) else {
                 self.mark_inexact(Inexact::NonStock("script ran past the last instruction"));
                 return true;
             };
             pc += 1;
             match self.execute(image, instr, &mut pc) {
-                Flow::Continue => {}
+                Flow::Continue => {
+                    debug_assert_eq!(self.images.generation(image), generation);
+                }
+                Flow::ContinueCheck => {
+                    if self.images.generation(image) != generation {
+                        // Something run inline ended this image; the game keeps executing the freed
+                        // record's script.
+                        self.mark_inexact(Inexact::FreedImageWalk);
+                        return false;
+                    }
+                }
                 Flow::Stop { pos, wait } => {
                     let state = &mut self.images[image].iscript;
                     state.pos = pos;
@@ -89,18 +109,13 @@ impl Game {
                 }
                 Flow::Ended => return false,
             }
-            if self.images.generation(image) != generation {
-                // Something run inline ended this image; the game keeps executing the freed
-                // record's script.
-                self.mark_inexact(Inexact::FreedImageWalk);
-                return false;
-            }
         }
         self.mark_inexact(Inexact::NonStock("script runs without stopping"));
         true
     }
 
     /// One instruction in normal mode. `pc` already points past it.
+    #[inline(always)]
     fn execute(&mut self, image: Slot, instr: Instr, pc: &mut u16) -> Flow {
         use Instr as I;
         match instr {
@@ -181,7 +196,10 @@ impl Game {
                     self.begin_unbreakable(unit);
                 }
             }
-            I::NoBreakCodeEnd => self.end_unbreakable(),
+            I::NoBreakCodeEnd => {
+                self.end_unbreakable();
+                return Flow::ContinueCheck;
+            }
             I::UnusedFlingyUnstable(_) => {
                 self.mark_inexact(Inexact::Unsupported(
                     "iscript opcode 0x12 (creates a flingy)",
@@ -231,6 +249,8 @@ impl Game {
         if u8::from(self.images[image].flipped()) == b {
             return;
         }
+        let sprite = self.images[image].parent;
+        self.clear_held_facing(sprite);
         self.reapply_draw_function(image);
         let i = &mut self.images[image];
         i.flags = (i.flags & !image_flags::FLIPPED) | (u16::from(b & 1) << 1);
@@ -312,7 +332,7 @@ impl Game {
             };
         }
         self.reset_unbreakable_iscript(unit);
-        Flow::Continue
+        Flow::ContinueCheck
     }
 
     /// `NoBreakCodeEnd` (`unit_end_unbreakable_iscript`; orders spec 1.4): clear

@@ -307,13 +307,87 @@ fn a_sleeping_sprite_reports_the_waits_it_would_hold() {
     let exported = g.export();
     assert_eq!(exported.sprites[0].images[0].iscript.wait, 100);
 
-    // A new facing changes both frames and keeps the sleep.
+    // A new facing catches the sprite up without waking it, so the next walk sleeps again.
     g.sprite_set_facing_direction(s, 0x40);
     assert_eq!(g.sleep_slept(s), 0);
     g.step_sprite(s);
     assert_eq!(g.sleep_slept(s), 1);
     assert_eq!(g.image(body).iscript.wait, 99);
+    assert_eq!(g.image(body).direction, 8);
     assert_eq!(g.image(shadow).frame, g.image(body).frame);
+    assert_eq!(g.image(shadow).direction, 8);
+}
+
+/// Facing changes on a sleeping sprite (both a directional body+shadow sprite and interleaved
+/// turns) read identically to an eager walk at every step.
+#[test]
+fn facing_changes_on_sleeping_sprite_match_eager() {
+    let mut g = game();
+    let s = g.create_sprite(SpriteId(239), 3832, 328, 0).unwrap();
+    let mut eager = g.clone();
+    let [body, shadow] = images_of(&g, s)[..] else {
+        unreachable!()
+    };
+    g.sprite_set_animation(s, A::Walking, false);
+    eager.sprite_set_animation(s, A::Walking, false);
+    let mut longest = 0;
+    for step in 0..300u32 {
+        if step % 7 == 2 {
+            let facing = (step * 19) as u8;
+            g.sprite_set_facing_direction(s, facing);
+            eager.sprite_set_facing_direction(s, facing);
+        }
+        g.step_sprite(s);
+        eager.wake_sprite(s);
+        eager.step_sprite(s);
+        longest = longest.max(g.sleep_slept(s));
+        assert_eq!(g.image(body), eager.image(body), "body at step {step}");
+        assert_eq!(
+            g.image(shadow),
+            eager.image(shadow),
+            "shadow at step {step}"
+        );
+    }
+    // Each new facing catches the sprite up; it sleeps through the walks between them.
+    assert!(longest >= 7, "slept at most {longest} walks");
+    assert_eq!(g.inexact(), None);
+}
+
+/// A carrying Drone (cycling framesets with a `SPECIAL_OFFSET` cargo overlay before its main
+/// image) handles straight-line and turning facing updates across slept walks identically to an
+/// eager twin.
+#[test]
+fn facing_with_special_offset_cargo_matches_eager() {
+    let mut g = game();
+    // Drone sprite (140): body img 17 (cycles framesets 0..68 while walking) + shadow img 18.
+    let s = g.create_sprite(SpriteId(140), 500, 500, 0).unwrap();
+    let main = g.sprite(s).main_image;
+    let cargo = g
+        .add_image_relative(s, ImageId(0x18d), (0, 0), Placement::Before(main), 0)
+        .unwrap();
+    g.images[cargo].flags |= image_flags::SPECIAL_OFFSET;
+    g.update_special_offset(cargo);
+    g.sprite_set_animation(s, A::Walking, false);
+    let mut eager = g.clone();
+    let imgs = images_of(&g, s);
+    assert_eq!(imgs.len(), 3);
+    let mut longest = 0;
+    for step in 0..300u32 {
+        // Alternate straight runs (same facing for several frames) and turns.
+        let facing = ((step / 5) * 19) as u8;
+        g.sprite_set_facing_direction(s, facing);
+        eager.sprite_set_facing_direction(s, facing);
+        g.step_sprite(s);
+        eager.wake_sprite(s);
+        eager.step_sprite(s);
+        longest = longest.max(g.sleep_slept(s));
+        for &i in &imgs {
+            assert_eq!(g.image(i), eager.image(i), "image {i:?} at step {step}");
+        }
+    }
+    // A facing it already holds leaves it asleep through each straight run.
+    assert!(longest >= 5, "slept at most {longest} walks");
+    assert_eq!(g.inexact(), None);
 }
 
 /// Walks that only play frames are slept and replayed when read: every image reads at every step
@@ -481,4 +555,169 @@ fn long_sleeps_replay_through_cycles_of_the_main_image() {
     }
     assert!(longest > 200);
     assert_eq!(g.inexact(), None);
+}
+
+/// A main image whose frame is not `frameset + direction` when its sprite falls asleep (an
+/// imported record can hold one) replays as a twin walked in full reads it.
+#[test]
+fn a_main_image_with_a_frame_off_its_frameset_replays_exactly() {
+    let [a] = actors(1, &[])[..] else {
+        unreachable!()
+    };
+    let p = program(
+        vec![
+            I::PlayFrame(17),
+            I::Wait(2),
+            I::PlayFrame(34),
+            I::Wait(3),
+            I::Goto(0),
+        ],
+        &[(a.script, &[(A::Init, 0)])],
+    );
+    let mut g = game().with_program(p);
+    let s = g.create_sprite(a.sprite, 50, 50, 0).unwrap();
+    let [main] = images_of(&g, s)[..] else {
+        unreachable!()
+    };
+    g.images[main].frame = 99;
+    let mut eager = g.clone();
+    let mut longest = 0;
+    for step in 0..40u32 {
+        g.step_sprite(s);
+        eager.wake_sprite(s);
+        eager.step_sprite(s);
+        if step % 13 == 12 {
+            // Catch up while the frame is still off its frameset.
+            g.catch_up(s);
+        }
+        assert_eq!(g.image(main), eager.image(main), "at step {step}");
+        longest = longest.max(g.sleep_slept(s));
+    }
+    assert!(longest >= 12);
+    assert_eq!(g.inexact(), None);
+}
+
+/// A game running `instrs`, whose script for the sprite `sprite` starts at 0 as Init, plus
+/// `entries`, and whose script for a second image starts at `second_init` as Init. The sprite
+/// belongs to unit 0, the context unit, which faces 0. The second image is added after the main
+/// image. Returns the game, the sprite, its main image and the second image.
+fn turning_game(
+    sprite: SpriteId,
+    instrs: Vec<I>,
+    entries: &[(A, u16)],
+    second_init: u16,
+) -> (crate::game::Game, Slot, Slot, Slot) {
+    use broodling_rules::generated::{images, sprites};
+    let script = images::ISCRIPT[usize::from(sprites::IMAGE[sprite.index()])];
+    let [(second_id, second_script)] = plain_images(1, &[script])[..] else {
+        unreachable!()
+    };
+    let mut all = vec![(A::Init, 0)];
+    all.extend_from_slice(entries);
+    let p = program(
+        instrs,
+        &[(script, &all), (second_script, &[(A::Init, second_init)])],
+    );
+    let mut g = game().with_program(p);
+    let s = g.create_sprite(sprite, 500, 500, 0).unwrap();
+    let main = g.sprite(s).main_image;
+    let second = g
+        .add_image_relative(s, second_id, (0, 0), Placement::AfterMain, 0)
+        .unwrap();
+    g.images[second].flags &= !(image_flags::DIRECTIONAL | image_flags::SPECIAL_OFFSET);
+    let unit = Slot::new(0);
+    g.units[unit].flingy.sprite = s;
+    g.context.unit = unit;
+    assert_eq!(images_of(&g, s), [main, second]);
+    (g, s, main, second)
+}
+
+/// A re-facing made by a script during a full walk, then one made between walks while the
+/// sprite sleeps in a follow loop. The expected values are the eager ones: each re-facing
+/// applies at once to the directional images, and every walk's `FollowMainGraphic` then copies
+/// the main image's direction to the second image, which has no directional frames.
+#[test]
+fn a_facing_after_a_turn_in_a_walk_reaches_a_follower() {
+    let [a] = actors(1, &[])[..] else {
+        unreachable!()
+    };
+    let (mut g, s, main, second) = turning_game(
+        a.sprite,
+        vec![
+            // 0: the main image turns in its first walk, then only waits.
+            I::Wait(1),
+            I::TurnClockwise(1),
+            I::Wait(1),
+            I::Wait(1),
+            I::Goto(3),
+            // 5: the second image: a run that does not draw, then a follow loop.
+            I::Wait(1),
+            I::SetHorizontalPosition(0),
+            I::Wait(1),
+            I::FollowMainGraphic,
+            I::Wait(1),
+            I::Goto(8),
+        ],
+        &[],
+        5,
+    );
+    g.step_sprite(s);
+    assert_eq!(g.image(main).direction, 1);
+    // Facing 0x60 is direction index 12.
+    g.sprite_set_facing_direction(s, 0x60);
+    for _ in 0..3 {
+        g.step_sprite(s);
+    }
+    assert_eq!(g.sleep_slept(s), 3);
+    let (m, i) = (g.image(main), g.image(second));
+    assert_eq!(m.direction, 12);
+    assert_eq!((i.direction, i.frame), (12, m.frame));
+    assert_eq!(g.inexact(), None);
+}
+
+/// The Drone, whose special overlay table differs between frames 1 and 2, turns to direction
+/// index 1 and then plays frameset 1 in the same run, either in a walk or in an animation
+/// started outside one. A re-facing to the same index afterwards re-reads the overlay's special
+/// offset from the main image's frame, 2, as an eager re-facing does.
+#[test]
+fn a_turn_then_a_frame_in_one_run_keeps_special_offsets_exact() {
+    use broodling_rules::lo::{self, LoKind};
+    let drone = SpriteId(140);
+    for in_walk in [true, false] {
+        let (mut g, s, main, overlay) = turning_game(
+            drone,
+            vec![
+                // 0: Init; 1: Walking.
+                I::Wait(1),
+                I::TurnClockwise(1),
+                I::PlayFrame(1),
+                I::Wait(1),
+                I::Wait(1),
+                I::Goto(4),
+                // 6: the overlay waits.
+                I::Wait(1),
+                I::Goto(6),
+            ],
+            &[(A::Walking, 1)],
+            6,
+        );
+        g.images[overlay].flags |= image_flags::SPECIAL_OFFSET;
+        let id = g.image(main).id;
+        let special = |frame| lo::overlay_offset(id, LoKind::Special, frame, 0);
+        assert_ne!(special(1), special(2));
+        if in_walk {
+            g.step_sprite(s);
+        } else {
+            g.image_set_animation(main, A::Walking);
+        }
+        let m = g.image(main);
+        assert_eq!((m.direction, m.frame, m.flipped()), (1, 2, false));
+        g.sprite_set_facing_direction(s, 8);
+        assert_eq!(
+            Some(g.image(overlay).offset),
+            special(2),
+            "in a walk: {in_walk}"
+        );
+        assert_eq!(g.inexact(), None);
+    }
 }
