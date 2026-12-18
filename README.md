@@ -25,8 +25,8 @@ Where to read next:
 | `crates/broodling-load` | Builds the engine's input from a replay: the game setup and the commands. |
 | `crates/broodling-lobby` | Resolves a lobby and its seed into the players a game starts with, as the game does. |
 | `crates/broodling-oracle` | Reads full-state dumps of the real game and compares the engine against them. |
-| `crates/broodling-cli` | Plays replays headless: the `broodling` tool (timing, the corpus soak, state digests of a corpus, of the scenarios and of the checked-in games, ShieldBattery's fixes) and the checks over those games: their digests, no allocation, determinism and the live driver. |
-| `crates/broodling-scenario` | Writes scenario replays from the descriptions in `scenarios/`, and generates random ones (`docs/scenarios.md`). |
+| `crates/broodling-cli` | Plays replays headless: the `broodling` tool (timing, the corpus soak, state digests of a corpus, of the scenarios and of the checked-in games, ShieldBattery's fixes, anonymizing a replay) and the checks over those games: their digests, no allocation, determinism and the live driver. |
+| `crates/broodling-scenario` | Writes scenario replays from the descriptions in `scenarios/`, and generates random ones (`docs/scenarios.md`). Also writes a replay again without its players' names, chat and ids (`testdata/README.md`). |
 | `crates/broodling-survey` | Measures how a map's bases mine by playing them: the `broodling-survey` tool (`docs/survey.md`). |
 | `crates/broodling-wasm` | The survey's measurements as WebAssembly, for a browser. |
 | `web/` | The map report page: a map dropped into a browser is measured there, through `broodling-wasm` (`web/README.md`). |

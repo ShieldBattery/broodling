@@ -45,7 +45,8 @@ const USAGE: &str = "usage: broodling bench [<replay>...] | broodling sizes [<re
                      | broodling profile <replay> | broodling soak <dir> | broodling fixes <dir> \
                      | broodling corpus <dir> | broodling digests <dir> [--threads <n>] \
                      | broodling scenario-digests [--out <file>] \
-                     | broodling game-digests [--out <file>]";
+                     | broodling game-digests [--out <file>] \
+                     | broodling anonymize <replay> <out>";
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -101,6 +102,15 @@ fn main() {
         },
         Some("scenario-digests") => scenario_digests(&rest),
         Some("game-digests") => game_digests(&rest),
+        // A replay without its players' names, chat and ids, to check in (`testdata/README.md`).
+        Some("anonymize") => match (rest.first(), rest.get(1)) {
+            (Some(input), Some(out)) => std::fs::read(input)
+                .map_err(|e| e.to_string())
+                .and_then(|file| broodling_scenario::anonymize::anonymize(&file))
+                .and_then(|file| std::fs::write(out, file).map_err(|e| e.to_string()))
+                .map_err(|e| format!("{input}: {e}")),
+            _ => Err(USAGE.to_string()),
+        },
         Some("corpus") => match rest.first() {
             Some(dir) => {
                 let workers = std::thread::available_parallelism().map_or(1, |n| n.get());

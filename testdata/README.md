@@ -12,6 +12,18 @@ A replay carries its players' names, what they typed in chat, its lobby's title 
 ShieldBattery replay also carries the game's id and its players' user ids there. Add one only if
 all of that may be published.
 
+A game of other people's is anonymized first:
+
+```
+cargo run --release -p broodling-cli --bin broodling -- anonymize <replay> testdata/games/<name>.rep
+```
+
+The copy it writes names its human players `Player 1` and so on by slot and its lobby `Game`,
+has every chat message's text blanked, and has no ShieldBattery game id or user ids. The seed,
+which is the time the game started, the settings, the map and every command are as they were,
+and a chat message keeps its place and size among the commands, so the copy plays the same
+game. It is the copy that is checked in, so it is the copy the real game is captured playing.
+
 ## Games
 
 `games/digests.tsv` holds the engine's state digest (`Game::digest`) of each game every 500 frames

@@ -5,7 +5,11 @@
 //!
 //! The engine is used only to build the input: it starts the written game to name the units a
 //! command refers to. What the game then does is judged only against the real game's capture.
+//!
+//! [`anonymize`] uses the same replay writer on a replay of a real game, to take its players'
+//! names, chat and ids out before it is published.
 
+pub mod anonymize;
 mod chk;
 mod container;
 pub mod generate;
